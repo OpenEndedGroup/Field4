@@ -263,12 +263,12 @@ and that window starts before the strike.
 The score above is read by one playhead sweeping left to right. Another way to play a drawing
 gives every stroke its own playhead, which travels along the stroke itself. This follows
 [anima](https://llllllll.co/t/anima/75862), a norns and Grid sequencer that grew out of Crim's
-Animator. Each stroke is a track, and its playhead has its own pass time, direction, step clock,
-probability and ratchet. The tracks change only when two playheads *meet*. Here that means both
-pass the same crossing of their strokes within a beat of each other. At a meeting, each of the two
-applies its own action: `wave` transposes up a fourth, `rise` doubles or halves its rate, and `arc`
-turns round. Two LFOs per track can move gain, note length or probability between meetings, and
-each can be frozen. `rise`'s length LFO freezes at beat 16.
+Animator. Each stroke is a track, with its own clock for taking a step. Give a step a chance of playing
+and a ratchet count for how many times it strikes. In this drawing, two playheads *meet* when
+they pass the same crossing within a beat of each other. At a meeting `wave` goes up a fourth,
+`rise` doubles or halves its rate, and `arc` turns round. Between meetings, up to two low-frequency
+oscillators (LFOs) per track can vary gain, note length or the chance of a strike. Freeze an LFO
+to hold its value. In this example `rise` freezes its note length at beat 16.
 
 `threeStrokes()` draws three crossing strokes named `wave`, `rise` and `arc`. The box reads them
 back from `notation.strokes`, runs 32 beats and marks every meeting on the drawing:
@@ -293,8 +293,9 @@ markdown(
 :::endfold
 ```
 
-The notes are `TimedNote`s, so they play through `patTimed` and the same detached voice as the
-score above. The piano roll shows the three tracks: the wave moving up a fourth at each of its meetings (and back down past the octave at the third), and the rising line's steps closing up and opening out as its rate changes:
+Send the notes to `patTimed` to play them with the same detached voice as the score above.
+In the piano roll, watch `wave` transpose up a fourth at each meeting and fold back down when
+it crosses the octave. `rise`'s notes crowd together and spread out as its rate changes.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_drawn_score/playheads-roll.png" wait="3" capture="box" open-outputs="true" w="1180" h="460" padding="18" timeout="90" name="chain-drawn-score-playheads-roll" embed=true alt="Three piano rolls over 32 beats, one per track: the wave's steps moving up a fourth at two meetings and folding down an octave and more at the third, the rising line's steps closing up and opening out as its rate changes, and the arc's paired ratchet strikes"}
 notation { threeStrokes() }
@@ -316,17 +317,16 @@ showPatRollOf(
 )
 ```
 
-All three, 32 beats at 120 beats a minute:
+Listen to all three tracks together for 32 beats at 120 BPM.
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/chain_drawn_score/stroke-playheads.wav" audio-spec="stroke-playheads" audio-renderer="afield.audio.synth.StrokePlayheadsDocs" embed=true hidden=true name="chain-drawn-score-playheads-audio"}
 // Offline-rendered by StrokePlayheadsDocs.renderWav("stroke-playheads").
 ```
 
 The same 32 beats as a moving timeline, with the clip above as its soundtrack. Each dot is a playhead
-and swells when its track strikes; a ring flashes where two playheads meet; the bar along the
-bottom counts the beats, with a tick at every meeting. The box re-runs the sequence with frames
-every fortieth of a beat (the notes and meetings are the same) and draws the frame for the
-animation's clock on every Field frame:
+and swells when its track strikes. A ring flashes at each meeting, with a tick on the beat bar
+along the bottom. The box runs the same sequence with a sample every fortieth of a beat, then
+draws the timeline at the animation clock's current time.
 
 ```diffstatic_runner {data-lang=kotlin video="assets/chain_drawn_score/playheads-timeline.mp4" video-audio-spec="stroke-playheads" audio-renderer="afield.audio.synth.StrokePlayheadsDocs" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="16.5" fps="20" timeout="300" w="1000" embed=true name="chain-drawn-score-playheads-timeline" alt="The three strokes, blue wave, red rising line and green arc, with a dot moving along each; the dots pulse as their tracks strike, orange rings flash and spread where two dots pass the same crossing, and a bar along the bottom fills through the 32 beats with ticks at the meetings"}
 notation { threeStrokes() }
@@ -347,10 +347,10 @@ loop {
 }
 ```
 
-To check that the changes really come only at meetings, the box below renders each track on its
-own. It finds the onsets and pitches with the same detectors as above, without being told the
-notes. For `wave` it takes each heard pitch minus the step's untransposed pitch, which gives the
-transposition the audio actually played. That trace changes only at the yellow meeting lines:
+Hear how `wave` changes at its meetings. The box renders each track on its own and uses the
+same detectors as above to find the starts and pitches of notes from the sound. Subtracting
+`wave`'s untransposed pitch at each step gives the shift you heard. On the plot, the shift changes
+at the yellow meeting lines.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_drawn_score/playheads-heard.png" wait="8" capture="box" open-outputs="true" w="1180" h="300" padding="18" timeout="120" name="chain-drawn-score-playheads-heard" embed=true alt="A step trace of the wave's heard transposition in semitones against beats, which changes only at the yellow vertical lines marking meetings, above a table of onsets and pitches found for each track"}
 notation { threeStrokes() }
@@ -386,15 +386,13 @@ The crossings are recomputed, and the meetings follow the new drawing.
 
 ### Playing live, and redrawing as it plays
 
-Everything above is rendered ahead of time. For a playhead you can play with, ask a track for its
-`liveVoice` and give it to `audio(...)`. The voice loops along the stroke on the audio thread for
-as long as the patch plays, one pass every `passBeats` at the tempo you give it, and sounds the
-stroke's height as pitch: the top of the frame is `highMidi`, the bottom `lowMidi`. The track keeps
-hold of its voice, so `restroke` on the sequence redraws what you hear as well as the simulation.
-The new stroke is handed to the audio thread, which takes it up at its next block with the playhead
-at the same fraction of the way along. The oscillator runs on without a break and its pitch glides
-to the new height in about 30 ms, so a restroke is heard as a quick glide, never a click. Box code
-can read `voice.position` to draw the playhead; it is the place the audio thread last reported.
+To hear a stroke while you redraw it, give the track's `liveVoice` to `audio(...)`. It loops on
+the audio thread, taking `passBeats` beats per pass at the tempo you set. Height sets the pitch,
+from `lowMidi` at the bottom of the frame to `highMidi` at the top. Call `restroke` on the sequence
+to change the stroke while it plays. The voice takes up the new stroke at the next audio block,
+at the same fraction of the way along. The oscillator keeps running while the pitch glides
+toward the new height with a 30 ms time constant. To draw the playhead, use `voice.position`, the
+last position reported by the audio thread.
 
 ```diffstatic {data-lang=kotlin}
 notation { threeStrokes() }
@@ -412,12 +410,11 @@ controlGroup {
 audio(voice, gain = 0.5f)
 ```
 
-To check the swap, the box below renders the same voice block by block, as the audio engine does,
-for eight seconds, and redraws the wave four seconds in so that it swings twice as far. It reads
-the pitch back from the audio every 20 ms and plots it over the pitch the stroke's height asks for.
-The two traces lie on each other on both sides of the restroke. The table gives the largest step
-between two samples around the swap next to the most a sine at the voice's top pitch can move in
-one sample, which it stays under:
+The box renders eight seconds of the live voice, block by block. After four seconds it replaces
+the stroke with a wave that swings twice as far. Every 20 ms it measures the pitch in the audio
+and plots it over the pitch drawn by the stroke. The two traces follow each other through the
+change. The table also checks the audio samples around the swap. The biggest jump stays below
+what a sine at the voice's highest pitch can move in a single sample.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_drawn_score/playheads-live-restroke.png" wait="4" capture="box" open-outputs="true" w="1180" h="300" padding="18" timeout="120" name="chain-drawn-score-playheads-live-restroke" embed=true alt="Two pitch traces in semitones over eight seconds, the pitch heard in the live voice and the pitch the stroke asks for, lying on each other; a yellow line at four seconds marks the restroke, after which both swing twice as far; below, a table of the largest sample step at the swap against the sine's bound, the level and the pitch error"}
 val live = StrokePlayheadsDocs.liveRestroke()

@@ -1619,21 +1619,30 @@ class FieldBackdoor:
         wait_frames: int,
         timeout: float,
         uid: str | None = None,
+        window_title: str | None = None,
+        crop: list[int] | None = None,
     ) -> dict[str, Any]:
         self.logger.log(
             "native_window_screenshot_start",
             path=path,
             waitFrames=wait_frames,
             timeout=timeout,
+            windowTitle=window_title,
+            crop=crop,
         )
+        request: dict[str, Any] = {
+            "path": path,
+            "waitFrames": wait_frames,
+            "captureTimeoutMs": max(1, math.ceil(timeout * 1000)),
+            "uid": self.require_box_reference(uid)[0] if uid is not None else None,
+        }
+        if window_title:
+            request["windowTitle"] = window_title
+        if crop:
+            request["crop"] = crop
         event = await self.call_for_single_reply(
             "agent-native-window-screenshot",
-            {
-                "path": path,
-                "waitFrames": wait_frames,
-                "captureTimeoutMs": max(1, math.ceil(timeout * 1000)),
-                "uid": self.require_box_reference(uid)[0] if uid is not None else None,
-            },
+            request,
             # The authored budget bounds server work; allow its terminal reply to
             # arrive instead of racing the server's timeout at the same deadline.
             timeout=timeout + 1.0,
@@ -2521,11 +2530,27 @@ class FieldBackdoor:
                 payload = dict(payload)
                 payload["operationSuccess"] = bool(payload.get("success"))
                 payload["executionErrors"] = problems
-                payload["errors"] = list(dict.fromkeys([*(payload.get("errors") or []), *problems]))
+                server_errors = [str(e) for e in payload.get("errors") or []]
+                # The server's verdict line quotes the box's diagnostic ("uid/code:1 [rev]: text");
+                # the same failure echoed as an output line is one error, not two.
+                fresh = [p for p in problems if not any(p in e for e in server_errors)]
+                payload["errors"] = list(dict.fromkeys([*server_errors, *fresh]))
                 payload["error"] = "\n".join(problems)
                 if fail_on_error:
                     payload["success"] = False
-                    payload["message"] = f"{payload.get('message', '')} Execution failed: {problems[0]}".strip()
+                    # The server's summary counted only operation failures; reviewers read its
+                    # `errors=N`, so it must agree with the `errors` list it sits beside.
+                    summary = re.sub(
+                        r"\berrors=\d+", f"errors={len(payload['errors'])}", str(payload.get("message", "")), count=1
+                    )
+                    first_uid = next(
+                        (str(line.get("uid")) for line in output
+                         if isinstance(line, dict) and line.get("uid") and str(line.get("html", "")).strip()
+                         and line.get("kind") in ("error", "err")),
+                        "",
+                    )
+                    where = f" in box {first_uid}" if first_uid and first_uid not in problems[0] else ""
+                    payload["message"] = f"{summary} Execution failed{where}: {problems[0]}".strip()
                 else:
                     payload["executionErrorsIgnored"] = True
         return payload
@@ -3610,7 +3635,11 @@ def build_command_parser() -> argparse.ArgumentParser:
 
     native_screenshot = subparsers.add_parser("native-screenshot", add_help=False)
     native_screenshot.add_argument("path")
-    native_screenshot.add_argument("--uid")
+    native_screenshot.add_argument("--uid", help="A box holding the window, or a child of one")
+    native_screenshot.add_argument("--window", dest="window_title", default=None,
+                                   help="Part of the window's title instead of --uid, e.g. 'PSW Five · wall'")
+    native_screenshot.add_argument("--crop", default=None,
+                                   help="x,y,width,height in the window's own pixels: a 1:1 look at part of a large window")
     native_screenshot.add_argument("--wait-frames", type=int, default=30)
     native_screenshot.add_argument("--timeout", type=float)
 
@@ -3995,6 +4024,21 @@ def build_command_parser() -> argparse.ArgumentParser:
     agent_eval_parser.add_argument("--calibrate", action="store_true",
                                    help="Re-mine the corpus: run every candidate's solution twice and derive its checks")
     agent_eval_parser.add_argument("--timeout", type=float)
+
+    tools_parser = subparsers.add_parser("tools", add_help=False)
+    tools_parser.add_argument("--filter", default="", help="Only tools whose name contains this (case-insensitive)")
+    tools_parser.add_argument("--schema", action="store_true", help="Include each tool's argument schema")
+    tools_parser.add_argument("--focus-box", default=None, help="List tools as this box's chat sees them")
+    tools_parser.add_argument("--timeout", type=float)
+
+    tool_parser = subparsers.add_parser("tool", add_help=False)
+    tool_parser.add_argument("name", help="A tool name as `tools` lists it, e.g. RecallLook")
+    tool_parser.add_argument("--args", dest="tool_args", default="", help="Arguments as one JSON object")
+    tool_parser.add_argument("--args-file", default="", help="Read the JSON arguments object from this file")
+    tool_parser.add_argument("--arg", dest="tool_arg", action="append", default=[],
+                             help="key=value; value is parsed as JSON when it can be, else taken as a string. Repeatable")
+    tool_parser.add_argument("--focus-box", default=None)
+    tool_parser.add_argument("--timeout", type=float)
 
     ai_chat_parser = subparsers.add_parser("ai-chat", add_help=False)
     ai_chat_parser.add_argument("uid", help="The box whose AI4 chat to read: a uid, a unique uid prefix or a name")
@@ -4489,11 +4533,21 @@ async def dispatch_command(
 
     if args.command == "native-screenshot":
         timeout = command_timeout(args.timeout, client.default_timeout)
+        crop = None
+        if args.crop:
+            try:
+                crop = [int(round(float(v))) for v in str(args.crop).split(",")]
+            except ValueError as exc:
+                raise BackdoorError(f"--crop wants x,y,width,height, got {args.crop!r}") from exc
+            if len(crop) != 4 or crop[2] <= 0 or crop[3] <= 0:
+                raise BackdoorError(f"--crop wants x,y,width,height with a positive size, got {args.crop!r}")
         data = await client.native_window_screenshot(
-            path=args.path,
+            path=os.path.abspath(args.path),
             wait_frames=args.wait_frames,
             timeout=timeout,
             uid=args.uid,
+            window_title=args.window_title,
+            crop=crop,
         )
         data = await annotate_screenshot_size(client, data, browser=False)
         ok = bool(data.get("ok"))
@@ -5353,6 +5407,64 @@ async def dispatch_command(
                                                        else data.get("passed") == data.get("population"))
         result = command_result(command_line, ok, data=data, events=[])
         client.logger.log("command_dispatch_complete", commandLine=command_line, ok=ok)
+        return result
+
+    if args.command == "tools":
+        # The AI tools the attached document offers, including box-authored ones (aiTool, registerLookTools,
+        # registerStudyTools): the same list Field's MCP bridge serves, for a harness that has no MCP.
+        timeout = args.timeout or client.default_timeout
+        focus = client.resolve_box_token(args.focus_box) if args.focus_box else None
+        descriptors = await client.ai_tools_list(timeout=timeout, focus_box=focus)
+        wanted = args.filter.lower()
+        tools = []
+        for d in descriptors:
+            name = str(d.get("name") or "")
+            if not name or (wanted and wanted not in name.lower()):
+                continue
+            entry: dict[str, Any] = {"name": name, "description": str(d.get("description") or "")}
+            if not args.schema:
+                entry["description"] = entry["description"].split(". ")[0][:200]
+                properties = (d.get("inputSchema") or {}).get("properties") or {}
+                entry["args"] = sorted(properties)
+            else:
+                entry["inputSchema"] = d.get("inputSchema")
+            tools.append(entry)
+        result = command_result(command_line, True, data={"count": len(tools), "tools": tools}, events=[])
+        client.logger.log("command_dispatch_complete", commandLine=command_line, ok=True, timedOut=False)
+        return result
+
+    if args.command == "tool":
+        arguments: dict[str, Any] = {}
+        text = Path(args.args_file).read_text() if args.args_file else args.tool_args
+        if text.strip():
+            try:
+                parsed = json.loads(text)
+            except json.JSONDecodeError as exc:
+                raise BackdoorError(f"tool --args is not valid JSON: {exc}") from exc
+            if not isinstance(parsed, dict):
+                raise BackdoorError("tool --args must be a JSON object")
+            arguments.update(parsed)
+        for spec in args.tool_arg:
+            key, sep, raw = str(spec).partition("=")
+            if not sep or not key:
+                raise BackdoorError(f"tool --arg wants key=value, got {spec!r}")
+            try:
+                arguments[key] = json.loads(raw)
+            except json.JSONDecodeError:
+                arguments[key] = raw
+        focus = client.resolve_box_token(args.focus_box) if args.focus_box else None
+        payload = await client.ai_tool_call(
+            name=args.name, arguments=arguments, timeout=args.timeout or max(client.default_timeout, 120.0), focus_box=focus
+        )
+        tool_result = payload.get("result")
+        failed = isinstance(tool_result, dict) and (tool_result.get("success") is False or tool_result.get("ok") is False)
+        ok = bool(payload.get("ok", False)) and not failed
+        data = {"name": args.name, "result": tool_result, "error": payload.get("error")}
+        images = payload.get("images") or []
+        if images:
+            data["images"] = [{"caption": i.get("caption", ""), "bytes": len(str(i.get("dataUrl", "")))} for i in images]
+        result = command_result(command_line, ok, data=data, events=[])
+        client.logger.log("command_dispatch_complete", commandLine=command_line, ok=ok, timedOut=False)
         return result
 
     if args.command == "ai-chat":

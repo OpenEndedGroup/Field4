@@ -2092,6 +2092,8 @@ The box's `fragment` tab holds the velocity step, advection, buoyancy and confin
 
 `smoke.readFlow()` copies one frame's velocity and density back as images, which is how the plume's critical points and separatrices are found in [Flow from a simulation](vector_field_topology.md#flow-from-a-simulation).
 
+The pressure solve is a Poisson equation on a grid. [Walk on Spheres](walk_on_spheres.md) solves the same kind of equation with no grid at all, one point at a time, for Dirichlet values on drawn FLine boundaries.
+
 ## A forest fire { #forest-fire }
 
 [`ShaderForestFireSystem`](reference/alife.md#alife-fire-kt-shaderforestfiresystem) spreads fire through a forest. Each texel is a tree or bare ground, decided once from a hash of its position, and each tree is ready to burn, burning, or recovering. A ready tree catches from a burning neighbour, by chance: each burning neighbour gets one try per frame with probability `spreadProbability`, half by default. A tree burns for a few frames, then cannot burn again until it has recovered. Because trees recover, the fire never runs out of fuel, and a front can be followed by another one through the same trees. There are four kinds of fire, one per colour channel, and they compete: a tree that catches one kind is not available to the others until it has recovered. This box builds a forest the shape of the window:
@@ -2993,7 +2995,7 @@ halves, each simplified to a quarter of its triangles. On the left the halves we
 freely; on the right with their borders locked (`meshopt_SimplifyLockBorder`), so the seam keeps
 every vertex it started with:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-seams.png" capture="box" open-outputs="true" wait="2" timeout="180" embed=true name="cluster-lod-seams" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_crack" alt="Two unrolled wireframes of a torus strip, orange half above the seam and blue half below. Left, simplified separately: the long triangles of the two halves meet the seam at different vertices. Right, with locked borders: both halves keep the dense row of seam vertices and meet exactly."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-seams.png" capture="box" open-outputs="true" wait="2" timeout="180" embed=true name="cluster-lod-seams" requires="meshoptimizer" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_crack" alt="Two unrolled wireframes of a torus strip, orange half above the seam and blue half below. Left, simplified separately: the long triangles of the two halves meet the seam at different vertices. Right, with locked borders: both halves keep the dense row of seam vertices and meet exactly."}
 // dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "locked borders"
 val lockL = ClusterLod.simplify(pos, left, target, lockBorder = true).first
 ```
@@ -3320,6 +3322,8 @@ measures RectSL's differentiable raster against exact area.
   [OpenDLSS-NR](open_dlss_nr.md) applies a neural filter to rendered images.
 - [Particles, cloth and constraints](physics.md) covers particle and constraint simulation.
   [Pressure membranes](pressure_membranes.md) builds inflated surfaces from pressure and tension.
+- [Multi-GPU](multi_gpu.md) puts a renderer on each of several GPUs, copies buffers between them
+  every frame, and draws a million particles in stereo across an LED wall, one card per eye.
 - In a headset, put [stereo video in a room](stereo_video.md), use
   [body and hand tracking](body_tracking.md), or place an [eye-tracked gaze marker](openxr_eye_intersection.md).
 

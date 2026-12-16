@@ -219,7 +219,8 @@ point: the verdict is waived, `data.errors` is still filled in, and
 `macro run` / `macro undo` (and their `transcript` aliases) also fail when the
 returned box output contains an execution error (empty clear packets are ignored).
 `data.operationSuccess` preserves the server's operation verdict, while `data.executionErrors`, `data.errors`,
-and `data.error` preserve the box diagnostics. `--no-fail-on-error` explicitly waives
+and `data.error` preserve the box diagnostics; `data.message` then carries `errors=N` equal to
+the length of `data.errors` (not the server's operation-only count) and names the first failing box. `--no-fail-on-error` explicitly waives
 the execution verdict, not a failed operation, and records `data.executionErrorsIgnored`.
 Successful operations are not rolled back by this reporting change.
 
@@ -250,6 +251,17 @@ document opening a window cannot redirect the capture. Without `--uid`, exactly
 one distinct live window must be bound in the current document. Multiple windows
 or ambiguous parents fail explicitly instead of selecting whichever opened last.
 Unknown target uids fail without falling back to a different renderer.
+
+A document often keeps its window on one box (say `window`) while other boxes reach it with
+`root.named(...)` instead of being its children, so `--uid` of the box you are thinking about can
+miss. The refusal then lists the boxes that do hold a live window, with each window's title. Name
+the window by its title instead with `--window` (part of the title, any case):
+`native-screenshot /tmp/wall.png --window "PSW Five · wall" --wait-frames 4`. This is a copy of
+the swapchain image the renderer presents next, so it shows the frame after the change you just
+made, which an X11 grab (`xwd`, `import`) taken right after a run does not. A large window comes
+back far bigger than an image reader shows at 1:1 (the 12,816 px wall is shrunk about six times);
+`--crop x,y,width,height`, in the window's own pixels, keeps just that region. The result reports
+`imagePixelWidth`/`imagePixelHeight`.
 
 **`open <name>` must exist unless you say `--create`.** Opening a name that is not in the
 server's workspace is how a document gets *created* in Field, so the server answers with a
@@ -397,7 +409,7 @@ asymmetry is the other easy mistake: the `-window` commands take the box through
 | `screenshot-window` | `path` | `--uid --property --with-editor --open-outputs --expect-outputs --no-pan --wait-ms --preserve-selection --include-notifications --timeout` |
 | `screenshot-editor` | `uid path` | `--property --padding --open-outputs --expect-outputs --no-pan --timeout` |
 | `screenshot-box` | `uid path` | `--padding --open-outputs --no-open-outputs --expect-outputs --no-pan --open-details --preserve-selection --include-notifications --scale --timeout` |
-| `native-screenshot` | `path` | `--uid --wait-frames --timeout` |
+| `native-screenshot` | `path` | `--uid --window --crop --wait-frames --timeout` |
 | `record-native` | `path` | `--uid --duration --timeout --width --crf` |
 | `wait-native-renderer` | `[uid]` | `--frames --timeout` |
 | `record-window` | `path` | `--uid --property --with-editor --open-outputs --expect-outputs --no-pan --duration --fps --frame-synchronous --restart-target --timeout` |
@@ -616,6 +628,25 @@ the next one itself when they finish. `--stop-waiting` ends the wait (the builds
 `agent-task --chat-box` returns when its turn ends, which for a turn that awaits builds is before they
 finish, and its checks see the document as it was then; poll `ai-chat` for the resumed turn. See
 [`public/docs/ai4_long_builds.md`](../../public/docs/ai4_long_builds.md).
+
+### A document's own tools: `tools`, `tool`
+
+Box code can give the document's agents tools (`aiTool { }`; ready-made sets such as
+`registerLookTools` for keyframe looks and `registerStudyTools`). Field's MCP bridge serves
+them as `field_*` tools. A harness without MCP reaches the same ones from the backdoor:
+
+```bash
+uv run --project . --group backdoor python tools/field_backdoor.py --json --port 9092 --attach-existing --document psw_five \
+  --command 'tools --filter Look' \
+  --command 'tool RecallLook --arg name="dead channel"' \
+  --command 'tool SetLookLanes --args "{\"lanes\": {\"grade.gain\": 1.4}}"'
+```
+
+`tools` lists name, first sentence of the description and argument names (`--schema` for the
+full argument schemas, `--filter` to narrow by name). `tool <Name>` takes `--args` (one JSON
+object), `--args-file`, or repeated `--arg key=value` (the value is parsed as JSON when it can
+be). `ok` is false when the call fails or the tool reports failure. Look for one of these before
+writing a macro that runs Kotlin for something a document does often.
 
 ## Suite entrypoints
 

@@ -151,10 +151,10 @@ does exactly that and nothing else.
 
 ## Editing the directory under a running Field
 
-Field watches the document directory while it is open, and the three artifacts get three different
-treatments. `src/jvmMain/kotlin/afield/document/persistence/FileWatchManager.kt:291#if (file.name == SavingContext.METADATA_EDN) {`
-is the branch. For the same thing as a task, editing a box's code in your own editor, see
-[Editing a document from outside Field](editing_from_outside.md).
+Field watches the document directory while the document is open. It applies sidecar changes and
+reconciles changes to `metadata.edn`. To edit a box's code in your own editor, follow
+[Editing a document from outside Field](editing_from_outside.md). The watcher is implemented in
+[FileWatchManager.kt](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/document/persistence/FileWatchManager.kt).
 
 **A sidecar edit is picked up.** An external write to `<box>_<property>_.<ext>` reloads that property
 onto that box and resynchronizes it; if the box id in the filename is not in the session, the watcher

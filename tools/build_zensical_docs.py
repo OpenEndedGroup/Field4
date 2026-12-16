@@ -520,12 +520,26 @@ def loris_executable_path(repo_root: Path) -> Path:
     return next((p for p in choices if p.is_file()), choices[0])
 
 
+def meshoptimizer_library_path(repo_root: Path) -> Path:
+    """Where `afield.geometry.mesh.MeshoptimizerLibrary` will look: `AFIELD_MESHOPTIMIZER_LIBRARY`, else the
+    library path `./gradlew prepareMeshoptimizer` recorded in `build/meshoptimizer.path`."""
+    override = os.environ.get("AFIELD_MESHOPTIMIZER_LIBRARY", "").strip()
+    if override:
+        return Path(override).expanduser()
+    recorded = repo_root / "build/meshoptimizer.path"
+    if recorded.is_file() and (text := recorded.read_text(encoding="utf-8").strip()):
+        path = Path(text)
+        return path if path.is_absolute() else repo_root / path
+    return repo_root / "build/meshoptimizer/liblwjgl_meshoptimizer.dylib"
+
+
 NATIVE_PREREQUISITES: dict[str, tuple[Any, str]] = {
     "loris": (loris_executable_path, "./gradlew buildLorisNative"),
     "ceres": (ceres_library_path, "./gradlew buildCeresRedistributable"),
     "manifold": (manifold_library_path, "./gradlew buildManifoldNative"),
     "solidcraft": (solidcraft_library_path, "./gradlew buildSolidCraftNative"),
     "tetgen": (tetgen_library_path, "./gradlew buildTetgenNative"),
+    "meshoptimizer": (meshoptimizer_library_path, "./gradlew prepareMeshoptimizer"),
     "opennurbs": (opennurbs_library_path, "./gradlew buildOpenNurbsNative"),
     "morse-smale": (
         native_geometry_library_path("morse-smale", "field_morse_smale", "AFIELD_MORSE_SMALE_LIBRARY"),

@@ -65,7 +65,7 @@ enum class ReleasePolicy {
         fun forKind(kind: String, hasSlot: Boolean = true): ReleasePolicy = when (kind) {
             LifecycleKinds.CONTROL_CALLBACK -> ACCUMULATING
             LifecycleKinds.AUDIO_PATCH, LifecycleKinds.PATSYNTH_FEEDER, LifecycleKinds.STREAM_PROCESS -> RUNNING
-            LifecycleKinds.RENDER_MODULE, LifecycleKinds.RUNLOOP_PRE_RUN, LifecycleKinds.RUNLOOP_POST_RUN -> KEYED
+            LifecycleKinds.RENDER_MODULE, LifecycleKinds.GPU_RESOURCES, LifecycleKinds.RUNLOOP_PRE_RUN, LifecycleKinds.RUNLOOP_POST_RUN -> KEYED
             else -> if (hasSlot) KEYED else RUNNING
         }
 

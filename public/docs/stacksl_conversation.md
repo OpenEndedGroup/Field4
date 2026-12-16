@@ -94,9 +94,16 @@ The **study card** in the program box's output is the person's side of the study
   already knows about each one: the operand it took the number as (`mix amount`, `smoothstep high`,
   `multiply b`), the line it is on, and that line's comment. That operand is exact, but a program
   whose numbers mostly scale and offset reads as a column of `multiplies`. It is what a slider says
-  until the names arrive, and it stays on the slider's tooltip. The names are stored with the study,
-  by the program's shape, so turning or keeping a number never asks again, and the model's Inspect
-  lists each knob by the same name;
+  until the names arrive, and it stays on the slider's tooltip. A number stored under a name in the
+  program says that name first: `uv 3 * >glow` reads `glow · multiplies`, `0.6 >amount` read
+  later by `mix` reads `amount · mix amount`, a component of `[0.3,0.7] uv + >probe`
+  reads `probe.x · adds`, and a number inside `: warp … ;` starts with `warp`. The names are stored with
+  the study, by the program's shape, so turning or keeping a number never asks again, and the
+  model's Inspect lists each knob by the same name. A slider's track runs −1..2 for a number
+  between 0 and 1, and much further for a whole number such as a pixel count (`16` runs to 2000),
+  and it is never a limit: click the value and type any number past either end, and the track
+  widens to it, or ++shift++-drag to push the number by a factor, about doubling it every 200
+  pixels, with no end;
 - **keys**: **Capture these numbers as a key** keeps every number at once, under a name. A key is a
   keyframe key like any other ([keyframer](keyframer_examples.md)), saved in the study's folder with its
   version history. Click a key to move every slider to it, or choose two and drag **blend** to move

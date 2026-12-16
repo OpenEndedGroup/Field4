@@ -14,6 +14,7 @@ import afield.simulation.agents.ShaderPhysarumSystem
 import afield.simulation.agents.TrailField
 import afield.simulation.agents.topShare
 import afield.simulation.agents.stepTimes
+import afield.graphics.vulkan.buffers.gpuAllocationCensus
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.math.exp
@@ -82,6 +83,7 @@ object PhysarumGpuSmoke {
             Box.withBoxContextNow(hostBox("trail-followers")) { check("followers") { followers(renderer, window) } }
             Box.withBoxContextNow(hostBox("trail-field")) { check("trail field") { trailField(renderer, window) } }
             Box.withBoxContextNow(hostBox("physarum-placement")) { check("placement") { placement(renderer, window) } }
+            Box.withBoxContextNow(hostBox("physarum-rebuild")) { check("rebuild releases") { rebuildReleases(renderer, window) } }
         } catch (t: Throwable) {
             println("FAIL: ${t.message}")
             t.printStackTrace()
@@ -269,6 +271,32 @@ object PhysarumGpuSmoke {
         renderer.renderList.preTargets.remove("followers-trail-field")
         println(" -- followers: mean distance from the ring ${"%.1f".format(before)} px -> ${"%.1f".format(after)} px")
         expect("gradient followers gather on the trail they climb (mean ring distance halves)", after < 0.5 * before)
+    }
+
+    /**
+     * Building the same-named system ten times — what ten re-runs of its box do — must leave the
+     * renderer's VMA allocations where one build put them: each build releases the last one's
+     * buffers and images through `ownGpuResources`. Before that, every build added 3 buffers.
+     */
+    private fun rebuildReleases(renderer: Renderer, window: Window) {
+        fun build() = ShaderPhysarumSystem(renderer) {
+            name = "physarum-rebuild"
+            width = 128
+            height = 128
+            agentCount = 10_000
+        }
+        // Every build stays reachable, as a box's old variables can, so only an explicit release frees it.
+        val kept = mutableListOf(build())
+        pump(renderer, window, 2)
+        val one = gpuAllocationCensus(renderer)
+        repeat(9) { kept += build(); pump(renderer, window, 2) }
+        // the retirement queue frees released handles 8 x numImages submitted frames later
+        pump(renderer, window, 8 * renderer.numImages + 4)
+        val ten = gpuAllocationCensus(renderer)
+        println(" -- rebuild: after 1 build vma=${one.vmaAllocations} (${one.vmaBytes} B) images=${one.handlesByKind["Image"]}; " +
+                "after 10 vma=${ten.vmaAllocations} (${ten.vmaBytes} B) images=${ten.handlesByKind["Image"]} (${kept.size} kept)")
+        expect("ten same-named builds hold no more VMA memory than one", ten.vmaAllocations <= one.vmaAllocations && ten.vmaBytes <= one.vmaBytes)
+        expect("ten same-named builds hold no more images than one", (ten.handlesByKind["Image"] ?: 0) <= (one.handlesByKind["Image"] ?: 0))
     }
 
     /** One agent standing still at a known pixel must deposit on exactly that pixel, or sensing reads a mirrored field. */

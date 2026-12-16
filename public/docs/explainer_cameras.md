@@ -2061,6 +2061,650 @@ Phones that go further fold the light more than once. A *tetraprism* bounces it 
 block of glass, so the light travels several times the block's length before it reaches the lens; each
 bounce is another `Fold` in the prescription, and the same tracing applies.
 
+## Film language
+
+Everything so far is about how a camera makes a picture. A film crew also needs words for *which*
+picture: how much of the actor the frame holds, where the camera stands, what the lens does as the
+camera moves. This part names those choices, using the same ray-traced camera, now pointed at a
+person.
+
+The vocabulary is common to film schools and shot lists. The order here follows the catalogue of
+techniques at [Scene](https://scene.p10node.org/en), whose "name my shot" lab is the model for the
+one at the end of this part.
+
+### The dolly zoom
+
+<figure class="field-margin-figure" markdown>
+![The slide “The dolly zoom” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/dolly-zoom.png)
+</figure>
+
+Walk the camera back and zoom in at the same rate and the actor stays the same size while the room
+behind them stretches away. Hitchcock used it for the vertigo in *Vertigo*; it has been called a
+dolly zoom, or a trombone shot, since.
+
+It works because an object's size in the picture is its size times the focal length over its
+distance. Hold the ratio of focal length to distance fixed and everything at the actor's distance
+keeps its size; everything nearer or further does not. Below, the lens is tied to the slider:
+`sensorDistance = lensPerMetre * distance`. Drag it, and the pillars behind the figure close in as
+the lens lengthens, while the figure holds still. The four stops underneath are the same move at
+1.5, 3, 6 and 12 metres.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/dolly_zoom.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-dolly_zoom" alt="A ray-traced figure in a blue shirt standing between two rows of sandy pillars on a checkerboard, with a camera distance slider, and below it four smaller frames of the same figure at the same size from 1.5 m with a 20 mm lens to 12 m with a 158 mm lens, the pillars behind growing larger and closer from frame to frame"}
+:::fold imports
+import afield.simulation.optics.*
+:::endfold
+
+// A figure between two rows of pillars that run away from the camera.
+val figure = ShotFigure.standing()
+val pillars =
+    [2.0, 5.0, 8.0, 11.0].flatMap { z ->
+        [-1.4, 1.4].flatMap { x -> (0 until 8).map { k -> OpticsSphere(x, 0.25 + 0.3 * k, z, 0.25, 0.85, 0.7, 0.45) } }
+    }
+val scene = figure.scene(pillars)
+val chest = 1.3
+
+// The coupling: the lens grows with the distance, so the figure stays the same size in the frame.
+val lensPerMetre = 0.55
+fun camera(distance: Double) = SensorCamera(
+    y = chest,
+    z = -distance,
+    lookY = chest,
+    lookZ = 0.0,
+    sensorDistance = lensPerMetre * distance,
+    apertureDiameter = 0.005,
+)
+
+fun label(c: SensorCamera, distance: Double) =
+    "%.1f m, %.0f mm: %s".format(distance, c.equivalentFocalLength, nameShot(c, figure)?.size?.label)
+
+fun draw(distance: Double) {
+    val c = camera(distance)
+    display(
+        "dolly zoom",
+        c.render(scene, 330, 220, samples = 6).html(width = 480) +
+            "<p style='font-size:14px;margin:6px 0'>" +
+            label(c, distance) +
+            "</p>",
+    )
+}
+
+draw(3.0)
+slider("camera distance", 1.5, 14.0, step = 0.25, initialValue = 3.0) { draw(it) }
+
+// Four stops along the move, side by side.
+val stops =
+    [1.5, 3.0, 6.0, 12.0].joinToString("") { d ->
+        val c = camera(d)
+        "<figure style='margin:0'>" +
+            c.render(scene, 180, 120, samples = 6).html(width = 256) +
+            "<figcaption style='font-size:12px'>" +
+            label(c, d) +
+            "</figcaption></figure>"
+    }
+display("four stops", "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>$stops</div>")
+```
+
+### Shot sizes
+
+<figure class="field-margin-figure" markdown>
+![The slide “Shot sizes” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/shot-sizes.png)
+</figure>
+
+A shot's size is named by where the bottom of the frame cuts the body. With the feet in, it is a
+wide shot or a full shot, depending on how much of the frame the person fills. Then the cut moves
+up: across the legs is a *medium wide* shot (an American shot, in older books), at the waist a
+*medium* shot, across the chest a *medium close-up*, at the shoulders a *close-up*, and above the
+chin, where only part of the face is left, an *extreme close-up*.
+
+`nameShot(camera, figure)` does the naming. It projects the figure's landmarks (top of head, eyes,
+chin, shoulders, waist, knees, feet) through the camera, finds where the frame's bottom edge falls
+between them, and reads off the size. Each caption below is its answer for the picture above it;
+the cameras are level at eye height (raised to 1 m for the three widest) and only the distance and
+lens change.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/shot_sizes.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-shot_sizes" alt="Eight ray-traced frames of the same figure, each captioned with its shot size: a tiny figure on a vast checkerboard (extreme wide shot), a small whole figure (wide shot), the whole figure filling the frame (full shot), the figure cut at the thighs (medium wide shot), at the waist (medium shot), across the chest (medium close-up), head and shoulders (close-up), and the face filling the frame (extreme close-up)"}
+:::fold imports
+import afield.simulation.optics.*
+:::endfold
+
+val figure = ShotFigure.standing()
+val scene = figure.scene()
+val eyes = 1.75 * BodyLandmark.Eyes.heightFraction
+
+// A camera [distance] in front of the figure at [height], aimed level, with a lens of [mm]. Its
+// caption is what nameShot calls the picture.
+fun shot(distance: Double, mm: Double, height: Double = eyes): String {
+    val camera = SensorCamera(
+        y = height,
+        z = -distance,
+        lookY = height,
+        lookZ = 0.0,
+        sensorDistance = mm / 24,
+        apertureDiameter = 0.005,
+    )
+    return "<figure style='margin:0'>" +
+        camera.render(scene, 210, 140, samples = 8).html(width = 256) +
+        "<figcaption style='font-size:12px'>" +
+        nameShot(camera, figure)?.size?.label +
+        "</figcaption></figure>"
+}
+
+val strip = [
+    shot(30.0, 50.0, height = 1.0),
+    shot(12.0, 50.0, height = 1.0),
+    shot(6.0, 50.0, height = 1.0),
+    shot(8.5, 100.0),
+    shot(5.0, 100.0),
+    shot(2.6, 100.0),
+    shot(2.0, 150.0),
+    shot(1.0, 150.0),
+]
+display(
+    "shot sizes",
+    "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>" + strip.joinToString("") + "</div>",
+)
+```
+
+### Camera angles
+
+<figure class="field-margin-figure" markdown>
+![The slide “Camera angles” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/camera-angles.png)
+</figure>
+
+The angle is where the camera stands relative to the subject's eyes. Within about ten degrees of
+them is *eye level*, the neutral choice. Above, looking down, is a *high angle*, which tends to make
+a person look smaller; straight down from overhead is a *bird's-eye view*. Below, looking up, is a
+*low angle*, which tends to make them loom; from the ground it becomes a *worm's-eye view*. Rolling
+the camera so the horizon tilts gives a *Dutch angle*, a sign that something is off.
+
+`nameShot` measures the angle as the camera's elevation seen from the eyes, and counts a roll of
+five degrees or more as Dutch. Each frame below is 3 m from the eyes (closer for the worm's eye, which sits on the floor), aimed at the chest; the
+caption gives the elevation it measured.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/camera_angles.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-camera_angles" alt="Six ray-traced frames of the figure, captioned eye level (+0°), high angle (+30°), bird's-eye view (+80°) looking straight down on the head and shoulders, low angle (-30°), worm's-eye view (-65°) looking steeply up, and eye level, Dutch, with the horizon tilted"}
+:::fold imports
+import afield.simulation.optics.*
+:::endfold
+
+val figure = ShotFigure.standing()
+val scene = figure.scene()
+val eyes = figure.landmarks.getValue(BodyLandmark.Eyes)
+
+// A camera 3 m from the figure's eyes, [elevation] degrees above them (negative: below), aimed at
+// the chest, turned by [roll]. Steeply below, it comes closer so as to stay above the floor.
+fun shot(elevation: Double, roll: Double = 0.0): String {
+    val e = elevation * PI / 180
+    val r = if (e < 0) min(3.0, (eyes[1] - 0.05) / -sin(e)) else 3.0
+    val camera = SensorCamera(
+        y = eyes[1] + r * sin(e),
+        z = -r * cos(e) - 0.001,
+        lookY = 1.25,
+        lookZ = 0.0,
+        sensorDistance = 1.0,
+        apertureDiameter = 0.005,
+        rollDegrees = roll,
+    )
+    val name = nameShot(camera, figure)!!
+    return "<figure style='margin:0'>" +
+        camera.render(scene, 210, 140, samples = 8).html(width = 256) +
+        "<figcaption style='font-size:12px'>" +
+        name.angle.label +
+        (if (name.dutch) ", Dutch" else "") +
+        " (%+.0f°)".format(name.elevation) +
+        "</figcaption></figure>"
+}
+
+val strip = [shot(0.0), shot(30.0), shot(80.0), shot(-30.0), shot(-65.0), shot(0.0, roll = 20.0)]
+display(
+    "angles",
+    "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>" + strip.joinToString("") + "</div>",
+)
+```
+
+### Name my shot
+
+<figure class="field-margin-figure" markdown>
+![The slide “Name my shot” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/name-my-shot.png)
+</figure>
+
+Here the camera is yours. Move it, change the lens, roll it, walk it round the figure, and the name
+underneath changes with it. Aim it away and there is nothing to name.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/name_my_shot.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-name_my_shot" alt="A ray-traced frame of the figure from a camera at eye height, with the name of the shot written underneath it, and sliders for distance, camera height, aim, lens, roll and orbit"}
+:::fold imports
+import afield.simulation.optics.*
+:::endfold
+
+// Name my shot: move the camera, and nameShot says what the picture is called.
+val figure = ShotFigure.standing()
+val scene = figure.scene()
+var distance = 3.0
+var height = 1.6
+var lens = 50.0
+var roll = 0.0
+var orbit = 0.0
+var aim = 1.3
+
+fun draw() {
+    val a = orbit * PI / 180
+    val camera = SensorCamera(
+        x = -distance * sin(a),
+        y = height,
+        z = -distance * cos(a),
+        lookY = aim,
+        lookZ = 0.0,
+        sensorDistance = lens / 24,
+        apertureDiameter = 0.005,
+        rollDegrees = roll,
+    )
+    val name = nameShot(camera, figure)?.toString() ?: "no subject in frame"
+    display(
+        "shot",
+        camera.render(scene, 300, 200, samples = 6).html(width = 540) +
+            "<p style='font-size:20px;margin:8px 0'>$name</p>",
+    )
+}
+
+draw()
+controlGroup {
+    slider("distance (m)", 0.5, 30.0, step = 0.1, initialValue = 3.0) {
+        distance = it
+        draw()
+    }
+    slider("camera height (m)", 0.1, 8.0, step = 0.05, initialValue = 1.6) {
+        height = it
+        draw()
+    }
+    slider("aim at height (m)", 0.0, 2.0, step = 0.05, initialValue = 1.3) {
+        aim = it
+        draw()
+    }
+    slider("lens (mm)", 18.0, 300.0, step = 1.0, initialValue = 50.0) {
+        lens = it
+        draw()
+    }
+    slider("roll (°)", -30.0, 30.0, step = 1.0, initialValue = 0.0) {
+        roll = it
+        draw()
+    }
+    slider("orbit (°)", -90.0, 90.0, step = 1.0, initialValue = 0.0) {
+        orbit = it
+        draw()
+    }
+}
+```
+
+### Naming real frames
+
+To name the shots of a real film, show each one to a vision model with the same definitions this
+page uses: where the frame cuts the body for the size, where the camera is against the eyes for the
+angle. [`fieldcv.vlm`](python_cv.md) does that for every shot of a clip, from its middle frame, and
+asks for an answer it can read: the size, the angle, the person it judged, and one line on where the
+frame cuts them.
+
+```diffstatic {data-lang=python}
+import fieldcv as cv4
+from fieldcv import vlm
+
+path = cv4.sample_path("charade")
+for name in vlm.name_shots(path):
+    print(name.size, name.angle, name.subject, "-", name.reason)
+```
+
+For *Charade*'s first shot, gpt-6.1-sol answered `MCU EyeLevel woman in black with high hair - The
+bottom edge cuts across her chest, with her head and shoulders in frame.` The model is whichever one **Film shot namer** (`ai4.film-shots`) is set to on Field's
+[LLMs page](llms.md); `vlm.name_shots(path, registration="local")` asks a particular one instead.
+Each answer also records how long it took, the tokens, and the cost when the provider reports it.
+
+!!! note "Pick a model that reads images"
+    `ai4.film-shots` inherits **AI4 chat**, and not every chat model takes images: DeepSeek's, for
+    one, refuses them. OpenAI's `gpt-6.1-sol`, Claude, and a Qwen vision model on a
+    [model server of your own](local_ai.md) all do. A shot the model could not name comes back as
+    `?` with the error, and the rest of the clip carries on.
+
+The films are three three-minute excerpts that come with `fieldcv`, all public domain and all from
+the Internet Archive: the cemetery opening of *Night of the Living Dead* (George A. Romero, 1968,
+[source](https://archive.org/details/night_of_the_living_dead_dvd)), Hildy's return to the newsroom
+in *His Girl Friday* (Howard Hawks, 1940, [source](https://archive.org/details/his_girl_friday_ipod)),
+and the ski-lodge terrace in *Charade* (Stanley Donen, 1963,
+[source](https://archive.org/details/charade_202604), marked with the Public Domain Mark). The
+answer key is a set of hand labels made by one labeller, a vision model (Claude Opus 5.5) looking at
+each shot's middle frame. The cemetery and the newsroom were labelled while the rules below were
+built, so the rules have seen their answers; *Charade* was labelled from its frames before any
+detector ran on it, and is kept apart as the test.
+
+How the namers agree with the labels, with *Charade* held out:
+
+| namer | size, cemetery and newsroom (31) | size, *Charade* (50) | within one size on *Charade* | cost a shot | time a shot |
+| --- | --- | --- | --- | --- | --- |
+| Claude Opus 5.5 | 17 | 44 | 48 | $0.14 through Claude Code | 12 s |
+| OpenAI gpt-6.1-sol | 15 | 44 | 48 | $0.0024 | 10 s |
+| Qwen3.8-27B, on one RTX 4090 at home | 18 | 38 | 48 | none | 26 s |
+| the landmark rules below | 20 | 41 | 46 | none | under a second |
+
+On the film none of them had seen, the two large models name more shots than the rules, and every
+model finds the person in every shot that has one but a single shot whose middle frame is empty;
+the rules find no one in four. Their misses are one
+size off, medium against medium close-up, full against medium wide, the same boundaries two people
+argue over. The angle is not settled by any of them: nearly every shot in these films is at eye
+level, so answering "eye level" every time scores best.
+
+#### The rules, as a cross-check
+
+The same definitions can also be measured. A pose detector finds a person's landmarks in a frame:
+`fieldcv` runs MediaPipe's, which reports 33 landmarks per person, how visible it thinks each one is,
+and a place for the ones it cannot see, often beyond the edge of the frame.
+[`poseLandmarkHeights`](reference/simulation.md#filmshots-kt--poselandmarkheights) turns them into
+the seven `nameShot` uses, placing the chin and the top of the head from the eyes and the mouth, and
+[`nameFrame`](reference/simulation.md#filmshots-kt--nameframe) names the shot from where the frame
+crosses that body. It needs no model, no key and no network, and every answer comes with the number
+it was read from. When the rules and the model disagree by more than a size, or one of them finds a
+person the other does not, the shot is worth a look.
+
+The first box is Python. `find_shots` cuts each film at its hard cuts: from one frame to the next,
+the brightness histogram and the pixels both jump at a cut and barely move within a shot, even
+while the camera pans. `shot_people` then looks for people, twice, so the two versions can be set
+side by side. The first version runs the pose detector on five frames from the middle of each shot
+and keeps the one with the tallest person. The current one samples nine frames, and when none of
+them gives a pose it tries again on four overlapping quarters of the frame, each enlarged: MediaPipe
+looks for people in a small copy of the whole frame, where a distant figure is a few pixels. It also
+finds the largest face with MediaPipe's face mesh, and measures the camera's tilt from how the
+frame's upright lines lean, for the angle.
+
+```diffstatic_runner {data-lang=python screenshot="assets/explainer_cameras/film_shots_found.png" capture="editor" outputs="inline" wait="4" padding="10" w="900" h="560" timeout="900" requires="jep,python:cv2,python:mediapipe" embed=true name="film-shots-find" alt="A Python box that cuts three public-domain film excerpts into shots and runs the pose and face landmarkers on each, printing for each film its shot count and how many shots had a person found, now and in the first version."}
+:::static
+:::fold imports
+import base64, json, os, tempfile
+import cv2
+import fieldcv as cv4
+:::endfold
+
+# Three three-minute public-domain excerpts that come with fieldcv. The first two were labelled
+# while the rules were built; Charade was labelled before anything ran on it, to test on.
+films = [
+    ("cemetery", "Night of the Living Dead (George A. Romero, 1968), 3:20 to 6:20"),
+    ("newsroom", "His Girl Friday (Howard Hawks, 1940), 4:00 to 7:00"),
+    ("charade", "Charade (Stanley Donen, 1963), 4:20 to 7:20"),
+]
+
+
+:::fold people: each person's landmarks as plain lists, for JSON
+def people(found):
+    return [dict(pose=p[:, :2].tolist(), world=w.tolist(), visibility=v.tolist())
+            for p, w, v in zip(found.poses, found.world_poses, found.visibility)]
+:::endfold
+
+
+out = []
+summary = []
+for name, title in films:
+    path = cv4.sample_path(name)
+    shots = cv4.find_shots(path)                                         # split at hard cuts
+    first = cv4.shot_people(path, shots, samples=5, fallbacks=False)    # the first version
+    found = cv4.shot_people(path, shots)                                 # more frames, tiles, face, lines
+:::fold keep a thumbnail, both versions' people and the angle cues for each shot
+    rows = []
+    for f, before in zip(found, first):
+        thumb = cv2.resize(f.image, (160, 120), interpolation=cv2.INTER_AREA)
+        jpeg = base64.b64encode(cv2.imencode(".jpg", thumb, [cv2.IMWRITE_JPEG_QUALITY, 75])[1]).decode()
+        rows.append(dict(
+            start=f.shot.start_seconds, seconds=f.shot.seconds, thumb=jpeg,
+            before=people(before), people=people(f), tiled=f.tiled,
+            # Angle cues: the camera's tilt only when six or more upright lines agreed on it.
+            camera=f.camera_pitch if f.pitch_lines >= 6 else None,
+            head=f.face[2] if f.face else None,
+        ))
+    out.append(dict(name=name, title=title, shots=rows))
+    summary.append(f"{title}: {len(shots)} shots, a person found in {sum(1 for r in rows if r['people'])}"
+                   f" (first version {sum(1 for r in rows if r['before'])})")
+:::endfold
+
+# The Kotlin box beside this one reads the shots from here.
+with open(os.path.join(tempfile.gettempdir(), "field_film_shots.json"), "w") as file:
+    json.dump(out, file)
+print("\n".join(summary))
+```
+
+The second box is Kotlin. It names the largest figure in each shot both ways: the first version with
+`nameFrame` and the body's lean, and the current one with MediaPipe's visibility and
+[`shotAngleFromCues`](reference/simulation.md#filmshots-kt--shotanglefromcues). It shows a
+selection of shots it names correctly, the first of each size in each film, then the shots it still
+names wrongly with the stage each error goes back to, the three films as strips coloured by size,
+and the agreement with the labels stage by stage.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/film_shots_named.png" scale="1.5" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="film-shots-name" alt="A grid of correctly named film frames, the first of each size in each film, each captioned with its size; a smaller grid of the frames still named wrongly, each captioned with the predicted size, the hand label and the stage at fault; three coloured strips, one per film, a block per shot coloured by size; a table of shots and average shot length per film; and a table of agreement with the hand labels before and after, for size, figure found and angle, on the two films used to build the classifier and on Charade, held out."}
+:::fold imports
+import afield.simulation.optics.*
+import kotlinx.serialization.json.*
+import java.io.File
+:::endfold
+
+:::fold read the Python box's shots back, and name each one both ways
+// The shots the Python box found, read back from where it left them.
+val file = File(System.getProperty("java.io.tmpdir"), "field_film_shots.json")
+val films = Json.parseToJsonElement(file.readText()).jsonArray.map { it.jsonObject }
+fun JsonElement.numbers() = jsonArray.map { p -> p.jsonArray.map { it.jsonPrimitive.double }.toDoubleArray() }
+fun JsonElement.values() = jsonArray.map { it.jsonPrimitive.double }
+fun JsonObject.number(key: String) = this[key]?.jsonPrimitive?.doubleOrNull
+
+// One shot, named twice: [before] by the first version (pose on five frames, the body's lean for the
+// angle), [after] with visibility, and the angle from the frame's lines and the face, or uncertain.
+class Named(
+    val film: String, val index: Int, val start: Double, val seconds: Double, val thumb: String,
+    val before: FrameName?, val after: FrameName?, val angleBefore: ShotAngle?, val angleAfter: ShotAngle?,
+)
+
+val named = films.flatMap { film ->
+    film["shots"]!!.jsonArray.mapIndexed { k, s ->
+        val shot = s.jsonObject
+        val first = shot["before"]!!.jsonArray.firstOrNull()?.jsonObject
+        val person = shot["people"]!!.jsonArray.firstOrNull()?.jsonObject
+        val before = first?.let { nameFrame(it["pose"]!!.numbers(), it["world"]!!.numbers()) }
+        val after = person?.let { nameFrame(it["pose"]!!.numbers(), visibility = it["visibility"]!!.values()) }
+        Named(
+            film["name"]!!.jsonPrimitive.content, k, shot["start"]!!.jsonPrimitive.double,
+            shot["seconds"]!!.jsonPrimitive.double, shot["thumb"]!!.jsonPrimitive.content,
+            before, after, before?.angle,
+            after?.let { shotAngleFromCues(shot.number("camera"), shot.number("head")) },
+        )
+    }
+}
+
+:::endfold
+
+:::fold the hand labels, and the short names for sizes
+// The hand label for each shot, from the same frame: the size of the largest figure ("-": no one).
+// One labeller, a vision model; the cemetery and the newsroom labelled while the rules were built,
+// Charade before they ran.
+val labels = mapOf(
+    "cemetery" to ["MCU", "F", "M", "-", "EW", "F", "M", "M", "M", "W", "M", "CU", "-", "M", "-", "M", "MW", "M", "CU", "F", "CU", "-"],
+    "newsroom" to ["MW", "M", "MW", "M", "MW", "MCU", "MW", "M", "MW"],
+    "charade" to [
+        "MCU", "MCU", "MCU", "M", "MW", "F", "MCU", "MCU", "M", "MCU", "MCU", "MW", "MCU", "MCU", "MCU", "MCU", "MCU",
+        "MCU", "MCU", "MCU", "F", "MCU", "MCU", "-", "MCU", "M", "MW", "M", "MCU", "MCU", "MW", "MCU", "MCU", "MCU",
+        "MCU", "MCU", "MW", "M", "MCU", "M", "MCU", "MW", "MCU", "MCU", "MCU", "MCU", "MW", "MCU", "-", "F",
+    ],
+)
+// Every shot is labelled eye level except these.
+val notLevel = mapOf(("cemetery" to 10) to ShotAngle.Low, ("cemetery" to 11) to ShotAngle.Low, ("charade" to 21) to ShotAngle.High)
+val short = mapOf(
+    ShotSize.ExtremeWide to "EW", ShotSize.Wide to "W", ShotSize.Full to "F", ShotSize.MediumWide to "MW",
+    ShotSize.Medium to "M", ShotSize.MediumCloseUp to "MCU", ShotSize.CloseUp to "CU", ShotSize.ExtremeCloseUp to "ECU",
+)
+fun size(name: FrameName?) = name?.let { short[it.size] } ?: "-"
+fun label(n: Named) = labels.getValue(n.film)[n.index]
+fun angle(n: Named) = notLevel[n.film to n.index] ?: ShotAngle.EyeLevel
+:::endfold
+
+// Which stage a wrong name goes back to.
+val order = ["EW", "W", "F", "MW", "M", "MCU", "CU", "ECU"]
+fun stage(n: Named): String {
+    val given = label(n)
+    val said = size(n.after)
+    return when {
+        given == "-" -> "a figure where there is none"
+        said == "-" -> "pose missed the figure"
+        abs(order.indexOf(given) - order.indexOf(said)) == 1 -> "one step off"
+        else -> "wrong frame or wrong person"
+    }
+}
+
+// Shots named correctly: in each film, the first shot of each size the rules get right.
+val right = named.filter { label(it) != "-" && size(it.after) == label(it) }
+val shown = right.groupBy { it.film to label(it) }.values.map { it.first() }
+    .sortedWith(compareBy({ order.indexOf(label(it)) }, { it.film }))
+fun card(n: Named, w: Int, caption: String) =
+    "<figure style='margin:0'><img src='data:image/jpeg;base64,${n.thumb}' width='$w' height='${w * 3 / 4}' style='display:block'>" +
+        "<figcaption style='font-size:11px;line-height:1.3'>${n.film} ${n.index + 1} · %.1f s<br>".format(n.seconds) +
+        "$caption</figcaption></figure>"
+val good = shown.joinToString("") { card(it, 160, "<span style='color:#9be39b'>${it.after!!.size.label}</span>") }
+display("named", "<div style='display:grid;grid-template-columns:repeat(4,160px);gap:10px 8px'>$good</div>")
+
+// The shots still named wrongly, smaller: what the rules call each, its label, and why.
+val wrong = named.filter { size(it.after) != label(it) }
+val misses = wrong.joinToString("") { n ->
+    card(n, 112, "<span style='color:#ff8a7a'>${n.after?.size?.label ?: "no figure"}</span><br>label: ${label(n)}<br>${stage(n)}")
+}
+display("misses", "<div style='display:grid;grid-template-columns:repeat(5,112px);gap:8px 6px'>$misses</div>")
+
+// Each film as a strip, one block per shot, as long as the shot and coloured by its size.
+val sizes = order + "-"
+:::fold one colour per size, widest dark blue to closest red, grey for no figure
+val colours = [
+    vec(0.10, 0.20, 0.45, 1.0), vec(0.15, 0.35, 0.70, 1.0), vec(0.20, 0.55, 0.85, 1.0), vec(0.30, 0.70, 0.65, 1.0),
+    vec(0.55, 0.80, 0.35, 1.0), vec(0.90, 0.80, 0.25, 1.0), vec(0.95, 0.55, 0.20, 1.0), vec(0.85, 0.25, 0.20, 1.0),
+    vec(0.35, 0.35, 0.38, 1.0),
+]
+:::endfold
+val rows = ["cemetery", "newsroom", "charade"]
+val strips = named.map { n ->
+    val row = 50.0 * rows.indexOf(n.film)
+    val x0 = 3.4 * n.start
+    val x1 = x0 + 3.4 * n.seconds - 1.0
+    fline {
+        moveTo(x0, row)
+        lineTo(x1, row)
+        lineTo(x1, row + 36.0)
+        lineTo(x0, row + 36.0)
+        close()
+        filled = true
+        stroked = false
+        color = colours[sizes.indexOf(size(n.after))]
+    }
+}
+showPlane(strips, channel = "timeline", width = 640, height = 150, padding = 4.0, window = Rect(0.0, 0.0, 612.0, 136.0), interactive = false)
+
+:::fold score each stage against the labels, and count shots and sizes per film
+// Before and after, stage by stage, on the films the rules were built on and on the one held out.
+fun scores(shots: List<Named>): List<String> {
+    val withFigure = shots.filter { label(it) != "-" }
+    fun angles(pick: (Named) -> ShotAngle?): String {
+        val given = withFigure.filter { pick(it) != null }
+        return "${given.count { pick(it) == angle(it) }} of ${given.size}, ${withFigure.size - given.size} unnamed"
+    }
+    return [
+        "${shots.count { size(it.before) == label(it) }} of ${shots.size}",
+        "${shots.count { size(it.after) == label(it) }} of ${shots.size}",
+        "${withFigure.count { it.before != null }} → ${withFigure.count { it.after != null }} of ${withFigure.size}",
+        angles { it.angleBefore },
+        angles { it.angleAfter },
+        "${withFigure.count { angle(it) == ShotAngle.EyeLevel }} of ${withFigure.size}",
+    ]
+}
+val built = scores(named.filter { it.film != "charade" })
+val held = scores(named.filter { it.film == "charade" })
+val confusions = wrong.groupingBy { "label ${label(it)} → ${size(it.after)}" }.eachCount().entries.sortedByDescending { it.value }
+
+fun stats(film: String): String {
+    val shots = named.filter { it.film == film }
+    val counts = sizes.map { s -> s to shots.count { size(it.after) == s } }.filter { it.second > 0 }
+    return "| $film | ${shots.size} | %.1f s | ".format(shots.sumOf { it.seconds } / shots.size) +
+        counts.joinToString(", ") { "${it.first} ${it.second}" } + " |"
+}
+:::endfold
+
+markdown(
+    "numbers",
+    """
+    Strips, top to bottom: the cemetery, the newsroom, Charade, three minutes each. Widest to closest: dark blue EW, W, F, teal MW, green M, yellow MCU, orange CU, red ECU; grey, no figure.
+
+    | film | shots | average shot length | sizes |
+    | --- | --- | --- | --- |
+    ${stats("cemetery")}
+    ${stats("newsroom")}
+    ${stats("charade")}
+
+    | agrees with the labels | cemetery and newsroom | Charade, held out |
+    | --- | --- | --- |
+    | size, first version | ${built[0]} | ${held[0]} |
+    | size, now | ${built[1]} | ${held[1]} |
+    | figure found | ${built[2]} | ${held[2]} |
+    | angle from the body's lean | ${built[3]} | ${held[3]} |
+    | angle from lines and face | ${built[4]} | ${held[4]} |
+    | "eye level" every time | ${built[5]} | ${held[5]} |
+
+    Still wrong: ${confusions.joinToString("; ") { "${it.key} (${it.value})" }}.
+    """.trimIndent(),
+)
+```
+
+What changed, stage by stage:
+
+- **Cuts.** No errors found: every cut visible in the frames is a cut it finds, and no pan or walk splits a shot.
+- **Finding the figure.** The enlarged quarters found the man in the cemetery's third shot, too small
+  for the whole frame. The other misses stay: a face thrown back, a man bent double over a grave,
+  two people pressed together, figures a few pixels high in the dark. The face mesh finds none of
+  those faces either, so it does not help the size. OpenCV's HOG person detector was tried for
+  tiny figures too; it found people in empty shots of gravestones, and is not used.
+- **Where the frame cuts the body.** MediaPipe places the landmarks it cannot see, and the first
+  version trusted them. Holding the cut between the lowest landmark it can see and the one below
+  turned that same third shot from medium wide into medium, as it is labelled. The remaining size errors
+  are one step apart on the scale, at boundaries that could be argued either way. Fitting the boundaries
+  to the first two films leaves them where they were, so they were not moved; on *Charade* most
+  misses are medium close-ups called medium, which a boundary a little lower would catch, but
+  moving it there would be fitting the test.
+- **Hidden or cut off.** A body can end at the frame's edge or behind a desk, a car or another
+  actor, and the rule above cannot tell which. `nameFrame` now can: a hidden joint outside the
+  frame, or right at its bottom edge, is cut off; one well inside it is hidden behind something, and
+  then the cut is where the frame's edge would cross a standing body as tall as the joints it can
+  see. It also records which edges each figure touches, and
+  [`nameFramePeople`](reference/simulation.md#filmshots-kt--nameframepeople), given everyone in the
+  frame, names an over-the-shoulder shot by the person it frames rather than the shoulder in front.
+  None of this changed a single answer, on either set. The misses left are boundaries and figures not found, not occlusion: where a desk or a
+  railing hides a body, MediaPipe puts the hidden joints below the frame, so they look cut off.
+- **The angle.** The first version guessed it from how the body leans towards the lens in
+  MediaPipe's 3D pose, and was right in about a third of shots. The current one reads the camera's
+  tilt from converging upright lines and the face's pitch from the face mesh, names an angle only
+  when the cues agree, and says "uncertain" otherwise. It is right far more often, but look at the
+  last row of the table: almost every shot in these films is at eye level, so a classifier that
+  always says "eye level" does as well. The two low angles in the cemetery and the high one on the
+  terrace are not caught; the angle is not solved.
+
+On *Charade*, held out, the rules agree with the labels in 41 shots of 50, better than on the films they
+were built with (20 of 31): its close shots of two people talking are what a pose detector sees
+best. What they miss is people the detector cannot find, and sizes on a boundary, the two things a
+vision model handles: that is why the model names the shots and the rules check it.
+
+The answers are one labeller's, and two people would disagree on some of the one-step misses.
+Larger labelled sets exist, but not for a page like this: CineScale's labels and frames come under a
+research agreement that forbids reproducing them, and MovieShots' project pages no longer load, so
+its terms could not be checked. The numbers that matter to a film historian come out regardless:
+the cemetery averages about 8 seconds a shot, the newsroom about 20, the terrace under 4.
+
+??? aside "Why the model leads, and the labels it doubts"
+    The rules came first, over five rounds: more frames and enlarged tiles to find small figures, the
+    visible cut, occlusion, frame edges, a YOLO and SAM 3 pass on an NVIDIA GPU, and a CLIP
+    zero-shot that got 8 of 50. They stopped at 20 of 31 and 41 of 50, with the misses split between
+    figures not found and boundaries. The names in the answer key were given by a Claude agent from
+    each shot's middle frame, so a Claude namer agreeing with them would prove little; the table
+    therefore has three families. Claude agrees with its own family's labels on 17 of 31, no more
+    than Qwen. Where OpenAI's model and Qwen agree with each other and not with the key, it is
+    usually the key that looks wrong: nine shots, among them a cemetery shot labelled close-up whose
+    middle frame has nobody in it, and three *Charade* shots labelled full where the frame cuts at the
+    thighs. Those are waiting for a person to decide; the key was not changed. A rule that made a
+    top-cut forehead a close-up cost a held-out shot and won none, and is gone. The full tables are
+    in `dev_docs/FILM_SHOT_GPU_BACKEND.md`, rounds 3 to 6.
+
 ## Further reading
 
 <figure class="field-margin-figure" markdown>
@@ -2088,4 +2732,5 @@ prescription from a patent: the tables give every number it needs.
 Implementation and parameter details for the helpers used above:
 
 - [`SensorCamera`](reference/simulation.md#cameraoptics-kt-sensorcamera)
+- [`nameShot`](reference/simulation.md#filmshots-kt--nameshot), [`ShotFigure`](reference/simulation.md#filmshots-kt-shotfigure) and [`shotSizeInFrame`](reference/simulation.md#filmshots-kt--shotsizeinframe); [`nameFrame`](reference/simulation.md#filmshots-kt--nameframe) and [`shotAngleFromCues`](reference/simulation.md#filmshots-kt--shotanglefromcues) for film stills
 - [`LensPrescription`](reference/simulation.md#sequentiallens-kt-lensprescription) and [`LensSurface`](reference/simulation.md#sequentiallens-kt-lenssurface)

@@ -232,7 +232,7 @@ is checkable, and this box checks it: one program, five draws, and the two ends
 compared pixel for pixel against the programs they are supposed to be.
 
 ```edn [field-box id="kfb_runtime" role="properties"]
-{"id" "kfb_runtime" "index" 4 "name" "The push-constant convention, rendered" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "The push-constant convention, rendered" "_tombstone" false "frame" #afield/rect [80.0 400.0 420.0 102.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kfb_runtime_code_.kt" "lines" 87 "characters" 3249 "sha256" "28437345fda4e077e1f9e070e29fcb27955ac74afabb8bf07e40c9351d9e5be6"}]}
+{"id" "kfb_runtime" "index" 4 "name" "The push-constant convention, rendered" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "The push-constant convention, rendered" "_tombstone" false "frame" #afield/rect [80.0 400.0 420.0 102.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kfb_runtime_code_.kt" "lines" 87 "characters" 3231 "sha256" "84e86134911a7298d43594bc4041348d0f0d3646eefa7baad4aaff545bd67e02"}]}
 ```
 
 ```kotlin [field-property box="kfb_runtime" name="code" path="kfb_runtime_code_.kt"]
@@ -287,7 +287,7 @@ for (t in [0.0, 0.25, 0.5, 0.75, 1.0]) {
     )
     rasters[t] = raster.rgba
     val b64 = java.util.Base64.getEncoder().encodeToString(raster.toPngBytes())
-    strip.append("<div style='font:10px ui-monospace,monospace;color:#999;text-align:center'>")
+    strip.append("<div style='font-size:10px;color:#999;text-align:center'>")
     strip.append("<img src='data:image/png;base64,")
     strip.append(b64)
     strip.append("' width='")

@@ -244,6 +244,9 @@ object DocsAudioProvenance {
         // An evolved creature's touch-downs as a stacked pattern of pinned Dirt samples, through
         // patRenderStereoDirt with strict = true. See chain_creature_footfalls.md.
         "afield.audio.synth.CreatureFootfallSoundDocs" to Origin.DIRT_SAMPLES,
+        // A five-part pat song as written, and the same mix transcribed by patTranscribeSong and played
+        // back, both through patRenderStereo/patVoice. See audio_render_analysis.md#from-a-mix-back-to-pat.
+        "afield.audio.synth.PatSongTranscriptionDocs" to Origin.STAND_IN_SYNTH,
         // Field's physically modelled piano (Piano), rendered offline: hammer, string modes,
         // soundboard, room. See sound.md#a-piano.
         "afield.audio.synth.PianoDocs" to Origin.MODAL_SYNTHESIS,

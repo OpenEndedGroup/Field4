@@ -129,11 +129,10 @@ the durable service jobs and their cached results remain available. `AnalysisRes
 `AnalysisResult.artifacts` includes Basic Pitch MIDI where applicable; `client.download(...)`
 copies either immutable asset when local numerical work needs the full resolution.
 
-See also the [general audio visualizers](visualizers.md#beat-and-pitch-analysis-views), the
-[gesture board](audio_ai_gesture_board.md) and [speech embeddings](audio_ai_speech_embeddings.md).
-
 ## See also
 
-For a recording with several instruments, [MuScriptor](audio_ai_muscriptor.md)
-returns separate note tracks. [Short-time spectral spaces](audio_ai_spectral_embeddings.md)
-lets you compare short regions by timbre.
+For a recording with several instruments, [MuScriptor](audio_ai_muscriptor.md) returns separate
+note tracks. Compare short regions by timbre with [short-time spectral spaces](audio_ai_spectral_embeddings.md),
+or explore voices with [speech embeddings](audio_ai_speech_embeddings.md). The
+[gesture board](audio_ai_gesture_board.md) lets you arrange sound candidates, and the
+[audio visualizers](visualizers.md#beat-and-pitch-analysis-views) show beats and pitch.

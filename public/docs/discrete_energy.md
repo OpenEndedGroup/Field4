@@ -133,12 +133,12 @@ GibbsAnnealing(queens, sweeps = 300, startTemperature = 1.0, endTemperature = 0.
 
 display(
     "board",
-    "<div style='font:14px monospace;color:#ccc'>${s.energy.toInt()} attacks</div>" +
+    "<div style='font-size:14px;color:#ccc'>${s.energy.toInt()} attacks</div>" +
         "<div style='display:grid;grid-template-columns:repeat($n,22px);grid-auto-rows:22px;width:max-content'>" +
         (0 until n * n).joinToString("") { i ->
             val r = i / n
             val c = i % n
-            "<div style='background:${if ((r + c) % 2 == 0) "#333" else "#222"};color:#ffcf6b;text-align:center;font:16px monospace'>" +
+            "<div style='background:${if ((r + c) % 2 == 0) "#333" else "#222"};color:#ffcf6b;text-align:center;font-size:16px'>" +
                 (if (s.assignment[r] == c) "♛" else "") +
                 "</div>"
         } +
@@ -233,8 +233,8 @@ clues.forEachIndexed { cell, ch -> if (ch != '0') sudoku.fix(cell, ch - '1') }
 
 val s = EnergyState(sudoku)
 fun board(caption: String) =
-    "<div style='font:14px monospace;color:#ccc'>$caption</div>" +
-        "<div style='display:grid;grid-template-columns:repeat(9,24px);grid-auto-rows:24px;font:16px monospace;border:2px solid #888;width:max-content'>" +
+    "<div style='font-size:14px;color:#ccc'>$caption</div>" +
+        "<div style='display:grid;grid-template-columns:repeat(9,24px);grid-auto-rows:24px;font-size:16px;border:2px solid #888;width:max-content'>" +
         (0 until 81).joinToString("") { c ->
             val clue = sudoku.fixed[c] >= 0
             val belief = s.p[sudoku.unit(c, s.assignment[c])]

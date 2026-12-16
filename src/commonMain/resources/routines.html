@@ -1048,10 +1048,12 @@ function runsTab() {
   const pickUpButtons = (run) => {
     if (!run || detail.kind !== "agent") return [];
     const status = el("span", { class: "status-line" });
+    const running = el("div", { style: "margin-top:8px" });
     const open = (action, label) => el("button", { class: action === "continue" ? "primary" : "", text: label, onclick: async (event) => {
       event.target.disabled = true;
       status.className = "status-line muted";
       status.textContent = "Starting a terminal…";
+      running.replaceChildren();
       try {
         const terminal = await act({ action, name: detail.name, source: run.source });
         const url = `/terminal.html?id=${encodeURIComponent(terminal.id)}`;
@@ -1061,6 +1063,13 @@ function runsTab() {
       } catch (error) {
         status.className = "status-line bad";
         status.textContent = String(error.message || error);
+        // The running-terminal cap: closing a terminal's page only detaches it, so list the running
+        // ones here with Kill, and let this button try again once one is ended.
+        if (/terminals are already running/.test(status.textContent)) {
+          const { terminalList } = await import("/terminal-list.js");
+          status.textContent = `${status.textContent.replace(/;.*$/, "")}; closing a terminal's page leaves it running, so end one below.`;
+          running.replaceChildren(terminalList({ onlyRunning: true }));
+        }
       }
       event.target.disabled = false;
     } });
@@ -1072,7 +1081,7 @@ function runsTab() {
       session?.resumable ? open("continue", `Continue in ${name}`) : null,
       open("handoff", "Hand off to a new session"),
       why ? el("span", { class: "muted", text: why }) : el("span", { class: "muted", text: "Opens the run's own conversation, in the folder it ran in." }),
-      status)];
+      status), running];
   };
   const entries = [...detail.reports];
   for (const run of detail.runs) if (!entries.some(e => e.source === run.source)) entries.push({ date: (run.startedAt || "").slice(0, 10), verdict: run.verdict, source: run.source });

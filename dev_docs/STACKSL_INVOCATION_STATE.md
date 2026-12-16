@@ -163,3 +163,61 @@ Checked by `StackSLStateTest` (compiler output, allocation, shaderc in three sta
 latch, age, rising and follow through a scripted input; ids past the capacity), and a live render-pass
 probe where every vertex of a 3,072-vertex draw and all 131,072 pixels of a 512 × 256 target stepped
 exactly once a frame over 60 frames.
+
+## Plain GLSL (2026-12-11)
+
+The block is reachable from any shader property, not only through `stack.auto`. `#include
+"fieldState"` (`INVOCATION_STATE_INCLUDE_NAME`) brings `ShaderInvocationState.glslIncludeSource`:
+the same guarded `includeSource` StackSL slots get, then `#define FIELD_STATE_REG_<name> <r>u` per
+named register and the macros `fieldStateGet(name)` / `fieldStateSet(name, v)` over
+`fieldStateRead` / `fieldStateWrite`.
+
+Allocation is the one StackSL uses. After the top-level `preprocess` of a stage has expanded every
+template and `{% property %}` include, `glslRegisters(stage, expanded)` scans the text for
+`fieldStateGet(` / `fieldStateSet(` names and calls `register(slot, name)` /
+`registersCompiled(slot, names)` with slot `glsl.<property>` (`glslStateSlot`), the shader property the stage is compiled from (`compute`, `fragment`, or a module's own source property). shaderc resolves the
+`#include` later, so the defines see the registers already handed out. Exhaustion throws
+`registersExhaustedMessage`, which now names GLSL holders as "the shader in 'compute' trail".
+
+Decisions: one slot per shader property. A first cut keyed by stage, so two compute modules of one box
+with different names gave back each other's registers on every recompile (GlslInvocationStateTest now
+pins this). A property identifies one module's stage stably across re-runs. Names are found textually, outside comments, so a
+name built by another macro is not seen (it fails to compile naming `FIELD_STATE_REG_x`). StackSL
+still emits numeric `fieldStateRead(Nu)`: the shared form is the allocator and the include, not the
+call spelling, and a StackSL `<<n` and a GLSL `fieldStateGet(n)` in one box are different registers
+(different slots). Sharing a register between a slot and its host shader is the obvious next step
+if wanted: give StackSL's `register` the host stage's `glsl.<stage>` slot for `<<name`.
+
+RectSL is not wired: it is its own front-end, and it was not examined beyond this note.
+
+Verified by `GlslInvocationStateTest` (compute, vertex, fragment and mesh with shaderc; allocation,
+keep, give-back and shared exhaustion) and by the third module of `four.invocation-state.gpu`, a GLSL
+counter on the same block as the StackSL slots, whose value must equal the block's frame number minus one. Read from GLSL, StackSL's register holds what StackSL reads, one behind: the StackSL modules in that harness miss the block's first frame (both registers are born at frame 1), a start-up question about GpuProbe dispatch, not about the read/write.
+Demo: `dev_docs/agents/transcripts/glsl_invocation_state_particles.yaml`.
+
+## RectSL (2026-12-12)
+
+RectSL reaches the GPU through two StackSL programs: a `material name '( … )` quote (per fragment of
+its rect) and, new, a distance-field look's `memory` (`RectSLSdfLook.memory`, a StackSL program each
+pixel runs over `vec4(coverage, distance, time, pixel)`; its `.x` replaces the coverage the look
+paints). Both now take the state words. A scene compiles before any box or block exists, so
+`StackSLStateOptions.symbolic(prefix)` makes the compiler spell registers by name,
+`fieldStateGet(prefix_name)` / `fieldStateSet(prefix_name, v)` (`~latch#0` becomes `latch_0`), and the
+`moduleHere` GLSL path (`preprocess` → `glslRegisters`) allocates them, keyed `glsl.<property>#name`,
+exactly as for hand-written GLSL. No RectSL-side store. Material prefixes are `rectmat_<name>`, the
+look's is `rectsl_memory`.
+
+A material's memory pauses where its rect does not cover the pixel (no fragment runs there); a look's
+runs every pixel every frame, so trails, `age` and `rising` behave as in StackSL. Demo:
+`dev_docs/agents/transcripts/rectsl_invocation_state_trails.yaml`.
+
+### The start-up offset, fixed in the block
+
+The 12-11 GPU smoke saw one front-end's counter a frame ahead of another's. It was not two counters:
+the block was cleared (`vkCmdFillBuffer`) in the segment of whichever module called `beforeUse`
+first, compute modules record in parallel, and the GPU ran other modules' segments before it, so
+their first-frame writes were wiped and only the modules after the clear kept frame 1. Adding the
+RectSL row moved the lead from GLSL to RectSL, which is what gave it away. Now the frame that
+clears the block is flagged in header word 2 and in it `fieldStateRead` returns zero and
+`fieldStateWrite` keeps nothing, so every module of every front-end starts on the same frame;
+`four.invocation-state.gpu` asserts a zero lead for GLSL and RectSL against StackSL.

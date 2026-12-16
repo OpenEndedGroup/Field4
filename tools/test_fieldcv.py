@@ -135,6 +135,126 @@ class Shapes(unittest.TestCase):
 
 
 @unittest.skipIf(MISSING, MISSING or "")
+class Shots(unittest.TestCase):
+    def test_cuts_are_found_and_a_pan_is_not_one(self):
+        """Three shots of 30 frames: a pan across stripes, then a jump to a dark frame, then a bright one."""
+        rng = np.random.default_rng(1)
+        stripes = np.tile((np.arange(4 * W) // 32 % 2 * 200 + 20).astype(np.uint8), (H, 1))
+        frames = [cv2.cvtColor(stripes[:, 2 * i:2 * i + W], cv2.COLOR_GRAY2BGR) for i in range(30)]
+        frames += [np.full((H, W, 3), 40, np.uint8) + rng.integers(0, 6, (H, W, 3), dtype=np.uint8) for _ in range(30)]
+        frames += [np.full((H, W, 3), 210, np.uint8) + rng.integers(0, 6, (H, W, 3), dtype=np.uint8) for _ in range(30)]
+        with tempfile.TemporaryDirectory() as d:
+            path = f"{d}/three.avi"
+            writer = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"MJPG"), 24, (W, H))
+            for f in frames:
+                writer.write(f)
+            writer.release()
+            shots = cv4.find_shots(path)
+        self.assertEqual([s.start for s in shots], [0, 30, 60])
+        self.assertAlmostEqual(shots[1].seconds, 30 / 24, places=3)
+
+
+@unittest.skipIf(MISSING, MISSING or "")
+class Gpu(unittest.TestCase):
+    def test_a_seated_figure_cut_at_the_hips_is_placed_by_its_visible_joints(self):
+        """YOLO keypoints from the head to the hips, the knees off the frame: the fitted knees fall below it."""
+        from fieldcv import gpu
+        kp = np.zeros((17, 3))
+        for k, y in {0: 0.30, 1: 0.27, 2: 0.27, 5: 0.45, 6: 0.45, 11: 0.85, 12: 0.85}.items():
+            kp[k] = (0.5, y, 0.9)
+        pose, vis = gpu.to_mediapipe(np.array([0.3, 0.2, 0.7, 1.0]), kp)
+        self.assertAlmostEqual(float(pose[23, 1]), 0.85, places=5)  # a seen hip keeps YOLO's position
+        self.assertGreater(float(pose[25, 1]), 1.0)                 # the knees are below the frame
+        self.assertEqual(float(vis[25]), 0.0)
+        self.assertLess(float(pose[11, 1]), float(pose[23, 1]))      # shoulders above hips
+
+    def test_frame_edges_from_landmarks_box_and_mask(self):
+        """A head-and-shoulders figure off the right edge: right and bottom, and a box or mask adds the rest."""
+        pose = np.full((33, 3), 0.5)
+        pose[:, 0] = 0.8
+        pose[[2, 5], 1] = 0.30
+        pose[[9, 10], 1] = 0.38
+        pose[[11, 12], 1] = 0.6
+        pose[12, 0] = 1.1                       # one shoulder past the right edge
+        pose[23:, 1] = 1.3                      # hips and below under the frame
+        vis = np.ones(33)
+        self.assertEqual(cv4.frame_edges(pose, vis), {"right", "bottom"})
+        pose[[2, 5], 1] = 0.08                  # eyes high: the head's top is cut
+        pose[[9, 10], 1] = 0.16
+        self.assertIn("top", cv4.frame_edges(pose, vis))
+        self.assertIn("left", cv4.frame_edges(pose, vis, box=np.array([0.0, 0.2, 0.9, 1.0])))
+        mask = np.zeros((10, 10), bool)
+        mask[4, 0] = True
+        self.assertIn("left", cv4.frame_edges(pose, vis, mask=mask))
+        people = cv4.ShotPeople(cv4.Shot(0, 0, 1, 24.0), 0, np.zeros((4, 4, 3), np.uint8),
+                                pose[None].astype(np.float32), np.zeros((1, 33, 3), np.float32), vis[None])
+        self.assertEqual(people.edges, [cv4.frame_edges(pose, vis)])
+
+    def test_the_answer_key_matches_the_shot_counts(self):
+        import json, os
+        key = json.load(open(os.path.join(os.path.dirname(cv4.sample_path("charade")), "shot_labels.json")))
+        self.assertEqual({f: len(v["size"]) for f, v in key["films"].items()}, {"cemetery": 22, "newsroom": 9, "charade": 50})
+
+
+@unittest.skipIf(MISSING, MISSING or "")
+class VisionModelNamer(unittest.TestCase):
+    """fieldcv.vlm without a live model: the transport is a fixture."""
+
+    def setUp(self):
+        import os
+        self.folder = tempfile.TemporaryDirectory()
+        path = Path(self.folder.name) / "llms.json"
+        path.write_text(json.dumps({"version": 1, "registrations": {
+            "fixture": {"provider": "local", "model": "fixture-vl", "baseUrl": "http://127.0.0.1:9/v1"}},
+            "uses": {"ai4.film-shots": "fixture"}}))
+        self.old = os.environ.get("AFIELD_LLMS_FILE")
+        os.environ["AFIELD_LLMS_FILE"] = str(path)
+
+    def tearDown(self):
+        import os
+        if self.old is None:
+            os.environ.pop("AFIELD_LLMS_FILE", None)
+        else:
+            os.environ["AFIELD_LLMS_FILE"] = self.old
+        self.folder.cleanup()
+
+    def test_parse_answer_reads_fenced_json_and_normalises_names(self):
+        from fieldcv import vlm
+        got = vlm.parse_answer('Here:\n```json\n{"size": "ms", "angle": "eye level", "subject": "a man", "reason": "waist"}\n```')
+        self.assertEqual((got["size"], got["angle"]), ("M", "EyeLevel"))
+        self.assertEqual(vlm.parse_answer('{"size": "-", "angle": "Low"}')["angle"], "-")
+        with self.assertRaises(ValueError):
+            vlm.parse_answer('{"size": "huge"}')
+        with self.assertRaises(ValueError):
+            vlm.parse_answer("no idea")
+
+    def test_name_frame_resolves_the_use_and_sends_one_png(self):
+        from fieldcv import vlm
+        seen = {}
+
+        def ask(name, reg, png, timeout):
+            seen.update(name=name, model=reg["model"], png=png[:8])
+            return vlm.VlmShotName("", "", registration=name, raw='{"size": "MCU", "angle": "High", "subject": "her", "reason": "chest"}')
+
+        got = vlm.name_frame(blank(), ask=ask)
+        self.assertEqual((got.size, got.angle, got.registration), ("MCU", "High", "fixture"))
+        self.assertEqual(seen["png"], b"\x89PNG\r\n\x1a\n")
+
+    def test_a_failed_or_unreadable_answer_is_a_question_mark_not_an_exception(self):
+        from fieldcv import vlm
+
+        def broken(*_):
+            raise OSError("refused")
+
+        self.assertEqual(vlm.name_frame(blank(), ask=broken).size, "?")
+        self.assertIn("refused", vlm.name_frame(blank(), ask=broken).error)
+        prose = vlm.name_frame(blank(), ask=lambda n, *_: vlm.VlmShotName("", "", registration=n, raw="a medium shot"))
+        self.assertEqual((prose.size, prose.raw), ("?", "a medium shot"))
+        with self.assertRaises(KeyError):
+            vlm.name_frame(blank(), registration="nobody")
+
+
+@unittest.skipIf(MISSING, MISSING or "")
 class Sources(unittest.TestCase):
     def test_images_are_sorted_and_timed_by_fps(self):
         with tempfile.TemporaryDirectory() as d:

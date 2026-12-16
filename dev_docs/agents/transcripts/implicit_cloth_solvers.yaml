@@ -1,0 +1,97 @@
+name: implicit_cloth_solvers
+description: >
+  One backward-Euler cloth step posed as the minimisation of its incremental potential and solved
+  two ways, Vertex Block Descent and Newton-CG. `drape` runs two falling sheets live, one per
+  solver, with the iterations per step on a slider that changes the running simulation. `race`
+  plots residual and energy gap against wall-clock time for one step of a moving sheet, on log
+  axes. Companion to "Implicit cloth" on public/docs/physics.md.
+docs:
+  - page: physics.md
+    why: "The Implicit cloth section explains the incremental potential and the two solvers."
+operations:
+  - create:
+      box: cloth_drape
+      name: drape
+      frame: { x: 20.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.render.color
+          import afield.simulation.physics.*
+
+          // a sheet lying flat, pinned at its two far corners, so it falls and swings
+          fun sheet(): ImplicitCloth {
+              val cloth = ImplicitCloth.grid(14, 14, spacing = 0.08, stiffness = 800.0)
+              for (i in 0 until cloth.n) {
+                  cloth.x[3 * i + 2] = -cloth.x[3 * i + 1]
+                  cloth.x[3 * i + 1] = 0.0
+              }
+              return cloth
+          }
+
+          val names = ["VBD", "Newton-CG"]
+          val tints = [vec(0.35, 0.75, 1.0, 1.0), vec(1.0, 0.6, 0.25, 1.0)]
+          var cloths = names.map { sheet() }
+          var budget = 4
+          var frame = 0
+
+          slider("iterations per step", min = 1.0, max = 30.0, step = 1.0, initialValue = 4.0) { budget = it.toInt() }
+
+          loop {
+              // start again every 240 steps so the fall is seen again
+              if (frame % 240 == 0) cloths = names.map { sheet() }
+              frame++
+              val picture = ArrayList<FLine>()
+              val stats = ArrayList<String>()
+              for ((k, cloth) in cloths.withIndex()) {
+                  val t0 = System.nanoTime()
+                  cloth.beginStep()
+                  repeat(budget) { if (k == 0) cloth.vbdIteration() else cloth.newtonIteration() }
+                  val residual = cloth.residual()
+                  cloth.endStep()
+                  val ms = (System.nanoTime() - t0) * 1e-6
+                  // seen from the front and a little from the side, the sheets side by side
+                  val f = FLine()
+                  for (s in 0 until cloth.springs.size / 2) {
+                      if (cloth.stiffness[s] < 100.0) continue
+                      val a = cloth.springs[2 * s]
+                      val b = cloth.springs[2 * s + 1]
+                      f.moveTo(k * 280 + 120 * (cloth.x[3 * a] + 0.5 * cloth.x[3 * a + 2]), -120 * cloth.x[3 * a + 1])
+                      f.lineTo(k * 280 + 120 * (cloth.x[3 * b] + 0.5 * cloth.x[3 * b + 2]), -120 * cloth.x[3 * b + 1])
+                  }
+                  f.color = tints[k]
+                  picture += f
+                  stats += "${names[k]}: |grad E| ${"%.1e".format(residual)}, ${ms.f1} ms"
+              }
+              lines(picture, channel = "drape", w = 560.0, h = 420.0)
+              markdown("stats", "$budget iterations per step · " + stats.joinToString(" · "))
+          }
+  - create:
+      box: cloth_race
+      name: race
+      frame: { x: 20.0, y: 170.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.simulation.physics.*
+
+          // One implicit step of a moving 16 x 16 sheet, solved from the same state both ways.
+          val curves = ClothSolverRace.race()
+          var residual = Chart(title = "one step: residual against time", xLabel = "seconds", yLabel = "|grad E|")
+          var gap = Chart(title = "one step: energy above the minimum against time", xLabel = "seconds", yLabel = "E - E*")
+          for (chart in [residual, gap]) {
+              chart.xKind = ScaleKind.LOG
+              chart.yKind = ScaleKind.LOG
+          }
+          for (c in curves) {
+              // drop the starting point, which sits at zero seconds
+              val t = c.seconds.drop(1)
+              residual = residual.line(c.name, t, c.residual.drop(1))
+              gap = gap.line(c.name, t, c.energyGap.drop(1).map { maxOf(it, 1e-16) })
+          }
+          display("residual", residual)
+          display("gap", gap)
+  - launch:
+      box: cloth_drape
+      property: code
+  - execute:
+      box: cloth_race
+      property: code

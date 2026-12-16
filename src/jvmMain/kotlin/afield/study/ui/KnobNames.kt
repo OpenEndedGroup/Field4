@@ -127,12 +127,24 @@ internal object KnobNames {
         return !(flag.equals("false", ignoreCase = true) || flag == "0")
     }
 
-    /** Whether a card on [box] should ask: its document is open, and a person opened it or asking was forced on. */
+    /**
+     * Whether a card on [box] should ask: its document is open, and a person opened it, or a person is
+     * looking at it now ([afield.app.server.SessionInformation.watchedByPerson]), or asking was forced on.
+     *
+     * The second clause is for a document an agent has also touched — an agent harness driving a piece
+     * a person has open in Field. [afield.app.server.SessionInformation.agentManaged] stays set for the
+     * rest of that session, and asking on it alone left every slider on its bare operand all day.
+     * Headless and agent-only runs (captures, smoke tests, evals) still never ask.
+     */
     fun shouldAsk(box: afield.document.graph.Box): Boolean {
         val document = BoxStudies.documentOf(box) ?: return false
         val flag = System.getenv("AFIELD_AI_KNOB_NAMES") ?: System.getProperty("afield.ai.knobNames")
-        return !document.agentManaged || flag.equals("true", ignoreCase = true) || flag == "1"
+        return shouldAsk(document.agentManaged, document.watchedByPerson, flag)
     }
+
+    /** [shouldAsk]'s rule, apart from the document: [flag] is `AFIELD_AI_KNOB_NAMES`. */
+    internal fun shouldAsk(agentManaged: Boolean, watchedByPerson: Boolean, flag: String?): Boolean =
+        !agentManaged || watchedByPerson || flag.equals("true", ignoreCase = true) || flag == "1"
 
     internal fun prompt(language: String, about: String, source: String, knobs: List<StudyKnob>): String = buildString {
         appendLine("You label the sliders of a live $language program in Field4. $about")

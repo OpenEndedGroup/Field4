@@ -82,6 +82,12 @@ a fresh allowance per stage (`afield/tools/docs/doc.kt`). When it expires, the e
 was running (renderer readiness, settle frames or the swapchain copy) and how many settle steps
 had finished.
 
+The copy reads 8-bit swapchains and 10-bit ones (`A2B10G10R10`, `A2R10G10B10`, which a
+[window asking for 10 bits](multi_gpu.md#windows-on-an-x-screen) gets on a depth-30 X screen),
+keeping the top 8 bits of each 10-bit channel. A [renderer that never
+presents](multi_gpu.md#a-renderer-that-never-presents) has no window to capture: capture the
+renderer whose window shows its output.
+
 Here is how per-frame work on one scene affects this path:
 
 | the box does this every frame | native capture |

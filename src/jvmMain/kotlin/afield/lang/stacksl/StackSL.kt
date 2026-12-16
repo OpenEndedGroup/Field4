@@ -107,8 +107,28 @@ data class StackSLStateOptions(
     /** Why state words cannot be used here, reported as the error; null when they can. */
     val refusal: String? = null,
     /** The error when [register] runs out, from the host that knows who holds the registers. */
-    val exhausted: (() -> String)? = null
-)
+    val exhausted: (() -> String)? = null,
+    /**
+     * When set, the compiler spells each register by name instead of number: `fieldStateGet(n)` and
+     * `fieldStateSet(n, v)` with `n` = `glslName(name)` (`held`, or `latch_0` for the first `latch`),
+     * and [register] only numbers the names locally. The GLSL path then hands out the block's registers
+     * when it compiles the shader, as it does for a hand-written `fieldStateGet`. RectSL's materials
+     * compile this way, because a scene compiles before any box or block exists. See [symbolic].
+     */
+    val glslName: ((name: String) -> String)? = null
+) {
+    companion object {
+        /** State options that spell registers by name, `prefix_name`, for the GLSL path to allocate. */
+        fun symbolic(prefix: String): StackSLStateOptions {
+            var next = 0
+            return StackSLStateOptions(register = { next++ }, glslName = { name -> "${prefix}_" + stackSLStateGlslName(name) })
+        }
+    }
+}
+
+/** A state name as a GLSL identifier: `held` stays `held`, `~latch#0` becomes `latch_0`. */
+fun stackSLStateGlslName(name: String): String =
+    name.removePrefix("~").replace(Regex("[^A-Za-z0-9_]"), "_")
 
 /** One register a program keeps: its name (`~latch#0` for an anonymous one), the register, and the word that asked. */
 data class StackSLStateRegister(
@@ -575,6 +595,15 @@ private class PopulationAllocator(val options: StackSLPopulationOptions?) {
 private class StateAllocator(val options: StackSLStateOptions?) {
     val registers = mutableListOf<StackSLStateRegister>()
     private val byName = linkedMapOf<String, Int>()
+    private val names = HashMap<Int, String>()
+
+    /** GLSL reading register [register] as last frame left it: by number, or by name when the host asked for names. */
+    fun readGlsl(register: Int): String =
+        options?.glslName?.let { "fieldStateGet(${it(names.getValue(register))})" } ?: "fieldStateRead(${register}u)"
+
+    /** The GLSL statement leaving [value] in register [register] for the next frame. */
+    fun writeGlsl(register: Int, value: String): String =
+        options?.glslName?.let { "fieldStateSet(${it(names.getValue(register))}, $value);" } ?: "fieldStateWrite(${register}u, $value);"
 
     /** The register for [name], or an error message saying why there is none. */
     fun register(name: String, token: Token): Result<Int> {
@@ -590,6 +619,7 @@ private class StateAllocator(val options: StackSLStateOptions?) {
                 ?: "needs a state register and every one is taken; raise stateHere(registers = …).")
         ))
         byName[name] = register
+        names[register] = name
         registers += StackSLStateRegister(name, register, token.text, token.location.line, token.location.column)
         return Result.success(register)
     }
@@ -612,7 +642,14 @@ private class DanglingWireAllocator(
     /** Record that the value [expression] was taken as [role], for each wire in it that has not been taken before. */
     fun consumed(expression: String, role: String) {
         if (!enabled) return
-        wireReference.findAll(expression).forEach { consumers.putIfAbsent(it.groupValues[1].toInt(), role) }
+        wireReference.findAll(expression).forEach {
+            val index = it.groupValues[1].toInt()
+            val previous = consumers[index]
+            // A mark is a name, not the eventual operand. Keep it as a fallback for
+            // unused marks, but let the first operation that reads it supply the role.
+            if (previous == null || (previous.startsWith("mark ") && !role.startsWith("mark ")))
+                consumers[index] = role
+        }
     }
 
     /** The operand wire [index] was first taken as; see [StackSLDanglingWire.consumedAs]. */
@@ -799,7 +836,7 @@ private class FunctionCompiler(
                     appendLine("    $name = ${ref(value)};")
                 }
                 stateWrites.forEach { (register, value) ->
-                    appendLine("    fieldStateWrite(${register}u, ${ref(value)});")
+                    appendLine("    " + options.state.writeGlsl(register, ref(value)))
                 }
                 appendLine("    return $outputName;")
             } else {
@@ -807,7 +844,7 @@ private class FunctionCompiler(
                     appendLine("    $name = ${ref(value)};")
                 }
                 stateWrites.forEach { (register, value) ->
-                    appendLine("    fieldStateWrite(${register}u, ${ref(value)});")
+                    appendLine("    " + options.state.writeGlsl(register, ref(value)))
                 }
                 appendLine("    return ${ref(result)};")
             }
@@ -3000,7 +3037,7 @@ private class FunctionCompiler(
         }
         fun previous(register: Int, note: String): Int =
             if (register < 0) constantVec("0.0", token, "$note (definition)")
-            else expr("fieldStateRead(${register}u)", emptyList(), token, note)
+            else expr(options.state.readGlsl(register), emptyList(), token, note)
         fun keep(register: Int, value: Int) {
             if (register >= 0) stateWrites[register] = value
         }

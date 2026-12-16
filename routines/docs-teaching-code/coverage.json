@@ -37,6 +37,12 @@
       "edited": true,
       "note": "Reviewed all three changed actor bodies; live defaults and two edited Bee messages"
     },
+    "dev_docs/agents/transcripts/docs_capture/reactive_props_up.yaml": {
+      "blob": "481cfb700aea5144fd22537c49876bbc5b3fb618",
+      "reviewed": "2026-12-12",
+      "edited": true,
+      "note": "Matched the Scale and Plot boxes to the page; ran the 2.5 default and 4.0 edit live with one supplier run, and recaptured the Plot screenshot."
+    },
     "dev_docs/agents/transcripts/frames_lifecycle.yaml": {
       "blob": "708b51559d6c813cd39ca46de6de0a2a4945d41b",
       "reviewed": "2026-12-10",
@@ -55,11 +61,23 @@
       "edited": true,
       "note": "all 10 bodies reviewed in the 2026-12-02 bounded pass (2 revised)"
     },
+    "public/docs/animation_time_model.md": {
+      "blob": "77124973a879904fd49d7d5868cf16d6ca5a1a64",
+      "reviewed": "2026-12-12",
+      "edited": false,
+      "note": "Reviewed both default-math-import changes. Live checks measured a 1.5-second edited stop and nine versus two generator crossings, with the defaults matching the retained media."
+    },
     "public/docs/box_output.md": {
       "blob": "b001a558b9223f58ce00f4be4fc5e8eb63da5f61",
       "reviewed": "2026-12-10",
       "edited": false,
       "note": "Reviewed the changed print-capture metadata and inspected the default and edited inline output in live Field."
+    },
+    "public/docs/files_and_paths.md": {
+      "blob": "6dec1f33323dea2cc1b70de6583d1311a04a2b74",
+      "reviewed": "2026-12-12",
+      "edited": true,
+      "note": "Reviewed the shelf completion body, checked the original and revised defaults, then reran the edited inventory and verified suggestion rows, documentation and value previews in the real popup."
     },
     "public/docs/funFeatures.md": {
       "blob": "ca5dba107c7f67453fe4321844c7f674e6bb7317",
@@ -67,11 +85,29 @@
       "edited": true,
       "note": "Ran the panel exclusion fence with both channel choices and drove the Nesting list capture from the revised transcript."
     },
+    "public/docs/interpolants_examples.md": {
+      "blob": "c49eaac4f68ca1cd116b5fad0d120ac464e74db8",
+      "reviewed": "2026-12-12",
+      "edited": true,
+      "note": "Reviewed both changed bodies. Default Plotly traces matched exactly; edited cadence and step counts took effect. Recaptured and inspected both published stills."
+    },
+    "public/docs/output_panel_sizing.md": {
+      "blob": "f9edb6408e3f5f197ac3a385919c2e2411ea62c1",
+      "reviewed": "2026-12-12",
+      "edited": true,
+      "note": "Reviewed the only changed body, checked the original, revised defaults and 20-row/16-column edits in Field, and recaptured all four stages with both height reductions and the complete table."
+    },
     "public/docs/pinwheel_calculator.md": {
       "blob": "30b79bc212e0aeff42e5ddf05e693ce482eb73e4",
       "reviewed": "2026-12-02",
       "edited": true,
       "note": "all 10 bodies reviewed in the 2026-12-02 bounded pass (2 revised)"
+    },
+    "public/docs/reactive_properties.md": {
+      "blob": "4194cc6c58f756ad25e7893c8f0cac50ca365195",
+      "reviewed": "2026-12-12",
+      "edited": true,
+      "note": "Matched the Scale and Plot boxes to the page; ran the 2.5 default and 4.0 edit live with one supplier run, and recaptured the Plot screenshot."
     }
   }
 }

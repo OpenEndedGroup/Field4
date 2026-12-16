@@ -86,6 +86,15 @@ Kotlin is compiled on every build.
 These build and run headless: no window, no GPU. Open one to get the code in front of you, then run
 its box to see the output (a plot, an inline value thumbnail, a printed line).
 
+### pat_song_transcription
+
+**Song to pattern.** A five-part song written with `patSongPart` is rendered to one mix, heard back by
+`patTranscribeSong` as tempo, drums, bass, chords and key, and printed as stacked `pat` code that plays
+and keeps editing. The third box re-transcribes window by window, and the code changes when the song does.
+Walkthrough: [From a mix back to pat](audio_render_analysis.md#from-a-mix-back-to-pat).
+
+[Open →](offline.html?file=assets/agent_transcripts/pat_song_transcription/metadata.edn)
+
 ### adaptive_distribution_feedback
 
 Compare quantile errors with fixed controls and with feedback after an input shift.
@@ -104,6 +113,24 @@ See [Busy Beavers](busy_beaver.md).
 ![The five-state busy beaver champion's whole run as two tall pictures, a widening pale triangle of 1s over time in steps and in macro moves](assets/busy_beaver/bb5.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/busy_beaver/metadata.edn)
+
+### enigma_machine
+
+**The Enigma I built up from its parts.** One key press traced through plugboard, rotors and
+reflector, with a slider that types a message letter by letter; one rotor sliding by a contact;
+the double step from ADU; and a crib slid along a ciphertext with its clashes struck out and the
+start position found. See [The Enigma machine](enigma.md).
+
+[Open →](offline.html?file=assets/agent_transcripts/enigma_machine/metadata.edn)
+
+### intel_8087_logarithm
+
+**How the Intel 8087 takes a logarithm.** Briggs's pseudo-division on a 64-bit fixed-point
+mantissa: a convergence staircase with a slider, the table of ln(1 + 2^-k), the error with and
+without the rational correction, and the same shift-and-add loop rotating a vector for sine and
+cosine. See [The 8087 takes a logarithm](manchester_baby.md#the-8087-takes-a-logarithm).
+
+[Open →](offline.html?file=assets/agent_transcripts/intel_8087_logarithm/metadata.edn)
 
 ### manchester_baby
 
@@ -270,6 +297,26 @@ read them from `~/.afield/cache/terrarium/` afterwards.
 
 [Open ↗](offline.html?file=assets/agent_transcripts/engraved_atlas/metadata.edn) ·
 [Walkthrough and parameters](engraved_atlas.md)
+
+### implicit_cloth_solvers
+
+**One implicit cloth step, two solvers.** `drape` runs two falling sheets live, one solved by
+Vertex Block Descent and one by Newton-CG, with the iterations per step on a slider. `race` plots
+residual and energy gap against wall-clock time. See
+[Implicit cloth](physics.md#implicit-cloth-one-step-as-a-minimisation).
+
+![Two log-log charts against wall-clock seconds for one implicit cloth step: VBD's residual falls by less than a decade in 20 milliseconds, Newton-CG's reaches 1e-9 by 7 milliseconds](assets/physics/implicit_cloth_race.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/implicit_cloth_solvers/metadata.edn)
+
+### implicit_cloth_drape
+
+**An implicit-Euler `Cloth` you can pick up.** A 20 × 20 sheet, stepped by implicit Euler through
+`cloth.useImplicit(ball, floor)`, drops onto a sphere and a floor whose contact and friction are
+terms of the minimised energy. Drag the drawing to pick up the nearest node. See
+[Implicit cloth](physics.md#implicit-cloth-one-step-as-a-minimisation).
+
+[Open →](offline.html?file=assets/agent_transcripts/implicit_cloth_drape/metadata.edn)
 
 ### physical_piano
 
@@ -837,6 +884,16 @@ fast as it rises.
 [A slinky walking down stairs](physics.md#a-slinky-walking-down-stairs) explains the model.
 
 [Open →](offline.html?file=assets/agent_transcripts/slinky_escalator/metadata.edn)
+
+### cosserat_rod_contact
+
+**Elastic rods with contact and cables.** Two [`CosseratRod`](physics.md#cosseratrod) boxes. In the
+first a rubber rod, free at both ends, falls onto a ball and the ground and settles over it,
+held by friction; sliders set its Young's modulus, the friction and the drop height, and a button drops it
+again. In the second a rod clamped upright curls left and right as a cable down each side is
+shortened in turn, with a slider for how far the cables pull.
+
+[Open →](offline.html?file=assets/agent_transcripts/cosserat_rod_contact/metadata.edn)
 
 ### simdverlet_world
 
@@ -1885,6 +1942,19 @@ ratio to the slower definition. See the *Is it fast enough?*
 section of [Imaging and computer vision](imaging_examples.md) for the measured comparison.
 
 [Open →](offline.html?file=assets/agent_transcripts/imaging_vector_kernels/metadata.edn)
+
+### content_aware_resize
+
+**Seam carving beside calligraphic cutting, on a real photo.** Three boxes. The first has a
+target-width slider: each move narrows the bicycle photo by seam carving and by calligraphic
+cutting and shows both, with the removed seams and cut axes drawn over the original. The second
+steers a cut with a hand-placed `FLine` medial axis; edit a point and re-run to move the strip.
+The third measures a slanted line after both methods and prints how far each result is from
+straight. See the
+[content-aware resizing](imaging_examples.md#content-aware-resizing-seam-carving-and-calligraphic-cutting)
+section of [Imaging and computer vision](imaging_examples.md).
+
+[Open →](offline.html?file=assets/agent_transcripts/content_aware_resize/metadata.edn)
 
 ### imaging_visualizers_demo
 
@@ -3979,6 +4049,18 @@ Kotlin boxes and skips the Python.
 
 [Open →](offline.html?file=assets/agent_transcripts/fieldcv_segment_tracking/metadata.edn)
 
+### film_shot_classifier
+
+**Naming the shots of real films.** Three boxes: a Python root, a cell that cuts two public-domain
+excerpts that come with `fieldcv` (*Night of the Living Dead*, 1968, and *His Girl Friday*, 1940)
+into shots and runs MediaPipe's pose detector on each, and a Kotlin box that names every shot's
+largest figure with `nameFrame` and shows a contact sheet against hand labels, a strip of each film
+coloured by shot size, and shot counts and average shot lengths. The page is
+[Naming real frames](explainer_cameras.md#naming-real-frames); the Python cell needs the optional
+`cv` dependency group.
+
+[Open →](offline.html?file=assets/agent_transcripts/film_shot_classifier/metadata.edn)
+
 ### pure_data_demo
 
 **Pure Data inside Field.** Eight boxes: a Kotlin root whose `mainLanguage` makes three Pd boxes
@@ -4650,6 +4732,20 @@ Walkthrough: [A RectSL scene as a code key](keyframer_examples.md#a-rectsl-scene
 
 [Open ↗](offline.html?file=assets/agent_transcripts/keyframe_rectsl_scene/metadata.edn)
 
+### gpu_reaction_diffusion
+
+**The GPU reaction–diffusion catalogue to play with.** [Many rules on the GPU](alife_examples.md#many-rules-on-the-gpu)
+as five boxes. The renderer box opens the window. The rule box runs one rule from the catalogue
+(Gray–Scott unless you change its first line) as many steps a frame as the GPU allows, with a slider
+for every parameter, a button for every preset, and a brush under the left mouse button. The
+measure box reads the state back and prints its `morphology()`. The search box tries a dozen random
+parameter pairs, scores each from `morphology()` and leaves the rule on the best. The gallery box
+tiles every rule into the window at once.
+
+![Eight reaction-diffusion tiles from the GPU catalogue in one window: a Gray–Scott labyrinth and hex spots, Barkley spiral waves, spot lattices, blobs, and a colour-coded Ginzburg–Landau phase field with spiral cores](assets/alife_examples/gpu-rd-gallery.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/gpu_reaction_diffusion/metadata.edn)
+
 ### bonded_organisms
 
 [Bonded-particle organisms](alife_examples.md#13-bonded-particle-organisms) after
@@ -4817,8 +4913,8 @@ still compile against Field's real K2 import set. The numbers are asserted separ
 ### buffer_paint_gpu
 
 **Paint into a GPU simulation's storage buffer by hand.** [Painting into a GPU buffer](visualizers.md#painting-into-a-gpu-buffer)
-as three boxes: a renderer, a compute box running Gray-Scott on two host-visible ping-pong buffers,
-and a draw box showing the state in the native window at one cell to one framebuffer pixel. Turn on
+as two boxes: a renderer, and the reaction-diffusion engine running Gray-Scott, which draws into
+the native window and takes edits into its own buffers through `rd.edit { }`. Turn on
 the drawing layer (Alt+D) and draw over the *gpu buffer* frame: a freehand stroke paints, a
 rectangle blurs what is under it, an ellipse erases, and an arrow from inside a rectangle copies it
 to where the arrow ends. Each gesture becomes a `BufferCanvas` edit on the mapped buffer, and the
@@ -6365,6 +6461,8 @@ GPUs (chosen by UUID) under X; see
 [Multi-GPU](multi_gpu.md#stereo-particles-one-card-per-eye).
 
 - The link between the cards: [`GpuLink`](reference/graphics.md#gpulink-kt-gpulink).
+- Particles on one GPU: [`stacksl_population_particles`](#stacksl_population_particles) (a
+  million, coloured by rank) and [`cuda_particles`](#cuda_particles) (moved by a CUDA kernel).
 
 [Open →](offline.html?file=assets/agent_transcripts/stereo_particle_wall/metadata.edn)
 
@@ -6384,6 +6482,30 @@ walks through it.
 <video controls muted loop playsinline preload="metadata" src="assets/stacksl/population-particles.mp4" style="max-width:100%;height:auto" aria-label="The same million particles drawn twice side by side, drifting with six vortices. On the left they are coloured by speed, from orange where they are slowest through blue to cream where they are fastest; on the right they are dim grey, and white wherever the left picture is cream. As the vortices crowd together the cream and the white spread from about a fifth of the square to nearly half, and draw back a little as they part"></video>
 
 [Open →](offline.html?file=assets/agent_transcripts/stacksl_population_particles/metadata.edn)
+
+### glsl_invocation_state_particles
+
+**Half a million particles that remember their own speed, in plain GLSL.** Three boxes: a renderer,
+a compute box with a `stateHere` block whose shader includes `fieldState` and keeps two values per
+particle with `fieldStateGet(name)` and `fieldStateSet(name, v)`, and a draw box beneath it that
+draws them twice. On the left each particle is coloured by its speed this frame; on the right by the
+speed it has smoothed over the last second, with a white glow that fades for half a second after it
+was last fast. Edit either line of state in the compute shader and re-run the box: the names keep
+their registers, so the picture carries on from where it was.
+[From plain GLSL](stacksl_examples.md#from-plain-glsl) walks through it.
+
+[Open →](offline.html?file=assets/agent_transcripts/glsl_invocation_state_particles/metadata.edn)
+
+### rectsl_invocation_state_trails
+
+**A RectSL scene whose pixels remember.** Two boxes: a renderer, and a scene box that draws six
+sweeping blades as a signed distance field with a `stateHere` block. The look's `memory`,
+`input x 1 0.04 follow`, runs in every pixel every frame and keeps its value in the block, so each
+blade leaves a trail that fades over about a second. Change the memory to `input x 0.5 > age 20 / 1 min`
+or `input x 0.5 > rising 1 0.08 follow` and re-run the box.
+[State from frame to frame](rectsl_cheatsheet.md#state-from-frame-to-frame) walks through it.
+
+[Open →](offline.html?file=assets/agent_transcripts/rectsl_invocation_state_trails/metadata.edn)
 
 ## Graphics building blocks
 
@@ -6410,6 +6532,14 @@ this same box *given* that parent, which is how the
 context, and one triangle arrives.
 
 ![A right triangle filling a native Vulkan window against black, filled with a smooth interpolated gradient from deep blue at its lower-left corner to green at its upper-right](assets/afield_four_graphics/00-traditional-triangle.png)
+
+### walk_on_spheres_gpu
+
+**A grid-free Laplace solve, refining every frame.** A renderer, a box whose fragment shader runs a
+few random walks per pixel into a float ping-pong target, and a box that shows the running mean.
+See [Walk on Spheres](walk_on_spheres.md#on-the-gpu).
+
+[Open →](offline.html?file=assets/agent_transcripts/walk_on_spheres_gpu/metadata.edn)
 
 ### variable_width_strokes_gpu
 

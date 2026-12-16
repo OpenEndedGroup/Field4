@@ -101,7 +101,7 @@ structure, so the same net always draws the same way.
 <!-- field-box id="petri_tala_status" index="2" -->
 
 ```edn [field-box id="petri_tala_status" role="properties"]
-{"id" "petri_tala_status" "index" 2 "name" "3 — which engine drew it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — which engine drew it" "_tombstone" false "frame" #afield/rect [60.0 700.0 400.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "petri_tala_status_code_.kt" "lines" 93 "characters" 3594 "sha256" "3c3193892c085116b8c3775b848cbaab1b4dba4cac8d7f2ad9ff887339b645a7"}]}
+{"id" "petri_tala_status" "index" 2 "name" "3 — which engine drew it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — which engine drew it" "_tombstone" false "frame" #afield/rect [60.0 700.0 400.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "petri_tala_status_code_.kt" "lines" 93 "characters" 3576 "sha256" "b19e3d6d7bcc73c5db4acaa902dc352cc17abfb866c20c9b1823a39f59901307"}]}
 ```
 
 ```kotlin [field-property box="petri_tala_status" name="code" path="petri_tala_status_code_.kt"]
@@ -159,7 +159,7 @@ fun best(layout: PetriLayout): Long {
 
 // Eight solves of a dense net is many seconds of work, too long to hold the canvas still for:
 // it runs on a worker, and the table appears when it is done.
-display("main", "<div style=\"font:13px ui-monospace,monospace;color:#8a8a8a\">timing FORCE and TALA…</div>")
+display("main", "<div style=\"font-size:13px;color:#8a8a8a\">timing FORCE and TALA…</div>")
 go {
     val (forceMs, talaMs, differ) = withContext(Dispatchers.Default) {
         val forceMs = best(PetriLayout.FORCE)

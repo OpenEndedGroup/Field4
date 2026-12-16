@@ -62,7 +62,7 @@ object ClusterLod {
     val available: Boolean get() = nativeStatus == null
 
     /** One line: where meshoptimizer came from, or why it is missing and how to prepare it. */
-    fun describe(): String = nativeStatus ?: "meshoptimizer: loaded (${System.getProperty("org.lwjgl.meshoptimizer.libname") ?: "from the classpath"})"
+    fun describe(): String = nativeStatus ?: "meshoptimizer: loaded (${MeshoptimizerLibrary.location ?: "from the classpath"})"
 
     /** Throws with [describe]'s advice when meshoptimizer is missing. */
     fun requireNative() {
@@ -70,9 +70,16 @@ object ClusterLod {
     }
 
     private fun loadNative(): String? {
-        val configured = MeshoptimizerLibrary.location
-        if (configured != null && System.getProperty("org.lwjgl.meshoptimizer.libname") == null)
-            System.setProperty("org.lwjgl.meshoptimizer.libname", configured)
+        // LWJGL's LibMeshOptimizer loads a fixed bundled name and reads no per-library override
+        // (`org.lwjgl.meshoptimizer.libname` is ignored), so the prepared library's directory goes on
+        // `org.lwjgl.librarypath`, which Library.loadSystem searches before the classpath. Configuration
+        // snapshots its system property when LWJGL starts, so it is set through Configuration, not
+        // System.setProperty.
+        MeshoptimizerLibrary.location?.let { java.io.File(it).parent }?.let { dir ->
+            val current = org.lwjgl.system.Configuration.LIBRARY_PATH.get()?.takeIf { it.isNotBlank() }
+            if (current == null || dir !in current.split(java.io.File.pathSeparator))
+                org.lwjgl.system.Configuration.LIBRARY_PATH.set(listOfNotNull(current, dir).joinToString(java.io.File.pathSeparator))
+        }
         return try {
             val probe = MemoryUtil.memAllocFloat(3).put(floatArrayOf(0f, 0f, 0f)).flip()
             try { MeshOptimizer.meshopt_simplifyScale(probe, 1, 12) } finally { MemoryUtil.memFree(probe) }

@@ -1473,21 +1473,36 @@ dispatch starts from the edit. Ask for one buffer rather than one per swapchain 
 `defaultBuffer { size = … }` gives you, so there is exactly one copy to edit.
 
 A simulation that ping-pongs between two buffers needs two more steps. First, the GPU must not be
-writing while you edit. The shader takes a `run` push constant and returns early when it is zero;
-set it to zero, then wait until every frame already submitted has finished (`renderer.numImages`
-frames, plus a couple to be safe). Second, both halves have to hold the edit, because the next
-frame may read either.
+writing while you edit: stop dispatching, then wait until every frame already submitted has
+finished (`renderer.numImages` frames, plus a couple to be safe). Second, both halves have to hold
+the edit, because the next step may read either.
 
-The example runs Gray-Scott reaction-diffusion on two such buffers. It starts from one seed and
-then, from box code, paints two more into the GPU state with `edit { paint(...) }`. The native
-window shows the buffer one cell to one pixel, shortly after the edits, with all three spots growing:
+The [reaction-diffusion engine](alife_examples.md) does both for its own buffers. `rd.edit { }`
+queues an edit; the engine pauses stepping for those frames, maps the buffer its shader reads, runs
+the edit on a canvas over it, copies the result into the other half and steps on. Its canvas has
+four floats a cell, one per field of the rule, so for Gray-Scott a brush value is `u, v`:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/visualizers-buffer-paint-gpu.png" capture="native-window" native-wait-frames="3000" trim=true embed=true hidden=true force=true timeout="180" duration="0" name="buffer-paint-gpu" alt="a 256 by 256 greyscale Gray-Scott state in the native window, one cell per pixel: the initial seed and the two spots painted into the GPU buffer from box code, each a small bright ring on black, early in their growth" macro-file="../../dev_docs/agents/transcripts/buffer_paint_gpu.yaml" capture-box="bpg_renderer"}
-// Built and launched from dev_docs/agents/transcripts/buffer_paint_gpu.yaml
-// (renderer + compute + draw). The edit loop is below.
+```diffstatic {data-lang=kotlin}
+:::static
+val rd = ReactionDiffusionGpu(RD_GRAY_SCOTT, width = 256, height = 256)
+rd.preset("worms")
+rd.upload(FloatArray(256 * 256 * 4) { if (it % 4 == 0) 1f else 0f }) // u = 1, v = 0 everywhere
+rd.installInto()
+
+rd.edit { paint(128.0, 128.0, radius = 6.0, value = floatArrayOf(0.5f, 0.25f), hardness = 1.0) }
+rd.edit { paint(60.0, 60.0, radius = 5.0, value = floatArrayOf(0.5f, 0.25f), hardness = 1.0) }
+rd.edit { paint(200.0, 190.0, radius = 5.0, value = floatArrayOf(0.5f, 0.25f), hardness = 1.0) }
 ```
 
-To make the edit, apply it to buffer A, copy A into B, and set `run` back to one:
+The native window, shortly after the edits, shows all three spots growing:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/visualizers-buffer-paint-gpu.png" capture="native-window" native-wait-frames="3000" trim=true embed=true hidden=true force=true timeout="180" duration="0" name="buffer-paint-gpu" alt="a 256 by 256 Gray-Scott state drawn by the reaction-diffusion engine in the native window: the seed and the two spots painted into the GPU buffer from box code, each grown into a four-lobed orange ring on a black ground" macro-file="../../dev_docs/agents/transcripts/buffer_paint_gpu.yaml" capture-box="bpg_renderer"}
+// Built and launched from dev_docs/agents/transcripts/buffer_paint_gpu.yaml
+// (a renderer, and the engine with its edits and drawing-layer gestures).
+```
+
+For a buffer of your own the same edit is a few lines. With a `hold` flag your shader checks before
+writing, wait out the frames in flight, edit buffer A, copy A into B, and let it run:
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -1503,12 +1518,6 @@ if (hold && renderer.frameCounter >= heldAt + renderer.numImages + 2) {
 }
 ```
 
-To draw the buffer unscaled, a fullscreen triangle's fragment shader reads cell
-`ivec2(gl_FragCoord.xy)`, one cell to one framebuffer pixel, through the same explicit map as the
-box's readback view, with values out of range drawn red or blue. Field's swapchain is sRGB and
-encodes whatever the shader writes, so the shader writes `srgbToLinear(m)`; the byte in the window
-is then `m × 255`. Without that step a value of 0.39 shows as 172 rather than 98.
-
 The edits can come from the [drawing layer](drawing_and_notation.md). A frame on the canvas stands for the
 buffer, `notation.space` maps it to cell coordinates, and handlers turn gestures into edits:
 
@@ -1518,7 +1527,7 @@ val cells = notation.space("gpu buffer", x = 0.0..W.toDouble(), y = 0.0..H.toDou
 
 notation.onStroke { s ->
     val path = s.points.map { cells.toSpace(it).let { p -> p.x.toDouble() to p.y.toDouble() } }
-    edit { stroke(path, radius = 3.0, value = floatArrayOf(0.5f, 0.25f), opacity = 0.8) }
+    rd.edit { stroke(path, radius = 3.0, value = floatArrayOf(0.5f, 0.25f), opacity = 0.8) }
 }
 ```
 

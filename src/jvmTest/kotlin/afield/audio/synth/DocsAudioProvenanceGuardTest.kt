@@ -60,7 +60,7 @@ class DocsAudioProvenanceGuardTest {
 
         val byOrigin: Map<Origin?, Int> = published.groupingBy { DocsAudioProvenance.originOf(it) }.eachCount()
         val expected: Map<Origin?, Int> = mapOf(
-            Origin.STAND_IN_SYNTH to 30,
+            Origin.STAND_IN_SYNTH to 32,
             Origin.DIRT_SAMPLES to 44,
             Origin.MIXED_SAMPLES_AND_STAND_IN to 1,
             Origin.DOUGH_DSP to 39,
@@ -433,7 +433,11 @@ class DocsAudioProvenanceGuardTest {
          * [CreatureFootfallSoundDocs] plays two marathon creatures' touch-downs, one pinned sample per
          * foot, through [patRenderStereoDirt] with `strict = true`. Its `walk.mp4` added a third, the
          * champion clip again as that video's soundtrack (`video-audio-spec="champion"`).
+         *
+         * `audio_render_analysis.md` added two (2026-12-11), [Origin.STAND_IN_SYNTH]:
+         * [PatSongTranscriptionDocs] plays a five-part song as written and as heard back by
+         * [patTranscribeSong], both through [patRenderStereo].
          */
-        const val EXPECTED_FENCE_COUNT = 218
+        const val EXPECTED_FENCE_COUNT = 220
     }
 }

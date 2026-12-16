@@ -219,8 +219,11 @@ object StackAutoNumbers {
         structures(box, slot).forEach { seed(s, it) }
     }
 
-    /** Turn number [index] of [box]'s [slot] to [value], on every module that holds the slot, live from now on. */
+    /** Turn number [index] of [box]'s [slot] to [value], on every module that holds the slot, live from now on. Never clamped; a value that is not finite is ignored. */
     fun set(box: Box, slot: String, index: Int, value: Double) {
+        // Any finite number goes through, however far past a slider's track; NaN or infinity would
+        // poison every pixel the slot touches, so it is refused and the number keeps its value.
+        if (!value.isFinite()) return
         val s = slot(box, slot)
         s.values[index] = value
         if (!s.live) live(box, slot)

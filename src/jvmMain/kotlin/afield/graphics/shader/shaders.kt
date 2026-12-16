@@ -2551,7 +2551,7 @@ private fun Box.ensureFieldProbe(): ShaderFieldProbe {
 
 /** A built-in include's text, for a shader of [kind]: `fieldStats` records differently in a compute
  * shader than in a vertex, fragment, mesh or task shader. */
-private fun builtInShaderInclude(inside: Box, includePath: String, kind: ShaderKind? = null): String? {
+private fun builtInShaderInclude(inside: Box, includePath: String, kind: ShaderKind? = null, property: String? = null): String? {
     return when (includePath.trim()) {
         FIELD_PROBE_INCLUDE_NAME -> inside.ensureFieldProbe().includeSource()
         FIELD_STATS_INCLUDE_NAME -> inside._fieldStatsBinding?.let {
@@ -2560,6 +2560,15 @@ private fun builtInShaderInclude(inside: Box, includePath: String, kind: ShaderK
             ?: throw IllegalStateException(
                 "Include '$FIELD_STATS_INCLUDE_NAME' requires fieldStatsHere(...) or useFieldStats(...)."
             )
+        INVOCATION_STATE_INCLUDE_NAME -> inside._invocationState?.let { state ->
+            if (kind != null && kind !in INVOCATION_STATE_STAGES) throw IllegalStateException(
+                "Include '$INVOCATION_STATE_INCLUDE_NAME' keeps state per invocation in compute, vertex, fragment, mesh " +
+                    "and task shaders, not in a ${kind.name.lowercase().removeSuffix("_shader").replace('_', ' ')} shader."
+            )
+            state.glslIncludeSource(kind, property ?: defaultShaderProperty(kind ?: ShaderKind.COMPUTE_SHADER))
+        } ?: throw IllegalStateException(
+            "Include '$INVOCATION_STATE_INCLUDE_NAME' requires stateHere(capacity = …) in this box, before the module."
+        )
         FIELD_QUANTILE_WARP_INCLUDE_NAME -> fieldQuantileWarpIncludeSource()
         // Packaged pure functions must be available to macro expansion/completion before
         // a resources box has executed. An explicit include-root registration still wins.
@@ -2596,10 +2605,12 @@ private fun builtInShaderInclude(inside: Box, includePath: String, kind: ShaderK
     }
 }
 
-private fun shaderIncludeResolverFor(inside: Box, defaultProperty: String): ShaderIncludeResolver = ShaderIncludeResolver { request ->
+/** What answers a stage's `#include` lines when shaderc compiles it for [inside]: built-in includes
+ * (`fieldStats`, `fieldState`, ...), registered roots, then box properties. Internal for tests. */
+internal fun shaderIncludeResolverFor(inside: Box, defaultProperty: String): ShaderIncludeResolver = ShaderIncludeResolver { request ->
     val includePath = request.requestedPath.trim()
 
-    builtInShaderInclude(inside, includePath, shaderKindForProperty(defaultProperty, ShaderKind.COMPUTE_SHADER))?.let { builtIn ->
+    builtInShaderInclude(inside, includePath, shaderKindForProperty(defaultProperty, ShaderKind.COMPUTE_SHADER), defaultProperty)?.let { builtIn ->
         return@ShaderIncludeResolver ShaderIncludeResolution(
             resolvedPath = "field/include/$includePath.glsl",
             source = builtIn
@@ -2684,7 +2695,7 @@ private fun preprocess(
     )
 
     val includeResolver = IncludeResolver { includePath, line, _ ->
-        builtInShaderInclude(inside, includePath, kind)?.let { builtIn ->
+        builtInShaderInclude(inside, includePath, kind, defaultProperty)?.let { builtIn ->
             return@IncludeResolver buildString {
                 append(builtIn)
                 if (!builtIn.endsWith('\n')) append('\n')
@@ -2727,11 +2738,16 @@ private fun preprocess(
         }
     }
 
-    return runShaderTemplate(
+    val expanded = runShaderTemplate(
         stackAutoSlotsAfterPushConstants(sourceWithCopiedPushConstants),
         listOf(stackAutoTemplateResolverFor(inside, stackAutoEmitted, kind)) + getShaderTemplateResolverForBox(inside),
         includeResolver
     )
+    // The whole stage is expanded now: hand out the registers its GLSL names, so `#include "fieldState"`
+    // (resolved later, by shaderc) defines each one.
+    // Keyed by the property the stage is compiled from, which names one module stably across re-runs.
+    if (includeStack.isEmpty()) inside._invocationState?.glslRegisters(defaultProperty, expanded)
+    return expanded
 }
 
 /**
@@ -2757,6 +2773,11 @@ private fun preprocess(
 fun preprocess(inside: Box, code: String, kind: ShaderKind): String {
     return preprocess(inside, code, kind, defaultShaderProperty(kind), emptyList())
 }
+
+/** [preprocess] as a module whose stage is compiled from shader property [property] does it, which is
+ * what keys the stage's `fieldState` names. Internal for tests. */
+internal fun preprocessFromProperty(inside: Box, code: String, kind: ShaderKind, property: String): String =
+    preprocess(inside, code, kind, property, emptyList())
 
 private val copyPushConstantTagRegex = Regex("""\{%\s*copyPC\s*%}""")
 private val layoutKeywordRegex = Regex("""\blayout\b""")

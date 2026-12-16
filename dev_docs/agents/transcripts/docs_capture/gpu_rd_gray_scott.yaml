@@ -1,0 +1,40 @@
+name: gpu_rd_gray_scott
+description: >
+  Gray-Scott on the GPU engine, maze preset, for the GPU reaction-diffusion section of alife_examples.md.
+docs:
+  - page: alife_examples.md
+    why: "Captures the GPU Gray-Scott figure in section 4."
+operations:
+  - create:
+      box: gpu_rd_gray_scott_renderer
+      name: renderer
+      frame: { x: 40.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+          Options.enableHDR = false
+          Options.profiling = false
+          once.renderer {
+              window = Window("Reaction-diffusion", initialDimensions = Rect(80.0, 80.0, 960.0, 640.0))
+              Renderer(window)
+          }
+          start(renderer::run)
+  - create:
+      box: gpu_rd_gray_scott_rule
+      name: 'rule'
+      frame: { x: 40.0, y: 200.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          rdClear()
+          val rd = ReactionDiffusionGpu(RD_GRAY_SCOTT, width = 384, height = 256)
+          rd.preset("maze")
+          rd.substeps = 96
+          rd.installInto()
+  - connect: { parent: gpu_rd_gray_scott_renderer, child: gpu_rd_gray_scott_rule }
+  - launch: { box: gpu_rd_gray_scott_renderer, property: code, strand: renderer }
+  - await: {}
+  - execute: { box: gpu_rd_gray_scott_rule, property: code }
+  - await: {}

@@ -41,7 +41,11 @@ Usage:
 `git worktree add`, for `claude --worktree`, `EnterWorktree` and agents with `isolation: "worktree"`.
 It reads the hook's JSON (`name`, `cwd`) on stdin, creates `<primary>/.claude/worktrees/<name>` on
 branch `claude/<name>` from `main`, and prints that path as its only line of stdout, which is the
-hook's whole contract. With no `WorktreeRemove` hook Claude removes the worktree itself, as
+hook's whole contract. The repository is found from the payload's `cwd`, where the session is
+now: `CLAUDE_PROJECT_DIR` is fixed when the session starts, so a session that began elsewhere
+(the desktop app's "No folder" sessions) and then moved into this repository still names the old
+folder. The settings command falls back to `git rev-parse --show-toplevel` for the same reason.
+With no `WorktreeRemove` hook Claude removes the worktree itself, as
 `git worktree remove --force` would, and leaves the branch for the reaper.
 
 Stdlib only and Python 3.9 compatible, for the routines' shell scripts.
@@ -342,8 +346,9 @@ def claude_worktree_create(payload: Dict[str, object], *, project: Optional[Path
 def _claude_hook_main(stdin: str) -> int:
     try:
         payload = json.loads(stdin or "{}")
-        project = os.environ.get("CLAUDE_PROJECT_DIR")
-        path = claude_worktree_create(payload, project=Path(project) if project else None)
+        # The payload's cwd is where the session is now; CLAUDE_PROJECT_DIR is where it started.
+        project = payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR")
+        path = claude_worktree_create(payload, project=Path(str(project)) if project else None)
     except (ValueError, subprocess.CalledProcessError) as failure:
         print(f"worktree_seed: WorktreeCreate failed: {failure}", file=sys.stderr)
         return 1

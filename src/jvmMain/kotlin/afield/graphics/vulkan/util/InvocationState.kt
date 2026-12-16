@@ -35,6 +35,24 @@ const val INVOCATION_STATE_BUFFER_NAME = "FieldInvocationStateBuffer"
 /** The name of the small buffer shaders report ids past the capacity into, which the host reads. */
 const val INVOCATION_STATE_STATUS_BUFFER_NAME = "FieldInvocationStateStatus"
 
+/** The built-in include a plain GLSL shader names to use the box's state block: `#include "fieldState"`. */
+const val INVOCATION_STATE_INCLUDE_NAME = "fieldState"
+
+/** The register names a GLSL shader asks for, from its `fieldStateGet(name)` and `fieldStateSet(name, v)`. */
+private val glslStateNameUse = Regex("""(?<!define )\bfieldState(?:Get|Set)\(\s*([A-Za-z_][A-Za-z0-9_]*)""")
+
+private val glslComment = Regex("""//[^\n]*|/\*[\s\S]*?\*/""")
+
+/** The register names [glsl] uses through `fieldStateGet(name)` and `fieldStateSet(name, v)`, in order,
+ * outside comments. */
+fun glslStateNames(glsl: String): Set<String> =
+    glslStateNameUse.findAll(glslComment.replace(glsl, " ")).map { it.groupValues[1] }.toCollection(LinkedHashSet())
+
+/** The slot the GLSL in shader property [property] (`compute`, `fragment`, or a module's own source property)
+ * holds its named registers under, beside StackSL's `stack.auto` slots. One per property, so two modules
+ * of one box, each compiled from its own property, never give back each other's registers. */
+fun glslStateSlot(property: String): String = "glsl.$property"
+
 /** Default binding for the register buffer, 58, below the fieldStats buffers. */
 const val INVOCATION_STATE_DEFAULT_BINDING = 58
 
@@ -79,7 +97,10 @@ private val invocationStateReadbackExecutor = Executors.newCachedThreadPool { ru
  * that skips frames resumes from its own last value.
  *
  * The frame number advances once per renderer frame, the first time the block is used in it, so a frame
- * that does not use the block does not age it. Registers are handed out to `stack.auto` slots by name and
+ * that does not use the block does not age it. The first frame the block is used in clears it, and in that
+ * frame every program reads zero and keeps nothing: the clear is recorded with whichever module asks first,
+ * and the GPU may run other modules' work before it, so a write made that frame would survive in some
+ * modules and not others. Skipping it starts every module, StackSL, GLSL and RectSL alike, on the same frame. Registers are handed out to `stack.auto` slots by name and
  * kept across re-runs, so editing a program leaves the state it was building where it was.
  *
  * Allocate one through `Box.stateHere` rather than constructing it.
@@ -110,7 +131,8 @@ class ShaderInvocationState(
         }
     }
 
-    /** Header words: the frame number, the row width a fragment id uses, two spare, then each register's first frame. */
+    /** Header words: the frame number, the row width a fragment id uses, 1 in the frame that clears the block,
+     * one spare, then each register's first frame. */
     private val headerWords = (4 + registers + 3) / 4 * 4
 
     /** Words per register: two stamps and two `vec4`s per id. */
@@ -127,6 +149,8 @@ class ShaderInvocationState(
     /** The block's frame number: advanced once per renderer frame that uses the block, from 1. */
     private var frame = 0
     private var lastRendererFrame = -1L
+    /** The block frame the clear was recorded in, in which nothing reads or writes; -1 before it. */
+    private var clearFrame = -1
     /** The frame from which each register's values count: a register handed to a new key starts empty. */
     private val born = IntArray(registers)
 
@@ -173,12 +197,59 @@ class ShaderInvocationState(
     @Synchronized
     internal fun registersExhaustedMessage(slot: String): String {
         val holders = (0 until registers).joinToString(", ") { r ->
-            registerKeys.entries.firstOrNull { it.value == r }?.key?.let { "$r ← stack.auto.${it.substringBeforeLast('#')} ${it.substringAfterLast('#')}" }
+            registerKeys.entries.firstOrNull { it.value == r }?.key?.let { "$r ← ${slotText(it.substringBeforeLast('#'))} ${it.substringAfterLast('#')}" }
                 ?: "$r free"
         }
-        return "stack.auto.$slot needs another state register, and all $registers registers of the state block in " +
-            "'${box.name}' are taken ($holders). Each `<<name` name, and each latch, follow, age and rising, takes one. " +
+        return "${slotText(slot)} needs another state register, and all $registers registers of the state block in " +
+            "'${box.name}' are taken ($holders). Each `<<name` or `fieldStateGet(name)` name, and each latch, follow, age and rising, takes one. " +
             "Raise stateHere(registers = ${(registers * 2).coerceAtMost(64)}) (${sizeText(bufferBytes(capacity, (registers * 2).coerceAtMost(64)))})."
+    }
+
+    private fun slotText(slot: String) =
+        if (slot.startsWith("glsl.")) "the shader in '${slot.removePrefix("glsl.")}'" else "stack.auto.$slot"
+
+    /**
+     * Hand out the registers the GLSL compiled from shader property [property] names in [glsl], through the same allocation
+     * `stack.auto` slots use, and give back the ones it no longer names. Throws, with what to raise, when
+     * the block has too few. Returns the register of each name.
+     */
+    @Synchronized
+    fun glslRegisters(property: String, glsl: String): Map<String, Int> {
+        val slot = glslStateSlot(property)
+        val names = glslStateNames(glsl)
+        val out = LinkedHashMap<String, Int>()
+        for (name in names) {
+            val r = register(slot, name)
+            if (r == null) {
+                val message = registersExhaustedMessage(slot)
+                registersRolledBack(slot)
+                throw IllegalStateException(message)
+            }
+            out[name] = r
+        }
+        registersCompiled(slot, names)
+        return out
+    }
+
+    /**
+     * What `#include "fieldState"` brings into a GLSL shader of [stage] compiled from shader property
+     * [property]: [includeSource], then a `FIELD_STATE_REG_name` for each register that property names, and `fieldStateGet(name)` /
+     * `fieldStateSet(name, v)` over them. A name the shader has not been scanned for is a compile error
+     * naming `FIELD_STATE_REG_name`.
+     */
+    @Synchronized
+    fun glslIncludeSource(stage: ShaderKind?, property: String): String {
+        val prefix = glslStateSlot(property) + "#"
+        val names = registerKeys.entries.filter { it.key.startsWith(prefix) }
+        return buildString {
+            appendLine(includeSource(stage))
+            appendLine("#ifndef FIELD_STATE_NAMES")
+            appendLine("#define FIELD_STATE_NAMES")
+            for ((key, r) in names) appendLine("#define FIELD_STATE_REG_${key.removePrefix(prefix)} ${r}u")
+            appendLine("#define fieldStateGet(name) fieldStateRead(FIELD_STATE_REG_##name)")
+            appendLine("#define fieldStateSet(name, v) fieldStateWrite(FIELD_STATE_REG_##name, v)")
+            appendLine("#endif")
+        }
     }
 
     /** The block's buffer called [name], one of [INVOCATION_STATE_BUFFER_NAMES]; null for any other name. */
@@ -191,7 +262,10 @@ class ShaderInvocationState(
     private fun ensureRenderer(renderer: Renderer) {
         if (rendererRef === renderer && stateParameters != null) return
         rendererRef = renderer
-        initialized = false
+        synchronized(this) {
+            initialized = false
+            clearFrame = -1
+        }
         stateParameters = buffer(from = null, name = INVOCATION_STATE_BUFFER_NAME) {
             size = bytes
             storage()
@@ -223,14 +297,21 @@ class ShaderInvocationState(
     internal fun beforeUse(command: CommandBuffer, renderer: Renderer, rowWidth: Int = 0) {
         ensureRenderer(renderer)
         val state = stateBuffer()
+        var clearNow = false
         val header = synchronized(this) {
             if (renderer.frameCounter != lastRendererFrame) {
                 lastRendererFrame = renderer.frameCounter
                 frame++
             }
+            if (!initialized) {
+                initialized = true
+                clearNow = true
+                clearFrame = frame
+            }
             IntArray(headerWords).also {
                 it[0] = frame
                 it[1] = rowWidth
+                it[2] = if (frame == clearFrame) 1 else 0
                 born.copyInto(it, 4)
             }
         }
@@ -256,10 +337,9 @@ class ShaderInvocationState(
                 VK13.VK_ACCESS_2_SHADER_READ_BIT or VK13.VK_ACCESS_2_SHADER_WRITE_BIT or VK13.VK_ACCESS_2_TRANSFER_WRITE_BIT,
                 "InvocationState.beforeHeader"
             )
-            if (!initialized) {
+            if (clearNow) {
                 state.zero(command)
                 statusBuffer().zero(command)
-                initialized = true
             }
             VK10.vkCmdUpdateBuffer(command.vkCommandBuffer, state.buffer, 0L, stack.ints(*header))
             barrier(
@@ -367,10 +447,11 @@ class ShaderInvocationState(
             return v1 ? 1u : 2u;
         }
 
-        // Register r as this invocation left it the last frame it ran; zero at first.
+        // Register r as this invocation left it the last frame it ran; zero at first, and in the frame that
+        // clears the block.
         vec4 fieldStateRead(uint r) {
             uint id = fieldStateId();
-            if (id >= FIELD_STATE_CAPACITY || r >= FIELD_STATE_REGISTERS) return vec4(0.0);
+            if (id >= FIELD_STATE_CAPACITY || r >= FIELD_STATE_REGISTERS || fieldState.words[2] != 0u) return vec4(0.0);
             uint side = fieldStateLatest(r, id);
             if (side == 2u) return vec4(0.0);
             uint at = fieldStateBase(r) + 2u * FIELD_STATE_CAPACITY + (side * FIELD_STATE_CAPACITY + id) * 4u;
@@ -380,7 +461,8 @@ class ShaderInvocationState(
         // Register r as the next frame will read it. Written to the value fieldStateRead did not read, so
         // another invocation with this id in this frame still reads last frame's.
         void fieldStateWrite(uint r, vec4 v) {
-            if (r >= FIELD_STATE_REGISTERS) return;
+            // Nothing is kept in the frame that clears the block: the clear may run after this.
+            if (r >= FIELD_STATE_REGISTERS || fieldState.words[2] != 0u) return;
             uint id = fieldStateId();
             if (id >= FIELD_STATE_CAPACITY) {
                 atomicAdd(fieldStateStatus.overflowCount, 1u);

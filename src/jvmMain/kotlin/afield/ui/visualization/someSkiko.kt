@@ -841,7 +841,7 @@ private fun renderCaptionToSVG(caption: LineCaption, line: FLine, fit: FitTransf
     val baseline = when (caption.baseline) { "middle", "alphabetic", "central" -> caption.baseline; else -> "hanging" }
     sb.append("""<text x="${svgN(x.toFloat())}" y="${svgN(y.toFloat())}" font-size="${svgN((caption.size * s).toFloat())}"""")
     sb.append(""" fill="$color" text-anchor="$anchor" dominant-baseline="$baseline" pointer-events="none"""")
-    sb.append(""" font-family="var(--field-font-ui, system-ui, sans-serif)"""")
+    sb.append(""" font-family="var(--field-font, 'Iosevka Web', Iosevka, monospace)"""")
     if (caption.bold) sb.append(""" font-weight="600"""")
     if (caption.opacity < 1.0) sb.append(""" opacity="${jsonN(caption.opacity.coerceIn(0.0, 1.0))}"""")
     sb.append(">").append(svgText(caption.text)).append("</text>")

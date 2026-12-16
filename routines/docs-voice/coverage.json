@@ -17,9 +17,9 @@
       "edited": false
     },
     "public/docs/afield_four_graphics.md": {
-      "blob": "98bfbb4275b0dcad64b59d16120458b0140bc024",
-      "reviewed": "2026-12-10",
-      "edited": true
+      "blob": "e92e599e639ae89d2395f3d64434d14809df735a",
+      "reviewed": "2026-12-12",
+      "edited": false
     },
     "public/docs/ai4_live_iframe.md": {
       "blob": "1c56ced93d2fc9c852318d5b33bf4b40217a4dd1",
@@ -42,6 +42,11 @@
       "reviewed": "2026-12-10",
       "edited": true
     },
+    "public/docs/alife_examples.md": {
+      "blob": "ee1ecd2e8ce81a559af4a204dbaec8a6216a1bcc",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
     "public/docs/animation_time_model.md": {
       "blob": "77124973a879904fd49d7d5868cf16d6ca5a1a64",
       "reviewed": "2026-12-10",
@@ -52,31 +57,230 @@
       "reviewed": "2026-12-10",
       "edited": false
     },
+    "public/docs/audio_ai_analysis.md": {
+      "blob": "24dfb6f645f5c07278b75a1e9b6e4325838e2f37",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
+    "public/docs/audio_ai_codec.md": {
+      "blob": "1ad166a396895d7637d4863c5ee39048c215d2b6",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
+    "public/docs/audio_ai_corpus_microscope.md": {
+      "blob": "96998a8f4ccdbca003847438591d9fb54722d806",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
+    "public/docs/audio_ai_gesture_board.md": {
+      "blob": "89dcf14f314330b9f0d5b6fae3724d892d3fc778",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
+    "public/docs/audio_ai_spectral_embeddings.md": {
+      "blob": "8ca175e868231bd8392e7fed732b44a64572907f",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
+    "public/docs/audio_ai_speech_embeddings.md": {
+      "blob": "a404458eb9d6dbf41595f5a8b9a7fcc498350e02",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
+    "public/docs/audio_curves.md": {
+      "blob": "110bd7b4e029ed6c840b75857142fbbc8442b64c",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
+    "public/docs/audio_render_analysis.md": {
+      "blob": "0f1e9a8d300815321476190d2ad248b9f293f77f",
+      "reviewed": "2026-12-12",
+      "edited": true
+    },
+    "public/docs/autodiff_examples.md": {
+      "blob": "884fb49f306be5b30d6807fe1f7c2f3f14038ba1",
+      "reviewed": "2026-12-12",
+      "edited": false
+    },
     "public/docs/automating_field.md": {
       "blob": "3e26877e67dc7f1c14ee74d8625a7be2a7dfb4df",
       "reviewed": "2026-12-10",
       "edited": true
+    },
+    "public/docs/body_tracking.md": {
+      "blob": "0f0cb20f512f32ad73f132829df5d61835b42042",
+      "reviewed": "2026-12-12",
+      "edited": false
+    },
+    "public/docs/boolean_networks_examples.md": {
+      "blob": "b4035343caa5dcb12f6ee8b1adeba131aeab4859",
+      "reviewed": "2026-12-12",
+      "edited": false
     },
     "public/docs/box_output.md": {
       "blob": "b001a558b9223f58ce00f4be4fc5e8eb63da5f61",
       "reviewed": "2026-12-10",
       "edited": false
     },
-    "public/docs/capture_limits.md": {
-      "blob": "75c66b83ffcb0ff12c42328a91b693cc1757b88b",
-      "reviewed": "2026-12-10",
+    "public/docs/braitenberg_vehicles.md": {
+      "blob": "d3bf60855fc2d6ff03d4bd1733ebc7164d1343f0",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
+    "public/docs/building_and_testing.md": {
+      "blob": "aa88059a37c020b9f260a3b4627a5677477bc820",
+      "reviewed": "2026-12-12",
       "edited": false
+    },
+    "public/docs/busy_beaver.md": {
+      "blob": "bb094705f12ed440cac4ae8fd08c65f4e533f623",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
+    "public/docs/capture_limits.md": {
+      "blob": "896c5864585bcf33f84bc7ca9ee133a621c261cc",
+      "reviewed": "2026-12-12",
+      "edited": false
+    },
+    "public/docs/chain_ceres_manifold_contours.md": {
+      "blob": "2d99ed40a8fde0a6ed3b03cc607713a668923676",
+      "reviewed": "2026-12-13",
+      "edited": false
+    },
+    "public/docs/chain_creature_footfalls.md": {
+      "blob": "a11f7e8cd51af6331d4736e24b05fa80f2a6ddd8",
+      "reviewed": "2026-12-14",
+      "edited": true
+    },
+    "public/docs/chain_drawn_morph.md": {
+      "blob": "b60b78ec2e659510d5b00a45792080b020241ad6",
+      "reviewed": "2026-12-13",
+      "edited": false
+    },
+    "public/docs/chain_drawn_paint.md": {
+      "blob": "45313c1571920b10c093cd476a217ef29d12c654",
+      "reviewed": "2026-12-13",
+      "edited": false
+    },
+    "public/docs/chain_drawn_score.md": {
+      "blob": "2a21f8c2d6c5cef963fe98c2b3dae523995ba265",
+      "reviewed": "2026-12-15",
+      "edited": true
     },
     "public/docs/chain_kirigami_solid.md": {
       "blob": "0b839767241bfc7f762b33238f472d8177dd26e3",
       "reviewed": "2026-12-04",
       "edited": true
     },
+    "public/docs/chain_lambda_sound.md": {
+      "blob": "ed47be0391fe3bcc0855dbaed57a0ddb86a28502",
+      "reviewed": "2026-12-13",
+      "edited": false
+    },
+    "public/docs/chain_petri_sculpture.md": {
+      "blob": "7e709deb5a1cb8bdd1b8c581825cf43609e3bd99",
+      "reviewed": "2026-12-13",
+      "edited": false
+    },
+    "public/docs/chain_petri_sparks.md": {
+      "blob": "84420268c93b1440240099e845239dea36e92f91",
+      "reviewed": "2026-12-13",
+      "edited": true
+    },
+    "public/docs/chain_photo_to_solid.md": {
+      "blob": "0db793b9ca77ff71b1d65706bae5f0aa63d7eaa6",
+      "reviewed": "2026-12-13",
+      "edited": false
+    },
+    "public/docs/chain_physics_render.md": {
+      "blob": "e6373bdc897a3690a2328f5405e0d84ab7e3b55b",
+      "reviewed": "2026-12-13",
+      "edited": false
+    },
+    "public/docs/chain_polytope_render.md": {
+      "blob": "ffb170ccaf2ece08ac4f573997fbe3c09cb7d20d",
+      "reviewed": "2026-12-13",
+      "edited": false
+    },
+    "public/docs/chain_rectsl_spacetime.md": {
+      "blob": "0950e3bf5c3d1f00ecff1a7b1502b4e6ca3b08a7",
+      "reviewed": "2026-12-13",
+      "edited": false
+    },
+    "public/docs/chain_rhino_render.md": {
+      "blob": "fd279da51948acfae33e3ff1116434b70aa3c290",
+      "reviewed": "2026-12-14",
+      "edited": true
+    },
+    "public/docs/chain_skinned_volume.md": {
+      "blob": "2667dd264a308e2d29d1d98de015d5d655eb9e5c",
+      "reviewed": "2026-12-13",
+      "edited": false
+    },
+    "public/docs/chain_squircle_offsets.md": {
+      "blob": "27e8f0da5e67e73efbd24240936c1c5419efeecf",
+      "reviewed": "2026-12-14",
+      "edited": true
+    },
+    "public/docs/chain_tiger_paint.md": {
+      "blob": "63cfd3291bc4d13f128ffce69492e2c8f98c69d1",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
+    "public/docs/chains.md": {
+      "blob": "3a96fdda5bb57c7370e6bc2c37eef90f685d3525",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
+    "public/docs/clojure.md": {
+      "blob": "8f6c95a9a3c41f14192a833cf26000f4963cc972",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
+    "public/docs/completion_ranking.md": {
+      "blob": "e615d2ca3fcafb4979b013f364067449d59efec0",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
+    "public/docs/computed_ray_geometry.md": {
+      "blob": "e7e758a4868c5d169d12aa1fa34937184df5e3a3",
+      "reviewed": "2026-12-15",
+      "edited": false
+    },
+    "public/docs/contour_trees.md": {
+      "blob": "c7b3adf062b19a685ebf9bca859a014d0dcfd2e1",
+      "reviewed": "2026-12-15",
+      "edited": false
+    },
+    "public/docs/csound.md": {
+      "blob": "d115146d16127b92fa34fcef6bab6f02d44e8e25",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
+    "public/docs/davinci_resolve.md": {
+      "blob": "5118a2a18163be5bb0da02227778b865987391c7",
+      "reviewed": "2026-12-15",
+      "edited": false
+    },
+    "public/docs/distributions.md": {
+      "blob": "c3875524f070a16eac9d4a1bf8ef6a0e1ff97132",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
     "public/docs/docs_map.md": {
-      "blob": "2de151a60660b0e29be04bd8b315c99f8bc66522",
-      "reviewed": "2026-12-02",
-      "edited": true,
-      "note": "docs(voice): partial catchup ac7b91cad4"
+      "blob": "3e8003a915cb25170a7549058c3b3b31d3371924",
+      "reviewed": "2026-12-12",
+      "edited": true
+    },
+    "public/docs/document_history.md": {
+      "blob": "928c9689422d0891ff3b5279313b5d3a62454159",
+      "reviewed": "2026-12-15",
+      "edited": false
+    },
+    "public/docs/document_on_disk.md": {
+      "blob": "6c668e7b257200ac2ab7baf42368ed12d56f10b5",
+      "reviewed": "2026-12-15",
+      "edited": true
     },
     "public/docs/drawing_from_data.md": {
       "blob": "636fe15a095ed6136597270fe11b25cebb59e65a",
@@ -90,13 +294,13 @@
       "edited": false
     },
     "public/docs/explainer_teichmuller.md": {
-      "blob": "3fc35f336b883e7c17b920a95e603cde001fa09e",
-      "reviewed": "2026-12-10",
+      "blob": "f5aa819aef44bb97f0451445a3e5cbab57ee0173",
+      "reviewed": "2026-12-12",
       "edited": false
     },
     "public/docs/files_and_paths.md": {
-      "blob": "dc166f75319cfbd65049f862f655160d557928e1",
-      "reviewed": "2026-12-05",
+      "blob": "6dec1f33323dea2cc1b70de6583d1311a04a2b74",
+      "reviewed": "2026-12-13",
       "edited": false
     },
     "public/docs/first_steps.md": {
@@ -127,9 +331,9 @@
       "edited": false
     },
     "public/docs/mesh_examples.md": {
-      "blob": "4d124dd4acb2e517440ca83c3006faf4b450e969",
-      "reviewed": "2026-12-10",
-      "edited": false
+      "blob": "929d79b8a77df585cf0bd11941b7e470ff71ff9d",
+      "reviewed": "2026-12-12",
+      "edited": true
     },
     "public/docs/moving_around_the_canvas.md": {
       "blob": "242fc66366f32f04fd89b352cfa4a6a3715bf5de",
@@ -137,8 +341,8 @@
       "edited": false
     },
     "public/docs/output_panel_sizing.md": {
-      "blob": "b796ccde65ea3e437f19fb2fa8e94ec80e21210b",
-      "reviewed": "2026-12-10",
+      "blob": "f9edb6408e3f5f197ac3a385919c2e2411ea62c1",
+      "reviewed": "2026-12-13",
       "edited": false
     },
     "public/docs/spectral_geometry.md": {

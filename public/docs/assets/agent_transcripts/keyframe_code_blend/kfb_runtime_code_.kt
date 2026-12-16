@@ -49,7 +49,7 @@ for (t in [0.0, 0.25, 0.5, 0.75, 1.0]) {
     )
     rasters[t] = raster.rgba
     val b64 = java.util.Base64.getEncoder().encodeToString(raster.toPngBytes())
-    strip.append("<div style='font:10px ui-monospace,monospace;color:#999;text-align:center'>")
+    strip.append("<div style='font-size:10px;color:#999;text-align:center'>")
     strip.append("<img src='data:image/png;base64,")
     strip.append(b64)
     strip.append("' width='")

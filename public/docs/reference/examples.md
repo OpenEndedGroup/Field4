@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-258 source file(s), 835 public symbol(s), 377 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+260 source file(s), 839 public symbol(s), 379 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -323,7 +323,7 @@ Verification-integrity harness: executes / compiles the box bodies of *every* sh
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1359) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1391) |  |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -1923,13 +1923,13 @@ Example demonstrating the usage of ImageReducer utility class.
 
 ### InvocationStateGpuSmoke { #invocationstategpusmoke-kt-invocationstategpusmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">InvocationStateGpuSmoke</span></code>](source/jvmMain/afield/examples/four/InvocationStateGpuSmoke/#L41)
+[<code class="highlight"><span class="k">object</span> <span class="nc">InvocationStateGpuSmoke</span></code>](source/jvmMain/afield/examples/four/InvocationStateGpuSmoke/#L43)
 
-StackSL state words on the GPU: `latch`, `age`, `rising`, `follow` and a `<<n 1 + >>n` counter, run by two compute modules that share one `stateHere` block and both run every frame, through a scripted input level.
+StackSL state words, plain GLSL's `fieldStateGet` / `fieldStateSet`, and a RectSL material's state words, on the GPU: `latch`, `age`, `rising`, `follow` and a `<<n 1 + >>n` counter, run by two compute modules that share one `stateHere` block and both run every frame, through a scripted input level.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="invocationstategpusmoke-kt--invocationstategpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/InvocationStateGpuSmoke/#L46) |  |
+| <a id="invocationstategpusmoke-kt--invocationstategpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/InvocationStateGpuSmoke/#L48) |  |
 
 ## KeyframeSweepDemo.kt { #keyframesweepdemo-kt }
 
@@ -2199,13 +2199,13 @@ That a [`ParticleSketch`](simulation.md#particlesketch-kt-particlesketch) step o
 
 ### PhysarumGpuSmoke { #physarumgpusmoke-kt-physarumgpusmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">PhysarumGpuSmoke</span></code>](source/jvmMain/afield/examples/four/PhysarumGpuSmoke/#L44)
+[<code class="highlight"><span class="k">object</span> <span class="nc">PhysarumGpuSmoke</span></code>](source/jvmMain/afield/examples/four/PhysarumGpuSmoke/#L45)
 
 Runs [`ShaderPhysarumSystem`](alife.md#alife-physarum-gpu-kt-shaderphysarumsystem) (a million agents on a 1024x1024 [`TrailField`](alife.md#alife-trail-kt-trailfield)) on a real renderer and reads its trail back as floats, so the GPU network is measured the way `alife_examples.md` §7 measures the CPU one: `topShare(0.05)` of the sensing population against the same population turning at random. Also checks [`TrailField`](alife.md#alife-trail-kt-trailfield) on its own: a held channel keeps a deposit, a decaying one halves in its half-life, and `clear()` empties it.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="physarumgpusmoke-kt--physarumgpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/PhysarumGpuSmoke/#L49) |  |
+| <a id="physarumgpusmoke-kt--physarumgpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/PhysarumGpuSmoke/#L50) |  |
 
 ## PhysarumNetworkGpuSmoke.kt { #physarumnetworkgpusmoke-kt }
 
@@ -2248,6 +2248,20 @@ Real transfers through every slot of ordinary and cadenced, two-attachment, two-
 | Declaration | Summary |
 | --- | --- |
 | <a id="plyloadertest-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/PlyLoaderTest/#L9) | Simple test program to verify PLY loader functionality without requiring full graphics setup |
+
+## ReactionDiffusionGpuSmoke.kt { #reactiondiffusiongpusmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/ReactionDiffusionGpuSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/ReactionDiffusionGpuSmoke/)
+
+### ReactionDiffusionGpuSmoke { #reactiondiffusiongpusmoke-kt-reactiondiffusiongpusmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">ReactionDiffusionGpuSmoke</span></code>](source/jvmMain/afield/examples/four/ReactionDiffusionGpuSmoke/#L78)
+
+That the GPU reaction–diffusion engine computes the same Gray–Scott as the CPU stepper, cell for cell, and that every rule in the catalogue runs without blowing up.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="reactiondiffusiongpusmoke-kt--reactiondiffusiongpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ReactionDiffusionGpuSmoke/#L83) |  |
 
 ## ReadingFillSmoke.kt { #readingfillsmoke-kt }
 
@@ -2602,6 +2616,20 @@ Real float RTT reductions, weighted pooling, directional alpha-beta tracking and
 | Declaration | Summary |
 | --- | --- |
 | <a id="videoautoexposuresmoke-kt--videoautoexposuresmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/VideoAutoExposureSmoke/#L38) |  |
+
+## WalkOnSpheresGpuSmoke.kt { #walkonspheresgpusmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/WalkOnSpheresGpuSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/WalkOnSpheresGpuSmoke/)
+
+### WalkOnSpheresGpuSmoke { #walkonspheresgpusmoke-kt-walkonspheresgpusmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">WalkOnSpheresGpuSmoke</span></code>](source/jvmMain/afield/examples/four/WalkOnSpheresGpuSmoke/#L61)
+
+The GPU Walk on Spheres of `walk_on_spheres_gpu.yaml`, checked against the CPU reference [`WalkOnSpheres`](simulation.md#walkonspheres-kt-walkonspheres) and against closed-form solutions.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="walkonspheresgpusmoke-kt--walkonspheresgpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/WalkOnSpheresGpuSmoke/#L72) |  |
 
 ## EvolveWorkedExample.kt { #evolveworkedexample-kt }
 

@@ -19,7 +19,7 @@ on one machine, each on its own GPU, work wherever Vulkan does.
 ## A renderer on each card
 
 A renderer box picks its GPU with `gpu =`, a [`GpuChoice`](reference/graphics.md#physicaldevice-kt-gpuchoice)
-parsed from an index (`"1"`), a UUID or part of the card's name. A UUID is the dependable one,
+parsed from an index (`"1"`), a UUID or the card's exact name. A UUID is the dependable one,
 because the order Vulkan lists cards in can change between drivers (on this machine it puts the
 CPU's integrated Radeon first). This is the wall's card, from the `card A · wall` box below:
 
@@ -370,8 +370,10 @@ second, while the link's copies take what they take at 60.
 [`Renderer(window, gpu = …)`](reference/graphics.md#renderer-kt-renderer) opens the GPU a
 [`GpuChoice`](reference/graphics.md#physicaldevice-kt-gpuchoice) names. `GpuChoice.parse(text)` reads
 digits as an index into Vulkan's list, 32 hex digits as a UUID (dashes and a `GPU-` in front
-allowed, as `nvidia-smi` prints it), and anything else as part of the device's name (`name:` in
-front forces that reading). Without `gpu =`, a
+allowed, as `nvidia-smi` prints it), and anything else as the device's exact name (`name:` in
+front forces that reading); a name cannot tell two of the same card apart. When Field starts on a
+machine with more than one GPU, it prints the list it chooses from, with each card's index and UUID. With OpenXR running, the
+GPU the runtime asks for wins, and a `gpu =` that names another is ignored with a warning. Without `gpu =`, a
 renderer uses `AFIELD_VULKAN_GPU` if it is set, and otherwise Field's usual choice of a discrete
 GPU. Two renderers in one Field each pass their own.
 
@@ -444,7 +446,14 @@ A shader reads a pixel back with
 | [`window.tenBit = true`](reference/graphics.md#window-kt--window--tenbit) | asks for a 10-bit swapchain (`A2B10G10R10` or `A2R10G10B10`), which X offers on a screen at depth 30 |
 
 A window out of the window manager takes no keyboard focus: control it from Field's editor. On
-anything but Linux with X all three do nothing.
+anything but Linux with X the first two do nothing. `tenBit` is asked of any surface: where the
+surface offers no 10-bit format, Field logs the formats it does offer and keeps the usual 8-bit
+sRGB swapchain.
+
+A [native-window capture](capture_limits.md#quiet-the-native-window-times-out) of a 10-bit
+swapchain reads it as well, keeping the top 8 bits of each channel, so a screenshot of the wall
+shows the encoded values the wall is sent. It cannot show the difference between the 8 and 10
+stripes of the test card; only the wall can.
 
 ### Setting up X for a wall
 
@@ -498,8 +507,14 @@ neither opens it nor tries to give it a screen, and Vulkan and CUDA still find i
   a renderer's own buffers.
 - [Field 4 Graphics](afield_four_graphics.md): renderers, modules, meshes, compute and
   render-to-textures on one GPU, which everything here builds on.
-- The starting points: `wall_test_card` and `stereo_particle_wall` in the
-  [agent transcripts](agent_transcripts.md#stereo_particle_wall).
+- [Compute particles, then draw them](afield_four_graphics.md#compute-particles-then-draw-them):
+  the one-GPU pattern the stereo particles split across two cards.
+- [Stereo RTT composite](stereo_rtt_composite.md) and [Field inside VR](field_vr_ide.md): two eyes
+  on one GPU, in a desktop window or a headset.
+- [What a capture can and cannot show](capture_limits.md#quiet-the-native-window-times-out): how
+  the native window is captured.
+- The starting points: [`wall_test_card`](agent_transcripts.md#wall_test_card) and
+  [`stereo_particle_wall`](agent_transcripts.md#stereo_particle_wall) in the agent transcripts.
 - Source: [`GpuLink.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/cuda/GpuLink.kt),
   [`PackedPixels.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/graphics/vulkan/targets/PackedPixels.kt),
   [`X11Windows.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/graphics/vulkan/util/X11Windows.kt).

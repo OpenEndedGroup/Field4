@@ -1,0 +1,39 @@
+name: gpu_rd_gallery
+description: >
+  Every rule of the GPU reaction-diffusion catalogue tiled into one window, for alife_examples.md.
+docs:
+  - page: alife_examples.md
+    why: "Captures the gallery figure of the GPU reaction-diffusion section."
+operations:
+  - create:
+      box: gpu_rd_gallery_renderer
+      name: renderer
+      frame: { x: 40.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+          Options.enableHDR = false
+          Options.profiling = false
+          once.renderer {
+              window = Window("Reaction-diffusion gallery", initialDimensions = Rect(80.0, 80.0, 1280.0, 640.0))
+              Renderer(window)
+          }
+          start(renderer::run)
+  - create:
+      box: gpu_rd_gallery_box
+      name: 'gallery'
+      frame: { x: 40.0, y: 200.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          // every rule in the catalogue, plus Gray-Scott a second time on its spots preset
+          rdClear()
+          val engines = rdGallery(RD_RULES.values.toList() + RD_GRAY_SCOTT, width = 256, height = 256, columns = 4, substeps = 64)
+          engines.last().preset("spots")
+  - connect: { parent: gpu_rd_gallery_renderer, child: gpu_rd_gallery_box }
+  - launch: { box: gpu_rd_gallery_renderer, property: code, strand: renderer }
+  - await: {}
+  - execute: { box: gpu_rd_gallery_box, property: code }
+  - await: {}

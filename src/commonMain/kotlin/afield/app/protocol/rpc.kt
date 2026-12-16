@@ -1477,7 +1477,11 @@ data class AgentNativeWindowScreenshot(
     val path: String,
     val waitFrames: Int = 30,
     val captureTimeoutMs: Long = 15_000L,
-    val uid: String? = null
+    val uid: String? = null,
+    /** Pick the window whose title contains this (ignoring case) instead of by [uid]. */
+    val windowTitle: String? = null,
+    /** Keep only `[x, y, width, height]` of the capture, in its own pixels: a 1:1 look at part of a large window. */
+    val crop: List<Int>? = null
 )
 
 /** Film a native renderer window for [durationSec] seconds into the MP4 at [path] (the `record-native` backdoor command). */

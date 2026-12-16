@@ -14,7 +14,7 @@ operations:
           propUp<Double>(scale)
           scale = 2.5
           prop<Int>(runs, 0)
-          runs = (runs ?: 0) + 1
+          runs += 1
   - create:
       box: rp_plot
       name: Plot
@@ -23,9 +23,9 @@ operations:
         code: |
           propUp<Double>(scale)
           prop<Int>(runs, 0)
-          val s = scale
-          val ran = named("Scale").runs
-          display("main", "<p>scale = $s (Scale has run $ran time)</p>")
+          val currentScale = scale
+          val supplierRuns = named("Scale").runs
+          markdown("scale = $currentScale (Scale runs: $supplierRuns)")
   - connect: { parent: rp_scale, child: rp_plot }
   - execute: { box: rp_plot, property: code }
   - await: {}

@@ -3,6 +3,8 @@
 
 package afield.simulation.agents
 
+import afield.graphics.vulkan.targets.ownGpuResources
+import afield.graphics.vulkan.util.AutoDisposer
 import afield.data.collections.invoke
 import afield.data.collections.r
 import afield.data.collections.s
@@ -158,6 +160,9 @@ class ShaderBmlSystem(
     /** The settings this system was built with, after `configure` ran, and the handle for changing it live. */
     val settings = ShaderBmlSettings().apply(configure)
 
+    // Before the first allocation, so a re-run under the same name can give all of it back.
+    private val gpuCollection = AutoDisposer.beginCollecting()
+
     /**
      * How many half-steps have been recorded since the last [reset]. Even values move the eastbound
      * cars, odd values the southbound ones, so `step / 2` is the model's time.
@@ -193,6 +198,7 @@ class ShaderBmlSystem(
     } ?: STEP_FRAGMENT
 
     init {
+        try {
         require(settings.width > 0) { "width must be positive" }
         require(settings.height > 0) { "height must be positive" }
 
@@ -228,6 +234,8 @@ class ShaderBmlSystem(
         simulation += "step" to stepModule
 
         Box.context.get()?.attachShader(stepModule, overwriteProperties = settings.probe != null)
+        ownGpuResources(renderer, "bml:${settings.name}", gpuCollection)
+        } catch (t: Throwable) { gpuCollection.finish(); throw t }
     }
 
     /** The grid as a texture: red is an eastbound car, blue a southbound one. */

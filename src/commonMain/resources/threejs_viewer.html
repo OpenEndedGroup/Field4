@@ -1010,7 +1010,7 @@ const loseContextExtension = renderer.getContext().getExtension('WEBGL_lose_cont
 window.addEventListener('pagehide', () => contextRegistry.delete(contextEntry));
 const contextHint = document.createElement('div');
 contextHint.textContent = 'More 3D views are on screen than the browser can draw. Click to draw this one.';
-contextHint.style.cssText = 'position:absolute;inset:auto 8px 8px 8px;padding:6px 8px;font:12px/1.3 system-ui,sans-serif;' +
+contextHint.style.cssText = 'position:absolute;inset:auto 8px 8px 8px;padding:6px 8px;font:12px/1.3 "Iosevka Web",Iosevka,monospace;' +
     'color:#ddd;background:rgba(0,0,0,.6);border-radius:4px;pointer-events:none;display:none';
 container.appendChild(contextHint);
 function contextHud() { contextHint.style.display = contextState.blocked ? 'block' : 'none'; }

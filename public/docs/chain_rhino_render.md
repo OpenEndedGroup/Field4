@@ -21,6 +21,8 @@ Environment: Venice Sunset by Greg Zaal / Poly Haven (CC0), shared with the
 
 ## One call between the file and the scene
 
+Load a model, then add its objects to a path-tracing scene:
+
 ```diffstatic {data-lang=kotlin}
 val model = Rhino3dm.load("~/Downloads/model.3dm")
 
@@ -32,12 +34,13 @@ println("${added.objects} objects, ${added.triangleCount} triangles")
 `rhino` appends each object on its own with
 [`importTriMesh`](reference/renderers.md#pathtracetrimesh-kt-functions), rather than the single
 merged mesh `model.mesh()` returns. The merged mesh has forgotten which triangle belongs to which
-object, and so which colour it should be; kept apart, each object becomes a plastic in its display
-colour, and objects of the same colour share one material. `scale` brings model units to a size a
-camera can sit near, and the model is turned from Rhino's Z up to the tracer's Y up.
+object, and so which colour it should be. Kept apart, each object gets a plastic material in its
+display colour; objects of the same colour share one material. `scale` brings the model to a size a
+camera can sit near, and the model turns from Rhino's Z up to the tracer's Y up.
 
 Hidden objects and objects on switched-off layers are left out unless you pass
-`hiddenLayers = true`. `include` filters further, and `material` chooses per object:
+`hiddenLayers = true`. Use `include` to filter further, and `material` to choose a material for
+each object:
 
 ```diffstatic {data-lang=kotlin}
 scene.rhino(

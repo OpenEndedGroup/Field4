@@ -236,21 +236,21 @@ the mean light falls to about 0.3.
 
 ### The path through the weight cube
 
-The four weights above are hard to picture. A vehicle that is the same on both sides needs only
-three numbers: `same`, the weight from each sensor to the motor on its own side; `cross`, the weight
-to the motor on the far side; and `drive`, added to both motor neurons (it is `−bias`). Each motor
-neuron is then driven by `same · b_own + cross · b_other + drive` and its wheel runs at the
-sigmoid of that. The four wirings of §2 are points in this cube, on the `drive = 0` plane: the
-coward at `same = 2`, the lover at `same = −2`, the aggressor at `cross = 2` and the explorer at
-`cross = −2`. Learning is a path through the cube.
+If you wire both sides symmetrically, you can draw the wiring as one point in a cube. `same` is
+the weight from each sensor to the motor on its own side, `cross` is the weight to the far motor,
+and `drive` adds the same amount (`−bias`) to both motor neurons. Each wheel's speed comes from
+applying the sigmoid to `same · b_own + cross · b_other + drive`. Put `drive` at zero and the
+four wirings of §2 lie along two axes. The coward and lover sit at `same = 2` and `same = −2`,
+and the aggressor and explorer at `cross = 2` and `cross = −2`. As the weights change, the point
+traces a path through the cube.
 
 Aatish Bhatia and Arkarup Banerjee's [Watch a Brain Learn](https://aatishb.com/myriad/how-brains-learn/)
 trains a vehicle like this by trial and error, and `WeightCubeLearner` follows their method. Each
 try adds a little Gaussian noise (`sigma = 0.3`) to the three numbers, runs ten vehicles wired that
 way from fresh random places for 300 steps, and scores the try on the mean light at their bodies.
-If the score beats a running average of recent scores, the wiring moves toward the perturbation,
-otherwise away from it. This is REINFORCE with a baseline again; the learner above perturbs the
-motor outputs, and this one perturbs the weights.
+If the score beats the running average, move the wiring toward the weights you just tried. If it
+falls short, move away. This is REINFORCE with a baseline again, this time with noise applied to
+the weights themselves.
 
 The learner below starts at the centre of the cube, where both wheels run at half speed whatever
 the light. The dots mark where it is after 0, 50, 250, 500 and 2000 tries; the faint line on the
@@ -289,8 +289,8 @@ drifts toward, and here you can see the order in which it was found.
 
 ### Many learners, and the ones that get stuck
 
-Twelve learners, each starting from a random point in the cube (grey dots), with their final
-wirings in orange:
+Start twelve learners from random points in the cube and see where they end up. Grey dots mark
+the starting wirings and orange dots mark their positions after 2000 tries.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/braitenberg_vehicles/cube_many.png" embed=true wait="10.0" timeout="300" capture="box" open-outputs="true" padding="20" w="640" trim="true" alt="twelve learner paths in the weight cube from random starts; five converge on one cluster beyond the lover at negative same, the other seven stay tangled near where they started, high or low in drive"}
 val lights = [Light(60.0, 60.0), Light(180.0, 70.0), Light(120.0, 180.0), Light(200.0, 200.0)]
@@ -324,17 +324,16 @@ lines(view.frame() + drawn, w = 560.0, h = 560.0)
 Five of the twelve end in one cluster beyond the lover, at mean light 0.66 to 0.76. The other
 seven wander near where they started and end at 0.23 to 0.31, no better than at the start. Six of
 those seven start with `drive` above 1 or below −1. There the motor neurons are pinned on or off
-whatever the sensors read, so a small change to `same` or `cross` hardly changes how the vehicle
-drives, a try scores about the same as the baseline, and there is little to learn from. The search
-has to happen where the sigmoid has a slope; two learners that started out there, at `drive = 2.0`
-and `−1.6`, happened to find one and escaped. This is the plateau that held back the
-hill climber and the small evolving population in §10.
+whatever the sensors read. Small changes to `same` or `cross` barely change how the vehicle drives,
+so each trial scores about the same as the baseline. Two learners, starting at `drive = 2.0` and
+`−1.6`, happened to reach a steeper part of the sigmoid and escaped. The same plateau held back
+the hill climber and the small evolving population in §10.
 
 ### Changing the reward
 
-Score the same trials differently and the learners end in different places. Three learners per
-reward, all starting from the centre: `SEEK` scores the light at the body as before, `FLEE` scores
-minus the light, `FREEZE` minus the speed, and `CHARGE` the light plus the speed.
+Change what a trial rewards and watch where the learner goes. The box starts three learners per
+reward at the centre of the cube. `SEEK` rewards light at the body. `FLEE` takes the negative of
+that light, `FREEZE` the negative of speed, and `CHARGE` adds light and speed.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/braitenberg_vehicles/cube_rewards.png" embed=true wait="10.0" timeout="300" capture="box" open-outputs="true" padding="20" w="640" trim="true" alt="twelve learner paths from the centre of the weight cube in four colours: seek runs to negative same, flee to positive same, freeze straight down in drive and charge straight up"}
 val lights = [Light(60.0, 60.0), Light(180.0, 70.0), Light(120.0, 180.0), Light(200.0, 200.0)]
@@ -366,8 +365,8 @@ val start = view.dot(CubeWiring(0.0, 0.0, 0.0), vec(1.0, 1.0, 1.0, 1.0), 4.0)
 lines(view.frame() + drawn + start, w = 560.0, h = 560.0)
 ```
 
-Each reward has its own basin. The seekers end, on average, at `same = −2.9, cross = 1.3,
-drive = 0.7`, the lover-and-aggressor of the first figure, with light 0.72. The fleers end at
+The seekers end, on average, at `same = −2.9, cross = 1.3, drive = 0.7`, the lover-and-aggressor
+wiring from the first figure, with mean light 0.72. The fleers end at
 `same = 2.4, cross = −0.8, drive = −0.6`, Braitenberg's coward with a little explorer in it: they
 speed up on the side facing a lamp, turn away and slow down in the dark, and the light at their
 bodies falls from 0.30 to 0.20. The freezers move only along `drive`, to −1.7: once the motor

@@ -386,6 +386,52 @@ class StackSLStudyTest {
         assertEquals(listOf("smoothstep high", "smoothstep x"), said("uv fbm 0.35 0.9 smoothstep\n"))
     }
 
+    // psw_five, 2026-12-15: sliders that stopped at 1, or at 64 px when 2000 was wanted. The track is a
+    // suggestion now: −1..2 around a 0..1 number, much further for a whole number, never a clamp.
+    @Test fun aKnobsRangeOvershootsAndFitsItsScale() {
+        fun ends(v: Double, whole: Boolean) = StackSLStudyViewer.knobRange(v, whole).let { (lo, hi, _) -> lo to hi }
+        assertEquals(-1.0 to 2.0, ends(0.5, false), "a 0..1 number overshoots both ways")
+        assertEquals(-1.0 to 2.0, ends(0.0, false))
+        assertEquals(-1.0 to 2.0, ends(1.0, false))
+        assertEquals(-2.0 to 1.0, ends(-0.3, false), "a small negative number mirrors it")
+        assertEquals(-16.0 to 2000.0, ends(16.0, true), "a whole number is a count or pixels: 16 reaches 2000, not 64")
+        assertEquals(-128.0 to 10000.0, ends(128.0, true))
+        assertEquals(-5.0 to 50.0, ends(4.0, false), "4.0 is a factor, not a count")
+        assertEquals(-1.0 to 2.0, ends(Double.NaN, false), "a NaN still has a track")
+        // The step is one a person would type, about a four-hundredth of the travel.
+        assertEquals(0.01, StackSLStudyViewer.knobRange(0.5, false).third, 1e-12)
+        assertEquals(10.0, StackSLStudyViewer.knobRange(16.0, true).third, 1e-12)
+        // Whole or not is read from the digits as typed.
+        val ks = StackSLStudyShader.knobs("uv 16 *\nuv 4.0 *\n")
+        assertEquals(listOf(2000.0, 50.0), ks.map { StackSLStudyViewer.knobRange(it, "uv 16 *\nuv 4.0 *".lines()[it.line - 1]).second })
+    }
+
+    @Test fun aSlidersLabelNamesWhereItsNumberGoesInTheProgram() {
+        val program = "[0.3,0.7] uv + >pheromoneProbe\nuv 3 * =glow\n: warp 0.25 * sin ;\nuv warp 0.5 *\n"
+        val knobs = StackSLStudyShader.knobs(program)
+        val labels = knobs.map { StackSLStudyViewer.knobLabel(program, it) }
+        assertEquals(listOf("pheromoneProbe.x · adds", "pheromoneProbe.y · adds", "glow · multiplies", "warp · multiplies", "multiplies"), labels,
+            "the >store or =copy target, a vector literal's component, or the definition the number is in")
+        // The fast model's name, when there is one, replaces the operand and keeps the program's name.
+        assertEquals("glow · brightness", StackSLStudyViewer.knobLabel(program, knobs[2], "brightness"))
+        assertEquals("brightness", StackSLStudyViewer.knobLabel(program, knobs[4], "brightness"))
+        // Only the label moved: knob indices, which keys and lanes (`program.k2`) are saved under, are as before.
+        assertEquals(listOf(0, 1, 2, 3, 4), knobs.map { it.knob })
+        // A number stored into a name is named by it, and by what later reads it — not "mark glow".
+        val stored = "0.4 >glow\nuv fbm <glow *\n"
+        assertEquals("glow · multiplies", StackSLStudyViewer.knobLabel(stored, StackSLStudyShader.knobs(stored).single()))
+        val unread = "0.4 >glow\nuv fbm\n"
+        assertEquals("glow", StackSLStudyViewer.knobLabel(unread, StackSLStudyShader.knobs(unread).single()))
+        // `>x` is a swizzle write, not a name.
+        assertNull(StackSLStudyViewer.programName("uv 2 * >x\n", StackSLStudyShader.knobs("uv 2 * >x\n").single()))
+    }
+
+    @Test fun overshootSlidersAreMarkedSoTypedValuesPassThrough() {
+        val html = afield.ui.output.buildSliderHtml("s", "k0", -1.0, 2.0, 0.01, 0.5, send = false, overshoot = true)
+        assertContains(html, "data-overshoot=\"true\"")
+        assertFalse("data-overshoot" in afield.ui.output.buildSliderHtml("s", "k0", -1.0, 2.0, 0.01, 0.5), "other sliders still clamp")
+    }
+
     @Test fun clickingASlidersLabelSelectsItsNumberInTheEditor() = withStudy("uv 5 *\n0.35 0.9 uv fbm smoothstep\n") { study, _ ->
         val viewer = StackSLStudyViewer(study, Box("stacksl_tools_test"))
         val html = viewer.html()

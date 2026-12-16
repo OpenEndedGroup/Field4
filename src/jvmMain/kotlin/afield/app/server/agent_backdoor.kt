@@ -106,6 +106,7 @@ import afield.document.workspace.metadata
 import afield.graphics.vulkan.*
 import afield.media.capture.NativeCaptureBox
 import afield.media.capture.NativeCaptureTargetException
+import afield.media.capture.resolveNativeCaptureByTitle
 import afield.media.capture.resolveNativeCaptureTarget
 import afield.media.stream.*
 import afield.media.video.*
@@ -193,7 +194,7 @@ private const val AGENT_GRAPHICS_CONTEXT_ID = "agent_graphics_context"
 private const val AGENT_GRAPHICS_CONTEXT_NAME = "renderer"
 private const val INITIAL_FRAME_PREVIEW_PAINT_PAUSE_MS = 100L
 
-private fun nativeCaptureWindow(info: SessionInformation, uid: String?): Window {
+private fun nativeCaptureWindow(info: SessionInformation, uid: String?, windowTitle: String? = null): Window {
     val open = openWindowsSnapshot().toSet()
     val bindings = info.boxes.mapValues { (_, box) ->
         // Inspect existing engines only: capture selection must never initialize a REPL.
@@ -206,9 +207,26 @@ private fun nativeCaptureWindow(info: SessionInformation, uid: String?): Window 
             }
         }.filter { it in open }.distinct()
         val parents = box.parents.filter { info.boxes[it.id] === it }.map { it.id }
-        NativeCaptureBox(parents, windows)
+        NativeCaptureBox(parents, windows, box.name)
     }
-    return resolveNativeCaptureTarget(bindings, uid)
+    return if (!windowTitle.isNullOrBlank()) resolveNativeCaptureByTitle(bindings, windowTitle) { it.title }
+    else resolveNativeCaptureTarget(bindings, uid) { it.title }
+}
+
+/** Crop the image at [path] to `[x, y, width, height]` in place, clamped to the image; returns the size kept. */
+internal fun cropCapturedImage(path: String, crop: List<Int>): Pair<Int, Int> {
+    require(crop.size == 4) { "crop is [x, y, width, height]" }
+    val file = File(path)
+    val image = javax.imageio.ImageIO.read(file) ?: error("Could not read the capture at $path to crop it")
+    val x = crop[0].coerceIn(0, image.width - 1)
+    val y = crop[1].coerceIn(0, image.height - 1)
+    val w = crop[2].coerceIn(1, image.width - x)
+    val h = crop[3].coerceIn(1, image.height - y)
+    val kept = java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB)
+    kept.createGraphics().apply { drawImage(image.getSubimage(x, y, w, h), 0, 0, null); dispose() }
+    val format = file.extension.lowercase().let { if (it == "jpg" || it == "jpeg") "jpg" else "png" }
+    check(javax.imageio.ImageIO.write(kept, format, file)) { "No $format writer for the cropped capture" }
+    return w to h
 }
 
 internal fun escapeNotifyText(text: String): String =
@@ -232,10 +250,18 @@ private fun cleanupDetachedSession(info: SessionInformation) {
     }
 }
 
+/**
+ * The websockets that are not a person: agent-backdoor clients (marked when they attach with
+ * `agentManaged`) and the headless capture browser (marked by its user agent when it connects).
+ * [SessionInformation.watchedByPerson] is any other client. A socket leaves it when it detaches.
+ */
+internal val automationSockets: MutableSet<WebSocketSession> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
 internal fun detachDocumentSession(
     session: WebSocketSession,
     info: SessionInformation? = sessions.remove(session)
 ): SessionInformation? {
+    automationSockets.remove(session)
     val target = info ?: return null
     detachSpreadsheetClient(session)
     target.sessions.remove(session)
@@ -429,6 +455,7 @@ internal fun attachDocumentSession(
 ): SessionInformation {
     val target = resolveDocumentTarget(documentName, scratch, sessionKey, readOnly)
     File(home).mkdirs()
+    if (agentManaged) automationSockets.add(session)
 
     if (!target.scratch && !isFieldAppRouteDocumentName(target.documentName)) {
         lastFn = target.documentName
@@ -2059,12 +2086,13 @@ fun installAgentBackdoorHandlers() {
         val info = thisSessionInfo.get()
         val request = Json.decodeFromJsonElement<AgentNativeWindowScreenshot>(message.payload!!)
         // Resolve before handing work to the IO scope, while we have the document context.
-        val target = runCatching { nativeCaptureWindow(info, request.uid) }
+        val target = runCatching { nativeCaptureWindow(info, request.uid, request.windowTitle) }
         agentBackdoorScope.launch {
             val response = runCatching {
                 val window = target.getOrThrow()
                 File(request.path).parentFile?.mkdirs()
                 window.raiseAndScreenshot(request.waitFrames, request.path, captureTimeoutMs = request.captureTimeoutMs)
+                request.crop?.let { cropCapturedImage(request.path, it) }
                 AgentScreenshotResponse(
                     ok = true,
                     kind = "native-window",

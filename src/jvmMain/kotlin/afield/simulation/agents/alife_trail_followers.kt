@@ -3,6 +3,8 @@
 
 package afield.simulation.agents
 
+import afield.graphics.vulkan.targets.ownGpuResources
+import afield.graphics.vulkan.util.AutoDisposer
 import afield.document.graph.Box
 import afield.graphics.render.Mesh
 import afield.graphics.render.Module
@@ -86,6 +88,9 @@ class TrailFollowers(
     /** The settings after `configure`; change them while it runs. */
     val settings = TrailFollowerSettings().apply(configure)
 
+    // Before the first allocation, so a re-run under the same name can give all of it back.
+    private val gpuCollection = AutoDisposer.beginCollecting()
+
     /** The renderer the field is built on. */
     val renderer: Renderer get() = trail.renderer
 
@@ -99,6 +104,7 @@ class TrailFollowers(
     val mesh: Mesh
 
     init {
+        try {
         require(settings.count > 0) { "count must be positive" }
         particleBuffer = defaultBuffer(name = "${settings.name}ParticleBuffer") {
             size = settings.count.toLong() * 16L
@@ -144,6 +150,8 @@ class TrailFollowers(
             val own = box.getPropertyRaw("vertex", null) as? String
             if (own.isNullOrBlank() || "struct Particle" in own) box.attachShader(module)
         }
+        ownGpuResources(renderer, "followers:${settings.name}", gpuCollection)
+        } catch (t: Throwable) { gpuCollection.finish(); throw t }
     }
 
     /** Scatter every particle uniformly over the field with a small random velocity. */

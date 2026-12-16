@@ -69,3 +69,43 @@ internal fun cleanupAllocatorForRenderer(renderer: Renderer) {
     vmaDestroyAllocator(allocator)
     allocators.remove(renderer)
 }
+
+/**
+ * What [renderer] holds on the GPU right now: [vmaAllocations] and [vmaBytes] count the buffers the
+ * VMA allocator has live, and [trackedHandles] counts every Vulkan object (buffer, image, view,
+ * sampler, ...) registered with [afield.graphics.vulkan.util.AutoDisposer] that no explicit cleanup
+ * or garbage collection has released yet.
+ *
+ * Re-running a box that builds a GPU simulation should leave all three where they were; a count
+ * that climbs by the same step on every run is a leak. Taken by [gpuAllocationCensus].
+ */
+data class GpuAllocationCensus(
+    /** Live VMA allocations — one per buffer that is allocated and not yet destroyed. */
+    val vmaAllocations: Int,
+    /** Bytes held by those allocations. */
+    val vmaBytes: Long,
+    /** Vulkan objects on this renderer's device still waiting for a cleanup. */
+    val trackedHandles: Int,
+    /** [trackedHandles] by kind (`Image`, `VulkanBuffer`, `ModulePipeline`, …), to say which kind is climbing. */
+    val handlesByKind: Map<String, Int> = emptyMap(),
+)
+
+/**
+ * Count what [renderer] holds on the GPU; see [GpuAllocationCensus]. Cheap enough to call once a run
+ * (it walks the allocator's statistics and the disposer's table). A renderer that has never
+ * allocated a buffer reports zero VMA allocations.
+ */
+fun gpuAllocationCensus(renderer: Renderer): GpuAllocationCensus {
+    val allocator = allocators[renderer]
+    var count = 0
+    var bytes = 0L
+    if (allocator != null) MemoryStack.stackPush().use { stack ->
+        val statistics = VmaTotalStatistics.calloc(stack)
+        vmaCalculateStatistics(allocator, statistics)
+        val s = statistics.total().statistics()
+        count = s.allocationCount()
+        bytes = s.allocationBytes()
+    }
+    val disposer = afield.graphics.vulkan.util.AutoDisposer
+    return GpuAllocationCensus(count, bytes, disposer.ownedCount(renderer.device), disposer.ownedKinds(renderer.device))
+}

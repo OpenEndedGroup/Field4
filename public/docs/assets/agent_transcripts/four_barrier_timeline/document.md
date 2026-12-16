@@ -169,7 +169,7 @@ println("split batches so far: ${BarrierRecorder.splitBatches}")
 <!-- field-box id="bt_timeline" index="5" -->
 
 ```edn [field-box id="bt_timeline" role="properties"]
-{"id" "bt_timeline" "index" 5 "name" "timeline" "parents" ["root" "bt_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "bt_renderer"} "name" "timeline" "_tombstone" false "frame" #afield/rect [340.0 200.0 620.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bt_timeline_code_.kt" "lines" 20 "characters" 927 "sha256" "b883244bc610ecbe6fd5c9d698b46a7e0b01cf6d3ff765a7ce074a6a7cfb7ded"}]}
+{"id" "bt_timeline" "index" 5 "name" "timeline" "parents" ["root" "bt_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "bt_renderer"} "name" "timeline" "_tombstone" false "frame" #afield/rect [340.0 200.0 620.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bt_timeline_code_.kt" "lines" 20 "characters" 922 "sha256" "6be7ee4c1519c6c76801e05209258a53aac4e3e0166fdbee406a52fd8018ebf9"}]}
 ```
 
 ```kotlin [field-property box="bt_timeline" name="code" path="bt_timeline_code_.kt"]
@@ -192,6 +192,6 @@ val legend =
         val rgb = "rgb(${(c.x * 255).toInt()},${(c.y * 255).toInt()},${(c.z * 255).toInt()})"
         "<span style='display:inline-block;width:10px;height:10px;background:$rgb;margin:0 4px 0 12px'></span>$site"
     }
-display("legend", "<div style='font:12px monospace'>$legend</div>")
+display("legend", "<div style='font-size:12px'>$legend</div>")
 ```
 

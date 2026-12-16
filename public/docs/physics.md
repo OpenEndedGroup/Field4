@@ -592,6 +592,17 @@ other particles**, wires the four slots, pins what `pinned` selects, registers t
 hands back a handle that speaks grid coordinates: `cloth[col, row]` is a particle index, `position`,
 `pin`, `teleport`, `grabNearest` and `lines()` all address the grid rather than the flat arrays.
 
+A cloth can take its steps two ways. By default `step` uses the Verlet constraint solve described
+here: constraints are projected back to length `iterations` times per step, it shares the
+simulation with any other particles, and colliders push the sheet out after the solve. It is the
+cheap choice. `cloth.useImplicit(colliders...)` switches the same cloth to implicit Euler, where
+each step minimises one energy holding the springs, the colliders and friction, and how far the
+step is from converged can be read off as a number. Choose it when a sheet must drape on a
+surface and stay there without sliding off. It costs more per step and moves only the cloth's own
+particles while it is on.
+[A `Cloth` stepped by implicit Euler](#a-cloth-stepped-by-implicit-euler) shows the switch, after
+[Implicit cloth](#implicit-cloth-one-step-as-a-minimisation) explains the energy and its solvers.
+
 Three rules follow from that shape.
 
 **One constraint set per simulation, not per cloth.** The solver walks `0 until state.size` and
@@ -898,6 +909,138 @@ over 300%. Turning `stiffness × iterations` up helps in proportion, but only to
 stability ceiling: at 3600 the 64-node rope no longer settles. For a long rope that stays near its
 length, use fewer, longer segments. For a given rope length the stretch falls with the square of
 the spacing.
+
+## `CosseratRod`
+
+A `Strand` is a chain of particles, so it can stretch, swing and fold, but it has no twist and no
+material: its stiffness is a solver setting, not a Young's modulus. `CosseratRod` is the elastic
+rod. You give it a length, a radius and a material, and it bends, twists and stretches the way a
+rod of that rubber or steel would, and it falls onto things, slides with friction, and can be
+pulled into a curve by a cable.
+
+A rod is described by its **strain** rather than by points. Along its length it has a curvature
+about each of two axes, a twist, and a stretch (and, if you ask for them, two shears), and each of
+these is a smooth polynomial along the rod. A rod with four strains at `degree = 4` has 16 numbers
+in all, and the shape is integrated exactly from them, so a bend of a whole turn costs no more
+than a bend of a degree. This is the Geometric Variable Strain model, and the contact follows
+*Contact Mechanics of Highly Deformable and Dynamic Robots via Strain-Based Modeling*
+([arXiv:2612.15202](https://arxiv.org/abs/2612.15202), CC BY 4.0).
+
+The two rods below run in real time at `h = 1/240`. On the left a soft rubber rod, free at both
+ends, falls onto a ball and the ground. On the right a stiffer rod is clamped upright with a cable
+down each side, and the two cables are shortened in turn:
+
+```diffstatic_runner {data-lang=kotlin video="assets/physics/cosserat_rod.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="24" timeout="300" w="1140" h="470" embed=true name="physics-cosserat-rod" alt="Left: a rubber rod falls tilted onto a ball, bends over it and comes to rest draped across it, one end on the ground. Right: an upright rod with a cable on each side curls left and then right as the cables are shortened in turn."}
+:::static
+import afield.simulation.physics.*
+
+// A soft rod, free at both ends, dropped onto a ball and the ground.
+val dropped = CosseratRod(
+    length = 0.6, radius = 0.01, youngsModulus = 2e6, segments = 24, degree = 4, clamped = false,
+    basePosition = vec(-0.25, 0.45, 0), baseDirection = vec(1, -0.25, 0),
+)
+dropped.obstacles += CosseratRod.Obstacle.ground()
+dropped.obstacles += CosseratRod.Obstacle.ball(0.1, 0.12, 0, 0.12)
+dropped.damping = 0.002
+
+// An arm clamped upright, with a cable down each side.
+val arm = CosseratRod(length = 0.4, radius = 0.01, youngsModulus = 1e7, segments = 20, degree = 4, baseDirection = vec(0, 1, 0))
+val left = arm.addTendon(offsetY = 0.008)
+val right = arm.addTendon(offsetY = -0.008)
+arm.tendonStiffness = 1e6
+arm.damping = 0.01
+
+val ground = FLine().moveTo(-0.6, 0.0).lineTo(0.6, 0.0)
+val ball = FLine().circle(0.1, 0.12, 0.12).also { it.color = vec(0.74, 0.82, 0.94, 0.8) }
+val clock = AnimationClock.nowSeconds()
+var simulated = 0.0
+loop {
+    val now = AnimationClock.nowSeconds() - clock
+    var catchUp = 0
+    while (simulated < now && catchUp++ < 8) {
+        // Each cable is shortened in turn by up to 2 cm, half a cycle each.
+        val s = sin(simulated * 1.6)
+        left.targetLength = arm.length - 0.02 * maxOf(0.0, s)
+        right.targetLength = arm.length - 0.02 * maxOf(0.0, -s)
+        dropped.step()
+        arm.step()
+        simulated += dropped.h
+    }
+    simulated = maxOf(simulated, now - 0.1)
+
+    val cables = listOf(left.line(), right.line()).onEach { it.color = vec(1.0, 0.55, 0.2, 1.0) }
+    showPlaneGrid(
+        "dropped onto a ball\nt = ${simulated.f2} s · kinetic energy ${(dropped.kineticEnergy() * 1000).f2} mJ" to
+            listOf(ground, ball) + dropped.lines().onEach { it.thickness = 4.0 },
+        "driven by two cables\nleft cable ${(left.length() * 100).f2} cm of ${(left.targetLength * 100).f2} cm" to
+            listOf(ground) + arm.lines().onEach { it.thickness = 4.0 } + cables,
+        columns = 2,
+        cellWidth = 540,
+        cellHeight = 360,
+        window = Rect(-0.6, -0.05, 1.2, 0.8),
+        yUp = true,
+    )
+}
+```
+
+The rod lands across the ball, bends over it, and settles draped across it with one end on the
+ground, held by friction, its spheres sitting a tenth of a millimetre deep. The arm curls toward
+whichever cable is short, because a cable only pulls: the slack one has nothing to do.
+
+### Building a rod
+
+The constructor takes the geometry, the material and the modes:
+
+- `length`, `radius` (metres), `youngsModulus` (pascals), `poissonRatio` and `density` (kg/m³)
+  set the section stiffnesses: bending `EI`, twist `GJ`, stretch `EA`.
+- `modes` lists the strains that are free to change, from `Mode.TWIST`, `BEND_Y`, `BEND_Z`,
+  `STRETCH`, `SHEAR_Y` and `SHEAR_Z`. The default is the first four. `degree` is the number of
+  polynomials per mode: `1` is constant strain along the rod, and a hanging cantilever, whose
+  curvature is quadratic, is exact from `3`.
+- `segments` is how finely the shape is integrated and how many contact spheres the rod has
+  (`segments + 1`, one at each node). It does not add unknowns.
+- `clamped = true` holds the base still at `basePosition`, pointing along `baseDirection`; with
+  `clamped = false` the base is free and the whole rod can fly.
+
+`rod.step()` advances by `rod.h` seconds (default `1/240`) and `rod.advance(seconds)` by many steps.
+`rod.solveStatic()` jumps a clamped rod straight to rest. `lines()` draws the centreline, and
+`sectionTicks()` draws a short tick across each section so that twist shows. `tip()`,
+`kineticEnergy()`, `potentialEnergy()` and `penetration()` are the readouts.
+
+### Contact, friction and cables
+
+`rod.obstacles` takes `Obstacle.ground(height)`, `Obstacle.ball(x, y, z, radius)` and
+`Obstacle.Plane(point, normal)`. Each node is a sphere of the rod's radius, and a sphere that
+enters an obstacle is pushed out by a spring of `contactStiffness`. The default sinks a resting
+node by `radius / 2000`. Raising it sinks less and costs nothing in stability, since every step is
+solved implicitly. `friction` is a Coulomb coefficient; below a slip of `frictionSmoothing × h`
+metres a step the rod creeps rather than sticks outright. `selfContact` (on by default) keeps
+nodes further apart along the rod than their own size out of each other, so a curled rod does not
+pass through itself.
+
+`rod.addTendon(offsetY, offsetZ)` threads a cable through every cross-section at that offset from
+the centreline. Set its `targetLength` below `length()` and the rod bends until the cable is that
+long; `tendonStiffness` is how stiff the cable is.
+
+### How well it matches a real rod
+
+The unit tests check the rod against beam theory. A steel-stiff cantilever of 0.5 m sags under its
+own weight to within 0.03% of the Euler–Bernoulli `wL⁴ / 8EI`. Halving `segments` multiplies the
+shape error by 16, which is what fourth-order integration should do. A rod swinging freely never
+gains energy in a step. It loses a little each step, at a rate proportional to `h`: 6% over half a
+second at `h = 1/400` for a rod swinging seven times a second, 3% at `1/800`. Use `damping` for the
+damping of the material and a smaller `h` when the swing has to last. A rod dropped on the ground
+comes to rest with every sphere less than a thousandth of the radius deep.
+
+??? aside "How a step is solved"
+    A step is backward Euler written as a minimisation over the strain amplitudes, as
+    [implicit cloth](#implicit-cloth-one-step-as-a-minimisation) does for particles: inertia of
+    four mass points per section (placed so that they carry the disc's rotational inertia too),
+    elastic energy `½ qᵀKq`, gravity, contact and friction penalties, and cable overrun. Gauss–Newton
+    with a central-difference Jacobian and a backtracking line search solves it. Friction uses the
+    normal forces of the previous solve and re-solves once with the new ones. The shape is
+    integrated with a fourth-order Magnus step through the SE(3) exponential on each segment.
+    Method from arXiv:2612.15202; no SoRoSim code is used.
 
 ---
 
@@ -1317,6 +1460,299 @@ in place (blue); a slower one lets it walk away down the treads (green); and bet
 slinky's own small changes of stride carry it up for a while and then back down (orange). The
 one-step slinky keeps pace with its slower escalator for nine seconds. Then, as on still stairs,
 it runs out, comes to rest on a tread, and rides the escalator up at exactly the treads' speed.
+
+## Implicit cloth: one step as a minimisation
+
+`Cloth` takes a step by projecting positions. `ImplicitCloth` takes a backward-Euler step instead,
+and a backward-Euler step is the minimiser of the step's *incremental potential*:
+
+E(x) = 1/(2h²) · Σ mᵢ ‖xᵢ − x̃ᵢ‖² + Σ ½ k (‖x_a − x_b‖ − L)² + Σ mᵢ g yᵢ
+
+where `x̃ = x + h·v` is where the cloth would go if nothing pulled on it. The first term keeps the
+step close to that, the springs pull it back to shape, and gravity pulls it down. Taking a step
+means finding the x that makes E smallest, so any optimiser can take it, and how well it did is a
+number you can read off: `residual()` is ‖∇E‖, which is zero at the answer.
+
+The sheet is a grid of structural, shear and skip-one bending springs in double precision.
+`energy`, `gradient` and `vertexHessian` evaluate E, its gradient and each vertex's 3×3 Hessian
+block. Two solvers take the same step:
+
+- `vbdIteration()` is **Vertex Block Descent**: a sweep that moves one vertex at a time by the
+  Newton step of its own block, halving the move if it would raise E. A sweep is cheap and local.
+- `newtonIteration()` is one **Newton** step for the whole sheet, solved by conjugate gradients on
+  spring Hessians clamped to be positive semidefinite, followed by a line search. A step costs
+  more, and fixes the whole sheet at once.
+
+```diffstatic {data-lang=kotlin}
+val cloth = ImplicitCloth.grid(16, 16, spacing = 0.08)
+repeat(60) {
+    cloth.beginStep()
+    repeat(20) { cloth.vbdIteration() }
+    cloth.endStep()
+}
+```
+
+Both converge to the same step: on a small moving sheet, 4,000 VBD sweeps and 30 Newton steps
+agree to within 10⁻⁹ in every coordinate.
+
+Here two copies of a sheet, pinned at two corners, fall under the two solvers at once. The slider
+sets how many iterations each gets per time step, and the running simulation picks it up on the
+next step. With a few iterations VBD leaves the step unconverged, its residual stays above 1, and
+its sheet stretches further than Newton's and wrinkles as it swings.
+Newton's residual is around 10⁻⁴ from the first frames:
+
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/physics/implicit_cloth_drape.mp4" video-width="640" video-crf="32" duration="10" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="stats" wait="0.5" timeout="300" w="760" h="560" embed=true name="physics-implicit-cloth-drape" alt="Two wireframe sheets, blue for VBD and orange for Newton-CG, released flat from two pinned corners at four iterations per step. Both fall and swing; the blue sheet stretches further and wrinkles while the orange one stays smooth. A line underneath gives each solver's residual and milliseconds per step."}
+import afield.graphics.render.color
+import afield.simulation.physics.*
+
+// a sheet lying flat, pinned at its two far corners, so it falls and swings
+fun sheet(): ImplicitCloth {
+    val cloth = ImplicitCloth.grid(14, 14, spacing = 0.08, stiffness = 800.0)
+    for (i in 0 until cloth.n) {
+        cloth.x[3 * i + 2] = -cloth.x[3 * i + 1]
+        cloth.x[3 * i + 1] = 0.0
+    }
+    return cloth
+}
+
+val names = ["VBD", "Newton-CG"]
+val tints = [vec(0.35, 0.75, 1.0, 1.0), vec(1.0, 0.6, 0.25, 1.0)]
+var cloths = names.map { sheet() }
+var budget = 4
+var frame = 0
+
+slider("iterations per step", min = 1.0, max = 30.0, step = 1.0, initialValue = 4.0) { budget = it.toInt() }
+
+loop {
+    // start again every 240 steps so the fall is seen again
+    if (frame % 240 == 0) cloths = names.map { sheet() }
+    frame++
+    val picture = ArrayList<FLine>()
+    val stats = ArrayList<String>()
+    for ((k, cloth) in cloths.withIndex()) {
+        val t0 = System.nanoTime()
+        cloth.beginStep()
+        repeat(budget) { if (k == 0) cloth.vbdIteration() else cloth.newtonIteration() }
+        val residual = cloth.residual()
+        cloth.endStep()
+        val ms = (System.nanoTime() - t0) * 1e-6
+        // seen from the front and a little from the side, the sheets side by side
+        val f = FLine()
+        for (s in 0 until cloth.springs.size / 2) {
+            if (cloth.stiffness[s] < 100.0) continue
+            val a = cloth.springs[2 * s]
+            val b = cloth.springs[2 * s + 1]
+            f.moveTo(k * 280 + 120 * (cloth.x[3 * a] + 0.5 * cloth.x[3 * a + 2]), -120 * cloth.x[3 * a + 1])
+            f.lineTo(k * 280 + 120 * (cloth.x[3 * b] + 0.5 * cloth.x[3 * b + 2]), -120 * cloth.x[3 * b + 1])
+        }
+        f.color = tints[k]
+        picture += f
+        stats += "${names[k]}: |grad E| ${"%.1e".format(residual)}, ${ms.f1} ms"
+    }
+    lines(picture, channel = "drape", w = 560.0, h = 420.0)
+    markdown("stats", "$budget iterations per step · " + stats.joinToString(" · "))
+}
+```
+
+`ClothSolverRace.race()` solves one step of a moving 16 × 16 sheet both ways from the same state
+and records the residual and the energy gap `E − E*` after every iteration. `E*` comes from a
+tightly converged Newton solve. Each solver runs three times and the fastest run is kept, and both
+axes are logarithmic so the cheap VBD sweeps and the expensive Newton steps fit on one chart:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/physics/implicit_cloth_race.png" embed=true wait="10.0" capture="box" open-outputs="true" w="1080" h="900" padding="14" name="physics-implicit-cloth-race" alt="Two log-log charts against wall-clock seconds for one implicit cloth step. VBD's 400 sweeps run from tens of microseconds to 20 milliseconds and bring the residual down by less than one decade; Newton-CG's eight steps start at about a millisecond and reach 1e-9 by 7 milliseconds."}
+import afield.simulation.physics.*
+
+// One implicit step of a moving 16 x 16 sheet, solved from the same state both ways.
+val curves = ClothSolverRace.race()
+var residual = Chart(title = "one step: residual against time", xLabel = "seconds", yLabel = "|grad E|")
+var gap = Chart(title = "one step: energy above the minimum against time", xLabel = "seconds", yLabel = "E - E*")
+for (chart in [residual, gap]) {
+    chart.xKind = ScaleKind.LOG
+    chart.yKind = ScaleKind.LOG
+}
+for (c in curves) {
+    // drop the starting point, which sits at zero seconds
+    val t = c.seconds.drop(1)
+    residual = residual.line(c.name, t, c.residual.drop(1))
+    gap = gap.line(c.name, t, c.energyGap.drop(1).map { maxOf(it, 1e-16) })
+}
+display("residual", residual)
+display("gap", gap)
+```
+
+On a sheet this size a VBD sweep costs about 50 µs and a Newton step about 1.7 ms, but Newton
+reaches 10⁻⁹ in a handful of steps, while VBD's error falls slowly once the fast, local
+part of it is gone. Smooth, sheet-wide sag is the slow part for a local method. VBD is the one to
+use when you need an approximate step at a fixed, small cost per frame. Use Newton when the step
+has to be right.
+
+[implicit_cloth_solvers](agent_transcripts.md#implicit_cloth_solvers) has both boxes.
+
+### A `Cloth` stepped by implicit Euler
+
+`cloth.useImplicit(...)` makes an ordinary [`Cloth`](#cloth) take its steps this way. `step` and
+`frames` keep their arguments (`iterations` now counts VBD sweeps, or Newton steps with
+`newton = true`), and `pin`, `grabNearest`, `moveGrabbed` and `lines()` work as before. Only the
+cloth's own particles move; the rest of the `SimdVerlet` stands still while the cloth is stepped
+this way. `cloth.implicit = null` goes back to the constraint solve.
+
+The colliders passed to `useImplicit` become terms of E. A vertex a collider finds penetrating by
+`d` adds `½ κ d²`, so the step pushes it out as part of the same minimisation instead of
+projecting it afterwards. Each contact found at the start of a step also adds Coulomb friction,
+with the collider's own `friction`, on how far the vertex slides during the step. Without friction
+a draped sheet slides off the ball and keeps going across the floor. `restitution` does nothing
+here. A grab is a spring from the node to the hand, another term of E.
+
+```diffstatic {data-lang=kotlin}
+val cloth = sim.addCloth(width = 20, height = 20, spacing = 0.1f, pinned = { _, _ -> false })
+cloth.useImplicit(SphereCollider(0f, 0.7f, 0f, radius = 0.5f), PlaneCollider(0f, 1f, 0f, offset = 0f))
+cloth.step(dt = 1f / 60f, damping = 1f, gravity = -9.8f, iterations = 12)
+```
+
+Here a sheet drops onto a ball and a floor and settles. Later in the loop (150 frames in) a
+scripted hand lifts one corner and lets go, and the sheet drops again every 420 frames. In Field, drag the drawing to
+pick up the nearest node yourself:
+
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/physics/implicit_cloth_collide.mp4" video-width="640" video-crf="32" duration="9" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="stats" wait="0.2" timeout="300" w="760" h="600" embed=true name="physics-implicit-cloth-collide" alt="A blue wireframe sheet in an oblique view falls onto an orange ball above a grey floor, wraps it, and its skirt settles in folds onto the floor without sliding off. A line underneath gives the solve time per step and the contact energy."}
+import afield.simulation.physics.*
+
+// A 20 x 20 sheet held flat above a ball, stepped by implicit Euler. The ball and the floor are
+// ordinary SimdVerlet colliders; in the implicit solve they are energy terms the step minimises.
+val n = 20
+val s = 0.1f
+val ball = SphereCollider(0f, 0.7f, 0f, radius = 0.5f).also { it.margin = 0.03f }
+val floor = PlaneCollider(0f, 1f, 0f, offset = 0f).also { it.margin = 0.01f }
+
+fun drop(): Cloth {
+    val sim = SimdVerlet(SimdVerlet.State3.empty())
+    val c = sim.addCloth(
+        width = n,
+        height = n,
+        spacing = s,
+        position = { col, row -> vec(col * s - 0.95f, 1.6f, row * s - 0.95f) },
+        pinned = { _, _ -> false },
+    )
+    c.useImplicit(ball, floor)
+    return c
+}
+
+var cloth = drop()
+var sweeps = 12
+var frame = 0
+// set by a hand's drag; the scripted lift below runs only until somebody drags
+var handled = false
+var handZ = 0f
+
+slider("VBD sweeps per step", min = 1.0, max = 40.0, step = 1.0, initialValue = 12.0) { sweeps = it.toInt() }
+
+// an oblique view: x to the right, y up, z receding up and to the right
+fun sx(x: Double, z: Double) = x + 0.5 * z
+fun sy(y: Double, z: Double) = -(y + 0.3 * z)
+
+fun grabAt(px: Double, py: Double) {
+    var best = -1 to -1
+    var bestD = 0.15
+    for (r in 0 until n) for (c in 0 until n) {
+        val p = cloth.position(c, r)
+        val d = Math.hypot(sx(p.x.toDouble(), p.z.toDouble()) - px, sy(p.y.toDouble(), p.z.toDouble()) - py)
+        if (d < bestD) {
+            bestD = d
+            best = c to r
+        }
+    }
+    if (best.first < 0) return
+    val p = cloth.position(best.first, best.second)
+    cloth.grabNearest(p.x, p.y, p.z)
+    handZ = p.z
+}
+
+loop {
+    // scripted: lift one corner up and away, let go, drop the sheet again
+    if (!handled) {
+        val t = frame % 420
+        if (t == 0 && frame > 0) cloth = drop()
+        if (t == 150) {
+            val p = cloth.position(0, 0)
+            cloth.grabNearest(p.x, p.y, p.z)
+            handZ = p.z
+        }
+        if (t in 151 until 340) {
+            val u = minOf(1.0, (t - 150) / 150.0)
+            cloth.moveGrabbed((-0.95 - 0.2 * u).toFloat(), (0.3 + 1.9 * u).toFloat(), handZ)
+        }
+        if (t == 340) cloth.releaseGrabbed()
+    }
+    frame++
+    val t0 = System.nanoTime()
+    cloth.step(dt = 1f / 60f, damping = 1f, gravity = -9.8f, iterations = sweeps)
+    val ms = (System.nanoTime() - t0) * 1e-6
+
+    val picture = ArrayList<FLine>()
+    val ground = FLine()
+    for ((k, xz) in [-1.6 to -1.6, 1.6 to -1.6, 1.6 to 1.6, -1.6 to 1.6, -1.6 to -1.6].withIndex()) {
+        if (k == 0) ground.moveTo(sx(xz.first, xz.second), sy(0.0, xz.second))
+        else ground.lineTo(sx(xz.first, xz.second), sy(0.0, xz.second))
+    }
+    ground.color = vec(0.55, 0.55, 0.6, 1.0)
+    picture += ground
+    val disc = FLine()
+    for (k in 0..64) {
+        val a = 2 * PI * k / 64
+        val x = sx(0.0, 0.0) + 0.5 * cos(a)
+        val y = sy(0.7, 0.0) + 0.5 * sin(a)
+        if (k == 0) disc.moveTo(x, y) else disc.lineTo(x, y)
+    }
+    disc.color = vec(1.0, 0.72, 0.28, 1.0)
+    disc.thickness = 2.0
+    picture += disc
+    val sheet = FLine()
+    for (r in 0 until n) for (c in 0 until n) {
+        val p = cloth.position(c, r)
+        val x = sx(p.x.toDouble(), p.z.toDouble())
+        val y = sy(p.y.toDouble(), p.z.toDouble())
+        if (c + 1 < n) {
+            val q = cloth.position(c + 1, r)
+            sheet.moveTo(x, y)
+            sheet.lineTo(sx(q.x.toDouble(), q.z.toDouble()), sy(q.y.toDouble(), q.z.toDouble()))
+        }
+        if (r + 1 < n) {
+            val q = cloth.position(c, r + 1)
+            sheet.moveTo(x, y)
+            sheet.lineTo(sx(q.x.toDouble(), q.z.toDouble()), sy(q.y.toDouble(), q.z.toDouble()))
+        }
+    }
+    sheet.color = vec(0.35, 0.75, 1.0, 1.0)
+    picture += sheet
+
+    lines(
+        picture,
+        channel = "drape",
+        w = 600.0,
+        h = 372.0,
+        framing = LinesFraming.Fixed(-2.5, -2.5, 5.0, 3.1),
+        onDrag = { e ->
+            handled = true
+            when (e.phase) {
+                LinesDragEvent.Phase.START -> grabAt(e.x, e.y)
+                LinesDragEvent.Phase.MOVE ->
+                    cloth.moveGrabbed((e.x - 0.5 * handZ).toFloat(), (-e.y - 0.3 * handZ).toFloat(), handZ)
+                else -> cloth.releaseGrabbed()
+            }
+        },
+    )
+    val held = if (cloth.grabbedIndex >= 0) "holding a node" else "drag the sheet to pick it up"
+    markdown(
+        "stats",
+        "implicit Euler, $sweeps VBD sweeps per step, ${ms.f1} ms · " +
+            "contact energy ${cloth.implicit!!.contactEnergy.f2} · $held",
+    )
+}
+```
+
+The penalty lets a vertex sink about `m g / κ` into a surface before it holds. Raise
+`contactStiffness` for less, at the cost of more iterations. `ColliderPenalty` is the term itself,
+and goes into a bare `ImplicitCloth` through `cloth.potentials`.
+[implicit_cloth_drape](agent_transcripts.md#implicit_cloth_drape) is this box.
 
 ## Also in the box
 

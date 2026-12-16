@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-15T17:40:19.342Z",
+  "documentName": "cosserat_rod_contact",
+  "outputs": [
+    {
+      "uid": "dropped_rod",
+      "channel": "rod",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 198,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "dropped_rod",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 626,
+      "height": 452,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "tendon_arm",
+      "channel": "arm",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "tendon_arm",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 626,
+      "height": 489,
+      "path": "outputs/3.html"
+    }
+  ]
+}

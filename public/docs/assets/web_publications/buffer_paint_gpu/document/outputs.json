@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-06T14:24:38.859Z",
+  "capturedAt": "2026-12-15T17:28:37.260Z",
   "documentName": "buffer_paint_gpu",
   "outputs": [
     {
@@ -8,8 +8,8 @@
       "channel": "Vulkan window · still image",
       "open": true,
       "path": "outputs/0.html",
-      "width": 272,
-      "height": 254,
+      "width": 1728,
+      "height": 1629,
       "kinds": [
         "native-image"
       ],

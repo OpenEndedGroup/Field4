@@ -1,0 +1,101 @@
+name: gpu_reaction_diffusion
+description: >
+  The GPU reaction-diffusion catalogue to play with: a renderer, one rule with a slider per
+  parameter, a button per preset and a pointer brush, a box that reads the state back and measures
+  it with morphology(), a random parameter search scored by morphology(), and a live gallery of
+  every rule.
+docs:
+  - page: alife_examples.md
+    why: "The playable document behind the GPU reaction-diffusion section."
+operations:
+  - create:
+      box: rd_renderer
+      name: renderer
+      frame: { x: 40.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+          Options.enableHDR = false
+          Options.profiling = false
+          once.renderer {
+              window = Window("Reaction-diffusion", initialDimensions = Rect(80.0, 80.0, 960.0, 640.0))
+              Renderer(window)
+          }
+          start(renderer::run)
+  - create:
+      box: rd_rule
+      name: 'a rule, with sliders and a brush'
+      frame: { x: 40.0, y: 200.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          /*
+          One rule from the GPU reaction-diffusion catalogue. Change the first line to another:
+          RD_GRAY_SCOTT, RD_BRUSSELATOR, RD_BARKLEY, RD_SCHNAKENBERG, RD_GIERER_MEINHARDT,
+          RD_FITZHUGH_NAGUMO or RD_GINZBURG_LANDAU. Hold the left button over the window to stamp.
+          */
+          val rule = RD_GRAY_SCOTT
+
+          rdClear()
+          val rd = ReactionDiffusionGpu(rule, width = 384, height = 256)
+          rd.autoSubsteps = true // as many steps a frame as keep the frame rate up
+          rd.installInto()
+          rd.followPointer()
+          rdControls(rd)
+          prop<ReactionDiffusionGpu>(rdEngine) = rd
+          println(rule.name + ", parameters " + rule.params.map { it.name } + ", presets " + rule.presets.keys)
+  - create:
+      box: rd_measure
+      name: 'read it back and measure'
+      frame: { x: 40.0, y: 360.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          // pauses the GPU for a few frames, reads the state and measures the rule's primary field;
+          // inside frames { } so the renderer keeps running while this waits for it
+          frames {
+              val s = snapshot(rdEngine)
+              println(s.toString() + ", " + rdEngine.substeps + " steps a frame: " + s.morphology())
+              showImg(s.field().colormap("magma").upscaleNearest(2))
+          }
+  - create:
+      box: rd_search
+      name: 'search the parameters'
+      frame: { x: 380.0, y: 360.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          /*
+          Random search over the rule's first two parameters: each sample restarts the rule, lets the
+          GPU take 3000 steps, reads it back and scores it from morphology(). Blank, saturated and
+          exploded fields score zero. The engine is left on the best sample.
+          */
+          val vary = rdEngine.rule.params.take(2).map { it.name }
+          frames {
+              val results = rdSearch(rdEngine, samples = 12, steps = 3000, vary = vary) { n, r -> println("" + n + ": " + r) }
+              showImg(
+                  montage(
+                      results.take(8).map { r -> ("score " + r.score.f2) to r.field.colormap("magma").upscaleNearest(1) },
+                      columns = 4,
+                      cellSide = 200,
+                  ),
+              )
+          }
+  - create:
+      box: rd_gallery
+      name: 'or: the whole catalogue at once'
+      frame: { x: 380.0, y: 200.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          // every rule, one tile each; this replaces the single rule above (run that box to go back)
+          rdClear()
+          val engines = rdGallery(columns = 4, substeps = 48)
+          println(engines.map { it.rule.name })
+  - connect: { parent: rd_renderer, child: rd_rule }
+  - connect: { parent: rd_renderer, child: rd_gallery }
+  - connect: { parent: rd_rule, child: rd_measure }
+  - connect: { parent: rd_rule, child: rd_search }
+  - launch: { box: rd_renderer, property: code, strand: renderer }
+  - await: {}
+  - execute: { box: rd_rule, property: code }
+  - await: {}

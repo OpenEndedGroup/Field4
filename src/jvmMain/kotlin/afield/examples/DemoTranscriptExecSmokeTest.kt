@@ -105,8 +105,14 @@ object DemoTranscriptExecSmokeTest {
 
     /** Pure-compute demos that are safe to run to completion headless. */
     internal val EXECUTE = setOf(
+        // audio_render_analysis.md: render a five-part pat song, transcribe the mix, rewrite per window; pure CPU.
+        "pat_song_transcription",
         // busy_beaver.md: Turing-machine champions, the accelerated BB(5) run and its history; pure CPU.
         "busy_beaver",
+        // enigma.md: Enigma I model, its path, rotor, stepping and crib figures; pure CPU.
+        "enigma_machine",
+        // manchester_baby.md, The 8087 takes a logarithm: Briggs8087 pseudo-division, its error curve and CORDIC rotation; pure CPU.
+        "intel_8087_logarithm",
         // manchester_baby.md: the SSEM core assembles, runs and draws its CRT store; pure CPU.
         "manchester_baby",
         // pinwheel_calculator.md: register model and FLine drawing of a pinwheel calculator; pure CPU.
@@ -197,6 +203,8 @@ object DemoTranscriptExecSmokeTest {
         // Five CPU boxes: the coopiano port rendered offline (A4, string shape, a pattern, pedal takes,
         // audio-rate stiffness) into audio players. The sixth, `live`, is created but not executed.
         "physical_piano",
+        // Implicit cloth: VBD and Newton-CG on one backward-Euler step, charts and FLines only.
+        "implicit_cloth_solvers",
         // PatMuse: pitched rolls of weighted, locked and improvised hands, and one offline piano render;
         // the fifth box, `live`, plays on the audio engine and is created but not executed.
         "muse_sequencer",
@@ -226,6 +234,9 @@ object DemoTranscriptExecSmokeTest {
         // what advances them) and stops it. Safe here because the whole scene is CPU physics plus
         // showPlane — Skia SVG -> display — so there is no Window and no Renderer to spin up.
         "cloth_simdverlet_start",
+        // An implicit-Euler Cloth on a ball and a floor: one launched loop { }, CPU physics plus
+        // lines(...) into display, no Window and no Renderer; 90 frames, then stopped.
+        "implicit_cloth_drape",
         // The world cloth_simdverlet_start hangs in: colliders, tearing, wind and a rope. Also a
         // launcher rather than an executor, and for the same reason — four frame loops. All four
         // boxes are launched together, which is the part worth holding down: four independent
@@ -236,6 +247,9 @@ object DemoTranscriptExecSmokeTest {
         // the cloth's no-Window argument (CPU physics plus showPlane). Its sliders and button are
         // registered on the way in, so the control path is exercised too.
         "slinky_escalator",
+        // CosseratRod: two `loop { }` boxes on CPU physics plus showPlane, the same no-Window
+        // argument as the slinky; sliders and a button registered on the way in.
+        "cosserat_rod_contact",
         // Inertial easing and the movement model built on it, as three `loop { }` boxes that get
         // longer in that order — launched, 90 frames, stopped, on the same no-Window argument as the
         // cloth: `showSignals` and `showPlane` are Plotly/Skia into `display`. The equality the
@@ -330,6 +344,7 @@ object DemoTranscriptExecSmokeTest {
         "spectral_examples",
         "waveform_morph_studies", // Audio is rendered offline in every box at its default settings.
         "imaging_cv_examples",
+        "content_aware_resize", // Seam carving vs calligraphic cutting on a docs photo; CPU only.
         // Two CPU boxes: one executed stipple(), one launched `loop { }` taking a Lloyd step a frame
         // for 90 real runloop frames. Both draw through stipplesToImg -> showImg (a PNG into display),
         // so no Window and no Renderer.
@@ -1011,10 +1026,20 @@ object DemoTranscriptExecSmokeTest {
         "keyframe_rectsl_scene",
         // A child draw box beneath `agent_graphics_context`; captured by fline_examples.md (graphics context).
         "variable_width_strokes_gpu",
+        // Walk on Spheres: its own renderer parent, a float ping-pong target and a view box;
+        // captured by walk_on_spheres.md. WalkOnSpheresTest covers the CPU solver without a GPU, and
+        // four.walk-on-spheres.gpu runs this transcript's walk shader against it on a native renderer.
+        "walk_on_spheres_gpu",
         // A million particles coloured by StackSL population words, in their own Window + Renderer; its
         // pixels are the `stacksl-population-particles` video in stacksl_examples.md. StackSLPopulationTest
         // covers the words and the fieldStats passes without a GPU.
         "stacksl_population_particles",
+        // Half a million particles keeping per-particle state from plain GLSL (fieldStateGet/Set) in their
+        // own Window + Renderer; GlslInvocationStateTest and four.invocation-state.gpu cover it without it.
+        "glsl_invocation_state_particles",
+        // A RectSL distance field whose look keeps per-pixel state (follow) in its own Window + Renderer;
+        // RectSLInvocationStateTest and four.invocation-state.gpu cover it without it.
+        "rectsl_invocation_state_trails",
         // Two ShaderBoids flocks on their own native Window + Renderer; captured by neural_particles.md.
         "shader_boids_separation",
         // ShaderParticleLenia on its own native Window + Renderer; captured by particle_lenia.md.
@@ -1082,6 +1107,9 @@ object DemoTranscriptExecSmokeTest {
         // fieldcv click-to-track: the Python cells need JEP plus the optional cv and track groups
         // (torch, transformers) and model weights; the Kotlin graphics boxes are compiled.
         "fieldcv_segment_tracking",
+        // Film shot classifier: the Python cell needs JEP plus the optional cv group; the Kotlin box reads
+        // what the cell wrote, so it is compiled. Both boxes were run through the backdoor on 2026-12-14.
+        "film_shot_classifier",
         // Pure Data: the Kotlin boxes need libpd built to run, which the build does not own, so their
         // Kotlin is compiled; the three Pd boxes are a guest language and skipped, as Python's are.
         "pure_data_demo",
@@ -1151,6 +1179,10 @@ object DemoTranscriptExecSmokeTest {
         // A million-agent ShaderPhysarumSystem on its own Window + Renderer; its pixels are the
         // `alife-physarum-gpu` docs capture and alife.physarum-gpu.smoke measures it.
         "gpu_physarum",
+        // The GPU reaction-diffusion catalogue on its own Window + Renderer: one rule with sliders,
+        // a readback, a parameter search and a gallery. alife.reaction-diffusion-gpu.smoke checks
+        // its Gray-Scott against the CPU stepper and runs every rule.
+        "gpu_reaction_diffusion",
         // Two-species ShaderPhysarumSystem with an attraction matrix plus TrailFollowers on a native
         // Window + Renderer; alife.physarum-gpu.smoke measures its territories and followers, and
         // its pixels are the `alife-stigmergy-species` docs capture.

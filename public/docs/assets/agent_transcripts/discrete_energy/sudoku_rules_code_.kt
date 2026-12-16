@@ -27,9 +27,9 @@ val board = { s: EnergyState, caption: String ->
                 "color:${if (clue) "#fff" else "#7fd4ff"};opacity:${if (clue) 1.0 else 0.25 + 0.75 * a};" +
                 "font-weight:${if (clue) 700 else 400}'>${d + 1}</div>"
         }
-    "<div style='font:14px monospace;color:#ccc'>$caption</div>" +
+    "<div style='font-size:14px;color:#ccc'>$caption</div>" +
         "<div style='display:grid;grid-template-columns:repeat(9,24px);grid-auto-rows:24px;" +
-        "font:16px monospace;border:2px solid #888;width:max-content'>$cells</div>"
+        "font-size:16px;border:2px solid #888;width:max-content'>$cells</div>"
 }
 prop<(EnergyState, String) -> String>(sudokuBoard) = board
 
