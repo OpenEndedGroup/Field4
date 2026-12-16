@@ -6501,8 +6501,8 @@ their registers, so the picture carries on from where it was.
 **A RectSL scene whose pixels remember.** Two boxes: a renderer, and a scene box that draws six
 sweeping blades as a signed distance field with a `stateHere` block. The look's `memory`,
 `input x 1 0.04 follow`, runs in every pixel every frame and keeps its value in the block, so each
-blade leaves a trail that fades over about a second. Change the memory to `input x 0.5 > age 20 / 1 min`
-or `input x 0.5 > rising 1 0.08 follow` and re-run the box.
+blade leaves a trail that fades over about a second. Change `memoryProgram` to `input x 1 0.20 follow`
+and rerun the scene box for a shorter trail.
 [State from frame to frame](rectsl_cheatsheet.md#state-from-frame-to-frame) walks through it.
 
 [Open →](offline.html?file=assets/agent_transcripts/rectsl_invocation_state_trails/metadata.edn)

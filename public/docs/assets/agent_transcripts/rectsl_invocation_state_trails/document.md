@@ -36,7 +36,7 @@ start(renderer::run)
 <!-- field-box id="rectsl_state_trails" index="1" -->
 
 ```edn [field-box id="rectsl_state_trails" role="properties"]
-{"id" "rectsl_state_trails" "index" 1 "name" "rectsl trails" "parents" ["root" "rectsl_state_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "rectsl_state_renderer"} "name" "rectsl trails" "_tombstone" false "frame" #afield/rect [380.0 40.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rectsl_state_trails_code_.kt" "lines" 48 "characters" 1873 "sha256" "8cf9d6bc5bc8000ce702881dc9a346e510b9c067d4feae15c1ddc2a90f486c2c"}]}
+{"id" "rectsl_state_trails" "index" 1 "name" "rectsl trails" "parents" ["root" "rectsl_state_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "rectsl_state_renderer"} "name" "rectsl trails" "_tombstone" false "frame" #afield/rect [380.0 40.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rectsl_state_trails_code_.kt" "lines" 50 "characters" 1846 "sha256" "0ac29d5a680d4ac4c2625b95bf108c702b890b7c613acab57831e6a4c4d28e0d"}]}
 ```
 
 ```kotlin [field-property box="rectsl_state_trails" name="code" path="rectsl_state_trails_code_.kt"]
@@ -44,6 +44,9 @@ import afield.lang.rectsl.RectAnimationOracle
 import afield.lang.rectsl.RectSLGlsl
 import afield.lang.rectsl.RectSLSdfLook
 import afield.lang.rectsl.RectSLSdfShader
+
+// Default: light each pixel immediately, then fade by 4% of its remaining coverage per frame.
+val memoryProgram = "input x 1 0.04 follow"
 
 // Six blades on closed-form tracks: nothing here keeps state.
 val rectsl =
@@ -61,16 +64,15 @@ val rectsl =
 """
 val program = RectAnimationOracle.compile(rectsl).program
 
-// The look's memory runs in every pixel every frame: `follow` lights at once where a blade
-// covers the pixel and falls 4% of the way a frame after it has gone, so the blades leave trails.
-val look = RectSLSdfLook.preset("fill").copy(name = "trail", memory = "input x 1 0.04 follow")
+val look = RectSLSdfLook.preset("fill").copy(name = "trail", memory = memoryProgram)
+val distanceField = RectSLGlsl.emitSdf(program, "scene", look.emitOptions())
 
 // One register per pixel, 40 bytes each: an 800x450 window at twice the pixel density is
 // 1600 x 900 pixels, 55 MiB. Before moduleHere, so its fragment compiles against the block.
 stateHere(capacity = 1_440_000, registers = 1)
 
 once.vertex { RectSLSdfShader.VERTEX }
-fragment = RectSLSdfShader.fragment(RectSLGlsl.emitSdf(program, "scene", look.emitOptions()), look)
+fragment = RectSLSdfShader.fragment(distanceField, look)
 
 val module = moduleHere {
     blend = false

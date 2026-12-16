@@ -699,7 +699,7 @@ One `grid`, and every number in it computed rather than typed. Each cell knows i
 
 ## State from frame to frame
 
-Tracks are closed-form, so a scene by itself has no memory: the same instant always draws the same picture. The GPU can add one. RectSL's two shader programs, a `material` quote and a distance-field look's `memory`, are StackSL, and they take StackSL's state words: `<<name` and `>>name`, `latch`, `follow`, `age` and `rising` ([StackSL cheatsheet](stacksl_cheatsheet.md#state-from-frame-to-frame)). Each pixel keeps its own values in the box's state block, the one StackSL slots and plain GLSL's `fieldStateGet` use, which the box makes with `stateHere(capacity = …)` before `moduleHere`. The capacity is the number of pixels in the window.
+Tracks are closed-form, so a scene by itself has no memory: the same instant always draws the same picture. The GPU can add one. RectSL's two shader programs, a `material` quote and a distance-field look's `memory`, are StackSL, and they take StackSL's state words: `<<name` and `>>name`, `latch`, `follow`, `age` and `rising` ([StackSL cheatsheet](stacksl_cheatsheet.md#state-from-frame-to-frame)). Each pixel keeps its own values in the box's state block, shared with StackSL slots and plain GLSL's `fieldStateGet`. Call [`stateHere`](reference/graphics.md#shaders-kt--statehere) before `moduleHere` and give it room for every framebuffer pixel, including the window's display scale.
 
 ```rectsl
 // The transcript draws six sweeping blades with the trail look above, in its own window.
