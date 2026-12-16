@@ -400,9 +400,10 @@ println("energy removed: seams ${carved.cost.f3}, cuts ${cut.cost.f3}")
 
 ![](assets/imaging_examples/retarget.png)
 
-On a synthetic line too slanted for a seam to follow (1.6 pixels sideways per row), taking 40 of 160
-columns out leaves the line's centre 1.17 px RMS from a straight fit after seam carving and 0.18 px
-after calligraphic cutting. `ImagingRetargetTest` measures it.
+On a synthetic line too slanted for a seam to follow (about 1.5 pixels sideways per row), taking 40
+of 160 columns out leaves the line's centre 1.17 px RMS from a straight fit after seam carving and
+0.18 px after calligraphic cutting. `ImagingRetargetTest` prints both and fails if the cut line is
+not the straighter of the two.
 
 ### Steering a cut by hand
 
@@ -437,6 +438,12 @@ showImgGrid(
 
 Any `Img` can be cut this way, including a video frame or a render read back from the GPU.
 You can also take `cut.seams[0]` from an automatic cut, edit that `FLine`, and use it for the next cut.
+
+The [content_aware_resize starting point](agent_transcripts.md#content_aware_resize) builds these
+boxes with a target-width slider. Building and editing an axis by hand is
+[`moveTo`, `lineTo` and `cubicTo`](fline_examples.md#building-paths-moveto-lineto-cubicto-close) on
+the FLine page, and the functions are listed under
+[`imaging_retarget.kt`](reference/imaging.md#imaging-retarget-kt) in the API reference.
 
 ## Motion
 
@@ -535,7 +542,8 @@ symmetric range around zero, the right default for anything signed.
 ## Trying it yourself
 
 The [`imaging_cv_examples`](agent_transcripts.md#imaging_cv_examples) starting point builds the
-examples on this page as live boxes. Change a sigma, a threshold or the planted motion, re-run the
+examples on this page as live boxes, and
+[`content_aware_resize`](agent_transcripts.md#content_aware_resize) builds the resizing ones. Change a sigma, a threshold or the planted motion, re-run the
 box, and watch the picture update.
 
 ??? aside "Agents: where the figures come from"
@@ -814,6 +822,9 @@ Align images or measure motion between frames. Use RANSAC when correspondences i
 | `fun Img.warpPerspective(h: Homography, outWidth: Int = width, outHeight: Int = height, bilinear: Boolean = true, border: Border = Border.ZERO): Img` | Resample through a projective transform, mapping **source → destination** (inverted internally, see `warpAffine`). Pixels whose source falls outside the image are resolved by `border`. [API](reference/imaging.md#imaging-geometry-kt). |
 | `fun Img.warpQuadToRect(quad: List<Vec2>, outWidth: Int, outHeight: Int, bilinear: Boolean = true): Img` | Rectify a quadrilateral in this image to a `outWidth x outHeight` rectangle — the "flatten the photographed page" operation, and the most immediately convincing use of a homography. [API](reference/imaging.md#imaging-geometry-kt). |
 | `fun Img.rotate(radians: Double, bilinear: Boolean = true, border: Border = Border.ZERO): Img` | Rotate about the image centre by `radians`, keeping the same canvas size. Positive angles rotate clockwise on screen (y points down). [API](reference/imaging.md#imaging-geometry-kt). |
+| `fun Img.seamCarve(targetWidth: Int, energyOf: (Img) -> Img = { it.retargetEnergy() }): RetargetResult` | Narrow to `targetWidth` by removing the cheapest 8-connected, one-pixel-wide vertical seams one at a time. `seams` holds each removed seam as an `FLine` in the original image's coordinates. [API](reference/imaging.md#imaging-retarget-kt--seamcarve). |
+| `fun Img.calligraphicCut(targetWidth: Int, reliableEnergy: Double = 0.003, reliableRatio: Double = 0.3): RetargetResult` | Narrow to `targetWidth` by calligraphic cuts: one-pixel strips swept along free medial curves and resampled shut, so a slanted edge is shortened rather than stepped. [API](reference/imaging.md#imaging-retarget-kt--calligraphiccut). |
+| `fun Img.calligraphicCutAlong(axis: FLine, removeWidth: Double): RetargetResult` | Remove one strip `removeWidth` pixels wide, fractional included, centred on a medial axis you supply as an `FLine` in pixel coordinates. [API](reference/imaging.md#imaging-retarget-kt--calligraphiccutalong). |
 | `fun opticalFlowLK(a: Img, b: Img, points: List<Vec2>, windowRadius: Int = 7, levels: Int = 3, iterations: Int = 20, minEigenvalue: Double = 1e-4, epsilon: Double = 0.01): FlowField` | Pyramidal Lucas–Kanade sparse optical flow. [API](reference/imaging.md#imaging-geometry-kt). |
 | `fun opticalFlowBlockMatch(a: Img, b: Img, step: Int = 16, blockRadius: Int = 8, maxShift: Int = 12): FlowField` | Dense block-matching flow on a regular `step`-pixel grid: for each grid cell, search `[-maxShift, maxShift]²` for the integer displacement minimising the sum of absolute differences over a `(2*blockRadius+1)²` block. Brute force, but robust to the large displacements that break Lucas–Kanade's linearisation, and it needs no gradient. [API](reference/imaging.md#imaging-geometry-kt). |
 | `fun frameDifference(a: Img, b: Img, threshold: Double = 0.0, blurSigma: Double = 0.0): Img` | Absolute frame difference, optionally thresholded to a binary motion mask. The crudest and most reliable motion cue there is; pair with `Img.open` to drop sensor noise and `Img.connectedComponents` to count what moved. [API](reference/imaging.md#imaging-geometry-kt). |
