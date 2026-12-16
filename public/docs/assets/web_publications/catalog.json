@@ -1430,18 +1430,18 @@
     },
     "assets/agent_transcripts/cosserat_rod_contact/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-15T19:57:10.703Z",
+      "capturedAt": "2026-12-16T11:12:30.590Z",
       "channels": 6,
       "file": "assets/web_publications/cosserat_rod_contact/document/metadata.edn",
       "files": {
         "assets/web_publications/cosserat_rod_contact/document/metadata.edn": "8fc89d846755e84cca2c9345f8173b7d67776c4b9a2d351145faa162d00d4e80",
-        "assets/web_publications/cosserat_rod_contact/document/outputs.json": "62b4408aeef0e9cc57d93d0e94676ebaf79aceadeff2735f78928f187d23815c",
-        "assets/web_publications/cosserat_rod_contact/outputs/0.html": "e5411a122aeb93b8cd086c8b6d3136d0a549e9b1a02c0635aebb78b382742ec3",
-        "assets/web_publications/cosserat_rod_contact/outputs/1.html": "1fb48c1543e2d77b4eaa9e1c9d5143931f70166caac19bf796d99f2f1467cb89",
+        "assets/web_publications/cosserat_rod_contact/document/outputs.json": "8d6b38e0b93f99522a5be4178d595f0fe6382c3ee09bb752abc67e0a808a88a4",
+        "assets/web_publications/cosserat_rod_contact/outputs/0.html": "5f93f0896d755329d21cb4f61c40eb88553263b56c460e8fe21ba145792f2e2f",
+        "assets/web_publications/cosserat_rod_contact/outputs/1.html": "d4f7eb2c7acae01831ce1e760e3bca2e99a77c774f20217f31f514607d016175",
         "assets/web_publications/cosserat_rod_contact/outputs/2.html": "507ff2037dcb0316d6ac65056061f96d685e2a5ae5d82a044c262d96e6346e97",
-        "assets/web_publications/cosserat_rod_contact/outputs/3.html": "5fa72a159dad69150240f6151a1f529528a8245daea0835b7077bc4c3082a5ad",
+        "assets/web_publications/cosserat_rod_contact/outputs/3.html": "6956af006c899c153fe0635e653b49da848782c43b6f9d96b0931401eb4a2c2a",
         "assets/web_publications/cosserat_rod_contact/outputs/4.html": "02c906e2fda852fda7b0589970b38bbab14ebe52a3bd07ebffce45dc697431db",
-        "assets/web_publications/cosserat_rod_contact/outputs/5.html": "b84f86be3ede8115a8a43cc6eee2bf51e3d9436e10200bfc2a71d70fc3c72924"
+        "assets/web_publications/cosserat_rod_contact/outputs/5.html": "4fd7a862f5c71da9bf0beeecddba3db83af83832d0af9c16ae8d7e78d938a342"
       },
       "kinds": [
         "svg"
@@ -1450,8 +1450,9 @@
       "sources": {
         "dev_docs/agents/transcripts/cosserat_rod_contact.yaml": "2c13246966b8cf94b1cd6baa9d346aef2c286ad31a858f2ef06d9126ce066b71",
         "public/docs/assets/agent_transcripts/cosserat_rod_contact/dropped_rod_code_.kt": "4f6317184b9f0b560daad288f611eefbe625bf8d3a0cad8ce30b77bf982d32e7",
-        "public/docs/assets/agent_transcripts/cosserat_rod_contact/guides/physics.md": "94936ec0c55aca97d7388ae565cf45918ed17b63dcd4812eec02f3639b5294a2",
-        "public/docs/assets/agent_transcripts/cosserat_rod_contact/metadata.edn": "93be0a19ad46c512a9779f2c7ac2e59c85a6d22b3d3b1381d56dd3d648f1c91d",
+        "public/docs/assets/agent_transcripts/cosserat_rod_contact/guides/physics.md": "c43bf482794e0bdd6ac55f1bb24986254e04b2a347b30fcf7731e5d85efd24cd",
+        "public/docs/assets/agent_transcripts/cosserat_rod_contact/metadata.edn": "cc31e89c41005ed93c4c58619d38727f7080462d8c627321ee3398eda9115726",
+        "public/docs/assets/agent_transcripts/cosserat_rod_contact/shared_colliders_code_.kt": "50ad7868548e7f405ed0d534d718fd21320de06e7d67f38db48e953d11c7938b",
         "public/docs/assets/agent_transcripts/cosserat_rod_contact/tendon_arm_code_.kt": "3dfaaf7aff24e953c411cbd5154ab819c89b8100ce87597bcdd7f8768f9cab05"
       }
     },
