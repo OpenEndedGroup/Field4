@@ -209,6 +209,6 @@ replacement resets reservoir history.
 
 - The animated lighting study:
   [`DirectLightingDemo`](reference/graphics.md#directlightingdemo-kt-directlightingdemo) —
-  [`animate`](reference/graphics.md#directlightingdemo-kt--directlightingdemo--animate).
-
-- The lighting study: [`DirectLightingDemo.close`](reference/graphics.md#directlightingdemo-kt--directlightingdemo--close).
+  [`animate`](reference/graphics.md#directlightingdemo-kt--directlightingdemo--animate) to advance it
+  and [`DirectLightingDemo.close`](reference/graphics.md#directlightingdemo-kt--directlightingdemo--close)
+  to release it.

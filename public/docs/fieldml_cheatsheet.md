@@ -312,8 +312,7 @@ Write `setPropUp "speed" 3` in a supplier box, then `propUp "speed"` in a child:
 read runs the supplier first. Use the `Down` forms when changed writes should rerun boxes that
 previously read the slot. A writer that needs both directions uses `setPropUpDown`.
 
-See [the reactive Kotlin and FieldML example](reactive_properties.md#run-a-rule-in-fieldml)
-for a runnable `propDown` and `setPropDown` chain.
+To try `propDown` and `setPropDown`, use [a Kotlin slider to drive a FieldML rule](reactive_properties.md#run-a-rule-in-fieldml).
 
 ## See also
 

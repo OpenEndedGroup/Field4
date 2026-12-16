@@ -3,9 +3,9 @@
 The Enigma I is a battery, a keyboard, a row of lamps and a handful of wires that change places
 every time a key goes down. Press a key and current runs through a plugboard, three rotors and a
 reflector, then back through the rotors and the plugboard to light a different letter. The rotors
-turn before every press, so the same key lights a different lamp each time. This page builds the
-machine up one part at a time in Field. Each figure is drawn from the machine's own state, so the
-lit wire is the path the current actually takes.
+step as you press the key, before the current flows, so the same key can light a different lamp
+on the next press. Follow the current through the machine in Field, then turn a rotor to see which
+wires it takes.
 
 [`Enigma`](reference/index.md) in `afield.lang.emu` is the Wehrmacht Enigma I with the published
 wiring of rotors I to V and reflector B. `Machine(order, positions, rings, plugboard)` sets it up,
@@ -36,8 +36,8 @@ for (hop in press.hops) println(hop.stage.padEnd(10) + " " + ('A' + hop.input) +
 lines(Enigma.pathFigure(press), w = 720.0, h = 520.0)
 ```
 
-The windows show `AAB`, not `AAA`: the right rotor turned before the current flowed. Pressing `A`
-five times from `AAA` gives `BDZGO`, which is the standard check for an Enigma I simulator.
+The right rotor turns before the current flows, so the windows are already at `AAB` in the figure.
+Pressing `A` five times from `AAA` gives `BDZGO`, the standard check for an Enigma I simulator.
 
 Pressing keys one after another is where the machine comes alive. Here it types `WETTERBERICHT`
 from `ADU`, a little more than one key a second, with the current running out from the key to
@@ -107,12 +107,11 @@ three rotors.
 
 ## The reflector: encrypt is decrypt
 
-The reflector at the left-hand end has contacts on one side only, wired in 13 pairs. It sends the
-current back the way it came, through different wires. That has two consequences. If key `A`
-lights `B` at some position, key `B` lights `A` at the same position, because the current runs the
-same wires the other way round. So an operator deciphers by setting the same start position and
-typing the ciphertext. And no letter can ever light its own lamp, because the reflector never
-connects a contact to itself:
+The reflector at the left-hand end wires its 26 contacts in pairs. The current crosses one pair
+and goes back through the rotors. Follow the route backwards: if key `A` lights lamp `B` at a
+given rotor position, key `B` at that same position lights lamp `A`. To decipher a message, the
+operator sets the machine up as it was before the first letter and types the ciphertext.
+Because a reflector contact always leads to its partner, a letter can never light its own lamp:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/enigma/reflector.png" capture="box" open-outputs="true" wait="3.0" padding="20" embed=true alt="A text panel: a German weather message, the ciphertext from the same machine, the ciphertext typed back into a machine at the same start giving the original message, and a count of zero letters that came out as themselves in 16,900 positions"}
 :::static

@@ -648,8 +648,8 @@ bends, M (mass) how much it moves. `modes(n)` finds the n smallest λ by subspac
 with a banded Cholesky factor of K. The mass matrix is an average of the consistent and lumped
 forms, which cancels most of the error of linear elements: on a unit square and a unit disk with
 `h` = 0.04 and 0.05 the lowest eigenvalues land within 0.13% of π²(m² + n²) and of the Bessel
-zeros (j₀,₁² ≈ 5.783). `EigendrumTest` prints those errors and fails past 1.5%. A thousand-node drum solves in well under a
-second.
+zeros (j₀,₁² ≈ 5.783). `EigendrumTest` prints the errors and requires them to stay below 1.5%.
+A thousand-node drum solves in well under a second.
 
 `render` gives mode i the frequency f₀√(λᵢ/λ₁) and decay rate α + β(fᵢ/f₀)², so the high modes die
 first, as on a real membrane. Change `alpha` and `beta` for a drier or more ringing head.
@@ -663,9 +663,9 @@ For a membrane under steady load rather than vibrating, see
 [Pressure membranes](pressure_membranes.md). For playing sound in boxes and the pattern-to-audio
 path, see [Sound](sound.md).
 
-The same operator with no eigenvalue, Laplace's equation inside a drawn boundary, is solved
-without any mesh by [Walk on Spheres](walk_on_spheres.md): a random walk per point, ending on the
-boundary's FLines.
+[Walk on Spheres](walk_on_spheres.md) solves Laplace's equation inside a drawn boundary, the
+same operator with no eigenvalue. You can skip the mesh: start random walks from the point you
+want to sample, and read the boundary value near each walk's end.
 
 The method and the Gordon–Webb–Wolpert coordinates follow Toby Driscoll, "Eigenmodes of isospectral
 drums", *SIAM Review* 39 (1997), and Cleve Moler's

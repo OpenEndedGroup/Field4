@@ -33,9 +33,8 @@ val particles = cuda.sharedBuffer("particles", count * 16L)
 ```
 
 `particles.buffer` is an ordinary `VulkanBuffer` for shaders, and `particles.pointer` is the
-address a kernel writes to. Asking again for `"particles"` at the same size returns the same buffer,
-so requesting the buffer again preserves its contents; a new size makes a new buffer.
-The explicit `seed.launch` below resets those contents when this example is rerun.
+address a kernel writes to. Ask for `"particles"` at the same size and you get the same buffer, contents and all. Change the size and you get a new buffer. In this example, rerunning the
+box calls `seed.launch` and puts the particles back where they started.
 
 Next comes the CUDA C, as a string compiled for this GPU by
 [`compile`](reference/graphics.md#cudavulkan-kt--cudavulkan--compile). Two kernels: `seed` scatters the

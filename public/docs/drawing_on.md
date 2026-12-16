@@ -1,10 +1,10 @@
 # Drawing on iPad
 
 Draw with an Apple Pencil, talk about what you are drawing, and keep both on one timeline.
-**Drawing On** is Field's optional native iPad head: it records every measured Pencil sample and
-microphone buffer, displays FLine geometry sent back by Field, and works entirely offline when
-you want to record somewhere else. Later, upload the recording or turn its save file into a
-contact sheet with aligned speech clips and transcripts.
+**Drawing On** is Field's optional native iPad app. It records every measured Pencil sample
+and, when you turn on the microphone, what you're saying as you draw. A Field box can send FLines
+back onto the drawing while you work. Away from Field, save the recording and upload it later,
+or make a contact sheet with speech clips and transcripts lined up with the drawing.
 
 Open the [Drawing On starting place](agent_transcripts.md#drawing_on) from Field's Welcome
 screen and run **iPad drawing head**. Its plan appears in the box output, so you can edit and
@@ -45,9 +45,9 @@ tap undoes; three-finger tap redoes. The menu adds layers and controls visibilit
 Portrait and landscape use the same drawing coordinates; resizing and view changes record the
 screen rectangle, visible drawing-space corners and their bounding box.
 
-**Record microphone** explicitly starts voice capture. Audio and drawing use a common monotonic
-capture clock. Stopping the microphone, an interruption or backgrounding is recorded. Undo adds
-a stroke-visibility event; it keeps the measured samples and their original times in the save file.
+Tap **Record microphone** to put your voice on the same steadily advancing clock as the drawing.
+The capture records when you stop the microphone, when it is interrupted, or when the app goes
+into the background. Undo hides a stroke and leaves its measured samples and times in the file.
 Field's returned geometry has its own reference layer, which you can hide or solo independently.
 
 ## A plan that draws back
@@ -103,10 +103,9 @@ pad.onEvent { event ->
 :::endfold
 ```
 
-The marker uses the last measured drawing-space point from `stroke.samples`. This response is just
-a crosshair; the human drawing and the complete event stream, including subsequent corrections,
-are kept in the archive. Change the callback to feed your
-own geometry or interpretation process.
+The crosshair marks the last measured point in `stroke.samples`. The archive keeps your drawing
+and its event stream, including corrections that arrive later. Change the callback to use the
+stroke in your own drawing.
 
 A target belongs to its owning box. Re-running that box replaces its callback; another box needs
 a different target name. Desktop selection does not choose what appears on the iPad. Reconnecting
@@ -142,8 +141,8 @@ describes sample fields, audio encoding, viewport transforms and geometry assets
 
 ## Scrub and graph a recording
 
-Load an exported save file directly in Field. A capture handle keeps replay controls separate from
-the original recording. All geometry returned below is ordinary `FLine` data.
+Open an exported save file in a Field box to scrub it by time. The capture handle keeps your
+replay settings separate from the recording, and gives you ordinary `FLine`s to draw or analyse.
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -359,11 +358,11 @@ native/field-drawingon/tools/offline-review/review capture.ndjson --output captu
 open capture.review/index.html
 ```
 
-The review contains PNG contact sheets, full-size viewport frames, speech-candidate WAVs and a
-`manifest.json` for downstream agents. It reuses the app's replay model, including layer state,
-undo, line/circle intent, navigation, appearance and Field reference replacements. It selects
-moments around drawing activity and speech; silent drawing remains represented when the
-microphone was off. Temporary predicted ink is omitted.
+Open the PNG contact sheets to look through moments of drawing and speech. You also get full-size
+frames, WAV clips that may contain speech, and a `manifest.json` if you want to work through the
+recording in code. The reader replays layers, undo, line and circle tools, the view, canvas appearance
+and changes to the Field reference layer. Drawing with the microphone off still appears in the
+sheets. Temporary predicted ink is omitted.
 
 Each frame records its time and sequence cutoff, viewport, transform, visible layers and stroke
 IDs. Speech clips retain capture-clock offsets and remain separate across recording gaps. The

@@ -185,7 +185,8 @@ notation.onChange { edit -> println("${edit.added.size} added, ${edit.removed.si
 
 A handler runs once the stroke is finished, not while it is being drawn. Running the box again replaces its handlers, and stopping the box removes them. Changes a box makes itself do not call it back.
 
-The `drawing-listener` [template](templates.md#templates-that-come-with-field) (++cmd+t++) is a box with an `onStroke` handler ready to edit.
+Press ++cmd+t++ and choose the `drawing-listener` [template](templates.md#templates-that-come-with-field)
+to start with an `onStroke` handler you can edit.
 
 ## A long tradition
 
