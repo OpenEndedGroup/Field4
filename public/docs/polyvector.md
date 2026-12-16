@@ -275,7 +275,7 @@ The decode below was recorded on an Apple-silicon Mac. `UnlimitedSvg.read` loads
 feeds it through `SvgStream`, keeping three snapshots on the way. The input is the logo from the
 model card, padded to the grey square the model sees:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/unlimited_svg/logo_stroke_order.png" alt="four panels. The first three show the model's drawing of a paw-print logo appearing piece by piece on white; the fourth shows the finished drawing outlined over the original logo" wait="3" timeout="180" capture="box" open-outputs="true" padding="20" name="unlimited-svg-logo" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/unlimited_svg/logo_stroke_order.png" alt="four panels. The first three show the model drawing the Baidu wordmark on white, piece by piece: the red letters Bai and the blue paw, then the Chinese characters. The fourth outlines all 25 elements over the original banner, which also carries a blue ERNIE logo" wait="3" timeout="180" capture="box" open-outputs="true" padding="20" name="unlimited-svg-logo" embed=true}
 import afield.graphics.nile.*
 import java.io.File
 
