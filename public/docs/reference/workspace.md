@@ -11865,6 +11865,8 @@ JSON request bindings that let a box's output iframe, or Kotlin code, call a han
 
 `src/jvmMain/kotlin/afield/ui/output/OutputRequests.kt` — [read the source](source/jvmMain/afield/ui/output/OutputRequests/)
 
+**Used in:** [Connecting an output iframe to its box](../output_requests.md)
+
 ### Top-level functions { #outputrequests-kt-functions }
 
 | Declaration | Summary |
