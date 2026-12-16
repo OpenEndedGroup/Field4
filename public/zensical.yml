@@ -291,6 +291,7 @@ nav:
       - Shapes from Constraints (Ceres): ceres.md
       - Moving Parts and Clearance: swept_clearance.md
       - Folding Hinged Cubes: hinged_cubes.md
+      - "Paper Surfaces: Strips That Unfold": paper_surfaces.md
       - Rail Cube Layouts: rail_cube.md
       - The Pinwheel Calculator: pinwheel_calculator.md
       - Parametric CAD (SolidCraft): solidcraft.md
