@@ -322,6 +322,50 @@ the image to the `ScalarField2D` that Field's existing marching-squares extracto
 ([contours](fline_examples.md)) already marches, so a distance transform or a blurred response
 becomes a smooth curve with no glue code.
 
+### Skeletons: a stroke down the middle of each blob
+
+`thin()` wears every blob in a mask down from its boundary (Zhang–Suen thinning) until a line one
+pixel wide is left down its middle. Connectivity and holes survive, so a bar becomes its midline and
+a ring stays a ring. `toSkeletonFLines(...)` traces that line into `FLine`s: one per branch, with
+branches meeting at a shared point where three or more strokes join, and a ring coming back closed.
+Where `toContourFLines` draws around a shape, this draws through it.
+
+A thick, bumpy boundary grows short whiskers off the skeleton. `pruneSpurs` removes any end branch
+shorter than that many pixels, repeating until none is left:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/imaging_examples/skeleton.png" wait="1.5" capture="box" open-outputs="true" padding="20"}
+:::static
+// A ring, a "Y" and a bar, with a lumpy outline from blurred noise.
+val rng = kotlin.random.Random(7)
+val noise = Img.generate(260, 180) { _, _ -> rng.nextFloat() }.gaussianBlur(3.0)
+val shapes =
+    Img.generate(260, 180) { x, y ->
+        val ring = hypot(x - 60.0, y - 70.0) in 26.0..40.0
+        val stem = abs(x - 170) <= 7 && y in 90..160
+        val armL = abs((x - 170) - (y - 90)) <= 10 && y in 30..90 && x <= 172
+        val armR = abs((x - 170) + (y - 90)) <= 10 && y in 30..90 && x >= 168
+        val bar = abs(y - 150) <= 8 && x in 20..110
+        if (ring || stem || armL || armR || bar) 0.6f + 0.6f * noise.at(x, y) else 0.3f * noise.at(x, y)
+    }
+val mask = shapes.thresholdOtsu()
+
+val skeleton = mask.thin()
+val raw = mask.toSkeletonFLines()
+val pruned = mask.toSkeletonFLines(pruneSpurs = 12)
+
+showImgGrid(
+    "mask" to mask,
+    "thin()" to skeleton,
+    "pruneSpurs = 12, over the mask" to mask.toRGB().drawFLines(pruned, thickness = 2.0),
+    columns = 3,
+    cellSide = 260,
+)
+println("${raw.size} branches unpruned, ${pruned.size} after pruneSpurs = 12")
+println("closed: ${pruned.count { it.nodes.last() is FLine.Close }}")
+```
+
+![](assets/imaging_examples/skeleton.png)
+
 ## Multiscale
 
 `gaussianPyramid(levels)` halves each octave (blurring first, so it does not alias);
@@ -861,6 +905,9 @@ Group local evidence into shapes. The morphology here runs on a mask before you 
 | `fun Img.blackHat(radius: Int = 3, shape: StructuringElement = StructuringElement.SQUARE): Img` | `close(image) - image`: dark detail smaller than the element. [API](reference/imaging.md#imaging-features-kt). |
 | `fun Img.connectedComponents(connectivity: Int = 8): ComponentLabelling` | Two-pass connected-component labelling of a binary mask (samples > 0.5 are foreground), with per-blob area, bounding box and centroid. [API](reference/imaging.md#imaging-features-kt). |
 | `fun Img.distanceTransform(): Img` | Euclidean distance transform of a binary mask: each foreground pixel's value becomes its distance (in pixels) to the nearest background pixel. [API](reference/imaging.md#imaging-features-kt). |
+| `fun Img.thin(): Img` | The one-pixel-wide skeleton of a binary mask (samples > 0.5 are foreground), by Zhang–Suen thinning. [API](reference/imaging.md#imaging-features-kt). |
+| `fun Img.traceSkeleton(minLength: Int = 2, pruneSpurs: Int = 0): List<List<Vec2>>` | Trace a one-pixel skeleton (from `Img.thin`) into polylines. [API](reference/imaging.md#imaging-features-kt). |
+| `fun zhangSuenThin(mask: BooleanArray, w: Int, h: Int)` | Zhang–Suen thinning of a raw `w x h` mask, in place: `mask` is peeled two sub-passes at a time until only a one-pixel-wide, 8-connected skeleton is left. [API](reference/imaging.md#imaging-features-kt). |
 | `fun Img.traceContours(minPerimeter: Int = 8): List<List<Vec2>>` | Trace the outline of every blob in a binary mask as a closed pixel-boundary polygon (Moore-neighbour tracing). Complements `connectedComponents`' statistics with actual geometry — feed the result to `contoursToFLines` in `imaging_field.kt` to draw it. [API](reference/imaging.md#imaging-features-kt). |
 
 </div>
@@ -900,6 +947,7 @@ Turn analysis results into Field geometry or output panels.
 | Entry point | Behavior |
 | --- | --- |
 | `fun Img.toContourFLines(minPerimeter: Int = 8, simplifyTolerance: Double = 1.0, z: Number = 0): List<FLine>` | Trace this binary mask's blob outlines and hand them back as `FLine`s — the one-call path from "I thresholded an image" to "I have drawable geometry". [API](reference/imaging.md#imaging-field-kt). |
+| `fun Img.toSkeletonFLines(pruneSpurs: Int = 0, minLength: Int = 2, simplifyTolerance: Double = 1.0, z: Number = 0): List<FLine>` | Thin this binary mask to its skeleton and hand the centre lines back as `FLine`s — the stroke counterpart of `toContourFLines`: a thick bar becomes one line down its middle rather than an outline around it. [API](reference/imaging.md#imaging-field-kt). |
 | `fun contoursToFLines(contours: List<List<Vec2>>, closed: Boolean = true, z: Number = 0): List<FLine>` | Convert many point lists (e.g. from `Img.traceContours`) to one `FLine` each. [API](reference/imaging.md#imaging-field-kt). |
 | `fun cornersToFLines(corners: List<Corner>, size: Double = 4.0, box: Boolean = false, z: Number = 0): List<FLine>` | Draw each corner as a small cross (or box) `FLine` at its location, sized by `size`. [API](reference/imaging.md#imaging-field-kt). |
 | `fun linesToFLines(lines: List<HoughLine>, w: Int, h: Int, z: Number = 0): List<FLine>` | Clip each [`HoughLine`](reference/imaging.md#imaging-features-kt-houghline) to a `w x h` image rectangle and return the visible segments as `FLine`s. [API](reference/imaging.md#imaging-field-kt). |
