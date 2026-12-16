@@ -4,7 +4,7 @@
 
 Rasters and computer vision: convolution and the filter family, gradients and edges, corners, blobs and morphology, multiscale pyramids, warps and optical flow. Dependency-free CPU float math built on one value type, `Img`, with the separable-convolution core vectorized to roughly OpenCV's single-threaded speed. Every detector hands back geometry, so results go straight to `lines()`.
 
-58 source file(s), 1014 public symbol(s), 556 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+60 source file(s), 1064 public symbol(s), 589 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -1874,6 +1874,133 @@ differ from the scalar reference in the last ulp — more accurate, not less, bu
 `ImagingSimdTest` asserts agreement to `2e-6f`, which is four orders of magnitude above this.
 
 `src/jvmMain/kotlin/afield/media/image/imaging_simd.kt` — [read the source](source/jvmMain/afield/media/image/imaging_simd/)
+
+## jxl_art.kt { #jxl-art-kt }
+
+`src/jvmMain/kotlin/afield/media/image/jxl_art.kt` — [read the source](source/jvmMain/afield/media/image/jxl_art/)
+
+**Used in:** [JPEG XL art: pictures from decision trees](../jxl_art.md)
+
+### Top-level functions { #jxl-art-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="jxl-art-kt--jxlart"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">jxlArt</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">Img</span></code>](source/jvmMain/afield/media/image/jxl_art/#L39) | JPEG XL art: an interpreter for the `jxl_from_tree` tree language. |
+| <a id="jxl-art-kt--parsejxlart"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">parseJxlArt</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">JxlArtProgram</span></code>](source/jvmMain/afield/media/image/jxl_art/#L267) | Parse `jxl_from_tree` text. Grammar, exactly as `tools/jxl_from_tree.cc` reads it: whitespace separated tokens; a node is `if <property> > <int>` followed by two nodes, or `- <predictor> [+\|-] <int>`; header keywords (`Width 512`, `RCT 1`, `/* comment |
+
+### Top-level values { #jxl-art-kt-values }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="jxl-art-kt--jxlartproperties"></a>[<code class="highlight"><span class="k">val</span> <span class="n">jxlArtProperties</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">Int</span><span class="p">&gt;</span></code>](source/jvmMain/afield/media/image/jxl_art/#L83) | The `jxl_from_tree` property names and their numbers. 0 to 15 are the static and neighbourhood properties; from 16, four per earlier channel (`Prev*` is the channel just before this one, `PPrev*` the one before that, `Prev3*` and on further back). |
+
+### JxlPredictor { #jxl-art-kt-jxlpredictor }
+
+[<code class="highlight"><span class="k">enum</span> <span class="k">class</span> <span class="nf">JxlPredictor</span><span class="p">(</span><span class="k">val</span> <span class="n">token</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/jxl_art/#L42)
+
+The fourteen predictors a leaf can name, with their `jxl_from_tree` spelling.
+
+Constants: `Set`, `W`, `N`, `AvgWN`, `Select`, `Gradient`, `Weighted`, `NE`, `NW`, `WW`, `AvgWNW`, `AvgNNW`, `AvgNNE`, `AvgAll`.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="jxl-art-kt--jxlpredictor-companion--bytoken"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">byToken</span><span class="p">(</span><span class="n">t</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">JxlPredictor</span><span class="o">?</span></code>](source/jvmMain/afield/media/image/jxl_art/#L74) | Look a predictor up by its `jxl_from_tree` spelling, or null. |
+
+### JxlNode { #jxl-art-kt-jxlnode }
+
+[<code class="highlight"><span class="k">sealed</span> <span class="k">class</span> <span class="nc">JxlNode</span></code>](source/jvmMain/afield/media/image/jxl_art/#L100)
+
+A node of an MA tree: a test, or a leaf.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="jxl-art-kt--jxlnode--split"></a>[<code class="highlight"><span class="k">class</span> <span class="nf">Split</span><span class="p">(</span><span class="k">val</span> <span class="n">property</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="k">value</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">greater</span><span class="p">:</span> <span class="nc">JxlNode</span><span class="p">,</span> <span class="k">val</span> <span class="n">otherwise</span><span class="p">:</span> <span class="nc">JxlNode</span><span class="p">)</span> <span class="p">:</span> <span class="nc">JxlNode</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/jxl_art/#L106) | `if <property> > <value>`: `greater` is evaluated when the test holds, `otherwise` when not. |
+| <a id="jxl-art-kt--jxlnode--leaf"></a>[<code class="highlight"><span class="k">class</span> <span class="nf">Leaf</span><span class="p">(</span><span class="k">val</span> <span class="n">predictor</span><span class="p">:</span> <span class="nc">JxlPredictor</span><span class="p">,</span> <span class="k">val</span> <span class="n">offset</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">index</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span> <span class="p">:</span> <span class="nc">JxlNode</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/jxl_art/#L112) | `- <predictor> <offset>`: the pixel is the predictor's value plus `offset`. |
+
+### JxlBlend { #jxl-art-kt-jxlblend }
+
+[<code class="highlight"><span class="k">enum</span> <span class="k">class</span> <span class="nc">JxlBlend</span></code>](source/jvmMain/afield/media/image/jxl_art/#L116)
+
+How a frame combines with what is already on the canvas.
+
+Constants: `Replace`, `Add`, `Blend`, `AlphaWeightedAdd`, `Mul`.
+
+### JxlArtFrame { #jxl-art-kt-jxlartframe }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">JxlArtFrame</span><span class="p">(</span><span class="k">val</span> <span class="n">tree</span><span class="p">:</span> <span class="nc">JxlNode</span><span class="p">,</span> <span class="k">val</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">x0</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">y0</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">rct</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">groupShift</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">blend</span><span class="p">:</span> <span class="nc">JxlBlend</span><span class="p">,</span> <span class="k">val</span> <span class="n">leafCount</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/jxl_art/#L122)
+
+One frame of a tree program: the tree, its size and where it sits on the canvas.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="jxl-art-kt--jxlartframe--tree"></a><code class="highlight"><span class="k">val</span> <span class="n">tree</span><span class="p">:</span> <span class="nc">JxlNode</span></code> |  |
+| <a id="jxl-art-kt--jxlartframe--width"></a><code class="highlight"><span class="k">val</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="jxl-art-kt--jxlartframe--height"></a><code class="highlight"><span class="k">val</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="jxl-art-kt--jxlartframe--x0"></a><code class="highlight"><span class="k">val</span> <span class="n">x0</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="jxl-art-kt--jxlartframe--y0"></a><code class="highlight"><span class="k">val</span> <span class="n">y0</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="jxl-art-kt--jxlartframe--rct"></a><code class="highlight"><span class="k">val</span> <span class="n">rct</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="jxl-art-kt--jxlartframe--groupshift"></a><code class="highlight"><span class="k">val</span> <span class="n">groupShift</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="jxl-art-kt--jxlartframe--blend"></a><code class="highlight"><span class="k">val</span> <span class="n">blend</span><span class="p">:</span> <span class="nc">JxlBlend</span></code> |  |
+| <a id="jxl-art-kt--jxlartframe--leafcount"></a><code class="highlight"><span class="k">val</span> <span class="n">leafCount</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+
+### JxlArtProgram { #jxl-art-kt-jxlartprogram }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">JxlArtProgram</span><span class="p">(</span><span class="k">val</span> <span class="n">frames</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">JxlArtFrame</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">bitDepth</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">alpha</span><span class="p">:</span> <span class="nc">Boolean</span><span class="p">,</span> <span class="k">val</span> <span class="n">orientation</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">canvasWidth</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">canvasHeight</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">unsupported</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/jxl_art/#L140)
+
+A parsed tree program: one or more frames plus image-wide settings.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="jxl-art-kt--jxlartprogram--frames"></a><code class="highlight"><span class="k">val</span> <span class="n">frames</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">JxlArtFrame</span><span class="p">&gt;</span></code> |  |
+| <a id="jxl-art-kt--jxlartprogram--bitdepth"></a><code class="highlight"><span class="k">val</span> <span class="n">bitDepth</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="jxl-art-kt--jxlartprogram--alpha"></a><code class="highlight"><span class="k">val</span> <span class="n">alpha</span><span class="p">:</span> <span class="nc">Boolean</span></code> |  |
+| <a id="jxl-art-kt--jxlartprogram--orientation"></a><code class="highlight"><span class="k">val</span> <span class="n">orientation</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="jxl-art-kt--jxlartprogram--canvaswidth"></a><code class="highlight"><span class="k">val</span> <span class="n">canvasWidth</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="jxl-art-kt--jxlartprogram--canvasheight"></a><code class="highlight"><span class="k">val</span> <span class="n">canvasHeight</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="jxl-art-kt--jxlartprogram--unsupported"></a><code class="highlight"><span class="k">val</span> <span class="n">unsupported</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span></code> |  |
+| <a id="jxl-art-kt--jxlartprogram--tree"></a>[<code class="highlight"><span class="k">val</span> <span class="n">tree</span><span class="p">:</span> <span class="nc">JxlNode</span></code>](source/jvmMain/afield/media/image/jxl_art/#L150) | The first frame's tree, the one most programs consist of. |
+| <a id="jxl-art-kt--jxlartprogram--render"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">render</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Img</span></code>](source/jvmMain/afield/media/image/jxl_art/#L153) | Decode to an image: RGB, or RGBA with `Alpha`, samples scaled to `0..1`. |
+| <a id="jxl-art-kt--jxlartprogram--decodesamples"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">decodeSamples</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">IntArray</span><span class="p">&gt;</span></code>](source/jvmMain/afield/media/image/jxl_art/#L159) | Decode to raw samples: `channels` planes of `canvasWidth * canvasHeight` ints, after the colour transform and blending, before clamping and orientation. |
+| <a id="jxl-art-kt--jxlartprogram--renderleaves"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">renderLeaves</span><span class="p">(</span><span class="n">channel</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span><span class="p">:</span> <span class="nc">Img</span></code>](source/jvmMain/afield/media/image/jxl_art/#L204) | Which leaf decided each pixel of channel `channel` of the first frame, as an image: leaf `i` in reading order gets colour `i` of a fixed eight-colour palette (repeating after eight). This is the tree's partition of the picture. |
+| <a id="jxl-art-kt--jxlartprogram--displaysamples"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">displaySamples</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Triple</span><span class="p">&lt;</span><span class="nc">IntArray</span><span class="p">,</span> <span class="nc">Int</span><span class="p">,</span> <span class="nc">Int</span><span class="p">&gt;</span></code>](source/jvmMain/afield/media/image/jxl_art/#L222) | The decoded picture as display-order interleaved integer samples, clamped to `0 until 2^bitDepth` and with [`orientation`](imaging.md#jxl-art-kt--jxlartprogram--orientation) applied: what `djxl` writes to a PAM file. Returns the samples with the displayed width and height. |
+
+## jxl_art_gallery.kt { #jxl-art-gallery-kt }
+
+`src/jvmMain/kotlin/afield/media/image/jxl_art_gallery.kt` — [read the source](source/jvmMain/afield/media/image/jxl_art_gallery/)
+
+### JxlArtPiece { #jxl-art-gallery-kt-jxlartpiece }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">JxlArtPiece</span><span class="p">(</span><span class="k">val</span> <span class="n">title</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">author</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">year</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">bytes</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">page</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">tree</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L10)
+
+A published piece of JPEG XL art: its tree source exactly as the artist wrote it, and who made it.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="jxl-art-gallery-kt--jxlartpiece--program"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">program</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">JxlArtProgram</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L12) | Parse [`tree`](visualization.md#outputs-kt--tree). |
+| <a id="jxl-art-gallery-kt--jxlartpiece--render"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">render</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Img</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L15) | Decode the picture. |
+| <a id="jxl-art-gallery-kt--jxlartpiece--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L17) |  |
+
+### JxlArtGallery { #jxl-art-gallery-kt-jxlartgallery }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">JxlArtGallery</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L25)
+
+Pieces from the JPEG XL art gallery at [jpegxl.info/art](https://jpegxl.info/art/), reproduced from their published tree sources with credit to their authors. Each decodes here to exactly the samples libjxl's `djxl` decodes from the file `jxl_from_tree` writes for the same text (see `JxlArtTest`).
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="jxl-art-gallery-kt--jxlartgallery--tropicalislandsunset"></a>[<code class="highlight"><span class="k">val</span> <span class="n">tropicalIslandSunset</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L27) | "Tropical Island Sunset with JXL logo overlay", Jon Sneyers, 2021. |
+| <a id="jxl-art-gallery-kt--jxlartgallery--sunsetinparadise"></a>[<code class="highlight"><span class="k">val</span> <span class="n">sunsetInParadise</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L152) | "Sunset in Paradise", Jon Sneyers, 2022. |
+| <a id="jxl-art-gallery-kt--jxlartgallery--rainbowcubicles"></a>[<code class="highlight"><span class="k">val</span> <span class="n">rainbowCubicles</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L186) | "Rainbow Cubicles", Jon Sneyers, 2022. |
+| <a id="jxl-art-gallery-kt--jxlartgallery--interference"></a>[<code class="highlight"><span class="k">val</span> <span class="n">interference</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L215) | "Interference", Jon Sneyers, 2025. |
+| <a id="jxl-art-gallery-kt--jxlartgallery--lovestorm"></a>[<code class="highlight"><span class="k">val</span> <span class="n">lovestorm</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L253) | "Lovestorm", jjido, 2021. |
+| <a id="jxl-art-gallery-kt--jxlartgallery--microroughsurface"></a>[<code class="highlight"><span class="k">val</span> <span class="n">microRoughSurface</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L274) | "MicroRough Surface", Jon Sneyers, 2025. |
+| <a id="jxl-art-gallery-kt--jxlartgallery--reticula"></a>[<code class="highlight"><span class="k">val</span> <span class="n">reticula</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L311) | "Reticula", jjido, 2023. |
+| <a id="jxl-art-gallery-kt--jxlartgallery--stairsmutating"></a>[<code class="highlight"><span class="k">val</span> <span class="n">stairsMutating</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L327) | "Stairs mutating", Jon Sneyers, 2025. |
+| <a id="jxl-art-gallery-kt--jxlartgallery--colorleakage"></a>[<code class="highlight"><span class="k">val</span> <span class="n">colorLeakage</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L340) | "Color Leakage in the Synthetic Beehive", Jon Sneyers, 2022. |
+| <a id="jxl-art-gallery-kt--jxlartgallery--frozensierpinski"></a>[<code class="highlight"><span class="k">val</span> <span class="n">frozenSierpinski</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L359) | "Frozen Sierpiński", NewFeverish, 2024. |
+| <a id="jxl-art-gallery-kt--jxlartgallery--binarytrees"></a>[<code class="highlight"><span class="k">val</span> <span class="n">binaryTrees</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L374) | "Binary trees", Greencube, 2022. |
+| <a id="jxl-art-gallery-kt--jxlartgallery--lucifersdominion"></a>[<code class="highlight"><span class="k">val</span> <span class="n">lucifersDominion</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L391) | "Lucifer's Dominion: Synthesis", monad, 2021. |
+| <a id="jxl-art-gallery-kt--jxlartgallery--pieces"></a>[<code class="highlight"><span class="k">val</span> <span class="n">pieces</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">JxlArtPiece</span><span class="p">&gt;</span></code>](source/jvmMain/afield/media/image/jxl_art_gallery/#L423) | Every piece above, in gallery order. |
 
 ## NodeTool.kt { #nodetool-kt }
 

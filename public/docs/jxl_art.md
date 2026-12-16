@@ -34,7 +34,7 @@ single leaf paints every pixel of every channel 128, a flat grey. `if c > 0` is 
 subtree is used where it holds, the one after it where it does not. Here `c` is the channel
 (0 red, 1 green, 2 blue), so this tree paints a colour:
 
-```diffstatic {data-lang=kotlin}
+```diffstatic {data-lang=text}
 if c > 1
   - Set 200
   if c > 0
@@ -235,7 +235,7 @@ away, gives a denser, greyer cousin of it.
 
 Jon Sneyers' *Stairs mutating* is a two-leaf tree:
 
-```diffstatic {data-lang=kotlin}
+```diffstatic {data-lang=text}
 Bitdepth 8
 RCT 13
 
@@ -359,4 +359,4 @@ browser.
 - [RectSL examples](rectsl_examples.md): another small language that paints pictures, this time
   on the GPU.
 - `afield.media.image.parseJxlArt` and `JxlArtProgram` in the
-  [codebase reference](reference/index.md) for the full API.
+  [imaging reference](reference/imaging.md#jxl-art-kt) for the full API.
