@@ -31,6 +31,26 @@ class LookToolsTest {
     }
 
     @Test
+    fun aDiffOfAMultiLineProgramStaysOneLinePerLane() {
+        val s = Sketch()
+        s.looks.save("before")
+        s.program = StackSLString("#stacksl\n2\n3")
+        val diff = s.looks.diff("before")
+        assertEquals(1, diff.lines.size, diff.lines.toString())
+        assertContains(diff.lines.single(), "look.program")
+        assertContains(diff.lines.single(), "⏎")
+    }
+
+    @Test
+    fun listingAFolderThatDoesNotExistIsAnErrorNamingThePathNotAnEmptyList() {
+        val s = Sketch()
+        val wrong = LookTools(s.scope, s.dir.resolve("files"))
+        val error = assertFailsWith<IllegalArgumentException> { wrong.list() }
+        assertContains(error.message.orEmpty(), s.dir.resolve("files").toString())
+        assertEquals(emptyList(), s.looks.list(), "an existing folder with no looks is simply empty")
+    }
+
+    @Test
     fun setConvertsToEachLanesKindWithoutClampingAndRefusesUnknownNamesWithASuggestion() {
         val s = Sketch()
         val result = s.looks.set(s.lanes("""{"look.gain": 2000, "look.position": [-1, 0, 9], "look.program": "#stacksl\n2", "gain": 1}"""))
