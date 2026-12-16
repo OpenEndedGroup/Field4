@@ -40,20 +40,18 @@ you've already made stay as they are.
 
 ### Make a template safe to insert twice
 
-A template is dropped into documents that already have boxes of their own, often more than once.
-Each copy gets new uids but keeps its box names, so a template keeps working when:
+Try inserting two copies of your template into one document. Each copy gets fresh box IDs and
+keeps the original box names. Here's how to let the copies work side by side.
 
-- its boxes find each other through connections (a parent's `prop`, read by the child beneath
-  it), not by name. `box("Rates")` finds whichever `Rates` it reaches first, and with two copies
-  that may be the other copy's.
-- it writes nothing document-wide. `rootProp` and `@rootExported` are shared by every box, so a
-  second copy overwrites the first. A second copy of a shared Kotlin box refuses to share its
-  classes, since the first copy already shares those names.
-- it opens no fixed port or service name that a second copy would collide with.
-- whatever it registers under a name — a module on a renderer, an AI tool, an OSCQuery path —
-  carries the box's id, as in `renderer += "sky_" + id.take(8) to sky`. Two copies have the same
-  box name, so a name built from it collides.
-- it leaves **autorun** off, so inserting it changes nothing until you run it.
+- Have boxes find each other through connections. A child can read its parent's `prop`.
+  `box("Rates")` could find `Rates` in the other copy.
+- Keep a copy's declarations within its own boxes. Every box sees `rootProp` and `@rootExported`,
+  so a second copy overwrites the first. A shared Kotlin box will refuse to share a second class
+  with the same name.
+- Give each copy its own port or service name if it opens one.
+- Include the box ID when registering a renderer module, an AI tool or an OSCQuery path. For
+  example, `renderer += "sky_" + id.take(8) to sky` gives each copy its own name.
+- Leave **autorun** off so you can place a copy before you run it.
 
 ### Say what a template needs above it
 
@@ -133,8 +131,8 @@ A template with no `doc` anywhere shows "No documentation available".
 
 ## Templates that come with Field
 
-The checkout's `templates/` folder holds these, listed in the palette as Bundled templates. Most are
-one to three boxes; none runs when inserted.
+Look under **Bundled templates** in the palette for the templates in Field's `templates/` folder.
+Most insert one to three boxes. Run them when you're ready.
 
 | Template | Boxes | What it adds |
 | --- | --- | --- |

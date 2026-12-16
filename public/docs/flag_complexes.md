@@ -2,15 +2,15 @@
 
 Any graph can be read as a shape. Fill in every triangle of mutually connected vertices, every
 tetrahedron of four mutually connected vertices, and so on: the result is the graph's **clique
-complex** (or flag complex). A square of four vertices is a loop with a hole in it; add a
-diagonal and the two triangles fill it in. Clique complexes turn up wherever a network is asked
-about its shape: neighbourhood graphs of point clouds, sensor coverage, cop-and-robber games.
+complex** (or flag complex). Draw a square of four vertices and you have a loop with a hole. Add a diagonal and the two
+triangles fill it in. You can ask the same question about the neighbourhood graph of a point
+cloud, about sensor coverage, or in a cop-and-robber game.
 
 `afield.geometry.topology.flag` answers two questions about them. `homology(p)` counts the
 holes in each dimension (the Betti numbers, over the field with `p` elements). `reducesToPoint()`
 asks whether the graph can be taken apart one piece at a time without ever changing its shape:
-delete a vertex when its **link** (the graph on its neighbours) itself takes apart down to a
-point, or delete an edge when the graph on the common neighbours of its two ends does. These are
+delete a vertex when its **link**, the graph on its neighbours, reduces to a point. You can
+delete an edge if the graph on the neighbours its ends share reduces to a point. These are
 Ivashchenko's reductions. Every deletion keeps the shape, so a graph that reduces to a point is
 contractible.
 
@@ -111,11 +111,10 @@ does exactly that. `reduce` searches, backing out of dead ends, and finds an ord
 
 ## Holes that depend on how you count
 
-Homology over F2 counts holes modulo 2; over F3, modulo 3. A loop that wraps three times around
-something and closes up is invisible to one and visible to the other. The paper's thirteen-vertex
-graph `FlagExamples.g13` is the smallest of this kind: over F2 it has no holes at all, over F3 it
-has one loop and one cavity. Like the fourteen-vertex graph it is stuck, but here for a reason
-homology can see, as long as it counts with the right prime.
+The same graph can have different Betti numbers depending on the field you compute them over.
+Try `FlagExamples.g13`, the paper's thirteen-vertex example. Over F2 it has the homology of a
+point. Over F3 it has one loop and one cavity. It's stuck just like the fourteen-vertex graph,
+and this time `homology` can tell you why if you use the right prime.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/flag_complexes/g13.png" alt="one panel on black: thirteen white dots around a circle joined by many grey chords, captioned with Betti numbers 1, 0, 0 over F2 and 1, 1, 1 over F3" wait="5" timeout="240" capture="box" open-outputs="true" padding="20" name="flag-g13" embed=true}
 import afield.geometry.topology.flag.*

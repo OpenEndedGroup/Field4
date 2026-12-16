@@ -75,9 +75,8 @@ palette.
 
 ## Calling suspend functions with `go { }`
 
-Some Field APIs, including calls into embedded editors and the waits on a
-[terminal in a box](terminal.md#waiting-for-a-program), are `suspend` functions: they wait for a
-reply while the rest of Field keeps running. From ordinary box code, put these calls in `go { }`:
+An embedded editor or a [terminal in a box](terminal.md#waiting-for-a-program) can take time to
+reply. Call their `suspend` functions inside `go { }` so the rest of Field can keep running:
 
 ```diffstatic {data-lang=kotlin}
 go {
@@ -372,7 +371,8 @@ Tempo holds `bpm` and `key`, and Accent, two levels down, reads both straight fr
 
 [Reactive properties](reactive_properties.md#seeing-who-reads-what) has the layer in more detail.
 
-The `parameter-parent` [template](templates.md#templates-that-come-with-field) (++cmd+t++) is this arrangement ready to run: a parent that publishes `level` with a slider, and a child that draws it.
+Insert the `parameter-parent` [template](templates.md#templates-that-come-with-field) with
+++cmd+t++. Run the parent, launch the child, then drag the parent's slider and watch the bar change.
 
 ### Which box is whose parent decides what is visible
 
@@ -477,13 +477,12 @@ assign; use `@exported` to share a declaration you have already written.
 
 ## Shared Kotlin types
 
-A shared Kotlin declarations box gives every box in the document the same class. The
-[connecting boxes tour](tour_connecting_boxes.md#share-a-type-between-boxes) builds a `Flower`,
-passes it through `prop<Flower>` and reads its fields in a child. The shared box compiles like any
-other box, with the same imports and error reporting; its classes reach the other boxes'
-compiles, and the classes those boxes load are the shared box's own, so a value keeps its type
-wherever it goes. That includes `@exported` and `@rootExported`: a value whose class comes from a
-shared box arrives in the receiving box with that type, so its fields resolve.
+Put a class in a shared Kotlin declarations box when you want to use that type throughout the
+document. The [connecting boxes tour](tour_connecting_boxes.md#share-a-type-between-boxes)
+builds a `Flower`, passes it through `prop<Flower>` and reads its fields in a child. You compile
+the shared box with the same imports and error reporting as an ordinary box. Other boxes load
+the same class, so the value keeps its type when it travels through `prop`, `@exported` or
+`@rootExported`.
 
 ## Generated GLSL accessors: `moduleHere { }`
 
@@ -581,9 +580,8 @@ inside the loop is woken, though.
 
 ### Giving one box longer
 
-A box that is meant to hold the main loop for a while, such as a search or a simulation that takes
-minutes to settle, can say how long it may run before Field interrupts it. Set `watchdog` to a
-number of seconds anywhere in the box's code:
+If a search or simulation needs minutes to settle, give that box more time before Field
+interrupts it. Set `watchdog` to a number of seconds anywhere in the box's code:
 
 ```diffstatic {data-lang=kotlin}
 watchdog = 300 // this search may take five minutes
@@ -622,10 +620,9 @@ can be misled by a comment that mentions the call
 [Rendering a synth graph from the wrong thread](sound_paths.md#rendering-from-the-wrong-thread) is
 still reported, but without the box line, and the renderer's frame calls are not checked.
 
-The choice is in the Runtime panel of the welcome page; `/welcome#runtime` opens the page with that
-panel showing. Field saves the choice, and the line under the buttons says what the setting in
-effect does, with the interrupt delay this Field is using. A change applies to boxes run after it,
-so run a box again to pick it up.
+Choose a setting in the welcome page's Runtime panel, or open it directly at `/welcome#runtime`.
+Field saves your choice. The line under the buttons describes the setting and shows the current
+interrupt delay. Run a box again to pick up the change.
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1300x1400" clip-selector="#docs-welcome-instrumentation-crop" screenshot="assets/running_code/box-instrumentation.png" padding="0" wait="0" timeout="120" embed=true hidden=true name="welcome-box-instrumentation" alt="The box code instrumentation control from the welcome page's Runtime panel: three buttons, on + watchdog (selected), on, no watchdog, and off, above a line saying that box code is compiled so it can be stopped, that Interrupt Running Box works, that a box that holds the RunLoop for 300 s is interrupted automatically, and that the setting applies to boxes run after the change."}
 /*

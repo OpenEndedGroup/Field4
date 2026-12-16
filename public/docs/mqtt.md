@@ -44,7 +44,9 @@ display output directly. Re-running the box replaces the callback rather than ad
 Stopping the box leaves the subscription in place, so a feed keeps arriving while you work on the
 box that uses it; `mqtt.unsubscribe()` ends it.
 
-The `mqtt-listener` [template](templates.md#templates-that-come-with-field) (++cmd+t++) shows the latest messages under `field/#`, from the embedded broker or the one `AFIELD_MQTT_URL` names.
+Press ++cmd+t++ and choose the `mqtt-listener` [template](templates.md#templates-that-come-with-field)
+to watch the latest messages under `field/#`. It listens to the broker named in `AFIELD_MQTT_URL`
+or to Field's embedded broker if you leave that unset.
 
 ## Publishing
 
@@ -130,9 +132,8 @@ that support the conclusion.
 
 The publisher sends a complete JSON snapshot every 400 ms. Each flag is `1` for a live link
 or `0` for an open switch. The receiver checks all three fields before replacing the `link`
-facts. A missing or invalid field leaves the current diagram in place. Complete messages let
-the diagram recover on the next publish after a dropped message. The diagram shows the last
-valid snapshot, with the switches supplying link state for this example.
+facts. A missing or invalid field leaves the last valid snapshot on screen. If a message drops,
+the next complete snapshot catches the diagram up.
 
 Try adding another relay. Add its position and links to the diagram, then send the corresponding
 flags from the publisher. The recursive rules in [Datalog](datalog.md#facts-that-change-while-the-box-is-running)

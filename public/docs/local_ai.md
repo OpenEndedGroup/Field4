@@ -1,10 +1,8 @@
 # Local AI
 
-AI4 can use a model running on your computer or another machine you own. For example,
-Field can run on a laptop while a desktop GPU runs Qwen. Register the model server
-on the [LLMs page](llms.md) with its address and model ID, and choose it for AI4.
-Chat, code edits, completion and AI4's Field tools then use that endpoint, or only
-the jobs you choose it for.
+You can run Field on a laptop and let a desktop GPU run Qwen for it. Register the model server's
+address and model ID on the [LLMs page](llms.md), then choose it for the jobs you want it to do.
+That can be AI4 chat, including code edits and Field tools, or just smaller jobs such as completion.
 
 The address is reached by the **Field backend**, not by your browser. The computer
 running Field needs a route to the model server over your network or a private VPN
@@ -87,16 +85,14 @@ Replace the example hostname with your model computer's actual address. If you o
 Field's browser UI on a different computer, `127.0.0.1` still refers to the machine
 running the Field backend.
 
-The check performs model discovery. A successful check confirms that
-Field can reach the server and find the selected model; your first AI4 conversation
-also exercises generation, streaming and tool use. The server must support the
-OpenAI-compatible **Responses API** (`POST /v1/responses`) and function calls.
+**Check** confirms that Field can reach the server and find the selected model. Send a prompt
+in a box's chat to try generation and streaming, and ask AI4 to use a Field tool to test that too.
+The server must support the OpenAI-compatible **Responses API** (`POST /v1/responses`) and function calls.
 A server that only offers Chat Completions is insufficient for AI4.
 
-A local registration sits beside the hosted ones, and choosing it for a job applies
-to that job's next AI request; finish an active turn before switching. You can go back
-to OpenAI, OpenRouter or Anthropic on the same page. A context size left blank is learned
-from the server's first refusal of an oversized request.
+Finish the current turn before switching models on the LLMs page. The new choice applies to
+that job's next request, whether you choose a local model or a hosted one. If you leave the
+context size blank, Field learns it the first time the server rejects an oversized request.
 
 ## Run Qwen with llama.cpp
 

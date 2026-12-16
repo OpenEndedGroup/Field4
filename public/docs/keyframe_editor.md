@@ -32,7 +32,9 @@ loop {
 
 Time is whatever unit your loop counts in; the editor labels it in seconds. Values are not limited to 0 to 1: drag a key above or below and the graph makes room.
 
-The `keyframe-lane` [template](templates.md#templates-that-come-with-field) (++cmd+t++) is a curve like this one, played on a four-second loop into a meter and published as `lane` to the boxes under it.
+Press ++cmd+t++ and insert the `keyframe-lane` [template](templates.md#templates-that-come-with-field)
+to try a curve that drives a meter on a four-second loop. Boxes connected beneath it can read
+that curve as `lane`.
 
 ## Editing the curve
 
