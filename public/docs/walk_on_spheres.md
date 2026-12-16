@@ -654,6 +654,9 @@ loop {
 }
 ```
 
+All four boxes are in one document, [walk_on_spheres_coupled](offline.html?file=assets/walk_on_spheres_coupled/metadata.edn):
+open it in Field and run each box.
+
 ## Field's other Laplace solvers
 
 Walk on Spheres is one of several places where Field solves an equation built on the Laplacian,
