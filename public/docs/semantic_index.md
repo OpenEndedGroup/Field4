@@ -33,10 +33,9 @@ index stale; rebuild it to pick up the changes. Field also rebuilds a stale inde
 by itself once the workspace has been quiet for half an hour
 (`AFIELD_SEMANTIC_IDLE_REBUILD=0` turns that off).
 
-A rebuild embeds only what changed: entries whose text is unchanged keep their
-vectors, and entries that are gone are removed, so a few edited documents take
-seconds rather than re-embedding everything. It embeds on two threads at the
-operating system's background priority, so it gives way to anything else you run.
+When you edit a few documents, a rebuild can take just seconds. Field computes embeddings for
+the changed text, keeps the embeddings for unchanged text and drops any entries you removed.
+By default, two threads do this work at the operating system's background priority.
 `AFIELD_SEMANTIC_EMBED_THREADS` sets the thread count, and
 `AFIELD_SEMANTIC_FULL_REBUILD=1` embeds everything again. Changing the model,
 dimension or token limit always rebuilds from scratch.

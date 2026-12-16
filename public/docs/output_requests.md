@@ -4,9 +4,9 @@ A page in a box's output can ask the box's Kotlin code to do something: update a
 example, or return the result of an edit. `outputRequests` connects the page to a callback on the
 box, using JSON over Field's existing WebSocket connection.
 
-This page is for a page you write. To reach into any site from the box instead (run JavaScript
-in it, click, fill, or watch a value change), show it with `web()`; see
-[A Web Page in a Box](web.md#working-with-the-page-from-code).
+Use `outputRequests` in a page you write that needs to send work back to its box. To run
+JavaScript in a site, click a button, fill a form or watch a value from box code, open the site
+with `web()`. See [A Web Page in a Box](web.md#working-with-the-page-from-code).
 
 Register the callback in the source box:
 

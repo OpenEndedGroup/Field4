@@ -424,6 +424,21 @@
       "edited": true,
       "note": "docs(voice): partial catchup ac7b91cad4"
     },
+    "public/docs/flag_complexes.md": {
+      "blob": "d754d9548d55fdcd7c7d8c97d4a3c051d95e57a2",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/flow_matching.md": {
+      "blob": "b335d265e6633788d8de10c1028fde36ef9b8a8a",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/fn_intervals.md": {
+      "blob": "9d6ff17537f1d67e09bc549af8d35d0149880273",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
     "public/docs/funFeatures.md": {
       "blob": "ca5dba107c7f67453fe4321844c7f674e6bb7317",
       "reviewed": "2026-12-10",
@@ -431,6 +446,26 @@
     },
     "public/docs/functions_domains.md": {
       "blob": "016cb46a017f85dc556edf5266bc40145786d948",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/geometry_chains.md": {
+      "blob": "b677966cb69cf42dff346fdbbcdd25fe5575643c",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/geometry_from_disk.md": {
+      "blob": "40d100613e2ed248d5da80cf22d2bcd1bbee397c",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/gpu_shader_learning.md": {
+      "blob": "5862149afb0bfbad3c9d82257a0849683966a4b6",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/gpu_state.md": {
+      "blob": "af3f9887ac30d3ee571db2de1b337adc8e7daa5e",
       "reviewed": "2026-12-16",
       "edited": false
     },
@@ -459,6 +494,26 @@
       "reviewed": "2026-12-16",
       "edited": true
     },
+    "public/docs/keybindings.md": {
+      "blob": "be3c7d775c81cc6ee43a922ffc5770ddb76f2e9a",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/keyframe_autosweep.md": {
+      "blob": "83eb0de46dbb97aba63f278d3961812aa651d89c",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/keyframe_editor.md": {
+      "blob": "ac837743ae085cbf32d515ddee73d0cf18229b47",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/keyframer_examples.md": {
+      "blob": "cdb1f4b15b292d40eba1e4baaddbbdbfaf2e1e3c",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
     "public/docs/kirigami.md": {
       "blob": "93e1ddf17ae9b754d3a0ddcaab7af455143b254f",
       "reviewed": "2026-11-27",
@@ -468,6 +523,26 @@
     "public/docs/kotlin_in_the_head.md": {
       "blob": "316031732940a1f145cee89d147baee7e5757bd6",
       "reviewed": "2026-12-10",
+      "edited": false
+    },
+    "public/docs/landing_queue.md": {
+      "blob": "a423017fa3159d6407c7ff9854d03d78e7228e99",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/layers.md": {
+      "blob": "0a71fe4f6348baa4843c2dd1aad2445e83ef4078",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/local_ai.md": {
+      "blob": "53b570f756a3a2907d5f81f839af53e24aed5792",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/logging.md": {
+      "blob": "88588385ec16f10e32950b32188135bec06c6759",
+      "reviewed": "2026-12-16",
       "edited": false
     },
     "public/docs/marking_menus.md": {
@@ -480,14 +555,79 @@
       "reviewed": "2026-12-12",
       "edited": true
     },
+    "public/docs/motion_recordings.md": {
+      "blob": "dbc16e2cd44812bc4e7588148d62d21ad0880505",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
     "public/docs/moving_around_the_canvas.md": {
       "blob": "242fc66366f32f04fd89b352cfa4a6a3715bf5de",
       "reviewed": "2026-12-10",
       "edited": false
     },
+    "public/docs/mqtt.md": {
+      "blob": "370653c7e696efa6884069452153bd0cf8dd464d",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/openxr_eye_intersection.md": {
+      "blob": "189514f2b9071bef74331d7a37f4c12c9db0e598",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/osc.md": {
+      "blob": "b640d743ef9cc92650a217d835f164c78e320031",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/oscquery.md": {
+      "blob": "7e2d89fb78c2f897a3bc540f06b153624f0ffab0",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
     "public/docs/output_panel_sizing.md": {
       "blob": "f9edb6408e3f5f197ac3a385919c2e2411ea62c1",
       "reviewed": "2026-12-13",
+      "edited": false
+    },
+    "public/docs/output_requests.md": {
+      "blob": "b37816d9156602aa2fcc7064005f0c2b0f8fd257",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/privacy.md": {
+      "blob": "b25389b5ac2517692e1702b65770ab93a64e4fbb",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/qualified_sources.md": {
+      "blob": "f4abf226a5afbadb3beb2d5d6e33bee68cfe0197",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/reactive_properties.md": {
+      "blob": "307933b790c4e365ed2ee8cfe121f1701f2b7295",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/routines.md": {
+      "blob": "d14c7f692ea92802f7e4571a2bf4d02b03f5439c",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/running_code.md": {
+      "blob": "ef932190847422b2d5c84c3b5b38b5f3cb67bbb2",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/semantic_index.md": {
+      "blob": "17905107077489765c5cc86b2a446cd28312be83",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/smpte_timecode.md": {
+      "blob": "c0b66249e9a1f4fa5a9af7d2663cecbea615476e",
+      "reviewed": "2026-12-16",
       "edited": false
     },
     "public/docs/spectral_geometry.md": {
@@ -506,6 +646,16 @@
       "reviewed": "2026-11-27",
       "edited": true,
       "note": "docs(voice): partial catchup ea17a2fc8d"
+    },
+    "public/docs/survivalGuide.md": {
+      "blob": "1e9969702085db03126d810fac182653d076d627",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/templates.md": {
+      "blob": "db5234849c65a3183a729a61703e1905abee194f",
+      "reviewed": "2026-12-16",
+      "edited": true
     },
     "public/docs/terminal.md": {
       "blob": "5d6afe493509afcf328c5407f4d7d9e7f94c82f6",
