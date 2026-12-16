@@ -491,7 +491,7 @@ for half a decibel at the edges, so it is off unless you pass `heights = true`.
 To watch a fit converge, pass a callback. It gets the step and the fit so far, and returning `false`
 stops early:
 
-```kotlin
+```diffstatic {data-lang=kotlin}
 val card = cutTexTestCard(64, 64)
 card.fitCutTex(CutTexOptions(kernels = 128)) { step, fit ->
     if (step % 50 == 0) showImgGrid("step $step" to fit.render(4.0), columns = 1)

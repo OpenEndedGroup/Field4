@@ -35,8 +35,13 @@ operations:
               cellSide = 300,
           )
           showSignals(
-              "no cuts" to plain.losses, "cuts" to cut.losses,
-              channel = "loss", title = "squared error per Adam step", xTitle = "step", width = 600, height = 260,
+              "no cuts" to plain.losses,
+              "cuts" to cut.losses,
+              channel = "loss",
+              title = "squared error per Adam step",
+              xTitle = "step",
+              width = 600,
+              height = 260,
           )
           println("edge band: no cuts ${plain.render().edgePsnr(card).f1} dB, cuts ${cut.render().edgePsnr(card).f1} dB")
   - create:
