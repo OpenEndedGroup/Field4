@@ -244,7 +244,8 @@ uv run --project . --group backdoor python tools/field_backdoor.py --json --port
   check `captureWarnings`. Inspect the actual PNG/MP4 (`clip` is in CSS pixels).
 - **A document's own tools.** `tools` lists the AI tools a document's boxes registered (`aiTool`,
   `registerLookTools`, `registerStudyTools`), and `tool <Name> --args '<json>'` calls one. MCP
-  serves the same tools as `field_*`. Check for one before writing a macro that runs Kotlin.
+  serves the same tools as `field_*`; `status` and every `macro run-content` name them
+  (`documentTools`), so prefer one to a macro that runs Kotlin.
 - **Native windows.** `native-screenshot --window "<title part>"` captures the next presented frame
   of a renderer window; `--crop x,y,w,h` gives a 1:1 region of a large one. Prefer it to an X11 grab.
 - **JVM entrypoints.** Use `run-jvm-main <entrypoint>` (or `run_field_tests.py --id`), never a

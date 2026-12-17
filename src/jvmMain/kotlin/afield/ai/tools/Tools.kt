@@ -1417,7 +1417,9 @@ internal class ToolRegistry {
      * adds `annotations` (`readOnlyHint`, `destructiveHint`) and `x-field` {namespace, exposure, effects}.
      */
     fun describe(ctx: ToolExecutionContext, face: ToolFace = ToolFace.MODEL): JsonArray = buildJsonArray {
-        fun descriptor(name: String, description: String?, schema: JsonObject, meta: ToolMeta) = buildJsonObject {
+        // boxId marks a tool a document's own box registered (aiTool, registerLookTools), so a harness can
+        // tell the document's tools from Field's built-ins without knowing their names.
+        fun descriptor(name: String, description: String?, schema: JsonObject, meta: ToolMeta, boxId: String? = null) = buildJsonObject {
             put("name", name)
             if (!description.isNullOrBlank()) put("description", description)
             put("inputSchema", schema)
@@ -1430,6 +1432,7 @@ internal class ToolRegistry {
                     put("namespace", meta.namespace)
                     put("exposure", meta.exposure.name)
                     put("effects", buildJsonArray { meta.effects.sortedBy { it.name }.forEach { add(JsonPrimitive(it.name)) } })
+                    if (boxId != null) put("box", boxId)
                 })
             }
         }
@@ -1443,7 +1446,7 @@ internal class ToolRegistry {
         dynamicToolsIn(ctx)
             .filter { shown(it.wireName, it.meta, face, ctx) }
             .sortedBy { it.wireName }
-            .forEach { tool -> add(descriptor(if (face == ToolFace.MCP) tool.name else tool.wireName, tool.description, tool.parametersSchema, tool.meta)) }
+            .forEach { tool -> add(descriptor(if (face == ToolFace.MCP) tool.name else tool.wireName, tool.description, tool.parametersSchema, tool.meta, (tool as? BoxTool)?.boxId)) }
     }
 
     /** True if [name] is registered (static or dynamic) and its gate passes under [ctx]. Exposure aside: a deferred tool is available. */

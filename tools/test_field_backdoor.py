@@ -28,6 +28,8 @@ from tools.field_backdoor import (
     exception_message,
     parse_command,
     gradle_command,
+    document_tool_names,
+    macro_document_tools_hint,
 )
 from tools.verification_runtime import automation_workspace
 
@@ -1797,6 +1799,55 @@ class PortDefaultTests(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(resolve_mcp_port(None, {}), 9092)
         self.assertIn("9092", err.getvalue())
+
+
+class DocumentToolsHintTests(unittest.IsolatedAsyncioTestCase):
+    """A day-long harness session keeps its starting AGENTS.md, so the backdoor names a document's tools itself."""
+
+    class _Client:
+        def __init__(self, descriptors):
+            self.websocket = object()
+            self.document_name = "psw_five"
+            self.default_timeout = 5.0
+            self._descriptors = descriptors
+
+        async def ai_tools_list(self, *, timeout, focus_box=None, suspendable=False):
+            return self._descriptors
+
+        async def document_tools(self, *, timeout):
+            return await FieldBackdoor.document_tools(self, timeout=timeout)
+
+    LOOKS = [
+        {"name": "MacroRun", "x-field": {"namespace": "macro"}},
+        {"name": "SaveLook", "x-field": {"namespace": "doc", "box": "c190"}},
+        {"name": "ListLooks", "x-field": {"namespace": "doc", "box": "c190"}},
+    ]
+
+    async def test_onlyBoxRegisteredToolsAreTheDocumentsOwn(self):
+        names = await document_tool_names(self._Client(self.LOOKS))
+        self.assertEqual(["ListLooks", "SaveLook"], names)
+
+    async def test_aKeyframeMacroIsPointedAtTheLookTools(self):
+        hint = await macro_document_tools_hint(self._Client(self.LOOKS), "val k = scope.capture()\nscope.saveKey(p, k)")
+        self.assertIn("SaveLook", hint["documentToolsHint"])
+        self.assertIn("keyframe lanes", hint["documentToolsHint"])
+
+    async def test_anyOtherMacroStillGetsTheNames(self):
+        hint = await macro_document_tools_hint(self._Client(self.LOOKS), "println(1)")
+        self.assertEqual(["ListLooks", "SaveLook"], hint["documentTools"])
+        self.assertNotIn("keyframe lanes", hint["documentToolsHint"])
+
+    async def test_noDocumentToolsMeansNoHint(self):
+        self.assertEqual({}, await macro_document_tools_hint(self._Client(self.LOOKS[:1]), "scope.saveKey(p, k)"))
+
+    async def test_aFailingListIsNoHintNotAFailedCommand(self):
+        client = self._Client([])
+
+        async def boom(**_):
+            raise RuntimeError("server went away")
+
+        client.ai_tools_list = boom
+        self.assertEqual([], await document_tool_names(client))
 
 
 if __name__ == "__main__":
