@@ -1976,6 +1976,8 @@ Cubicles* in a Kotlin string with four of its numbers on sliders, and decodes it
 move. The third makes eight random children of *Stairs mutating* by nudging two numbers each.
 See [JPEG XL art](jxl_art.md).
 
+![Nine pieces from the JPEG XL art gallery decoded from their tree sources, in a grid](assets/jxl_art/gallery.png)
+
 [Open →](offline.html?file=assets/agent_transcripts/jxl_art/metadata.edn)
 
 ### imaging_visualizers_demo
