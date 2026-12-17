@@ -7,8 +7,8 @@ through its animations from the slides of a [talk](presentation_studio.md).
 
 ## A scene in a Python box
 
-A Manim scene is a class with a `construct` method, written exactly as Manim's own documentation
-writes it. This one turns a point around a circle and traces its height as a sine wave.
+Write a Manim scene as you usually would, a class with a `construct` method. This one turns a
+point around a circle and traces its height as a sine wave.
 `fieldmanim.bake` plays the scene and publishes it to Field under a name, here `unit_circle`, and
 `show` draws one moment of it in the box's output:
 
@@ -49,8 +49,9 @@ scene.show(5.0)
 scene
 ```
 
-The value of the last line, which Field prints beside it, says what was baked: eight seconds at 30 frames a second, in five beats, one for
-each `play` and `wait`. Baking is quick, because nothing is drawn while it happens. `show(seconds)` draws the scene at that moment, and with no argument its last frame.
+The last line prints what was baked beside it: eight seconds at 30 frames a second, in five beats,
+one for each `play` and `wait`. Baking is quick, because nothing is drawn while it happens.
+`show(seconds)` draws the scene at that moment, and with no argument it draws the last frame.
 
 `bake` also takes a function of the scene in place of a class
 (`def intro(s): s.play(Create(Circle()))`), a frame rate (`fps=60`), and any Manim config option
@@ -83,10 +84,10 @@ Python is no longer involved. The box asks for a moment and gets the shapes for 
 run at any speed, backwards, or from a slider. Without `loop = true` it holds its last frame after
 the end.
 
-`scene.at(seconds)` is the same frame as a list of FLines, to draw with `lines(...)` alongside
-lines of your own, or to change first. `scene.at(t, 480.0, 270.0)` is another size, with stroke
-widths scaled to match, `background = false` leaves out the black background so the scene can go
-over something else, and `framing = scene.framing()` keeps the canvas framed as `draw` does.
+`scene.at(seconds)` returns the frame as a list of FLines to draw alongside lines of your own.
+`scene.at(t, 480.0, 270.0)` gives you another size, with stroke widths scaled to match.
+Use `background = false` to draw the scene over something else, and pass
+`framing = scene.framing()` to `lines(...)` to keep the canvas framed as `draw` does.
 `scene.frame(i)` asks by frame number, and `scene.duration`, `scene.fps` and `scene.frameCount` say
 how much there is.
 
@@ -156,8 +157,8 @@ figures, controls and cues work.
 ## Parts by name, and depth
 
 To draw or follow one part of a scene from Kotlin, name it in Python with `fieldmanim.tag`. It
-returns the mobject, so it can wrap the constructor, and everything inside a tagged group carries
-the group's name unless a part has a tag of its own:
+returns the Manim object, so you can wrap the constructor, and everything inside a tagged group
+carries the group's name unless a part has a tag of its own:
 
 ```diffstatic {data-lang=python}
 cells = fieldmanim.tag(VGroup(*[Square(0.3) for _ in range(18)]).arrange(RIGHT, buff=0), "copies")
@@ -185,8 +186,8 @@ same 2D picture.
 
 A bake records what Manim's own renderer would have painted on every frame: each shape's
 background stroke, fill and stroke, in Manim's drawing order, with stroke widths at the same
-proportion of the frame. Scenes built from `VMobject`s, which is nearly all of Manim (shapes, curves,
-graphs, `Text`, axes and number lines), come out complete, updaters and `always_redraw` included.
+proportion of the frame. Manim's vector objects (`VMobject`s) include shapes, curves, graphs,
+`Text`, axes and number lines. Scenes built from them come out complete, updaters and `always_redraw` included.
 
 Some things are drawn differently or not at all:
 

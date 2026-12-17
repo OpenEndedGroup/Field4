@@ -432,8 +432,8 @@ to every `free-param` in the scene. `SoftRasterSpec` sets the pixel grid over th
 width `beta` in wall units, the kernel (`LINEAR`, `SMOOTHSTEP` or `SIGMOID`) and how overlapping
 rects combine (`UNION_SDF`, the distance the GLSL backend draws, or `OVER`, alpha compositing).
 
-Soft coverage is a gradient source, not a correct picture. `RectSLCoverage` computes the exact
-answer it is measured against: the area of each pixel a rect covers, by clipping the rect to the
+Soft coverage gives us a gradient to follow when fitting. To measure how close it is to the actual
+picture, `RectSLCoverage` computes the area of each pixel a rect covers, by clipping the rect to the
 pixel (`clipConvexToBox`, the clipper [exact triangle coverage](afield_four_graphics.md#exact-triangle-coverage)
 also uses) and taking the area of what is left. A union of rects goes through JTS instead, and
 the test checks the two against each other where both apply. `measureCoverageBias` reports how far
@@ -449,8 +449,9 @@ What `RectSLSoftRasterTest` measures, with the `LINEAR` kernel:
   distance can be right where two edges meet inside a pixel.
 - **A rect thinner than three quarters of a pixel** never reaches full coverage: a quarter-pixel
   bar is off by about 0.25.
-- **Touching rects** leave a seam with `UNION_SDF`, where the distance reads about zero inside a
-  region that is fully covered. `OVER` does better at a seam and worse where rects overlap.
+- **Touching rects** leave a visible seam with `UNION_SDF`, where the distance reads about zero inside a
+  region that is fully covered. `OVER` is closer to exact coverage at the seam and further away
+  where rects overlap.
 
 So a fit whose loss uses the soft raster on both sides, target and model, converges cleanly, but a
 coverage value read off a soft raster of small or touching rects should not be trusted as a

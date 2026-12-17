@@ -122,6 +122,8 @@ A session accepts every invitation it receives, from any machine on the network.
 ## See also
 
 - [OSC](osc.md) and [OSCQuery](oscquery.md), for tools that speak OSC instead.
+- [SMPTE timecode](smpte_timecode.md) for picture and sound on a shared clock.
+- [DaVinci Resolve](davinci_resolve.md) for timeline markers and playhead control.
 
 ??? aside "How this page was checked"
     The fences are static. The protocol is covered by
@@ -130,6 +132,3 @@ A session accepts every invitation it receives, from any machine on the network.
     hand-built packet with a journal tail checks that journals are skipped. The demo document's
     three boxes were run in Field through the backdoor. Interoperation with macOS's own network
     session was not tested automatically. Notes are in `dev_docs/RTP_MIDI.md`.
-
-For picture and sound on a shared clock, see [SMPTE timecode](smpte_timecode.md).
-For timeline markers and playhead control, see [DaVinci Resolve](davinci_resolve.md).

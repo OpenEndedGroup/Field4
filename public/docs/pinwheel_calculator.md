@@ -5,9 +5,9 @@ setting levers, a crank on the right and a sliding carriage of number wheels: th
 calculator, the family Willgodt Odhner started in the 1870s. It adds, subtracts, multiplies and
 divides with no electricity, and the part that makes it work is a disk with nine retractable pins.
 
-This page builds the machine twice, as a register model you can crank in code and as an FLine
-drawing driven by that same model, so you can turn the crank one event at a time and watch a carry
-travel from column to column. The mechanism is as lcamtuf describes it in
+You can crank the machine in code, or in an FLine drawing driven by the same register model.
+Turn the crank one event at a time and watch a carry travel from column to column.
+The mechanism is as lcamtuf describes it in
 [How did pinwheel calculators work?](https://blog.coredump.cx/p/how-did-pinwheel-calculators-work)
 (2026), which has photographs and video of a real machine; the drawings here are new.
 
@@ -53,8 +53,7 @@ lines(pinwheelDrawing(calc), w = 640.0, h = 300.0, fitToSize = true)
 ```
 
 Above each disk sits an intermediate gear, and above that a digit of the accumulator, the result
-register. The top of each disk is where things happen: whatever passes under the gear there turns
-it by one tooth.
+register. As each extended pin passes the top of a disk, it turns the gear there by one tooth.
 
 ## One turn of the crank adds
 
@@ -231,8 +230,8 @@ println("9767 ÷ 79 = ${-calc.counterValue} remainder ${calc.accumulatorValue}")
 lines(pinwheelDrawing(calc), w = 640.0, h = 300.0, fitToSize = true)
 ```
 
-Real machines added interlocks so the carriage cannot shift mid-turn and clearing wings for each
-register; the model keeps only the first (`shiftCarriage` refuses during a turn) and `clear()`.
+Real machines had interlocks to keep you from shifting the carriage mid-turn, and clearing wings
+for each register. `shiftCarriage` refuses to move during a turn, and `clear()` resets the model.
 
 ??? aside "How this page was made"
     The register model and drawing are `afield.simulation.machines` (`pinwheel.kt`,

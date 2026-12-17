@@ -3,8 +3,9 @@
 Rail Cube is a toy train track made of cube-sized wooden blocks: straights, left and right curves,
 curves that climb a wall or drop over an edge, and one cross. A layout uses every block in the set
 and closes into a single circuit, which may climb all over the outside of a cube-shaped stack and
-come back through itself at the cross. Field models the blocks exactly, checks and scores a layout,
-tells you whether the track is knotted, and searches for layouts while you watch.
+come back through itself at the cross. Build a route in Field, check whether the train can complete
+it, and score it. You can also test for knots and watch a box search for layouts with different
+sets of blocks.
 
 The model follows Chen's [Rail Cube in Prolog](https://chen.cat/prolog/railcube/), which describes
 the pieces, the scoring and a pruned search, and publishes the best layout known for the boxed
@@ -61,7 +62,7 @@ three left.
 
 ## The score
 
-The score is the page's game:
+Can you beat 47 points? Here is how the score is worked out:
 
 - **close calls**: cubes the train passes through that touch, face to face, a block that is not
   its neighbour along the track, one point each;
@@ -141,8 +142,8 @@ println("${search.solutionCount} layouts, ${search.nodes} blocks tried")
 A layout and its reversal (read backwards, with left and right swapped) are both found, so these
 counts are of layouts with a direction; the source page counts the pair once.
 
-The full boxed set has about fourteen billion layouts, far too many to list here, but the search
-runs at roughly fifteen million blocks a second, and a medium set is quick to exhaust. These counts
+The full boxed set has about fourteen billion layouts. At roughly fifteen million blocks tried
+per second, you can exhaust a smaller set quite quickly. These counts
 come from running each search to the end:
 
 | Set | Layouts | Blocks tried |
@@ -211,7 +212,7 @@ frames {
 }
 ```
 
-Launch it rather than run it, so the loop keeps going. The same box is in the
+Launch the box to watch the loop carry on searching. The same box is in the
 [rail_cube](agent_transcripts.md#rail_cube) starting point, with the trefoil and a slider to build
 it block by block.
 

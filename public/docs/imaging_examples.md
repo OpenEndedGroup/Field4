@@ -400,10 +400,10 @@ println("energy removed: seams ${carved.cost.f3}, cuts ${cut.cost.f3}")
 
 ![](assets/imaging_examples/retarget.png)
 
-On a synthetic line too slanted for a seam to follow (about 1.5 pixels sideways per row), taking 40
-of 160 columns out leaves the line's centre 1.17 px RMS from a straight fit after seam carving and
-0.18 px after calligraphic cutting. `ImagingRetargetTest` prints both and fails if the cut line is
-not the straighter of the two.
+Imagine a straight line slanted about 1.5 pixels sideways per row, too far for a seam to follow.
+Take 40 of 160 columns out and the line's centre deviates from its best-fit straight line by
+1.17 px RMS after seam carving, and by just 0.18 px after calligraphic cutting.
+`ImagingRetargetTest` checks that the cut leaves the line straighter.
 
 ### Steering a cut by hand
 
@@ -439,10 +439,10 @@ showImgGrid(
 Any `Img` can be cut this way, including a video frame or a render read back from the GPU.
 You can also take `cut.seams[0]` from an automatic cut, edit that `FLine`, and use it for the next cut.
 
-The [content_aware_resize starting point](agent_transcripts.md#content_aware_resize) builds these
-boxes with a target-width slider. Building and editing an axis by hand is
+Try the [content_aware_resize starting point](agent_transcripts.md#content_aware_resize) and drag
+its target-width slider. To draw your own axis, see
 [`moveTo`, `lineTo` and `cubicTo`](fline_examples.md#building-paths-moveto-lineto-cubicto-close) on
-the FLine page, and the functions are listed under
+the FLine page, and for the resizing functions see
 [`imaging_retarget.kt`](reference/imaging.md#imaging-retarget-kt) in the API reference.
 
 ## Sharp pictures from a few hundred kernels — CutTex
@@ -486,10 +486,11 @@ println("edge band: no cuts ${plain.render().edgePsnr(card).f1} dB, cuts ${cut.r
 
 ![](assets/imaging_examples/cuttex.png)
 
-Both fits are rendered at four times the reference's resolution, which costs nothing extra because
-the kernels are continuous. `edgePsnr` counts only the pixels next to an edge of the reference, where
-a blur shows. On this card, at 128 kernels for 4,096 pixels, the cuts take the PSNR from 24.8 dB to
-37.7 dB and the edge band from 20.4 dB to 33.4 dB; `CutTexTest` measures it. The paper also gives
+The two fits are drawn at four times the reference's resolution from the same continuous kernels.
+You can enlarge the picture without fitting it again. `edgePsnr` measures the error in just the
+pixels next to an edge of the reference, where a blur shows. On this card, at 128 kernels for 4,096
+pixels, the cuts take the PSNR from 24.8 dB to 37.7 dB and the edge band from 20.4 dB to 33.4 dB.
+`CutTexTest` measures it. The paper also gives
 each kernel a learned *virtual height*, so a higher kernel hides a lower one. Here it cost 3.8 dB overall
 for half a decibel at the edges, so it is off unless you pass `heights = true`.
 
@@ -602,8 +603,8 @@ symmetric range around zero, the right default for anything signed.
 
 The [`imaging_cv_examples`](agent_transcripts.md#imaging_cv_examples) starting point builds the
 examples on this page as live boxes, and
-[`content_aware_resize`](agent_transcripts.md#content_aware_resize) builds the resizing ones. Change a sigma, a threshold or the planted motion, re-run the
-box, and watch the picture update.
+[`content_aware_resize`](agent_transcripts.md#content_aware_resize) builds the resizing ones. Change
+a sigma, a threshold or the planted motion, re-run the box, and watch the picture update.
 
 ??? aside "Agents: where the figures come from"
     The images under the code fences are those boxes' own output, captured by the docs build. The

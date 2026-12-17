@@ -172,8 +172,8 @@ Image layouts and credits use them too. Images keep their original colours.
 
 ### Lecture: images, banners and airy lists
 
-**Lecture** follows a quiet teaching-slide layout, one that will be familiar to anybody who has sat in Marc's class over the last decade: an ink-blue background, warm Iosevka lettering,
-a fine inset frame and small, right-aligned image credits. It is one [editable CSS file](assets/presentation_studio/lecture.css).
+**Lecture** will be familiar to anybody who has sat in Marc's class over the last decade. Ink-blue
+background, warm Iosevka lettering, a fine inset frame and small, right-aligned image credits. It is one [editable CSS file](assets/presentation_studio/lecture.css).
 Use `stylesheet("themes/lecture.css")` on a slide, or copy it into **presentation.css** for a whole talk.
 The standard `fullScreenImage` and `imageBeside` helpers pick up the image layouts automatically.
 Use `lecture-banner` with a `lecture-tagline` for a big title and its right-aligned aside, or
