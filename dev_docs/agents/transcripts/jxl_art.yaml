@@ -23,7 +23,9 @@ operations:
           val pieces = JxlArtGallery.pieces.take(9)
 
           showImgGrid(
-              *pieces.map { "${it.title.substringBefore(" with ").substringBefore(" in the ")}, ${it.bytes} B" to it.render() }.toTypedArray(),
+              *pieces
+                  .map { "${it.title.substringBefore(" with ").substringBefore(" in the ")}, ${it.bytes} B" to it.render() }
+                  .toTypedArray(),
               columns = 3,
               cellSide = 300,
           )
@@ -40,7 +42,8 @@ operations:
           var greenTurn = 400.0
 
           fun draw() {
-              val tree = """
+              val tree =
+                  """
                   Bitdepth 10
                   RCT 6
                   Width 512
@@ -59,17 +62,28 @@ operations:
                         - Set 1000
                       if N > ${edge.toInt()}
                         - AvgN+NW -${fade.toInt()}
-                        - AvgW+N +800
-              """.trimIndent()
+                        - AvgW+N +800""".trimIndent()
               display("main", jxlArt(tree).toPngBytes())
           }
 
           draw()
           controlGroup("Rainbow Cubicles") {
-              slider("edge", min = -200.0, max = 600.0, step = 1.0, initialValue = edge) { edge = it; draw() }
-              slider("fade", min = 0.0, max = 20.0, step = 1.0, initialValue = fade) { fade = it; draw() }
-              slider("orange turn", min = 0.0, max = 512.0, step = 1.0, initialValue = orangeTurn) { orangeTurn = it; draw() }
-              slider("green turn", min = 0.0, max = 512.0, step = 1.0, initialValue = greenTurn) { greenTurn = it; draw() }
+              slider("edge", min = -200.0, max = 600.0, step = 1.0, initialValue = edge) {
+                  edge = it
+                  draw()
+              }
+              slider("fade", min = 0.0, max = 20.0, step = 1.0, initialValue = fade) {
+                  fade = it
+                  draw()
+              }
+              slider("orange turn", min = 0.0, max = 512.0, step = 1.0, initialValue = orangeTurn) {
+                  orangeTurn = it
+                  draw()
+              }
+              slider("green turn", min = 0.0, max = 512.0, step = 1.0, initialValue = greenTurn) {
+                  greenTurn = it
+                  draw()
+              }
           }
   - create:
       box: jxl_mutations
@@ -84,10 +98,11 @@ operations:
           fun mutate(tree: String, random: Random): String {
               val lines = tree.lines().toMutableList()
               // Only tests and leaves carry numbers worth changing; headers stay as they are.
-              val numbered = lines.indices.filter { i ->
-                  val t = lines[i].trim()
-                  (t.startsWith("if ") || t.startsWith("- ")) && t.substringAfterLast(' ').toIntOrNull() != null
-              }
+              val numbered =
+                  lines.indices.filter { i ->
+                      val t = lines[i].trim()
+                      (t.startsWith("if ") || t.startsWith("- ")) && t.substringAfterLast(' ').toIntOrNull() != null
+                  }
               for (i in numbered.shuffled(random).take(2)) {
                   val n = lines[i].trim().substringAfterLast(' ').toInt()
                   val nudge = if (lines[i].trim().startsWith("- ")) random.nextInt(1, 3) else abs(n) / 4 + 1
