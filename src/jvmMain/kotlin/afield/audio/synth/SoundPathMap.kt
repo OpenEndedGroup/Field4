@@ -633,6 +633,7 @@ object SoundPathMap {
                 "src/jvmMain/kotlin/afield/audio/synth/CaSoundDocs.kt" to "pat-stand-in",
                 "src/jvmMain/kotlin/afield/audio/synth/LambdaSoundDocs.kt" to "pat-stand-in",
                 "src/jvmMain/kotlin/afield/audio/synth/PatSynthDocs.kt" to "pat-stand-in",
+                "src/jvmMain/kotlin/afield/audio/synth/PatSongTranscriptionDocs.kt" to "pat-stand-in",
                 "src/jvmMain/kotlin/afield/audio/synth/DrawnScoreDocs.kt" to "pat-stand-in",
                 "src/jvmMain/kotlin/afield/audio/synth/DrawnMorphDocs.kt" to "pat-stand-in",
                 "src/jvmMain/kotlin/afield/audio/synth/StrokePlayheadsDocs.kt" to "pat-stand-in",

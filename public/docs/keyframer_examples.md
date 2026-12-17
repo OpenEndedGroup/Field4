@@ -680,7 +680,7 @@ for free, with no look-at constraint anywhere in the loop.
 
     `KeyframeScope.camera(camera)` takes a live `Camera`, and `Camera`'s constructor is
     `Camera(val renderer: Renderer = fromContext())` (`Camera.kt:16#class Camera(val renderer: Renderer = fromContext()) {`), which resolves a renderer from
-    the box context. So the *registration* is one of the eleven declarations no unit test reaches
+    the box context. So the *registration* is one of the twelve declarations no unit test reaches
     (the full list is in [`dev_docs/KEYFRAMER_COVERAGE.md`](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/KEYFRAMER_COVERAGE.md)); the pose arithmetic
     above, which is all of the behaviour, is tested.
 

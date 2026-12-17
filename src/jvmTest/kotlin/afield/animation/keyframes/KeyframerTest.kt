@@ -345,6 +345,21 @@ class KeyframerTest {
     }
 
     @Test
+    fun aRectSLSceneIsCapturedAsCodeAndAppliedBackToItsBox() {
+        val scope = KeyframeScope()
+        val scene = Box("kf_rectsl_scene")
+        scene.setPropertyRaw("rectSL", "->wall 4 4 meters\n")
+        scope.rectSL(scene)
+
+        val a = scope.capture()
+        assertEquals(RectSLString("->wall 4 4 meters\n"), a["rectSL"], "the scene is captured as RectSL code")
+
+        scene.setPropertyRaw("rectSL", "->wall 6 2 meters\n")
+        a()
+        assertEquals("->wall 4 4 meters\n", scene.getPropertyRaw("rectSL", null), "applying the key writes the source back")
+    }
+
+    @Test
     fun arbitraryGetterSetterTargetCapturesInterpolatesAndApplies() {
         val scope = KeyframeScope()
         var live = Vector3f(1f, 2f, 3f)

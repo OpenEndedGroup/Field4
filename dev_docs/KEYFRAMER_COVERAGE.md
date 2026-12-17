@@ -14,15 +14,15 @@ The three figures are asserted, not printed, by `KeyframerCoverageTest`:
 
 | | |
 | --- | --- |
-| total public behavioural declarations | 129 |
-| covered by `KeyframerTest` | 118 (91.5%) |
-| unreachable in a headless unit test | 11 |
+| total public behavioural declarations | 137 |
+| covered by `KeyframerTest` | 125 (91.2%) |
+| unreachable in a headless unit test | 12 |
 
 Data-class members the Kotlin compiler generates are excluded, on the same grounds the codebase
 reference excludes them. A further assertion guards the *category*: "unreachable" must mean a live
 `Renderer` or the AWT clipboard, and nothing else.
 
-## The eleven
+## The twelve
 
 | uncovered | why |
 | --- | --- |
@@ -30,6 +30,7 @@ reference excludes them. A further assertion guards the *category*: "unreachable
 | `stackAuto(…)`, all three overloads | writes shader source through `stackAutoShaderSource`; needs a live `Renderer` |
 | `stackAutoNumbers(…)`, all three overloads | resolves the box that owns a module pointer, which needs a live `Renderer`; `StackAutoNumbersTest` covers the numbers the lanes drive |
 | `camera(Camera, keyName)` | `Camera(val renderer: Renderer = fromContext())` (`Camera.kt:16#class Camera(val renderer: Renderer = fromContext()) {`) |
+| `shader(Box, property, keyName)` | writes through `Box.updateShaderSource`, which queues a pipeline update on a live `Renderer`; `KeyframeCodeBlendTest` covers the GLSL blend it drives |
 | `Key.copyUpdateCodeToClipboard(…)` | the AWT system clipboard throws on a headless JVM |
 
 The docs page's own sections on module targets and on the camera describe the first and third of
