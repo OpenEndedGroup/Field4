@@ -279,10 +279,12 @@ class DocumentTypes(private val session: SessionInformation) {
      * What a compile for [forBox] is given: the imports of every other shared box, and the class
      * folder of every run published here, earlier ones and its own included (see [everyRoot]). Waits,
      * off the runloop, for the shared boxes this document is restoring after it opened; a shared
-     * box's own engine never waits, since the restore is waiting for it.
+     * box's own engine never waits, since the restore is waiting for it. Nor does a compile on the
+     * [SharedReplEnvironment]'s one thread: the shared boxes compile there too, so a wait there
+     * cannot end. Such an engine has already waited, suspended, before it was given that thread.
      */
     fun compileView(forBox: Box?, publishing: Boolean): CompileView {
-        if (!publishing && !initial.isCompleted && !Runloop.isMainThread) {
+        if (!publishing && !initial.isCompleted && !Runloop.isMainThread && !SharedReplEnvironment.isCompileThread) {
             runBlocking { withTimeoutOrNull(120_000) { initial.await() } }
         }
         val visible = publications.values.filter { it.boxId != forBox?.id }

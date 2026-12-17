@@ -191,9 +191,17 @@ class KotlinInterface2(
     /**
      * A compile in the [SharedReplEnvironment]: on its one compile thread, so boxes waiting for the
      * environment wait as suspended coroutines, not as `Dispatchers.Default` threads parked on its lock.
+     *
+     * A box that is not shared first waits, here and suspended, for the document's shared Kotlin
+     * boxes to restore. Its `beforeCompiling` refinement ([configureSharedKotlinBoxes]) would wait
+     * for them otherwise, inside the compile, on the one compile thread the shared boxes need: the
+     * document hung on open until each wait timed out.
      */
-    private suspend fun compileShared(code: SourceCode) = withContext(SharedReplEnvironment.dispatcher) {
-        SharedReplEnvironment.entered(compilationState, lease!!) { runBlocking { compiler.compile(code, compilerConfig) } }
+    private suspend fun compileShared(code: SourceCode): ResultWithDiagnostics<LinkedSnippet<CompiledScript>> {
+        if (!publishesToDocument) (classLoader as? DocumentClassLoader)?.types?.awaitRestored()
+        return withContext(SharedReplEnvironment.dispatcher) {
+            SharedReplEnvironment.entered(compilationState, lease!!) { runBlocking { compiler.compile(code, compilerConfig) } }
+        }
     }
 
     /** Whether this engine compiles in a [SharedReplEnvironment]. */
