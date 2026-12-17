@@ -143,9 +143,15 @@ operations:
         code: |
           val pieces = with(JxlArtGallery) {
               listOf(
-                  brachiosaurus, sierpinskiMeteorApocalypse, thunderboltsAndLightning,
-                  cyborgBrain, tablecloth, unexpectedMarbleAndGold,
-                  waterfallBrushes, peaceFlag, theSmilingFace,
+                  brachiosaurus,
+                  sierpinskiMeteorApocalypse,
+                  thunderboltsAndLightning,
+                  cyborgBrain,
+                  tablecloth,
+                  unexpectedMarbleAndGold,
+                  waterfallBrushes,
+                  peaceFlag,
+                  theSmilingFace,
               )
           }
 
