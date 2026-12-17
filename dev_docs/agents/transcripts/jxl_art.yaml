@@ -23,7 +23,7 @@ operations:
           val pieces = JxlArtGallery.pieces.take(9)
 
           showImgGrid(
-              *pieces.map { "${it.title.take(22)}, ${it.bytes} B" to it.render() }.toTypedArray(),
+              *pieces.map { "${it.title.substringBefore(" with ").substringBefore(" in the ")}, ${it.bytes} B" to it.render() }.toTypedArray(),
               columns = 3,
               cellSide = 300,
           )
@@ -31,7 +31,7 @@ operations:
   - create:
       box: jxl_sliders
       name: 2 — Rainbow Cubicles on sliders
-      frame: { x: 80.0, y: 220.0, w: 440.0, h: 100.0 }
+      frame: { x: 1150.0, y: 80.0, w: 440.0, h: 100.0 }
       properties:
         code: |
           var edge = 100.0
@@ -74,9 +74,11 @@ operations:
   - create:
       box: jxl_mutations
       name: 3 — mutating a tree
-      frame: { x: 80.0, y: 360.0, w: 440.0, h: 100.0 }
+      frame: { x: 1800.0, y: 80.0, w: 440.0, h: 100.0 }
       properties:
         code: |
+          import kotlin.random.Random
+
           val parent = JxlArtGallery.stairsMutating.tree
 
           fun mutate(tree: String, random: Random): String {

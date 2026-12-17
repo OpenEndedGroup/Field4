@@ -14,7 +14,7 @@ and `JxlArtGallery` holds a dozen published pieces with their authors' names:
 val pieces = JxlArtGallery.pieces.take(9)
 
 showImgGrid(
-    *pieces.map { "${it.title.take(22)}, ${it.bytes} B" to it.render() }.toTypedArray(),
+    *pieces.map { "${it.title.substringBefore(" with ").substringBefore(" in the ")}, ${it.bytes} B" to it.render() }.toTypedArray(),
     columns = 3,
     cellSide = 300,
 )
@@ -249,6 +249,8 @@ offset by 1 or 2 or a test value by about a quarter, and decodes eight children:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/mutations.png" wait="3" capture="box" open-outputs="true" padding="20" timeout="240" alt="Eight squares of blue stepped patterns: some with large staircase blocks, some with fine scale-like texture, one pale cyan and one completely black"}
 :::static
+import kotlin.random.Random
+
 val parent = JxlArtGallery.stairsMutating.tree
 
 fun mutate(tree: String, random: Random): String {
