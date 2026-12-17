@@ -56,11 +56,21 @@ object SharedReplEnvironment {
      * this thread and by `resolveTypesViaFir` (completion, from whatever thread asks), which then
      * waits for a running compile: a stall of up to one compile, not a deadlock, because a compile
      * never waits for another thread (its refinement handlers only resolve Maven artifacts and
-     * read the document's published classes).
+     * read the document's published classes; the wait for a document's shared boxes to restore
+     * happens before a compile reaches this thread, see [isCompileThread]).
      */
     val dispatcher: kotlinx.coroutines.CoroutineDispatcher =
-        java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "shared-kotlin-compile").apply { isDaemon = true } }
+        java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, COMPILE_THREAD).apply { isDaemon = true } }
             .asCoroutineDispatcher()
+
+    /**
+     * Whether the caller is on [dispatcher]'s thread. Code a compile calls back into (refinement)
+     * must never block there for another compile: every compile, a shared Kotlin box's included,
+     * queues on this one thread.
+     */
+    val isCompileThread: Boolean get() = Thread.currentThread().name == COMPILE_THREAD
+
+    private const val COMPILE_THREAD = "shared-kotlin-compile"
 
     /** The history provider the donor's REPL extension sees; forwards to [current]. */
     object Router : FirReplHistoryProvider() {
