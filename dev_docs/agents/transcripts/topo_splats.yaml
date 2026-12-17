@@ -53,7 +53,8 @@ operations:
       h: 100.0
     properties:
       code: |
-        val rows = mutableListOf("| Data | Layout | Trustworthiness | Continuity | Stress-1 |", "| --- | --- | --- | --- | --- |")
+        val rows =
+            mutableListOf("| Data | Layout | Trustworthiness | Continuity | Stress-1 |", "| --- | --- | --- | --- | --- |")
         for ((name, data) in ["Swiss roll" to TopoSplats.swissRoll(1000), "Lorenz" to TopoSplats.lorenz(1000)]) {
             val before = TopoSplats.jitteredPca(data, jitter = 0.08)
             val after = TopoSplats.fit(data.high, before, TopoSplats.knn(data.high, 12)).centres

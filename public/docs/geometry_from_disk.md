@@ -566,7 +566,7 @@ showImage(TopoSplats.render(TopoSplats.pack(needles, path.t), path.size, eye), 4
 showImage(TopoSplats.render(TopoSplats.pack(discs, path.t), path.size, eye), 420, 320, channel = "surface regime")
 ```
 
-![Two renders of the Lorenz attractor's two lobes, coloured by time: above, thin strands following the path, each loop distinct; below, the same path drawn with wide discs that smear neighbouring loops together into a flat sheet](assets/geometry_from_disk/topo_splats_lorenz.png)
+![Two renders of a Lorenz trajectory, a long purple arc that runs into a tight spiral, coloured by time: above, thin strands with every turn of the spiral distinct; below, the same path drawn with wide discs, where the turns merge into one flat yellow-green ring and the arc becomes a broad band](assets/geometry_from_disk/topo_splats_lorenz.png)
 
 With discs the same trajectory falls apart: a disc's second axis is as wide as its first, so the
 loops that pass close to each other merge into a sheet the data does not contain. The regime is the
@@ -578,7 +578,8 @@ the pairwise distances are from the data's, after scaling) measure a layout agai
 samples. The box below computes them, with 12 neighbours, for both datasets before and after `fit`:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/geometry_from_disk/topo_splats_metrics.png" wait="40.0" capture="box" open-outputs="true" padding="20"}
-val rows = mutableListOf("| Data | Layout | Trustworthiness | Continuity | Stress-1 |", "| --- | --- | --- | --- | --- |")
+val rows =
+    mutableListOf("| Data | Layout | Trustworthiness | Continuity | Stress-1 |", "| --- | --- | --- | --- | --- |")
 for ((name, data) in ["Swiss roll" to TopoSplats.swissRoll(1000), "Lorenz" to TopoSplats.lorenz(1000)]) {
     val before = TopoSplats.jitteredPca(data, jitter = 0.08)
     val after = TopoSplats.fit(data.high, before, TopoSplats.knn(data.high, 12)).centres
