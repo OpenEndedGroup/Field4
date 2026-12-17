@@ -51,3 +51,6 @@ closes.
   the same night): thinning gives a centreline per stroke, pixel-faithful; the model gives closed,
   filled, semantically grouped shapes (`<g id="right-pointer">`) that need not match the pixels.
   They answer different questions; neither replaces the other.
+- Live decode inside a Field box (transcript box `usvg_live`, env `FIELDSVG_PYTHON`, `FIELDSVG_MODEL`,
+  `HF_HUB_OFFLINE=1` set before Field starts): completed, 1977 tokens, first token 36 s, 1892 s
+  wall with every machine slot busy (vs 397 s on 12-07): decode speed tracks machine load.
