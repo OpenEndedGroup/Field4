@@ -272,17 +272,17 @@ for it, one token at a time. Field can read that text while the model is still w
 has just closed, so the drawing builds up in the order the model wrote it.
 
 The decode below was recorded on an Apple-silicon Mac. `UnlimitedSvg.read` loads it, and the box
-feeds it through `SvgStream`, keeping three snapshots on the way. The input is the logo from the
-model card, padded to the grey square the model sees:
+feeds it through `SvgStream`, keeping three snapshots on the way. The input is the Baidu half of the
+banner on the model card, padded to the grey square the model sees:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/unlimited_svg/logo_stroke_order.png" alt="four wide strips stacked. The first three show the model drawing the Baidu banner on white, piece by piece: the red letters Bai and the blue paw, then the Chinese characters, then a divider. The fourth outlines all 25 elements over a faded copy of the original banner, ending with the blue ERNIE wordmark" wait="3" timeout="180" capture="box" open-outputs="true" padding="20" name="unlimited-svg-logo" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/unlimited_svg/logo_stroke_order.png" alt="four strips stacked. The first three show the model drawing the Baidu logo on white, piece by piece: the red letters Bai, then the blue paw, then the red Chinese characters. The fourth outlines every element over a faded copy of the original logo, sitting on its letters" wait="3" timeout="180" capture="box" open-outputs="true" padding="20" name="unlimited-svg-logo" embed=true}
 import afield.graphics.nile.*
 import java.io.File
 
 // A real decode: [seconds, "text"] pairs, as the model wrote them.
-val log = File("public/docs/assets/unlimited_svg/logo_decode.jsonl")
+val log = File("public/docs/assets/unlimited_svg/baidu_decode.jsonl")
 val decode = UnlimitedSvg.read(log)
-val input = imgFromFile("public/docs/assets/unlimited_svg/logo_input.png", 4)
+val input = imgFromFile("public/docs/assets/unlimited_svg/baidu_input.png", 4)
 val w = input.width
 val h = input.height
 
@@ -339,7 +339,7 @@ display("main", strip.toPngBytes())
 
 Each element is an ordinary `FLine` that keeps its SVG paint as attributes (`color`, `filled`,
 `stroked`, `thickness`), so you can offset, resample or re-colour it. `SvgStream` reads what
-`GeziraSvg` reads, and gradients are not among that, so the logo's shaded hexagon is missing above.
+`GeziraSvg` reads, and gradients are not among that, so a shaded fill comes out flat.
 
 On a line drawing the model behaves like an icon designer, not a tracer. Given the sketch from the
 top of this page, it drew each stroke as a single straight segment and redrew the panel borders as
@@ -349,8 +349,8 @@ To decode an image yourself you need the model's own Python environment. Its pin
 `transformers` conflicts with Field's other Python groups, so it is a separate venv run as a
 subprocess, set up as `python/fieldsvg/README.md` describes. `UnlimitedSvg.decode(image) { chunk -> }`
 then streams a new decode into the same `SvgStream`. On a 64 GB M-series Mac the model takes about a
-minute to the first token and then writes 5 to 10 tokens a second, so a logo takes six or seven
-minutes.
+minute to the first token and then writes 5 to 10 tokens a second, so the logo above (1161 tokens) took
+about two minutes.
 
 ??? aside "Agents: running the model off CUDA"
     The published inference code calls `.cuda()` and autocasts to CUDA. `python/fieldsvg` reroutes

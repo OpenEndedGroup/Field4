@@ -1,7 +1,7 @@
 name: unlimited_svg_strokes
 description: >-
   An image redrawn as FLines, element by element, as Baidu's Unlimited-SVG model decodes it. The first box
-  replays a real decode recorded on an M-series Mac (the model card's own logo, 1977 tokens in 397 s) through
+  replays a real decode recorded on an M-series Mac (the Baidu half of the model card's logo, 1161 tokens in 109 s) through
   SvgStream at its recorded pace, so the drawing grows in the order the model wrote it; the second shows the
   finished drawing as editable FLines beside a stroke-order filmstrip; the third decodes live, which needs the
   model's own Python environment (python/fieldsvg/README.md) and takes minutes.
@@ -23,7 +23,7 @@ operations:
           import java.io.File
 
           // A real decode, replayed at 20x its recorded pace: each element appears when its tag closed.
-          val decode = UnlimitedSvg.read(File("public/docs/assets/unlimited_svg/logo_decode.jsonl"))
+          val decode = UnlimitedSvg.read(File("public/docs/assets/unlimited_svg/baidu_decode.jsonl"))
           val speed = 20.0
           val s = SvgStream()
           // Its own thread, sleeping between chunks, so the replay never holds up the runloop.
@@ -55,7 +55,7 @@ operations:
           import java.io.File
 
           // The same decode cut into six frames, each the drawing as it stood at that moment.
-          val decode = UnlimitedSvg.read(File("public/docs/assets/unlimited_svg/logo_decode.jsonl"))
+          val decode = UnlimitedSvg.read(File("public/docs/assets/unlimited_svg/baidu_decode.jsonl"))
           val s = SvgStream()
           val stops = [0.2, 0.35, 0.5, 0.65, 0.8, 1.0].map { (it * decode.size).toInt() }
           val frames = ArrayList<FLine>()
@@ -93,7 +93,7 @@ operations:
           Thread {
               val log = File("build/unlimited_svg_live.jsonl")
               val stats =
-                  UnlimitedSvg.decode("public/docs/assets/unlimited_svg/logo_input.png", log = log) { c ->
+                  UnlimitedSvg.decode("public/docs/assets/unlimited_svg/baidu_input.png", log = log) { c ->
                       if (s.feed(c.text).isNotEmpty()) {
                           lines(s.lines, w = 640.0, h = 160.0, fitToSize = true)
                           markdown("progress", "%d elements at %.0f s".format(s.elements, c.seconds))
