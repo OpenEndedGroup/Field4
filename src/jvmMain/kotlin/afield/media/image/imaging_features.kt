@@ -898,6 +898,10 @@ fun Img.traceSkeleton(minLength: Int = 2, pruneSpurs: Int = 0): List<List<Vec2>>
             val keep = if (s.endpointAt) s.pixels.last() else s.pixels.first()
             for (p in s.pixels) if (p != keep) on[p] = false
         }
+        // The junction clump a spur hung from is still a few pixels thick, so the stroke through it
+        // would keep reading as a junction and stay split in two. Thinning again wears the clump
+        // down to the line, and the next pass traces the stroke as one branch.
+        zhangSuenThin(on, w, h)
     }
 }
 

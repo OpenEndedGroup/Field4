@@ -330,33 +330,33 @@ a ring stays a ring. `toSkeletonFLines(...)` traces that line into `FLine`s: one
 branches meeting at a shared point where three or more strokes join, and a ring coming back closed.
 Where `toContourFLines` draws around a shape, this draws through it.
 
-A thick, bumpy boundary grows short whiskers off the skeleton. `pruneSpurs` removes any end branch
+A toothed boundary grows a short whisker off the skeleton at every tooth. `pruneSpurs` removes any end branch
 shorter than that many pixels, repeating until none is left:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/imaging_examples/skeleton.png" wait="1.5" capture="box" open-outputs="true" padding="20"}
 :::static
-// A ring, a "Y" and a bar, with a lumpy outline from blurred noise.
-val rng = kotlin.random.Random(7)
-val noise = Img.generate(260, 180) { _, _ -> rng.nextFloat() }.gaussianBlur(3.0)
-val shapes =
+// A ring, a "Y" and a bar whose outlines carry sharp teeth.
+// Each tooth pulls a short whisker off the skeleton.
+fun teeth(t: Double, period: Double) = 7.0 * abs((t / period) % 1.0 * 2 - 1)
+val mask =
     Img.generate(260, 180) { x, y ->
-        val ring = hypot(x - 60.0, y - 70.0) in 26.0..40.0
-        val stem = abs(x - 170) <= 7 && y in 90..160
-        val armL = abs((x - 170) - (y - 90)) <= 10 && y in 30..90 && x <= 172
-        val armR = abs((x - 170) + (y - 90)) <= 10 && y in 30..90 && x >= 168
-        val bar = abs(y - 150) <= 8 && x in 20..110
-        if (ring || stem || armL || armR || bar) 0.6f + 0.6f * noise.at(x, y) else 0.3f * noise.at(x, y)
-    }
-val mask = shapes.thresholdOtsu()
+        val r = hypot(x - 60.0, y - 70.0)
+        val angle = atan2(y - 70.0, x - 60.0) + PI
+        val ring = r in 24.0..(36.0 + teeth(angle, PI / 7))
+        val stem = abs(x - 170) <= 6 + teeth(y.toDouble(), 14.0) && y in 90..160
+        val armL = abs((x - 170) - (y - 90)) <= 9 && y in 30..90 && x <= 172
+        val armR = abs((x - 170) + (y - 90)) <= 9 && y in 30..90 && x >= 168
+        val bar = abs(y - 150) <= 5 + teeth(x.toDouble(), 16.0) && x in 20..110
+        if (ring || stem || armL || armR || bar) 1f else 0f
+    }.threshold(0.5f)
 
-val skeleton = mask.thin()
 val raw = mask.toSkeletonFLines()
 val pruned = mask.toSkeletonFLines(pruneSpurs = 12)
 
 showImgGrid(
     "mask" to mask,
-    "thin()" to skeleton,
-    "pruneSpurs = 12, over the mask" to mask.toRGB().drawFLines(pruned, thickness = 2.0),
+    "toSkeletonFLines()" to mask.toRGB().drawFLines(raw, thickness = 2.0),
+    "pruneSpurs = 12" to mask.toRGB().drawFLines(pruned, thickness = 2.0),
     columns = 3,
     cellSide = 260,
 )
