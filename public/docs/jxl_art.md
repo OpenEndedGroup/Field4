@@ -9,14 +9,14 @@ write these trees by hand in the text language of libjxl's `jxl_from_tree` tool.
 Field reads that language. `jxlArt(text)` decodes a tree into an [`Img`](imaging_examples.md#the-value-type),
 and `JxlArtGallery` holds a dozen published pieces with their authors' names:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/gallery.png" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Nine pictures in a three by three grid: a tropical sunset with a large translucent X over it, a painterly sunset in blue and yellow, rainbow-coloured stepped blocks, pastel Sierpinski triangles over a dark gradient, pink and violet hearts, pink crystal cliffs, gold diagonal tubes, blue steps and a striped diagonal weave"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/gallery.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Nine pictures in a three by three grid: a tropical sunset with a large translucent X over it, a painterly sunset in blue and yellow, rainbow-coloured stepped blocks, pastel Sierpinski triangles over a dark gradient, pink and violet hearts, pink crystal cliffs, gold diagonal tubes, blue steps and a striped diagonal weave"}
 :::static
 val pieces = JxlArtGallery.pieces.take(9)
 
 showImgGrid(
     *pieces.map { "${it.title.substringBefore(" with ").substringBefore(" in the ")}, ${it.bytes} B" to it.render() }.toTypedArray(),
     columns = 3,
-    cellSide = 300,
+    cellSide = 260,
 )
 println(pieces.joinToString("\n"))
 ```
@@ -51,7 +51,7 @@ The next figure grows one of the gallery pieces, Jon Sneyers' *Rainbow Cubicles*
 time. `RCT 6` asks for the YCoCg colour space: channel 0 is brightness, 1 and 2 are an orange/blue
 and a green/purple colour difference, and `Bitdepth 10` gives each sample the range 0 to 1023.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/cubicles_steps.png" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Four squares in a row: plain white; grey stepped blocks lit from the left; the same blocks tinted orange on the left fading to blue on the right; and the finished piece with red, yellow, green, blue and violet blocks"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/cubicles_steps.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Four squares in a row: plain white; grey stepped blocks lit from the left; the same blocks tinted orange on the left fading to blue on the right; and the finished piece with red, yellow, green, blue and violet blocks"}
 :::static
 val header = "Bitdepth 10\nRCT 6\n"
 
@@ -119,7 +119,7 @@ row is computed from the row above it, and simple local rules make large structu
 way to see that is to colour each pixel by the leaf that decided it. `renderLeaves()` does that
 with one colour per leaf, in the order the leaves appear in the text:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/leaves.png" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Two pairs of squares. Left pair: pastel Sierpinski triangles, then the same triangles drawn in flat green, grey and gold showing which leaf drew each pixel. Right pair: gold diagonal tubes, then flat blue with green diagonal bars and thin lines where a different leaf fired"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/leaves.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Two pairs of squares. Left pair: pastel Sierpinski triangles, then the same triangles drawn in flat green, grey and gold showing which leaf drew each pixel. Right pair: gold diagonal tubes, then flat blue with green diagonal bars and thin lines where a different leaf fired"}
 :::static
 val interference = JxlArtGallery.interference.program()
 val reticula = JxlArtGallery.reticula.program()
@@ -151,7 +151,7 @@ four of *Rainbow Cubicles*' numbers on sliders: the brightness test, the darkeni
 block leaf, and the two columns where the colour ramps change slope. Drag one and the picture is
 decoded again:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/sliders.png" wait="3" capture="box" open-outputs="true" padding="20" timeout="180" alt="A box output with a 512 pixel rendering of rainbow stepped blocks and, below it, four sliders labelled edge, fade, orange turn and green turn"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/sliders.png" scale="1.5" wait="3" capture="box" open-outputs="true" padding="20" timeout="180" alt="A box output with a 512 pixel rendering of rainbow stepped blocks and, below it, four sliders labelled edge, fade, orange turn and green turn"}
 :::static
 var edge = 100.0
 var fade = 3.0
@@ -212,7 +212,7 @@ gallery's organic texture comes from.
 Greencube's *Binary trees* is three leaves and 30 bytes. This box keeps the tree and swaps the
 predictor in its last leaf:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/weighted.png" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Four squares: thin black branching horizontal lines on white like a family of binary trees; then plain diagonal hairlines on white for Gradient and for Select; then dense grey branching lines for AvgAll"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/weighted.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Four squares: thin black branching horizontal lines on white like a family of binary trees; then plain diagonal hairlines on white for Gradient and for Select; then dense grey branching lines for AvgAll"}
 :::static
 val original = JxlArtGallery.binaryTrees.tree
 val predictors = ["Weighted", "Gradient", "Select", "AvgAll"]
@@ -245,9 +245,9 @@ if W+N-NW > 255
 ```
 
 Change any number in it and you get a relative. This box nudges two numbers at random, a leaf
-offset by 1 or 2 or a test value by about a quarter, and decodes eight children:
+offset by 1 or 2 or a test value by about a quarter, and decodes eight living children:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/mutations.png" wait="3" capture="box" open-outputs="true" padding="20" timeout="240" alt="Eight squares of blue stepped patterns: some with large staircase blocks, some with fine scale-like texture, one pale cyan and one completely black"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/mutations.png" scale="1.5" wait="3" capture="box" open-outputs="true" padding="20" timeout="240" alt="Eight squares of blue stepped patterns, some with large staircase blocks and some with fine scale-like texture"}
 :::static
 import kotlin.random.Random
 
@@ -269,7 +269,12 @@ fun mutate(tree: String, random: Random): String {
     return lines.joinToString("\n")
 }
 
-val children = (1..8).map { seed -> mutate(parent, Random(seed)) }
+// A child whose samples all clamp to one value (all black, say) is dead: draw seeds until eight live.
+val children = generateSequence(1) { it + 1 }
+    .map { seed -> mutate(parent, Random(seed)) }
+    .filter { tree -> jxlArt(tree).let { it.max() - it.min() > 0.05f } }
+    .take(8)
+    .toList()
 showImgGrid(
     *children.mapIndexed { i, tree -> "child ${i + 1}" to jxlArt(tree) }.toTypedArray(),
     columns = 4,
@@ -280,8 +285,9 @@ children.forEachIndexed { i, tree -> println("child ${i + 1}: " + tree.lines().d
 
 ![](assets/jxl_art/mutations.png)
 
-Some children die (an all-black square means a leaf now drives every sample below zero), and some
-find a texture the parent never showed. Change the seeds, or swap in another piece from
+About one child in three dies: nudging `-259` to `-261`, say, drives every sample below zero and
+the square comes out black, so the box skips any child without contrast and draws another seed.
+The survivors often find a texture the parent never showed. Change the seeds, or swap in another piece from
 `JxlArtGallery.pieces`, and keep the ones you like: each child is still a valid `jxl_from_tree`
 program you can paste into the online editor linked below.
 

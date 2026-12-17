@@ -5,6 +5,6 @@ showImgGrid(
         .map { "${it.title.substringBefore(" with ").substringBefore(" in the ")}, ${it.bytes} B" to it.render() }
         .toTypedArray(),
     columns = 3,
-    cellSide = 300,
+    cellSide = 260,
 )
 println(pieces.joinToString("\n"))

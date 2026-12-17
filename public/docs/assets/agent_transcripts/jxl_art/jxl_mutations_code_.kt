@@ -19,7 +19,13 @@ fun mutate(tree: String, random: Random): String {
     return lines.joinToString("\n")
 }
 
-val children = (1..8).map { seed -> mutate(parent, Random(seed)) }
+// A child whose samples all clamp to one value (all black, say) is dead: draw seeds until eight live.
+val children =
+    generateSequence(1) { it + 1 }
+        .map { seed -> mutate(parent, Random(seed)) }
+        .filter { tree -> jxlArt(tree).let { it.max() - it.min() > 0.05f } }
+        .take(8)
+        .toList()
 showImgGrid(
     *children.mapIndexed { i, tree -> "child ${i + 1}" to jxlArt(tree) }.toTypedArray(),
     columns = 4,

@@ -3313,6 +3313,32 @@
         "public/docs/assets/agent_transcripts/interaction_nets_lambda/metadata.edn": "6397fcf84422f30ba41fc7b97237cfe6b15d9060eb56e36c885f93a03041d5cd"
       }
     },
+    "assets/agent_transcripts/jxl_art/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-17T05:26:00.945Z",
+      "channels": 4,
+      "file": "assets/web_publications/jxl_art/document/metadata.edn",
+      "files": {
+        "assets/web_publications/jxl_art/document/metadata.edn": "cae7c60714fa867ffc23c3c2b03dba4fb6c3d2a5870cbf294e20167cc515d6b7",
+        "assets/web_publications/jxl_art/document/outputs.json": "13b713e56ee1a906ccce6eb618eb914ac3b07e6800ef033a52e9e6d9b480ed26",
+        "assets/web_publications/jxl_art/outputs/0.html": "a05f83ba56460cc9bc3c7a2cd8398ac1eb4fca2a83bf9ae04720e5248330af76",
+        "assets/web_publications/jxl_art/outputs/1.html": "ad22cd8a0da2bb7bb07fc2ce7deefd1a969e92fc286a748565a225598ca128a6",
+        "assets/web_publications/jxl_art/outputs/2.html": "18b499b1490d59603014232920b5860c3a5b4f94a010323d9e9dbd10e38d1794",
+        "assets/web_publications/jxl_art/outputs/3.html": "c7494af618bbc67d837f5444edf863958677ad505e3fa57de1074ca256604e06"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/jxl_art/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/jxl_art.yaml": "8aa7a1cabd1d73a14945f36f514296c64901c3e4b0994f8241d870a84e9603d5",
+        "public/docs/assets/agent_transcripts/jxl_art/guides/jxl_art.md": "458612ebf439d504be94acb566948370adca240e8d42cb37219a6ce63e98bca2",
+        "public/docs/assets/agent_transcripts/jxl_art/jxl_gallery_code_.kt": "60c96fdb893bff6de983718c69da1f9bc6a66b80c1330ad71c9d706d30d053bb",
+        "public/docs/assets/agent_transcripts/jxl_art/jxl_mutations_code_.kt": "7928efbad68fb043b5c6cc3b3051b905e5dff467cce038feefd432454d968383",
+        "public/docs/assets/agent_transcripts/jxl_art/jxl_sliders_code_.kt": "ac1e019f2319c89350d7153849497dc9b4579d08cacd6b790ddc33b4c4329cb9",
+        "public/docs/assets/agent_transcripts/jxl_art/metadata.edn": "5823384e80fc6d187ed7ca8d2ca4e9a6a2b0bfd8f042bce53363f33c3e014254"
+      }
+    },
     "assets/agent_transcripts/keyframe_code_blend/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-14T16:07:45.707Z",

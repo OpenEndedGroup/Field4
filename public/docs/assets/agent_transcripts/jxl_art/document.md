@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="jxl_mutations" index="0" -->
 
 ```edn [field-box id="jxl_mutations" role="properties"]
-{"id" "jxl_mutations" "index" 0 "name" "3 — mutating a tree" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — mutating a tree" "_tombstone" false "frame" #afield/rect [1800.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "jxl_mutations_code_.kt" "lines" 28 "characters" 1176 "sha256" "7928efbad68fb043b5c6cc3b3051b905e5dff467cce038feefd432454d968383"}]}
+{"id" "jxl_mutations" "index" 0 "name" "3 — mutating a tree" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — mutating a tree" "_tombstone" false "frame" #afield/rect [1800.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "jxl_mutations_code_.kt" "lines" 34 "characters" 1428 "sha256" "5fcce766719af8bea655b692350d7dea5ab090849a494d109c0462ab4bb50e85"}]}
 ```
 
 ```kotlin [field-property box="jxl_mutations" name="code" path="jxl_mutations_code_.kt"]
@@ -36,7 +36,13 @@ fun mutate(tree: String, random: Random): String {
     return lines.joinToString("\n")
 }
 
-val children = (1..8).map { seed -> mutate(parent, Random(seed)) }
+// A child whose samples all clamp to one value (all black, say) is dead: draw seeds until eight live.
+val children =
+    generateSequence(1) { it + 1 }
+        .map { seed -> mutate(parent, Random(seed)) }
+        .filter { tree -> jxlArt(tree).let { it.max() - it.min() > 0.05f } }
+        .take(8)
+        .toList()
 showImgGrid(
     *children.mapIndexed { i, tree -> "child ${i + 1}" to jxlArt(tree) }.toTypedArray(),
     columns = 4,
@@ -50,7 +56,7 @@ children.forEachIndexed { i, tree -> println("child ${i + 1}: " + tree.lines().d
 <!-- field-box id="jxl_gallery" index="1" -->
 
 ```edn [field-box id="jxl_gallery" role="properties"]
-{"id" "jxl_gallery" "index" 1 "name" "1 — JPEG XL art gallery" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 — JPEG XL art gallery" "_tombstone" false "frame" #afield/rect [80.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "jxl_gallery_code_.kt" "lines" 10 "characters" 282 "sha256" "60c96fdb893bff6de983718c69da1f9bc6a66b80c1330ad71c9d706d30d053bb"}]}
+{"id" "jxl_gallery" "index" 1 "name" "1 — JPEG XL art gallery" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 — JPEG XL art gallery" "_tombstone" false "frame" #afield/rect [80.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "jxl_gallery_code_.kt" "lines" 10 "characters" 282 "sha256" "65826e1b695d9fb9e59867ef500b62d49ce9dfd532447edd1250588ea4618bb6"}]}
 ```
 
 ```kotlin [field-property box="jxl_gallery" name="code" path="jxl_gallery_code_.kt"]
@@ -61,7 +67,7 @@ showImgGrid(
         .map { "${it.title.substringBefore(" with ").substringBefore(" in the ")}, ${it.bytes} B" to it.render() }
         .toTypedArray(),
     columns = 3,
-    cellSide = 300,
+    cellSide = 260,
 )
 println(pieces.joinToString("\n"))
 ```

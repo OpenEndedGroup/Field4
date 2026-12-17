@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-17T05:26:00.945Z",
+  "documentName": "jxl_art",
+  "outputs": [
+    {
+      "uid": "jxl_mutations",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 505,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "jxl_gallery",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 832,
+      "height": 894,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "jxl_sliders",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 524,
+      "height": 520,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "jxl_sliders",
+      "channel": "Rainbow Cubicles",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 204,
+      "path": "outputs/3.html"
+    }
+  ]
+}
