@@ -704,9 +704,9 @@ From inside Field, `sweepArchiveSummary(archive)` is the one-line version for th
 renders, how they ended, how many left the hull, the widest single weight, the median render time, how
 much of the pool got used, and any lane that was dropped or back-filled.
 
-[Novelty](novelty.md) is that categorising pass, ready-made: it ingests the archive, measures and
-embeds every still, finds the ones that are new and not boring, and exports a target the next night
-can aim at.
+Open the archive in [Novelty](novelty.md) to see which stills stand out. Novelty measures and embeds
+each image so you can find unusual results and filter out blank or noisy frames. Pick some images
+you want more of and export a target for the next sweep.
 
 ## A loadable version
 

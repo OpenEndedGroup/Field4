@@ -46,14 +46,12 @@ what it would send without asking). Press `q` to quit.
 
 ## Heavy jobs take turns
 
-The lander runs one landing at a time, but agents also build and test in their own worktrees. So
-every heavy job on the machine waits for a **load slot** first: any Gradle build that asks for a
-check, test or guard task, and the smoke, UI-regression and docs runs. There are two slots by
-default. The heaviest jobs (`checkBoxCodeCompiles`, the smoke suite, a full docs recapture) take
-both, so they run alone; the rest take one, so two ordinary checks run side by side. Jobs are served
-in order of arrival, and a later small job never jumps ahead of a heavy one that is waiting. The
-lander's own guard is always served first. A job that is waiting prints whose
-slot it is waiting for and how long it has waited, for example
+Checks can run in several worktrees at once, so the machine makes them take turns. A **load slot**
+is a place to run a Gradle check, test or guard, the smoke suite, a UI regression or a docs build.
+There are two slots by default. Two ordinary checks fit side by side. `checkBoxCodeCompiles`, the
+smoke suite and a full docs recapture each need both slots. The lander's guard gets first pick.
+Other jobs wait in arrival order, even if the first in line needs both slots. While a job waits,
+it tells you who has the slot and how long it has been waiting. For example,
 `WAIT machine slot: 3 min, held by self-improve · gradle checkBoxCodeCompiles · nightly/… in …`.
 Compiles, generators and running Field never take a slot.
 
@@ -81,10 +79,10 @@ you, rather than running them in your own worktree first.
 | `huh [--context]` | ask [the agent](#which-agent) what the queue is doing |
 | `run [--once]` | the lander itself; one per clone |
 
-An agent that needs the outcome runs `wait <id> --timeout 540` rather than polling `status`. It
-prints a line each time the item moves up the queue or its landing starts a new step, and exits 0
-when the item lands, 1 when it bounces, and 3 when the timeout comes first. The timeout keeps one
-call inside a tool's time limit; running the command again carries on waiting. Someone returning to a branch after a while runs `mine` to see what happened to it.
+Follow an item with `wait <id> --timeout 540`. You'll see a line as it moves up the queue and as
+the lander starts each step. Exit 0 means it landed and exit 1 means it bounced. If `wait` exits 3,
+run it again to keep following the same item. When you come back to a branch later, `mine` shows
+its attempts.
 
 ## What the lander does
 
@@ -139,12 +137,11 @@ environment turns the fixer off, and `FIELD_LAND_FIXER_MIN` changes its time lim
 
 ## Which agent
 
-The fixer runs on the registration chosen for **Landing queue fixer**, and `huh` and `bouncy` on
-the one for **Landing queue questions**, on the [LLMs page](llms.md). Both inherit **Coding agent**,
-which is Claude Code (`claude -p`) until you choose Codex (`codex exec`), Pi (`pi -p`) or Field's
-own AI4. The registry is one file for the whole machine (`~/.afield/llms.json`), so a lander
-started by `launchd`, which never sees your shell's environment, agrees with it, and it is read
-each time an agent starts, so a change needs no restart. From a terminal:
+Choose **Landing queue fixer** on the [LLMs page](llms.md) to set the agent that tries a repair.
+Choose **Landing queue questions** for `huh` and `bouncy`. Both inherit **Coding agent**, which
+starts out as Claude Code (`claude -p`). You can choose Codex (`codex exec`), Pi (`pi -p`) or
+Field's own AI4. The lander reads `~/.afield/llms.json` each time it starts an agent. A lander
+started by `launchd` uses that same file. You can set both choices from a terminal:
 
 ```diffstatic {data-lang=bash}
 :::static

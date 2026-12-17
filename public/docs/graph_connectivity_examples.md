@@ -285,11 +285,10 @@ distance otherwise.
 
 ### Orthant slots for a particle buffer
 
-A particle pass keeps its positions as one packed `FloatArray` of XYZ triples and wants its
-neighbours in a fixed layout it can index without allocating. `OrthantNeighbors3D.build(xyz)` in
-`afield.geometry.spatial` returns exactly that: eight directed slots per particle, one per octant,
-with `neighbors[i * 8 + octant]` the index of the closest particle in that octant and
-`distances[i * 8 + octant]` how far it is. A slot with no particle holds `-1`.
+If your particle positions are already packed into a `FloatArray` of XYZ triples, pass it to
+`OrthantNeighbors3D.build(xyz)` in `afield.geometry.spatial`. It gives each particle eight
+directed neighbour slots, one per octant. Read `neighbors[i * 8 + octant]` for the closest particle's
+index (`-1` if there isn't one) and `distances[i * 8 + octant]` for its distance.
 `OrthantNeighbors3D.octant(dx, dy, dz)` gives the slot for an offset; its bits mark negative X, Y
 and Z, and a zero component counts as positive, so unlike the graph functions particles on a grid
 keep their edges.

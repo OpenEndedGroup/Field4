@@ -142,6 +142,11 @@
       "reviewed": "2026-12-12",
       "edited": false
     },
+    "public/docs/ceres.md": {
+      "blob": "513bf7bbdccb7be1a6f05134481a873429fd29db",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
     "public/docs/chain_ceres_manifold_contours.md": {
       "blob": "2d99ed40a8fde0a6ed3b03cc607713a668923676",
       "reviewed": "2026-12-13",
@@ -257,10 +262,40 @@
       "reviewed": "2026-12-15",
       "edited": true
     },
+    "public/docs/cuda.md": {
+      "blob": "fd7ea731f015af5aaa87c6a3227c8122319c099a",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/dataframe.md": {
+      "blob": "a0c47c0e9a1922c0d1e7d35675bda1b7ddeaaaec",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
     "public/docs/davinci_resolve.md": {
       "blob": "5118a2a18163be5bb0da02227778b865987391c7",
       "reviewed": "2026-12-15",
       "edited": false
+    },
+    "public/docs/debruijn_tilings.md": {
+      "blob": "cc5bf0d3ca54bd8ca4a817dd41c70ba8408d48d2",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/diff-player.md": {
+      "blob": "a660350d436560a016b265ad031613dc13c42602",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/direct_lighting.md": {
+      "blob": "5d778a0130780c282137a23465620d958df57d23",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/discrete_energy.md": {
+      "blob": "50ae6186cf0130bcb3039a563da06a4ec0c9c4a5",
+      "reviewed": "2026-12-16",
+      "edited": true
     },
     "public/docs/distributions.md": {
       "blob": "c3875524f070a16eac9d4a1bf8ef6a0e1ff97132",
@@ -270,6 +305,11 @@
     "public/docs/docs_map.md": {
       "blob": "3e8003a915cb25170a7549058c3b3b31d3371924",
       "reviewed": "2026-12-12",
+      "edited": true
+    },
+    "public/docs/docs_notes.md": {
+      "blob": "2eb89c1685a4067e8ee69fe467a4fcf8e010940a",
+      "reviewed": "2026-12-16",
       "edited": true
     },
     "public/docs/document_history.md": {
@@ -282,15 +322,50 @@
       "reviewed": "2026-12-15",
       "edited": true
     },
+    "public/docs/drawing_and_notation.md": {
+      "blob": "be8ae8912f48b25073f91b01d83b80a518e465e8",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
     "public/docs/drawing_from_data.md": {
       "blob": "636fe15a095ed6136597270fe11b25cebb59e65a",
       "reviewed": "2026-12-02",
       "edited": true,
       "note": "docs(voice): partial catchup ac7b91cad4"
     },
+    "public/docs/drawing_on.md": {
+      "blob": "63db3b277559b82160ed4c5d969b274ec5a7f5c2",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/dynamic_graph_systems_examples.md": {
+      "blob": "838646f61ac5720b98951ad184f15bebd8a2238f",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/eigendrum.md": {
+      "blob": "23284c63133f98c85d32a6a31e59c9d5b5dd87c4",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/enigma.md": {
+      "blob": "745890dcba35f772ade578b5c284fc6a67da71ac",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/euclid_elements.md": {
+      "blob": "d80f65c090a02594f55b936fe2958f88ee2e914d",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
     "public/docs/evolving_creatures.md": {
       "blob": "e4f98eae56a44eb4205cd78f43eab74d21bfd96f",
       "reviewed": "2026-12-10",
+      "edited": false
+    },
+    "public/docs/explainer_lights.md": {
+      "blob": "4d88462097f9b9505fe3446b0e07837eabbeb97c",
+      "reviewed": "2026-12-16",
       "edited": false
     },
     "public/docs/explainer_teichmuller.md": {
@@ -298,9 +373,49 @@
       "reviewed": "2026-12-12",
       "edited": false
     },
+    "public/docs/faust.md": {
+      "blob": "526ce4f8e7032f415efddf613cefbf894f67ba22",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/field_probes.md": {
+      "blob": "60b1a25293c47ac2db0b329da58a9032b197cf4d",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/field_vr_ide.md": {
+      "blob": "18746a1ff4905fefee0e772d185a8fc0cb411f12",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/fieldml_cheatsheet.md": {
+      "blob": "54c5f59fbab07c9861fdcd7da12d2e46099b07ea",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/fieldml_examples.md": {
+      "blob": "e7e800b2311d5c29e9b06e72b65e50e116a09691",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/fieldml_host_bridge.md": {
+      "blob": "4b6851d6499ffeebd7a94f5f7df52efd0fe0c9d1",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/fieldml_stages.md": {
+      "blob": "2f8920bd69ca9d2c05e5dc9eec694515c51756c4",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
     "public/docs/files_and_paths.md": {
       "blob": "6dec1f33323dea2cc1b70de6583d1311a04a2b74",
       "reviewed": "2026-12-13",
+      "edited": false
+    },
+    "public/docs/filming_a_timeline.md": {
+      "blob": "4fc5a6c564e4a9c974e22562cd7ac667ab3afbd2",
+      "reviewed": "2026-12-16",
       "edited": false
     },
     "public/docs/first_steps.md": {
@@ -309,10 +424,95 @@
       "edited": true,
       "note": "docs(voice): partial catchup ac7b91cad4"
     },
+    "public/docs/flag_complexes.md": {
+      "blob": "d754d9548d55fdcd7c7d8c97d4a3c051d95e57a2",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/flow_matching.md": {
+      "blob": "b335d265e6633788d8de10c1028fde36ef9b8a8a",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/fn_intervals.md": {
+      "blob": "9d6ff17537f1d67e09bc549af8d35d0149880273",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
     "public/docs/funFeatures.md": {
       "blob": "ca5dba107c7f67453fe4321844c7f674e6bb7317",
       "reviewed": "2026-12-10",
       "edited": false
+    },
+    "public/docs/functions_domains.md": {
+      "blob": "016cb46a017f85dc556edf5266bc40145786d948",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/geometry_chains.md": {
+      "blob": "b677966cb69cf42dff346fdbbcdd25fe5575643c",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/geometry_from_disk.md": {
+      "blob": "40d100613e2ed248d5da80cf22d2bcd1bbee397c",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/gpu_shader_learning.md": {
+      "blob": "5862149afb0bfbad3c9d82257a0849683966a4b6",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/gpu_state.md": {
+      "blob": "af3f9887ac30d3ee571db2de1b337adc8e7daa5e",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/graph_connectivity_examples.md": {
+      "blob": "aebb73808c3bb2e99d9867748899b30452b522e9",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/imaging_examples.md": {
+      "blob": "3063262c76f9bf70ac0ba77d73dd98764754e7fb",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/installation.md": {
+      "blob": "f88917b123e2fe65ed5a47d10c707750edfe51b5",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/interactive_guides.md": {
+      "blob": "644cc23b49ef32083edff8dad402bd3ed9d6e5fc",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/interpolants_examples.md": {
+      "blob": "ff1baf1757e03ad83fcac252378a959e9286c4f4",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/keybindings.md": {
+      "blob": "be3c7d775c81cc6ee43a922ffc5770ddb76f2e9a",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/keyframe_autosweep.md": {
+      "blob": "83eb0de46dbb97aba63f278d3961812aa651d89c",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/keyframe_editor.md": {
+      "blob": "ac837743ae085cbf32d515ddee73d0cf18229b47",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/keyframer_examples.md": {
+      "blob": "cdb1f4b15b292d40eba1e4baaddbbdbfaf2e1e3c",
+      "reviewed": "2026-12-16",
+      "edited": true
     },
     "public/docs/kirigami.md": {
       "blob": "93e1ddf17ae9b754d3a0ddcaab7af455143b254f",
@@ -325,6 +525,26 @@
       "reviewed": "2026-12-10",
       "edited": false
     },
+    "public/docs/landing_queue.md": {
+      "blob": "a423017fa3159d6407c7ff9854d03d78e7228e99",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/layers.md": {
+      "blob": "0a71fe4f6348baa4843c2dd1aad2445e83ef4078",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/local_ai.md": {
+      "blob": "53b570f756a3a2907d5f81f839af53e24aed5792",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/logging.md": {
+      "blob": "88588385ec16f10e32950b32188135bec06c6759",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
     "public/docs/marking_menus.md": {
       "blob": "389b70c77dcfeb9c83715ff08671cec78d31e935",
       "reviewed": "2026-12-04",
@@ -335,14 +555,79 @@
       "reviewed": "2026-12-12",
       "edited": true
     },
+    "public/docs/motion_recordings.md": {
+      "blob": "dbc16e2cd44812bc4e7588148d62d21ad0880505",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
     "public/docs/moving_around_the_canvas.md": {
       "blob": "242fc66366f32f04fd89b352cfa4a6a3715bf5de",
       "reviewed": "2026-12-10",
       "edited": false
     },
+    "public/docs/mqtt.md": {
+      "blob": "370653c7e696efa6884069452153bd0cf8dd464d",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/openxr_eye_intersection.md": {
+      "blob": "189514f2b9071bef74331d7a37f4c12c9db0e598",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/osc.md": {
+      "blob": "b640d743ef9cc92650a217d835f164c78e320031",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/oscquery.md": {
+      "blob": "7e2d89fb78c2f897a3bc540f06b153624f0ffab0",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
     "public/docs/output_panel_sizing.md": {
       "blob": "f9edb6408e3f5f197ac3a385919c2e2411ea62c1",
       "reviewed": "2026-12-13",
+      "edited": false
+    },
+    "public/docs/output_requests.md": {
+      "blob": "b37816d9156602aa2fcc7064005f0c2b0f8fd257",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/privacy.md": {
+      "blob": "b25389b5ac2517692e1702b65770ab93a64e4fbb",
+      "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/qualified_sources.md": {
+      "blob": "f4abf226a5afbadb3beb2d5d6e33bee68cfe0197",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/reactive_properties.md": {
+      "blob": "307933b790c4e365ed2ee8cfe121f1701f2b7295",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/routines.md": {
+      "blob": "d14c7f692ea92802f7e4571a2bf4d02b03f5439c",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/running_code.md": {
+      "blob": "ef932190847422b2d5c84c3b5b38b5f3cb67bbb2",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/semantic_index.md": {
+      "blob": "17905107077489765c5cc86b2a446cd28312be83",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/smpte_timecode.md": {
+      "blob": "c0b66249e9a1f4fa5a9af7d2663cecbea615476e",
+      "reviewed": "2026-12-16",
       "edited": false
     },
     "public/docs/spectral_geometry.md": {
@@ -361,6 +646,16 @@
       "reviewed": "2026-11-27",
       "edited": true,
       "note": "docs(voice): partial catchup ea17a2fc8d"
+    },
+    "public/docs/survivalGuide.md": {
+      "blob": "1e9969702085db03126d810fac182653d076d627",
+      "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/templates.md": {
+      "blob": "db5234849c65a3183a729a61703e1905abee194f",
+      "reviewed": "2026-12-16",
+      "edited": true
     },
     "public/docs/terminal.md": {
       "blob": "5d6afe493509afcf328c5407f4d7d9e7f94c82f6",

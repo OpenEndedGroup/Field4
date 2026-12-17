@@ -887,11 +887,12 @@ fast as it rises.
 
 ### cosserat_rod_contact
 
-**Elastic rods with contact and cables.** Two [`CosseratRod`](physics.md#cosseratrod) boxes. In the
+**Elastic rods with contact and cables.** Three [`CosseratRod`](physics.md#cosseratrod) boxes. In the
 first a rubber rod, free at both ends, falls onto a ball and the ground and settles over it,
 held by friction; sliders set its Young's modulus, the friction and the drop height, and a button drops it
 again. In the second a rod clamped upright curls left and right as a cable down each side is
-shortened in turn, with a slider for how far the cables pull.
+shortened in turn, with a slider for how far the cables pull. In the third a rod and an implicit
+cloth fall onto one shared list of colliders, a capsule rail, a box crate and the floor.
 
 [Open →](offline.html?file=assets/agent_transcripts/cosserat_rod_contact/metadata.edn)
 
@@ -1924,6 +1925,17 @@ disagrees with the planted one over a 16-point probe grid, the real number for t
 ![Four panels: frame A, frame B rotated and translated, their absolute difference as an inferno interference pattern, and frame B warped back by the recovered homography — which reads as frame A again](assets/imaging_examples/motion.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/imaging_cv_examples/metadata.edn)
+
+### imaging_cuttex
+
+**A picture as 128 kernels, with and without cut lines.** The
+[CutTex section](imaging_examples.md#sharp-pictures-from-a-few-hundred-kernels-cuttex) of the imaging page as two boxes. *Cut vs no
+cut* fits the same 128 elliptical kernels to a hard-edged 64×64 card with and without learned cut
+lines, renders both at four times the size, draws the cut kernels as `FLine`s and plots both loss
+curves; it prints the edge-band PSNR, 20.4 dB without cuts and 33.4 dB with. *Watch it converge*
+redraws one fit every 25 Adam steps, so you can see the cut lines settle onto the barcode's bars.
+
+[Open →](offline.html?file=assets/agent_transcripts/imaging_cuttex/metadata.edn)
 
 ### imaging_vector_kernels
 
@@ -6501,8 +6513,8 @@ their registers, so the picture carries on from where it was.
 **A RectSL scene whose pixels remember.** Two boxes: a renderer, and a scene box that draws six
 sweeping blades as a signed distance field with a `stateHere` block. The look's `memory`,
 `input x 1 0.04 follow`, runs in every pixel every frame and keeps its value in the block, so each
-blade leaves a trail that fades over about a second. Change the memory to `input x 0.5 > age 20 / 1 min`
-or `input x 0.5 > rising 1 0.08 follow` and re-run the box.
+blade leaves a trail that fades over about a second. Change `memoryProgram` to `input x 1 0.20 follow`
+and rerun the scene box for a shorter trail.
 [State from frame to frame](rectsl_cheatsheet.md#state-from-frame-to-frame) walks through it.
 
 [Open →](offline.html?file=assets/agent_transcripts/rectsl_invocation_state_trails/metadata.edn)

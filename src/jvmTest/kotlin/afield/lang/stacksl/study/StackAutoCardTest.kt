@@ -53,6 +53,19 @@ class StackAutoCardTest {
         assertEquals(-1.5, StackAutoNumbers.value(box, "program", 1))
     }
 
+    // The keys take one row, with no heading: "No keys yet." (drawn by the script) beside a key icon
+    // floated right, named by its tooltip, where there was a heading, a line and a wide text button.
+    @Test
+    fun theKeysAreOneRowWithAnIconToCaptureOne() {
+        // Every card's keys are this section (a box in no open document has nowhere to keep keys, so the card here has none).
+        val html = afield.study.source.StudyKeys.section("<div class='field-slider' data-blend='1'></div>")
+        assertTrue("<h4>" !in html, "the keys have no heading")
+        val capture = Regex("""<button data-keyact='capture'[^>]*>(.*?)</button>""").find(html)?.groupValues ?: error("no capture button")
+        assertTrue("aria-label='Capture these numbers as a key'" in capture[0] && "title='Capture these numbers as a key'" in capture[0], capture[0])
+        assertTrue(capture[1].startsWith("<svg") && "Capture" !in capture[1], "the button is an icon, not text: ${capture[1]}")
+        assertTrue(Regex("""class='keysrow'[^>]*display:flex""").containsMatchIn(html), "keys and the button share a row")
+    }
+
     @Test
     fun aSlotWithNoNumbersStillHasItsPictureInTheShader() {
         val box = Box("stack_auto_card_plain")

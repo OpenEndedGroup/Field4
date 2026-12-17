@@ -55,17 +55,35 @@
       "edited": true,
       "note": "Reviewed all five Kotlin bodies and matched both default drawing paths. Checked edited radius, sides, star ratio and question in live Field."
     },
+    "dev_docs/agents/transcripts/physical_piano.yaml": {
+      "blob": "dfc59a219907e1d079e0fb60592483ac8d8d3366",
+      "reviewed": "2026-12-16",
+      "edited": true,
+      "note": "Reviewed the changed pedal and string sheet bodies. Verified the pedal tail levels, preserved the default A3 recording byte for byte, and confirmed 440 Hz playback after editing the sheet and rerunning."
+    },
     "dev_docs/agents/transcripts/pinwheel_calculator.yaml": {
       "blob": "168bc8e9ee89a76a379dda11b2c1c7c81e319f9c",
       "reviewed": "2026-12-02",
       "edited": true,
       "note": "all 10 bodies reviewed in the 2026-12-02 bounded pass (2 revised)"
     },
+    "dev_docs/agents/transcripts/rectsl_invocation_state_trails.yaml": {
+      "blob": "1617186159a9df43e9eef1ba5fe7b5dad0ee1dd2",
+      "reviewed": "2026-12-16",
+      "edited": true,
+      "note": "Reviewed both Kotlin bodies. Compared original and revised renderer output, shortened the trail in the running box, and checked the normal shader reload."
+    },
     "public/docs/animation_time_model.md": {
       "blob": "77124973a879904fd49d7d5868cf16d6ca5a1a64",
       "reviewed": "2026-12-12",
       "edited": false,
       "note": "Reviewed both default-math-import changes. Live checks measured a 1.5-second edited stop and nine versus two generator crossings, with the defaults matching the retained media."
+    },
+    "public/docs/boolean_networks_examples.md": {
+      "blob": "b4035343caa5dcb12f6ee8b1adeba131aeab4859",
+      "reviewed": "2026-12-16",
+      "edited": false,
+      "note": "Reviewed the changed period and activity score expressions. The old and current grid renders match pixel for pixel, and a five-step target selects seed 154 and changes the grid."
     },
     "public/docs/box_output.md": {
       "blob": "b001a558b9223f58ce00f4be4fc5e8eb63da5f61",
@@ -97,6 +115,12 @@
       "edited": true,
       "note": "Reviewed the only changed body, checked the original, revised defaults and 20-row/16-column edits in Field, and recaptured all four stages with both height reductions and the complete table."
     },
+    "public/docs/output_requests.md": {
+      "blob": "6550dee35f7226db49ec80ea859b1c6a2a768f15",
+      "reviewed": "2026-12-16",
+      "edited": true,
+      "note": "Reviewed the changed round-trip body. The original and revised defaults both echoed inspect, and rerunning the same box with measure updated the question and reply."
+    },
     "public/docs/pinwheel_calculator.md": {
       "blob": "30b79bc212e0aeff42e5ddf05e693ce482eb73e4",
       "reviewed": "2026-12-02",
@@ -108,6 +132,18 @@
       "reviewed": "2026-12-12",
       "edited": true,
       "note": "Matched the Scale and Plot boxes to the page; ran the 2.5 default and 4.0 edit live with one supplier run, and recaptured the Plot screenshot."
+    },
+    "public/docs/rectsl_cheatsheet.md": {
+      "blob": "502fa4c5b4d56fecfd24d077dc0f04f076212f74",
+      "reviewed": "2026-12-16",
+      "edited": true,
+      "note": "Reviewed the scene excerpt, capture driver and all three alternate memory programs. Verified age and latch in fresh scenes and the flash with two registers."
+    },
+    "public/docs/spreadsheets.md": {
+      "blob": "0dec15e67d598f7497a746dbcb6bba8eac4dd1d8",
+      "reviewed": "2026-12-16",
+      "edited": true,
+      "note": "Reviewed the changed string sheet body. In Field the 440 Hz target and 0.7 m length edits produced the expected tension, and the initial sheet matches the starting place."
     }
   }
 }

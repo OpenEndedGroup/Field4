@@ -4,7 +4,7 @@
 
 Rasters and computer vision: convolution and the filter family, gradients and edges, corners, blobs and morphology, multiscale pyramids, warps and optical flow. Dependency-free CPU float math built on one value type, `Img`, with the separable-convolution core vectorized to roughly OpenCV's single-threaded speed. Every detector hands back geometry, so results go straight to `lines()`.
 
-57 source file(s), 991 public symbol(s), 546 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+58 source file(s), 1014 public symbol(s), 556 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -1172,6 +1172,92 @@ Constants: `ZERO`, `CLAMP`, `REFLECT`, `WRAP`.
 The display encoding [`saveHdrPng`](imaging.md#imaging-kt--savehdrpng) applies after its Reinhard `v / (1 + v)` curve.
 
 Constants: `SRGB`, `GAMMA_22`.
+
+## imaging_cuttex.kt { #imaging-cuttex-kt }
+
+An image stored as a few hundred anisotropic Gaussian kernels, each optionally clipped by a
+**cut line**, fitted to a reference picture by gradient descent.
+
+After CutTex (arXiv:2612.07945, CC BY 4.0), which stores a mesh's colour as heat kernels on the
+surface and adds a learned cut per kernel so text, barcodes and hard edges stay sharp. This file
+is the 2D, image-plane version of the method, written from the paper's description (not its
+code): the surface is the plane, so a heat kernel is an ordinary elliptical Gaussian.
+
+Each kernel has a centre, two log-scales and a rotation (its ellipse), an RGB colour, a *virtual
+height* `h` and a cut line given by a normal angle `phi` and an offset `o`. Its weight at a point
+`p`, with `d = p - centre` and `n = (cos phi, sin phi)`, is
+
+```diffstatic {data-lang=text}
+w(p) = exp(-q(d)/2) * sigmoid((n.d + o) / tau) * exp(h)
+```
+
+and the picture is the normalized blend `sum(w_i c_i) / sum(w_i)`. The sigmoid keeps the side of
+the line that `n` points into; `tau` is its softness in pixels, annealed during the fit so the
+gradient can find the line first and the edge is crisp at the end. `exp(h)` is the virtual
+height: where two kernels overlap, the higher one dominates. With `cuts = false` the sigmoid is
+dropped, which is the plain normalized-Gaussian (HKTex-like) baseline at the same kernel count.
+
+The gradient is analytic (`CutTexTest` checks it against finite differences), and the optimizer
+is Adam with a per-parameter step size, because positions are in pixels and angles in radians.
+
+```diffstatic {data-lang=kotlin}
+val card = cutTexTestCard(96, 96)
+val fit = card.fitCutTex(CutTexOptions(kernels = 256))
+showImgGrid("reference" to card, "kernels" to fit.render(), columns = 2)
+```
+
+`src/jvmMain/kotlin/afield/media/image/imaging_cuttex.kt` — [read the source](source/jvmMain/afield/media/image/imaging_cuttex/)
+
+**Used in:** [Imaging and computer vision](../imaging_examples.md)
+
+### Top-level functions { #imaging-cuttex-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="imaging-cuttex-kt--fitcuttex"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Img</span><span class="p">.</span><span class="nf">fitCutTex</span><span class="p">(</span><span class="n">options</span><span class="p">:</span> <span class="nc">CutTexOptions</span> <span class="o">=</span> <span class="nc">CutTexOptions</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="n">onStep</span><span class="p">:</span> <span class="p">(</span><span class="p">(</span><span class="nc">Int</span><span class="p">,</span> <span class="nc">CutTexFit</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Boolean</span><span class="p">)</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span><span class="p">:</span> <span class="nc">CutTexFit</span></code>](source/jvmMain/afield/media/image/imaging_cuttex/#L164) | Fits [`CutTexOptions.kernels`](imaging.md#imaging-cuttex-kt--cuttexoptions--kernels) kernels to this picture (RGB or gray, values `0..1`), see the file overview. `onStep` is called every step with the step index and the fit so far; return `false` to stop early. Use it to watch the fit converge. |
+| <a id="imaging-cuttex-kt--cuttextestcard"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">cutTexTestCard</span><span class="p">(</span><span class="n">width</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">96</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">96</span><span class="p">)</span><span class="p">:</span> <span class="nc">Img</span></code>](source/jvmMain/afield/media/image/imaging_cuttex/#L203) | A hard-edged RGB test picture: barcode bars, a rotated square, a disc and a diagonal split, the kind of content a plain Gaussian blend blurs. |
+| <a id="imaging-cuttex-kt--edgepsnr"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Img</span><span class="p">.</span><span class="nf">edgePsnr</span><span class="p">(</span><span class="n">reference</span><span class="p">:</span> <span class="nc">Img</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/media/image/imaging_cuttex/#L229) | PSNR of `this` against `reference` counted only on the reference's edge band: pixels within one pixel of a reference pixel whose luma gradient exceeds a quarter of the largest. A blurred, misplaced or ringing edge all score low here even when the flat regions are right, so this is the number that says whether hard edges survived. |
+
+### Top-level values { #imaging-cuttex-kt-values }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="imaging-cuttex-kt--cuttex-stride"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">CUTTEX&#95;STRIDE</span></code>](source/jvmMain/afield/media/image/imaging_cuttex/#L55) | Values per kernel in [`CutTexFit.params`](imaging.md#imaging-cuttex-kt--cuttexfit--params): cx, cy, log sx, log sy, theta, r, g, b, h, phi, o. |
+
+### CutTexOptions { #imaging-cuttex-kt-cuttexoptions }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">CutTexOptions</span><span class="p">(</span><span class="k">val</span> <span class="n">kernels</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">256</span><span class="p">,</span> <span class="k">val</span> <span class="n">iterations</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">800</span><span class="p">,</span> <span class="k">val</span> <span class="n">cuts</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">true</span><span class="p">,</span> <span class="k">val</span> <span class="n">heights</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">false</span><span class="p">,</span> <span class="k">val</span> <span class="n">tauStart</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.5</span><span class="p">,</span> <span class="k">val</span> <span class="n">tauEnd</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.25</span><span class="p">,</span> <span class="k">val</span> <span class="n">learningRate</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.25</span><span class="p">,</span> <span class="k">val</span> <span class="n">seed</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/imaging_cuttex/#L72)
+
+How [`fitCutTex`](imaging.md#imaging-cuttex-kt--fitcuttex) runs.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="imaging-cuttex-kt--cuttexoptions--kernels"></a><code class="highlight"><span class="k">val</span> <span class="n">kernels</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="imaging-cuttex-kt--cuttexoptions--iterations"></a><code class="highlight"><span class="k">val</span> <span class="n">iterations</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="imaging-cuttex-kt--cuttexoptions--cuts"></a><code class="highlight"><span class="k">val</span> <span class="n">cuts</span><span class="p">:</span> <span class="nc">Boolean</span></code> |  |
+| <a id="imaging-cuttex-kt--cuttexoptions--heights"></a><code class="highlight"><span class="k">val</span> <span class="n">heights</span><span class="p">:</span> <span class="nc">Boolean</span></code> |  |
+| <a id="imaging-cuttex-kt--cuttexoptions--taustart"></a><code class="highlight"><span class="k">val</span> <span class="n">tauStart</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="imaging-cuttex-kt--cuttexoptions--tauend"></a><code class="highlight"><span class="k">val</span> <span class="n">tauEnd</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="imaging-cuttex-kt--cuttexoptions--learningrate"></a><code class="highlight"><span class="k">val</span> <span class="n">learningRate</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="imaging-cuttex-kt--cuttexoptions--seed"></a><code class="highlight"><span class="k">val</span> <span class="n">seed</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+
+### CutTexFit { #imaging-cuttex-kt-cuttexfit }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">CutTexFit</span><span class="p">(</span><span class="k">val</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">params</span><span class="p">:</span> <span class="nc">DoubleArray</span><span class="p">,</span> <span class="k">val</span> <span class="n">options</span><span class="p">:</span> <span class="nc">CutTexOptions</span><span class="p">,</span> <span class="k">val</span> <span class="n">losses</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Double</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/imaging_cuttex/#L92)
+
+A fitted kernel image.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="imaging-cuttex-kt--cuttexfit--width"></a><code class="highlight"><span class="k">val</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="imaging-cuttex-kt--cuttexfit--height"></a><code class="highlight"><span class="k">val</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="imaging-cuttex-kt--cuttexfit--params"></a><code class="highlight"><span class="k">val</span> <span class="n">params</span><span class="p">:</span> <span class="nc">DoubleArray</span></code> |  |
+| <a id="imaging-cuttex-kt--cuttexfit--options"></a><code class="highlight"><span class="k">val</span> <span class="n">options</span><span class="p">:</span> <span class="nc">CutTexOptions</span></code> |  |
+| <a id="imaging-cuttex-kt--cuttexfit--losses"></a><code class="highlight"><span class="k">val</span> <span class="n">losses</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Double</span><span class="p">&gt;</span></code> |  |
+| <a id="imaging-cuttex-kt--cuttexfit--kernelcount"></a>[<code class="highlight"><span class="k">val</span> <span class="n">kernelCount</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/media/image/imaging_cuttex/#L100) | Number of kernels. |
+| <a id="imaging-cuttex-kt--cuttexfit--render"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">render</span><span class="p">(</span><span class="n">scale</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">tau</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="n">options</span><span class="p">.</span><span class="n">tauEnd</span><span class="p">)</span><span class="p">:</span> <span class="nc">Img</span></code>](source/jvmMain/afield/media/image/imaging_cuttex/#L107) | The kernels rendered at `scale` times the reference resolution (kernels are continuous, so a larger scale is a sharper enlargement, not a resample), with cut softness `tau` in reference pixels. |
+| <a id="imaging-cuttex-kt--cuttexfit--kernelflines"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">kernelFLines</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/media/image/imaging_cuttex/#L118) | Every kernel as FLines in the coordinates [`Img.drawFLines`](imaging.md#imaging-overlay-kt--drawflines) expects (pixel centres on integers, so half a pixel left and up of the fit's own pixel-corner coordinates): its one-sigma ellipse in the kernel's colour and, when cuts are on, the part of its cut line inside two sigma, in white. |
+| <a id="imaging-cuttex-kt--cuttexfit--activecuts"></a>[<code class="highlight"><span class="k">val</span> <span class="n">activeCuts</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/media/image/imaging_cuttex/#L152) | How many kernels have a cut line crossing their two-sigma disc. |
 
 ## imaging_features.kt { #imaging-features-kt }
 

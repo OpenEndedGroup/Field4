@@ -1,12 +1,12 @@
 # Connecting an output iframe to its box
 
 A page in a box's output can ask the box's Kotlin code to do something: update a model, for
-example, or return the result of an edit. `outputRequests` connects the page to a callback on the
-box, using JSON over Field's existing WebSocket connection.
+example, or return the result of an edit. [`outputRequests`](reference/workspace.md#outputrequests-kt--outputrequests)
+connects the page to a callback on the box, using JSON over Field's existing WebSocket connection.
 
-This page is for a page you write. To reach into any site from the box instead (run JavaScript
-in it, click, fill, or watch a value change), show it with `web()`; see
-[A Web Page in a Box](web.md#working-with-the-page-from-code).
+Use `outputRequests` in a page you write that needs to send work back to its box. To run
+JavaScript in a site, click a button, fill a form or watch a value from box code, open the site
+with `web()`. See [A Web Page in a Box](web.md#working-with-the-page-from-code).
 
 Register the callback in the source box:
 
@@ -19,7 +19,8 @@ val endpoint =
     }
 ```
 
-Pass `endpoint.id` to the iframe as part of its rendered configuration. In its JavaScript module:
+Pass the [`OutputRequestBinding`](reference/workspace.md#outputrequests-kt-outputrequestbinding)'s
+`id` to the iframe as part of its rendered configuration. In its JavaScript module:
 
 ```diffstatic {data-lang=javascript}
 import {outputRequests} from '/output_requests.js';
@@ -32,8 +33,8 @@ server, or pass `{base: fieldOrigin}` as the second argument. Keep the iframe on
 Resolve the document's assets with [FileManager](files_and_paths.md), such as
 `"editor/index.html".file`; serve them through Field's existing document asset routes.
 
-Both halves in one box: the box registers the callback and displays a page that sends one request
-when it loads and prints the reply under it.
+The box registers the callback and displays a page that sends one request when it loads. Change
+`operation` in `request` and rerun the box to see the question and reply update together.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/output_requests/round_trip.png" capture="box" open-outputs="true" wait-output=true wait-output-kind="display" wait="2" padding="12" embed=true name="output-requests-round-trip" alt="The box's editor output: the request it sent, operation inspect, and below it in green the JSON reply from the box's Kotlin callback, echoing the request and giving the box's name"}
 import kotlinx.serialization.json.*
@@ -51,20 +52,23 @@ display(
     "editor",
     """
     <div style="color: #ccc; padding: 8px">
-      <div>asked: {"operation": "inspect"}</div>
+      <div id="question-${endpoint.id}"></div>
       <pre id="reply-${endpoint.id}" style="color: #8f8">waiting…</pre>
     </div>
     <script type="module">
       import {outputRequests} from '/output_requests.js';
       const model = outputRequests('${endpoint.id}');
-      const response = await model.request({operation: 'inspect'});
+      const request = {operation: 'inspect'};
+      document.getElementById('question-${endpoint.id}').textContent = 'asked: ' + JSON.stringify(request);
+      const response = await model.request(request);
       document.getElementById('reply-${endpoint.id}').textContent = 'reply: ' + JSON.stringify(response, null, 2);
     </script>""".trimIndent(),
 )
 ```
 
-Kotlin tools can call `sourceBox.outputRequests("editor").request(json)` directly from a suspend
-function. Browser and tool requests join the same queue, so they share ordering and validation.
+Kotlin tools can call [`sourceBox.outputRequests("editor").request(json)`](reference/workspace.md#outputrequests-kt--outputrequestbinding--request)
+directly from a suspend function. Browser and tool requests join the same queue, so they share
+ordering and validation.
 The handler starts with its box and document context on the Runloop. Move expensive work to a
 worker with `withContext`; suspend while waiting instead of blocking the Runloop. Publish an
 immutable snapshot if synchronous rendering or build-input callbacks need to read the model.

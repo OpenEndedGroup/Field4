@@ -107,7 +107,7 @@ class ImagingRetargetTest {
 
     @Test
     fun calligraphicCutKeepsAStraightLineThatSeamCarvingBends() {
-        // a line too slanted for a seam (1.6 px per row) to follow, so every seam crosses it
+        // a line too slanted for a seam (148 px across 99 rows, ~1.5 px per row) to follow, so every seam crosses it
         val img = lineImage(160, 100, 6.0, 154.0)
         val before = straightnessRms(img)
         val seam = straightnessRms(img.seamCarve(120).image)

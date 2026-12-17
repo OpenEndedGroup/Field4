@@ -139,6 +139,30 @@ fun ownGpuResources(renderer: Renderer, key: String, collection: AutoDisposer.Co
     return ownership
 }
 
+/**
+ * The same keyed ownership for a simulation that already knows how to release itself: [resources]
+ * is closed when another build claims [key] on [renderer], when the box that built it is deleted, or
+ * when the renderer is disposed — and not when the box merely runs again or stops, so one kept with
+ * `once { }` survives re-runs. [resources] must defer whatever the GPU may still be using (through
+ * [Renderer.cleanup]) itself. Returns the ownership; closing it closes [resources] at once.
+ */
+fun ownGpuResources(renderer: Renderer, key: String, resources: AutoCloseable): Ownership {
+    val slot = LedgerSlot(renderer, "gpu:$key")
+    synchronized(GpuResourceHolders) { GpuResourceHolders.map.remove(slot) }?.close()
+    val ownership = LifecycleLedger.claim(
+        LifecycleKinds.GPU_RESOURCES,
+        key,
+        slot = slot,
+        release = {
+            synchronized(GpuResourceHolders) { GpuResourceHolders.map.remove(slot) }
+            resources.close()
+        },
+    )
+    synchronized(GpuResourceHolders) { GpuResourceHolders.map[slot] = ownership }
+    OwnedModulesByRenderer.file(renderer, ownership)
+    return ownership
+}
+
 private val PER_OBJECT_PREFIXES = listOf(
     "VulkanBuffer(", "Image(", "ImageView(", "TextureSampler(", "Fence",
     "ModulePipeline(", "ComputePipeline(", "MeshPipeline(", "DescriptorSetLayout", "GpuPassProbe",

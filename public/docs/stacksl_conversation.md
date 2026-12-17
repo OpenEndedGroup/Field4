@@ -104,7 +104,8 @@ The **study card** in the program box's output is the person's side of the study
   and it is never a limit: click the value and type any number past either end, and the track
   widens to it, or ++shift++-drag to push the number by a factor, about doubling it every 200
   pixels, with no end;
-- **keys**: **Capture these numbers as a key** keeps every number at once, under a name. A key is a
+- **keys**, one row under the sliders: the key icon at its right end (**Capture these numbers as a
+  key**) keeps every number at once, under a name, and the key appears on the row. A key is a
   keyframe key like any other ([keyframer](keyframer_examples.md)), saved in the study's folder with its
   version history. Click a key to move every slider to it, or choose two and drag **blend** to move
   between them, with the preview following; **Keep these numbers** then makes what you see a

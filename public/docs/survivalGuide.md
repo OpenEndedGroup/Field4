@@ -92,7 +92,16 @@ To restart Field, press ++ctrl+c++ in the terminal you launched it from and star
 
 To change what document you are looking at, go back to the welcome tab — the `+` at the end of the tab strip opens one if you've closed it.
 
-In the Field desktop app each document, and each page such as the documentation, opens in its own tab. Drag a tab along the strip to reorder it. To see two tabs side by side, a document beside the documentation, say, drag one down out of the strip and drop it on the left or right half of the window, or right-click it and choose **Split Left** or **Split Right**. Each side then has its own tabs, in the part of the strip above it: click one to show it on that side, and drag a tab into the other side's tabs to move it across. The bar between the two sides drags to resize them, and a double-click puts it back in the middle. The tab strip's find bar and back/forward buttons follow the side you last clicked in, whose tab is the brighter of the two. Close a side's last tab, or right-click and choose **Close Split View**, to go back to one. A single document can't be shown twice; to keep two parts of one document in view, [split the canvas](moving_around_the_canvas.md#splitting-the-canvas) instead.
+Keep the docs in sight while you work. In the desktop app, drag the docs tab down onto either half of
+the window, or right-click the tab and choose **Split Left** or **Split Right**. Each side has its
+own tabs. Drag a tab along the strip to reorder it, or drop it in the other side's strip to move
+it across.
+
+Drag the divider to resize the two sides. Double-click it to put it back in the middle. Find and
+the back and forward buttons follow the side you last clicked, which has the brighter tab. Close
+a side's last tab, or right-click its tab and choose **Close Split View** to return to one view.
+Each document opens in one tab. To keep two parts of it in sight,
+[split the canvas](moving_around_the_canvas.md#splitting-the-canvas).
 
 Documents are created on demand in your current workspace. Field reopens the workspace you used last.
 
@@ -116,7 +125,8 @@ For its main code-writing experience _Field·4_ wraps the [Monaco text editor](h
 
 ## Autocomplete
 
-One of the most useful keyboard shortcuts of all is autocomplete — ++ctrl+space++. Use it to provide ideas about what you might type, and [documentation about those things](completion_doc_browser.md):
+Stuck on what to type next? Press ++ctrl+space++ for completions and
+[their documentation](completion_doc_browser.md):
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="editor" warm-completion=true screenshot="assets/autocomplete.png" wait="0" timeout="90" embed=true hidden=true name="autocomplete"}
 ui.eval(

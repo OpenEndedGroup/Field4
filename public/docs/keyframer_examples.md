@@ -1136,13 +1136,12 @@ scores to compare absolute distances.
 
 ### Look families from a box
 
-Box code can ask the same questions. `keyframeScope.savedLooks(dir)` reads every saved look in a
-folder and measures them against each other with the panel's default settings. On the result,
-`distance(a, b)` compares two looks by name, `nearest(name, count)` ranks the others,
-`families(count)` cuts the average-linkage tree into that many families, the cut the **Families**
-slider shows with **Separate trees by schema** off, and `familyHeights(count)` gives the distance
-at which each family's looks join. `neighbourLinks()` returns the pairs the **Neighbours** graph
-connects.
+Call `keyframeScope.savedLooks(dir)` in a box to compare a folder of looks with the panel's
+default settings. Use `distance(a, b)` to compare two looks by name or `nearest(name, count)` to
+rank the other looks by distance from one. `families(count)` splits the average-linkage tree into
+that many families, just as the **Families** slider does with **Separate trees by schema** off.
+`familyHeights(count)` gives the distance at which the looks in each family join.
+`neighbourLinks()` gives you the pairs joined by the **Neighbours** graph.
 
 The box below saves eight glow looks that vary in radius, intensity and falloff, then prints the
 two looks nearest to `soft` and shows the looks split into three families.
@@ -1301,10 +1300,8 @@ both; only the numbers differ. The figure draws the blended wave at five values 
 `calm` (t = 0), orange is `restless` (t = 1), and the three curves between are the blends. Look at how
 each curve sits between its neighbours: the frequencies, the decay and the offset all move together.
 
-Under the plan is the block the blend wrote for t = 0.5. It is `calm`'s code, comments and layout
-included, with every number that moves set half way to `restless`'s. Calling it runs that code once:
-nothing evaluates the two looks and averages their output. A key holds code as a value, and the blend
-is a program that writes a new program from two old ones.
+Under the plan, look at the block for `t = 0.5`. It keeps `calm`'s comments and layout, with every
+moving number halfway to its value in `restless`. Calling the block runs that new code once.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/source_block_curves.png" wait="3.0" capture="box" open-outputs="true" w="820" h="900" padding="16"}
 // Two looks for one wave, each sampled across one turn: the same terms, different numbers.
@@ -1370,13 +1367,12 @@ one leg of an `if`: where the envelope has decayed below 0.7, `calm` multiplies 
 `restless` once. They also take a different number of samples, 301 against 201, which is just another
 number.
 
-The blend does not give up on the whole block over this. It finds the smallest piece of code around
-the difference that is a complete expression in both blocks, here `(carrier + ripple) * envelope *
-envelope` against `(carrier + ripple) * envelope`, and makes it a **fork**. A fork runs both versions
-and mixes the two results. Everything outside it is blended number by number as before, so the code
-inside the fork reads the blended `carrier`, `ripple` and `envelope`: they are computed once, from the
-numbers part way between the looks. In the blended block the fork is a call `kfFork(t, { … }, { … })`,
-with each look's version of that leg in its own braces, and the plan lists it under `forks`.
+The blend looks for the smallest complete expression around that difference in both blocks. Here
+it finds `(carrier + ripple) * envelope * envelope` and `(carrier + ripple) * envelope`. It makes a
+**fork** that runs both expressions and mixes their results. The rest of the block still blends
+number by number, so the two expressions share the same `carrier`, `ripple` and `envelope`, computed
+once from the blended numbers. Look under `forks` in the plan, or find `kfFork(t, { … }, { … })` in
+the generated block. Each look's version of the expression goes in its own braces.
 
 The example draws the key at t = 0, 0.25, 0.5, 0.75 and 1 in three modes, on the same x and y
 scale, so a wave's length shows how many samples it took:
@@ -1658,10 +1654,9 @@ to an `Int`, and a hexadecimal or unsigned literal is left alone.
 
 ### One mode, every kind of code
 
-A key can hold four kinds of code: a StackSL program, a `sourceBlock { … }`, a
-`sourceBlock { x: Double -> … }` with a parameter, which is a function, and a box's GLSL shader
-(`scope.shader(box)`, [below](#a-shaders-glsl-as-a-code-key)). `codeBlend` means the same thing
-for all four:
+You can choose the same four `codeBlend` modes for a StackSL program, a `sourceBlock { … }`, a
+`sourceBlock { x: Double -> … }` function, or a box's [GLSL shader](#a-shaders-glsl-as-a-code-key).
+Here's what each mode runs:
 
 | mode | StackSL program | `sourceBlock` | `sourceBlock` function | GLSL shader |
 |---|---|---|---|---|
@@ -1671,7 +1666,7 @@ for all four:
 | `MIX` | both programs run, results mixed | the same | both functions called, results mixed | both `main` bodies run, every output mixed |
 | a difference that is not a number | forked, except inside `: definition ;` | forked | forked | steps (use `MIX`) |
 
-A mode cannot always be delivered, and the plan then says why in `downgradeReason`:
+When a blend falls back to another mode, look for `downgradeReason` in the plan:
 
 - A modifier chain (`0.35s3`) or random range (`0.2_0.5`) in StackSL turns `RUNTIME` into `STATIC`.
 - A StackSL program that the compiler will not fork, or a difference inside a definition, steps.
@@ -1763,7 +1758,8 @@ scope.interpolate(a, b, 0.5)()
 
 ![A native Vulkan window: vertical stripes of dim orange and dark purple, with a large pale disc over the middle in which the stripes alternate light grey and blue, both looks at half strength](assets/keyframer_examples/shader_mix.png)
 
-Outside the disc the stripes are half their own colour and half the disc look's dark background; inside, half stripe and half disc. At `t` = 0 the window is the stripes alone, at `t` = 1 the disc alone.
+At `t = 0.5`, the stripes mix with the disc's dark background outside the circle and with its
+blue inside. At `t = 0` you see the stripes alone. At `t = 1` you see the disc alone.
 
 A structural difference between two shaders does not fork the way Kotlin and StackSL do. GLSL text
 carries no types, so nothing says a span is a value `mix` accepts, and a wrong guess gives a shader
@@ -1778,11 +1774,10 @@ A RectSL scene is code too. Hold it as a `RectSLString`, or key a scene box's `r
 colour blends channel by channel in the values as typed. A count, such as the number before
 `repeat` or `grid`, is written back as a whole number.
 
-Only `STATIC` moves anything. The scene compiler reads every number on the CPU when it builds the
-rects, so nothing in a scene can read `t` at run time: `RUNTIME` is delivered as `STATIC` and the
-plan says why. `MIX` is refused, because a scene is a set of rects and not a value two runs could
-be mixed into. A scene with a rect, word or `{{ … }}` escape the other lacks steps, because
-RectSL has no fork.
+RectSL blends with `STATIC`. The compiler reads every number as it builds the rects on the CPU,
+so the plan turns a `RUNTIME` request into `STATIC`. `MIX` is refused because there is no single
+return value to mix. If one scene has a rect, word or `{{ … }}` escape that the other lacks,
+the blend keeps the first scene until `t = 1`.
 
 Below, two keys hold three narrow red bars and seven wide blue bars, and the window draws the key
 at `t` = 0.5. The setter compiles whatever scene it is handed:

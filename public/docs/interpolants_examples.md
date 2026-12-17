@@ -201,14 +201,10 @@ so each new target puts the motion back at a standstill. Bind a `smoothTo` to a
 mouse position, so that whatever owns it re-aims on every move, and the result
 stutters once per move.
 
-[`inertialTo`](reference/math.md#interpolants-kt--inertialto) takes the same target lambda
-and re-solves instead of restarting. It compares the target against the one it was last aimed
-at, and when they differ it
-finds the blend that passes through the value's current position *at its current
-velocity*. Nobody has to call `startAt`, because noticing is the interpolant's
-job, which is why the third interpolant below is the only one with no bookkeeping
-around it. Try changing `jumpEvery` or `blendSteps` to see what happens when the target
-changes more or less often than a blend takes to settle.
+[`inertialTo`](reference/math.md#interpolants-kt--inertialto) reads the same target lambda.
+Each time the target changes, it finds a new blend from the current position *at the current
+velocity*. It notices the changes itself, so the third interpolant below needs no `startAt`.
+Change `jumpEvery` and `blendSteps` to see what happens when a new target arrives mid-blend.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/interpolants_examples/inertial_family.png" wait="1.5" capture="box" open-outputs="true" name="interpolants-inertial"}
 :::static

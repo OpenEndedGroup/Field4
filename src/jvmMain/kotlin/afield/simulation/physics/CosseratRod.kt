@@ -53,7 +53,7 @@ import kotlin.math.sqrt
  *
  * #### Contact
  *
- * Each node is a sphere of [radius]. Penetration of a sphere into an [Obstacle] or, for nodes
+ * Each node is a sphere of [radius]. Penetration of a sphere into one of the [obstacles] or, for nodes
  * further apart along the rod than their own size, into another node's sphere ([selfContact]) is
  * a compliant penalty of stiffness [contactStiffness]: the step stays one smooth, strongly convex
  * problem near the solution, and a resting rod sits a predictable `m·g/k_c` deep. Friction is
@@ -95,24 +95,24 @@ class CosseratRod(
     /** A component of the strain twist `ξ = (κ, ε)`, by its index in `ξ`. */
     enum class Mode(val index: Int) { TWIST(0), BEND_Y(1), BEND_Z(2), STRETCH(3), SHEAR_Y(4), SHEAR_Z(5) }
 
-    /** Something a rod's node spheres cannot enter. */
-    sealed class Obstacle {
+    /**
+     * Shorthands for the common [Collider]s a rod lies on. [obstacles] takes any [Collider]:
+     * these only spell the ground and a ball in the rod's metres and doubles.
+     */
+    object Obstacle {
+        /** The ground: the plane `y = height`, solid below. */
+        fun ground(height: Double = 0.0): Collider = PlaneCollider(0f, 1f, 0f, height.toFloat())
+
         /** The half space behind the plane through [point] with outward [normal]. */
-        class Plane(val point: DoubleArray, normal: DoubleArray) : Obstacle() {
-            val normal: DoubleArray = normal.let { val l = norm(it); doubleArrayOf(it[0] / l, it[1] / l, it[2] / l) }
+        fun plane(point: DoubleArray, normal: DoubleArray): Collider {
+            val l = norm(normal)
+            val n = doubleArrayOf(normal[0] / l, normal[1] / l, normal[2] / l)
+            return PlaneCollider(n[0].toFloat(), n[1].toFloat(), n[2].toFloat(), (point[0] * n[0] + point[1] * n[1] + point[2] * n[2]).toFloat())
         }
 
-        /** A solid ball. */
-        class Ball(val centre: DoubleArray, val radius: Double) : Obstacle()
-
-        companion object {
-            /** The ground: the plane `y = height`, solid below. */
-            fun ground(height: Double = 0.0): Obstacle = Plane(doubleArrayOf(0.0, height, 0.0), doubleArrayOf(0.0, 1.0, 0.0))
-
-            /** A ball at `(x, y, z)`. */
-            fun ball(x: Number, y: Number, z: Number, radius: Number): Obstacle =
-                Ball(doubleArrayOf(x.toDouble(), y.toDouble(), z.toDouble()), radius.toDouble())
-        }
+        /** A solid ball at `(x, y, z)`. */
+        fun ball(x: Number, y: Number, z: Number, radius: Number): Collider =
+            SphereCollider(x.toFloat(), y.toFloat(), z.toFloat(), radius.toFloat())
     }
 
     /** A cable through eyelets at `(offsetY, offsetZ)` in every cross-section; see the class notes. */
@@ -196,8 +196,14 @@ class CosseratRod(
     /** Gauss–Newton iterations per pass at most. */
     var maxIterations = 12
 
-    /** Obstacles every node sphere is kept out of. */
-    val obstacles = mutableListOf<Obstacle>()
+    /**
+     * The [Collider]s every node sphere is kept out of: the same shapes [SimdVerlet] and [Cloth]
+     * collide with, asked through [Collider.penetration] with the rod's [radius] as padding, so
+     * one list can serve a cloth and a rod. The rod uses its own [friction] and [contactStiffness],
+     * not the collider's friction, damping or restitution, and a collider's velocity does not
+     * drag the rod.
+     */
+    val obstacles = mutableListOf<Collider>()
 
     /** The tendons added with [addTendon]. */
     val tendons = mutableListOf<Tendon>()
@@ -361,18 +367,7 @@ class CosseratRod(
         for (i in 0..segments) {
             val o = 3 * stride * i
             for ((oi, ob) in obstacles.withIndex()) {
-                val d: Double
-                when (ob) {
-                    is Obstacle.Plane -> {
-                        val dist = (pts[o] - ob.point[0]) * ob.normal[0] + (pts[o + 1] - ob.point[1]) * ob.normal[1] + (pts[o + 2] - ob.point[2]) * ob.normal[2]
-                        d = radius - dist; ob.normal.copyInto(n)
-                    }
-                    is Obstacle.Ball -> {
-                        val dx = pts[o] - ob.centre[0]; val dy = pts[o + 1] - ob.centre[1]; val dz = pts[o + 2] - ob.centre[2]
-                        val l = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-12)
-                        d = radius + ob.radius - l; n[0] = dx / l; n[1] = dy / l; n[2] = dz / l
-                    }
-                }
+                val d = ob.penetration(pts[o], pts[o + 1], pts[o + 2], n, radius)
                 if (d > 0) f(i, oi, d, n)
             }
         }
@@ -688,13 +683,11 @@ class CosseratRod(
     fun penetration(): Double = synchronized(lock) {
         var d = Double.NEGATIVE_INFINITY
         if (obstacles.isEmpty()) return@synchronized d
+        val scratch = DoubleArray(3)
         for (i in 0..segments) {
             val o = 3 * stride * i
             for (ob in obstacles) {
-                val di = when (ob) {
-                    is Obstacle.Plane -> radius - ((points[o] - ob.point[0]) * ob.normal[0] + (points[o + 1] - ob.point[1]) * ob.normal[1] + (points[o + 2] - ob.point[2]) * ob.normal[2])
-                    is Obstacle.Ball -> radius + ob.radius - sqrt(sq(points[o] - ob.centre[0]) + sq(points[o + 1] - ob.centre[1]) + sq(points[o + 2] - ob.centre[2]))
-                }
+                val di = ob.penetration(points[o], points[o + 1], points[o + 2], scratch, radius)
                 d = max(d, di)
             }
         }

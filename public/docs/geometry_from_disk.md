@@ -364,11 +364,10 @@ Three details in that output are easy to miss:
 
 ## Missing formats and missing features
 
-**CAD formats** do not go through `meshFromAnyFile`: calling it on a `.step` throws rather than
-returning an empty mesh. To read STEP, use [Springrep](springrep.md) and its `Brep.readStep`, then
-tessellate the result if you need a mesh. Alternatively, export STL from your CAD tool.
-Rhino's `.3dm` is supported separately: Field reads the render mesh Rhino saves with a surface, or
-tessellates the surface itself where the file was saved small; see [Rhino files](rhino_files.md).
+To read STEP, pass the file's text to [Springrep](springrep.md) with `Brep.readStep`, then
+tessellate the solid if you need a mesh. `meshFromAnyFile` throws on a `.step` file. You can also
+export STL from your CAD tool. For a `.3dm` file, [Rhino files](rhino_files.md) shows how to read the
+render meshes Rhino saved or tessellate the surfaces in a smaller file.
 
 **Textures and materials** do not come across into a `TriMesh`, which has positions, normals, uvs and
 per-vertex colours only; `assimpToTriMesh` drops the material. For a textured, rendered model use
@@ -416,8 +415,8 @@ val binning = SplatTiles.bin(cloud, 40_000, view)
 showImage(SplatTiles.render(binning).image.toArgb(), view.width, view.height)
 ```
 
-Tiles are not equally expensive. The box below counts the splats in each tile of that view and
-draws the counts as a heat map, one cell per tile, on a log scale:
+Where does the work go? The box below counts how many splats touch each tile and shows the
+counts on a log scale, with one cell per tile:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/geometry_from_disk/splat_tiles_heat.png" wait="9.0" capture="box" open-outputs="true" padding="20"}
 val count = 40_000
@@ -461,8 +460,8 @@ binning. On a 10-core M1 Max, with 200,000 splats and both schedules on 10 threa
 | whole cloud, 96×96 | 36 | 64,534 | yes | 9.7–11.7 ms | 15.2 ms | 34.0 ms |
 | whole cloud, 96×96 | 36 | 64,534 | no | 42.2–49.2 ms | 31.9 ms | 37.5 ms |
 
-Each time is the median of five runs. Raster order is a range because it was measured twice, once
-beside each balanced schedule, and the two medians show how much the machine itself moves.
+Each time is a median of five runs. The raster-order column shows the range between two medians,
+one measured alongside each balanced schedule.
 
 Balancing helps only when there are too few tiles for the workers to even out. On the 96×96 view,
 with 36 tiles for 10 threads and every pixel blended, the busiest thread worked 1.3 to 1.5 times as
@@ -518,8 +517,8 @@ image checked against `SplatRaster`, the heat map, and the timing on the 96×96 
 Open [Splat sequence streaming](agent_transcripts.md#splat_sequence_streaming) beneath a
 renderer. Point `sequenceDir` at a directory of PlayCanvas `.compressed.ply` frames. The box
 shows several offsets into the sequence around the viewer and packs them into one GPU buffer
-for each frame. The readout separates packing time from the playback frame rate. Lower the
-number of slots when packing cannot keep up with the requested rate.
+for each frame. Read packing time alongside the playback frame rate. If packing falls behind,
+try fewer slots.
 
 ## Fixing a mesh that looks wrong
 

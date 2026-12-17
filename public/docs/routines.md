@@ -52,7 +52,8 @@ details, and the rules each run must follow, are in that routine's `ROUTINE.md` 
 
 ## The Routines page
 
-The page opens on the scheduler, then lists every routine beside the one you have chosen.
+The scheduler is at the top of the page. Pick a routine from the list to see its settings, log
+and mailbox.
 
 ![The top of the Routines page: Field's scheduler running seven routines, last woken just now, with Reinstall and Stop the scheduler](assets/routines/overview.jpg)
 
@@ -71,14 +72,14 @@ reads "could not sign in" in its history, since it did nothing else.
 
 ### Choosing when, and who runs it
 
-Choose a routine in the list, and its **Schedule & runner** tab is where you decide whether Field
-runs it on this machine, when, and with which agent.
+Open a routine's **Schedule & runner** tab to turn it on for this machine and choose its time
+and agent.
 
 ![The Schedule & runner tab for Nightly CI: Field runs it is ticked, the schedule is 32 0 * * * (every day at 00:32), the runner claude, the model claude-opus-5-5 and the effort the agent's default, with Run now and Save; below, on black, what it runs as, its next run, its health, what schedules it (Field's scheduler, and a paused Claude scheduled task), what it is allowed and what it needs. The list on the left shows each routine's schedule, runner and recent runs](assets/routines/schedule.jpg)
 
 Turn on **Field runs it**, and set the time if the suggested one does not suit you; the line under
-the schedule reads it back in words. An agent routine also takes a runner (Claude Code, Codex or
-Field's own AI4), a model and a reasoning effort. A routine can recommend all three in its
+the schedule reads it back in words. An agent routine also takes a runner (Claude Code, Codex, Pi or Field's own AI4), a model and a
+reasoning effort. A routine can recommend all three in its
 `ROUTINE.md`, and the recommendation shows in a field you leave empty; what you type wins, for this
 computer. **Save** and **Run now** sit beside the settings, and while a run is going **Run now**
 becomes **Stop this run**.
@@ -123,14 +124,14 @@ journal:
 
 ### Picking a run up again
 
-Open a run's log, and two buttons sit above it. **Continue in Claude Code** (or **in Codex**)
-opens that run's own conversation again in a Field terminal page, in the folder it ran in, so you
-can ask what it was thinking or tell it to try something else; it signs in with the same token the
-run used. Every run started by Field's runner from 3 December on keeps its session for this.
-**Hand off to a new session** is for a run whose session is gone, or one too long to carry on
-usefully: it writes a brief of the run (how it ended, what it said last, the branches it names and
-what it left in its mailbox) and starts a fresh session of the same agent that reads the brief and
-begins by telling you what the run did.
+Open a run's log and choose **Continue in Claude Code** (or **in Codex**) to ask the agent about
+its work or have it try something else. Field reopens the conversation in a terminal page, in the
+run's folder and with the same sign-in token. Runs started by Field's runner from 3 December on
+keep their sessions.
+
+If the session is gone or has grown too long, choose **Hand off to a new session**. The new
+session starts with a brief that includes the outcome, the agent's last message, the branches it
+named and any mail it left. Its first reply tells you what the run did.
 
 The same two are a command away: `python3 tools/routines.py resume <routine> <log>` and
 `python3 tools/routines.py handoff <routine> <log>`, where `<log>` is a run's log under
@@ -150,9 +151,8 @@ its own answer. A routine's message is written in Markdown and shown formatted; 
 shows the text as written, with your notes in the same places. You can also write a message of your
 own.
 
-Nothing you write acts at once. Your messages wait until that routine's next run, which reads them
-before it does anything else and marks them delivered: a reply to the scout's digest tonight is read
-at tomorrow's scout run. The routines that run a script, such as `feel-bench` and `reap-worktrees`,
+Write back tonight and the scout will read your reply at tomorrow's run. Each agent routine reads
+and marks its mail delivered before it starts work. The routines that run a script, such as `feel-bench` and `reap-worktrees`,
 do not read mail. For guidance every run should follow, use the standing note on the **Prompt** tab
 instead.
 
@@ -289,6 +289,4 @@ in its report. The file format, and how to add a routine of your own, are in [`r
   routine file format, the scheduler's configuration and how to add a routine of your own.
 - [`routines/MAILBOX.md`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/MAILBOX.md):
   what a run may post to you, and how it reads your answers.
-- Open questions: a run's session is kept only from 3 December, so older runs can only be handed off;
-  Pi is not yet a routine runner, though it can resume sessions the same way; and **Continue** opens a
-  terminal of its own rather than a box on your canvas.
+- For older runs without a saved session, use **Hand off to a new session** in the **Runs** tab.

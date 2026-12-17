@@ -306,6 +306,381 @@ are the disks. Drag one, resize it, delete it, or draw a new ellipse or a freeha
 the frame, coloured red, blue or anything else, and the render window starts again from speckle
 with the new boundary. Running `wos solve` again puts the two starting disks back.
 
+## Many points at once: coupled walks
+
+Every pixel of the GPU solve walks on its own, so neighbouring pixels err independently and the
+picture starts as speckle. [Constellations of Clusters](https://arxiv.org/abs/2612.21450)
+(arXiv:2612.21450) solves many points together instead. It groups nearby query points into
+clusters and couples their walks so that they *merge*: once two walks land on the same point they
+are the same walk from then on, and the rest of it is paid for once. Each walk still has exactly
+the law of an independent walk, so no point's answer is biased; what changes is that neighbours now
+err together, and merged walks are cheap. `CoupledWalks` is that method built on this page's
+solver, written from the paper's description.
+
+Two walks can only merge if their next steps can land on the same point. A jump to the rim of a
+circle cannot do that: two different circles share at most two points. So the coupled walks use
+the other form of the mean-value property, that a harmonic function's value is also its average
+over the whole disk, and jump to a uniformly random point *inside* the largest empty disk. Two such
+disks overlap, and a maximal coupling makes the second walk land exactly on the first walk's new
+point as often as the overlap allows, about the overlap's share of its disk; otherwise it lands
+somewhere the first walk was unlikely to go.
+
+### Walks merging
+
+Sixteen query points, one cluster, one walk each. Every round, each walk still going couples its
+jump to its nearest neighbour's. A walk that merges ends at a white dot on its partner's path, and
+the dot at the head of each walk still going grows with the number of walkers riding on it. Most
+of the sixteen have merged within a few rounds, and only a handful of walks reach the boundary:
+
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/walk_on_spheres/coupled-merge.mp4" duration="14" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="cluster" wait="0.5" timeout="300" w="760" h="600" embed=true name="wos-coupled-merge" alt="the square with its red and blue walls and disks; sixteen white dots in a 4 by 4 patch each start a coloured walk; round by round most of the walks end at white dots on a neighbour's path while a few heads grow as they collect riders, until two or three walks reach a wall or a disk and the patch starts again"}
+import afield.graphics.render.color
+import afield.graphics.render.thickness
+import afield.simulation.pde.*
+import kotlin.random.Random
+
+fun ring(cx: Double, cy: Double, r: Double) =
+    FLine().also { f ->
+        for (k in 0..64) {
+            val a = 2 * PI * k / 64
+            if (k == 0) f.moveTo(cx + r * cos(a), cy + r * sin(a)) else f.lineTo(cx + r * cos(a), cy + r * sin(a))
+        }
+    }
+
+// the square from the top of the page
+val boundary = WosBoundary.pieces(
+    [
+        FLine().moveTo(-1, 1).lineTo(1, 1) to 1.0,
+        FLine().moveTo(-1, -1).lineTo(1, -1) to -1.0,
+        FLine().moveTo(-1, -1).lineTo(-1, 1) to 0.0,
+        FLine().moveTo(1, -1).lineTo(1, 1) to 0.0,
+        ring(0.35, -0.2, 0.28) to 1.0,
+        ring(-0.45, 0.4, 0.15) to -1.0,
+    ],
+)
+val coupled = CoupledWalks(WalkOnSpheres(boundary, epsilon = 0.01))
+
+// one cluster: a 4 x 4 patch of query points, 0.15 apart
+val xs = DoubleArray(16) { -0.42 + 0.15 * (it % 4) }
+val ys = DoubleArray(16) { -0.62 + 0.15 * (it / 4) }
+
+val s = 200.0
+fun at(x: Double, y: Double) = vec(x * s, -y * s)
+fun tint(v: Double) =
+    if (v > 0.5) vec(0.80, 0.20, 0.15, 1.0) else if (v < -0.5) vec(0.13, 0.35, 0.75, 1.0) else vec(0.5, 0.5, 0.5, 1.0)
+fun dot(x: Double, y: Double, r: Double, c: Vec4) = ring(at(x, y).x.d, at(x, y).y.d, r).also {
+    it.color = c
+    it.filled = true
+}
+
+val walls = ArrayList<FLine>()
+walls += FLine().moveTo(at(-1.0, 1.0)).lineTo(at(1.0, 1.0)).also { it.color = tint(1.0) }
+walls += FLine().moveTo(at(-1.0, -1.0)).lineTo(at(1.0, -1.0)).also { it.color = tint(-1.0) }
+walls += FLine().moveTo(at(-1.0, -1.0)).lineTo(at(-1.0, 1.0)).also { it.color = tint(0.0) }
+walls += FLine().moveTo(at(1.0, -1.0)).lineTo(at(1.0, 1.0)).also { it.color = tint(0.0) }
+walls +=
+    ring(0.35 * s, 0.2 * s, 0.28 * s).also {
+        it.color = tint(1.0)
+        it.filled = true
+    }
+walls +=
+    ring(-0.45 * s, -0.4 * s, 0.15 * s).also {
+        it.color = tint(-1.0)
+        it.filled = true
+    }
+walls.forEach { it.thickness = 3.0 }
+
+val palette = [vec(1.0, 0.85, 0.3, 0.9), vec(0.4, 0.9, 0.6, 0.9), vec(0.9, 0.5, 1.0, 0.9), vec(0.4, 0.8, 1.0, 0.9)]
+val random = Random(4)
+var paths = coupled.trace(xs, ys, random)
+var round = 0
+var last = System.nanoTime()
+
+// which walk walker i rides on: follow its merges to the one that is still going
+fun root(i: Int): Int {
+    var p = i
+    while (paths[p].mergedInto >= 0) p = paths[p].mergedInto
+    return p
+}
+
+// One round of all the walks every 0.35 s. A walk that merges ends at a white dot on its partner;
+// the dot at the head of each walk still going grows with the number of walkers riding on it.
+loop {
+    val rounds = paths.maxOf { it.xs.size }
+    if (System.nanoTime() - last > 0.35e9) {
+        last = System.nanoTime()
+        round++
+        if (round > rounds + 6) {
+            paths = coupled.trace(xs, ys, random)
+            round = 0
+        }
+    }
+    val picture = ArrayList<FLine>(walls)
+    var going = 0
+    for ((i, p) in paths.withIndex()) {
+        val k = minOf(round, p.xs.size - 1)
+        val line = FLine().moveTo(at(p.xs[0], p.ys[0]))
+        for (j in 1..k) line.lineTo(at(p.xs[j], p.ys[j]))
+        line.color = palette[i % palette.size]
+        line.thickness = 1.5
+        picture += line
+        val ended = round >= p.xs.size - 1
+        if (ended && p.mergedInto >= 0) picture += dot(p.xs[k], p.ys[k], 3.0, vec(1.0, 1.0, 1.0, 1.0))
+        else if (ended) picture += dot(p.xs[k], p.ys[k], 6.0, tint(p.value))
+        else {
+            going++
+            // walkers already merged into this one by now
+            val riders = paths.indices.count { root(it) == i && paths[it].xs.size - 1 <= round }
+            picture += dot(p.xs[k], p.ys[k], 3.0 + 1.5 * riders, palette[i % palette.size])
+        }
+    }
+    for (i in xs.indices) picture += dot(xs[i], ys[i], 2.0, vec(1.0, 1.0, 1.0, 0.6))
+    lines(picture, channel = "cluster", w = 420.0, h = 420.0)
+    val merged = paths.count { it.mergedInto >= 0 && it.xs.size - 1 <= round }
+    markdown("summary", "round $round · 16 walks started · $merged merged · $going still walking")
+}
+```
+
+### Independent against coupled noise
+
+The same square solved on a 64 × 64 grid of points, three ways: 16 independent walks per point,
+16 coupled walks per point in clusters 0.25 wide, and coupled walks given as many steps as the
+independent ones took. The second row is each one's error against a reference of 1024 coupled
+walks from another seed:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/walk_on_spheres/coupled-noise.png" wait="2" capture="box" open-outputs="true" timeout="600" embed=true name="wos-coupled-noise" alt="top row, three solutions of the square side by side: the independent one speckled pixel by pixel, the coupled one at the same walk count blotchy in square patches, the coupled one at the same cost nearly smooth; bottom row, their errors: fine red and blue speckle, larger patches, and a pale field; a table below gives RMS error 0.169, 0.153 and 0.070, neighbour-difference error 0.227, 0.149 and 0.067, and walk steps 1.25 million, 0.23 million and 1.23 million"}
+import afield.simulation.pde.*
+
+fun ring(cx: Double, cy: Double, r: Double) =
+    FLine().also { f ->
+        for (k in 0..64) {
+            val a = 2 * PI * k / 64
+            if (k == 0) f.moveTo(cx + r * cos(a), cy + r * sin(a)) else f.lineTo(cx + r * cos(a), cy + r * sin(a))
+        }
+    }
+
+val boundary = WosBoundary.pieces(
+    [
+        FLine().moveTo(-1, 1).lineTo(1, 1) to 1.0,
+        FLine().moveTo(-1, -1).lineTo(1, -1) to -1.0,
+        FLine().moveTo(-1, -1).lineTo(-1, 1) to 0.0,
+        FLine().moveTo(1, -1).lineTo(1, 1) to 0.0,
+        ring(0.35, -0.2, 0.28) to 1.0,
+        ring(-0.45, 0.4, 0.15) to -1.0,
+    ],
+)
+val walks = CoupledWalks(WalkOnSpheres(boundary, epsilon = 0.005))
+
+// a 64 x 64 grid of query points over the square
+val n = 64
+val xs = DoubleArray(n * n) { -1 + (it % n + 0.5) * 2.0 / n }
+val ys = DoubleArray(n * n) { -1 + (it / n + 0.5) * 2.0 / n }
+
+// the same 16 walks per point, independent and coupled in 0.25-wide clusters
+val independent = walks.solve(xs, ys, walks = 16, coupled = false)
+val coupled = walks.solve(xs, ys, walks = 16, clusterSize = 0.25)
+// coupled again, with as many walks as the independent steps would pay for
+val sameCostWalks = (16.0 * independent.steps / coupled.steps).toInt()
+val sameCost = walks.solve(xs, ys, walks = sameCostWalks, clusterSize = 0.25, seed = 7)
+// the reference: 1024 coupled walks per point, from a different seed
+val reference = walks.solve(xs, ys, walks = 1024, clusterSize = 0.25, seed = 99)
+
+fun rmse(a: DoubleArray) = sqrt(a.indices.sumOf { (a[it] - reference.values[it]).let { e -> e * e } } / a.size)
+// error in the difference between horizontal neighbours: how speckled the picture is
+fun speckle(a: DoubleArray): Double {
+    var s = 0.0
+    var count = 0
+    for (i in a.indices) if (i % n < n - 1) {
+        val e = (a[i + 1] - a[i]) - (reference.values[i + 1] - reference.values[i])
+        s += e * e
+        count++
+    }
+    return sqrt(s / count)
+}
+
+// side by side, with a blank column between: independent, coupled, coupled at the same cost
+fun row(vararg images: DoubleArray, gap: Double = 0.0) =
+    Array(n) { r ->
+        images.flatMap { img -> (0 until n).map { img[r * n + it] } + List(3) { gap } }.dropLast(3).toDoubleArray()
+    }
+showHeatmap(
+    row(independent.values, coupled.values, sameCost.values),
+    colormap = "coolwarm",
+    channel = "solution",
+    width = 900,
+    vmin = -1.0,
+    vmax = 1.0,
+    smooth = false,
+)
+val err = { a: DoubleArray -> DoubleArray(a.size) { a[it] - reference.values[it] } }
+showHeatmap(
+    row(err(independent.values), err(coupled.values), err(sameCost.values)),
+    colormap = "coolwarm",
+    channel = "error",
+    width = 900,
+    vmin = -0.4,
+    vmax = 0.4,
+    smooth = false,
+)
+markdown(
+    "numbers",
+    """
+    | | walks per point | RMS error | neighbour-difference error | walk steps |
+    |---|---|---|---|---|
+    | independent | 16 | ${rmse(independent.values).f3} | ${speckle(independent.values).f3} | ${independent.steps} |
+    | coupled | 16 | ${rmse(coupled.values).f3} | ${speckle(coupled.values).f3} | ${coupled.steps} |
+    | coupled, same cost | $sameCostWalks | ${rmse(sameCost.values).f3} | ${speckle(sameCost.values).f3} | ${sameCost.steps} |""".trimIndent(),
+)
+```
+
+At the same walk count, the RMS error per point is the same within noise (0.169 against 0.153);
+that is the coupling keeping each walk's law. The error is now in patches the size of a cluster
+rather than in single pixels, so the difference between two neighbours is a third less wrong, and
+the coupled solve took a fifth of the steps (232 231 against 1 248 911). Given those steps back, it
+runs 86 walks per point and halves the error, to 0.070. The patches have square edges because
+clusters are square tiles and every tile draws the same random numbers for its walk number w, so
+neighbouring tiles walk alike without being coupled to each other.
+
+The unit test `CoupledWalksTest` measures the same thing where the answer is exact, harmonic data
+on the unit disk, at 64 points 0.05 apart, 32 walks each, over 30 runs:
+
+| 32 walks per point | RMS error | neighbour-difference error | steps per solve |
+|---|---|---|---|
+| independent | 0.139 | 0.198 | 62 235 |
+| coupled (one cluster) | 0.138 | 0.101 | 8 876 |
+
+At equal cost, 16 independent walks give an RMS error of 0.198, and the 116 coupled walks the same
+steps buy give 0.088.
+
+### Error against cost
+
+Error against the work done, for 4 to 128 walks per point at 256 points on the unit disk, each
+averaged over six runs. Coupled walks reach any error for a fraction of the steps:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/walk_on_spheres/coupled-cost.png" wait="2" capture="box" open-outputs="true" timeout="600" embed=true name="wos-coupled-cost" alt="log-log chart of RMS error against walk steps per point; the blue independent line runs from 0.28 at about 120 steps down to 0.06 at 4000; the green coupled line lies well to its left, from 0.28 at about 30 steps to 0.07 at 850"}
+import afield.simulation.pde.*
+
+// harmonic data on the unit disk, so the exact answer is known everywhere
+val u = { x: Double, y: Double -> x * x - y * y + 0.5 * x }
+val n = 128
+val disk = WosBoundary.polygon(
+    DoubleArray(n) { cos(2 * PI * it / n) },
+    DoubleArray(n) { sin(2 * PI * it / n) },
+    u,
+)
+val walks = CoupledWalks(WalkOnSpheres(disk, epsilon = 1e-3))
+
+// a 16 x 16 grid of points over the middle of the disk
+val xs = DoubleArray(256) { -0.6 + 0.08 * (it % 16) }
+val ys = DoubleArray(256) { -0.6 + 0.08 * (it / 16) }
+
+// for each walk count, RMS error over the grid and steps per point, both averaged over 6 runs
+fun curve(coupled: Boolean): Pair<List<Double>, List<Double>> {
+    val cost = ArrayList<Double>()
+    val error = ArrayList<Double>()
+    for (count in [4, 8, 16, 32, 64, 128]) {
+        var se = 0.0
+        var steps = 0L
+        for (run in 0 until 6) {
+            val r = walks.solve(xs, ys, count, clusterSize = 0.32, coupled = coupled, seed = 10L + run)
+            steps += r.steps
+            se += xs.indices.sumOf { (r.values[it] - u(xs[it], ys[it])).let { e -> e * e } }
+        }
+        cost += steps / 6.0 / xs.size
+        error += sqrt(se / 6 / xs.size)
+    }
+    return cost to error
+}
+val (ic, ie) = curve(coupled = false)
+val (cc, ce) = curve(coupled = true)
+
+val chart = Chart(
+    title = "Error against cost, 256 points on the unit disk",
+    xLabel = "walk steps per point",
+    yLabel = "RMS error",
+)
+chart.xKind = ScaleKind.LOG
+chart.yKind = ScaleKind.LOG
+chart.line("independent", ic, ie)
+chart.points("independent", ic, ie)
+chart.line("coupled", cc, ce)
+chart.points("coupled", cc, ce)
+showChart(chart)
+```
+
+### The heat equation, with walls that change
+
+The paper's walks extend to the heat equation, and `HeatWalks` is that extension:
+`∂u/∂t = κ Δu` inside a boundary whose temperature can change over time, from a starting
+temperature everywhere. A walk runs backwards in time from the point asked about, by Gaussian steps
+no longer than a fifth of the distance to the wall, until it reaches the wall, where it reports the
+wall's temperature at that earlier time, or time zero, where it reports the starting temperature.
+Walks from one cluster share their time steps so that two that merge agree on time as well as
+place, and a walk much nearer the wall than the rest of its cluster leaves it and finishes alone,
+so that one walk crawling along a wall does not hold the others to its tiny steps.
+
+Here the walls of the square carry a hot spot running anticlockwise and a cold one clockwise, and
+the inside starts at zero. Each frame solves the whole grid again at the frame's time: on the left
+8 independent walks per point, on the right coupled walks given the same number of steps, which
+buys about 38 walks per point:
+
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/walk_on_spheres/coupled-heat.mp4" video-width="760" video-crf="32" duration="20" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="heat" wait="4" timeout="400" w="900" h="640" embed=true name="wos-coupled-heat" alt="two squares side by side, white inside, a red hot spot and a blue cold spot travelling round their walls in opposite directions with warmth and cold diffusing in behind them; the left square is speckled pixel by pixel, the right one smooth apart from faint square patches"}
+import afield.simulation.pde.*
+
+// The square [-1, 1]², its walls at a temperature that moves: a hot spot runs anticlockwise
+// round the walls and a cold one clockwise. p is the distance along the walls, 0 to 8.
+fun along(x: Double, y: Double) =
+    if (y <= -0.999) x + 1 else if (x >= 0.999) 3 + y else if (y >= 0.999) 5 - x else 7 - y
+fun spot(p: Double, centre: Double): Double {
+    val d = ((p - centre) % 8 + 12) % 8 - 4 // signed distance round the loop
+    return exp(-d * d / 0.15)
+}
+fun wall(x: Double, y: Double, t: Double) = spot(along(x, y), 1.2 * t) - spot(along(x, y), 4 - 0.8 * t)
+
+val square =
+    WosBoundary.polygon(doubleArrayOf(-1.0, 1.0, 1.0, -1.0), doubleArrayOf(-1.0, -1.0, 1.0, 1.0)) { _, _ -> 0.0 }
+// starts cold-neutral (0) everywhere; heat diffuses in from the walls
+val heat = HeatWalks(square, kappa = 0.15, boundaryValue = ::wall)
+
+val n = 48
+val xs = DoubleArray(n * n) { -1 + (it % n + 0.5) * 2.0 / n }
+val ys = DoubleArray(n * n) { -1 + (it / n + 0.5) * 2.0 / n }
+
+// the walls as a one-cell frame round the solved grid
+fun framed(values: DoubleArray, t: Double) =
+    Array(n + 2) { r ->
+        DoubleArray(n + 2) { c ->
+            val x = -1 + (c - 0.5) * 2.0 / n
+            val y = -1 + (r - 0.5) * 2.0 / n
+            if (r == 0 || c == 0 || r == n + 1 || c == n + 1) wall(x.coerceIn(-1.0, 1.0), y.coerceIn(-1.0, 1.0), t)
+            else values[(r - 1) * n + (c - 1)]
+        }
+    }
+
+// Each frame solves the whole grid afresh at time t: 8 independent walks per point beside coupled
+// walks given the same number of steps.
+var t = 0.5
+var coupledWalks = 8
+loop {
+    val independent = heat.solve(xs, ys, t, walks = 8, coupled = false, seed = t.hashCode().toLong())
+    val coupled = heat.solve(xs, ys, t, walks = coupledWalks, clusterSize = 0.25, seed = t.hashCode().toLong())
+    // keep the coupled solve at the independent one's cost
+    coupledWalks = (coupledWalks * independent.steps.toDouble() / coupled.steps).toInt().coerceIn(8, 256)
+    val a = framed(independent.values, t)
+    val b = framed(coupled.values, t)
+    val both = Array(n + 2) { r -> a[r] + DoubleArray(3) + b[r] }
+    showHeatmap(both, colormap = "coolwarm", channel = "heat", width = 820, vmin = -0.6, vmax = 0.6, smooth = false)
+    markdown(
+        "about",
+        "t = ${t.f2} · left: 8 independent walks per point · right: $coupledWalks coupled walks per point, " +
+            "same steps (${independent.steps} vs ${coupled.steps})",
+    )
+    t += 0.1
+}
+```
+
+All four boxes are in one document, [walk_on_spheres_coupled](offline.html?file=assets/walk_on_spheres_coupled/metadata.edn):
+open it in Field and run each box.
+
 ## Field's other Laplace solvers
 
 Walk on Spheres is one of several places where Field solves an equation built on the Laplacian,
@@ -339,3 +714,6 @@ the whole field to a tight tolerance.
 - [Drawing and Notation](drawing_and_notation.md) for reading and writing the drawing layer from box code.
 - The paper, [arXiv:2612.06344](https://arxiv.org/abs/2612.06344), for Walk on Stars (Neumann
   boundaries) and the kinetic Gaussian level-set walks this is meant to grow into.
+- [Constellations of Clusters](https://arxiv.org/abs/2612.21450) (arXiv:2612.21450), the coupled
+  walks above, for what is not built here: pilot-chosen random numbers between clusters, sample
+  allocation and the gradient-domain reconstruction that turns correlated error into lower error.

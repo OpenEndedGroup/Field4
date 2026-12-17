@@ -276,10 +276,10 @@ previous snapshot is what colours each figure by whether it rose or fell.
 `fieldStats` computes the statistics on the GPU and never brings raw samples
 back. Each recording call combines values across its subgroup, and a follow-up
 compute pass combines those partial results into exact per-channel statistics
-(count, mean, variance, min, max, sum) plus a quantile sketch. The sketch's `sketchSize` centroids
-are read off a sample of about eight times as many recorded values, taken from the invocations whose
-ids hash under a threshold, so it is the same invocations every frame: at the default 256, the
-quantiles are about a percentile point out at the quartiles, and they hold still when the values do.
+(count, mean, variance, min, max, sum) plus a quantile sketch. To build the sketch, Field takes
+about `8 × sketchSize` values, sorts them, and takes `sketchSize` evenly spaced values as centroids.
+It chooses which invocations to sample by hashing their IDs, so a steady set of values gives you
+a steady sketch. At the default size of 256, the quartiles are about a percentile point out.
 The results stay in a buffer that other shaders can read, which the CPU probe
 cannot offer: a shader can react to the statistics without a trip through the
 CPU.
@@ -516,10 +516,9 @@ control loop and switch on `fieldProbe` only while you are looking.
 
 ## Close the loop on a distribution
 
-A threshold keyed to the middle of a value range can stop working when the input
-gets brighter or its spread shrinks. To keep several parts of the range steady
-at once, measure quantiles, then let the controller learn how each adjustable
-parameter moves those quantiles.
+Suppose you're thresholding a signal and the whole input gets brighter. You could move the
+threshold, but what if the range of values has narrowed too? Measure several quantiles at once
+and let the controller learn how its offset and span controls move them.
 
 [Open the feedback starting point](agent_transcripts.md#adaptive_distribution_feedback).
 Run **Calibrate a distribution with feedback**. The box uses a deterministic
@@ -578,8 +577,8 @@ written directly in GLSL, [read a quantile on the GPU](#glsl-side-reading-on-the
 - **Dropped partials.** If `fieldStats` reports `droppedPartials > 0`, its partial
   buffer overflowed; raise `maxPartials`.
 - **Strobing.** `stats.strobeFrames = 4` records one workgroup in four each frame and publishes
-  once all four slices are in, so recording costs about a quarter as much and the statistics are
-  four frames old. `stats.sketchHalfLife` smooths the quantile sketch across publications, and
-  `stats.sketchDeadband` leaves it alone until it moves more than sampling noise would. All three
-  change while the box runs; [Settling](stacksl_examples.md#settling-the-sample-the-half-life-and-the-deadband) shows
-  what each does to a percentile.
+  a new result every four frames, after all four slices are in. That costs about a quarter as much
+  to record. `stats.sketchHalfLife` smooths the sketch from one update to the next, and
+  `stats.sketchDeadband` lets you ignore changes about the size of sampling noise. You can change
+  all three while the box runs. [Settling](stacksl_examples.md#settling-the-sample-the-half-life-and-the-deadband)
+  shows what each does to a percentile.

@@ -1368,47 +1368,54 @@ draws the same picture. The GPU can add one. RectSL's two shader programs, a
 `material` quote and a distance-field look's `memory`, are StackSL, and they take
 StackSL's state words: `<<name` and `>>name`, `latch`, `follow`, `age` and `rising`
 ([StackSL cheatsheet](stacksl_cheatsheet.md#state-from-frame-to-frame)). Each pixel
-keeps its own values in the box's state block, the one StackSL slots and plain GLSL's
-`fieldStateGet` use, which the box makes with `stateHere(capacity = …)` before
-`moduleHere`. The capacity is the number of pixels in the window.
+keeps its own values in the box's state block, shared with StackSL slots and plain GLSL's
+`fieldStateGet`. Call [`stateHere`](reference/graphics.md#shaders-kt--statehere) before
+`moduleHere` and give it room for every framebuffer pixel, including the window's display scale.
 
-A look's `memory` is the one to reach for, because a distance field runs every pixel
-every frame. Each pixel runs the program over `vec4(coverage, distance, time, pixel)`,
-and the program's `.x` is the coverage the look paints. This leaves a trail behind
-every moving rect, lit at once and falling 4% of the way a frame after the rect has
-gone:
+A distance field runs on every pixel every frame. A [`RectSLSdfLook`](reference/languages.md#rectslsdflook-kt-rectslsdflook)
+passes `vec4(coverage, distance, time, pixelWidth)` to its [`memory`](reference/languages.md#rectslsdflook-kt--rectslsdflook--memory)
+program and paints the `.x` it returns. The distance and pixel width are in wall units.
+[`RectSLGlsl.emitSdf`](reference/languages.md#rectslglsl-kt--rectslglsl--emitsdf)
+builds the distance field from the scene. [`RectSLSdfShader.fragment`](reference/languages.md#rectslsdflook-kt--rectslsdfshader--fragment)
+combines that field with the look. In the [trails starting place](agent_transcripts.md#rectsl_invocation_state_trails),
+`follow` lights each covered pixel immediately and fades it by 4% of its remaining coverage per
+frame after the rect moves away. Change `0.04` to `0.20` and rerun the scene box to shorten the trail.
 
 ```diffstatic {data-lang=kotlin}
-val look = RectSLSdfLook.preset("fill").copy(name = "trail", memory = "input x 1 0.04 follow")
+val memoryProgram = "input x 1 0.04 follow"
+val look = RectSLSdfLook.preset("fill").copy(name = "trail", memory = memoryProgram)
+val distanceField = RectSLGlsl.emitSdf(program, "scene", look.emitOptions())
 
 stateHere(capacity = 1_440_000, registers = 1)
 once.vertex { RectSLSdfShader.VERTEX }
-fragment = RectSLSdfShader.fragment(RectSLGlsl.emitSdf(program, "scene", look.emitOptions()), look)
+fragment = RectSLSdfShader.fragment(distanceField, look)
 val module = moduleHere {
     blend = false
     depthTest = false
+    primitiveType = triangles
 }
 ```
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="rectsl_state_renderer" transcript="dev_docs/agents/transcripts/rectsl_invocation_state_trails.yaml" screenshot="assets/rectsl/rectsl-state-trails.png" wait="3" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="rectsl-state-trails" alt="Six light blue blades on a dark grey wall, swept to the lower left. Behind the leading blade a fan of fainter copies trails off, each a little dimmer than the one in front: where each blade was on earlier frames, fading"}
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="rectsl_state_renderer" transcript="dev_docs/agents/transcripts/rectsl_invocation_state_trails.yaml" screenshot="assets/rectsl/rectsl-state-trails.png" wait="3" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="rectsl-state-trails" alt="Overlapping light-blue blades sweep across a dark grey wall, leaving a fan of fainter silhouettes where the blades passed on earlier frames"}
 // The transcript draws six sweeping blades with the trail look above, in its own window.
 ```
 
-Other memories:
+Try these programs in a fresh copy of the scene. When you swap state words in a running
+scene, the old shader can still hold its registers while the replacement compiles.
 
 ```diffstatic {data-lang=stacksl}
 input x 0.5 > age 20 / 1 min          // brighter the longer a pixel has been covered
 input x 0.5 > rising 1 0.08 follow    // a flash where a rect arrives
-input x 0.6 0.4 latch                 // an edge that does not flicker as a rect slows
+input x 0.6 0.4 latch                 // switch on above 0.6 and off below 0.4
 ```
 
 A `material` keeps state the same way, per fragment of its rect. A fragment runs only
 where its rect covers the pixel, so a material's memory pauses where the rect is not
 and carries on when it comes back.
 
-Each name, and each `latch`, `follow`, `age` and `rising`, takes one register, 40 bytes
-a pixel: one register over a 1600 × 900 window is 55 MiB. Replay
-`dev_docs/agents/transcripts/rectsl_invocation_state_trails.yaml` to see the trails.
+Each named value and each use of `latch`, `follow`, `age` or `rising` takes one register at
+40 bytes per pixel. One register across 1600 × 900 pixels uses 55 MiB. The flash example
+combines `rising` with `follow`, so set `registers = 2` for that program.
 
 ??? aside "Agents: how RectSL reaches the block"
     A scene compiles before any box or block exists, so its state words cannot be handed

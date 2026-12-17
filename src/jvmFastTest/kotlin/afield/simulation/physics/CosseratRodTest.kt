@@ -4,6 +4,7 @@ import afield.math.linalg.vec
 import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -111,4 +112,61 @@ class CosseratRodTest {
         assertTrue(abs(cable.length() - 0.37) < 0.004, "cable at ${cable.length()}")
         assertTrue(abs(rod.tip()[0]) > 0.05, "arm did not bend")
     }
+
+    private fun dropOnto(vararg colliders: Collider): CosseratRod {
+        val rod = CosseratRod(
+            length = 0.6, radius = 0.01, youngsModulus = 2e6, segments = 24, degree = 4, clamped = false,
+            basePosition = vec(-0.3, 0.4, 0), baseDirection = vec(1, -0.1, 0),
+        )
+        rod.obstacles += colliders
+        rod.damping = 0.005
+        return rod
+    }
+
+    @Test
+    fun rodDrapesOverACapsule() {
+        // A rail across the drop, along z: the rod folds over it with both ends hanging.
+        val rail = CapsuleCollider(0f, 0.2f, -0.3f, 0f, 0.2f, 0.3f, 0.05f)
+        val rod = dropOnto(rail)
+        var worst = Double.NEGATIVE_INFINITY
+        repeat(960) { rod.step(); worst = maxOf(worst, rod.penetration()) }
+        val mid = rod.node(12)
+        println("capsule: penetration ${worst / rod.radius} r, KE ${rod.kineticEnergy()}, middle ${mid.toList()}")
+        // The landing sinks deepest (about 0.09 r); at rest the spring holds it far shallower.
+        assertTrue(worst < 0.15 * rod.radius, "penetrates ${worst / rod.radius} radii on landing")
+        // The whole hanging weight rests on the few nodes over the rail, so it sits deeper than on flat ground.
+        assertTrue(rod.penetration() < 0.03 * rod.radius, "rests ${rod.penetration() / rod.radius} radii deep")
+        assertTrue(abs(mid[1] - 0.26) < 0.02, "middle node should rest on top of the rail at y ≈ 0.26: ${mid[1]}")
+        assertTrue(rod.node(0)[1] < 0.15 && rod.tip()[1] < 0.15, "both ends should hang below the rail")
+    }
+
+    @Test
+    fun rodRestsOnABoxAndTheGround() {
+        val crate = BoxCollider(-0.1f, 0f, -0.2f, 0.4f, 0.15f, 0.2f, inside = false)
+        val rod = dropOnto(crate, CosseratRod.Obstacle.ground())
+        var worst = Double.NEGATIVE_INFINITY
+        repeat(1200) { rod.step(); worst = maxOf(worst, rod.penetration()) }
+        val ke = rod.kineticEnergy()
+        println("box: penetration ${worst / rod.radius} r, KE $ke, tip ${rod.tip().toList()}, base ${rod.node(0).toList()}")
+        assertTrue(worst < 0.15 * rod.radius, "penetrates ${worst / rod.radius} radii on landing")
+        assertTrue(rod.penetration() < 0.01 * rod.radius, "rests ${rod.penetration() / rod.radius} radii deep")
+        assertTrue(ke < 1e-4, "still moving: KE $ke")
+        val onTop = (0..24).map { rod.node(it) }.count { it[0] in 0.0..0.3 && abs(it[1] - 0.16) < 0.01 }
+        assertTrue(onTop >= 5, "only $onTop nodes rest on the crate's lid")
+    }
+
+    @Test
+    fun obstaclesAndClothShareOneColliderObject() {
+        // One Collider serves a cloth particle (through projection) and a rod (through the query).
+        val ball = SphereCollider(0f, 0f, 0f, 0.2f)
+        val rod = dropOnto(ball)
+        ball.project(SimdVerlet.State3(
+            floatArrayOf(0f), floatArrayOf(0.1f), floatArrayOf(0f), floatArrayOf(0f), floatArrayOf(0.1f), floatArrayOf(0f),
+            FloatArray(1), FloatArray(1), FloatArray(1)
+        ))
+        repeat(240) { rod.step() }
+        assertTrue(rod.penetration() < 0.05 * rod.radius)
+        assertEquals(1, ball.contacts, "the rod's queries must not count as contacts")
+    }
 }
+

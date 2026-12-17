@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-07T14:56:12.946Z",
+  "capturedAt": "2026-12-16T12:48:08.508Z",
   "documentName": "physical_piano",
   "outputs": [
     {
@@ -163,13 +163,13 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 364,
+      "width": 441,
       "height": 40,
       "path": "outputs/13.html"
     },
     {
       "uid": "piano_string_sheet",
-      "channel": "a3",
+      "channel": "note",
       "open": true,
       "warnings": [
         "Live media omitted"

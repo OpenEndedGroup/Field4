@@ -353,10 +353,9 @@ The rectified checkerboard matches the original to a mean absolute error of 0.00
 
 ## Content-aware resizing — seam carving and calligraphic cutting
 
-Making a photo narrower by squeezing it squashes everything in it. Content-aware resizing takes the
-width out of the parts nobody will miss instead. Two methods share one energy,
-`retargetEnergy()`, the Sobel gradient of the luma. Where that energy is low, the picture is flat
-and can lose width without anyone noticing.
+To make a photo narrower, try taking width out of the sky or a blank wall and keeping the people
+the same size. Both methods below look for places to cut using `retargetEnergy()`, the Sobel
+gradient of the luma. A flat patch has low energy, so a cut through it costs less.
 
 - `seamCarve(targetWidth)` is classic seam carving (Avidan and Shamir, 2007). It removes one
   pixel-wide, top-to-bottom seam at a time, each the cheapest 8-connected path through the energy,
@@ -366,10 +365,10 @@ and can lose width without anyone noticing.
 - `calligraphicCut(targetWidth)` is *calligraphic cutting*, after
   [Wang and Akleman, "Calligraphic Cutting: Discrete Image Resizing with Cuts in Continuous Domain"](https://arxiv.org/abs/2612.11431)
   (CC BY 4.0). Each cut removes a strip one pixel wide, swept like a broad pen along a medial axis
-  that is a free curve in the continuous image domain, and the two sides are resampled back
-  together by area. The axis can lean as far as it likes between rows, so it can run along a
-  slanted edge instead of across it, and an edge it does cross is shortened, not stepped. The
-  axis is found the way the paper describes: nodes ride the image's contours from row to row,
+  that can run between pixel centres. The two sides are joined by resampling by area.
+  The axis can move more than one column per row, so the cut can follow a line that runs
+  across the rows at a shallow angle. Where it crosses an edge, it shortens the edge without
+  introducing a step. The axis is found the way the paper describes: nodes ride the image's contours from row to row,
   runs of flat or horizontal-edge pixels become sideways chains, and the cheapest path wins, tried
   top-down and bottom-up. The paper reports that richer energies did not improve the cuts, so the
   plain gradient is the only one here.
@@ -401,9 +400,10 @@ println("energy removed: seams ${carved.cost.f3}, cuts ${cut.cost.f3}")
 
 ![](assets/imaging_examples/retarget.png)
 
-On a synthetic line too slanted for a seam to follow (1.6 pixels sideways per row), taking 40 of 160
-columns out leaves the line's centre 1.17 px RMS from a straight fit after seam carving and 0.18 px
-after calligraphic cutting. `ImagingRetargetTest` measures it.
+On a synthetic line too slanted for a seam to follow (about 1.5 pixels sideways per row), taking 40
+of 160 columns out leaves the line's centre 1.17 px RMS from a straight fit after seam carving and
+0.18 px after calligraphic cutting. `ImagingRetargetTest` prints both and fails if the cut line is
+not the straighter of the two.
 
 ### Steering a cut by hand
 
@@ -436,9 +436,73 @@ showImgGrid(
 
 ![](assets/imaging_examples/retarget_steered.png)
 
-Any `Img` can be cut this way, including a video frame or a render read back from the GPU. A
-medial axis from an automatic cut can be fed back in too: `cut.seams[0]` is an `FLine` like any
-other, ready to edit.
+Any `Img` can be cut this way, including a video frame or a render read back from the GPU.
+You can also take `cut.seams[0]` from an automatic cut, edit that `FLine`, and use it for the next cut.
+
+The [content_aware_resize starting point](agent_transcripts.md#content_aware_resize) builds these
+boxes with a target-width slider. Building and editing an axis by hand is
+[`moveTo`, `lineTo` and `cubicTo`](fline_examples.md#building-paths-moveto-lineto-cubicto-close) on
+the FLine page, and the functions are listed under
+[`imaging_retarget.kt`](reference/imaging.md#imaging-retarget-kt) in the API reference.
+
+## Sharp pictures from a few hundred kernels — CutTex
+
+A picture can be stored as a list of blurry blobs instead of a grid of pixels: each blob is an
+elliptical Gaussian with a colour, and the picture is their weighted average. It is compact and
+resolution-free, but a blob has no edge, so a barcode or a letter comes out soft. CutTex, after the
+[CutTex paper](https://arxiv.org/abs/2612.07945) (arXiv:2612.07945, CC BY 4.0), gives each blob a straight
+**cut line** that clips it on one side. Two blobs cut along the same line meet in a hard edge, and the
+optimizer learns where the lines go. The paper stores colour on a mesh surface; `fitCutTex` is the
+same method on the image plane, written from the paper's description.
+
+`fitCutTex(options)` starts the kernels on a grid and runs Adam on the exact gradient of the
+squared error against your picture. `CutTexOptions(cuts = false)` drops the cut lines, which is the
+plain blob blend, so the two can be compared at the same kernel count. The `CutTexFit` it returns
+renders at any scale with `render(scale)`, draws its kernels with `kernelFLines()`, and keeps its
+loss per step in `losses`:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/imaging_examples/cuttex.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
+:::static
+val card = cutTexTestCard(64, 64) // barcode, square, disc and a diagonal, 64x64
+val opts = CutTexOptions(kernels = 128, iterations = 600)
+
+val plain = card.fitCutTex(opts.copy(cuts = false))
+val cut = card.fitCutTex(opts)
+
+showImgGrid(
+    "the reference" to cutTexTestCard(256, 256),
+    "no cuts ${plain.render().psnr(card).f1} dB" to plain.render(4.0),
+    "cuts ${cut.render().psnr(card).f1} dB" to cut.render(4.0),
+    "kernels and cuts" to cut.render().drawFLines(cut.kernelFLines(), scale = 4.0, thickness = 1.0),
+    columns = 2,
+    cellSide = 300,
+)
+showSignals(
+    "no cuts" to plain.losses, "cuts" to cut.losses,
+    channel = "loss", title = "squared error per Adam step", xTitle = "step", width = 600, height = 260,
+)
+println("edge band: no cuts ${plain.render().edgePsnr(card).f1} dB, cuts ${cut.render().edgePsnr(card).f1} dB")
+```
+
+![](assets/imaging_examples/cuttex.png)
+
+Both fits are rendered at four times the reference's resolution, which costs nothing extra because
+the kernels are continuous. `edgePsnr` counts only the pixels next to an edge of the reference, where
+a blur shows. On this card, at 128 kernels for 4,096 pixels, the cuts take the PSNR from 24.8 dB to
+37.7 dB and the edge band from 20.4 dB to 33.4 dB; `CutTexTest` measures it. The paper also gives
+each kernel a learned *virtual height*, so a higher kernel hides a lower one. Here it cost 3.8 dB overall
+for half a decibel at the edges, so it is off unless you pass `heights = true`.
+
+To watch a fit converge, pass a callback. It gets the step and the fit so far, and returning `false`
+stops early:
+
+```diffstatic {data-lang=kotlin}
+val card = cutTexTestCard(64, 64)
+card.fitCutTex(CutTexOptions(kernels = 128)) { step, fit ->
+    if (step % 50 == 0) showImgGrid("step $step" to fit.render(4.0), columns = 1)
+    true
+}
+```
 
 ## Motion
 
@@ -537,7 +601,8 @@ symmetric range around zero, the right default for anything signed.
 ## Trying it yourself
 
 The [`imaging_cv_examples`](agent_transcripts.md#imaging_cv_examples) starting point builds the
-examples on this page as live boxes. Change a sigma, a threshold or the planted motion, re-run the
+examples on this page as live boxes, and
+[`content_aware_resize`](agent_transcripts.md#content_aware_resize) builds the resizing ones. Change a sigma, a threshold or the planted motion, re-run the
 box, and watch the picture update.
 
 ??? aside "Agents: where the figures come from"
@@ -816,6 +881,9 @@ Align images or measure motion between frames. Use RANSAC when correspondences i
 | `fun Img.warpPerspective(h: Homography, outWidth: Int = width, outHeight: Int = height, bilinear: Boolean = true, border: Border = Border.ZERO): Img` | Resample through a projective transform, mapping **source → destination** (inverted internally, see `warpAffine`). Pixels whose source falls outside the image are resolved by `border`. [API](reference/imaging.md#imaging-geometry-kt). |
 | `fun Img.warpQuadToRect(quad: List<Vec2>, outWidth: Int, outHeight: Int, bilinear: Boolean = true): Img` | Rectify a quadrilateral in this image to a `outWidth x outHeight` rectangle — the "flatten the photographed page" operation, and the most immediately convincing use of a homography. [API](reference/imaging.md#imaging-geometry-kt). |
 | `fun Img.rotate(radians: Double, bilinear: Boolean = true, border: Border = Border.ZERO): Img` | Rotate about the image centre by `radians`, keeping the same canvas size. Positive angles rotate clockwise on screen (y points down). [API](reference/imaging.md#imaging-geometry-kt). |
+| `fun Img.seamCarve(targetWidth: Int, energyOf: (Img) -> Img = { it.retargetEnergy() }): RetargetResult` | Narrow to `targetWidth` by removing the cheapest 8-connected, one-pixel-wide vertical seams one at a time. `seams` holds each removed seam as an `FLine` in the original image's coordinates. [API](reference/imaging.md#imaging-retarget-kt--seamcarve). |
+| `fun Img.calligraphicCut(targetWidth: Int, reliableEnergy: Double = 0.003, reliableRatio: Double = 0.3): RetargetResult` | Narrow to `targetWidth` by calligraphic cuts: one-pixel strips swept along free medial curves and resampled shut, so a slanted edge is shortened rather than stepped. [API](reference/imaging.md#imaging-retarget-kt--calligraphiccut). |
+| `fun Img.calligraphicCutAlong(axis: FLine, removeWidth: Double): RetargetResult` | Remove one strip `removeWidth` pixels wide, fractional included, centred on a medial axis you supply as an `FLine` in pixel coordinates. [API](reference/imaging.md#imaging-retarget-kt--calligraphiccutalong). |
 | `fun opticalFlowLK(a: Img, b: Img, points: List<Vec2>, windowRadius: Int = 7, levels: Int = 3, iterations: Int = 20, minEigenvalue: Double = 1e-4, epsilon: Double = 0.01): FlowField` | Pyramidal Lucas–Kanade sparse optical flow. [API](reference/imaging.md#imaging-geometry-kt). |
 | `fun opticalFlowBlockMatch(a: Img, b: Img, step: Int = 16, blockRadius: Int = 8, maxShift: Int = 12): FlowField` | Dense block-matching flow on a regular `step`-pixel grid: for each grid cell, search `[-maxShift, maxShift]²` for the integer displacement minimising the sum of absolute differences over a `(2*blockRadius+1)²` block. Brute force, but robust to the large displacements that break Lucas–Kanade's linearisation, and it needs no gradient. [API](reference/imaging.md#imaging-geometry-kt). |
 | `fun frameDifference(a: Img, b: Img, threshold: Double = 0.0, blurSigma: Double = 0.0): Img` | Absolute frame difference, optionally thresholded to a binary motion mask. The crudest and most reliable motion cue there is; pair with `Img.open` to drop sensor noise and `Img.connectedComponents` to count what moved. [API](reference/imaging.md#imaging-geometry-kt). |

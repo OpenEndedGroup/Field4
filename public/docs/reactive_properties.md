@@ -102,8 +102,8 @@ propDown<Double>(lightLevel)
 syncToProperty("lightLevel", 0.5, min = 0.0, max = 1.0)
 ```
 
-The FieldML box reads that same slot and publishes a new reactive property.
-Try replacing the quadratic rule with a linear one.
+The FieldML box reads `lightLevel` and publishes `mappedOpacity` as another reactive property.
+Try replacing the quadratic rule with a linear one, then drag the slider again.
 
 ```diffstatic {data-lang=text}
 let measured = propDown "lightLevel" |> hostAsFloat
@@ -120,10 +120,9 @@ other spellings of inherited and reactive properties.
 
 ## A missing value runs its supplier
 
-`propDown` covers a value that changes. [`propUp`](reference/workspace.md#reactiveprops-kt--propup)
-covers a value that is not there yet: you open a
-document and run a box near the bottom of a chain before the boxes above it. **Scale** sets `scale`
-and counts its runs:
+Suppose you open a document and run a box near the bottom of a chain before the boxes above it.
+[`propUp`](reference/workspace.md#reactiveprops-kt--propup) lets that box ask for a value that
+has yet to be set. Here **Scale** sets `scale` and counts its runs:
 
 ```diffstatic {data-lang=kotlin}
 propUp<Double>(scale)

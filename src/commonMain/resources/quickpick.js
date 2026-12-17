@@ -849,20 +849,20 @@ function applySelection(box, property, onSelected) {
 }
 window.applySelection = applySelection
 
+// A small, slowly fading nudge toward things picked before, inside each group. The strong
+// effect is the "Recent" group the palette pulls to the top (palettePromoteRecent); this only
+// breaks near-ties further down. The result limit applies after the palette's own matching,
+// so a large document's matching boxes are not cut before they are scored.
 function rerank(results) {
         const now = Date.now()
-        const scored = results.map((r) => {
+        return results.map((r) => {
                 const key = `${r.provider}:${r.id}`
                 const u = anywhereUsage[key] || { count: 0, last: 0 }
-                const freq = Math.log(u.count + 1)
-                const recency = u.last ? 100000 / (now - u.last + 1000) : 0
+                const freq = 3 * Math.log(u.count + 1)
+                const recency = u.last ? 15 * Math.pow(0.5, Math.max(0, now - u.last) / (2 * 24 * 3600e3)) : 0
                 const base = r.score || 0
                 return { ...r, score: base + freq + recency, usageKey: key }
         }).sort((a, b) => Number(!!b.exactMatch) - Number(!!a.exactMatch) || b.score - a.score)
-        if (scored.length > ANYWHERE_RESULT_LIMIT) {
-            qpLog(`[anywhere] limiting results ${scored.length} -> ${ANYWHERE_RESULT_LIMIT}`)
-        }
-        return scored.slice(0, ANYWHERE_RESULT_LIMIT)
 }
 
 const paletteEscapeHtml = (value) =>
@@ -1590,6 +1590,7 @@ const paletteMountDocsFrame = (docEl, hit, query) => {
         if (!frame) return
         paletteDocsFrameTimer = setTimeout(() => {
                 if (!frame.isConnected) return
+                frame.dataset.hitUrl = hit.url
                 frame.addEventListener("load", () => paletteMarkDocsHit(frame, hit, query), { once: true })
                 frame.src = hit.url
         }, 160)
@@ -1727,6 +1728,8 @@ class FieldPaletteController {
                 this.items = []
                 this.activeIndex = -1
                 this.generation = 0
+                this.pendingGeneration = 0
+                this.acceptWhenReady = false
                 this.options = {}
                 this.root = this.createRoot()
         }
@@ -1783,8 +1786,9 @@ class FieldPaletteController {
                         }
                         const row = event.target.closest(".afield-palette-row")
                         if (!row) return
+                        // A click takes the row it hit, even one still showing from the previous keystroke.
                         this.setActive(Number(row.dataset.index || 0))
-                        this.accept()
+                        this.accept({ immediate: true })
                 })
                 root.querySelector(".afield-palette-input").addEventListener("input", () => this.refresh())
                 root.querySelector(".afield-palette-input").addEventListener("keydown", (event) => this.onKeyDown(event))
@@ -1808,6 +1812,9 @@ class FieldPaletteController {
                 input.value = options.query || ""
                 input.placeholder = options.placeholder || "Type to filter..."
                 this.root.style.display = "grid"
+                this.items = []
+                this.activeIndex = -1
+                this.acceptWhenReady = false
                 this.renderLoading()
                 this.refresh()
                 requestAnimationFrame(() => {
@@ -1886,6 +1893,10 @@ class FieldPaletteController {
                 this.root.style.display = "none"
                 this.items = []
                 this.activeIndex = -1
+                this.acceptWhenReady = false
+                this.pendingGeneration = 0
+                clearTimeout(this.staleTimer)
+                this.list().classList.remove("is-stale")
                 this.generation++
                 if (typeof this.options.onHide === "function") this.options.onHide()
                 if (options.restoreFocus) {
@@ -1918,18 +1929,37 @@ class FieldPaletteController {
                 const generation = ++this.generation
                 const value = this.input().value || ""
                 const query = this.searchQuery()
-                // Providers can be asynchronous. Enter must never accept a result from the
-                // previous query while the new catalogue/semantic results are arriving.
-                this.items = []
-                this.activeIndex = -1
-                this.renderLoading()
-                const source = this.options.getItems
-                        ? await Promise.resolve(this.options.getItems(value))
-                        : (this.options.items || [])
+                // Providers can be asynchronous. The previous query's list stays on screen until the
+                // new one is ready, so typing does not blank and regrow the palette on every key;
+                // Enter pressed meanwhile waits for the new list (accept), so it never takes a
+                // result from the previous query.
+                this.pendingGeneration = generation
+                this.acceptWhenReady = false
+                // Dim the old rows only if the new ones are slow (a cold semantic search), so
+                // ordinary typing shows no change at all until the new list replaces the old.
+                clearTimeout(this.staleTimer)
+                this.staleTimer = setTimeout(() => {
+                        if (this.pendingGeneration === generation) this.list().classList.add("is-stale")
+                }, 300)
+                let source = []
+                try {
+                        source = this.options.getItems
+                                ? await Promise.resolve(this.options.getItems(value))
+                                : (this.options.items || [])
+                } catch (error) {
+                        console.warn("palette items failed", error)
+                }
                 if (generation !== this.generation) return
+                this.pendingGeneration = 0
+                clearTimeout(this.staleTimer)
+                this.list().classList.remove("is-stale")
                 this.items = this.groupOrderItems(this.rankItems(source || [], query))
                 this.activeIndex = this.items.length ? 0 : -1
                 this.render(query)
+                if (this.acceptWhenReady) {
+                        this.acceptWhenReady = false
+                        this.accept()
+                }
         }
 
         rankItems(items, query) {
@@ -1944,7 +1974,7 @@ class FieldPaletteController {
                                 return score + (index === 0 ? 10 : 5) - Math.min(index, 40) * 0.05
                         }, 0)
                 }
-                return items
+                const ranked = items
                         .map((item, index) => {
                                 const haystack = [item.label, item.description, item.detail, item.id, item.category].filter(Boolean).join(" ")
                                 const fields = [[item.label, 1], [[item.description, item.detail].filter(Boolean).join(" "), 0.6], [[item.id, item.category].filter(Boolean).join(" "), 0.4]]
@@ -1959,7 +1989,16 @@ class FieldPaletteController {
                         })
                         .filter((entry) => !q || Number.isFinite(entry.fuzzy))
                         .sort((a, b) => Number(!!b.item.exactMatch) - Number(!!a.item.exactMatch) || b.score - a.score || a.index - b.index)
-                        .map((entry) => entry.item)
+                // Things picked recently lead, as their own group, when the palette tracks usage.
+                const { recent, rest } = typeof this.options.usage === "function"
+                        ? palettePromoteRecent(ranked, { query: q, usage: this.options.usage })
+                        : { recent: [], rest: ranked }
+                const ordered = [
+                        ...recent.map((entry) => ({ ...entry.item, category: "Recent" })),
+                        ...rest.map((entry) => entry.item),
+                ]
+                const limit = Number(this.options.limit) || 0
+                return limit > 0 ? ordered.slice(0, limit) : ordered
         }
 
         groupOrderItems(items) {
@@ -2039,9 +2078,16 @@ class FieldPaletteController {
         }
 
         renderDoc() {
+                const item = this.items[this.activeIndex]
+                // A docs page already loaded for this same hit stays put while typing refines the
+                // query; reloading its iframe on every key is the preview's own flicker.
+                const frame = this.doc().querySelector(".afield-palette-docs-frame")
+                if (item && item.docsHit && frame && frame.dataset.hitUrl === item.docsHit.url) {
+                        if (typeof this.options.onActive === "function") this.options.onActive(item)
+                        return
+                }
                 this.previewDispose?.()
                 this.previewDispose = null
-                const item = this.items[this.activeIndex]
                 if (!item) {
                         this.doc().innerHTML = `<div class="afield-palette-doc-empty">No preview available</div>`
                         return
@@ -2102,7 +2148,11 @@ class FieldPaletteController {
                 this.setActive(this.activeIndex + delta)
         }
 
-        accept() {
+        accept(options = {}) {
+                if (this.pendingGeneration && !options.immediate) {
+                        this.acceptWhenReady = true
+                        return
+                }
                 const item = this.items[this.activeIndex]
                 if (!item) return
                 this.hide()
@@ -2234,6 +2284,8 @@ function openAnywherePalette() {
                 onActive: (item) => {
                         if (item && item.boxId) highlightBox(item.boxId); else clearHoverHighlight()
                 },
+                usage: (item) => item.usageKey && anywhereUsage[item.usageKey],
+                limit: ANYWHERE_RESULT_LIMIT,
                 onHide: clearHoverHighlight,
         })
 }

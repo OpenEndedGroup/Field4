@@ -648,6 +648,21 @@ object), `--args-file`, or repeated `--arg key=value` (the value is parsed as JS
 be). `ok` is false when the call fails or the tool reports failure. Look for one of these before
 writing a macro that runs Kotlin for something a document does often.
 
+`tools --document` lists only the document's own tools: those whose descriptor carries the
+registering box's id (`x-field.box`), which each entry also shows as `box`. You don't have to
+know to ask, because the backdoor names them itself:
+
+- `status` reports `documentTools`, their names, with a one-line `documentToolsHint` on how to
+  call them.
+- Every `macro run-content` result carries the same two fields while the document has any. When
+  the macro's Kotlin saves, loads, recalls or captures keyframe lanes (`saveKey`, `loadKey`,
+  `requestRecall`, `capture()`, ...), the hint names the look tools that do that.
+
+These live in the backdoor rather than in `AGENTS.md` because a harness session that runs all
+day keeps the `AGENTS.md` it started with. On 2026-12-16 a pi session carried the version from
+the day before through three compactions, never learned of the look tools, and wrote 193 Kotlin
+macros instead.
+
 ## Suite entrypoints
 
 ```bash
