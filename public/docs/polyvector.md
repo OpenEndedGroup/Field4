@@ -275,47 +275,66 @@ The decode below was recorded on an Apple-silicon Mac. `UnlimitedSvg.read` loads
 feeds it through `SvgStream`, keeping three snapshots on the way. The input is the logo from the
 model card, padded to the grey square the model sees:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/unlimited_svg/logo_stroke_order.png" alt="four panels. The first three show the model drawing the Baidu wordmark on white, piece by piece: the red letters Bai and the blue paw, then the Chinese characters. The fourth outlines all 25 elements over the original banner, which also carries a blue ERNIE logo" wait="3" timeout="180" capture="box" open-outputs="true" padding="20" name="unlimited-svg-logo" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/unlimited_svg/logo_stroke_order.png" alt="four wide strips stacked. The first three show the model drawing the Baidu banner on white, piece by piece: the red letters Bai and the blue paw, then the Chinese characters, then a divider. The fourth outlines all 25 elements over a faded copy of the original banner, ending with the blue ERNIE wordmark" wait="3" timeout="180" capture="box" open-outputs="true" padding="20" name="unlimited-svg-logo" embed=true}
 import afield.graphics.nile.*
 import java.io.File
 
 // A real decode: [seconds, "text"] pairs, as the model wrote them.
 val log = File("public/docs/assets/unlimited_svg/logo_decode.jsonl")
 val decode = UnlimitedSvg.read(log)
-val input = imgFromFile("public/docs/assets/unlimited_svg/logo_input.png", 3)
+val input = imgFromFile("public/docs/assets/unlimited_svg/logo_input.png", 4)
+val w = input.width
+val h = input.height
 
-// The model sees the image padded to a grey square, and writes SVG in a 1024 x 1024 view box.
-val side = 512
-val scale = side / max(input.width, input.height).toDouble()
-val ox = (side - input.width * scale) / 2
-val oy = (side - input.height * scale) / 2
-val padded =
-    Img.generateRGB(side, side) { x, y ->
-        val sx = (x - ox) / scale
-        val sy = (y - oy) / scale
-        if (sx < 0 || sy < 0 || sx >= input.width || sy >= input.height) {
-            Triple(0.5f, 0.5f, 0.5f)
-        } else {
-            val p = input.sampleBilinearAll(sx, sy)
-            Triple(p[0], p[1], p[2])
-        }
+// The model sees the image padded to a 2048 square and writes SVG in a 1024 x 1024 view box;
+// this undoes both, so the strokes land on the input's own pixels.
+val s2048 = 2048.0 / max(w, h)
+val ox = (2048 - w * s2048) / 2
+val oy = (2048 - h * s2048) / 2
+val toPixels = { l: FLine ->
+    l.transform { Vec3(((it.x * 2 - ox) / s2048).toFloat(), ((it.y * 2 - oy) / s2048).toFloat(), it.z) }
+}
+
+// White paper for the frames, and the input (transparent, so over white) faded to a light wash.
+val paper = Img.generateRGB(w, h) { _, _ -> Triple(1f, 1f, 1f) }
+val wash =
+    Img.generateRGB(w, h) { x, y ->
+        val a = input.at(x, y, 3)
+        val v = { c: Int -> 1f - 0.25f * (1f - (a * input.at(x, y, c) + 1f - a)) }
+        Triple(v(0), v(1), v(2))
     }
-val paper = Img.generateRGB(side, side) { _, _ -> Triple(1f, 1f, 1f) }
 
-// From the 1024 view box to the 512-pixel square.
-val toPixels = { l: FLine -> l.transform { Vec3(it.x * side / 1024, it.y * side / 1024, it.z) } }
+val shrink = 0.5
 val s = SvgStream()
-val frames = ArrayList<Pair<String, Img>>()
+val frames = ArrayList<Img>()
 val stops = [0.4, 0.7, 0.85].map { (it * decode.size).toInt() }
 for ((i, c) in decode.withIndex()) {
     s.feed(c.text)
-    if (i in stops)
-        frames.add("%.0f s, %d elements".format(c.seconds, s.elements) to paper.drawFLines(s.lines.map(toPixels)))
+    if (i in stops) {
+        val frame = paper.drawFLines(s.lines.map(toPixels), scale = shrink)
+        frames.add(frame.withLabel("%.0f s, %d elements".format(c.seconds, s.elements), color = Color4(0.2, 0.2, 0.2)))
+    }
 }
 val outlines = s.lines.map { toPixels(it).copy { filled = false } }
-frames.add("all ${s.elements}, over the input" to padded.drawFLines(outlines))
+frames.add(
+    wash
+        .drawFLines(outlines, scale = shrink)
+        .withLabel("all ${s.elements}, over the input", color = Color4(0.2, 0.2, 0.2)),
+)
+
+// The frames stacked top to bottom, with a dark gap between them.
+val gap = 8
+val fw = frames[0].width
+val fh = frames[0].height
+val strip =
+    Img.generateRGB(fw, frames.size * (fh + gap) - gap) { x, y ->
+        val k = y / (fh + gap)
+        val fy = y - k * (fh + gap)
+        if (fy >= fh) Triple(0.1f, 0.1f, 0.1f)
+        else Triple(frames[k].at(x, fy, 0), frames[k].at(x, fy, 1), frames[k].at(x, fy, 2))
+    }
 println(UnlimitedSvg.stats(log))
-showImgGrid(*frames.toTypedArray(), columns = 4, cellSide = 300)
+display("main", strip.toPngBytes())
 ```
 
 Each element is an ordinary `FLine` that keeps its SVG paint as attributes (`color`, `filled`,
