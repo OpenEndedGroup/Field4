@@ -309,7 +309,8 @@ val frames = ArrayList<Pair<String, Img>>()
 val stops = [0.4, 0.7, 0.85].map { (it * decode.size).toInt() }
 for ((i, c) in decode.withIndex()) {
     s.feed(c.text)
-    if (i in stops) frames.add("%.0f s, %d elements".format(c.seconds, s.elements) to paper.drawFLines(s.lines.map(toPixels)))
+    if (i in stops)
+        frames.add("%.0f s, %d elements".format(c.seconds, s.elements) to paper.drawFLines(s.lines.map(toPixels)))
 }
 val outlines = s.lines.map { toPixels(it).copy { filled = false } }
 frames.add("all ${s.elements}, over the input" to padded.drawFLines(outlines))
