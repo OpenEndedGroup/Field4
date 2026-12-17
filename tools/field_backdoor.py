@@ -326,6 +326,47 @@ def ai_chat_last_reply(history: str) -> str:
     return block.split("<<progress", 1)[0].strip()
 
 
+DOCUMENT_TOOLS_HINT = (
+    "This document registers its own tools. Call one with `tool <Name> --args '<json>'`; "
+    "`tools --document --schema` gives their arguments. Prefer one to a macro that runs Kotlin."
+)
+
+# Kotlin a macro writes to do what registerLookTools' tools already do.
+KEYFRAME_MACRO_PATTERN = re.compile(
+    r"\b(saveKey|loadKey|requestRecall|keyVersions|savedKeyNames|recallCode)\s*\(|\.capture\(\)"
+)
+
+
+async def document_tool_names(client: Any) -> list[str]:
+    """Names of the tools the attached document's boxes registered; empty when none or unknowable."""
+    if client.websocket is None or not client.document_name:
+        return []
+    try:
+        return sorted({t["name"] for t in await client.document_tools(timeout=min(client.default_timeout, 10.0))})
+    except Exception:  # status and macro results must not fail because the hint could not be computed
+        return []
+
+
+async def macro_document_tools_hint(client: Any, content: str) -> dict[str, Any]:
+    """A pointer to the document's own tools, added to a ``macro run-content`` result.
+
+    Names them on every run-content while the document has any, and says so plainly when the macro's
+    Kotlin does keyframe work (save, load, recall, capture) that the look tools do.
+    """
+    names = await document_tool_names(client)
+    if not names:
+        return {}
+    hint: dict[str, Any] = {"documentTools": names, "documentToolsHint": DOCUMENT_TOOLS_HINT}
+    if KEYFRAME_MACRO_PATTERN.search(content or ""):
+        looks = [n for n in names if "Look" in n]
+        if looks:
+            hint["documentToolsHint"] = (
+                "This macro saves, loads, recalls or captures keyframe lanes, which this document's look tools do: "
+                + ", ".join(looks) + ". " + DOCUMENT_TOOLS_HINT
+            )
+    return hint
+
+
 def command_result(command: str, ok: bool, data: Any = None, events: list[dict[str, Any]] | None = None, timed_out: bool = False) -> dict[str, Any]:
     return {
         "ok": ok,
@@ -2758,6 +2799,19 @@ class FieldBackdoor:
         tools = payload.get("tools") if isinstance(payload, dict) else None
         return tools if isinstance(tools, list) else []
 
+    async def document_tools(self, *, timeout: float) -> list[dict[str, str]]:
+        """The tools the attached document's own boxes registered, as ``{"name", "box"}``.
+
+        A box tool's descriptor carries its box id in ``x-field.box``; Field's built-ins carry none.
+        A server that predates that field reports no document tools rather than guessing by name.
+        """
+        out = []
+        for d in await self.ai_tools_list(timeout=timeout):
+            box = ((d.get("x-field") or {}).get("box")) if isinstance(d, dict) else None
+            if box:
+                out.append({"name": str(d.get("name") or ""), "box": str(box)})
+        return out
+
     async def lifecycle_census(self, *, uid: str | None, timeout: float) -> dict[str, Any]:
         """What each box (or just ``uid``) still holds: jobs, strands, stop hooks, owned resources.
 
@@ -4029,6 +4083,8 @@ def build_command_parser() -> argparse.ArgumentParser:
     tools_parser.add_argument("--filter", default="", help="Only tools whose name contains this (case-insensitive)")
     tools_parser.add_argument("--schema", action="store_true", help="Include each tool's argument schema")
     tools_parser.add_argument("--focus-box", default=None, help="List tools as this box's chat sees them")
+    tools_parser.add_argument("--document", action="store_true",
+                              help="Only the tools the document's own boxes registered (aiTool, registerLookTools)")
     tools_parser.add_argument("--timeout", type=float)
 
     tool_parser = subparsers.add_parser("tool", add_help=False)
@@ -4293,6 +4349,11 @@ async def dispatch_command(
             "graphicsContextBoxUid": client.graphics_context_uid,
             "graphicsContextBoxName": GRAPHICS_CONTEXT_BOX_NAME if client.graphics_context_enabled else None,
         }
+        # The document's own tools, named where an agent looks first. A day-long harness session keeps
+        # the AGENTS.md it started with, so a tool added since is found here or not at all.
+        data["documentTools"] = await document_tool_names(client)
+        if data["documentTools"]:
+            data["documentToolsHint"] = DOCUMENT_TOOLS_HINT
         result = command_result(command_line, True, data=data, events=[])
         client.logger.log("command_dispatch_complete", commandLine=command_line, ok=result["ok"])
         return result
@@ -4904,6 +4965,10 @@ async def dispatch_command(
             timeout=timeout,
         )
         ok = bool(data.get("success"))
+        if args.macro_command == "run-content" and isinstance(data, dict):
+            hint = await macro_document_tools_hint(client, content)
+            if hint:
+                data.update(hint)
         result = command_result(command_line, ok, data=data, events=[])
         client.logger.log(
             "command_dispatch_complete",
@@ -5419,9 +5484,12 @@ async def dispatch_command(
         tools = []
         for d in descriptors:
             name = str(d.get("name") or "")
-            if not name or (wanted and wanted not in name.lower()):
+            box = (d.get("x-field") or {}).get("box")
+            if not name or (wanted and wanted not in name.lower()) or (args.document and not box):
                 continue
             entry: dict[str, Any] = {"name": name, "description": str(d.get("description") or "")}
+            if box:
+                entry["box"] = box
             if not args.schema:
                 entry["description"] = entry["description"].split(". ")[0][:200]
                 properties = (d.get("inputSchema") or {}).get("properties") or {}

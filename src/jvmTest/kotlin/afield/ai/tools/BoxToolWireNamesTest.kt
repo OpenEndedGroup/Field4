@@ -30,6 +30,17 @@ class BoxToolWireNamesTest {
         assertFalse(functionsOnly(ToolExecutionContext(dynamicTools = listOf(tool("geometry.measure")))))
     }
 
+    /** The backdoor's `status` and `tools --document` tell a document's own tools from Field's by this field. */
+    @Test fun mcpDescriptorsMarkBoxAuthoredToolsWithTheirBoxAndBuiltInsWithNone() {
+        val registry = ToolRegistry()
+        registry.register(Commentary::class.java) { _, _ -> "ok" }
+        val described = registry.describe(ToolExecutionContext(dynamicTools = listOf(tool("ListLooks"))), ToolFace.MCP)
+            .map { it.jsonObject }
+        fun xField(name: String) = described.single { it["name"]!!.jsonPrimitive.content == name }["x-field"]!!.jsonObject
+        assertEquals("source", xField("ListLooks")["box"]?.jsonPrimitive?.content)
+        assertNull(xField("Commentary")["box"])
+    }
+
     @Test fun nullableInspectionOptionsRemainNullableInTheActualProviderSchema() {
         val registry = ToolRegistry()
         registry.register(afield.ai.agent.InspectGeometryViewRequest::class.java) { _, _ -> "ok" }
