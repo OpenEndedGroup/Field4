@@ -1372,7 +1372,8 @@ keeps its own values in the box's state block, shared with StackSL slots and pla
 `fieldStateGet`. Call [`stateHere`](reference/graphics.md#shaders-kt--statehere) before
 `moduleHere` and give it room for every framebuffer pixel, including the window's display scale.
 
-A distance field runs on every pixel every frame. A [`RectSLSdfLook`](reference/languages.md#rectslsdflook-kt-rectslsdflook)
+To make a moving rect leave a trail, give its distance-field look some memory. The distance
+field is evaluated for every pixel on every frame. A [`RectSLSdfLook`](reference/languages.md#rectslsdflook-kt-rectslsdflook)
 passes `vec4(coverage, distance, time, pixelWidth)` to its [`memory`](reference/languages.md#rectslsdflook-kt--rectslsdflook--memory)
 program and paints the `.x` it returns. The distance and pixel width are in wall units.
 [`RectSLGlsl.emitSdf`](reference/languages.md#rectslglsl-kt--rectslglsl--emitsdf)

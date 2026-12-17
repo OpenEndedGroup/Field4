@@ -373,9 +373,19 @@
       "reviewed": "2026-12-12",
       "edited": false
     },
+    "public/docs/fabricate_renderer.md": {
+      "blob": "18a30d3b1f39ee278a4e276af5af2da8b9049add",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
     "public/docs/faust.md": {
       "blob": "526ce4f8e7032f415efddf613cefbf894f67ba22",
       "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/field_audio_service_reference.md": {
+      "blob": "d881c766d17f12de28ac81b0ecfa8d70c9f52411",
+      "reviewed": "2026-12-17",
       "edited": false
     },
     "public/docs/field_probes.md": {
@@ -434,10 +444,20 @@
       "reviewed": "2026-12-16",
       "edited": false
     },
+    "public/docs/fm1.md": {
+      "blob": "4f1fb36a7f5c7d18551e6199ee0730971a1c3582",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
     "public/docs/fn_intervals.md": {
       "blob": "9d6ff17537f1d67e09bc549af8d35d0149880273",
       "reviewed": "2026-12-16",
       "edited": false
+    },
+    "public/docs/forth_examples.md": {
+      "blob": "0b4744dbf39fcc45b86eb40ff64b756d669a7cf2",
+      "reviewed": "2026-12-17",
+      "edited": true
     },
     "public/docs/funFeatures.md": {
       "blob": "ca5dba107c7f67453fe4321844c7f674e6bb7317",
@@ -449,6 +469,16 @@
       "reviewed": "2026-12-16",
       "edited": false
     },
+    "public/docs/functions_examples.md": {
+      "blob": "08f8bcdab3329095b9060492cda84195fc886f78",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/gaussian_processes.md": {
+      "blob": "459bc73bb0773d91eaea631f0fcf1134257bd654",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
     "public/docs/geometry_chains.md": {
       "blob": "b677966cb69cf42dff346fdbbcdd25fe5575643c",
       "reviewed": "2026-12-16",
@@ -458,6 +488,11 @@
       "blob": "40d100613e2ed248d5da80cf22d2bcd1bbee397c",
       "reviewed": "2026-12-16",
       "edited": true
+    },
+    "public/docs/gpu_schema.md": {
+      "blob": "c0eb1c831e343c2404534d7f23c47798ba40d6cc",
+      "reviewed": "2026-12-17",
+      "edited": false
     },
     "public/docs/gpu_shader_learning.md": {
       "blob": "5862149afb0bfbad3c9d82257a0849683966a4b6",
@@ -474,9 +509,14 @@
       "reviewed": "2026-12-16",
       "edited": true
     },
+    "public/docs/growing_nca.md": {
+      "blob": "9fb7eca7e04842e0c22b54c4a65d42a3970bc581",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
     "public/docs/imaging_examples.md": {
-      "blob": "3063262c76f9bf70ac0ba77d73dd98764754e7fb",
-      "reviewed": "2026-12-16",
+      "blob": "f8b40da58fbf796c873b410255e258bc417387d0",
+      "reviewed": "2026-12-17",
       "edited": true
     },
     "public/docs/installation.md": {
@@ -520,6 +560,11 @@
       "edited": true,
       "note": "docs(voice): partial catchup ea17a2fc8d"
     },
+    "public/docs/knight_tour_workshop.md": {
+      "blob": "ad73dced01f77728328bdd92636bb149b0ddc72e",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
     "public/docs/kotlin_in_the_head.md": {
       "blob": "316031732940a1f145cee89d147baee7e5757bd6",
       "reviewed": "2026-12-10",
@@ -545,9 +590,34 @@
       "reviewed": "2026-12-16",
       "edited": false
     },
+    "public/docs/lp_curves.md": {
+      "blob": "68538058561f09cf094e1c2a8f6aec4fd107c109",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/lua.md": {
+      "blob": "f1d26e2984b434145c9509f9f09217f29acaed45",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/manim.md": {
+      "blob": "45507b59a9319f2074103f5a089ba7b12041cc97",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/mapper.md": {
+      "blob": "df82b1f279bcb6f6eb15e9b025ba4a9ddbe2837b",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
     "public/docs/marking_menus.md": {
       "blob": "389b70c77dcfeb9c83715ff08671cec78d31e935",
       "reviewed": "2026-12-04",
+      "edited": false
+    },
+    "public/docs/matrix_profile.md": {
+      "blob": "9d3a3bc0eb5f1b86e5c26478e0ffd94ee25a53ea",
+      "reviewed": "2026-12-17",
       "edited": false
     },
     "public/docs/mesh_examples.md": {
@@ -555,9 +625,24 @@
       "reviewed": "2026-12-12",
       "edited": true
     },
+    "public/docs/morpho_search.md": {
+      "blob": "fd745324418b6bf4c43d5beb0b8c2facecb34f22",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/morse_smale.md": {
+      "blob": "b6961ce8d582f553b1e3f34150fd6cdd5100168a",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
     "public/docs/motion_recordings.md": {
       "blob": "dbc16e2cd44812bc4e7588148d62d21ad0880505",
       "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/movement_examples.md": {
+      "blob": "760f30e497961f87de874f7efa65818c0e501de1",
+      "reviewed": "2026-12-17",
       "edited": false
     },
     "public/docs/moving_around_the_canvas.md": {
@@ -570,9 +655,44 @@
       "reviewed": "2026-12-16",
       "edited": true
     },
+    "public/docs/nano_examples.md": {
+      "blob": "bf46010e4c3b0bfb8f51c2900482ee7e6cec0ea4",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/neural_particles.md": {
+      "blob": "49f7928e270b7626d0eb2e507f3015eb56273fd7",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/neural_reconstruction.md": {
+      "blob": "f9069a5ba391cd11a9a01a94f6d60c0b83f02c57",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/onnx.md": {
+      "blob": "fbb66311d25a4749fe7f36db3fa798eb5401d843",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/open_dlss_nr.md": {
+      "blob": "9f0e7d9ee52417c47cf84e323cf4ccd4c71191a0",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
     "public/docs/openxr_eye_intersection.md": {
       "blob": "189514f2b9071bef74331d7a37f4c12c9db0e598",
       "reviewed": "2026-12-16",
+      "edited": false
+    },
+    "public/docs/optimal_transport.md": {
+      "blob": "beca83da42a9aff31f5a6f4425c7bc40fd95d850",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/orca.md": {
+      "blob": "ffe9770217d000c654143958cae85e86b04aeb45",
+      "reviewed": "2026-12-17",
       "edited": false
     },
     "public/docs/osc.md": {
@@ -591,28 +711,173 @@
       "edited": false
     },
     "public/docs/output_requests.md": {
-      "blob": "b37816d9156602aa2fcc7064005f0c2b0f8fd257",
-      "reviewed": "2026-12-16",
+      "blob": "b8249bb465272ad37241a66b147a68929b06ec14",
+      "reviewed": "2026-12-17",
       "edited": true
+    },
+    "public/docs/paint_canvas.md": {
+      "blob": "87101b548582fc0d0b66db09398f103dfbfd1af3",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/paint_gestures.md": {
+      "blob": "6df77ce77436f24b018189f0e1c521690179b330",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/paint_sweeps.md": {
+      "blob": "a19aa312d15116ede89644f1a467ff1b5595c86c",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/particle_lenia.md": {
+      "blob": "1f8fd7123dc978c8ae7f4c2b6cc194af6b980f57",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/pat_spatial.md": {
+      "blob": "547e4d5605edb1b71b055b2be06ebe9dead87d65",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/patchy.md": {
+      "blob": "756be77385a1cfeb307cd2cbfa1e2c7c257c54c5",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/pattern_language.md": {
+      "blob": "18b56b6bee16203a2f30d0e9adefb90eab57a754",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/pattern_rewrite.md": {
+      "blob": "9d0a1fe482b073b7a517903696b1f6a563b44ddd",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/petri_cheatsheet.md": {
+      "blob": "2faef32cdad8cf13a3d0d3f8fa6b5bcbf418d848",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/petri_nets.md": {
+      "blob": "1ad87adf705e8ed8935b7a623a983f2629b15c2b",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/pinwheel_calculator.md": {
+      "blob": "50f463e14db02607c12511c7ff701593e01214b9",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/polytope_examples.md": {
+      "blob": "f6d3b47d9e69af7bd7a2510ee607989274d42f99",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/polyvector.md": {
+      "blob": "ef0850212335876eb5e451ea86017c1ace199688",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/presentation_studio.md": {
+      "blob": "fcb602c1ce3c2c4f8c31bc17cf5c9bcd9ce0bce4",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/pressure_membranes.md": {
+      "blob": "1541b3e67b87655e7bbdf6da965adea5bfc1096d",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/principal_curves.md": {
+      "blob": "dea3dc490e5c2abcd4ab03ee948b258e1b92a409",
+      "reviewed": "2026-12-17",
+      "edited": false
     },
     "public/docs/privacy.md": {
       "blob": "b25389b5ac2517692e1702b65770ab93a64e4fbb",
       "reviewed": "2026-12-16",
       "edited": false
     },
+    "public/docs/projection_examples.md": {
+      "blob": "bf6aa3abc96e469f5c693c071a7365b72e7724ac",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/puppet_browser.md": {
+      "blob": "3aae54c12eab599ee1bf684955e81dfa382c7259",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/pure_data.md": {
+      "blob": "14c09dc5af68f9b13cbeba60a5205b8372b94618",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/python.md": {
+      "blob": "0555bdb30ed04dd02ef69ea9097825e8c19f56c1",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/python_cv.md": {
+      "blob": "1c588840d50e4c69bd17e53baf60bd55af995b42",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
     "public/docs/qualified_sources.md": {
       "blob": "f4abf226a5afbadb3beb2d5d6e33bee68cfe0197",
       "reviewed": "2026-12-16",
       "edited": true
+    },
+    "public/docs/rail_cube.md": {
+      "blob": "a2262d40f55e8274081b557591b572a169297ea8",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/ray_tracing_examples.md": {
+      "blob": "35be7e18b08605fc5c6b839c8ce3cd0c77d4a5b1",
+      "reviewed": "2026-12-17",
+      "edited": false
     },
     "public/docs/reactive_properties.md": {
       "blob": "307933b790c4e365ed2ee8cfe121f1701f2b7295",
       "reviewed": "2026-12-16",
       "edited": true
     },
+    "public/docs/rectsl_cheatsheet.md": {
+      "blob": "c8d9e6c67d1c1db787476541f81f3e3aa2acb241",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/rectsl_conversation.md": {
+      "blob": "33fc29be6b938b2a20cffd96b0f2bf3edc9c01c1",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/rectsl_examples.md": {
+      "blob": "b3efcf305c843453945eaee87112cc0af00824aa",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/rectsl_inverse_animation.md": {
+      "blob": "b320843513655c6e6e257737c2b1b88d5935ba62",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/remotejs.md": {
+      "blob": "96baa4544847e04972ca5a81e67f0771f31f2010",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
     "public/docs/routines.md": {
       "blob": "d14c7f692ea92802f7e4571a2bf4d02b03f5439c",
       "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/rtp_midi.md": {
+      "blob": "81f2b89bb04c38e760d4b7dfdfa7a3dea49dafa0",
+      "reviewed": "2026-12-17",
       "edited": true
     },
     "public/docs/running_code.md": {
@@ -625,15 +890,65 @@
       "reviewed": "2026-12-16",
       "edited": true
     },
+    "public/docs/server_surface.md": {
+      "blob": "4717fde430fc5bea6e45eb555e8d1d2117d3b2e9",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/slug_paths.md": {
+      "blob": "9ef7d01bb8ef6736879d5f4789c9239ed8ba96ad",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
     "public/docs/smpte_timecode.md": {
       "blob": "c0b66249e9a1f4fa5a9af7d2663cecbea615476e",
       "reviewed": "2026-12-16",
       "edited": false
     },
+    "public/docs/solidcraft.md": {
+      "blob": "484700dffc977e1850b16678309395320b5dcad2",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/sorting_networks_examples.md": {
+      "blob": "05432044e3abe5cdf4be96c0e06c322a8367ad51",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/sound.md": {
+      "blob": "6b6c2f837e05c08dd0b2cc01663336b56ec98a58",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/sound_paths.md": {
+      "blob": "fedab990ea8722e7e7e4dc95b20eeb0e5e7ff7ff",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
     "public/docs/spectral_geometry.md": {
       "blob": "7d180bac294fea80efb30d9f2608e8d103e4d7b8",
       "reviewed": "2026-12-10",
       "edited": false
+    },
+    "public/docs/spreadsheets.md": {
+      "blob": "890c5bf827dc7a9ad171179fd771f641f94bc5fa",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/stacksl_conversation.md": {
+      "blob": "93b6f78dd9e92245dc491c7f14f5887c4075269a",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/stacksl_evolve.md": {
+      "blob": "b680ac2eda733aba560793efad033c27d89d6c2f",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/stacksl_intervals.md": {
+      "blob": "5b7a9f393859c748ebf7eabca87b40c8d3606e9d",
+      "reviewed": "2026-12-17",
+      "edited": true
     },
     "public/docs/staging.md": {
       "blob": "31a5a0ef75daa5136dd75b62797734bc4b02151a",
@@ -641,21 +956,81 @@
       "edited": false,
       "note": "read in the 2026-12-02 partial pass; wording kept"
     },
+    "public/docs/state_estimation_examples.md": {
+      "blob": "80966bcd57acbae371739abb1b2d8420943a5587",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/statistics_examples.md": {
+      "blob": "7b1c646edcfbfc39cbcdc2a90a050048c6e901c0",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/steam_audio_scene.md": {
+      "blob": "995dc824c2b79c77ae486592a08f60acc0d44a6d",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/stereo_rtt_composite.md": {
+      "blob": "5c369cc1629200b2422ac26bee3cb7c1ae3ebcc0",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/stereo_video.md": {
+      "blob": "3243b183ab3cfb957970cb497256cae14d451c77",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/stipple_transport.md": {
+      "blob": "171b54663f983167b04c432c7f69cd1a0eadc345",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
     "public/docs/stroke_studio.md": {
       "blob": "317546f5af7531141e3b4d8dddcae8d92ba48cb7",
       "reviewed": "2026-11-27",
       "edited": true,
       "note": "docs(voice): partial catchup ea17a2fc8d"
     },
+    "public/docs/studies.md": {
+      "blob": "f2f112baf6fd6fb2b31d3809ef9dac2e8debe3a6",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/subharmonic_sound.md": {
+      "blob": "ff2727ffc8bf18af50820105849850c7df5e0a5b",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
     "public/docs/survivalGuide.md": {
       "blob": "1e9969702085db03126d810fac182653d076d627",
       "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/swept_clearance.md": {
+      "blob": "37e4f8f1df2d50d934e717b0018b37c85c99763b",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/syphon.md": {
+      "blob": "ac102c0bb9821dcadc1cf5d4e479c9f17ec4c172",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/teaching_a_pen.md": {
+      "blob": "3f64e021269cf641b068148cbd31b62d0c525195",
+      "reviewed": "2026-12-17",
       "edited": true
     },
     "public/docs/templates.md": {
       "blob": "db5234849c65a3183a729a61703e1905abee194f",
       "reviewed": "2026-12-16",
       "edited": true
+    },
+    "public/docs/temporal_memory.md": {
+      "blob": "9a4525cef8fcf39a77efa467d871838d08f3249d",
+      "reviewed": "2026-12-17",
+      "edited": false
     },
     "public/docs/terminal.md": {
       "blob": "5d6afe493509afcf328c5407f4d7d9e7f94c82f6",
@@ -669,11 +1044,26 @@
       "edited": true,
       "note": "docs(voice): partial catchup ac7b91cad4"
     },
+    "public/docs/topology_tracking.md": {
+      "blob": "cdc20aa8817c2bfae60d07bd3e3632eda65d2dbd",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
     "public/docs/tour_connecting_boxes.md": {
       "blob": "9d3ff95b7ba3af77c0fe840d4661f8b0845dfcec",
       "reviewed": "2026-12-02",
       "edited": true,
       "note": "docs(voice): partial catchup ac7b91cad4"
+    },
+    "public/docs/tour_data.md": {
+      "blob": "3ce08d43cb97411a521709da8767175f5d2bd295",
+      "reviewed": "2026-12-17",
+      "edited": false
+    },
+    "public/docs/tour_gpu_graphics.md": {
+      "blob": "3fbd207b776d9b6a8ba5c8f3e266e60c85dc5267",
+      "reviewed": "2026-12-17",
+      "edited": true
     },
     "public/docs/tour_interface.md": {
       "blob": "8982a1888cc6b6511672905fc2804fd3f5c04240",
@@ -681,11 +1071,36 @@
       "edited": true,
       "note": "docs(voice): partial catchup ac7b91cad4"
     },
+    "public/docs/typography_examples.md": {
+      "blob": "9274dd196f63b5d9ff8fcc0ac2a8bba543da4e5b",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/vector_field_topology.md": {
+      "blob": "488ea8a8d49b680c202d1c27054b34154604c86e",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/vision.md": {
+      "blob": "5edaff694718f08bd6f1f227e9fc667f1882bb89",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
     "public/docs/web.md": {
       "blob": "a40c8bc0f883b0741bfe60c30053b1aa373624b7",
       "reviewed": "2026-12-02",
       "edited": true,
       "note": "docs(voice): partial catchup ac7b91cad4"
+    },
+    "public/docs/webrtc.md": {
+      "blob": "d5133b10bd54e2f8c405eb5e6f05e219ebaeb928",
+      "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/wfc_examples.md": {
+      "blob": "3248459a60d1cdb0a245ec446e75bf188136e9c0",
+      "reviewed": "2026-12-17",
+      "edited": false
     }
   }
 }

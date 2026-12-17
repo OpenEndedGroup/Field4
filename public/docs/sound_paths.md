@@ -216,10 +216,9 @@ rendering it from two threads advances its oscillators, filters and envelopes tw
 snapshot from the render path instead
 ```
 
-The report goes to Field's log on the `warning,execution` channel, not to the box's output. In a
-log viewer, **LFO meter line 9** is a link: click it to select the box and open its editor at that
-line. The terminal Field runs in prints the same report as one line, with the box's id after its
-name. To watch for these reports from inside Field, give a box a log viewer that keeps only them:
+Look in Field's log on the `warning,execution` channel. In a log viewer, **LFO meter line 9** is
+a link that selects the box and opens its editor at that line. The terminal Field runs in prints
+the same report as one line, with the box's id after its name. To watch for these reports from inside Field, give a box a log viewer that keeps only them:
 
 ```diffstatic {data-lang=kotlin}
 logs("threads") {
@@ -228,9 +227,8 @@ logs("threads") {
 }
 ```
 
-The fix is to read what the audio thread has already rendered instead of rendering it again. Tap
-the LFO with `.scope()`. A `Scope` passes its input through unchanged and keeps the samples that
-went by, so the loop reads the value the speakers got and the graph moves forward only once:
+Tap the LFO with `.scope()` to read back samples from the audio thread. A `Scope` passes its input
+through unchanged and keeps the samples that went by, so the loop reads the value the speakers got and the graph moves forward only once:
 
 ```diffstatic {data-lang=kotlin}
 val lfo = SineOsc(0.5.p).scope()

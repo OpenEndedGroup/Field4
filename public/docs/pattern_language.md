@@ -1067,10 +1067,10 @@ with(Functions) {
 
 ![Two plots, target and fitted, lying on top of each other, above the fitted pattern text and the RMSE before and after](assets/pattern_language/fn-fit.png)
 
-Both heights and both widths come back to three decimal places. The fit is sensitive to its
-starting point: in the accompanying starting point, a seed with the high and low heights reversed
-and different amplitudes stalls at about half its initial error. Try other seeds or a structural
-search when a fit stalls; that example alone does not establish that the answer is unreachable.
+Both heights and both widths come back to three decimal places. Try a different seed: the
+accompanying document has one with the high and low heights reversed and different amplitudes.
+It stalls at about half its initial error. When a fit stalls, try starting from other values, or
+use `evolve` to search over the structure of the pattern.
 
 Two smaller things. A number can be a `%binding` instead of a literal
 (`g:(%loudness,0.2)`), resolved from the box's variables each cycle: live, but for that

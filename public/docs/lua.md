@@ -178,12 +178,12 @@ norns script runs in Field: the box's `init`, `redraw`, `key`, `enc` and `cleanu
 libraries they call, `screen`, `params`, `clock`, `metro`, `util`, `musicutil`, `controlspec`,
 `tab`, `engine`, `softcut`, `grid` and `arc`.
 
-A script can be written in the box itself. `norns.reset()` at its top clears whatever the last run
-left (parameters, clocks, metros). `norns.render{…}` then runs it offline: `init`, `redraw`, and its
-clocks and metros in their own time, for `seconds` seconds, with the keys and encoders in `events`
-pressed and turned at the times given. It shows the last screen in the box's `norns` panel and the
-sound as a player in `sound`, and returns what the sound measured: `seconds`, `peak`, `rms`, and
-`onsets`, the notes it could hear start.
+Write the script in the box itself. `norns.reset()` at the top clears whatever the last run left
+(parameters, clocks, metros). `norns.render{…}` runs `init`, `redraw`, and the clocks and metros
+in simulated time for as many seconds as you give it, with the keys and encoders in `events`
+pressed and turned at the times you specify. The `norns` panel shows the last screen and `sound`
+plays the rendered audio. The call returns `seconds`, `peak`, `rms` and `onsets`, measured from
+the sound.
 
 ```diffstatic_runner {data-lang=lua screenshot="assets/lua/norns.png" capture="box" open-outputs=true trim=true requires="luajit" wait="4" wait-output=true wait-output-kind="display" timeout="180" embed=true name="lua-norns" w="820" h="80" alt="A Lua box's output with two panels. The norns panel is a black 128 by 64 screen shown four times larger: five grey orbits round a white dot, a planet on each orbit, two of them bright, and beside them the words orbits and bpm 140. The sound panel below is a six-second player whose waveform is a run of short plucked notes."}
 local norns = require("norns").reset()
@@ -246,11 +246,11 @@ writes the screen as a PNG at each time given, `wav` writes the sound and `png` 
 
 [noiz virus](https://github.com/SPIKE-the-Percussionist/noiz_virus), which reads real viral genomes as
 note sequences, and [anima](https://github.com/om-i-god/anima), a phyllotaxis sequencer, both run
-this way. The norns_demo starting point, on the welcome screen, has a box that fetches them from their
-authors' repositories, since neither states a licence that would let Field ship them, and boxes that
-run and render them, beside the script above. What noiz virus reaches that Field only stubs is its reverb
-sends, softcut's filters and fades, and MIDI out; its synth, its screen, its genome reader, its
-parameters and its clock all run.
+this way. Open the [norns_demo starting point](agent_transcripts.md#norns_demo) from the welcome screen.
+Its boxes fetch the scripts from their authors' repositories (neither states a licence that lets
+Field ship it), then run and render them beside our little example above. In noiz virus, the synth,
+screen, genome reader, parameters and clock all run. Its reverb sends, softcut filters and fades,
+and MIDI output are stubbed.
 
 What the host covers:
 
@@ -268,8 +268,8 @@ What the host covers:
 | `grid`, `arc` | one virtual 16×8 grid and one four-ring arc, drawn in the box's output and pressed from code |
 | `midi`, `crow`, `osc`, `hid` | accepted and silent |
 
-`norns.coverage()` lists the stubbed calls a run made and any it could not handle, so a new script
-says what of it Field did not play.
+When trying a new script, use `norns.coverage()` to find the stubbed calls it made and any calls
+Field could not handle.
 
 ## Errors
 

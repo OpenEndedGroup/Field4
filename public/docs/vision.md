@@ -29,7 +29,7 @@ video. Use the toolbar to open the FLine viewer, video receiver, Live Metal, or 
 The visionOS app is a standalone Xcode project (visionOS 26 SDK) that points at a running Field
 server. In short:
 
-1. Start a Field server and build and run Field4Vision. Select that server in the connection panel.
+1. Start a Field server, build and launch Field4Vision, then select the server in the connection panel.
 2. In Field, run a box with `threeLines(myLines, editable = true)`.
 3. In the headset, open **3D View** — it discovers the live view and renders it. Toggle
    **Edit** to grab the handles.

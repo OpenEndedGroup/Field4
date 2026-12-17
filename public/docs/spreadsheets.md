@@ -82,8 +82,9 @@ does not start with `=` is text.
 ## Values that carry units, vectors and drawings
 
 Values keep their types in the sheet. Use `| m` to attach a unit; arithmetic on quantities works
-out the units of the result, and so do `sqrt`, `pow` and `abs`: `sqrt(A1)` of an area in m² is in
-metres. `.to(km)` shows a value in another unit of the same kind, as in `=(B1 * 3).to(km)`. `vec(1.0, 2.0)` makes a vector: arithmetic with a number applies to
+out the units of the result, as do `sqrt`, `pow` and `abs`. Put an area in m² in A1, and
+`sqrt(A1)` gives a length in metres. `.to(km)` shows a value in another unit of the same kind,
+as in `=(B1 * 3).to(km)`. `vec(1.0, 2.0)` makes a vector: arithmetic with a number applies to
 each component, and `.x`, `.y`, `.z` and `.w` read individual components. An `FLine` is a drawing:
 adding a vector moves it, multiplying scales it, `.x` and `.y` give the corner of its bounds, and
 `.width` and `.height` their size. Where a single number is needed, a vector stands for its
@@ -318,12 +319,13 @@ The sheet still shows its best compromise, so you can see which assertion to loo
 assertion that only limits one variable by a number, like `B1 ge 40`, is held exactly, so here the
 total is the one that gives. Code that reads a variable cell with `sheetCell("B1")` or `sheetCellValue("B1")` gets its number.
 
-A variable can have a unit. `free(...)` itself holds a plain number, so give it its unit in the next
-cell, `=B3 | N`, and compute with that cell: the sheet keeps track of both the unit and the
-variable, and an assertion between two quantities compares them as the same kind of quantity, so
-`=B6 eq (220 | Hz)` holds whatever unit B6 is shown in, and comparing hertz with metres is an
-error. This sheet is one piano string. Its frequency is `sqrt(T / μ) / 2L`, Mersenne's law, and the
-assertion in B7 asks for A3, so the sheet finds the tension that tunes the string:
+A variable can have a unit. `free(...)` holds a plain number. Give it a unit in the next cell,
+`=B3 | N`, and compute with that cell. The sheet keeps track of the unit and the variable. An
+assertion like `=B6 eq (220 | Hz)` holds whatever frequency unit B6 is shown in, and comparing
+hertz with metres is an error.
+
+Here's one piano string. Its frequency is `sqrt(T / μ) / 2L`, Mersenne's law. The assertion
+in B7 asks for A3 (220 Hz), so the sheet solves for the tension in B3:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/spreadsheets/string.png" alt="A spreadsheet tuning a piano string. The length is 0.62 m and the mass per length is 0.0071 kg/m. The tension has moved from 500 to 528.3809 N, the wave speed is 272.8 m/s, the frequency is 220 Hz, the tuning target shows a tick, and the equivalent hanging mass is 53.8799 kg." capture="box" open-outputs="true" wait-output=true wait-output-kind=display wait-output-channel="spreadsheet" wait="12" timeout="180" embed=true name="sheet-string" w="620" h="620" padding="12"}
 sheet(height = 470) {

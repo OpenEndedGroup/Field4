@@ -239,10 +239,10 @@ val refined = gp.condition(
 
 ## Two kinds of uncertainty, calibration and decisions
 
-The interval above mixes two things that behave differently when you collect more data.
-**Epistemic** uncertainty is about the function: the model does not know it between and beyond
-the observations, and more observations there shrink it. **Aleatoric** uncertainty is the noise in
-each measurement; no amount of data removes it, because it belongs to the next measurement too.
+What happens to the interval when you make more measurements? **Epistemic** uncertainty is
+uncertainty about the function itself, especially between and beyond our observations. Make more
+measurements there and it shrinks. **Aleatoric** uncertainty is the noise in each measurement,
+which will be there in the next measurement too, however many you make.
 A Gaussian process keeps them apart. The posterior variance is the epistemic part, and
 `withObservationNoise` (or `predictObservation`) adds the aleatoric part back for a band that
 should contain new measurements. This section follows
@@ -296,10 +296,10 @@ lines(panel(8, 0.0) + panel(40, 450.0), w = 900.0, h = 300.0, fitToSize = true)
 
 ### One fit, or every fit the data allows
 
-A single fitted function is one answer; the posterior is all of them, weighted. Twenty
-measurements leave the model sure of the function where they crowd together and unsure where they
-thin out, and only the draws show it. `posterior(grid).samples(count, seed)` gives coherent whole
-functions, each one a fit the data does not rule out.
+Draw several functions from the posterior to see the possibilities the data leaves open. With
+twenty measurements the curves crowd together where the data is plentiful and diverge where it
+thins out. `posterior(grid).samples(count, seed)` draws whole functions, so you can see how values
+at different positions vary together.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/gaussian_processes/one_fit_vs_posterior.png" wait="1.5" capture="box" open-outputs="true" padding="20" embed=true name="gp-one-fit-vs-posterior" alt="Two panels over the same twenty white dots, crowded on the left and sparse on the right. Left: one orange curve through them. Right: thirty thin blue curves that agree closely over the crowded dots and fan apart over the sparse ones and past the last dot"}
 :::static
@@ -334,12 +334,11 @@ lines([oneFit, dots(0.0)] + draws + dots(450.0), w = 900.0, h = 300.0, fitToSize
 
 A GP's 95% band is 95% only if its assumptions hold: the kernel, the noise level, the
 Gaussian errors. When the noise grows with \(x\) and the model assumes it constant, the band is
-too wide in one place and too narrow in another. **Split conformal prediction** makes an interval
-whose coverage you can rely on whatever the model: fit on one part of the data, measure the
-absolute residuals on a held-out **calibration** part, and widen every prediction by the
-\(\lceil (n+1)(1-\alpha) \rceil\)-th smallest of those \(n\) residuals. If the calibration
-and future points come from the same distribution, a new measurement lands inside with probability
-at least \(1-\alpha\).
+too wide in one place and too narrow in another. **Split conformal prediction** calibrates the
+interval around any predictor. Fit on one part of the data, measure the absolute residuals on a held-out **calibration** part, and widen every
+prediction by the \(\lceil (n+1)(1-\alpha) \rceil\)-th smallest of those \(n\) residuals.
+If the calibration and future points are exchangeable (for example, independent draws from the
+same distribution), a new measurement lands inside with probability at least \(1-\alpha\).
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -514,9 +513,9 @@ loop {
 
 Coverage of \(1-\alpha\) is a promise about all points together, not about each region. When the
 noise grows away from the centre, a constant-width interval meets the promise by being too wide
-in the quiet middle and too narrow at the noisy ends. `normalizedConformal` fixes the shape if you
-can say where the predictor is less sure. Here the scale is learned from the training residuals
-alone: a straight line through \(|y - \text{mean}(x)|\) against \(|x|\). Calibration still sets
+in the quiet middle and too narrow at the noisy ends. `normalizedConformal` can adapt the width
+if you have a way of estimating where the error is larger. Here the scale is learned from the
+training residuals alone: a straight line through \(|y - \text{mean}(x)|\) against \(|x|\). Calibration still sets
 the width, so the overall guarantee is unchanged.
 
 Left, split conformal; right, normalized with the learned scale, on the same data. The output
@@ -596,9 +595,8 @@ scale the two regions come out at 91.6% and 88.3%, and the band stays narrow whe
 
 ### From an interval to a decision
 
-Uncertainty earns its keep when something is decided from it. A wind farm forecasts tomorrow's
-output at one hour and must hold reserve \(r\) for any shortfall: each unit of reserve costs 1,
-and each unit of shortfall not covered costs \(b\). The expected cost is
+Suppose a wind farm forecasts its output at one hour tomorrow and must hold reserve \(r\) for any
+shortfall. Each unit of reserve costs 1 and each unit of shortfall not covered costs \(b\). The expected cost is
 \(r + b\,\mathbb{E}[\max(0, D - r)]\), where \(D\) is the shortfall the forecast implies. Taking
 the single fit at its word sets the reserve to the expected shortfall; using the whole predictive
 distribution puts it at the \(1 - 1/b\) quantile, higher when penalties are steep. Move `penalty`

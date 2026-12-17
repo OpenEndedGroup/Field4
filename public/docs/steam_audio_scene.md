@@ -48,10 +48,10 @@ visibility should change gradually as it comes out from behind an edge.
 
 ## How the signal reaches the headphones
 
-The measurement and audio render are separate operations. First add the screen mesh to the
-`Scene` and commit it. Give that scene to a `Simulator`, add its source, commit the simulator,
-and set the source and listener poses. Positions are in metres, with +X to the right, +Y up and
-−Z ahead.
+First add the screen mesh to the `Scene` and commit it. Give that scene to a `Simulator`, add
+its source, commit the simulator, and set the source and listener poses. The simulation measures
+what sound reaches the listener, then the audio render uses those measurements. Positions are in
+metres, with +X to the right, +Y up and −Z ahead.
 
 A direct simulation computes distance attenuation, visibility and transmission for the source
 and listener. Copy its result into a mono direct effect and choose which parts of the result
@@ -80,9 +80,8 @@ stereo.readChannel(0, left, offset)
 stereo.readChannel(1, right, offset)
 ```
 
-The walkthrough renders the ordinary audio blocks offline and plays the resulting WAV in the
-box. The two WAVs use one fixed playback gain, so their level difference survives export. In a
-real-time patch, run the scene updates and direct simulation outside the audio callback, then
+This example renders the audio blocks offline and plays the resulting WAV in the box. The two WAVs
+use one fixed playback gain, so their level difference survives export. In a real-time patch, run the scene updates and direct simulation outside the audio callback, then
 apply the latest completed result in the block render.
 
 ## Add arrivals from around the room

@@ -42,9 +42,9 @@ uses the same fitted rectangle for hit testing, so pixels and input cannot drift
 
 ## Pixels without readback
 
-To verify the transport in isolation, use the [Linux dma-buf receiver
-smoke](agent_transcripts.md#external_browser_surface_linux_smoke) or the [macOS IOSurface
-receiver smoke](agent_transcripts.md#external_browser_surface_macos_smoke). The
+If you're working on the image transfer itself, there are small starting points for the
+[Linux dma-buf receiver](agent_transcripts.md#external_browser_surface_linux_smoke) and the
+[macOS IOSurface receiver](agent_transcripts.md#external_browser_surface_macos_smoke).
 [IOSurface ring round trip](agent_transcripts.md#iosurface_ring_roundtrip_smoke) starts at
 the encoder's ring and checks the colour after import.
 

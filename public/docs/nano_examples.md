@@ -128,4 +128,5 @@ The panels under each run answer different questions. The register cards and RAM
 
 ## See also
 
-[ForthField examples](forth_examples.md) works with a different small language and its stack.
+For another small language, and the things you can do with a stack, see the
+[ForthField examples](forth_examples.md).

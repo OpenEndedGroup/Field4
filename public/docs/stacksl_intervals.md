@@ -178,6 +178,5 @@ Builtins with no interval rule yet are refused by name rather than guessed: the 
 
 ## See also
 
-The [StackSL examples](stacksl_examples.md) show the drawing operations that the
-interval analysis works over. [Evolving a Shader](stacksl_evolve.md) searches programs made from
-those same operations.
+The [StackSL examples](stacksl_examples.md) introduce the drawing operations used in interval analysis.
+[Evolving a Shader](stacksl_evolve.md) searches programs made from those same operations.

@@ -2579,9 +2579,9 @@ passing exactly through the samples, for noisy data, and `RbfField(dimension)` w
 #### rbfSdfReconstruction2D: sharp corners from a sampled distance field
 
 Marching squares only reads a distance field where it crosses a cell edge, so on a coarse grid it
-cuts every corner. A sample of a *distance* field says more than that: the shape touches the circle of
-radius `|d|` around the sample, at the point the gradient leads to. `rbfSdfReconstruction2D` collects
-those implied points, and fits an `RbfField` through the samples near the edge (with their distances)
+cuts across corners. A sample of a *distance* field tells us more: the outline touches the circle
+of radius `|d|` around the sample, at the point given by its distance and gradient.
+`rbfSdfReconstruction2D` collects those implied points, and fits an `RbfField` through the samples near the edge (with their distances)
 and the implied points (with distance 0). Outside a corner every sample's circle touches the corner
 itself, which is exactly where marching squares has nothing to go on.
 
@@ -2958,19 +2958,19 @@ showChart(unions, "unions")
 ```
 
 Marching cubes barely improves on the cube as the grid gets finer, because each corner is still cut by
-a fraction of a cell; the reconstruction gets closer at every step there. On the rectangle it is not
-monotonic (16 cells is worse than 12), because the edges wobble near the corners (below). The gradient comes from central
-differences of the samples, so a sample whose stencil straddles a crease of the distance field has a
+a fraction of a cell; the reconstruction gets closer at every step there. On the rectangle, the
+reconstruction at 16 cells is worse than at 12, because the edges wobble near the corners (see
+below). The gradient comes from central differences of the samples, so a sample whose stencil straddles a crease of the distance field has a
 gradient shorter than 1. Those are left out as sources of implied points (`eikonalTolerance`).
 
 The wobble along a straight edge is not spread evenly. Each block's fit is one cubic RBF through all its
 data, and a corner packs many implied points and radial distances into a small space; the fit
 overshoots around them, and the overshoot dies away along the edge over two or three cells. Far from a
 corner a straight edge needs no RBF at all: a distance field there is a plane, and every sample's tangent
-line, `d + g·(p − sample)`, gives the exact value. So where the four samples of a cell trust their gradient
-and their tangent lines agree to within `flatTolerance` (0.05 of a cell by default), the field is their
-blended prediction, and the RBF takes over where they disagree. The chart is the rectangle at 16 cells,
-the largest error on its outline at each distance from the nearest corner, with that switched off
+line, `d + g·(p − sample)`, gives the exact value. Where all four samples have gradients of
+near-unit length and their tangent lines agree to within `flatTolerance` (0.05 of a cell by default),
+the field blends their predictions. The RBF takes over where they disagree. The chart is the
+rectangle at 16 cells, the largest error on its outline at each distance from the nearest corner, with that switched off
 (`flatTolerance = 0.0`) and on:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/functions_examples/reference/rbfsdfreconstruction_edge.png" wait="2.0" wait-output="true" capture="box" embed="true" open-outputs="true" w="1000" h="560" name="functions-ref-rbfsdfreconstruction-edge" alt="a line chart of the largest field error on the rectangle's outline against distance from the nearest corner in cells: both lines start at 0.012 beside the corner and fall together to about 0.002 at 1.75 cells; beyond that the line without the tangent-line snap levels off near 0.001, while the line with it falls below and reaches zero past three cells"}
@@ -3011,8 +3011,9 @@ chart.line("with tangent-line snap (default)", bins, worst(snapOn))
 showChart(chart, "edge")
 ```
 
-Within two cells of a corner the snap changes nothing, because there the four samples see different
-edges and disagree. Further out it takes over a little at a time, and past three cells the error is gone. Over the whole outline
+Within two cells of a corner the straight-edge correction changes nothing, because the four
+samples see different edges and disagree. Further out it takes over a little at a time, and past
+three cells the error is gone. Over the whole outline
 (more than a cell from any corner, `RbfSdfEdgeErrorTest`) it halves the mean error on the square and
 rectangle at every grid size, cuts the union's by a quarter to a third, and leaves the star, whose edges
 are only two or three cells long, nearly unchanged. The largest error never moves: it sits next to a

@@ -443,7 +443,7 @@ heading that turns by 0.2 rad or less in 4000 steps. Random sampling's gliders a
 of its four seeds, between 0.023 and 0.057. For comparison, the zoo's 39-particle Tarbosaurolop,
 started from the demo's own positions, glides at 0.125.
 [Braitenberg vehicles with memory](braitenberg_vehicles.md#10-a-larger-genome-does-evolution-beat-random-sampling)
-runs the same comparison on vehicle brains, with a hill climber as a third arm.
+compares evolution and random sampling on vehicle brains, and adds hill climbing to the experiment.
 
 The creature a seed assembles is sensitive to the rule itself. Rounding the evolved rule to the
 three places shown in the table changes which creature some of the seeds settle into, so the
