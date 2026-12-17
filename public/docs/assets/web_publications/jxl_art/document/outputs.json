@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-17T08:33:16.375Z",
+  "capturedAt": "2026-12-17T22:55:20.933Z",
   "documentName": "jxl_art",
   "outputs": [
     {
@@ -44,6 +44,16 @@
       "width": 536,
       "height": 204,
       "path": "outputs/3.html"
+    },
+    {
+      "uid": "jxl_switches",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 832,
+      "height": 894,
+      "path": "outputs/4.html"
     }
   ]
 }
