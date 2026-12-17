@@ -17,7 +17,7 @@ Start with a lampshade, a slice of a cone. `PaperStrip.coneRails` gives its two 
 sampled at the same angles. `PaperStrip.between` joins them with rulings and `unfold()` lays the
 strip flat. The box draws both: the shade in 3D, and its cutting pattern, an arc of a ring:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/paper_surfaces/cone.png" wait="1.5" capture="box" open-outputs="true" w="1000" alt="Above, a three-quarter cone frustum in pale grey-blue panels, open at the seam. Below, its flat pattern: a blue arc of a ring with red rulings radiating towards a common centre, and a caption reporting the same paper area in 3D and flat."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/paper_surfaces/cone.png" wait="1.5" capture="box" embed=true open-outputs="true" w="1000" alt="Above, a three-quarter cone frustum in pale grey-blue panels, open at the seam. Below, its flat pattern: a blue arc of a ring with red rulings radiating towards a common centre, and a caption reporting the same paper area in 3D and flat."}
 import afield.geometry.paper.PaperStrip
 
 // a lampshade: radius 60 at the bottom, 25 at the top, 50 tall, three quarters of the way round
@@ -52,7 +52,7 @@ other.
 This box builds the rails as cubic FLines and puts their control points on sliders. Drag `twist`
 and the two ends of the upper rail turn in opposite directions about the strip's length:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/paper_surfaces/twisted_strip.png" wait="1.5" capture="box" open-outputs="true" w="1000" alt="Three sliders, lift, twist and sway. Below them a twisted ribbon in 3D between a wavy lower rail and a raised, turned upper rail, in smooth grey-blue panels. Below that its flat pattern: a long curved band crossed by fans of red and blue rulings that meet at points on the rails, and a caption with the panel count, equal 3D and flat areas, and the bending energy."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/paper_surfaces/twisted_strip.png" wait="1.5" capture="box" embed=true open-outputs="true" w="1000" alt="Three sliders, lift, twist and sway. Below them a twisted ribbon in 3D between a wavy lower rail and a raised, turned upper rail, in smooth grey-blue panels. Below that its flat pattern: a long curved band crossed by fans of red and blue rulings that meet at points on the rails, and a caption with the panel count, equal 3D and flat areas, and the bending energy."}
 import afield.geometry.paper.PaperStrip
 
 var lift = 40.0
