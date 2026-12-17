@@ -1968,6 +1968,18 @@ section of [Imaging and computer vision](imaging_examples.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/content_aware_resize/metadata.edn)
 
+### jxl_art
+
+**Pictures from JPEG XL decision trees.** Three boxes. The first decodes nine pieces from the
+JPEG XL art gallery from their published tree sources. The second keeps Jon Sneyers' *Rainbow
+Cubicles* in a Kotlin string with four of its numbers on sliders, and decodes it again on every
+move. The third makes eight random children of *Stairs mutating* by nudging two numbers each.
+See [JPEG XL art](jxl_art.md).
+
+![Nine pieces from the JPEG XL art gallery decoded from their tree sources, in a grid](assets/jxl_art/gallery.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/jxl_art/metadata.edn)
+
 ### imaging_visualizers_demo
 
 Ten boxes with no `showImg`, no `display()` and no `println` in any of

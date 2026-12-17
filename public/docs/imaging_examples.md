@@ -17,6 +17,8 @@ And `Img` implements `ToHTML`, so evaluating one in a box shows the picture, not
 For learned estimates of depth and image content, see [depth and CLIP](onnx.md), which runs
 neural models over the same RGBA bytes an `Img` can produce. For body pose, hands and faces in a
 webcam or a film, [Computer vision in Python](python_cv.md) runs OpenCV and mediapipe in a Python box.
+To go the other way and make an `Img` from a few dozen bytes, [JPEG XL art](jxl_art.md) decodes
+the decision trees JPEG XL uses to predict pixels.
 
 ## The value type
 

@@ -1,0 +1,149 @@
+name: jxl_art
+description: >
+  JPEG XL art (afield/media/image/jxl_art.kt): pictures drawn by the decision trees JPEG XL's
+  lossless mode uses to predict pixels, written in libjxl's jxl_from_tree language. Three
+  pure-compute boxes, no Window and no Renderer:
+    1. jxl_gallery    — nine published gallery pieces decoded from their tree sources, with credit.
+    2. jxl_sliders    — Jon Sneyers' Rainbow Cubicles as a Kotlin string with four of its numbers on
+                        sliders; each move decodes the tree again.
+    3. jxl_mutations  — eight random children of Jon Sneyers' Stairs mutating.
+  Replay this file into a fresh Field (field_run_transcript), then drag a slider or change a seed.
+  Each `execute` op omits inline code, so it runs the box's stored `code`. Executed end-to-end by
+  examples.demo-transcript.exec.
+docs:
+  - page: jxl_art.md
+    why: "Explains the tree language, the predictors and why the files are so small."
+operations:
+  - create:
+      box: jxl_gallery
+      name: 1 — JPEG XL art gallery
+      frame: { x: 80.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          val pieces = JxlArtGallery.pieces.take(9)
+
+          showImgGrid(
+              *pieces
+                  .map { "${it.title.substringBefore(" with ").substringBefore(" in the ")}, ${it.bytes} B" to it.render() }
+                  .toTypedArray(),
+              columns = 3,
+              cellSide = 260,
+          )
+          println(pieces.joinToString("\n"))
+  - create:
+      box: jxl_sliders
+      name: 2 — Rainbow Cubicles on sliders
+      frame: { x: 1150.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          var edge = 100.0
+          var fade = 3.0
+          var orangeTurn = 700.0
+          var greenTurn = 400.0
+
+          fun draw() {
+              val tree =
+                  """
+                  Bitdepth 10
+                  RCT 6
+                  Width 512
+                  Height 512
+                  if c > 1
+                    if x > 0
+                      if x > ${greenTurn.toInt()}
+                        - W -2
+                        - W 3
+                      - Set -500
+                    if c > 0
+                      if x > 0
+                        if x > ${orangeTurn.toInt()}
+                          - W 1
+                          - W -2
+                        - Set 1000
+                      if N > ${edge.toInt()}
+                        - AvgN+NW -${fade.toInt()}
+                        - AvgW+N +800""".trimIndent()
+              display("main", jxlArt(tree).toPngBytes())
+          }
+
+          draw()
+          controlGroup("Rainbow Cubicles") {
+              slider("edge", min = -200.0, max = 600.0, step = 1.0, initialValue = edge) {
+                  edge = it
+                  draw()
+              }
+              slider("fade", min = 0.0, max = 20.0, step = 1.0, initialValue = fade) {
+                  fade = it
+                  draw()
+              }
+              slider("orange turn", min = 0.0, max = 512.0, step = 1.0, initialValue = orangeTurn) {
+                  orangeTurn = it
+                  draw()
+              }
+              slider("green turn", min = 0.0, max = 512.0, step = 1.0, initialValue = greenTurn) {
+                  greenTurn = it
+                  draw()
+              }
+          }
+  - create:
+      box: jxl_mutations
+      name: 3 — mutating a tree
+      frame: { x: 1800.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import kotlin.random.Random
+
+          // "Stairs mutating", Jon Sneyers, 2025.
+          val parent =
+              """
+              Bitdepth 8
+              RCT 13
+
+              if W+N-NW > 255
+                - W -259
+                - AvgW+NW 1""".trimIndent()
+
+          fun mutate(tree: String, random: Random): String {
+              val lines = tree.lines().toMutableList()
+              // Only tests and leaves carry numbers worth changing; headers stay as they are.
+              val numbered =
+                  lines.indices.filter { i ->
+                      val t = lines[i].trim()
+                      (t.startsWith("if ") || t.startsWith("- ")) && t.substringAfterLast(' ').toIntOrNull() != null
+                  }
+              for (i in numbered.shuffled(random).take(2)) {
+                  val n = lines[i].trim().substringAfterLast(' ').toInt()
+                  val nudge = if (lines[i].trim().startsWith("- ")) random.nextInt(1, 3) else abs(n) / 4 + 1
+                  val sign = if (random.nextBoolean()) 1 else -1
+                  lines[i] = lines[i].substringBeforeLast(' ') + " " + (n + sign * nudge)
+              }
+              return lines.joinToString("\n")
+          }
+
+          // A child whose samples all clamp to one value (all black, say) is dead: draw seeds until eight live.
+          val children =
+              generateSequence(1) { it + 1 }
+                  .map { seed -> mutate(parent, Random(seed)) }
+                  .filter { tree -> jxlArt(tree).let { it.max() - it.min() > 0.05f } }
+                  .take(8)
+                  .toList()
+          showImgGrid(
+              *children.mapIndexed { i, tree -> "child ${i + 1}" to jxlArt(tree) }.toTypedArray(),
+              columns = 4,
+              cellSide = 220,
+          )
+          children.forEachIndexed { i, tree -> println("child ${i + 1}: " + tree.lines().drop(3).joinToString(" ")) }
+  - execute:
+      box: jxl_gallery
+      property: code
+      type: fragment
+  - execute:
+      box: jxl_sliders
+      property: code
+      type: fragment
+  - execute:
+      box: jxl_mutations
+      property: code
+      type: fragment
+  - wait:
+      millis: 250

@@ -282,6 +282,7 @@ nav:
       # CPU (with plotter FLines) and in a fragment shader.
       - Hölder Dither: holder_dither.md
       - Imaging & Computer Vision: imaging_examples.md
+      - JPEG XL Art: jxl_art.md
       - Depth & CLIP (ONNX): onnx.md
     - Geometry & Solids:
       - Drawing on iPad: drawing_on.md
