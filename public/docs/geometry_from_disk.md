@@ -512,6 +512,109 @@ area, the CPU mesh rasterizer and Slug paths, see
 The [`splat_tiles`](agent_transcripts.md#splat_tiles) starting point holds three boxes: the binned
 image checked against `SplatRaster`, the heat map, and the timing on the 96×96 view.
 
+## Splats fitted to a point cloud's neighbourhoods
+
+A 3D projection of high-dimensional data (PCA, UMAP, t-SNE) is usually drawn as dots, and the
+eye has to decide whether the dots form a sheet, a tube or a cloud. `TopoSplats`
+([`TopoSplats.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/graphics/render/TopoSplats.kt))
+draws each sample as a Gaussian splat instead, shaped by its neighbours in the *original* space,
+after [Topo-GS: Continuous Rendering of 3D Projections with Neighborhood-Fitted Gaussians](https://arxiv.org/abs/2605.17011).
+The splats go into the same 16-float layout as every other cloud on this page, so `SplatRaster`
+draws them here and the GPU splat renderer could draw them in a window.
+
+The data below is a Swiss roll lifted into ten dimensions with noise on every coordinate, and
+the layout is its first three principal components with some jitter added, which stands in for the
+raggedness a nonlinear projection leaves. Above are the samples as dots; below are the
+same samples as fitted splats:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/geometry_from_disk/topo_splats_roll.png" wait="20.0" capture="box" open-outputs="true" padding="20"}
+val roll = TopoSplats.swissRoll(1500) // 1,500 samples in 10 dimensions
+val layout = TopoSplats.jitteredPca(roll, jitter = 0.04)
+val neighbours = TopoSplats.knn(roll.high, 12) // neighbours in the original space
+val fit = TopoSplats.fit(roll.high, layout, neighbours, surface = 1.0, scale = 0.7)
+
+val eye = Vector3f(0.6f, 2.0f, 3.6f)
+val points = TopoSplats.render(TopoSplats.packPoints(layout, roll.t), roll.size, eye)
+val splats = TopoSplats.render(TopoSplats.pack(fit, roll.t), roll.size, eye)
+showImage(points, 420, 320, channel = "points")
+showImage(splats, 420, 320, channel = "fitted splats")
+```
+
+![Two renders of the same Swiss roll from above and to one side, coloured purple through green to yellow along the spiral: above, separate dots with dark gaps between them; below, overlapping flat discs that read as a continuous rolled sheet](assets/geometry_from_disk/topo_splats_roll.png)
+
+`fit` does three things, all geometric. It first moves each centre part of the way towards where
+its neighbourhoods say it should be: each neighbourhood in the original space is rotated and scaled
+onto where the layout put it (an orthogonal Procrustes fit), and a sample moves towards the average of
+the positions its neighbourhoods predict. It then gives each splat the covariance of its refined
+neighbourhood. Finally it averages each splat's defining axis with its neighbours' so that adjacent
+splats line up.
+
+The defining axis depends on the regime, which you choose. `surface = 1.0` makes discs: the two
+widest directions of the neighbourhood are kept and the third is made thin. `surface = 0.0` makes
+needles along the widest direction only. A Lorenz attractor trajectory, lifted and projected the same
+way, is a path that loops close to itself. Drawn with needles it reads as a tube:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/geometry_from_disk/topo_splats_lorenz.png" wait="20.0" capture="box" open-outputs="true" padding="20"}
+val path = TopoSplats.lorenz(1500)
+val layout = TopoSplats.pca(path.high)
+val neighbours = TopoSplats.knn(path.high, 8)
+val eye = Vector3f(0.3f, 0.6f, 4.2f)
+
+val needles = TopoSplats.fit(path.high, layout, neighbours, surface = 0.0)
+val discs = TopoSplats.fit(path.high, layout, neighbours, surface = 1.0)
+showImage(TopoSplats.render(TopoSplats.pack(needles, path.t), path.size, eye), 420, 320, channel = "trajectory regime")
+showImage(TopoSplats.render(TopoSplats.pack(discs, path.t), path.size, eye), 420, 320, channel = "surface regime")
+```
+
+![Two renders of the Lorenz attractor's two lobes, coloured by time: above, thin strands following the path, each loop distinct; below, the same path drawn with wide discs that smear neighbouring loops together into a flat sheet](assets/geometry_from_disk/topo_splats_lorenz.png)
+
+With discs the same trajectory falls apart: a disc's second axis is as wide as its first, so the
+loops that pass close to each other merge into a sheet the data does not contain. The regime is the
+analyst's statement of what the data is, and the wrong one draws something false.
+
+How much does the centre refinement change the layout? Trustworthiness (do the layout's neighbours
+exist in the data?), continuity (are the data's neighbours kept?) and Kruskal's Stress-1 (how far
+the pairwise distances are from the data's, after scaling) measure a layout against the original
+samples. The box below computes them, with 12 neighbours, for both datasets before and after `fit`:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/geometry_from_disk/topo_splats_metrics.png" wait="40.0" capture="box" open-outputs="true" padding="20"}
+val rows = mutableListOf("| Data | Layout | Trustworthiness | Continuity | Stress-1 |", "| --- | --- | --- | --- | --- |")
+for ((name, data) in ["Swiss roll" to TopoSplats.swissRoll(1000), "Lorenz" to TopoSplats.lorenz(1000)]) {
+    val before = TopoSplats.jitteredPca(data, jitter = 0.08)
+    val after = TopoSplats.fit(data.high, before, TopoSplats.knn(data.high, 12)).centres
+    for ((label, layout) in ["PCA + jitter" to before, "after fit" to after]) {
+        val t = TopoSplats.trustworthiness(data.high, layout, 12)
+        val c = TopoSplats.continuity(data.high, layout, 12)
+        val s = TopoSplats.stress1(data.high, layout)
+        rows += "| $name | $label | ${t.f3} | ${c.f3} | ${s.f3} |"
+    }
+}
+markdown(rows.joinToString("\n"))
+```
+
+![A table of trustworthiness, continuity and Stress-1 for the Swiss roll and the Lorenz trajectory, before and after the fit](assets/geometry_from_disk/topo_splats_metrics.png)
+
+On the Swiss roll the jittered layout is already almost trustworthy (0.996), and the fit mostly
+halves Stress-1, from 0.069 to 0.034. On the Lorenz trajectory, where jitter moves samples onto
+neighbouring loops, trustworthiness rises from 0.918 to 0.988 and continuity from 0.910 to 0.992.
+The fit can only repair local raggedness. A layout that has torn the data apart, or folded two
+distant parts on top of each other, stays torn or folded, because the Procrustes step only moves
+samples within their neighbourhoods.
+
+??? aside "What this reproduces and what it does not"
+
+    The method is built from the paper's description; no code or figures are reused. The paper
+    projects with UMAP and fits by optimizing three loss terms together; here the layout is PCA with
+    jitter, and the three terms are applied as successive geometric passes (Procrustes averaging,
+    local covariance, orientation smoothing). The Lorenz attractor stands in for the paper's
+    molecular-dynamics trajectory. `TopoSplatsTest` (`four.topo-splats.smoke`) checks the
+    eigen-solver, the metrics on an exact and a shuffled layout, that the refinement raises both
+    trustworthiness and continuity, that needles lie along the path and discs are round, and that
+    fitted splats light more than twice the pixels of the dots.
+
+The [`topo_splats`](agent_transcripts.md#topo_splats) starting point holds the three boxes above and
+a fourth with a regime slider that redraws the trajectory as you move from needles to discs.
+
 ## Play a sequence of splat clouds
 
 Open [Splat sequence streaming](agent_transcripts.md#splat_sequence_streaming) beneath a

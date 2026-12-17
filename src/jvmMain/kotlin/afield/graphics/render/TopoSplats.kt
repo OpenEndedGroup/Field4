@@ -75,7 +75,7 @@ object TopoSplats {
      *
      * A stand-in for the paper's molecular-dynamics trajectory: a 1D path that loops close to itself.
      */
-    fun lorenz(n: Int = 1500, dims: Int = 10, noise: Double = 0.01, seed: Long = 11, stride: Int = 6): Data {
+    fun lorenz(n: Int = 1500, dims: Int = 10, noise: Double = 0.003, seed: Long = 11, stride: Int = 2): Data {
         val random = Random(seed)
         var x = 1.0
         var y = 1.0

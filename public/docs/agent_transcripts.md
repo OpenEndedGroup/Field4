@@ -3464,6 +3464,15 @@ heaviest first with the heaviest tiles cut into chunks. Change the camera or the
 
 [Open →](offline.html?file=assets/agent_transcripts/splat_tiles/metadata.edn)
 
+### topo_splats
+
+**A point cloud drawn as splats fitted to its neighbourhoods.** [Splats fitted to a point cloud's neighbourhoods](geometry_from_disk.md#splats-fitted-to-a-point-clouds-neighbourhoods)
+as four boxes. Box 1 draws a ten-dimensional Swiss roll's projection as dots and as fitted disc splats.
+Box 2 draws a Lorenz trajectory with needles and with discs. Box 3 tabulates trustworthiness, continuity
+and Stress-1 before and after the fit. Box 4 has a slider that moves the trajectory from needles to discs.
+
+[Open →](offline.html?file=assets/agent_transcripts/topo_splats/metadata.edn)
+
 ### macro_recorder_stamp
 
 **A macro used as a stamp.** The first box saves a macro the way the

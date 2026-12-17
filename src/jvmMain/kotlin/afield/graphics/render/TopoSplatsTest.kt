@@ -71,16 +71,17 @@ object TopoSplatsTest {
     }
 
     private fun regimes(): String {
-        val data = TopoSplats.lorenz(700)
+        val data = TopoSplats.lorenz(1500)
         val layout = TopoSplats.pca(data.high)
         val neighbours = TopoSplats.knn(data.high, 8)
         val needles = TopoSplats.fit(data.high, layout, neighbours, surface = 0.0, procrustesSteps = 0)
         val discs = TopoSplats.fit(data.high, layout, neighbours, surface = 1.0, procrustesSteps = 0)
-        var alignment = 0.0
+        val alignment = mutableListOf<Double>()
         var needleRatio = 0.0
         var discRatio = 0.0
-        for (i in 1 until data.size - 1) {
-            val tangent = DoubleArray(3) { layout[i + 1][it] - layout[i - 1][it] }
+        // The path's direction, over four samples either side so the noise does not swamp it.
+        for (i in 4 until data.size - 4) {
+            val tangent = DoubleArray(3) { layout[i + 4][it] - layout[i - 4][it] }
             val (nv, nvec) = TopoSplats.symmetricEigen(full(needles.covariance[i]))
             val l = sqrt(tangent.sumOf { it * it })
             alignment += abs((0 until 3).sumOf { nvec[it][0] * tangent[it] }) / l
@@ -88,12 +89,17 @@ object TopoSplatsTest {
             val (dv, _) = TopoSplats.symmetricEigen(full(discs.covariance[i]))
             discRatio += sqrt(dv[1] / dv[0])
         }
-        val m = data.size - 2.0
-        alignment /= m; needleRatio /= m; discRatio /= m
-        require(alignment > 0.9) { "needle axes not along the path: mean |cos| $alignment" }
+        val m = alignment.size.toDouble()
+        needleRatio /= m; discRatio /= m
+        val sorted = alignment.sorted()
+        val median = sorted[sorted.size / 2]
+        val mean = alignment.average()
+        // Where loops pass close in the original space a neighbourhood spans two strands; the median
+        // is the typical splat, the mean shows how many such crossings there are.
+        require(median > 0.95) { "needle axes not along the path: median |cos| $median (mean $mean)" }
         require(needleRatio < 0.2) { "needles not thin: second/first axis $needleRatio" }
         require(discRatio > 0.95) { "discs not round: second/first axis $discRatio" }
-        return "needle |cos| to tangent %.3f, needle axis ratio %.3f, disc axis ratio %.3f".format(alignment, needleRatio, discRatio)
+        return "needle |cos| to tangent median %.3f mean %.3f, needle axis ratio %.3f, disc axis ratio %.3f".format(median, mean, needleRatio, discRatio)
     }
 
     private fun coverage(): String {

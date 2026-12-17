@@ -133,6 +133,8 @@ object DemoTranscriptExecSmokeTest {
         "fline_fill_rule",
         // geometry_from_disk.md, Splats by tile: SplatTiles binning, heat map and schedule timing; pure CPU.
         "splat_tiles",
+        // geometry_from_disk.md, Splats fitted to neighbourhoods: TopoSplats fits, metrics, regime slider; pure CPU.
+        "topo_splats",
         // mesh_examples.md, Repairing a field that is only a bound: SdfGrid2D circles and offsets; pure CPU.
         "sdf_global_consistency",
         "sentence_diagrams",
