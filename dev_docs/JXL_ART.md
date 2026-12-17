@@ -42,8 +42,11 @@ Ported from libjxl v0.12.0 (the tag matching Homebrew `jpeg-xl` 0.12.0); code in
   `AvgAll` (Average4). So channel 0 is an empty (0x3) palette meta-channel and channel 1 the index
   channel; index < 0 adds `kDeltaPalette` (72 entries, sign by parity, scaled by 2^(bd-8) above 8
   bits) to the `AvgAll` prediction of each output channel; index >= 0 is the implicit 4x4x4 / 5x5x5
-  cube. The encoder skips palettes entirely when `responsive` (Squeeze) and lossless, so
-  `Squeeze` turns `DeltaPalette` off; ten gallery pieces depend on that.
+  cube. With `Squeeze` the palette still applies first and the index channel is squeezed. That is
+  libjxl main's `enc_modular.cc` (`cparams_.lossy_palette || !(responsive && lossless)`, "lossy
+  palette is still required for JXL art"); the v0.12.0 encoder skips palettes when squeezing, so
+  for the ten DeltaPalette+Squeeze pieces today's `jxl_from_tree` output differs from the gallery's
+  published files. Field matches the published files (nine exact; the tenth uses EPF/Gaborish).
 - **Squeeze.** `DefaultSqueezeParameters` (chroma pair first when channels 1 and 2 match channel
   0, then alternating halvings down to 8), the `shift_cap = 7 + GroupShift` truncation from
   `enc_modular.cc`, `MetaSqueeze` and the scalar `InvHSqueeze`/`InvVSqueeze` with `SmoothTendency`.
@@ -89,7 +92,10 @@ Rubin golden vase (totocaca, 81 bytes) needs splines.
 
 Same method, all 194 big_gallery sources, compared with `displaySamples()`:
 
-- 181 exact (was 57).
+- 172 exact against today's re-encode (was 57), plus 9 DeltaPalette+Squeeze pieces exact against
+  `djxl` of the published file (see above): 181 of 194 match a libjxl reference bit for bit.
+  Against the published files alone it is 175; the difference is six spline pieces whose files
+  were made by an older encoder (they match today's re-encode).
 - 2 spline pieces off by one step: *Lovebirds* (116 of 2359296 samples) and *Spliney* (157 of
   156306). Both have hundreds of overlapping wide dots; the remaining difference is float rounding
   in those sums (`logf`/`hypotf` against Java's double-then-round are the untested suspects).

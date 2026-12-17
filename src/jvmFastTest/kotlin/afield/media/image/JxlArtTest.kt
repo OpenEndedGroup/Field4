@@ -8,8 +8,8 @@ import kotlin.test.*
  * The `jxl_from_tree` interpreter against libjxl. Each gallery fixture is a [JxlArtGallery] piece;
  * its digest is the SHA-256 of the samples `djxl` 0.12.0
  * decodes from the `.jxl` that `jxl_from_tree` 0.12.0 encodes from the same text (display order,
- * interleaved, each sample as a big-endian 16-bit integer). A match means the interpreter reproduces
- * the real decoder bit for bit.
+ * interleaved, each sample as a big-endian 16-bit integer), except where a test says it is the
+ * gallery's own file. A match means the interpreter reproduces the real decoder bit for bit.
  */
 class JxlArtTest {
 
@@ -180,8 +180,11 @@ class JxlArtTest {
     @Test
     fun cyborgBrain() = assertMatchesDjxl(JxlArtGallery.cyborgBrain, 1024, 1024, "c2ab63f556261ba7558f5bf2fbe83c7952802bfa1a77ea97dee485c0b98c2ddc")
 
+    // DeltaPalette with Squeeze: libjxl 0.12's jxl_from_tree drops the palette here, so this digest
+    // is of djxl 0.12 decoding the file the gallery publishes, which keeps it (as libjxl's main
+    // branch does).
     @Test
-    fun tablecloth() = assertMatchesDjxl(JxlArtGallery.tablecloth, 1024, 1024, "8710dc1de85e1b55f49ff09d4c73b034accc2bccea5aac2e1c7cb6301f8f9e05")
+    fun tablecloth() = assertMatchesDjxl(JxlArtGallery.tablecloth, 1024, 1024, "938bc592761d706fde277d401d0f6fb484cc9c27c107cf61b8c019b65201b9a6")
 
     @Test
     fun unexpectedMarbleAndGold() = assertMatchesDjxl(JxlArtGallery.unexpectedMarbleAndGold, 1024, 1024, "47c4ce84f8df9d73f063223190707299eaf57895286e95f7e9859186f8e2fe0c")

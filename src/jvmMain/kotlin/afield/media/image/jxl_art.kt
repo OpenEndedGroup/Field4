@@ -498,9 +498,10 @@ private fun decodeFrame(f: JxlArtFrame, nc: Int, leafOut: IntArray? = null, leaf
     val chans = MutableList(nc) { JxlChannel(f.width, f.height, 0, 0) }
     var nbMeta = 0
     // DeltaPalette: `jxl_from_tree` asks for a lossy palette with no colours, so the first three
-    // channels become one index channel plus an empty palette meta-channel (0 wide, 3 high). The
-    // encoder tries no palette at all when squeezing losslessly, so Squeeze switches it off.
-    val palette = f.deltaPalette && !f.squeeze && nc >= 3
+    // channels become one index channel plus an empty palette meta-channel (0 wide, 3 high). This
+    // holds with Squeeze too, as in libjxl's main branch ("lossy palette is still required for JXL
+    // art") and in the gallery's files; the 0.12 release's encoder dropped the palette there.
+    val palette = f.deltaPalette && nc >= 3
     if (palette) {
         chans.removeAt(2); chans.removeAt(1)
         chans.add(0, JxlChannel(0, 3, -1, -1))

@@ -427,8 +427,7 @@ pyramid is a different size, `c`, `x` and `y` mean something new on every level,
 make blocky, scale-on-scale textures. `DeltaPalette` replaces the three colour channels with one
 channel of palette indices. A negative index picks one of 72 fixed colour changes and adds it to
 the `AvgAll` prediction of each channel, and an index from 0 up picks a colour from a built-in cube
-of 189. The encoder tries no palette at all when it squeezes, so `Squeeze` switches
-`DeltaPalette` off.
+of 189. With `Squeeze` as well, the tree predicts the pyramid of the index channel.
 
 `Spline` is different again. It is not a tree feature at all but a soft stroke that JPEG XL can
 draw on top of any picture: a curve through a few control points, painted as a trail of Gaussian
@@ -549,8 +548,11 @@ runs the real libjxl in the browser.
 ??? aside "How the decoder is checked"
     All 194 pieces in the jpegxl.info gallery were encoded with libjxl 0.12's `jxl_from_tree`,
     decoded with `djxl` to a PAM file, and compared sample by sample with `displaySamples()`. On
-    2026-12-18, 181 matched exactly, among them every piece that uses `Upsample`, `Squeeze` or
-    `DeltaPalette` alone or together, and ten of the twelve spline pieces. *Lovebirds* and
+    2026-12-18, 172 matched exactly, among them every piece that uses `Upsample`, `Squeeze` or
+    `DeltaPalette` alone, and ten of the twelve spline pieces. Nine more, the pieces that combine
+    `DeltaPalette` with `Squeeze`, match `djxl`'s decode of the gallery's own file instead: the 0.12
+    release of `jxl_from_tree` leaves the palette out when it squeezes, a change libjxl has since
+    undone because JXL art needs it, and Field follows the art. *Lovebirds* and
     *Spliney* differ from `djxl` by one step in 116 and 157 samples (at most 0.1%), float rounding
     in sums of hundreds of overlapping Gaussian dots. The other eleven use a switch from the
     unsupported list. Matching took two of libjxl's details: upsampled 8-bit pictures need its
