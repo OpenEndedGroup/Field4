@@ -2114,6 +2114,70 @@ world.rules("fence") {
 play(world, w = 900.0, h = 400.0, after = { markdown("Fence", "$panels panels") })
 ```
 
+### Many handles, Gaussian kernels
+
+`SkinnedLine` pins a shape between two points and `spatialSkin` between four. For any number of
+handles, use a [`GaussianSkin`](reference/graphics.md#flinegaussianskin-kt-gaussianskin). Give it
+the handles' bind points and a kernel width. Every point of a shape is then shared among the
+handles, with each handle's share falling off as a Gaussian of the point's distance from it. When
+you move, turn or scale a handle with a `HandlePose`, the points it owns follow it, and points
+between handles blend their transforms smoothly.
+
+Below, a grid and a ring are bound to four handles. Two stay still, one is dragged up and right,
+and the fourth is moved and turned a quarter. The rings show each kernel's width around where its
+handle is now. On the left the weights are Gaussian. On the right the same drawing has inverse
+distance weights (`SkinWeights.INVERSE_DISTANCE`, Shepard's weights). Gaussian kernels hold the
+neighbourhood of a still handle still and keep a turn local. Inverse distance weights never let go,
+so every handle tugs at the whole drawing and the turned corner drags the far side with it. The
+cost of Gaussian kernels is the width: one too narrow leaves a seam halfway between two handles,
+where the drawing switches from one to the other, and the weights of a point far from every
+kernel all go to whichever reaches it most.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spatial_rules/gaussian_skin.png" embed=true name="spatial-gaussian-skin" alt="Two copies of a grid with a ring in it, bent by four orange handles with amber circles showing each kernel's width. On the left, with Gaussian weights, the top two handles hold their corners square and the bend stays near the moved and turned handles. On the right, with inverse distance weights, the whole grid is pulled and the turned corner twists the far side too."}
+:::static
+// A grid and a ring drawn once, as short segments so they can bend between their points.
+val drawing = mutableListOf<FLine>()
+for (i in 0..8) {
+    drawing += fline { for (k in 0..40) { val p = vec(40 + 30 * i, 40 + 6 * k, 0); if (k == 0) moveTo(p) else lineTo(p) } }
+    drawing += fline { for (k in 0..40) { val p = vec(40 + 6 * k, 40 + 30 * i, 0); if (k == 0) moveTo(p) else lineTo(p) } }
+}
+drawing += fline { for (k in 0..96) { val a = 2 * PI * k / 96; val p = vec(160 + 70 * cos(a), 160 + 70 * sin(a), 0); if (k == 0) moveTo(p) else lineTo(p) } }
+
+// Four handles: two held still, one dragged up and right, one turned a quarter.
+val handles = [vec(70, 70, 0), vec(250, 70, 0), vec(70, 250, 0), vec(250, 250, 0)]
+val poses = [
+    HandlePose(handles[0]),
+    HandlePose(handles[1]),
+    HandlePose(vec(120, 210, 0)),
+    HandlePose.turned(vec(270, 290, 0), turn = PI / 2),
+]
+
+fun panel(skin: GaussianSkin, dx: Double, ink: Vec4): List<FLine> {
+    val shift = { p: Vec3 -> vec(p.x + dx, p.y, p.z) }
+    val bent = drawing.map { skin.pose(it, poses).transform(shift).apply { color = ink } }
+    val rings = skin.kernels(poses.map { it.to }).map { it.transform(shift).apply { color = vec(1.0, 0.8, 0.3, 0.5) } }
+    val dots = poses.map { fline { moveTo(shift(it.to)); pointed = true; pointSize = 7.0; color = vec(1.0, 0.5, 0.25, 1.0) } }
+    return bent + rings + dots
+}
+
+val gaussian = GaussianSkin(handles, 60.0)
+val shepard = GaussianSkin(handles, 60.0, SkinWeights.INVERSE_DISTANCE)
+lines(panel(gaussian, 0.0, vec(0.55, 0.85, 1.0, 0.9)) + panel(shepard, 330.0, vec(0.8, 0.7, 1.0, 0.9)), w = 660.0, h = 340.0, fitToSize = true)
+```
+
+Pass a handle's position as a `HandlePose` to move it, `HandlePose.turned(to, turn, scale)` to
+turn and scale it about Z as well, or `HandlePose(to, linear)` with any 3x3 matrix for 3D.
+`weights(p)` gives the shares at one point and `deform(p, poses)` moves one point, so the skin
+works on point lists as well as FLines. `pose` moves the nodes of an FLine, curve control
+points included, so draw a shape that will bend a lot as short segments.
+
+Each handle can have its own width. If you have a drawing of how a few poses should look,
+`fitWidths(points, examples)` searches the widths that match them best, handle by handle: give it
+the bind points and, for each example, the poses and where each point should end up.
+
+The [gaussian_skin](agent_transcripts.md#gaussian_skin) starting point puts the same drawing in
+a `three` scene with a handle you drag at each kernel.
+
 ## Publishing and matching
 
 Create a `SpatialRuleWorld` once, install one or more named `source` and `rules` blocks, then
@@ -2181,7 +2245,9 @@ position; each takes a colour and an `opacity`. `spatialSkin(shape, from, to, wi
 `spatialSkin(shape, corners)` one pinned between four. `SkinnedLine(shape, bindFrom, bindTo,
 across, lag)` holds a curve drawn in a bind pose, and `pose(from, to, now)` or `pose(edge, now)`
 turns and stretches it onto live points, scaling it less across than along and letting parts of
-it lag; see [shapes pinned between points](#shapes-pinned-between-points).
+it lag; see [shapes pinned between points](#shapes-pinned-between-points). `GaussianSkin(handles, width)` shares
+a shape among any number of handles by Gaussian kernels, and `pose(shape, poses)` deforms it as
+they move and turn; see [many handles, Gaussian kernels](#many-handles-gaussian-kernels).
 
 To find out why something is there, `world.nearest(at, within)` returns the live point, edge
 or link closest to a position. `world.lineage(fact)` walks live ancestry, nearest first.
