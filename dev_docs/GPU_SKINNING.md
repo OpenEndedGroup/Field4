@@ -326,3 +326,17 @@ this path does something a Three.js port of the demo would have to write itself.
   build yourself, as the demo box does. Wiring it into Fabricate's g-buffer is a separate job.
 - **Nothing culls or sorts the crowd.** 64 instances at 60 vertices is not a workload; the
   throughput number above is the honest one and the crowd frame is a picture.
+
+## CPU kernel-weight skin for points and FLines (2026-12-18)
+
+`afield.geometry.path.GaussianSkin` (`FLineGaussianSkin.kt`) is the CPU, 2D/3D sibling of the
+mesh skinning above, for drawings rather than meshes: weights are not authored but computed from
+normalised Gaussian kernels about N handle bind points (or Shepard inverse-distance weights, for
+comparison), and each point is linear-blended over the handles' affine `HandlePose`s.
+`fitWidths` fits per-handle widths to example poses by golden-section search on log width,
+handle by handle (the skinning half of the "Evolving Gaussian Subspace" scout card; the paper's
+joint kernel/affine optimisation and the material fitting were not built). Known limits: narrow
+kernels fold the drawing sharply where one kernel hands over to the next; `pose` moves FLine
+nodes including curve control points, so bend-heavy shapes need short segments. User docs:
+`public/docs/spatial_rules.md` "Many handles, Gaussian kernels"; demo transcript
+`dev_docs/agents/transcripts/gaussian_skin.yaml`; test `GaussianSkinTest`.
