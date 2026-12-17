@@ -1363,17 +1363,17 @@ that report read aloud. Three classifications, and what each means for you:
 
 ## State from frame to frame
 
-What if you want a moving rect to leave a trail where it has been? Normally a scene draws the
-same picture whenever you give it the same instant in time. You can add memory in the GPU.
-RectSL's two shader programs, a `material` quote and a distance-field look's `memory`, are
-StackSL, and they take
+Tracks are closed-form, so a scene by itself has no memory: the same instant always
+draws the same picture. The GPU can add one. RectSL's two shader programs, a
+`material` quote and a distance-field look's `memory`, are StackSL, and they take
 StackSL's state words: `<<name` and `>>name`, `latch`, `follow`, `age` and `rising`
 ([StackSL cheatsheet](stacksl_cheatsheet.md#state-from-frame-to-frame)). Each pixel
 keeps its own values in the box's state block, shared with StackSL slots and plain GLSL's
 `fieldStateGet`. Call [`stateHere`](reference/graphics.md#shaders-kt--statehere) before
 `moduleHere` and give it room for every framebuffer pixel, including the window's display scale.
 
-A distance field is evaluated for every pixel on every frame. A [`RectSLSdfLook`](reference/languages.md#rectslsdflook-kt-rectslsdflook)
+To make a moving rect leave a trail, give its distance-field look some memory. The distance
+field is evaluated for every pixel on every frame. A [`RectSLSdfLook`](reference/languages.md#rectslsdflook-kt-rectslsdflook)
 passes `vec4(coverage, distance, time, pixelWidth)` to its [`memory`](reference/languages.md#rectslsdflook-kt--rectslsdflook--memory)
 program and paints the `.x` it returns. The distance and pixel width are in wall units.
 [`RectSLGlsl.emitSdf`](reference/languages.md#rectslglsl-kt--rectslglsl--emitsdf)
