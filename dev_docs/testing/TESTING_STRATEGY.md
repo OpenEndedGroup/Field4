@@ -57,7 +57,10 @@ its subtests that way on any machine with Field open, until its sandbox started 
 
 The Python tool suites (`uv run --project . --group backdoor python tools/run_python_tests.py`,
 the Gradle `checkPythonTools` task) run each `tools/test_*.py` module in its own process, several
-at once: about 2 minutes for all of them. The lander picks guards by changed path
+at once: about 2 minutes for all of them. Opt-in live classes inside them are skipped there: `LiveMacroErrorContractTests`
+(`tools/test_field_backdoor.py`, `AFIELD_RUN_LIVE_BACKDOOR_TESTS=1`) drives a real Field through the
+macro and transcript verbs and pins the error-reporting contract (exit code, `ok`, `errors=N`, the
+failing box) for six failure cases and a control. The lander picks guards by changed path
 (`guards_for_paths` in `tools/check_staged_generated_artifacts.py`). `checkPythonTools` is selected
 by Python tooling, build files, and the corpora some suites read (demos, the generated reference
 pages, the completion scrape). When only corpora changed, it runs only the suites that name that

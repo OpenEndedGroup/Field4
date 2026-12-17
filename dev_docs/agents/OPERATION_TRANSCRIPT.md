@@ -353,6 +353,10 @@ agent turns an assembled scene into a loadable document.
   (`<uid>/code:<line> [<revision>]: <text>`) and the backdoor exits nonzero. An error line that
   reaches `output` without failing an op (a box failing after setup, inside the run) is added by
   the backdoor, and the summary's `errors=N` is rewritten to match the `errors` list.
+  Every case here (compile error, throw at launch, throw at execute, a two-launch group, a box
+  failing only after setup, a multi-line compiler diagnostic counted once) plus a passing control
+  is pinned against a live Field by `LiveMacroErrorContractTests` in `tools/test_field_backdoor.py`
+  (opt-in: `AFIELD_RUN_LIVE_BACKDOOR_TESTS=1`; see [`FIELD_BACKDOOR.md`](./FIELD_BACKDOOR.md#suite-entrypoints)).
 - **`applied` / `skipped` / `errors`** count what happened. `skipped` with no `errors`
   and the note *"No operations changed anything"* usually means a box id didn't resolve.
 - **`output`** collects `print` / `_print` / `println` and inline display output from

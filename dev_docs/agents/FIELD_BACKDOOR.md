@@ -666,6 +666,10 @@ macros instead.
 ## Suite entrypoints
 
 ```bash
+# Live macro/transcript error contract: one scratch Field per case, ~5 min
+AFIELD_RUN_LIVE_BACKDOOR_TESTS=1 uv run --project . --group backdoor python -m unittest \
+  tools.test_field_backdoor.LiveMacroErrorContractTests
+
 # Executable FIELD_TEST catalog
 uv run --project . --group backdoor python tools/run_field_tests.py \
   --refresh-catalog

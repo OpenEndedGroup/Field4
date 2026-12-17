@@ -2573,8 +2573,12 @@ class FieldBackdoor:
                 payload["executionErrors"] = problems
                 server_errors = [str(e) for e in payload.get("errors") or []]
                 # The server's verdict line quotes the box's diagnostic ("uid/code:1 [rev]: text");
-                # the same failure echoed as an output line is one error, not two.
-                fresh = [p for p in problems if not any(p in e for e in server_errors)]
+                # the same failure echoed as an output line is one error, not two. Compare with
+                # whitespace collapsed: the output echo of a multi-line compiler diagnostic folds
+                # its newlines to spaces, and a raw substring test counted it twice (errors=2 for
+                # one ambiguous `start { }`, caught live by LiveMacroErrorContractTests).
+                flat_server = [" ".join(e.split()) for e in server_errors]
+                fresh = [p for p in problems if not any(" ".join(p.split()) in e for e in flat_server)]
                 payload["errors"] = list(dict.fromkeys([*server_errors, *fresh]))
                 payload["error"] = "\n".join(problems)
                 if fail_on_error:
