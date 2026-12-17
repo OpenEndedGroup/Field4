@@ -1,6 +1,14 @@
 import kotlin.random.Random
 
-val parent = JxlArtGallery.stairsMutating.tree
+// "Stairs mutating", Jon Sneyers, 2025.
+val parent =
+    """
+    Bitdepth 8
+    RCT 13
+
+    if W+N-NW > 255
+      - W -259
+      - AvgW+NW 1""".trimIndent()
 
 fun mutate(tree: String, random: Random): String {
     val lines = tree.lines().toMutableList()

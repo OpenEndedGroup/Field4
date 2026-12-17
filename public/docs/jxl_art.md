@@ -83,7 +83,31 @@ val three = """
 """.trimIndent()
 
 // Colour difference 2 (green to purple), a ramp of its own: the finished piece.
-val four = JxlArtGallery.rainbowCubicles.tree
+// "Rainbow Cubicles", Jon Sneyers, 2022.
+val four = """
+    Bitdepth 10
+    RCT 6
+    Width 1024
+    Height 1024
+    Upsample 1
+    Orientation 1
+
+    if c > 1
+      if x > 0
+        if x > 400
+          - W -2
+          - W 3
+        - Set -500
+      if c > 0
+        if x > 0
+          if x > 700
+            - W 1
+            - W -2
+          - Set 1000
+        if N > 100
+          - AvgN+NW -3
+          - AvgW+N +800
+""".trimIndent()
 
 showImgGrid(
     "1 leaf" to jxlArt(header + one),
@@ -121,8 +145,56 @@ with one colour per leaf, in the order the leaves appear in the text:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/leaves.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Two pairs of squares. Left pair: pastel Sierpinski triangles, then the same triangles drawn in flat green, grey and gold showing which leaf drew each pixel. Right pair: gold diagonal tubes, then flat blue with green diagonal bars and thin lines where a different leaf fired"}
 :::static
-val interference = JxlArtGallery.interference.program()
-val reticula = JxlArtGallery.reticula.program()
+// "Interference", Jon Sneyers, 2025.
+val interferenceTree = """
+    RCT 20
+    Bitdepth 10
+    Rec2100
+
+    if y > 0
+      if c > 1
+        - N -1
+        if N > 0
+          if NW-N > -1
+            if N-NE > 0
+              - Set 0
+              - N 0
+            if N-NE > 0
+              - N 0
+              - Set 0
+          if NW-N > 0
+            if N-NE > -1
+              - NW + 0
+              - Set 0
+            if N-NE > -1
+              - Set 0
+              - Set 700
+      if c > 1
+        - W 1
+        if x > 384
+          if x > 640
+            if c > 0
+              - Set 0
+              - Set 1
+            - Set -1
+          - Set -2
+""".trimIndent()
+
+// "Reticula", jjido, 2023.
+val reticulaTree = """
+    Bitdepth 8
+    RCT 19
+    Orientation 4
+
+    if W+N-NW > -45
+      if W+N-NW > 250
+        - Select -253
+        - Select 2
+      - Select 240
+""".trimIndent()
+
+val interference = parseJxlArt(interferenceTree)
+val reticula = parseJxlArt(reticulaTree)
 
 showImgGrid(
     "Interference" to interference.render(),
@@ -132,7 +204,6 @@ showImgGrid(
     columns = 4,
     cellSide = 240,
 )
-println(JxlArtGallery.interference.tree)
 ```
 
 ![](assets/jxl_art/leaves.png)
@@ -214,7 +285,19 @@ predictor in its last leaf:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/weighted.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Four squares: thin black branching horizontal lines on white like a family of binary trees; then plain diagonal hairlines on white for Gradient and for Select; then dense grey branching lines for AvgAll"}
 :::static
-val original = JxlArtGallery.binaryTrees.tree
+// "Binary trees", Greencube, 2022.
+val original = """
+    Bitdepth 2
+    Width 1024
+    Height 1024
+    RCT 1
+
+    if W > -0
+      - Gradient -2
+      if N > 0
+        - Set -250
+        - Weighted 166
+""".trimIndent()
 val predictors = ["Weighted", "Gradient", "Select", "AvgAll"]
 
 showImgGrid(
@@ -222,7 +305,6 @@ showImgGrid(
     columns = 4,
     cellSide = 240,
 )
-println(original)
 ```
 
 ![](assets/jxl_art/weighted.png)
@@ -251,7 +333,15 @@ offset by 1 or 2 or a test value by about a quarter, and decodes eight living ch
 :::static
 import kotlin.random.Random
 
-val parent = JxlArtGallery.stairsMutating.tree
+// "Stairs mutating", Jon Sneyers, 2025.
+val parent = """
+    Bitdepth 8
+    RCT 13
+
+    if W+N-NW > 255
+      - W -259
+      - AvgW+NW 1
+""".trimIndent()
 
 fun mutate(tree: String, random: Random): String {
     val lines = tree.lines().toMutableList()

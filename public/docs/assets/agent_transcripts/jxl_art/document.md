@@ -11,13 +11,21 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="jxl_mutations" index="0" -->
 
 ```edn [field-box id="jxl_mutations" role="properties"]
-{"id" "jxl_mutations" "index" 0 "name" "3 — mutating a tree" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — mutating a tree" "_tombstone" false "frame" #afield/rect [1800.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "jxl_mutations_code_.kt" "lines" 34 "characters" 1428 "sha256" "5fcce766719af8bea655b692350d7dea5ab090849a494d109c0462ab4bb50e85"}]}
+{"id" "jxl_mutations" "index" 0 "name" "3 — mutating a tree" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — mutating a tree" "_tombstone" false "frame" #afield/rect [1800.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "jxl_mutations_code_.kt" "lines" 42 "characters" 1539 "sha256" "4cbe173f8cde7f24c1b523f5e44982e5272a83ead4f92a1ed5cf667dd870107b"}]}
 ```
 
 ```kotlin [field-property box="jxl_mutations" name="code" path="jxl_mutations_code_.kt"]
 import kotlin.random.Random
 
-val parent = JxlArtGallery.stairsMutating.tree
+// "Stairs mutating", Jon Sneyers, 2025.
+val parent =
+    """
+    Bitdepth 8
+    RCT 13
+
+    if W+N-NW > 255
+      - W -259
+      - AvgW+NW 1""".trimIndent()
 
 fun mutate(tree: String, random: Random): String {
     val lines = tree.lines().toMutableList()
