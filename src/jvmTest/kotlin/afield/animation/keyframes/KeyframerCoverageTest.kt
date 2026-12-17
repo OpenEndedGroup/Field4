@@ -155,6 +155,11 @@ class KeyframerCoverageTest {
             // KeyframeCodeBlendTest; these two are what keyframer.kt grew to reach it.
             "KeyframeScope::codeBlend" to covered(),
             "KeyframeScope::codeBlendPlans(Key, Key)" to covered(),
+            // Code keys on a box property (1cd1cb6eff, b8d487e1f7). rectSL writes the property
+            // directly; shader writes through Box.updateShaderSource, which queues a pipeline update.
+            "KeyframeScope::rectSL(Box, String, String)" to covered(),
+            "KeyframeScope::shader(Box, String, String)" to
+                headless("writes through Box.updateShaderSource, which queues a pipeline update on a live Renderer"),
 
             // ---- Code export (c0c82aad0f, 6900f9d5f7) ------------------------------------------
             // Asserted through the keyframe browser's code / recallCode / derivedCode replies in
@@ -430,9 +435,9 @@ class KeyframerCoverageTest {
 
         // The exact numbers published on public/docs/keyframer_examples.md. If this test has to
         // change, that page has to change in the same commit.
-        assertEquals(129, total, "total public behavioural declarations")
-        assertEquals(118, covered, "declarations covered by KeyframerTest")
-        assertEquals(11, unreachable, "declarations unreachable in a headless unit test")
+        assertEquals(137, total, "total public behavioural declarations")
+        assertEquals(125, covered, "declarations covered by KeyframerTest")
+        assertEquals(12, unreachable, "declarations unreachable in a headless unit test")
 
         // Every uncovered declaration must carry a reason — no silent gaps.
         SURFACE.filter { it.value.cov == Cov.UNREACHABLE_HEADLESS }.forEach { (name, e) ->
