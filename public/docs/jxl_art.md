@@ -388,10 +388,10 @@ Four header switches change what the tree draws rather than how it predicts.
 `Upsample 2`, `4` or `8` decodes a picture at a fraction of its size and lets the decoder enlarge
 it with JPEG XL's own upsampling filter, a fixed 5×5 kernel per output pixel that is clamped to
 the range of its neighbourhood. A tree that draws hard-edged pixel art at 128×128 comes out as a
-soft painting at 1024×1024. Here is the same tree from Jon Sneyers' *Sierpinski Meteor Apocalypse
-(oil on canvas)* (2022) at each factor:
+soft painting at 1024×1024. Here is a detail of the same tree from Jon Sneyers' *Sierpinski Meteor
+Apocalypse (oil on canvas)* (2022) at each factor:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/upsample.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Four squares of the same picture, a gold Sierpinski pattern falling diagonally through orange and blue bands: at Upsample 1 the pixels are hard and blocky, at 2 and 4 they soften, and at 8 the bands look brushed like oil paint"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/upsample.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Four close-ups of the same patch, the corner of a pale orange square on a dark stepped edge above blue: at Upsample 1 the pixels are hard square blocks; at 2, 4 and 8 the blocks soften and faint brushed streaks appear in the blue"}
 :::static
 // "Sierpinski Meteor Apocalypse (oil on canvas)", Jon Sneyers, 2022, without its Upsample line.
 val tree = """
@@ -411,8 +411,13 @@ val tree = """
       - Select 1
 """.trimIndent()
 
+// The same 48-pixel patch from each, enlarged by repeating pixels to one scale, so nothing but
+// JPEG XL's own filter smooths it.
 showImgGrid(
-    *listOf(1, 2, 4, 8).map { k -> "Upsample $k" to jxlArt("Upsample $k\n$tree") }.toTypedArray(),
+    *listOf(1, 2, 4, 8).map { k ->
+        val patch = jxlArt("Upsample $k\n$tree").crop(40 * k, 40 * k, 48 * k, 48 * k)
+        "Upsample $k" to patch.upscaleNearest(8 / k)
+    }.toTypedArray(),
     columns = 4,
     cellSide = 240,
 )
@@ -435,7 +440,7 @@ dots whose colour and width each vary along the curve. In the source a spline is
 numbers for the colour, one row for the width and then the points. Here are nine pieces that use
 these switches, with the switches each one turns on:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/features.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="Nine pictures in a three by three grid: a black brachiosaurus silhouette on grey, a gold Sierpinski meteor shower, yellow lightning forks on dark blue, a pink and green circuit-board brain, a pastel checked tablecloth, gold veins in white marble, vertical brush strokes like a waterfall, a rainbow peace flag with a white peace sign, and a cartoon face with two eyes and a smile on a pastel ground"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/features.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="Nine pictures in a three by three grid: black and white scribbles with a long neck and striped legs; orange stepped triangles above a blue diagonal; blue crackle on black; a many-coloured maze; a red, white and black check; orange slabs with a speckled grey-green band; rainbow brush streaks on white; rainbow stripes under large soft white letters; and a face of two glowing eyes and a red, yellow and magenta smile over thin diagonal stripes"}
 :::static
 val pieces = with(JxlArtGallery) {
     listOf(
@@ -470,7 +475,7 @@ tablecloth, the marble and the peace flag too. *Waterfall Brushes* is by Haley H
 smiling face* by eis. Taking the splines out of the last two shows what the tree draws and what
 the strokes add:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/splines.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="Four pictures: horizontal rainbow stripes, then the same stripes with a white peace sign drawn over them; a plain pastel ground, then the same ground with two big eyes and a smile drawn on it"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/splines.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="Four pictures: six horizontal rainbow stripes, then the same stripes with large soft white letters painted across them; thin multicoloured diagonal stripes, then the same stripes with two glowing white eyes and a red, yellow and magenta smile"}
 :::static
 val withoutSplines = Regex("Spline\\s[\\s\\S]*?EndSpline")
 
@@ -546,22 +551,24 @@ picture larger than one group. For those, the [online editor](https://www.janusc
 runs the real libjxl in the browser.
 
 ??? aside "How the decoder is checked"
-    All 194 pieces in the jpegxl.info gallery were encoded with libjxl 0.12's `jxl_from_tree`,
-    decoded with `djxl` to a PAM file, and compared sample by sample with `displaySamples()`. On
-    2026-12-18, 172 matched exactly, among them every piece that uses `Upsample`, `Squeeze` or
-    `DeltaPalette` alone, and ten of the twelve spline pieces. Nine more, the pieces that combine
-    `DeltaPalette` with `Squeeze`, match `djxl`'s decode of the gallery's own file instead: the 0.12
-    release of `jxl_from_tree` leaves the palette out when it squeezes, a change libjxl has since
-    undone because JXL art needs it, and Field follows the art. *Lovebirds* and
-    *Spliney* differ from `djxl` by one step in 116 and 157 samples (at most 0.1%), float rounding
-    in sums of hundreds of overlapping Gaussian dots. The other eleven use a switch from the
-    unsupported list. Matching took two of libjxl's details: upsampled 8-bit pictures need its
-    ordered dither before rounding, and splines need the fused multiply-adds its compiler makes.
-    `JxlArtTest` in `src/jvmFastTest` pins the SHA-256 of `djxl`'s samples for every
-    `JxlArtGallery` piece, so a change that moves one sample fails the test. The decoder follows
-    libjxl's `context_predict.h`, `rct.cc`, `squeeze.cc`, `palette.h`, `stage_upsampling.cc`,
-    `stage_write.cc` and `splines.cc` (BSD-3-Clause, the JPEG XL Project Authors); the design notes
-    are in `dev_docs/JXL_ART.md`.
+    All 194 pieces in the jpegxl.info gallery were decoded with libjxl 0.12's `djxl` from the files
+    the gallery publishes, and the samples compared one by one with `displaySamples()`. On
+    2026-12-18, 181 matched exactly, among them every piece that uses `Upsample`, `Squeeze` or
+    `DeltaPalette`, alone or together, and ten of the twelve spline pieces. *Lovebirds* and
+    *Spliney* differ by one step in 116 and 132 samples (at most 0.1%), float rounding in sums of
+    hundreds of overlapping Gaussian dots. The other eleven use a switch from the unsupported list.
+
+    The published files are the reference rather than what today's `jxl_from_tree` writes, because
+    the 0.12 release differs from the encoders the artists used in two places: it leaves the delta
+    palette out when it squeezes (libjxl has since put it back, "required for JXL art"), and it
+    writes a spline quantisation adjustment of 0 whatever the source asks for, which turns the
+    letters of *Peace Flag* into one white cloud. Matching also took two details of libjxl's
+    decoder: upsampled 8-bit pictures need its ordered dither before rounding, and splines need the
+    fused multiply-adds its compiler makes. `JxlArtTest` in `src/jvmFastTest` pins the SHA-256 of
+    `djxl`'s samples for every `JxlArtGallery` piece, so a change that moves one sample fails the
+    test. The decoder follows libjxl's `context_predict.h`, `rct.cc`, `squeeze.cc`, `palette.h`,
+    `stage_upsampling.cc`, `stage_write.cc` and `splines.cc` (BSD-3-Clause, the JPEG XL Project
+    Authors); the design notes are in `dev_docs/JXL_ART.md`.
 
 ## Where to go next
 

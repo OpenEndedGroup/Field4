@@ -59,9 +59,11 @@ Ported from libjxl v0.12.0 (the tag matching Homebrew `jpeg-xl` 0.12.0); code in
   `((y + 13c) % 32, (x + 23c) % 32)` for 8-bit output (after the orientation flips, before the
   transpose), clamp, round to nearest even. Without the dither, upsampled 8-bit pieces are off by
   one in about a third of samples.
-- **Spline.** `jxl_from_tree` quantises with `SplineData.quantization_adjustment`, which defaults
-  to **1**, but `Splines::SetData` resets the adjustment the encoder writes to 0, so the decoder
-  dequantises with factor 1. Colour correlation y_to_x = 0, y_to_b = 1. Drawing uses
+- **Spline.** Quantised with `SplineQuantizationAdjustment` (jxl_from_tree's `SplineData` default
+  is **1**) and dequantised with the same adjustment, as the gallery's published files are. libjxl
+  v0.12.0's jxl_from_tree writes adjustment 0 regardless (`Splines::SetData` calls `Clear()`, which
+  zeroes it), so its output for a piece with adjustment 20 has dots 3.5x too wide (*Peace Flag*
+  becomes a white cloud instead of "PACE"). Colour correlation y_to_x = 0, y_to_b = 1. Drawing uses
   `kDistanceExp = 5` (libjxl's `JXL_HIGH_PRECISION` build): with 3 the tails were cut and 16-bit
   probes differed by up to 11. `FastCosf`, `FastErff` and the four-lane `ContinuousIDCT` sum are
   ported as written, and every expression clang contracts into an FMA is written with `Math.fma`.
@@ -90,20 +92,21 @@ Rubin golden vase (totocaca, 81 bytes) needs splines.
 
 ## Sweep of 2026-12-18
 
-Same method, all 194 big_gallery sources, compared with `displaySamples()`:
+Reference: `djxl` 0.12 decoding the `.jxl` files big_gallery.html publishes (base64 `data:` URIs
+after each `zcode`), compared with `displaySamples()`. Re-encoding the sources with today's
+`jxl_from_tree` is the wrong reference for two switches (DeltaPalette+Squeeze, spline adjustment;
+see above).
 
-- 172 exact against today's re-encode (was 57), plus 9 DeltaPalette+Squeeze pieces exact against
-  `djxl` of the published file (see above): 181 of 194 match a libjxl reference bit for bit.
-  Against the published files alone it is 175; the difference is six spline pieces whose files
-  were made by an older encoder (they match today's re-encode).
-- 2 spline pieces off by one step: *Lovebirds* (116 of 2359296 samples) and *Spliney* (157 of
-  156306). Both have hundreds of overlapping wide dots; the remaining difference is float rounding
-  in those sums (`logf`/`hypotf` against Java's double-then-round are the untested suspects).
-  Getting the other ten spline pieces exact needed the FMA contractions Apple clang makes under its
-  default `-ffp-contract=on` (`tt` in Catmull-Rom, `SquaredNorm`, the `log` term of the maximum
-  distance, `decorrelated` in quantisation); before those, seven were off by one.
+- 181 of 194 exact (the 2026-12-17 count was 57).
+- 2 spline pieces off by one step: *Lovebirds* (116 of 2359296 samples) and *Spliney* (132 of
+  156306). Both have hundreds of overlapping wide dots; the rest is
+  float rounding in those sums (`logf`/`hypotf` against Java's double-then-round are the untested
+  suspects). Getting the other ten spline pieces exact needed the FMA contractions Apple clang makes
+  under its default `-ffp-contract=on` (`tt` in Catmull-Rom, `SquaredNorm`, the `log` term of the
+  maximum distance, `decorrelated` in quantisation); before those, seven were off by one.
 - 11 use unsupported switches (XYB 2, CbYCr 1, HiddenChannel 1, Gaborish/EPF 7, of which one also
   has Noise and multi-group Squeeze).
 
 `JxlArtTest` gained twelve pieces (Upsample 2/4/8, Squeeze, DeltaPalette, Squeeze+DeltaPalette,
-Spline, Spline+DeltaPalette) and small behaviour tests for each switch.
+Spline, Spline+DeltaPalette), pinned to the published files' digests, and small behaviour tests for
+each switch.

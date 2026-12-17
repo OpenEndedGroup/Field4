@@ -48,7 +48,7 @@ private fun invAdjustedQuant(a: Int): Float = if (a >= 0) 1f / (1f + 0.125f * a)
 
 /**
  * The coefficients as the decoder sees them: quantised the way `jxl_from_tree` writes them (with
- * `SplineQuantizationAdjustment`, default 1), then restored.
+ * `SplineQuantizationAdjustment`, default 1), then restored with the same adjustment.
  */
 private fun dequantized(s: JxlSpline, adjustment: Int): Pair<Array<FloatArray>, FloatArray> {
     val quant = adjustedQuant(adjustment)
@@ -68,9 +68,11 @@ private fun dequantized(s: JxlSpline, adjustment: Int): Pair<Array<FloatArray>, 
         }
     }
     val qs = IntArray(32) { i -> toInt(s.sigmaDct[i] * (if (i == 0) SQRT2 else 1f) * quant / CHANNEL_WEIGHT[3]) }
-    // QuantizedSpline::Dequantize. The encoder's Splines::SetData resets the adjustment it writes to 0,
-    // so the decoder restores with a factor of 1 whatever adjustment the coefficients were quantised with.
-    val decodeInvQuant = invAdjustedQuant(0)
+    // QuantizedSpline::Dequantize, with the same adjustment. (libjxl 0.12's jxl_from_tree writes 0
+    // whatever the source says, because Splines::SetData resets it, so a piece with
+    // SplineQuantizationAdjustment 20 comes out with dots 3.5 times too wide; the gallery's files
+    // carry the adjustment, and this follows them.)
+    val decodeInvQuant = invQuant
     val color = Array(3) { c -> FloatArray(32) { i -> q[c][i] * (if (i == 0) SQRT0_5 else 1f) * CHANNEL_WEIGHT[c] * decodeInvQuant } }
     for (i in 0 until 32) color[2][i] += color[1][i]
     val sigma = FloatArray(32) { i -> qs[i] * (if (i == 0) SQRT0_5 else 1f) * CHANNEL_WEIGHT[3] * decodeInvQuant }

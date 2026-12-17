@@ -6,10 +6,14 @@ import kotlin.test.*
 
 /**
  * The `jxl_from_tree` interpreter against libjxl. Each gallery fixture is a [JxlArtGallery] piece;
- * its digest is the SHA-256 of the samples `djxl` 0.12.0
- * decodes from the `.jxl` that `jxl_from_tree` 0.12.0 encodes from the same text (display order,
- * interleaved, each sample as a big-endian 16-bit integer), except where a test says it is the
- * gallery's own file. A match means the interpreter reproduces the real decoder bit for bit.
+ * its digest is the SHA-256 of the samples `djxl` 0.12.0 decodes from the piece's file (display
+ * order, interleaved, each sample as a big-endian 16-bit integer). For the pieces added on
+ * 2026-12-18 the file is the `.jxl` the gallery publishes; for the earlier twelve it is the `.jxl`
+ * that `jxl_from_tree` 0.12.0 encodes from the same text, which decodes as the published one does
+ * wherever both were checked. The published
+ * files matter for two switches where the 0.12 encoder differs from what the artists used: it drops
+ * the delta palette under `Squeeze` and writes a spline quantisation adjustment of 0. A match means
+ * the interpreter reproduces the real decoder bit for bit.
  */
 class JxlArtTest {
 
@@ -180,9 +184,6 @@ class JxlArtTest {
     @Test
     fun cyborgBrain() = assertMatchesDjxl(JxlArtGallery.cyborgBrain, 1024, 1024, "c2ab63f556261ba7558f5bf2fbe83c7952802bfa1a77ea97dee485c0b98c2ddc")
 
-    // DeltaPalette with Squeeze: libjxl 0.12's jxl_from_tree drops the palette here, so this digest
-    // is of djxl 0.12 decoding the file the gallery publishes, which keeps it (as libjxl's main
-    // branch does).
     @Test
     fun tablecloth() = assertMatchesDjxl(JxlArtGallery.tablecloth, 1024, 1024, "938bc592761d706fde277d401d0f6fb484cc9c27c107cf61b8c019b65201b9a6")
 
@@ -199,8 +200,8 @@ class JxlArtTest {
     fun approximationOfAPerfectSunset() = assertMatchesDjxl(JxlArtGallery.approximationOfAPerfectSunset, 768, 1024, "dd4be55e56f731db44c0b6a5c1f3e2c2480b022112b1afc2388eedfd5a14da63")
 
     @Test
-    fun peaceFlag() = assertMatchesDjxl(JxlArtGallery.peaceFlag, 900, 600, "e8dff4eb0ad724b5a70ab632e0d748fa720018bd2c2365ad5bf2d270324f0073")
+    fun peaceFlag() = assertMatchesDjxl(JxlArtGallery.peaceFlag, 900, 600, "01fd933fdc237f14e7d8dd90e71375e882c8e21a368c040d302228a525e9e6f6")
 
     @Test
-    fun theSmilingFace() = assertMatchesDjxl(JxlArtGallery.theSmilingFace, 1024, 1024, "6a629f7ed1c3a91df4c09b6d70b6dab5320e41548b7325e7d891d4611129aca6")
+    fun theSmilingFace() = assertMatchesDjxl(JxlArtGallery.theSmilingFace, 1024, 1024, "e9cde007a4774015c338f4743861635e26a96e2f051c71eddab3dfe1867921ef")
 }
