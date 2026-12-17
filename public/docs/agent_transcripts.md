@@ -3683,6 +3683,16 @@ These boxes are all compiled through Field's real Kotlin/preamble path, but not 
 they use external services, optional native libraries, or audio and capture devices that the
 lightweight build does not provision.
 
+### unlimited_svg_strokes
+
+**An image redrawn as FLines, element by element, as Baidu's Unlimited-SVG decodes it.** The first
+box replays a real decode of the model card's logo, recorded on an M-series Mac, through
+`SvgStream` at its recorded pace; the second cuts the same decode into a six-frame stroke-order
+filmstrip; the third decodes the image live, which needs the model's own Python environment
+(`python/fieldsvg/README.md`) and a few minutes.
+
+[Open →](offline.html?file=assets/agent_transcripts/unlimited_svg_strokes/metadata.edn)
+
 ### evieve_filters
 
 [Audio-rate filters from evieve](spectral_examples.md#audio-rate-filters-from-evieve): the Korg35

@@ -805,6 +805,9 @@ object DemoTranscriptExecSmokeTest {
 
     /** Graphics demos: box bodies are compiled (real pipeline, eval skipped) but not launched. */
     internal val COMPILE_ONLY = setOf(
+        // agent_transcripts.md: Unlimited-SVG decode replayed and live into SvgStream. The live box
+        // runs the model in its own Python environment, which the build does not provision.
+        "unlimited_svg_strokes",
         // holder_dither.md: Hölder dither in a fragment shader beneath a renderer. Opens a Window, so
         // compile-only; HolderDitherTest covers the CPU library the page also uses.
         "holder_dither_gpu",

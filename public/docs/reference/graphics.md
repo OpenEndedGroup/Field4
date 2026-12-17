@@ -4,7 +4,7 @@
 
 Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side.
 
-507 source file(s), 12275 public symbol(s), 7971 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+509 source file(s), 12287 public symbol(s), 7983 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -12250,6 +12250,47 @@ A token-at-a-time stage. `maxSteps` stops a kernel whose push-back never termina
 | Declaration | Summary |
 | --- | --- |
 | <a id="nile-kt--kernel--run"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">run</span><span class="p">(</span><span class="n">input</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">A</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">trace</span><span class="p">:</span> <span class="nc">Trace</span><span class="o">?</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">B</span><span class="p">&gt;</span></code>](source/jvmMain/afield/graphics/nile/Nile/#L97) |  |
+
+## SvgStream.kt { #svgstream-kt }
+
+`src/jvmMain/kotlin/afield/graphics/nile/SvgStream.kt` — [read the source](source/jvmMain/afield/graphics/nile/SvgStream/)
+
+### SvgStream { #svgstream-kt-svgstream }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">SvgStream</span></code>](source/jvmMain/afield/graphics/nile/SvgStream/#L21)
+
+SVG read as it arrives: [`feed`](graphics.md#svgstream-kt--svgstream--feed) text in chunks of any size (a model decoding token by token, a socket, a file read in pieces) and get back the FLines of every painted element the chunk completed, in paint order, with the same paint attributes [`GeziraSvg.parse`](graphics.md#gezirasvg-kt--gezirasvg--parse) gives them.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="svgstream-kt--svgstream--lines"></a>[<code class="highlight"><span class="k">val</span> <span class="n">lines</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/graphics/nile/SvgStream/#L31) | Every FLine read so far, in paint order. |
+| <a id="svgstream-kt--svgstream--elements"></a>[<code class="highlight"><span class="k">var</span> <span class="n">elements</span></code>](source/jvmMain/afield/graphics/nile/SvgStream/#L34) | Painted elements read so far. |
+| <a id="svgstream-kt--svgstream--finished"></a>[<code class="highlight"><span class="k">var</span> <span class="n">finished</span></code>](source/jvmMain/afield/graphics/nile/SvgStream/#L38) | True once `</svg>` has arrived. |
+| <a id="svgstream-kt--svgstream--viewbox"></a>[<code class="highlight"><span class="k">var</span> <span class="n">viewBox</span><span class="p">:</span> <span class="nc">DoubleArray</span><span class="o">?</span></code>](source/jvmMain/afield/graphics/nile/SvgStream/#L42) | The root's view box `[x, y, w, h]`, once the `<svg>` tag has arrived. |
+| <a id="svgstream-kt--svgstream--feed"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">feed</span><span class="p">(</span><span class="n">chunk</span><span class="p">:</span> <span class="nc">CharSequence</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/graphics/nile/SvgStream/#L46) | Append `chunk` and return the FLines of the elements it completed. |
+
+## UnlimitedSvg.kt { #unlimitedsvg-kt }
+
+`src/jvmMain/kotlin/afield/graphics/nile/UnlimitedSvg.kt` — [read the source](source/jvmMain/afield/graphics/nile/UnlimitedSvg/)
+
+### SvgChunk { #unlimitedsvg-kt-svgchunk }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">SvgChunk</span><span class="p">(</span><span class="k">val</span> <span class="n">seconds</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">text</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/nile/UnlimitedSvg/#L12)
+
+One piece of SVG text from a decode, `seconds` after the decoder started.
+
+### UnlimitedSvg { #unlimitedsvg-kt-unlimitedsvg }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">UnlimitedSvg</span></code>](source/jvmMain/afield/graphics/nile/UnlimitedSvg/#L28)
+
+Baidu's Unlimited-SVG image-to-SVG model, run through `python -m fieldsvg` (see `python/fieldsvg/README.md`) and read as it decodes: each [`SvgChunk`](graphics.md#unlimitedsvg-kt-svgchunk) goes to [`SvgStream.feed`](graphics.md#svgstream-kt--svgstream--feed), so a box can redraw the picture element by element.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="unlimitedsvg-kt--unlimitedsvg--python"></a>[<code class="highlight"><span class="k">val</span> <span class="n">python</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/graphics/nile/UnlimitedSvg/#L31) | The interpreter with the model's pinned dependencies. |
+| <a id="unlimitedsvg-kt--unlimitedsvg--decode"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">decode</span><span class="p">(</span><span class="n">image</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">maxTokens</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">30000</span><span class="p">,</span> <span class="n">log</span><span class="p">:</span> <span class="nc">File</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">onChunk</span><span class="p">:</span> <span class="p">(</span><span class="nc">SvgChunk</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/graphics/nile/UnlimitedSvg/#L38) | Decode `image`, calling `onChunk` for each piece of SVG text as it arrives, on this thread. Returns the decoder's stats (`load_s`, `first_token_s`, `seconds`, `tokens`, `device`) as JSON text. `log`, if given, receives every line the decoder printed, for replay with [`read`](graphics.md#unlimitedsvg-kt--unlimitedsvg--read). |
+| <a id="unlimitedsvg-kt--unlimitedsvg--read"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">read</span><span class="p">(</span><span class="n">file</span><span class="p">:</span> <span class="nc">File</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">SvgChunk</span><span class="p">&gt;</span></code>](source/jvmMain/afield/graphics/nile/UnlimitedSvg/#L64) | The chunks of a saved decode, in order. |
+| <a id="unlimitedsvg-kt--unlimitedsvg--stats"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">stats</span><span class="p">(</span><span class="n">file</span><span class="p">:</span> <span class="nc">File</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/graphics/nile/UnlimitedSvg/#L67) | The stats line of a saved decode, or `{}`. |
 
 ## PaintCanvas.kt { #paintcanvas-kt }
 

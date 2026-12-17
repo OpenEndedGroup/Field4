@@ -1,0 +1,103 @@
+name: unlimited_svg_strokes
+description: >-
+  An image redrawn as FLines, element by element, as Baidu's Unlimited-SVG model decodes it. The first box
+  replays a real decode recorded on an M-series Mac (the Baidu half of the model card's logo, 1161 tokens in 109 s) through
+  SvgStream at its recorded pace, so the drawing grows in the order the model wrote it; the second shows the
+  finished drawing as editable FLines beside a stroke-order filmstrip; the third decodes live, which needs the
+  model's own Python environment (python/fieldsvg/README.md) and takes minutes.
+docs:
+  - page: agent_transcripts.md
+    why: "Indexed as a starting point; no docs section captures it yet."
+operations:
+  - create:
+      box: usvg_replay
+      name: decode replay
+      frame:
+        x: 40.0
+        y: 40.0
+        w: 260.0
+        h: 80.0
+      properties:
+        code: |
+          import afield.graphics.nile.*
+          import java.io.File
+
+          // A real decode, replayed at 20x its recorded pace: each element appears when its tag closed.
+          val decode = UnlimitedSvg.read(File("public/docs/assets/unlimited_svg/baidu_decode.jsonl"))
+          val speed = 20.0
+          val s = SvgStream()
+          // Its own thread, sleeping between chunks, so the replay never holds up the runloop.
+          Thread {
+              var t = 0.0
+              for (c in decode) {
+                  Thread.sleep(((c.seconds - t) * 1000 / speed).toLong())
+                  t = c.seconds
+                  if (s.feed(c.text).isNotEmpty()) {
+                      lines(s.lines, w = 640.0, h = 160.0, fitToSize = true)
+                      markdown("progress", "%d elements at %.0f s".format(s.elements, t))
+                  }
+              }
+          }.start()
+  - execute:
+      box: usvg_replay
+      property: code
+  - create:
+      box: usvg_filmstrip
+      name: stroke order
+      frame:
+        x: 760.0
+        y: 40.0
+        w: 260.0
+        h: 80.0
+      properties:
+        code: |
+          import afield.graphics.nile.*
+          import java.io.File
+
+          // The same decode cut into six frames, each the drawing as it stood at that moment.
+          val decode = UnlimitedSvg.read(File("public/docs/assets/unlimited_svg/baidu_decode.jsonl"))
+          val s = SvgStream()
+          val stops = [0.2, 0.35, 0.5, 0.65, 0.8, 1.0].map { (it * decode.size).toInt() }
+          val frames = ArrayList<FLine>()
+          var row = 0
+          for ((i, c) in decode.withIndex()) {
+              s.feed(c.text)
+              if (i + 1 in stops) {
+                  val dy = row * 200f
+                  for (l in s.lines) frames.add(l.transform { Vec3(it.x, it.y + dy, it.z) })
+                  row++
+              }
+          }
+          println("${s.elements} elements, ${s.lines.size} FLines; filmstrip of $row frames")
+          lines(frames, w = 640.0, h = 760.0, fitToSize = true)
+  - execute:
+      box: usvg_filmstrip
+      property: code
+  - create:
+      box: usvg_live
+      name: live decode
+      frame:
+        x: 1480.0
+        y: 40.0
+        w: 260.0
+        h: 80.0
+      properties:
+        code: |
+          import afield.graphics.nile.*
+          import java.io.File
+
+          // Decode an image now. Needs the model's environment (python/fieldsvg/README.md): set
+          // FIELDSVG_PYTHON to its interpreter. About a minute to the first token, then 5-10 tokens/s.
+          val s = SvgStream()
+          // The decode blocks while it reads the model's output, so it runs on its own thread.
+          Thread {
+              val log = File("build/unlimited_svg_live.jsonl")
+              val stats =
+                  UnlimitedSvg.decode("public/docs/assets/unlimited_svg/baidu_input.png", log = log) { c ->
+                      if (s.feed(c.text).isNotEmpty()) {
+                          lines(s.lines, w = 640.0, h = 160.0, fitToSize = true)
+                          markdown("progress", "%d elements at %.0f s".format(s.elements, c.seconds))
+                      }
+                  }
+              markdown("stats", "`$stats`")
+          }.start()
