@@ -107,9 +107,10 @@ class JxlArtTest {
 
     @Test
     fun squeezeStopsAtEightPixels() {
-        // Up to 8x8 the default squeeze script is empty, so the tree paints the picture directly...
+        // Up to 8x8 the luma channel is not squeezed, so the tree paints it directly (the two
+        // chroma channels still get libjxl's extra half-resolution squeeze)...
         val small = parseJxlArt("Width 8 Height 8 Squeeze - Set 77").decodeSamples()
-        assertTrue(small.all { plane -> plane.all { it == 77 } })
+        assertTrue(small[0].all { it == 77 })
         // ...beyond that it paints averages and residuals, and 77 in every residual is not flat.
         val big = parseJxlArt("Width 16 Height 16 Squeeze - Set 77").decodeSamples()
         assertTrue(big[0].toSet().size > 1)

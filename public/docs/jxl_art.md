@@ -440,7 +440,7 @@ dots whose colour and width each vary along the curve. In the source a spline is
 numbers for the colour, one row for the width and then the points. Here are nine pieces that use
 these switches, with the switches each one turns on:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/features.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="Nine pictures in a three by three grid: black and white scribbles with a long neck and striped legs; orange stepped triangles above a blue diagonal; blue crackle on black; a many-coloured maze; a red, white and black check; orange slabs with a speckled grey-green band; rainbow brush streaks on white; rainbow stripes under large soft white letters; and a face of two glowing eyes and a red, yellow and magenta smile over thin diagonal stripes"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/features.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="Nine pictures in a three by three grid: black and white scribbles with a long neck and striped legs; orange stepped triangles above a blue diagonal; blue crackle on black; a many-coloured maze; a red, white and black check; orange slabs with a speckled grey-green band; rainbow brush streaks on white; rainbow stripes with the word PACE in soft white letters; and a face of two glowing eyes and a red, yellow and magenta smile over thin diagonal stripes"}
 :::static
 val pieces = with(JxlArtGallery) {
     listOf(
@@ -475,7 +475,7 @@ tablecloth, the marble and the peace flag too. *Waterfall Brushes* is by Haley H
 smiling face* by eis. Taking the splines out of the last two shows what the tree draws and what
 the strokes add:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/splines.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="Four pictures: six horizontal rainbow stripes, then the same stripes with large soft white letters painted across them; thin multicoloured diagonal stripes, then the same stripes with two glowing white eyes and a red, yellow and magenta smile"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/splines.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="Four pictures: six horizontal rainbow stripes, then the same stripes with the word PACE painted across them in soft white letters; thin multicoloured diagonal stripes, then the same stripes with two glowing white eyes and a red, yellow and magenta smile"}
 :::static
 val withoutSplines = Regex("Spline\\s[\\s\\S]*?EndSpline")
 
