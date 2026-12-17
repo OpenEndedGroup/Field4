@@ -26,11 +26,47 @@ residual is zero:
   `a + ua(1 - a)`. The canvas is the first frame's `width + x0` by `height + y0`.
 - Output: clamp to `0 .. 2^bitDepth - 1`, then EXIF orientation as `djxl` applies it.
 
-Not implemented (parsed and listed in `JxlArtProgram.unsupported`): `Spline` (needs XYB, the
-spline DCT and Gaussian rendering), `Squeeze` (inverse squeeze transform on the decoded channels),
-`Upsample > 1` (float 5x5 kernels from `image_metadata.cc`, F16-quantised weights, then min/max
-clamp, see `render_pipeline/stage_upsampling.cc`), `XYB`, `DeltaPalette`, `Noise`, `Gaborish`,
-`EPF`. Upsample is the most valuable next step: about 40 of the 194 gallery pieces use it.
+## Upsample, Squeeze, DeltaPalette, Spline (2026-12-18)
+
+Ported from libjxl v0.12.0 (the tag matching Homebrew `jpeg-xl` 0.12.0); code in `jxl_art.kt`,
+`jxl_art_splines.kt`, tables in `jxl_art_tables.kt`.
+
+- **Channel list.** `decodeFrame` now builds a modular channel list (`JxlChannel`: w, h, hshift,
+  vshift) and replays the encoder's transforms in `enc_modular.cc` order (palette, RCT, squeeze),
+  so `c`, the channel sizes and the `Prev*` references are what libjxl's decoder sees. `Prev*` only
+  reads earlier channels with the same w, h, hshift and vshift (`PrecomputeReferences`); a `Prev*`
+  property past the last such channel reads 0. The global section holds meta-channels and every
+  channel up to the group size; the rest go to AC groups with `c` counted within the group image.
+- **DeltaPalette.** `jxl_from_tree` sets `lossy_palette` and `palette_colors = 0`. Probing the
+  encoder with `jxl_from_tree` + `djxl` showed what it writes: nb_colors 0, nb_deltas 0, predictor
+  `AvgAll` (Average4). So channel 0 is an empty (0x3) palette meta-channel and channel 1 the index
+  channel; index < 0 adds `kDeltaPalette` (72 entries, sign by parity, scaled by 2^(bd-8) above 8
+  bits) to the `AvgAll` prediction of each output channel; index >= 0 is the implicit 4x4x4 / 5x5x5
+  cube. The encoder skips palettes entirely when `responsive` (Squeeze) and lossless, so
+  `Squeeze` turns `DeltaPalette` off; ten gallery pieces depend on that.
+- **Squeeze.** `DefaultSqueezeParameters` (chroma pair first when channels 1 and 2 match channel
+  0, then alternating halvings down to 8), the `shift_cap = 7 + GroupShift` truncation from
+  `enc_modular.cc`, `MetaSqueeze` and the scalar `InvHSqueeze`/`InvVSqueeze` with `SmoothTendency`.
+  Only the single-group case is exact; a squeezed picture larger than one group would need the
+  DC-group/AC-pass shift brackets and is reported as unsupported.
+- **Upsample.** Float pipeline: `int * float(1/maxval)`, kernels built from `kWeights2/4/8` exactly
+  as `UpsamplingStage`'s constructor does (the all-default header leaves the float defaults
+  unquantised), the same multiply-add order with `Math.fma` (NEON fuses), clamp to the 5x5 window's
+  min/max, edges mirrored. Then the write stage: `v * maxval`, plus `kDither` at
+  `((y + 13c) % 32, (x + 23c) % 32)` for 8-bit output (after the orientation flips, before the
+  transpose), clamp, round to nearest even. Without the dither, upsampled 8-bit pieces are off by
+  one in about a third of samples.
+- **Spline.** `jxl_from_tree` quantises with `SplineData.quantization_adjustment`, which defaults
+  to **1**, but `Splines::SetData` resets the adjustment the encoder writes to 0, so the decoder
+  dequantises with factor 1. Colour correlation y_to_x = 0, y_to_b = 1. Drawing uses
+  `kDistanceExp = 5` (libjxl's `JXL_HIGH_PRECISION` build): with 3 the tails were cut and 16-bit
+  probes differed by up to 11. `FastCosf`, `FastErff` and the four-lane `ContinuousIDCT` sum are
+  ported as written, and every expression clang contracts into an FMA is written with `Math.fma`.
+  Splines are drawn in frame coordinates after upsampling, before the frame is
+  placed on the canvas.
+
+Still not implemented (parsed, listed in `JxlArtProgram.unsupported`): `XYB`, `CbYCr`, `Noise`,
+`Gaborish`, `EPF`, `HiddenChannel`, `Upsample` with layers/alpha/FramePos, `Squeeze` across groups.
 
 ## How it was verified (2026-12-17)
 
@@ -48,3 +84,20 @@ clamp, see `render_pipeline/stage_upsampling.cc`), `XYB`, `DeltaPalette`, `Noise
 
 Iceberg (0b5vr, 34 bytes, the Inércia 2022 winner) has no published source, so it is not reproduced.
 Rubin golden vase (totocaca, 81 bytes) needs splines.
+
+## Sweep of 2026-12-18
+
+Same method, all 194 big_gallery sources, compared with `displaySamples()`:
+
+- 181 exact (was 57).
+- 2 spline pieces off by one step: *Lovebirds* (116 of 2359296 samples) and *Spliney* (157 of
+  156306). Both have hundreds of overlapping wide dots; the remaining difference is float rounding
+  in those sums (`logf`/`hypotf` against Java's double-then-round are the untested suspects).
+  Getting the other ten spline pieces exact needed the FMA contractions Apple clang makes under its
+  default `-ffp-contract=on` (`tt` in Catmull-Rom, `SquaredNorm`, the `log` term of the maximum
+  distance, `decorrelated` in quantisation); before those, seven were off by one.
+- 11 use unsupported switches (XYB 2, CbYCr 1, HiddenChannel 1, Gaborish/EPF 7, of which one also
+  has Noise and multi-group Squeeze).
+
+`JxlArtTest` gained twelve pieces (Upsample 2/4/8, Squeeze, DeltaPalette, Squeeze+DeltaPalette,
+Spline, Spline+DeltaPalette) and small behaviour tests for each switch.
