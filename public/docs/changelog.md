@@ -6,6 +6,50 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 
 ## December 2026
 
+<!-- changelog: d7c001502e..5fec93f704 -->
+### JPEG XL art, sharp pictures from a few kernels, and coupled walks
+
+*16–17 December 2026*
+
+- **JPEG XL art**: pictures written as the decision trees JPEG XL uses for prediction, decoded
+  in a box from a tree with one leaf upward. [JPEG XL art](jxl_art.md).
+- **CutTex**: an image rebuilt from a few hundred cut, anisotropic Gaussian kernels fitted by
+  Adam. [Sharp pictures from a few hundred kernels](imaging_examples.md#sharp-pictures-from-a-few-hundred-kernels-cuttex).
+- **Coupled walks**: Walk on Spheres for many points at once, with clustered walks that share
+  their noise. [Many points at once](walk_on_spheres.md#many-points-at-once-coupled-walks).
+- Open Anything frames the box it opens.
+
+<!-- changelog: 7be6c40a47..81f44e0f4c -->
+### Cosserat rods, and content-aware resizing
+
+*16 December 2026*
+
+- **Cosserat rods**: a strain-parameterised rod with contact and tendons, sharing one collider
+  list with a cloth. [CosseratRod](physics.md#cosseratrod).
+- **Content-aware resizing**: seam carving, and calligraphic cutting along FLine medial axes.
+  [Content-aware resizing](imaging_examples.md#content-aware-resizing-seam-carving-and-calligraphic-cutting).
+- A **Close All Output Areas** command ([Keybindings](keybindings.md)), Open Anything puts
+  recent picks first, and StackSL number sliders can overshoot their range.
+
+<!-- changelog: 9620977f3c..75a3aa626b -->
+### Film language: naming shots
+
+*15 December 2026*
+
+- **Film language**: dolly zoom, shot sizes and angles, and a classifier that names the shots of
+  real films, with a vision model as a second opinion. [Film language](explainer_cameras.md#film-language).
+- Running terminals are listed, each with a Kill button, at `/terminals.html`.
+
+<!-- changelog: b30832ac36..b63217c3ba -->
+### Reaction–diffusion on the GPU, and cloth against colliders
+
+*13–14 December 2026*
+
+- **Many rules on the GPU**: a reaction–diffusion engine with a rule catalogue (Gray–Scott,
+  Barkley, Brusselator, Ginzburg–Landau). [Many rules on the GPU](alife_examples.md#many-rules-on-the-gpu).
+- **Implicit cloth with colliders**: `Cloth` can now step by implicit Euler, with colliders as
+  energy terms and friction. [A Cloth stepped by implicit Euler](physics.md#a-cloth-stepped-by-implicit-euler).
+
 <!-- changelog: a337707bb6..1504d96920 -->
 ### Implicit cloth, and state that lasts between frames in RectSL
 
