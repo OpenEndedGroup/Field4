@@ -3315,12 +3315,12 @@
     },
     "assets/agent_transcripts/jxl_art/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-17T22:55:20.933Z",
+      "capturedAt": "2026-12-18T03:39:27.068Z",
       "channels": 5,
       "file": "assets/web_publications/jxl_art/document/metadata.edn",
       "files": {
-        "assets/web_publications/jxl_art/document/metadata.edn": "84b67da3ace2e9c4e17e784caf54b343bdbf6c3534a856f5c8adbdb3d287b448",
-        "assets/web_publications/jxl_art/document/outputs.json": "68665da335c7545e28c28c2e7d63aac7ceaa1e810d55a4070f9a6c359d66e98b",
+        "assets/web_publications/jxl_art/document/metadata.edn": "47eb3721d0ea018bcd4dcf3f3f52c6b25ba8b7d37b9c2a944fe60cb2d3c0b6ec",
+        "assets/web_publications/jxl_art/document/outputs.json": "8ca25b3a13413d39e3f6b322997eaaabd348d89432de99365876252d3bfdbcd8",
         "assets/web_publications/jxl_art/outputs/0.html": "a05f83ba56460cc9bc3c7a2cd8398ac1eb4fca2a83bf9ae04720e5248330af76",
         "assets/web_publications/jxl_art/outputs/1.html": "ad22cd8a0da2bb7bb07fc2ce7deefd1a969e92fc286a748565a225598ca128a6",
         "assets/web_publications/jxl_art/outputs/2.html": "18b499b1490d59603014232920b5860c3a5b4f94a010323d9e9dbd10e38d1794",
@@ -3332,7 +3332,7 @@
       ],
       "outputs": "assets/web_publications/jxl_art/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/jxl_art.yaml": "0b75665942772c498d16ee2212c796324db32cdeb3321418e7d03d174042b39e",
+        "dev_docs/agents/transcripts/jxl_art.yaml": "52cb17f9579dc72491cece6134cabc00b3985440cd08af6800f65eb5cb4d7f57",
         "public/docs/assets/agent_transcripts/jxl_art/guides/jxl_art.md": "458612ebf439d504be94acb566948370adca240e8d42cb37219a6ce63e98bca2",
         "public/docs/assets/agent_transcripts/jxl_art/jxl_gallery_code_.kt": "65826e1b695d9fb9e59867ef500b62d49ce9dfd532447edd1250588ea4618bb6",
         "public/docs/assets/agent_transcripts/jxl_art/jxl_mutations_code_.kt": "4cbe173f8cde7f24c1b523f5e44982e5272a83ead4f92a1ed5cf667dd870107b",
