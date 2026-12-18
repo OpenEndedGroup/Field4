@@ -350,6 +350,38 @@ class MojoBoxTest {
     }
 
     @Test
+    fun theLanguageServerGivesSignaturesAndDefinitionsOnTheBoxsLines() {
+        needsMojo()
+        Assume.assumeTrue("mojo-lsp-server is not next to mojo", MojoLsp.isAvailable)
+        val head = "def sq(x: Float64, scale: Float64 = 1.0) -> Float64:\n    \"\"\"Squares x, scaled.\"\"\"\n    return x * x * scale\n\nvar l = Lines()\n"
+        fun signatures(marked: String) = (head + marked).let { MojoLsp.signatureHelp("mojo-lsp-signature", it.replace("|", ""), it.indexOf('|')) }
+
+        // Monaco closes `(` as it is typed: a top-level call, moved into the generated main.
+        val second = assertNotNull(signatures("var y = sq(2.0, |)\n"), "signatures for the box's own def")
+        val sq = second.signatures[second.active]
+        assertEquals("def sq(x: Float64, scale: Float64 = 1) -> Float64", sq.label)
+        assertEquals("scale: Float64 = 1", sq.label.substring(sq.parameters[second.activeParameter].first, sq.parameters[second.activeParameter].second))
+        assertTrue("### function" !in sq.documentation && "```" !in sq.documentation, "no heading, no label repeated: ${sq.documentation}")
+        // A method: `mut self` is parameter 0, so the cursor in the first argument is parameter 1.
+        val circle = assertNotNull(signatures("l.circle(|)\n"))
+        assertEquals("x: Float64", circle.signatures[circle.active].let { it.label.substring(it.parameters[circle.activeParameter].first, it.parameters[circle.activeParameter].second) })
+        // A line left open is closed for the question.
+        assertEquals("def sq(x: Float64, scale: Float64 = 1) -> Float64", assertNotNull(signatures("var z = sq(|\n"), "an unclosed call").signatures[0].label)
+        assertEquals("a(b(c))", MojoLsp.closedLine("a(b(c", 4))
+        assertEquals(null, MojoLsp.closedLine("a(b)", 2))
+
+        fun definition(marked: String, at: String) = (head + marked).let {
+            MojoLsp.definition("mojo-lsp-definition", it.replace("|", ""), it.replace("|", "").lastIndexOf(at) + 1).orEmpty()
+        }
+        val code = "var total = sq(3.0)\nprint(total)\n"
+        assertEquals(listOf(MojoLsp.Target(true, 1, 5, 7)), definition(code, "sq("), "the box's own def, on its box line and columns")
+        assertEquals(listOf(MojoLsp.Target(true, 6, 5, 10)), definition(code, "total)"), "a top-level variable, back on its box line")
+        val lines = definition(code, "Lines").single()
+        assertTrue(!lines.inBox && MojoLsp.preludeText.lines()[lines.line - 1].substring(lines.column - 1, lines.endColumn - 1) == "Lines", "the prelude's struct Lines: $lines")
+        assertEquals(emptyList(), definition("from std.math import sin\nprint(sin(1.0))\n", "sin("), "the standard library ships compiled: nothing to go to")
+    }
+
+    @Test
     fun aResizedBufferKeepsWhatFitsAndTheSameHandle() {
         val held = mojoBuffer("mojo-test-resize", 4).also { it.copyFrom(floatArrayOf(1f, 2f, 3f, 4f)) }
         val before = held.segment

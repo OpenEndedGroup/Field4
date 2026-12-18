@@ -93,6 +93,14 @@ box's own `def`s included), a variable's type, a `struct`'s traits and documenta
 library's documentation for `sin` or `String.upper`. With the cursor on a name, the signature also
 appears in the editor's bottom-left corner.
 
+Typing a call shows its signature, with the parameter you are on highlighted: `l.circle(` shows
+`def circle(mut self, x: Float64, y: Float64, r: Float64)` with `x` lit, and each `,` moves on.
+
+**Go to definition** (F12, or Cmd-click) jumps to where a name is defined: a `def`, `struct` or
+`var` in the box, on the box's own line. A name from the prelude (`Lines`, `buffer`, `slider`) opens
+`field.mojo` in a peek view at its definition, docstring included. The standard library ships
+compiled, so its names have no source to go to; hover shows their documentation instead.
+
 ## What a Mojo box can reach
 
 Field's prelude, `field.mojo`, is imported into every box. Its names:
@@ -267,8 +275,8 @@ The source is `src/jvmMain/kotlin/afield/lang/mojo/`: `MojoSource.kt` (the trans
 `MojoCompiler.kt`, `MojoHost.kt` (the callbacks and buffers), `MojoLanguage.kt` (the box),
 `MojoBindings.kt` (Kotlin calling Mojo), and the prelude at
 `src/jvmMain/resources/afield/mojo/field.mojo`. `MojoLsp.kt` talks to the language server for
-completion, hover and the as-you-type errors, moving positions between the box and the module both
-ways. It leaves the generated entry points out of what it sends, because with them Mojo 1.3's server answered
+completion, hover, signature help, go to definition and the as-you-type errors, moving positions
+between the box and the module both ways. It leaves the generated entry points out of what it sends, because with them Mojo 1.3's server answered
 about half its completions with nothing, and could crash re-parsing a function body that held a
 half-typed name. `MojoBoxTest` drives all of it against the real compiler and server.
 
@@ -302,10 +310,10 @@ runtime and language server behave inside a host that loads and unloads its code
     - **GPU kernels.** Mojo's GPU programming (`DeviceContext`, kernels on Apple silicon's Metal
       and on NVIDIA) ships in Modular's `max` package rather than the plain `mojo` one. A Mojo box
       that writes straight into a Field `Mesh` or texture would be the natural next step.
-    - **More from the language server.** It also offers signature help (a function's parameters
-      while you type its arguments), go to definition, references, rename, inlay hints and code
-      actions; Field asks for none of these yet.
-      Its completion does not offer a function's parameters, and the fallback list doesn't either.
+    - **More from the language server.** It also offers references, rename, inlay hints and code
+      actions; Field asks for none of these yet. Its completion does not offer a function's
+      parameters (signature help shows them once the call is open), and its signatures leave out the
+      docstring, which hover has.
     - **Line numbers for raised errors.** A `raise` is reported with its message but not its line;
       a debug build (`-g`) and a symbolized trace could place it.
     - **`parallelize`** moved out of Mojo's standard library into `max`; with `max` installed, the

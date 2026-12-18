@@ -11,8 +11,12 @@ import afield.app.protocol.Metadata
 import afield.app.protocol.MojoDiagnosticsRequest
 import afield.app.protocol.MojoDiagnosticsResponse
 import afield.app.protocol.MojoEditorMarker
-import afield.app.protocol.MojoHoverRequest
+import afield.app.protocol.MojoDefinitionResponse
+import afield.app.protocol.MojoDefinitionTarget
 import afield.app.protocol.MojoHoverResponse
+import afield.app.protocol.MojoPositionRequest
+import afield.app.protocol.MojoSignature
+import afield.app.protocol.MojoSignatureResponse
 import afield.app.protocol.Output
 import afield.app.protocol.payload
 import afield.app.protocol.SymbolContextRequest
@@ -314,8 +318,9 @@ fun installMojoLanguage() {
 private val newestDiagnostics = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
 /**
- * `mojo-diagnostics` (as-you-type errors) and `mojo-hover`, both answered by [MojoLsp] on its own
- * thread. The editor sends the code it holds, which can be ahead of the box's `code` property.
+ * `mojo-diagnostics` (as-you-type errors), `mojo-hover`, `mojo-signature` and `mojo-definition`, all
+ * answered by [MojoLsp] on its own thread. The editor sends the code it holds, which can be ahead
+ * of the box's `code` property.
  */
 private fun installMojoEditorHandlers() {
     handlers["mojo-diagnostics"] = mutableSetOf({ message, reply ->
@@ -338,10 +343,35 @@ private fun installMojoEditorHandlers() {
         Handled.yes
     })
     handlers["mojo-hover"] = mutableSetOf({ message, reply ->
-        val request = Json.decodeFromJsonElement<MojoHoverRequest>(message.payload!!)
+        val request = Json.decodeFromJsonElement<MojoPositionRequest>(message.payload!!)
         MojoLsp.executor.execute {
             val markdown = if (MojoLsp.isAvailable) runCatching { MojoLsp.hover(request.uid, request.code, request.position) }.getOrNull() else null
             reply(Message("mojo-hover").payload(MojoHoverResponse(request.uid, request.position, markdown.orEmpty())))
+        }
+        Handled.yes
+    })
+    handlers["mojo-signature"] = mutableSetOf({ message, reply ->
+        val request = Json.decodeFromJsonElement<MojoPositionRequest>(message.payload!!)
+        MojoLsp.executor.execute {
+            val help = if (MojoLsp.isAvailable) runCatching { MojoLsp.signatureHelp(request.uid, request.code, request.position) }.getOrNull() else null
+            reply(Message("mojo-signature").payload(MojoSignatureResponse(
+                request.uid, request.position,
+                signatures = help?.signatures.orEmpty().map { s -> MojoSignature(s.label, s.documentation, s.parameters.map { listOf(it.first, it.second) }) },
+                activeSignature = help?.active ?: 0,
+                activeParameter = help?.activeParameter ?: 0,
+            )))
+        }
+        Handled.yes
+    })
+    handlers["mojo-definition"] = mutableSetOf({ message, reply ->
+        val request = Json.decodeFromJsonElement<MojoPositionRequest>(message.payload!!)
+        MojoLsp.executor.execute {
+            val targets = if (MojoLsp.isAvailable) runCatching { MojoLsp.definition(request.uid, request.code, request.position) }.getOrNull().orEmpty() else emptyList()
+            reply(Message("mojo-definition").payload(MojoDefinitionResponse(
+                request.uid, request.position,
+                targets = targets.map { MojoDefinitionTarget(it.inBox, it.line, it.column, it.endColumn) },
+                prelude = if (targets.any { !it.inBox }) MojoLsp.preludeText else "",
+            )))
         }
         Handled.yes
     })
