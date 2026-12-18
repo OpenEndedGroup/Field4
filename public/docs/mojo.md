@@ -71,6 +71,16 @@ print(y + total)
 
 A box that raises (`raise Error("...")`) stops there, and the message is marked on the box.
 
+## Completion
+
+Completion comes from Mojo's own language server, `mojo-lsp-server`, which installs with the
+compiler. Type `.` after a value and you get its real members: a `Buffer`'s `load`, `store` and
+`fill`, a `String`'s methods, everything in `std.math`, the fields and methods of a `struct` the box
+declares. Plain names come from the box itself, Field's prelude and the standard library, and the
+prelude's carry a line of documentation. The server is sent the module Field is about to build
+rather than the box, so it reads the same code the compiler does. Without the server, completion
+falls back to a fixed list of the prelude, common standard-library names and keywords.
+
 ## What a Mojo box can reach
 
 Field's prelude, `field.mojo`, is imported into every box. Its names:
@@ -242,8 +252,31 @@ plain JVM code. `AFIELD_MOJO_OPT=0` builds without optimization; for a box this 
 The source is `src/jvmMain/kotlin/afield/lang/mojo/`: `MojoSource.kt` (the translation),
 `MojoCompiler.kt`, `MojoHost.kt` (the callbacks and buffers), `MojoLanguage.kt` (the box),
 `MojoBindings.kt` (Kotlin calling Mojo), and the prelude at
-`src/jvmMain/resources/afield/mojo/field.mojo`. `MojoBoxTest` drives all of it against the real
-compiler.
+`src/jvmMain/resources/afield/mojo/field.mojo`. `MojoLsp.kt` talks to the language server; it
+leaves the generated entry points out of what it sends, because with them Mojo 1.3's server answered
+about half its completions with nothing, and could crash re-parsing a function body that held a
+half-typed name. `MojoBoxTest` drives all of it against the real compiler and server.
+
+## Language bindings in one shot
+
+An AI agent (Claude) wrote what this page describes in one go, from a one-line request for Mojo
+boxes, "the whole soup to nuts live coding experience": the translation, the compiler driver and
+its cache, the callbacks into Field, shared buffers, Kotlin calling Mojo, highlighting, the tests,
+this page and its captures. Two follow-ups in the same conversation made old builds unload, after
+measuring what keeping them cost, and wired in the language server. So we can effectively one-shot language and
+runtime bindings in Field.
+
+Most of that is Field, not Mojo. A language plugs into seams Field's other languages already use:
+
+- a `BoxExecution`, which runs, launches and stops a box and answers completion;
+- `MainLanguageRuntime`, which makes the boxes under a root speak the language;
+- `NativeCapability`, which finds the toolchain and lists it on the welcome page;
+- a Monaco grammar module for highlighting, and `requires=` on docs fences whose captures need the
+  toolchain.
+
+What the agent had to work out was the language itself: how Mojo 1.3 spells exports, pointers and
+function-pointer casts (not as older documentation, or a model's memory, has it), and how Mojo's
+runtime and language server behave inside a host that loads and unloads its code.
 
 ## Where to go next
 
@@ -254,9 +287,9 @@ compiler.
     - **GPU kernels.** Mojo's GPU programming (`DeviceContext`, kernels on Apple silicon's Metal
       and on NVIDIA) ships in Modular's `max` package rather than the plain `mojo` one. A Mojo box
       that writes straight into a Field `Mesh` or texture would be the natural next step.
-    - **The language server.** `mojo-lsp-server` comes with the compiler. Completion here comes from
-      a fixed list plus the box's own names; the server would give real member completion, hover
-      types and errors as you type.
+    - **More from the language server.** The server that completes a box also answers hover (a
+      name's type and signature) and reports errors as you type; Field shows neither yet. It does
+      not complete a function's parameters, which the fallback list doesn't either.
     - **Line numbers for raised errors.** A `raise` is reported with its message but not its line;
       a debug build (`-g`) and a symbolized trace could place it.
     - **`parallelize`** moved out of Mojo's standard library into `max`; with `max` installed, the
