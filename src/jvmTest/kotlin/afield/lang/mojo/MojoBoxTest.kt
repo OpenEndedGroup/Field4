@@ -256,8 +256,8 @@ class MojoBoxTest {
                 print("scaled", n)
                 return total
         """.trimIndent())
-        val export = lib.module.exports.single()
-        val scale = MojoFunction(box, export, assertNotNull(lib.symbol("scale")))
+        assertNotNull(lib.symbol("scale"))
+        val scale = MojoFunction(box, "scale", lib)
         val values = floatArrayOf(1f, 2f, 3f)
         assertEquals(12f, scale(values, 3, 2f))
         assertEquals(listOf(2f, 4f, 6f), values.toList(), "a Kotlin array comes back with what Mojo wrote")
@@ -266,5 +266,40 @@ class MojoBoxTest {
         assertEquals(10f, shared[3], "a MojoBuffer is written in place")
         assertEquals(listOf("scaled 3", "scaled 4"), out.printed, "an exported function prints into its box")
         assertNull(MojoHost.current, "the current box is cleared after a call")
+    }
+
+    @Test
+    fun aReplacedBuildIsUnloadedAndKotlinCallsTheNewOne() {
+        needsMojo()
+        Assume.assumeTrue("AFIELD_MOJO_UNLOAD keeps every library loaded", MojoCompiler.unloads)
+        val (box, _) = capturing("mojo-reload")
+        fun version(n: Int) = built("""
+            @export("version")
+            def version(x: Int) abi(.c) -> Int:
+                return x * 10 + $n
+        """.trimIndent())
+        val first = version(1)
+        var current: MojoLibrary? = first
+        val call = MojoFunction(box, "version") { current }
+        assertEquals(41L, call(4))
+
+        val second = version(2)
+        val loaded = MojoCompiler.loadedCount
+        current = second
+        MojoCompiler.release(first)
+        assertTrue(first.unloaded, "the replaced build went when its last use did")
+        assertEquals(loaded - 1, MojoCompiler.loadedCount)
+        assertEquals(42L, call(4), "the same Kotlin handle now calls the new build")
+
+        MojoCompiler.retain(second)
+        MojoCompiler.release(second)
+        assertTrue(!second.unloaded, "a library someone still holds stays loaded")
+
+        val again = version(1)
+        assertTrue(again !== first, "running the old code again loads its cached build afresh")
+        current = again
+        assertEquals(41L, call(4))
+        MojoCompiler.release(second)
+        assertTrue(second.unloaded)
     }
 }

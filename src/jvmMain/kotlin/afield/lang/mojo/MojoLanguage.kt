@@ -67,7 +67,7 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
 
     override val languageName: String get() = "mojo"
 
-    /** The library the last whole run loaded; a slider re-runs it. */
+    /** The library the last whole run loaded, holding one use of it; a slider re-runs it, and Kotlin calls go to it. */
     @Volatile
     var library: MojoLibrary? = null
         private set
@@ -141,12 +141,16 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
                     MojoToolchain.versionWarning()?.let { inside.println(it) }
                 }
             }
+            // This run holds one use of the library. A whole run hands it to `library`, giving back the
+            // previous build's, which unloads it unless a frame loop or a Kotlin call still has it.
             val lib = build.library
 
             val generation = if (fragment) inside.runGeneration[strand] ?: -1
                 else (inside.runGeneration.getOrPut(strand) { -1 } + 1).also { inside.runGeneration[strand] = it }
             if (!fragment) {
+                val previous = library
                 library = lib
+                if (previous != null) MojoCompiler.release(previous)
                 shownSliders.clear()
                 launchedGeneration = null
             }
@@ -155,7 +159,11 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
                 launch -> inside.runScopes.begin(strand, "launch")
                 else -> inside.runScopes.begin(BoxRunScopes.RUN_STRAND, "run")
             }
-            val ok = RunScope.withCurrent(scope) { callRun(lib) }
+            val ok = try {
+                RunScope.withCurrent(scope) { callRun(lib) }
+            } finally {
+                if (fragment) MojoCompiler.release(lib)
+            }
             if (!fragment && scope != null) inside.runScopes.supersede(scope)
             if (!ok) { trace.finish(false, "the box raised an error"); return@inMain }
 
@@ -170,6 +178,9 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
             launchedGeneration = generation
             send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
             trace.finish(true)
+            // The frame loop holds its own use: running the box again ends this loop at its next frame,
+            // and only then can this build go.
+            MojoCompiler.retain(lib)
             inMain {
                 var last = System.nanoTime()
                 try {
@@ -187,6 +198,7 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
                         yield()
                     }
                 } finally {
+                    MojoCompiler.release(lib)
                     if (launchedGeneration == generation) launchedGeneration = null
                     send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
                 }
@@ -209,8 +221,11 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
     override fun sliderMoved(box: Box, name: String, value: Double) {
         // A launched box reads its sliders in `update`; any other box runs again with the new value.
         if (launchedGeneration != null) return
-        val lib = library ?: return
-        inMain { RunScope.withCurrent(inside.runScopes.ambient()) { callRun(lib) } }
+        inMain {
+            // Read on the main thread, where a newer run replaces it, so it is still loaded here.
+            val lib = library ?: return@inMain
+            RunScope.withCurrent(inside.runScopes.ambient()) { callRun(lib) }
+        }
     }
 
     override fun stop(inside: Box) {

@@ -142,6 +142,11 @@ def update(dt: Float64):
 _ = slider("speed", 0, 3, 1)
 ```
 
+Change the code of a launched box and launch it again: the new build takes over at the next frame.
+A build that fails to compile marks its errors and leaves the old one running, so a typo never
+stops the animation. Anything an `update` keeps in a `buffer` carries over to the new build, since
+the buffer belongs to Field and not to the build.
+
 ## Shared buffers
 
 Mojo has no global variables, and every run is a fresh library, so state that has to outlive a
@@ -203,8 +208,9 @@ println(kernels["rms"](xs, xs.size)) // 0.69...
 println(kernels["rms"](mojoBuffer("wave"), 4096))
 ```
 
-`mojo(name)` finds the Mojo box by name and the library its last run loaded; `["rms"]` reads the
-function's Mojo signature to know how to call it. `Int` takes a Kotlin integer, `Float32` and
+`mojo(name)` finds the Mojo box by name; `["rms"]` reads the function's Mojo signature to know how
+to call it. The handle follows the box: edit the Mojo, run it again, and the Kotlin's next call goes
+to the new build, with no need to run the Kotlin again. A changed signature is read again too. `Int` takes a Kotlin integer, `Float32` and
 `Float64` any number, `Bool` a Boolean, and a `Pointer` parameter takes a `mojoBuffer`, a
 `MemorySegment`, or a Kotlin `FloatArray`, `DoubleArray`, `IntArray` or `LongArray`. An array is
 copied in for the call and copied back afterwards, so what the Mojo function wrote is in the array.
@@ -223,9 +229,15 @@ Each run, Field:
 3. loads the library with Java's foreign-function API and calls `field_run` with a table of
    function pointers into Field. `print`, `display`, `buffer` and the rest call back through it.
 
-Libraries stay loaded until Field quits. Mojo's runtime keeps process-wide state that can point
-into a loaded library, so unloading one is not safe, and a library is tens of kilobytes.
-`AFIELD_MOJO_OPT=0` builds without optimization, which compiles a little faster.
+A build is unloaded once nothing uses it any more: the box has run newer code, the launched loop
+that was calling it has stopped, and no Kotlin call is running inside it. So a long session of edits
+doesn't pile up old builds (kept loaded, a thousand of them cost about 175 MB). `AFIELD_MOJO_UNLOAD=0`
+keeps every build loaded anyway.
+
+A small box compiles in about a second, mostly the compiler starting up. Loading the build takes
+under a millisecond, and a call from Field into Mojo costs about 170 ns. On an M1 Max, a vectorized
+Mojo particle step over a million particles takes 0.4 ms, against 1.1–1.4 ms for the same loop as
+plain JVM code. `AFIELD_MOJO_OPT=0` builds without optimization; for a box this size it compiles no faster.
 
 The source is `src/jvmMain/kotlin/afield/lang/mojo/`: `MojoSource.kt` (the translation),
 `MojoCompiler.kt`, `MojoHost.kt` (the callbacks and buffers), `MojoLanguage.kt` (the box),
@@ -249,3 +261,10 @@ compiler.
       a debug build (`-g`) and a symbolized trace could place it.
     - **`parallelize`** moved out of Mojo's standard library into `max`; with `max` installed, the
       prelude could offer a parallel `for` over a buffer.
+    - **A compiler that stays running.** Each build starts `mojo build` afresh, which is most of
+      its second. [xmojo](https://github.com/AnswerDotAI/xmojo) keeps Mojo's compiler running in
+      a process and adds each new cell to the code it has already compiled, behind a C API. It needs
+      Modular's compiler built from source with Bazel. A function redefined in a later cell is
+      called by new code, but functions that were already calling it keep the old version.
+    - **Windows.** Mojo 1.3 runs on macOS and Linux only; Modular says native Windows support is
+      coming, without a date.
