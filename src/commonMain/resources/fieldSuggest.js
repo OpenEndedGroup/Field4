@@ -21,7 +21,7 @@ const DEFAULT_LANGUAGES = new Set([
   "yaml",
   "stacksl",
   "rectsl",
-  "brief", "pd", "lua", "csound", "postscript",
+  "brief", "pd", "lua", "csound", "postscript", "mojo",
 ]);
 const MAX_VISIBLE_ITEMS = 80;
 const STRING_LITERAL_CATEGORIES = new Set(["paths", "choices"]);

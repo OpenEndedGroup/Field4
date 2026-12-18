@@ -199,11 +199,11 @@ synth voice (no Dirt-Samples found; set FIELD_DIRT_SAMPLES to use real samples)
 * [How to make sound in Field](sound_paths.md#one-buffer-three-paths) and
   [Boolean network music examples](boolean_network_music_examples.md) — more patterns on real Tidal samples.
 
----
+Use [Network MIDI](rtp_midi.md) to play and control boxes over the network,
+[SMPTE timecode](smpte_timecode.md) to follow a clock, or
+[DaVinci Resolve](davinci_resolve.md) to place markers and follow an edit's playhead.
 
-- Use [Network MIDI](rtp_midi.md) to play and control boxes over the network,
-  [SMPTE timecode](smpte_timecode.md) to follow a clock, or
-  [DaVinci Resolve](davinci_resolve.md) to place markers and follow an edit's playhead.
+---
 
 ## Getting real drums in your own box
 

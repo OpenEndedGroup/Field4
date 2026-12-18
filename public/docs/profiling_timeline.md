@@ -119,11 +119,9 @@ boundary establishes a baseline; subsequent boundaries complete intervals. Stopp
 discards its unfinished final interval.
 
 Choose **Frame budgets** to see mean, p50, p95, p99 and maximum interval, mean thread CPU,
-allocated bytes per frame, and counts exceeding your interval or allocation guide. Under each
-frame lane's numbers a [sparkline](visualizers.md#sparklines) draws its frame times oldest first;
-past 80 frames each glyph shows the longest frame in its slice, so a single hitch still stands
-out. Select
-one of the slowest intervals, then switch to **Coroutines & scopes** or **Hot code**: the
+allocated bytes per frame, and counts exceeding your interval or allocation guide. Under each frame lane's numbers, a [sparkline](visualizers.md#sparklines) draws its frame times,
+oldest first. Past 80 frames, each glyph shows the longest frame in its slice, so a single hitch
+still stands out. Select one of the slowest intervals, then switch to **Coroutines & scopes** or **Hot code**: the
 brush stays on that interval. **Frame interval** and **Bytes per frame** also work as
 overview metrics; each time bin shows its largest frame value so a rare hitch stays
 visible. A frame interval includes suspension, waits, and other work between its
@@ -244,9 +242,9 @@ ui.pause(300)
 
 ## Time spent in each function of a box
 
-**Hot code** samples everything the JVM is doing. When you already know which box is slow and
-want to know which of its functions, measure that box instead: Field times every call of each
-function the box defines, from the box's next run.
+**Hot code** samples everything the JVM is doing. But if you already know which box is slow,
+you can ask Field to measure its functions individually. Field accumulates the time spent in
+each measured function from the box's next run.
 
 Select the box, run **Measure Function Cost of Selected Box** from the command palette, then run
 the box again. Measuring starts at that next run, because a box is prepared for measuring as it
@@ -338,10 +336,9 @@ total a little above `noise`'s but little self time of its own: it is slow only 
 it calls. A function that has not returned yet, such as one running a `while` loop, is marked ● and
 its time so far is included.
 
-The line above the table gives each measured box's own total: the wall time of every evaluation
-Field made for it and every resume of its coroutines. That count is higher than the number of
-times you pressed run, because Field evaluates some setup for each run, and it includes time
-spent in Field and library code. **Stop measuring** (or **Measure** to start again) takes effect
+Above the table you'll find the total wall time for the box, including setup, all evaluations and
+every resume of its coroutines. This includes time spent in Field and library code. The count
+includes those setup evaluations, so it can be higher than the number of times you pressed run. **Stop measuring** (or **Measure** to start again) takes effect
 at the box's next run. Measuring is not saved with the document.
 
 !!! note "What measuring costs"

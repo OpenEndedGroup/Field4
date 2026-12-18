@@ -385,8 +385,8 @@ display("plotter sheet", svg)
 println("${svg.lines().count { it.startsWith("<path") }} pen paths, ${svg.length} bytes -> $file")
 ```
 
-[Hölder dither](holder_dither.md#hatching-as-flines-for-a-plotter) makes FLines of the same kind
-from a photograph, hatching strokes and engraved lines, so its output goes through `plotterSvg` too.
+Try [Hölder dither](holder_dither.md#hatching-as-flines-for-a-plotter) to hatch and engrave a
+photograph. Those strokes are FLines too, so you can send them to the same plotter with `plotterSvg`.
 
 ### Checking a path you draw
 

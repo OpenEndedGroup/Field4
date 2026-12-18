@@ -661,4 +661,4 @@ does not infer motion.
 
 ## See also
 
-See [Neural reconstruction](neural_reconstruction.md) for a related rendering workflow that uses frame history.
+[Neural reconstruction](neural_reconstruction.md) walks through a reconstruction that uses frame history.

@@ -72,8 +72,8 @@ Call `byPerceptualDistance()` to redistribute samples along the displayed path.
 
 ## Bend a path through OKLab
 
-In OKLab, `L` is lightness and `a` and `b` are opponent axes. An OKLCH view rewrites the two
-axes as chroma and hue. This box draws the sRGB gamut at a single lightness and lays a Bézier
+In OKLab, `L` is lightness and `a` and `b` are the axes along which colours oppose each other.
+OKLCH describes the position on those two axes with a distance (chroma) and an angle (hue). This box draws the sRGB gamut at a single lightness and lays a Bézier
 trajectory across it. Edit the two handles to pull the trajectory around the grey centre.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/colors_examples/gamut-path.png" alt="An OKLab gamut slice crossed by a curve of marked swatches, with the resulting ramp at the right." wait="1.0" capture="box" open-outputs="true" w="620" h="365" name="gamut-path" embed=true}
@@ -128,9 +128,9 @@ offer another starting point.
 
 ## Pick swatches by contrast
 
-Give `contrastPalette` a trajectory and target ratios, as in Adobe’s Leonardo. This instrument
-runs three hue trajectories against one background. Each column requests a higher ratio.
-Try darkening the ground to reach the last target. [Adobe Leonardo](https://github.com/adobe/leonardo)
+Give `contrastPalette` a trajectory and target ratios, as in [Adobe’s Leonardo](https://github.com/adobe/leonardo).
+Here we'll run three hue trajectories against one background, requesting a higher contrast in
+each column. Try darkening the ground until the last target is within reach.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/colors_examples/contrast-instrument.png" alt="Three hue families on a dark ground. Small outlined circles mark unreachable contrast targets." wait="1.0" capture="box" open-outputs="true" w="690" h="250" name="contrast-instrument" embed=true}
 :::static
@@ -249,7 +249,7 @@ display("contrast-scale", "<div style='display:flex;gap:12px'>${panel(white)}${p
 
 ![Four ten-step ramps on white (left) and on near-black (right), each swatch labelled with its step and contrast](assets/colors_examples/contrast_scale_light_dark.png)
 
-On white the blue keeps its place on 500 at 3.7:1. On near-black the same blue measures about 5.4:1 and goes to 600, because a dark ground has its own targets (`contrastTargetsDark`: 1.08, 1.25, 1.6, 2.3, 3.8, 5.5, 8, 11, 14.5, 17.5), not the light ones reversed. The green and the yellow are too light for 500 on white, so they go to 400 and 500 is computed for them at 3.6:1. Tailwind's own green-500 and yellow-500 measure only 2.3:1 and 1.9:1. Steps 600 to 1000 always clear 4.5:1 against the background, so any of them can be used for text; 100 to 300 are for surfaces and borders. `scale.textOn` gives the better of near-black and white for text on each step, and `scale[700]` is that step's swatch.
+On white the blue keeps its place on 500 at 3.7:1. On near-black the same blue measures about 5.4:1 and goes to 600, because a dark ground has its own targets (`contrastTargetsDark`: 1.08, 1.25, 1.6, 2.3, 3.8, 5.5, 8, 11, 14.5, 17.5), not the light ones reversed. The green and the yellow are too light for 500 on white, so they go to 400 and 500 is computed for them at 3.6:1. Tailwind's own green-500 and yellow-500 measure only 2.3:1 and 1.9:1. On these white and near-black backgrounds, steps 600 to 1000 clear 4.5:1 and work for text. Steps 100 to 300 are for surfaces and borders. For other backgrounds you can check each swatch's `achieved` contrast. `scale.textOn` gives the better of near-black and white for text on each step, and `scale[700]` is that step's swatch.
 
 #### Ramps on plots
 
@@ -308,7 +308,7 @@ The yellow bands go from pale lemon to amber and do not turn olive.
 
 For a chart with distinct categories, try `paletteForBackground` below: it gives you different hues at one lightness and adjusts the ones that fail. For a family of colours for surfaces, borders, text and hover states, use `contrastScale`: step 700 of a blue scale and step 700 of a red one stand out from the ground by the same amount.
 
-Two differences from TaishoDS: the dark-mode targets here are Field's own (the post does not publish its numbers), and v0.17's "contrast zone" shift is not implemented, the rule that moves a seed near 4.5:1 until text on it also passes. Here a seed is never moved. Steps 600 and up still clear 4.5:1 against the background, because the boundary between 500 and 600 sits above 4.5 in both modes. Over all 4,096 colours of a 16-level sRGB grid, on white and on `#0a0a0a`, the lowest text-step contrast is 4.57:1 (the same after rounding to 8 bits), and every one of the 8,192 scales gets steadily further from the background, step by step.
+Two differences from TaishoDS: the dark-mode targets here are Field's own (the post does not publish its numbers), and v0.17's "contrast zone" shift is not implemented, the rule that moves a seed near 4.5:1 until text on it also passes. Field keeps the seed colour unchanged. On white and near-black, steps 600 and up clear 4.5:1 because both sets of default targets put the boundary between steps 500 and 600 above 4.5. Over all 4,096 colours of a 16-level sRGB grid, on white and on `#0a0a0a`, the lowest text-step contrast is 4.57:1 (the same after rounding to 8 bits), and every one of the 8,192 scales gets steadily further from the background, step by step.
 
 ## Mix paint with the same endpoints
 
@@ -346,7 +346,8 @@ Use completion inside either quoted argument of `tubeColorRamp` to swap in a str
 or a less opaque yellow. `Tubes.names` lists the full catalogue. To turn a point on
 the bottom row into a brush load, pass the same parts to `brush.load(mapOf(yellow to
 (1.0 - t), blue to t))`. The strip shows the mixture’s masstone, the colour of a thick
-application. See what thickness, solvent and the ground do to a stroke. [Paint canvas](paint_canvas.md)
+application. On the [paint canvas](paint_canvas.md), you can see what thickness, solvent and
+the ground do to a stroke.
 
 ## One colour on two grounds
 
@@ -398,10 +399,9 @@ controlGroup("Surrounds") {
 
 Goethe’s *Theory of Colours* asks what the eye contributes over time. Try an afterimage
 with this drawing. Look at an uninterrupted area of the apricot ground for several seconds,
-then move your gaze to a blank pale area. You may see a fleeting cool patch. The two-ground
-exercise changes the two surrounds concurrently. The afterimage follows a change in where
-you look. An OKLCH half-turn designs an opposing hue for a palette. The appearance of an
-afterimage depends on the viewer and the viewing conditions.
+then move your gaze to a blank pale area. You may see a fleeting cool patch. With an afterimage, the colour you see depends on where you were looking a moment ago, and on
+your eyes and viewing conditions. To choose a complementary palette colour on purpose, try a
+half-turn in OKLCH.
 [Goethe’s *Theory of Colours*, Physiological Colours](https://www.gutenberg.org/ebooks/50572)
 
 ## Coordinates, gamut and drawing values

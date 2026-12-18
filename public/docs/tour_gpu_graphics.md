@@ -12,8 +12,8 @@ shorter way to open a window and draw a triangle.
 
 ## A renderer, and a box beneath it
 
-For scripted setup, the [renderer transcript](agent_transcripts.md#graphics_renderer_launch)
-creates and launches the parent box. Connect your first draw box beneath that parent.
+The [renderer transcript](agent_transcripts.md#graphics_renderer_launch) creates and launches
+the parent box for you. Connect your first drawing box beneath it.
 
 One box opens the window and runs the frame loop. Its code publishes the window and the renderer
 as properties, builds them once, and starts the renderer:

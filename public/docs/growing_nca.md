@@ -88,8 +88,9 @@ perception and masking around it.
 The same rule runs as a compute shader on a 96 × 96 grid beneath a renderer box. The flower was
 trained at 64 × 64, but the rule is local, so the grid can be any size. Two grids share one buffer:
 one compute pass reads the first and writes the second, a barrier follows, and a second pass writes
-back ([GPU State](gpu_state.md#both-halves-of-the-ping-pong) explains this ping-pong). The fragment shader draws the colour channels. Hold the left mouse button over the window to
-erase cells. While `autoCut` is on, the box also cuts a random disc every 600 steps:
+back. [GPU State](gpu_state.md#both-halves-of-the-ping-pong) explains this ping-pong. The fragment
+shader draws the colour channels. Hold the left mouse button over the window to erase cells.
+While `autoCut` is on, the box also cuts a random disc every 600 steps:
 
 ```diffstatic {data-lang=kotlin}
 /*

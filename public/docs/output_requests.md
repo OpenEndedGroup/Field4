@@ -19,8 +19,8 @@ val endpoint =
     }
 ```
 
-Pass the [`OutputRequestBinding`](reference/workspace.md#outputrequests-kt-outputrequestbinding)'s
-`id` to the iframe as part of its rendered configuration. In its JavaScript module:
+The callback registration returns an [`OutputRequestBinding`](reference/workspace.md#outputrequests-kt-outputrequestbinding).
+Pass `endpoint.id` to the iframe when you render the page, then call this from its JavaScript module:
 
 ```diffstatic {data-lang=javascript}
 import {outputRequests} from '/output_requests.js';

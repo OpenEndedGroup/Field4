@@ -73,11 +73,9 @@ is a small place to try them.
 
 `solidCraft { }` builds a design instead of opening one, from sketches and features written in a
 box: lines, arcs, circles, splines and 3D curves, then extrude, revolve, sweep, loft and pipe, and
-the surface features that make open sheets — surface sweep, loft, revolve and boundary patch —
-and the features that work on a body's faces and edges: fillet, [chamfer](#chamfer-every-edge) and
-`offsetFaces`. The
-result is a real SolidCraft design, so its parameters stay editable and it exports to STEP or STL
-like one opened from a file.
+surface sweep, loft, revolve and boundary patch for open sheets. You can work on a body's faces
+and edges with fillet, [chamfer](#chamfer-every-edge) and `offsetFaces`. The result is a SolidCraft
+design, so its parameters stay editable and it exports to STEP or STL like one opened from a file.
 
 ### Three parts
 
@@ -238,8 +236,8 @@ can be added by its JSON fields with `feature("shell", JSONObject()...)`.
 
 ## Chamfer every edge
 
-A chamfer of one edge is easy. A chamfer of *every* edge is where a CAD kernel shows what it can
-do, because every corner where three or more chamfers meet has to be worked out. `mesh().edges()`
+Chamfer an edge and you make a new face. Chamfer *every* edge and you have to work out what
+happens at each corner where three or more of those new faces meet. `mesh().edges()`
 lists a body's edges, read off the mesh where two of its faces meet. Each one has a `pick` point
 to hand to `chamfer` or `fillet`, and says whether it is `convex`: an outside corner, which a
 chamfer cuts away, or an inside one, which it fills.
@@ -253,8 +251,9 @@ chamfer("0.5", *edges.filter { !it.convex }.map { it.pick }.toTypedArray())
 Open [chamfer_everything](agent_transcripts.md#chamfer_everything) from the welcome screen. Its
 first box drills a 3 × 3 plate of bosses, so it has outside corners along every rim, inside
 corners where each boss stands on the plate, and a round edge at each end of every hole.
-Chamfered all at once, it fails: SolidCraft cannot place the corner where an outside and an
-inside chamfer meet. The same edges as two chamfers, outside first and then inside, build.
+Try chamfering them all at once and SolidCraft fails to place the corners where outside and
+inside chamfers meet. Chamfer in two passes, outside edges first and then inside edges, and the
+same plate builds.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/solidcraft/chamfer-one-part.png" capture="box" capture-box="chamfer_one_part" macro-file="../../dev_docs/agents/transcripts/chamfer_everything.yaml" requires="solidcraft" open-outputs="true" padding="16" wait="1" timeout="300" embed=true hidden=true name="chamfer-one-part" alt="A table and two grey meshes. The table: a 3 × 3 plate with 138 edges, 102 outside and 36 inside; every edge at once fails with Vertex Computation Failure; outside edges then inside ones builds. Below, the drilled plate of bosses as built, and beside it the same plate with every edge, rim and hole bevelled."}
 // The transcript builds the plate and chamfers it with the real SolidCraft evaluator.
@@ -270,17 +269,17 @@ these parts.
 // The transcript times every part with the real SolidCraft evaluator, off Field's main loop.
 ```
 
-Failing is cheap, well under a second even at 204 edges. Succeeding grows faster than the edge
-count: two chamfers of the 3 × 3 plate of bosses take under 2 s, of the 4 × 4 plate about 5 s.
+A failed chamfer comes back in well under a second even at 204 edges. The successful chamfers
+take longer as you add bosses: two chamfers of the 3 × 3 plate take under 2 s, and of the 4 × 4
+plate about 5 s.
 The ladder runs its evaluations inside `go { }` with `runInterruptible(Dispatchers.Default)`, so
 the table fills in a part at a time and Field keeps drawing; a box that holds Field's main loop for
 30 s is [interrupted](running_code.md#code-that-never-returns).
 
 ## Fillet every edge
 
-Where chamfering everything is hard, filleting everything is not: one fillet takes every edge of
-every part above, outside and inside corners alike, and the pyramid's apex too. The question is
-whether the result is right, and how round each part can go.
+Now try rounding the edges of those same parts. One fillet takes every edge of each part above,
+outside and inside corners alike, and the pyramid's apex too. How large a radius can we use?
 
 Open [fillet_everything](agent_transcripts.md#fillet_everything) from the welcome screen. Its first
 box rounds every edge of a 40 × 30 × 10 block. Where three rounds meet, the rolling ball leaves an

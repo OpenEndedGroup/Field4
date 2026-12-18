@@ -78,6 +78,7 @@ const FIELD_LANGUAGE_MODULES = [
         "bithero/languageExtensions", "bithero/stacksl", "bithero/rectsl", "bithero/datalog", "bithero/fnrewrite",
         "bithero/sonicpi", "bithero/faust",
         "bithero/nano", "bithero/kotlinjs", "bithero/morpho", "bithero/petri", "bithero/brief", "bithero/pd", "bithero/csound", "bithero/postscript",
+        "bithero/mojo",
 ]
 const LANGUAGE_MODULE_DEADLINE_MS = 10000
 

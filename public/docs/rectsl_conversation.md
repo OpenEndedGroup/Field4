@@ -203,9 +203,9 @@ that makes each.
 
 ### Check a local edit from Kotlin
 
-When a scene edit is supposed to change only one part of the wall, write that
-boundary into the comparison. The same check works for a manually edited scene
-or a candidate from a conversation.
+If you're changing the moon in a scene, how can you check that the sun stays the same?
+Set a rectangle within which changes are allowed when you compare the scenes. This works for
+a scene you've edited by hand or a candidate from an AI4 conversation.
 
 [Open the region-check starting point](agent_transcripts.md#shader_study_region_checks)
 and run **RectSL: protect the rest of the wall**. The green moon passes. A
@@ -231,8 +231,8 @@ val held = report.facts["preservedOutsideRegion"] == true
 The box runs the RectSL CPU reference in scratch storage and displays the
 before, after and difference frames. It uses a centred wall, with +y up.
 Change the region or widen the moon's path and rerun to see where it crosses
-the boundary. Choose times near the extremes of the movement. Each verdict
-covers the sampled frames and pixel centres. For normalized UV coordinates, use
+the boundary. Choose times near the extremes of the movement. The check applies to the particular
+frames and pixel centres you've sampled. For normalized UV coordinates, use
 the [StackSL box](stacksl_conversation.md#check-a-local-edit-from-kotlin).
 
 

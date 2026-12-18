@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-18T03:42:21.617Z",
+  "documentName": "paper_surfaces",
+  "outputs": [
+    {
+      "uid": "paper_twist",
+      "channel": "lift",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "paper_twist",
+      "channel": "twist",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "paper_twist",
+      "channel": "sway",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "paper_twist",
+      "channel": "surface",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 480,
+      "height": 340,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "paper_twist",
+      "channel": "pattern",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "paper_twist",
+      "channel": "facts",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 320,
+      "height": 40,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "paper_svg",
+      "channel": "svg",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 445,
+      "height": 802,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "paper_cone",
+      "channel": "shade",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 480,
+      "height": 320,
+      "path": "outputs/7.html"
+    },
+    {
+      "uid": "paper_cone",
+      "channel": "pattern",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/8.html"
+    },
+    {
+      "uid": "paper_cone",
+      "channel": "area",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 200,
+      "height": 40,
+      "path": "outputs/9.html"
+    }
+  ]
+}

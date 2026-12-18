@@ -282,6 +282,7 @@ nav:
       # CPU (with plotter FLines) and in a fragment shader.
       - Hölder Dither: holder_dither.md
       - Imaging & Computer Vision: imaging_examples.md
+      - JPEG XL Art: jxl_art.md
       - Depth & CLIP (ONNX): onnx.md
     - Geometry & Solids:
       - Drawing on iPad: drawing_on.md
@@ -291,6 +292,7 @@ nav:
       - Shapes from Constraints (Ceres): ceres.md
       - Moving Parts and Clearance: swept_clearance.md
       - Folding Hinged Cubes: hinged_cubes.md
+      - "Paper Surfaces: Strips That Unfold": paper_surfaces.md
       - Rail Cube Layouts: rail_cube.md
       - The Pinwheel Calculator: pinwheel_calculator.md
       - Parametric CAD (SolidCraft): solidcraft.md
@@ -424,6 +426,7 @@ nav:
     # with the host's objects reachable directly — and a reader who has read one wants the contrast.
     - Clojure in a Box: clojure.md
     - Lua in a Box: lua.md
+    - Mojo in a Box: mojo.md
     - PostScript in a Box: postscript.md
     # The desktop, browser-tab side of RemoteJS, beside the other guest languages. Its WebXR and
     # headset reference (ar_reference.md) stays under Heads & Headsets.

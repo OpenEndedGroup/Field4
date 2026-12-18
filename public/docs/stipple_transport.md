@@ -4,8 +4,8 @@ Start with a sheet of evenly spaced particles and move them until they form a st
 The learned velocity field can move more than the particles: pass a grid, a curve or a set of
 sampling coordinates through it to see the same transformation from another angle.
 
-[Hölder dither](holder_dither.md#patterns-on-a-flat-tone) reaches a stippled look without moving
-anything: at low p its pencils leave a regular grid of dots whose size follows the tone.
+[Hölder dither](holder_dither.md#patterns-on-a-flat-tone) makes a different kind of stippling:
+with low *p*, its pencils leave a regular grid of dots whose size follows the tone.
 
 This page extends [Field's static flow matching](flow_matching.md) with an optional PyTorch
 trainer and a portable CPU model loader. A movie uses one network:
@@ -125,10 +125,10 @@ integration convergence, path diagnostics and the training/device options.
 
 ## Give a stippled loop stable slots
 
-For playback with a fixed point budget, stipple each decoded frame with the same count and use
-`matchPointLoop` to assign each frame's points to stable slots. This uses Field's existing
-one-to-one BSP-OT matcher. It starts with consecutive matches, then refines the loop using both
-neighbouring frames. Omit a duplicate closing frame. Frame zero defines the slot order.
+To animate the dots in a looping film, stipple each decoded frame with the same number of points.
+`matchPointLoop` assigns the points in each frame to slots, one point in each frame for every slot
+in the first frame. It uses Field's one-to-one BSP-OT matcher, starting with consecutive frames,
+then refining each match using both neighbouring frames. Leave out any duplicate closing frame.
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -139,10 +139,10 @@ val tracked = clouds.mapIndexed { frame, points ->
 }
 ```
 
-Sample color, depth or labels at the original point coordinates and use the same permutation to
-carry them with the slot. One slot can drive one sparse simulation particle. Following it with a
-spring lets the sparse particle keep its velocity and respond to simulation forces. Dense particles
-can then follow nearby sparse particles and inherit their attributes.
+Sample colour, depth or labels at the original point coordinates and reorder them in the same way,
+so they travel with the dots. Each slot can drive one particle in a sparse simulation. Attach it
+with a spring and the particle can keep its velocity and respond to other forces. A denser cloud
+of particles can then follow the nearby sparse particles and inherit their attributes.
 
 The slots describe geometric correspondence. Occlusion and newly visible material can still
 cause large steps. Measure typical and upper-percentile displacement both inside the loop and at

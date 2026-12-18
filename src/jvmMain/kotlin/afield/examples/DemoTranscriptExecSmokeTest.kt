@@ -346,6 +346,7 @@ object DemoTranscriptExecSmokeTest {
         "imaging_cv_examples",
         "content_aware_resize", // Seam carving vs calligraphic cutting on a docs photo; CPU only.
         "imaging_cuttex", // Two CPU boxes fitting 128 cut kernels to a 64x64 card; CPU only.
+        "jxl_art", // Three CPU boxes decoding JPEG XL art trees to Img (gallery, sliders, mutations).
         // Two CPU boxes: one executed stipple(), one launched `loop { }` taking a Lloyd step a frame
         // for 90 real runloop frames. Both draw through stipplesToImg -> showImg (a PNG into display),
         // so no Window and no Renderer.
@@ -590,6 +591,9 @@ object DemoTranscriptExecSmokeTest {
         // Drag handles (2026-11-17): two three { } scenes with free, axis and normal handles, each
         // redrawn from its drag callback. three() writes a three.js viewer into an output; no Window.
         "three_handles",
+        // Paper surfaces (2026-12-17): a cone and a twisted strip unfolded to cutting patterns under
+        // sliders, and the SVG cutting file. Pure CPU, FLines into threeLines/lines outputs.
+        "paper_surfaces",
         // Squircles (2026-11-19): five squircle styles and their curvature under a gauge slider, and
         // squircleRectFrom corners over circular ones. Pure CPU, FLines into an output channel.
         "squircles",
@@ -804,6 +808,9 @@ object DemoTranscriptExecSmokeTest {
 
     /** Graphics demos: box bodies are compiled (real pipeline, eval skipped) but not launched. */
     internal val COMPILE_ONLY = setOf(
+        // agent_transcripts.md: Unlimited-SVG decode replayed and live into SvgStream. The live box
+        // runs the model in its own Python environment, which the build does not provision.
+        "unlimited_svg_strokes",
         // holder_dither.md: Hölder dither in a fragment shader beneath a renderer. Opens a Window, so
         // compile-only; HolderDitherTest covers the CPU library the page also uses.
         "holder_dither_gpu",

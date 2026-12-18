@@ -128,6 +128,7 @@ object FieldMLMacroLayer {
         shaders("computeModuleHere", "_computeModuleHere", "compute module, same shape as moduleHere"),
         shaders("shadertoyHere", "_shadertoyHere", "moduleHere with the shadertoy preamble templates seeded first"),
         shaders("fieldStatsHere", "_fieldStatsHere", "expansion builds the ShaderFieldStats block itself; the call re-reads it"),
+        shaders("stateHere", "_stateHere", "expansion allocates the ShaderInvocationState block itself; the call re-reads it"),
         Route(
             "print", Reach.CALL_SHAPED,
             "rewrites to _printHere(line, vararg), which needs the line number the Kotlin pass supplied",

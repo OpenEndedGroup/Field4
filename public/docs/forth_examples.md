@@ -515,4 +515,5 @@ Builtins and your own words share one dictionary, so `: dup ... ;` replaces the 
 
 ## See also
 
-[Nano examples](nano_examples.md) explores a smaller instruction set, with views of its registers and RAM.
+For a smaller instruction set and a view into its registers and RAM, try the
+[Nano examples](nano_examples.md).

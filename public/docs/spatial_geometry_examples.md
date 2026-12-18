@@ -888,9 +888,9 @@ Each of `Float`, `Vec2`, `Vec3` and `Vec4` has all three (`floatKMedoids`, `vec3
 and every result converts to a `ClusterLayer`, a name plus one integer label per sample, which is
 the form the visualisers take.
 
-When the samples are not points at all (saved looks, programs, strings) and all you have is how far
-apart each pair is, `distanceMatrixAgglomerative(distances)` builds the same `AgglomerativeClustering`
-from a square matrix. Its default linkage is `AVERAGE`, the one that reads correctly on an arbitrary
+You can cluster saved looks, programs or strings too, as long as you can measure how far apart two
+samples are. `distanceMatrixAgglomerative(distances)` builds the same `AgglomerativeClustering`
+from the square matrix of distances. Its default linkage is `AVERAGE`, the one that reads correctly on an arbitrary
 distance; `WARD`, `CENTROID` and `MEDIAN` expect squared Euclidean entries. The keyframer's
 [look families](keyframer_examples.md#look-families-from-a-box) are this call on the distances
 between saved looks.
@@ -1285,8 +1285,8 @@ goes *up* slightly. The stray now belongs to a real cluster, its squared distanc
 is the outlier argument from the start of this section. Revival gives you `k` useful clusters, not
 a lower error.
 
-**Balance.** Revival also decides how evenly the points spread over the clusters, and a lower error
-does not reward that. When the centroids index a vector search (an inverted file that scans every
+**Balance.** You might also care how evenly points are distributed across clusters. Revival
+affects this, and measuring the error alone won't tell you about it. When the centroids index a vector search (an inverted file that scans every
 vector in the few clusters nearest a query) a large cluster is paid for on every query that lands
 in it. `result.imbalance` measures this as `k * sum(size²) / n²`: 1 when every cluster holds `n / k`
 points, and the factor by which such an index scans more vectors than a balanced one would.
@@ -1355,7 +1355,7 @@ showPlaneGrid(
 On this data the post's result is reversed. e-means at the default threshold is *more* balanced
 than Lloyd (imbalance 1.21 against 1.33), at a slightly lower error. Lloyd's sizes fall in a long
 straight slope, while e-means has a few heavy clusters and a flat middle. Raising the threshold to 0.3
-trims those heavy clusters to 1.16, at no cost in error. Over three seeds of a 40 000-point version,
+trims those heavy clusters, bringing imbalance down to 1.16 with no increase in error. Over three seeds of a 40 000-point version,
 0.3 lowered imbalance by 3% in 128 dimensions and by 1% in 16, with the same error. In 2 dimensions it raised
 the error by a fifth. With revival off, the 128-dimensional runs were badly lopsided (2.9): revival is
 what keeps e-means balanced at all. The default stays at 0.1 because it is what Faiss ships and
@@ -1559,10 +1559,10 @@ counts or `stepScale`, and run them again.
 
 #### Explainable clustering: v-Means
 
-k-means answers "which centroid is nearest?", and the answer is hard to draw. **v-Means**, from
+With **v-Means**, the boundaries between clusters are rays you can see directly on the scatterplot.
+The method comes from
 Liantian Shan and Robert S. Laramee's *v-Means: A Visible and Explainable Clustering Algorithm*
-([arXiv:2612.02951](https://arxiv.org/abs/2612.02951)), makes every decision a line on the
-scatterplot. Around the mean of the points it cuts the plane into 60 equal angular sectors and
+([arXiv:2612.02951](https://arxiv.org/abs/2612.02951)). Around the mean of the points it cuts the plane into 60 equal angular sectors and
 measures each sector's reach: the distance to its farthest point. Where two neighbouring reaches
 differ by more than a threshold τ times the cloud's radius `R`, a boundary ray goes between them.
 Two or more rays split the points into angular regions, and each region is analysed again around
@@ -1630,8 +1630,9 @@ show(0.25)
 
 ![A threshold slider set to 0.250 above one panel of the five blobs, coloured into 9 clusters with the orange boundary rays drawn from the centre](assets/spatial_geometry_examples/vmeans_slider.png)
 
-The same run, one decision at a time. The root's rose, the rays it gets where neighbouring
-sectors differ, each region's own rose and rays, and the clusters that come out:
+Look at the same run as four stages side by side. Start with the sector reaches around the root,
+draw rays where neighbouring sectors differ, do the same within each new region, and colour the
+resulting clusters:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/spatial_geometry_examples/vmeans_steps.png" wait="3.0" capture="box" open-outputs="true" w="1200" h="420" padding="14"}
 // Five Gaussian blobs of uneven size and width: 240 points (the dataset VMeansTest uses).
@@ -1792,9 +1793,8 @@ and checks that the grid misses on this seed.
 v-Means works only on 2-D points, because its decisions are directions from a centre. For samples
 that have only pairwise distances, use [`distanceMatrixAgglomerative`](#partitioning-the-cloud-instead-of-the-plane).
 
-Three things to know when reading the pictures. A blob that holds the root's centre is cut by
-the rays that pass through it, because v-Means decides by direction from a centre, not by
-distance between points. A boundary can only fall on a sector edge, so fewer `sectors`
+Notice what happens to a blob that contains the root's centre. The rays cut right through it,
+because the partition is based on the direction from that centre. A boundary can only fall on a sector edge, so fewer `sectors`
 give coarser cuts. And because the 60 sectors start at angle 0, rotating the data can
 change the answer.
 

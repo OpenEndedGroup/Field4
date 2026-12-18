@@ -316,11 +316,11 @@ the new object is seeded on the next frame, and the call returns its ID. Each re
 The same two Kotlin boxes as [above](#into-the-graphics), reading `"camera"` and `"outlines"`, draw
 the result.
 
-To seed by clicking, a third Kotlin box under the renderer listens for the mouse on the render
-window and publishes every click so far as one polyline. The shared memory works both ways, so the
-Python box reads those points back with `field.clicks("clicks")`, and its `publish` gains two lines:
-`for point in clicks.new(): seg.add(point=point)`. Because the camera quad fills the window, a
-click's place in the window (`e.uv`) is its place in the image:
+To start tracking other things by clicking, put a third Kotlin box under the renderer. It listens
+for the mouse in the render window and publishes every click so far as one polyline. The shared
+memory works both ways. In Python, read those points with `field.clicks("clicks")`, then add
+`for point in clicks.new(): seg.add(point=point)` to `publish`. Because the camera quad fills the
+window, the click's place in the window (`e.uv`) is its place in the image:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/python_cv/segment_tracking.png" alt="A native Field render window showing the hand-tinted Serpentine Dance, with yellow GPU-drawn outlines that follow the dancer's spread skirt and the small white block at the right of the stage." wait="25" timeout="400" capture="native-window" native-wait-frames="90" trim-native=true graphics-context=true embed=true name="python-cv-segment-tracking" max-width=1600 macro-file="../../dev_docs/agents/transcripts/fieldcv_segment_tracking.yaml" capture-box="seg_camera_quad" requires="jep,python:cv2,python:torch,python:transformers"}
 :::static
@@ -341,11 +341,11 @@ MouseEvents(renderer).onDown("left", "seed") { e ->
 }
 ```
 
-The picture is the scene as the transcript leaves it: the dancer seeded by a point, the block seeded
-by the second box while the clip plays.
+The picture shows two things being tracked: the dancer, from a point in the first frame, and the
+white block, from a point added while the clip plays.
 
-Playing, with the block seeded a few seconds in, its outline appearing and staying while the dancer's
-follows every turn of the skirt:
+Watch the outline follow every turn of the dancer's skirt. A few seconds into the clip the second
+outline appears around the block:
 
 ```diffstatic_runner {data-lang=python capture="native-window" capture-box="seg_camera_quad" macro-file="../../dev_docs/agents/transcripts/docs_capture/fieldcv_segment_video.yaml" graphics-context=true video="assets/python_cv/segment_tracking.mp4" duration="14" wait="8" timeout="400" embed=true hidden=true name="python-cv-segment-tracking-video" requires="jep,python:cv2,python:torch,python:transformers" alt="The hand-tinted Serpentine Dance playing in a native Field render window. A yellow outline follows the dancer's skirt as it billows and folds; a few seconds in, a second small outline appears around the white block at the right of the stage and stays on it."}
 :::static
@@ -358,8 +358,7 @@ tiny on the GPU about 1.5. The pipeline waits for the model, so the clip plays s
 speed.
 
 `cv4.Segment(backend="classical")` runs without torch: an OpenCV CSRT box tracker with a GrabCut mask
-inside the box. It is a stand-in that returns the same results, not a segmentation model, and its
-masks are much rougher.
+inside the box. It returns the same fields, with much rougher masks.
 
 The scene is
 [`dev_docs/agents/transcripts/fieldcv_segment_tracking.yaml`](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/agents/transcripts/fieldcv_segment_tracking.yaml);

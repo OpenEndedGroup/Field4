@@ -136,7 +136,10 @@ the global lock there. Boxes waiting for the environment suspend; they no longer
 `Dispatchers.Default` threads on the lock. `resolveTypesViaFir` (completion) takes the same lock
 from whatever thread asks. If a compile is running it waits for it: a stall of up to one compile,
 not a deadlock, because a compile never waits for another thread (its refinement handlers only
-resolve Maven artifacts and read the document's published classes). The probe's
+resolve Maven artifacts and read the document's published classes). A box that is not shared
+waits for its document's shared Kotlin boxes to restore before it is given the compile thread, not
+inside its refinement: waiting there, on the thread the shared boxes compile on, hung a document with
+a shared box on open until each wait timed out (2026-12-17). The probe's
 `AFIELD_REPL_FOOTPRINT_PARALLEL=1` builds and runs 50 engines at once. It passes in both modes:
 the whole population takes 7 s with the flag off and 6 s shared.
 

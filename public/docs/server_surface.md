@@ -53,8 +53,8 @@ The tab shows the server address beside its title. Edits, code execution and sav
 computer. Remote tabs use browser behavior for features that need the desktop shell's local
 integrations.
 
-**Remote…** looks for Fields when you open it. Select one from **Discovered Fields**, then click
-**Connect**. Use the refresh button to look again, or paste an address directly.
+**Remote…** also looks for Field servers on your networks. Pick one from **Discovered Fields**
+and click **Connect**, or use the refresh button to look again.
 
 - **LAN** uses Bonjour over IPv4. Reachable Field servers announce their actual HTTPS port after
   startup when bound to the network. Both computers need the discovery feature, and their local

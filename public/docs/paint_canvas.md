@@ -665,11 +665,11 @@ they were.
 
 ## Strokes kept as data
 
-A canvas remembers paint, not strokes: once a stroke is laid it is pigment on the canvas, and
-the only way to change it is to paint over it. `PaintStrokes` keeps the strokes instead. Each one
-is a record (its path, pressure, brush, width and colour) with an address, `s1`, `s2`, ..., that
-never changes. The picture is painted from the list whenever you ask for it, so changing a stroke
-means changing its record and painting again. This is the method of
+Wouldn't it be nice to come back to one stroke in a finished painting and move it a little?
+Use `PaintStrokes` to keep a list of the marks as you make them. Each record holds its path,
+pressure, brush, width and colour, with an address (`s1`, `s2`, ...) that stays with it. The picture
+is painted from the list whenever you ask for it, so changing a stroke means changing its record
+and painting again. This is the method of
 [Klad](https://github.com/klad-app/klad), a painting app built so that an agent can read and edit
 the strokes; the simulation underneath is still this page's canvas.
 
@@ -791,10 +791,10 @@ markdown("```text\n" + sheet.describe() + "```")
 
 ### Editing by address
 
-`apply` takes a batch of edits as JSON, the form an agent writes them in. Each edit names an
-`op` and the strokes it acts `at`: an address, `@group`, `*` for all, or several separated by
-commas. This batch turns the leaves orange, bends the middle of the mouth up 45 units so the smile
-becomes a frown, and moves the smudge across to the other cheek. `copy()` keeps the original to
+`apply` takes a batch of edits as JSON, the form an agent writes them in. Give each edit an
+`op` (operation) and, for edits to existing strokes, an `at` (which strokes to edit). Use an
+address, `@group`, `*` for all strokes, or several separated by commas. This batch turns the leaves
+orange, bends the middle of the mouth up 45 units so the smile becomes a frown, and moves the smudge across to the other cheek. `copy()` keeps the original to
 compare with:
 
 ```diff_runner {data-lang=kotlin screenshot="assets/paint_canvas/strokes_edited.png" alt="two copies of the green creature side by side. On the left it is as first painted, with green leaves, a smile and a pink smudge on its left cheek. On the right its leaves are burnt orange, its mouth is a downturned frown, and the pink smudge sits on its right cheek, blended into the green body there; everything else is the same" wait="20" capture="box" open-outputs="true" padding="20" requires="paint" name="strokes_edited" embed=true variant=true}
@@ -935,9 +935,9 @@ op fails, for an unknown address or a colour that is not `#rrggbb`, none of them
 Every batch, every `add` and every `pin` is one step of the history, and `undo()` and `redo()`
 walk it.
 
-Painting from the list is exact: the same records paint the same pixels every time, because each
-stroke gets a fresh brush and a seed taken from its address. An edit is not perfectly local,
-though, because the paint is wet. The smudge, painted last, is laid into the green body and picks
+The same records paint the same pixels every time, because each stroke gets a fresh brush and
+a seed taken from its address. Since the paint is wet, an edit can also change neighbouring
+marks. The smudge, painted last, is laid into the green body and picks
 some of it up, so where it lands it blends in differently from where it was. Of the 350,000 pixels in this
 picture, the edit changes about 14,500. The box prints how many of them lie more than 20 units
 outside the edited strokes, which is a handful at most: the edge of the smudge's Badger hairs. A
@@ -1023,15 +1023,13 @@ println("recoloured ${under.joinToString(", ")}; added ${sheet.select("@moss").j
 display("main", pngRow([original.render(), sheet.render()]))
 ```
 
-A body row is one stroke that runs right across Sprout, so recolouring the strokes under
-the note recolours those rows all the way to the other cheek. What an agent can address is a
-stroke, the way the picture was painted.
+A body row is one stroke that runs right across Sprout. Ask the agent to recolour it and the
+colour follows the entire stroke, all the way to the other cheek.
 
 ### Moving strokes over time
 
-Because every picture comes from the records, animation does not repaint anything by hand. Each
-frame is the same strokes with a few of them moved. Here one value per frame sways the leaves,
-lifts the legs and bends the mouth:
+You can animate the records too, moving some of the strokes before you paint each frame. Here
+one value per frame sways the leaves, lifts the legs and bends the mouth:
 
 ```diff_runner {data-lang=kotlin screenshot="assets/paint_canvas/strokes_sway.png" alt="four small frames of the green creature in a row. Its leaves lean right in the second frame and left in the fourth, its legs rise a little and its smile deepens in those two frames, and the first and third frames are the same" wait="20" capture="box" open-outputs="true" padding="20" requires="paint" name="strokes_sway" embed=true variant=true}
 :::after

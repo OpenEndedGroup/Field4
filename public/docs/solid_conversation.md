@@ -3,9 +3,9 @@
 Describe a 3D object in AI4 chat. The model writes it as [SolidSL](solid_notation.md): ordinary
 Kotlin in a Field box whose last expression is a solid. A window above the box keeps the current
 version turning. Before replying, the model looks at what it made from any side it chooses, close
-up, from below, or cut open in section. It also asks what the shape is: how big the tree is, whether
-the march is exact, and whether it would build as a printable mesh. Each accepted change is a saved
-revision. The colour is GLSL the model writes too, so the conversation can go past the shape to what
+up, from below, or cut open in section. It can inspect the size of the solid's expression tree,
+how the sphere tracer can step through its distance field, and whether the expression can build
+as a printable mesh. Each accepted change is a saved revision. The colour is GLSL the model writes too, so the conversation can go past the shape to what
 the surface is made of.
 
 This is the SolidSL counterpart of [Talking a function into existence](function_conversation.md),
@@ -44,9 +44,9 @@ three sides:
 
 ## What the box holds
 
-A SolidSL expression does not compute geometry. `cuboid(4, 2, 1) - cylinder(3, 0.4)` builds a small
-tree that records "a cuboid, minus a cylinder", and the study reads that tree. The window turns its
-distance function, sphere-traced in a fragment shader. [A solid, written down](solid_notation.md)
+Write `cuboid(4, 2, 1) - cylinder(3, 0.4)` and you have a tree that records how to make a solid:
+start with a cuboid and carve a cylinder out of it. The study reads the tree and makes a distance
+function for the fragment shader to sphere-trace while the window turns the solid. [A solid, written down](solid_notation.md)
 has the whole vocabulary: spheres, boxes, cylinders and tori, swept and revolved profiles, hard and
 smooth booleans, shells and rounding. z is up.
 
@@ -191,8 +191,8 @@ checked the turntable:
 
 ![The turntable after adopting the ribs: the shell from four sides, its holes now long transverse slots with cast ribs between them, above the previous revision and the difference between the two](assets/solid_conversation/04-ribs-preview.png)
 
-The workaround points at a weakness in the tool. Since the recording, variant tiles are drawn at
-320 pixels by default instead of 160, and `TrySolidVariants` takes a `size`.
+When you try this yourself, the variant tiles will be drawn at 320 pixels by default (these were
+160). `TrySolidVariants` also takes a `size` if you want a closer look.
 
 ### Light from inside
 
@@ -206,10 +206,10 @@ Outside faces keep the patina, darker. It looked from two low angles:
 
 ![Two low views of the lit lamp: the whorl's slots glowing orange from inside and the mouth bright, the outside dark green bronze, the stem and foot unlit](assets/solid_conversation/05-glow-orbit.png)
 
-It said what the shading does not do: "The glow is shader-based illumination, not a physical
-light-spill simulation onto surrounding surfaces." `DescribeSolidStudy(exact = true)` would say the
-same about printing it. A smooth blend has no exact form, so this lamp is a field the GPU draws, not
-a closed mesh Manifold can build.
+As the model explains, the bronze and the glow are part of the shader: "The glow is shader-based
+illumination, not a physical light-spill simulation onto surrounding surfaces." To see what
+you could print, ask `DescribeSolidStudy(exact = true)`. The lamp uses smooth blends between
+spheres, which the GPU can draw as a distance field but Manifold cannot build directly as a solid.
 
 ??? aside "How this session was recorded"
 

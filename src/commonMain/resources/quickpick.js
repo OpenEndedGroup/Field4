@@ -2275,7 +2275,12 @@ function openAnywherePalette() {
                                         bumpUsage(r.usageKey)
                                         if (r.boxId && !r.controlTarget) {
                                                 const el = selectBoxByUid(r.boxId)
-                                                applySelection(el, r.property)
+                                                // Frame once the delayed reselection lands, so a box
+                                                // picked from off screen is brought into view, not just selected.
+                                                applySelection(el, r.property, () => {
+                                                        const selectedNow = window.selectedList || []
+                                                        if (selectedNow.length === 1 && selectedNow[0] === el) window.frameSelected?.()
+                                                })
                                         }
                                         if (typeof r.runSource === "function") r.runSource()
                                 }

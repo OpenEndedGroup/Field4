@@ -49,7 +49,10 @@ Use the high-level layer for:
 - `bundle.addLight(...)` + `bundle.syncLights()`: directional/point/spot lights; `bundle.showEnvironmentBackground()` draws the environment map as the backdrop.
 - `bundle.postStack`, `bundle.addShaderEffect(...)`, `bundle.setToneMapping(...)`, `bundle.addBloom(...)`: fullscreen image effects, tone mapping, and bloom after opaque and transparent composition.
 
-Drop down to raw `Module`, `Mesh`, `RenderToTexture`, or push constants when you need a shader or buffer layout that the bundle does not know about yet; a [GPU schema](gpu_schema.md) can describe that layout once, for both Kotlin and GLSL. Keep transform/material intent in the scene graph even then, and let the planner classify it before the module maps are committed.
+Drop down to raw `Module`, `Mesh`, `RenderToTexture`, or push constants when you need a shader or
+buffer layout that the bundle does not know about yet. A [GPU schema](gpu_schema.md) can describe
+that layout once for both Kotlin and GLSL. Keep the transformations and materials in the scene
+graph even then, and let the planner classify them before the module maps are committed.
 
 The current built-in frame graph is:
 
@@ -798,7 +801,11 @@ expect:
 
 ## Virtual shadow maps
 
-A fixed shadow map spreads its 1024 × 1024 texels evenly over the light's whole box, so the floor right in front of the camera gets exactly as many as the floor at the far edge of the scene. Close to a contact edge the shadow turns into stair steps. A virtual shadow map treats the light's view as a stack of much larger maps, cut into 128-texel pages. The finest is 65536 × 65536, and the map only renders the pages that some visible pixel actually needs, at the resolution that pixel needs.
+Put the camera near the point where a shadow meets an object and you can see it turn into stair
+steps. A fixed shadow map spreads its 1024 × 1024 texels evenly over the light's whole box, from
+the floor just in front of the camera to its far edge. A virtual shadow map treats the light's view
+as a stack of much larger maps, cut into 128-texel pages. The finest is 65536 × 65536. It renders
+only the pages that visible pixels need, at the resolution they need.
 
 Turn it on when you build the renderer:
 
@@ -821,9 +828,18 @@ Each frame:
 3. The shadow pass clears the newly allocated tiles and draws every shadow caster once per new page, instanced, each copy squeezed into its page's tile of the pool.
 4. The lighting pass reads depth through the page table. Where a fine page is not ready yet, or lies outside its level's window, it falls back to the next coarser level.
 
-Pages already in the pool are kept from frame to frame, and that cache is what makes this cheap: once the camera settles, a frame renders no shadow pages at all. A page the camera's window moves off stays in the pool, and is used again if the camera comes back before the pool needs the room. The whole cache is thrown away when the light's direction or box changes.
+Pages in the pool are kept from frame to frame. Once the camera settles in a static scene, a
+frame renders no shadow pages at all. A page the camera's window moves off stays in the pool,
+and is used again if the camera comes back before the pool needs the room. The whole cache is
+cleared when the light's direction or box changes.
 
-Moving a caster needs nothing from you. Each frame the map compares every caster's model matrix and position buffer with the previous frame's. For one that moved, changed, appeared or disappeared, it redraws only the pages under its old and new bounds. `describe()` counts those as `redrawn`. Geometry written by the GPU, such as a compute shader filling a position buffer, cannot be seen this way. After that kind of change, call `bundle.virtualShadows!!.invalidateWorldBox(min, max)` for the region it changed, or `invalidate()` to redraw everything. Set `caching = false` to re-render every needed page every frame.
+You can move a shadow caster about without explicitly marking its pages for redraw. Each frame the
+map compares every caster's model matrix and position buffer with the previous frame's. For one
+that moved, changed, appeared or disappeared, it redraws only the pages under its old and new
+bounds. `describe()` counts those as `redrawn`. Geometry written by the GPU, such as a compute
+shader filling a position buffer, needs an explicit redraw. Call
+`bundle.virtualShadows!!.invalidateWorldBox(min, max)` for the region it changed, or `invalidate()`
+to redraw everything. Set `caching = false` to re-render every needed page every frame.
 
 Below, left to right: the fixed 1024² map, the virtual shadow map, and the virtual map's debug view. In the debug view green is the finest level, then blue, orange, magenta and cyan, and the brightness changes from one physical page to the next, so you can see the page grid and the levels getting coarser with distance.
 

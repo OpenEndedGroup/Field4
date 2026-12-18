@@ -195,9 +195,9 @@ shows them, such as `["#f3bc7c"]`.
 
 ### Check a local edit from Kotlin
 
-To keep part of a shader unchanged, compare checked revisions at the same
-resolution and times with an explicit allowed region. You can run the check in
-a Kotlin box without a chat session.
+Suppose you want to edit only the right half of a shader's picture. A Kotlin box can check
+that the left half stays the same by comparing two revisions at the same resolution and times.
+Pass the region where the picture is allowed to change.
 
 [Open the region-check starting point](agent_transcripts.md#shader_study_region_checks)
 and run **StackSL: protect the left half**. The first candidate changes the
@@ -221,7 +221,7 @@ val held = report.facts["preservedOutsideRegion"] == true
 ```
 
 The box uses the StackSL CPU reference and removes its scratch revisions after
-displaying the evidence. Try moving the threshold in the second mask to
+drawing the comparisons. Try moving the threshold in the second mask to
 `0.55` and rerun. The comparison samples pixel centres, so use higher
 resolution for thinner features and check several times for a moving mask.
 For a scene with coordinates in wall units, use the

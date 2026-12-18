@@ -1213,6 +1213,16 @@ the length label follow every drag. Box 2 is a slab whose height is a handle hel
 
 [Open →](offline.html?file=assets/agent_transcripts/three_handles/metadata.edn)
 
+### paper_surfaces
+
+**Paper strips that unfold to cutting patterns.** [Paper Surfaces](paper_surfaces.md) as three boxes.
+Box 1 rolls a lampshade, a slice of a cone, out into an arc of a ring. Box 2 stretches a strip
+between two cubic rails under `lift`, `twist` and `sway` sliders, colours its panels by how sharply
+the paper creases, and redraws its flat pattern on every drag. Box 3 shows the lampshade's SVG
+cutting file.
+
+[Open →](offline.html?file=assets/agent_transcripts/paper_surfaces/metadata.edn)
+
 ### buffer_paint
 
 **Paint into a running simulation's memory.** [Painting into a live buffer](visualizers.md#painting-into-a-live-buffer)
@@ -1967,6 +1977,18 @@ straight. See the
 section of [Imaging and computer vision](imaging_examples.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/content_aware_resize/metadata.edn)
+
+### jxl_art
+
+**Pictures from JPEG XL decision trees.** Three boxes. The first decodes nine pieces from the
+JPEG XL art gallery from their published tree sources. The second keeps Jon Sneyers' *Rainbow
+Cubicles* in a Kotlin string with four of its numbers on sliders, and decodes it again on every
+move. The third makes eight random children of *Stairs mutating* by nudging two numbers each.
+See [JPEG XL art](jxl_art.md).
+
+![Nine pieces from the JPEG XL art gallery decoded from their tree sources, in a grid](assets/jxl_art/gallery.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/jxl_art/metadata.edn)
 
 ### imaging_visualizers_demo
 
@@ -3670,6 +3692,16 @@ reduced, beside its one-edge extension that can. Plain Kotlin, no optional libra
 These boxes are all compiled through Field's real Kotlin/preamble path, but not evaluated by CI:
 they use external services, optional native libraries, or audio and capture devices that the
 lightweight build does not provision.
+
+### unlimited_svg_strokes
+
+**An image redrawn as FLines, element by element, as Baidu's Unlimited-SVG decodes it.** The first
+box replays a real decode of the model card's logo, recorded on an M-series Mac, through
+`SvgStream` at its recorded pace; the second cuts the same decode into a six-frame stroke-order
+filmstrip; the third decodes the image live, which needs the model's own Python environment
+(`python/fieldsvg/README.md`) and a few minutes.
+
+[Open →](offline.html?file=assets/agent_transcripts/unlimited_svg_strokes/metadata.edn)
 
 ### evieve_filters
 

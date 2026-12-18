@@ -113,10 +113,10 @@ threeLines(
 ```
 
 Pairing each ribbon point with the sphere point of the same index gives a mean squared travel of
-57546; the match brings it to 5563. The chords run outward from the ribbon, and each colour, the
-angle of the sphere point around Z, stays in its own sector rather than reaching across the
-sphere. `match.costHistory` holds the total squared travel
-before the first view and after each one, so you can see how much each extra view still buys.
+57,546. Matching brings it down to 5,563. The chords run outward from the ribbon, and each colour
+(the angle of the sphere point around Z) stays in its own sector. `match.costHistory` holds the total
+squared travel before the first view and after each one, so you can see how much each extra view
+still buys.
 
 To morph, interpolate each source toward `partner[i]`, as the halfway frame does; because the
 pairing is one to one, every particle arrives at a different point of the new shape.

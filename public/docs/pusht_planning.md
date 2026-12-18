@@ -4,10 +4,10 @@ A round pusher has to shove a T-shaped block across a table until it sits on a g
 only push, never pull, and the T has to be turned as well as moved, so getting it there takes a
 plan: go round to the far side, push off-centre to turn it, come back and push it straight.
 
-This page plans that by sampling. A planner tries a few hundred short sequences of pusher moves in
-its imagination, keeps the best handful, tries again near them, and executes the first move of the
-winner. Then it looks at where the T actually went and does it all again. What the planner imagines
-with is a toggle: the exact simulation, or a world model learned from watching the T being pushed.
+A planner can do this by sampling a few hundred short sequences of pusher moves in its imagination.
+It keeps the best handful, tries again near them, and executes the first move of their final mean.
+Then it looks at where the T actually went and does it all again. We can give the planner either the
+simulation itself or a world model learned from watching the T being pushed.
 
 ```diffstatic_runner {data-lang=kotlin video="assets/pusht_planning/hero.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="50" fps="10" timeout="1200" w="500" embed=true name="pusht-hero-video" alt="The learned ensemble planner pushing an orange T onto a green goal outline in six tasks, one after another. At each slowed replan a haze of thin blue curves, the 160 sampled pusher paths, spreads from the blue pusher disc, dim for costly ones and bright for cheap ones; round by round it gathers into a brighter bundle of twelve elites with faint orange outlines of where each expects the T to end, then a single glowing white path remains with a soft orange ghost of the T at its end. Between replans the pusher drives into the T and turns it while faint gold and blue lines trace where the T and pusher have been; each task ends held on its caption reading on target"}
 import afield.ai.planning.*
@@ -76,11 +76,10 @@ The replans after it start from the last plan, shifted one step, with a spread o
 so later fans open narrower and close further: at t = 3.0 s in the first task the fifth round is
 down to 0.012.
 
-The whole story has two halves. A first learned model, trained in Field on tens of thousands of
-transitions, solved 11 of 60 test tasks. A second, trained on 771,127 transitions of contact-rich
-pushing with a model built for contact, solves 54 of 60, against 50 for the same planner with the
-exact simulation. What separates them is one measurement: how far the imagined T drifts from the
-real one.
+How accurately does the model have to predict what the T will do? A first model, trained in Field
+on tens of thousands of transitions, solved 11 of 60 test tasks. Train an ensemble on 771,127
+transitions rich in contact and it solves 54 of 60, against 50 for the planner using the exact
+simulation. Below we'll look at how far the imagined T drifts from the real one in both models.
 
 The method follows LeWorldModel (Maes, Le Lidec, Scieur, LeCun and Balestriero,
 [arXiv 2603.19312](https://arxiv.org/abs/2603.19312)), and in particular Haddy Alchaer's
@@ -95,9 +94,9 @@ the pusher is a disc of radius 0.025 that goes exactly where it is told (as a ro
 position control does) at up to half a table per second. The T has ground friction that takes most
 of its speed away within a tenth of a second, and Coulomb friction where the pusher touches it.
 
-A whole world is eight numbers, `[x, y, θ, vx, vy, ω, px, py]`, and `copy()` is an array copy. That
-is why this is not a [`Dyn4jScene`](physics.md): a planner copies the world tens of thousands of
-times per decision.
+A planner copies its world tens of thousands of times per decision, so it helps that the entire
+state is eight numbers, `[x, y, θ, vx, vy, ω, px, py]`, and `copy()` is an array copy. For
+general rigid-body simulations, see [`Dyn4jScene`](physics.md).
 
 ```diffstatic {data-lang=kotlin}
 val world = PushT.at(x = 0.4, y = 0.4, angle = 0.0, px = 0.4, py = 0.22)
@@ -171,9 +170,9 @@ stands for (`PlanningModel.Learned(model)`), and lets the figure draw where the 
 goes. `PlanningModel.Learned(model, useProbe = false)` scores raw latent distance to the encoded
 goal instead, as the paper does.
 
-The second chart below is the number that decides everything else: how far the imagined T drifts
-from the real one, step by step, when the predictor runs open loop on recorded exact-planner
-pushes.
+Try measuring the predictor on recorded exact-planner pushes. The chart shows how far the imagined
+T drifts from the real one, step by step, as the predictor runs open loop (predicting its own next
+state instead of receiving the real state).
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/learned_fan.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="600" name="pusht-learned-fan" alt="Two panels. The open-loop drift of the imagined T grows from 0.017 at step 0 to 0.22 at step 20, crossing the 0.03 success tolerance after one step. On the table, after twelve decisions of the learned planner, the T has not moved and the pusher is far to its right, its fan of sampled paths staying clear of the T, while the orange imagined-T paths all run from the T up onto the green goal outline."}
 import afield.ai.planning.*
@@ -242,7 +241,7 @@ of view wherever the T is on the table. Five things changed at once:
   error is what the loss measures.
 - **An ensemble.** Five members are trained on different batches.
 - **A disagreement penalty.** `PlanningModel.Ensemble` scores a plan by the members' mean pose cost
-  plus their spread at the end, so a plan only one member believes in is not chosen.
+  plus their spread at the end, so plans that only one member believes in get a higher cost.
 
 There is no encoder: the state the model carries is the T's pose and velocity, which is all a
 plan's cost needs. [`python/pusht_train/train.py`](https://github.com/OpenEndedGroup/Field4/blob/main/python/pusht_train/train.py)
@@ -358,9 +357,8 @@ showChart(
 
 ![A bar chart of success rate over twelve configurations at three tasks a bar. Exact planner without and with subgoals: near 0.67 and 0.67, mid 0.67 and 0, far 1 and 1. Ensemble without and with subgoals: near 0.67 and 0.67, mid 0.67 and 0.67, far 1 and 0.67.](assets/pusht_planning/success.png)
 
-`E` is the exact planner, `L` the learned ensemble, `+s` with memory-graph subgoals. Three tasks a
-bar keeps the figure to a quarter of an hour; it is a picture of the comparison, not the
-measurement. At twenty tasks per tier (seed 11), the full measurement:
+`E` is the exact planner, `L` the learned ensemble, `+s` with memory-graph subgoals. Each bar uses just three tasks so you can make this chart in about a quarter of an hour.
+Here are the results with twenty tasks per tier (seed 11):
 
 | tasks (20 each) | exact | exact + subgoals | ensemble | ensemble + subgoals | first model |
 | --- | --- | --- | --- | --- | --- |
