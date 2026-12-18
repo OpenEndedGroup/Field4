@@ -118,8 +118,7 @@ ui.eval(
     editor.focus()
     editor.setPosition({ lineNumber: line, column: column })
     editor.trigger("docs", "editor.action.revealDefinition", {})
-    return "line " + line
-    """.trimIndent(),
+    return "line " + line""".trimIndent(),
 )
 ui.waitForSelector(".peekview-widget .preview .view-line", 20000.0)
 ui.pause(1200)
