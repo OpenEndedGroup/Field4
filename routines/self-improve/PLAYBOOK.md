@@ -256,7 +256,11 @@ For **each** candidate, before writing its brief:
 2. Search **headings**, not filenames: `grep -n '^#' $REPO/public/docs/*.md | grep -iE '<words>'`.
    Then search page bodies and `src/` for the API names:
    `grep -rlE '<names>' $REPO/public/docs $REPO/src/jvmMain/kotlin`. Open the top hits and **read**
-   them. A match count tells you nothing about coverage.
+   them. A match count tells you nothing about coverage. Then search **unlanded branches**:
+   `git -C $REPO branch --list 'nightly/*' | grep -iE '<words>'` and
+   `git -C $REPO log --all --oneline --not main | grep -iE '<words>'`. 2026-12-17: Unlimited-SVG was
+   briefed as new, but `nightly/2026-12-07/1-unlimited-svg-strokes` had built most of it and never
+   landed; the agent found it and resumed it. A brief should say "resume <branch>".
 3. Write a **Prior art** list into the report under the candidate: each existing system, page or
    section that touches it, with its path, and one line on what it already does. "None found"
    is allowed only with the commands that found none.
@@ -615,7 +619,9 @@ In the journal worktree (`$JOURNAL`):
   progress check read commits and missed the timestamps.
 - **Before reporting a branch done, run the lander's source-scanning guards in its worktree:**
   `generateCodebaseReference` (for any new `.kt`), then `./gradlew --continue checkKDocAttachment
-  checkCodebaseReference checkBoxIdioms checkBoxCodeFormat citationGates`. 2026-11-15 branch 1 failed
+  checkCodebaseReference checkBoxIdioms checkBoxCodeFormat citationGates`, and for any new or
+  recaptured docs asset `uv run python tools/check_doc_assets.py` (2026-12-17: a 5.75 MB gallery
+  capture passed every Gradle guard and failed this budget). 2026-11-15 branch 1 failed
   four of five such guards on first run: raw fences, a `listOf`, an unformatted transcript and an
   unclassified transcript. **Not `checkBoxCodeCompiles`, the smoke suite, or a full test run:** those
   are the lander's, which runs them once per batch. On 2026-12-03 every agent ran
