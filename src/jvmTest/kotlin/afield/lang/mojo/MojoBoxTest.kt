@@ -325,4 +325,39 @@ class MojoBoxTest {
         // A half-typed name inside a function body once crashed the server on its second parse; it answers each time now.
         repeat(3) { assertTrue("total_count" in offered("def f():\n    var total_count = 3\n    var y = total_|\n")) }
     }
+
+    @Test
+    fun theLanguageServerUnderlinesErrorsAndDescribesNamesOnTheBoxsLines() {
+        needsMojo()
+        Assume.assumeTrue("mojo-lsp-server is not next to mojo", MojoLsp.isAvailable)
+        // Top-level lines move into the generated main, four spaces further in: the columns must come back.
+        val code = "var total = 0.0\nprint(total, undefined_thing)\nvar n: Int = \"nope\"\n"
+        val found = assertNotNull(MojoLsp.diagnose("mojo-lsp-diagnostics", code), "the server answered")
+        val unknown = assertNotNull(found.singleOrNull { "undefined_thing" in it.message }, "the unknown name: $found")
+        assertEquals("error", unknown.kind)
+        assertEquals(2, unknown.line)
+        assertEquals("print(total, ".length + 1, unknown.column)
+        assertEquals("print(total, undefined_thing".length + 1, unknown.endColumn)
+        assertTrue(found.any { it.line == 3 && "convert" in it.message }, "the type error on line 3: $found")
+        // Fixed code clears them; asking twice about the same code does not re-send it.
+        repeat(2) { assertEquals(emptyList(), MojoLsp.diagnose("mojo-lsp-diagnostics", "var total = 0.0\nprint(total)\n")) }
+
+        val described = "def sq(x: Float64) -> Float64:\n    \"\"\"Squares x.\"\"\"\n    return x * x\n\nvar l = Lines()\nprint(sq(2.0))\n"
+        val onSq = assertNotNull(MojoLsp.hover("mojo-lsp-hover", described, described.lastIndexOf("sq(") + 1), "hover on the box's own def")
+        assertTrue("def sq(x: Float64) -> Float64" in onSq && "Squares x." in onSq, onSq)
+        val onLines = assertNotNull(MojoLsp.hover("mojo-lsp-hover", described, described.indexOf("Lines") + 2), "hover on a prelude struct")
+        assertTrue("struct Lines" in onLines && "show(lines)" in onLines, "the prelude's docstring: $onLines")
+    }
+
+    @Test
+    fun aResizedBufferKeepsWhatFitsAndTheSameHandle() {
+        val held = mojoBuffer("mojo-test-resize", 4).also { it.copyFrom(floatArrayOf(1f, 2f, 3f, 4f)) }
+        val before = held.segment
+        val grown = mojoBuffer("mojo-test-resize", 6)
+        assertTrue(grown === held, "a resize keeps the buffer object, so a Kotlin box holding it follows")
+        assertEquals(listOf(1f, 2f, 3f, 4f, 0f, 0f), held.toFloatArray().toList(), "what fits is kept, the rest is zero")
+        assertEquals(1f, before.getAtIndex(java.lang.foreign.ValueLayout.JAVA_FLOAT, 0), "the old memory is retired, not freed")
+        mojoBuffer("mojo-test-resize", 2)
+        assertEquals(listOf(1f, 2f), held.toFloatArray().toList())
+    }
 }

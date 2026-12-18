@@ -340,3 +340,5 @@
    at those languages on purpose. Shader highlighting cannot move any other language's palette. */
 .code-diff-player:is([data-language="glsl"], [data-language="slang"]) .code-diff-pre .hljs-type { color: #4ec9b0; }
 .code-diff-player:is([data-language="glsl"], [data-language="slang"]) .code-diff-pre .hljs-meta { color: #cba6f7; }
+/* Mojo's decorators (@export, @fieldwise_init, @always_inline); scoped like GLSL's so no other page moves. */
+.code-diff-player[data-language="mojo"] .code-diff-pre .hljs-meta { color: #cba6f7; }

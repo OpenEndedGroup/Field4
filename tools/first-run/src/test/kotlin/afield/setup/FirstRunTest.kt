@@ -120,7 +120,7 @@ class FirstRunTest {
         }
     }
     @Test fun noveltyPreparationIsExplicitAndAppended() {
-        assertEquals("novelty", extrasCatalog[extrasCatalog.size - 2].id)
+        assertEquals("novelty", extrasCatalog[extrasCatalog.size - 3].id)
         for (platform in listOf("linux", "mac", "windows")) {
             assertEquals("prepareNovelty", preparationCommands(setOf("novelty"), platform).single().last())
             assertTrue("uv" in extraTools(setOf("novelty"), platform))
@@ -130,13 +130,25 @@ class FirstRunTest {
         assertTrue(artifactCandidates(root, "novelty", "windows").single().path.replace('\\', '/').endsWith("optional/novelty/.venv/Scripts/novelty.exe"))
     }
     @Test fun meshoptimizerPreparationIsExplicitAndAppended() {
-        assertEquals("meshoptimizer", extrasCatalog.last().id)
+        assertEquals("meshoptimizer", extrasCatalog[extrasCatalog.size - 2].id)
         for (platform in listOf("linux", "mac", "windows")) {
             assertEquals("prepareMeshoptimizer", preparationCommands(setOf("meshoptimizer"), platform).single().last())
         }
         val root = File(System.getProperty("java.io.tmpdir"), "field-setup-checkout").absoluteFile
         assertTrue(artifactCandidates(root, "meshoptimizer", "mac").single().path.replace('\\', '/').endsWith("build/meshoptimizer/liblwjgl_meshoptimizer.dylib"))
         assertTrue(artifactCandidates(root, "meshoptimizer", "windows").single().path.replace('\\', '/').endsWith("build/meshoptimizer/lwjgl_meshoptimizer.dll"))
+    }
+    @Test fun mojoPreparationIsExplicitAppendedAndSkipsWindows() {
+        assertEquals("mojo", extrasCatalog.last().id)
+        for (platform in listOf("linux", "mac")) {
+            assertEquals("prepareMojo", preparationCommands(setOf("mojo"), platform).single().last())
+            assertTrue("uv" in extraTools(setOf("mojo"), platform))
+        }
+        assertTrue(preparationCommands(setOf("mojo"), "windows").isEmpty())
+        val root = File(System.getProperty("java.io.tmpdir"), "field-setup-checkout").absoluteFile
+        assertTrue(artifactCandidates(root, "mojo", "mac", emptyMap()).single().path.replace('\\', '/').endsWith(".afield/mojo/.venv/bin/mojo"))
+        val custom = File(System.getProperty("java.io.tmpdir"), "elsewhere/mojo").absoluteFile
+        assertEquals(listOf(custom), artifactCandidates(root, "mojo", "linux", mapOf("AFIELD_MOJO" to custom.path)))
     }
     @Test fun nativeArtifactChecksHonorOverridesAndWindowsOutputLayouts() {
         val root = File(System.getProperty("java.io.tmpdir"), "field-setup-checkout").absoluteFile

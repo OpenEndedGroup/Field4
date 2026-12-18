@@ -115,5 +115,5 @@ object MojoToolchain : NativeCapability {
 
     override fun describe(): String =
         resolvedPath?.let { "Mojo ${version ?: "(unknown version)"} at $it" }
-            ?: "Mojo not found. Install it with: $INSTALL_COMMAND  (or point -Dafield.mojo / AFIELD_MOJO at a mojo executable)"
+            ?: "Mojo not found. Install it with ./field.sh --setup (Mojo 1.3 boxes), ./gradlew prepareMojo, or: $INSTALL_COMMAND  (or point -Dafield.mojo / AFIELD_MOJO at a mojo executable)"
 }

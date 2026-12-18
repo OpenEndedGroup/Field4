@@ -6,9 +6,18 @@ import afield.app.protocol.Execute
 import afield.app.protocol.ExecuteSymbol
 import afield.app.protocol.IsRunning
 import afield.app.protocol.Message
+import afield.app.protocol.Handled
 import afield.app.protocol.Metadata
+import afield.app.protocol.MojoDiagnosticsRequest
+import afield.app.protocol.MojoDiagnosticsResponse
+import afield.app.protocol.MojoEditorMarker
+import afield.app.protocol.MojoHoverRequest
+import afield.app.protocol.MojoHoverResponse
 import afield.app.protocol.Output
 import afield.app.protocol.payload
+import afield.app.protocol.SymbolContextRequest
+import afield.app.protocol.SymbolContextResponse
+import afield.app.protocol.handlers
 import afield.app.protocol.send
 import afield.app.server.thisSession
 import afield.document.graph.Box
@@ -30,6 +39,8 @@ import afield.runtime.lifecycle.inMain
 import afield.runtime.lifecycle.plugins
 import afield.runtime.registerMainLanguageRuntime
 import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 
@@ -253,6 +264,21 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
         }
     }
 
+    /**
+     * The editor's context badge for the name at the cursor: the language server's signature line for
+     * it (`def sq(x: Float64) -> Float64`, `var total: Float64`). Hovering the name shows the rest.
+     */
+    override fun describeSymbolContext(inside: Box, request: SymbolContextRequest): SymbolContextResponse {
+        if (!MojoLsp.isAvailable) return SymbolContextResponse()
+        val markdown = runCatching { MojoLsp.hover(inside.id, request.allCode, request.position) }.getOrNull()
+            ?: return SymbolContextResponse()
+        val signature = markdown.substringAfter("```mojo\n", "").substringBefore('\n').trim()
+            .removePrefix("(function) ").removePrefix("(variable) ").takeIf { it.isNotEmpty() }
+            ?: return SymbolContextResponse()
+        val escaped = signature.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        return SymbolContextResponse(symbol = signature, html = "<span style='font-family: var(--mono, monospace)'>$escaped</span>")
+    }
+
     private fun clearErrorStatus(inside: Box, reply: (Message) -> Unit, originSession: io.ktor.websocket.WebSocketSession?) {
         dispatchExecutionOutput(inside, reply,
             Output(uid = inside.id, line = -1, kind = "err", property = "code", html = "", frame = Runloop.runLoop.frame.toInt()),
@@ -277,6 +303,48 @@ fun installMojoLanguage() {
             applyTopology = ::mojoTopologyNeedsUpdating,
         ),
     )
+    installMojoEditorHandlers()
+}
+
+/**
+ * The newest request each box's editor sent to have its code checked, by sequence number, so a check
+ * that newer typing overtook is skipped. Messages arrive out of order, so this is the highest seen,
+ * not the last.
+ */
+private val newestDiagnostics = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+/**
+ * `mojo-diagnostics` (as-you-type errors) and `mojo-hover`, both answered by [MojoLsp] on its own
+ * thread. The editor sends the code it holds, which can be ahead of the box's `code` property.
+ */
+private fun installMojoEditorHandlers() {
+    handlers["mojo-diagnostics"] = mutableSetOf({ message, reply ->
+        val request = Json.decodeFromJsonElement<MojoDiagnosticsRequest>(message.payload!!)
+        newestDiagnostics.merge(request.uid, request.sequence, ::maxOf)
+        MojoLsp.executor.execute {
+            val response = when {
+                (newestDiagnostics[request.uid] ?: 0) > request.sequence -> MojoDiagnosticsResponse(request.uid, request.version, skipped = true)
+                !MojoLsp.isAvailable -> MojoDiagnosticsResponse(request.uid, request.version, available = false)
+                else -> {
+                    val found = runCatching { MojoLsp.diagnose(request.uid, request.code) }.getOrNull()
+                    if (found == null) MojoDiagnosticsResponse(request.uid, request.version, skipped = true)
+                    else MojoDiagnosticsResponse(request.uid, request.version, found.map {
+                        MojoEditorMarker(it.line, it.column, it.endColumn, it.message, it.kind)
+                    })
+                }
+            }
+            reply(Message("mojo-diagnostics").payload(response))
+        }
+        Handled.yes
+    })
+    handlers["mojo-hover"] = mutableSetOf({ message, reply ->
+        val request = Json.decodeFromJsonElement<MojoHoverRequest>(message.payload!!)
+        MojoLsp.executor.execute {
+            val markdown = if (MojoLsp.isAvailable) runCatching { MojoLsp.hover(request.uid, request.code, request.position) }.getOrNull() else null
+            reply(Message("mojo-hover").payload(MojoHoverResponse(request.uid, request.position, markdown.orEmpty())))
+        }
+        Handled.yes
+    })
 }
 
 @RunsAt(plugins)
