@@ -300,6 +300,8 @@ val addresses = [
     "en.wikipedia.org/wiki/Spirograph",
     "en.wikipedia.org/wiki/Harmonograph",
 ]
+val query = "wiki"
+
 for (address in addresses) {
     ui.clickSelector(".field-web-url")
     ui.press("ControlOrMeta+A")
@@ -309,11 +311,14 @@ for (address in addresses) {
 }
 ui.clickSelector(".field-web-url")
 ui.press("ControlOrMeta+A")
-ui.typeSlowly("wiki", 80L)
+ui.typeSlowly(query, 80L)
 ui.waitForSelector(".field-web-suggestions [role=option]", 5000.0)
 ui.press("ArrowDown")
 ui.moveMouse(2.0, 2.0)
-println("${ui.eval("return localStorage.getItem('field.web.history.v1')")}")
+val matches = ui.eval(
+    "return Array.from(document.querySelectorAll('.field-web-suggestions [role=option]'), row => row.textContent)",
+)
+println("Matches for $query: $matches")
 ui.pause(400)
 ```
 
