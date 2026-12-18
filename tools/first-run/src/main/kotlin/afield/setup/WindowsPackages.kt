@@ -10,6 +10,8 @@ internal val wingetPackages = mapOf(
     "cargo" to "Rustlang.Rustup",
     "rustc" to "Rustlang.Rustup",
     "rustup" to "Rustlang.Rustup",
+    "sox" to "ChrisBagwell.SoX",
+    "node" to "OpenJS.NodeJS.LTS",
 )
 
 internal fun wingetPlan(missing: Set<String>): InstallPlan {

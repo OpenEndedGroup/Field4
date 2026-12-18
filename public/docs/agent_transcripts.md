@@ -1213,6 +1213,16 @@ the length label follow every drag. Box 2 is a slab whose height is a handle hel
 
 [Open →](offline.html?file=assets/agent_transcripts/three_handles/metadata.edn)
 
+### gaussian_skin
+
+**A drawing bent by handles you drag.** [Many handles, Gaussian kernels](spatial_rules.md#many-handles-gaussian-kernels)
+as two boxes. Box 1 binds a grid and a ring to five handles with a `GaussianSkin` in a `three`
+scene: drag a handle and the part of the drawing inside its kernel ring follows it, with the parts
+between handles blending their moves. Box 2 is the same idea held still, with Gaussian weights
+beside inverse distance weights on one drawing.
+
+[Open →](offline.html?file=assets/agent_transcripts/gaussian_skin/metadata.edn)
+
 ### paper_surfaces
 
 **Paper strips that unfold to cutting patterns.** [Paper Surfaces](paper_surfaces.md) as three boxes.
@@ -1980,10 +1990,11 @@ section of [Imaging and computer vision](imaging_examples.md).
 
 ### jxl_art
 
-**Pictures from JPEG XL decision trees.** Three boxes. The first decodes nine pieces from the
+**Pictures from JPEG XL decision trees.** Four boxes. The first decodes nine pieces from the
 JPEG XL art gallery from their published tree sources. The second keeps Jon Sneyers' *Rainbow
 Cubicles* in a Kotlin string with four of its numbers on sliders, and decodes it again on every
-move. The third makes eight random children of *Stairs mutating* by nudging two numbers each.
+move. The third makes eight random children of *Stairs mutating* by nudging two numbers each. The
+fourth shows nine pieces that upsample, squeeze, use the delta palette or draw splines.
 See [JPEG XL art](jxl_art.md).
 
 ![Nine pieces from the JPEG XL art gallery decoded from their tree sources, in a grid](assets/jxl_art/gallery.png)
@@ -3473,6 +3484,18 @@ how many splats each tile holds as a heat map. Box 3 times tiles handed out in r
 heaviest first with the heaviest tiles cut into chunks. Change the camera or the count and rerun.
 
 [Open →](offline.html?file=assets/agent_transcripts/splat_tiles/metadata.edn)
+
+### topo_splats
+
+**The Lorenz butterfly as splats that morph from tube to sheet.** [Splats fitted to a point cloud's neighbourhoods](geometry_from_disk.md#splats-fitted-to-a-point-clouds-neighbourhoods)
+as three boxes. Box 1 draws the butterfly as needle splats fitted to each sample's neighbourhood,
+with a slider that widens them into discs until the loops fuse. Box 2 shows the crossings as
+needles whose neighbours were chosen by space alone. Box 3 draws a t-SNE layout of
+a Swiss roll as dots and as fitted discs.
+
+![The Lorenz butterfly twice. First as glowing tubes on a dark background, coloured purple through blue and green to yellow by time: two lobes of nested loops crossing in the middle, every strand distinct. Then the same samples as wide discs, the loops of each lobe fused into a blurred sheet](assets/geometry_from_disk/topo_splats_butterfly.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/topo_splats/metadata.edn)
 
 ### macro_recorder_stamp
 

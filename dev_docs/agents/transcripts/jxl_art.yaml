@@ -1,12 +1,14 @@
 name: jxl_art
 description: >
   JPEG XL art (afield/media/image/jxl_art.kt): pictures drawn by the decision trees JPEG XL's
-  lossless mode uses to predict pixels, written in libjxl's jxl_from_tree language. Three
+  lossless mode uses to predict pixels, written in libjxl's jxl_from_tree language. Four
   pure-compute boxes, no Window and no Renderer:
     1. jxl_gallery    — nine published gallery pieces decoded from their tree sources, with credit.
     2. jxl_sliders    — Jon Sneyers' Rainbow Cubicles as a Kotlin string with four of its numbers on
                         sliders; each move decodes the tree again.
     3. jxl_mutations  — eight random children of Jon Sneyers' Stairs mutating.
+    4. jxl_switches   — nine pieces that use Upsample, Squeeze, DeltaPalette or Spline, labelled
+                        with the switches each turns on.
   Replay this file into a fresh Field (field_run_transcript), then drag a slider or change a seed.
   Each `execute` op omits inline code, so it runs the box's stored `code`. Executed end-to-end by
   examples.demo-transcript.exec.
@@ -133,6 +135,42 @@ operations:
               cellSide = 220,
           )
           children.forEachIndexed { i, tree -> println("child ${i + 1}: " + tree.lines().drop(3).joinToString(" ")) }
+  - create:
+      box: jxl_switches
+      name: 4 — Upsample, Squeeze, DeltaPalette, Spline
+      frame: { x: 2900.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          val pieces = with(JxlArtGallery) {
+              listOf(
+                  brachiosaurus,
+                  sierpinskiMeteorApocalypse,
+                  thunderboltsAndLightning,
+                  cyborgBrain,
+                  tablecloth,
+                  unexpectedMarbleAndGold,
+                  waterfallBrushes,
+                  peaceFlag,
+                  theSmilingFace,
+              )
+          }
+
+          fun switches(p: JxlArtProgram): String {
+              val f = p.frames.first()
+              return listOfNotNull(
+                  "Upsample ${f.upsample}".takeIf { f.upsample > 1 },
+                  "Squeeze".takeIf { f.squeeze },
+                  "DeltaPalette".takeIf { f.deltaPalette },
+                  "${f.splines.size} splines".takeIf { f.splines.isNotEmpty() },
+              ).joinToString(", ")
+          }
+
+          showImgGrid(
+              *pieces.map { "${switches(it.program())}, ${it.bytes} B" to it.render() }.toTypedArray(),
+              columns = 3,
+              cellSide = 260,
+          )
+          println(pieces.joinToString("\n"))
   - execute:
       box: jxl_gallery
       property: code
@@ -143,6 +181,10 @@ operations:
       type: fragment
   - execute:
       box: jxl_mutations
+      property: code
+      type: fragment
+  - execute:
+      box: jxl_switches
       property: code
       type: fragment
   - wait:
