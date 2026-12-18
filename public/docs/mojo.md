@@ -101,6 +101,30 @@ Typing a call shows its signature, with the parameter you are on highlighted: `l
 `field.mojo` in a peek view at its definition, docstring included. The standard library ships
 compiled, so its names have no source to go to; hover shows their documentation instead.
 
+```diffstatic_runner {data-lang=kotlin capture="ui" region="editor" capture-box="mojo_definition" screenshot="assets/mojo/definition.png" transcript="assets/transcripts/mojo_definition_setup.yaml" requires="mojo" padding="6" wait="0" timeout="180" embed=true hidden=true name="mojo-definition" alt="A Mojo box in Field's editor, with Go to definition used on Lines in var l = Lines(). A peek view has opened under that line, framed in black, showing field.mojo at struct Lines: its docstring, then its fields. The rest of the box's code continues below the peek."}
+// The setup transcript makes the Mojo box; the language server needs no run, only the code.
+ui.openEditor("mojo_definition")
+ui.pause(900)
+ui.waitForSelector(".monaco-editor", 15000.0)
+ui.clickSelector(".monaco-editor")
+ui.pause(300)
+// The caret on `Lines` in `var l = Lines()`, then Go to definition, as F12 does.
+ui.eval(
+    """
+    const monacoApi = window.globalMonaco || window.monaco
+    const editor = monacoApi.editor.getEditors().find(e => e.getModel() && e.getModel().getLanguageId() === "mojo")
+    const line = editor.getModel().getLinesContent().findIndex(t => t.includes("Lines()")) + 1
+    const column = editor.getModel().getLineContent(line).indexOf("Lines()") + 2
+    editor.focus()
+    editor.setPosition({ lineNumber: line, column: column })
+    editor.trigger("docs", "editor.action.revealDefinition", {})
+    return "line " + line
+    """.trimIndent(),
+)
+ui.waitForSelector(".peekview-widget .preview .view-line", 20000.0)
+ui.pause(1200)
+```
+
 ## What a Mojo box can reach
 
 Field's prelude, `field.mojo`, is imported into every box. Its names:
