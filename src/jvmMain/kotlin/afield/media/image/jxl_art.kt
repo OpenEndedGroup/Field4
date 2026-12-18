@@ -173,6 +173,7 @@ class JxlArtProgram(
     val colorTransform: JxlColorTransform = JxlColorTransform.None,
     val xybFactors: FloatArray = floatArrayOf(65536f, 4096f, 4096f),
     val hiddenChannels: Int = 0,
+    val noise: FloatArray? = null,
 ) {
     /**
      * Samples per pixel in [decodeSamples] and [displaySamples]: RGB, then alpha, then the
@@ -254,7 +255,7 @@ class JxlArtProgram(
      * Returns the samples with the displayed width and height.
      */
     fun displaySamples(): Triple<IntArray, Int, Int> {
-        if (frames.size == 1 && (upsample > 1 || frames[0].splines.isNotEmpty() || gaborish || epf > 0 || colorTransform != JxlColorTransform.None)) return displayFloat()
+        if (frames.size == 1 && (upsample > 1 || frames[0].splines.isNotEmpty() || gaborish || epf > 0 || colorTransform != JxlColorTransform.None || noise != null)) return displayFloat()
         val samples = decodeSamples()
         val nc = samples.size
         val maxv = (1 shl bitDepth) - 1
@@ -311,6 +312,7 @@ class JxlArtProgram(
         }
         val framePlanes = Array(nc) { c -> if (k > 1) jxlUpsample(src[c], f.width, f.height, k) else src[c] }
         if (f.splines.isNotEmpty()) jxlDrawSplines(framePlanes, fw, fh, f.splines, f.splineQuantizationAdjustment)
+        if (noise != null && nc >= 3) JxlNoise.add(framePlanes, fw, fh, (128 shl f.groupShift) * k, noise)
         if (nc >= 3) when (colorTransform) {
             JxlColorTransform.YCbCr -> JxlColorStages.yCbCrToRgb(framePlanes)
             JxlColorTransform.XYB -> JxlColorStages.xybToSrgb(framePlanes)
@@ -397,6 +399,7 @@ fun parseJxlArt(source: String): JxlArtProgram {
     var epf = 0
     var colorTransform = JxlColorTransform.None
     var hidden = 0
+    var noise: FloatArray? = null
     val xybFactors = floatArrayOf(65536f, 4096f, 4096f)
     val unsupported = linkedSetOf<String>()
     var leafIndex = 0
@@ -462,7 +465,7 @@ fun parseJxlArt(source: String): JxlArtProgram {
                 "SplineQuantizationAdjustment" -> splineAdjustment = int(tok(), "SplineQuantizationAdjustment")
                 "AnimationFPS" -> { tok(); tok() }
                 "XYBFactors" -> repeat(3) { xybFactors[it] = tok().let { v -> v.toFloatOrNull() ?: throw IllegalArgumentException("Invalid XYBFactors: $v") } }
-                "Noise" -> { repeat(8) { tok() }; unsupported += t }
+                "Noise" -> noise = FloatArray(8) { tok().let { v -> v.toFloatOrNull() ?: throw IllegalArgumentException("Invalid noise entry: $v") } }
                 "Spline" -> {
                     fun float(): Float = tok().let { it.toFloatOrNull() ?: throw IllegalArgumentException("Invalid spline data: $it") }
                     val color = Array(3) { FloatArray(32) { float() } }
@@ -503,12 +506,12 @@ fun parseJxlArt(source: String): JxlArtProgram {
         unsupported += "Upsample with NotLast, Alpha or FramePos"
     }
     if (frames.size > 1 && frames.any { it.splines.isNotEmpty() }) unsupported += "Spline with NotLast"
-    if (frames.any { it.squeeze && max(it.width, it.height) > (128 shl it.groupShift) }) unsupported += "Squeeze across several groups"
     if (hidden > 0 && frames.any { it.squeeze || it.deltaPalette || it.upsample > 1 }) unsupported += "HiddenChannel with Squeeze, DeltaPalette or Upsample"
+    if (noise != null && (frames.size > 1 || frames[0].upsample > 1)) unsupported += "Noise with NotLast or Upsample"
     if (frames.size > 1 && (gaborish || epf > 0)) unsupported += "Gaborish or EPF with NotLast"
     if (frames.size > 1 && colorTransform != JxlColorTransform.None) unsupported += "${colorTransform.name.replace("YCbCr", "CbYCr")} with NotLast"
     return JxlArtProgram(
-        frames, bitDepth, alpha, orientation, canvasW, canvasH, unsupported.toList(), gaborish, epf, colorTransform, xybFactors, hidden,
+        frames, bitDepth, alpha, orientation, canvasW, canvasH, unsupported.toList(), gaborish, epf, colorTransform, xybFactors, hidden, noise,
     )
 }
 
@@ -562,25 +565,24 @@ private fun decodeFrame(f: JxlArtFrame, nc: Int, leafOut: IntArray? = null, leaf
     if (c < chans.size) {
         val beginC = c
         val dcDim = groupDim * 8
-        val numDc = ((f.width + dcDim - 1) / dcDim) * ((f.height + dcDim - 1) / dcDim)
+        val dcgx = (f.width + dcDim - 1) / dcDim
+        val numDc = dcgx * ((f.height + dcDim - 1) / dcDim)
         val gx = (f.width + groupDim - 1) / groupDim
         val gy = (f.height + groupDim - 1) / groupDim
-        for (j in 0 until gy) for (i in 0 until gx) {
-            // ModularStreamId::ModularAC: after the global, 3 * DC-group and 17 quant-table streams.
-            val stream = 1 + 3 * numDc + 17 + j * gx + i
-            val x0 = i * groupDim
-            val y0 = j * groupDim
-            val gw = min(groupDim, f.width - x0)
-            val gh = min(groupDim, f.height - y0)
+        // DecodeGroup in dec_modular.cc: a group takes the channels whose smaller shift lies in its
+        // bracket, each cut to the group's rectangle shifted down (not clipped to the frame first).
+        fun group(x0: Int, y0: Int, dim: Int, minShift: Int, maxShift: Int, stream: Int) {
             val group = mutableListOf<JxlChannel>()
             val placed = mutableListOf<IntArray>()
             for (k in beginC until chans.size) {
                 val fc = chans[k]
+                val shift = min(fc.hshift, fc.vshift)
+                if (shift < minShift || shift > maxShift) continue
                 val rx = x0 shr fc.hshift
                 val ry = y0 shr fc.vshift
-                val rw = min(gw shr fc.hshift, max(0, fc.w - rx))
-                val rh = min(gh shr fc.vshift, max(0, fc.h - ry))
-                if (rw == 0 || rh == 0) continue
+                val rw = min(dim shr fc.hshift, fc.w - rx)
+                val rh = min(dim shr fc.vshift, fc.h - ry)
+                if (rw <= 0 || rh <= 0) continue
                 group += JxlChannel(rw, rh, fc.hshift, fc.vshift)
                 placed += intArrayOf(k, rx, ry)
             }
@@ -595,6 +597,13 @@ private fun decodeFrame(f: JxlArtFrame, nc: Int, leafOut: IntArray? = null, leaf
                     if (leaves != null) System.arraycopy(leaves, y * g.w, leafOut!!, (ry + y) * f.width + rx, g.w)
                 }
             }
+        }
+        // ModularStreamId: the global section is 0, then VarDCT DC, ModularDC, AC metadata (one per
+        // DC group each), 17 quant tables, and ModularAC per group. Channels shifted by 8 or more in
+        // both directions (Squeeze's small averages) belong to the DC groups, the rest to the AC groups.
+        for (i in 0 until numDc) group((i % dcgx) * dcDim, (i / dcgx) * dcDim, dcDim, 3, 1000, 1 + numDc + i)
+        for (j in 0 until gy) for (i in 0 until gx) {
+            group(i * groupDim, j * groupDim, groupDim, 0, 2, 1 + 3 * numDc + 17 + j * gx + i)
         }
     }
 

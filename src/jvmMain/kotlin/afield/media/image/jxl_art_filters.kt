@@ -2,6 +2,9 @@
 
 package afield.media.image
 
+import kotlin.math.max
+import kotlin.math.min
+
 /**
  * The loop filters of a JPEG XL frame, `Gaborish` and `EPF`, as libjxl's render pipeline runs them
  * on a modular (lossless) frame: on the first three channels as floats (`v / maxval`), at frame
@@ -334,5 +337,156 @@ internal object JxlColorStages {
             yp / yq
         } else x * 12.92f
         return Math.copySign(mag, v)
+    }
+}
+
+/**
+ * `Noise`: libjxl's synthetic grain, added after upsampling and splines (v0.12.0 `dec_noise.cc`,
+ * `render_pipeline/stage_noise.cc`, `xorshift128plus-inl.h`, BSD-3-Clause and MIT, Copyright the
+ * JPEG XL Project Authors). Each group fills three planes with uniform floats in `[1, 2)` from a
+ * xorshift128+ generator seeded by the group's position, the planes are high-passed with a 5x5
+ * kernel, and the result is scaled by a strength looked up from the 8-point `Noise` table at each
+ * pixel's intensity. As in libjxl the stage treats channels 0..2 as X, Y and B even when they are
+ * RGB, so on an RGB picture the grain is tinted.
+ */
+internal object JxlNoise {
+    /** The `Noise` values as the frame stores them: ten bits, `round(v * 1024) / 1024`, at most 1023/1024. */
+    fun quantise(lut: FloatArray): FloatArray = FloatArray(8) {
+        val v = min(max(lut[it], 0f), 1023.4999f / 1024f)
+        Math.round(v * 1024f) / 1024f
+    }
+
+    private fun splitMix64(z0: Long): Long {
+        var z = z0
+        z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
+        z = (z xor (z ushr 27)) * -0x6b2fb644ecceee15L
+        return z xor (z ushr 31)
+    }
+
+    /** Xorshift128Plus with 8 lanes, seeded as in libjxl's four-seed constructor. */
+    private class Rng(seed1: Int, seed2: Int, seed3: Int, seed4: Int) {
+        val s0 = LongArray(8)
+        val s1 = LongArray(8)
+        init {
+            val golden = -0x61c8864680b583ebL
+            s0[0] = splitMix64(((seed1.toLong() and 0xffffffffL) shl 32) + (seed2.toLong() and 0xffffffffL) + golden)
+            s1[0] = splitMix64(((seed3.toLong() and 0xffffffffL) shl 32) + (seed4.toLong() and 0xffffffffL) + golden)
+            for (i in 1 until 8) { s0[i] = splitMix64(s0[i - 1]); s1[i] = splitMix64(s1[i - 1]) }
+        }
+        /** 16 random 32-bit words: each 64-bit output split low half first (the memcpy on a little-endian machine). */
+        fun fill(out: IntArray) {
+            for (i in 0 until 8) {
+                var a = s0[i]
+                val b = s1[i]
+                val bits = a + b
+                s0[i] = b
+                a = a xor (a shl 23)
+                out[2 * i] = bits.toInt()
+                out[2 * i + 1] = (bits ushr 32).toInt()
+                a = a xor (b xor ((a ushr 18) xor (b ushr 5)))
+                s1[i] = a
+            }
+        }
+    }
+
+    private fun bitsToFloat(b: Int): Float = java.lang.Float.intBitsToFloat((b ushr 9) or 0x3F800000)
+
+    /** RandomImage: rows of whole 16-float batches, then one more batch for the rest of the row. */
+    private fun randomRect(rng: Rng, plane: FloatArray, stride: Int, x0: Int, y0: Int, w: Int, h: Int) {
+        val batch = IntArray(16)
+        for (y in 0 until h) {
+            val row = (y0 + y) * stride + x0
+            var x = 0
+            while (x + 16 < w) {
+                rng.fill(batch)
+                for (i in 0 until 16) plane[row + x + i] = bitsToFloat(batch[i])
+                x += 16
+            }
+            rng.fill(batch)
+            var k = 0
+            while (x < w) { plane[row + x] = bitsToFloat(batch[k++]); x++ }
+        }
+    }
+
+    private fun mirror(x: Int, size: Int): Int {
+        var v = x
+        while (v < 0 || v >= size) v = if (v < 0) -v - 1 else 2 * size - 1 - v
+        return v
+    }
+
+    /** Add the grain to channels 0..2 of [p], `w` by `h`, a frame cut into groups of [groupDim]. */
+    fun add(p: Array<FloatArray>, w: Int, h: Int, groupDim: Int, lutIn: FloatArray) {
+        val lut = quantise(lutIn)
+        if (lut.none { Math.abs(it) > 1e-3f }) return
+        val rnd = Array(3) { FloatArray(w * h) }
+        val gx = (w + groupDim - 1) / groupDim
+        val gy = (h + groupDim - 1) / groupDim
+        for (j in 0 until gy) for (i in 0 until gx) {
+            val x0 = i * groupDim
+            val y0 = j * groupDim
+            // Random3Planes(visible_frame_index, nonvisible_frame_index, x0, y0); FrameDecoder counts the
+            // frame before decoding it, so a single-frame picture is visible frame 1.
+            val rng = Rng(1, 0, x0, y0)
+            for (c in 0 until 3) randomRect(rng, rnd[c], w, x0, y0, min(groupDim, w - x0), min(groupDim, h - y0))
+        }
+        // ConvolveNoiseStage: 4 * (1 - box), mirrored at the frame edges.
+        val conv = Array(3) { FloatArray(w * h) }
+        val xm = IntArray(w + 4) { mirror(it - 2, w) }
+        val ym = IntArray(h + 4) { mirror(it - 2, h) }
+        val k16 = 0.16.toFloat()
+        val k384 = (-3.84).toFloat()
+        for (c in 0 until 3) {
+            val src = rnd[c]
+            for (y in 0 until h) {
+                val r = IntArray(5) { ym[y + it] * w }
+                for (x in 0 until w) {
+                    var others = 0f
+                    for (d in -2..2) {
+                        val xx = xm[x + d + 2]
+                        others += src[r[0] + xx]
+                        others += src[r[1] + xx]
+                        others += src[r[3] + xx]
+                        others += src[r[4] + xx]
+                    }
+                    others += src[r[2] + xm[x]]
+                    others += src[r[2] + xm[x + 1]]
+                    others += src[r[2] + xm[x + 3]]
+                    others += src[r[2] + xm[x + 4]]
+                    conv[c][y * w + x] = Math.fma(others, k16, src[r[2] + x] * k384)
+                }
+            }
+        }
+        // AddNoiseStage, with the default colour correlation (Y to X 0, Y to B 1).
+        val norm = 0.22f
+        val rgCorr = 0.9921875f
+        val rgNCorr = 0.0078125f
+        val (px, py, pb) = Triple(p[0], p[1], p[2])
+        for (i in 0 until w * h) {
+            val vx = px[i]
+            val vy = py[i]
+            val sg = strength(lut, (vy - vx) * 0.5f)
+            val sr = strength(lut, (vy + vx) * 0.5f)
+            val nr = conv[0][i] * norm
+            val ng = conv[1][i] * norm
+            val nc = conv[2][i] * norm
+            val red = sr * Math.fma(rgNCorr, nr, rgCorr * nc)
+            val green = sg * Math.fma(rgNCorr, ng, rgCorr * nc)
+            val rg = red + green
+            px[i] = Math.fma(0f, rg, red - green) + vx
+            py[i] = vy + rg
+            pb[i] = Math.fma(1f, rg, pb[i])
+        }
+    }
+
+    /** StrengthEvalLut, clamped to `0..1`. */
+    private fun strength(lut: FloatArray, v: Float): Float {
+        val scaled = max(0f, v * 6f)
+        var fl = Math.floor(scaled.toDouble()).toFloat()
+        var frac = scaled - fl
+        if (scaled >= 7f) { fl = 6f; frac = 1f }
+        val k = fl.toInt()
+        val low = lut[k]
+        val hi = lut[k + 1]
+        return min(max(Math.fma(hi - low, frac, low), 0f), 1f)
     }
 }
