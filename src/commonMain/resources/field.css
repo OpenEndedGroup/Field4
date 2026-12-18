@@ -4504,6 +4504,13 @@ accent so it marks the control without boxing it in.
     font-size: 80% !important;
 }
 
+/* Monaco's peek view (go to definition in another file, such as a Mojo box's prelude): a thick black
+   frame instead of thin lines. Its colours are in Field's Monaco theme (BootstrapMonacoInit.kt). */
+.monaco-editor .zone-widget .zone-widget-container.peekview-widget {
+    border-top-width: 4px !important;
+    border-bottom-width: 4px !important;
+}
+
 .monaco-findInput {
     margin-right: -6px !important;
 }
