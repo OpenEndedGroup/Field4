@@ -131,6 +131,9 @@ enum class JxlBlend { Replace, Add, Blend, AlphaWeightedAdd, Mul }
  * @property splines the frame's `Spline` blocks, drawn over the decoded (and upsampled) pixels
  * @property splineQuantizationAdjustment `SplineQuantizationAdjustment`: finer (positive) or coarser
  *   quantisation of the spline coefficients
+ * @property hiddenChannels `HiddenChannel`: this many extra channels, which `jxl_from_tree` moves in
+ *   front of the colour channels, so the tree predicts them first and the colours can read them
+ *   through the `Prev*` properties
  */
 class JxlArtFrame(
     val tree: JxlNode,
@@ -148,6 +151,7 @@ class JxlArtFrame(
     val bitDepth: Int = 8,
     val splines: List<JxlSpline> = emptyList(),
     val splineQuantizationAdjustment: Int = 1,
+    val hiddenChannels: Int = 0,
 )
 
 /**
@@ -168,7 +172,14 @@ class JxlArtProgram(
     val epf: Int = 0,
     val colorTransform: JxlColorTransform = JxlColorTransform.None,
     val xybFactors: FloatArray = floatArrayOf(65536f, 4096f, 4096f),
+    val hiddenChannels: Int = 0,
 ) {
+    /**
+     * Samples per pixel in [decodeSamples] and [displaySamples]: RGB, then alpha, then the
+     * `HiddenChannel` extra channels, in the order `djxl` writes them to a PAM file.
+     */
+    val channelCount: Int get() = 3 + (if (alpha) 1 else 0) + hiddenChannels
+
     /** The first frame's tree, the one most programs consist of. */
     val tree: JxlNode get() = frames.first().tree
 
@@ -180,7 +191,7 @@ class JxlArtProgram(
      * transform and blending, before clamping and orientation.
      */
     fun decodeSamples(): Array<IntArray> {
-        val nc = if (alpha) 4 else 3
+        val nc = channelCount
         val canvas = Array(nc) { IntArray(canvasWidth * canvasHeight) }
         val maxv = (1 shl bitDepth) - 1
         for (f in frames) {
@@ -226,7 +237,7 @@ class JxlArtProgram(
      */
     fun renderLeaves(channel: Int = 0): Img {
         val f = frames.first()
-        val nc = if (alpha) 4 else 3
+        val nc = channelCount
         val leaves = IntArray(f.width * f.height)
         decodeFrame(f, nc, leafOut = leaves, leafChannel = channel)
         val data = FloatArray(f.width * f.height * 3)
@@ -286,7 +297,7 @@ class JxlArtProgram(
      */
     private fun displayFloat(): Triple<IntArray, Int, Int> {
         val f = frames.first()
-        val nc = if (alpha) 4 else 3
+        val nc = channelCount
         val ints = decodeFrame(f, nc)
         val k = f.upsample
         val maxv = (1L shl bitDepth) - 1
@@ -345,8 +356,10 @@ class JxlArtProgram(
     private fun toImg(): Img {
         val (s, ow, oh) = displaySamples()
         val nc = if (alpha) 4 else 3
+        val all = channelCount
         val maxv = ((1L shl bitDepth) - 1).toFloat()
-        return Img(ow, oh, nc, FloatArray(s.size) { s[it] / maxv })
+        // Hidden channels are decoded (the tree sees them) but are not part of the picture.
+        return Img(ow, oh, nc, FloatArray(ow * oh * nc) { s[(it / nc) * all + it % nc] / maxv })
     }
 }
 
@@ -383,6 +396,7 @@ fun parseJxlArt(source: String): JxlArtProgram {
     var gaborish = false
     var epf = 0
     var colorTransform = JxlColorTransform.None
+    var hidden = 0
     val xybFactors = floatArrayOf(65536f, 4096f, 4096f)
     val unsupported = linkedSetOf<String>()
     var leafIndex = 0
@@ -442,7 +456,8 @@ fun parseJxlArt(source: String): JxlArtProgram {
                 // Colour-encoding and buffer switches: read, with no effect on the decoded samples here.
                 "PQ", "HLG", "Rec2100", "P3", "16BitBuffers", "Animation" -> {}
                 "Upsample_EC" -> if (tok() != "1") unsupported += t
-                "HiddenChannel", "FloatExpBits" -> { tok(); unsupported += t }
+                "HiddenChannel" -> hidden = int(tok(), "HiddenChannel").also { require(it in 0..16) { "Invalid HiddenChannel (max 16): $it" } }
+                "FloatExpBits" -> { tok(); unsupported += t }
                 "Duration" -> tok()
                 "SplineQuantizationAdjustment" -> splineAdjustment = int(tok(), "SplineQuantizationAdjustment")
                 "AnimationFPS" -> { tok(); tok() }
@@ -478,7 +493,7 @@ fun parseJxlArt(source: String): JxlArtProgram {
         if (frames.isEmpty()) { canvasW = width + x0; canvasH = height + y0 }
         frames += JxlArtFrame(
             tree, width, height, x0, y0, rct, groupShift, if (frames.isEmpty()) JxlBlend.Replace else blend, leafIndex,
-            upsample, squeeze, deltaPalette, bitDepth, splines.toList(), splineAdjustment,
+            upsample, squeeze, deltaPalette, bitDepth, splines.toList(), splineAdjustment, hidden,
         )
         splines.clear()
         if (!notLast) break
@@ -489,10 +504,11 @@ fun parseJxlArt(source: String): JxlArtProgram {
     }
     if (frames.size > 1 && frames.any { it.splines.isNotEmpty() }) unsupported += "Spline with NotLast"
     if (frames.any { it.squeeze && max(it.width, it.height) > (128 shl it.groupShift) }) unsupported += "Squeeze across several groups"
+    if (hidden > 0 && frames.any { it.squeeze || it.deltaPalette || it.upsample > 1 }) unsupported += "HiddenChannel with Squeeze, DeltaPalette or Upsample"
     if (frames.size > 1 && (gaborish || epf > 0)) unsupported += "Gaborish or EPF with NotLast"
     if (frames.size > 1 && colorTransform != JxlColorTransform.None) unsupported += "${colorTransform.name.replace("YCbCr", "CbYCr")} with NotLast"
     return JxlArtProgram(
-        frames, bitDepth, alpha, orientation, canvasW, canvasH, unsupported.toList(), gaborish, epf, colorTransform, xybFactors,
+        frames, bitDepth, alpha, orientation, canvasW, canvasH, unsupported.toList(), gaborish, epf, colorTransform, xybFactors, hidden,
     )
 }
 
@@ -583,6 +599,11 @@ private fun decodeFrame(f: JxlArtFrame, nc: Int, leafOut: IntArray? = null, leaf
     }
 
     nbMeta = invSqueeze(chans, nbMeta, squeezes)
+    // HiddenChannel: jxl_from_tree's permutation RCTs (types 28 and 14, enc_modular.cc) moved each
+    // hidden channel in front of the colour (and alpha) channels; put them back at the end.
+    if (f.hiddenChannels > 0 && !palette) {
+        repeat(f.hiddenChannels) { chans.add(chans.removeAt(nbMeta)) }
+    }
     if (rct != 0) {
         val three = arrayOf(chans[rctBegin].data, chans[rctBegin + 1].data, chans[rctBegin + 2].data)
         inverseRct(three, rct)
