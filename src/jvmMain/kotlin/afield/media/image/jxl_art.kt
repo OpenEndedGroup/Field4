@@ -164,6 +164,8 @@ class JxlArtProgram(
     val canvasWidth: Int,
     val canvasHeight: Int,
     val unsupported: List<String>,
+    val gaborish: Boolean = false,
+    val epf: Int = 0,
 ) {
     /** The first frame's tree, the one most programs consist of. */
     val tree: JxlNode get() = frames.first().tree
@@ -239,7 +241,7 @@ class JxlArtProgram(
      * Returns the samples with the displayed width and height.
      */
     fun displaySamples(): Triple<IntArray, Int, Int> {
-        if (frames.size == 1 && (upsample > 1 || frames[0].splines.isNotEmpty())) return displayFloat()
+        if (frames.size == 1 && (upsample > 1 || frames[0].splines.isNotEmpty() || gaborish || epf > 0)) return displayFloat()
         val samples = decodeSamples()
         val nc = samples.size
         val maxv = (1 shl bitDepth) - 1
@@ -289,10 +291,12 @@ class JxlArtProgram(
         val factor = (1.0 / maxv).toFloat()
         val fw = f.width * k
         val fh = f.height * k
-        val framePlanes = Array(nc) { c ->
-            val src = FloatArray(ints[c].size) { ints[c][it] * factor }
-            if (k > 1) jxlUpsample(src, f.width, f.height, k) else src
+        val src = Array(nc) { c -> FloatArray(ints[c].size) { ints[c][it] * factor } }
+        if (nc >= 3) {
+            if (gaborish) JxlLoopFilters.gaborish(src, f.width, f.height)
+            if (epf > 0) JxlLoopFilters.epf(src, f.width, f.height, epf)
         }
+        val framePlanes = Array(nc) { c -> if (k > 1) jxlUpsample(src[c], f.width, f.height, k) else src[c] }
         if (f.splines.isNotEmpty()) jxlDrawSplines(framePlanes, fw, fh, f.splines, f.splineQuantizationAdjustment)
         val w = canvasWidth * k
         val h = canvasHeight * k
@@ -369,6 +373,8 @@ fun parseJxlArt(source: String): JxlArtProgram {
     var splines = mutableListOf<JxlSpline>()
     // jxl_from_tree's SplineData starts at 1.
     var splineAdjustment = 1
+    var gaborish = false
+    var epf = 0
     val unsupported = linkedSetOf<String>()
     var leafIndex = 0
 
@@ -420,11 +426,13 @@ fun parseJxlArt(source: String): JxlArtProgram {
                     "1", "2", "4", "8" -> u.toInt()
                     else -> throw IllegalArgumentException("Invalid Upsample: $u")
                 }
-                "XYB", "CbYCr", "Gaborish", "PQ", "HLG", "Rec2100", "P3", "16BitBuffers", "Animation" -> {
+                "Gaborish" -> gaborish = true
+                "EPF" -> epf = int(tok(), "EPF").also { require(it in 0..3) { "Invalid EPF: $it" } }
+                "XYB", "CbYCr", "PQ", "HLG", "Rec2100", "P3", "16BitBuffers", "Animation" -> {
                     if (t in JXL_UNSUPPORTED_FLAGS) unsupported += t
                 }
                 "Upsample_EC" -> if (tok() != "1") unsupported += t
-                "HiddenChannel", "FloatExpBits", "EPF" -> { tok(); unsupported += t }
+                "HiddenChannel", "FloatExpBits" -> { tok(); unsupported += t }
                 "Duration" -> tok()
                 "SplineQuantizationAdjustment" -> splineAdjustment = int(tok(), "SplineQuantizationAdjustment")
                 "AnimationFPS" -> { tok(); tok() }
@@ -471,10 +479,11 @@ fun parseJxlArt(source: String): JxlArtProgram {
     }
     if (frames.size > 1 && frames.any { it.splines.isNotEmpty() }) unsupported += "Spline with NotLast"
     if (frames.any { it.squeeze && max(it.width, it.height) > (128 shl it.groupShift) }) unsupported += "Squeeze across several groups"
-    return JxlArtProgram(frames, bitDepth, alpha, orientation, canvasW, canvasH, unsupported.toList())
+    if (frames.size > 1 && (gaborish || epf > 0)) unsupported += "Gaborish or EPF with NotLast"
+    return JxlArtProgram(frames, bitDepth, alpha, orientation, canvasW, canvasH, unsupported.toList(), gaborish, epf)
 }
 
-private val JXL_UNSUPPORTED_FLAGS: Set<String> = ["XYB", "CbYCr", "Gaborish"]
+private val JXL_UNSUPPORTED_FLAGS: Set<String> = ["XYB", "CbYCr"]
 
 // ---------------------------------------------------------------------------------------------
 // Decoding
