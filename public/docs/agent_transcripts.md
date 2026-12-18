@@ -3472,6 +3472,8 @@ with a slider that widens them into discs until the loops fuse. Box 2 shows the 
 needles whose neighbours were chosen by space alone. Box 3 draws a t-SNE layout of
 a Swiss roll as dots and as fitted discs.
 
+![The Lorenz butterfly twice. First as glowing tubes on a dark background, coloured purple through blue and green to yellow by time: two lobes of nested loops crossing in the middle, every strand distinct. Then the same samples as wide discs, the loops of each lobe fused into a blurred sheet](assets/geometry_from_disk/topo_splats_butterfly.png)
+
 [Open →](offline.html?file=assets/agent_transcripts/topo_splats/metadata.edn)
 
 ### macro_recorder_stamp
