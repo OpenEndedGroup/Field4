@@ -854,6 +854,13 @@
             color: var(--field-cyan);
         }
 
+        .voice-log {
+            max-height: 14em;
+            overflow: auto;
+            font-size: 0.8em;
+            white-space: pre-wrap;
+        }
+        .voice-ok { color: var(--accent, #3a8); }
         .runtime-info-grid {
             display: grid;
             grid-template-columns: minmax(82px, auto) minmax(0, 1fr);
@@ -2504,6 +2511,56 @@
                         </div>
                     </div>
                 </details>
+                <details id="voice-details">
+                    <summary>
+                        <span>Voice</span>
+                        <span id="voice-summary" class="changelog-count">checking</span>
+                    </summary>
+                    <div class="vulkan-body">
+                        <p>Talk to AI4 out loud: what you say goes into a box's chat, the work is summed up quietly as it goes, and the reply is spoken. The microphone and speakers can be this machine's or those of the computer you sit at, when Field runs on another one. Uses OpenAI for speech and the key in the AI panel. <a href="/field-docs/voice/" target="_blank" rel="noopener">How it works</a></p>
+                        <div id="voice-checks" class="runtime-info-grid"></div>
+                        <div class="ai-settings-header"><span class="ai-settings-label">Microphone and speakers</span></div>
+                        <div class="ai-settings-provider" role="group" aria-label="Where the microphone is">
+                            <button class="segmented-button" type="button" data-voice-audio="local" aria-pressed="true">This machine</button>
+                            <button class="segmented-button" type="button" data-voice-audio="remote" aria-pressed="false">Another computer</button>
+                        </div>
+                        <div id="voice-local" class="ai-settings-models">
+                            <label class="ai-settings-field" for="voice-mic"><span>microphone</span><input id="voice-mic" type="text" list="voice-mics" autocomplete="off" placeholder="builtin, airpods, default, or a device name"></label>
+                            <datalist id="voice-mics"><option value="builtin"><option value="airpods"><option value="default"></datalist>
+                        </div>
+                        <div id="voice-remote" class="ai-settings-models" hidden>
+                            <label class="ai-settings-field" for="voice-helper-url"><span>helper</span><input id="voice-helper-url" type="url" autocomplete="off" placeholder="http://my-laptop:7788"></label>
+                            <label class="ai-settings-field" for="voice-helper-token"><span>token</span><input id="voice-helper-token" type="password" autocomplete="off" placeholder="printed by the helper when it starts"></label>
+                            <p class="ai-settings-hint">On the computer with the microphone, install sox and run the helper from a copy of this checkout; it prints the address and token:</p>
+                            <pre class="vulkan-cmd" title="click to copy">python3 optional/voice/voice_helper.py --mic airpods</pre>
+                        </div>
+                        <div class="ai-settings-header"><span class="ai-settings-label">Voices</span></div>
+                        <div class="ai-settings-models">
+                            <label class="ai-settings-field" for="voice-reply"><span>replies</span><select id="voice-reply"></select></label>
+                            <label class="ai-settings-field" for="voice-aside"><span>updates</span><select id="voice-aside"></select></label>
+                            <label class="ai-settings-field" for="voice-speed"><span>speed</span><select id="voice-speed"><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
+                            <label class="ai-settings-field" for="voice-box"><span>chat</span><input id="voice-box" type="text" autocomplete="off" placeholder="blank: the chat you last used, or a box name"></label>
+                        </div>
+                        <div class="ai-settings-controls">
+                            <label><input id="voice-hands-free" type="checkbox"> hands-free (always listening)</label>
+                            <label><input id="voice-narrate" type="checkbox"> progress updates</label>
+                            <label><input id="voice-chimes" type="checkbox"> chimes</label>
+                        </div>
+                        <div class="vulkan-actions">
+                            <button id="voice-save" type="button">Save</button>
+                            <button id="voice-test-speaker" type="button">Test speakers</button>
+                            <button id="voice-test-mic" type="button" title="records two seconds: say something">Test microphone</button>
+                        </div>
+                        <div class="ai-settings-header"><span class="ai-settings-label">Talk to</span><span id="voice-running">off</span></div>
+                        <div class="vulkan-actions">
+                            <select id="voice-document" aria-label="Document to talk to"></select>
+                            <button id="voice-start" type="button">Start voice</button>
+                            <button id="voice-stop" type="button">Stop</button>
+                        </div>
+                        <div id="voice-status" aria-live="polite"></div>
+                        <details class="native-library-guide"><summary>Log</summary><pre id="voice-log" class="voice-log"></pre></details>
+                    </div>
+                </details>
                 <details id="preferences-details">
                     <summary>
                         <span>Preferences</span>
@@ -3987,6 +4044,130 @@
             button.addEventListener("click", () => { state.nativeOs = button.dataset.nativeOs; renderNativeLibraries(); }));
         // /welcome#native opens the panel, so an error about a missing library can link straight to it.
         if (location.hash === "#native" || location.hash === "#native-libraries-details") openWelcomePanel("native-libraries-details", true);
+    }
+
+    // The Voice panel (voicePage.kt, VoiceFrontEnd.kt): what talking to AI4 needs, its settings,
+    // tests of the microphone and speakers, and starting the bridge for one open document.
+    const VOICE_NAMES = ["marin", "cedar", "alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse"];
+
+    function voiceForm() {
+        const audio = document.querySelector('[data-voice-audio][aria-pressed="true"]')?.dataset.voiceAudio || "local";
+        return {
+            audio,
+            helperUrl: document.getElementById("voice-helper-url").value.trim(),
+            helperToken: document.getElementById("voice-helper-token").value.trim(),
+            mic: document.getElementById("voice-mic").value.trim() || "builtin",
+            replyVoice: document.getElementById("voice-reply").value,
+            asideVoice: document.getElementById("voice-aside").value,
+            speed: Number(document.getElementById("voice-speed").value) || 1,
+            handsFree: document.getElementById("voice-hands-free").checked,
+            narrate: document.getElementById("voice-narrate").checked,
+            chimes: document.getElementById("voice-chimes").checked,
+            box: document.getElementById("voice-box").value.trim(),
+        };
+    }
+
+    function setVoiceAudio(audio) {
+        document.querySelectorAll("[data-voice-audio]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.voiceAudio === audio)));
+        document.getElementById("voice-local").hidden = audio !== "local";
+        document.getElementById("voice-remote").hidden = audio !== "remote";
+    }
+
+    function renderVoice(fillForm = false) {
+        const v = state.voice;
+        const summary = document.getElementById("voice-summary");
+        const checks = document.getElementById("voice-checks");
+        if (!v || !checks) return;
+        if (summary) summary.textContent = v.running ? `on · ${v.document}` : (v.problems.length ? "needs setup" : "ready");
+        const row = (label, ok, text) =>
+            `<div class="runtime-info-label">${escapeHtml(label)}</div><div class="runtime-info-value">${ok ? "" : '<span class="vulkan-missing">'}${escapeHtml(text)}${ok ? "" : "</span>"}</div>`;
+        const tool = (t, what) => t.found ? `${t.version || "found"} · ${t.path}${t.note ? " · " + t.note : ""}` : `not installed: ${t.note || what}`;
+        const remote = v.settings.audio === "remote";
+        checks.innerHTML =
+            row("OpenAI key", v.openAiKey, v.openAiKey ? "set (from the AI panel)" : "missing: add one in the AI panel") +
+            row("Node", v.node.ok, tool(v.node, "runs the voice bridge")) +
+            (remote ? "" : row("sox", v.sox.found, tool(v.sox, "records the microphone"))) +
+            (remote ? "" : row("Python", v.python.found, tool(v.python, "runs the helper"))) +
+            (v.helper.url ? row("Helper", v.helper.reachable, v.helper.reachable
+                ? `${v.helper.url} · ${v.helper.platform} · plays ${v.helper.formats.join(", ")}`
+                : `${v.helper.url}: ${v.helper.error || "not answering"}`) : "") +
+            (v.problems.length ? row("To do", false, v.problems.join("; ")) : row("Status", true, "ready to talk"));
+        const mics = document.getElementById("voice-mics");
+        if (mics && v.helper.inputs?.length) {
+            mics.innerHTML = ["builtin", "airpods", "default", ...v.helper.inputs].map((n) => `<option value="${escapeHtml(n)}">`).join("");
+        }
+        const doc = document.getElementById("voice-document");
+        if (doc) {
+            const keep = doc.value || v.document;
+            doc.innerHTML = v.documents.length
+                ? v.documents.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("")
+                : '<option value="">open a document first</option>';
+            if (keep && v.documents.includes(keep)) doc.value = keep;
+        }
+        document.getElementById("voice-running").textContent = v.running ? `on · ${v.document}` : "off";
+        document.getElementById("voice-start").textContent = v.running ? "Restart" : "Start voice";
+        document.getElementById("voice-stop").disabled = !v.running;
+        document.getElementById("voice-log").textContent = (v.log || []).join("\n");
+        if (fillForm) {
+            const s = v.settings;
+            setVoiceAudio(s.audio);
+            document.getElementById("voice-helper-url").value = s.helperUrl || "";
+            document.getElementById("voice-helper-token").value = s.helperToken || "";
+            document.getElementById("voice-mic").value = s.mic || "builtin";
+            for (const id of ["voice-reply", "voice-aside"]) {
+                const sel = document.getElementById(id);
+                if (!sel.options.length) sel.innerHTML = VOICE_NAMES.map((n) => `<option value="${n}">${n}</option>`).join("");
+            }
+            document.getElementById("voice-reply").value = s.replyVoice;
+            document.getElementById("voice-aside").value = s.asideVoice;
+            document.getElementById("voice-speed").value = String(s.speed);
+            if (!document.getElementById("voice-speed").value) document.getElementById("voice-speed").value = "1";
+            document.getElementById("voice-box").value = s.box || "";
+            document.getElementById("voice-hands-free").checked = s.handsFree;
+            document.getElementById("voice-narrate").checked = s.narrate;
+            document.getElementById("voice-chimes").checked = s.chimes;
+        }
+    }
+
+    async function loadVoice(fillForm = false) {
+        try {
+            const response = await fetch("/api/voice-status", { cache: "no-store" });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            state.voice = await response.json();
+        } catch (error) {
+            const summary = document.getElementById("voice-summary");
+            if (summary) summary.textContent = "unavailable";
+            return;
+        }
+        renderVoice(fillForm);
+    }
+
+    async function voicePost(path, body, busyText) {
+        const statusNode = document.getElementById("voice-status");
+        statusNode.textContent = busyText;
+        try {
+            const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+            const result = await response.json().catch(() => ({ success: false, message: `HTTP ${response.status}` }));
+            statusNode.innerHTML = result.success ? `<span class="voice-ok">${escapeHtml(result.message)}</span>` : `<span class="vulkan-missing">${escapeHtml(result.message || "failed")}</span>`;
+            if (result.status) { state.voice = result.status; renderVoice(path === "/api/voice-settings"); }
+        } catch (error) {
+            statusNode.textContent = `Could not reach the server: ${error.message || error}`;
+        }
+    }
+
+    function installVoiceHandlers() {
+        document.querySelectorAll("[data-voice-audio]").forEach((b) => b.addEventListener("click", () => setVoiceAudio(b.dataset.voiceAudio)));
+        document.getElementById("voice-save")?.addEventListener("click", () => voicePost("/api/voice-settings", voiceForm(), "saving…"));
+        document.getElementById("voice-test-speaker")?.addEventListener("click", () => voicePost("/api/voice-control", { action: "test-speaker" }, "playing a chime…"));
+        document.getElementById("voice-test-mic")?.addEventListener("click", () => voicePost("/api/voice-control", { action: "test-mic" }, "listening for two seconds: say something…"));
+        document.getElementById("voice-start")?.addEventListener("click", () =>
+            voicePost("/api/voice-control", { action: "start", document: document.getElementById("voice-document").value }, "starting…"));
+        document.getElementById("voice-stop")?.addEventListener("click", () => voicePost("/api/voice-control", { action: "stop" }, "stopping…"));
+        document.querySelectorAll("#voice-details .vulkan-cmd").forEach((pre) =>
+            pre.addEventListener("click", () => navigator.clipboard?.writeText(pre.textContent || "")));
+        // keep the log and the running state current while the panel is open
+        setInterval(() => { if (document.getElementById("voice-details")?.open) loadVoice(false); }, 4000);
+        if (location.hash === "#voice" || location.hash === "#voice-details") openWelcomePanel("voice-details", true);
     }
 
     function renderPythonSettings() {
@@ -7373,6 +7554,8 @@
     loadVulkanStatus();
     installNativeLibraryHandlers();
     loadNativeLibraries();
+    installVoiceHandlers();
+    loadVoice(true);
     // Stream documents in for an immediate first paint, then fetch the full payload (settings,
     // projects, tags) which reconciles state against a now-warm server-side cache.
     streamWelcomeDocs().finally(() => loadWelcomeDocs());

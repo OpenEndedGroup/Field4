@@ -120,7 +120,7 @@ class FirstRunTest {
         }
     }
     @Test fun noveltyPreparationIsExplicitAndAppended() {
-        assertEquals("novelty", extrasCatalog[extrasCatalog.size - 2].id)
+        assertEquals("novelty", extrasCatalog[extrasCatalog.size - 3].id)
         for (platform in listOf("linux", "mac", "windows")) {
             assertEquals("prepareNovelty", preparationCommands(setOf("novelty"), platform).single().last())
             assertTrue("uv" in extraTools(setOf("novelty"), platform))
@@ -129,8 +129,19 @@ class FirstRunTest {
         assertTrue(artifactCandidates(root, "novelty", "mac").single().path.replace('\\', '/').endsWith("optional/novelty/.venv/bin/novelty"))
         assertTrue(artifactCandidates(root, "novelty", "windows").single().path.replace('\\', '/').endsWith("optional/novelty/.venv/Scripts/novelty.exe"))
     }
+    @Test fun voiceInstallsSoxAndNodeEverywhereAndIsAppended() {
+        assertEquals("talk", extrasCatalog.last().id)
+        assertTrue(preparationCommands(setOf("talk"), "mac").isEmpty())
+        assertEquals(listOf("brew", "install", "--", "sox", "node"),
+            packagePlan("brew", false, setOf("node", "sox"), setOf("talk"), false, "mac").commands.single())
+        val apt = packagePlan("apt-get", false, setOf("node", "sox"), setOf("talk"), true, "linux")
+        assertTrue(apt.commands.single().containsAll(listOf("sox", "libsox-fmt-mp3", "nodejs")))
+        assertTrue(apt.notes.any { "23.5" in it })
+        val winget = packagePlan("winget", false, setOf("node", "sox"), setOf("talk"), false, "windows").commands
+        assertTrue(winget.any { "ChrisBagwell.SoX" in it } && winget.any { "OpenJS.NodeJS.LTS" in it })
+    }
     @Test fun meshoptimizerPreparationIsExplicitAndAppended() {
-        assertEquals("meshoptimizer", extrasCatalog.last().id)
+        assertEquals("meshoptimizer", extrasCatalog[extrasCatalog.size - 2].id)
         for (platform in listOf("linux", "mac", "windows")) {
             assertEquals("prepareMeshoptimizer", preparationCommands(setOf("meshoptimizer"), platform).single().last())
         }
