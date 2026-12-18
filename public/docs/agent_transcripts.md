@@ -3475,6 +3475,18 @@ heaviest first with the heaviest tiles cut into chunks. Change the camera or the
 
 [Open →](offline.html?file=assets/agent_transcripts/splat_tiles/metadata.edn)
 
+### topo_splats
+
+**The Lorenz butterfly as splats that morph from tube to sheet.** [Splats fitted to a point cloud's neighbourhoods](geometry_from_disk.md#splats-fitted-to-a-point-clouds-neighbourhoods)
+as three boxes. Box 1 draws the butterfly as needle splats fitted to each sample's neighbourhood,
+with a slider that widens them into discs until the loops fuse. Box 2 shows the crossings as
+needles whose neighbours were chosen by space alone. Box 3 draws a t-SNE layout of
+a Swiss roll as dots and as fitted discs.
+
+![The Lorenz butterfly twice. First as glowing tubes on a dark background, coloured purple through blue and green to yellow by time: two lobes of nested loops crossing in the middle, every strand distinct. Then the same samples as wide discs, the loops of each lobe fused into a blurred sheet](assets/geometry_from_disk/topo_splats_butterfly.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/topo_splats/metadata.edn)
+
 ### macro_recorder_stamp
 
 **A macro used as a stamp.** The first box saves a macro the way the

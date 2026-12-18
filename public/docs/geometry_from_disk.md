@@ -512,6 +512,126 @@ area, the CPU mesh rasterizer and Slug paths, see
 The [`splat_tiles`](agent_transcripts.md#splat_tiles) starting point holds three boxes: the binned
 image checked against `SplatRaster`, the heat map, and the timing on the 96×96 view.
 
+## Splats fitted to a point cloud's neighbourhoods
+
+Here is the Lorenz attractor: about thirty loops of one trajectory, lifted into ten dimensions with
+noise and projected back down to three. Each sample is drawn as a Gaussian splat shaped by its
+neighbours in the original ten dimensions, and one number, `surface`, decides what shape the splats take. At 0
+each one is a needle along the local direction of the path, so the trajectory reads as a tube. At 1
+the needles have widened into discs and the loops fuse into a sheet. In the
+[`topo_splats`](agent_transcripts.md#topo_splats) starting point this number is a slider, and
+dragging it morphs one picture into the other:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/geometry_from_disk/topo_splats_butterfly.png" wait="30.0" capture="box" open-outputs="true" padding="20" scale="1.5"}
+val path = TopoSplats.lorenz() // about 30 loops, lifted into 10 dimensions
+val layout = TopoSplats.normalized(TopoSplats.pca(path.high))
+// Neighbours must be close in space and within 4 samples in time.
+val neighbours = TopoSplats.knn(path.high, 6, window = 4)
+val eye = Vector3f(0f, 0f, 3.4f)
+
+for ((name, surface) in ["tube" to 0.0, "sheet" to 1.0]) {
+    val fit = TopoSplats.fit(path.high, layout, neighbours, surface = surface, scale = 0.7)
+    showImage(TopoSplats.render(TopoSplats.pack(fit, path.t), path.size, eye, 720, 540), 720, 540, channel = name)
+}
+```
+
+![The Lorenz butterfly twice. First as glowing tubes on a dark background, coloured purple through blue and green to yellow by time: two lobes of nested loops crossing in the middle, every strand distinct. Then the same samples as wide discs, the loops of each lobe fused into a blurred sheet](assets/geometry_from_disk/topo_splats_butterfly.png)
+
+This is the method of
+[Topo-GS: Continuous Rendering of 3D Projections with Neighborhood-Fitted Gaussians](https://arxiv.org/abs/2605.17011).
+`TopoSplats` ([`TopoSplats.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/graphics/render/TopoSplats.kt))
+builds it from the paper's description. The splats go into the same 16-float layout as every
+other cloud on this page, so `SplatRaster` draws them. `fit` does three geometric steps:
+
+1. It moves each centre part of the way towards where its neighbourhoods place it. Each
+   neighbourhood in the original space is rotated and scaled onto the layout (an orthogonal
+   Procrustes fit), and each sample moves towards the average of the positions its neighbourhoods
+   predict.
+2. It gives each splat the covariance of its refined neighbourhood.
+3. It averages each splat's defining axis with its neighbours', so adjacent splats line up.
+
+The regime is `surface`: 0 keeps only the widest direction of the neighbourhood (needles) and 1
+keeps the widest two (discs).
+
+The trajectory needs one more thing. Where two loops of the butterfly pass close to each other, the
+nearest samples in space can lie on the other strand. A needle fitted to that neighbourhood points
+across the gap instead of along the path. `knn(points, k, window = 4)` only counts samples within
+four steps in time as neighbours, so each neighbourhood stays on its own strand. Here are the same
+needles with neighbours chosen by space alone:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/geometry_from_disk/topo_splats_crossings.png" wait="25.0" capture="box" open-outputs="true" padding="20"}
+val path = TopoSplats.lorenz()
+val layout = TopoSplats.normalized(TopoSplats.pca(path.high))
+val spatial = TopoSplats.knn(path.high, 6) // nearest in space only, no time window
+val crossed = TopoSplats.fit(path.high, layout, spatial, surface = 0.0, scale = 0.7)
+showImage(
+    TopoSplats.render(TopoSplats.pack(crossed, path.t), path.size, Vector3f(0f, 0f, 3.4f), 720, 540),
+    720,
+    540,
+    channel = "needles, space only",
+)
+```
+
+![The butterfly as thin needles chosen by space alone: they mostly follow the loops, but where strands pass close together in the right lobe they point every which way, giving a hatched texture](assets/geometry_from_disk/topo_splats_crossings.png)
+
+Most of the path is still a tube, and a thinner one, because a neighbourhood that is free to reach across to a nearby strand is less stretched along the path. But the densely packed inner loops turn to hatching. The sheet in
+the first picture fails differently: discs merge loops that pass close to each other into a surface
+the data does not contain. The regime states what the data is, and the wrong one draws something
+false. Across the whole butterfly, the time window raises the mean alignment between
+needle and path from 0.905 to 0.993 (|cos| of the angle, where 1 means along the path).
+
+The same splats work on a nonlinear projection. A Swiss roll in ten dimensions, laid out in 3D by
+Smile's t-SNE (`TopoSplats.tsne`), unrolls into a curved strip. As dots it is a speckled band; as
+fitted discs it is a continuous sheet:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/geometry_from_disk/topo_splats_roll.png" wait="40.0" capture="box" open-outputs="true" padding="20"}
+val roll = TopoSplats.swissRoll(1500)
+val layout = TopoSplats.tsne(roll) // Smile's exact t-SNE, into 3D
+val fit = TopoSplats.fit(roll.high, layout, TopoSplats.knn(roll.high, 12), surface = 1.0, scale = 0.7)
+
+val eye = Vector3f(0f, 0f, 3f)
+showImage(TopoSplats.render(TopoSplats.packPoints(layout, roll.t), roll.size, eye), 420, 320, channel = "t-SNE as dots")
+showImage(TopoSplats.render(TopoSplats.pack(fit, roll.t), roll.size, eye), 420, 320, channel = "fitted splats")
+```
+
+![Two renders of a t-SNE layout of the Swiss roll, an arched strip coloured yellow through green to purple along the original spiral: first as separate dots with gaps, then as overlapping discs forming one continuous sheet](assets/geometry_from_disk/topo_splats_roll.png)
+
+Where t-SNE tore the data, a neighbourhood that is tight in ten dimensions is spread across the
+layout, and its splat would be huge. `fit` clamps every splat to three times the median size
+(`maxSize`).
+
+??? aside "Does the fit improve the layout? Trustworthiness and continuity against t-SNE"
+
+    Trustworthiness asks whether the layout's neighbours are neighbours in the data; continuity
+    asks whether the data's neighbours stay together in the layout; Stress-1 measures how far
+    pairwise distances are from the data's. `TopoSplatsTest` (`four.topo-splats.smoke`) computes
+    them, with 12 neighbours, for t-SNE layouts before and after `fit` moves the centres:
+
+    | Data | Layout | Trustworthiness | Continuity | Stress-1 |
+    | --- | --- | --- | --- | --- |
+    | Swiss roll | t-SNE | 0.999 | 0.991 | 0.281 |
+    | Swiss roll | after fit | 0.998 | 0.995 | 0.272 |
+    | Lorenz | t-SNE | 1.000 | 0.997 | 0.300 |
+    | Lorenz | after fit | 0.999 | 0.999 | 0.297 |
+
+    t-SNE already keeps neighbourhoods almost perfectly at this scale, so there is little for the
+    centre refinement to repair: continuity rises slightly, trustworthiness falls by a thousandth,
+    and Stress-1 barely moves. The splats change how the layout reads, not how good it is.
+
+??? aside "What this reproduces and what it does not"
+
+    The method is built from the paper's description; no code or figures are reused. The paper
+    projects with UMAP and optimizes three loss terms together. Here the projection is PCA for the
+    butterfly and t-SNE for the roll, and the three terms run as successive geometric passes.
+    Smile's UMAP fails to initialize on this machine (its spectral start needs the ARPACK native
+    library, which does not load on macOS arm64), so t-SNE stands in. The time window on
+    trajectory neighbourhoods is an addition, not from the paper. The Lorenz attractor stands in for
+    the paper's molecular-dynamics trajectory. The smoke test runs on the same butterfly and roll
+    the page draws, with spatial-only neighbourhoods as its negative control.
+
+The [`topo_splats`](agent_transcripts.md#topo_splats) starting point leads with the butterfly and its
+regime slider, then holds the other two boxes above.
+
 ## Play a sequence of splat clouds
 
 Open [Splat sequence streaming](agent_transcripts.md#splat_sequence_streaming) beneath a

@@ -7750,6 +7750,33 @@
         "public/docs/field_probes.md#capture-box=tb_renderer"
       ]
     },
+    "assets/agent_transcripts/topo_splats/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-18T04:35:51.000Z",
+      "channels": 5,
+      "file": "assets/web_publications/topo_splats/document/metadata.edn",
+      "files": {
+        "assets/web_publications/topo_splats/document/metadata.edn": "441ad7228c58bbbbf66e45c5316e59806e187c62323ab9c251f38a34bdd6c140",
+        "assets/web_publications/topo_splats/document/outputs.json": "101756be4702d217cf235b5439ad17fb4f3a8583600644ff23deb797073b5012",
+        "assets/web_publications/topo_splats/outputs/0.html": "81bede49f16760d80689ad559ed7a83af343186b3d61d6c616d47ff8818b92a0",
+        "assets/web_publications/topo_splats/outputs/1.html": "5448d5e1707322b35976552e786028d3da30bac0b892108383fe9577d5374fb0",
+        "assets/web_publications/topo_splats/outputs/2.html": "063267eab3ed1ee437828b4b0930d6b4a50b318fed6c3a23d45ddfa93974d626",
+        "assets/web_publications/topo_splats/outputs/3.html": "a427eca3289acaa0130782e3e6ce08fe1ea3dea6b39933f1ba632fe3b535d82f",
+        "assets/web_publications/topo_splats/outputs/4.html": "40c4f451da388417a9833d9305cfa213ae8f46ce60f8dfb2e424fa7ee4757a7b"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/topo_splats/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/topo_splats.yaml": "01659dde87702ff58171e6d6f47ca24dfb883fd3da39755e65713baa83a34d91",
+        "public/docs/assets/agent_transcripts/topo_splats/guides/geometry_from_disk.md": "394240bb7c4dbe94a1de927717a27d8ae8f0072fbc9649c6cecbc20d6d057d8f",
+        "public/docs/assets/agent_transcripts/topo_splats/metadata.edn": "18fbf4e9a62ae965b0d9aa5124ace7079704431bcfb310b6fbfef8132f95e9f8",
+        "public/docs/assets/agent_transcripts/topo_splats/topo_splats_butterfly_code_.kt": "fec9bd0811ed31f7c1d89eda9b24ac49325d933e5d740b88f7da7ea3c4f657b3",
+        "public/docs/assets/agent_transcripts/topo_splats/topo_splats_crossings_code_.kt": "2c540affb7b3952db2ebc611516f560e5e8a127cd2a7036c6fb2c500b9a7dedd",
+        "public/docs/assets/agent_transcripts/topo_splats/topo_splats_roll_code_.kt": "c9398a090acb33946875498c96c5223e17218dca06e0b68a7d95d25fab542072"
+      }
+    },
     "assets/agent_transcripts/typography_worked_example/metadata.edn": {
       "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
       "capturedAt": "2026-12-15T13:49:52.866Z",
