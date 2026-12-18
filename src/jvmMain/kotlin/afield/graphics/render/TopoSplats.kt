@@ -99,6 +99,44 @@ object TopoSplats {
         return Data(lift(rows, dims, noise, random), DoubleArray(n) { it / (n - 1.0) })
     }
 
+    /**
+     * A Takens delay embedding of a sampled [signal]: [count] rows, row `i` being
+     * `signal[s], signal[s + lag], ..., signal[s + (dims - 1) * lag]` with `s = start + i * stride`.
+     * `t` runs from 0 to 1 along the rows (time).
+     *
+     * A sound becomes a trajectory: a steady tone is a closed loop traced once per period, harmonics
+     * twist and knot the loop, and noise spreads it into a cloud. [lag] in samples sets how far apart
+     * the coordinates look; about a quarter of a period of the fundamental opens a sine into a circle.
+     * Project the rows with [pca] and draw them with [fit] and `knn(..., window = ...)` like any other
+     * trajectory.
+     */
+    fun takens(signal: FloatArray, lag: Int, dims: Int = 8, count: Int = 2000, start: Int = 0, stride: Int = 1): Data {
+        require(lag >= 1 && dims >= 3 && count >= 2 && stride >= 1 && start >= 0) {
+            "need lag >= 1, dims >= 3, count >= 2, stride >= 1, start >= 0; got lag $lag dims $dims count $count stride $stride start $start"
+        }
+        val last = start + (count - 1) * stride + (dims - 1) * lag
+        require(last < signal.size) { "the embedding reads sample $last of a ${signal.size}-sample signal" }
+        val rows = Array(count) { i ->
+            val s = start + i * stride
+            DoubleArray(dims) { k -> signal[s + k * lag].toDouble() }
+        }
+        return Data(rows, DoubleArray(count) { it / (count - 1.0) })
+    }
+
+    /** The first sample of the loudest [window]-sample stretch of [signal] (by summed |x|). */
+    fun loudest(signal: FloatArray, window: Int): Int {
+        require(window in 1..signal.size) { "window $window outside 1..${signal.size}" }
+        var sum = 0.0
+        for (i in 0 until window) sum += abs(signal[i])
+        var best = sum
+        var at = 0
+        for (i in window until signal.size) {
+            sum += abs(signal[i]) - abs(signal[i - window])
+            if (sum > best) { best = sum; at = i - window + 1 }
+        }
+        return at
+    }
+
     private fun lift(rows: Array<DoubleArray>, dims: Int, noise: Double, random: Random): Array<DoubleArray> {
         require(dims >= 3) { "dims must be at least 3, got $dims" }
         // A random orthonormal 3-frame in `dims` dimensions, by Gram-Schmidt on Gaussian columns.
