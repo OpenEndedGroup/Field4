@@ -522,7 +522,7 @@ the needles have widened into discs and the loops fuse into a sheet. In the
 [`topo_splats`](agent_transcripts.md#topo_splats) starting point this number is a slider, and
 dragging it morphs one picture into the other:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/geometry_from_disk/topo_splats_butterfly.png" wait="30.0" capture="box" open-outputs="true" padding="20"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/geometry_from_disk/topo_splats_butterfly.png" wait="30.0" capture="box" open-outputs="true" padding="20" scale="1.5"}
 val path = TopoSplats.lorenz() // about 30 loops, lifted into 10 dimensions
 val layout = TopoSplats.normalized(TopoSplats.pca(path.high))
 // Neighbours must be close in space and within 4 samples in time.
