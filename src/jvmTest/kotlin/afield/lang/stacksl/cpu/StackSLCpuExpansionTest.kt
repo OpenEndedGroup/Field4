@@ -86,6 +86,7 @@ class StackSLCpuExpansionTest {
      * slot's `fieldStats` channel source on the GPU; the CPU backend has no population to measure,
      * so it leaves it unset and the compiler refuses population words there with what to call.
      * `state` is the same for the box's `stateHere` registers: the CPU backend has none.
+     * `invocationKey` is the key the random words hash, which both sides take from `fieldInvocationKey()`.
      */
     @Test
     fun `the CPU backend's stack-auto options match the production expansion path`() {
@@ -94,7 +95,7 @@ class StackSLCpuExpansionTest {
 
         assertEquals(
             setOf("prefix", "entrypoint", "useEntrypointAsRoot", "tolerant", "includeHeader",
-                "declareSamplers", "externalizeConstants", "sampleTextures", "populations", "state"),
+                "declareSamplers", "externalizeConstants", "sampleTextures", "populations", "state", "invocationKey"),
             production.keys,
             "the production stack.auto option set changed; StackSLCpu.stackAutoOptions must follow it"
         )
@@ -119,6 +120,12 @@ class StackSLCpuExpansionTest {
         // and the rest; the CPU backend has no persistent invocations, so it passes none.
         assertTrue("stackAutoState(" in production.getValue("state"), production.getValue("state"))
         assertEquals(null, mine.state)
+
+        // `invocationKey` is per-stage in production (null for a stage with no stable invocation, where the
+        // random words are refused); both sides call the host's `fieldInvocationKey()`, which a slot's stage
+        // include defines on the GPU and `substituteSlot` defines from `fragUV` here.
+        assertTrue("stackAutoInvocationKey(" in production.getValue("invocationKey"), production.getValue("invocationKey"))
+        assertEquals(afield.lang.stacksl.STACKSL_INVOCATION_KEY_CALL, mine.invocationKey)
 
         // And the per-call ones are shaped the same way: one sampler name, `main` as the root.
         assertTrue("listOf(" in production.getValue("sampleTextures"), production.getValue("sampleTextures"))

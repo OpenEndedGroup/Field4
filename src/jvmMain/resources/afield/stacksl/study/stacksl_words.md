@@ -121,6 +121,11 @@ uv 6 * ]sh10 palette saturate
 | Time wave | `0.5c`, `0.5s2`, `0.5tri3p0.2` | amount times a normalized oscillator; number after the modifier is frequency, `p` is phase. |
 | Top amplitude | <code>expr &#124;c1.8p0.2</code> | consume `expr` as amount and multiply by a time/spatial/noise factor. |
 | Top driver | `expr ]wr18` | consume `expr` as the oscillator/noise driver; amplitude is one. |
+| Random scale | `3.r`, `<bar.R` | the token times a [random draw](#random-numbers) in `0..1`: `3 rand *`, `<bar Rand *`. The dot matters: `3r` is still the red channel. |
+| Random spread | `0.5.j`, `0.5.J` | the token times a draw in `-1..1`. |
+| Random distribution | `2.gauss`, `1.expo`, `4.poisson`, `0.3.coin`, `6.dice` | the token as the scale of `gauss` and `expo`, or the operand of `poisson`, `coin` and `dice`. Capitalise for a fixed draw: `2.Gauss`. |
+| Random range | `0.2..0.8.r`, `1..3.R` | a uniform draw between the two numbers. |
+| Random stream | `3.R@1`, `Rand@1` | draw from stream 1, shared by every token that names it. |
 
 ## Modifier alphabet
 
@@ -349,6 +354,39 @@ input 8 * [0,0,0.1,0.3] t * phnoise x 0.5 * 0.5 +
 : churn >k <k z 0.5 - <k w * ;              # each wave drifts at its own speed
 'churn input 8 * qnoise x 0.5 * 0.5 +       # noise that changes without sliding
 ```
+
+## Random numbers
+
+These words give every pixel, vertex or particle a number of its own. Lowercase words draw a new number whenever the input's `.w` changes, which by the input convention is every frame. Capitalised words draw once: the same invocation gets the same number every frame.
+
+```stacksl
+Rand x                              # a fixed grey per pixel
+rand x                              # drawn again every frame, like TV static
+0.3 Coin                            # a fixed 30% of pixels lit
+input xyz 0.02 jitter * +           # a particle position that shivers
+1.R .>p90                           # exactly a tenth of the particles, the same tenth every frame (needs fieldStats)
+```
+
+| Word | Stack | Pushes |
+| --- | --- | --- |
+| `rand`, `Rand` | `-- u` | uniform `0..1`. |
+| `jitter`, `Jitter` | `-- s` | uniform `-1..1`. |
+| `gauss`, `Gauss` | `-- z` | standard normal: mean 0, standard deviation 1. |
+| `expo`, `Expo` | `-- t` | exponential with mean 1, for waiting times and sizes with a long tail. |
+| `poisson`, `Poisson` | `mean -- n` | a whole-number count with that mean; short form 1. Above 30 it is the normal approximation, rounded. |
+| `coin`, `Coin` | `p -- mask` | 1 with probability `p`, otherwise 0; short form 0.5. |
+| `dice`, `Dice` | `n -- k` | a whole number from 0 to `n - 1`; short form 6. |
+| `either`, `Either` | `a b p -- v` | `a` with probability `p.x`, otherwise `b`, the whole `vec4` at once; short form `p` 0.5. |
+| `sphere`, `Sphere` | `-- dir` | a direction, uniform over the unit sphere, in `.xyz`; `.w` is 0. |
+| `ball`, `Ball` | `-- v` | a point uniform inside the unit ball. |
+| `disc`, `Disc` | `-- v` | a point uniform inside the unit disc, in `.xy`. |
+| `hold` | `period -- u` | a uniform draw that changes every `period` of `.w`, each invocation at its own moment rather than all at once; short form 1. |
+| `wander` | `rate -- v` | a smooth random signal in `0..1` that changes `rate` times per unit of `.w`; short form 1. |
+| `walk` | `step -- v` | a random walk: every frame adds `step` times a `gauss` draw to a sum the invocation keeps. It needs a state block, as [`follow`](#state-from-frame-to-frame) does. |
+| `id` | `-- key` | the invocation's key in `.xy`, the thing every draw hashes. |
+| `pquant` | `v u -- s` | the value at quantile `u.x` of last frame's `v`s. Needs a `fieldStats` block, as the [population words](#population-statistics) do. |
+| `pdraw`, `Pdraw` | `v -- s` | a value drawn from last frame's `v`s: `v rand pquant`. `Pdraw` gives each invocation a fixed quantile. |
+| `pnormal`, `Pnormal` | `v -- s` | a normal draw with the population's mean and spread: `pmean + psd * gauss`. |
 
 ## Color spaces
 

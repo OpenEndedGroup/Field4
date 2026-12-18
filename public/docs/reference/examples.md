@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-260 source file(s), 839 public symbol(s), 379 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+261 source file(s), 843 public symbol(s), 382 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -3186,6 +3186,22 @@ Verifies that evolving a StackSL program toward a picture finds programs that lo
 | Declaration | Summary |
 | --- | --- |
 | <a id="stackslevolvegallery-kt--stackslevolvegallery--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/stacksl/StackSLEvolveGallery/#L694) |  |
+
+## StackSLRandomPreview.kt { #stackslrandompreview-kt }
+
+`src/jvmMain/kotlin/afield/examples/stacksl/StackSLRandomPreview.kt` — [read the source](source/jvmMain/afield/examples/stacksl/StackSLRandomPreview/)
+
+### StackSLRandomPreview { #stackslrandompreview-kt-stackslrandompreview }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">StackSLRandomPreview</span></code>](source/jvmMain/afield/examples/stacksl/StackSLRandomPreview/#L23)
+
+Draws the figure for StackSL's random words on the CPU backend: what changes between two moments a twentieth of a second apart, for `rand`, `Rand`, `hold` and `wander`.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="stackslrandompreview-kt--stackslrandompreview--programs"></a>[<code class="highlight"><span class="k">val</span> <span class="nc">PROGRAMS</span></code>](source/jvmMain/afield/examples/stacksl/StackSLRandomPreview/#L32) | The programs, one per column, each reduced to one lane so a draw reads as a grey. |
+| <a id="stackslrandompreview-kt--stackslrandompreview--changedshare"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">changedShare</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nc">CpuRaster</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nc">CpuRaster</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/examples/stacksl/StackSLRandomPreview/#L43) | The share of invocations whose draw changed between `a` and `b`. |
+| <a id="stackslrandompreview-kt--stackslrandompreview--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/stacksl/StackSLRandomPreview/#L47) |  |
 
 ## StackSLSmokeTest.kt { #stackslsmoketest-kt }
 

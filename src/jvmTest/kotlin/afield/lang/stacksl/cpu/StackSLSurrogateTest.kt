@@ -183,7 +183,7 @@ class StackSLSurrogateTest {
     // -- M1: which words gain a gradient, and which of those gains are real -----------------------
 
     @Test
-    fun `the surrogate unblocks twelve words and two of the twelve are fictitious`() {
+    fun `the surrogate unblocks fourteen words and two of the fourteen are fictitious`() {
         val words = stackSLDocumentableWords.sorted()
         assertTrue(words.size > 300, "expected the whole vocabulary, got ${words.size}")
 
@@ -941,13 +941,15 @@ class StackSLSurrogateTest {
         /**
          * Measured: the twelve words the surrogate reaches — ten by STEP, two by STAIRCASE, none by
          * SIGN. `all/and/any/not/or/band/if/select` reach it because they lower to a `step` call.
+         * The random words added two (2026-12-19): `coin` by STEP, as it lowers to `step(p, u)`, and
+         * `hold` by STAIRCASE, as its draw changes at `floor(t / period + phase)`.
          */
         val UNBLOCKED_LEDGER = setOf(
-            "all", "and", "any", "band", "ceil", "floor", "if", "not", "or", "select", "step", "threshold"
+            "all", "and", "any", "band", "ceil", "coin", "floor", "hold", "if", "not", "or", "select", "step", "threshold"
         )
 
         /**
-         * Of those twelve, the two where the true loss does **not** move at any width or resolution:
+         * Of those fourteen, the two where the true loss does **not** move at any width or resolution:
          * both render an image pinned at 1.0, so the still template's `clamp(c, 0.0, 1.0)` has
          * already erased the jump the surrogate is standing on. Pinned separately because an
          * unblocked count that includes them overstates the result.

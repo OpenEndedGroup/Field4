@@ -73,6 +73,41 @@ val INVOCATION_STATE_STAGES = setOf(
 )
 
 /**
+ * The GLSL that defines `vec2 fieldInvocationKey()` for a shader of [stage], which StackSL's random words
+ * (`rand`, `Rand`, `3.r`, …) hash; null for a stage with no stable invocation. Guarded, so two slots of
+ * one shader share one copy.
+ *
+ * A shader that defines `FIELD_INVOCATION_ID` keys by it, split into its low and high sixteen bits so
+ * each half is exact as a float: the id per-invocation state and the population sample use. Otherwise a
+ * fragment shader keys by its pixel, so the key survives a resize; a vertex shader by its vertex and
+ * instance; compute, mesh and task shaders by the global invocation id the state block numbers from.
+ */
+fun invocationKeyIncludeSource(stage: ShaderKind?): String? {
+    val fallback = when (stage) {
+        ShaderKind.FRAGMENT_SHADER -> "return floor(gl_FragCoord.xy);"
+        ShaderKind.VERTEX_SHADER -> "return vec2(float(gl_VertexIndex), float(gl_InstanceIndex));"
+        ShaderKind.COMPUTE_SHADER, ShaderKind.MESH_SHADER, ShaderKind.TASK_SHADER, null -> {
+            val id = ShaderInvocationState.defaultId(ShaderKind.COMPUTE_SHADER)
+            "uint fieldKeyId = $id; return vec2(float(fieldKeyId & 65535u), float(fieldKeyId >> 16u));"
+        }
+        else -> return null
+    }
+    return """
+        #ifndef FIELD_INVOCATION_KEY_GLSL
+        #define FIELD_INVOCATION_KEY_GLSL
+        vec2 fieldInvocationKey() {
+        #ifdef FIELD_INVOCATION_ID
+            uint fieldKeyId = uint(FIELD_INVOCATION_ID);
+            return vec2(float(fieldKeyId & 65535u), float(fieldKeyId >> 16u));
+        #else
+            $fallback
+        #endif
+        }
+        #endif
+    """.trimIndent() + "\n"
+}
+
+/**
  * The state blocks the modules [modules] use, each once, so a render pass can bring their frame number
  * up to date before it begins. A module counts when its shaders declare the register buffer, which only
  * a slot that names a register does.

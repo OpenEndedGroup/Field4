@@ -2,9 +2,9 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # KDoc worklist
 
-The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 28852 of 47328 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
+The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 28864 of 47341 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
 
-**2128 undocumented entry points** (types, top-level functions and values) and 15542 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
+**2128 undocumented entry points** (types, top-level functions and values) and 15543 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
 
 Ranking is by payoff, from signals the generator already has: files that a worked example page demonstrably calls come first, then types before functions before values, then the widest gaps. Write the KDoc next to the declaration, then run `./gradlew generateCodebaseReference` — the reference pages and this list both follow from the source.
 
@@ -31,7 +31,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [RectSLStudyTools.kt](../src/jvmMain/kotlin/afield/lang/rectsl/study/RectSLStudyTools.kt) | Languages | rectsl_conversation | 14 | 17 | 21% |
 | [SolidStudies.kt](../src/jvmMain/kotlin/afield/lang/solidsl/study/SolidStudies.kt) | Graphics | solid_conversation | 13 | 23 | 40% |
 | [StackSLStudyTools.kt](../src/jvmMain/kotlin/afield/lang/stacksl/study/StackSLStudyTools.kt) | Languages | stacksl_conversation | 13 | 16 | 21% |
-| [StackSL.kt](../src/jvmMain/kotlin/afield/lang/stacksl/StackSL.kt) | Languages | stacksl_examples | 12 | 57 | 30% |
+| [StackSL.kt](../src/jvmMain/kotlin/afield/lang/stacksl/StackSL.kt) | Languages | stacksl_examples | 12 | 57 | 31% |
 | [Oscillators.kt](../src/jvmMain/kotlin/afield/audio/synth/Oscillators.kt) | Synthesis | explainer_sound, spectral_examples, waveform_morph | 12 | 42 | 42% |
 | [ThreeJsViewer.kt](../src/jvmMain/kotlin/afield/graphics/three/ThreeJsViewer.kt) | Graphics | three_output, fline_examples | 11 | 76 | 40% |
 | [PuppetBrowser.kt](../src/jvmMain/kotlin/afield/media/browser/PuppetBrowser.kt) | Imaging | puppet_browser | 11 | 70 | 10% |
@@ -1300,6 +1300,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [SonicPiPatternProbe.kt](../src/jvmMain/kotlin/afield/examples/sonicpi/SonicPiPatternProbe.kt) | Examples | — | 0 | 1 | 50% |
 | [SonicPiSoundDocs.kt](../src/jvmMain/kotlin/afield/examples/sonicpi/SonicPiSoundDocs.kt) | Examples | — | 0 | 1 | 66% |
 | [StackSLEvolveGallery.kt](../src/jvmMain/kotlin/afield/examples/stacksl/StackSLEvolveGallery.kt) | Examples | — | 0 | 1 | 50% |
+| [StackSLRandomPreview.kt](../src/jvmMain/kotlin/afield/examples/stacksl/StackSLRandomPreview.kt) | Examples | — | 0 | 1 | 75% |
 | [VolumetricNoisePreview.kt](../src/jvmMain/kotlin/afield/examples/stacksl/VolumetricNoisePreview.kt) | Examples | — | 0 | 1 | 66% |
 | [AlifeEvolveGallery.kt](../src/jvmMain/kotlin/afield/examples/stdlib/AlifeEvolveGallery.kt) | Examples | — | 0 | 1 | 50% |
 | [AlifeGallery.kt](../src/jvmMain/kotlin/afield/examples/stdlib/AlifeGallery.kt) | Examples | — | 0 | 1 | 50% |
