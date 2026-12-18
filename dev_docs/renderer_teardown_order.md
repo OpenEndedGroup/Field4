@@ -146,6 +146,16 @@ box with `launch @rend --no-fail-on-error` first, and the action then launched o
 reported `ok: true`. This was a diagnostic workaround for that run; inspect current diagnostics
 and renderer liveness rather than treating a waived verdict as a successful launch.
 
+## A child run while its renderer is stopped (2026-12-19)
+
+Measured on `ac060ff503`: re-launching a running renderer box keeps the same `Renderer`
+(`once.renderer` finds it), and stop-then-launch builds a new one that a child finds by itself on its
+next run (identity hashes differ, `running=true`). The only failing order is running a child
+*between* the stop and the relaunch, which threw a bare `must pass in a value for context parameter
+…Renderer`. `missingContextMessage` (`Mesh_context.kt`) now names the stopped renderer box above the
+child and its `relaunch-stopped-dependents` action when present; pinned by
+`MissingRendererMessageTest`. Demo: `dev_docs/agents/transcripts/renderer_relaunch.yaml`.
+
 ## Why: the crash
 
 `hs_err_pid53825.log` (2026-09-23, worktree `2026-09-23-2-gpu-dual-quaternion-skinning`): a

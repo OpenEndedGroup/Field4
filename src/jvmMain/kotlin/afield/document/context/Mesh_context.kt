@@ -1,6 +1,7 @@
 package afield.document.context
 
 import afield.document.graph.Box
+import afield.app.commands.actions
 import afield.runtime.completion.CompletesWith
 import afield.runtime.completion.ContextVariableNames
 import afield.document.context.ContextResolution
@@ -81,7 +82,50 @@ inline fun <reified A> fromContext(defaultValue: A? = null, includeLocalVariable
     )
     if (found != null) return found.value as A
     if (defaultValue != null) return defaultValue as A
-    throw IllegalArgumentException("must pass in a value for context parameter ${A::class.java.name}")
+    throw IllegalArgumentException(missingContextMessage(f, A::class.java))
+}
+
+/**
+ * The message [fromContext] throws when nothing up the parent chain of [box] holds a [type].
+ *
+ * It starts with the long-standing `must pass in a value for context parameter <type>` and then
+ * says why, for the case that dominates in practice: a [Renderer] lookup beneath a renderer box
+ * that is not running. Stopping a renderer box (directly, or as the first half of a stop-and-relaunch)
+ * removes its `renderer` property and stops the boxes beneath it; a child run before the renderer
+ * box is launched again finds nothing. A renderer box is recognised by the
+ * `relaunch-stopped-dependents` action its teardown left (see `dev_docs/renderer_teardown_order.md`)
+ * or by code that constructs a `Renderer(`. Relaunching the renderer box, or running that action,
+ * is the fix; a child that runs afterwards finds the new renderer on its own, with no change to its
+ * code.
+ */
+fun missingContextMessage(box: Box, type: Class<*>): String {
+    val base = "must pass in a value for context parameter ${type.name}"
+    if (type != Renderer::class.java) return base
+    val ancestors = LinkedHashSet<Box>()
+    val queue = ArrayDeque<Box>(runCatching { box.parents.toList() }.getOrDefault(emptyList()))
+    while (queue.isNotEmpty() && ancestors.size < 256) {
+        val b = queue.removeFirst()
+        if (b === box || !ancestors.add(b)) continue
+        runCatching { b.parents.toList() }.getOrNull()?.let { queue.addAll(it) }
+    }
+    fun label(b: Box) = "'" + b.name.ifBlank { b.id } + "'"
+    val rendererBoxes = ancestors.filter { b ->
+        runCatching { b.actions.containsKey("relaunch-stopped-dependents") }.getOrDefault(false) ||
+            ((b.getPropertyRaw("code") as? String)?.contains("Renderer(") == true)
+    }
+    if (rendererBoxes.isNotEmpty()) {
+        val owner = rendererBoxes.first()
+        val canRelaunch = runCatching { owner.actions.containsKey("relaunch-stopped-dependents") }.getOrDefault(false)
+        return "$base: the renderer box ${label(owner)} above ${label(box)} holds no renderer right now " +
+            "(it was stopped, or has not been launched). Launch ${label(owner)} first, then run this box again" +
+            (if (canRelaunch) ", or run its 'relaunch-stopped-dependents' action to start it and every box its stop stopped" else "")
+    }
+    val roots = ancestors.filter { it.name.isNotBlank() }
+    return if (roots.isEmpty())
+        "$base: no box above ${label(box)} holds a Renderer; connect it beneath a launched renderer box"
+    else
+        "$base: none of the boxes above ${label(box)} (${roots.take(6).joinToString { label(it) }}) holds a Renderer; " +
+            "connect it beneath a launched renderer box"
 }
 
 /**

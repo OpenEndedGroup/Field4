@@ -1031,6 +1031,8 @@ object DemoTranscriptExecSmokeTest {
         // Real Vulkan/OpenXR rendering; binocular depth additionally requires HTC eye hardware.
         "openxr_eye_intersection",
         "afield_four_traditional_triangle",
+        // Stops and relaunches the renderer parent, then runs its triangle child again (a window).
+        "renderer_relaunch",
         // Shader code keys: a renderer parent and a draw box whose fragment a MIX keyframe rewrites;
         // the native-window capture is in keyframer_examples.md.
         "keyframe_shader_mix",

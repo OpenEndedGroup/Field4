@@ -1,0 +1,129 @@
+name: renderer_relaunch
+description: 'Stop and relaunch the renderer box, then run its child again: the child finds the new Renderer and draws its triangle in the new window.'
+docs:
+- page: afield_four_graphics.md#stopping-the-renderer
+  why: What stopping and relaunching a renderer box does to the boxes beneath it.
+operations:
+- create:
+    box: agent_graphics_context
+    name: renderer
+    frame:
+      x: 40.0
+      y: 40.0
+      w: 300.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.graphics.vulkan.util.Options
+
+        prop<Window>(window)
+        prop<Renderer>(renderer)
+
+        Options.enableHDR = false
+        Options.profiling = false
+
+        once.renderer {
+            window = Window("Field")
+            Renderer(window)
+        }
+
+        println("agent graphics renderer ready")
+        start(renderer::run)
+- launch:
+    box: agent_graphics_context
+    property: code
+    type: code
+    strand: renderer
+    code: |
+      import afield.graphics.vulkan.util.Options
+
+      prop<Window>(window)
+      prop<Renderer>(renderer)
+
+      Options.enableHDR = false
+      Options.profiling = false
+
+      once.renderer {
+          window = Window("Field")
+          Renderer(window)
+      }
+
+      println("agent graphics renderer ready")
+      start(renderer::run)
+- wait:
+    frames: 3
+- create:
+    box: relaunch_triangle
+    name: triangle beneath the renderer
+    frame:
+      x: 40.0
+      y: 200.0
+      w: 320.0
+      h: 100.0
+    properties:
+      vertex: |
+        #version 450
+        layout (location = 0) in vec3 pos;
+
+        layout (location = 1) in vec4 col;
+        layout (location = 0) out vec4 fcol;
+
+        void main()
+        {
+            fcol = col;
+            gl_Position = vec4(pos, 1);
+        }
+      fragment: |
+        #version 450
+        layout(location = 0) out vec4 uFragColor;
+
+        layout(location = 0) in vec4 fcol;
+        void main()
+        {
+            uFragColor = vec4(1.0, 0.8, 0.4, 1.0) * fcol;
+        }
+      code: |
+        // A module is one draw pipeline: this box's `vertex` and `fragment` shaders plus the meshes it
+        // draws. `renderer` is inherited from the renderer parent box, and `+=` puts the module on screen.
+        renderer += moduleHere {
+            primitiveType = triangle_strip
+
+            // A mesh holds vertex buffers whose names come from the vertex shader's `in` attributes
+            // (`pos`, `col`), plus the index buffer `tri`. Re-running the box replaces it by name.
+            +Mesh("my mesh") {
+                // Room for 3 vertices and 3 indices; inside, `pos`, `col` and `tri` append data.
+                set(3, 3) {
+                    // x, y, z for each of the three corners, in clip space (-1..1)
+                    pos.add(0, 0, 0, 0.5, 0, 0, 0.5, 0.5, 0)
+
+                    // one RGBA colour per vertex, `it` running 0, 1, 2
+                    3 {
+                        col.add(0, it / 3.0, 1 - it / 3.0, 1)
+                    }
+                    tri.add(0, 1, 2)
+                }
+            }
+        }
+- connect:
+    parent: agent_graphics_context
+    child: relaunch_triangle
+- &id001
+  launch:
+    box: relaunch_triangle
+    property: code
+    strand: relaunch_triangle
+- wait:
+    frames: 30
+- stop:
+    box: agent_graphics_context
+- wait:
+    seconds: 3
+- launch:
+    box: agent_graphics_context
+    property: code
+    strand: renderer
+- wait:
+    frames: 3
+- *id001
+- wait:
+    frames: 30
