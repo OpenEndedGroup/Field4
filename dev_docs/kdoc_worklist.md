@@ -2,9 +2,9 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # KDoc worklist
 
-The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 28841 of 47270 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
+The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 28848 of 47324 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
 
-**2122 undocumented entry points** (types, top-level functions and values) and 15501 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
+**2128 undocumented entry points** (types, top-level functions and values) and 15542 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
 
 Ranking is by payoff, from signals the generator already has: files that a worked example page demonstrably calls come first, then types before functions before values, then the widest gaps. Write the KDoc next to the declaration, then run `./gradlew generateCodebaseReference` — the reference pages and this list both follow from the source.
 
@@ -432,6 +432,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [LinalgSerialization.kt](../src/jvmMain/kotlin/afield/document/persistence/LinalgSerialization.kt) | Workspace | — | 6 | 15 | 4% |
 | [LlmBridge.kt](../src/jvmMain/kotlin/afield/ai/models/LlmBridge.kt) | AI4 | — | 6 | 9 | 34% |
 | [SimpleSpatialAudio.kt](../src/jvmMain/kotlin/afield/audio/engine/SimpleSpatialAudio.kt) | Audio | — | 5 | 79 | 24% |
+| [VoiceFrontEnd.kt](../src/jvmMain/kotlin/afield/ai/models/VoiceFrontEnd.kt) | AI4 | — | 5 | 41 | 13% |
 | [ForthInterpreter.kt](../src/jvmMain/kotlin/afield/lang/forth/ForthInterpreter.kt) | Languages | — | 5 | 38 | 17% |
 | [Spectral.kt](../src/jvmMain/kotlin/afield/audio/synth/Spectral.kt) | Synthesis | — | 5 | 32 | 33% |
 | [VisionMetal.kt](../src/jvmMain/kotlin/afield/graphics/visionos/VisionMetal.kt) | Graphics | — | 5 | 30 | 50% |
@@ -663,6 +664,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [executing.kt](../src/jvmMain/kotlin/afield/app/server/executing.kt) | Workspace | — | 1 | 0 | 0% |
 | [h2explorer.kt](../src/jvmMain/kotlin/afield/app/server/h2explorer.kt) | Workspace | — | 1 | 0 | 0% |
 | [keyframeBrowsing.kt](../src/jvmMain/kotlin/afield/app/server/keyframeBrowsing.kt) | Workspace | — | 1 | 0 | 50% |
+| [voicePage.kt](../src/jvmMain/kotlin/afield/app/server/voicePage.kt) | Workspace | — | 1 | 0 | 0% |
 | [CeresArchitecturalDslSmoke.kt](../src/jvmMain/kotlin/afield/examples/ceres/CeresArchitecturalDslSmoke.kt) | Examples | — | 1 | 0 | 0% |
 | [CeresCanonicalVerification.kt](../src/jvmMain/kotlin/afield/examples/ceres/CeresCanonicalVerification.kt) | Examples | — | 1 | 0 | 0% |
 | [CeresExpressionCost.kt](../src/jvmMain/kotlin/afield/examples/ceres/CeresExpressionCost.kt) | Examples | — | 1 | 0 | 0% |
@@ -1538,4 +1540,4 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | `DirtSampleLibrary` | class | `src/jvmMain/kotlin/afield/audio/synth/DirtSamples.kt:218` |
 | `DirtSamplePlayer` | class | `src/jvmMain/kotlin/afield/audio/synth/DirtSamples.kt:356` |
 
-…and **2002 more** undocumented entry points not listed here. This section is capped at 120 so it stays a worklist rather than a dump; the per-file table above is complete.
+…and **2008 more** undocumented entry points not listed here. This section is capped at 120 so it stays a worklist rather than a dump; the per-file table above is complete.
