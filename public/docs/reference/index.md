@@ -742,7 +742,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**47255 public symbols across 2091 source files**, 28829 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**47270 public symbols across 2092 source files**, 28841 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -755,7 +755,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 67 | 2813 | 2166 (76%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 30 | 1441 | 702 (48%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 512 | 12331 | 8025 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 513 | 12346 | 8037 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -1377,6 +1377,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>path/<wbr></small> [FLineEditing.kt](graphics.md#flineediting-kt) | Graphics | 3 | 0 | The server side of an editable `Box.lines(..., editable = true)` drawing: an edit session per widget that applies the browser's point drags and new strokes to the live `FLine`s. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>path/<wbr></small> [FLineExact.kt](graphics.md#flineexact-kt) | Graphics | 5 | 5 | Curve-preserving boolean operations and cubic offsets for `FLine`, in the manner of Paper.js. | [FLine examples (Field graphics)](../fline_examples.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>path/<wbr></small> [FLineGaussianProcess.kt](graphics.md#flinegaussianprocess-kt) | Graphics | 35 | 16 | Gaussian-process curves: fit a GP to an `FLine` or to points, then draw its mean, samples and uncertainty as lines. | [Drawing with Gaussian processes](../gaussian_processes.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>path/<wbr></small> [FLineGaussianSkin.kt](graphics.md#flinegaussianskin-kt) | Graphics | 15 | 12 |  | [Spatial rules](../spatial_rules.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>path/<wbr></small> [FLineGeometry.kt](graphics.md#flinegeometry-kt) | Graphics | 275 | 129 | Comprehensive computational geometry utilities for FLine operations implemented as extension functions. | [FLine examples (Field graphics)](../fline_examples.md), [Vectorizing line drawings: polyvector fields](../polyvector.md), [Functions to FLine examples (Field graphics)](../functions_examples.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>graphics/<wbr></small> [FLineGeometryExamples.kt](examples.md#flinegeometryexamples-kt) | Examples | 34 | 34 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>path/<wbr></small> [FLineGeometrySmile.kt](graphics.md#flinegeometrysmile-kt) | Graphics | 3 | 3 | Resamples an `FLine` through a fitted curve: `bySmileSplineInterpolating` (Smile cubic spline), `bySmileGaussianProcessInterpolating` (Gaussian process) and `byAkimaInterpolating`. |  |
