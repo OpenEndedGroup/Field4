@@ -715,9 +715,8 @@ For long-term dynamics, think of RGBA as four memories. Use range vectors for ra
 ## Population statistics
 
 In a compute, vertex, fragment, mesh or task shader, a value can be compared with every value the
-same expression took on the previous frame. With one particle per invocation, this paints every
-particle whose speed exceeds last frame's 75th percentile white. As the speeds change, the
-threshold follows them:
+same expression took on the previous frame. With one particle per invocation, this paints the fastest particles white and the
+rest black, and the threshold follows the speeds as they change:
 
 ```diffstatic {data-lang=stacksl}
 black white input length .>p75 select

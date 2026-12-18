@@ -1027,9 +1027,10 @@
       "edited": true
     },
     "public/docs/stacksl_cheatsheet.md": {
-      "blob": "efe8c29397fe9c7f445569b6288b338d53d8673a",
+      "blob": "d2ecb076db153700a2cd046a69e6813c9f59c28b",
       "reviewed": "2026-12-18",
-      "edited": true
+      "edited": true,
+      "note": "Kept the population-statistics introduction verbatim because the study word guide copies it into a generated resource; edited the state-block paragraph."
     },
     "public/docs/stacksl_conversation.md": {
       "blob": "93b6f78dd9e92245dc491c7f14f5887c4075269a",
