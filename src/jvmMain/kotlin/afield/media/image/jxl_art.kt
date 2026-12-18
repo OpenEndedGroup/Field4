@@ -166,6 +166,8 @@ class JxlArtProgram(
     val unsupported: List<String>,
     val gaborish: Boolean = false,
     val epf: Int = 0,
+    val colorTransform: JxlColorTransform = JxlColorTransform.None,
+    val xybFactors: FloatArray = floatArrayOf(65536f, 4096f, 4096f),
 ) {
     /** The first frame's tree, the one most programs consist of. */
     val tree: JxlNode get() = frames.first().tree
@@ -241,7 +243,7 @@ class JxlArtProgram(
      * Returns the samples with the displayed width and height.
      */
     fun displaySamples(): Triple<IntArray, Int, Int> {
-        if (frames.size == 1 && (upsample > 1 || frames[0].splines.isNotEmpty() || gaborish || epf > 0)) return displayFloat()
+        if (frames.size == 1 && (upsample > 1 || frames[0].splines.isNotEmpty() || gaborish || epf > 0 || colorTransform != JxlColorTransform.None)) return displayFloat()
         val samples = decodeSamples()
         val nc = samples.size
         val maxv = (1 shl bitDepth) - 1
@@ -291,13 +293,18 @@ class JxlArtProgram(
         val factor = (1.0 / maxv).toFloat()
         val fw = f.width * k
         val fh = f.height * k
-        val src = Array(nc) { c -> FloatArray(ints[c].size) { ints[c][it] * factor } }
+        val src = JxlColorStages.toFloat(ints, nc, colorTransform, factor, xybFactors)
         if (nc >= 3) {
             if (gaborish) JxlLoopFilters.gaborish(src, f.width, f.height)
             if (epf > 0) JxlLoopFilters.epf(src, f.width, f.height, epf)
         }
         val framePlanes = Array(nc) { c -> if (k > 1) jxlUpsample(src[c], f.width, f.height, k) else src[c] }
         if (f.splines.isNotEmpty()) jxlDrawSplines(framePlanes, fw, fh, f.splines, f.splineQuantizationAdjustment)
+        if (nc >= 3) when (colorTransform) {
+            JxlColorTransform.YCbCr -> JxlColorStages.yCbCrToRgb(framePlanes)
+            JxlColorTransform.XYB -> JxlColorStages.xybToSrgb(framePlanes)
+            JxlColorTransform.None -> {}
+        }
         val w = canvasWidth * k
         val h = canvasHeight * k
         val planes = Array(nc) { FloatArray(w * h) }
@@ -375,6 +382,8 @@ fun parseJxlArt(source: String): JxlArtProgram {
     var splineAdjustment = 1
     var gaborish = false
     var epf = 0
+    var colorTransform = JxlColorTransform.None
+    val xybFactors = floatArrayOf(65536f, 4096f, 4096f)
     val unsupported = linkedSetOf<String>()
     var leafIndex = 0
 
@@ -428,15 +437,16 @@ fun parseJxlArt(source: String): JxlArtProgram {
                 }
                 "Gaborish" -> gaborish = true
                 "EPF" -> epf = int(tok(), "EPF").also { require(it in 0..3) { "Invalid EPF: $it" } }
-                "XYB", "CbYCr", "PQ", "HLG", "Rec2100", "P3", "16BitBuffers", "Animation" -> {
-                    if (t in JXL_UNSUPPORTED_FLAGS) unsupported += t
-                }
+                "XYB" -> colorTransform = JxlColorTransform.XYB
+                "CbYCr" -> colorTransform = JxlColorTransform.YCbCr
+                // Colour-encoding and buffer switches: read, with no effect on the decoded samples here.
+                "PQ", "HLG", "Rec2100", "P3", "16BitBuffers", "Animation" -> {}
                 "Upsample_EC" -> if (tok() != "1") unsupported += t
                 "HiddenChannel", "FloatExpBits" -> { tok(); unsupported += t }
                 "Duration" -> tok()
                 "SplineQuantizationAdjustment" -> splineAdjustment = int(tok(), "SplineQuantizationAdjustment")
                 "AnimationFPS" -> { tok(); tok() }
-                "XYBFactors" -> { repeat(3) { tok() }; unsupported += t }
+                "XYBFactors" -> repeat(3) { xybFactors[it] = tok().let { v -> v.toFloatOrNull() ?: throw IllegalArgumentException("Invalid XYBFactors: $v") } }
                 "Noise" -> { repeat(8) { tok() }; unsupported += t }
                 "Spline" -> {
                     fun float(): Float = tok().let { it.toFloatOrNull() ?: throw IllegalArgumentException("Invalid spline data: $it") }
@@ -480,10 +490,12 @@ fun parseJxlArt(source: String): JxlArtProgram {
     if (frames.size > 1 && frames.any { it.splines.isNotEmpty() }) unsupported += "Spline with NotLast"
     if (frames.any { it.squeeze && max(it.width, it.height) > (128 shl it.groupShift) }) unsupported += "Squeeze across several groups"
     if (frames.size > 1 && (gaborish || epf > 0)) unsupported += "Gaborish or EPF with NotLast"
-    return JxlArtProgram(frames, bitDepth, alpha, orientation, canvasW, canvasH, unsupported.toList(), gaborish, epf)
+    if (frames.size > 1 && colorTransform != JxlColorTransform.None) unsupported += "${colorTransform.name.replace("YCbCr", "CbYCr")} with NotLast"
+    return JxlArtProgram(
+        frames, bitDepth, alpha, orientation, canvasW, canvasH, unsupported.toList(), gaborish, epf, colorTransform, xybFactors,
+    )
 }
 
-private val JXL_UNSUPPORTED_FLAGS: Set<String> = ["XYB", "CbYCr"]
 
 // ---------------------------------------------------------------------------------------------
 // Decoding

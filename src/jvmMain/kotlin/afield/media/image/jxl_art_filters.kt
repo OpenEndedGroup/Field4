@@ -221,3 +221,118 @@ internal object JxlLoopFilters {
         out[2][i] = B * r
     }
 }
+
+/** The frame's colour transform, `XYB` or `CbYCr` in the tree header. */
+enum class JxlColorTransform {
+    /** The channels are RGB (after any `RCT`). */
+    None,
+    /** The channels are libjxl's perceptual XYB, stored as Y, X and B-Y and scaled by `XYBFactors`. */
+    XYB,
+    /** The channels are Cb, Y and Cr (full-range BT.601, JFIF). */
+    YCbCr,
+}
+
+/**
+ * The colour stages of libjxl's render pipeline: integer samples to floats (`dec_modular.cc`,
+ * `ModularImageToDecodedRect`), and the YCbCr and XYB stages (`stage_ycbcr.cc`, `stage_xyb.cc` with
+ * `dec_xyb-inl.h`'s `XybToRgb`), then sRGB encoding (`stage_from_linear.cc`). libjxl v0.12.0,
+ * BSD-3-Clause, Copyright the JPEG XL Project Authors.
+ */
+internal object JxlColorStages {
+    /**
+     * libjxl's dequantisation factors for XYB: `1 / factor`, stored in the frame as a half float of
+     * `128 / factor` (`DequantMatricesSetCustomDC`). `jxl_from_tree`'s defaults are 65536, 4096 and 4096.
+     */
+    fun xybDequant(factors: FloatArray): FloatArray = FloatArray(3) {
+        val dc = 1f / factors[it]
+        java.lang.Float.float16ToFloat(java.lang.Float.floatToFloat16(dc * 128f)) * (1f / 128f)
+    }
+
+    /** Modular channels to float planes: XYB is stored as Y, X, B-Y; everything else is `v / maxval`. */
+    fun toFloat(ints: Array<IntArray>, nc: Int, ct: JxlColorTransform, maxFactor: Float, xybFactors: FloatArray): Array<FloatArray> {
+        if (ct != JxlColorTransform.XYB || nc < 3) return Array(nc) { c -> FloatArray(ints[c].size) { ints[c][it] * maxFactor } }
+        val q = xybDequant(xybFactors)
+        val y = ints[0]
+        return Array(nc) { c ->
+            when (c) {
+                0 -> FloatArray(y.size) { ints[1][it] * q[0] }
+                1 -> FloatArray(y.size) { y[it] * q[1] }
+                2 -> FloatArray(y.size) { (ints[2][it] + y[it]) * q[2] }
+                else -> FloatArray(y.size) { ints[c][it] * maxFactor }
+            }
+        }
+    }
+
+    /** Cb, Y, Cr to R, G, B in place. */
+    fun yCbCrToRgb(p: Array<FloatArray>) {
+        val c128 = 128.0f / 255
+        val crcr = 1.402f
+        val cgcb = -0.114f * 1.772f / 0.587f
+        val cgcr = -0.299f * 1.402f / 0.587f
+        val cbcb = 1.772f
+        val (p0, p1, p2) = Triple(p[0], p[1], p[2])
+        for (i in p0.indices) {
+            val y = p1[i] + c128
+            val cb = p0[i]
+            val cr = p2[i]
+            p0[i] = Math.fma(crcr, cr, y)
+            p1[i] = Math.fma(cgcr, cr, Math.fma(cgcb, cb, y))
+            p2[i] = Math.fma(cbcb, cb, y)
+        }
+    }
+
+    private val inverseOpsin = floatArrayOf(
+        11.031566901960783f, -9.866943921568629f, -0.16462299647058826f,
+        -3.254147380392157f, 4.418770392156863f, -0.16462299647058826f,
+        -3.6588512862745097f, 2.7129230470588235f, 1.9459282392156863f,
+    )
+    private const val OPSIN_BIAS = 0.0037930732552754493f
+
+    /**
+     * XYB to sRGB in place: the inverse opsin transform to linear light (intensity target 255), then
+     * libjxl's sRGB encoding `TF_SRGB::EncodedFromDisplay`. (Its `FastLinearToSRGB`, which
+     * libjxl uses without `JXL_HIGH_PRECISION`, matched neither XYB piece of the gallery against
+     * Homebrew's `djxl` 0.12.0; this one matches both, as exact division does for EPF.)
+     */
+    fun xybToSrgb(p: Array<FloatArray>) {
+        val negBias = -OPSIN_BIAS
+        val biasCbrt = Math.cbrt(negBias.toDouble()).toFloat()
+        // InitSIMDInverseMatrix scales by 255 / intensity target, which jxl_from_tree leaves at 255.
+        val m = FloatArray(9) { inverseOpsin[it] * (255.0f / 255f) }
+        val (p0, p1, p2) = Triple(p[0], p[1], p[2])
+        for (i in p0.indices) {
+            val ox = p0[i]
+            val oy = p1[i]
+            val gr = (oy + ox) - biasCbrt
+            val gg = (oy - ox) - biasCbrt
+            val gb = p2[i] - biasCbrt
+            val mr = Math.fma(gr * gr, gr, negBias)
+            val mg = Math.fma(gg * gg, gg, negBias)
+            val mb = Math.fma(gb * gb, gb, negBias)
+            var r = m[0] * mr
+            var g = m[3] * mr
+            var b = m[6] * mr
+            r = Math.fma(m[1], mg, r); g = Math.fma(m[4], mg, g); b = Math.fma(m[7], mg, b)
+            r = Math.fma(m[2], mb, r); g = Math.fma(m[5], mb, g); b = Math.fma(m[8], mb, b)
+            p0[i] = srgbEncode(r)
+            p1[i] = srgbEncode(g)
+            p2[i] = srgbEncode(b)
+        }
+    }
+
+    private val srgbP = floatArrayOf(-5.135152395e-04f, 5.287254571e-03f, 3.903842876e-01f, 1.474205315e+00f, 7.352629620e-01f)
+    private val srgbQ = floatArrayOf(1.004519624e-02f, 3.036675394e-01f, 1.340816930e+00f, 9.258482155e-01f, 2.424867759e-02f)
+
+    /** `TF_SRGB::EncodedFromDisplay`: a rational polynomial in `sqrt(x)`, odd-symmetric. */
+    fun srgbEncode(v: Float): Float {
+        val x = Math.abs(v)
+        val mag = if (x > 0.0031308f) {
+            val s = Math.sqrt(x.toDouble()).toFloat()
+            var yp = srgbP[4]
+            var yq = srgbQ[4]
+            for (k in 3 downTo 0) { yp = Math.fma(yp, s, srgbP[k]); yq = Math.fma(yq, s, srgbQ[k]) }
+            yp / yq
+        } else x * 12.92f
+        return Math.copySign(mag, v)
+    }
+}
