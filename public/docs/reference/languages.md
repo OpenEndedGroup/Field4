@@ -4,7 +4,7 @@
 
 Field's small languages, from the host side. A box can be *written* in one of them — a per-box property picks the language and a `BoxExecution` runs it, which is how `datalog`, `forth`, `nano`, `morpho`, `clojure`, `python`, FieldML and the two `remotejs` runtimes work — or a program can be *embedded*, a triple-quoted Kotlin string whose first line names the language and whose contents are compiled on the JVM, which is how RectSL and StackSL work. What is documented below is the Kotlin that either shape hands you: the compiler you give a program to, the result and the diagnostics it gives back, and the bridge a running program calls host values through. The notation itself is on the cheatsheets, and that is where the pictures are. Read `Datalog.kt` first — it is the smallest complete example of the shape all of these have, a value you add source to, query, and then ask `why` of — then `DatalogEngine.kt` for what the implementation underneath actually costs, `StackSL.kt` for the compile-and-diagnose surface both embedded languages share, `ForthInterpreter.kt` and `NanoVM.kt` for the two implementations you can read end to end in a sitting, and `HostBridge.kt` for FieldML's reflective JVM bridge — the file to read before wiring any language to Kotlin values. `dev_docs/` carries the map of what a new language has to touch on the way in, in `small_language_anatomy.md`, which is also the guarded list of which languages exist. The prose, with pictures: [Language extensions](../language_extensions.md) for the route decision, then [Datalog](../datalog.md), [RectSL](../rectsl_cheatsheet.md), [StackSL](../stacksl_cheatsheet.md), [FieldML](../fieldml_cheatsheet.md), [MorphoHDL](../morpho_examples.md), [Nano](../nano_examples.md), [Forth](../forth_examples.md) and [Python](../python.md).
 
-144 source file(s), 3581 public symbol(s), 1840 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+145 source file(s), 3586 public symbol(s), 1845 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -3629,14 +3629,14 @@ One completion: a name, its kind, a signature to show beside it, and a line of d
 
 ### MojoCatalog { #mojocatalog-kt-mojocatalog }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">MojoCatalog</span></code>](source/jvmMain/afield/lang/mojo/MojoCatalog/#L16)
+[<code class="highlight"><span class="k">object</span> <span class="nc">MojoCatalog</span></code>](source/jvmMain/afield/lang/mojo/MojoCatalog/#L19)
 
 Completions for a Mojo box, from three places: the names the box itself declares (`def`, `struct`, `var`, `comptime`), Field's prelude (`field.mojo`), and a short list of Mojo's keywords and the standard-library names a box reaches for most. After a `.`, the members of the prelude's `Buffer` and `Lines` and the commonest `List`, `String` and `SIMD` methods.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="mojocatalog-kt--mojocatalog--keywords"></a>[<code class="highlight"><span class="k">val</span> <span class="nc">KEYWORDS</span></code>](source/jvmMain/afield/lang/mojo/MojoCatalog/#L18) |  |
-| <a id="mojocatalog-kt--mojocatalog--complete"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">complete</span><span class="p">(</span><span class="n">code</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">prefix</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">member</span><span class="p">:</span> <span class="nc">Boolean</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MojoCompletion</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/mojo/MojoCatalog/#L91) | Completions for `prefix` in `code`; `member` when the word follows a `.`. |
+| <a id="mojocatalog-kt--mojocatalog--keywords"></a>[<code class="highlight"><span class="k">val</span> <span class="nc">KEYWORDS</span></code>](source/jvmMain/afield/lang/mojo/MojoCatalog/#L21) |  |
+| <a id="mojocatalog-kt--mojocatalog--complete"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">complete</span><span class="p">(</span><span class="n">code</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">prefix</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">member</span><span class="p">:</span> <span class="nc">Boolean</span><span class="p">,</span> <span class="n">server</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MojoLsp</span><span class="p">.</span><span class="nc">Item</span><span class="p">&gt;</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MojoCompletion</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/mojo/MojoCatalog/#L94) | Completions for `prefix` in `code`; `member` when the word follows a `.`. |
 
 ## MojoCompiler.kt { #mojocompiler-kt }
 
@@ -3766,15 +3766,15 @@ Field's JVM and runs it; [`installMojoLanguage`](languages.md#mojolanguage-kt--i
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="mojolanguage-kt--installmojolanguage"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">installMojoLanguage</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L265) |  |
-| <a id="mojolanguage-kt--installmojolanguageplugin"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">installMojoLanguagePlugin</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L279) |  |
-| <a id="mojolanguage-kt--mojotopologyneedsupdating"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">mojoTopologyNeedsUpdating</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="nc">Collection</span><span class="p">&lt;</span><span class="nc">Box</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L283) |  |
+| <a id="mojolanguage-kt--installmojolanguage"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">installMojoLanguage</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L269) |  |
+| <a id="mojolanguage-kt--installmojolanguageplugin"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">installMojoLanguagePlugin</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L283) |  |
+| <a id="mojolanguage-kt--mojotopologyneedsupdating"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">mojoTopologyNeedsUpdating</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="nc">Collection</span><span class="p">&lt;</span><span class="nc">Box</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L287) |  |
 
 ### Top-level values { #mojolanguage-kt-values }
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="mojolanguage-kt--ismojoroot"></a>[<code class="highlight"><span class="k">var</span> <span class="nc">Box</span><span class="p">.</span><span class="n">isMojoRoot</span><span class="p">:</span> <span class="nc">Boolean</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L262) |  |
+| <a id="mojolanguage-kt--ismojoroot"></a>[<code class="highlight"><span class="k">var</span> <span class="nc">Box</span><span class="p">.</span><span class="n">isMojoRoot</span><span class="p">:</span> <span class="nc">Boolean</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L266) |  |
 
 ### MojoExecution { #mojolanguage-kt-mojoexecution }
 
@@ -3794,6 +3794,23 @@ Mojo as a box language: set a box's Main Language to Mojo and its children hold 
 | <a id="mojolanguage-kt--mojoexecution--slidermoved"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">sliderMoved</span><span class="p">(</span><span class="n">box</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">value</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L221) |  |
 | <a id="mojolanguage-kt--mojoexecution--stop"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">stop</span><span class="p">(</span><span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L231) |  |
 | <a id="mojolanguage-kt--mojoexecution--complete"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">complete</span><span class="p">(</span><span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="n">completionRequest</span><span class="p">:</span> <span class="nc">CompletionRequest</span><span class="p">,</span> <span class="n">reply</span><span class="p">:</span> <span class="p">(</span><span class="nc">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L237) |  |
+
+## MojoLsp.kt { #mojolsp-kt }
+
+`src/jvmMain/kotlin/afield/lang/mojo/MojoLsp.kt` — [read the source](source/jvmMain/afield/lang/mojo/MojoLsp/)
+
+### MojoLsp { #mojolsp-kt-mojolsp }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">MojoLsp</span></code>](source/jvmMain/afield/lang/mojo/MojoLsp/#L35)
+
+Completion in Mojo boxes from Mojo's own language server, `mojo-lsp-server`, which comes with the compiler.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojolsp-kt--mojolsp--item"></a>[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">Item</span><span class="p">(</span><span class="k">val</span> <span class="n">label</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">kind</span><span class="p">:</span> <span class="nc">Int</span><span class="o">?</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLsp/#L38) | One completion the server offered. |
+| <a id="mojolsp-kt--mojolsp--executor"></a>[<code class="highlight"><span class="k">val</span> <span class="n">executor</span><span class="p">:</span> <span class="n">java</span><span class="p">.</span><span class="n">util</span><span class="p">.</span><span class="n">concurrent</span><span class="p">.</span><span class="nc">ExecutorService</span></code>](source/jvmMain/afield/lang/mojo/MojoLsp/#L41) | Where completions are worked out, one at a time, away from the socket that asked. |
+| <a id="mojolsp-kt--mojolsp--isavailable"></a>[<code class="highlight"><span class="k">val</span> <span class="n">isAvailable</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/lang/mojo/MojoLsp/#L64) | Whether the server can be started at all. |
+| <a id="mojolsp-kt--mojolsp--complete"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">complete</span><span class="p">(</span><span class="n">id</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">cursor</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Item</span><span class="p">&gt;</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoLsp/#L71) | What the server offers at `cursor` in box `id`'s `code`, or null when there is no server, it did not answer in time, or the box could not be translated. |
 
 ## MojoSource.kt { #mojosource-kt }
 

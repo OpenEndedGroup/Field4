@@ -302,4 +302,27 @@ class MojoBoxTest {
         MojoCompiler.release(second)
         assertTrue(second.unloaded)
     }
+
+    @Test
+    fun theLanguageServerCompletesWhatTheBoxCanReach() {
+        needsMojo()
+        Assume.assumeTrue("mojo-lsp-server is not next to mojo", MojoLsp.isAvailable)
+        fun offered(marked: String): List<String> {
+            val cursor = marked.indexOf('|')
+            val code = marked.replace("|", "")
+            var start = cursor
+            while (start > 0 && (code[start - 1].isLetterOrDigit() || code[start - 1] == '_')) start--
+            val server = assertNotNull(MojoLsp.complete("mojo-lsp-test", code, cursor), "the server answered")
+            return MojoCatalog.complete(code, code.substring(start, cursor), start > 0 && code[start - 1] == '.', server).map { it.name }
+        }
+        // Top-level statements: the server is sent the translated module, the cursor moved into __field_main.
+        val drawing = offered("var l = Lines()\nl.|\nshow(l)\n")
+        assertTrue("move_to" in drawing && "circle" in drawing && "thickness" in drawing, "Lines' members: $drawing")
+        assertTrue(drawing.none { it.startsWith("_") }, "private and dunder members are left out: $drawing")
+        assertEquals(listOf("fill"), offered("var b = buffer(\"x\", 4)\nb.fi|"), "a typed prefix narrows the members")
+        assertTrue("upper" in offered("def main():\n    var s = String(\"hi\")\n    s.up|\n"), "the standard library's types")
+        assertTrue("step_index" in offered("for step_index in range(3):\n    print(step_|)\n"), "the box's own names in scope")
+        // A half-typed name inside a function body once crashed the server on its second parse; it answers each time now.
+        repeat(3) { assertTrue("total_count" in offered("def f():\n    var total_count = 3\n    var y = total_|\n")) }
+    }
 }

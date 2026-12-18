@@ -241,12 +241,16 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
         while (start > 0 && (code[start - 1].isLetterOrDigit() || code[start - 1] == '_')) start--
         val prefix = code.substring(start, cursor)
         val member = start > 0 && code[start - 1] == '.'
-        val candidates = MojoCatalog.complete(code, prefix, member)
-        if (candidates.isEmpty()) return
-        reply(Message("complete").payload(Completion(boundsStart = start, boundsEnd = cursor,
-            metadata = candidates.map { c ->
-                Metadata(icon = c.kind, tail = c.signature ?: c.kind, documentation = c.doc, text = c.name, displayText = c.name)
-            })))
+        // Off the socket's thread: the language server answers in about 0.1 s, or the catalog does after 1.5 s.
+        MojoLsp.executor.execute {
+            val server = if (MojoLsp.isAvailable) runCatching { MojoLsp.complete(inside.id, code, cursor) }.getOrNull() else null
+            val candidates = MojoCatalog.complete(code, prefix, member, server)
+            if (candidates.isEmpty()) return@execute
+            reply(Message("complete").payload(Completion(boundsStart = start, boundsEnd = cursor,
+                metadata = candidates.map { c ->
+                    Metadata(icon = c.kind, tail = c.signature ?: c.kind, documentation = c.doc, text = c.name, displayText = c.name)
+                })))
+        }
     }
 
     private fun clearErrorStatus(inside: Box, reply: (Message) -> Unit, originSession: io.ktor.websocket.WebSocketSession?) {
