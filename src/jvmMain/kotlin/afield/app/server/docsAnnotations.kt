@@ -846,6 +846,7 @@ internal fun Route.installDocsAnnotationRoutes(
     installRefactorPassRoutes(policy)
     installRoutinesRoutes(policy)
     installLlmsRoutes(policy)
+    installVoiceRoutes(policy)
     installDocsSourceFileRoute(policy)
     // Gated like the annotations, and the reason is not the one you would guess.
     //

@@ -137,6 +137,7 @@ mutation; it is a different one.
 | `GET /api/native-libraries-status` | `Server.kt` | loopback + same-site |
 | `GET /api/native-geometry-status` | `Server.kt` | loopback + same-site |
 | `GET /api/welcome-changelog` | `Server.kt` | none |
+| `GET /api/voice-status` | `voicePage.kt` | loopback + same-site |
 | `GET /api/welcome-docs` | `Server.kt` | none |
 | `GET /api/welcome-docs/stream` | `Server.kt` | none |
 | `GET /api/workspace-search` | `Server.kt` | none |

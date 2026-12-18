@@ -63,6 +63,8 @@ internal fun packagePlan(manager: String?, desktop: Boolean, missing: Set<String
             if (missing.any { it in setOf("cargo", "rustc") }) packages += "cargo"
             if ("tracker" in extras) packages += "ffmpeg"
             if ("polyvector" in extras) packages += listOf("libopencv-dev", "libboost-dev", "libeigen3-dev")
+            if ("talk" in extras) packages += listOf("sox", "libsox-fmt-mp3")
+            if ("talk" in extras && "node" in missing) packages += "nodejs"
             if (packages.isNotEmpty()) commands += listOf("sudo", "apt-get", "install", "--") + packages
         }
         "dnf" -> {
@@ -75,6 +77,8 @@ internal fun packagePlan(manager: String?, desktop: Boolean, missing: Set<String
             if (missing.any { it in setOf("cargo", "rustc") }) packages += "cargo"
             if ("tracker" in extras) packages += "ffmpeg-free"
             if ("polyvector" in extras) packages += listOf("opencv-devel", "boost-devel", "eigen3-devel")
+            if ("talk" in extras) packages += "sox"
+            if ("talk" in extras && "node" in missing) packages += "nodejs"
             if (packages.isNotEmpty()) commands += listOf("sudo", "dnf", "install", "--") + packages
         }
         "pacman" -> {
@@ -87,6 +91,8 @@ internal fun packagePlan(manager: String?, desktop: Boolean, missing: Set<String
             if (missing.any { it in setOf("cargo", "rustc") }) packages += "rust"
             if ("tracker" in extras) packages += "ffmpeg"
             if ("polyvector" in extras) packages += listOf("opencv", "boost", "eigen")
+            if ("talk" in extras) packages += "sox"
+            if ("talk" in extras && "node" in missing) packages += "nodejs"
             // Do not refresh only the package index on Arch: that can create a partial upgrade.
             if (packages.isNotEmpty()) commands += listOf("sudo", "pacman", "-S", "--needed", "--") + packages
             if (packages.isNotEmpty()) notes += "Use a fully updated Arch system. If package downloads return 404, update the system normally before retrying."
@@ -106,6 +112,8 @@ internal fun packagePlan(manager: String?, desktop: Boolean, missing: Set<String
             if ("tracker" in extras) packages += "ffmpeg"
             if ("manifold" in extras) packages += "manifold"
             if ("lua" in extras) packages += "luajit"
+            if ("talk" in extras) packages += "sox"
+            if ("talk" in extras && "node" in missing) packages += "node"
             if ("polyvector" in extras) packages += listOf("opencv", "boost", "eigen")
             if (packages.isNotEmpty()) commands += listOf("brew", "install", "--") + packages
             if ("xcrun" in missing) notes += "Apple Command Line Tools: xcode-select --install (finish Apple's dialog, then rerun setup)."
@@ -124,6 +132,7 @@ internal fun packagePlan(manager: String?, desktop: Boolean, missing: Set<String
     }
     if ("python" in extras) notes += "This installs Python prerequisites, not JEP. After launch, select the interpreter in the Python panel and install JEP matching Field's bundled 4.3.1 JAR."
     if ("vulkan" in extras) notes += "Vulkan diagnostics are not a GPU driver. Install the driver for your GPU and check the Vulkan panel after launch."
+    if ("talk" in extras && manager in setOf("apt-get", "dnf", "pacman")) notes += "The voice bridge needs Node 23.5 or newer; check node --version, and if your distribution's is older install a current one from https://nodejs.org or with nvm."
     if ("uv" in missing && manager != "winget") notes += "Install uv using its official instructions before running the selected Python/agent/shader tools: https://docs.astral.sh/uv/getting-started/installation/"
     if ("cl" in missing) notes += "Native Windows builds need Visual Studio C++ Build Tools; rerun setup from its Developer PowerShell so cl.exe is on PATH."
     if (manager == "brew" && "csound" in extras) notes += "Homebrew flex/bison may be keg-only; expose their bin directories on PATH before building Csound."
