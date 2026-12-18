@@ -77,7 +77,8 @@ object MojoSource {
      * script or a notebook cell. Top-level declarations (`def`, `struct`, `from`, `comptime`,
      * decorators, ...) stay where they are; the statements, with the lines indented under them, go
      * in order into the body of a generated `def __field_main() raises`, so `var` at the top level
-     * is local to the run. A box with no top-level statements that defines `main()` runs `main()`.
+     * is local to the run. A `def` with a capture list (`def f[w: Int](i: Int) {var b}:`) closes over
+     * those locals, so it goes into `main` with them. A box with no top-level statements that defines `main()` runs `main()`.
      *
      * The generated entry points are `field_run(table)` and, when the box defines `update`,
      * `field_update(table, dt)`; both report a raised error through the prelude and return 1.
@@ -196,7 +197,7 @@ object MojoSource {
             val continuing = depth > 0 || inTriple != null
             val startsItem = !continuing && line.isNotBlank() && !line[0].isWhitespace() && !line.trimStart().startsWith("#")
             if (startsItem) {
-                current = if (DECLARATION.containsMatchIn(line)) decls else stmts
+                current = if (DECLARATION.containsMatchIn(line) && !capturesFromTheRun(lines, i)) decls else stmts
             } else if (current == null) {
                 current = decls
             }
@@ -226,6 +227,20 @@ object MojoSource {
         }
         // Blank and comment-only lines carried into decls are harmless; drop trailing ones from stmts.
         return decls to stmts
+    }
+
+    /** A `def` header with a capture list, `def f[w: Int](i: Int) {var b}:`. */
+    private val CAPTURING_DEF = Regex("""^def\b[^#]*\)[^:#]*\{[^}]*\}""")
+
+    /**
+     * Whether the item starting at [index] is a nested function that captures the run's variables
+     * — a `def` with a capture list, or decorators directly above one. It closes over top-level
+     * `var`s, which live in the generated `main`, so it has to be defined there too.
+     */
+    private fun capturesFromTheRun(lines: List<String>, index: Int): Boolean {
+        var k = index
+        while (k < lines.size && lines[k].startsWith("@")) k++
+        return k < lines.size && CAPTURING_DEF.containsMatchIn(lines[k])
     }
 
     /** The `@export("name") def f(a: T, ...) abi(.c) -> R:` functions in [code]. */

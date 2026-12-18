@@ -89,6 +89,17 @@ class MojoBoxTest {
     }
 
     @Test
+    fun aFunctionWithACaptureListStaysInMainWithWhatItCaptures() {
+        val module = MojoSource.translate("var b = buffer(\"x\", 8)\n\n@always_inline\ndef halve[w: Int](i: Int) {var b}:\n    b.store(i, b.load[w](i) * 0.5)\n\ndef plain(x: Int) -> Int:\n    return x\n")
+        val lines = module.text.split("\n")
+        val mainAt = lines.indexOf("def __field_main() raises:")
+        assertTrue(lines.indexOf("def plain(x: Int) -> Int:") in 0 until mainAt, module.text)
+        assertTrue(lines.indexOf("    @always_inline") > mainAt, module.text)
+        assertTrue(lines.indexOf("    def halve[w: Int](i: Int) {var b}:") > mainAt, module.text)
+        assertTrue(lines.indexOf("        b.store(i, b.load[w](i) * 0.5)") > mainAt, module.text)
+    }
+
+    @Test
     fun aSelectedExpressionIsPrintedWithTheBoxsDeclarationsInScope() {
         val box = "def sq(x: Int) -> Int:\n    return x * x\n\nprint(sq(3))\n"
         val module = MojoSource.translate("sq(4) + 1", asExpression = true, context = box)
@@ -200,6 +211,35 @@ class MojoBoxTest {
         mojoBuffer("mojo-test-counter", 1)[0] = 0f
         repeat(3) { MojoHost.withBox(box, null) { update.invokeExact(MojoHost.table, 0.016) as Long } }
         assertEquals(3f, mojoBuffer("mojo-test-counter")[0])
+    }
+
+    @Test
+    fun vectorizeRunsOverASharedBuffer() {
+        needsMojo()
+        val (box, out) = capturing("mojo-simd")
+        // The `vectorize` example on public/docs/mojo.md, at a smaller size.
+        val lib = built("""
+            from std.algorithm import vectorize
+            from std.math import sin
+
+            var wave = buffer("mojo-test-wave", 64)
+            for i in range(len(wave)):
+                wave[i] = sin(Float32(i) * 0.1)
+
+            def halve[width: Int](i: Int) {var wave}:
+                wave.store(i, wave.load[width](i) * 0.5)
+
+            vectorize[8](len(wave), halve)
+
+            var peak: Float32 = 0
+            for i in range(len(wave)):
+                peak = max(peak, wave[i])
+            print("peak", peak)
+        """.trimIndent())
+        assertEquals(0L, run(box, lib))
+        val peak = out.printed.single().removePrefix("peak ").toFloat()
+        assertTrue(peak in 0.49f..0.5f, "every sample was halved: $peak")
+        assertEquals((kotlin.math.sin(1.0) * 0.5).toFloat(), mojoBuffer("mojo-test-wave")[10], 1e-6f)
     }
 
     @Test
