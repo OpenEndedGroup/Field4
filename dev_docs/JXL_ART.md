@@ -70,8 +70,10 @@ Ported from libjxl v0.12.0 (the tag matching Homebrew `jpeg-xl` 0.12.0); code in
   Splines are drawn in frame coordinates after upsampling, before the frame is
   placed on the canvas.
 
-Still not implemented (parsed, listed in `JxlArtProgram.unsupported`): `XYB`, `CbYCr`, `Noise`,
-`Gaborish`, `EPF`, `HiddenChannel`, `Upsample` with layers/alpha/FramePos, `Squeeze` across groups.
+Still not implemented (parsed, listed in `JxlArtProgram.unsupported`): `FloatExpBits`, and the
+combinations `Upsample` with layers/alpha/FramePos, `Gaborish`/`EPF`/`XYB`/`CbYCr`/`Spline` with
+layers (libjxl blends those in float, after the colour stage), `Noise` with layers or `Upsample`,
+`HiddenChannel` with `Squeeze`/`DeltaPalette`/`Upsample`. No gallery piece uses one.
 
 ## How it was verified (2026-12-17)
 
@@ -110,3 +112,53 @@ see above).
 `JxlArtTest` gained twelve pieces (Upsample 2/4/8, Squeeze, DeltaPalette, Squeeze+DeltaPalette,
 Spline, Spline+DeltaPalette), pinned to the published files' digests, and small behaviour tests for
 each switch.
+
+## Sweep of 2026-12-19: the render-pipeline switches
+
+Same reference and method as 2026-12-18. 181 -> 192 of 194 exact. `jxl_art_filters.kt` holds the
+new stages, all on the float path (`displayFloat`), in libjxl's pipeline order: int to float
+(XYB permuted, see below) -> Gaborish -> EPF -> upsampling -> splines -> noise -> colour transform ->
+placement -> write (dither for <= 8 bits).
+
+- **Gaborish / EPF** (`stage_gaborish.cc`, `stage_epf.cc`): six pieces. Default (non-custom)
+  LoopFilter weights; `epf_sigma_for_modular` 1, so sigma is `kInvSigmaNum` everywhere; block
+  borders (x or y mod 8 in {0, 7}) use `epf_border_sad_mul`. Each stage mirrors its own input at the
+  frame edges. **Trap:** the source calls `ApproximateReciprocal` (NEON `vrecpe`, 8 bits) for the
+  weight sum unless `JXL_HIGH_PRECISION`; an exact FRECPE emulation matched 0 of 6, plain `1 / w`
+  matched 6 of 6. Homebrew's libjxl behaves as a high-precision build everywhere we looked
+  (also the sRGB curve below, and `kDistanceExp` 5 in splines). EPF stage 0 (`EPF 3`) is written
+  from the source but no piece exercises it.
+- **CbYCr** (`stage_ycbcr.cc`): channel order Cb, Y, Cr; Y gets +128/255; FMA order kept. *Rift*.
+- **XYB** (`dec_modular.cc` ModularImageToDecodedRect, `stage_xyb.cc`, `dec_xyb-inl.h`): the tree's
+  channels are Y, X, B-Y; dequantised by `1/XYBFactors` (default 65536, 4096, 4096) stored as a half
+  float of `128/f`; then XybToRgb with intensity target 255 and **`TF_SRGB::EncodedFromDisplay`**
+  (rational polynomial in sqrt(x)). `FastLinearToSRGB` (the non-high-precision path) matched 0 of 2.
+  *Sun in the sky* (with a spline in XYB space) and *The Organ* (with Gaborish/EPF).
+- **HiddenChannel** (`jxl_from_tree.cc` + `enc_modular.cc`): n extra Optional channels, moved in
+  front of the colours by permutation RCTs (28, 14); `decodeFrame` moves them back after RGB(A).
+  `displaySamples` carries them (djxl's PAM has DEPTH 3+n); `render()` drops them. *Flag of
+  Seychelles*.
+- **Noise** (`dec_noise.cc`, `stage_noise.cc`, `xorshift128plus-inl.h`): per group, 3 planes from
+  one 8-lane xorshift128+, 16-float batches per row; 5x5 high-pass; LUT strength at (Y +- X)/2 even
+  on RGB; default colour correlation (YtoX 0, YtoB 1). **Trap:** `visible_frame_index` is
+  incremented before the frame decodes, so the seed is (1, 0, x0, y0), not (0, 0, ...); with 0 the
+  grain was uncorrelated with djxl's. *Merry jXl-mas!*.
+- **Squeeze across groups**: `decodeFrame` now follows `DecodeGroup`'s shift brackets: channels
+  with min(hshift, vshift) >= 3 go to ModularDC streams over DC-group rectangles (stream
+  `1 + numDc + i`), the rest to ModularAC groups; each rectangle is the group's shifted down, not
+  clipped to the frame first. Verified on two re-encoded Squeeze-only trees (1920x1080, 600x300)
+  and by *Merry jXl-mas!*.
+
+Not reached: *Lovebirds* and *Spliney* still differ by one step in 116 and 132 samples. Ruled out
+on 2026-12-19: Apple libm `logf`/`hypotf` against Java (bit-identical on every input the two pieces
+feed them), segment order, span rounding (diffs are spread across the picture, not at span
+edges), `ContinuousIDCT` lane order, `FastCosf`/`FastErff`, dequantisation order. Untested
+suspects: compiler contraction inside `DrawCentripetalCatmullRomSpline` across the inlined `Point`
+operators, and `SumOfLanes`.
+
+Scratch harness (not committed): extract the 194 sources and `.jxl` files from big_gallery.html
+(zcode is URL-encoded base64url of raw deflate), `djxl` each to PAM, compile the four `jxl_art*.kt`
+files standalone with the Kotlin 2.5 compiler jar from the Gradle cache (stubs for `Img` and the
+completion annotation, `-Xcollection-literals`) and compare `displaySamples()` sample by sample.
+A full sweep takes about four minutes on a loaded machine.
+
