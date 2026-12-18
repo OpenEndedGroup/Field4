@@ -4,7 +4,7 @@
 
 Field's small languages, from the host side. A box can be *written* in one of them — a per-box property picks the language and a `BoxExecution` runs it, which is how `datalog`, `forth`, `nano`, `morpho`, `clojure`, `python`, FieldML and the two `remotejs` runtimes work — or a program can be *embedded*, a triple-quoted Kotlin string whose first line names the language and whose contents are compiled on the JVM, which is how RectSL and StackSL work. What is documented below is the Kotlin that either shape hands you: the compiler you give a program to, the result and the diagnostics it gives back, and the bridge a running program calls host values through. The notation itself is on the cheatsheets, and that is where the pictures are. Read `Datalog.kt` first — it is the smallest complete example of the shape all of these have, a value you add source to, query, and then ask `why` of — then `DatalogEngine.kt` for what the implementation underneath actually costs, `StackSL.kt` for the compile-and-diagnose surface both embedded languages share, `ForthInterpreter.kt` and `NanoVM.kt` for the two implementations you can read end to end in a sitting, and `HostBridge.kt` for FieldML's reflective JVM bridge — the file to read before wiring any language to Kotlin values. `dev_docs/` carries the map of what a new language has to touch on the way in, in `small_language_anatomy.md`, which is also the guarded list of which languages exist. The prose, with pictures: [Language extensions](../language_extensions.md) for the route decision, then [Datalog](../datalog.md), [RectSL](../rectsl_cheatsheet.md), [StackSL](../stacksl_cheatsheet.md), [FieldML](../fieldml_cheatsheet.md), [MorphoHDL](../morpho_examples.md), [Nano](../nano_examples.md), [Forth](../forth_examples.md) and [Python](../python.md).
 
-137 source file(s), 3452 public symbol(s), 1765 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+144 source file(s), 3573 public symbol(s), 1831 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -3572,6 +3572,315 @@ engine command, a softcut command, an `audio.*` level. The design and the covera
 `public/docs/lua.md` ("A norns host").
 
 `src/jvmMain/kotlin/afield/lang/lua/NornsHost.kt` — [read the source](source/jvmMain/afield/lang/lua/NornsHost/)
+
+## MojoBindings.kt { #mojobindings-kt }
+
+Kotlin boxes calling Mojo boxes: [`mojo`](languages.md#mojobindings-kt--mojo) finds a Mojo box's compiled library, [`MojoFunction`](languages.md#mojobindings-kt-mojofunction) calls one of its
+`@export` functions, and [`mojoBuffer`](languages.md#mojobindings-kt--mojobuffer) shares memory with it.
+
+`src/jvmMain/kotlin/afield/lang/mojo/MojoBindings.kt` — [read the source](source/jvmMain/afield/lang/mojo/MojoBindings/)
+
+**Used in:** [Mojo in a Box](../mojo.md)
+
+### Top-level functions { #mojobindings-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojobindings-kt--mojo"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Box</span><span class="p">.</span><span class="nf">mojo</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">MojoBindings</span></code>](source/jvmMain/afield/lang/mojo/MojoBindings/#L140) | The compiled Mojo of the box named `name` in this document, for calling its `@export` functions: `val rms = mojo("kernels")["rms"]`, then `rms(samples, count)`. The box must be a Mojo box that has run. |
+| <a id="mojobindings-kt--mojobuffer"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">mojoBuffer</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">MojoBuffer</span></code>](source/jvmMain/afield/lang/mojo/MojoBindings/#L149) | The shared Float32 buffer `name` with `count` floats, made zeroed if new — the same memory a Mojo box's `buffer(name, count)` sees. |
+| [<code class="highlight"><span class="k">fun</span> <span class="nf">mojoBuffer</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">MojoBuffer</span></code>](source/jvmMain/afield/lang/mojo/MojoBindings/#L152) | The shared Float32 buffer `name` as a Mojo box (or another Kotlin box) made it; throws when there is none. |
+
+### MojoBindings { #mojobindings-kt-mojobindings }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">MojoBindings</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">val</span> <span class="n">box</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="k">val</span> <span class="n">library</span><span class="p">:</span> <span class="nc">MojoLibrary</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoBindings/#L24)
+
+The compiled Mojo of `box`, for calling the functions it exports.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojobindings-kt--mojobindings--functions"></a>[<code class="highlight"><span class="k">val</span> <span class="n">functions</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">MojoExport</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/mojo/MojoBindings/#L27) | The box's `@export` functions, by symbol. |
+| <a id="mojobindings-kt--mojobindings--get"></a>[<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">get</span><span class="p">(</span><span class="n">symbol</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">MojoFunction</span></code>](source/jvmMain/afield/lang/mojo/MojoBindings/#L32) | The exported function `symbol`, typed from its Mojo signature. |
+| <a id="mojobindings-kt--mojobindings--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoBindings/#L40) |  |
+
+### MojoFunction { #mojobindings-kt-mojofunction }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">MojoFunction</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">val</span> <span class="n">box</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="k">val</span> <span class="n">export</span><span class="p">:</span> <span class="nc">MojoExport</span><span class="p">,</span> <span class="n">address</span><span class="p">:</span> <span class="nc">MemorySegment</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoBindings/#L53)
+
+One `@export("symbol") def f(...) abi(.c) -> R` function of a Mojo box, callable from Kotlin.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojobindings-kt--mojofunction--invoke"></a>[<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">invoke</span><span class="p">(</span><span class="k">vararg</span> <span class="n">args</span><span class="p">:</span> <span class="nc">Any</span><span class="o">?</span><span class="p">)</span><span class="p">:</span> <span class="nc">Any</span></code>](source/jvmMain/afield/lang/mojo/MojoBindings/#L65) | Call it. Returns the Mojo function's value as a Kotlin `Long`, `Int`, `Float`, `Double` or `Boolean`, or `Unit`. |
+| <a id="mojobindings-kt--mojofunction--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoBindings/#L117) |  |
+
+## MojoCatalog.kt { #mojocatalog-kt }
+
+What the editor offers while typing in a Mojo box: [`MojoCatalog`](languages.md#mojocatalog-kt-mojocatalog).
+
+`src/jvmMain/kotlin/afield/lang/mojo/MojoCatalog.kt` — [read the source](source/jvmMain/afield/lang/mojo/MojoCatalog/)
+
+### MojoCompletion { #mojocatalog-kt-mojocompletion }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">MojoCompletion</span><span class="p">(</span><span class="k">val</span> <span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">kind</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">signature</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span><span class="p">,</span> <span class="k">val</span> <span class="n">doc</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoCatalog/#L8)
+
+One completion: a name, its kind, a signature to show beside it, and a line of documentation.
+
+### MojoCatalog { #mojocatalog-kt-mojocatalog }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">MojoCatalog</span></code>](source/jvmMain/afield/lang/mojo/MojoCatalog/#L16)
+
+Completions for a Mojo box, from three places: the names the box itself declares (`def`, `struct`, `var`, `comptime`), Field's prelude (`field.mojo`), and a short list of Mojo's keywords and the standard-library names a box reaches for most. After a `.`, the members of the prelude's `Buffer` and `Lines` and the commonest `List`, `String` and `SIMD` methods.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojocatalog-kt--mojocatalog--keywords"></a>[<code class="highlight"><span class="k">val</span> <span class="nc">KEYWORDS</span></code>](source/jvmMain/afield/lang/mojo/MojoCatalog/#L18) |  |
+| <a id="mojocatalog-kt--mojocatalog--complete"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">complete</span><span class="p">(</span><span class="n">code</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">prefix</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">member</span><span class="p">:</span> <span class="nc">Boolean</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MojoCompletion</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/mojo/MojoCatalog/#L91) | Completions for `prefix` in `code`; `member` when the word follows a `.`. |
+
+## MojoCompiler.kt { #mojocompiler-kt }
+
+Compiling a [`MojoModule`](languages.md#mojosource-kt-mojomodule) into a shared library and loading it into the JVM: [`MojoCompiler`](languages.md#mojocompiler-kt-mojocompiler) and [`MojoLibrary`](languages.md#mojocompiler-kt-mojolibrary).
+
+`src/jvmMain/kotlin/afield/lang/mojo/MojoCompiler.kt` — [read the source](source/jvmMain/afield/lang/mojo/MojoCompiler/)
+
+### MojoLibrary { #mojocompiler-kt-mojolibrary }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">MojoLibrary</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">val</span> <span class="n">path</span><span class="p">:</span> <span class="nc">Path</span><span class="p">,</span> <span class="k">val</span> <span class="n">module</span><span class="p">:</span> <span class="nc">MojoModule</span><span class="p">,</span> <span class="k">private</span> <span class="k">val</span> <span class="n">lookup</span><span class="p">:</span> <span class="nc">SymbolLookup</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L26)
+
+A box's module compiled and loaded: its entry points, bound as FFM downcalls.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojocompiler-kt--mojolibrary--path"></a><code class="highlight"><span class="k">val</span> <span class="n">path</span><span class="p">:</span> <span class="nc">Path</span></code> |  |
+| <a id="mojocompiler-kt--mojolibrary--module"></a><code class="highlight"><span class="k">val</span> <span class="n">module</span><span class="p">:</span> <span class="nc">MojoModule</span></code> |  |
+| <a id="mojocompiler-kt--mojolibrary--run"></a>[<code class="highlight"><span class="k">val</span> <span class="n">run</span><span class="p">:</span> <span class="nc">MethodHandle</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L34) | `field_run(table) -> status`. |
+| <a id="mojocompiler-kt--mojolibrary--update"></a>[<code class="highlight"><span class="k">val</span> <span class="n">update</span><span class="p">:</span> <span class="nc">MethodHandle</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L40) | `field_update(table, dt) -> status`, when the box defines `update`. |
+| <a id="mojocompiler-kt--mojolibrary--symbol"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">symbol</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">MemorySegment</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L45) | The address of the exported symbol `name`, for [`MojoFunction`](languages.md#mojobindings-kt-mojofunction). |
+
+### MojoBuild { #mojocompiler-kt-mojobuild }
+
+[<code class="highlight"><span class="k">sealed</span> <span class="k">class</span> <span class="nc">MojoBuild</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L49)
+
+What compiling a module gave: a library, or diagnostics.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojocompiler-kt--mojobuild--diagnostics"></a>[<code class="highlight"><span class="k">abstract</span> <span class="k">val</span> <span class="n">diagnostics</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MojoDiagnostic</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L50) |  |
+| <a id="mojocompiler-kt--mojobuild--ok"></a>[<code class="highlight"><span class="k">class</span> <span class="nf">Ok</span><span class="p">(</span><span class="k">val</span> <span class="n">library</span><span class="p">:</span> <span class="nc">MojoLibrary</span><span class="p">,</span> <span class="k">override</span> <span class="k">val</span> <span class="n">diagnostics</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MojoDiagnostic</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">seconds</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">cached</span><span class="p">:</span> <span class="nc">Boolean</span><span class="p">)</span> <span class="p">:</span> <span class="nc">MojoBuild</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L52) |  |
+| <a id="mojocompiler-kt--mojobuild--failed"></a>[<code class="highlight"><span class="k">class</span> <span class="nf">Failed</span><span class="p">(</span><span class="k">override</span> <span class="k">val</span> <span class="n">diagnostics</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MojoDiagnostic</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">raw</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span> <span class="p">:</span> <span class="nc">MojoBuild</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L53) |  |
+
+### MojoCompiler { #mojocompiler-kt-mojocompiler }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">MojoCompiler</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L68)
+
+Builds box modules with `mojo build --emit shared-lib` and loads them.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojocompiler-kt--mojocompiler--cacheroot"></a>[<code class="highlight"><span class="k">val</span> <span class="n">cacheRoot</span><span class="p">:</span> <span class="nc">Path</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L75) |  |
+| <a id="mojocompiler-kt--mojocompiler--preludetext"></a>[<code class="highlight"><span class="k">val</span> <span class="n">preludeText</span><span class="p">:</span> <span class="nc">String</span> <span class="k">by</span> <span class="n">lazy</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L78) | The prelude's text, from the jar. |
+| <a id="mojocompiler-kt--mojocompiler--optimization"></a>[<code class="highlight"><span class="k">val</span> <span class="n">optimization</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L84) | `-O` for box builds: `AFIELD_MOJO_OPT` (0–3), else 3 — Mojo's default. |
+| <a id="mojocompiler-kt--mojocompiler--build"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">build</span><span class="p">(</span><span class="n">module</span><span class="p">:</span> <span class="nc">MojoModule</span><span class="p">)</span><span class="p">:</span> <span class="nc">Future</span><span class="p">&lt;</span><span class="nc">MojoBuild</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L106) | Compile and load `module` on the compiler thread. |
+| <a id="mojocompiler-kt--mojocompiler--isloaded"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">isLoaded</span><span class="p">(</span><span class="n">module</span><span class="p">:</span> <span class="nc">MojoModule</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L109) | Whether `module` is already compiled and loaded, so [`build`](languages.md#mojocompiler-kt--mojocompiler--build) will not start the compiler. |
+| <a id="mojocompiler-kt--mojocompiler--buildnow"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">buildNow</span><span class="p">(</span><span class="n">module</span><span class="p">:</span> <span class="nc">MojoModule</span><span class="p">)</span><span class="p">:</span> <span class="nc">MojoBuild</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L118) | Compile and load `module` on this thread. |
+| <a id="mojocompiler-kt--mojocompiler--prune"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">prune</span><span class="p">(</span><span class="n">days</span><span class="p">:</span> <span class="nc">Long</span> <span class="o">=</span> <span class="mi">14</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/lang/mojo/MojoCompiler/#L179) | Delete cached builds not used for `days` days; returns how many went. Loaded ones stay. |
+
+## MojoHost.kt { #mojohost-kt }
+
+The Kotlin end of `field.mojo`: [`MojoHost`](languages.md#mojohost-kt-mojohost)'s table of upcalls, and [`MojoBuffers`](languages.md#mojohost-kt-mojobuffers), the Float32 arrays Mojo and Kotlin share.
+
+`src/jvmMain/kotlin/afield/lang/mojo/MojoHost.kt` — [read the source](source/jvmMain/afield/lang/mojo/MojoHost/)
+
+### MojoBuffer { #mojohost-kt-mojobuffer }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">MojoBuffer</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">val</span> <span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L39)
+
+A Float32 array in native memory, shared by name between Mojo boxes (`buffer(name, count)`) and Kotlin boxes ([`mojoBuffer`](languages.md#mojobindings-kt--mojobuffer)). Its memory stays put until something asks for the same name with a different count, which makes a fresh, zeroed buffer and frees this one: reading a freed buffer from Kotlin throws rather than reading garbage.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojohost-kt--mojobuffer--segment"></a>[<code class="highlight"><span class="k">val</span> <span class="n">segment</span><span class="p">:</span> <span class="nc">MemorySegment</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L43) | The memory: `count` floats, 64-byte aligned so any SIMD width loads it aligned. |
+| <a id="mojohost-kt--mojobuffer--address"></a>[<code class="highlight"><span class="k">val</span> <span class="n">address</span><span class="p">:</span> <span class="nc">Long</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L46) | Its address, as a Mojo `Int`. |
+| <a id="mojohost-kt--mojobuffer--get"></a>[<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">get</span><span class="p">(</span><span class="n">i</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Float</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L48) |  |
+| <a id="mojohost-kt--mojobuffer--set"></a>[<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">set</span><span class="p">(</span><span class="n">i</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">v</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L50)<span class="sig-overloads">+1 overload · also Float</span> |  |
+| <a id="mojohost-kt--mojobuffer--asfloatbuffer"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">asFloatBuffer</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">FloatBuffer</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L53) | A live view of the same memory. |
+| <a id="mojohost-kt--mojobuffer--tofloatarray"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">toFloatArray</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">FloatArray</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L56) | A copy, as a Kotlin array. |
+| <a id="mojohost-kt--mojobuffer--copyfrom"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">copyFrom</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="nc">FloatArray</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L59) | Copy `values` in from the start. |
+| <a id="mojohost-kt--mojobuffer--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L65) |  |
+
+### MojoBuffers { #mojohost-kt-mojobuffers }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">MojoBuffers</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L69)
+
+Every shared buffer by name: one namespace for the whole Field process.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojohost-kt--mojobuffers--get"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">get</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">MojoBuffer</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L73) | The buffer `name` with `count` floats: the existing one if its count matches, else a fresh zeroed one. |
+| <a id="mojohost-kt--mojobuffers--find"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">find</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">MojoBuffer</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L82) | The buffer `name` as it is, or `null`. |
+| <a id="mojohost-kt--mojobuffers--all"></a>[<code class="highlight"><span class="k">val</span> <span class="n">all</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">Int</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L85) | Names and sizes, for a census. |
+
+### MojoHost { #mojohost-kt-mojohost }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">MojoHost</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L98)
+
+The table of function pointers every Mojo entry point receives, built once per process.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojohost-kt--mojohost--current"></a>[<code class="highlight"><span class="k">var</span> <span class="n">current</span><span class="p">:</span> <span class="nc">Box</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L102) | The box whose Mojo is running now. |
+| <a id="mojohost-kt--mojohost--hooks"></a>[<code class="highlight"><span class="k">interface</span> <span class="nc">Hooks</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L110) | What the running box's execution provides to the host. |
+| <a id="mojohost-kt--mojohost--withbox"></a>[<code class="highlight"><span class="k">fun</span> <span class="p">&lt;</span><span class="nc">T</span><span class="p">&gt;</span> <span class="nf">withBox</span><span class="p">(</span><span class="n">box</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="n">hooks</span><span class="p">:</span> <span class="nc">Hooks</span><span class="o">?</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="p">(</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">T</span><span class="p">)</span><span class="p">:</span> <span class="nc">T</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L116) | Run `block` with `box` as the box Mojo callbacks address. |
+| <a id="mojohost-kt--mojohost--takeerror"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">takeError</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L128) |  |
+| <a id="mojohost-kt--mojohost--table"></a>[<code class="highlight"><span class="k">val</span> <span class="n">table</span><span class="p">:</span> <span class="nc">Long</span> <span class="k">by</span> <span class="n">lazy</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L137) | The table's address, as the generated entry points take it. |
+| <a id="mojohost-kt--mojohost--hostprint"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">hostPrint</span><span class="p">(</span><span class="n">address</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="nc">Long</span><span class="p">)</span><span class="p">:</span> <span class="nc">Long</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L178) |  |
+| <a id="mojohost-kt--mojohost--hostdisplay"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">hostDisplay</span><span class="p">(</span><span class="n">channel</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">channelLength</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">html</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">htmlLength</span><span class="p">:</span> <span class="nc">Long</span><span class="p">)</span><span class="p">:</span> <span class="nc">Long</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L184) |  |
+| <a id="mojohost-kt--mojohost--hostbuffer"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">hostBuffer</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">nameLength</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Long</span><span class="p">)</span><span class="p">:</span> <span class="nc">Long</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L190) |  |
+| <a id="mojohost-kt--mojohost--hostbuffercount"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">hostBufferCount</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">nameLength</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="p">@</span><span class="nc">Suppress</span><span class="p">(</span><span class="s">&quot;UNUSED&#95;PARAMETER&quot;</span><span class="p">)</span> <span class="n">unused</span><span class="p">:</span> <span class="nc">Long</span><span class="p">)</span><span class="p">:</span> <span class="nc">Long</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L195) |  |
+| <a id="mojohost-kt--mojohost--hostframe"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">hostFrame</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Long</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L200) |  |
+| <a id="mojohost-kt--mojohost--hostnow"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">hostNow</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L203) |  |
+| <a id="mojohost-kt--mojohost--hostgetnumber"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">hostGetNumber</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">nameLength</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L206) |  |
+| <a id="mojohost-kt--mojohost--hostsetnumber"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">hostSetNumber</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">nameLength</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="k">value</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">Long</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L211) |  |
+| <a id="mojohost-kt--mojohost--hostslider"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">hostSlider</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">nameLength</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">lo</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">hi</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">initial</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L217) |  |
+| <a id="mojohost-kt--mojohost--hostlines"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">hostLines</span><span class="p">(</span><span class="n">ops</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">channelLength</span><span class="p">:</span> <span class="nc">Long</span><span class="p">)</span><span class="p">:</span> <span class="nc">Long</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L234) |  |
+| <a id="mojohost-kt--mojohost--hosterror"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">hostError</span><span class="p">(</span><span class="n">address</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="nc">Long</span><span class="p">)</span><span class="p">:</span> <span class="nc">Long</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L241) |  |
+| <a id="mojohost-kt--mojohost--op-floats"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">OP&#95;FLOATS</span></code>](source/jvmMain/afield/lang/mojo/MojoHost/#L247) | Floats per op record in a `Lines`: the op, then six arguments. |
+
+## MojoLanguage.kt { #mojolanguage-kt }
+
+Mojo as a Field box language: [`MojoExecution`](languages.md#mojolanguage-kt-mojoexecution) compiles a box's text into a shared library, loads it into
+Field's JVM and runs it; [`installMojoLanguage`](languages.md#mojolanguage-kt--installmojolanguage) registers Mojo as a Main Language.
+
+`MojoBoxTest` drives Mojo boxes end to end.
+
+`src/jvmMain/kotlin/afield/lang/mojo/MojoLanguage.kt` — [read the source](source/jvmMain/afield/lang/mojo/MojoLanguage/)
+
+### Top-level functions { #mojolanguage-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojolanguage-kt--installmojolanguage"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">installMojoLanguage</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L250) |  |
+| <a id="mojolanguage-kt--installmojolanguageplugin"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">installMojoLanguagePlugin</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L264) |  |
+| <a id="mojolanguage-kt--mojotopologyneedsupdating"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">mojoTopologyNeedsUpdating</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="nc">Collection</span><span class="p">&lt;</span><span class="nc">Box</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L268) |  |
+
+### Top-level values { #mojolanguage-kt-values }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojolanguage-kt--ismojoroot"></a>[<code class="highlight"><span class="k">var</span> <span class="nc">Box</span><span class="p">.</span><span class="n">isMojoRoot</span><span class="p">:</span> <span class="nc">Boolean</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L247) |  |
+
+### MojoExecution { #mojolanguage-kt-mojoexecution }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">MojoExecution</span><span class="p">(</span><span class="k">val</span> <span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">)</span> <span class="p">:</span> <span class="nc">BoxExecution</span><span class="p">,</span> <span class="nc">MojoHost</span><span class="p">.</span><span class="nc">Hooks</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L66)
+
+Mojo as a box language: set a box's Main Language to Mojo and its children hold Mojo.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojolanguage-kt--mojoexecution--languagename"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">languageName</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L68) |  |
+| <a id="mojolanguage-kt--mojoexecution--library"></a>[<code class="highlight"><span class="k">var</span> <span class="n">library</span><span class="p">:</span> <span class="nc">MojoLibrary</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L72) | The library the last whole run loaded; a slider re-runs it. |
+| <a id="mojolanguage-kt--mojoexecution--executeall"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">executeAll</span><span class="p">(</span><span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="n">execute</span><span class="p">:</span> <span class="nc">Execute</span><span class="p">,</span> <span class="n">reply</span><span class="p">:</span> <span class="p">(</span><span class="nc">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L81) |  |
+| <a id="mojolanguage-kt--mojoexecution--launchall"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">launchAll</span><span class="p">(</span><span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="n">execute</span><span class="p">:</span> <span class="nc">Execute</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">strand</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">reply</span><span class="p">:</span> <span class="p">(</span><span class="nc">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L84) |  |
+| <a id="mojolanguage-kt--mojoexecution--executefragment"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">executeFragment</span><span class="p">(</span><span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="n">execute</span><span class="p">:</span> <span class="nc">Execute</span><span class="p">,</span> <span class="n">reply</span><span class="p">:</span> <span class="p">(</span><span class="nc">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L87) |  |
+| <a id="mojolanguage-kt--mojoexecution--executesymbol"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">executeSymbol</span><span class="p">(</span><span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="n">executeSymbol</span><span class="p">:</span> <span class="nc">ExecuteSymbol</span><span class="p">,</span> <span class="n">reply</span><span class="p">:</span> <span class="p">(</span><span class="nc">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L90) |  |
+| <a id="mojolanguage-kt--mojoexecution--slidershown"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">sliderShown</span><span class="p">(</span><span class="n">box</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L207) |  |
+| <a id="mojolanguage-kt--mojoexecution--slidermoved"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">sliderMoved</span><span class="p">(</span><span class="n">box</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">value</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L209) |  |
+| <a id="mojolanguage-kt--mojoexecution--stop"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">stop</span><span class="p">(</span><span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L216) |  |
+| <a id="mojolanguage-kt--mojoexecution--complete"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">complete</span><span class="p">(</span><span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="n">completionRequest</span><span class="p">:</span> <span class="nc">CompletionRequest</span><span class="p">,</span> <span class="n">reply</span><span class="p">:</span> <span class="p">(</span><span class="nc">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoLanguage/#L222) |  |
+
+## MojoSource.kt { #mojosource-kt }
+
+From a Mojo box's text to a module Mojo can compile, and from Mojo's diagnostics back to the box's lines.
+
+[`MojoSource.translate`](languages.md#mojosource-kt--mojosource--translate) does the first. [`MojoSource.exports`](languages.md#mojosource-kt--mojosource--exports) reads the `@export` functions a Kotlin
+box can call. [`MojoSource.parseDiagnostics`](languages.md#mojosource-kt--mojosource--parsediagnostics) reads `mojo build --diagnostic-format json`.
+
+`src/jvmMain/kotlin/afield/lang/mojo/MojoSource.kt` — [read the source](source/jvmMain/afield/lang/mojo/MojoSource/)
+
+### MojoExport { #mojosource-kt-mojoexport }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">MojoExport</span><span class="p">(</span><span class="k">val</span> <span class="n">symbol</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">function</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">parameters</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Pair</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">String</span><span class="p">&gt;</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">returns</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">line</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoSource/#L18)
+
+One `@export("name") def f(...) abi(.c) -> R` in a box: what Kotlin needs to call it.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojosource-kt--mojoexport--symbol"></a><code class="highlight"><span class="k">val</span> <span class="n">symbol</span><span class="p">:</span> <span class="nc">String</span></code> | The exported symbol. |
+| <a id="mojosource-kt--mojoexport--function"></a><code class="highlight"><span class="k">val</span> <span class="n">function</span><span class="p">:</span> <span class="nc">String</span></code> | The Mojo function's own name. |
+| <a id="mojosource-kt--mojoexport--parameters"></a><code class="highlight"><span class="k">val</span> <span class="n">parameters</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Pair</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">String</span><span class="p">&gt;</span><span class="p">&gt;</span></code> | Parameter types as written (`Int`, `Float32`, `Buffer`, ...). |
+| <a id="mojosource-kt--mojoexport--returns"></a><code class="highlight"><span class="k">val</span> <span class="n">returns</span><span class="p">:</span> <span class="nc">String</span></code> | The return type as written, or `None`. |
+| <a id="mojosource-kt--mojoexport--line"></a><code class="highlight"><span class="k">val</span> <span class="n">line</span><span class="p">:</span> <span class="nc">Int</span></code> | The box line (1-based) of the `def`. |
+
+### MojoDiagnostic { #mojosource-kt-mojodiagnostic }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">MojoDiagnostic</span><span class="p">(</span><span class="k">val</span> <span class="n">kind</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">message</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">line</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">column</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">endColumn</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoSource/#L32)
+
+One compiler diagnostic, already moved onto the box's own lines.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojosource-kt--mojodiagnostic--kind"></a><code class="highlight"><span class="k">val</span> <span class="n">kind</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="mojosource-kt--mojodiagnostic--message"></a><code class="highlight"><span class="k">val</span> <span class="n">message</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="mojosource-kt--mojodiagnostic--line"></a><code class="highlight"><span class="k">val</span> <span class="n">line</span><span class="p">:</span> <span class="nc">Int</span></code> | The box line, 1-based, or -1 when it falls outside the box's text (the prelude, generated code). |
+| <a id="mojosource-kt--mojodiagnostic--column"></a><code class="highlight"><span class="k">val</span> <span class="n">column</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="mojosource-kt--mojodiagnostic--endcolumn"></a><code class="highlight"><span class="k">val</span> <span class="n">endColumn</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+
+### MojoModule { #mojosource-kt-mojomodule }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">MojoModule</span><span class="p">(</span><span class="k">val</span> <span class="n">text</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">lineMap</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">,</span> <span class="k">val</span> <span class="n">hasUpdate</span><span class="p">:</span> <span class="nc">Boolean</span><span class="p">,</span> <span class="k">val</span> <span class="n">updateTakesDt</span><span class="p">:</span> <span class="nc">Boolean</span><span class="p">,</span> <span class="k">val</span> <span class="n">exports</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MojoExport</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/lang/mojo/MojoSource/#L45)
+
+A translated box: [`text`](languages.md#mojosource-kt--mojomodule--text) is the module; [`lineMap`](languages.md#mojosource-kt--mojomodule--linemap) maps each module line (index 0 is line 1) to the box line it came from, 0 for generated lines.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojosource-kt--mojomodule--text"></a><code class="highlight"><span class="k">val</span> <span class="n">text</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="mojosource-kt--mojomodule--linemap"></a><code class="highlight"><span class="k">val</span> <span class="n">lineMap</span><span class="p">:</span> <span class="nc">IntArray</span></code> |  |
+| <a id="mojosource-kt--mojomodule--hasupdate"></a><code class="highlight"><span class="k">val</span> <span class="n">hasUpdate</span><span class="p">:</span> <span class="nc">Boolean</span></code> | Whether the box defines `update` — Launch calls it every frame. |
+| <a id="mojosource-kt--mojomodule--updatetakesdt"></a><code class="highlight"><span class="k">val</span> <span class="n">updateTakesDt</span><span class="p">:</span> <span class="nc">Boolean</span></code> | Whether `update` takes the frame's `dt`. |
+| <a id="mojosource-kt--mojomodule--exports"></a><code class="highlight"><span class="k">val</span> <span class="n">exports</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MojoExport</span><span class="p">&gt;</span></code> | The box's `@export` functions. |
+| <a id="mojosource-kt--mojomodule--boxline"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">boxLine</span><span class="p">(</span><span class="n">moduleLine</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/lang/mojo/MojoSource/#L56) | The box line for module line `moduleLine` (1-based), or -1. |
+
+### MojoSource { #mojosource-kt-mojosource }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">MojoSource</span></code>](source/jvmMain/afield/lang/mojo/MojoSource/#L59)
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojosource-kt--mojosource--prelude-imports"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">PRELUDE&#95;IMPORTS</span></code>](source/jvmMain/afield/lang/mojo/MojoSource/#L71) | The names the generated code calls in the prelude, which `import *` does not bring in. |
+| <a id="mojosource-kt--mojosource--translate"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">translate</span><span class="p">(</span><span class="n">code</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">asExpression</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">false</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span><span class="p">:</span> <span class="nc">MojoModule</span></code>](source/jvmMain/afield/lang/mojo/MojoSource/#L90) | Translate `code`, a box's text, into a module. |
+| <a id="mojosource-kt--mojosource--exports"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">exports</span><span class="p">(</span><span class="n">code</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MojoExport</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/mojo/MojoSource/#L247) | The `@export("name") def f(a: T, ...) abi(.c) -> R:` functions in `code`. |
+| <a id="mojosource-kt--mojosource--parsediagnostics"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">parseDiagnostics</span><span class="p">(</span><span class="n">output</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">module</span><span class="p">:</span> <span class="nc">MojoModule</span><span class="p">,</span> <span class="n">moduleFile</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MojoDiagnostic</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/mojo/MojoSource/#L321) | Read `mojo build --diagnostic-format json` output (one JSON object a line, other lines are plain text) into diagnostics on `module`'s box lines. Diagnostics in another file — the prelude — keep line -1 and say which file. `note` diagnostics are folded into the error before them. |
+
+## MojoToolchain.kt { #mojotoolchain-kt }
+
+Where the Mojo compiler is, which version it is, and how to get it: [`MojoToolchain`](languages.md#mojotoolchain-kt-mojotoolchain).
+
+`src/jvmMain/kotlin/afield/lang/mojo/MojoToolchain.kt` — [read the source](source/jvmMain/afield/lang/mojo/MojoToolchain/)
+
+### MojoToolchain { #mojotoolchain-kt-mojotoolchain }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">MojoToolchain</span> <span class="p">:</span> <span class="nc">NativeCapability</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L37)
+
+The Mojo toolchain a Mojo box compiles with.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojotoolchain-kt--mojotoolchain--name"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">name</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L38) |  |
+| <a id="mojotoolchain-kt--mojotoolchain--title"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">title</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L39) |  |
+| <a id="mojotoolchain-kt--mojotoolchain--area"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">area</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L40) |  |
+| <a id="mojotoolchain-kt--mojotoolchain--docspage"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">docsPage</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L41) |  |
+| <a id="mojotoolchain-kt--mojotoolchain--buildtask"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">buildTask</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L42) |  |
+| <a id="mojotoolchain-kt--mojotoolchain--expected"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">EXPECTED</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L45) | The Mojo minor version the prelude and the docs are written against. |
+| <a id="mojotoolchain-kt--mojotoolchain--install-command"></a>[<code class="highlight"><span class="k">val</span> <span class="nc">INSTALL&#95;COMMAND</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L47) |  |
+| <a id="mojotoolchain-kt--mojotoolchain--install"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">install</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L49) |  |
+| <a id="mojotoolchain-kt--mojotoolchain--searchedpaths"></a>[<code class="highlight"><span class="k">val</span> <span class="n">searchedPaths</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Path</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L58) | Every place [`resolvedPath`](languages.md#mojotoolchain-kt--mojotoolchain--resolvedpath) looks, in order — quoted in the "not installed" error. |
+| <a id="mojotoolchain-kt--mojotoolchain--resolvedpath"></a>[<code class="highlight"><span class="k">val</span> <span class="n">resolvedPath</span><span class="p">:</span> <span class="nc">Path</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L67) | Not cached: installing Mojo during a live session is picked up by the next box run. |
+| <a id="mojotoolchain-kt--mojotoolchain--isavailable"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">isAvailable</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L69) |  |
+| <a id="mojotoolchain-kt--mojotoolchain--location"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">location</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L70) |  |
+| <a id="mojotoolchain-kt--mojotoolchain--version"></a>[<code class="highlight"><span class="k">val</span> <span class="n">version</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L76) | `mojo --version`'s version number (`1.3.0`), or `null` when there is no Mojo or it will not say. |
+| <a id="mojotoolchain-kt--mojotoolchain--versionwarning"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">versionWarning</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L92) | A line to show above a box's output when the Mojo found is not the one Field is written against. |
+| <a id="mojotoolchain-kt--mojotoolchain--libdirectory"></a>[<code class="highlight"><span class="k">val</span> <span class="n">libDirectory</span><span class="p">:</span> <span class="nc">Path</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L103) | The directory of Mojo's runtime libraries (`libKGENCompilerRTShared`), beside the `bin` holding [`resolvedPath`](languages.md#mojotoolchain-kt--mojotoolchain--resolvedpath) once symlinks are followed. A built box library finds them through the absolute rpath `mojo build` records, so this is for diagnostics. |
+| <a id="mojotoolchain-kt--mojotoolchain--lspserver"></a>[<code class="highlight"><span class="k">val</span> <span class="n">lspServer</span><span class="p">:</span> <span class="nc">Path</span><span class="o">?</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L110) | `mojo-lsp-server` beside the compiler, when it is there. |
+| <a id="mojotoolchain-kt--mojotoolchain--describe"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">describe</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/mojo/MojoToolchain/#L116) |  |
 
 ## MorphoCircuit.kt { #morphocircuit-kt }
 

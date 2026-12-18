@@ -1,0 +1,251 @@
+# Mojo in a Box
+
+[Mojo](https://mojolang.org) is Modular's systems language: Python's shape, with types, structs,
+SIMD vectors and ownership, compiled ahead of time to machine code. A Mojo box in Field is compiled
+every time you run it. Field turns the box into a small Mojo module, builds it into a shared library
+with Mojo's own compiler, loads the library into Field's process and calls it. A build takes a
+second or two. Running a box you have not changed again, or changing it back, skips the compiler
+entirely.
+
+A Mojo box can print, put HTML in its output, draw, make sliders, and run every frame when
+launched. It shares memory with Kotlin boxes, and a Kotlin box can call the functions it exports.
+Field is written against **Mojo 1.3**.
+
+## Installing Mojo
+
+Field does not ship Mojo. Mojo installs as a Python package, and Field looks for it in an
+environment of its own under `~/.afield/mojo`:
+
+```diffstatic {data-lang=bash}
+uv venv ~/.afield/mojo/.venv && uv pip install --python ~/.afield/mojo/.venv 'mojo>=1.3,<1.4'
+```
+
+That works on macOS (Apple silicon) and Linux. Field also finds a `mojo` on the `PATH` it was
+started with (a pixi or conda environment), or the executable named by `AFIELD_MOJO`. Until Mojo is
+installed, a Mojo box says so and prints the command above, and the rest of Field does not notice.
+Field's welcome page lists Mojo under *Languages* with the version it found.
+
+## Making a Mojo box
+
+Set a box's Main Language to **Mojo** (the command palette's *Set Main Language: Mojo*) and the
+boxes connected under it are Mojo boxes. The root itself stays Kotlin. To start from a working
+pair, press ++cmd+t++ and insert the `mojo-cell` [template](templates.md#templates-that-come-with-field).
+
+A Mojo box is Mojo with one liberty: statements can stand at the top level, the way they do in a
+Python script. Field gathers them, in order, into the body of a `main` it writes for you, and leaves
+`def`, `struct`, `from ... import` and `comptime` where they are. So `var` at the top level is local
+to the run, and a function can be defined below the line that calls it.
+
+```diffstatic_runner {data-lang=mojo screenshot="assets/mojo/hello.png" capture="editor" outputs="inline" requires="mojo" wait="3" padding="10" timeout="240" embed=true name="mojo-hello" w="900" h="300" alt="A Mojo box in Field's editor: a function sq that squares a Float64, then a loop adding up the squares of 0 to 9 into total, then print('sum of squares', total). Under the code the box's output reads 'sum of squares 285.0'."}
+def sq(x: Float64) -> Float64:
+    return x * x
+
+var total = 0.0
+for i in range(10):
+    total += sq(Float64(i))
+print("sum of squares", total)
+```
+
+A box with no top-level statements that defines `main()` runs `main()`, so a file written for
+`mojo run` runs unchanged.
+
+Above the output, a one-line row says what the run cost: *compiling…* while the compiler works,
+then *compiled in 1.6 s*, or *cached build* when nothing changed.
+
+**Running a selection** compiles the selection together with the rest of the box's declarations,
+so a selected line can call the box's functions. A selection that is a single expression is printed:
+select `sq(12.0)` and run it, and the output says `144.0`.
+
+## When it doesn't compile
+
+Mojo's errors land on the box's own lines, with the compiler's notes folded into the message, and
+its warnings are underlined. The line numbers are the box's, not the generated module's.
+
+```diffstatic_runner {data-lang=mojo screenshot="assets/mojo/error.png" capture="editor" outputs="inline" requires="mojo" expect-error=true wait="3" padding="10" timeout="240" embed=true name="mojo-error" w="900" h="240" alt="A four-line Mojo box whose last line prints y plus total. The editor marks that line in red with Mojo's message: use of unknown declaration 'total'."}
+def twice(x: Int) -> Int:
+    return 2 * x
+
+var y = twice(21)
+print(y + total)
+```
+
+A box that raises (`raise Error("...")`) stops there, and the message is marked on the box.
+
+## What a Mojo box can reach
+
+Field's prelude, `field.mojo`, is imported into every box. Its names:
+
+| Name | What it does |
+| --- | --- |
+| `print(...)` | Writes to the box's output, as `print` does in Kotlin, not to Field's terminal. |
+| `display(html)`, `display(channel, html)` | Sets an output panel to HTML: `output` unless you name another. |
+| `buffer(name, count)` | A `Float32` array Field owns, shared by name with every other box and kept across runs. |
+| `number(name, default)`, `set_number(name, v)` | Read and write the box's numeric properties; a read looks up through its parents. |
+| `slider(name, lo, hi, initial)` | A slider in the box's output that writes property `name`; returns its value now. |
+| `Lines()`, `show(lines)` | A drawing, shown as Field lines in the `lines` panel. |
+| `frame()`, `now()` | Field's frame counter, and seconds since Field started. |
+
+Everything else is Mojo's own standard library: `from std.math import sin`, `List`, `SIMD`, `Dict`.
+
+## Drawing and sliders
+
+`Lines()` is a drawing you add to: `move_to`, `line_to`, `cubic_to`, `circle` and `close`, and
+`color(r, g, b, a)`, `thickness(t)` and `filled()` for the style of the current line. `new_line()`
+starts another line with a style of its own. `show(lines)` displays it.
+
+`slider` puts a control in the box's output. Moving it sets the box's property and runs the box
+again from the build it already has, so dragging redraws without the compiler.
+
+```diffstatic_runner {data-lang=mojo screenshot="assets/mojo/rose.png" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="240" embed=true name="mojo-rose" w="820" h="80" alt="A Mojo box's output: a controls panel with one slider, PETALS, at 4, and below it a lines panel with an orange eight-petalled rose curve."}
+from std.math import sin, cos, pi
+
+def rose(k: Float64, n: Int) -> Lines:
+    var l = Lines()
+    l.color(0.95, 0.55, 0.2)
+    l.thickness(2)
+    for i in range(n + 1):
+        var a = 2 * pi * Float64(i) / Float64(n)
+        var r = 120 * cos(k * a)
+        if i == 0:
+            l.move_to(150 + r * cos(a), 150 + r * sin(a))
+        else:
+            l.line_to(150 + r * cos(a), 150 + r * sin(a))
+    return l^
+
+var k = slider("petals", 1, 9, 4)
+show(rose(k, 1000))
+```
+
+`return l^` hands the drawing back without copying it; Mojo asks for the `^` because `Lines` owns
+a list.
+
+## Every frame: `update`
+
+Define `update(dt: Float64)` and **launch** the box (not run it): Field calls `update` once a frame
+until you stop the box. The top-level statements run once first, so a slider made there is read
+in `update` with `number(name)`.
+
+```diffstatic_runner {data-lang=mojo screenshot="assets/mojo/orbit.png" execution="launch" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="240" embed=true name="mojo-orbit" w="820" h="80" alt="A launched Mojo box's output: a speed slider at 1, and a lines panel of four hundred small light-blue circles strung along a looping Lissajous figure, caught at one moment of their travel."}
+from std.math import sin, cos
+
+comptime N = 400
+
+def update(dt: Float64):
+    var t = now() * number("speed", 1.0)
+    var l = Lines()
+    l.color(0.2, 0.7, 1.0)
+    for i in range(N):
+        var a = Float64(i) * 0.05 + t
+        l.circle(150 + 120 * cos(a * 1.3) * sin(a * 0.7), 150 + 120 * sin(a * 1.1), 2)
+    show(l)
+
+_ = slider("speed", 0, 3, 1)
+```
+
+## Shared buffers
+
+Mojo has no global variables, and every run is a fresh library, so state that has to outlive a
+run lives in a `buffer`. Field owns the memory: `buffer("particles", 800)` returns the same floats
+on every run, and to every box that asks for that name. Launch a simulation, change the code, launch
+it again, and the particles are where they were.
+
+A `Buffer` indexes like a list, `b[i]`, and loads and stores SIMD vectors, `b.load[8](i)` and
+`b.store(i, v)`. With `vectorize` from the standard library, a loop runs eight floats at a time:
+
+```diffstatic_runner {data-lang=mojo screenshot="assets/mojo/simd.png" capture="editor" outputs="inline" requires="mojo" wait="3" padding="10" timeout="240" embed=true name="mojo-simd" w="900" h="420" alt="A Mojo box that fills a shared buffer called wave with a sine of 4096 samples, then scales it in place with vectorize, eight floats at a time, and prints the buffer, its first scaled samples and the peak. The output reads Buffer(4096 floats), then the first four values, then peak 0.5."}
+from std.algorithm import vectorize
+from std.math import sin
+
+var wave = buffer("wave", 4096)
+for i in range(len(wave)):
+    wave[i] = sin(Float32(i) * 0.01)
+
+def halve[width: Int](i: Int) {var wave}:
+    wave.store(i, wave.load[width](i) * 0.5)
+
+vectorize[8](len(wave), halve)
+
+var peak: Float32 = 0
+for i in range(len(wave)):
+    peak = max(peak, wave[i])
+print(wave, wave.load[4](1), "peak", peak)
+```
+
+The function given to `vectorize` names what it captures in braces, `{var wave}`: Mojo 1.3 has no
+implicit closures. A Kotlin box reads the same memory with `mojoBuffer("wave")`, without copying.
+
+Indexing a `Buffer` is not checked against its length. It is raw memory, and a Mojo box runs inside
+Field's process, so writing past the end can take Field down, as a bad native library can.
+
+## Calling Mojo from Kotlin
+
+A Mojo function marked `@export` with the C calling convention can be called from any Kotlin box.
+Write it as Mojo's own documentation does:
+
+```diffstatic_runner {data-lang=mojo screenshot="assets/mojo/kernels.png" capture="editor" requires="mojo" wait="3" padding="10" timeout="240" embed=true name="mojo-kernels" w="900" h="240" alt="A Mojo box named kernels with one function, rms, exported with @export('rms') and abi(.c): it takes a Pointer to Float32 and a count, adds up the squares and returns the square root of their mean as a Float64."}
+from std.math import sqrt
+
+@export("rms")
+def rms(xs: Pointer[Float32, MutUntrackedOrigin], n: Int) abi(.c) -> Float64:
+    var total: Float64 = 0
+    for i in range(n):
+        var v = Float64(xs[unsafe_offset=i])
+        total += v * v
+    return sqrt(total / Float64(n))
+```
+
+Run it once, then, in a Kotlin box:
+
+```diffstatic {data-lang=kotlin}
+val kernels = mojo("kernels")
+val xs = FloatArray(1000) { sin(it * 0.01).toFloat() }
+println(kernels["rms"](xs, xs.size)) // 0.69...
+println(kernels["rms"](mojoBuffer("wave"), 4096))
+```
+
+`mojo(name)` finds the Mojo box by name and the library its last run loaded; `["rms"]` reads the
+function's Mojo signature to know how to call it. `Int` takes a Kotlin integer, `Float32` and
+`Float64` any number, `Bool` a Boolean, and a `Pointer` parameter takes a `mojoBuffer`, a
+`MemorySegment`, or a Kotlin `FloatArray`, `DoubleArray`, `IntArray` or `LongArray`. An array is
+copied in for the call and copied back afterwards, so what the Mojo function wrote is in the array.
+A `mojoBuffer` is passed as it is, with no copy at all. An exported function's `print` goes to the
+Mojo box's output.
+
+## How it works
+
+Each run, Field:
+
+1. translates the box into a module that begins `from field import *`, keeps a map from the
+   module's lines back to the box's, and adds two entry points, `field_run` and, if the box has an
+   `update`, `field_update`;
+2. builds it with `mojo build --emit shared-lib -O3`, keyed by a hash of the module, the prelude and
+   the Mojo version under `~/.afield/cache/mojo/`, so an unchanged box never compiles twice;
+3. loads the library with Java's foreign-function API and calls `field_run` with a table of
+   function pointers into Field. `print`, `display`, `buffer` and the rest call back through it.
+
+Libraries stay loaded until Field quits. Mojo's runtime keeps process-wide state that can point
+into a loaded library, so unloading one is not safe, and a library is tens of kilobytes.
+`AFIELD_MOJO_OPT=0` builds without optimization, which compiles a little faster.
+
+The source is `src/jvmMain/kotlin/afield/lang/mojo/`: `MojoSource.kt` (the translation),
+`MojoCompiler.kt`, `MojoHost.kt` (the callbacks and buffers), `MojoLanguage.kt` (the box),
+`MojoBindings.kt` (Kotlin calling Mojo), and the prelude at
+`src/jvmMain/resources/afield/mojo/field.mojo`. `MojoBoxTest` drives all of it against the real
+compiler.
+
+## Where to go next
+
+- [Lua in a Box](lua.md) and [Python in a Box](python.md) are the other languages that run inside
+  Field's own process; [Clojure](clojure.md) runs on the JVM itself.
+- [Box output](box_output.md) for what `display` channels and panels can hold.
+- Open questions and next builds:
+    - **GPU kernels.** Mojo's GPU programming (`DeviceContext`, kernels on Apple silicon's Metal
+      and on NVIDIA) ships in Modular's `max` package rather than the plain `mojo` one. A Mojo box
+      that writes straight into a Field `Mesh` or texture would be the natural next step.
+    - **The language server.** `mojo-lsp-server` comes with the compiler. Completion here comes from
+      a fixed list plus the box's own names; the server would give real member completion, hover
+      types and errors as you type.
+    - **Line numbers for raised errors.** A `raise` is reported with its message but not its line;
+      a debug build (`-g`) and a symbolized trace could place it.
+    - **`parallelize`** moved out of Mojo's standard library into `max`; with `max` installed, the
+      prelude could offer a parallel `for` over a buffer.

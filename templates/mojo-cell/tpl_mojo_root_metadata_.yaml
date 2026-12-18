@@ -1,0 +1,3 @@
+doc: |
+  A Mojo root and one Mojo box under it. Connect more boxes under the root
+  for more Mojo. Needs the Mojo compiler (see the Mojo page).

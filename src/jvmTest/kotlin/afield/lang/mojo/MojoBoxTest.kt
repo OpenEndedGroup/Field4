@@ -1,0 +1,270 @@
+package afield.lang.mojo
+
+import afield.document.graph.Box
+import org.junit.Assume
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * Mojo boxes below the editor: [MojoSource] turning a box's text into a module and Mojo's diagnostics
+ * back into box lines, and — against a real Mojo compiler — [MojoCompiler] building it, the prelude
+ * calling back through [MojoHost], shared [MojoBuffer]s, and Kotlin calling an `@export` function.
+ *
+ * The tests that need Mojo are `Assume`s: without it they are skipped, not passed. The translation
+ * tests need nothing and always run. The live path (editor marks, launch, the frame loop) is
+ * exercised through the backdoor; see `public/docs/mojo.md`.
+ */
+class MojoBoxTest {
+
+    private fun needsMojo() = Assume.assumeTrue("Mojo is not installed: ${MojoToolchain.describe()}", MojoToolchain.isAvailable)
+
+    private class Captured(val printed: MutableList<String> = ArrayList(), val shown: MutableList<Pair<String, String>> = ArrayList())
+
+    private fun capturing(id: String): Pair<Box, Captured> {
+        val box = Box(id)
+        val captured = Captured()
+        box.output.proxy = { m, _, _ -> captured.printed += m.toString() }
+        box.output.displayProxy = { channel, m -> captured.shown += channel to m.toString() }
+        return box to captured
+    }
+
+    private fun built(code: String): MojoLibrary {
+        val build = MojoCompiler.buildNow(MojoSource.translate(code))
+        if (build is MojoBuild.Failed) error("did not compile:\n" + build.diagnostics.joinToString("\n") { "${it.line}: ${it.message}" } + "\n" + build.raw)
+        return assertIs<MojoBuild.Ok>(build).library
+    }
+
+    private fun run(box: Box, lib: MojoLibrary): Long = MojoHost.withBox(box, null) { lib.run.invokeExact(MojoHost.table) as Long }
+
+    // ── translation: no compiler needed ──────────────────────────────────────────────────────────
+
+    @Test
+    fun topLevelStatementsBecomeMainAndKeepTheirLines() {
+        val code = """
+            from std.math import sqrt
+
+            def sq(x: Float64) -> Float64:
+                return x * x
+
+            var total = 0.0
+            for i in range(4):
+                total += sq(Float64(i))
+            print(total, sqrt(total))
+        """.trimIndent()
+        val module = MojoSource.translate(code)
+        val lines = module.text.split("\n")
+        val mainAt = lines.indexOf("def __field_main() raises:")
+        assertTrue(mainAt > 0, module.text)
+        assertTrue(lines.indexOf("from std.math import sqrt") in 0 until mainAt, "imports stay above main")
+        assertTrue(lines.indexOf("def sq(x: Float64) -> Float64:") in 0 until mainAt, "declarations stay above main")
+        assertEquals("    var total = 0.0", lines[mainAt + 1])
+        assertEquals("        total += sq(Float64(i))", lines[mainAt + 3])
+        // Each module line points back at the box line it came from.
+        assertEquals(6, module.boxLine(mainAt + 2), "`var total` is box line 6")
+        assertEquals(9, module.boxLine(mainAt + 5), "`print` is box line 9")
+        assertEquals(4, module.boxLine(lines.indexOf("    return x * x") + 1))
+        assertEquals(-1, module.boxLine(1), "the prelude import is generated")
+    }
+
+    @Test
+    fun aBoxWithOnlyMainRunsMainAndUpdateIsAnEntryPoint() {
+        val module = MojoSource.translate("def main():\n    print(1)\n\ndef update(dt: Float64):\n    pass\n")
+        assertTrue("    main()" in module.text, module.text)
+        assertTrue(module.hasUpdate && module.updateTakesDt)
+        assertTrue("@export(\"field_update\")" in module.text && "update(dt)" in module.text, module.text)
+        val noDt = MojoSource.translate("def update():\n    pass\n")
+        assertTrue(noDt.hasUpdate && !noDt.updateTakesDt && "        update()" in noDt.text, noDt.text)
+    }
+
+    @Test
+    fun aMultiLineCallAtTheTopLevelStaysWhole() {
+        val module = MojoSource.translate("var xs = [\n1,\n2,\n]\nprint(len(xs))\n")
+        val lines = module.text.split("\n")
+        val mainAt = lines.indexOf("def __field_main() raises:")
+        assertEquals(listOf("    var xs = [", "    1,", "    2,", "    ]", "    print(len(xs))"), lines.subList(mainAt + 1, mainAt + 6))
+    }
+
+    @Test
+    fun aFunctionWithACaptureListStaysInMainWithWhatItCaptures() {
+        val module = MojoSource.translate("var b = buffer(\"x\", 8)\n\n@always_inline\ndef halve[w: Int](i: Int) {var b}:\n    b.store(i, b.load[w](i) * 0.5)\n\ndef plain(x: Int) -> Int:\n    return x\n")
+        val lines = module.text.split("\n")
+        val mainAt = lines.indexOf("def __field_main() raises:")
+        assertTrue(lines.indexOf("def plain(x: Int) -> Int:") in 0 until mainAt, module.text)
+        assertTrue(lines.indexOf("    @always_inline") > mainAt, module.text)
+        assertTrue(lines.indexOf("    def halve[w: Int](i: Int) {var b}:") > mainAt, module.text)
+        assertTrue(lines.indexOf("        b.store(i, b.load[w](i) * 0.5)") > mainAt, module.text)
+    }
+
+    @Test
+    fun aSelectedExpressionIsPrintedWithTheBoxsDeclarationsInScope() {
+        val box = "def sq(x: Int) -> Int:\n    return x * x\n\nprint(sq(3))\n"
+        val module = MojoSource.translate("sq(4) + 1", asExpression = true, context = box)
+        assertTrue("def sq(x: Int) -> Int:" in module.text, module.text)
+        assertTrue("    print(sq(4) + 1)" in module.text, module.text)
+        assertTrue("print(sq(3))" !in module.text, "the rest of the box's statements do not run")
+        assertTrue("    x = 1" in MojoSource.translate("x = 1", asExpression = true).text, "an assignment is not an expression")
+    }
+
+    @Test
+    fun exportsAreReadFromTheirSignatures() {
+        val exports = MojoSource.exports("""
+            @export("scale")
+            def scale(
+                xs: Pointer[Float32, MutUntrackedOrigin], n: Int, k: Float32,
+            ) abi(.c):
+                pass
+
+            @export("dot")
+            def dot(a: Int, b: Int) abi(.c) -> Float64:
+                return 0.0
+        """.trimIndent())
+        assertEquals(listOf("scale", "dot"), exports.map { it.symbol })
+        assertEquals(listOf("xs" to "Pointer[Float32, MutUntrackedOrigin]", "n" to "Int", "k" to "Float32"), exports[0].parameters)
+        assertEquals("None", exports[0].returns)
+        assertEquals("Float64", exports[1].returns)
+        assertEquals(8, exports[1].line)
+    }
+
+    @Test
+    fun diagnosticsLandOnTheBoxsLines() {
+        val module = MojoSource.translate("def f() -> Int:\n    return 1\n\nprint(nope)\n")
+        val moduleLine = module.text.split("\n").indexOf("    print(nope)") + 1
+        val json = """
+            Failed to initialize Crashpad.
+            {"diagnostic":{"file":"/x/box.mojo","fixIts":[],"location":{"column":11,"line":$moduleLine},"ranges":[{"end":15,"start":11}],"text":"    print(nope)"},"kind":"error","message":"use of unknown declaration 'nope'"}
+            {"diagnostic":{"file":"/x/box.mojo","location":{"column":1,"line":1}},"kind":"note","message":"declared here"}
+            {"kind":"error","message":"failed to parse the provided Mojo source module"}
+        """.trimIndent()
+        val d = MojoSource.parseDiagnostics(json, module, "/x/box.mojo").single()
+        assertEquals(4, d.line)
+        assertEquals(11, d.column)
+        assertTrue(d.message.startsWith("use of unknown declaration 'nope'") && "note: declared here" in d.message, d.message)
+    }
+
+    // ── against the real compiler ────────────────────────────────────────────────────────────────
+
+    @Test
+    fun aBoxPrintsDisplaysAndSharesABufferWithKotlin() {
+        needsMojo()
+        val (box, out) = capturing("mojo-print")
+        val lib = built("""
+            var b = buffer("mojo-test-squares", 8)
+            for i in range(len(b)):
+                b[i] = Float32(i * i)
+            var v = b.load[4](4)
+            print("sum", v.reduce_add(), b)
+            display("<b>hi</b>")
+            display("main", "<i>there</i>")
+        """.trimIndent())
+        assertEquals(0L, run(box, lib))
+        assertEquals(listOf("sum 126.0 Buffer(8 floats)"), out.printed)
+        assertEquals(listOf("output" to "<b>hi</b>", "main" to "<i>there</i>"), out.shown)
+        val shared = mojoBuffer("mojo-test-squares")
+        assertEquals(49f, shared[7], "Kotlin sees what Mojo wrote")
+        shared[0] = 100f
+        val again = built("print(buffer(\"mojo-test-squares\")[0])")
+        run(box, again)
+        assertEquals("100.0", out.printed.last(), "and Mojo sees what Kotlin wrote")
+    }
+
+    @Test
+    fun aRaisedErrorComesBackAndACompileErrorLandsOnItsLine() {
+        needsMojo()
+        val (box, _) = capturing("mojo-errors")
+        val lib = built("var x = 1\nif x == 1:\n    raise Error(\"no good\")\n")
+        assertEquals(1L, run(box, lib))
+        assertEquals("no good", MojoHost.takeError())
+
+        val failed = assertIs<MojoBuild.Failed>(MojoCompiler.buildNow(MojoSource.translate("var a = 1\nprint(a)\nprint(undefined_name)\n")))
+        val error = failed.diagnostics.first { it.kind == "error" }
+        assertEquals(3, error.line, error.message)
+        assertTrue("undefined_name" in error.message, error.message)
+    }
+
+    @Test
+    fun linesBecomeFLinesAndUpdateRunsEachCall() {
+        needsMojo()
+        val (box, out) = capturing("mojo-lines")
+        val lib = built("""
+            def update(dt: Float64):
+                var c = buffer("mojo-test-counter", 1)
+                c[0] = c[0] + 1
+
+            var l = Lines()
+            l.color(1, 0, 0)
+            l.move_to(0, 0)
+            l.line_to(100, 50)
+            l.new_line()
+            l.circle(50, 50, 20)
+            l.filled()
+            show(l)
+        """.trimIndent())
+        assertEquals(0L, run(box, lib))
+        val (channel, html) = out.shown.single()
+        assertEquals("lines", channel)
+        assertTrue("<svg" in html, html.take(200))
+        val update = assertNotNull(lib.update)
+        mojoBuffer("mojo-test-counter", 1)[0] = 0f
+        repeat(3) { MojoHost.withBox(box, null) { update.invokeExact(MojoHost.table, 0.016) as Long } }
+        assertEquals(3f, mojoBuffer("mojo-test-counter")[0])
+    }
+
+    @Test
+    fun vectorizeRunsOverASharedBuffer() {
+        needsMojo()
+        val (box, out) = capturing("mojo-simd")
+        // The `vectorize` example on public/docs/mojo.md, at a smaller size.
+        val lib = built("""
+            from std.algorithm import vectorize
+            from std.math import sin
+
+            var wave = buffer("mojo-test-wave", 64)
+            for i in range(len(wave)):
+                wave[i] = sin(Float32(i) * 0.1)
+
+            def halve[width: Int](i: Int) {var wave}:
+                wave.store(i, wave.load[width](i) * 0.5)
+
+            vectorize[8](len(wave), halve)
+
+            var peak: Float32 = 0
+            for i in range(len(wave)):
+                peak = max(peak, wave[i])
+            print("peak", peak)
+        """.trimIndent())
+        assertEquals(0L, run(box, lib))
+        val peak = out.printed.single().removePrefix("peak ").toFloat()
+        assertTrue(peak in 0.49f..0.5f, "every sample was halved: $peak")
+        assertEquals((kotlin.math.sin(1.0) * 0.5).toFloat(), mojoBuffer("mojo-test-wave")[10], 1e-6f)
+    }
+
+    @Test
+    fun kotlinCallsAnExportedFunction() {
+        needsMojo()
+        val (box, out) = capturing("mojo-export")
+        val lib = built("""
+            @export("scale")
+            def scale(xs: Pointer[Float32, MutUntrackedOrigin], n: Int, k: Float32) abi(.c) -> Float32:
+                var total: Float32 = 0
+                for i in range(n):
+                    xs[unsafe_offset=i] = xs[unsafe_offset=i] * k
+                    total += xs[unsafe_offset=i]
+                print("scaled", n)
+                return total
+        """.trimIndent())
+        val export = lib.module.exports.single()
+        val scale = MojoFunction(box, export, assertNotNull(lib.symbol("scale")))
+        val values = floatArrayOf(1f, 2f, 3f)
+        assertEquals(12f, scale(values, 3, 2f))
+        assertEquals(listOf(2f, 4f, 6f), values.toList(), "a Kotlin array comes back with what Mojo wrote")
+        val shared = mojoBuffer("mojo-test-scale", 4).also { it.copyFrom(floatArrayOf(1f, 1f, 1f, 1f)) }
+        assertEquals(40f, scale(shared, 4, 10f))
+        assertEquals(10f, shared[3], "a MojoBuffer is written in place")
+        assertEquals(listOf("scaled 3", "scaled 4"), out.printed, "an exported function prints into its box")
+        assertNull(MojoHost.current, "the current box is cleared after a call")
+    }
+}

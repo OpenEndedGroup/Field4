@@ -116,6 +116,7 @@ object NativeLibraries {
         register("paint") { afield.graphics.paint.PaintLibrary }
         register("syphon") { afield.io.syphon.SyphonLibrary }
         register("lua") { afield.lang.lua.LuaLibrary }
+        register("mojo") { afield.lang.mojo.MojoToolchain }
     }
 
     /** Registers a library; the factory is evaluated only when asked. */

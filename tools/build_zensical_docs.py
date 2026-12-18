@@ -306,6 +306,23 @@ def luajit_library_path(repo_root: Path) -> Path:
     return next((c for c in candidates if c.exists()), candidates[0])
 
 
+def mojo_executable_path(repo_root: Path) -> Path:
+    """Where `afield.lang.mojo.MojoToolchain.resolvedPath` will look, from Python.
+
+    `AFIELD_MOJO`, then Field's own environment `~/.afield/mojo/.venv/bin/mojo`, then `mojo` on the
+    PATH, falling back to the managed location so the "missing" message names where to install it.
+    `-Dafield.mojo` is a JVM property this process cannot see.
+    """
+    override = os.environ.get("AFIELD_MOJO", "").strip()
+    if override:
+        return Path(override)
+    managed = Path.home() / ".afield" / "mojo" / ".venv" / "bin" / "mojo"
+    if managed.exists():
+        return managed
+    on_path = shutil.which("mojo")
+    return Path(on_path) if on_path else managed
+
+
 def browser_bridge_library_path(repo_root: Path) -> Path:
     """Where `BrowserHandleTransport.forThisPlatform` will look, from Python.
 
@@ -557,6 +574,10 @@ NATIVE_PREREQUISITES: dict[str, tuple[Any, str]] = {
     "libpd": (libpd_library_path, "./gradlew buildLibpdNative"),
     "csound": (csound_library_path, "./gradlew buildCsoundNative"),
     "luajit": (luajit_library_path, "brew install luajit (or apt install libluajit-5.1-2)"),
+    "mojo": (
+        mojo_executable_path,
+        "uv venv ~/.afield/mojo/.venv && uv pip install --python ~/.afield/mojo/.venv 'mojo>=1.3,<1.4'",
+    ),
     "browser-bridge": (browser_bridge_library_path, "./gradlew buildFieldBrowserBridge"),
     "electron-runtime": (electron_runtime_path, "./gradlew electronInstall"),
     "dirt-samples": (dirt_samples_root_path, "./gradlew fetchDocsDirtSamples"),
