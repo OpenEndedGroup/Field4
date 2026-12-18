@@ -37,7 +37,7 @@ axis. `language_extensions.md:267-278` ("When To Promote") is the route decision
 
 ### Who is on which route
 
-There are **13** registered main languages (Route B). The list is derived, not curated — it is every
+There are **14** registered main languages (Route B). The list is derived, not curated — it is every
 call to `registerMainLanguageRuntime`:
 
 | id | `BoxExecution` | site | anchor |
@@ -55,6 +55,7 @@ call to `registerMainLanguageRuntime`:
 | `lua` | `LuaExecution` | `src/jvmMain/kotlin/afield/lang/lua/LuaLanguage.kt:71` | `class LuaExecution` |
 | `csound` | `CsoundExecution` | `src/jvmMain/kotlin/afield/audio/csound/CsoundLanguage.kt:59` | `class CsoundExecution` |
 | `postscript` | `PostScriptExecution` | `src/jvmMain/kotlin/afield/lang/postscript/PostScriptLanguage.kt:43` | `class PostScriptExecution` |
+| `mojo` | `MojoExecution` | `src/jvmMain/kotlin/afield/lang/mojo/MojoLanguage.kt:66` | `class MojoExecution` |
 
 and the `registerMainLanguageRuntime` call each one makes:
 
@@ -73,6 +74,7 @@ and the `registerMainLanguageRuntime` call each one makes:
 | `lua` | `src/jvmMain/kotlin/afield/lang/lua/LuaLanguage.kt:478` | `id = "lua"` |
 | `csound` | `src/jvmMain/kotlin/afield/audio/csound/CsoundLanguage.kt:341` | `id = "csound"` |
 | `postscript` | `src/jvmMain/kotlin/afield/lang/postscript/PostScriptLanguage.kt:129` | `id = "postscript"` |
+| `mojo` | `src/jvmMain/kotlin/afield/lang/mojo/MojoLanguage.kt:254` | `id = "mojo"` |
 
 Kotlin is the default and is the *absence* of an entry: `mainLanguage = null` means Kotlin
 (`MainLanguageRegistry.kt:51-56`), so there is no `KotlinExecution` runtime registered here.
@@ -277,8 +279,8 @@ Both routes deliver into the *same* widget and client-side ranking. Server engin
 limit their candidates and supply `contextScore`; `rankItems` then scores the received items by fuzzy
 match, category weight, recency and that context score (`fieldSuggest.js:734-783`).
 
-Field's suggest widget serves **20** languages: `bend`, `brief`, `clojure`, `csound`, `datalog`, `fieldml`,
-`forth`, `glsl`, `kotlin`, `kotlinjs`, `lua`, `morphohdl`, `nano`, `pd`, `postscript`, `python`, `rectsl`, `slang`, `stacksl`,
+Field's suggest widget serves **21** languages: `bend`, `brief`, `clojure`, `csound`, `datalog`, `fieldml`,
+`forth`, `glsl`, `kotlin`, `kotlinjs`, `lua`, `mojo`, `morphohdl`, `nano`, `pd`, `postscript`, `python`, `rectsl`, `slang`, `stacksl`,
 `yaml` (`fieldSuggest.js:8-25`). Note `rectsl`, `stacksl` and `brief` are in that set despite being
 Route A — being in `DEFAULT_LANGUAGES` is about *which widget* handles the caret, not about where the
 items come from.
@@ -313,11 +315,11 @@ write a Monarch grammar for a language Monaco already knows.
 
 ### The editor's language modules
 
-**20** editor language modules load at boot (`bootstrapMonaco.js:45-50`): `bithero/glsl`,
+**21** editor language modules load at boot (`bootstrapMonaco.js:45-50`): `bithero/glsl`,
 `bithero/slang`, `bithero/msl`, `bithero/forth`, `bithero/fieldml`, `bithero/languageExtensions`,
 `bithero/stacksl`, `bithero/rectsl`, `bithero/datalog`, `bithero/fnrewrite`, `bithero/sonicpi`, `bithero/faust`,
 `bithero/nano`, `bithero/kotlinjs`, `bithero/morpho`, `bithero/petri`, `bithero/brief`, `bithero/pd`, `bithero/csound`,
-`bithero/postscript`.
+`bithero/postscript`, `bithero/mojo`.
 
 That list is the honest census of the editor's language surface, and it does not line up with the
 main-language list: `msl`, `stacksl`, `rectsl`, `fnrewrite`, `brief`, `sonicpi` and `faust` have
@@ -647,21 +649,21 @@ bound what "this page is checked" means.
 
 1. **Citations.** Every table row whose last two cells are `` `path:line` `` and `` `anchor` `` is
    re-checked: the anchor must still exist **somewhere in the cited file**, found by searching it.
-   There are **145** checked citations. The line number is *advisory* — it is what you are shown, and
+   There are **147** checked citations. The line number is *advisory* — it is what you are shown, and
    it disambiguates an anchor that occurs more than once, but a stale one does not fail the build. A
    citation breaks when the thing it names is renamed or deleted, not when it moves. That is the point:
    until 2026-08-12 this guard used a ±2-line window, which meant it reached into every file any
    concurrent branch touched and could not be made path-disjoint from anybody
    (see `dev_docs/citation_contracts.md`). A `|` in an anchor is written `\|` and unescaped by the test.
 2. **Derived counts.** Four numbers on this page are computed from the code and compared to the prose:
-   the **13** main languages (scraped from `registerMainLanguageRuntime` call sites), the **20** editor
-   language modules (from `FIELD_LANGUAGE_MODULES`), the **20** languages the suggest widget serves
+   the **14** main languages (scraped from `registerMainLanguageRuntime` call sites), the **21** editor
+   language modules (from `FIELD_LANGUAGE_MODULES`), the **21** languages the suggest widget serves
    (from `DEFAULT_LANGUAGES`), and the **8** optional hooks (from `callExtension` calls). Each also
    asserts the individual names appear on the page, so adding a language fails the build until it is
    documented here.
 3. **The Monaco-provider claim.** `msl.js` must remain the only editor resource registering a Monaco
    completion provider.
-4. **Table sizes.** **145** checked citations and **9** coverage guards, both asserted, so deleting a
+4. **Table sizes.** **147** checked citations and **9** coverage guards, both asserted, so deleting a
    ledger row is as loud as breaking one.
 5. **Cross-registry consistency.** The only checks here that compare code to *code* rather than to
    prose, and the only ones that can fail with this page perfectly accurate. For every registered main

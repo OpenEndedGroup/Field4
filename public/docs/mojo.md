@@ -199,7 +199,7 @@ Run it once, then, in a Kotlin box:
 ```diffstatic {data-lang=kotlin}
 val kernels = mojo("kernels")
 val xs = FloatArray(1000) { sin(it * 0.01).toFloat() }
-println(kernels["rms"](xs, xs.size))         // 0.69...
+println(kernels["rms"](xs, xs.size)) // 0.69...
 println(kernels["rms"](mojoBuffer("wave"), 4096))
 ```
 
