@@ -325,6 +325,8 @@ values.
 
 ## Where to go next
 
+- [Paper Surfaces](paper_surfaces.md) for sheets that bend into a ruled shape and unfold to a
+  cutting pattern.
 - [Programming shape using kirigami tessellations](https://doi.org/10.1038/s41563-019-0452-y), the
   paper, and Choi's [inverse-kirigami-design](https://github.com/garyptchoi/inverse-kirigami-design),
   which also has triangle, hexagon and 3-D patterns.

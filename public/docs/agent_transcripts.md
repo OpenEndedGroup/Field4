@@ -1213,6 +1213,16 @@ the length label follow every drag. Box 2 is a slab whose height is a handle hel
 
 [Open →](offline.html?file=assets/agent_transcripts/three_handles/metadata.edn)
 
+### paper_surfaces
+
+**Paper strips that unfold to cutting patterns.** [Paper Surfaces](paper_surfaces.md) as three boxes.
+Box 1 rolls a lampshade, a slice of a cone, out into an arc of a ring. Box 2 stretches a strip
+between two cubic rails under `lift`, `twist` and `sway` sliders, colours its panels by how sharply
+the paper creases, and redraws its flat pattern on every drag. Box 3 shows the lampshade's SVG
+cutting file.
+
+[Open →](offline.html?file=assets/agent_transcripts/paper_surfaces/metadata.edn)
+
 ### buffer_paint
 
 **Paint into a running simulation's memory.** [Painting into a live buffer](visualizers.md#painting-into-a-live-buffer)

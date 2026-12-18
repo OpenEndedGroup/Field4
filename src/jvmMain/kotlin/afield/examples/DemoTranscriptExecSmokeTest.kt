@@ -591,6 +591,9 @@ object DemoTranscriptExecSmokeTest {
         // Drag handles (2026-11-17): two three { } scenes with free, axis and normal handles, each
         // redrawn from its drag callback. three() writes a three.js viewer into an output; no Window.
         "three_handles",
+        // Paper surfaces (2026-12-17): a cone and a twisted strip unfolded to cutting patterns under
+        // sliders, and the SVG cutting file. Pure CPU, FLines into threeLines/lines outputs.
+        "paper_surfaces",
         // Squircles (2026-11-19): five squircle styles and their curvature under a gauge slider, and
         // squircleRectFrom corners over circular ones. Pure CPU, FLines into an output channel.
         "squircles",
