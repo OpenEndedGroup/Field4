@@ -1,11 +1,10 @@
 # LLMs and Keys
 
-Field asks models for help in two ways. It starts coding agents: the landing queue's
-fixer, the docs revision pass and the overnight routines run Claude Code, Codex, Pi or
-Field's own AI4 in a checkout. And AI4 talks to model endpoints itself: OpenAI, OpenRouter,
-Anthropic, or a model server of your own. Each of these is a **registration**, made once,
-and each job Field does picks a registration. A job with no choice of its own takes the
-one above it.
+You can choose which language model Field uses for each job, from autocomplete to a routine
+that runs overnight. Some jobs run coding agents (Claude Code, Codex, Pi or Field's own AI4) in a
+checkout. AI4 itself talks to endpoints such as OpenAI, OpenRouter, Anthropic or a model server
+of your own. Set up the agent or endpoint once as a **registration**, then choose it wherever
+you want to use it. A job with no choice of its own inherits the choice of its parent.
 
 Open **Welcome → AI → LLMs**, or go to `/llms.html`. The left of the page lists every job and
 the registration it runs on; the right lists the registrations, with a form for adding one.
@@ -117,13 +116,13 @@ A fresh machine already has a registration for each CLI (`claude`, `codex`, `pi`
 and three for OpenAI (`openai`, `openai-fast`, `openai-fallback`). Coding agents default to
 Claude Code, and AI4 to OpenAI. To change that:
 
-1. Sign each CLI you want to use in, in a terminal, the way it asks (see
+1. Sign in to each CLI you want to use from a terminal (see
    [Signing in](#signing-in)).
 2. Under **What uses what**, pick a registration for **Coding agent** and for **AI4 chat**.
    Everything below them follows unless you pick something else for it too.
 3. Press **Check** on a registration to see that it works: a CLI is asked whether it is signed in, and an
    endpoint is asked for its model list with the key Field would send. **Check with a prompt**
-   sends a CLI a one-line prompt, which is the only test of a sign-in some CLIs do not lie about.
+   sends a CLI a one-line prompt to see whether it can actually answer.
 
 A choice takes effect on the next request; nothing needs a restart.
 
@@ -211,8 +210,8 @@ where its key comes from.
 
 An OpenRouter registration's effort is sent with every request it makes, and one with no
 effort leaves the model at its own default. Many of OpenRouter's fast models think before
-answering by default, and can spend a small job's whole answer thinking: autocomplete then
-comes back empty. Give a registration for **AI4 small jobs** the effort `off` unless its model
+answering by default. Autocomplete can then come back empty because the model has spent its
+whole token budget thinking. Give a registration for **AI4 small jobs** the effort `off` unless its model
 answers well without it.
 
 [Local AI](local_ai.md) covers running a model server of your own and registering it.
@@ -405,7 +404,7 @@ AI4, and the tools that talk to an endpoint:
 A use can run on a different provider from the one it inherits from. Box naming can run on a
 model server of your own while chat stays on OpenAI.
 
-Each row on the page says why it got what it got, such as `llms.json: ai4.fast (inherited from ai4.fast)`.
+Each row explains how its registration was chosen, for example `llms.json: ai4.fast (inherited from ai4.fast)`.
 A name that is no longer registered, or is the wrong kind (an endpoint where a CLI is needed), is
 skipped, and the row says so in red.
 

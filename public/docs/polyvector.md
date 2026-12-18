@@ -266,8 +266,8 @@ pixels wide. On those it reproduces the authors' published results exactly. Outs
 ## A learned vectorizer: Unlimited-SVG
 
 Baidu's [Unlimited-SVG](https://huggingface.co/baidu/Unlimited-SVG) (MIT code and weights) is a
-different kind of vectorizer: a vision-language model that looks at a whole picture and writes SVG
-for it, one token at a time. Field can read that text while the model is still writing it.
+vision-language model that looks at a whole picture and writes SVG for it, one token at a time.
+Rather wonderfully, you can watch the picture being drawn as the SVG arrives.
 `SvgStream` takes SVG in chunks of any size and hands back the `FLine`s of every element whose tag
 has just closed, so the drawing builds up in the order the model wrote it.
 
@@ -338,16 +338,18 @@ display("main", strip.toPngBytes())
 ```
 
 Each element is an ordinary `FLine` that keeps its SVG paint as attributes (`color`, `filled`,
-`stroked`, `thickness`), so you can offset, resample or re-colour it. `SvgStream` reads what
-`GeziraSvg` reads, and gradients are not among that, so a shaded fill comes out flat.
+`stroked`, `thickness`), so you can offset, resample or re-colour it. `SvgStream` uses `GeziraSvg` to read the shapes. Its fills are flat colours (SVG gradients
+aren't supported).
 
-On a line drawing the model behaves like an icon designer, not a tracer. Given the sketch from the
+On a line drawing the model behaves much like an icon designer. Given the sketch from the
 top of this page, it drew each stroke as a single straight segment and redrew the panel borders as
-rectangles. It writes clean, closed shapes; polyvector follows the ink.
+rectangles. Try Unlimited-SVG for clean, closed shapes and polyvector when you want to follow the
+ink closely.
 
 To decode an image yourself you need the model's own Python environment. Its pinned
 `transformers` conflicts with Field's other Python groups, so it is a separate venv run as a
-subprocess, set up as `python/fieldsvg/README.md` describes. `UnlimitedSvg.decode(image) { chunk -> }`
+subprocess. Follow the [setup instructions](https://github.com/OpenEndedGroup/Field4/blob/main/python/fieldsvg/README.md)
+before running it. `UnlimitedSvg.decode(image) { chunk -> }`
 then streams a new decode into the same `SvgStream`. On a 64 GB M-series Mac the model takes about a
 minute to the first token and then writes 5 to 10 tokens a second, so the logo above (1161 tokens) took
 about two minutes.

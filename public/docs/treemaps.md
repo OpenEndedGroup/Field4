@@ -10,8 +10,8 @@ smoothly as one of a hundred. Every change morphs from the old picture to the ne
 
 ## A first treemap
 
-You build a tree with `treemapTree`, giving branches with `branch` and sized leaves with `leaf`, and hand it
-to `treemap`:
+Let's build a budget with `treemapTree`. Use `branch` for a category and `leaf` for the
+individual expenses, then draw the whole tree with `treemap`:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/treemaps/first.png" wait="1.0" capture="box" open-outputs="true" w="1200" embed=true alt="A treemap of a monthly budget: a large pink home branch dominated by rent, a green food branch, a blue getting-about branch, and books and savings as single cells, each labelled with its name and amount"}
 val budget = treemapTree("month") {
@@ -43,8 +43,8 @@ trail for zooming.
 
 ## Trees from your data
 
-You rarely build a tree by hand. The quickest way is with paths. Give each thing a path and a size, and the
-branches are made the first time a path names them:
+When your data comes with paths, there's a much quicker way to build the tree. Give each item
+a path and a size. `treemapOf` makes the branches as it encounters them:
 
 ```diffstatic {data-lang=kotlin}
 val week = treemapOf(
@@ -62,9 +62,9 @@ null to leave the item out. Items that land on the same path are added together,
 as a map: `people.toTreemap { "${it.country}/${it.city}" to 1 }` counts people by city. A leaf's `data` is the
 item it came from, or the list of items when several landed there, so a click gets back what made the cell.
 
-`category = { ... }` and `measure = { ... }` read a label and a number from each item onto its leaf. A tree
-whose leaves carry either gets a "Colour by" switch for them, next to colouring by branch, without any
-colours being set. This maps the class files of the JDK Field is running on, read from its own module image,
+`category = { ... }` and `measure = { ... }` attach a label and a number from each item to its
+leaf. The treemap uses them to offer more options under "Colour by", alongside colouring by
+branch. This maps the class files of the JDK Field is running on, read from its own module image,
 and colours them by whether each is a nested class:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/treemaps/from_paths.png" wait="2.0" capture="box" open-outputs="true" w="1200" timeout="120" embed=true alt="The JDK's class files as a treemap, one branch per module such as java.base, java.desktop and jdk.compiler, with packages inside them, coloured by a Colour by switch set to Category: top-level classes in one colour and nested classes in another, with a legend of their shares"}
@@ -232,8 +232,8 @@ treemap(source, w = 900.0, h = 520.0) {
 ## Mapping a code base
 
 A treemap is a good way to see a large code base whole. This one maps Field's own source and writing,
-twenty thousand files with `git ls-files`, and colours each file by when it last changed. Branches are named in
-badges over their cells, which keeps a dense map dense, and clicking a file opens its code underneath:
+twenty thousand files with `git ls-files`, and colours each file by when it last changed. Badges name the branches without taking up a whole strip of each cell. Click a file to open its
+code underneath:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/treemaps/code_base.png" wait="3.0" capture="box" open-outputs="true" w="1500" scale="2" timeout="240" embed=true alt="Field's source tree as a dense treemap in a serif face: a Colour by switch for last changed, kind of file, top-level folder, size and depth, a legend of how recently files changed with their shares, and thousands of small cells in pink, ochre, green, blue and violet under dark badges naming src, render, audio, dev_docs, tools, native and their folders"}
 import java.io.File

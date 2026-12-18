@@ -1,11 +1,10 @@
 # Paper Surfaces: Strips That Unfold
 
 A sheet of card, paper or thin plywood can bend in one direction at a time, but it cannot stretch.
-The shapes it can make are the *developable* surfaces: cylinders, cones, and twisted ribbons swept
-by straight lines. Each of them unrolls onto a flat sheet with every length kept, so you can cut it
-from flat stock and bend it back into shape. Field builds these as strips stretched between two
-rails: you draw two curves, Field joins them with straight rulings, and it lays the result out
-flat as a cutting pattern, with the outline to cut and the rulings to score.
+Think of cylinders, cones, and certain twisted ribbons. These are *developable* surfaces:
+they can be unrolled onto a flat sheet without changing any lengths. In Field, draw two curves
+for the edges of a strip. Field joins them with straight lines (the *rulings*) and lays out a
+flat pattern with the outline to cut and the rulings to score.
 
 The idea of a geometry kernel restricted to what sheet material can make comes from Commonplace
 Technologies' [paper surfaces kernel](https://commonplace-technologies.github.io/kernel/testbed/)
@@ -31,15 +30,14 @@ markdown("area", "paper: %.1f in 3D, %.1f flat".format(shade.area(), pattern.are
 ```
 
 The rulings meet at the cone's apex, and the pattern's two arcs are circles about that point, as
-the cone's own geometry says they must be. The two areas agree because unfolding moves each flat
-panel without changing it.
+the cone's own geometry says they must be. Notice that the shade and its pattern have the same
+area. Unfolding moves each flat panel without changing its shape.
 
 ## Two rails, any shape
 
-Between two arbitrary curves there are many ways to place the rulings, and they are not equally
-good. Every choice gives flat triangular panels, so every choice unfolds; what differs is how the
-paper has to bend. A good choice bends it smoothly, as a sheet of card would go by itself. A poor
-one creases it along some rulings.
+Between two arbitrary curves there are many ways to place the rulings. Every choice gives flat
+triangular panels that we can unfold. How do we choose? A good strip bends smoothly, like a sheet
+of card does by itself. Place the rulings badly and the card will have to crease.
 
 `PaperStrip.between` tries every way of walking along the two rails together and keeps the one
 whose panels meet at the smallest angles, summed over the rulings and weighted by their lengths.
