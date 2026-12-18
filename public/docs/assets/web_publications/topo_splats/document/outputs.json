@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-18T04:35:51.000Z",
+  "documentName": "topo_splats",
+  "outputs": [
+    {
+      "uid": "topo_splats_crossings",
+      "channel": "needles, space only",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 732,
+      "height": 548,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "topo_splats_butterfly",
+      "channel": "regime",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "topo_splats_butterfly",
+      "channel": "butterfly",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 732,
+      "height": 548,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "topo_splats_roll",
+      "channel": "t-SNE as dots",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 432,
+      "height": 328,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "topo_splats_roll",
+      "channel": "fitted splats",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 432,
+      "height": 328,
+      "path": "outputs/4.html"
+    }
+  ]
+}

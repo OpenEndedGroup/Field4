@@ -1,6 +1,8 @@
 package afield.graphics.render
 
 import afield.graphics.scene.fabricated.GaussianSplatRenderer
+import afield.math.statistics.SmileMdsDistance
+import afield.math.statistics.smileTsne
 import afield.math.linalg.Vector3f
 import java.nio.FloatBuffer
 import java.util.Random
@@ -34,7 +36,8 @@ import kotlin.math.sqrt
  * direction) to 1 (surface: discs in the local plane). The result packs into
  * [GaussianSplatRenderer]'s 16-float layout ([pack]), so it draws through [SplatRaster] on the CPU or
  * the GPU splat renderer unchanged. [trustworthiness], [continuity] and [stress1] measure the layout
- * against the original data before and after the centre refinement.
+ * against the original data before and after the centre refinement. For a trajectory, build the
+ * neighbourhoods with [knn]'s `window` so they cannot jump between strands where the path crosses.
  */
 object TopoSplats {
 
@@ -75,7 +78,7 @@ object TopoSplats {
      *
      * A stand-in for the paper's molecular-dynamics trajectory: a 1D path that loops close to itself.
      */
-    fun lorenz(n: Int = 1500, dims: Int = 10, noise: Double = 0.003, seed: Long = 11, stride: Int = 2): Data {
+    fun lorenz(n: Int = 2000, dims: Int = 10, noise: Double = 0.01, seed: Long = 11, stride: Int = 6): Data {
         val random = Random(seed)
         var x = 1.0
         var y = 1.0
@@ -130,23 +133,37 @@ object TopoSplats {
     }
 
     /**
-     * A layout to fit to: the PCA of [data] with Gaussian [jitter] added, which stands in for the
-     * local raggedness a nonlinear projection such as UMAP or t-SNE leaves behind.
+     * A 3D t-SNE of [data] (Smile's exact t-SNE through [smileTsne], Euclidean), centred and scaled
+     * by [normalized]. A real nonlinear projection, with the local tearing and folding such
+     * projections leave.
      */
-    fun jitteredPca(data: Data, jitter: Double = 0.06, seed: Long = 3): Array<DoubleArray> {
-        val random = Random(seed)
-        return pca(data.high).map { row -> DoubleArray(3) { row[it] + jitter * random.nextGaussian() } }.toTypedArray()
+    fun tsne(data: Data, perplexity: Double = 30.0, seed: Long = 184_921L): Array<DoubleArray> =
+        normalized(smileTsne(data.high, dimensions = 3, distance = SmileMdsDistance.EUCLIDEAN, perplexity = perplexity, seed = seed).coordinates)
+
+    /** [layout] centred on its mean and scaled so the root-mean-square distance from the centre is [radius]. */
+    fun normalized(layout: Array<DoubleArray>, radius: Double = 0.8): Array<DoubleArray> {
+        val mean = DoubleArray(3)
+        for (row in layout) for (c in 0 until 3) mean[c] += row[c] / layout.size
+        var sum = 0.0
+        for (row in layout) for (c in 0 until 3) sum += (row[c] - mean[c]) * (row[c] - mean[c])
+        val scale = radius / sqrt(sum / layout.size)
+        return Array(layout.size) { i -> DoubleArray(3) { c -> (layout[i][c] - mean[c]) * scale } }
     }
 
-    /** The [k] nearest neighbours of each row of [points] (excluding itself), nearest first. */
-    fun knn(points: Array<DoubleArray>, k: Int): Array<IntArray> {
+    /**
+     * The [k] nearest neighbours of each row of [points] (excluding itself), nearest first.
+     *
+     * With [window] > 0 the rows are a sequence (a trajectory) and a neighbour must also be within
+     * [window] places of the row in that sequence: close in space **and** in time. That is what keeps a
+     * trajectory's neighbourhoods on one strand where the path crosses or passes close to itself.
+     */
+    fun knn(points: Array<DoubleArray>, k: Int, window: Int = 0): Array<IntArray> {
         val n = points.size
-        val distances = DoubleArray(n)
-        val order = arrayOfNulls<Int>(n)
         return Array(n) { i ->
-            for (j in 0 until n) { distances[j] = squaredDistance(points[i], points[j]); order[j] = j }
-            val sorted = order.requireNoNulls().sortedBy { distances[it] }
-            IntArray(k) { sorted[it + 1] }
+            val candidates = if (window > 0) ((i - window).coerceAtLeast(0)..(i + window).coerceAtMost(n - 1)).filter { it != i }
+            else (0 until n).filter { it != i }
+            val sorted = candidates.sortedBy { squaredDistance(points[i], points[it]) }
+            IntArray(min(k, sorted.size)) { sorted[it] }
         }
     }
 
@@ -170,6 +187,9 @@ object TopoSplats {
      * @param alignSteps how many passes of neighbour-averaging the regime axis gets.
      * @param scale splat size as a multiple of the neighbourhood's standard deviation along its axes.
      * @param thickness the standard deviation of the thin axes, as a fraction of the first axis.
+     * @param maxSize a splat's first axis is clamped to this multiple of the median first axis. Where
+     *   a nonlinear projection tore the data, a neighbourhood that is tight in the original space is
+     *   spread across the layout, and its unclamped splat would cover the whole picture.
      */
     fun fit(
         high: Array<DoubleArray>,
@@ -180,7 +200,8 @@ object TopoSplats {
         procrustesWeight: Double = 0.5,
         alignSteps: Int = 2,
         scale: Double = 1.0,
-        thickness: Double = 0.12
+        thickness: Double = 0.12,
+        maxSize: Double = 3.0
     ): Fit {
         var centres = Array(layout.size) { layout[it].copyOf() }
         repeat(procrustesSteps) { centres = procrustesStep(high, centres, neighbours, procrustesWeight) }
@@ -221,8 +242,9 @@ object TopoSplats {
             }
         }
 
+        val median = sigma.map { it[0] }.sorted()[n / 2]
         val covariance = Array(n) { i ->
-            val s0 = sigma[i][0] * scale
+            val s0 = min(sigma[i][0], maxSize * median) * scale
             val thin = s0 * thickness
             val s1 = thin + (s0 - thin) * surface.coerceIn(0.0, 1.0)
             val s = doubleArrayOf(s0, s1, thin)

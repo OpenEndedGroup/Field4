@@ -1,12 +1,12 @@
 name: topo_splats
-description: 'Neighbourhood-fitted Gaussian splats for 3D projections of high-dimensional data (afield.graphics.render.TopoSplats, after Topo-GS, arXiv 2605.17011): a 10-D Swiss roll as dots and as fitted surface splats; a Lorenz trajectory drawn with needles (trajectory regime) and with discs (surface regime); trustworthiness, continuity and Stress-1 before and after the Procrustes centre refinement; and a regime slider. Pure CPU, drawn by SplatRaster. Docs page: public/docs/geometry_from_disk.md.'
+description: 'Neighbourhood-fitted Gaussian splats for 3D projections of high-dimensional data (afield.graphics.render.TopoSplats, after Topo-GS, arXiv 2605.17011): the Lorenz butterfly lifted into 10-D and projected back, drawn as needles with a slider that widens them into discs (tube to sheet); the crossings, drawn as needles with neighbours chosen by space alone; and a Smile t-SNE layout of a Swiss roll as dots and as fitted splats. Pure CPU, drawn by SplatRaster. Docs page: public/docs/geometry_from_disk.md.'
 docs:
 - page: geometry_from_disk.md
-  why: The "Splats fitted to a point cloud's neighbourhoods" section explains the fit, the two regimes and the metrics.
+  why: The "Splats fitted to a point cloud's neighbourhoods" section explains the fit, the regimes, the time window and the t-SNE metrics.
 operations:
 - create:
-    box: topo_splats_roll
-    name: "1 - Swiss roll: points and fitted splats"
+    box: topo_splats_butterfly
+    name: "1 - the butterfly, tube to sheet (drag the slider)"
     frame:
       x: 60.0
       y: 60.0
@@ -14,19 +14,26 @@ operations:
       h: 100.0
     properties:
       code: |
-        val roll = TopoSplats.swissRoll(1500) // 1,500 samples in 10 dimensions
-        val layout = TopoSplats.jitteredPca(roll, jitter = 0.04)
-        val neighbours = TopoSplats.knn(roll.high, 12) // neighbours in the original space
-        val fit = TopoSplats.fit(roll.high, layout, neighbours, surface = 1.0, scale = 0.7)
+        val path = TopoSplats.lorenz() // about 30 loops, lifted into 10 dimensions
+        val layout = TopoSplats.normalized(TopoSplats.pca(path.high))
+        // Neighbours must be close in space and within 4 samples in time.
+        val neighbours = TopoSplats.knn(path.high, 6, window = 4)
+        val eye = Vector3f(0f, 0f, 3.4f)
 
-        val eye = Vector3f(0.6f, 2.0f, 3.6f)
-        val points = TopoSplats.render(TopoSplats.packPoints(layout, roll.t), roll.size, eye)
-        val splats = TopoSplats.render(TopoSplats.pack(fit, roll.t), roll.size, eye)
-        showImage(points, 420, 320, channel = "points")
-        showImage(splats, 420, 320, channel = "fitted splats")
+        fun draw(surface: Double) {
+            val fit = TopoSplats.fit(path.high, layout, neighbours, surface = surface, scale = 0.7)
+            showImage(
+                TopoSplats.render(TopoSplats.pack(fit, path.t), path.size, eye, 720, 540),
+                720,
+                540,
+                channel = "butterfly",
+            )
+        }
+        slider("regime: tube to sheet", 0.0, 1.0, 0.05, 0.0, channel = "regime") { draw(it) }
+        draw(0.0)
 - create:
-    box: topo_splats_lorenz
-    name: "2 - Lorenz: trajectory against surface regime"
+    box: topo_splats_crossings
+    name: "2 - crossings: needles without the time window"
     frame:
       x: 520.0
       y: 60.0
@@ -34,18 +41,19 @@ operations:
       h: 100.0
     properties:
       code: |
-        val path = TopoSplats.lorenz(1500)
-        val layout = TopoSplats.pca(path.high)
-        val neighbours = TopoSplats.knn(path.high, 8)
-        val eye = Vector3f(0.3f, 0.6f, 4.2f)
-
-        val needles = TopoSplats.fit(path.high, layout, neighbours, surface = 0.0)
-        val discs = TopoSplats.fit(path.high, layout, neighbours, surface = 1.0)
-        showImage(TopoSplats.render(TopoSplats.pack(needles, path.t), path.size, eye), 420, 320, channel = "trajectory regime")
-        showImage(TopoSplats.render(TopoSplats.pack(discs, path.t), path.size, eye), 420, 320, channel = "surface regime")
+        val path = TopoSplats.lorenz()
+        val layout = TopoSplats.normalized(TopoSplats.pca(path.high))
+        val spatial = TopoSplats.knn(path.high, 6) // nearest in space only, no time window
+        val crossed = TopoSplats.fit(path.high, layout, spatial, surface = 0.0, scale = 0.7)
+        showImage(
+            TopoSplats.render(TopoSplats.pack(crossed, path.t), path.size, Vector3f(0f, 0f, 3.4f), 720, 540),
+            720,
+            540,
+            channel = "needles, space only",
+        )
 - create:
-    box: topo_splats_metrics
-    name: "3 - metrics before and after"
+    box: topo_splats_roll
+    name: "3 - a t-SNE Swiss roll as dots and as splats"
     frame:
       x: 980.0
       y: 60.0
@@ -53,38 +61,10 @@ operations:
       h: 100.0
     properties:
       code: |
-        val rows =
-            mutableListOf("| Data | Layout | Trustworthiness | Continuity | Stress-1 |", "| --- | --- | --- | --- | --- |")
-        for ((name, data) in ["Swiss roll" to TopoSplats.swissRoll(1000), "Lorenz" to TopoSplats.lorenz(1000)]) {
-            val before = TopoSplats.jitteredPca(data, jitter = 0.08)
-            val after = TopoSplats.fit(data.high, before, TopoSplats.knn(data.high, 12)).centres
-            for ((label, layout) in ["PCA + jitter" to before, "after fit" to after]) {
-                val t = TopoSplats.trustworthiness(data.high, layout, 12)
-                val c = TopoSplats.continuity(data.high, layout, 12)
-                val s = TopoSplats.stress1(data.high, layout)
-                rows += "| $name | $label | ${t.f3} | ${c.f3} | ${s.f3} |"
-            }
-        }
-        markdown(rows.joinToString("\n"))
-- create:
-    box: topo_splats_regime
-    name: "4 - regime slider"
-    frame:
-      x: 1440.0
-      y: 60.0
-      w: 420.0
-      h: 100.0
-    properties:
-      code: |
-        val path = TopoSplats.lorenz(1500)
-        val layout = TopoSplats.pca(path.high)
-        val neighbours = TopoSplats.knn(path.high, 8)
-        val eye = Vector3f(0.3f, 0.6f, 4.2f)
+        val roll = TopoSplats.swissRoll(1500)
+        val layout = TopoSplats.tsne(roll) // Smile's exact t-SNE, into 3D
+        val fit = TopoSplats.fit(roll.high, layout, TopoSplats.knn(roll.high, 12), surface = 1.0, scale = 0.7)
 
-        // 0 = trajectory (needles along the path), 1 = surface (discs in the local plane).
-        fun draw(surface: Double) {
-            val fit = TopoSplats.fit(path.high, layout, neighbours, surface = surface)
-            showImage(TopoSplats.render(TopoSplats.pack(fit, path.t), path.size, eye), 420, 320, channel = "splats")
-        }
-        slider("regime: trajectory to surface", 0.0, 1.0, 0.05, 0.0, channel = "regime") { draw(it) }
-        draw(0.0)
+        val eye = Vector3f(0f, 0f, 3f)
+        showImage(TopoSplats.render(TopoSplats.packPoints(layout, roll.t), roll.size, eye), 420, 320, channel = "t-SNE as dots")
+        showImage(TopoSplats.render(TopoSplats.pack(fit, roll.t), roll.size, eye), 420, 320, channel = "fitted splats")

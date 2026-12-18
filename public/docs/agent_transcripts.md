@@ -3466,10 +3466,11 @@ heaviest first with the heaviest tiles cut into chunks. Change the camera or the
 
 ### topo_splats
 
-**A point cloud drawn as splats fitted to its neighbourhoods.** [Splats fitted to a point cloud's neighbourhoods](geometry_from_disk.md#splats-fitted-to-a-point-clouds-neighbourhoods)
-as four boxes. Box 1 draws a ten-dimensional Swiss roll's projection as dots and as fitted disc splats.
-Box 2 draws a Lorenz trajectory with needles and with discs. Box 3 tabulates trustworthiness, continuity
-and Stress-1 before and after the fit. Box 4 has a slider that moves the trajectory from needles to discs.
+**The Lorenz butterfly as splats that morph from tube to sheet.** [Splats fitted to a point cloud's neighbourhoods](geometry_from_disk.md#splats-fitted-to-a-point-clouds-neighbourhoods)
+as three boxes. Box 1 draws the butterfly as needle splats fitted to each sample's neighbourhood,
+with a slider that widens them into discs until the loops fuse. Box 2 shows the crossings as
+needles whose neighbours were chosen by space alone. Box 3 draws a t-SNE layout of
+a Swiss roll as dots and as fitted discs.
 
 [Open →](offline.html?file=assets/agent_transcripts/topo_splats/metadata.edn)
 
