@@ -4511,6 +4511,12 @@ accent so it marks the control without boxing it in.
     border-bottom-width: 4px !important;
 }
 
+/* Every editor's margin ends in an 8px border (.monaco-editor .margin, below) the colour of the main
+   editor's code; in the peek it would be a lighter strip beside the peek's grey. */
+.monaco-editor .peekview-widget .preview .monaco-editor .margin {
+    border-right-color: var(--vscode-peekViewEditor-background) !important;
+}
+
 .monaco-findInput {
     margin-right: -6px !important;
 }
