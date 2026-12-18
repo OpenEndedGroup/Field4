@@ -32,15 +32,41 @@ import kotlin.math.sin
 
 /**
  * A Float32 array in native memory, shared by name between Mojo boxes (`buffer(name, count)`) and
- * Kotlin boxes ([mojoBuffer]). Its memory stays put until something asks for the same name with a
- * different count, which makes a fresh, zeroed buffer and frees this one: reading a freed buffer
- * from Kotlin throws rather than reading garbage.
+ * Kotlin boxes ([mojoBuffer]).
+ *
+ * Asking for the same name with a different count resizes it: new memory, with what fits copied
+ * across and the rest zeroed. This object stays the buffer, so a Kotlin box holding it sees the new
+ * memory. The old memory is retired, never freed: a Mojo `Buffer` taken before the resize still
+ * points at it, and writing through that must not land in freed memory. Retired memory is kept for
+ * the rest of the session; resizing is rare, and only a resize retires any.
  */
-class MojoBuffer internal constructor(val name: String, val count: Int) {
-    private val arena: Arena = Arena.ofShared()
+class MojoBuffer internal constructor(val name: String, count: Int) {
 
-    /** The memory: `count` floats, 64-byte aligned so any SIMD width loads it aligned. */
-    val segment: MemorySegment = arena.allocate(4L * count.coerceAtLeast(1), 64)
+    /** How many floats it holds now. */
+    @Volatile
+    var count: Int = count
+        private set
+
+    /** The memory: [count] floats, 64-byte aligned so any SIMD width loads it aligned. Replaced by a resize. */
+    @Volatile
+    var segment: MemorySegment = allocate(count)
+        private set
+
+    /** Memory a resize replaced, kept so a stale pointer still points at live memory. */
+    private val retired = ArrayList<MemorySegment>()
+
+    private fun allocate(n: Int): MemorySegment = Arena.ofShared().allocate(4L * n.coerceAtLeast(1), 64)
+
+    /** Resize to [newCount] floats: what fits is copied across, the rest is zero. */
+    @Synchronized
+    internal fun resize(newCount: Int) {
+        if (newCount == count) return
+        val next = allocate(newCount)
+        MemorySegment.copy(segment, 0, next, 0, 4L * minOf(count, newCount))
+        retired += segment
+        segment = next
+        count = newCount
+    }
 
     /** Its address, as a Mojo `Int`. */
     val address: Long get() = segment.address()
@@ -60,8 +86,6 @@ class MojoBuffer internal constructor(val name: String, val count: Int) {
         MemorySegment.copy(values, 0, segment, JAVA_FLOAT, 0, minOf(values.size, count))
     }
 
-    internal fun free() = runCatching { arena.close() }
-
     override fun toString() = "MojoBuffer('$name', $count floats)"
 }
 
@@ -69,13 +93,10 @@ class MojoBuffer internal constructor(val name: String, val count: Int) {
 object MojoBuffers {
     private val buffers = ConcurrentHashMap<String, MojoBuffer>()
 
-    /** The buffer [name] with [count] floats: the existing one if its count matches, else a fresh zeroed one. */
+    /** The buffer [name] with [count] floats: made zeroed if new, resized (keeping what fits) if its count differs. */
     fun get(name: String, count: Int): MojoBuffer {
         require(count >= 0) { "a buffer's count can't be negative ($count)" }
-        return buffers.compute(name) { _, old ->
-            if (old != null && old.count == count) old
-            else { old?.free(); MojoBuffer(name, count) }
-        }!!
+        return buffers.compute(name) { _, old -> old?.also { it.resize(count) } ?: MojoBuffer(name, count) }!!
     }
 
     /** The buffer [name] as it is, or `null`. */

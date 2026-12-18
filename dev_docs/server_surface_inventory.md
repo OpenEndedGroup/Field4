@@ -349,6 +349,7 @@ the file, and the reach is described per file below in prose that a human checke
 | `FileChooser.kt` | 1 |
 | `BoxCost.kt` | 1 |
 | `LineHeat.kt` | 1 |
+| `MojoLanguage.kt` | 2 |
 
 What each of those reaches, checked against the code rather than inferred from the name:
 
@@ -527,6 +528,8 @@ reach to a client that `agent-eval` and `launch-all` already let run arbitrary c
 | `load-chat-messages` | `chat.kt` |
 | `macro-transcript-command` | `Server.kt` |
 | `memory-eval` | `agent_backdoor.kt` |
+| `mojo-diagnostics` | `MojoLanguage.kt` |
+| `mojo-hover` | `MojoLanguage.kt` |
 | `name-history-version` | `history.kt` |
 | `nest-list-request` | `Server.kt` |
 | `notation-anchor-selection` | `NotationServer.kt` |

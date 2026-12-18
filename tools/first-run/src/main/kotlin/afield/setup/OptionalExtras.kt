@@ -72,6 +72,7 @@ internal val extrasCatalog = listOf(
     Extra("novelty", "novelty image-corpus explorer", "Workers and models", "public/docs/novelty.md", setOf("python3", "uv"), "prepareNovelty", advice = "Creates a separate optional/novelty environment (Torch, CLIP, DINOv2, LPIPS; several GB) and verifies a CPU ingest of a synthetic keyframe sweep. Model weights download on first real ingest. No server is started: run optional/novelty/start-background.sh here, or on a GPU box reached through an SSH tunnel, then novelty() in a box."),
     Extra("meshoptimizer", "meshoptimizer cluster level of detail", "Graphics", "public/docs/afield_four_graphics.md", task = "prepareMeshoptimizer", advice = "Unpacks meshoptimizer's native library (MIT, from LWJGL's Maven artifacts) into build/meshoptimizer. ClusterLod, the Nanite-style cluster level of detail, simplifies and clusters meshes with it; without it ClusterLod.build stops with a message saying how to prepare it. Check with ClusterLod.describe() in a box."),
     Extra("talk", "Talking to AI4 out loud (voice)", "AI", "optional/voice/README.md", setOf("sox", "node", "python3"), advice = "Installs sox (microphone and playback) and Node (the voice bridge; it needs 23.5 or newer, so take nodejs.org's or nvm's if your distribution's is older). Then open /welcome#voice: add an OpenAI key in the AI panel, test the microphone and speakers, and start voice for a document. For a microphone on another computer, run optional/voice/voice_helper.py there."),
+    Extra("mojo", "Mojo 1.3 boxes", "Languages", "public/docs/mojo.md", setOf("uv"), "prepareMojo", setOf("linux", "mac"), "Runs uv venv ~/.afield/mojo/.venv and uv pip install --python ~/.afield/mojo/.venv 'mojo>=1.3,<1.4' (about 300 MB), then checks mojo --version. Mojo boxes find it there on their next run; no restart. Windows needs WSL. Completion uses the bundled mojo-lsp-server."),
 )
 
 internal fun platformId(os: String): String = when {
@@ -135,6 +136,10 @@ internal fun extraTools(extras: Set<String>, platform: String): Set<String> = ex
     }.toSet()
 
 internal fun artifactCandidates(root: File, id: String, platform: String, environment: Map<String, String> = System.getenv()): List<File> {
+    if (id == "mojo") {
+        val override = environment["AFIELD_MOJO"]?.takeIf { it.isNotBlank() }
+        return listOf(File(override ?: File(System.getProperty("user.home"), ".afield/mojo/.venv/bin/mojo").path))
+    }
     if (id == "patchy-web") {
         val override = environment["AFIELD_PATCHY_WEB_ROOT"]?.takeIf { it.isNotBlank() }
         return if (override != null) listOf(File(override, "patchy.html"))

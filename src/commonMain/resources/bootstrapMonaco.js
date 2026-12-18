@@ -425,6 +425,88 @@ const renderDebugProbeEvent = (editor, payload) => {
         window.addOutput(editor, html, line, "normal", annotation, sequence, -1, -1, -1)
 }
 
+// Mojo's language server (MojoLsp.kt) in the editor: errors underlined as you type, and the server's
+// description of a name on hover. The editor sends the code it holds; the server translates it,
+// asks mojo-lsp-server, and moves the answers back onto the box's lines.
+const MOJO_DIAGNOSTICS_DEBOUNCE_MS = 400
+const MOJO_MARKER_OWNER = "mojo-language-server"
+let mojoHoverInstalled = false
+let mojoDiagnosticsSequence = 0
+let mojoHoverPending = null
+
+const installMojoLanguageServer = (editor, monacoApi, resolveContext) => {
+        if (!editor || !monacoApi || !monacoApi.languages) return
+        const boxOf = (model) => {
+                if (!model || model.getLanguageId() !== "mojo") return null
+                const context = resolveContext ? resolveContext(editor) : null
+                if (!context || !context.uid || context.property !== "code") return null
+                return context.uid
+        }
+
+        if (!mojoHoverInstalled) {
+                mojoHoverInstalled = true
+                monacoApi.languages.registerHoverProvider("mojo", {
+                        provideHover: (model, position) => {
+                                const uid = boxOf(model)
+                                const word = model.getWordAtPosition(position)
+                                if (!uid || !word) return null
+                                const offset = model.getOffsetAt(position)
+                                const range = new monacoApi.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn)
+                                return new Promise((resolve) => {
+                                        if (mojoHoverPending) mojoHoverPending.resolve(null)
+                                        mojoHoverPending = { uid, offset, resolve }
+                                        sendWithReply("mojo-hover", { uid, code: model.getValue(), position: offset }, "mojo-hover", (message, payload) => {
+                                                const pending = mojoHoverPending
+                                                if (!pending || !payload || payload.uid !== pending.uid || payload.position !== pending.offset) return
+                                                mojoHoverPending = null
+                                                pending.resolve(payload.markdown ? { range, contents: [{ value: payload.markdown, isTrusted: false }] } : null)
+                                        })
+                                })
+                        }
+                })
+        }
+
+        let timer = null
+        const check = () => {
+                timer = null
+                const model = editor.getModel && editor.getModel()
+                if (!model) return
+                const uid = boxOf(model)
+                if (!uid) {
+                        monacoApi.editor.setModelMarkers(model, MOJO_MARKER_OWNER, [])
+                        return
+                }
+                const version = model.getVersionId()
+                // From the clock, so it keeps growing across reopened editors and other tabs: the server
+                // handles messages out of order and keeps only the newest per box.
+                mojoDiagnosticsSequence = Math.max(mojoDiagnosticsSequence + 1, Date.now())
+                const sequence = mojoDiagnosticsSequence
+                sendWithReply("mojo-diagnostics", { uid, code: model.getValue(), version, sequence }, "mojo-diagnostics", (message, payload) => {
+                        const current = editor.getModel && editor.getModel()
+                        if (!payload || payload.skipped || !current || current.isDisposed?.()) return
+                        if (payload.uid !== boxOf(current) || payload.version !== current.getVersionId()) return
+                        const severity = { error: monacoApi.MarkerSeverity.Error, warning: monacoApi.MarkerSeverity.Warning }
+                        monacoApi.editor.setModelMarkers(current, MOJO_MARKER_OWNER, (payload.markers || []).map(m => ({
+                                startLineNumber: m.line,
+                                endLineNumber: m.line,
+                                startColumn: m.column,
+                                endColumn: m.endColumn,
+                                message: m.message,
+                                severity: severity[m.severity] || monacoApi.MarkerSeverity.Info,
+                                source: "Mojo",
+                        })))
+                })
+        }
+        const schedule = () => {
+                if (timer) clearTimeout(timer)
+                timer = setTimeout(check, MOJO_DIAGNOSTICS_DEBOUNCE_MS)
+        }
+        editor.onDidChangeModelContent(schedule)
+        if (typeof editor.onDidChangeModel === "function") editor.onDidChangeModel(schedule)
+        if (typeof editor.onDidChangeModelLanguage === "function") editor.onDidChangeModelLanguage(schedule)
+        window.checkMojoDiagnostics = check
+}
+
 const installDebugProbeDoubleClick = (editor, resolveContext) => {
         if (!editor || editor._afieldDebugProbeInstalled) return
         editor._afieldDebugProbeInstalled = true
@@ -487,7 +569,7 @@ const buildSymbolContextRequest = (editor, resolveContext, options = {}) => {
         const allowUnfocused = !!options.allowUnfocused
         if (!editor || (!allowUnfocused && typeof editor.hasTextFocus === "function" && !editor.hasTextFocus())) return null
         const model = editor.getModel && editor.getModel()
-        if (!model || !["kotlin", "fieldml"].includes(model.getLanguageId())) return null
+        if (!model || !["kotlin", "fieldml", "mojo"].includes(model.getLanguageId())) return null
 
         const context = resolveContext ? resolveContext(editor) : null
         if (!context || !context.uid || !context.property) return null
@@ -824,6 +906,14 @@ const initMonaco = () => {
         installLanguageExtensions(ed, monaco)
         installStackSLFlowLens(ed, monaco)
         installStackSLEmbeddedHighlight(ed, monaco)
+        installMojoLanguageServer(ed, monaco, () => {
+                const selected = window.currentSelectedCode || []
+                if (!selected[0] || !selected[0].uid) return null
+                return {
+                        uid: selected[0].uid,
+                        property: window.currentSelectedProperty || "code",
+                }
+        })
         installDebugProbeDoubleClick(ed, () => {
                 const selected = window.currentSelectedCode || []
                 if (!selected[0] || !selected[0].uid) return null

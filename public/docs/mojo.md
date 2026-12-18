@@ -14,7 +14,9 @@ Field is written against **Mojo 1.3**.
 ## Installing Mojo
 
 Field does not ship Mojo. Mojo installs as a Python package, and Field looks for it in an
-environment of its own under `~/.afield/mojo`:
+environment of its own under `~/.afield/mojo`. The setup tool installs it there: run
+`./field.sh --setup`, tick **Mojo 1.3 boxes**, and answer `BUILD`. That runs
+`./gradlew prepareMojo`, which you can also run on its own. By hand it is:
 
 ```diffstatic {data-lang=bash}
 uv venv ~/.afield/mojo/.venv && uv pip install --python ~/.afield/mojo/.venv 'mojo>=1.3,<1.4'
@@ -71,6 +73,11 @@ print(y + total)
 
 A box that raises (`raise Error("...")`) stops there, and the message is marked on the box.
 
+You don't have to run the box to see most of these. Mojo's language server checks the code as you
+type and underlines what it would refuse, about half a second after you stop: an unknown name, a
+`String` where an `Int` belongs. Hover over the underline for the message. Running the box
+replaces those marks with the compiler's own.
+
 ## Completion
 
 Completion comes from Mojo's own language server, `mojo-lsp-server`, which installs with the
@@ -80,6 +87,11 @@ declares. Plain names come from the box itself, Field's prelude and the standard
 prelude's carry a line of documentation. The server is sent the module Field is about to build
 rather than the box, so it reads the same code the compiler does. Without the server, completion
 falls back to a fixed list of the prelude, common standard-library names and keywords.
+
+Hover over a name for what the server knows about it: a function's signature and docstring (the
+box's own `def`s included), a variable's type, a `struct`'s traits and documentation, the standard
+library's documentation for `sin` or `String.upper`. With the cursor on a name, the signature also
+appears in the editor's bottom-left corner.
 
 ## What a Mojo box can reach
 
@@ -135,7 +147,7 @@ Define `update(dt: Float64)` and **launch** the box (not run it): Field calls `u
 until you stop the box. The top-level statements run once first, so a slider made there is read
 in `update` with `number(name)`.
 
-```diffstatic_runner {data-lang=mojo screenshot="assets/mojo/orbit.png" execution="launch" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="240" embed=true name="mojo-orbit" w="820" h="80" alt="A launched Mojo box's output: a speed slider at 1, and a lines panel of four hundred small light-blue circles strung along a looping Lissajous figure, caught at one moment of their travel."}
+```diffstatic_runner {data-lang=mojo video="assets/mojo/orbit.mp4" duration="6" fps="20" execution="launch" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="300" embed=true name="mojo-orbit" w="820" h="80" alt="A launched Mojo box's output: a speed slider at 1, and a lines panel of four hundred small light-blue circles travelling along a looping Lissajous figure, redrawn every frame."}
 from std.math import sin, cos
 
 comptime N = 400
@@ -162,7 +174,9 @@ the buffer belongs to Field and not to the build.
 Mojo has no global variables, and every run is a fresh library, so state that has to outlive a
 run lives in a `buffer`. Field owns the memory: `buffer("particles", 800)` returns the same floats
 on every run, and to every box that asks for that name. Launch a simulation, change the code, launch
-it again, and the particles are where they were.
+it again, and the particles are where they were. Ask for the same name with a different count,
+`buffer("particles", 1000)`, and the buffer grows (or shrinks) to it, keeping the floats that fit
+and starting the new ones at zero.
 
 A `Buffer` indexes like a list, `b[i]`, and loads and stores SIMD vectors, `b.load[8](i)` and
 `b.store(i, v)`. With `vectorize` from the standard library, a loop runs eight floats at a time:
@@ -252,8 +266,9 @@ plain JVM code. `AFIELD_MOJO_OPT=0` builds without optimization; for a box this 
 The source is `src/jvmMain/kotlin/afield/lang/mojo/`: `MojoSource.kt` (the translation),
 `MojoCompiler.kt`, `MojoHost.kt` (the callbacks and buffers), `MojoLanguage.kt` (the box),
 `MojoBindings.kt` (Kotlin calling Mojo), and the prelude at
-`src/jvmMain/resources/afield/mojo/field.mojo`. `MojoLsp.kt` talks to the language server; it
-leaves the generated entry points out of what it sends, because with them Mojo 1.3's server answered
+`src/jvmMain/resources/afield/mojo/field.mojo`. `MojoLsp.kt` talks to the language server for
+completion, hover and the as-you-type errors, moving positions between the box and the module both
+ways. It leaves the generated entry points out of what it sends, because with them Mojo 1.3's server answered
 about half its completions with nothing, and could crash re-parsing a function body that held a
 half-typed name. `MojoBoxTest` drives all of it against the real compiler and server.
 
@@ -287,9 +302,10 @@ runtime and language server behave inside a host that loads and unloads its code
     - **GPU kernels.** Mojo's GPU programming (`DeviceContext`, kernels on Apple silicon's Metal
       and on NVIDIA) ships in Modular's `max` package rather than the plain `mojo` one. A Mojo box
       that writes straight into a Field `Mesh` or texture would be the natural next step.
-    - **More from the language server.** The server that completes a box also answers hover (a
-      name's type and signature) and reports errors as you type; Field shows neither yet. It does
-      not complete a function's parameters, which the fallback list doesn't either.
+    - **More from the language server.** It also offers signature help (a function's parameters
+      while you type its arguments), go to definition, references, rename, inlay hints and code
+      actions; Field asks for none of these yet.
+      Its completion does not offer a function's parameters, and the fallback list doesn't either.
     - **Line numbers for raised errors.** A `raise` is reported with its message but not its line;
       a debug build (`-g`) and a symbolized trace could place it.
     - **`parallelize`** moved out of Mojo's standard library into `max`; with `max` installed, the

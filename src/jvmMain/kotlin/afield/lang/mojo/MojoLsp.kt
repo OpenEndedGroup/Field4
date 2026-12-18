@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
@@ -22,22 +23,23 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Completion in Mojo boxes from Mojo's own language server, `mojo-lsp-server`, which comes with the compiler.
+ * Completion, hover and as-you-type errors in Mojo boxes, from Mojo's own language server,
+ * `mojo-lsp-server`, which comes with the compiler.
  *
  * The server sees what the compiler sees: a box is translated ([MojoSource.translate]) before it is
- * sent, because Mojo refuses statements at file scope, and the cursor is moved to the same place in
- * the module. The prelude sits beside the documents as `field.mojo`: the server resolves a sibling
- * module for completion, where it does not resolve one found through `-I`.
+ * sent, because Mojo refuses statements at file scope, and positions are moved between the box and
+ * the module both ways. The prelude sits beside the documents as `field.mojo`: the server resolves a
+ * sibling module for completion, where it does not resolve one found through `-I`.
  *
- * [MojoCatalog] stays the fallback, and supplies the documentation: the server's items carry names and
- * kinds only.
+ * [MojoCatalog] stays the completion fallback, and supplies its documentation: the server's items
+ * carry names and kinds only. Hover is the server's own, docstrings included.
  */
 object MojoLsp {
 
     /** One completion the server offered. */
     data class Item(val label: String, val kind: Int?)
 
-    /** Where completions are worked out, one at a time, away from the socket that asked. */
+    /** Where completions, hovers and diagnostics are worked out, one at a time, away from the socket that asked. */
     val executor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
         Thread(r, "mojo-completion").apply { isDaemon = true }
     }
@@ -52,8 +54,14 @@ object MojoLsp {
     /** The version last sent of each box's document, by URI. */
     private val versions = HashMap<String, Int>()
 
+    /** The text last sent of each box's document, by URI, so asking again about unchanged code does not re-parse it. */
+    private val sent = HashMap<String, String>()
+
     /** The latest document version the server has published diagnostics for — that is, finished parsing — by URI. */
     private val parsed = ConcurrentHashMap<String, Int>()
+
+    /** The diagnostics the server published last for each URI, and the version they are for. */
+    private val published = ConcurrentHashMap<String, Pair<Int, JsonArray>>()
     private val parsedLock = java.util.concurrent.locks.ReentrantLock()
     private val parsedSignal = parsedLock.newCondition()
 
@@ -70,22 +78,7 @@ object MojoLsp {
     @Synchronized
     fun complete(id: String, code: String, cursor: Int): List<Item>? {
         val (module, line, column) = place(code, cursor) ?: return null
-        val out = running() ?: return null
-        val uri = directory.resolve("box_" + id.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".mojo").toUri().toString()
-        val version = (versions[uri] ?: 0) + 1
-        versions[uri] = version
-        if (version == 1) {
-            notify(out, "textDocument/didOpen", buildJsonObject {
-                putJsonObject("textDocument") { put("uri", uri); put("languageId", "mojo"); put("version", 1); put("text", module) }
-            })
-        } else {
-            notify(out, "textDocument/didChange", buildJsonObject {
-                putJsonObject("textDocument") { put("uri", uri); put("version", version) }
-                put("contentChanges", JsonArray(listOf(buildJsonObject { put("text", module) })))
-            })
-        }
-        // A request sent while the server re-parses comes back empty, so wait for this version's diagnostics.
-        awaitParsed(uri, version)
+        val (out, uri) = sync(id, module) ?: return null
         val member = cursor > 0 && code.substring(0, cursor).trimEnd { it.isLetterOrDigit() || it == '_' }.endsWith(".")
         val result = request(out, "textDocument/completion", buildJsonObject {
             putJsonObject("textDocument") { put("uri", uri) }
@@ -101,6 +94,87 @@ object MojoLsp {
             else -> null
         } ?: return emptyList()
         return items.map { it.jsonObject }.map { Item(it["label"]!!.jsonPrimitive.content, it["kind"]?.jsonPrimitive?.intOrNull) }
+    }
+
+    /**
+     * The server's errors and warnings for box [id]'s [code], on the box's own lines, or null when there
+     * is no server, it did not finish in time, or the box could not be translated. Those on generated
+     * lines are left out: the compiler reports them when the box runs.
+     */
+    @Synchronized
+    fun diagnose(id: String, code: String): List<MojoDiagnostic>? {
+        val document = document(code) ?: return null
+        val (_, uri) = sync(id, document.text) ?: return null
+        val (version, diagnostics) = published[uri] ?: return null
+        if (version != versions[uri]) return null
+        val boxLines = code.split('\n')
+        return diagnostics.mapNotNull { element ->
+            val d = element.jsonObject
+            val range = d["range"]?.jsonObject ?: return@mapNotNull null
+            fun at(key: String) = range[key]!!.jsonObject.let { it["line"]!!.jsonPrimitive.intOrNull!! to it["character"]!!.jsonPrimitive.intOrNull!! }
+            val (startLine, startChar) = at("start")
+            val (endLine, endChar) = at("end")
+            val boxLine = document.module.lineMap.getOrNull(startLine)?.takeIf { it > 0 } ?: return@mapNotNull null
+            val boxText = boxLines.getOrNull(boxLine - 1) ?: return@mapNotNull null
+            // A box line becomes a module line with more indent in front (inside the generated main).
+            val shift = (document.lines[startLine].length - boxText.length).coerceAtLeast(0)
+            val column = (startChar - shift).coerceIn(0, boxText.length) + 1
+            val endColumn = (if (endLine == startLine) (endChar - shift).coerceIn(0, boxText.length) else boxText.length) + 1
+            MojoDiagnostic(
+                kind = when (d["severity"]?.jsonPrimitive?.intOrNull) { 1 -> "error"; 2 -> "warning"; else -> "note" },
+                message = d["message"]?.jsonPrimitive?.content.orEmpty(),
+                line = boxLine,
+                column = column,
+                endColumn = maxOf(endColumn, column + 1),
+            )
+        }
+    }
+
+    /** The server's hover for the name at [cursor] in box [id]'s [code], as Markdown, or null when it has none. */
+    @Synchronized
+    fun hover(id: String, code: String, cursor: Int): String? {
+        val (module, line, column) = place(code, cursor) ?: return null
+        val (out, uri) = sync(id, module) ?: return null
+        val result = request(out, "textDocument/hover", buildJsonObject {
+            putJsonObject("textDocument") { put("uri", uri) }
+            putJsonObject("position") { put("line", line); put("character", column) }
+        }) as? JsonObject ?: return null
+        fun text(e: JsonElement?): String? = when (e) {
+            is JsonObject -> e["value"]?.jsonPrimitive?.content
+            is JsonArray -> e.mapNotNull(::text).joinToString("\n\n")
+            null, is JsonNull -> null
+            else -> e.jsonPrimitive.content
+        }
+        return text(result["contents"])?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * Send [module] as box [id]'s document, unless the server has it already, and wait until it has
+     * parsed it. The output stream and the document's URI, or null when there is no server.
+     */
+    private fun sync(id: String, module: String): Pair<OutputStream, String>? {
+        val out = running() ?: return null
+        val uri = directory.resolve("box_" + id.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".mojo").toUri().toString()
+        if (sent[uri] == module) {
+            awaitParsed(uri, versions[uri] ?: 0)
+            return out to uri
+        }
+        val version = (versions[uri] ?: 0) + 1
+        versions[uri] = version
+        sent[uri] = module
+        if (version == 1) {
+            notify(out, "textDocument/didOpen", buildJsonObject {
+                putJsonObject("textDocument") { put("uri", uri); put("languageId", "mojo"); put("version", 1); put("text", module) }
+            })
+        } else {
+            notify(out, "textDocument/didChange", buildJsonObject {
+                putJsonObject("textDocument") { put("uri", uri); put("version", version) }
+                put("contentChanges", JsonArray(listOf(buildJsonObject { put("text", module) })))
+            })
+        }
+        // A request sent while the server re-parses comes back empty, so wait for this version's diagnostics.
+        awaitParsed(uri, version)
+        return out to uri
     }
 
     private fun awaitParsed(uri: String, version: Int) {
@@ -126,23 +200,33 @@ object MojoLsp {
         }
     }
 
+    /** A box as the server gets it: its translation, and that module's lines without the generated entry points. */
+    internal class Document(val module: MojoModule, val lines: List<String>) {
+        val text: String get() = lines.joinToString("\n") + "\n"
+    }
+
+    internal fun document(code: String): Document? {
+        val module = runCatching { MojoSource.translate(code) }.getOrNull() ?: return null
+        val lines = module.text.split('\n')
+        // Without the generated entry points, which come last; the server needs none of them to read
+        // the box. With them, Mojo 1.3's server answered about half its completions with nothing, and
+        // crashed ("Crash resolving decl body") re-parsing a changed document whose function body held
+        // a half-typed name.
+        val entries = lines.indexOfFirst { it.startsWith("@export(\"field_") }.takeIf { it >= 0 } ?: lines.size
+        return Document(module, lines.take(entries))
+    }
+
     /** The translated module and the cursor's line and column in it, both from 0. */
     internal fun place(code: String, cursor: Int): Triple<String, Int, Int>? {
         val at = cursor.coerceIn(0, code.length)
         val boxLine = code.substring(0, at).count { it == '\n' }
         val lineStart = code.lastIndexOf('\n', at - 1) + 1
         val lineText = code.substring(lineStart).substringBefore('\n')
-        val module = runCatching { MojoSource.translate(code) }.getOrNull() ?: return null
-        val moduleLine = module.lineMap.indexOfFirst { it == boxLine + 1 }.takeIf { it >= 0 } ?: return null
-        val lines = module.text.split('\n')
-        val moduleText = lines[moduleLine]
+        val document = document(code) ?: return null
+        val moduleLine = document.module.lineMap.indexOfFirst { it == boxLine + 1 }.takeIf { it in document.lines.indices } ?: return null
+        val moduleText = document.lines[moduleLine]
         if (!moduleText.endsWith(lineText)) return null
-        // Without the generated entry points, which come last; the server needs none of them to complete
-        // the box. With them, Mojo 1.3's server answered about half its completions with nothing, and
-        // crashed ("Crash resolving decl body") re-parsing a changed document whose function body held
-        // a half-typed name.
-        val entries = lines.indexOfFirst { it.startsWith("@export(\"field_") }.takeIf { it > moduleLine } ?: lines.size
-        return Triple(lines.take(entries).joinToString("\n") + "\n", moduleLine, at - lineStart + (moduleText.length - lineText.length))
+        return Triple(document.text, moduleLine, at - lineStart + (moduleText.length - lineText.length))
     }
 
     private fun running(): OutputStream? {
@@ -152,7 +236,9 @@ object MojoLsp {
         val prelude = directory.resolve("field.mojo")
         if (!Files.exists(prelude) || Files.readString(prelude) != MojoCompiler.preludeText) Files.writeString(prelude, MojoCompiler.preludeText)
         versions.clear()
+        sent.clear()
         parsed.clear()
+        published.clear()
         pending.clear()
         val started = runCatching {
             ProcessBuilder(server.toString()).directory(directory.toFile())
@@ -168,7 +254,10 @@ object MojoLsp {
             put("processId", ProcessHandle.current().pid())
             put("rootUri", directory.toUri().toString())
             putJsonObject("capabilities") {
-                putJsonObject("textDocument") { putJsonObject("completion") { putJsonObject("completionItem") { put("snippetSupport", false) } } }
+                putJsonObject("textDocument") {
+                    putJsonObject("completion") { putJsonObject("completionItem") { put("snippetSupport", false) } }
+                    putJsonObject("hover") { put("contentFormat", JsonArray(listOf(JsonPrimitive("markdown")))) }
+                }
             }
         }, timeoutMs = 20_000)
         if (init == null) {
@@ -223,6 +312,9 @@ object MojoLsp {
                     val params = message["params"]?.jsonObject ?: continue
                     val uri = params["uri"]?.jsonPrimitive?.content ?: continue
                     val version = params["version"]?.jsonPrimitive?.intOrNull ?: continue
+                    published.merge(uri, version to (params["diagnostics"] as? JsonArray ?: JsonArray(emptyList()))) { old, new ->
+                        if (new.first >= old.first) new else old
+                    }
                     parsed.merge(uri, version, ::maxOf)
                     signalParsed()
                     continue

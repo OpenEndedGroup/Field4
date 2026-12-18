@@ -12,6 +12,7 @@
   let rectslRegistered = false;
   let glslRegistered = false;
   let slangRegistered = false;
+  let mojoRegistered = false;
 
   // A declared `data-lang` that highlight.js does not know is rendered PLAIN, never guessed.
   //
@@ -738,7 +739,56 @@
     registerGlslLanguage();
     registerSlangLanguage();
     registerFieldMLLanguage();
+    registerMojoLanguage();
     registerReferenceLanguages();
+  }
+
+  // Mojo, for `data-lang=mojo` fences. Python-shaped, so `#` comments and Python's strings, but not
+  // Python: `var`, `struct`, `comptime`, `raises`, `abi`, `ref`/`mut`/`out`/`deinit` are keywords,
+  // the SIMD and fixed-width numeric types are the vocabulary, and `def f[w: Int](i: Int) {var b}:`
+  // carries parameters in brackets and a capture list in braces. The word lists mirror the editor's
+  // Monarch grammar (src/commonMain/resources/mojo.js), Field's prelude (field.mojo) included.
+  function registerMojoLanguage() {
+    if (!window.hljs || mojoRegistered || hljs.getLanguage("mojo")) {
+      mojoRegistered = true;
+      return;
+    }
+
+    hljs.registerLanguage("mojo", function(hljs) {
+      return {
+        name: "Mojo",
+        aliases: ["mojo"],
+        keywords: {
+          keyword:
+            "def fn struct trait enum union extension comptime alias var ref mut out owned deinit read " +
+            "raises abi thin capturing if elif else for in while break continue return pass try except " +
+            "finally raise with as match case from import and or not is lambda del assert where",
+          type:
+            "String Int UInt Bool Float16 Float32 Float64 Int8 Int16 Int32 Int64 UInt8 UInt16 UInt32 " +
+            "UInt64 SIMD DType List Dict Set Optional Error Pointer OpaquePointer StringSpan StaticString " +
+            "Span Tuple Lines Buffer",
+          built_in:
+            "print len range abs min max round sqrt sin cos tan exp log pi vectorize " +
+            "display buffer number set_number slider frame now show",
+          literal: "True False None Self self"
+        },
+        contains: [
+          hljs.HASH_COMMENT_MODE,
+          { scope: "string", begin: /[tf]?"""/, end: /"""/, contains: [hljs.BACKSLASH_ESCAPE] },
+          { scope: "string", begin: /[tf]?"/, end: /"/, illegal: /\n/, contains: [hljs.BACKSLASH_ESCAPE] },
+          { scope: "string", begin: /[tf]?'/, end: /'/, illegal: /\n/, contains: [hljs.BACKSLASH_ESCAPE] },
+          { scope: "meta", begin: /@[A-Za-z_]\w*/ },
+          { match: [/\b(?:def|fn)/, /\s+/, /[A-Za-z_]\w*/], scope: { 1: "keyword", 3: "title.function" } },
+          { match: [/\b(?:struct|trait)/, /\s+/, /[A-Za-z_]\w*/], scope: { 1: "keyword", 3: "title.class" } },
+          {
+            scope: "number",
+            begin: /\b(?:0x[0-9a-fA-F_]+|0b[01_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)\b/,
+            relevance: 0
+          }
+        ]
+      };
+    });
+    mojoRegistered = true;
   }
 
   function registerReferenceLanguages() {

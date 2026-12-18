@@ -581,6 +581,39 @@ data class StackSLRegion(val bodyStart: Int, val bodyEnd: Int, val slot: String?
 @Serializable
 data class StackSLRegionsResponse(val regions: List<StackSLRegion>)
 
+/**
+ * The code of Mojo box [uid] as the editor holds it, at Monaco model [version], to check as it is
+ * typed. [sequence] only grows (the editor takes it from the clock), so the server can tell the newest
+ * request even though it handles a socket's messages out of order.
+ */
+@Serializable
+data class MojoDiagnosticsRequest(val uid: String, val code: String, val version: Int, val sequence: Long = 0)
+
+/** One of Mojo's errors or warnings for the editor to underline: a box line and 1-based columns. */
+@Serializable
+data class MojoEditorMarker(val line: Int, val column: Int, val endColumn: Int, val message: String, val severity: String)
+
+/**
+ * Mojo's errors and warnings for the code at [version]. [skipped] when newer code for the same box
+ * arrived before this was checked; [available] is false when there is no Mojo language server.
+ */
+@Serializable
+data class MojoDiagnosticsResponse(
+    val uid: String,
+    val version: Int,
+    val markers: List<MojoEditorMarker> = emptyList(),
+    val skipped: Boolean = false,
+    val available: Boolean = true,
+)
+
+/** The name at offset [position] of Mojo box [uid]'s [code], to describe on hover. */
+@Serializable
+data class MojoHoverRequest(val uid: String, val code: String, val position: Int)
+
+/** The language server's description of the name at [position] of box [uid], as Markdown; empty when it has none. */
+@Serializable
+data class MojoHoverResponse(val uid: String, val position: Int, val markdown: String = "")
+
 @Serializable
 data class SymbolContextRequest(
     val uid: String,

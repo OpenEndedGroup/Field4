@@ -52,7 +52,7 @@ and `NO_COLOR` get plain output.
 computer vision, voice, Ceres, TetGen, paint, libpd, Csound, Manifold, SolidCraft, LuaJIT, Syphon,
 the pinned Slang compiler, Slang/learned shaders, NGX, OpenDLSS-NR, Patchy Web, Kratos, particle tracking, transport training,
 StreamDiffusion, audio AI, agent tools, docs, AI providers, OpenXR, ONNX models, the pinned Dirt audio samples and
-the pinned gltfpack for compressed GLB export.
+the pinned gltfpack for compressed GLB export, and Mojo 1.3 for Mojo boxes (`prepareMojo`, macOS and Linux).
 The complete checkbox list opens immediately. Up/Down moves, Space toggles, Enter reviews;
 Page Up/Down scrolls, `a` selects available features, `n` clears and `q` cancels without saving.
 Prerequisites appear on the right of each row. Missing tools disable and strike through a
