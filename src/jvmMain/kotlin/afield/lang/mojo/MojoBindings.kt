@@ -135,7 +135,7 @@ class MojoFunction internal constructor(val box: Box, val export: MojoExport, ad
 
 /**
  * The compiled Mojo of the box named [name] in this document, for calling its `@export` functions:
- * `mojo("kernels")["blur"](pixels, width, height)`. The box must be a Mojo box that has run.
+ * `val rms = mojo("kernels")["rms"]`, then `rms(samples, count)`. The box must be a Mojo box that has run.
  */
 fun Box.mojo(name: String): MojoBindings {
     val target = named(name)
