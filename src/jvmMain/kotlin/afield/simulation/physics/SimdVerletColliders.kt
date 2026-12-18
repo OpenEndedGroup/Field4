@@ -3,6 +3,7 @@
 package afield.simulation.physics
 
 import afield.geometry.path.FLine
+import afield.math.linalg.Vec3
 import afield.math.linalg.Vec4
 import afield.graphics.render.color
 import afield.graphics.render.thickness
@@ -990,14 +991,33 @@ class SdfCollider(
  * of one step per [stepPeriod] seconds *up* the flight, toward -x and -y, and the treads rise
  * under whatever stands on them while the picture stays a flight of stairs.
  *
+ * Those words describe the default orientation. [runAxis]/[runSign] and [solidAxis]/[solidSign]
+ * set it on any other pair of world axes: the flight descends along `runSign * runAxis`, and the
+ * solid lies on the `solidSign * solidAxis` side of each tread, so the tread's outward normal is
+ * `-solidSign` along [solidAxis] and the riser's is `+runSign` along [runAxis]. Stairs for a
+ * scene whose gravity pulls along -y (y up) are `solidSign = -1f`; stairs climbing along z are
+ * `runAxis = 2`. Everything named "x" and "y" below ([originX], [originY], [drawFromX], [stepAt],
+ * [treadY]) is then measured in that local frame: x along `runSign * runAxis`, y along
+ * `solidSign * solidAxis`. `dev_docs/physics/COLLIDER_ORIENTATION.md` has the convention all the
+ * colliders share.
+ *
  * @param run tread depth along x.
  * @param rise height of one step, along +y.
+ * @param runAxis the world axis the flight runs along: 0 = x, 1 = y, 2 = z.
+ * @param runSign `1f` descends toward + [runAxis], `-1f` toward −.
+ * @param solidAxis the world axis the solid lies along from each tread; must differ from [runAxis].
+ * @param solidSign `1f` puts the solid on the + side (the default, +y, the way [SimdVerlet.step]'s
+ *   gravity pulls), `-1f` on the − side.
  */
 class StaircaseCollider(
     run: Float,
     rise: Float,
     var originX: Float = 0f,
-    var originY: Float = 0f
+    var originY: Float = 0f,
+    val runAxis: Int = 0,
+    val runSign: Float = 1f,
+    val solidAxis: Int = 1,
+    val solidSign: Float = 1f
 ) : Collider() {
 
     /** Tread depth along x. Live; a moving staircase keeps its [stepPeriod]. */
@@ -1019,6 +1039,20 @@ class StaircaseCollider(
     init {
         require(run > 0f) { "run must be > 0" }
         require(rise >= 0f) { "rise must be >= 0" }
+        require(runAxis in 0..2 && solidAxis in 0..2 && runAxis != solidAxis) { "runAxis and solidAxis must be two different axes in 0..2" }
+        require(runSign == 1f || runSign == -1f) { "runSign must be 1f or -1f" }
+        require(solidSign == 1f || solidSign == -1f) { "solidSign must be 1f or -1f" }
+    }
+
+    private fun pick(axis: Int, x: Float, y: Float, z: Float): Float = when (axis) { 0 -> x; 1 -> y; else -> z }
+    private fun pick(axis: Int, x: Double, y: Double, z: Double): Double = when (axis) { 0 -> x; 1 -> y; else -> z }
+
+    /** Local (run, solid) displacement `(u, v)` as a world vector. */
+    private fun worldOf(u: Float, v: Float): FloatArray {
+        val w = FloatArray(3)
+        w[runAxis] += runSign * u
+        w[solidAxis] += solidSign * v
+        return w
     }
 
     /** The x range [outline] draws, in world units; the stairs themselves have no ends. */
@@ -1033,7 +1067,10 @@ class StaircaseCollider(
         set(value) {
             require(value >= 0f) { "stepPeriod must be >= 0" }
             field = value
-            if (value == 0f) setVelocity(0f, 0f) else setVelocity(-run / value, -rise / value)
+            if (value == 0f) setVelocity(0f, 0f) else {
+                val w = worldOf(-run / value, -rise / value)
+                setVelocity(w[0], w[1], w[2])
+            }
         }
 
     /** The speed the treads travel along the incline, world units per second: `hypot(run, rise) / stepPeriod`. */
@@ -1046,11 +1083,13 @@ class StaircaseCollider(
     fun treadY(k: Int): Float = originY + k * rise
 
     override fun translate(dx: Float, dy: Float, dz: Float) {
-        originX += dx
-        originY += dy
+        val du = runSign * pick(runAxis, dx, dy, dz)
+        val dv = solidSign * pick(solidAxis, dx, dy, dz)
+        originX += du
+        originY += dv
         // Fold back by whole steps along the flight -- geometrically a no-op. Only valid when the
         // motion is along the flight, which is the escalator case; any other motion just accumulates.
-        if (rise == 0f || abs(dx * rise - dy * run) <= 1e-4f * (abs(dx) + abs(dy)) * (run + rise)) {
+        if (rise == 0f || abs(du * rise - dv * run) <= 1e-4f * (abs(du) + abs(dv)) * (run + rise)) {
             val k = kotlin.math.floor(originX / run)
             if (k != 0f) {
                 originX -= k * run
@@ -1067,8 +1106,8 @@ class StaircaseCollider(
         val end = endExclusive.coerceIn(i, n)
         while (i < end) {
             if (movable(state, i)) {
-                val x = state.x[i]
-                val y = state.y[i]
+                val x = runSign * pick(runAxis, state.x[i], state.y[i], state.z[i])
+                val y = solidSign * pick(solidAxis, state.x[i], state.y[i], state.z[i])
                 val k = stepAt(x)
                 val tread = treadY(k) - margin
                 if (y > tread) {
@@ -1077,11 +1116,9 @@ class StaircaseCollider(
                     val riserX = originX + (k + 1) * run + margin
                     val sideways = riserX - x
                     contacts++
-                    if (sideways < up && y <= treadY(k + 1) - margin) {
-                        applyContactScalar(state, i, 1f, 0f, 0f, sideways, friction, tangentialDamping, restitution, frameDx, frameDy, frameDz)
-                    } else {
-                        applyContactScalar(state, i, 0f, -1f, 0f, up, friction, tangentialDamping, restitution, frameDx, frameDy, frameDz)
-                    }
+                    val n = if (sideways < up && y <= treadY(k + 1) - margin) riserNormal else treadNormal
+                    val d = if (n === riserNormal) sideways else up
+                    applyContactScalar(state, i, n[0], n[1], n[2], d, friction, tangentialDamping, restitution, frameDx, frameDy, frameDz)
                 }
             }
             i++
@@ -1089,20 +1126,30 @@ class StaircaseCollider(
         return contacts
     }
 
+    /** World outward normals: the tread faces `-solidSign` along [solidAxis], the riser `+runSign` along [runAxis]. */
+    private val treadNormal: FloatArray = worldOf(0f, -1f)
+    private val riserNormal: FloatArray = worldOf(1f, 0f)
+
     override fun penetration(x: Double, y: Double, z: Double, normal: DoubleArray, pad: Double): Double {
         if (!enabled) return Double.NEGATIVE_INFINITY
+        val u = runSign * pick(runAxis, x, y, z)
+        val v = solidSign * pick(solidAxis, x, y, z)
         val m = margin + pad
-        val k = kotlin.math.floor((x - originX) / run).toInt()
+        val k = kotlin.math.floor((u - originX) / run).toInt()
         val tread = originY + k.toDouble() * rise - m
-        val up = y - tread
-        normal[2] = 0.0
-        if (up <= 0.0) { normal[0] = 0.0; normal[1] = -1.0; return up }
-        val sideways = originX + (k + 1).toDouble() * run + m - x
-        if (sideways < up && y <= originY + (k + 1).toDouble() * rise - m) {
-            normal[0] = 1.0; normal[1] = 0.0; return sideways
-        }
-        normal[0] = 0.0; normal[1] = -1.0
-        return up
+        val up = v - tread
+        val sideways = originX + (k + 1).toDouble() * run + m - u
+        val n = if (up > 0.0 && sideways < up && v <= originY + (k + 1).toDouble() * rise - m) riserNormal else treadNormal
+        normal[0] = n[0].toDouble(); normal[1] = n[1].toDouble(); normal[2] = n[2].toDouble()
+        return if (n === riserNormal) sideways else up
+    }
+
+    /** A local (x, y) profile point in world coordinates. */
+    private fun at(x: Double, y: Double): Vec3 {
+        val w = DoubleArray(3)
+        w[runAxis] += runSign * x
+        w[solidAxis] += solidSign * y
+        return Vec3(w[0].toFloat(), w[1].toFloat(), w[2].toFloat())
     }
 
     /** The stair profile across [drawFromX]..[drawToX]: tread, riser, tread, ... */
@@ -1114,9 +1161,9 @@ class StaircaseCollider(
             val x0 = max(drawFromX, originX + k * run).toDouble()
             val x1 = min(drawToX, originX + (k + 1) * run).toDouble()
             val y = treadY(k).toDouble()
-            if (k == k0) line.moveTo(x0, y, 0.0) else line.lineTo(x0, y, 0.0)
-            line.lineTo(x1, y, 0.0)
-            if (k < k1) line.lineTo(x1, treadY(k + 1).toDouble(), 0.0)
+            if (k == k0) line.moveTo(at(x0, y)) else line.lineTo(at(x0, y))
+            line.lineTo(at(x1, y))
+            if (k < k1) line.lineTo(at(x1, treadY(k + 1).toDouble()))
         }
         line.color = color
         line.thickness = thickness
