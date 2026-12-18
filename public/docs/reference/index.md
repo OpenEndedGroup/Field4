@@ -742,7 +742,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**47328 public symbols across 2094 source files**, 28852 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**47334 public symbols across 2094 source files**, 28858 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -769,7 +769,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Patterns](patterns.md) | 42 | 1410 | 781 (55%) | Musical time, as a value. |
 | [Audio](audio.md) | 111 | 2807 | 1513 (53%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
-| [Languages](languages.md) | 145 | 3590 | 1849 (51%) | Field's small languages, from the host side. |
+| [Languages](languages.md) | 145 | 3596 | 1855 (51%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 271 | 3790 | 1639 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 110 | 2471 | 933 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 39 | 981 | 593 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
@@ -1858,7 +1858,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>mojo/<wbr></small> [MojoCompiler.kt](languages.md#mojocompiler-kt) | Languages | 24 | 19 | Compiling a `MojoModule` into a shared library and loading it into the JVM: `MojoCompiler` and `MojoLibrary`. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>mojo/<wbr></small> [MojoHost.kt](languages.md#mojohost-kt) | Languages | 33 | 17 | The Kotlin end of `field.mojo`: `MojoHost`'s table of upcalls, and `MojoBuffers`, the Float32 arrays Mojo and Kotlin share. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>mojo/<wbr></small> [MojoLanguage.kt](languages.md#mojolanguage-kt) | Languages | 16 | 3 | Mojo as a Field box language: `MojoExecution` compiles a box's text into a shared library, loads it into Field's JVM and runs it; `installMojoLanguage` registers Mojo as a Main Language. |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>mojo/<wbr></small> [MojoLsp.kt](languages.md#mojolsp-kt) | Languages | 7 | 7 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>mojo/<wbr></small> [MojoLsp.kt](languages.md#mojolsp-kt) | Languages | 13 | 13 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>mojo/<wbr></small> [MojoSource.kt](languages.md#mojosource-kt) | Languages | 24 | 17 | From a Mojo box's text to a module Mojo can compile, and from Mojo's diagnostics back to the box's lines. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>mojo/<wbr></small> [MojoToolchain.kt](languages.md#mojotoolchain-kt) | Languages | 18 | 8 | Where the Mojo compiler is, which version it is, and how to get it: `MojoToolchain`. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>morpho/<wbr></small> [MorphoCircuit.kt](languages.md#morphocircuit-kt) | Languages | 16 | 12 | The grow-and-draw handle: a compiled MorphoHDL circuit that expands a few cells per frame while its layout relaxes between expansions. |  |
