@@ -121,7 +121,7 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
 
             val compiling = !MojoCompiler.isLoaded(module)
             if (compiling) inside.display("*mojo", status("compiling…"))
-            val build = withContext(Dispatchers.IO) { MojoCompiler.build(module).get() }
+            val build: MojoBuild = withContext(Dispatchers.IO) { MojoCompiler.build(module).get() }
 
             // Warnings first: errors painted after them stay visible.
             build.diagnostics.filter { it.kind == "warning" && it.line > 0 }.forEach { d ->
