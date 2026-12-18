@@ -585,6 +585,8 @@
   {"doc": "frames_lifecycle", "box": "frames_lifecycle_glider", "codeSha256": "60d6f53f4875cf5b", "codeLines": 44, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "frames_lifecycle", "box": "frames_lifecycle_rerun", "codeSha256": "71837fc1823c274a", "codeLines": 34, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "frames_lifecycle", "box": "frames_lifecycle_stops", "codeSha256": "d357613f12fe978c", "codeLines": 76, "receivers": ["afield.document.graph.Box"], "preamble": ""},
+  {"doc": "gaussian_skin", "box": "compare", "codeSha256": "5120ecf038a90722", "codeLines": 56, "receivers": ["afield.document.graph.Box"], "preamble": ""},
+  {"doc": "gaussian_skin", "box": "drag", "codeSha256": "4fc733e7281e44de", "codeLines": 50, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "geodesic_carving", "box": "double-spiral", "codeSha256": "9efd70517cb4314b", "codeLines": 19, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "geodesic_carving", "box": "double-spiral-room", "codeSha256": "e7813fc418899161", "codeLines": 23, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "geodesic_carving", "box": "geodesic-spiral", "codeSha256": "9454d9d062edece3", "codeLines": 23, "receivers": ["afield.document.graph.Box"], "preamble": ""},
