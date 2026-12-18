@@ -187,7 +187,8 @@ A preview in a box's output is a JPEG sent to the browser: good for seeing what 
 and no way to drive a renderer. For that, `fieldcv.field` puts frames and polylines in memory that a
 Kotlin box reads directly. `field.image(name, height, width)` is a `(height, width, 4)` numpy array
 whose bytes *are* a JVM buffer, and `field.lines(name)` publishes a list of polylines; on the
-Kotlin side `NumpyShared.image(name)` and `NumpyShared.lines(name)` find them by name.
+Kotlin side `NumpyShared.image(name)` and `NumpyShared.lines(name)` find them by name. A Mojo box
+does the same with a [`buffer`](mojo.md#shared-buffers), read in Kotlin through `mojoBuffer(name)`.
 
 The Python box publishes every frame from the pipeline's thread:
 
