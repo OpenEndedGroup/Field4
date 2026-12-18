@@ -715,8 +715,9 @@ For long-term dynamics, think of RGBA as four memories. Use range vectors for ra
 ## Population statistics
 
 In a compute, vertex, fragment, mesh or task shader, a value can be compared with every value the
-same expression took on the previous frame. With one particle per invocation, this paints the fastest particles white and the
-rest black, and the threshold follows the speeds as they change:
+same expression took on the previous frame. With one particle per invocation, this paints every
+particle whose speed exceeds last frame's 75th percentile white. As the speeds change, the
+threshold follows them:
 
 ```diffstatic {data-lang=stacksl}
 black white input length .>p75 select
@@ -773,8 +774,8 @@ white until it falls below the 70th:
 black white input length rank 0.8 0.7 latch select
 ```
 
-The values live in registers of the box's state block, which it makes with
-`stateHere(capacity = …)` before the module, the capacity being how many invocations keep state.
+Make the box's state block with `stateHere(capacity = …)` before the module. The block holds
+registers for as many invocations as its capacity.
 A read is always last frame's value, whatever order the program reads and writes in.
 [State from frame to frame](stacksl_examples.md#state-from-frame-to-frame) has the whole box.
 RectSL's materials and distance-field looks take the same words

@@ -1,9 +1,8 @@
 # JPEG XL art: pictures from decision trees
 
-Every picture below is a JPEG XL file of between 29 and 218 bytes. None of them stores a single
-pixel. Each one is a small decision tree that tells the decoder how to guess every pixel from
-the pixels it has already drawn, and every guess is exactly right, so the tree alone makes the
-picture. The pieces come from the [JPEG XL art gallery](https://jpegxl.info/art/), where artists
+Each of the first nine pictures below comes from a JPEG XL file of between 29 and 218 bytes.
+Each file holds a small decision tree that tells the decoder how to guess each pixel from the
+pixels it has already drawn. Every guess is exactly right, so the tree alone makes the picture. The pieces come from the [JPEG XL art gallery](https://jpegxl.info/art/), where artists
 write these trees by hand in the text language of libjxl's `jxl_from_tree` tool.
 
 Field reads that language. `jxlArt(text)` decodes a tree into an [`Img`](imaging_examples.md#the-value-type),
@@ -42,9 +41,9 @@ if c > 1
     - Set 255
 ```
 
-Flat colours are not why anyone writes these trees. The predictors are. Instead of `Set`, a leaf
-can name a neighbour: `W` is the pixel to the left, `N` the one above, `NW` and `NE` the diagonals,
-and there are averages and blends of them. The leaf's number is then added to what the neighbour
+Things get interesting as soon as a leaf can refer to a pixel we've already drawn. In place of
+`Set`, try a predictor that reads a neighbour. `W` is the pixel to the left, `N` the one above,
+`NW` and `NE` the diagonals. There are averages and blends of them too. The leaf's number is then added to what the neighbour
 holds, so `- W 1` means "one more than the pixel to my left", and a whole row becomes a ramp.
 
 The next figure grows one of the gallery pieces, Jon Sneyers' *Rainbow Cubicles*, one subtree at a
@@ -209,9 +208,9 @@ showImgGrid(
 ![](assets/jxl_art/leaves.png)
 
 In Jon Sneyers' *Interference* the leaves under `if N > 0` test whether `NW-N` and `N-NE` are
-positive, that is, whether the row above is rising or falling at this column, and then copy a
-neighbour, reset to 0 or jump to 700. That is the rule of the Sierpinski triangle, and the leaf map shows it
-drawn by the tree's branches before any colour is added. In jjido's *Reticula* almost every pixel
+positive (whether the row above is rising or falling at this column). Depending on the result
+they copy a neighbour, reset to 0 or jump to 700. That is the rule of the Sierpinski triangle,
+and the leaf map shows it drawn by the tree's branches before any colour is added. In jjido's *Reticula* almost every pixel
 comes from one leaf, and the thin lines of other colours are the few places where a test flips
 and the pattern is redirected.
 
@@ -326,8 +325,8 @@ if W+N-NW > 255
   - AvgW+NW 1
 ```
 
-Change any number in it and you get a relative. This box nudges two numbers at random, a leaf
-offset by 1 or 2 or a test value by about a quarter, and decodes eight living children:
+Change any number in it and you get a relative. This box mutates two numbers at random, nudging a leaf offset by 1 or 2 or a test value by about
+a quarter, and draws eight of the offspring:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/mutations.png" scale="1.5" wait="3" capture="box" open-outputs="true" padding="20" timeout="240" alt="Eight squares of blue stepped patterns, some with large staircase blocks and some with fine scale-like texture"}
 :::static
@@ -383,8 +382,7 @@ program you can paste into the online editor linked below.
 
 ## Why this is compression
 
-JPEG XL's lossless mode, which it calls modular mode, never stores pixels directly. For each pixel
-it makes a prediction and stores only the *residual*, the difference between the real value and
+In JPEG XL's lossless modular mode the encoder predicts each pixel and stores only the *residual*, the difference between the real value and
 the guess. A good predictor leaves residuals that are mostly zero or close to it, and those cost
 very few bits. The tree is the encoder's model of the image: it picks the predictor for each
 pixel, and it also picks which statistical context the residual is coded in, so that pixels which

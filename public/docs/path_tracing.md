@@ -190,8 +190,8 @@ appears when you resume. Scaling a scene calls for scaling its aperture and expl
 focus distance too. This models a circular aperture; it does not simulate shutter
 motion blur, diffraction or a multi-element photographic lens.
 
-For defocus without tracing, [Aperture playground](aperture_playground.md) spreads light over
-aperture-shaped footprints in a chain of render passes you can edit.
+You can also make defocused images in a raster renderer. [Aperture playground](aperture_playground.md)
+spreads light over aperture-shaped footprints in a chain of render passes you can edit.
 
 ## Loading glTF and GLB models
 
@@ -641,9 +641,9 @@ val m = scene.material(PathTraceMaterial.subsurface(skin, radius, AlbedoRemap.VA
 scene.sphere(Vector3f(0f, 0.95f, 0f), 0.95f, m, 64, 32)
 ```
 
-The colour is not the number the walk uses. At each collision the walk keeps a fraction of the
-light, the *single-scattering* albedo. Light that comes back out has usually collided many
-times, so a surface whose collisions each keep 75% comes out much darker than 75%. The `remap`
+At each collision the walk keeps a fraction of the light, the *single-scattering* albedo. Light
+that comes back out has usually collided many times, so if every collision keeps 75% of the
+light, the surface looks much darker than you might expect. The `remap`
 argument decides how the colour you asked for becomes the single-scattering albedo. Here is one
 skin colour and one radius through every remap, with a plain diffuse ball of the same colour on
 the left for comparison. Left to right after it: `NONE`, `VAN_DE_HULST`, `EXP_CUBIC`, `REFERENCE`.
@@ -653,8 +653,8 @@ the left for comparison. Left to right after it: `NONE`, `VAN_DE_HULST`, `EXP_CU
 ```
 
 `NONE` uses the colour as the single-scattering albedo, and the sphere comes out a dark, saturated
-brown. The other three each bring the colour back up. How closely each one hits the colour you
-asked for can be measured. `HalfSpaceAlbedo` runs random walks into a flat, infinitely deep slab
+brown. The other three each bring the colour back up. To see how closely each one matches the colour you asked for, try a simpler shape.
+`HalfSpaceAlbedo` runs random walks into a flat, infinitely deep slab
 of the material under even light from the sky. It counts how many collisions each walk had
 before it got out, which gives the reflected colour for every single-scattering albedo from one
 set of walks. `AlbedoRemap.REFERENCE` inverts that table, and the second chart plots what each
@@ -703,9 +703,9 @@ so that the radius is roughly how far the colour visibly spreads, whatever the c
 already have coefficients, `PathTraceMaterial.subsurface(SubsurfaceCoefficients(absorption, scattering))`
 takes them directly, and `subsurfaceCoefficients(color, radius, remap)` shows what a colour turns into.
 
-The remaps are measured in one setup: a flat slab, light from the whole sky, no refraction at
-the surface. A sphere with an index of 1.4 is not that, so expect the rendered colour to be close
-to the requested one, not equal to it.
+These measurements are for a flat slab, lit from the whole sky, with no refraction at its
+surface. On a curved surface that refracts light (such as the spheres above, whose index is 1.4), expect
+a colour close to the one you asked for.
 
 ??? aside "Where this comes from"
     The comparison follows Maximilian Tarpini's article [SSS and The Tricky Play of Albedo
@@ -1590,9 +1590,9 @@ each frame that averages the albedo and normal.
 
 ### Denoising any image
 
-The denoiser is not tied to the path tracer. It reads one linear-colour image, plus albedo and normal
-guides if it has them, so a raster render can go through it too. Rasterizers make the same kind of
-grain when they sample: stochastic transparency, dithered fades, one jittered sample a pixel.
+We can use the same denoiser on a raster render. Stochastic transparency, dithered fades and
+jittered samples can all leave grain behind. The denoiser takes a linear-colour image, plus albedo
+and normal guides when you have them.
 `OidnImageSource` holds such an image. Fill it from a render target, an 8-bit `BufferedImage` or
 your own linear pixels with `upload`, and hand it to `OidnComputeDenoiser`.
 

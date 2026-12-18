@@ -5,9 +5,9 @@ on 21 June 1948. It had 32 words of 32 bits, held as dots on a Williams-tube CRT
 accumulator, and seven instructions. It is small enough that you can see the whole of its memory
 at once, which makes it a good machine to watch from a box.
 
-`afield.lang.emu` has the Baby as a Field-native core: [`Ssem.assemble`](reference/index.md) turns
-a string of assembly into a store, `SsemMachine` steps or runs it, and `crt()` draws the store as
-FLines the way the CRT showed it.
+You can run the Baby in a Field box with `afield.lang.emu`. [`Ssem.assemble`](reference/index.md) turns
+a string of assembly into the contents of its memory. `SsemMachine` steps through instructions
+or runs the program, and `crt()` draws the store as FLines as it appeared on the CRT.
 
 ## A program in a box
 
@@ -235,8 +235,8 @@ for the program to read with `IN 1`.
 
 ## The 8087 takes a logarithm
 
-The 8080's successors had a partner chip: the 8087 floating-point coprocessor (1980), which
-computes a logarithm without multiplying. It multiplies its argument by factors of the form
+The 8080's successors had a partner chip, the 8087 floating-point coprocessor (1980), which
+can compute a logarithm with a remarkably simple series of shifts and adds. It multiplies its argument by factors of the form
 1 + 2^-k, each of which is a shift and an add, until the product reaches 1, and adds up a stored
 table of ln(1 + 2^-k) as it goes. Henry Briggs used the same idea to build his tables of
 logarithms in 1617. Ken Shirriff's
@@ -294,7 +294,8 @@ gets for 0.73.
 
 Each stage needs one constant, ln(1 + 2^-k). The 8087 keeps fourteen of them (as base-2
 logarithms) in its constant ROM. Briggs computed his by taking repeated square roots by hand.
-From about k = 20 onwards, ln(1 + 2^-k) is so close to 2^-k that a table hardly needs the entry:
+Look at the ratio in the last column. From about k = 20 onwards, ln(1 + 2^-k) is so close to
+2^-k that a table hardly needs the entry:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/intel_8087_logarithm/table.png" capture="box" open-outputs="true" wait="3.0" padding="20" embed=true alt="A Markdown table with columns k, factor, ln of one plus two to the minus k, and the ratio of that logarithm to two to the minus k, which starts at 0.81 for k equals 1 and approaches 1 as k grows"}
 :::static

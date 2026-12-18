@@ -127,8 +127,8 @@ group of lines one entry in the Parts list, give the call an `id`
 
 ### Drag handles
 
-`handle` puts a marker in the scene that you can pick up and move. Its callback hears the drag as it
-happens, so the box can redraw whatever depends on the point. Here a line runs from the slab to a
+`handle` puts a marker in the scene that you can pick up and move. The callback receives the drag
+as it happens, so the box can redraw whatever depends on the point. Here a line runs from the slab to a
 point you drag:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/three_output/handles.png" alt="an orange slab seen from above and to one side, with a thin white line rising from its centre to a yellow dot labelled tip, up and to the right of the slab" wait="4" capture="box" open-outputs="true" padding="20" name="three-handles" embed=true}
@@ -165,8 +165,8 @@ callback never falls behind your hand. Handle `END` alone if the work is expensi
 | `axis` | none | Hold the handle to the line along this direction through `at`. |
 | `normal` | none | Hold the handle to the plane through `at` with this normal. |
 
-`axis` and `normal` give a handle a rail. Here the blue handle only moves up and down, and sets the
-slab's height; the orange one slides across the slab's top, whatever height that is:
+`axis` constrains the handle to a line and `normal` to a plane. Here the blue handle only moves up
+and down to set the slab's height. The orange one slides across its top, whatever height that is:
 
 ```diffstatic {data-lang=kotlin}
 var height = 20.0
@@ -428,9 +428,8 @@ points and handles are drawn over the traced image and hidden where a surface is
 
 Where the browser offers WebGPU, the tracer runs as compute
 shaders. It runs [Open Image Denoise](https://www.openimagedenoise.org/) over the image at 4
-samples per pixel, again at 8 and 16, and a last time at 32, where it stops. Each denoise turns a
-grainy image into a clean one, and each stays on screen while the tracer gathers samples for the next,
-so a clean picture is up within moments and sharpens from there. The button shows the count and then
+samples per pixel, again at 8 and 16, and a last time at 32, where it stops. Each denoised image stays on screen while the tracer gathers more samples for the next one. You
+get a smooth picture early, and more detail as it sharpens. The button shows the count and then
 **denoised**. While you orbit, the view drops to a coarse traced preview and sharpens as soon as you
 stop; a part that moves is updated in place. The first trace after opening a view takes a few
 seconds longer while the tracer compiles, and the Realism view draws meanwhile.
@@ -951,8 +950,7 @@ A section works under **Path trace** as well. The tracer is given the cut geomet
 caps as lit surfaces in each part's colour and finish, so light falls into the cut and the cut faces
 shade and cast shadows like any other surface. Moving the plane starts a fresh trace.
 
-The explode scrubber moves
-meshes and their outlines by inspection group, along with grouped FLine geometry.
+The explode scrubber moves meshes, their outlines and grouped FLines apart by inspection group.
 Give related objects the same group to keep them together; `solidParts` sets this up
 for native solids. A line joins a group by name: `corner.explodeGroup = "R02-01"` moves it with
 the `mesh(…, group = i)` whose entry in `inspect(groups = …)` is `"R02-01"`, and a name not in that
@@ -982,9 +980,8 @@ with `FieldViewer.whatIsAt(x, y)` in normalized canvas coordinates, reframe with
 `FieldViewer.frame("visible")` or `FieldViewer.frame("all")`, and go back to the start with
 `FieldViewer.resetCamera()`.
 
-This menu is built into the viewer, and its entries are fixed. A box's own
-[custom marking menu](marking_menus.md) is opened on the box in the canvas, not inside the
-viewer's frame, so it cannot follow a press in the 3D view.
+These are the viewer's built-in commands. To open a box's own
+[custom marking menu](marking_menus.md), press on the box in the canvas.
 
 Use `inspect(partPaths = …)` to organise a large scene. Keys are stable mesh IDs, assembly
 group names, or review feature IDs; values are lists of folder names. The final row retains
@@ -1048,8 +1045,8 @@ three(name = "network") {
 }
 ```
 
-Lines in a named group cannot be clicked or hovered, so the call refuses an FLine with `onClick` or
-`hoverColor`. Keep those in a `lines(...)` call without an `id`.
+For an FLine with `onClick` or `hoverColor`, use a separate `lines(...)` call without an `id`.
+Named groups of lines don't support those interactions.
 
 `style(id, ThreePartStyle)` sets a part's colour, opacity and emphasis (`ThreePartStyle.highlight()`,
 `ThreePartStyle.muted()`). The viewer draws a style as a material on the geometry it already has, so a box
