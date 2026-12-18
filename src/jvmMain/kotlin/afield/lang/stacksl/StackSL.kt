@@ -89,7 +89,13 @@ data class StackSLCompileOptions(
     /** Where population words (`rank`, `zscore`, `p75`, `.>p75`, …) record and read; null refuses them. */
     val populations: StackSLPopulationOptions? = null,
     /** Where state words (`<<name`, `>>name`, `latch`, `follow`, `age`, `rising`) keep their registers; null refuses them. */
-    val state: StackSLStateOptions? = null
+    val state: StackSLStateOptions? = null,
+    /**
+     * The GLSL `vec2` the random words (`rand`, `Rand`, `gauss`, `3.r`, …) hash as this invocation's
+     * identity, usually [STACKSL_INVOCATION_KEY_CALL], which the host then defines; null refuses them.
+     * See `StackSLRandom.kt`.
+     */
+    val invocationKey: String? = null
 )
 
 /**
@@ -204,7 +210,9 @@ data class StackSLAnalysis(
     /** Every population the program records, one per distinct operand; empty without population words. */
     val populations: List<StackSLPopulation> = emptyList(),
     /** Every register the program keeps state in; empty without state words. */
-    val stateRegisters: List<StackSLStateRegister> = emptyList()
+    val stateRegisters: List<StackSLStateRegister> = emptyList(),
+    /** Whether the GLSL calls the invocation key ([StackSLCompileOptions.invocationKey]), which the host must then define. */
+    val usesInvocationKey: Boolean = false
 ) {
     val prunedValues: Int get() = functions.sumOf { it.prunedValues }
 }
@@ -252,7 +260,9 @@ object StackSLCompiler {
                     definition.name
                 )
 
-                normalized.isBuiltin(key) -> diagnostics += StackSLDiagnostic(
+                // The random words arrived after programs had names like `disc` and `hold` of their
+                // own, so a definition may take one of theirs: the program's word wins.
+                normalized.isBuiltin(key) && key !in stackSLRandomWords && key !in stackSLRandomPopulationWords -> diagnostics += StackSLDiagnostic(
                     StackSLSeverity.ERROR,
                     "Definition '${definition.name}' shadows a built-in StackSL word.",
                     definition.location,
@@ -384,7 +394,8 @@ object StackSLCompiler {
                 danglingWires = normalized.wires.wires.map { it.copy(consumedAs = normalized.wires.consumerOf(it.index)) },
                 semantics = rootResult.semantics,
                 populations = normalized.populations.populations.toList(),
-                stateRegisters = normalized.state.registers.toList()
+                stateRegisters = normalized.state.registers.toList(),
+                usesInvocationKey = allFunctions.any { it.usesInvocationKey }
             )
         )
     }
@@ -515,7 +526,8 @@ private data class NormalizedOptions(
     val wireParamPlaceholder: String,
     val wireArgPlaceholder: String,
     val populations: PopulationAllocator = PopulationAllocator(null),
-    val state: StateAllocator = StateAllocator(null)
+    val state: StateAllocator = StateAllocator(null),
+    val invocationKey: String? = null
 ) {
     fun isBuiltin(word: String): Boolean =
         word in builtinWords || (semanticTypes && (word in stackSLTypedWords || assumeSpinWord.matches(word)))
@@ -560,7 +572,8 @@ private data class NormalizedOptions(
                 wireParamPlaceholder = "__STACKSL_WIRE_PARAM__",
                 wireArgPlaceholder = "__STACKSL_WIRE_ARG__",
                 populations = PopulationAllocator(options.populations),
-                state = StateAllocator(options.state)
+                state = StateAllocator(options.state),
+                invocationKey = options.invocationKey
             )
         }
     }
@@ -755,7 +768,8 @@ private data class CompiledFunction(
     val requiredHelpers: Set<String>,
     val requiredSamplerIndices: Set<Int>,
     val extraHelperSources: Map<String, String>,
-    val semantics: StackSLSemanticAnalysis?
+    val semantics: StackSLSemanticAnalysis?,
+    val usesInvocationKey: Boolean = false
 )
 
 private class FunctionCompiler(
@@ -788,6 +802,9 @@ private class FunctionCompiler(
     private val stateNamesRead = linkedMapOf<String, Token>()
     private val stateNamesWritten = linkedMapOf<String, Token>()
     private var anonymousStateOrdinal = 0
+    /** The random streams of each scope being compiled: the root, then one per definition being inlined. */
+    private val randomScopes = mutableListOf(RandomScope(mixRandomStream(randomNameSalt(functionWord ?: "~root"), 0)))
+    private var usesInvocationKey = false
 
     fun compile(sourceName: String, tokens: List<Token>): CompiledFunction {
         val inputValue = leaf(options.inputName, null, "function input", inputSource = rootXY.takeIf { options.semanticTypes })
@@ -869,7 +886,8 @@ private class FunctionCompiler(
             requiredHelpers = requiredHelpers.toSet(),
             requiredSamplerIndices = requiredSamplerIndices.toSet(),
             extraHelperSources = extraHelperSources.toMap(),
-            semantics = if (options.semanticTypes) analyzeSemantics(result) else null
+            semantics = if (options.semanticTypes) analyzeSemantics(result) else null,
+            usesInvocationKey = usesInvocationKey
         )
     }
 
@@ -904,9 +922,13 @@ private class FunctionCompiler(
             return
         }
 
+        if (processRandomSuffix(raw, token)) return
+
         if (processStateWord(raw, rawWord, token)) return
 
         if (processPopulationWord(rawWord, token)) return
+
+        if (processRandomWord(raw, token)) return
 
         parseLocalMarkRead(raw)?.let {
             readLocalMark(it, token)
@@ -1849,6 +1871,8 @@ private class FunctionCompiler(
         localMarks.clear()
         inputStack += callInput
         inlineCallStack += word
+        val callerScope = randomScopes.last()
+        randomScopes += RandomScope(mixRandomStream(callerScope.stream, callerScope.next++, randomNameSalt(word)))
         val result: Int
         val remainder: List<Int>
         try {
@@ -1878,6 +1902,7 @@ private class FunctionCompiler(
                 )
             }
         } finally {
+            randomScopes.removeAt(randomScopes.lastIndex)
             inlineCallStack.removeAt(inlineCallStack.lastIndex)
             inputStack.removeAt(inputStack.lastIndex)
             stack.clear()
@@ -2992,18 +3017,10 @@ private class FunctionCompiler(
         val lane = comparison?.groupValues?.get(1)?.takeIf { it.isNotEmpty() }?.let { parseSwizzle(it) } ?: "x"
         val laneValue = if (lane == "x") operand
             else expr("vec4(${ref(operand)}.$lane)", listOf(operand), token, "population lane .$lane")
-        val channel = options.populations.channel("$emittedName#${values[laneValue].expression}#$laneValue", token)
-            .getOrElse {
-                errorOrWarning(token, it.message ?: "population words are unavailable here")
-                push(constantVec("0.0", token, "population (unavailable)"))
-                return true
-            }
-        requireRaw(token, listOf(laneValue))
-        val recordName = "${options.prefix}_popRecord"
-        extraHelperSources.getOrPut(recordName) {
-            "vec4 $recordName(uint channel, vec4 value) {\n    fieldStatsRecord(channel, value.x);\n    return value;\n}\n"
+        val (recorded, channel) = recordPopulation(laneValue, token) ?: run {
+            push(constantVec("0.0", token, "population (unavailable)"))
+            return true
         }
-        val recorded = expr("$recordName(${channel}u, ${ref(laneValue)})", listOf(laneValue), token, "population record")
         val v = "${ref(recorded)}.x"
         val stat = populationStatExpression(statistic, channel, v)
         if (comparison == null) {
@@ -3011,6 +3028,205 @@ private class FunctionCompiler(
         } else {
             val op = comparison.groupValues[2]
             push(expr("vec4(float($v $op $stat))", listOf(recorded), token, "population $op$statistic"))
+        }
+        return true
+    }
+
+    /**
+     * Record [laneValue]'s `.x` into a `fieldStats` channel: the value with the record call behind it,
+     * and the channel. Null, with the error reported, when the host has no channel to give.
+     */
+    private fun recordPopulation(laneValue: Int, token: Token): Pair<Int, Int>? {
+        val channel = options.populations.channel("$emittedName#${values[laneValue].expression}#$laneValue", token)
+            .getOrElse {
+                errorOrWarning(token, it.message ?: "population words are unavailable here")
+                return null
+            }
+        requireRaw(token, listOf(laneValue))
+        val recordName = "${options.prefix}_popRecord"
+        extraHelperSources.getOrPut(recordName) {
+            "vec4 $recordName(uint channel, vec4 value) {\n    fieldStatsRecord(channel, value.x);\n    return value;\n}\n"
+        }
+        return expr("$recordName(${channel}u, ${ref(laneValue)})", listOf(laneValue), token, "population record") to channel
+    }
+
+    /** One scope's random streams: [stream] mixes into each, and [next] is the position of the next. */
+    private class RandomScope(val stream: Int) {
+        var next = 0
+    }
+
+    /** The stream a random word draws from: `@k` when named, otherwise the next in this scope. */
+    private fun randomStream(explicit: Int?, token: Token): Int {
+        if (explicit != null) {
+            if (explicit >= STACKSL_EXPLICIT_STREAMS) {
+                errorOrWarning(token, "Random streams are @0 to @${STACKSL_EXPLICIT_STREAMS - 1}; '${token.text}' names @$explicit.")
+            }
+            return explicit.coerceIn(0, STACKSL_EXPLICIT_STREAMS - 1)
+        }
+        val scope = randomScopes.last()
+        return mixRandomStream(scope.stream, scope.next++)
+    }
+
+    /**
+     * The GLSL for this invocation's key, or null, with the error reported, when the host supplies none.
+     * A definition compiled on its own reads a stand-in: its call sites, which inline it, report.
+     */
+    private fun invocationKey(token: Token): String? {
+        val key = options.invocationKey
+        if (key == null) {
+            if (functionWord != null) return "vec2(0.0)"
+            errorOrWarning(
+                token,
+                "'${token.text}' draws a number per invocation, which needs the invocation's key, and this host " +
+                    "supplies none. A stack.auto slot in a compute, vertex, fragment, mesh or task shader supplies it, " +
+                    "and so does the CPU backend."
+            )
+            return null
+        }
+        usesInvocationKey = true
+        return key
+    }
+
+    /**
+     * One draw of the random word [word] (lowercase), fixed per invocation when [fixed], from stream
+     * [explicit] or the next automatic one, over operands [args]. A host with no key gets zero.
+     */
+    private fun randomDraw(word: String, fixed: Boolean, explicit: Int?, args: List<Int>, token: Token): Int {
+        val key = invocationKey(token) ?: return constantVec("0.0", token, "$word (unavailable)")
+        val stream = "${randomStream(explicit, token)}.0"
+        requiredHelpers += "random"
+        val p = options.prefix
+        val time = "${options.inputName}.w"
+        val call = "$key, $stream, ${if (fixed) "0.0" else time}"
+        val a = args.map { ref(it) }
+        val glsl = when (word) {
+            "rand" -> "${p}_rand($call)"
+            "jitter" -> "(${p}_rand($call) * 2.0 - 1.0)"
+            "gauss" -> "${p}_gauss($call)"
+            "expo" -> "(-log(vec4(1.0) - ${p}_rand($call)))"
+            "sphere", "ball", "disc" -> "${p}_$word($call)"
+            "poisson" -> "${p}_poisson(${a[0]}, $call)"
+            "coin" -> "(vec4(1.0) - step(${a[0]}, ${p}_rand($call)))"
+            "dice" -> "min(floor(${p}_rand($call) * max(floor(${a[0]}), vec4(1.0))), max(floor(${a[0]}), vec4(1.0)) - vec4(1.0))"
+            "either" -> "mix(${a[1]}, ${a[0]}, 1.0 - step(${a[2]}.x, ${p}_rand($call).x))"
+            "hold" -> "${p}_hold($key, $stream, $time, ${a[0]}.x)"
+            "wander" -> "${p}_wander($key, $stream, $time, ${a[0]}.x)"
+            else -> error("not a random draw: $word")
+        }
+        return expr(glsl, args, token, word)
+    }
+
+    /** Up to [roles] operands, fewer when the stack holds fewer than that above the input, the rest their defaults. */
+    private fun randomArgs(token: Token, word: String, roles: List<Pair<String, String>>, minimum: Int): List<Int> {
+        val count = explicitStackDepth().coerceIn(minimum, roles.size)
+        val taken = (0 until count).map { pop(token, "$word ${roles[count - 1 - it].first}") }.reversed()
+        return taken + roles.drop(count).map { (role, default) -> optionalDefault(token, "$word $role", default) }
+    }
+
+    /**
+     * The random words: `rand`, `jitter`, `gauss`, `expo`, `poisson`, `coin`, `dice`, `either`,
+     * `sphere`, `ball` and `disc`, each capitalised for its fixed form, and `id`, `hold`, `wander`,
+     * `walk`, `pquant`, `pdraw` and `pnormal`. `@k` after any of them names its stream.
+     */
+    private fun processRandomWord(raw: String, token: Token): Boolean {
+        val streamed = parseRandomStream(raw)
+        val name = streamed?.word ?: raw
+        val word = name.lowercase(Locale.US)
+        if (word !in stackSLRandomWords && word !in stackSLRandomPopulationWords) return false
+        // A program's own definition of the name wins, and so does a mark it stored under it.
+        if (streamed == null && (definitions[word] != null || word in localMarks)) return false
+        val fixed = name.first().isUpperCase()
+        val stream = streamed?.stream
+        when (word) {
+            "id" -> {
+                val key = invocationKey(token) ?: run { push(constantVec("0.0", token, "id (unavailable)")); return true }
+                push(leaf("vec4($key, 0.0, 0.0)", token, "invocation key"))
+            }
+            in stackSLRandomPopulationWords -> randomPopulationWord(word, fixed, stream, token)
+            "walk" -> randomWalk(stream, token)
+            in stackSLRandomParametric, in stackSLRandomTimeWords -> {
+                val default = stackSLRandomParametric[word] ?: stackSLRandomTimeWords.getValue(word)
+                val role = when (word) { "poisson" -> "mean"; "coin" -> "probability"; "dice" -> "sides"; "hold" -> "period"; else -> "rate" }
+                val args = randomArgs(token, word, listOf(role to "vec4($default)"), 0)
+                push(randomDraw(word, fixed, stream, args, token))
+            }
+            "either" -> {
+                val args = randomArgs(token, word, listOf("a" to "vec4(1.0)", "b" to "vec4(0.0)", "probability" to "vec4(0.5)"), 2)
+                push(randomDraw(word, fixed, stream, args, token))
+            }
+            else -> push(randomDraw(word, fixed, stream, emptyList(), token))
+        }
+        return true
+    }
+
+    /**
+     * `walk`: a random walk each invocation keeps in a state register, `step * gauss` added every time the
+     * input's `.w` moves on. Like the other state words, only the root program keeps it.
+     */
+    private fun randomWalk(stream: Int?, token: Token) {
+        val (step) = randomArgs(token, "walk", listOf("step" to "vec4(${stackSLRandomTimeWords.getValue("walk")})"), 0)
+        val register = if (functionWord != null) -1 else options.state.register("~walk#${anonymousStateOrdinal++}", token).getOrElse {
+            errorOrWarning(token, it.message ?: "state words are unavailable here")
+            push(constantVec("0.0", token, "walk (unavailable)"))
+            return
+        }
+        val previous = if (register < 0) constantVec("0.0", token, "walk previous (definition)")
+            else expr(options.state.readGlsl(register), emptyList(), token, "walk previous")
+        val stepDraw = randomDraw("gauss", false, stream, emptyList(), token)
+        val next = expr("(${ref(previous)} + ${ref(step)}.x * ${ref(stepDraw)})", listOf(previous, step, stepDraw), token, "walk")
+        if (register >= 0) stateWrites[register] = next
+        push(next)
+    }
+
+    /**
+     * `pquant` (`v u -- s`), the value at quantile `u` of last frame's `v`; `pdraw`/`Pdraw` (`v -- s`), that
+     * at a random quantile; and `pnormal`/`Pnormal` (`v -- s`), a normal draw with the population's mean and
+     * spread. Each records `v.x`, as `rank` does.
+     */
+    private fun randomPopulationWord(word: String, fixed: Boolean, stream: Int?, token: Token) {
+        val quantile = if (word == "pquant") pop(token, "pquant quantile", "vec4(0.5)") else null
+        val operand = pop(token, "$word population")
+        val (recorded, channel) = recordPopulation(operand, token) ?: run {
+            push(constantVec("0.0", token, "$word (unavailable)"))
+            return
+        }
+        val result = when (word) {
+            "pquant" -> expr("vec4(fieldStatsQuantileFast(${channel}u, clamp(${ref(quantile!!)}.x, 0.0, 1.0)))",
+                listOf(recorded, quantile), token, "pquant")
+            "pdraw" -> {
+                val u = randomDraw("rand", fixed, stream, emptyList(), token)
+                expr("vec4(fieldStatsQuantileFast(${channel}u, ${ref(u)}.x))", listOf(recorded, u), token, word)
+            }
+            else -> {
+                val z = randomDraw("gauss", fixed, stream, emptyList(), token)
+                expr("vec4(fieldStatsRead(${channel}u).mean + fieldStatsRead(${channel}u).standardDeviation * ${ref(z)}.x)",
+                    listOf(recorded, z), token, word)
+            }
+        }
+        push(result)
+    }
+
+    /**
+     * A random suffix on any token: `3.r` is `3 rand *`, `<bar.R` is `<bar Rand *`, `5.poisson` is
+     * `5 poisson`, and `0.2..0.8.r` is `0.2 0.8 rand mix`. See [parseRandomSuffix].
+     */
+    private fun processRandomSuffix(raw: String, token: Token): Boolean {
+        val suffix = parseRandomSuffix(raw) { options.isBuiltin(it) || definitions[it] != null } ?: return false
+        suffix.range?.let { (low, high) ->
+            val a = constantVec(normalizeFloat(low), token, "random range low")
+            val b = constantVec(normalizeFloat(high), token, "random range high")
+            val u = randomDraw("rand", suffix.fixed, suffix.stream, emptyList(), token)
+            push(expr("mix(${ref(a)}, ${ref(b)}, ${ref(u)})", listOf(a, b, u), token, "random range"))
+            return true
+        }
+        process(Token(suffix.base, token.location))
+        val value = pop(token, "${suffix.word} suffix operand")
+        when (suffix.word) {
+            "poisson", "coin", "dice" -> push(randomDraw(suffix.word, suffix.fixed, suffix.stream, listOf(value), token))
+            else -> {
+                val draw = randomDraw(suffix.word, suffix.fixed, suffix.stream, emptyList(), token)
+                push(expr("(${ref(value)} * ${ref(draw)})", listOf(value, draw), token, "${suffix.word} suffix"))
+            }
         }
         return true
     }
@@ -3836,7 +4052,7 @@ private val complexUnaryWords = setOf("conj", "norm2", "real", "imag", ".re", ".
 internal val stackSLTypedWords: Set<String> =
     complexUnaryWords + setOf("assume-c1", "assume-r0", "as-raw", "i", "cis", "to-complex", "tanh")
 
-val stackSLDocumentableWords: Set<String> = builtinWordsCore + namedColors.keys
+val stackSLDocumentableWords: Set<String> = builtinWordsCore + namedColors.keys + (stackSLRandomWords - stackSLRandomGpuWords)
 
 private val populationStatWords = setOf(
     "rank", "zscore", "pmean", "psd", "pmin", "pmax", "pcount",
@@ -3866,7 +4082,8 @@ private val stateWriteRegex = Regex("^>>([A-Za-z_][A-Za-z0-9_-]*)$")
 val stackSLPopulationAllWords: Set<String> = populationStatWords + (0..100).map { "p$it" }
 
 private val builtinWords = builtinWordsCore + stackSLArityVariantWords + namedColors.keys +
-    swizzleWords + swizzleWords.map { ".$it" } + stackSLPopulationAllWords + stackSLStateWords
+    swizzleWords + swizzleWords.map { ".$it" } + stackSLPopulationAllWords + stackSLStateWords +
+    stackSLRandomWords + stackSLRandomPopulationWords
 
 /**
  * Everything the compiler will accept as a word, including the mechanically generated arity
@@ -4541,5 +4758,6 @@ private fun helperSource(prefix: String, helpers: Set<String>): String {
         }
         append(volumetricNoiseHelperSource(prefix, helpers))
         append(phaseNoiseHelperSource(prefix, helpers))
+        if ("random" in helpers) append(randomHelperSource(prefix))
     }
 }

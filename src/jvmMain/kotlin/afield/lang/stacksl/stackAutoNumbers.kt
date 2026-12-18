@@ -152,10 +152,13 @@ object StackAutoNumbers {
         sampleTexture: String,
         entrypoint: String?,
         populations: StackSLPopulationOptions? = null,
-        state: StackSLStateOptions? = null
+        state: StackSLStateOptions? = null,
+        invocationKey: String? = STACKSL_INVOCATION_KEY_CALL
     ): Pair<String, StackSLCompileResult>? {
         val result = StackSLCompiler.compile(
-            source, StackSLWires.wiredOptions(slot, sampleTexture, entrypoint).copy(populations = populations, state = state)
+            source,
+            StackSLWires.wiredOptions(slot, sampleTexture, entrypoint)
+                .copy(populations = populations, state = state, invocationKey = invocationKey)
         )
         if (!result.ok) return "" to result
         val wires = result.analysis.danglingWires

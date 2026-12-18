@@ -162,6 +162,10 @@ Of the **74 blocked**, the surrogate reaches **12**:
 | `STAIRCASE` | 2 | `ceil floor` |
 | `SIGN` | **0** | — |
 
+The random words (2026-12-19) added two more, both real: `coin` by `STEP`, because it lowers to
+`step(p, u)`, and `hold` by `STAIRCASE`, because its draw changes at `floor(t / period + phase)`. The
+ledger now holds fourteen. The counts above are from before they were added.
+
 `SIGN` unblocking nothing is a measurement, not a gap: no documentable word routes a wire to the
 image through `sign`. It is asserted as an empty set, two-sided, so a word that starts doing so is
 recorded rather than silently absorbed.
