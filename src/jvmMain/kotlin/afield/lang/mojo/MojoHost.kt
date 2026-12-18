@@ -218,7 +218,7 @@ object MojoHost {
     }
 
     @JvmStatic
-    fun hostFrame(): Long = Runloop.runLoop.frame.toLong()
+    fun hostFrame(): Long = Runloop.runLoop.frame
 
     @JvmStatic
     fun hostNow(): Double = (System.nanoTime() - started) / 1e9
