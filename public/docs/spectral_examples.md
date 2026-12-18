@@ -91,7 +91,7 @@ The stream gets a `+0.95` spike at every 83rd sample and a `-0.8` dip at every 1
 
 The gamma detector, fed `abs(x)`, marks single samples. The beta detector holds `+1` and `-1` across whole stretches instead, and its window is why: 64 samples is shorter than the 109 the 1.1 Hz sine takes to come round at 120 samples a second, so every fit is a fit over a trend and the trend's own continuation keeps landing in a tail. Give a distribution fit at least one full cycle of any periodic component, or detrend before the detector sees it.
 
-For inline diagnostics of similar live values, continue with [Visualizers](visualizers.md). When you need to estimate a state you can only measure indirectly, see [State estimation](state_estimation_examples.md). To find a whole stretch of signal that is unlike any other, rather than one sample in a tail, look for [discords in the matrix profile](matrix_profile.md#discords).
+For inline diagnostics of similar live values, continue with [Visualizers](visualizers.md). When you need to estimate a state you can only measure indirectly, see [State estimation](state_estimation_examples.md). To find an unusual stretch of a signal, look for [discords in the matrix profile](matrix_profile.md#discords).
 
 ## From time to frequency
 
@@ -565,10 +565,10 @@ White noise through three `Resonator`s near 300 Hz, 750 Hz and 2.1 kHz. Each fre
 ## Saturation without aliasing, and filters that sing
 
 A waveshaper bends a signal through a curve, and a hard bend makes harmonics far above Nyquist.
-Sampled naively, those harmonics fold back down as inharmonic tones: the whistle under a driven
-`Waveshaper.tanh`. `AdaaShaper` uses *antiderivative anti-aliasing*: instead of the curve's value at
-each sample it takes the curve's average along the line from the previous sample to this one, which
-is the difference of the curve's antiderivative divided by the difference of the inputs. That
+Sampled naively, those harmonics fold back down into the audible range. Listen for the whistle
+under a driven `Waveshaper.tanh`. `AdaaShaper` uses *antiderivative anti-aliasing*, taking the
+curve's average between the previous input sample and this one. Evaluate the curve's
+antiderivative at both inputs, then divide the difference by the difference of the inputs. That
 average is a lowpass applied before sampling, so most of what would fold back never does. There is
 no oversampling and no extra filter.
 
@@ -633,8 +633,8 @@ second, where the aliases fall in pitch as the sweep rises:
 // Offline-rendered by TptFilterDocs.renderWav("tanh-adaa").
 ```
 
-The same comparison at one frequency, a 4.1 kHz sine at drive 8, for `tanh` and for the hard clip
-at both orders. Every peak that is not a multiple of 4.1 kHz is an alias:
+Now look at one frequency, 4.1 kHz, at drive 8. Compare `tanh` with and without ADAA, and try
+an order-2 hard clip. The alias peaks are the ones between the multiples of 4.1 kHz:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/tpt_filters/adaa_spectrum.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
 :::static
@@ -663,7 +663,7 @@ showSignals(
 
 `NonlinearTptTest` measures the same signal and sums the power in every bin that is not a
 harmonic. Relative to the fundamental, naive `tanh` puts −17 dB there and ADAA `tanh` −25 dB. The
-hard clip goes from −15 dB naive to −23 dB at order 1 and −31 dB at order 2. ADAA trades this for
+hard clip goes from −15 dB naive to −23 dB at order 1 and −31 dB at order 2. With ADAA you also get
 a gentle treble roll-off (about −3 dB at 0.7 × Nyquist for order 1) and a half-sample delay per
 order. For bright material that still needs more, oversample as well.
 
@@ -691,8 +691,8 @@ showSignals(
 ![Five responses on a linear axis to 5 kHz. Three ZdfLadder lowpass curves: resonance 0 flat at 0 dB and falling past 1 kHz to about −58 dB at 5 kHz; resonance 0.5 starting near −10 dB with a small bump below 1 kHz; resonance 0.9 starting near −13 dB with a sharp peak of about +11 dB at 1 kHz. A yellow HP4 curve rises steeply from the bottom to a small peak at 1 kHz and settles at 0 dB. A purple ZdfSvf band-pass peaks at about +14 dB at 1 kHz](assets/tpt_filters/zdf_ladder_response.png)
 
 Past `resonance` 1 neither filter needs an input. Both are fed silence here (each mixes in a noise
-floor near −120 dB, which is enough to start it), and the plot is the first 25 ms of output. The
-oscillation grows from nothing and levels off where the saturation holds it:
+floor near −120 dB, which is enough to start it), and the plot is the first 300 ms of output. The
+oscillation grows from a tiny signal and levels off where the saturation holds it:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/tpt_filters/zdf_self_oscillation.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
 :::static
@@ -1286,8 +1286,8 @@ its last few points carries on straight, as the zigzag did.
 `speak("...")` turns English text into speech with [tiny-voca](https://huggingface.co/n4ze3m/tiny-voca),
 a 4.5M-parameter model (Apache-2.0) whose waveform comes from a source-filter synthesizer: a pulse
 train at a predicted pitch and a noise signal, each shaped by a filter that changes every 10.7 ms.
-The `Speech` it returns is the audio (24 kHz), the start and end of every word and phone, and a few
-ways to put those into the rest of Field. On an Apple-silicon Mac it renders about 110 seconds of
+The `Speech` it returns contains the audio (24 kHz) and the start and end of every word and phone
+(an individual speech sound), ready to use in a drawing, a pattern or the audio signal graph. On an Apple-silicon Mac it renders about 110 seconds of
 speech per second. The first call fetches the model and its pronunciation data, about 27 MB, into
 `~/.afield/onnx/models/tiny-voca/`.
 
@@ -1312,9 +1312,9 @@ The sentence in the F2 voice, and the same sentence with `voice = "M2"`:
 
 ### Word timing
 
-The model decides how long each phone lasts, and `said.words` reports it: each `SpokenWord` has
-`start` and `end` in seconds, its `phones`, and whether it carries the main stress. Here the
-speech's level with a mark at the start of every word:
+The model decides how long each phone lasts. In `said.words`, each `SpokenWord` has `start` and
+`end` times in seconds, its `phones`, and whether it carries the main stress. Here we'll draw the
+speech's level and put a mark at the start of every word:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/spectral_examples/speech_word_timing.png" embed=true wait="3.0" capture="box" open-outputs="true" padding="12" timeout="180" name="speech-word-timing" alt="a cyan level curve of a spoken sentence with a dashed yellow mark at the start of each of its nine words"}
 val said = speak("Every word arrives with its own start and end.", voice = "M2")

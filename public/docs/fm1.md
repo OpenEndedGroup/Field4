@@ -5,6 +5,8 @@ tracks: DX7-style FM, a 303 bass, 808 drums, a plucked string, a chip-tune PSG a
 runs its browser simulator in the audio engine. Load a factory project, play its tracks from a box,
 feed them Field patterns, turn controls with signals, or read the sequence back as MIDI.
 
+<video autoplay loop muted playsinline preload="auto" src="assets/fm1/panel.mp4" width="1048" height="1092" style="display:block;margin:1em auto;width:100%;max-width:480px;height:auto;aspect-ratio:1048/1092" aria-label="The FM-1's screen in a Field box, playing factory project 4, CHIP PARADE, at 142 BPM: the step counter runs through the 64 steps, a highlight walks along each track's row of step lights and the track meters jump with the notes"></video>
+
 The simulator ships with Field as a WebAssembly module built from the [open firmware](https://github.com/m-vave/fm1_open).
 You can try it without installing anything or owning the device.
 

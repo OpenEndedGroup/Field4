@@ -29,7 +29,7 @@ import kotlin.test.assertTrue
  *
  * The table listed them as two rows and answered both with "yes, by spelling everything out". They
  * are really one row, because the reason a default is unreachable is the reason a name is: plain
- * reflection has neither. `Class.getConstructors` shows `Renderer(Window, List)` and says nothing
+ * reflection has neither. `Class.getConstructors` shows `Renderer(Window, List, …)` and says nothing
  * about `additionalWindows = emptyList()`, or even that the parameter is called that.
  * `kotlin-reflect` has both, out of the same metadata, and `KCallable.callBy` is the one entry point
  * that acts on them. So naming the arguments is not a convenience *beside* defaults — it is what
@@ -123,7 +123,10 @@ class FieldMLNamedArgumentTest {
         // exactly what was impossible: one argument against a two-parameter JVM constructor.
         assertEquals("Renderer", typeOf("""hostNew {mainWindow = hostNull} (hostClass "afield.graphics.vulkan.Renderer")"""))
         assertEquals("Renderer", typeOf("""hostNew (hostNull, []) (hostClass "afield.graphics.vulkan.Renderer")"""))
-        assertRefused("""hostNew (hostNull) (hostClass "afield.graphics.vulkan.Renderer")""", "has no constructor taking")
+        // The bare positional form used to be refused here. Since 2499ab3cf5 the constructor is
+        // `@JvmOverloads`, so `Renderer(Window)` is a real JVM constructor and plain reflection finds it;
+        // the named form above is still the only way to skip a parameter that is not last.
+        assertEquals("Renderer", typeOf("""hostNew (hostNull) (hostClass "afield.graphics.vulkan.Renderer")"""))
 
         // So that a future signature change fails here rather than quietly making this vacuous.
         assertTrue(

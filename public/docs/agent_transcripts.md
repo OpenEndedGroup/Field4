@@ -1223,6 +1223,16 @@ beside inverse distance weights on one drawing.
 
 [Open →](offline.html?file=assets/agent_transcripts/gaussian_skin/metadata.edn)
 
+### paper_surfaces
+
+**Paper strips that unfold to cutting patterns.** [Paper Surfaces](paper_surfaces.md) as three boxes.
+Box 1 rolls a lampshade, a slice of a cone, out into an arc of a ring. Box 2 stretches a strip
+between two cubic rails under `lift`, `twist` and `sway` sliders, colours its panels by how sharply
+the paper creases, and redraws its flat pattern on every drag. Box 3 shows the lampshade's SVG
+cutting file.
+
+[Open →](offline.html?file=assets/agent_transcripts/paper_surfaces/metadata.edn)
+
 ### buffer_paint
 
 **Paint into a running simulation's memory.** [Painting into a live buffer](visualizers.md#painting-into-a-live-buffer)
@@ -1980,10 +1990,11 @@ section of [Imaging and computer vision](imaging_examples.md).
 
 ### jxl_art
 
-**Pictures from JPEG XL decision trees.** Three boxes. The first decodes nine pieces from the
+**Pictures from JPEG XL decision trees.** Four boxes. The first decodes nine pieces from the
 JPEG XL art gallery from their published tree sources. The second keeps Jon Sneyers' *Rainbow
 Cubicles* in a Kotlin string with four of its numbers on sliders, and decodes it again on every
-move. The third makes eight random children of *Stairs mutating* by nudging two numbers each.
+move. The third makes eight random children of *Stairs mutating* by nudging two numbers each. The
+fourth shows nine pieces that upsample, squeeze, use the delta palette or draw splines.
 See [JPEG XL art](jxl_art.md).
 
 ![Nine pieces from the JPEG XL art gallery decoded from their tree sources, in a grid](assets/jxl_art/gallery.png)

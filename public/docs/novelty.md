@@ -2,9 +2,9 @@
 
 A night of [keyframe sweeps](keyframe_autosweep.md) leaves a few thousand stills on disk. Most of
 them look like something you have seen before. Some are blank, some are noise, some are stripes. A
-few are new. Novelty is for the morning after: it reads the night's archives, measures and embeds
-every image, and lays the whole collection out so that the new, not-boring images stand out. You
-pick a few of them, and Novelty turns them into a *target* that the next night's sweep aims at.
+few are new. Novelty is for the morning after. It reads the night's archives, measures each image
+and arranges the collection so that similar images bunch together. Find the few unusual images
+you want more of, and Novelty turns them into a *target* that the next night's sweep aims at.
 
 Novelty runs as its own server, with its own Python and models, on this machine or on a GPU box.
 A Field box shows it in its output area, and the AI chat in that document can drive it while you
@@ -20,16 +20,15 @@ where a morning usually does, with everything sorted by `interest`.
 ### The grid
 
 The grid is every image, sorted by the axis named at its top left. `interest` is the default:
-`(1 - boring) * rank(nov.dino_norm)`, high for images that are far from their neighbours and pass
-the boring gates. Click an image to open it in the **image** tab: its measures, its nearest
+`(1 - boring) * rank(nov.dino_norm)`, high for images that are far from their neighbours and score low on blankness, noise and stripes. Click an image to open it in the **image** tab: its measures, its nearest
 neighbours in each embedding space, and buttons that search for similar images (`≈`) or add it to
 the target (`+`, `−`). The axis rail on the left has a histogram for every measure; drag on one to
 filter, and the selected image's value is marked on each.
 
 ### The map
 
-The map lays the images out so that similar ones sit together: UMAP, t-SNE or PCA over the
-embedding space chosen in the top bar. Here it is UMAP over `dino_norm`, which compares structure
+The map lays the images out so that similar ones sit together. Choose UMAP, t-SNE or PCA and
+the space you want to work in from the top bar. Here it is UMAP over `dino_norm`, which compares structure
 regardless of colour and exposure. Cyan contours show where images crowd together; the images far
 from any contour are the unusual ones.
 
@@ -65,9 +64,9 @@ axes.
 
 ### Families
 
-**tree** clusters the images into a dendrogram. Drag the yellow cut line, or set `k`, to choose how
-many families; below it, each family is a row of its images, best first, with its size and the mean
-of the sort axis. Click a node to zoom into that part of the tree. The method can be Ward, average,
+**tree** clusters the images into a dendrogram. Drag the yellow cut line or set `k` to split the
+tree into that many families. Each family gets a row of images below the tree, best first, with
+its size and the mean of the sort axis. Click a node to zoom into that part of the tree. The method can be Ward, average,
 complete or single linkage, a divisive split, or e-means clusters joined by Ward, and `metric` takes
 a distance mixed from several spaces and measures.
 
@@ -166,10 +165,10 @@ novelty().call("ingest", "path" to "/data/sweeps/2026-11-30")
 in a browser, also has an ingest field that can rescan a path every 30 seconds while a sweep is
 running.
 
-Every image is measured for levels, contrast and colour; for structure on a levels-normalised copy
-(edge density, spectral slope, coverage, symmetry, clumpiness and more); and for the same by thirds
-of the frame. Three gates score it as blank, noise or stripes, and `boring` is the largest of them.
-It is embedded in six spaces: CLIP, DINOv2, DINOv2 on the normalised grayscale image, an LPIPS
+Novelty measures levels, contrast and colour, and measures structure on a levels-normalised copy
+(edge density, spectral slope, coverage, symmetry, clumpiness and more). It takes these same measures
+for thirds of the frame as well. Each image gets scores for blankness, noise and stripes. `boring`
+is the largest of those scores. Each image is also embedded in six spaces: CLIP, DINOv2, DINOv2 on the normalised grayscale image, an LPIPS
 sketch, a colour histogram, and the measures themselves. `nov.<space>` is its distance to its five
 nearest neighbours, and `front.<space>` its distance to the nearest image from an earlier batch:
 did it break new ground on the night it arrived? Type `name = expression` in the rail's `ƒ` field to

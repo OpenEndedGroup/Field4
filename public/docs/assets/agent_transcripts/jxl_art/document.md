@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 3 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. 3 — mutating a tree
@@ -138,5 +138,46 @@ controlGroup("Rainbow Cubicles") {
         draw()
     }
 }
+```
+
+## 4. 4 — Upsample, Squeeze, DeltaPalette, Spline
+
+<!-- field-box id="jxl_switches" index="3" -->
+
+```edn [field-box id="jxl_switches" role="properties"]
+{"id" "jxl_switches" "index" 3 "name" "4 — Upsample, Squeeze, DeltaPalette, Spline" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 — Upsample, Squeeze, DeltaPalette, Spline" "_tombstone" false "frame" #afield/rect [2900.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "jxl_switches_code_.kt" "lines" 30 "characters" 818 "sha256" "cffd5343db6b0939a5e802cdd6d20a4aecdcb1f9d489af17c9f0a0ceb382773c"}]}
+```
+
+```kotlin [field-property box="jxl_switches" name="code" path="jxl_switches_code_.kt"]
+val pieces = with(JxlArtGallery) {
+    listOf(
+        brachiosaurus,
+        sierpinskiMeteorApocalypse,
+        thunderboltsAndLightning,
+        cyborgBrain,
+        tablecloth,
+        unexpectedMarbleAndGold,
+        waterfallBrushes,
+        peaceFlag,
+        theSmilingFace,
+    )
+}
+
+fun switches(p: JxlArtProgram): String {
+    val f = p.frames.first()
+    return listOfNotNull(
+        "Upsample ${f.upsample}".takeIf { f.upsample > 1 },
+        "Squeeze".takeIf { f.squeeze },
+        "DeltaPalette".takeIf { f.deltaPalette },
+        "${f.splines.size} splines".takeIf { f.splines.isNotEmpty() },
+    ).joinToString(", ")
+}
+
+showImgGrid(
+    *pieces.map { "${switches(it.program())}, ${it.bytes} B" to it.render() }.toTypedArray(),
+    columns = 3,
+    cellSide = 260,
+)
+println(pieces.joinToString("\n"))
 ```
 

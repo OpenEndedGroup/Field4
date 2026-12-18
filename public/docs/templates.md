@@ -138,6 +138,7 @@ Most insert one to three boxes. Run them when you're ready.
 | --- | --- | --- |
 | `python-cell` | root, cell | A Python root and one Python cell under it. More boxes connected under the root are more cells in the same namespace. [Python](python.md) |
 | `lua-cell` | root, box | A Lua root and one Lua box under it. [Lua](lua.md) |
+| `mojo-cell` | root, box | A Mojo root and one Mojo box that draws a rose curve under a slider. [Mojo](mojo.md) |
 | `pd-patch` | root, patch | A Pure Data root and a filtered saw drone; launch it, then run a `freq 330` line on its own. [Pure Data](pure_data.md) |
 | `clojure-cell` | root, box | A Clojure root and one Clojure box with a slider. [Clojure](clojure.md) |
 | `csound-instrument` | root, instrument | A Csound root and a plucked string with a reverb, played by its score and by any MIDI keyboard. [Csound](csound.md) |

@@ -321,13 +321,12 @@ lines(writer.widthByLift(), w = 520.0, h = 160.0, fitToSize = true)
 
 ## Writing words: PenGPT
 
-The pen above has learned handwriting but not text. PenGPT, from Sam Greydanus's
-[*PenGPT*](https://greydanus.github.io/2026/11/12/pengpt/) (2026), writes the words you give it.
-It is a small transformer, a GPT, that treats a pen like a language model treats text. Ink is snapped to a
+Now let's tell the pen what to write. Sam Greydanus's [*PenGPT*](https://greydanus.github.io/2026/11/12/pengpt/)
+(2026) is a small transformer, a GPT, that treats a pen like a language model treats text. Ink is snapped to a
 grid and becomes a walk in eight directions, plus pen-down and pen-up. Common runs of moves are
 merged into single tokens, and the model writes one token at a time, the way a language model
-writes words. While it writes, it reads what it has been told: the text and a writer, for the
-handwriting model, or a phrase, for the drawing model.
+writes words. Its inputs are the text and a choice of writer for the handwriting model, or a phrase for the
+drawing model.
 
 There are two models. `PenGpt.hand` has 6 million parameters and knows 1,192 hands. `PenGpt.sketch`
 has 54 million and draws what a phrase describes. Both run in Kotlin. Both also continue what they
@@ -335,7 +334,8 @@ are shown, as the pen above does: a few words in one hand, or a drawing you star
 smaller drawing model, trained on Field's own corpora, [ships with Field](#every-corpus-in-one-model).
 
 !!! note "The weights download the first time you use them"
-    PenGPT's weights are not part of Field. The first call to `PenGpt.hand` downloads 6 MB from
+    The weights for the two original models download when you first use them. The first call to
+    `PenGpt.hand` downloads 6 MB from
     the [PenGPT release](https://github.com/greydanus/pengpt/releases), `PenGpt.sketch` 50 MB, and
     the first typed prompt 375 MB more, for the SigLIP 2 text encoder that turns a phrase into
     what the drawing model is told. They are kept in `~/.afield/onnx/models/pengpt/`.
@@ -426,8 +426,8 @@ sits above as their baseline. Pass `scale` and `baseline` if your writing has lo
 
 `PenGpt.sketch.draw(phrase)` draws a phrase, `size` drawing units on its longer side, centred on
 `at`. The phrase goes through SigLIP 2's text encoder (`SiglipText`), which takes a few seconds
-to load and about a second for each new phrase, and the drawing model is told the vector that
-comes out. Each drawing takes one to six seconds.
+to load and about a second for each new phrase. The drawing model uses the resulting vector to
+guide the pen. Each drawing takes one to six seconds.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/learned_pen/pengpt_draw.png" embed=true alt="Three white line drawings side by side: a seated cat with pointed ears, a lighthouse with light rays coming from its lamp, and a bicycle with two round wheels"}
 :::static
@@ -463,7 +463,7 @@ lines(houses, w = 520.0, h = 180.0, fitToSize = true)
 `continueDrawing` shows the model a drawing you started as the beginning of one of its own, and
 returns the strokes it adds. The model was trained on whole drawings, so it needs to know where
 the finished one will sit. By default that is your strokes' bounds, grown by half again. Here
-three yellow circles are told `"a face"` with three seeds:
+we give it a yellow circle and ask it for `"a face"`, with three different seeds:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/learned_pen/pengpt_faces.png" embed=true alt="Three yellow circles, each finished in white as a different face: one with round eyes, ears and a frowning mouth; one with a nose and a wide smile; and one with hair framing it, oval eyes and an open mouth"}
 :::static
@@ -504,8 +504,8 @@ val more = start.continueWith(PenGpt.sketch.strokes("a snake"), steps = 600, sca
 lines(start, more, w = 520.0, h = 260.0, fitToSize = true)
 ```
 
-A step is one grid cell, 0.02 model units for handwriting and 0.0125 for drawings, so `scale`
-should be about 100 for writing at canvas size, and about the size of the drawing for `sketch`.
+A step is one grid cell, 0.02 model units for handwriting and 0.0125 for drawings. Try `scale = 100`
+for writing at canvas size, or set it to about the size you want the drawing to be for `sketch`.
 
 ### Teaching it a manner
 
@@ -560,9 +560,8 @@ the 125 held-out drawings in nats per token (lower is better):
 
 Only `full` draws Michaux. The other two lower the loss with statistics of vertical lines, but
 what they draw is still sketches: boxes, faces and stray strokes. On one RTX 4090, `full` takes
-three minutes for 2,000 steps of 16 drawings, and the held-out loss levels off with the training
-loss, so the model learns the manner rather than memorizing the drawings. It writes the model to
-`--npz`, 100 MB in float16, with the fitted vector as the anonymous source, so an empty prompt
+three minutes for 2,000 steps of 16 drawings, and the held-out loss levels off along with the training
+loss. It writes the model to `--npz`, 100 MB in float16, with the fitted vector as the anonymous source, so an empty prompt
 draws in the new manner. Copied into `PenGpt.folder` (`~/.afield/onnx/models/pengpt/`),
 `PenGpt.named` loads it by name. Below, the generator draws the top row and the fine-tuned model,
 told nothing, the bottom one:
@@ -598,9 +597,8 @@ loses the fine tremor to its grid and its smoothing, and a page is as much as fi
 
 `PenGpt.corpora` is a third PenGPT, much smaller than `sketch` and trained from scratch, on the
 nine corpora that Field's LSTM pens learned from in [Teaching a pen](teaching_a_pen.md) and
-[A pen that sees](a_pen_that_sees.md). Each corpus is both a source and a label, so the label
-names the manner, and `draw("plants")` draws a plant. It has 9 million parameters, ships with
-Field, so nothing is downloaded, and draws in under a second. Here it draws each of its nine
+[A pen that sees](a_pen_that_sees.md). Give this model the name of a corpus and it draws in that manner: `draw("plants")` draws a plant.
+It has 9 million parameters, ships with Field, and draws in under a second. Here it draws each of its nine
 twice: lettering, harmonographs and plants on the first row, Truchet tiles, flocking trails and the
 two-handed script on the second, Michaux fields, cracks and echoes on the third:
 
@@ -624,9 +622,9 @@ lines(stacked(rows, gap = 26.0), w = 520.0, h = 330.0, fitToSize = true)
 The cracks are the weakest of the nine. The model draws an outline and a network of cracks inside
 it, but often lets a crack run on far past the outline, which the generator never does.
 
-Because each corpus is a vector the model is told, `style` can mix two of them. Between Michaux and
-plants the drawing mostly switches from one to the other, but halfway between them it makes
-something in neither corpus: one sheaf of Michaux lines standing up like a stem. Here are five steps
+Try mixing two corpora with `style`, which blends the vectors the model sees. Between Michaux and
+plants the drawing mostly switches from one to the other. But halfway between them this seed
+grows a rather lovely new figure, a sheaf of Michaux lines standing up like a stem. Here are five steps
 from Michaux to plants, with one seed:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/learned_pen/pengpt_blend.png" timeout="240" embed=true alt="Five drawings in a row: two columns of wavering parallel lines; two columns again, one of them bent; a single tall sheaf of fine lines rising from one point and sweeping out to the right; and two branching plants"}

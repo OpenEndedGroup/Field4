@@ -13,8 +13,8 @@ Open [springrep_intro](agent_transcripts.md#springrep_intro) from the welcome sc
 
 ## The bracket
 
-This is springrep's own example: a 60 × 40 × 8 mm plate, a 12 mm bore cut through it, and the
-bore's top rim rounded at 1.5 mm. Faces are named `feature.role`, and `fillet` picks an edge by
+Start with springrep's own example, a 60 × 40 × 8 mm plate with a 12 mm hole through it.
+Round the top edge of the hole with a radius of 1.5 mm. Faces are named `feature.role`, and `fillet` picks an edge by
 the two faces that meet there: `plate.end` is the top of the plate, `bore.side` the wall of the
 hole.
 
@@ -32,8 +32,8 @@ val file = part.writeStep("~/Downloads/bracket.step", name = "bracket")
 println("wrote ${file.path}, ${m.faces} faces")
 ```
 
-The volume and area are computed from the surfaces, not from triangles, and they agree with
-springrep's native build to every printed digit. The STEP file keeps the faces exact: the fillet
+The volume and area come directly from the surfaces and agree with springrep's native build
+to every printed digit. The STEP file keeps the faces exact: the fillet
 is a torus, the bore a cylinder.
 
 ## Cut, round, draw
@@ -84,11 +84,12 @@ one. Calls are serialised, so two boxes using springrep at once take turns.
 
 ## springrep and SolidCraft
 
-Field has two exact kernels and one mesh kernel for solids. This box builds the bracket in all
-three: springrep, [SolidCraft](solidcraft.md) and [Manifold](manifold.md). Manifold has no edge
-fillet, so it builds only the plain cut, whose volume is exact by hand, at three bore
-resolutions. The box prints each kernel's exact volume, area and wall time, then each B-rep
-kernel's mesh measured as a mesh, and draws the two filleted parts side by side.
+We can build the bracket three ways in Field: with springrep, [SolidCraft](solidcraft.md) and
+[Manifold](manifold.md). The Manifold version is just the plate with a hole through it (Manifold
+has no edge fillet), built with three different numbers of segments around the bore. We can
+work out the volume of the unrounded bracket by hand. The box prints volume, area and time for
+each kernel, measures the meshes from the two exact kernels, and draws the filleted parts side
+by side.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/compare.png" embed=true capture="box" open-outputs="true" padding="16" wait="4" timeout="300" requires="solidcraft,manifold" name="springrep-compare" alt="A table of volume, area and time for springrep, SolidCraft and Manifold, then two grey plates side by side, each with a bore whose top rim is rounded, labelled springrep and SolidCraft, both watertight genus 1" embed=true}
 import afield.geometry.brep.Brep
@@ -173,7 +174,7 @@ On this build the two exact kernels agree on the filleted bracket to every print
 18276.001643 mm³ and 6452.128187 mm². springrep gives the plain cut's volume exactly, and
 Manifold comes closer to it as the bore gets more segments (18301.02 at 32, 18295.24 at 512),
 because its bore is a polygon. The mesh rows show how far a drawn mesh is from the exact part.
-The times in that box are single samples. The benchmark below measures them properly.
+For a better idea of each kernel's speed, try the repeated measurements below.
 
 | | springrep | SolidCraft | Manifold |
 | --- | --- | --- | --- |
@@ -362,8 +363,7 @@ against SolidCraft's 60. SolidCraft meshes and writes STEP far faster: 6.0 ms ag
 0.01 mm mesh, and 0.6 ms against 11 for STEP. As the number of holes grows, springrep pulls ahead.
 At 64 holes it takes 1.4 s against SolidCraft's 5.3 s, because SolidCraft evaluates the whole
 design each time it opens. Manifold is fastest at 0.57 s, because it cuts polygons rather than
-exact surfaces. An earlier run at load 52 put the same three at 4.3, 14.6 and 3.4 s. Medians move
-with load, so read the ratios, not the digits.
+exact surfaces. An earlier run at load 52 put the same three at 4.3, 14.6 and 3.4 s. The absolute times depend on the machine's load. Look at the relative speeds.
 
 ## Where to go next
 

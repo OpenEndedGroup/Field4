@@ -501,6 +501,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 - *mesh* — [Graphics](graphics.md#clusterlod-kt) · [Math](math.md#linalg-mesh-kt) · [Simulation](simulation.md#tetmeshviews-kt)
     - *tetgen* — [Graphics](graphics.md#tetgensolid-kt) · [Simulation](simulation.md#tetmeshviews-kt)
 - [network](graphics.md#geometrynetwork-kt)
+- [paper](graphics.md#paperstrip-kt)
 - *path* — [Graphics](graphics.md#debruijntiling-kt) · [Math](math.md#cubicbezier3d-kt)
     - [java2d](graphics.md#flinesandjavashapes-kt)
     - [planning](math.md#cubicbezier3d-kt)
@@ -601,6 +602,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 - [forth](languages.md#forthinterface-kt)
 - [lambda](visualization.md#lambdaterms-kt)
 - [lua](languages.md#luacatalog-kt)
+- [mojo](languages.md#mojobindings-kt)
 - [morpho](languages.md#morphocircuit-kt)
 - [nano](languages.md#nanoassembler-kt)
 - [postscript](languages.md#postscriptinterpreter-kt)
@@ -740,7 +742,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**47072 public symbols across 2079 source files**, 28705 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**47244 public symbols across 2089 source files**, 28817 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -753,12 +755,12 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 67 | 2813 | 2166 (76%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 30 | 1441 | 702 (48%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 510 | 12302 | 7995 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 511 | 12325 | 8018 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
 | [Simulation](simulation.md) | 74 | 2441 | 1562 (63%) | Making a shape behave. |
-| [Imaging](imaging.md) | 60 | 1064 | 589 (55%) | Rasters and computer vision: convolution and the filter family, gradients and edges, corners, blobs and morphology, multiscale pyramids, warps and optical flow. |
+| [Imaging](imaging.md) | 62 | 1084 | 603 (55%) | Rasters and computer vision: convolution and the filter family, gradients and edges, corners, blobs and morphology, multiscale pyramids, warps and optical flow. |
 | [ALife](alife.md) | 26 | 1583 | 1450 (91%) | Spatial artificial life: grid cellular automata (life-like, cyclic and Wolfram's elementary rules), continuous systems (reaction-diffusion, Turing patterns, Lenia), agent populations (boids, Physarum, diffusion-limited aggregation) and structural growth (L-systems, space colonization), plus the measurement layer every one of them makes its claims through. |
 | [Function](function.md) | 16 | 632 | 424 (67%) | The function algebra — Field's first-class, evolvable, graph-rewritable notion of a function. |
 | [Search](search.md) | 11 | 509 | 503 (98%) | Optimisation over a space you can only sample. |
@@ -767,7 +769,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Patterns](patterns.md) | 42 | 1410 | 781 (55%) | Musical time, as a value. |
 | [Audio](audio.md) | 111 | 2807 | 1513 (53%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
-| [Languages](languages.md) | 137 | 3452 | 1765 (51%) | Field's small languages, from the host side. |
+| [Languages](languages.md) | 144 | 3581 | 1840 (51%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 270 | 3789 | 1639 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 109 | 2418 | 926 (38%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 39 | 981 | 593 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
@@ -1622,8 +1624,10 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>io/<wbr>process/<wbr></small> [JSONProcess.kt](data.md#jsonprocess-kt) | Data | 14 | 0 | Runs an external command and reads newline-delimited JSON from its stdout. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [JSONProcessSmokeTest.kt](examples.md#jsonprocesssmoketest-kt) | Examples · internal | 3 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>diagnostics/<wbr></small> [JvmProfileCapture.kt](workspace.md#jvmprofilecapture-kt) | Workspace | 0 | 0 | The stack-sampling half of the profiling panel: a JFR recording that runs alongside a coroutine capture, read back as frames, samples and the source each frame came from. |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>image/<wbr></small> [jxl_art.kt](imaging.md#jxl-art-kt) | Imaging | 32 | 16 |  | [JPEG XL art: pictures from decision trees](../jxl_art.md) |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>image/<wbr></small> [jxl_art_gallery.kt](imaging.md#jxl-art-gallery-kt) | Imaging | 18 | 17 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>image/<wbr></small> [jxl_art.kt](imaging.md#jxl-art-kt) | Imaging | 39 | 17 |  | [JPEG XL art: pictures from decision trees](../jxl_art.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>image/<wbr></small> [jxl_art_gallery.kt](imaging.md#jxl-art-gallery-kt) | Imaging | 30 | 29 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>image/<wbr></small> [jxl_art_splines.kt](imaging.md#jxl-art-splines-kt) | Imaging | 1 | 1 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>image/<wbr></small> [jxl_art_tables.kt](imaging.md#jxl-art-tables-kt) | Imaging | 0 | 0 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>tools/<wbr>docs/<wbr></small> [KDocAttachmentGuard.kt](workspace.md#kdocattachmentguard-kt) | Workspace · internal | 4 | 3 | A check over the repository's `.kt` files under `src/` (not `src/personal/`) for KDoc blocks that would publish against the wrong declaration. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>tools/<wbr>docs/<wbr>index/<wbr></small> [KDocExtractor.kt](workspace.md#kdocextractor-kt) | Workspace · internal | 9 | 3 | Reads the KDoc comments out of a Kotlin source file and attaches each one to the declaration below it. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>text/<wbr>sentences/<wbr></small> [Kellogg.kt](graphics.md#kellogg-kt) | Graphics | 53 | 26 | A Reed-Kellogg layout, as a sibling to the arc-and-tree one rather than a mode of it. | [Sentence diagrams](../sentence_diagrams.md) |
@@ -1849,6 +1853,13 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>render/<wbr></small> [Module.kt](graphics.md#module-kt) | Graphics | 169 | 20 | The rasterising `Module`: one graphics pipeline built from vertex/fragment (or task/mesh) GLSL, the `Mesh`es it draws, and the uniforms, textures and push constants bound to it. | [Fabricate Renderer](../fabricate_renderer.md), [FieldML's JVM bridge](../fieldml_host_bridge.md), [A solid, written down: `afield.lang.solidsl`](../solid_notation.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr></small> [ModuleDestinations.kt](graphics.md#moduledestinations-kt) | Graphics | 5 | 5 | Where a module's drawing ends up, and a picture of it there: the window it is added to, or the render-to-texture that holds it — found by walking what the renderer draws, not by being told. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>render/<wbr></small> [ModuleRebuild.kt](graphics.md#modulerebuild-kt) | Graphics | 5 | 5 | Told when a module pointer swaps in a rebuilt module (a full shader reload), with the old and new modules' live uniform structures, before the old one is dropped. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>mojo/<wbr></small> [MojoBindings.kt](languages.md#mojobindings-kt) | Languages | 12 | 10 | Kotlin boxes calling Mojo boxes: `mojo` finds a Mojo box's compiled library, `MojoFunction` calls one of its `@export` functions, and `mojoBuffer` shares memory with it. | [Mojo in a Box](../mojo.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>mojo/<wbr></small> [MojoCatalog.kt](languages.md#mojocatalog-kt) | Languages | 4 | 3 | What the editor offers while typing in a Mojo box: `MojoCatalog`. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>mojo/<wbr></small> [MojoCompiler.kt](languages.md#mojocompiler-kt) | Languages | 24 | 19 | Compiling a `MojoModule` into a shared library and loading it into the JVM: `MojoCompiler` and `MojoLibrary`. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>mojo/<wbr></small> [MojoHost.kt](languages.md#mojohost-kt) | Languages | 32 | 16 | The Kotlin end of `field.mojo`: `MojoHost`'s table of upcalls, and `MojoBuffers`, the Float32 arrays Mojo and Kotlin share. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>mojo/<wbr></small> [MojoLanguage.kt](languages.md#mojolanguage-kt) | Languages | 15 | 2 | Mojo as a Field box language: `MojoExecution` compiles a box's text into a shared library, loads it into Field's JVM and runs it; `installMojoLanguage` registers Mojo as a Main Language. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>mojo/<wbr></small> [MojoSource.kt](languages.md#mojosource-kt) | Languages | 24 | 17 | From a Mojo box's text to a module Mojo can compile, and from Mojo's diagnostics back to the box's lines. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>mojo/<wbr></small> [MojoToolchain.kt](languages.md#mojotoolchain-kt) | Languages | 18 | 8 | Where the Mojo compiler is, which version it is, and how to get it: `MojoToolchain`. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>morpho/<wbr></small> [MorphoCircuit.kt](languages.md#morphocircuit-kt) | Languages | 16 | 12 | The grow-and-draw handle: a compiled MorphoHDL circuit that expands a few cells per frame while its layout relaxes between expansions. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>tools/<wbr>docs/<wbr></small> [MorphoDocsSupport.kt](workspace.md#morphodocssupport-kt) | Workspace · internal | 1 | 1 | Lets a documentation page hold MorphoHDL itself, rather than Kotlin that mentions it. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>morpho/<wbr></small> [MorphoFLines.kt](languages.md#morphoflines-kt) | Languages | 12 | 11 | Drawing a MorphoHDL circuit with Field's FLines. | [MorphoHDL in Field](../morpho_examples.md), [Searching for MorphoHDL Circuits](../morpho_search.md) |
@@ -2008,6 +2019,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>paint/<wbr></small> [PaintToolbox.kt](graphics.md#painttoolbox-kt) | Graphics | 19 | 18 | Named painting tools that keep their state between strokes, and can be saved to a file and loaded back: `PaintToolbox`. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>paint/<wbr></small> [PaintTools.kt](graphics.md#painttools-kt) | Graphics | 118 | 108 | The tools and materials a `PaintCanvas` is worked with: grounds, brushes, knives, rags, pencils, and tubes of paint. | [Paint and pencil from FLines](../paint_canvas.md), [Drawn Strokes Become Paint](../chain_drawn_paint.md), [An SVG Tiger, Painted](../chain_tiger_paint.md) |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>browser/<wbr></small> [PairedHeadsetInput.kt](internal.md#pairedheadsetinput-kt) | Internal · internal | 0 | 0 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>paper/<wbr></small> [PaperStrip.kt](graphics.md#paperstrip-kt) | Graphics | 23 | 23 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>buffers/<wbr></small> [ParallelGeometryPool.kt](graphics.md#parallelgeometrypool-kt) | Graphics | 22 | 22 | ParallelGeometryPool lets several writers produce geometry for the same frame, each into its own per-swapchain-image buffers, and dispatches a module once per writer that published. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>polytope/<wbr></small> [Parameters.kt](polytopes.md#parameters-kt) | Polytopes | 29 | 22 | Naming a subset of elements, and attaching a number to each one. | [Polytopes: topology first, coordinates later](../polytope_examples.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [ParamQuery.kt](synthesis.md#paramquery-kt) | Synthesis | 57 | 5 | The synth-facing head of the graph-query layer: turn a `PathSet` into a set of *drivable parameters*. | [Querying object graphs](../graph_query.md) |

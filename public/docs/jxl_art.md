@@ -1,13 +1,12 @@
 # JPEG XL art: pictures from decision trees
 
-Every picture below is a JPEG XL file of between 29 and 218 bytes. None of them stores a single
-pixel. Each one is a small decision tree that tells the decoder how to guess every pixel from
-the pixels it has already drawn, and every guess is exactly right, so the tree alone makes the
-picture. The pieces come from the [JPEG XL art gallery](https://jpegxl.info/art/), where artists
+Each of the first nine pictures below comes from a JPEG XL file of between 29 and 218 bytes.
+Each file holds a small decision tree that tells the decoder how to guess each pixel from the
+pixels it has already drawn. Every guess is exactly right, so the tree alone makes the picture. The pieces come from the [JPEG XL art gallery](https://jpegxl.info/art/), where artists
 write these trees by hand in the text language of libjxl's `jxl_from_tree` tool.
 
 Field reads that language. `jxlArt(text)` decodes a tree into an [`Img`](imaging_examples.md#the-value-type),
-and `JxlArtGallery` holds a dozen published pieces with their authors' names:
+and `JxlArtGallery` holds two dozen published pieces with their authors' names:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/gallery.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Nine pictures in a three by three grid: a tropical sunset with a large translucent X over it, a painterly sunset in blue and yellow, rainbow-coloured stepped blocks, pastel Sierpinski triangles over a dark gradient, pink and violet hearts, pink crystal cliffs, gold diagonal tubes, blue steps and a striped diagonal weave"}
 :::static
@@ -42,9 +41,9 @@ if c > 1
     - Set 255
 ```
 
-Flat colours are not why anyone writes these trees. The predictors are. Instead of `Set`, a leaf
-can name a neighbour: `W` is the pixel to the left, `N` the one above, `NW` and `NE` the diagonals,
-and there are averages and blends of them. The leaf's number is then added to what the neighbour
+Things get interesting as soon as a leaf can refer to a pixel we've already drawn. In place of
+`Set`, try a predictor that reads a neighbour. `W` is the pixel to the left, `N` the one above,
+`NW` and `NE` the diagonals. There are averages and blends of them too. The leaf's number is then added to what the neighbour
 holds, so `- W 1` means "one more than the pixel to my left", and a whole row becomes a ramp.
 
 The next figure grows one of the gallery pieces, Jon Sneyers' *Rainbow Cubicles*, one subtree at a
@@ -209,9 +208,9 @@ showImgGrid(
 ![](assets/jxl_art/leaves.png)
 
 In Jon Sneyers' *Interference* the leaves under `if N > 0` test whether `NW-N` and `N-NE` are
-positive, that is, whether the row above is rising or falling at this column, and then copy a
-neighbour, reset to 0 or jump to 700. That is the rule of the Sierpinski triangle, and the leaf map shows it
-drawn by the tree's branches before any colour is added. In jjido's *Reticula* almost every pixel
+positive (whether the row above is rising or falling at this column). Depending on the result
+they copy a neighbour, reset to 0 or jump to 700. That is the rule of the Sierpinski triangle,
+and the leaf map shows it drawn by the tree's branches before any colour is added. In jjido's *Reticula* almost every pixel
 comes from one leaf, and the thin lines of other colours are the few places where a test flips
 and the pattern is redirected.
 
@@ -326,8 +325,8 @@ if W+N-NW > 255
   - AvgW+NW 1
 ```
 
-Change any number in it and you get a relative. This box nudges two numbers at random, a leaf
-offset by 1 or 2 or a test value by about a quarter, and decodes eight living children:
+Change any number in it and you get a relative. This box mutates two numbers at random, nudging a leaf offset by 1 or 2 or a test value by about
+a quarter, and draws eight of the offspring:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/mutations.png" scale="1.5" wait="3" capture="box" open-outputs="true" padding="20" timeout="240" alt="Eight squares of blue stepped patterns, some with large staircase blocks and some with fine scale-like texture"}
 :::static
@@ -381,10 +380,121 @@ The survivors often find a texture the parent never showed. Change the seeds, or
 `JxlArtGallery.pieces`, and keep the ones you like: each child is still a valid `jxl_from_tree`
 program you can paste into the online editor linked below.
 
+## Upsampling, squeezing, palettes and splines
+
+Four header switches change what the tree draws rather than how it predicts.
+
+`Upsample 2`, `4` or `8` decodes a picture at a fraction of its size and lets the decoder enlarge
+it with JPEG XL's own upsampling filter, a fixed 5×5 kernel per output pixel that is clamped to
+the range of its neighbourhood. A tree that draws hard-edged pixel art at 128×128 comes out as a
+soft painting at 1024×1024. Here is a detail of the same tree from Jon Sneyers' *Sierpinski Meteor
+Apocalypse (oil on canvas)* (2022) at each factor:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/upsample.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Four close-ups of the same patch, the corner of a pale orange square on a dark stepped edge above blue: at Upsample 1 the pixels are hard square blocks; at 2, 4 and 8 the blocks soften and faint brushed streaks appear in the blue"}
+:::static
+// "Sierpinski Meteor Apocalypse (oil on canvas)", Jon Sneyers, 2022, without its Upsample line.
+val tree = """
+    Bitdepth 7
+    RCT 13
+    Width 128
+    Height 128
+
+    if c > 0
+    if x > 0
+    - W -1
+    - W 1
+    if W-NW > 0
+      if NW-N > 0
+        - NW 1
+        - NW 0
+      - Select 1
+""".trimIndent()
+
+// The same 48-pixel patch from each, enlarged by repeating pixels to one scale, so nothing but
+// JPEG XL's own filter smooths it.
+showImgGrid(
+    *listOf(1, 2, 4, 8).map { k ->
+        val patch = jxlArt("Upsample $k\n$tree").crop(40 * k, 40 * k, 48 * k, 48 * k)
+        "Upsample $k" to patch.upscaleNearest(8 / k)
+    }.toTypedArray(),
+    columns = 4,
+    cellSide = 240,
+)
+```
+
+![](assets/jxl_art/upsample.png)
+
+`Squeeze` turns on JPEG XL's progressive transform. The encoder halves the picture again and again
+into averages and residuals, a pyramid down to 8×8, and the tree predicts those channels instead
+of the pixels. The decoder then rebuilds the picture from the pyramid. Because every channel of the
+pyramid is a different size, `c`, `x` and `y` mean something new on every level, and simple trees
+make blocky, scale-on-scale textures. `DeltaPalette` replaces the three colour channels with one
+channel of palette indices. A negative index picks one of 72 fixed colour changes and adds it to
+the `AvgAll` prediction of each channel, and an index from 0 up picks a colour from a built-in cube
+of 189. With `Squeeze` as well, the tree predicts the pyramid of the index channel.
+
+`Spline` is different again. It is not a tree feature at all but a soft stroke that JPEG XL can
+draw on top of any picture: a curve through a few control points, painted as a trail of Gaussian
+dots whose colour and width each vary along the curve. In the source a spline is three rows of 32
+numbers for the colour, one row for the width and then the points. Here are nine pieces that use
+these switches, with the switches each one turns on:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/features.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="Nine pictures in a three by three grid: black and white scribbles with a long neck and striped legs; orange stepped triangles above a blue diagonal; blue crackle on black; a many-coloured maze; a red, white and black check; orange slabs with a speckled grey-green band; rainbow brush streaks on white; rainbow stripes with the word PACE in soft white letters; and a face of two glowing eyes and a red, yellow and magenta smile over thin diagonal stripes"}
+:::static
+val pieces = with(JxlArtGallery) {
+    listOf(
+        brachiosaurus, sierpinskiMeteorApocalypse, thunderboltsAndLightning,
+        cyborgBrain, tablecloth, unexpectedMarbleAndGold,
+        waterfallBrushes, peaceFlag, theSmilingFace,
+    )
+}
+
+fun switches(p: JxlArtProgram): String {
+    val f = p.frames.first()
+    return listOfNotNull(
+        "Upsample ${f.upsample}".takeIf { f.upsample > 1 },
+        "Squeeze".takeIf { f.squeeze },
+        "DeltaPalette".takeIf { f.deltaPalette },
+        "${f.splines.size} splines".takeIf { f.splines.isNotEmpty() },
+    ).joinToString(", ")
+}
+
+showImgGrid(
+    *pieces.map { "${switches(it.program())}, ${it.bytes} B" to it.render() }.toTypedArray(),
+    columns = 3,
+    cellSide = 260,
+)
+println(pieces.joinToString("\n"))
+```
+
+![](assets/jxl_art/features.png)
+
+The brachiosaurus, the meteor shower, the lightning and the brain are Jon Sneyers'; the
+tablecloth, the marble and the peace flag too. *Waterfall Brushes* is by Haley Halcyon and *the
+smiling face* by eis. Taking the splines out of the last two shows what the tree draws and what
+the strokes add:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/splines.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="Four pictures: six horizontal rainbow stripes, then the same stripes with the word PACE painted across them in soft white letters; thin multicoloured diagonal stripes, then the same stripes with two glowing white eyes and a red, yellow and magenta smile"}
+:::static
+val withoutSplines = Regex("Spline\\s[\\s\\S]*?EndSpline")
+
+showImgGrid(
+    *listOf(JxlArtGallery.peaceFlag, JxlArtGallery.theSmilingFace).flatMap { piece ->
+        listOf(
+            "${piece.title}: tree only" to jxlArt(piece.tree.replace(withoutSplines, "")),
+            "with splines" to piece.render(),
+        )
+    }.toTypedArray(),
+    columns = 4,
+    cellSide = 240,
+)
+```
+
+![](assets/jxl_art/splines.png)
+
 ## Why this is compression
 
-JPEG XL's lossless mode, which it calls modular mode, never stores pixels directly. For each pixel
-it makes a prediction and stores only the *residual*, the difference between the real value and
+In JPEG XL's lossless modular mode the encoder predicts each pixel and stores only the *residual*, the difference between the real value and
 the guess. A good predictor leaves residuals that are mostly zero or close to it, and those cost
 very few bits. The tree is the encoder's model of the image: it picks the predictor for each
 pixel, and it also picks which statistical context the residual is coded in, so that pixels which
@@ -396,13 +506,13 @@ A zero residual in a context that only ever contains zeros costs nothing at all:
 coder knows it already. So a JXL art file is a header, the tree and almost no image data. The table
 lists each gallery piece's file size against the pixels it decodes to:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/bytes.png" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="A table with columns piece, author, pixels, leaves, bytes and bits per pixel, listing twelve gallery pieces from 27 to 218 bytes, all far below a thousandth of a bit per pixel"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/bytes.png" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="A table with columns piece, author, pixels, leaves, bytes and bits per pixel, listing twenty-four gallery pieces from 22 to 218 bytes, all far below a thousandth of a bit per pixel"}
 :::static
 val rows = JxlArtGallery.pieces.map { piece ->
     val p = piece.program()
-    val pixels = p.canvasWidth.toLong() * p.canvasHeight * p.frames.size
+    val pixels = p.canvasWidth.toLong() * p.upsample * p.canvasHeight * p.upsample * p.frames.size
     val leaves = p.frames.sumOf { it.leafCount }
-    "| ${piece.title} | ${piece.author} | ${p.canvasWidth}×${p.canvasHeight} | $leaves | ${piece.bytes} | " +
+    "| ${piece.title} | ${piece.author} | ${p.canvasWidth * p.upsample}×${p.canvasHeight * p.upsample} | $leaves | ${piece.bytes} | " +
         "%.6f |".format(piece.bytes * 8.0 / pixels)
 }
 
@@ -427,31 +537,43 @@ sources (the *Tropical Island Sunset* comes out at 217 bytes).
 `parseJxlArt` reads everything `jxl_from_tree` accepts. The decoder implements every property and
 predictor, including the weighted predictor with libjxl's default parameters, along with `Width`,
 `Height`, `Bitdepth`, `RCT` (all 42 reversible colour transforms), `Alpha`, `Orientation`,
-`GroupShift` (with the `g` property counting groups the way libjxl does), and several layers with
-`NotLast`, `FramePos` and `BlendMode`. The output is clamped to the bit depth and turned into an
-`Img` with samples from 0 to 1.
+`GroupShift` (with the `g` property counting groups the way libjxl does), several layers with
+`NotLast`, `FramePos` and `BlendMode`, and the four switches above: `Upsample`, `Squeeze`,
+`DeltaPalette` and `Spline`. The output is clamped to the bit depth and turned into an `Img` with
+samples from 0 to 1.
 
-`Spline`, `Squeeze`, `Upsample` above 1, `XYB`, `DeltaPalette`, `Noise`, `Gaborish` and `EPF`
-are parsed but not drawn, and `program.unsupported` lists the ones a tree uses, so a piece that
-relies on them is recognisable. *Rubin golden vase* and the other spline pieces fall in that group.
-For those, the [online editor](https://www.januschka.com/jxl-art/) runs the real libjxl in the
-browser.
+`XYB`, `CbYCr`, `Noise`, `Gaborish`, `EPF` and `HiddenChannel` are parsed but not applied, and
+`program.unsupported` lists the ones a tree uses, so a piece that relies on them is recognisable.
+So are two combinations: `Upsample` together with layers, alpha or `FramePos`, and `Squeeze` on a
+picture larger than one group. For those, the [online editor](https://www.januschka.com/jxl-art/)
+runs the real libjxl in the browser.
 
 ??? aside "How the decoder is checked"
-    Every piece in the jpegxl.info gallery that uses only the supported features was encoded with
-    libjxl 0.12's `jxl_from_tree`, decoded with `djxl` to a PAM file, and compared sample by sample
-    with `displaySamples()`. All of them matched exactly, including the two-layer *Tropical Island
-    Sunset*, which spans two modular groups and blends its logo layer through alpha. `JxlArtTest`
-    in `src/jvmFastTest` pins the SHA-256 of `djxl`'s samples for every `JxlArtGallery` piece, so
-    a change that moves one sample fails the test. The decoder follows libjxl's
-    `context_predict.h` and `rct.cc` (BSD-3-Clause, the JPEG XL Project Authors).
+    All 194 pieces in the jpegxl.info gallery were decoded with libjxl 0.12's `djxl` from the files
+    the gallery publishes, and the samples compared one by one with `displaySamples()`. On
+    2026-12-18, 181 matched exactly, among them every piece that uses `Upsample`, `Squeeze` or
+    `DeltaPalette`, alone or together, and ten of the twelve spline pieces. *Lovebirds* and
+    *Spliney* differ by one step in 116 and 132 samples (at most 0.1%), float rounding in sums of
+    hundreds of overlapping Gaussian dots. The other eleven use a switch from the unsupported list.
+
+    The published files are the reference rather than what today's `jxl_from_tree` writes, because
+    the 0.12 release differs from the encoders the artists used in two places: it leaves the delta
+    palette out when it squeezes (libjxl has since put it back, "required for JXL art"), and it
+    writes a spline quantisation adjustment of 0 whatever the source asks for, which turns the
+    letters of *Peace Flag* into one white cloud. Matching also took two details of libjxl's
+    decoder: upsampled 8-bit pictures need its ordered dither before rounding, and splines need the
+    fused multiply-adds its compiler makes. `JxlArtTest` in `src/jvmFastTest` pins the SHA-256 of
+    `djxl`'s samples for every `JxlArtGallery` piece, so a change that moves one sample fails the
+    test. The decoder follows libjxl's `context_predict.h`, `rct.cc`, `squeeze.cc`, `palette.h`,
+    `stage_upsampling.cc`, `stage_write.cc` and `splines.cc` (BSD-3-Clause, the JPEG XL Project
+    Authors); the design notes are in `dev_docs/JXL_ART.md`.
 
 ## Where to go next
 
 - [JPEG XL art gallery](https://jpegxl.info/art/) and its [main gallery](https://jpegxl.info/art/big_gallery.html):
   nearly two hundred pieces, each with a link to its source.
 - [jxl-art online editor](https://www.januschka.com/jxl-art/): write a tree and see the real
-  libjxl decode it, including splines and animation.
+  libjxl decode it, including XYB, noise and animation.
 - [Imaging and computer vision](imaging_examples.md): the `Img` type these pictures decode to,
   and what you can do with one next.
 - [RectSL examples](rectsl_examples.md): another small language that paints pictures, this time

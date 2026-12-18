@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-18T12:52:48.303Z",
+  "documentName": "gaussian_skin",
+  "outputs": [
+    {
+      "uid": "compare",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "drag",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 480,
+      "height": 480,
+      "path": "outputs/1.html"
+    }
+  ]
+}

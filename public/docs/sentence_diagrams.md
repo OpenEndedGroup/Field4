@@ -262,9 +262,9 @@ Arrowheads turn about their line to face the reader, so a head stays an arrow wh
 round it in a headset. They turn gradually, with `arrowFacingHalfLife` seconds (default `.6`,
 `0` turns at once); `arrowFacesReader = false` keeps a path's heads in the diagram's XY plane.
 
-To move a particle with the score, `drive(p) { t -> Vector3f(...) }` gives it a rest position for each score
-second. A free particle springs after that rest, so what hangs on it lags and swings; a pinned one follows it
-exactly, and seeking the score moves it too. Path shapes and anchors can read the score as well: a frame's
+To move a particle with the score, use `drive(p) { t -> Vector3f(...) }` to give it a rest
+position as a function of score time. A free particle springs towards this moving position, so
+what hangs on it lags and swings. A pinned one follows it exactly, even when you seek the score. Path shapes and anchors can read the score as well: a frame's
 `time` is the score second it samples, and `anchor { ... }` makes an anchor computed from the frame, for a
 label that follows geometry no particle holds. `rope(id, a, b)` is a `link` that is also drawn, as a straight
 line between the two particles, so things that belong together pull on each other visibly.
@@ -297,8 +297,8 @@ textPath(
 )
 ```
 
-A character the run's face has no glyph for is borrowed from another font, as a terminal
-or browser would. The run's size and style carry over, so `∀` in italic Noto Serif comes back
+If a font is missing a glyph for a character, Field borrows it from another font, much as a
+terminal or browser would. The size and style carry over, so `∀` in italic Noto Serif comes back
 italic. The fonts tried are the installed ones among `DiagramFontFallback.candidates`, with math
 faces first (Noto Sans Math, STIX Two Math, DejaVu Math TeX Gyre), then symbol and general faces.
 Set `fallbacks = listOf(...)` on a text item to choose its own chain, or `fallbacks = emptyList()`
@@ -705,8 +705,8 @@ val score = diagramScore(graph, 8.0) {
 The fill lies in the plane that best fits the path's points; a path that is not flat is filled as
 its projection onto that plane. An open subpath is closed by a straight line from its end back to
 its start. By default an inner contour that turns the other way is a hole (the non-zero winding
-rule). `fill(evenOdd = true)` makes every nested contour a hole, whichever way it turns. The
-score's opacity fades the fill along with the outline. `fillIn` and `fillOut` fade the fill alone,
+rule). `fill(evenOdd = true)` alternates filled and empty regions as you nest contours, irrespective of
+their direction. The score's opacity fades the fill along with the outline. `fillIn` and `fillOut` fade the fill alone,
 so an outline can draw itself and then fill.
 
 `frost` on a path works like a text frame's frost, but inside any closed shape: what lies behind
@@ -721,9 +721,8 @@ visible panes, judged by opacity times projected area, and names them once on st
 `textMorph` turns one line of text into another, piece by piece. You give each line as text plus a
 list of `DiagramKeyedSpan(start, endExclusive, key)`. A piece whose key appears in both lines glides
 from its characters in the first line to its characters in the second. A piece with no partner
-fades out or in where it stands, and so do the characters you left unkeyed. The keys are yours: the
-words of a parse, the cells of a table, the subterms of an expression. The morph never guesses a
-match from the characters themselves.
+fades out or in where it stands, and so do the characters you left unkeyed. You can use the keys to say which pieces belong together, perhaps words in a parse, cells in a
+table or subterms of an expression. Pieces move according to their keys, even if the text changes.
 
 ```diffstatic {data-lang=kotlin}
 val graph = readingDiagram {

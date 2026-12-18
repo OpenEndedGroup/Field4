@@ -180,7 +180,7 @@ pinch vertices and disjoint components pass, and the volumes of disjoint pieces 
 `repairToSolid()` refuses that one outright rather than repairing around it — dropping the affected
 triangles and capping the gap would produce a plausible solid missing an unknown amount of the model.
 
-`TriMesh.isValidSolid()` is the cheap pre-flight, and `toSolid()` checks by default. A mesh read
+`TriMesh.isValidSolid()` is a quick check, and `toSolid()` checks by default. A mesh read
 from a file goes the same way: [Geometry from disk](geometry_from_disk.md) for STL, OBJ and glTF,
 [Rhino files](rhino_files.md) for the `TriMesh` inside each `RhinoMesh` of a `.3dm`. A Brep
 or SubD with no cached mesh is tessellated with its shared edges stitched, so a closed one comes
@@ -296,9 +296,8 @@ printable solid.
 
 A ball-end mill cannot cut a sharp inside corner. Wherever two faces meet in a concave edge, the
 ball leaves a fillet of its own radius; a pocket corner comes out rounded; a slot narrower than the
-ball is never cut at all. Convex edges are untouched. `ballMilled(radius)` gives you the part as the
-mill would leave it, as a `Solid`, so it can be measured, drawn, and compared with the design to see
-exactly what the tool adds:
+ball is never cut at all. Convex edges are untouched. `ballMilled(radius)` gives you the part as the mill would leave it.
+Since the result is a `Solid`, you can also draw just the extra material that remains:
 
 ```diffstatic {data-lang=kotlin}
 val milled = part.ballMilled(1.5) // a 3 mm ball, from any direction
@@ -381,9 +380,9 @@ fillets are faceted too, and very slightly tighter than the radius: by at most
 costs time steeply, because Manifold's Minkowski operations on a non-convex part cost roughly one
 convex hull per boundary triangle.
 
-To see only the fillets, use `milled.beyond(part)` rather than `milled - part`. The Minkowski steps
-re-derive every face of the part, which leaves zero-thickness sheets lying on its flat faces. The
-plain difference keeps them, and they draw as stray patches; `beyond` removes them.
+`milled.beyond(part)` shows the extra material the tool leaves. It also removes the stray
+zero-thickness sheets on flat faces that can appear in a plain boolean difference following the
+Minkowski operations.
 
 ## Solids from a field
 
@@ -608,12 +607,11 @@ Conway polytope into a stack of layers and checks that their areas add up to the
 
 ## Printing without supports
 
-A printer lays each layer on top of the last, and the part of a layer that sticks out past the layer
-below by more than about a layer height has nothing to rest on. `supportFreeLayers` slices a solid
-and trims every layer back until it does not: going up one layer at a time, each slice is
-intersected with the trimmed layer below grown by an overhang limit. What comes out is a stack of
-closed outlines, every one within the limit of material that has already been printed, so the part
-prints with no support structure at all. The method is from Zhi and Akbarzadeh,
+How much can the shape of a print lean out as it grows? If one layer sticks out past the last by
+more than about a layer height, it has nothing to rest on. `supportFreeLayers` slices a solid and
+trims its layers to fit a given overhang limit. Starting at the bottom, each slice is intersected
+with the previous trimmed layer grown by that limit. The result is a stack of closed outlines,
+each within the allowed overhang of the material below it. The method is from Zhi and Akbarzadeh,
 [Support-free planar shell printing](https://arxiv.org/abs/2611.00371).
 
 The limit is a distance per layer. `overhangLimitForAngle(layerHeight, degrees)` turns the usual
@@ -669,7 +667,7 @@ from every layer above it too. `keptFraction` says how much of the area survived
 
 ### Thin shells: lean the wall back
 
-Trimming a region is the wrong thing for a thin wall that flares. Each layer of a cone shell
+On a flaring thin wall, trimming can eat away the whole wall. Each layer of a cone shell
 flaring at 60 degrees steps out 0.87 mm, the 0.3 mm limit lets it reach 0.3 mm of that, and so
 every layer loses 0.57 mm of a 1.2 mm wall: two layers up there is nothing left, and the trim
 keeps 3% of the cone. Pass `shellThickness` and an overhanging piece of wall is not cut away but
@@ -717,11 +715,11 @@ three(name = "shell-lean", width = 820, height = 400) {
 cone.close()
 ```
 
-The leaned layers hold material the design does not: the wall is where the printer can put it,
-not where the cone is. Use it on parts that are walls, a vase or a lampshade, and leave it off
-for solid parts, where the plain trim is what you want.
+The cone on the right has the same wall thickness, but widens more slowly than the design. Try
+`shellThickness` for a vase or a lampshade. For a solid part the plain trim keeps the printable
+parts of the original shape.
 
-Each layer's overhang is measured afterwards, not taken on trust: `PrintLayer.overhang` is the
+You can inspect the measured overhang of each layer afterwards. `PrintLayer.overhang` is the
 largest distance from any point on the layer's outline to the trimmed layer below it, and
 `slicedOverhang` is the same measurement for the slices before trimming.
 
