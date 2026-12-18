@@ -111,8 +111,8 @@ class JxlArtTest {
         assertTrue(grey.all { it == 200 })
         // XYB stores Y, X, B-Y: a channel 0 (Y) with X = 0 and B = Y is a neutral grey.
         val xyb = parseJxlArt("XYB Width 2 Height 2 if c > 1 - Set 0 if c > 0 - Set 0 - Set 1800").displaySamples().first
-        assertEquals(xyb[0], xyb[1])
-        assertTrue(abs(xyb[0] - xyb[2]) <= 1)
+        // R, G and B agree to within the 8-bit output dither.
+        assertTrue(xyb.max() - xyb.min() <= 1)
         assertTrue(xyb[0] in 1..254)
     }
 
