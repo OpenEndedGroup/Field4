@@ -3497,6 +3497,17 @@ a Swiss roll as dots and as fitted discs.
 
 [Open →](offline.html?file=assets/agent_transcripts/topo_splats/metadata.edn)
 
+### sound_shapes
+
+**A sound drawn as its shape.** [The Shape of a Sound](chain_sound_shapes.md) as two boxes. Box 1
+delay-embeds a flute note with `TopoSplats.takens` and draws it as fitted needle splats, with a
+slider for the lag and the clip in a variable you can point at any `.wav`. Box 2 draws a modelled
+tabla stroke and a modelled piano note side by side.
+
+![A flute note's delay embedding drawn as glowing tubes: nested tilted rings with small kinks, coloured by time](assets/chain_sound_shapes/flute.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/sound_shapes/metadata.edn)
+
 ### macro_recorder_stamp
 
 **A macro used as a stamp.** The first box saves a macro the way the

@@ -135,6 +135,8 @@ object DemoTranscriptExecSmokeTest {
         "splat_tiles",
         // geometry_from_disk.md, Splats fitted to neighbourhoods: TopoSplats fits, metrics, regime slider; pure CPU.
         "topo_splats",
+        // chain_sound_shapes.md: tracked .wav clips delay-embedded by TopoSplats.takens and drawn as fitted splats; pure CPU.
+        "sound_shapes",
         // mesh_examples.md, Repairing a field that is only a bound: SdfGrid2D circles and offsets; pure CPU.
         "sdf_global_consistency",
         "sentence_diagrams",
