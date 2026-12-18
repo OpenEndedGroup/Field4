@@ -425,45 +425,106 @@ const renderDebugProbeEvent = (editor, payload) => {
         window.addOutput(editor, html, line, "normal", annotation, sequence, -1, -1, -1)
 }
 
-// Mojo's language server (MojoLsp.kt) in the editor: errors underlined as you type, and the server's
-// description of a name on hover. The editor sends the code it holds; the server translates it,
-// asks mojo-lsp-server, and moves the answers back onto the box's lines.
+// Mojo's language server (MojoLsp.kt) in the editor: errors underlined as you type, the server's
+// description of a name on hover, a call's signatures as its arguments are typed, and go to
+// definition (F12, Cmd-click). The editor sends the code it holds; the server translates it, asks
+// mojo-lsp-server, and moves the answers back onto the box's lines. A definition in the prelude
+// opens in a peek view on a read-only copy of field.mojo.
 const MOJO_DIAGNOSTICS_DEBOUNCE_MS = 400
 const MOJO_MARKER_OWNER = "mojo-language-server"
-let mojoHoverInstalled = false
+const MOJO_PRELUDE_URI = "afield-mojo:/field.mojo"
+let mojoProvidersInstalled = false
 let mojoDiagnosticsSequence = 0
-let mojoHoverPending = null
+const mojoPending = {}
+
+// Ask the server about the code at `offset`. Replies share one callback per name, so only the newest
+// question of each kind is kept: an older one resolves with null, and a reply for it is ignored.
+const askMojo = (name, uid, model, offset, toResult) => new Promise((resolve) => {
+        if (mojoPending[name]) mojoPending[name].resolve(null)
+        mojoPending[name] = { uid, offset, resolve }
+        sendWithReply(name, { uid, code: model.getValue(), position: offset }, name, (message, payload) => {
+                const pending = mojoPending[name]
+                if (!pending || !payload || payload.uid !== pending.uid || payload.position !== pending.offset) return
+                mojoPending[name] = null
+                pending.resolve(toResult(payload))
+        })
+})
 
 const installMojoLanguageServer = (editor, monacoApi, resolveContext) => {
         if (!editor || !monacoApi || !monacoApi.languages) return
+        // Only the box's own model: the prelude's peek copy is also Mojo, but it is not the box's code.
         const boxOf = (model) => {
-                if (!model || model.getLanguageId() !== "mojo") return null
+                if (!model || model.getLanguageId() !== "mojo" || model !== editor.getModel()) return null
                 const context = resolveContext ? resolveContext(editor) : null
                 if (!context || !context.uid || context.property !== "code") return null
                 return context.uid
         }
 
-        if (!mojoHoverInstalled) {
-                mojoHoverInstalled = true
+        if (!mojoProvidersInstalled) {
+                mojoProvidersInstalled = true
                 monacoApi.languages.registerHoverProvider("mojo", {
                         provideHover: (model, position) => {
                                 const uid = boxOf(model)
                                 const word = model.getWordAtPosition(position)
                                 if (!uid || !word) return null
-                                const offset = model.getOffsetAt(position)
                                 const range = new monacoApi.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn)
-                                return new Promise((resolve) => {
-                                        if (mojoHoverPending) mojoHoverPending.resolve(null)
-                                        mojoHoverPending = { uid, offset, resolve }
-                                        sendWithReply("mojo-hover", { uid, code: model.getValue(), position: offset }, "mojo-hover", (message, payload) => {
-                                                const pending = mojoHoverPending
-                                                if (!pending || !payload || payload.uid !== pending.uid || payload.position !== pending.offset) return
-                                                mojoHoverPending = null
-                                                pending.resolve(payload.markdown ? { range, contents: [{ value: payload.markdown, isTrusted: false }] } : null)
-                                        })
+                                return askMojo("mojo-hover", uid, model, model.getOffsetAt(position), payload =>
+                                        payload.markdown ? { range, contents: [{ value: payload.markdown, isTrusted: false }] } : null)
+                        }
+                })
+
+                monacoApi.languages.registerSignatureHelpProvider("mojo", {
+                        signatureHelpTriggerCharacters: ["(", ","],
+                        signatureHelpRetriggerCharacters: [","],
+                        provideSignatureHelp: (model, position) => {
+                                const uid = boxOf(model)
+                                if (!uid) return null
+                                return askMojo("mojo-signature", uid, model, model.getOffsetAt(position), payload => {
+                                        if (!payload.signatures || !payload.signatures.length) return null
+                                        return {
+                                                value: {
+                                                        signatures: payload.signatures.map(s => ({
+                                                                label: s.label,
+                                                                documentation: s.documentation ? { value: s.documentation } : undefined,
+                                                                parameters: (s.parameters || []).map(range => ({ label: [range[0], range[1]] })),
+                                                        })),
+                                                        activeSignature: payload.activeSignature || 0,
+                                                        activeParameter: payload.activeParameter || 0,
+                                                },
+                                                dispose: () => {},
+                                        }
                                 })
                         }
                 })
+
+                const preludeModel = (text) => {
+                        const uri = monacoApi.Uri.parse(MOJO_PRELUDE_URI)
+                        let model = monacoApi.editor.getModel(uri)
+                        if (!model) model = monacoApi.editor.createModel(text, "mojo", uri)
+                        else if (text && model.getValue() !== text) model.setValue(text)
+                        return model
+                }
+                monacoApi.languages.registerDefinitionProvider("mojo", {
+                        provideDefinition: (model, position) => {
+                                const uid = boxOf(model)
+                                if (!uid) return null
+                                return askMojo("mojo-definition", uid, model, model.getOffsetAt(position), payload =>
+                                        (payload.targets || []).map(t => ({
+                                                uri: t.inBox ? model.uri : preludeModel(payload.prelude).uri,
+                                                range: new monacoApi.Range(t.line, t.column, t.line, t.endColumn),
+                                        })))
+                        }
+                })
+                // Monaco opens only the editor's own model; a definition in the prelude opens as a peek instead.
+                if (typeof monacoApi.editor.registerEditorOpener === "function") {
+                        monacoApi.editor.registerEditorOpener({
+                                openCodeEditor: (source, resource) => {
+                                        if (String(resource) !== MOJO_PRELUDE_URI) return false
+                                        source.trigger("mojo-definition", "editor.action.peekDefinition", {})
+                                        return true
+                                }
+                        })
+                }
         }
 
         let timer = null

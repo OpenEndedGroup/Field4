@@ -23,7 +23,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Completion, hover and as-you-type errors in Mojo boxes, from Mojo's own language server,
+ * Completion, hover, signature help, go to definition and as-you-type errors in Mojo boxes, from
+ * Mojo's own language server,
  * `mojo-lsp-server`, which comes with the compiler.
  *
  * The server sees what the compiler sees: a box is translated ([MojoSource.translate]) before it is
@@ -39,7 +40,20 @@ object MojoLsp {
     /** One completion the server offered. */
     data class Item(val label: String, val kind: Int?)
 
-    /** Where completions, hovers and diagnostics are worked out, one at a time, away from the socket that asked. */
+    /** One signature: its [label], its docstring as Markdown, and each parameter as a start and end offset into [label]. */
+    data class Signature(val label: String, val documentation: String, val parameters: List<Pair<Int, Int>>)
+
+    /** The signatures of the call around the cursor, which of them is meant, and which of its parameters the cursor is in. */
+    data class Signatures(val signatures: List<Signature>, val active: Int, val activeParameter: Int)
+
+    /**
+     * Where a name is defined: in the box ([inBox], box line and columns, from 1) or in the prelude
+     * (`field.mojo`'s line and columns, from 1). The standard library comes compiled, so names from it
+     * have no definition to go to.
+     */
+    data class Target(val inBox: Boolean, val line: Int, val column: Int, val endColumn: Int)
+
+    /** Where completions, hovers, signatures, definitions and diagnostics are worked out, one at a time, away from the socket that asked. */
     val executor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
         Thread(r, "mojo-completion").apply { isDaemon = true }
     }
@@ -111,15 +125,10 @@ object MojoLsp {
         return diagnostics.mapNotNull { element ->
             val d = element.jsonObject
             val range = d["range"]?.jsonObject ?: return@mapNotNull null
-            fun at(key: String) = range[key]!!.jsonObject.let { it["line"]!!.jsonPrimitive.intOrNull!! to it["character"]!!.jsonPrimitive.intOrNull!! }
-            val (startLine, startChar) = at("start")
-            val (endLine, endChar) = at("end")
-            val boxLine = document.module.lineMap.getOrNull(startLine)?.takeIf { it > 0 } ?: return@mapNotNull null
-            val boxText = boxLines.getOrNull(boxLine - 1) ?: return@mapNotNull null
-            // A box line becomes a module line with more indent in front (inside the generated main).
-            val shift = (document.lines[startLine].length - boxText.length).coerceAtLeast(0)
-            val column = (startChar - shift).coerceIn(0, boxText.length) + 1
-            val endColumn = (if (endLine == startLine) (endChar - shift).coerceIn(0, boxText.length) else boxText.length) + 1
+            val (startLine, startChar) = position(range["start"]) ?: return@mapNotNull null
+            val (endLine, endChar) = position(range["end"]) ?: return@mapNotNull null
+            val (boxLine, column) = toBox(document, boxLines, startLine, startChar) ?: return@mapNotNull null
+            val endColumn = if (endLine == startLine) toBox(document, boxLines, endLine, endChar)!!.second else boxLines[boxLine - 1].length + 1
             MojoDiagnostic(
                 kind = when (d["severity"]?.jsonPrimitive?.intOrNull) { 1 -> "error"; 2 -> "warning"; else -> "note" },
                 message = d["message"]?.jsonPrimitive?.content.orEmpty(),
@@ -130,6 +139,116 @@ object MojoLsp {
         }
     }
 
+    /**
+     * The signatures of the call the [cursor] is in, in box [id]'s [code], or null when there is none.
+     * The server answers only for a call whose parenthesis is closed; Monaco closes one as `(` is typed,
+     * and a line left open is closed for the question.
+     */
+    @Synchronized
+    fun signatureHelp(id: String, code: String, cursor: Int): Signatures? =
+        signaturesAt(id, code, cursor) ?: closedLine(code, cursor)?.let { signaturesAt(id, it, cursor) }
+
+    private fun signaturesAt(id: String, code: String, cursor: Int): Signatures? {
+        val (module, line, column) = place(code, cursor) ?: return null
+        val (out, uri) = sync(id, module) ?: return null
+        val result = request(out, "textDocument/signatureHelp", buildJsonObject {
+            putJsonObject("textDocument") { put("uri", uri) }
+            putJsonObject("position") { put("line", line); put("character", column) }
+        }) as? JsonObject ?: return null
+        val signatures = result["signatures"]?.jsonArray?.map { it.jsonObject }?.map { signature ->
+            val label = signature["label"]!!.jsonPrimitive.content
+            Signature(
+                label = label,
+                documentation = docstring(text(signature["documentation"]).orEmpty()),
+                parameters = signature["parameters"]?.jsonArray.orEmpty().mapNotNull { parameter ->
+                    when (val at = parameter.jsonObject["label"]) {
+                        is JsonArray -> at[0].jsonPrimitive.intOrNull!! to at[1].jsonPrimitive.intOrNull!!
+                        is JsonPrimitive -> label.indexOf(at.content).takeIf { it >= 0 }?.let { it to it + at.content.length }
+                        else -> null
+                    }
+                },
+            )
+        }.orEmpty()
+        if (signatures.isEmpty()) return null
+        return Signatures(signatures, result["activeSignature"]?.jsonPrimitive?.intOrNull ?: 0, result["activeParameter"]?.jsonPrimitive?.intOrNull ?: 0)
+    }
+
+    /** [code] with the cursor's line closed, when it opens more parentheses than it closes; otherwise null. */
+    internal fun closedLine(code: String, cursor: Int): String? {
+        val end = code.indexOf('\n', cursor).takeIf { it >= 0 } ?: code.length
+        val lineText = code.substring(code.lastIndexOf('\n', cursor - 1) + 1, end)
+        val open = lineText.count { it == '(' } - lineText.count { it == ')' }
+        return if (open > 0) code.substring(0, end) + ")".repeat(open) + code.substring(end) else null
+    }
+
+    /** Where the name at [cursor] in box [id]'s [code] is defined: the box's own names and the prelude's. */
+    @Synchronized
+    fun definition(id: String, code: String, cursor: Int): List<Target>? {
+        val document = document(code) ?: return null
+        val (module, line, column) = place(code, cursor) ?: return null
+        val (out, uri) = sync(id, module) ?: return null
+        val result = request(out, "textDocument/definition", buildJsonObject {
+            putJsonObject("textDocument") { put("uri", uri) }
+            putJsonObject("position") { put("line", line); put("character", column) }
+        }) ?: return emptyList()
+        val locations = when (result) {
+            is JsonArray -> result.map { it.jsonObject }
+            is JsonObject -> listOf(result)
+            else -> emptyList()
+        }
+        val boxLines = code.split('\n')
+        return locations.mapNotNull { location ->
+            val target = location["uri"]?.jsonPrimitive?.content ?: location["targetUri"]?.jsonPrimitive?.content ?: return@mapNotNull null
+            val range = (location["range"] ?: location["targetSelectionRange"])?.jsonObject ?: return@mapNotNull null
+            val (startLine, startChar) = position(range["start"]) ?: return@mapNotNull null
+            val (_, endChar) = position(range["end"]) ?: return@mapNotNull null
+            when {
+                target == uri -> {
+                    val (boxLine, from) = toBox(document, boxLines, startLine, startChar) ?: return@mapNotNull null
+                    Target(true, boxLine, from, toBox(document, boxLines, startLine, endChar)!!.second)
+                }
+                target.endsWith("/field.mojo") -> Target(false, startLine + 1, startChar + 1, endChar + 1)
+                else -> null
+            }
+        }
+    }
+
+    /** The prelude as the server reads it, for the editor to show a definition in. */
+    val preludeText: String get() = MojoCompiler.preludeText
+
+    private fun position(e: JsonElement?): Pair<Int, Int>? {
+        val o = e as? JsonObject ?: return null
+        return (o["line"]?.jsonPrimitive?.intOrNull ?: return null) to (o["character"]?.jsonPrimitive?.intOrNull ?: return null)
+    }
+
+    /** Module line [line] and character [char] (both from 0) as a box line and column (both from 1), or null on a generated line. */
+    private fun toBox(document: Document, boxLines: List<String>, line: Int, char: Int): Pair<Int, Int>? {
+        val boxLine = document.module.lineMap.getOrNull(line)?.takeIf { it > 0 } ?: return null
+        val boxText = boxLines.getOrNull(boxLine - 1) ?: return null
+        val moduleText = document.lines.getOrNull(line) ?: return null
+        // A box line becomes a module line with more indent in front (inside the generated main).
+        val shift = (moduleText.length - boxText.length).coerceAtLeast(0)
+        return boxLine to (char - shift).coerceIn(0, boxText.length) + 1
+    }
+
+    private fun text(e: JsonElement?): String? = when (e) {
+        is JsonObject -> e["value"]?.jsonPrimitive?.content
+        is JsonArray -> e.mapNotNull(::text).joinToString("\n\n")
+        null, is JsonNull -> null
+        else -> e.jsonPrimitive.content
+    }
+
+    /**
+     * The docstring part of the server's Markdown for a signature: without its `### function` heading
+     * and the code block that repeats the label, and without the empty `###` headings it puts before
+     * each section.
+     */
+    internal fun docstring(markdown: String): String =
+        markdown.split("\n---\n").map { it.trim() }
+            .filterNot { it.startsWith("### function") || it.startsWith("### struct") || it.removePrefix("###").trim().startsWith("```") }
+            .joinToString("\n\n") { it.lines().filterNot { line -> line.trim() == "###" }.joinToString("\n").trim() }
+            .trim()
+
     /** The server's hover for the name at [cursor] in box [id]'s [code], as Markdown, or null when it has none. */
     @Synchronized
     fun hover(id: String, code: String, cursor: Int): String? {
@@ -139,13 +258,7 @@ object MojoLsp {
             putJsonObject("textDocument") { put("uri", uri) }
             putJsonObject("position") { put("line", line); put("character", column) }
         }) as? JsonObject ?: return null
-        fun text(e: JsonElement?): String? = when (e) {
-            is JsonObject -> e["value"]?.jsonPrimitive?.content
-            is JsonArray -> e.mapNotNull(::text).joinToString("\n\n")
-            null, is JsonNull -> null
-            else -> e.jsonPrimitive.content
-        }
-        return text(result["contents"])?.trim()?.takeIf { it.isNotEmpty() }
+        return text(result["contents"])?.lines()?.filterNot { it.trim() == "###" }?.joinToString("\n")?.trim()?.takeIf { it.isNotEmpty() }
     }
 
     /**
