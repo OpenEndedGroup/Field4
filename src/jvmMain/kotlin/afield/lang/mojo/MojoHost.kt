@@ -220,7 +220,9 @@ object MojoHost {
         val hooks = hooks
         if (hooks == null || !hooks.sliderShown(box, key)) {
             if (box.getPropertyRaw(key) == null) box.setPropertyRaw(key, value, true)
-            box.slider(key, lo, hi, step = (hi - lo) / 1000, initialValue = value) { v ->
+            // A power-of-ten step, so a slider from 1 to 12 starting at 5 shows 5, not 5.004.
+            val step = Math.pow(10.0, kotlin.math.floor(kotlin.math.log10(kotlin.math.abs(hi - lo).coerceAtLeast(1e-9) / 1000)))
+            box.slider(key, lo, hi, step = step, initialValue = value) { v ->
                 box.setPropertyRaw(key, v, true)
                 hooks?.sliderMoved(box, key, v)
             }
