@@ -1213,6 +1213,16 @@ the length label follow every drag. Box 2 is a slab whose height is a handle hel
 
 [Open →](offline.html?file=assets/agent_transcripts/three_handles/metadata.edn)
 
+### gaussian_skin
+
+**A drawing bent by handles you drag.** [Many handles, Gaussian kernels](spatial_rules.md#many-handles-gaussian-kernels)
+as two boxes. Box 1 binds a grid and a ring to five handles with a `GaussianSkin` in a `three`
+scene: drag a handle and the part of the drawing inside its kernel ring follows it, with the parts
+between handles blending their moves. Box 2 is the same idea held still, with Gaussian weights
+beside inverse distance weights on one drawing.
+
+[Open →](offline.html?file=assets/agent_transcripts/gaussian_skin/metadata.edn)
+
 ### paper_surfaces
 
 **Paper strips that unfold to cutting patterns.** [Paper Surfaces](paper_surfaces.md) as three boxes.

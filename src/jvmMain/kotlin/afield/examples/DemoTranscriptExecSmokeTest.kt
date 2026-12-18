@@ -593,6 +593,9 @@ object DemoTranscriptExecSmokeTest {
         // Drag handles (2026-11-17): two three { } scenes with free, axis and normal handles, each
         // redrawn from its drag callback. three() writes a three.js viewer into an output; no Window.
         "three_handles",
+        // Gaussian skin (2026-12-18): a grid bound to five handles by Gaussian kernels in a three { }
+        // scene with drag handles, and a still Gaussian-vs-inverse-distance comparison. Pure CPU.
+        "gaussian_skin",
         // Paper surfaces (2026-12-17): a cone and a twisted strip unfolded to cutting patterns under
         // sliders, and the SVG cutting file. Pure CPU, FLines into threeLines/lines outputs.
         "paper_surfaces",
