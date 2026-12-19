@@ -3339,12 +3339,12 @@
     },
     "assets/agent_transcripts/jxl_art/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-19T05:08:14.218Z",
+      "capturedAt": "2026-12-19T14:54:37.073Z",
       "channels": 6,
       "file": "assets/web_publications/jxl_art/document/metadata.edn",
       "files": {
         "assets/web_publications/jxl_art/document/metadata.edn": "24bccad9035f1068315a3c5ba09998c1322ba27f0c1103d0b84358bdad84f390",
-        "assets/web_publications/jxl_art/document/outputs.json": "bbdb89d44d5aac889af00460c23d9df00a2401ba9a1694225ae85eca5425c49b",
+        "assets/web_publications/jxl_art/document/outputs.json": "43bca5f9c0c955c04bdf9268878ac22391a671c2ba6d1c6a4e55650f32305162",
         "assets/web_publications/jxl_art/outputs/0.html": "9965d67b2cafb406ee4eb92272dfd0fe461184a16784a5d3d505faf1782a3d8a",
         "assets/web_publications/jxl_art/outputs/1.html": "a05f83ba56460cc9bc3c7a2cd8398ac1eb4fca2a83bf9ae04720e5248330af76",
         "assets/web_publications/jxl_art/outputs/2.html": "ad22cd8a0da2bb7bb07fc2ce7deefd1a969e92fc286a748565a225598ca128a6",
@@ -3359,11 +3359,12 @@
       "sources": {
         "dev_docs/agents/transcripts/jxl_art.yaml": "dca6e4b74eb2c754e3bfd01b57afe6cb2332fe810c069fd28427e3bdd2db9e80",
         "public/docs/assets/agent_transcripts/jxl_art/guides/jxl_art.md": "458612ebf439d504be94acb566948370adca240e8d42cb37219a6ce63e98bca2",
+        "public/docs/assets/agent_transcripts/jxl_art/jxl_filters_code_.kt": "0facbcdb141b250cf95bbe79fbf1f706de329a8efc0ec45546955a2ab68add7b",
         "public/docs/assets/agent_transcripts/jxl_art/jxl_gallery_code_.kt": "65826e1b695d9fb9e59867ef500b62d49ce9dfd532447edd1250588ea4618bb6",
         "public/docs/assets/agent_transcripts/jxl_art/jxl_mutations_code_.kt": "4cbe173f8cde7f24c1b523f5e44982e5272a83ead4f92a1ed5cf667dd870107b",
         "public/docs/assets/agent_transcripts/jxl_art/jxl_sliders_code_.kt": "ac1e019f2319c89350d7153849497dc9b4579d08cacd6b790ddc33b4c4329cb9",
         "public/docs/assets/agent_transcripts/jxl_art/jxl_switches_code_.kt": "cffd5343db6b0939a5e802cdd6d20a4aecdcb1f9d489af17c9f0a0ceb382773c",
-        "public/docs/assets/agent_transcripts/jxl_art/metadata.edn": "e8eebb6965e6c4652b9fffb6a9120300c5ce687a1a9238519ade8e3fcd19cba8"
+        "public/docs/assets/agent_transcripts/jxl_art/metadata.edn": "bdbe4f9373d5ceb04eab9582abcaa21e5ace7f9f7fbd6661e4d25ac4bb86ee5f"
       }
     },
     "assets/agent_transcripts/keyframe_code_blend/metadata.edn": {
