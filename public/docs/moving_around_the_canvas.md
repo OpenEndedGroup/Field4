@@ -384,6 +384,24 @@ that is slightly off-axis does not beat one that is directly ahead.
 Only one box per direction is offered, so a dense column collapses to its nearest member. Boxes that
 are hidden, deleted, or drawn at zero size are not candidates.
 
+## Going back to a previous selection
+
+Field remembers the boxes you select, the way a browser remembers the pages you visit.
+++cmd+alt+left++ (**Back to Previous Selection**, rebindable as `selection-back`) selects the boxes
+you had selected before and scrolls the first of them into view; ++cmd+alt+right++ (**Forward to
+Next Selection**, `selection-forward`) goes the other way. The back and forward buttons on a mouse
+do the same. Both work from the editor as well as the canvas, so you can jump to another box,
+read or change its code, and come straight back.
+
+Each step restores the editor property that was showing, too: if you were reading a box's
+`fragment` shader when you left it, going back opens `fragment` again rather than `code`.
+
+A few things are left out of the history. A selection is remembered once it has stayed put for a
+moment, so the boxes a drag or a quick run of clicks passes over don't each become a step. Clearing
+the selection adds nothing, so after ++escape++ one step back returns you to the boxes you just
+left. Boxes you have deleted since are skipped. As in a browser, selecting something new after
+going back drops the steps ahead of it.
+
 ## Framing the selection
 
 ++alt+f++ (**Frame Selected** in the command palette, rebindable as `frame-selected`) brings the

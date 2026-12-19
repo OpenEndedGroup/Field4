@@ -829,6 +829,7 @@ fun layerDebugLog(event: String, payload: dynamic = null) {
 
 fun selectionContextChanged() {
     js("window.dispatchEvent(new CustomEvent('field-selection-changed'))")
+    if (!applyingRemoteSelection) SelectionHistory.noteChanged()
     syncControllerSelection()
     if (currentAnnotations.isNotEmpty()) {
         redrawSlideAnnotations()
@@ -2222,6 +2223,22 @@ private fun syncEditorToBoxForScreenshot(box: HTMLElement, property: String): Bo
     runCatching { w.unpauseLineTracking() }
     layoutGlobalEditor()
     return true
+}
+
+/**
+ * Replaces the selection with [boxes], in order, showing [property] in the editor rather than
+ * whatever the property-stickiness rules would pick. [SelectionHistory] restores entries this way.
+ */
+internal fun restoreSelection(boxes: List<HTMLElement>, property: String) {
+    selected.toList().forEach { deselectBox(it) }
+    selectedProperty = property
+    window.unsafeCast<dynamic>().selectedProperty = property
+    explicitPropertySelectionInProgress = true
+    try {
+        boxes.forEach { selectBox(it) }
+    } finally {
+        explicitPropertySelectionInProgress = false
+    }
 }
 
 private fun switchSelectionToProperty(
@@ -6133,6 +6150,7 @@ suspend fun main() {
 
     registerDoubleTap()
     installSpatialNavigationShortcut()
+    SelectionHistory.install()
 
     doubleTap["Escape"] = {
         removeNewestOutput()
