@@ -6596,6 +6596,8 @@ triangle box is run once more. The triangle reappears in the new window: the chi
 `Renderer` through the graph, with no change to its code. See
 [Stopping the renderer](afield_four_graphics.md#stopping-the-renderer).
 
+[Open ↗](offline.html?file=assets/agent_transcripts/renderer_relaunch/metadata.edn)
+
 ### afield_four_traditional_triangle
 
 The other half: a single draw box with no renderer of its own,
