@@ -6,6 +6,7 @@ import afield.graphics.render.TexturePreviewCache
 import afield.graphics.vulkan.Renderer
 import afield.graphics.scene.GltfSupport
 import afield.document.context.fromContext
+import afield.document.context.missingContextMessage
 import afield.graphics.texture.LoadedTexture
 import afield.graphics.vulkan.util.Window
 import afield.app.diagnostics.logging.lprintln
@@ -1523,7 +1524,10 @@ object StandardRendererDocsHarness {
             rendererIn(session.root)?.let { return it }
         }
 
-        throw IllegalArgumentException("must pass in a value for context parameter ${Renderer::class.java.name}")
+        throw IllegalArgumentException(
+            runCatching { Box.context.get() }.getOrNull()?.let { missingContextMessage(it, Renderer::class.java) }
+                ?: "must pass in a value for context parameter ${Renderer::class.java.name}"
+        )
     }
 
     private fun rendererNear(start: Box): Renderer? {
