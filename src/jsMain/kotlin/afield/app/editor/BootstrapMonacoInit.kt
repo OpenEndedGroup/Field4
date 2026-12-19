@@ -364,6 +364,15 @@ private fun defineFieldMonacoThemes(monaco: dynamic) {
     themeColors["editor.lineHighlightBackground"] = "#2e2e2e"
     themeColors["editorCursor.foreground"] = "#ff3b30"
     themeColors["editorCursor.background"] = "#ff3b30"
+    // The peek view (go to definition in another file) in Field's blacks and greys rather than
+    // Monaco's blue frame and navy editor; field.css thickens the frame.
+    themeColors["peekView.border"] = "#000000"
+    themeColors["peekViewTitle.background"] = "#000000"
+    themeColors["peekViewEditor.background"] = "#141414"
+    themeColors["peekViewEditorGutter.background"] = "#000000"
+    themeColors["peekViewEditorStickyScroll.background"] = "#141414"
+    themeColors["peekViewResult.background"] = "#000000"
+    themeColors["peekViewResult.selectionBackground"] = "#2e2e2e"
     val theme = js("{}")
     theme.base = "vs-dark"
     theme.inherit = true

@@ -1465,6 +1465,7 @@ def sign_in_failure(text: str) -> str | None:
 
 
 def _verdict(routine: Routine, text: str) -> str:
+    text = PI_NEW_SESSION.sub("", text)
     failed = sign_in_failure(text)
     if failed:
         return f"could not sign in to {failed}: nothing ran (see This machine, at the top of the Routines page)"
@@ -1795,7 +1796,138 @@ def report_text(routine: Routine, repo: Path, source: str, whole: bool = False) 
     if not allowed:
         raise SystemExit(f"{routine.name}: {source} is not one of its reports")
     # The page asks for the tail first; "show the first N bytes" asks again for the whole log.
-    return _read_tail(path, LOG_WHOLE if whole else LOG_TAIL)
+    limit = LOG_WHOLE if whole else LOG_TAIL
+    if path.suffix == ".log":
+        with path.open(encoding="utf-8", errors="replace") as handle:
+            session = run_session(handle.read(4000))
+        if session and session["agent"] == "pi":
+            return _cut_head(with_pi_steps(path.read_text(encoding="utf-8", errors="replace"), session["id"]), limit)
+    return _read_tail(path, limit)
+
+
+def _cut_head(text: str, limit: int) -> str:
+    """*text*'s last *limit* bytes, marked the way `_read_tail` marks a cut log."""
+    data = text.encode("utf-8")
+    if len(data) <= limit:
+        return text
+    return f"[… the first {len(data) - limit:,} bytes are not shown]\n" + data[-limit:].decode("utf-8", errors="replace")
+
+
+# `pi -p` says this on stderr when the runner hands it a new session id: true, and nothing to report.
+PI_NEW_SESSION = re.compile(r"(?m)^Warning: No project session found with id '[^']*'; creating a new session with that id\.\n?")
+# The lines the Routines page's log reader (`parseLog` in routines.html) treats as Codex markers.
+LOG_MARKERS = {"user", "thinking", "codex", "exec", "tokens used"}
+PI_OUTPUT_LINES, PI_THINKING_CHARS = 200, 6000
+
+
+def pi_session_files(session: str) -> list[Path]:
+    """A Pi run's session file, then its subagents' (pi-subagents keeps a child's session in a folder
+    named for its parent's id, beside the parent's file)."""
+    main = sorted(PI_SESSIONS.glob(f"*/*_{session}.jsonl"))
+    if not main:
+        return []
+    return [main[0], *sorted(main[0].parent.glob(f"{session}/**/*.jsonl"))]
+
+
+def pi_steps(session: str) -> tuple[str, str]:
+    """A Pi run's steps so far, and the last thing its own (top-level) agent wrote.
+
+    `pi -p` prints only its final answer, so a Pi routine's runner log is empty until the run ends;
+    its steps are in its session files. This writes them in the marker format the Routines page
+    already folds for Codex: `user` before the prompt, `thinking` before thinking, `codex` before
+    what the model wrote, and `exec` before a tool call, whose header ends ` in <cwd>` and is followed
+    by ` succeeded in <n>ms:` or ` failed in <n>ms:` and the output once it has one. Subagents' steps
+    are interleaved by time, each marked with the agent's short id."""
+    events, last_text = [], ""
+    for index, path in enumerate(pi_session_files(session)):
+        tag = "" if index == 0 else f"[subagent {path.stem.rsplit('_', 1)[-1][:8]}] "
+        cwd, results, entries = "/", {}, []
+        try:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue  # a line Pi is still writing
+            if entry.get("type") == "session":
+                cwd = entry.get("cwd") or cwd
+            message = entry.get("message") or {}
+            if message.get("role") == "toolResult":
+                results[message.get("toolCallId")] = message
+            elif message.get("role") in ("user", "assistant"):
+                entries.append(entry)
+        if any(ch.isspace() for ch in cwd):
+            cwd = "/"  # the page ends a command's header at ` in /<no spaces>`
+        prompted = False
+        for entry in entries:
+            message, when = entry["message"], entry.get("timestamp") or ""
+            if message["role"] == "user":
+                if index == 0 and not prompted:
+                    events.append((when, "user\n" + _content_text(message.get("content"))))
+                    prompted = True
+                continue
+            for part in message.get("content") or []:
+                kind = part.get("type")
+                if kind == "thinking" and (part.get("thinking") or "").strip():
+                    events.append((when, "thinking\n" + tag + _escape_markers(_clip(part["thinking"].strip(), PI_THINKING_CHARS))))
+                elif kind == "text" and (part.get("text") or "").strip():
+                    events.append((when, "codex\n" + tag + _escape_markers(part["text"].strip())))
+                    if index == 0:
+                        last_text = part["text"].strip()
+                elif kind == "toolCall":
+                    block = f"exec\n{tag}{_escape_markers(_pi_call(part))} in {cwd}"
+                    result = results.get(part.get("id"))
+                    if result is not None:
+                        verdict = "failed" if result.get("isError") else "succeeded"
+                        output = _content_text(result.get("content")).splitlines()
+                        if len(output) > PI_OUTPUT_LINES:
+                            output = output[:PI_OUTPUT_LINES] + [f"[… {len(output) - PI_OUTPUT_LINES:,} more lines]"]
+                        block += f"\n {verdict} in {int(result.get('durationMs') or 0)}ms:\n" + _escape_markers("\n".join(output))
+                    events.append((when, block))
+            if message.get("errorMessage"):
+                events.append((when, "codex\n" + tag + "error: " + _escape_markers(str(message["errorMessage"]))))
+    events.sort(key=lambda event: event[0])
+    return "\n".join(text for _, text in events), last_text
+
+
+def _pi_call(part: dict) -> str:
+    """One line (or a bash script) naming what a Pi tool call did."""
+    name, args = part.get("name") or "tool", part.get("arguments") or {}
+    if name == "bash" and isinstance(args.get("command"), str):
+        return args["command"]
+    target = args.get("path") or args.get("file_path") or args.get("description") or args.get("pattern")
+    return f"{name} {target}" if isinstance(target, str) else f"{name} {_clip(json.dumps(args, ensure_ascii=False), 300)}"
+
+
+def _content_text(content) -> str:
+    if isinstance(content, str):
+        return content
+    return "\n".join(part.get("text", "") for part in content or [] if isinstance(part, dict) and part.get("type") == "text")
+
+
+def _escape_markers(text: str) -> str:
+    """A line that is exactly one of the page's markers would start a new step: indent it by a space."""
+    return "\n".join(" " + line if line in LOG_MARKERS else line for line in text.split("\n"))
+
+
+def with_pi_steps(log: str, session: str) -> str:
+    """A Pi run's runner log with its session's steps put after the header, before what `pi -p`
+    printed; that print is its final answer, so it is left out when it repeats the last step."""
+    log = PI_NEW_SESSION.sub("", log)
+    lines = log.split("\n")
+    header = 0
+    while header < len(lines) and lines[header].startswith("# "):
+        header += 1
+    steps, last_text = pi_steps(session)
+    if not steps:
+        return log
+    rest = lines[header:]
+    exits = [line for line in rest if re.fullmatch(r"# exit -?\d+\s*", line)]
+    printed = "\n".join(line for line in rest if line not in exits).strip()
+    tail = [] if not printed or printed == last_text else ["codex", printed]
+    return "\n".join(lines[:header] + [steps] + tail + exits) + "\n"
 
 
 CLAUDE_PROJECTS = Path.home() / ".claude" / "projects"
@@ -1995,7 +2127,7 @@ BRANCH_MENTION = re.compile(r"\b(?:docs|nightly|claude|codex|routines|scout)/[A-
 
 def run_outcome(text: str) -> str:
     """What a run said last: Codex's final message, or the last lines of a plain log."""
-    lines = text.split("\n")
+    lines = PI_NEW_SESSION.sub("", text).split("\n")
     if "tokens used" in lines:
         end = len(lines) - 1 - lines[::-1].index("tokens used")
         marks = [i for i, line in enumerate(lines[:end]) if line == "codex"]

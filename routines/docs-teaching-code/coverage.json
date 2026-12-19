@@ -43,6 +43,12 @@
       "edited": true,
       "note": "Matched the Scale and Plot boxes to the page; ran the 2.5 default and 4.0 edit live with one supplier run, and recaptured the Plot screenshot."
     },
+    "dev_docs/agents/transcripts/docs_capture/web_suggestions.yaml": {
+      "blob": "129cb9deeb025b26e4d625d4d7be607e1066e506",
+      "reviewed": "2026-12-18",
+      "edited": false,
+      "note": "Reviewed its only Kotlin body; replayed the authored setup and checked default and edited query on the same live web panel."
+    },
     "dev_docs/agents/transcripts/frames_lifecycle.yaml": {
       "blob": "708b51559d6c813cd39ca46de6de0a2a4945d41b",
       "reviewed": "2026-12-10",
@@ -144,6 +150,18 @@
       "reviewed": "2026-12-16",
       "edited": true,
       "note": "Reviewed the changed string sheet body. In Field the 440 Hz target and 0.7 m length edits produced the expected tension, and the initial sheet matches the starting place."
+    },
+    "public/docs/three_output.md": {
+      "blob": "ac87f8404b4f4f3cc0325b89c51f696e90171265",
+      "reviewed": "2026-12-18",
+      "edited": true,
+      "note": "Reviewed the new wax scene. Original and revised defaults matched pixel for pixel at 31 spp denoised; editing scatterDistance to 0.03 in the same box deepened shading. Recaptured the default and checked three API anchors."
+    },
+    "public/docs/web.md": {
+      "blob": "acf2d70cfff83d7ffb2b7ea4f6483638ef7579e0",
+      "reviewed": "2026-12-18",
+      "edited": true,
+      "note": "Reviewed the new address-history capture driver. Original and revised runs select the same four wiki results in recency order; editing query to github selects exactly OpenEndedGroup. Recaptured the published panel."
     }
   }
 }

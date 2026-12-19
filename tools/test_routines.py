@@ -1089,6 +1089,62 @@ class Factory(Isolated):
         records = routines.run_records(routine)
         self.assertEqual((records[0]["exit"], records[0]["startedAt"]), (0, "2026-12-02T01:00:00+00:00"))
 
+    def test_a_pi_runs_log_shows_its_session_steps_while_it_runs(self):
+        # `pi -p` prints only its final answer, so the page reads a Pi run's steps from its session
+        # files (its own and its subagents'), written in the marker format it folds for Codex.
+        sessions = self.tmp / "pi-sessions"
+        patcher = mock.patch.object(routines, "PI_SESSIONS", sessions)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        sid, child = "e273ba97-2c49-4ff7-9d6c-f4523af12b7a", "01a28a1a-3c6e-75cf-9081-c1aab6a34ef9"
+        folder = sessions / "--x--"
+        (folder / sid).mkdir(parents=True)
+
+        def entry(when, message):
+            return json.dumps({"type": "message", "timestamp": f"2026-12-18T17:{when}Z", "message": message})
+
+        call = lambda cid, command: {"type": "toolCall", "id": cid, "name": "bash", "arguments": {"command": command}}
+        (folder / f"2026-12-18T17-33-19-568Z_{sid}.jsonl").write_text("\n".join([
+            json.dumps({"type": "session", "id": sid, "cwd": "/repo"}),
+            entry("33:20", {"role": "user", "content": [{"type": "text", "text": "Run the routine."}]}),
+            entry("33:30", {"role": "assistant", "content": [{"type": "thinking", "thinking": "Read the mail first."},
+                                                             call("c1", "routines.py mail inbox"), call("c2", "make")]}),
+            entry("33:31", {"role": "toolResult", "toolCallId": "c1", "isError": False, "durationMs": 87,
+                            "content": [{"type": "text", "text": "no mail\nexec"}]}),
+            entry("35:00", {"role": "assistant", "content": [{"type": "text", "text": "All done."}]}),
+            '{"type": "message", "timest',  # a line Pi is still writing
+        ]) + "\n")
+        (folder / sid / f"2026-12-18T17-34-00-000Z_{child}.jsonl").write_text("\n".join([
+            json.dumps({"type": "session", "id": child, "cwd": "/repo/wt"}),
+            entry("34:10", {"role": "assistant", "content": [call("s1", "false")]}),
+            entry("34:11", {"role": "toolResult", "toolCallId": "s1", "isError": True, "durationMs": 3,
+                            "content": [{"type": "text", "text": "exit 1"}]}),
+        ]) + "\n")
+        write_routine(self.tmp, "alpha")
+        logs = routines.RUN_LOGS / "alpha"
+        logs.mkdir(parents=True)
+        log = logs / "20261219-013319-000000.log"
+        head = (f"# routine alpha at 2026-12-19T01:33:19+08:00 in /repo\n# runner: pi [pi-kimi-k3]\n# session: pi {sid}\n"
+                f"Warning: No project session found with id '{sid}'; creating a new session with that id.\n")
+        log.write_text(head)
+        routine = routines.find("alpha", self.tmp)
+
+        text = routines.report_text(routine, self.tmp, str(log))
+        self.assertEqual(text, "\n".join([
+            "# routine alpha at 2026-12-19T01:33:19+08:00 in /repo", "# runner: pi [pi-kimi-k3]", f"# session: pi {sid}",
+            "user", "Run the routine.",
+            "thinking", "Read the mail first.",
+            "exec", "routines.py mail inbox in /repo", " succeeded in 87ms:", "no mail", " exec",
+            "exec", "make in /repo",  # no result yet: the page shows it still running
+            "exec", "[subagent 01a28a1a] false in /repo/wt", " failed in 3ms:", "exit 1",
+            "codex", "All done.", ""]))
+        self.assertEqual(routines._verdict(routine, log.read_text()), "")
+
+        # Finished: what `pi -p` printed repeats the last step, so only the exit line follows the steps.
+        log.write_text(head + "All done.\n# exit 0\n")
+        self.assertTrue(routines.report_text(routine, self.tmp, str(log)).endswith("codex\nAll done.\n# exit 0\n"))
+        self.assertEqual(routines._verdict(routine, log.read_text()), "All done.")
+
     def test_start_runs_in_the_background_and_stop_ends_it(self):
         folder = write_routine(self.tmp, "slow", kind="command", command=f"{sys.executable} routines/slow/go.py")
         (folder / "go.py").write_text("import time\nprint('started', flush=True)\ntime.sleep(60)\n")

@@ -159,7 +159,8 @@ struct Buffer(ImplicitlyCopyable, Sized, Writable):
 def buffer(name: String, count: Int) -> Buffer:
     """The shared Float32 buffer `name`, made (zeroed) with `count` elements if it is new.
 
-    Asking for a different `count` than the buffer has makes a fresh, zeroed one.
+    Asking for a different `count` than the buffer has resizes it, keeping what fits; a `Buffer`
+    taken before the resize keeps its old memory, which stays valid but is no longer shared.
     """
     var address = _slot[_BufferFn](_BUFFER)(_addr(name), name.byte_length(), count)
     return Buffer(address, count)

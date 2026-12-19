@@ -553,6 +553,7 @@ nav:
     - AI4's Built-in Tools: ai4_tools.md
     - Local AI: local_ai.md
     - Talking to AI4: voice_input.md
+    - Talking to AI4 out loud: voice.md
     - Let AI4 Drive a Live Webpage: ai4_live_iframe.md
     - Experimenting with AI4: ai4_experiments.md
     - Talking a Function into Existence: function_conversation.md

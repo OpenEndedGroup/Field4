@@ -17,6 +17,8 @@ import afield.graphics.render.circle
 import afield.graphics.render.rangeTo
 import afield.graphics.render.rect
 import afield.graphics.shader.mesh
+import afield.graphics.shader.ShaderKind
+import afield.graphics.vulkan.util.invocationKeyIncludeSource
 import afield.graphics.text.layout
 import afield.io.osc.main
 import afield.lang.stacksl.evolution.render
@@ -151,6 +153,9 @@ fun Box.stackSLPrefix(): String {
  * @param externalizeConstants hoist every numeric literal into a `<prefix>_wires` float array plus an
  *   init function, recording each in `analysis.danglingWires` — how a compiled function gets retuned
  *   or evolved without going back through the compiler
+ * @param invocationKey the GLSL `vec2` the random words (`rand`, `Rand`, `3.r`) hash, which the host
+ *   shader then defines; null refuses them. `invocationKeyIncludeSource(stage)` defines
+ *   `fieldInvocationKey()` for a stage
  */
 fun Box.compileStackSL(
     source: String = stackSL ?: "",
@@ -159,7 +164,8 @@ fun Box.compileStackSL(
     sampleTextures: List<String> = listOf("source"),
     tolerant: Boolean = false,
     declareSamplers: Boolean = true,
-    externalizeConstants: Boolean = false
+    externalizeConstants: Boolean = false,
+    invocationKey: String? = null
 ): StackSLCompileResult =
     StackSLCompiler.compile(
         source,
@@ -169,7 +175,8 @@ fun Box.compileStackSL(
             sampleTextures = sampleTextures,
             tolerant = tolerant,
             declareSamplers = declareSamplers,
-            externalizeConstants = externalizeConstants
+            externalizeConstants = externalizeConstants,
+            invocationKey = invocationKey
         )
     )
 
@@ -525,7 +532,8 @@ private fun stackSLComputeShader(source: String): String {
             prefix = STACKSL_FUNCTION_NAME,
             includeHeader = false,
             declareSamplers = false,
-            externalizeConstants = false
+            externalizeConstants = false,
+            invocationKey = STACKSL_INVOCATION_KEY_CALL
         )
     )
     val errors = compiled.diagnostics.filter { it.severity == StackSLSeverity.ERROR }
@@ -552,6 +560,7 @@ private fun stackSLComputeShader(source: String): String {
             int sampleCount;
         } stackslPc;
 
+        ${if (compiled.analysis.usesInvocationKey) invocationKeyIncludeSource(ShaderKind.COMPUTE_SHADER) else ""}
         ${compiled.glsl}
 
         void main() {

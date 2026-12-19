@@ -581,6 +581,69 @@ data class StackSLRegion(val bodyStart: Int, val bodyEnd: Int, val slot: String?
 @Serializable
 data class StackSLRegionsResponse(val regions: List<StackSLRegion>)
 
+/**
+ * The code of Mojo box [uid] as the editor holds it, at Monaco model [version], to check as it is
+ * typed. [sequence] only grows (the editor takes it from the clock), so the server can tell the newest
+ * request even though it handles a socket's messages out of order.
+ */
+@Serializable
+data class MojoDiagnosticsRequest(val uid: String, val code: String, val version: Int, val sequence: Long = 0)
+
+/** One of Mojo's errors or warnings for the editor to underline: a box line and 1-based columns. */
+@Serializable
+data class MojoEditorMarker(val line: Int, val column: Int, val endColumn: Int, val message: String, val severity: String)
+
+/**
+ * Mojo's errors and warnings for the code at [version]. [skipped] when newer code for the same box
+ * arrived before this was checked; [available] is false when there is no Mojo language server.
+ */
+@Serializable
+data class MojoDiagnosticsResponse(
+    val uid: String,
+    val version: Int,
+    val markers: List<MojoEditorMarker> = emptyList(),
+    val skipped: Boolean = false,
+    val available: Boolean = true,
+)
+
+/** Offset [position] of Mojo box [uid]'s [code]: the name to describe on hover or find the definition of, or the call to give signatures for. */
+@Serializable
+data class MojoPositionRequest(val uid: String, val code: String, val position: Int)
+
+/** The language server's description of the name at [position] of box [uid], as Markdown; empty when it has none. */
+@Serializable
+data class MojoHoverResponse(val uid: String, val position: Int, val markdown: String = "")
+
+/** One signature of a call: its [label], its docstring as Markdown, and each parameter as `[start, end]` offsets into [label]. */
+@Serializable
+data class MojoSignature(val label: String, val documentation: String = "", val parameters: List<List<Int>> = emptyList())
+
+/** The signatures of the call at [position] of box [uid], which is meant, and which parameter the cursor is in; empty when there is no call. */
+@Serializable
+data class MojoSignatureResponse(
+    val uid: String,
+    val position: Int,
+    val signatures: List<MojoSignature> = emptyList(),
+    val activeSignature: Int = 0,
+    val activeParameter: Int = 0,
+)
+
+/** Where a name is defined: on a box line ([inBox]) or a line of the prelude, with 1-based columns. */
+@Serializable
+data class MojoDefinitionTarget(val inBox: Boolean, val line: Int, val column: Int, val endColumn: Int)
+
+/**
+ * Where the name at [position] of box [uid] is defined. [prelude] is the prelude's text when a target
+ * is in it, for the editor to show; empty otherwise.
+ */
+@Serializable
+data class MojoDefinitionResponse(
+    val uid: String,
+    val position: Int,
+    val targets: List<MojoDefinitionTarget> = emptyList(),
+    val prelude: String = "",
+)
+
 @Serializable
 data class SymbolContextRequest(
     val uid: String,

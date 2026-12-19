@@ -4,6 +4,7 @@ import afield.lang.stacksl.StackSLCompileOptions
 import afield.lang.stacksl.StackSLCompileResult
 import afield.lang.stacksl.StackSLCompiler
 import afield.lang.stacksl.StackSLSeverity
+import afield.lang.stacksl.STACKSL_INVOCATION_KEY_CALL
 import afield.media.image.util.PngEncoder
 import java.util.stream.IntStream
 
@@ -173,7 +174,8 @@ object StackSLCpu {
             includeHeader = false,
             declareSamplers = false,
             externalizeConstants = false,
-            sampleTextures = listOf(sampleTexture)
+            sampleTextures = listOf(sampleTexture),
+            invocationKey = STACKSL_INVOCATION_KEY_CALL
         )
 
     /** Compile [program] exactly as a `stack.auto` slot named [slot] would. */
@@ -215,10 +217,23 @@ object StackSLCpu {
         if (!tag.containsMatchIn(template)) {
             throw IllegalArgumentException("template has no {{ stack.auto.$slot }} slot")
         }
+        // A program whose random words call the invocation key gets the CPU's definition of it,
+        // which a `stack.auto` slot on the GPU gets from its stage's include instead.
+        val withKey = if (STACKSL_INVOCATION_KEY_CALL in glsl && CPU_INVOCATION_KEY_SIGNATURE !in glsl) CPU_INVOCATION_KEY + glsl else glsl
         // The lambda overload of `replace` treats its result literally, so the emitted GLSL goes
         // in byte for byte; the `String` overload would interpret `$` and `\` inside it.
-        return tag.replace(template) { glsl }
+        return tag.replace(template) { withKey }
     }
+
+    private const val CPU_INVOCATION_KEY_SIGNATURE = "vec2 fieldInvocationKey()"
+
+    /**
+     * The invocation key StackSL's random words hash, as the CPU backend defines it: the pixel at a
+     * 4096-wide grid over `fragUV`, so every pixel of any raster up to that size has a key of its own
+     * whatever size it is rendered at. A GPU fragment shader keys by `gl_FragCoord` instead, which the
+     * interval and gradient backends have no rule for, so a CPU raster's draws differ from a GPU's.
+     */
+    const val CPU_INVOCATION_KEY = "$CPU_INVOCATION_KEY_SIGNATURE {\n    return floor(fragUV * 4096.0);\n}\n\n"
 
     /**
      * Run a whole fragment shader over a [width] by [height] raster.

@@ -3947,6 +3947,16 @@ tasks.register<Exec>("prepareGltfpack") {
         if (gradle.startParameter.isOffline) listOf("--offline") else emptyList())
 }
 
+// Mojo 1.3, for Mojo boxes: uv makes ~/.afield/mojo/.venv and installs the mojo wheel into it, which is
+// where MojoToolchain looks. First-run setup offers it as the "mojo" extra; normal builds never run it.
+tasks.register<Exec>("prepareMojo") {
+    group = "optional"
+    description = "Installs Mojo 1.3 into ~/.afield/mojo/.venv for Mojo boxes."
+    outputs.upToDateWhen { false }
+    commandLine(rootPythonCommand + listOf("tools/prepare_mojo.py", "--uv", resolvedUvExecutable) +
+        if (gradle.startParameter.isOffline) listOf("--offline") else emptyList())
+}
+
 // meshoptimizer's native library, for ClusterLod's cluster level of detail. The Java bindings are
 // always on the classpath; the native library is an optional first-run extra ("meshoptimizer"),
 // unpacked into build/meshoptimizer/ and recorded in build/meshoptimizer.path. ClusterLod reads that

@@ -4504,6 +4504,52 @@ accent so it marks the control without boxing it in.
     font-size: 80% !important;
 }
 
+/* Monaco's peek view (go to definition in another file, such as a Mojo box's prelude): a thick black
+   frame instead of thin lines. Its colours are in Field's Monaco theme (BootstrapMonacoInit.kt). */
+.monaco-editor .zone-widget .zone-widget-container.peekview-widget {
+    border-top-width: 4px !important;
+    border-bottom-width: 4px !important;
+}
+
+/* Every editor's margin ends in an 8px border (.monaco-editor .margin, below) the colour of the main
+   editor's code; in the peek it would be a lighter strip beside the peek's grey. */
+.monaco-editor .peekview-widget .preview .monaco-editor .margin {
+    border-right-color: var(--vscode-peekViewEditor-background) !important;
+}
+
+/* The peek's close action is Field's panel close box (.field-panel-icon, fieldPanelTokens.css), as the
+   history palette's is, rather than Monaco's codicon. */
+.monaco-editor .peekview-widget .head .peekview-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 6px;
+}
+.monaco-editor .peekview-widget .head .peekview-actions .action-label.codicon-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--fp-close-size);
+    height: var(--fp-close-size);
+    padding: 0;
+    margin: 0;
+    border: 1px solid var(--fp-control-border);
+    border-radius: var(--fp-control-radius);
+    background: var(--fp-control-bg);
+    color: var(--fp-muted);
+    font: 400 var(--fp-close-glyph) / 1 "Iosevka Web", "Iosevka", monospace;
+}
+.monaco-editor .peekview-widget .head .peekview-actions .action-label.codicon-close::before {
+    content: "\00d7";
+    font: inherit;
+}
+.monaco-editor .peekview-widget .head .peekview-actions .action-label.codicon-close:hover {
+    border-color: var(--fp-control-hover-border);
+    background: var(--fp-control-hover-bg);
+    color: var(--fp-control-hover-fg);
+}
+
 .monaco-findInput {
     margin-right: -6px !important;
 }

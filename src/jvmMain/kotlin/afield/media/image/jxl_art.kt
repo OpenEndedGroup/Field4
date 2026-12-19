@@ -22,9 +22,12 @@ import kotlin.math.min
  * modular decoder does, following `lib/jxl/modular/encoding/context_predict.h` for property
  * numbering, edge handling and the weighted predictor, and `lib/jxl/modular/transform/rct.cc` for
  * the reversible colour transforms. Supported: every property and predictor, `Width`, `Height`,
- * `Bitdepth`, `RCT`, `Alpha`, `Orientation`, `GroupShift`, `FramePos`, and several frames with
- * `NotLast` and `BlendMode`. Not supported, and reported in [JxlArtProgram.unsupported]: `Spline`,
- * `Squeeze`, `Upsample`, `XYB`, `DeltaPalette`, `Noise` and the other VarDCT-only switches.
+ * `Bitdepth`, `RCT`, `Alpha`, `Orientation`, `GroupShift`, `FramePos`, several frames with
+ * `NotLast` and `BlendMode`, `Squeeze` (`transform/squeeze.cc`), `DeltaPalette`
+ * (`transform/palette.h`), `Upsample` 2, 4 and 8 (`render_pipeline/stage_upsampling.cc`, with the
+ * write stage's 8-bit dither) and `Spline` (`splines.cc`, see [JxlSpline]). Not supported, and
+ * reported in [JxlArtProgram.unsupported]: `XYB`, `CbYCr`, `Noise`, `Gaborish`, `EPF` and the other
+ * VarDCT-only switches, plus a few combinations (`Upsample` with layers, `Squeeze` past one group).
  *
  * ```
  * val img = jxlArt("""
@@ -118,6 +121,16 @@ enum class JxlBlend { Replace, Add, Blend, AlphaWeightedAdd, Mul }
 /**
  * One frame of a tree program: the tree, its size and where it sits on the canvas.
  * @property rct reversible colour transform index, `permutation * 7 + type`
+ * @property upsample `Upsample`: 1, 2, 4 or 8; the frame is decoded at `width x height` and
+ *   enlarged by this factor with libjxl's default 5x5 upsampling kernels
+ * @property squeeze `Squeeze`: the tree predicts the channels of libjxl's default squeeze script
+ *   (a pyramid of averages and residuals), which are then unsqueezed
+ * @property deltaPalette `DeltaPalette`: the tree predicts one palette-index channel instead of
+ *   three colour channels; negative indices are deltas added to an `AvgAll` prediction
+ * @property bitDepth bits per sample, which scales the delta palette above 8 bits
+ * @property splines the frame's `Spline` blocks, drawn over the decoded (and upsampled) pixels
+ * @property splineQuantizationAdjustment `SplineQuantizationAdjustment`: finer (positive) or coarser
+ *   quantisation of the spline coefficients
  */
 class JxlArtFrame(
     val tree: JxlNode,
@@ -129,6 +142,12 @@ class JxlArtFrame(
     val groupShift: Int,
     val blend: JxlBlend,
     val leafCount: Int,
+    val upsample: Int = 1,
+    val squeeze: Boolean = false,
+    val deltaPalette: Boolean = false,
+    val bitDepth: Int = 8,
+    val splines: List<JxlSpline> = emptyList(),
+    val splineQuantizationAdjustment: Int = 1,
 )
 
 /**
@@ -220,6 +239,7 @@ class JxlArtProgram(
      * Returns the samples with the displayed width and height.
      */
     fun displaySamples(): Triple<IntArray, Int, Int> {
+        if (frames.size == 1 && (upsample > 1 || frames[0].splines.isNotEmpty())) return displayFloat()
         val samples = decodeSamples()
         val nc = samples.size
         val maxv = (1 shl bitDepth) - 1
@@ -246,6 +266,67 @@ class JxlArtProgram(
             val s = y * canvasWidth + x
             val d = (oy * ow + ox) * nc
             for (c in 0 until nc) out[d + c] = samples[c][s].coerceIn(0, maxv)
+        }
+        return Triple(out, ow, oh)
+    }
+
+    /** The first frame's `Upsample` factor: the displayed picture is this many times [canvasWidth] by [canvasHeight]. */
+    val upsample: Int get() = frames.first().upsample
+
+    /**
+     * The floating-point path, for a single frame with `Upsample` or splines, as libjxl renders it:
+     * samples become floats (`v / maxval`), each channel is enlarged with the 5x5 kernels of
+     * `stage_upsampling.cc` (clamped to the window's min and max), splines are added, the frame is
+     * placed on the canvas, and the write stage scales back, adds the ordered dither for 8-bit output
+     * and rounds to nearest.
+     */
+    private fun displayFloat(): Triple<IntArray, Int, Int> {
+        val f = frames.first()
+        val nc = if (alpha) 4 else 3
+        val ints = decodeFrame(f, nc)
+        val k = f.upsample
+        val maxv = (1L shl bitDepth) - 1
+        val factor = (1.0 / maxv).toFloat()
+        val fw = f.width * k
+        val fh = f.height * k
+        val framePlanes = Array(nc) { c ->
+            val src = FloatArray(ints[c].size) { ints[c][it] * factor }
+            if (k > 1) jxlUpsample(src, f.width, f.height, k) else src
+        }
+        if (f.splines.isNotEmpty()) jxlDrawSplines(framePlanes, fw, fh, f.splines, f.splineQuantizationAdjustment)
+        val w = canvasWidth * k
+        val h = canvasHeight * k
+        val planes = Array(nc) { FloatArray(w * h) }
+        for (y in 0 until fh) {
+            val cy = y + f.y0 * k
+            if (cy !in 0 until h) continue
+            for (x in 0 until fw) {
+                val cx = x + f.x0 * k
+                if (cx !in 0 until w) continue
+                for (c in 0 until nc) planes[c][cy * w + cx] = framePlanes[c][y * fw + x]
+            }
+        }
+        val swap = orientation in 5..8
+        val flipX = orientation == 2 || orientation == 3 || orientation == 7 || orientation == 8
+        val flipY = orientation == 3 || orientation == 4 || orientation == 6 || orientation == 7
+        val ow = if (swap) h else w
+        val oh = if (swap) w else h
+        val out = IntArray(ow * oh * nc)
+        val mul = maxv.toFloat()
+        val dither = bitDepth <= 8
+        for (y in 0 until h) for (x in 0 until w) {
+            // The write stage flips first, then transposes; the dither follows the flipped position.
+            val fx = if (flipX) w - 1 - x else x
+            val fy = if (flipY) h - 1 - y else y
+            val ox = if (swap) fy else fx
+            val oy = if (swap) fx else fy
+            val d = (oy * ow + ox) * nc
+            for (c in 0 until nc) {
+                var v = planes[c][y * w + x] * mul
+                if (dither) v += JXL_DITHER[((fy + c * 13) % 32) * 48 + (fx + c * 23) % 32]
+                v = min(max(v, 0f), mul)
+                out[d + c] = Math.rint(v.toDouble()).toInt()
+            }
         }
         return Triple(out, ow, oh)
     }
@@ -282,6 +363,12 @@ fun parseJxlArt(source: String): JxlArtProgram {
     // Frames after the first are layered with alpha blending unless `BlendMode` says otherwise.
     var blend = JxlBlend.Blend
     var notLast = false
+    var upsample = 1
+    var squeeze = false
+    var deltaPalette = false
+    var splines = mutableListOf<JxlSpline>()
+    // jxl_from_tree's SplineData starts at 1.
+    var splineAdjustment = 1
     val unsupported = linkedSetOf<String>()
     var leafIndex = 0
 
@@ -327,16 +414,37 @@ fun parseJxlArt(source: String): JxlArtProgram {
                     else -> throw IllegalArgumentException("Invalid BlendMode: $m")
                 }
                 // Read and ignored: the image is the same without them, or they are outside this interpreter.
-                "Squeeze", "XYB", "CbYCr", "Gaborish", "DeltaPalette", "PQ", "HLG", "Rec2100", "P3", "16BitBuffers", "Animation" -> {
+                "Squeeze" -> squeeze = true
+                "DeltaPalette" -> deltaPalette = true
+                "Upsample" -> upsample = when (val u = tok()) {
+                    "1", "2", "4", "8" -> u.toInt()
+                    else -> throw IllegalArgumentException("Invalid Upsample: $u")
+                }
+                "XYB", "CbYCr", "Gaborish", "PQ", "HLG", "Rec2100", "P3", "16BitBuffers", "Animation" -> {
                     if (t in JXL_UNSUPPORTED_FLAGS) unsupported += t
                 }
-                "Upsample", "Upsample_EC" -> if (tok() != "1") unsupported += t
+                "Upsample_EC" -> if (tok() != "1") unsupported += t
                 "HiddenChannel", "FloatExpBits", "EPF" -> { tok(); unsupported += t }
-                "Duration", "SplineQuantizationAdjustment" -> tok()
+                "Duration" -> tok()
+                "SplineQuantizationAdjustment" -> splineAdjustment = int(tok(), "SplineQuantizationAdjustment")
                 "AnimationFPS" -> { tok(); tok() }
                 "XYBFactors" -> { repeat(3) { tok() }; unsupported += t }
                 "Noise" -> { repeat(8) { tok() }; unsupported += t }
-                "Spline" -> { var c = tok(); while (c != "EndSpline" && c != "") c = tok(); unsupported += t }
+                "Spline" -> {
+                    fun float(): Float = tok().let { it.toFloatOrNull() ?: throw IllegalArgumentException("Invalid spline data: $it") }
+                    val color = Array(3) { FloatArray(32) { float() } }
+                    val sigma = FloatArray(32) { float() }
+                    val points = mutableListOf<Pair<Float, Float>>()
+                    while (true) {
+                        val px = tok()
+                        if (px == "EndSpline") break
+                        if (px == "") throw IllegalArgumentException("Unexpected end of spline")
+                        val x = px.toFloatOrNull() ?: throw IllegalArgumentException("Invalid spline control point: $px")
+                        points += x to float()
+                    }
+                    require(points.isNotEmpty()) { "Spline with no control point" }
+                    splines += JxlSpline(color, sigma, points)
+                }
                 else -> throw IllegalArgumentException("Unexpected node type: $t")
             }
         }
@@ -350,121 +458,400 @@ fun parseJxlArt(source: String): JxlArtProgram {
         notLast = false
         val tree = node()
         if (frames.isEmpty()) { canvasW = width + x0; canvasH = height + y0 }
-        frames += JxlArtFrame(tree, width, height, x0, y0, rct, groupShift, if (frames.isEmpty()) JxlBlend.Replace else blend, leafIndex)
+        frames += JxlArtFrame(
+            tree, width, height, x0, y0, rct, groupShift, if (frames.isEmpty()) JxlBlend.Replace else blend, leafIndex,
+            upsample, squeeze, deltaPalette, bitDepth, splines.toList(), splineAdjustment,
+        )
+        splines.clear()
         if (!notLast) break
     }
+    // Combinations this interpreter does not reproduce; the picture still decodes, but not as djxl's.
+    if (frames.any { it.upsample > 1 } && (frames.size > 1 || alpha || frames.first().x0 != 0 || frames.first().y0 != 0)) {
+        unsupported += "Upsample with NotLast, Alpha or FramePos"
+    }
+    if (frames.size > 1 && frames.any { it.splines.isNotEmpty() }) unsupported += "Spline with NotLast"
+    if (frames.any { it.squeeze && max(it.width, it.height) > (128 shl it.groupShift) }) unsupported += "Squeeze across several groups"
     return JxlArtProgram(frames, bitDepth, alpha, orientation, canvasW, canvasH, unsupported.toList())
 }
 
-private val JXL_UNSUPPORTED_FLAGS: Set<String> = ["Squeeze", "XYB", "CbYCr", "Gaborish", "DeltaPalette"]
+private val JXL_UNSUPPORTED_FLAGS: Set<String> = ["XYB", "CbYCr", "Gaborish"]
 
 // ---------------------------------------------------------------------------------------------
 // Decoding
 // ---------------------------------------------------------------------------------------------
 
+/** A modular channel: `w` by `h` samples, with the shifts that say how far it is subsampled. */
+private class JxlChannel(val w: Int, val h: Int, val hshift: Int, val vshift: Int) {
+    var data = IntArray(w * h)
+}
+
+/** One step of a squeeze script, `SqueezeParams` in libjxl. */
+private class JxlSqueeze(val horizontal: Boolean, val inPlace: Boolean, val beginC: Int, val numC: Int)
+
+/**
+ * Decode one frame to `nc` planes of `width * height` samples. The encoder's transforms are replayed
+ * on the channel list first (delta palette, then RCT, then squeeze, the order `enc_modular.cc`
+ * applies them), so the tree sees exactly the channels libjxl's decoder sees; after decoding they are
+ * undone in reverse.
+ */
 private fun decodeFrame(f: JxlArtFrame, nc: Int, leafOut: IntArray? = null, leafChannel: Int = 0): Array<IntArray> {
-    val planes = Array(nc) { IntArray(f.width * f.height) }
+    val chans = MutableList(nc) { JxlChannel(f.width, f.height, 0, 0) }
+    var nbMeta = 0
+    // DeltaPalette: `jxl_from_tree` asks for a lossy palette with no colours, so the first three
+    // channels become one index channel plus an empty palette meta-channel (0 wide, 3 high). This
+    // holds with Squeeze too, as in libjxl's main branch ("lossy palette is still required for JXL
+    // art") and in the gallery's files; the 0.12 release's encoder dropped the palette there.
+    val palette = f.deltaPalette && nc >= 3
+    if (palette) {
+        chans.removeAt(2); chans.removeAt(1)
+        chans.add(0, JxlChannel(0, 3, -1, -1))
+        nbMeta = 1
+    }
+    val rctBegin = nbMeta
+    val rct = if (chans.size - nbMeta >= 3) f.rct else 0
+    val squeezes = if (f.squeeze) defaultSqueezeParameters(chans, nbMeta, f.groupShift) else emptyList()
+    nbMeta = metaSqueeze(chans, nbMeta, squeezes)
+
     val groupDim = 128 shl f.groupShift
-    if (f.width <= groupDim && f.height <= groupDim) {
-        // Everything fits in one group, so it is coded in the global section: stream id 0.
-        decodeRegion(f, planes, 0, 0, f.width, f.height, 0, leafOut, leafChannel)
-    } else {
+    var c = 0
+    // The global section holds the meta-channels and every channel that fits in one group.
+    while (c < chans.size) {
+        val ch = chans[c]
+        if (c >= nbMeta && (ch.w > groupDim || ch.h > groupDim)) break
+        val leaves = if (leafOut != null && c == leafChannel && ch.w == f.width && ch.h == f.height) leafOut else null
+        decodeChannel(f.tree, chans, c, 0, leaves)
+        c++
+    }
+    if (c < chans.size) {
+        val beginC = c
         val dcDim = groupDim * 8
         val numDc = ((f.width + dcDim - 1) / dcDim) * ((f.height + dcDim - 1) / dcDim)
         val gx = (f.width + groupDim - 1) / groupDim
         val gy = (f.height + groupDim - 1) / groupDim
         for (j in 0 until gy) for (i in 0 until gx) {
-            val g = j * gx + i
             // ModularStreamId::ModularAC: after the global, 3 * DC-group and 17 quant-table streams.
-            val stream = 1 + 3 * numDc + 17 + g
+            val stream = 1 + 3 * numDc + 17 + j * gx + i
             val x0 = i * groupDim
             val y0 = j * groupDim
-            decodeRegion(f, planes, x0, y0, min(groupDim, f.width - x0), min(groupDim, f.height - y0), stream, leafOut, leafChannel)
+            val gw = min(groupDim, f.width - x0)
+            val gh = min(groupDim, f.height - y0)
+            val group = mutableListOf<JxlChannel>()
+            val placed = mutableListOf<IntArray>()
+            for (k in beginC until chans.size) {
+                val fc = chans[k]
+                val rx = x0 shr fc.hshift
+                val ry = y0 shr fc.vshift
+                val rw = min(gw shr fc.hshift, max(0, fc.w - rx))
+                val rh = min(gh shr fc.vshift, max(0, fc.h - ry))
+                if (rw == 0 || rh == 0) continue
+                group += JxlChannel(rw, rh, fc.hshift, fc.vshift)
+                placed += intArrayOf(k, rx, ry)
+            }
+            for (k in group.indices) {
+                val (fi, rx, ry) = placed[k].let { Triple(it[0], it[1], it[2]) }
+                val leaves = if (leafOut != null && fi == leafChannel && chans[fi].w == f.width) IntArray(group[k].w * group[k].h) else null
+                decodeChannel(f.tree, group, k, stream, leaves)
+                val g = group[k]
+                val fc = chans[fi]
+                for (y in 0 until g.h) {
+                    System.arraycopy(g.data, y * g.w, fc.data, (ry + y) * fc.w + rx, g.w)
+                    if (leaves != null) System.arraycopy(leaves, y * g.w, leafOut!!, (ry + y) * f.width + rx, g.w)
+                }
+            }
         }
     }
-    inverseRct(planes, f.rct)
-    return planes
+
+    nbMeta = invSqueeze(chans, nbMeta, squeezes)
+    if (rct != 0) {
+        val three = arrayOf(chans[rctBegin].data, chans[rctBegin + 1].data, chans[rctBegin + 2].data)
+        inverseRct(three, rct)
+        for (k in 0 until 3) chans[rctBegin + k].data = three[k]
+    }
+    if (palette) invDeltaPalette(chans, f.bitDepth)
+    return Array(nc) { chans[it].data }
 }
 
-/** Decode one group: each channel in turn, every pixel predicted by the tree with zero residual. */
-private fun decodeRegion(
-    f: JxlArtFrame, planes: Array<IntArray>, rx: Int, ry: Int, w: Int, h: Int, stream: Int,
-    leafOut: IntArray?, leafChannel: Int,
-) {
-    val nc = planes.size
-    val buf = Array(nc) { IntArray(w * h) }
-    val props = LongArray(16 + 4 * nc)
-    for (c in 0 until nc) {
-        val p = buf[c]
-        val wp = WeightedState(w)
-        for (y in 0 until h) {
-            props[0] = c.toLong()
-            props[1] = stream.toLong()
-            props[2] = y.toLong()
-            props[9] = 0
-            for (x in 0 until w) {
-                val i = y * w + x
+/**
+ * Decode channel [index] of [chans] in place: every pixel is the prediction of the leaf the tree
+ * picks, plus a zero residual. `c` is [index], `g` is [stream], and the `Prev*` properties read the
+ * earlier channels of the same size and shift, nearest first (`PrecomputeReferences` in
+ * `context_predict.h`).
+ */
+private fun decodeChannel(tree: JxlNode, chans: List<JxlChannel>, index: Int, stream: Int, leafOut: IntArray?) {
+    val ch = chans[index]
+    val w = ch.w
+    val h = ch.h
+    if (w == 0 || h == 0) return
+    val refs = (index - 1 downTo 0).map { chans[it] }
+        .filter { it.w == w && it.h == h && it.hshift == ch.hshift && it.vshift == ch.vshift }
+        .map { it.data }
+    val p = ch.data
+    val wp = WeightedState(w)
+    val props = LongArray(16 + 4 * refs.size)
+    for (y in 0 until h) {
+        props[0] = index.toLong()
+        props[1] = stream.toLong()
+        props[2] = y.toLong()
+        props[9] = 0
+        for (x in 0 until w) {
+            val i = y * w + x
+            val left: Long = if (x > 0) p[i - 1].toLong() else if (y > 0) p[i - w].toLong() else 0
+            val top: Long = if (y > 0) p[i - w].toLong() else left
+            val topleft: Long = if (x > 0 && y > 0) p[i - 1 - w].toLong() else left
+            val topright: Long = if (x + 1 < w && y > 0) p[i + 1 - w].toLong() else top
+            val leftleft: Long = if (x > 1) p[i - 2].toLong() else left
+            val toptop: Long = if (y > 1) p[i - 2 * w].toLong() else top
+            val toprightright: Long = if (x + 2 < w && y > 0) p[i + 2 - w].toLong() else topright
+
+            props[3] = x.toLong()
+            props[4] = abs(top)
+            props[5] = abs(left)
+            props[6] = top
+            props[7] = left
+            props[8] = left - props[9]
+            props[9] = left + top - topleft
+            props[10] = left - topleft
+            props[11] = topleft - top
+            props[12] = top - topright
+            props[13] = top - toptop
+            props[14] = left - leftleft
+            val wpPred = wp.predict(x, y, top, left, topright, topleft, toptop, props)
+            var o = 16
+            for (r in refs) {
+                val v = r[i].toLong()
+                val vleft = if (x > 0) r[i - 1].toLong() else 0L
+                val vtop = if (y > 0) r[i - w].toLong() else vleft
+                val vtopleft = if (x > 0 && y > 0) r[i - 1 - w].toLong() else vleft
+                val pr = clampedGradient(vleft, vtop, vtopleft)
+                props[o++] = abs(v); props[o++] = v; props[o++] = abs(v - pr); props[o++] = v - pr
+            }
+
+            var n = tree
+            while (n is JxlNode.Split) {
+                // A Prev property past the last earlier channel of this size reads as zero.
+                val pv = if (n.property < props.size) props[n.property] else 0L
+                n = if (pv > n.value) n.greater else n.otherwise
+            }
+            val leaf = n as JxlNode.Leaf
+            val guess = leaf.offset + when (leaf.predictor) {
+                JxlPredictor.Set -> 0L
+                JxlPredictor.W -> left
+                JxlPredictor.N -> top
+                JxlPredictor.Select -> select(left, top, topleft)
+                JxlPredictor.Weighted -> wpPred
+                JxlPredictor.Gradient -> clampedGradient(left, top, topleft)
+                JxlPredictor.NW -> topleft
+                JxlPredictor.NE -> topright
+                JxlPredictor.WW -> leftleft
+                JxlPredictor.AvgWN -> (left + top) / 2
+                JxlPredictor.AvgWNW -> (left + topleft) / 2
+                JxlPredictor.AvgNNW -> (topleft + top) / 2
+                JxlPredictor.AvgNNE -> (top + topright) / 2
+                JxlPredictor.AvgAll -> (6 * top - 2 * toptop + 7 * left + leftleft + toprightright + 3 * topright + 8) / 16
+            }
+            val v = guess.toInt()
+            p[i] = v
+            wp.update(v.toLong(), x, y)
+            if (leafOut != null) leafOut[i] = leaf.index
+        }
+    }
+}
+
+/** `DefaultSqueezeParameters` (`transform/squeeze.cc`) plus the truncation `enc_modular.cc` applies. */
+private fun defaultSqueezeParameters(chans: List<JxlChannel>, nbMeta: Int, groupShift: Int): List<JxlSqueeze> {
+    val nbChannels = chans.size - nbMeta
+    var w = chans[nbMeta].w
+    var h = chans[nbMeta].h
+    val params = mutableListOf<JxlSqueeze>()
+    val wide = w > h
+    if (nbChannels > 2 && chans[nbMeta + 1].w == w && chans[nbMeta + 1].h == h) {
+        // Channels 1 and 2 are taken to be chroma and squeezed first, for 4:2:0 previews.
+        params += JxlSqueeze(true, false, nbMeta + 1, 2)
+        params += JxlSqueeze(false, false, nbMeta + 1, 2)
+    }
+    val maxFirstPreview = 8
+    if (!wide && h > maxFirstPreview) {
+        params += JxlSqueeze(false, true, nbMeta, nbChannels)
+        h = (h + 1) / 2
+    }
+    while (w > maxFirstPreview || h > maxFirstPreview) {
+        if (w > maxFirstPreview) {
+            params += JxlSqueeze(true, true, nbMeta, nbChannels)
+            w = (w + 1) / 2
+        }
+        if (h > maxFirstPreview) {
+            params += JxlSqueeze(false, true, nbMeta, nbChannels)
+            h = (h + 1) / 2
+        }
+    }
+    // Truncate a script that would squeeze a tile to nothing.
+    val shiftCap = 7 + groupShift
+    var hs = 0
+    var vs = 0
+    for (i in params.indices) {
+        if (params[i].horizontal) hs++ else vs++
+        val dcBoost = if (min(hs, vs) >= 3) 3 else 0
+        if (max(hs, vs) > shiftCap + dcBoost) return params.subList(0, max(0, i - 1)).toList()
+    }
+    return params
+}
+
+/** `MetaSqueeze`: replace each squeezed channel by its averages and insert a residual channel. */
+private fun metaSqueeze(chans: MutableList<JxlChannel>, nbMeta0: Int, params: List<JxlSqueeze>): Int {
+    var nbMeta = nbMeta0
+    for (sq in params) {
+        val endC = sq.beginC + sq.numC - 1
+        if (sq.beginC < nbMeta) nbMeta += sq.numC
+        val offset = if (sq.inPlace) endC + 1 else chans.size
+        for (c in sq.beginC..endC) {
+            val ch = chans[c]
+            val avg: JxlChannel
+            val rw: Int
+            val rh: Int
+            if (sq.horizontal) {
+                avg = JxlChannel((ch.w + 1) / 2, ch.h, if (ch.hshift >= 0) ch.hshift + 1 else ch.hshift, ch.vshift)
+                rw = ch.w - avg.w; rh = ch.h
+            } else {
+                avg = JxlChannel(ch.w, (ch.h + 1) / 2, ch.hshift, if (ch.vshift >= 0) ch.vshift + 1 else ch.vshift)
+                rw = ch.w; rh = ch.h - avg.h
+            }
+            chans[c] = avg
+            chans.add(offset + (c - sq.beginC), JxlChannel(rw, rh, avg.hshift, avg.vshift))
+        }
+    }
+    return nbMeta
+}
+
+/** `InvSqueeze`: undo the script last step first. */
+private fun invSqueeze(chans: MutableList<JxlChannel>, nbMeta0: Int, params: List<JxlSqueeze>): Int {
+    var nbMeta = nbMeta0
+    for (i in params.indices.reversed()) {
+        val sq = params[i]
+        val endC = sq.beginC + sq.numC - 1
+        val offset = if (sq.inPlace) endC + 1 else chans.size + sq.beginC - endC - 1
+        if (sq.beginC < nbMeta) nbMeta -= sq.numC
+        for (c in sq.beginC..endC) {
+            val rc = offset + c - sq.beginC
+            chans[c] = if (sq.horizontal) invHSqueeze(chans[c], chans[rc]) else invVSqueeze(chans[c], chans[rc])
+        }
+        repeat(sq.numC) { chans.removeAt(offset) }
+    }
+    return nbMeta
+}
+
+/** libjxl's `SmoothTendency`: the expected difference between the two halves of a squeezed pair. */
+private fun smoothTendency(b: Long, a: Long, n: Long): Long {
+    var diff = 0L
+    if (b >= a && a >= n) {
+        diff = (4 * b - 3 * n - a + 6) / 12
+        if (diff - (diff and 1) > 2 * (b - a)) diff = 2 * (b - a) + 1
+        if (diff + (diff and 1) > 2 * (a - n)) diff = 2 * (a - n)
+    } else if (b <= a && a <= n) {
+        diff = (4 * b - 3 * n - a - 6) / 12
+        if (diff + (diff and 1) < 2 * (b - a)) diff = 2 * (b - a) - 1
+        if (diff - (diff and 1) < 2 * (a - n)) diff = 2 * (a - n)
+    }
+    return diff
+}
+
+private fun invHSqueeze(avg: JxlChannel, res: JxlChannel): JxlChannel {
+    val out = JxlChannel(avg.w + res.w, avg.h, avg.hshift - 1, avg.vshift)
+    if (res.w == 0) {
+        out.data = avg.data
+        return out
+    }
+    for (y in 0 until avg.h) {
+        val ra = y * avg.w
+        val rr = y * res.w
+        val ro = y * out.w
+        for (x in 0 until res.w) {
+            val a = avg.data[ra + x].toLong()
+            val next = if (x + 1 < avg.w) avg.data[ra + x + 1].toLong() else a
+            val left = if (x > 0) out.data[ro + 2 * x - 1].toLong() else a
+            val diff = res.data[rr + x] + smoothTendency(left, a, next)
+            val first = a + diff / 2
+            out.data[ro + 2 * x] = first.toInt()
+            out.data[ro + 2 * x + 1] = (first - diff).toInt()
+        }
+        if (out.w and 1 != 0) out.data[ro + out.w - 1] = avg.data[ra + avg.w - 1]
+    }
+    return out
+}
+
+private fun invVSqueeze(avg: JxlChannel, res: JxlChannel): JxlChannel {
+    val out = JxlChannel(avg.w, avg.h + res.h, avg.hshift, avg.vshift - 1)
+    if (res.h == 0) {
+        out.data = avg.data
+        return out
+    }
+    val w = avg.w
+    for (y in 0 until res.h) {
+        for (x in 0 until w) {
+            val a = avg.data[y * w + x].toLong()
+            val next = avg.data[(if (y + 1 < avg.h) y + 1 else y) * w + x].toLong()
+            val top = if (y > 0) out.data[(2 * y - 1) * w + x].toLong() else a
+            val diff = res.data[y * w + x] + smoothTendency(top, a, next)
+            val first = a + diff / 2
+            out.data[2 * y * w + x] = first.toInt()
+            out.data[(2 * y + 1) * w + x] = (first - diff).toInt()
+        }
+    }
+    if (out.h and 1 != 0) System.arraycopy(avg.data, (avg.h - 1) * w, out.data, (out.h - 1) * w, w)
+    return out
+}
+
+/**
+ * Undo the DeltaPalette transform (`InvPalette` with no colours, no deltas and the `AvgAll`
+ * predictor, which is what `jxl_from_tree` writes): a negative index adds an entry of libjxl's
+ * 72-entry delta table to the `AvgAll` prediction of each colour channel; an index from 0 is a colour
+ * of the implicit palette (a 4x4x4 cube from 0, then a 5x5x5 cube from 64).
+ */
+private fun invDeltaPalette(chans: MutableList<JxlChannel>, bitDepth0: Int) {
+    val idx = chans[1]
+    val w = idx.w
+    val h = idx.h
+    val bitDepth = min(bitDepth0, 24)
+    val outs = Array(3) { JxlChannel(w, h, idx.hshift, idx.vshift) }
+    for (c in 0 until 3) {
+        val p = outs[c].data
+        for (y in 0 until h) for (x in 0 until w) {
+            val i = y * w + x
+            val index = idx.data[i]
+            val entry = implicitPaletteValue(index, c, bitDepth)
+            p[i] = if (index < 0) {
                 val left: Long = if (x > 0) p[i - 1].toLong() else if (y > 0) p[i - w].toLong() else 0
                 val top: Long = if (y > 0) p[i - w].toLong() else left
-                val topleft: Long = if (x > 0 && y > 0) p[i - 1 - w].toLong() else left
                 val topright: Long = if (x + 1 < w && y > 0) p[i + 1 - w].toLong() else top
                 val leftleft: Long = if (x > 1) p[i - 2].toLong() else left
                 val toptop: Long = if (y > 1) p[i - 2 * w].toLong() else top
                 val toprightright: Long = if (x + 2 < w && y > 0) p[i + 2 - w].toLong() else topright
-
-                props[3] = x.toLong()
-                props[4] = abs(top)
-                props[5] = abs(left)
-                props[6] = top
-                props[7] = left
-                props[8] = left - props[9]
-                props[9] = left + top - topleft
-                props[10] = left - topleft
-                props[11] = topleft - top
-                props[12] = top - topright
-                props[13] = top - toptop
-                props[14] = left - leftleft
-                val wpPred = wp.predict(x, y, top, left, topright, topleft, toptop, props)
-                // Prev properties: earlier channels of the same size, nearest first.
-                var o = 16
-                for (j in c - 1 downTo 0) {
-                    val r = buf[j]
-                    val v = r[i].toLong()
-                    val vleft = if (x > 0) r[i - 1].toLong() else 0L
-                    val vtop = if (y > 0) r[i - w].toLong() else vleft
-                    val vtopleft = if (x > 0 && y > 0) r[i - 1 - w].toLong() else vleft
-                    val pr = clampedGradient(vleft, vtop, vtopleft)
-                    props[o++] = abs(v); props[o++] = v; props[o++] = abs(v - pr); props[o++] = v - pr
-                }
-                while (o < props.size) props[o++] = 0
-
-                var n = f.tree
-                while (n is JxlNode.Split) n = if (props[n.property] > n.value) n.greater else n.otherwise
-                val leaf = n as JxlNode.Leaf
-                val guess = leaf.offset + when (leaf.predictor) {
-                    JxlPredictor.Set -> 0L
-                    JxlPredictor.W -> left
-                    JxlPredictor.N -> top
-                    JxlPredictor.Select -> select(left, top, topleft)
-                    JxlPredictor.Weighted -> wpPred
-                    JxlPredictor.Gradient -> clampedGradient(left, top, topleft)
-                    JxlPredictor.NW -> topleft
-                    JxlPredictor.NE -> topright
-                    JxlPredictor.WW -> leftleft
-                    JxlPredictor.AvgWN -> (left + top) / 2
-                    JxlPredictor.AvgWNW -> (left + topleft) / 2
-                    JxlPredictor.AvgNNW -> (topleft + top) / 2
-                    JxlPredictor.AvgNNE -> (top + topright) / 2
-                    JxlPredictor.AvgAll -> (6 * top - 2 * toptop + 7 * left + leftleft + toprightright + 3 * topright + 8) / 16
-                }
-                val v = guess.toInt()
-                p[i] = v
-                wp.update(v.toLong(), x, y)
-                if (leafOut != null && c == leafChannel) leafOut[(ry + y) * f.width + rx + x] = leaf.index
-            }
+                ((6 * top - 2 * toptop + 7 * left + leftleft + toprightright + 3 * topright + 8) / 16 + entry).toInt()
+            } else entry
         }
     }
-    for (c in 0 until nc) for (y in 0 until h) System.arraycopy(buf[c], y * w, planes[c], (ry + y) * f.width + rx, w)
+    chans.removeAt(1)
+    chans.removeAt(0)
+    for (c in 2 downTo 0) chans.add(0, outs[c])
+}
+
+/** `GetPaletteValue` with an empty explicit palette (`lib/jxl/modular/transform/palette.h`). */
+private fun implicitPaletteValue(index0: Int, c: Int, bitDepth: Int): Int {
+    var index = index0
+    if (index < 0) {
+        index = -(index + 1)
+        index %= 1 + 2 * (JXL_DELTA_PALETTE.size / 3 - 1)
+        var result = JXL_DELTA_PALETTE[((index + 1) shr 1) * 3 + c] * (if (index and 1 == 0) -1 else 1)
+        if (bitDepth > 8) result *= 1 shl (bitDepth - 8)
+        return result
+    }
+    val maxv = (1L shl bitDepth) - 1
+    if (index < 64) {
+        val v = (index shr (c * 2)) % 4
+        return ((v * maxv) shr 2).toInt() + (1 shl max(0, bitDepth - 3))
+    }
+    index -= 64
+    val v = when (c) { 0 -> index; 1 -> index / 5; else -> index / 25 } % 5
+    return ((v * maxv) shr 2).toInt()
 }
 
 private fun clampedGradient(n: Long, w: Long, l: Long): Long {
@@ -593,3 +980,70 @@ private fun inverseRct(planes: Array<IntArray>, rct: Int) {
 
 /** Okabe-Ito's colour-blind-safe categorical palette, with a light grey in place of black. */
 private val JXL_LEAF_PALETTE: IntArray = [0xE69F00, 0x56B4E9, 0x009E73, 0xF0E442, 0x0072B2, 0xD55E00, 0xCC79A7, 0xDDDDDD]
+
+/**
+ * Enlarge a `w x h` float channel by [k] (2, 4 or 8) the way libjxl's `UpsamplingStage` does: each
+ * output pixel is a 5x5 kernel applied to the input around its source pixel (edges mirrored), with the
+ * same multiply-add order, clamped to the minimum and maximum of that 5x5 window.
+ */
+internal fun jxlUpsample(src: FloatArray, w: Int, h: Int, k: Int): FloatArray {
+    val weights = when (k) { 2 -> JXL_UPSAMPLE2_WEIGHTS; 4 -> JXL_UPSAMPLE4_WEIGHTS; else -> JXL_UPSAMPLE8_WEIGHTS }
+    val half = k / 2
+    // The kernels of the top-left quadrant come from the weight table; the rest by mirror symmetry.
+    val kernel = FloatArray(k * k * 25)
+    for (ky in 0 until half) for (kx in 0 until half) {
+        val o0 = (ky * k + kx) * 25
+        val o1 = (ky * k + (k - 1 - kx)) * 25
+        val o2 = ((k - 1 - ky) * k + kx) * 25
+        val o3 = ((k - 1 - ky) * k + (k - 1 - kx)) * 25
+        for (py in 0 until 5) for (px in 0 until 5) {
+            val j = 5 * ky + py
+            val i = 5 * kx + px
+            val my = min(i, j)
+            val mx = max(i, j)
+            val wt = weights[5 * half * my - my * (my - 1) / 2 + mx - my]
+            kernel[o0 + py * 5 + px] = wt
+            kernel[o1 + py * 5 + (4 - px)] = wt
+            kernel[o2 + (4 - py) * 5 + px] = wt
+            kernel[o3 + (4 - py) * 5 + (4 - px)] = wt
+        }
+    }
+    fun mirror(v0: Int, size: Int): Int {
+        var v = v0
+        while (v < 0 || v >= size) v = if (v < 0) -v - 1 else 2 * size - 1 - v
+        return v
+    }
+    val ow = w * k
+    val out = FloatArray(ow * h * k)
+    val win = FloatArray(25)
+    for (y in 0 until h) for (x in 0 until w) {
+        var lo = Float.POSITIVE_INFINITY
+        var hi = Float.NEGATIVE_INFINITY
+        for (iy in 0 until 5) {
+            val row = mirror(y + iy - 2, h) * w
+            for (ix in 0 until 5) {
+                val v = src[row + mirror(x + ix - 2, w)]
+                win[iy * 5 + ix] = v
+                if (v < lo) lo = v
+                if (v > hi) hi = v
+            }
+        }
+        for (oy in 0 until k) for (ox in 0 until k) {
+            val kb = (k * oy + ox) * 25
+            var acc0 = win[0] * kernel[kb]
+            var acc1 = win[1] * kernel[kb + 1]
+            var acc2 = win[2] * kernel[kb + 2]
+            var i = 3
+            while (i < 24) {
+                acc0 = Math.fma(win[i], kernel[kb + i], acc0)
+                acc1 = Math.fma(win[i + 1], kernel[kb + i + 1], acc1)
+                acc2 = Math.fma(win[i + 2], kernel[kb + i + 2], acc2)
+                i += 3
+            }
+            acc0 = Math.fma(win[24], kernel[kb + 24], acc0)
+            val r = (acc1 + acc2) + acc0
+            out[(y * k + oy) * ow + x * k + ox] = min(max(r, lo), hi)
+        }
+    }
+    return out
+}

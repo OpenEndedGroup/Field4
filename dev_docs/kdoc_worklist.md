@@ -2,9 +2,9 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # KDoc worklist
 
-The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 28791 of 47209 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
+The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 28870 of 47347 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
 
-**2121 undocumented entry points** (types, top-level functions and values) and 15491 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
+**2128 undocumented entry points** (types, top-level functions and values) and 15543 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
 
 Ranking is by payoff, from signals the generator already has: files that a worked example page demonstrably calls come first, then types before functions before values, then the widest gaps. Write the KDoc next to the declaration, then run `./gradlew generateCodebaseReference` — the reference pages and this list both follow from the source.
 
@@ -31,7 +31,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [RectSLStudyTools.kt](../src/jvmMain/kotlin/afield/lang/rectsl/study/RectSLStudyTools.kt) | Languages | rectsl_conversation | 14 | 17 | 21% |
 | [SolidStudies.kt](../src/jvmMain/kotlin/afield/lang/solidsl/study/SolidStudies.kt) | Graphics | solid_conversation | 13 | 23 | 40% |
 | [StackSLStudyTools.kt](../src/jvmMain/kotlin/afield/lang/stacksl/study/StackSLStudyTools.kt) | Languages | stacksl_conversation | 13 | 16 | 21% |
-| [StackSL.kt](../src/jvmMain/kotlin/afield/lang/stacksl/StackSL.kt) | Languages | stacksl_examples | 12 | 57 | 30% |
+| [StackSL.kt](../src/jvmMain/kotlin/afield/lang/stacksl/StackSL.kt) | Languages | stacksl_examples | 12 | 57 | 31% |
 | [Oscillators.kt](../src/jvmMain/kotlin/afield/audio/synth/Oscillators.kt) | Synthesis | explainer_sound, spectral_examples, waveform_morph | 12 | 42 | 42% |
 | [ThreeJsViewer.kt](../src/jvmMain/kotlin/afield/graphics/three/ThreeJsViewer.kt) | Graphics | three_output, fline_examples | 11 | 76 | 40% |
 | [PuppetBrowser.kt](../src/jvmMain/kotlin/afield/media/browser/PuppetBrowser.kt) | Imaging | puppet_browser | 11 | 70 | 10% |
@@ -166,6 +166,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [latentworld.kt](../src/jvmMain/kotlin/afield/ai/planning/latentworld.kt) | Machine learning | pusht_planning | 0 | 22 | 56% |
 | [keyframeSweep.kt](../src/jvmMain/kotlin/afield/animation/keyframes/keyframeSweep.kt) | Graphics | keyframe_autosweep | 0 | 22 | 80% |
 | [FaustPattern.kt](../src/jvmMain/kotlin/afield/audio/synth/FaustPattern.kt) | Synthesis | faust | 0 | 22 | 57% |
+| [jxl_art.kt](../src/jvmMain/kotlin/afield/media/image/jxl_art.kt) | Imaging | jxl_art | 0 | 22 | 43% |
 | [TreemapLayout.kt](../src/jvmMain/kotlin/afield/ui/visualization/treemap/TreemapLayout.kt) | Visualization | treemaps | 0 | 22 | 38% |
 | [PathTraceScene.kt](../src/jvmMain/kotlin/afield/graphics/scene/fabricated/PathTraceScene.kt) | Renderers | hinged_cubes, path_tracing, spectral_geometry | 0 | 21 | 46% |
 | [PingPongRenderToTexture.kt](../src/jvmMain/kotlin/afield/graphics/vulkan/targets/PingPongRenderToTexture.kt) | Graphics | afield_four_graphics | 0 | 21 | 48% |
@@ -199,7 +200,6 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [Engraving.kt](../src/jvmMain/kotlin/afield/geometry/terrain/Engraving.kt) | Graphics | engraved_atlas, holder_dither, watercolor | 0 | 16 | 67% |
 | [RtpMidiBox.kt](../src/jvmMain/kotlin/afield/io/midi/rtp/RtpMidiBox.kt) | Networking | rtp_midi | 0 | 16 | 45% |
 | [OscQueryServer.kt](../src/jvmMain/kotlin/afield/io/osc/query/OscQueryServer.kt) | Networking | oscquery | 0 | 16 | 44% |
-| [jxl_art.kt](../src/jvmMain/kotlin/afield/media/image/jxl_art.kt) | Imaging | jxl_art | 0 | 16 | 50% |
 | [Symmetry.kt](../src/jvmMain/kotlin/afield/geometry/polytope/Symmetry.kt) | Polytopes | polytope_examples | 0 | 15 | 53% |
 | [Relief.kt](../src/jvmMain/kotlin/afield/geometry/terrain/Relief.kt) | Graphics | engraved_atlas | 0 | 15 | 65% |
 | [FeatureTracking.kt](../src/jvmMain/kotlin/afield/geometry/topology/tracking/FeatureTracking.kt) | Graphics | topology_tracking, vector_field_topology | 0 | 15 | 57% |
@@ -337,6 +337,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [FrameProfile.kt](../src/jvmMain/kotlin/afield/app/diagnostics/FrameProfile.kt) | Workspace | profiling_timeline | 0 | 3 | 66% |
 | [PatPianoRollGallery.kt](../src/jvmMain/kotlin/afield/audio/synth/PatPianoRollGallery.kt) | Patterns | pattern_language | 0 | 3 | 82% |
 | [stdlib_properties.kt](../src/jvmMain/kotlin/afield/document/properties/stdlib_properties.kt) | Workspace | running_code | 0 | 3 | 78% |
+| [FLineGaussianSkin.kt](../src/jvmMain/kotlin/afield/geometry/path/FLineGaussianSkin.kt) | Graphics | spatial_rules | 0 | 3 | 80% |
 | [DiagramTextMorph.kt](../src/jvmMain/kotlin/afield/graphics/scene/reading/DiagramTextMorph.kt) | Graphics | sentence_diagrams | 0 | 3 | 76% |
 | [Three.kt](../src/jvmMain/kotlin/afield/graphics/three/Three.kt) | Graphics | three_output, geometry_from_disk, polytope_examples | 0 | 3 | 93% |
 | [MqttBox.kt](../src/jvmMain/kotlin/afield/io/mqtt/MqttBox.kt) | Networking | mqtt | 0 | 3 | 87% |
@@ -431,6 +432,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [LinalgSerialization.kt](../src/jvmMain/kotlin/afield/document/persistence/LinalgSerialization.kt) | Workspace | — | 6 | 15 | 4% |
 | [LlmBridge.kt](../src/jvmMain/kotlin/afield/ai/models/LlmBridge.kt) | AI4 | — | 6 | 9 | 34% |
 | [SimpleSpatialAudio.kt](../src/jvmMain/kotlin/afield/audio/engine/SimpleSpatialAudio.kt) | Audio | — | 5 | 79 | 24% |
+| [VoiceFrontEnd.kt](../src/jvmMain/kotlin/afield/ai/models/VoiceFrontEnd.kt) | AI4 | — | 5 | 41 | 13% |
 | [ForthInterpreter.kt](../src/jvmMain/kotlin/afield/lang/forth/ForthInterpreter.kt) | Languages | — | 5 | 38 | 17% |
 | [Spectral.kt](../src/jvmMain/kotlin/afield/audio/synth/Spectral.kt) | Synthesis | — | 5 | 32 | 33% |
 | [VisionMetal.kt](../src/jvmMain/kotlin/afield/graphics/visionos/VisionMetal.kt) | Graphics | — | 5 | 30 | 50% |
@@ -456,7 +458,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [util_settings.kt](../src/jvmMain/kotlin/afield/app/settings/util_settings.kt) | Workspace | — | 4 | 16 | 0% |
 | [ToolMeta.kt](../src/jvmMain/kotlin/afield/ai/tools/ToolMeta.kt) | AI4 | — | 4 | 15 | 24% |
 | [DatalogAst.kt](../src/jvmMain/kotlin/afield/data/query/datalog/DatalogAst.kt) | Languages | — | 4 | 15 | 41% |
-| [MojoLanguage.kt](../src/jvmMain/kotlin/afield/lang/mojo/MojoLanguage.kt) | Languages | — | 4 | 9 | 13% |
+| [MojoLanguage.kt](../src/jvmMain/kotlin/afield/lang/mojo/MojoLanguage.kt) | Languages | — | 4 | 9 | 18% |
 | [DatalogInterface.kt](../src/jvmMain/kotlin/afield/data/query/datalog/DatalogInterface.kt) | Languages | — | 4 | 8 | 25% |
 | [CsoundLanguage.kt](../src/jvmMain/kotlin/afield/audio/csound/CsoundLanguage.kt) | Synthesis | — | 4 | 7 | 57% |
 | [PdLanguage.kt](../src/jvmMain/kotlin/afield/audio/pd/PdLanguage.kt) | Synthesis | — | 4 | 7 | 42% |
@@ -640,6 +642,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [SplatFusedPackTest.kt](../src/jvmMain/kotlin/afield/graphics/render/SplatFusedPackTest.kt) | Graphics | — | 1 | 1 | 33% |
 | [SplatRasterTest.kt](../src/jvmMain/kotlin/afield/graphics/render/SplatRasterTest.kt) | Graphics | — | 1 | 1 | 33% |
 | [SplatTilesTest.kt](../src/jvmMain/kotlin/afield/graphics/render/SplatTilesTest.kt) | Graphics | — | 1 | 1 | 33% |
+| [TopoSplatsTest.kt](../src/jvmMain/kotlin/afield/graphics/render/TopoSplatsTest.kt) | Graphics | — | 1 | 1 | 33% |
 | [PathTraceGltfTestMain.kt](../src/jvmMain/kotlin/afield/graphics/scene/fabricated/PathTraceGltfTestMain.kt) | Renderers | — | 1 | 1 | 0% |
 | [GpuShaderTrainingSmoke.kt](../src/jvmMain/kotlin/afield/graphics/shader/learning/GpuShaderTrainingSmoke.kt) | Graphics | — | 1 | 1 | 0% |
 | [LearnedShaderSmoke.kt](../src/jvmMain/kotlin/afield/graphics/shader/learning/LearnedShaderSmoke.kt) | Graphics | — | 1 | 1 | 0% |
@@ -661,6 +664,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [executing.kt](../src/jvmMain/kotlin/afield/app/server/executing.kt) | Workspace | — | 1 | 0 | 0% |
 | [h2explorer.kt](../src/jvmMain/kotlin/afield/app/server/h2explorer.kt) | Workspace | — | 1 | 0 | 0% |
 | [keyframeBrowsing.kt](../src/jvmMain/kotlin/afield/app/server/keyframeBrowsing.kt) | Workspace | — | 1 | 0 | 50% |
+| [voicePage.kt](../src/jvmMain/kotlin/afield/app/server/voicePage.kt) | Workspace | — | 1 | 0 | 0% |
 | [CeresArchitecturalDslSmoke.kt](../src/jvmMain/kotlin/afield/examples/ceres/CeresArchitecturalDslSmoke.kt) | Examples | — | 1 | 0 | 0% |
 | [CeresCanonicalVerification.kt](../src/jvmMain/kotlin/afield/examples/ceres/CeresCanonicalVerification.kt) | Examples | — | 1 | 0 | 0% |
 | [CeresExpressionCost.kt](../src/jvmMain/kotlin/afield/examples/ceres/CeresExpressionCost.kt) | Examples | — | 1 | 0 | 0% |
@@ -767,7 +771,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [RigidMotion.kt](../src/jvmMain/kotlin/afield/geometry/kinematics/RigidMotion.kt) | Graphics | — | 0 | 14 | 64% |
 | [BrepTessellator.kt](../src/jvmMain/kotlin/afield/geometry/rhino/BrepTessellator.kt) | Graphics | — | 0 | 14 | 48% |
 | [FabricatePostStack.kt](../src/jvmMain/kotlin/afield/graphics/scene/fabricated/FabricatePostStack.kt) | Renderers | — | 0 | 14 | 17% |
-| [MojoHost.kt](../src/jvmMain/kotlin/afield/lang/mojo/MojoHost.kt) | Languages | — | 0 | 14 | 50% |
+| [MojoHost.kt](../src/jvmMain/kotlin/afield/lang/mojo/MojoHost.kt) | Languages | — | 0 | 14 | 51% |
 | [RectSLStudy.kt](../src/jvmMain/kotlin/afield/lang/rectsl/study/RectSLStudy.kt) | Languages | — | 0 | 14 | 78% |
 | [OpticalFlowDemo.kt](../src/jvmMain/kotlin/afield/media/vision/OpticalFlowDemo.kt) | Imaging | — | 0 | 14 | 30% |
 | [Checks.kt](../src/jvmMain/kotlin/afield/tools/testing/Checks.kt) | Workspace | — | 0 | 14 | 33% |
@@ -1296,6 +1300,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [SonicPiPatternProbe.kt](../src/jvmMain/kotlin/afield/examples/sonicpi/SonicPiPatternProbe.kt) | Examples | — | 0 | 1 | 50% |
 | [SonicPiSoundDocs.kt](../src/jvmMain/kotlin/afield/examples/sonicpi/SonicPiSoundDocs.kt) | Examples | — | 0 | 1 | 66% |
 | [StackSLEvolveGallery.kt](../src/jvmMain/kotlin/afield/examples/stacksl/StackSLEvolveGallery.kt) | Examples | — | 0 | 1 | 50% |
+| [StackSLRandomPreview.kt](../src/jvmMain/kotlin/afield/examples/stacksl/StackSLRandomPreview.kt) | Examples | — | 0 | 1 | 75% |
 | [VolumetricNoisePreview.kt](../src/jvmMain/kotlin/afield/examples/stacksl/VolumetricNoisePreview.kt) | Examples | — | 0 | 1 | 66% |
 | [AlifeEvolveGallery.kt](../src/jvmMain/kotlin/afield/examples/stdlib/AlifeEvolveGallery.kt) | Examples | — | 0 | 1 | 50% |
 | [AlifeGallery.kt](../src/jvmMain/kotlin/afield/examples/stdlib/AlifeGallery.kt) | Examples | — | 0 | 1 | 50% |
@@ -1536,4 +1541,4 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | `DirtSampleLibrary` | class | `src/jvmMain/kotlin/afield/audio/synth/DirtSamples.kt:218` |
 | `DirtSamplePlayer` | class | `src/jvmMain/kotlin/afield/audio/synth/DirtSamples.kt:356` |
 
-…and **2001 more** undocumented entry points not listed here. This section is capped at 120 so it stays a worklist rather than a dump; the per-file table above is complete.
+…and **2008 more** undocumented entry points not listed here. This section is capped at 120 so it stays a worklist rather than a dump; the per-file table above is complete.

@@ -157,6 +157,7 @@ import afield.lang.stacksl.StackSLCompileOptions
 import afield.lang.stacksl.StackSLCompileResult
 import afield.lang.stacksl.StackSLPopulationOptions
 import afield.lang.stacksl.StackSLStateOptions
+import afield.lang.stacksl.STACKSL_INVOCATION_KEY_CALL
 import afield.lang.stacksl.StackSLCompiler
 import afield.lang.stacksl.StackSLSeverity
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -748,7 +749,8 @@ fun stackAutoShaderReport(
             sampleTextures = listOf(sampleTexture),
             // A report has no box, so no fieldStats block to bind population words to: it compiles them
             // against stand-in channels. Binding the program to a slot is where a missing block is an error.
-            populations = StackSLPopulationOptions({ it })
+            populations = StackSLPopulationOptions({ it }),
+            invocationKey = STACKSL_INVOCATION_KEY_CALL
         )
     )
     return stackAutoReportFor(name, result)
@@ -899,9 +901,20 @@ private fun withPopulationInclude(box: Box?, result: StackSLCompileResult, glsl:
 /** [glsl] with the box's state include for [stage] in front when the program keeps state. Guarded, so
  * two slots of one shader share one copy. */
 private fun withStateInclude(box: Box?, result: StackSLCompileResult, glsl: String, stage: ShaderKind?): String {
-    if (result.analysis.stateRegisters.isEmpty()) return glsl
-    val state = box?._invocationState ?: return glsl
-    return state.includeSource(stage) + "\n" + glsl
+    val withKey = withInvocationKeyInclude(result, glsl, stage)
+    if (result.analysis.stateRegisters.isEmpty()) return withKey
+    val state = box?._invocationState ?: return withKey
+    return state.includeSource(stage) + "\n" + withKey
+}
+
+/** The invocation key StackSL's random words hash in a [stage] shader, or null when that stage has none. */
+private fun stackAutoInvocationKey(stage: ShaderKind?): String? =
+    if (invocationKeyIncludeSource(stage) != null) STACKSL_INVOCATION_KEY_CALL else null
+
+/** [glsl] with the `fieldInvocationKey()` definition for [stage] in front when the program's random words call it. */
+private fun withInvocationKeyInclude(result: StackSLCompileResult, glsl: String, stage: ShaderKind?): String {
+    if (!result.analysis.usesInvocationKey) return glsl
+    return (invocationKeyIncludeSource(stage) ?: return glsl) + glsl
 }
 
 /**
@@ -938,7 +951,8 @@ private fun compileStackAutoShaderFunctionReporting(
             externalizeConstants = false,
             sampleTextures = listOf(target.sampleTexture),
             populations = stackAutoPopulations(box, name, stage),
-            state = stackAutoState(box, name, stage)
+            state = stackAutoState(box, name, stage),
+            invocationKey = stackAutoInvocationKey(stage)
         )
     )
 
@@ -1077,7 +1091,7 @@ private fun liveStackAutoShaderFunctionFor(box: Box, target: StackAutoShaderTarg
     }
     val populations = stackAutoPopulations(box, name, kind)
     val state = stackAutoState(box, name, kind)
-    val live = StackAutoNumbers.compileLive(name, source, target.sampleTexture, target.entrypoint, populations, state)
+    val live = StackAutoNumbers.compileLive(name, source, target.sampleTexture, target.entrypoint, populations, state, stackAutoInvocationKey(kind))
     if (live == null) {
         // More numbers than the block holds: compiled as it always was, numbers baked in.
         val (glsl, report) = compileStackAutoShaderFunctionReporting(target, source, box, kind)

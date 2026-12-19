@@ -6,9 +6,22 @@ import afield.app.protocol.Execute
 import afield.app.protocol.ExecuteSymbol
 import afield.app.protocol.IsRunning
 import afield.app.protocol.Message
+import afield.app.protocol.Handled
 import afield.app.protocol.Metadata
+import afield.app.protocol.MojoDiagnosticsRequest
+import afield.app.protocol.MojoDiagnosticsResponse
+import afield.app.protocol.MojoEditorMarker
+import afield.app.protocol.MojoDefinitionResponse
+import afield.app.protocol.MojoDefinitionTarget
+import afield.app.protocol.MojoHoverResponse
+import afield.app.protocol.MojoPositionRequest
+import afield.app.protocol.MojoSignature
+import afield.app.protocol.MojoSignatureResponse
 import afield.app.protocol.Output
 import afield.app.protocol.payload
+import afield.app.protocol.SymbolContextRequest
+import afield.app.protocol.SymbolContextResponse
+import afield.app.protocol.handlers
 import afield.app.protocol.send
 import afield.app.server.thisSession
 import afield.document.graph.Box
@@ -30,6 +43,8 @@ import afield.runtime.lifecycle.inMain
 import afield.runtime.lifecycle.plugins
 import afield.runtime.registerMainLanguageRuntime
 import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 
@@ -121,7 +136,7 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
 
             val compiling = !MojoCompiler.isLoaded(module)
             if (compiling) inside.display("*mojo", status("compiling…"))
-            val build = withContext(Dispatchers.IO) { MojoCompiler.build(module).get() }
+            val build: MojoBuild = withContext(Dispatchers.IO) { MojoCompiler.build(module).get() }
 
             // Warnings first: errors painted after them stay visible.
             build.diagnostics.filter { it.kind == "warning" && it.line > 0 }.forEach { d ->
@@ -241,12 +256,31 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
         while (start > 0 && (code[start - 1].isLetterOrDigit() || code[start - 1] == '_')) start--
         val prefix = code.substring(start, cursor)
         val member = start > 0 && code[start - 1] == '.'
-        val candidates = MojoCatalog.complete(code, prefix, member)
-        if (candidates.isEmpty()) return
-        reply(Message("complete").payload(Completion(boundsStart = start, boundsEnd = cursor,
-            metadata = candidates.map { c ->
-                Metadata(icon = c.kind, tail = c.signature ?: c.kind, documentation = c.doc, text = c.name, displayText = c.name)
-            })))
+        // Off the socket's thread: the language server answers in about 0.1 s, or the catalog does after 1.5 s.
+        MojoLsp.executor.execute {
+            val server = if (MojoLsp.isAvailable) runCatching { MojoLsp.complete(inside.id, code, cursor) }.getOrNull() else null
+            val candidates = MojoCatalog.complete(code, prefix, member, server)
+            if (candidates.isEmpty()) return@execute
+            reply(Message("complete").payload(Completion(boundsStart = start, boundsEnd = cursor,
+                metadata = candidates.map { c ->
+                    Metadata(icon = c.kind, tail = c.signature ?: c.kind, documentation = c.doc, text = c.name, displayText = c.name)
+                })))
+        }
+    }
+
+    /**
+     * The editor's context badge for the name at the cursor: the language server's signature line for
+     * it (`def sq(x: Float64) -> Float64`, `var total: Float64`). Hovering the name shows the rest.
+     */
+    override fun describeSymbolContext(inside: Box, request: SymbolContextRequest): SymbolContextResponse {
+        if (!MojoLsp.isAvailable) return SymbolContextResponse()
+        val markdown = runCatching { MojoLsp.hover(inside.id, request.allCode, request.position) }.getOrNull()
+            ?: return SymbolContextResponse()
+        val signature = markdown.substringAfter("```mojo\n", "").substringBefore('\n').trim()
+            .removePrefix("(function) ").removePrefix("(variable) ").takeIf { it.isNotEmpty() }
+            ?: return SymbolContextResponse()
+        val escaped = signature.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        return SymbolContextResponse(symbol = signature, html = "<span style='font-family: var(--mono, monospace)'>$escaped</span>")
     }
 
     private fun clearErrorStatus(inside: Box, reply: (Message) -> Unit, originSession: io.ktor.websocket.WebSocketSession?) {
@@ -273,6 +307,74 @@ fun installMojoLanguage() {
             applyTopology = ::mojoTopologyNeedsUpdating,
         ),
     )
+    installMojoEditorHandlers()
+}
+
+/**
+ * The newest request each box's editor sent to have its code checked, by sequence number, so a check
+ * that newer typing overtook is skipped. Messages arrive out of order, so this is the highest seen,
+ * not the last.
+ */
+private val newestDiagnostics = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+/**
+ * `mojo-diagnostics` (as-you-type errors), `mojo-hover`, `mojo-signature` and `mojo-definition`, all
+ * answered by [MojoLsp] on its own thread. The editor sends the code it holds, which can be ahead
+ * of the box's `code` property.
+ */
+private fun installMojoEditorHandlers() {
+    handlers["mojo-diagnostics"] = mutableSetOf({ message, reply ->
+        val request = Json.decodeFromJsonElement<MojoDiagnosticsRequest>(message.payload!!)
+        newestDiagnostics.merge(request.uid, request.sequence, ::maxOf)
+        MojoLsp.executor.execute {
+            val response = when {
+                (newestDiagnostics[request.uid] ?: 0) > request.sequence -> MojoDiagnosticsResponse(request.uid, request.version, skipped = true)
+                !MojoLsp.isAvailable -> MojoDiagnosticsResponse(request.uid, request.version, available = false)
+                else -> {
+                    val found = runCatching { MojoLsp.diagnose(request.uid, request.code) }.getOrNull()
+                    if (found == null) MojoDiagnosticsResponse(request.uid, request.version, skipped = true)
+                    else MojoDiagnosticsResponse(request.uid, request.version, found.map {
+                        MojoEditorMarker(it.line, it.column, it.endColumn, it.message, it.kind)
+                    })
+                }
+            }
+            reply(Message("mojo-diagnostics").payload(response))
+        }
+        Handled.yes
+    })
+    handlers["mojo-hover"] = mutableSetOf({ message, reply ->
+        val request = Json.decodeFromJsonElement<MojoPositionRequest>(message.payload!!)
+        MojoLsp.executor.execute {
+            val markdown = if (MojoLsp.isAvailable) runCatching { MojoLsp.hover(request.uid, request.code, request.position) }.getOrNull() else null
+            reply(Message("mojo-hover").payload(MojoHoverResponse(request.uid, request.position, markdown.orEmpty())))
+        }
+        Handled.yes
+    })
+    handlers["mojo-signature"] = mutableSetOf({ message, reply ->
+        val request = Json.decodeFromJsonElement<MojoPositionRequest>(message.payload!!)
+        MojoLsp.executor.execute {
+            val help = if (MojoLsp.isAvailable) runCatching { MojoLsp.signatureHelp(request.uid, request.code, request.position) }.getOrNull() else null
+            reply(Message("mojo-signature").payload(MojoSignatureResponse(
+                request.uid, request.position,
+                signatures = help?.signatures.orEmpty().map { s -> MojoSignature(s.label, s.documentation, s.parameters.map { listOf(it.first, it.second) }) },
+                activeSignature = help?.active ?: 0,
+                activeParameter = help?.activeParameter ?: 0,
+            )))
+        }
+        Handled.yes
+    })
+    handlers["mojo-definition"] = mutableSetOf({ message, reply ->
+        val request = Json.decodeFromJsonElement<MojoPositionRequest>(message.payload!!)
+        MojoLsp.executor.execute {
+            val targets = if (MojoLsp.isAvailable) runCatching { MojoLsp.definition(request.uid, request.code, request.position) }.getOrNull().orEmpty() else emptyList()
+            reply(Message("mojo-definition").payload(MojoDefinitionResponse(
+                request.uid, request.position,
+                targets = targets.map { MojoDefinitionTarget(it.inBox, it.line, it.column, it.endColumn) },
+                prelude = if (targets.any { !it.inBox }) MojoLsp.preludeText else "",
+            )))
+        }
+        Handled.yes
+    })
 }
 
 @RunsAt(plugins)

@@ -86,14 +86,16 @@ class StackSLCpuWordCoverageTest {
                     prefix = "program",
                     includeHeader = false,
                     declareSamplers = false,
-                    sampleTextures = sampleTextures
+                    sampleTextures = sampleTextures,
+                    // The random words hash the invocation's key, which `substituteSlot` defines for the CPU.
+                    invocationKey = afield.lang.stacksl.STACKSL_INVOCATION_KEY_CALL
                 )
             )
             if (!result.ok) {
                 didNotCompile[word] = result.diagnostics.joinToString("; ")
                 return@forEach
             }
-            val expanded = template.replace("{{ stack.auto.program }}", result.glsl)
+            val expanded = StackSLCpu.substituteSlot(template, result.glsl)
             runCatching {
                 StackSLCpu.renderFragment(
                     expanded,
@@ -136,7 +138,9 @@ class StackSLCpuWordCoverageTest {
                     prefix = "program",
                     includeHeader = false,
                     declareSamplers = false,
-                    sampleTextures = sampleTextures
+                    sampleTextures = sampleTextures,
+                    // The random words hash the invocation's key, which `substituteSlot` defines for the CPU.
+                    invocationKey = afield.lang.stacksl.STACKSL_INVOCATION_KEY_CALL
                 )
             )
             if (!result.ok) return@forEach
@@ -144,7 +148,9 @@ class StackSLCpuWordCoverageTest {
             // scan reads `F1 (` in it as a call to an unimplemented builtin named `F1` — a false
             // positive that says nothing about the backend and would have to be suppressed by
             // name, which is how a guard starts accumulating exceptions instead of signal.
-            val glsl = commentRegex.replace(result.glsl, " ")
+            // Through `substituteSlot`, so the GLSL is what the CPU backend runs: a random word's call to the
+            // host's `fieldInvocationKey()` comes with the CPU's definition of it.
+            val glsl = commentRegex.replace(StackSLCpu.substituteSlot("{{ stack.auto.program }}", result.glsl), " ")
             val defined = Regex("""\b(?:void|float|u?int|bool|[iub]?vec[234]|mat[234])\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(""")
                 .findAll(glsl).map { it.groupValues[1] }.toSet()
             callRegex.findAll(glsl).map { it.groupValues[1] }.forEach { name ->

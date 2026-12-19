@@ -600,7 +600,8 @@ function lazyDetails(key, state, summary, build, { open = false, cls = "" } = {}
 
 function execCommand(item) {
   const inner = /^\/bin\/(?:zsh|bash|sh) -l?c (['"])([\s\S]*)\1 in (\S+)$/.exec(item.command.trim());
-  return inner ? inner[2] : item.command;
+  // A header always ends " in <cwd>" (it is how the reader finds the header's end); it says nothing.
+  return inner ? inner[2] : item.command.replace(/ in \/\S*$/, "");
 }
 
 function execSummary(item) {

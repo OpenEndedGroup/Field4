@@ -55,7 +55,7 @@ call to `registerMainLanguageRuntime`:
 | `lua` | `LuaExecution` | `src/jvmMain/kotlin/afield/lang/lua/LuaLanguage.kt:71` | `class LuaExecution` |
 | `csound` | `CsoundExecution` | `src/jvmMain/kotlin/afield/audio/csound/CsoundLanguage.kt:59` | `class CsoundExecution` |
 | `postscript` | `PostScriptExecution` | `src/jvmMain/kotlin/afield/lang/postscript/PostScriptLanguage.kt:43` | `class PostScriptExecution` |
-| `mojo` | `MojoExecution` | `src/jvmMain/kotlin/afield/lang/mojo/MojoLanguage.kt:66` | `class MojoExecution` |
+| `mojo` | `MojoExecution` | `src/jvmMain/kotlin/afield/lang/mojo/MojoLanguage.kt:81` | `class MojoExecution` |
 
 and the `registerMainLanguageRuntime` call each one makes:
 
@@ -74,7 +74,7 @@ and the `registerMainLanguageRuntime` call each one makes:
 | `lua` | `src/jvmMain/kotlin/afield/lang/lua/LuaLanguage.kt:478` | `id = "lua"` |
 | `csound` | `src/jvmMain/kotlin/afield/audio/csound/CsoundLanguage.kt:341` | `id = "csound"` |
 | `postscript` | `src/jvmMain/kotlin/afield/lang/postscript/PostScriptLanguage.kt:129` | `id = "postscript"` |
-| `mojo` | `src/jvmMain/kotlin/afield/lang/mojo/MojoLanguage.kt:269` | `id = "mojo"` |
+| `mojo` | `src/jvmMain/kotlin/afield/lang/mojo/MojoLanguage.kt:303` | `id = "mojo"` |
 
 Kotlin is the default and is the *absence* of an entry: `mainLanguage = null` means Kotlin
 (`MainLanguageRegistry.kt:51-56`), so there is no `KotlinExecution` runtime registered here.

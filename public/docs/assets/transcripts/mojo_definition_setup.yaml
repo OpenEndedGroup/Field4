@@ -1,0 +1,23 @@
+name: mojo_definition_setup
+description: >
+  Setup for the mojo.md Go to definition capture: one Mojo box whose code uses the prelude's Lines.
+  A capture=ui fence drives the live editor and creates no boxes of its own, so the box is made here.
+operations:
+  - create:
+      box: mojo_definition
+      name: rose
+      frame: { x: 80, y: 80, w: 640, h: 220 }
+      properties:
+        code_language: Mojo
+        code: |
+          from std.math import sin, cos, pi
+
+          def rose(k: Float64, n: Int) -> Lines:
+              var l = Lines()
+              for i in range(n + 1):
+                  var a = 2 * pi * Float64(i) / Float64(n)
+                  var r = 120 * cos(k * a)
+                  l.line_to(150 + r * cos(a), 150 + r * sin(a))
+              return l^
+
+          show(rose(4, 1000))

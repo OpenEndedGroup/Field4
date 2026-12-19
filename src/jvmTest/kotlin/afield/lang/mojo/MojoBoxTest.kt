@@ -302,4 +302,94 @@ class MojoBoxTest {
         MojoCompiler.release(second)
         assertTrue(second.unloaded)
     }
+
+    @Test
+    fun theLanguageServerCompletesWhatTheBoxCanReach() {
+        needsMojo()
+        Assume.assumeTrue("mojo-lsp-server is not next to mojo", MojoLsp.isAvailable)
+        fun offered(marked: String): List<String> {
+            val cursor = marked.indexOf('|')
+            val code = marked.replace("|", "")
+            var start = cursor
+            while (start > 0 && (code[start - 1].isLetterOrDigit() || code[start - 1] == '_')) start--
+            val server = assertNotNull(MojoLsp.complete("mojo-lsp-test", code, cursor), "the server answered")
+            return MojoCatalog.complete(code, code.substring(start, cursor), start > 0 && code[start - 1] == '.', server).map { it.name }
+        }
+        // Top-level statements: the server is sent the translated module, the cursor moved into __field_main.
+        val drawing = offered("var l = Lines()\nl.|\nshow(l)\n")
+        assertTrue("move_to" in drawing && "circle" in drawing && "thickness" in drawing, "Lines' members: $drawing")
+        assertTrue(drawing.none { it.startsWith("_") }, "private and dunder members are left out: $drawing")
+        assertEquals(listOf("fill"), offered("var b = buffer(\"x\", 4)\nb.fi|"), "a typed prefix narrows the members")
+        assertTrue("upper" in offered("def main():\n    var s = String(\"hi\")\n    s.up|\n"), "the standard library's types")
+        assertTrue("step_index" in offered("for step_index in range(3):\n    print(step_|)\n"), "the box's own names in scope")
+        // A half-typed name inside a function body once crashed the server on its second parse; it answers each time now.
+        repeat(3) { assertTrue("total_count" in offered("def f():\n    var total_count = 3\n    var y = total_|\n")) }
+    }
+
+    @Test
+    fun theLanguageServerUnderlinesErrorsAndDescribesNamesOnTheBoxsLines() {
+        needsMojo()
+        Assume.assumeTrue("mojo-lsp-server is not next to mojo", MojoLsp.isAvailable)
+        // Top-level lines move into the generated main, four spaces further in: the columns must come back.
+        val code = "var total = 0.0\nprint(total, undefined_thing)\nvar n: Int = \"nope\"\n"
+        val found = assertNotNull(MojoLsp.diagnose("mojo-lsp-diagnostics", code), "the server answered")
+        val unknown = assertNotNull(found.singleOrNull { "undefined_thing" in it.message }, "the unknown name: $found")
+        assertEquals("error", unknown.kind)
+        assertEquals(2, unknown.line)
+        assertEquals("print(total, ".length + 1, unknown.column)
+        assertEquals("print(total, undefined_thing".length + 1, unknown.endColumn)
+        assertTrue(found.any { it.line == 3 && "convert" in it.message }, "the type error on line 3: $found")
+        // Fixed code clears them; asking twice about the same code does not re-send it.
+        repeat(2) { assertEquals(emptyList(), MojoLsp.diagnose("mojo-lsp-diagnostics", "var total = 0.0\nprint(total)\n")) }
+
+        val described = "def sq(x: Float64) -> Float64:\n    \"\"\"Squares x.\"\"\"\n    return x * x\n\nvar l = Lines()\nprint(sq(2.0))\n"
+        val onSq = assertNotNull(MojoLsp.hover("mojo-lsp-hover", described, described.lastIndexOf("sq(") + 1), "hover on the box's own def")
+        assertTrue("def sq(x: Float64) -> Float64" in onSq && "Squares x." in onSq, onSq)
+        val onLines = assertNotNull(MojoLsp.hover("mojo-lsp-hover", described, described.indexOf("Lines") + 2), "hover on a prelude struct")
+        assertTrue("struct Lines" in onLines && "show(lines)" in onLines, "the prelude's docstring: $onLines")
+    }
+
+    @Test
+    fun theLanguageServerGivesSignaturesAndDefinitionsOnTheBoxsLines() {
+        needsMojo()
+        Assume.assumeTrue("mojo-lsp-server is not next to mojo", MojoLsp.isAvailable)
+        val head = "def sq(x: Float64, scale: Float64 = 1.0) -> Float64:\n    \"\"\"Squares x, scaled.\"\"\"\n    return x * x * scale\n\nvar l = Lines()\n"
+        fun signatures(marked: String) = (head + marked).let { MojoLsp.signatureHelp("mojo-lsp-signature", it.replace("|", ""), it.indexOf('|')) }
+
+        // Monaco closes `(` as it is typed: a top-level call, moved into the generated main.
+        val second = assertNotNull(signatures("var y = sq(2.0, |)\n"), "signatures for the box's own def")
+        val sq = second.signatures[second.active]
+        assertEquals("def sq(x: Float64, scale: Float64 = 1) -> Float64", sq.label)
+        assertEquals("scale: Float64 = 1", sq.label.substring(sq.parameters[second.activeParameter].first, sq.parameters[second.activeParameter].second))
+        assertTrue("### function" !in sq.documentation && "```" !in sq.documentation, "no heading, no label repeated: ${sq.documentation}")
+        // A method: `mut self` is parameter 0, so the cursor in the first argument is parameter 1.
+        val circle = assertNotNull(signatures("l.circle(|)\n"))
+        assertEquals("x: Float64", circle.signatures[circle.active].let { it.label.substring(it.parameters[circle.activeParameter].first, it.parameters[circle.activeParameter].second) })
+        // A line left open is closed for the question.
+        assertEquals("def sq(x: Float64, scale: Float64 = 1) -> Float64", assertNotNull(signatures("var z = sq(|\n"), "an unclosed call").signatures[0].label)
+        assertEquals("a(b(c))", MojoLsp.closedLine("a(b(c", 4))
+        assertEquals(null, MojoLsp.closedLine("a(b)", 2))
+
+        fun definition(marked: String, at: String) = (head + marked).let {
+            MojoLsp.definition("mojo-lsp-definition", it.replace("|", ""), it.replace("|", "").lastIndexOf(at) + 1).orEmpty()
+        }
+        val code = "var total = sq(3.0)\nprint(total)\n"
+        assertEquals(listOf(MojoLsp.Target(true, 1, 5, 7)), definition(code, "sq("), "the box's own def, on its box line and columns")
+        assertEquals(listOf(MojoLsp.Target(true, 6, 5, 10)), definition(code, "total)"), "a top-level variable, back on its box line")
+        val lines = definition(code, "Lines").single()
+        assertTrue(!lines.inBox && MojoLsp.preludeText.lines()[lines.line - 1].substring(lines.column - 1, lines.endColumn - 1) == "Lines", "the prelude's struct Lines: $lines")
+        assertEquals(emptyList(), definition("from std.math import sin\nprint(sin(1.0))\n", "sin("), "the standard library ships compiled: nothing to go to")
+    }
+
+    @Test
+    fun aResizedBufferKeepsWhatFitsAndTheSameHandle() {
+        val held = mojoBuffer("mojo-test-resize", 4).also { it.copyFrom(floatArrayOf(1f, 2f, 3f, 4f)) }
+        val before = held.segment
+        val grown = mojoBuffer("mojo-test-resize", 6)
+        assertTrue(grown === held, "a resize keeps the buffer object, so a Kotlin box holding it follows")
+        assertEquals(listOf(1f, 2f, 3f, 4f, 0f, 0f), held.toFloatArray().toList(), "what fits is kept, the rest is zero")
+        assertEquals(1f, before.getAtIndex(java.lang.foreign.ValueLayout.JAVA_FLOAT, 0), "the old memory is retired, not freed")
+        mojoBuffer("mojo-test-resize", 2)
+        assertEquals(listOf(1f, 2f), held.toFloatArray().toList())
+    }
 }

@@ -559,6 +559,10 @@ class FieldApiCorsExposureTest {
             "POST /api/open-external" to "loopback + same-site",
             // /llms.html (llmsPage.kt): registers and signs in the models every routine and AI4 use asks.
             "POST /api/llms/action" to "loopback + same-site",
+            // /welcome Voice panel (voicePage.kt): saves voice settings and starts node/python helpers
+            // on this machine, so it keeps the same loopback + same-site boundary.
+            "POST /api/voice-control" to "loopback + same-site",
+            "POST /api/voice-settings" to "loopback + same-site",
             "POST /api/duplicate-document" to "none",
             // The one route whose openness is a feature: the offline viewer POSTs here from
             // whatever origin its bundle was served from, which is why anyHost() stands.

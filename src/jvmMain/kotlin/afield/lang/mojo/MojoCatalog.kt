@@ -12,6 +12,9 @@ data class MojoCompletion(val name: String, val kind: String, val signature: Str
  * `var`, `comptime`), Field's prelude (`field.mojo`), and a short list of Mojo's keywords and the
  * standard-library names a box reaches for most. After a `.`, the members of the prelude's `Buffer`
  * and `Lines` and the commonest `List`, `String` and `SIMD` methods.
+ *
+ * With Mojo's language server ([MojoLsp]) answering, its members replace the list after a `.` and its
+ * names join the list otherwise; this catalog then supplies the documentation for the names it knows.
  */
 object MojoCatalog {
 
@@ -88,12 +91,27 @@ object MojoCatalog {
     private val DECLARED = Regex("""^\s*(?:def|struct|trait|enum|union|comptime|var)\s+([A-Za-z_]\w*)""", RegexOption.MULTILINE)
 
     /** Completions for [prefix] in [code]; [member] when the word follows a `.`. */
-    fun complete(code: String, prefix: String, member: Boolean): List<MojoCompletion> {
+    fun complete(code: String, prefix: String, member: Boolean, server: List<MojoLsp.Item>? = null): List<MojoCompletion> {
         val pool = if (member) MEMBERS else {
             val own = DECLARED.findAll(code).map { it.groupValues[1] }.filter { !it.startsWith("__field") }.distinct()
                 .map { MojoCompletion(it, "value", null, "declared in this box") }.toList()
             own + PRELUDE + STDLIB + KEYWORDS.map { MojoCompletion(it, "keyword", null, "Mojo keyword") }
         }
-        return pool.filter { it.name.startsWith(prefix) && it.name != prefix }.distinctBy { it.name }
+        val listed = pool.filter { it.name.startsWith(prefix) && it.name != prefix }.distinctBy { it.name }
+        if (server.isNullOrEmpty()) return listed
+        // The server knows the real members and what is in scope; the catalog knows what they mean.
+        val documented = (if (member) MEMBERS else PRELUDE + STDLIB).associateBy { it.name }
+        val offered = server.asSequence()
+            .filter { it.label.startsWith(prefix) && it.label != prefix }
+            .filter { prefix.startsWith("_") || !it.label.startsWith("_") }
+            .filter { it.label !in SERVER_NOISE }
+            // Methods and fields first, then types and the rest, CONSTANTS last; the server's order within each.
+            .sortedBy { when { it.label.none { c -> c.isLowerCase() } -> 2; it.kind in setOf(2, 3, 4, 5, 10) -> 0; else -> 1 } }
+            .map { documented[it.label] ?: MojoCompletion(it.label, MojoLsp.kindName(it.kind), null, "") }
+            .toList()
+        return (if (member) offered else listed + offered).distinctBy { it.name }
     }
+
+    /** Names the server offers that a box never writes: the implicit `std`, and what the prelude imports for itself. */
+    private val SERVER_NOISE = setOf("std", "initialize_runtime")
 }

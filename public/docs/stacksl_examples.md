@@ -1776,6 +1776,68 @@ module to see it.
 
 </div>
 
+## Random numbers
+
+Every pixel, vertex or particle can draw numbers of its own. `rand` draws again each frame and `Rand`
+draws once and keeps it, so a shimmer is lowercase and a per-particle trait is capitalised. The
+[random word reference](stacksl_cheatsheet.md#random-numbers) lists all of them; this section shows
+how they behave over time and how to put one into an expression you already have.
+
+The figure runs four programs at two moments a twentieth of a second apart, the top row and the
+middle row, and the bottom row is the difference between them. `rand x` (first column) drew again
+everywhere. `Rand x` (second) did not change at all. `0.5 hold x` (third) draws again every half
+second, each invocation at its own moment, so about a tenth of the pixels changed. `2 wander x`
+(fourth) glides, so every pixel changed a little and none jumped.
+
+![Four columns of grey pixel noise in three rows. In the first column the top and middle squares are different noise and the bottom square, their difference, is noise too. In the second column the top and middle squares are the same and the bottom square is black. In the third the bottom square is black with a sparse scatter of bright pixels. In the fourth the bottom square is a faint, even dark grey](assets/stacksl/stacksl-random-frames.png)
+
+To make one term of an expression random, put a suffix on it. This particle force has a fixed
+strength of 0.4; the second line gives every particle a strength of its own between 0 and 0.4, drawn
+once, because the suffix is a capital:
+
+```diffstatic {data-lang=stacksl}
+input xyz 0.8 * curl3 xyz 0.4 *
+input xyz 0.8 * curl3 xyz 0.4.R *
+```
+
+`0.4.r` would draw again every frame instead. The suffix works on any token, a mark or a word as well
+as a number. Here it scales the force stored in a mark:
+
+```diffstatic {data-lang=stacksl}
+input xyz 0.8 * curl3 xyz >force <force.R
+```
+
+For a draw between two numbers, write the range. This gives each particle a fixed size between 0.4
+and 1.0:
+
+```diffstatic {data-lang=stacksl}
+0.4..1.0.R
+```
+
+For particles, the shapes are the ones you need most: `sphere` is a direction, `ball` a point
+inside the unit ball, and `disc` a point inside the unit disc. This velocity sends every particle off
+in its own fixed direction at its own speed:
+
+```diffstatic {data-lang=stacksl}
+Sphere 0.5..2.0.R *
+```
+
+Two terms that should agree draw from one named stream. A stream is the same number wherever the key
+is the same, so two slots of one compute shader, or a vertex shader that defines `FIELD_INVOCATION_ID`
+as the particle's index, agree. Here the colour reads the stream the velocity drew from, so the fastest
+particles are also the brightest:
+
+```diffstatic {data-lang=stacksl}
+Sphere 0.5..2.0.R@1 *
+white 0.5..2.0.R@1 0.5 * *
+```
+
+Random words combine with the [population statistics](#population-statistics) and with [state from
+frame to frame](#state-from-frame-to-frame). `1.R .>p90` lights exactly a tenth of the particles, the
+same tenth every frame. `rand 0.1 0.1 follow` is a random signal per particle, smoothed over frames.
+`input length pdraw` gives each particle a speed drawn from the speeds all the particles had last
+frame.
+
 ## Volumetric noise
 
 The [volumetric word reference](stacksl_cheatsheet.md#volumetric-noise) records arities, defaults and output channels. The examples here show how those channels behave in a volume.
@@ -2053,6 +2115,13 @@ Phase noise:
 
 ```diffstatic {data-lang=stacksl}
 qnoise phnoise phrot
+```
+
+Random numbers (capitalise a generator for its fixed form: `Rand`, `Gauss`, `Coin`):
+
+```diffstatic {data-lang=stacksl}
+rand jitter gauss expo poisson coin dice either sphere ball disc
+hold wander walk id pquant pdraw pnormal
 ```
 
 Word references:
