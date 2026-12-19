@@ -1,16 +1,17 @@
 # Optimal Transport
 
 Optimal transport asks how to move one set of points onto another at the least total cost: which
-source goes to which target, or how much of each source goes to each target. Field has three
+source goes to which target, or how much of each source goes to each target. Field has four
 solvers for it, all in `afield.geometry.spatial`, and they answer slightly different questions:
 
 | | answers | sizes | cost |
 | --- | --- | --- | --- |
 | `assignment` | which target each source goes to, exactly | two sets of the same size | `O(n³)`: hundreds to a few thousand points |
 | `matchPoints` | the same, approximately | the same size, 2D or 3D | `O(n log n)`: a million points a side |
+| `matchPointsExact` | the same, exactly, with a certificate | the same size, 2D or 3D | about 1 s at 10,000 points, 20 s at 100,000, 10 minutes at a million |
 | `sinkhorn` | how much of each source goes to each target | any sizes, any weights | `O(n·m)` per iteration |
 
-All three use squared distance as the cost when they are given points, which is the cost that makes
+All of them use squared distance as the cost when they are given points, which is the cost that makes
 the answer move things in straight lines without crossings.
 
 ## Matching two sets one to one
@@ -122,6 +123,113 @@ To morph, interpolate each source toward `partner[i]`, as the halfway frame does
 pairing is one to one, every particle arrives at a different point of the new shape.
 `BspOt3D.match(fromXyz, toXyz)` takes the same clouds as packed `FloatArray` triples, the layout
 of a particle buffer, and returns the same `targetOfSource` permutation.
+
+## Exact matching for large clouds
+
+`matchPointsExact` gives the answer `assignment` would give, for clouds far too big for it: it takes
+the `matchPoints` pairing and repairs it until it is optimal. It also says how sure it is. Alongside
+the pairing it returns a lower bound on what *any* pairing could cost, `result.dualBound`, and
+`result.gap`, the difference, is the most the answer can be above the best possible. That is
+measured, not estimated. It stops once the gap is below a billionth of the cost (`tolerance`).
+
+Being exact matters most when the points move. Here a lit sphere and a five-petalled flower are each
+stippled into 6000 dots with [`stipple`](stipple_transport.md), and every dot flies to its partner.
+Each dot is coloured by where it starts, and both pictures are caught halfway:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/optimal_transport/exact_morph.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" name="optimal-transport-exact-morph" alt="two five-petalled flowers of coloured dots, halfway between a stippled sphere and a stippled flower. The left one, matched exactly, is evenly spaced, with colours in clean sectors. The right one, matched by BSP-OT, is clumped and torn in places, with flecks of the wrong colour. Under them a line falls steadily from about minus 1.5 to minus 9: the logarithm of the relative gap after each phase of the repair"}
+// A lit sphere and a five-petalled flower, each stippled into 6000 dots, then flown from one to the
+// other: on the left by the exact matching, on the right by BSP-OT. Both are caught halfway.
+val size = 360
+fun picture(tone: (Double, Double) -> Double) =
+    Img.generate(size, size) { x, y -> tone(x / (size / 2.0) - 1, y / (size / 2.0) - 1).toFloat() }
+
+val sphere = picture { x, y ->
+    val r2 = (x * x + y * y) / 0.8
+    if (r2 < 1) 0.05 + 0.95 * max(0.0, -0.5 * x - 0.6 * y + 0.6 * sqrt(1 - r2)) else 1.0
+}
+val flower = picture { x, y ->
+    val r = sqrt(x * x + y * y)
+    val edge = 0.5 + 0.38 * cos(5 * atan2(y, x))
+    if (r < edge) 0.1 + 0.8 * r / edge else 1.0
+}
+val from = sphere.stipple(6000, iterations = 12, invert = true)
+val to = flower.stipple(6000, iterations = 12, invert = true)
+
+val exact = matchPointsExact(from, to)
+val bsp = matchPoints(from, to)
+println("BSP-OT: ${(bsp.squaredCost / 6000).f2} mean squared travel")
+println("exact:  ${exact.meanSquaredDistance.f2}, at most ${exact.gap.f6} above the best possible, in ${exact.millis.f0} ms")
+
+// Each dot is coloured by where it starts, by angle around the sphere's centre, so a dot that
+// crosses its neighbours' paths shows up as a fleck of the wrong colour.
+fun hue(p: Vec2) = okhsl(atan2(p.y - size / 2.0, p.x - size / 2.0) * 180 / PI + 360, 0.9, 0.68)
+val pixels = IntArray(2 * size * size) { 0xff14161c.toInt() }
+fun draw(partner: IntArray, left: Int, t: Double) {
+    for (i in from.indices) {
+        val a = from[i]
+        val b = to[partner[i]]
+        val x = (a.x + (b.x - a.x) * t).toInt()
+        val y = (a.y + (b.y - a.y) * t).toInt()
+        val c = hue(a)
+        val argb = (0xff shl 24) or ((c.x * 255).toInt().coerceIn(0, 255) shl 16) or
+            ((c.y * 255).toInt().coerceIn(0, 255) shl 8) or (c.z * 255).toInt().coerceIn(0, 255)
+        for (dy in 0..1) for (dx in 0..1) {
+            val px = x + dx
+            val py = y + dy
+            if (px in 0 until size && py in 0 until size) pixels[py * 2 * size + left + px] = argb
+        }
+    }
+}
+draw(exact.targetOfSource, 0, 0.5)
+draw(bsp.targetOfSource, size, 0.5)
+showImage(pixels, 2 * size, size, channel = "halfway")
+
+// The certificate as the repair goes: the most each phase's assignment can exceed the optimum,
+// relative to its cost. Phase 0 is the BSP-OT start, measured against the final dual bound.
+val gaps = listOf((exact.startCost - exact.dualBound) / exact.dualBound) + exact.phases.map { it.gap / it.primal }
+showSignals(
+    "log₁₀ relative gap" to gaps.map { log10(max(it, 1e-16)) },
+    x = gaps.indices.toList(),
+    channel = "gap",
+    xTitle = "ε phase (0 is the BSP-OT start)",
+    height = 220,
+)
+```
+
+The exact flight keeps the even spacing of a stipple the whole way, because no two dots' paths cross;
+BSP-OT's pairing is 3.8% longer, and where its dots cross they clump and leave holes. The plot under
+the pictures is the certificate as the repair goes. Phase 0 is the BSP-OT pairing, measured against
+the final bound; each later phase shrinks the gap by about a factor of six, and the last leaves it at
+about a billionth of the cost. The run prints the gap in squared pixels.
+
+The repair works on the dual of the matching problem: a price on every target. Prices that are
+consistent with every possible pair prove a lower bound on every pairing, and a pairing in which each
+source takes its cheapest target at those prices is optimal. `matchPointsExact` starts with prices
+read off the BSP-OT pairing, lets sources bid for a handful of targets near their BSP-OT partner,
+and checks each round against *all* targets with a k-d tree, adding any target the handful missed.
+Measured on two clouds of uniform random points, one shifted by a quarter of its width, on an
+Apple-silicon laptop that was busy with other builds:
+
+| points | BSP-OT, mean squared travel above the optimum | certified relative gap | time |
+| --- | --- | --- | --- |
+| 10,000 | 0.15% | 9 × 10⁻¹⁰ | 1.1 s |
+| 100,000 | 0.024% | 8 × 10⁻¹⁰ | 19 s |
+| 1,000,000 | 0.0038% | 6 × 10⁻¹⁰ | 9.5 minutes |
+
+The jvmTest `ExactOtTest` checks it against `assignment` on random clouds of up to 600 points and
+prints that table again from its own run. Give it two lists of `Vec3` and it matches in space, starting
+from the 3D `matchPoints`. `result.sourcePotential` and `result.targetPotential` are the certificate
+itself, if you want to check it: `u[i] + v[j]` never exceeds the squared distance from source `i` to
+target `j`. Both demos, the halfway picture and the flight back and forth for ever, are in one
+document: [optimal_transport_exact](offline.html?file=assets/optimal_transport_exact/metadata.edn).
+
+??? aside "Where the method comes from"
+    The approach, an approximate bijection repaired over a sparse candidate graph with dual
+    information, follows Genest and Coeurjolly, [Scalable Exact Optimal Transport
+    Assignments](https://arxiv.org/abs/2612.22399) (2026). This is built from the paper's
+    description, not its code, and the timings above are this implementation's, not the paper's.
+    The details (warm prices integrated from the BSP-OT displacements, an ε-scaling auction, a
+    pricing query with the prices' linear slope taken out) are in `dev_docs/EXACT_OT.md`.
 
 ## Moving mass: Sinkhorn
 
