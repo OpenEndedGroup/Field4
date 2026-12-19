@@ -1,12 +1,12 @@
 name: sound_shapes
-description: 'The shape of a sound: a tracked .wav (WavFloatArrayLoader) delay-embedded in 8 dimensions by TopoSplats.takens, projected to 3D by PCA and drawn as neighbourhood-fitted needle splats (TopoSplats.fit, after Topo-GS). Box 1 is the flute with a lag slider and the clip in a variable; box 2 draws a modelled tabla stroke and a modelled piano note side by side. Pure CPU, drawn by SplatRaster. Docs page: public/docs/chain_sound_shapes.md.'
+description: 'The shape of a sound: a tracked .wav (WavFloatArrayLoader) delay-embedded in 8 dimensions by TopoSplats.takens, projected to 3D by PCA and drawn as neighbourhood-fitted needle splats (TopoSplats.fit, after Topo-GS). Box 1 is a modelled tabla stroke with a lag slider and the clip in a variable; box 2 draws the tabla stroke and a modelled piano note. Pure CPU, drawn by SplatRaster. Docs page: public/docs/chain_sound_shapes.md.'
 docs:
 - page: chain_sound_shapes.md
   why: The page walks the route from a .wav to the splat picture, compares three instruments and explains the lag.
 operations:
 - create:
     box: sound_shapes_lag
-    name: "1 - a flute note's shape (drag the lag)"
+    name: "1 - a drum stroke's shape (drag the lag)"
     frame:
       x: 60.0
       y: 60.0
@@ -16,10 +16,10 @@ operations:
       code: |
         import afield.audio.engine.WavFloatArrayLoader
 
-        // Point this at any .wav; the loudest 1500 samples are drawn.
-        val clip = "public/docs/assets/waveform_morph/flute-source.wav"
+        // Point this at any .wav; the loudest 3000 samples are drawn.
+        val clip = "public/docs/assets/eigendrum/disk-syahi.wav"
         val wav = WavFloatArrayLoader.loadWavToFloatArray(clip)
-        val count = 1500
+        val count = 3000
         val start = TopoSplats.loudest(wav.samples, count)
 
         fun draw(lag: Int) {
@@ -28,8 +28,8 @@ operations:
             val fit = TopoSplats.fit(sound.high, layout, TopoSplats.knn(sound.high, 6, window = 4), surface = 0.0, scale = 0.7)
             showImage(TopoSplats.render(TopoSplats.pack(fit, sound.t), sound.size, Vector3f(0f, 0f, 3.4f), 720, 540), 720, 540, channel = "shape")
         }
-        slider("lag (samples)", 1.0, 24.0, 1.0, 4.0, channel = "lag") { draw(it.toInt()) }
-        draw(4)
+        slider("lag (samples)", 1.0, 48.0, 1.0, 10.0, channel = "lag") { draw(it.toInt()) }
+        draw(10)
 - create:
     box: sound_shapes_instruments
     name: "2 - a tabla stroke and a piano note"
