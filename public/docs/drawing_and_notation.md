@@ -138,8 +138,8 @@ notation {
         rect(740, 300, 180, 30, name = "E4", fill = "#2f9e44", fillStyle = "cross-hatch")
     }
     group {
-        ellipse(80, 500, 60, 40, fill = "#ffc9c9", opacity = 60)
-        diamond(150, 495, 60, 50, fill = "#ffc9c9", opacity = 60)
+        ellipse(80, 500, 60, 40, fill = "#c2255c", opacity = 60)
+        diamond(150, 495, 60, 50, fill = "#c2255c", opacity = 60)
     }
 }
 ```
@@ -204,10 +204,10 @@ notation {
     rect(20, 640, 1360, 22, name = "floor", fill = "#868e96", fillStyle = "hachure")
 
     // a flowchart, hanging from a nail at (820, 40)
-    val idea = rect(900, 90, 140, 60, label = "idea", fill = "#ffec99", fillStyle = "solid")
-    val plan = rect(1060, 170, 140, 60, label = "plan", fill = "#a5d8ff", fillStyle = "solid")
-    val build = diamond(1180, 250, 150, 90, label = "build?", fill = "#b2f2bb", fillStyle = "solid")
-    val ship = ellipse(1230, 380, 130, 70, label = "ship", fill = "#ffc9c9", fillStyle = "solid")
+    val idea = rect(900, 90, 140, 60, label = "idea", fill = "#e8590c", fillStyle = "solid")
+    val plan = rect(1060, 170, 140, 60, label = "plan", fill = "#1971c2", fillStyle = "solid")
+    val build = diamond(1180, 250, 150, 90, label = "build?", fill = "#2f9e44", fillStyle = "solid")
+    val ship = ellipse(1230, 380, 130, 70, label = "ship", fill = "#c2255c", fillStyle = "solid")
     arrow(vec(820, 40), idea)
     arrow(idea, plan)
     arrow(plan, build)
@@ -243,6 +243,8 @@ ui.click("notation_gravity_fall")
 ui.pause(300)
 ui.eval("window.globalEditor.focus(); return 1")
 ui.press("Alt+ArrowUp")
+ui.pause(200)
+ui.eval("window.hideMonaco(); return true")
 ui.pause(6000)
 ```
 

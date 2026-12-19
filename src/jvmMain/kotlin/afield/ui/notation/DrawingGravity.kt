@@ -3,6 +3,7 @@ package afield.ui.notation
 import afield.app.protocol.Rect
 import afield.app.server.SessionInformation
 import afield.document.graph.Box
+import afield.document.graph.doResync
 import afield.document.graph.registerStopHook
 import afield.math.linalg.Vec2
 import afield.math.linalg.vec
@@ -315,9 +316,13 @@ class DrawingPhysics(
         val id = a.string("id") ?: return null
         val pts = a.worldPoints()
         if (pts.size < 2) return null
-        val s = pts.first(); val t = pts.last()
-        val endA = end(a, "startBinding", "fieldStart", s)
-        val endB = end(a, "endBinding", "fieldEnd", t)
+        var s = pts.first(); var t = pts.last()
+        var endA = end(a, "startBinding", "fieldStart", s)
+        var endB = end(a, "endBinding", "fieldEnd", t)
+        // Excalidraw binds an arrow a gap short of the shape's box, which for a diamond or an ellipse is
+        // in thin air: move each bound end onto the shape itself, so the rope pulls on what it is drawn to.
+        endA.item?.takeIf { !it.isBox }?.let { s = onto(it.body, s); endA = end(a, "startBinding", "fieldStart", s) }
+        endB.item?.takeIf { !it.isBox }?.let { t = onto(it.body, t); endB = end(a, "endBinding", "fieldEnd", t) }
         val drawn = boxEnd(a, "fieldStart") == null && boxEnd(a, "fieldEnd") == null
         if (endA.item == null && endB.item == null) return null
         val bodyA = endA.item?.body ?: nail(s)
@@ -339,6 +344,17 @@ class DrawingPhysics(
             ?: boxEnd(a, boxKey)?.let { items["box:$it"] }
         val w = Vector2(p.x * S, p.y * S)
         return if (item != null) End(item, item.body.getLocalPoint(w), null) else End(null, null, w)
+    }
+
+    /** The first point of [body] on the way from [p] to its centre ([p] itself when it is already on it). */
+    private fun onto(body: Body, p: Vec2): Vec2 {
+        val c = body.worldCenter
+        for (k in 0..40) {
+            val f = k / 40.0
+            val q = Vector2(p.x * S + (c.x - p.x * S) * f, p.y * S + (c.y - p.y * S) * f)
+            if (body.contains(q)) return vec(q.x / S, q.y / S)
+        }
+        return p
     }
 
     private fun nail(p: Vec2): Body {
@@ -433,6 +449,7 @@ class DrawingGravity internal constructor(
         frozen = false
         NotationStore.update(info) { physics.restore(it) }
         for ((id, f) in physics.originalBoxFrames()) info.boxes[id]?.frame = f
+        doResync()
     }
 
     internal fun finish() {
@@ -447,6 +464,9 @@ class DrawingGravity internal constructor(
             val o = b.frame
             if (abs(o.x - f.x) > 0.05 || abs(o.y - f.y) > 0.05) b.frame = f
         }
+        // Property changes reach clients on a 500 ms sweep; a falling drawing needs every frame of it,
+        // so flush now, as a box drag does.
+        doResync()
     }
 }
 
