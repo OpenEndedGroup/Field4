@@ -513,7 +513,7 @@ them, the way they would for a photograph:
 
 Here are eleven pieces that use them:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/filters.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="Eleven pictures in a four-column grid: green streaks falling like a curtain; a navy sky with a soft yellow sun in the corner; the flag of Seychelles; and eight small trees made soft by the loop filters and colour spaces, among them a violet and yellow organ, a lace of fine lines, a rocket-like shape and a striped piece with grain"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/filters.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="Eleven pictures in a four-column grid: green streaks falling like a curtain; a navy sky with a soft yellow glow in the top right corner; the flag of Seychelles; a nearly black square with faint diagonal lines; a grey lace of fine lines; violet and yellow organ pipes; a tartan with Merry Xmas written in glowing strokes; rainbow stripes meeting a diagonal; a blue diagonal beam; vertical coloured stripes; and a bright chequered pattern dissolving into diagonal streaks"}
 :::static
 val pieces = with(JxlArtGallery) {
     listOf(
@@ -561,7 +561,7 @@ A zero residual in a context that only ever contains zeros costs nothing at all:
 coder knows it already. So a JXL art file is a header, the tree and almost no image data. The table
 lists each gallery piece's file size against the pixels it decodes to:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/bytes.png" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="A table with columns piece, author, pixels, leaves, bytes and bits per pixel, listing thirty-five gallery pieces from 21 to 276 bytes, all far below a thousandth of a bit per pixel"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/bytes.png" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="A table with columns piece, author, pixels, leaves, bytes and bits per pixel, listing twenty-four gallery pieces from 22 to 218 bytes, all far below a thousandth of a bit per pixel"}
 :::static
 val rows = JxlArtGallery.pieces.map { piece ->
     val p = piece.program()

@@ -1,8 +1,18 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-18T12:24:46.519Z",
+  "capturedAt": "2026-12-19T05:08:14.218Z",
   "documentName": "jxl_art",
   "outputs": [
+    {
+      "uid": "jxl_filters",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 749,
+      "path": "outputs/0.html"
+    },
     {
       "uid": "jxl_mutations",
       "channel": "main",
@@ -11,7 +21,7 @@
       "kinds": [],
       "width": 912,
       "height": 505,
-      "path": "outputs/0.html"
+      "path": "outputs/1.html"
     },
     {
       "uid": "jxl_gallery",
@@ -21,7 +31,7 @@
       "kinds": [],
       "width": 832,
       "height": 894,
-      "path": "outputs/1.html"
+      "path": "outputs/2.html"
     },
     {
       "uid": "jxl_sliders",
@@ -31,7 +41,7 @@
       "kinds": [],
       "width": 524,
       "height": 520,
-      "path": "outputs/2.html"
+      "path": "outputs/3.html"
     },
     {
       "uid": "jxl_sliders",
@@ -43,7 +53,7 @@
       ],
       "width": 536,
       "height": 204,
-      "path": "outputs/3.html"
+      "path": "outputs/4.html"
     },
     {
       "uid": "jxl_switches",
@@ -53,7 +63,7 @@
       "kinds": [],
       "width": 832,
       "height": 894,
-      "path": "outputs/4.html"
+      "path": "outputs/5.html"
     }
   ]
 }
