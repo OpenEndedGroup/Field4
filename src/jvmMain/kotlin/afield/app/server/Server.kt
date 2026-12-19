@@ -2155,9 +2155,14 @@ private const val PLAYWRIGHT_ATTACH_ATTEMPTS = 3
 internal const val PLAYWRIGHT_VIEWPORT_WIDTH = 2200
 internal const val PLAYWRIGHT_VIEWPORT_HEIGHT = 2800
 private const val PLAYWRIGHT_DEVICE_SCALE_FACTOR = 2.0
-private val playwrightExecutor = Executors.newSingleThreadExecutor { runnable ->
-    Thread(runnable, "afield-playwright").apply {
-        isDaemon = true
+// When the last task on the Playwright thread finished, for the idle release of the shared page.
+private val lastPlaywrightTaskEndNanos = AtomicLong(System.nanoTime())
+private val playwrightExecutor = object : java.util.concurrent.ThreadPoolExecutor(
+    1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, java.util.concurrent.LinkedBlockingQueue(),
+    { runnable -> Thread(runnable, "afield-playwright").apply { isDaemon = true } }
+) {
+    override fun afterExecute(r: Runnable?, t: Throwable?) {
+        lastPlaywrightTaskEndNanos.set(System.nanoTime())
     }
 }
 // Single dispatcher over the dedicated "afield-playwright" thread. Everything that
@@ -2262,6 +2267,46 @@ private fun closeGlobalPlaywrightPageState() {
     runCatching { globalPlaywrightBrowserContext?.close() }
     globalPlaywrightBrowserContext = null
     globalPlaywriteContext = null
+}
+
+/**
+ * Close the shared Playwright page when nothing is left to drive it; the browser stays warm, and the
+ * next `--with-playwright` opens a fresh context, as a change of document already does.
+ *
+ * The page is a live Field client, so it receives every `set-output` of the document it shows.
+ * Playwright-Java reads its driver's pipe only while one of its calls is in flight, so between calls
+ * the node driver queues, in its own memory, an event for every websocket frame the page receives. A
+ * page left on a document whose box redraws `lines()` every frame (about 20 MB/s) grew the driver by
+ * about 70 GB an hour, billed to `java`, after the backdoor process that opened it had exited.
+ *
+ * Runs on the Playwright thread and checks again there, so a backdoor client that arrived in the
+ * meantime keeps its page.
+ */
+internal fun releaseIdlePlaywrightPage(reason: String) {
+    playwrightScope.launch {
+        if (backdoorSockets.isNotEmpty()) return@launch
+        if (globalPlaywrightBrowserContext == null && globalPlaywriteContext == null && globalElectronCapture == null) return@launch
+        closeGlobalPlaywrightPageState()
+        runCatching { globalElectronCapture?.close() }
+        globalElectronCapture = null
+        lprintln("info,server", "closed the shared Playwright page: $reason")
+    }
+}
+
+/** How long the shared page may sit unused, with no backdoor client connected, before it is closed. */
+private const val PLAYWRIGHT_IDLE_RELEASE_SECONDS = 90L
+
+// The shared page is also opened without a backdoor client (a drive-UI op in a macro run from the
+// UI), and then nothing closes a socket to release it: release it once it has been idle a while.
+private val playwrightIdleReaper = Executors.newSingleThreadScheduledExecutor { runnable ->
+    Thread(runnable, "afield-playwright-idle").apply { isDaemon = true }
+}.also { reaper ->
+    reaper.scheduleWithFixedDelay({
+        val idleSeconds = (System.nanoTime() - lastPlaywrightTaskEndNanos.get()) / 1_000_000_000L
+        if (idleSeconds >= PLAYWRIGHT_IDLE_RELEASE_SECONDS && backdoorSockets.isEmpty() &&
+            (globalPlaywriteContext != null || globalElectronCapture != null)
+        ) releaseIdlePlaywrightPage("unused for ${idleSeconds}s with no backdoor client")
+    }, 30L, 30L, java.util.concurrent.TimeUnit.SECONDS)
 }
 
 private fun resetGlobalPlaywrightState() {
@@ -5892,6 +5937,7 @@ class Server {
                                 controlConsumer.cancel()
                                 LiveOutputIframeBridge.gone(ts)
                                 detachDocumentSession(ts)
+                                backdoorSocketClosed(ts)
                                 leaveSelectionContexts(ts)
                                 afield.graphics.three.detachThreeSession(ts)
                                 afield.ui.visualization.treemap.detachTreemapSession(ts)
