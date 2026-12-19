@@ -480,16 +480,19 @@ class SurfacePoints(
 
     /**
      * The points as dots for `three { lines(...) }`, one pointed [FLine] per colour band of
-     * [spacingRatios]: blue where a point's nearest neighbour is closer than it wants, white at
-     * exactly h, orange where it is farther. A settled packing is almost all white.
+     * [spacingRatios]: blue where a point's nearest neighbour is closer than is typical (the
+     * median ratio), white at it, orange where it is farther. A settled packing is almost all white.
      *
      * @param size dot size, in FLine `pointSize` units.
-     * @param spread the ratio deviation drawn at full colour.
+     * @param spread the relative deviation from the median drawn at full colour.
      * @param lift how far each dot sits off the surface along its normal, so a mesh drawn under
      *   it does not swallow half of every dot.
      */
     fun dots(size: Double = 2.0, spread: Double = 0.25, lift: Double = 0.0): List<FLine> {
         val ratios = spacingRatios()
+        // Centred on the median rather than on 1: a relaxed packing has its defects, which put the
+        // typical nearest neighbour a little under h, and that offset is not what the colour is for.
+        val centre = ratios.filter { !it.isNaN() }.sorted().let { if (it.isEmpty()) 1.0 else it[it.size / 2] }
         val normals = if (lift != 0.0) normals() else null
         val bands = 9
         val lines = List(bands) { b ->
@@ -505,7 +508,7 @@ class SurfacePoints(
         }
         for (i in 0 until n) {
             val r = ratios[i]
-            val u = if (r.isNaN()) 0.0 else ((r - 1) / spread).coerceIn(-1.0, 1.0)
+            val u = if (r.isNaN()) 0.0 else ((r / centre - 1) / spread).coerceIn(-1.0, 1.0)
             val b = ((u + 1) / 2 * (bands - 1) + 0.5).toInt().coerceIn(0, bands - 1)
             val nrm = normals?.get(i)
             lines[b].moveTo(
