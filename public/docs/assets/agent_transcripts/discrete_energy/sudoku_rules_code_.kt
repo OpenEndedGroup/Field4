@@ -8,7 +8,9 @@ val sudoku = DiscreteEnergy(81, 9)
 for (k in 0 until 9) {
     sudoku.allDifferent((0 until 9).map { k * 9 + it }) // row k
     sudoku.allDifferent((0 until 9).map { it * 9 + k }) // column k
-    sudoku.allDifferent((0 until 9).map { (k / 3 * 3 + it / 3) * 9 + k % 3 * 3 + it % 3 }) // box k
+    val blockRow = k / 3 * 3
+    val blockColumn = k % 3 * 3
+    sudoku.allDifferent((0 until 9).map { (blockRow + it / 3) * 9 + blockColumn + it % 3 }) // box k
 }
 clues.forEachIndexed { cell, ch -> if (ch != '0') sudoku.fix(cell, ch - '1') }
 prop<DiscreteEnergy>(sudokuEnergy) = sudoku

@@ -4,6 +4,7 @@ DiscreteEnergy, one invocation per variable. The board redraws as it settles; wh
 stop moving, greedy moves and annealed Gibbs finish the board on the CPU. Re-run the check box
 after this one has finished: it restarts the GPU descent to compare it with the CPU.
 */
+val convergenceTolerance = 1e-4f
 val model = sudokuEnergy
 val state = EnergyState(model)
 
@@ -52,7 +53,7 @@ frames {
             state.p.copyInto(previous)
             lastStep = step
             if (step % 2 == 0) display("board", sudokuBoard(state, "GPU step $step"))
-            if ((step > 10 && moved < 1e-4f) || step >= clock.freezeAt) break
+            if ((step > 10 && moved < convergenceTolerance) || step >= clock.freezeAt) break
         }
         frame()
     }

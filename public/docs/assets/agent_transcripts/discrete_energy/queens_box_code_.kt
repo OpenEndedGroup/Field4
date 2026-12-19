@@ -3,14 +3,17 @@ N-queens: one variable per row, its value the column of that row's queen. Column
 and two rows a apart may not have queens a columns apart. Annealed Gibbs, one sweep per frame.
 */
 val n = 12
+val sweeps = 200
+val seed = 4L
+
 val queens = DiscreteEnergy(n, n)
 queens.allDifferent((0 until n).toList())
 for (a in 0 until n) for (b in a + 1 until n) queens.pairCost(a, b) { x, y ->
     if (abs(x - y) == b - a) 1.0 else 0.0
 }
 
-val s = EnergyState(queens).reset(kotlin.random.Random(4))
-val gibbs = GibbsAnnealing(queens, sweeps = 200, startTemperature = 1.0, endTemperature = 0.05, seed = 4)
+val s = EnergyState(queens).reset(kotlin.random.Random(seed))
+val gibbs = GibbsAnnealing(queens, sweeps = sweeps, startTemperature = 1.0, endTemperature = 0.05, seed = seed)
 fun board() =
     "<div style='font-size:14px;color:#ccc'>sweep ${gibbs.sweep}, ${s.energy.toInt()} attacks</div>" +
         "<div style='display:grid;grid-template-columns:repeat($n,20px);grid-auto-rows:20px;width:max-content'>" +

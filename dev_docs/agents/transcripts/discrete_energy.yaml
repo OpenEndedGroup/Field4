@@ -47,7 +47,9 @@ operations:
           for (k in 0 until 9) {
               sudoku.allDifferent((0 until 9).map { k * 9 + it }) // row k
               sudoku.allDifferent((0 until 9).map { it * 9 + k }) // column k
-              sudoku.allDifferent((0 until 9).map { (k / 3 * 3 + it / 3) * 9 + k % 3 * 3 + it % 3 }) // box k
+              val blockRow = k / 3 * 3
+              val blockColumn = k % 3 * 3
+              sudoku.allDifferent((0 until 9).map { (blockRow + it / 3) * 9 + blockColumn + it % 3 }) // box k
           }
           clues.forEachIndexed { cell, ch -> if (ch != '0') sudoku.fix(cell, ch - '1') }
           prop<DiscreteEnergy>(sudokuEnergy) = sudoku
@@ -92,6 +94,7 @@ operations:
           stop moving, greedy moves and annealed Gibbs finish the board on the CPU. Re-run the check box
           after this one has finished: it restarts the GPU descent to compare it with the CPU.
           */
+          val convergenceTolerance = 1e-4f
           val model = sudokuEnergy
           val state = EnergyState(model)
 
@@ -140,7 +143,7 @@ operations:
                       state.p.copyInto(previous)
                       lastStep = step
                       if (step % 2 == 0) display("board", sudokuBoard(state, "GPU step $step"))
-                      if ((step > 10 && moved < 1e-4f) || step >= clock.freezeAt) break
+                      if ((step > 10 && moved < convergenceTolerance) || step >= clock.freezeAt) break
                   }
                   frame()
               }
@@ -320,14 +323,17 @@ operations:
           and two rows a apart may not have queens a columns apart. Annealed Gibbs, one sweep per frame.
           */
           val n = 12
+          val sweeps = 200
+          val seed = 4L
+
           val queens = DiscreteEnergy(n, n)
           queens.allDifferent((0 until n).toList())
           for (a in 0 until n) for (b in a + 1 until n) queens.pairCost(a, b) { x, y ->
               if (abs(x - y) == b - a) 1.0 else 0.0
           }
 
-          val s = EnergyState(queens).reset(kotlin.random.Random(4))
-          val gibbs = GibbsAnnealing(queens, sweeps = 200, startTemperature = 1.0, endTemperature = 0.05, seed = 4)
+          val s = EnergyState(queens).reset(kotlin.random.Random(seed))
+          val gibbs = GibbsAnnealing(queens, sweeps = sweeps, startTemperature = 1.0, endTemperature = 0.05, seed = seed)
           fun board() =
               "<div style='font-size:14px;color:#ccc'>sweep ${gibbs.sweep}, ${s.energy.toInt()} attacks</div>" +
                   "<div style='display:grid;grid-template-columns:repeat($n,20px);grid-auto-rows:20px;width:max-content'>" +
