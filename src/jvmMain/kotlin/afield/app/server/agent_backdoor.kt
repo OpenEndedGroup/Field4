@@ -257,6 +257,18 @@ private fun cleanupDetachedSession(info: SessionInformation) {
  */
 internal val automationSockets: MutableSet<WebSocketSession> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
+/**
+ * The agent-backdoor clients among [automationSockets], kept until the websocket itself closes (a
+ * client that switches document stays in). The server's shared Playwright page exists to be driven
+ * by one of these, so when the last one closes [releaseIdlePlaywrightPage] closes the page.
+ */
+internal val backdoorSockets: MutableSet<WebSocketSession> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+/** Called when a `/ws` socket closes: the last backdoor client leaving releases the shared page. */
+internal fun backdoorSocketClosed(session: WebSocketSession) {
+    if (backdoorSockets.remove(session) && backdoorSockets.isEmpty()) releaseIdlePlaywrightPage("the last backdoor client left")
+}
+
 internal fun detachDocumentSession(
     session: WebSocketSession,
     info: SessionInformation? = sessions.remove(session)
@@ -455,7 +467,10 @@ internal fun attachDocumentSession(
 ): SessionInformation {
     val target = resolveDocumentTarget(documentName, scratch, sessionKey, readOnly)
     File(home).mkdirs()
-    if (agentManaged) automationSockets.add(session)
+    if (agentManaged) {
+        automationSockets.add(session)
+        backdoorSockets.add(session)
+    }
 
     if (!target.scratch && !isFieldAppRouteDocumentName(target.documentName)) {
         lastFn = target.documentName
