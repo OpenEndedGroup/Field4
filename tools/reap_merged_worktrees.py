@@ -24,7 +24,13 @@ worktree **root directory** with a set of **branch prefixes**. Both halves must 
   any-merged     both roots + ~/.codex/worktrees/*/  any branch, or a detached HEAD
 
 ``~/.claude-worktrees``, where the desktop app also creates checkouts, counts as a second
-``<repo>/.claude/worktrees`` wherever that root appears ("both roots" includes it).
+``<repo>/.claude/worktrees`` wherever that root appears ("both roots" includes it). So do the
+repository's *siblings*: a checkout beside it named ``<repo>-<slug>`` (``~/field4-nest-list``), or
+one level inside such a directory (``~/field4-wt/creature-marathon``), other than
+``<repo>-worktrees`` itself. On 2026-12-19 44 merged-or-idle checkouts held 56 GiB of private bytes
+there, made by interactive sessions running ``worktree_seed.py add ... ../field4-<slug>``, and no
+root reached them. [reaper_reaches] is the same test, and ``worktree_seed.py add`` refuses a path
+that fails it, so a new location cannot open the same gap.
 
 All four are on by default since 2026-10-03. Two axes, not one, because the scope gap here was
 measured to be the *root*, not the prefix: on 2026-09-09 the 33 worktrees under ``.claude/worktrees``
@@ -184,6 +190,64 @@ class Worktree:
 
 
 @dataclass(frozen=True)
+class SiblingArea:
+    """Checkouts beside [repo]: ``<parent>/<repo>-<slug>`` and ``<parent>/<repo>-<group>/<slug>``.
+
+    A directory cannot express this, because the parent is the home folder: [contains] matches on
+    the name prefix instead. [excluded] holds container directories another root already owns
+    (``<repo>-worktrees``), so a nightly tree there keeps its own family rather than this one.
+    """
+
+    repo: Path
+    excluded: tuple[Path, ...] = ()
+
+    @property
+    def prefix(self) -> str:
+        return f"{self.repo.name}-"
+
+    def _is_area(self, directory: Path) -> bool:
+        return (
+            directory.parent == self.repo.parent
+            and directory.name.startswith(self.prefix)
+            and directory not in self.excluded
+        )
+
+    def contains(self, path: Path) -> bool:
+        """True when [path] is a checkout location of this area (whether or not it exists)."""
+        path = path.resolve()
+        if path == self.repo or path in self.excluded:
+            return False
+        return self._is_area(path) or self._is_area(path.parent)
+
+    def checkouts(self) -> list[Path]:
+        """Worktree-shaped directories (a ``.git`` *file*) in this area, for the orphan and disk reports.
+
+        Only gitfile directories, so ``<repo>-archive/worklogs`` and other plain folders kept beside
+        the repository never show up as rows, and a separate clone (``.git`` directory) is skipped.
+        """
+        found: list[Path] = []
+        try:
+            entries = sorted(self.repo.parent.iterdir())
+        except OSError:
+            return found
+        for entry in entries:
+            if not entry.is_dir() or not self._is_area(entry.resolve()) or entry.resolve() == self.repo:
+                continue
+            marker = entry / ".git"
+            if marker.is_file():
+                found.append(entry)
+                continue
+            if marker.exists():
+                continue
+            try:
+                children = sorted(entry.iterdir())
+            except OSError:
+                continue
+            found.extend(child for child in children if child.is_dir() and (child / ".git").is_file())
+        return found
+
+
+@dataclass(frozen=True)
 class RetentionFamily:
     """One named, reviewable answer to "what is this tool allowed to delete?".
 
@@ -201,6 +265,9 @@ class RetentionFamily:
     # Roots whose worktrees sit one level further down, ``<root>/<id>/<checkout>`` -- the Codex app's
     # layout.
     nested_roots: tuple[Path, ...] = ()
+    # Checkouts beside the repository (``~/field4-<slug>``), matched by name since their parent is the
+    # home folder; see [SiblingArea].
+    siblings: SiblingArea | None = None
     # Claim every branch name, and a detached HEAD, rather than matching [branch_prefixes].
     any_branch: bool = False
     # Delete the merged branch after removing its checkout. Off for agent sessions: the desktop app
@@ -276,13 +343,15 @@ def parse_worktrees(porcelain: str) -> list[Worktree]:
 
 
 def retention_families(
-    base: Path, agent_root: Path, codex_root: Path | None = None, app_root: Path | None = None
+    base: Path, agent_root: Path, codex_root: Path | None = None, app_root: Path | None = None,
+    siblings: SiblingArea | None = None,
 ) -> tuple[RetentionFamily, ...]:
     """The whole policy, in one readable table. [base] is ``<repo>-worktrees``, [agent_root] is
     ``<repo>/.claude/worktrees``, [codex_root] is ``~/.codex/worktrees``, [app_root] is
     ``~/.claude-worktrees``, where the Claude desktop app also puts checkouts it creates. [app_root]
     is treated exactly like [agent_root]: on 2026-11-06 it held three merged, clean trees worth
-    12.5 GiB that no root reached.
+    12.5 GiB that no root reached. [siblings], the checkouts beside the repository, is treated the
+    same way, for the same reason: 44 of them held 56 GiB of private bytes on 2026-12-19.
 
     Order matters: [family_for] returns the first match, so the catch-all comes last and the named
     families keep their own branch-deletion rules.
@@ -303,6 +372,7 @@ def retention_families(
             roots=(base, *agent_roots),
             branch_prefixes=("docs/language-", "docs/voice-", "docs-pass/", "docs/kdoc-"),
             default_on=True,
+            siblings=siblings,
             why="Checkouts from the docs harnesses -- the language blast (45 units 8-wide), the "
                 "voice pass, the docs pass and the kdoc routine -- none of which reap their own. 20 "
                 "merged docs/voice-* trees sat unreached on 2026-09-29 and were culled by hand.",
@@ -312,6 +382,7 @@ def retention_families(
             roots=agent_roots,
             branch_prefixes=("claude/",),
             default_on=True,
+            siblings=siblings,
             why="Interactive agent-session checkouts: the largest population and the fastest "
                 "growing. Often still open in the app, so the live-cwd and idle guards are what "
                 "protect a session in use. The branch is kept, so the session can be resumed.",
@@ -326,10 +397,43 @@ def retention_families(
                 "checkouts: codex/, viewers/, arch/, fix/ and one-off branches. On 2026-10-02 these "
                 "held 16 merged, clean trees that no prefix reached. The branch is kept.",
             nested_roots=nested,
+            siblings=siblings,
             any_branch=True,
             delete_branch=False,
         ),
     )
+
+
+def sibling_area(repo: Path, base: Path) -> SiblingArea:
+    """The checkouts beside [repo], minus [base] and the default ``<repo>-worktrees`` it may override."""
+    repo = repo.resolve()
+    default_base = repo.with_name(f"{repo.name}-worktrees").resolve()
+    return SiblingArea(repo, tuple(dict.fromkeys((base.resolve(), default_base))))
+
+
+def reaper_reaches(repo: Path, path: Path) -> bool:
+    """Whether a worktree at [path] would sit where some retention family can claim it.
+
+    Root only, not branch: whether the branch later matches is the family's business. This is the
+    test ``worktree_seed.py add`` applies before creating a checkout, so that a session cannot put
+    one where it will never be reaped (2026-12-19: 44 checkouts, 56 GiB, beside the repository
+    before [SiblingArea] reached them). [repo] is the primary checkout.
+    """
+    repo = repo.resolve()
+    base = repo.with_name(f"{repo.name}-worktrees").resolve()
+    families = retention_families(
+        base, (repo / ".claude/worktrees").resolve(), (Path.home() / ".codex/worktrees").resolve(),
+        (Path.home() / ".claude-worktrees").resolve(), sibling_area(repo, base),
+    )
+    path = path.resolve()
+    if path == repo:
+        return False
+    for family in families:
+        if path.parent in family.roots or path.parent.parent in family.nested_roots:
+            return True
+        if family.siblings is not None and family.siblings.contains(path):
+            return True
+    return False
 
 
 def family_for(
@@ -344,7 +448,11 @@ def family_for(
         return None
     parent = path.resolve().parent
     for family in families:
-        in_root = parent in family.roots or parent.parent in family.nested_roots
+        in_root = (
+            parent in family.roots
+            or parent.parent in family.nested_roots
+            or (family.siblings is not None and family.siblings.contains(path))
+        )
         if not in_root:
             continue
         if family.any_branch:
@@ -650,6 +758,7 @@ def finish_interrupted_removal(
     roots: list[Path],
     repo: Path,
     cwds: dict[Path, set[int]],
+    siblings: SiblingArea | None = None,
     attempts: int = FINISH_ATTEMPTS,
     pause: float = FINISH_PAUSE_SECONDS,
     remove=shutil.rmtree,
@@ -668,7 +777,7 @@ def finish_interrupted_removal(
     verified clean, merged, idle and free of live cwds, whose removal git itself began and whose
     registration git itself dropped. Everything under it is what git was already deleting: tracked
     files, ignored build output and Finder metadata. And it re-checks the preconditions that could
-    have changed: the path must sit directly under one of [roots] and not be [repo], its ``.git``
+    have changed: the path must sit directly under one of [roots] or in [siblings], and not be [repo], its ``.git``
     must be a worktree's gitfile or already gone -- never a directory, which would be a repository
     of its own -- and no live process may have its cwd inside it. [find_orphans]' leaks from earlier
     runs are never passed here; they stay report-only, for a human to look at.
@@ -676,7 +785,9 @@ def finish_interrupted_removal(
     @return whether [path] is gone, and a reason when it is not, or when it was not attempted
     """
     resolved = path.resolve()
-    if resolved == repo.resolve() or resolved.parent not in {root.resolve() for root in roots}:
+    in_root = resolved.parent in {root.resolve() for root in roots}
+    beside = siblings is not None and siblings.contains(resolved)
+    if resolved == repo.resolve() or not (in_root or beside):
         return False, "not directly under a worktree root, so not finished automatically"
     git_marker = path / ".git"
     if git_marker.is_dir():
@@ -709,7 +820,8 @@ def points_into(gitfile: Path, git_common_dir: Path) -> bool:
 
 
 def find_orphans(
-    roots: list[Path], registered: set[Path], git_common_dir: Path | None = None
+    roots: list[Path], registered: set[Path], git_common_dir: Path | None = None,
+    extra: list[Path] | None = None,
 ) -> list[Path]:
     """Worktree-shaped directories that no longer appear in ``git worktree list``.
 
@@ -718,62 +830,74 @@ def find_orphans(
     of the result. These are the residue of the unregister-then-fail sequence described above, and
     nothing else in the tree looks for them. With [git_common_dir], the gitfile must also point into
     this repository: ``~/.claude-worktrees`` is shared by every repository the app opens, and another
-    repository's live worktree is not this one's orphan.
+    repository's live worktree is not this one's orphan. [extra] are further candidate directories
+    that no single root lists, the checkouts of a [SiblingArea].
     """
     orphans: list[Path] = []
+    candidates: list[Path] = []
     for root in roots:
-        if not root.is_dir():
+        if root.is_dir():
+            candidates.extend(sorted(root.iterdir()))
+    candidates.extend(extra or [])
+    seen: set[Path] = set()
+    for entry in candidates:
+        if entry.resolve() in seen:
             continue
-        for entry in sorted(root.iterdir()):
-            if not entry.is_dir() or entry.resolve() in registered:
-                continue
-            gitfile = entry / ".git"
-            if not gitfile.is_file():
-                continue
-            if git_common_dir is not None and not points_into(gitfile, git_common_dir):
-                continue
-            orphans.append(entry)
+        seen.add(entry.resolve())
+        if not entry.is_dir() or entry.resolve() in registered:
+            continue
+        gitfile = entry / ".git"
+        if not gitfile.is_file():
+            continue
+        if git_common_dir is not None and not points_into(gitfile, git_common_dir):
+            continue
+        orphans.append(entry)
     return orphans
 
 
 def disk_rows(
     roots: list[Path], trees: list[Worktree], repo: Path, main_head: str,
     cwds: dict[Path, set[int]], families: tuple[RetentionFamily, ...], enabled: frozenset[str],
-    min_idle_hours: float, now_epoch: float,
+    min_idle_hours: float, now_epoch: float, extra: list[Path] | None = None,
 ) -> list[DiskRow]:
     """Rank every worktree-shaped directory under [roots] by size, with the reason for its fate.
 
     [families] is the *whole* policy, not just the enabled part, so that a row claimed by a family
     the caller did not enable can be reported as an offer rather than silently lumped in with the
     genuinely untouchable. Removability is still decided by [classify_worktree], so the subtotal a
-    caller quotes is the subtotal ``--apply`` would deliver.
+    caller quotes is the subtotal ``--apply`` would deliver. [extra] are checkouts no single root
+    lists, a [SiblingArea]'s.
     """
     registered = {tree.path.resolve(): tree for tree in trees}
     rows: list[DiskRow] = []
+    children: list[Path] = []
     for root in roots:
-        if not root.is_dir():
+        if root.is_dir():
+            children.extend(root.iterdir())
+    children.extend(extra or [])
+    seen: set[Path] = set()
+    for child in children:
+        if not child.is_dir() or child.resolve() in seen:
             continue
-        for child in root.iterdir():
-            if not child.is_dir():
-                continue
-            path = child.resolve()
-            size = tree_size_kib(path)
-            tree = registered.get(path)
-            if tree is None:
-                rows.append(DiskRow(path, size, "unregistered; report only", False, "unregistered"))
-                continue
-            verdict = classify_worktree(
-                tree, repo=repo, main_head=main_head, families=families, cwds=cwds,
-                min_idle_hours=min_idle_hours, now_epoch=now_epoch,
-            )
-            assert verdict.family is not None or not verdict.removable
-            if verdict.removable and verdict.family is not None and verdict.family.name not in enabled:
-                rows.append(DiskRow(
-                    path, size, f"{verdict.text}, but family {verdict.family.name} is not enabled",
-                    False, "withheld", verdict.family.name,
-                ))
-                continue
-            rows.append(DiskRow(path, size, verdict.text, verdict.removable, verdict.reason))
+        path = child.resolve()
+        seen.add(path)
+        size = tree_size_kib(path)
+        tree = registered.get(path)
+        if tree is None:
+            rows.append(DiskRow(path, size, "unregistered; report only", False, "unregistered"))
+            continue
+        verdict = classify_worktree(
+            tree, repo=repo, main_head=main_head, families=families, cwds=cwds,
+            min_idle_hours=min_idle_hours, now_epoch=now_epoch,
+        )
+        assert verdict.family is not None or not verdict.removable
+        if verdict.removable and verdict.family is not None and verdict.family.name not in enabled:
+            rows.append(DiskRow(
+                path, size, f"{verdict.text}, but family {verdict.family.name} is not enabled",
+                False, "withheld", verdict.family.name,
+            ))
+            continue
+        rows.append(DiskRow(path, size, verdict.text, verdict.removable, verdict.reason))
     return sorted(rows, key=lambda row: (-row.size_kib, str(row.path)))
 
 
@@ -928,6 +1052,9 @@ def print_policy(families: tuple[RetentionFamily, ...], enabled: frozenset[str])
         state = "enabled" if family.name in enabled else f"disabled (--family {family.name})"
         print(f"\n  {family.name}  [{state}]")
         roots = [str(root) for root in family.roots] + [f"{root}/*" for root in family.nested_roots]
+        if family.siblings is not None:
+            area = family.siblings
+            roots.append(f"{area.repo.parent}/{area.prefix}*[/*] (not {', '.join(p.name for p in area.excluded)})")
         print(f"    roots:    {', '.join(roots)}")
         branches = "any branch, or a detached HEAD" if family.any_branch else "  ".join(family.branch_prefixes)
         print(f"    branches: {branches}")
@@ -1069,7 +1196,8 @@ def main() -> int:
     agent_root = (repo / ".claude/worktrees").resolve()
     codex_root = (Path.home() / ".codex/worktrees").resolve()
     app_root = (Path.home() / ".claude-worktrees").resolve()
-    families = retention_families(base, agent_root, codex_root, app_root)
+    siblings = sibling_area(repo, base)
+    families = retention_families(base, agent_root, codex_root, app_root, siblings)
     unknown = sorted(set(args.family + args.only_family) - {family.name for family in families})
     if unknown:
         parser.error(
@@ -1178,7 +1306,8 @@ def main() -> int:
     git_common_dir = Path(run_git(repo, "rev-parse", "--git-common-dir").stdout.strip())
     if not git_common_dir.is_absolute():
         git_common_dir = repo / git_common_dir
-    orphans = find_orphans(orphan_roots, registered, git_common_dir)
+    sibling_checkouts = siblings.checkouts()
+    orphans = find_orphans(orphan_roots, registered, git_common_dir, sibling_checkouts)
     if orphans:
         orphan_kib = sum(tree_size_kib(path) for path in orphans)
         print(
@@ -1199,7 +1328,7 @@ def main() -> int:
         report_roots = list(dict.fromkeys(path.resolve() for path in report_roots))
         rows = disk_rows(
             report_roots, trees, repo, main_head, cwd_owners, families, enabled,
-            args.min_idle_hours, now_epoch,
+            args.min_idle_hours, now_epoch, extra=sibling_checkouts,
         )
         required_kib = int((args.disk_floor_gib + args.reserve_gib + args.planned_gib) * 1048576)
         budget_ok = print_disk_report(
@@ -1241,7 +1370,7 @@ def main() -> int:
             if tree.path.exists() and not still_registered:
                 size_gib = tree_size_kib(tree.path) / 1048576
                 finished, how = finish_interrupted_removal(
-                    tree.path, roots=orphan_roots, repo=repo, cwds=live_cwds(),
+                    tree.path, roots=orphan_roots, repo=repo, cwds=live_cwds(), siblings=siblings,
                 )
                 if finished:
                     print(f"  git stopped part-way ({reason}) after unregistering it, with {size_gib:.2f} GiB")

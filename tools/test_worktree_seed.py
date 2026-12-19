@@ -149,12 +149,56 @@ class AddTests(_Repo):
         self.assertClean(worktree)
 
     def test_the_cli_mirrors_git_worktree_add(self) -> None:
-        worktree = self.root / "wt"
+        worktree = self.root / "primary-wt"
         code = worktree_seed.main(["add", "-C", str(self.primary), "-b", "nightly/x", str(worktree), "main"])
         self.assertEqual(code, 0)
         self.assertEqual(git(worktree, "branch", "--show-current").strip(), "nightly/x")
         self.assertClean(worktree)
         self.assertNotEqual(worktree_seed.main(["add", "-C", str(self.primary), str(worktree), "main"]), 0)
+
+
+class ReachTests(_Repo):
+    """`add` refuses a checkout the worktree reaper could never reach, using the reaper's own test.
+
+    On 2026-12-19 44 checkouts beside the repository held 56 GiB that no reaper root reached. The
+    primary here gets a stand-in `tools/reap_merged_worktrees.py`, which is what marks it as this
+    repository's layout; the real reaper module decides.
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        (self.primary / "tools").mkdir()
+        (self.primary / "tools/reap_merged_worktrees.py").write_text("# marker\n")
+
+    def add(self, worktree: Path, *extra: str) -> int:
+        return worktree_seed.main(["add", "-C", str(self.primary), *extra, "--detach", str(worktree), "main"])
+
+    def test_reachable_locations_are_created(self) -> None:
+        for worktree in (
+            self.root / "primary-worktrees" / "topic",
+            self.primary / ".claude/worktrees" / "session",
+            self.root / "primary-topic",
+            self.root / "primary-wt" / "topic",
+        ):
+            with self.subTest(worktree=worktree):
+                self.assertEqual(self.add(worktree), 0)
+                self.assertTrue((worktree / ".git").is_file())
+
+    def test_an_unreachable_location_is_refused_before_git_runs(self) -> None:
+        for worktree in (self.root / "elsewhere" / "topic", self.root / "topic", self.primary / "nested"):
+            with self.subTest(worktree=worktree):
+                self.assertEqual(self.add(worktree), 2)
+                self.assertFalse(worktree.exists())
+        self.assertEqual(git(self.primary, "worktree", "list", "--porcelain").count("worktree "), 1)
+
+    def test_anywhere_creates_it_regardless(self) -> None:
+        worktree = self.root / "elsewhere" / "topic"
+        self.assertEqual(self.add(worktree, "--anywhere"), 0)
+        self.assertTrue((worktree / ".git").is_file())
+
+    def test_a_repository_without_the_reaper_is_not_checked(self) -> None:
+        (self.primary / "tools/reap_merged_worktrees.py").unlink()
+        self.assertEqual(self.add(self.root / "elsewhere" / "topic"), 0)
 
 
 class SeedTests(_Repo):

@@ -5,7 +5,7 @@ summary: Every four hours, removes worktrees that are merged, clean and idle, an
 kind: command
 command: zsh routines/reap-worktrees/reap.sh
 schedule: 20 */4 * * *
-runtime-hours: 0.25
+runtime-hours: 0.75
 disk-gib: 0
 quiet: no
 needs: nothing beyond git and python3
@@ -23,6 +23,14 @@ tree is clean and idle, and once with `--clean-builds` to delete regenerable bui
 `.gradle/`, `.venv/`, built docs, caches) from trees nobody has touched for three hours. It first
 stops the preview servers and demo Fields that `tools/preview_server.py` started more than 16 hours
 ago, since a running server keeps its worktree alive.
+
+It reaches checkouts in `<repo>-worktrees/`, `<repo>/.claude/worktrees/`, `~/.claude-worktrees/`,
+`~/.codex/worktrees/*/`, and beside the repository as `<repo>-<slug>` or `<repo>-<group>/<slug>`
+(`~/field4-nest-list`, `~/field4-wt/creature-marathon`); `tools/worktree_seed.py add` refuses any
+other location, so nothing new lands out of reach. Once a day, the 04:20 run also appends a line to
+`~/.afield/routines/reap-worktrees/footprint.jsonl` with each location's private bytes and `du` of the
+large caches (`tools/disk_footprint.py`; `--compare` shows the change since the previous line), so a
+fall in free space can be traced to a place.
 
 Nothing with uncommitted work, ignored files outside build output, a live process, a `.reaper-keep`
 file or a protected branch is touched. The retention rules and their measurements are in
