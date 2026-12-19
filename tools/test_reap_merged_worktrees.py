@@ -1168,5 +1168,106 @@ class FindOrphansTests(unittest.TestCase):
         self.assertEqual([], reaper.find_orphans([self.root], {ours}, self.ours))
 
 
+
+class SiblingAreaTests(unittest.TestCase):
+    """Checkouts beside the repository: ``~/field4-<slug>`` and ``~/field4-<group>/<slug>``.
+
+    Measured 2026-12-19: 44 of them held 56 GiB of private bytes, all made by interactive sessions
+    with ``worktree_seed.py add ... ../field4-<slug>``, and no root reached them.
+    """
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.home = Path(self._tmp.name).resolve()
+        self.fx = RepoFixture(self.home)
+        self.area = reaper.sibling_area(self.fx.repo, self.fx.base)
+        self.fx.families = retention_families(
+            self.fx.base.resolve(), self.fx.agent.resolve(), siblings=self.area,
+        )
+        self.now = 1800000000.0
+
+    def test_the_area_is_named_by_prefix_and_leaves_other_roots_alone(self) -> None:
+        home = self.home
+        self.assertTrue(self.area.contains(home / "repo-nest-list"))
+        self.assertTrue(self.area.contains(home / "repo-wt" / "creature-marathon"))
+        self.assertFalse(self.area.contains(self.fx.repo))
+        self.assertFalse(self.area.contains(home / "repository-x"))  # no dash: not a sibling
+        self.assertFalse(self.area.contains(home / "elsewhere" / "repo-x"))
+        self.assertFalse(self.area.contains(home / "repo-wt" / "a" / "b"))  # two levels down
+        # <repo>-worktrees keeps its own families: a nightly tree there is still "nightly".
+        self.assertFalse(self.area.contains(self.fx.base / "w"))
+        self.assertEqual(family_for(self.fx.base / "w", "nightly/2026-08-01/x", self.fx.families).name, "nightly")
+        self.assertEqual(family_for(self.fx.base / "w", "claude/x", self.fx.families).name, "any-merged")
+
+    def test_a_sibling_gets_the_agent_root_families(self) -> None:
+        families = self.fx.families
+        beside = self.home / "repo-nest-list"
+        self.assertEqual(family_for(beside, "claude/nest-list-view", families).name, "agent-session")
+        self.assertEqual(family_for(beside, "docs/voice-1", families).name, "docs-blast")
+        self.assertEqual(family_for(beside, "feat/close-all-output-areas", families).name, "any-merged")
+        self.assertEqual(family_for(self.home / "repo-wt" / "x", None, families).name, "any-merged")
+        self.assertIsNone(family_for(beside, "land/lander", families))
+        # Without the argument nothing there is claimed, which is what every existing caller gets.
+        self.assertIsNone(family_for(beside, "claude/nest-list-view", FAMILIES))
+
+    def test_a_merged_idle_sibling_is_removable_and_its_dirty_twin_is_not(self) -> None:
+        clean = self.fx.add_worktree(self.home, "repo-merged", "claude/merged", "2026-01-02T00:00:00+00:00")
+        dirty = self.fx.add_worktree(self.home / "repo-wt", "dirty", "claude/dirty", "2026-01-02T00:00:00+00:00")
+        (dirty / "a.txt").write_text("edited\n")
+        verdict = self.fx.classify(clean, now=self.now)
+        self.assertTrue(verdict.removable, verdict.text)
+        self.assertEqual(verdict.family.name, "agent-session")
+        self.assertEqual(self.fx.classify(dirty, now=self.now).reason, "dirty")
+
+    def test_the_reports_list_sibling_checkouts_but_not_plain_folders_or_clones(self) -> None:
+        one = self.fx.add_worktree(self.home, "repo-one", "claude/one", "2026-01-02T00:00:00+00:00")
+        two = self.fx.add_worktree(self.home / "repo-wt", "two", "claude/two", "2026-01-02T00:00:00+00:00")
+        nightly = self.fx.add_worktree(self.fx.base, "n", "nightly/2026-01-02/n", "2026-01-02T00:00:00+00:00")
+        (self.home / "repo-archive" / "worklogs").mkdir(parents=True)
+        (self.home / "repo-clone" / ".git").mkdir(parents=True)
+        found = self.area.checkouts()
+        self.assertEqual(sorted(found), sorted([one, two]))
+        self.assertNotIn(nightly, found)
+        rows = disk_rows(
+            [], self.fx.trees(), self.fx.repo, self.fx.main_head, {}, self.fx.families,
+            frozenset({"agent-session"}), DEFAULT_MIN_IDLE_HOURS, self.now, extra=found,
+        )
+        self.assertEqual({row.path for row in rows}, {one.resolve(), two.resolve()})
+        self.assertTrue(all(row.reclaimable for row in rows))
+
+    def test_an_unregistered_sibling_checkout_is_reported_as_an_orphan(self) -> None:
+        gone = self.home / "repo-gone"
+        gone.mkdir()
+        (gone / ".git").write_text(f"gitdir: {self.fx.repo / '.git' / 'worktrees' / 'gone'}\n")
+        self.assertEqual(
+            [gone], reaper.find_orphans([], set(), self.fx.repo / ".git", self.area.checkouts()),
+        )
+
+    def test_a_half_removed_sibling_is_finished_but_the_repository_never_is(self) -> None:
+        tree = self.home / "repo-half"
+        (tree / "build").mkdir(parents=True)
+        (tree / ".git").write_text("gitdir: /repo/.git/worktrees/half\n")
+        done, how = finish_interrupted_removal(
+            tree, roots=[], repo=self.fx.repo, cwds={}, siblings=self.area, sleep=lambda _: None,
+        )
+        self.assertTrue(done, how)
+        self.assertFalse(tree.exists())
+        done, how = finish_interrupted_removal(
+            self.fx.repo, roots=[], repo=self.fx.repo, cwds={}, siblings=self.area, sleep=lambda _: None,
+        )
+        self.assertFalse(done)
+        self.assertTrue(self.fx.repo.exists())
+
+    def test_reaper_reaches_is_the_root_half_of_the_policy(self) -> None:
+        repo = self.fx.repo
+        for path in (self.home / "repo-worktrees" / "t", repo / ".claude/worktrees" / "t",
+                     self.home / "repo-t", self.home / "repo-wt" / "t"):
+            self.assertTrue(reaper.reaper_reaches(repo, path), path)
+        for path in (repo, repo / "t", self.home / "t", self.home / "elsewhere" / "t",
+                     self.home / "repo-wt" / "a" / "b"):
+            self.assertFalse(reaper.reaper_reaches(repo, path), path)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -32,10 +32,16 @@ allocates new blocks (or a new inode, for write-and-rename), so a clone's conten
 under it. The cost is only accounting: shared blocks are freed when the last file holding them goes.
 
 Usage:
-    python3 tools/worktree_seed.py add [-C REPO] [--source DIR] [-b NEW | -B NEW | --detach] PATH [COMMIT-ISH]
+    python3 tools/worktree_seed.py add [-C REPO] [--source DIR] [--anywhere] [-b NEW | -B NEW | --detach] PATH [COMMIT-ISH]
     python3 tools/worktree_seed.py seed WORKTREE [--source DIR]   # re-share an existing worktree
     python3 tools/worktree_seed.py measure PATH...                 # files, logical and private bytes
     python3 tools/worktree_seed.py claude-worktree-create < HOOK_JSON  # Claude Code's WorktreeCreate hook
+
+`add` refuses a PATH the worktree reaper cannot reach (`tools/reap_merged_worktrees.py`
+`reaper_reaches`): `<primary>-worktrees/<name>`, `<primary>/.claude/worktrees/<name>`, or beside the
+primary as `<primary>-<name>`. A checkout anywhere else is never removed and never has its build
+output cleaned; on 2026-12-19 44 of them beside the repository held 56 GiB before the reaper learned
+that location. `--anywhere` creates one regardless, for a checkout you will remove yourself.
 
 `claude-worktree-create` is what `.claude/settings.json` runs in place of Claude Code's own
 `git worktree add`, for `claude --worktree`, `EnterWorktree` and agents with `isolation: "worktree"`.
@@ -300,6 +306,28 @@ def add_worktree(repo: Path, path: Path, commitish: Optional[str] = None, *, new
     return result
 
 
+def unreapable(repo: Path, path: Path, env: Optional[Dict[str, str]] = None) -> Optional[str]:
+    """Why a worktree at [path] would be out of the reaper's reach, or None when it is reachable.
+
+    Checked only for this repository's layout (a primary checkout with a `.git` directory); a bare
+    repository or one without the reaper has nothing to be reached by.
+    """
+    try:
+        primary = primary_checkout(repo, env)
+    except subprocess.CalledProcessError:
+        return None  # not a repository: git itself will say so
+    if primary is None or not (primary / "tools/reap_merged_worktrees.py").is_file():
+        return None
+    import reap_merged_worktrees  # noqa: PLC0415 -- the reaper's own definition, so the two cannot drift
+
+    if reap_merged_worktrees.reaper_reaches(primary, Path(os.path.abspath(path))):
+        return None
+    name = Path(path).name or "topic"
+    return (f"worktree_seed: refusing {os.path.abspath(path)}: the worktree reaper never reaches it, so it would "
+            f"never be removed or have its build output cleaned. Put it in {primary.parent / (primary.name + '-worktrees') / name} "
+            f"(or {primary / '.claude/worktrees' / name}), or pass --anywhere and remove it yourself.")
+
+
 CLAUDE_BRANCH_PREFIX = "claude/"
 _HOOK_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
@@ -377,6 +405,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     add = sub.add_parser("add", help="git worktree add, seeded with clones")
     add.add_argument("-C", dest="repo", default=".", help="repository to add the worktree to (default: .)")
     add.add_argument("--source", help="checkout to clone from (default: the primary checkout)")
+    add.add_argument("--anywhere", action="store_true",
+                     help="create it even where the worktree reaper cannot reach it; you remove it yourself")
     group = add.add_mutually_exclusive_group()
     group.add_argument("-b", dest="new_branch")
     group.add_argument("-B", dest="reset_branch")
@@ -397,6 +427,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.command == "seed":
         result = seed_worktree(Path(args.worktree), Path(args.source) if args.source else None)
     else:
+        refusal = None if args.anywhere else unreapable(Path(args.repo), Path(args.path))
+        if refusal:
+            print(refusal, file=sys.stderr)
+            return 2
         try:
             result = add_worktree(Path(args.repo), Path(args.path), args.commitish, new_branch=args.new_branch,
                                   reset_branch=args.reset_branch, detach=args.detach,

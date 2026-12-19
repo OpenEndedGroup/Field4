@@ -14,7 +14,7 @@ only when both match.
 |---|---|---|---|
 | `nightly` | `<repo>-worktrees` | `nightly/` `review/` `integration/nightly` | deleted |
 | `docs-blast` | both roots | `docs/language-` `docs/voice-` `docs-pass/` `docs/kdoc-` | deleted |
-| `agent-session` | `<repo>/.claude/worktrees` and `~/.claude-worktrees` | `claude/` | kept |
+| `agent-session` | `<repo>/.claude/worktrees`, `~/.claude-worktrees` and the siblings `<repo>-*` | `claude/` | kept |
 | `any-merged` | both roots, and `~/.codex/worktrees/*/` | any branch, or a detached HEAD | kept |
 
 All four are on by default since 2026-10-03; until then only `nightly` was, and every cull went by
@@ -25,11 +25,22 @@ apply to every family. `--only-family` narrows a run to the named families; `--f
 `land/lander`, `nightly/journal`, `nightly/ci-journal` and `nightly/consolidate-journal` are
 excluded above every family; `--completed` on one of them says so rather than hinting at a flag.
 
-"Both roots" means `<repo>-worktrees` plus the two agent roots. `~/.claude-worktrees` is where the
+"Both roots" means `<repo>-worktrees` plus the agent roots (the two directories and the siblings below). `~/.claude-worktrees` is where the
 desktop app also creates checkouts; it joined on 2026-11-06, when it held three merged, clean trees
 (12.5 GiB) that no root reached and that were culled by hand. That directory is shared by every
 repository the app opens, so the orphan scan counts a directory there only when its `.git` file points
 into this repository.
+
+The agent roots also include the repository's **siblings**: a checkout beside it named
+`<repo>-<slug>` (`~/field4-nest-list`), or one level inside such a directory
+(`~/field4-wt/creature-marathon`), except `<repo>-worktrees`, which keeps its own families. They
+joined on 2026-12-19, when 44 checkouts there held 56 GiB of private bytes (`worktree_seed.py
+measure`) and the dry run that day found 38 merged, clean and idle; interactive sessions had made
+them with `worktree_seed.py add ... ../field4-<slug>`. Because the parent is the home folder this is
+matched by name (`SiblingArea`), not by directory, and the orphan and disk reports list only the
+gitfile directories there. `worktree_seed.py add` now refuses any path that `reaper_reaches` rejects
+(`--anywhere` overrides it, for a checkout you will remove yourself), so a fifth location cannot open
+the same gap unnoticed.
 
 Agent-session and catch-all branches are kept because the desktop app checks a resumed session's
 branch out again; the ref is what lets the session come back.
