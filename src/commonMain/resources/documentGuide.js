@@ -2,6 +2,8 @@ import { sendWithReply, clearReplyHandler } from './afield.mjs';
 import { renderFieldMarkdown } from './markdownView.js';
 import { boxGuideLink, docsPageUrl, guideAssetUrl, noteFilePath, noteUid, stripFrontMatter } from './documentGuideModel.js';
 
+const platform = navigator.userAgentData?.platform || navigator.platform || '';
+const fileManager = /mac/i.test(platform) ? 'Finder' : /win/i.test(platform) ? 'Explorer' : 'file manager';
 let serial = 0;
 function rpc(payload) {
     return new Promise((resolve, reject) => {
@@ -56,13 +58,17 @@ function build() {
         add: button('Add note', 'guide-add', addNote),
         box: button('Open box', 'guide-open-box', openBox),
         pin: button('Place on canvas', 'guide-pin', pin),
-        copy: button('Copy section link', 'guide-copy-link', copySection)
+        copy: button('Copy section link', 'guide-copy-link', copySection),
+        markdown: button('Copy Markdown', 'guide-copy-markdown', copyMarkdown),
+        reveal: button(`Reveal in ${fileManager}`, 'guide-reveal', reveal)
     };
     controls.back.title = 'Previous guide'; controls.back.setAttribute('aria-label', 'Previous guide');
     controls.add.title = 'Create a new Markdown note in this document';
     controls.box.title = 'Select the box these notes belong to';
+    controls.markdown.title = 'Copy this guide’s Markdown source, including unsaved edits';
+    controls.reveal.title = `Show this file selected in ${fileManager}`;
     toolbar.append(controls.back, controls.read, controls.source, controls.save, controls.add,
-        controls.box, controls.copy, controls.pin);
+        controls.box, controls.copy, controls.markdown, controls.reveal, controls.pin);
     const body = el('div', 'guide-body');
     const nav = el('nav', 'guide-nav'); nav.setAttribute('aria-label', 'Guides and headings');
     fileList = el('div', 'guide-files'); fileList.id = 'guide-files';
@@ -100,6 +106,8 @@ function updateControls() {
     controls.box.hidden = !isNote();
     controls.pin.disabled = !writable();
     controls.copy.disabled = !current;
+    controls.markdown.disabled = !current;
+    controls.reveal.disabled = !current;
     controls.source.disabled = !current;
     conflict.hidden = !current?.conflict;
     if (current) title.textContent = (isNote() ? `${noteTitle(current)} · notes` : current.path) + (dirty() ? ' •' : '');
@@ -252,6 +260,17 @@ async function reload() {
         if (current !== file) return;
         Object.assign(file, response.file, {draft:response.file.contents, conflict:false});
         setEditorValue(); renderReader(); updateControls(); message('Reloaded disk version');
+    } catch (error) { report(error); }
+}
+async function copyMarkdown() {
+    try { await navigator.clipboard.writeText(current.draft ?? current.contents); message(dirty() ? 'Copied Markdown, with unsaved edits' : 'Copied Markdown'); }
+    catch (error) { report(error); }
+}
+async function reveal() {
+    try {
+        const response = await rpc({action:'reveal', path:current.path});
+        if (!response.ok) throw new Error(response.error);
+        message(`Revealed in ${fileManager}`);
     } catch (error) { report(error); }
 }
 async function copyDraft() { try { await navigator.clipboard.writeText(current.draft); message('Copied draft'); } catch (error) { report(error); } }

@@ -317,6 +317,16 @@ fun documentGuideHandlers() {
                     val created = files.create(request.path, request.contents, readOnly)
                     DocumentGuideResponse(file = created, entries = files.list() + notes.list())
                 }
+                "reveal" -> {
+                    // A note lives in its box's `_notes_.md` sidecar once saved; before that, the
+                    // document folder is the nearest thing on disk.
+                    val target = if (isNote) {
+                        val uid = documentGuideNoteUid(request.path)!!
+                        File(info.filename, "${uid}_notes_.md").takeIf { it.isFile } ?: File(info.filename)
+                    } else files.resolve(request.path)
+                    Server.revealInSystemFileManager(target)
+                    DocumentGuideResponse()
+                }
                 "pin" -> {
                     // Pinning adds a file-proxy box bound to a path inside the document, which
                     // `createProxyTarget` would refuse anyway; refusing here keeps the box off the
