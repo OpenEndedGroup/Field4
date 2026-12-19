@@ -182,7 +182,7 @@ not decode it either.
 
 Field recognises its own writes by content: a watch event is discarded only while the file still
 hashes to what Field wrote
-(`src/jvmMain/kotlin/afield/document/persistence/FileWatchManager.kt:260#private fun isInternalSaveEvent(file: File): Boolean`),
+(`src/jvmMain/kotlin/afield/document/persistence/FileWatchManager.kt:282#internal fun isInternalSaveEvent(file: File): Boolean`),
 so an edit made moments after a save is seen. The watcher registers the document directory itself and no
 subdirectory
 (`src/jvmMain/kotlin/afield/document/persistence/FileWatchManager.kt:175#val key = path.register(`), so nothing under

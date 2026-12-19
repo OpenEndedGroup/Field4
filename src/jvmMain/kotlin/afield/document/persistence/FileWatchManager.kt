@@ -279,7 +279,7 @@ class FileWatchManager(private val sessionInfo: SessionInformation) {
         }
 
     /** True when the file still holds exactly what Field last wrote to it. */
-    private fun isInternalSaveEvent(file: File): Boolean {
+    internal fun isInternalSaveEvent(file: File): Boolean {
         val info = internalSaveInfo[file.absolutePath] ?: return false
         if (file.length() != info.size) return false
         return runCatching { sha256(file.readBytes()) == info.sha256 }.getOrDefault(false)
