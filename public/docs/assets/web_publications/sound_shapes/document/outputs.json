@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-19T05:40:10.887Z",
+  "documentName": "sound_shapes",
+  "outputs": [
+    {
+      "uid": "sound_shapes_instruments",
+      "channel": "tabla",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 492,
+      "height": 408,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "sound_shapes_instruments",
+      "channel": "piano",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 492,
+      "height": 408,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "sound_shapes_lag",
+      "channel": "lag",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "sound_shapes_lag",
+      "channel": "shape",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 732,
+      "height": 548,
+      "path": "outputs/3.html"
+    }
+  ]
+}

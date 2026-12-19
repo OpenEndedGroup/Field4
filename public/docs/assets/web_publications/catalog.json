@@ -6882,6 +6882,31 @@
         "public/docs/assets/agent_transcripts/sound_render_path/sound_path_where_code_.kt": "99864b2c034d7ec1324ec5ca71f04aa30ec6f01bcea3f0fc77427f5adb674970"
       }
     },
+    "assets/agent_transcripts/sound_shapes/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-19T05:40:10.887Z",
+      "channels": 4,
+      "file": "assets/web_publications/sound_shapes/document/metadata.edn",
+      "files": {
+        "assets/web_publications/sound_shapes/document/metadata.edn": "d8845ff595bebb24625d78ba99e9e90f309b943b852bb894db837d2ccd8df4c9",
+        "assets/web_publications/sound_shapes/document/outputs.json": "094ed653a1d94ca3ae633d9dcd91fc10188ffda5a3274c48e96de8974d0fc285",
+        "assets/web_publications/sound_shapes/outputs/0.html": "10f1614737b9ef645be50a50c2dd6738b6b22934e85d03a9c997420beef1423d",
+        "assets/web_publications/sound_shapes/outputs/1.html": "9affd5acb006427a24820459f406e8df38d83e4ac48199d89cc3ab9ec7abc97b",
+        "assets/web_publications/sound_shapes/outputs/2.html": "de3be4c5f778847d8e5e7e980321dfcfa18b43997e5d33142ece3f5a68c1cda0",
+        "assets/web_publications/sound_shapes/outputs/3.html": "f5eca399887f74c244d55567f9eec97d2234c398ddbe3119ce15a54a80758bec"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/sound_shapes/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/sound_shapes.yaml": "b99b46f970cfc532ef03562b112080bc81ea2b510d27b7bf2c9f8221d67ccf88",
+        "public/docs/assets/agent_transcripts/sound_shapes/guides/chain_sound_shapes.md": "7c4081e451e9d008915cea77a59709de13ce01af2d2eafbc01ab482a3a5108a3",
+        "public/docs/assets/agent_transcripts/sound_shapes/metadata.edn": "daf987377a5532ddd738fc82e79807aa573f158d40de5df94b2e1b87a336d3c1",
+        "public/docs/assets/agent_transcripts/sound_shapes/sound_shapes_instruments_code_.kt": "bdd55b0731a32774ffea0c1a54a659f5ac3356f65e2d4dae0cbee0f12442395b",
+        "public/docs/assets/agent_transcripts/sound_shapes/sound_shapes_lag_code_.kt": "dbd6dfc86c373d76e390311c364b1f3279adeecb8186db33869b0a7bb77614b5"
+      }
+    },
     "assets/agent_transcripts/spatial_geometry_examples/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-07T14:58:13.709Z",
