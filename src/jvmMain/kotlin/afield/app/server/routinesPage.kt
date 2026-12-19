@@ -53,6 +53,8 @@ internal val routineEfforts = setOf("", "off", "minimal", "low", "medium", "high
 
 private val routineCron = Regex("[0-9*/,\\- ]{9,64}")
 private val routineModel = Regex("([A-Za-z0-9][A-Za-z0-9._:/@\\[\\]-]{0,127})?")
+// ROUTINE.md, PLAYBOOK.md or a companion beside them; routines.py refuses one that does not exist.
+private val routineFile = Regex("[A-Z][A-Z_]{0,40}\\.md")
 private val routineMessageId = Regex("\\d{8}-\\d{6}-\\d{6}-(routine|marc|lander)")
 
 /** A token from `claude setup-token`, once whitespace is gone: a paste of one that the terminal
@@ -170,7 +172,7 @@ internal fun routineActionCommand(request: RoutineAction): RoutineCommand? {
         } else {
             null
         }
-        "propose-edit" -> if (named && request.file in setOf("ROUTINE.md", "PLAYBOOK.md") && subjectOk && textOk) {
+        "propose-edit" -> if (named && routineFile.matches(request.file) && subjectOk && textOk) {
             RoutineCommand(listOf("propose-edit", name, "--file=${request.file}", "--note=$subject", "--json"), request.text)
         } else {
             null

@@ -986,6 +986,7 @@ function promptTab() {
   }
   const files = [["ROUTINE.md", detail.definition]];
   if (detail.playbook != null) files.push(["PLAYBOOK.md", detail.playbook]);
+  for (const [file, text] of Object.entries(detail.files || {})) files.push([file, text]);
   for (const [file, text] of files) {
     const area = el("textarea", { class: "code", spellcheck: "false" });
     area.value = text;

@@ -1188,6 +1188,24 @@ class Factory(Isolated):
         self.assertEqual(git("status", "--porcelain"), "")
         self.assertEqual(git("rev-parse", "--abbrev-ref", "HEAD"), "main")
 
+    def test_a_playbooks_companion_files_are_shown_and_landed_like_it(self):
+        def git(*args):
+            return subprocess.run(["git", "-C", str(self.tmp), *args], check=True, capture_output=True, text=True).stdout.strip()
+        git("init", "-q", "-b", "main")
+        folder = write_routine(self.tmp, "alpha")
+        (folder / "MISSION.md").write_text("Build it.\n", encoding="utf-8")
+        (folder / "notes.md").write_text("scratch\n", encoding="utf-8")
+        git("add", ".")
+        git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "root")
+        self.assertEqual(routines.detail("alpha", self.tmp)["files"], {"MISSION.md": "Build it.\n"})
+        for refused in ("NOTES.md", "notes.md", "ROUTINE.md/../x.md"):
+            with self.assertRaises(SystemExit):
+                routines.propose_edit("alpha", self.tmp, refused, "x", enqueue=False)
+        with mock.patch.dict(os.environ, {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+                                          "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}):
+            result = routines.propose_edit("alpha", self.tmp, "MISSION.md", "Build it well.\n", note="m", enqueue=False)
+        self.assertEqual(git("show", f"{result['branch']}:routines/alpha/MISSION.md"), "Build it well.")
+
     def test_prompt_carries_the_mailbox_and_the_standing_note(self):
         write_routine(self.tmp, "alpha")
         prompt = routines.stub_prompt(routines.find("alpha", self.tmp), routines.run_paths(self.tmp), "Prefer code.")
