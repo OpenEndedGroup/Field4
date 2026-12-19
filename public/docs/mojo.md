@@ -22,8 +22,10 @@ environment of its own under `~/.afield/mojo`. The setup tool installs it there:
 uv venv ~/.afield/mojo/.venv && uv pip install --python ~/.afield/mojo/.venv 'mojo>=1.3,<1.4'
 ```
 
-That works on macOS (Apple silicon) and Linux. Field also finds a `mojo` on the `PATH` it was
-started with (a pixi or conda environment), or the executable named by `AFIELD_MOJO`. Until Mojo is
+That works on macOS (Apple silicon) and Linux. Field looks first for the executable named by
+`-Dafield.mojo` or `AFIELD_MOJO`, then in `~/.afield/mojo`, then for a `mojo` on the `PATH` it was
+started with (a pixi or conda environment). A Mojo other than 1.3 still runs, with a warning above
+the box's output. Until Mojo is
 installed, a Mojo box says so and prints the command above, and the rest of Field does not notice.
 Field's welcome page lists Mojo under *Languages* with the version it found.
 
@@ -52,7 +54,7 @@ A box with no top-level statements that defines `main()` runs `main()`, so a fil
 `mojo run` runs unchanged.
 
 Above the output, a one-line row says what the run cost: *compiling…* while the compiler works,
-then *compiled in 1.6 s*, or *cached build* when nothing changed.
+then *Mojo 1.3.0 · compiled in 1.6 s*, or *Mojo 1.3.0 · cached build* when nothing changed.
 
 **Running a selection** compiles the selection together with the rest of the box's declarations,
 so a selected line can call the box's functions. A selection that is a single expression is printed:
@@ -146,7 +148,8 @@ Everything else is Mojo's own standard library: `from std.math import sin`, `Lis
 `color(r, g, b, a)`, `thickness(t)` and `filled()` for the style of the current line. `new_line()`
 starts another line with a style of its own. `show(lines)` displays it.
 
-`slider` puts a control in the box's output. Moving it sets the box's property and runs the box
+The names follow [Lua in a Box](lua.md), so a drawing moves between the two languages with little
+change. `slider` puts a control in the box's output. Moving it sets the box's property and runs the box
 again from the build it already has, so dragging redraws without the compiler.
 
 ```diffstatic_runner {data-lang=mojo screenshot="assets/mojo/rose.png" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="240" embed=true name="mojo-rose" w="820" h="80" alt="A Mojo box's output: a controls panel with one slider, PETALS, at 4, and below it a lines panel with an orange eight-petalled rose curve."}
@@ -232,7 +235,8 @@ print(wave, wave.load[4](1), "peak", peak)
 ```
 
 The function given to `vectorize` names what it captures in braces, `{var wave}`: Mojo 1.3 has no
-implicit closures. A Kotlin box reads the same memory with `mojoBuffer("wave")`, without copying.
+implicit closures. A Kotlin box reads the same memory with `mojoBuffer("wave")`, without copying. Python boxes
+share memory with Kotlin the same way, through [`fieldcv` and `NumpyShared`](python_cv.md#into-the-graphics).
 
 Indexing a `Buffer` is not checked against its length. It is raw memory, and a Mojo box runs inside
 Field's process, so writing past the end can take Field down, as a bad native library can.
@@ -279,8 +283,8 @@ Each run, Field:
 1. translates the box into a module that begins `from field import *`, keeps a map from the
    module's lines back to the box's, and adds two entry points, `field_run` and, if the box has an
    `update`, `field_update`;
-2. builds it with `mojo build --emit shared-lib -O3`, keyed by a hash of the module, the prelude and
-   the Mojo version under `~/.afield/cache/mojo/`, so an unchanged box never compiles twice;
+2. builds it with `mojo build --emit shared-lib -O 3`, keyed by a hash of the module, the prelude,
+   the Mojo version, the optimization level and the CPU architecture under `~/.afield/cache/mojo/`, so an unchanged box never compiles twice;
 3. loads the library with Java's foreign-function API and calls `field_run` with a table of
    function pointers into Field. `print`, `display`, `buffer` and the rest call back through it.
 
@@ -320,6 +324,9 @@ Most of that is Field, not Mojo. A language plugs into seams Field's other langu
 - a Monaco grammar module for highlighting, and `requires=` on docs fences whose captures need the
   toolchain.
 
+A little language that lives inside a Kotlin string needs none of these: a
+[language extension](language_extensions.md) gives it an editor of its own from the browser.
+
 What the agent had to work out was the language itself: how Mojo 1.3 spells exports, pointers and
 function-pointer casts (not as older documentation, or a model's memory, has it), and how Mojo's
 runtime and language server behave inside a host that loads and unloads its code.
@@ -328,6 +335,8 @@ runtime and language server behave inside a host that loads and unloads its code
 
 - [Lua in a Box](lua.md) and [Python in a Box](python.md) are the other languages that run inside
   Field's own process; [Clojure](clojure.md) runs on the JVM itself.
+- [Python and computer vision](python_cv.md#into-the-graphics) for the other way Field shares memory
+  between a language and Kotlin.
 - [Box output](box_output.md) for what `display` channels and panels can hold.
 - Open questions and next builds:
     - **GPU kernels.** Mojo's GPU programming (`DeviceContext`, kernels on Apple silicon's Metal

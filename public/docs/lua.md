@@ -4,7 +4,8 @@
 Defold. Field runs it through [LuaJIT](https://luajit.org), Mike Pall's implementation of Lua 5.1,
 loaded straight into Field's own process. A Lua box can print, show HTML in its output, read and
 write its own properties and other boxes', and draw lines, and a launched Lua box gets an
-`update(dt)` every frame, the way a LÖVE game or a norns script does.
+`update(dt)` every frame, the way a LÖVE game or a norns script does. [Mojo boxes](mojo.md) draw,
+make sliders and run `update` with the same names, compiled to machine code.
 
 ## Installing LuaJIT
 
