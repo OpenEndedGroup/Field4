@@ -2675,14 +2675,23 @@ class Server {
             }
         }
 
-        private fun revealInSystemFileManager(target: File) {
+        /**
+         * Shows [target] selected in Finder, Explorer, or the Linux desktop's file manager.
+         *
+         * On Linux the freedesktop `FileManager1.ShowItems` call is the one that selects the item
+         * (Nautilus, Dolphin, Nemo, Thunar and Caja answer it); `xdg-open` on a file would open the
+         * file in its editor instead, so the fallback opens the folder that holds it.
+         */
+        internal fun revealInSystemFileManager(target: File) {
             val file = target.canonicalFile
+            if (!Options.isMac && !Options.isWindows && showItemsOverDbus(file)) return
+            val folder = if (file.isDirectory) file else (file.parentFile ?: file)
             val commands = when {
                 Options.isMac -> listOf(listOf("open", "-R", file.absolutePath))
                 Options.isWindows -> listOf(listOf("explorer.exe", "/select,${file.absolutePath}"))
                 else -> listOf(
-                    listOf("xdg-open", file.absolutePath),
-                    listOf("gio", "open", file.absolutePath)
+                    listOf("xdg-open", folder.absolutePath),
+                    listOf("gio", "open", folder.absolutePath)
                 )
             }
 
@@ -2708,6 +2717,20 @@ class Server {
             }
 
             throw IllegalStateException("could not launch file manager")
+        }
+
+        /** True when a file manager on the session bus took the `ShowItems` request. */
+        private fun showItemsOverDbus(file: File): Boolean = try {
+            val process = ProcessBuilder(
+                "dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.FileManager1",
+                "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1.ShowItems",
+                "array:string:${file.toURI()}", "string:"
+            ).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+            if (!process.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)) { process.destroy(); false }
+            else process.exitValue() == 0
+        } catch (t: Throwable) {
+            lprintln("warning,server", "FileManager1.ShowItems unavailable: ${t.message}")
+            false
         }
 
         private fun ensureLocalKeystore(target: File, password: String, alias: String): File {
