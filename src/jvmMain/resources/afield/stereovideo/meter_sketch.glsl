@@ -1,11 +1,11 @@
 #version 450
+layout(local_size_x=32) in;
 // FIELD_STATS
 layout(binding=0) uniform sampler2D accumulationImage; // packed stereo accumulation, before presentation
 layout(push_constant) uniform MeterSketchPush {
     vec4 image; // width, height, stats channel, selected-pixel count
     vec4 sampling; // global pre-exposure gamma, deterministic sequence seed, reserved
 } pc;
-layout(local_size_x=32) in;
 void main() {
     // One active lane records one pixel. The existing subgroup reducer therefore cannot average
     // unrelated pixels together before its centroid sketch. The other lanes leave without sampling.

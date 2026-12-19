@@ -9,9 +9,9 @@ layout(push_constant) uniform MeterFinishPush {
     vec4 quantiles; // endpoint source (0 extrema / 1 sketch), low/high quantiles, sketch available
     vec4 limits; // optional velocity magnitude cap (zero unlimited), reserved
 } pc;
+layout(local_size_x=256) in;
 // FIELD_STATS
 // METER_COMMON
-layout(local_size_x=256) in;
 shared vec4 minima[256], sums[256], maxima[256], counts[256];
 void main() {
     uint lane=gl_LocalInvocationIndex, screen=gl_WorkGroupID.x;
