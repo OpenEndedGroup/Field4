@@ -1,5 +1,5 @@
 {
-  "_about": "Where the scout looks. hn: every HN story above a points floor, 15 since 2026-11-09 (about 120 stories in two days, against 70 at 50), so a small Show HN such as RenderBear/haci at 19 points reaches the title pass. hn_topics: HN title/url queries for work Field already has, with almost no floor, because news in Field's own lineage is often small (the 2026 Strudel and Gray-Scott posts had 2 points). Add a topic when Field gains a subsystem. A hit counts only when its title or URL has each word of the query whole (`forth` no longer finds Forthcoming); `exclude` takes out phrases that use a topic word another way (and so forth) before that check. Feeds were checked live on 2026-11-06; lobste.rs `music` and `gamedev` returned 500 then and are left out.",
+  "_about": "Where the scout looks. hn: every HN story above a points floor, 15 since 2026-11-09 (about 120 stories in two days, against 70 at 50), so a small Show HN such as RenderBear/haci at 19 points reaches the title pass. hn_topics: HN title/url queries for work Field already has, with almost no floor, because news in Field's own lineage is often small (the 2026 Strudel and Gray-Scott posts had 2 points). Add a topic when Field gains a subsystem. A hit counts only when its title or URL has each word of the query whole (`forth` no longer finds Forthcoming); `exclude` takes out phrases that use a topic word another way (and so forth) before that check. Feeds were checked live on 2026-11-06; lobste.rs `music` and `gamedev` returned 500 then and are left out. mlnews (added 2026-12-19) is a curated daily ML digest — arXiv papers, lab blogs, talks — tried as a better-filtered way into ML work than a raw arXiv listing; its feed holds its last 50 items, about a day and a half.",
   "hn": {"min_points": 15, "lookback_days": 2},
   "hn_topics": {
     "min_points": 1,
@@ -37,7 +37,8 @@
     {"name": "jcgt", "url": "https://jcgt.org/feed.xml", "limit": 10},
     {"name": "construction-physics", "url": "https://www.construction-physics.com/feed", "exclude_titles": "^Reading List"},
     {"name": "public-domain-review", "url": "https://publicdomainreview.org/rss.xml", "limit": 20},
-    {"name": "ieee-spectrum", "url": "https://spectrum.ieee.org/feeds/feed.rss", "limit": 30}
+    {"name": "ieee-spectrum", "url": "https://spectrum.ieee.org/feeds/feed.rss", "limit": 30},
+    {"name": "mlnews", "url": "https://mlnews.fyi/rss", "limit": 50}
   ],
   "watch": {"first_days": 7, "factor": 2, "max_checks": 5, "pool": 40},
   "digest": {"every_days": 3, "min_cards": 3}
