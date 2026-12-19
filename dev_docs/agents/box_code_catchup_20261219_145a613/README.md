@@ -83,4 +83,10 @@ shares were 100.0%, 0.0%, 9.9% and 99.9%. I added the already-deliberate image t
 the hand-image register so the global precheck can pass. The StackSL page's other
 teaching bodies remain unreviewed and its coverage entry is still open.
 
+The first landing precheck's scoped JVM gates passed. Its only red was the
+existing bare `Cmd-click` in the Mojo go-to-definition prose, repeated by the
+complete Python tool suite (2,138 passed, one failure and 63 skips). Changing
+that spelling to the established keycap syntax addresses the gate without
+changing the example. The Mojo teaching-code coverage is still open.
+
 The routine run report records the landing precheck and lander result.
