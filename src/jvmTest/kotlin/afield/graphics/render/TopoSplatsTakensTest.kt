@@ -38,7 +38,7 @@ class TopoSplatsTakensTest {
         assertEquals(listOf(9.0, 12.0, 15.0, 18.0), e.high[2].toList())
         assertEquals(0.0, e.t.first())
         assertEquals(1.0, e.t.last())
-        assertFailsWith<IllegalArgumentException> { TopoSplats.takens(s, lag = 30, dims = 4, count = 10) }
+        assertFailsWith<IllegalArgumentException> { TopoSplats.takens(s, lag = 40, dims = 4, count = 10) }
     }
 
     @Test

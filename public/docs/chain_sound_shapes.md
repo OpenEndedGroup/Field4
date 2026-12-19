@@ -29,7 +29,12 @@ fun shape(file: String, lag: Int, count: Int, channel: String) {
     val sound = TopoSplats.takens(wav.samples, lag = lag, count = count, start = TopoSplats.loudest(wav.samples, count))
     val layout = TopoSplats.normalized(TopoSplats.pca(sound.high))
     val fit = TopoSplats.fit(sound.high, layout, TopoSplats.knn(sound.high, 6, window = 4), surface = 0.0, scale = 0.7)
-    showImage(TopoSplats.render(TopoSplats.pack(fit, sound.t), sound.size, Vector3f(0f, 0f, 3.4f), 480, 400), 480, 400, channel = channel)
+    showImage(
+        TopoSplats.render(TopoSplats.pack(fit, sound.t), sound.size, Vector3f(0f, 0f, 3.4f), 480, 400),
+        480,
+        400,
+        channel = channel,
+    )
 }
 
 shape("eigendrum/disk-syahi.wav", lag = 10, count = 3000, channel = "tabla")
@@ -60,7 +65,12 @@ for (lag in [2, 10, 40]) {
     val sound = TopoSplats.takens(wav.samples, lag = lag, count = 3000, start = start)
     val layout = TopoSplats.normalized(TopoSplats.pca(sound.high))
     val fit = TopoSplats.fit(sound.high, layout, TopoSplats.knn(sound.high, 6, window = 4), surface = 0.0, scale = 0.5)
-    showImage(TopoSplats.render(TopoSplats.pack(fit, sound.t), sound.size, Vector3f(0f, 0f, 3.4f), 360, 300), 360, 300, channel = "lag $lag")
+    showImage(
+        TopoSplats.render(TopoSplats.pack(fit, sound.t), sound.size, Vector3f(0f, 0f, 3.4f), 360, 300),
+        360,
+        300,
+        channel = "lag $lag",
+    )
 }
 ```
 
