@@ -8,9 +8,9 @@ layout(push_constant) uniform MeterLinkedPush {
     vec4 quantiles; // endpoint source (0 extrema / 1 sketch), low/high quantiles, sketch available
     vec4 limits; // optional velocity cap, reserved
 } pc;
+layout(local_size_x=1) in;
 // FIELD_STATS
 // METER_COMMON
-layout(local_size_x=1) in;
 void main() {
     uint screenCount=uint(pc.dimensions.y+.5);
     vec4 lo=vec4(3.402823e38), sum=vec4(0), hi=vec4(-3.402823e38), count=vec4(0);
