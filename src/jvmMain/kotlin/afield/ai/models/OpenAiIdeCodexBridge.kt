@@ -175,14 +175,19 @@ class OpenAiIdeCodexBridge(
             )
         }
 
+        val conversationId = openHostedConversation(fileKey, localThreadId, instructions, fileText)
+        val ms = (System.nanoTime() - t0) / 1_000_000
+        info("startThread(): conversationId=$conversationId localThreadId=$localThreadId (${ms}ms)")
+        return ThreadState(localThreadId, conversationId, fileKey, initialInstructions = instructions, initialFileText = fileText)
+    }
+
+    /** A new hosted conversation holding the thread instructions and the file context, as every thread opens. */
+    private fun openHostedConversation(fileKey: String, localThreadId: String, instructions: String, fileText: String): String {
         val metadata = ConversationCreateParams.Metadata.builder()
             .putAdditionalProperty("ide_file_key", JsonValue.from(fileKey))
             .putAdditionalProperty("local_thread_id", JsonValue.from(localThreadId))
             .build()
-
-        val convParams = ConversationCreateParams.builder().metadata(metadata).build()
-        val conversationId = client.conversations().create(convParams).id()
-
+        val conversationId = client.conversations().create(ConversationCreateParams.builder().metadata(metadata).build()).id()
         appendDeveloperMessage(conversationId, instructions)
         appendUserMessage(
             conversationId,
@@ -193,10 +198,44 @@ class OpenAiIdeCodexBridge(
                 appendLine(fileText)
             }
         )
+        return conversationId
+    }
 
-        val ms = (System.nanoTime() - t0) / 1_000_000
-        info("startThread(): conversationId=$conversationId localThreadId=$localThreadId (${ms}ms)")
-        return ThreadState(localThreadId, conversationId, fileKey, initialInstructions = instructions, initialFileText = fileText)
+    /**
+     * Moves [state] onto a new hosted conversation seeded from [ThreadState.reseed], when [failure] is a server
+     * error that outlived [AiRateLimitRecovery]'s retries. On 2026-12-19, three requests chained with
+     * `previous_response_id` on gpt-6.3-astra got a 500 on all nine attempts, each in about a second, while
+     * every request anchored on a conversation succeeded; a person's "please continue", which reseeded a new
+     * conversation, worked at once. So retrying the same chain is not enough: this drops the chain. Returns
+     * false, leaving [state] untouched, for a stateless provider, a thread with no reseed, any other failure,
+     * or a failure that already streamed part of an answer. The caller resends at most once per turn.
+     */
+    private fun reanchorConversation(state: ThreadState, failure: Throwable, phase: String, toolIo: (String, Map<String, Any?>) -> Unit): Boolean {
+        if (runtimeConfig.usesStatelessResponses || !persistentServerError(failure)) return false
+        val seed = state.reseed ?: return false
+        val previousConversation = state.conversationId
+        val previousResponse = state.previousResponseId
+        val started = System.nanoTime()
+        val opened = runCatching {
+            openHostedConversation(state.fileKey, state.localThreadId, state.initialInstructions.ifBlank { defaultThreadInstructions }, seed())
+        }.getOrElse { opening ->
+            warn("re-anchor failed: could not open a new conversation: ${opening.message}")
+            toolIo("conversation_reanchor_failed", mapOf("phase" to phase, "message" to (opening.message ?: opening::class.java.simpleName)))
+            return false
+        }
+        state.conversationId = opened
+        state.previousResponseId = null
+        // The new conversation holds none of the old one's developer message, pending calls or capped answer.
+        state.stableInstructionsHash = null
+        state.suspendedRound = null
+        state.cappedTurnContinuation = null
+        warn("re-anchored after a persistent server error: $previousConversation/$previousResponse -> $opened")
+        log.userNotice("The AI service kept failing on this conversation's history. Continuing on a fresh copy of the saved chat; completed work is kept.", attention = true)
+        toolIo("conversation_reanchored", mapOf(
+            "phase" to phase, "fromConversationId" to previousConversation, "fromResponseId" to previousResponse,
+            "toConversationId" to opened, "httpStatus" to serverErrorStatus(failure), "providerRequestId" to providerRequestId(failure),
+            "elapsedMs" to (System.nanoTime() - started) / 1_000_000))
+        return true
     }
 
     /**
@@ -417,6 +456,8 @@ class OpenAiIdeCodexBridge(
         // them so far. A turn that fails while there are any leaves an output for each to the next one.
         var openCalls: List<PendingToolCall> = emptyList()
         var openOutputs: List<PendingToolOutput> = emptyList()
+        // Set once reanchorConversation moved this turn onto a new conversation; a turn re-anchors at most once.
+        var reanchored = false
         try {
         // After a suspended turn, the outputs of the calls its last response made; after a capped turn, the
         // calls it left unrun and its forced final answer. Either goes ahead of this prompt.
@@ -451,11 +492,40 @@ class OpenAiIdeCodexBridge(
             paramsBuilder.addFileSearchTool(vectorStoreIds)
         }
 
+        // A request anchored on the replacement conversation that reanchorConversation opened: the stable
+        // instructions again in full, since the new conversation has never held them, then [items].
+        fun reanchoredParams(items: List<ResponseInputItem>): ResponseCreateParams.Builder =
+            ResponseCreateParams.builder()
+                .model(chatModel)
+                .maxOutputTokens(maxOutputTokens)
+                .toolChoice(ToolChoiceOptions.AUTO)
+                .input(ResponseCreateParams.Input.ofResponse(
+                    listOfNotNull(stableInstructions?.let { buildMessageItem(ResponseInputItem.Message.Role.DEVELOPER, it) }) + items))
+                .conversation(state.conversationId)
+                .text(textConfig)
+                .also { builder ->
+                    addReasoningIfSupported(builder)
+                    tools.addAllTo(builder, callCtx, deferLoading = deferTools, loadedTools = state.loadedTools)
+                    if (vectorStoreIds.isNotEmpty() && supportsFileSearch()) builder.addFileSearchTool(vectorStoreIds)
+                }
+
         info("running prompt <<spinner>>")
-        var response: Response = modelRequest("initial") {
-            createFittedResponse(state, currentPrompt, paramsBuilder, promptItems, maxOutputTokens, onTextDelta, onProgress, requestLedger("initial"))
+        var response: Response = try {
+            modelRequest("initial") {
+                createFittedResponse(state, currentPrompt, paramsBuilder, promptItems, maxOutputTokens, onTextDelta, onProgress, requestLedger("initial"))
+            }
+        } catch (failure: Exception) {
+            if (!reanchorConversation(state, failure, "initial", ::toolIo)) throw failure
+            reanchored = true
+            // Outputs for calls the old chain held cannot follow into the new conversation; the saved
+            // transcript the reseed carries already tells what those turns did.
+            modelRequest("initial-reanchored") {
+                createFittedResponse(state, currentPrompt, reanchoredParams(listOf(currentPrompt)), listOf(currentPrompt),
+                    maxOutputTokens, onTextDelta, onProgress, requestLedger("initial-reanchored"))
+            }
         }
-        if (stableItem != null) state.stableInstructionsHash = stableHash
+        if (reanchored) state.stableInstructionsHash = stableInstructions?.let { stableHash }
+        else if (stableItem != null) state.stableInstructionsHash = stableHash
         state.cappedTurnContinuation = null
         state.suspendedRound = null
         if (onTextDelta != null) {
@@ -486,6 +556,8 @@ class OpenAiIdeCodexBridge(
         val commentaryMessages = mutableListOf<String>()
         val conversationAdditions = mutableListOf<String>()
         val toolTranscript = mutableListOf<ToolTranscriptEntry>()
+        // What the model has said so far this turn, for a re-anchored follow-up's recovery note.
+        val turnText = mutableListOf(outputMessageText(response))
 
         fun logOutputShape(resp: Response) {
             rememberDiscoveredTools(state, resp) { event, fields -> toolIo(event, fields) }
@@ -766,9 +838,26 @@ class OpenAiIdeCodexBridge(
                 followupBuilder.addFileSearchTool(vectorStoreIds)
             }
 
-            response = modelRequest("followup") {
-                createFittedResponse(state, currentPrompt, followupBuilder, toolOutputs, maxOutputTokens, onTextDelta, onProgress, requestLedger("followup"))
+            response = try {
+                modelRequest("followup") {
+                    createFittedResponse(state, currentPrompt, followupBuilder, toolOutputs, maxOutputTokens, onTextDelta, onProgress, requestLedger("followup"))
+                }
+            } catch (failure: Exception) {
+                if (reanchored || !reanchorConversation(state, failure, "followup", ::toolIo)) throw failure
+                reanchored = true
+                // The new conversation holds none of this turn: its request, what the tools already did (their
+                // effects are in the document), and this round's pictures and interjections go as a message, the
+                // function outputs as text, since the calls they answer are not in the new conversation.
+                openCalls = emptyList()
+                val recovery = buildMessageItem(ResponseInputItem.Message.Role.USER,
+                    turnRecoveryNote(inputText, toolTranscript, turnText))
+                val carried = toolOutputs.filter { !it.isFunctionCallOutput() }
+                modelRequest("followup-reanchored") {
+                    createFittedResponse(state, currentPrompt, reanchoredParams(listOf(recovery) + carried), listOf(recovery) + carried,
+                        maxOutputTokens, onTextDelta, onProgress, requestLedger("followup-reanchored"))
+                }
             }
+            turnText += outputMessageText(response)
             if (onTextDelta != null) {
                 info("")
             }
@@ -939,11 +1028,17 @@ class OpenAiIdeCodexBridge(
                     "phase" to activePhase,
                     "elapsedMs" to (System.nanoTime() - t0) / 1_000_000,
                     "modelElapsedMs" to modelElapsedMs, "toolElapsedMs" to toolElapsedMs,
-                    "exceptionType" to failure::class.java.name, "message" to (failure.message ?: "")))
+                    "exceptionType" to failure::class.java.name, "message" to (failure.message ?: ""),
+                    "httpStatus" to serverErrorStatus(failure), "providerRequestId" to providerRequestId(failure),
+                    "reanchored" to reanchored))
                 runCatching { onProgress?.invoke(ProgressUpdate(
                     if (cancelled) "Cancelled" else "Failed during $activePhase",
                     phase = if (cancelled) "cancelled" else "failed")) }
             }
+            // A server error names the provider's request id in the chat, where a person reporting it will look.
+            val requestId = providerRequestId(failure)
+            if (failure is Exception && requestId != null && serverErrorStatus(failure) != null && failure.message?.contains(requestId) != true)
+                throw IllegalStateException("${failure.message} (request $requestId)", failure)
             throw failure
         }
     }
@@ -1083,7 +1178,8 @@ class OpenAiIdeCodexBridge(
 
     data class ThreadState(
         val localThreadId: String,
-        val conversationId: String,
+        /** A `var` because [OpenAiIdeCodexBridge.send] re-anchors a thread whose hosted chain keeps failing on a new conversation. */
+        var conversationId: String,
         val fileKey: String,
         val initialInstructions: String = "",
         val initialFileText: String = "",
@@ -1099,6 +1195,16 @@ class OpenAiIdeCodexBridge(
 
         @get:JsonIgnore
         var journal: afield.ai.conversation.AiRunJournal? = null
+
+        /**
+         * The context a replacement hosted conversation opens with: the code and the bounded saved transcript
+         * ([afield.ai.conversation.AiBoxConversation.resumeContext]), as a fresh thread gets it. The caller sets
+         * it each turn, so it holds the transcript as of that turn. Null means a thread that must not be
+         * re-anchored; see [OpenAiIdeCodexBridge.send].
+         */
+        @get:JsonIgnore
+        @Volatile
+        var reseed: (() -> String)? = null
 
         /** The hash of the stable instructions this conversation already holds as a developer message. */
         @Volatile
@@ -1865,7 +1971,89 @@ class OpenAiIdeCodexBridge(
         registerBuiltInAgentTools(tools)
     }
 
+    /** The assistant text of [response]'s messages, joined; empty when it only called tools. */
+    private fun outputMessageText(response: Response): String =
+        response.output().mapNotNull { it.message().orElse(null) }
+            .flatMap { message -> message.content().mapNotNull { it.outputText().orElse(null)?.text() } }
+            .joinToString("\n").trim()
+
     companion object {
+        private fun failureChain(failure: Throwable): List<Throwable> {
+            val seen = mutableSetOf<Throwable>()
+            return generateSequence(failure) { it.cause }.takeWhile { seen.add(it) }.take(12).toList()
+        }
+
+        /** The HTTP status of the provider's 5xx answer in [failure]'s chain, else null. */
+        internal fun serverErrorStatus(failure: Throwable): Int? =
+            failureChain(failure).filterIsInstance<com.openai.errors.OpenAIServiceException>().firstOrNull()
+                ?.statusCode()?.takeIf { it in 500..599 }
+
+        /**
+         * A server error [AiRateLimitRecovery] already retried and gave up on, which a fresh conversation may
+         * get past ([reanchorConversation]). Never a failure after part of an answer streamed: that text is
+         * kept and must not be answered twice.
+         */
+        internal fun persistentServerError(failure: Throwable): Boolean =
+            failureChain(failure).none { it is PartialModelResponseException } && serverErrorStatus(failure) != null
+
+        /** The provider's id for the failed request (`x-request-id`), the one to quote in a report to OpenAI. */
+        internal fun providerRequestId(failure: Throwable): String? =
+            failureChain(failure).filterIsInstance<com.openai.errors.OpenAIServiceException>().firstNotNullOfOrNull { e ->
+                runCatching { e.headers().values("x-request-id").firstOrNull()?.trim()?.takeIf { it.isNotEmpty() } }.getOrNull()
+            }
+
+        /**
+         * What a follow-up re-anchored mid-turn sends in place of the chain it lost: the request, what the model
+         * had said, and every tool call the turn ran with its result. Bounded to [budget] characters however long
+         * the turn: the request keeps its end (the person's words follow the context blocks), the text its last
+         * part, and when the calls overflow, the oldest go first, so the newest results, which the model was about
+         * to read, survive whole. With the reseed's 64,000-character transcript tail this keeps a long
+         * conversation's replacement well inside the context window.
+         */
+        internal fun turnRecoveryNote(
+            request: String,
+            tools: List<ToolTranscriptEntry>,
+            said: List<String>,
+            budget: Int = 24_000
+        ): String {
+            fun tail(text: String, limit: Int) = if (text.length <= limit) text else "…" + text.takeLast(limit)
+            fun head(text: String, limit: Int) = if (text.length <= limit) text else text.take(limit) + "…"
+            val requestPart = tail(request.trim(), budget / 3)
+            val saidPart = tail(said.filter { it.isNotBlank() }.joinToString("\n\n"), budget / 8)
+            var room = budget - requestPart.length - saidPart.length - 1_200
+            val kept = ArrayDeque<String>()
+            for ((index, tool) in tools.withIndex().reversed()) {
+                val newest = index == tools.lastIndex
+                val line = "${index + 1}. ${tool.name} ${head(tool.argumentsJson, 400)}\n" +
+                    "   -> ${head(tool.resultSummary, 300)}\n" +
+                    "   result: ${head(tool.resultJson, if (newest) 4_000 else 600)}"
+                if (line.length > room && kept.isNotEmpty()) break
+                kept.addFirst(line)
+                room -= line.length + 1
+            }
+            val omitted = tools.size - kept.size
+            return buildString {
+                appendLine("TURN RECOVERY: the AI service kept failing on this conversation's stored history, so this turn")
+                appendLine("continues in a fresh conversation, seeded with the saved chat. The tool calls below already ran in")
+                appendLine("this turn and their effects are in the document: do not repeat them to redo work, and read state")
+                appendLine("again only when you need a current value. Continue the turn from where it stopped.")
+                appendLine()
+                appendLine("THE REQUEST FOR THIS TURN:")
+                appendLine(requestPart)
+                if (saidPart.isNotBlank()) {
+                    appendLine()
+                    appendLine("WHAT YOU HAD SAID SO FAR THIS TURN:")
+                    appendLine(saidPart)
+                }
+                if (tools.isNotEmpty()) {
+                    appendLine()
+                    appendLine("TOOL CALLS ALREADY RUN THIS TURN (oldest first):")
+                    if (omitted > 0) appendLine("[$omitted earlier call(s) omitted for length]")
+                    kept.forEach { appendLine(it) }
+                }
+            }.trimEnd()
+        }
+
         /**
          * Local chat templates (Qwen's, via llama.cpp, which maps developer to system) raise "System message
          * must be at the beginning" on any system message after the first item, and the turn dies with HTTP

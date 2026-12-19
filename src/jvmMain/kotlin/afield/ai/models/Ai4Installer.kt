@@ -2352,6 +2352,9 @@ fun installAi4() {
                 } else {
                     threadFor(fileKey, exec.prompt, conversationKey, savedHistory, box)
                 }
+                // Should the hosted chain keep failing, the bridge moves the turn onto a conversation seeded as a
+                // fresh thread would be: the code and this turn's bounded saved transcript.
+                state.reseed = { exec.prompt + AiBoxConversation.resumeContext(savedHistory) }
                 when (exec.kind) {
                     "chat" -> {
                         chatResult = null
@@ -2830,6 +2833,7 @@ fun installAi4() {
         val fileKey = "chat:$chatDocPath"
         // A fresh thread (after a restart, or a settings change) is seeded from the saved document chat.
         val state = chatThreadFor(fileKey, "", history = DocumentChatStore.read(chatSession))
+        state.reseed = { AiBoxConversation.resumeContext(DocumentChatStore.read(chatSession)) }
         val agentMemory = agentMemoryByKey.computeIfAbsent(fileKey) { AgentMemoryState() }
         
         ai4Scope.launch {
