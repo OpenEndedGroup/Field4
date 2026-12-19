@@ -5504,6 +5504,60 @@ kbd {
     will-change: opacity;
 }
 
+/* Hover the property badge: it grows upward to show the box's name and links to the box's
+   other editable properties (monacoRenderPropertyOverlay). Kept in the badge's own flow so it
+   shares the badge's backdrop; a nested backdrop-filter would not apply. */
+.hoverlay .hoverlay-expanded {
+    display: none;
+    max-width: 320px;
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--field-border-strong);
+    text-align: right;
+}
+
+.hoverlay:hover {
+    text-align: right;
+}
+
+.hoverlay:hover .hoverlay-expanded {
+    display: block;
+}
+
+.hoverlay .hoverlay-box-name {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 4px;
+}
+
+.hoverlay .hoverlay-box-unnamed,
+.hoverlay .hoverlay-property-none {
+    opacity: 0.6;
+    font-style: italic;
+    font-weight: normal;
+}
+
+.hoverlay .hoverlay-property-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 2px 8px;
+}
+
+.hoverlay .hoverlay-property-link {
+    color: var(--field-fg-strong);
+    opacity: 0.75;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.hoverlay .hoverlay-property-link:hover {
+    opacity: 1;
+}
+
 .hoverlay-left {
     backdrop-filter: var(--field-hoverlay-backdrop);
     position: absolute;

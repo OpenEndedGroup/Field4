@@ -280,15 +280,83 @@ internal fun monacoApplyPropertySelection(monaco: dynamic, editor: dynamic, inde
         // `src/commonMain/resources/morpho.js`.
         monaco.editor.setModelLanguage(globalEditor.getModel(), lang.lowercase())
         monacoUpdateLanguageExtensionSurfaces(globalEditor)
-        globalEditor._domElement
-            .querySelectorAll(".hoverlay")[0]
-            .innerHTML = "$property <i>($lang)</i>"
+        monacoRenderPropertyOverlay(globalEditor, property, lang)
         if (w.selectionContextChanged != null) {
             try {
                 w.selectionContextChanged()
             } catch (_: dynamic) {}
         }
     }
+}
+
+/**
+ * Draws the bottom-right badge naming the property in the editor (`code (kotlin)`), with a panel
+ * that opens on hover above it: the selected box's name, then a link to each other property of
+ * [monacoPropertyNames] that holds text on this box. A link switches the editor to that property,
+ * as its Alt-key or context-menu action does. The panel is hidden until hover (`field.css`), so
+ * screenshot clipping, which measures the badge, sees only the one-line badge.
+ */
+internal fun monacoRenderPropertyOverlay(editor: dynamic, property: String?, language: String?) {
+    val overlay = editor?._domElement?.querySelector(".hoverlay") as? org.w3c.dom.HTMLElement ?: return
+    overlay.innerHTML = ""
+    if (property.isNullOrEmpty()) return
+
+    val w = js("window")
+    val selected = w.currentSelectedCode
+    val box = if (((selected?.length as? Number)?.toInt() ?: 0) == 1) selected[0] else null
+
+    if (box != null) {
+        val panel = document.createElement("div") as org.w3c.dom.HTMLElement
+        panel.className = "hoverlay-expanded"
+
+        val name = document.createElement("div")
+        name.className = "hoverlay-box-name"
+        val boxName = (box.name as? String)?.trim().orEmpty()
+        name.textContent = boxName.ifEmpty { "unnamed box" }
+        if (boxName.isEmpty()) name.classList.add("hoverlay-box-unnamed")
+        panel.appendChild(name)
+
+        val links = document.createElement("div")
+        links.className = "hoverlay-property-links"
+        for (i in monacoPropertyNames.indices) {
+            val other = monacoPropertyNames[i]
+            if (other == property) continue
+            val value = box[other] as? String
+            if (value.isNullOrBlank()) continue
+            val link = document.createElement("a") as org.w3c.dom.HTMLElement
+            link.className = "hoverlay-property-link"
+            link.textContent = other
+            link.title = monacoPropertyDescriptions[i]
+            link.setAttribute("data-property", other)
+            // Keep focus in the editor: switching property should leave the caret where typing goes.
+            link.addEventListener("mousedown", { event -> event.preventDefault() })
+            link.addEventListener("click", { event ->
+                event.preventDefault()
+                event.stopPropagation()
+                monacoApplyPropertySelection(w.globalMonaco, editor, i)
+                runCatching { (w.globalEditor ?: editor).focus() }
+            })
+            links.appendChild(link)
+        }
+        if (links.childElementCount == 0) {
+            val none = document.createElement("span")
+            none.className = "hoverlay-property-none"
+            none.textContent = "no other properties"
+            links.appendChild(none)
+        }
+        panel.appendChild(links)
+        overlay.appendChild(panel)
+    }
+
+    val current = document.createElement("span")
+    current.className = "hoverlay-current"
+    current.appendChild(document.createTextNode("$property "))
+    if (!language.isNullOrEmpty()) {
+        val lang = document.createElement("i")
+        lang.textContent = "($language)"
+        current.appendChild(lang)
+    }
+    overlay.appendChild(current)
 }
 
 private val cStyleCommentLanguages = setOf("kotlin", "glsl", "javascript", "typescript", "java", "c", "cpp", "slang", "rust", "swift", "scala", "csharp", "go")

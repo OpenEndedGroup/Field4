@@ -780,6 +780,8 @@ const queueSymbolContextRequest = (request) => {
 const cursorLineIntersectsOverlay = (editor, overlay) => {
         if (!editor || !overlay) return false
         if (overlay.classList.contains("hoverlay-left") && overlay.innerHTML.trim().length === 0) return false
+        // An open property panel (hovered badge) stays solid: fading it drops pointer events and closes it.
+        if (overlay.classList.contains("hoverlay") && overlay.matches(":hover")) return false
 
         const style = window.getComputedStyle(overlay)
         if (style.display === "none" || style.visibility === "hidden") return false
