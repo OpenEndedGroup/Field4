@@ -392,11 +392,9 @@ private fun monitorSelection(scheduleNext: Boolean = true) {
             }
             w.globalMonaco.editor.setModelLanguage(globalEditor.getModel(), lang.lowercase())
             monacoUpdateLanguageExtensionSurfaces(globalEditor)
-            globalEditor._domElement
-                .querySelectorAll(".hoverlay")[0]
-                .innerHTML = "$currentSelectedProperty <i>($lang)</i>"
+            monacoRenderPropertyOverlay(globalEditor, currentSelectedProperty, lang)
         } else {
-            globalEditor._domElement.querySelectorAll(".hoverlay")[0].innerHTML = ""
+            monacoRenderPropertyOverlay(globalEditor, null, null)
         }
 
         syncNotesMarkdownPreview()

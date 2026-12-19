@@ -32,6 +32,7 @@ import afield.app.editor.acknowledgeOutputRendered
 import afield.app.editor.monacoFindLanguageForPropertyName
 import afield.app.editor.monacoLaunchBatch
 import afield.app.editor.monacoPropertyNames
+import afield.app.editor.monacoRenderPropertyOverlay
 import afield.app.editor.monacoRunOscEditorCommand
 import afield.app.editor.notifyEmbeddedEditorOfRemoteUpdate
 import afield.app.editor.notifyPotentialEditedPropertyHasBeenRemoteUpdated
@@ -2213,11 +2214,7 @@ private fun syncEditorToBoxForScreenshot(box: HTMLElement, property: String): Bo
     runCatching { editor.setValue(code.replace("\r\n", "\n")) }
     runCatching { editor.getModel()?.setEOL(0) }
     runCatching { monacoValue?.editor?.setModelLanguage(editor.getModel(), language.lowercase()) }
-    runCatching {
-        editor._domElement
-            .querySelectorAll(".hoverlay")[0]
-            .innerHTML = "$property <i>($language)</i>"
-    }
+    runCatching { monacoRenderPropertyOverlay(editor, property, language) }
     runCatching { editor.setScrollTop(0) }
     runCatching { editor.setScrollLeft(0) }
     runCatching { editor.setPosition(js("{ lineNumber: 1, column: 1 }")) }
