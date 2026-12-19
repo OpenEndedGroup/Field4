@@ -116,4 +116,19 @@ class MissingRendererMessageTest {
         assertTrue("start { }" in error.message!!, error.message)
         assertTrue("val r = fromContext<Renderer>()" in error.message!!, error.message)
     }
+
+    @Test
+    fun `the inherited renderer property message carries the same renderer-box cause`() {
+        val rend = box("rend-3", "renderer")
+        rend.setPropertyRaw("code", "prop<Renderer>(renderer)\nonce.renderer { Renderer(Window(\"Field\")) }", false)
+        rend.actions["relaunch-stopped-dependents"] = Action("Relaunch", "detail")
+        val child = box("child-6", "triangle")
+        child.parents.add(rend)
+        val message = afield.document.properties.missingInheritedPropertyMessage(child, "renderer", 1)
+        assertTrue(message.startsWith("Can't find a value for inherited property 'renderer' in 'triangle' or the 1 box above it"), message)
+        assertTrue("Here: the renderer box 'renderer' above 'triangle' holds no renderer right now" in message, message)
+        assertTrue("'relaunch-stopped-dependents' action" in message, message)
+        val window = afield.document.properties.missingInheritedPropertyMessage(child, "window", 1)
+        assertTrue("Here:" !in window, window)
+    }
 }

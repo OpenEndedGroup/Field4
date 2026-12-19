@@ -104,6 +104,16 @@ inline fun <reified A> fromContext(defaultValue: A? = null, includeLocalVariable
 fun missingContextMessage(box: Box, type: Class<*>): String {
     val base = "must pass in a value for context parameter ${type.name}"
     if (type != Renderer::class.java) return base
+    return "$base: ${missingRendererCause(box)}"
+}
+
+/**
+ * Why [box] found no [Renderer] above it, as a clause: the renderer box it should be beneath and
+ * whether that box is stopped or still building its renderer, or that none is above it. Shared by
+ * [missingContextMessage] and the inherited-property message for `renderer`
+ * (`missingInheritedPropertyMessage`), which is what a box using the inherited `renderer` sees.
+ */
+fun missingRendererCause(box: Box): String {
     val ancestors = LinkedHashSet<Box>()
     val queue = ArrayDeque<Box>(runCatching { box.parents.toList() }.getOrDefault(emptyList()))
     while (queue.isNotEmpty() && ancestors.size < 256) {
@@ -119,18 +129,18 @@ fun missingContextMessage(box: Box, type: Class<*>): String {
         val canRelaunch = rendererOwnerEvidence(owner) == RendererOwnerEvidence.TEARDOWN_ACTION
         val ownerRunning = !canRelaunch && runCatching { owner.jobs.any { it.isActive } }.getOrDefault(false)
         if (ownerRunning)
-            return "$base: the renderer box ${label(owner)} above ${label(box)} is running but has not set its renderer yet " +
+            return "the renderer box ${label(owner)} above ${label(box)} is running but has not set its renderer yet " +
                 "(it may build it inside start { } or another async block). Build it at the top level of ${label(owner)} " +
                 "with once.renderer { Renderer(...) }, or run ${label(box)} again once the renderer exists"
-        return "$base: the renderer box ${label(owner)} above ${label(box)} holds no renderer right now " +
+        return "the renderer box ${label(owner)} above ${label(box)} holds no renderer right now " +
             "(it was stopped, or has not been launched). Launch ${label(owner)} first, then run this box again" +
             (if (canRelaunch) ", or run its 'relaunch-stopped-dependents' action to start it and every box its stop stopped" else "")
     }
     val roots = ancestors.filter { it.name.isNotBlank() }
     return if (roots.isEmpty())
-        "$base: no box above ${label(box)} holds a Renderer; connect it beneath a launched renderer box"
+        "no box above ${label(box)} holds a Renderer; connect it beneath a launched renderer box"
     else
-        "$base: none of the boxes above ${label(box)} (${roots.take(6).joinToString { label(it) }}) holds a Renderer; " +
+        "none of the boxes above ${label(box)} (${roots.take(6).joinToString { label(it) }}) holds a Renderer; " +
             "connect it beneath a launched renderer box"
 }
 
