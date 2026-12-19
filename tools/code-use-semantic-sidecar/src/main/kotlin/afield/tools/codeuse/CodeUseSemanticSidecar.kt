@@ -7,6 +7,7 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiRecursiveElementWalkingVisitor
+import com.sun.net.httpserver.Filter
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import kotlinx.serialization.Serializable
@@ -42,6 +43,7 @@ import java.nio.file.Paths
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.thread
 import kotlin.concurrent.withLock
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.exists
@@ -241,15 +243,20 @@ fun main(args: Array<String>) {
         Thread(task, "code-use-semantic-sidecar").apply { isDaemon = true }
     }
     val completionAnalyzer = K2CompletionAnalyzer(config)
-    server.createContext("/health") { exchange ->
+    val idle = IdleShutdown(config.idleMinutes)
+    // Every route goes through the idle filter, which notes the request and the Field that sent it.
+    fun route(path: String, handler: (HttpExchange) -> Unit) {
+        server.createContext(path) { handler(it) }.filters.add(idle.filter)
+    }
+    route("/health") { exchange ->
         exchange.respondJson(
             HealthResult(true, "k2-standalone", config.workspaceRoot.absolutePathString(), completionAnalyzer.health())
         )
     }
-    server.createContext("/complete") { exchange ->
+    route("/complete") { exchange ->
         if (exchange.requestMethod.uppercase() != "POST") {
             exchange.respondText(405, "POST required")
-            return@createContext
+            return@route
         }
         runCatching {
             val body = exchange.requestBody.use { it.readBytes().toString(StandardCharsets.UTF_8) }
@@ -267,10 +274,10 @@ fun main(args: Array<String>) {
     // The lowering invariant: type-check the synthetic file completion analyses, rather than trusting it.
     // Same request shape as /complete on purpose — a lowering that is only checked under a *different*
     // request than the one users hit is not checked at all.
-    server.createContext("/lower") { exchange ->
+    route("/lower") { exchange ->
         if (exchange.requestMethod.uppercase() != "POST") {
             exchange.respondText(405, "POST required")
-            return@createContext
+            return@route
         }
         runCatching {
             val body = exchange.requestBody.use { it.readBytes().toString(StandardCharsets.UTF_8) }
@@ -285,10 +292,10 @@ fun main(args: Array<String>) {
             }
         )
     }
-    server.createContext("/analyze") { exchange ->
+    route("/analyze") { exchange ->
         if (exchange.requestMethod.uppercase() != "POST") {
             exchange.respondText(405, "POST required")
-            return@createContext
+            return@route
         }
         runCatching {
             val body = exchange.requestBody.use { it.readBytes().toString(StandardCharsets.UTF_8) }
@@ -310,6 +317,60 @@ fun main(args: Array<String>) {
     }
     server.start()
     println("code-use semantic sidecar listening on http://${config.host}:${config.port}")
+    idle.start { reason ->
+        println("code-use semantic sidecar shutting down: $reason")
+        server.stop(0)
+        exitProcess(0)
+    }
+}
+
+/** The header a Field sets on each request to name its process (`SIDECAR_CLIENT_PID_HEADER` in Field). */
+private const val CLIENT_PID_HEADER = "X-Field-Pid"
+
+/**
+ * Shuts the sidecar down once it is serving nobody.
+ *
+ * One sidecar serves every Field launched from a checkout, and `field.sh` starts it under nohup so the
+ * next launch can reuse it. Nothing ever stopped it, so each checkout Field had run from kept one
+ * alive, 1 to 9 GB with its Gradle daemon, for days after its last Field exited.
+ *
+ * Field names its process in [CLIENT_PID_HEADER] on every request. The sidecar exits when no process
+ * it has heard from is still alive and no request has arrived for [idleMinutes], so a Field that is
+ * merely quiet keeps it. A client that names no process (an older Field, a probe) is covered by the
+ * time alone. [idleMinutes] of 0 or less never shuts down.
+ */
+private class IdleShutdown(private val idleMinutes: Long) {
+    private val clients: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+
+    @Volatile
+    private var lastRequestNanos = System.nanoTime()
+
+    val filter = object : Filter() {
+        override fun description() = "notes which Field asked, for the idle shutdown"
+
+        override fun doFilter(exchange: HttpExchange, chain: Chain) {
+            lastRequestNanos = System.nanoTime()
+            exchange.requestHeaders.getFirst(CLIENT_PID_HEADER)?.trim()?.toLongOrNull()?.let { pid ->
+                if (clients.add(pid)) println("code-use semantic sidecar serving Field pid $pid")
+            }
+            chain.doFilter(exchange)
+        }
+    }
+
+    fun start(shutDown: (String) -> Unit) {
+        if (idleMinutes <= 0) return
+        thread(isDaemon = true, name = "code-use-sidecar-idle") {
+            while (true) {
+                Thread.sleep(30_000)
+                clients.removeIf { pid -> ProcessHandle.of(pid).map { !it.isAlive }.orElse(true) }
+                val idleFor = (System.nanoTime() - lastRequestNanos) / 60_000_000_000L
+                if (clients.isEmpty() && idleFor >= idleMinutes) {
+                    shutDown("no Field client is alive and no request for $idleFor min (--idle-minutes $idleMinutes)")
+                    return@thread
+                }
+            }
+        }
+    }
 }
 
 private data class SidecarConfig(
@@ -317,7 +378,8 @@ private data class SidecarConfig(
     val port: Int,
     val workspaceRoot: Path,
     val scratchRoot: Path,
-    val threads: Int
+    val threads: Int,
+    val idleMinutes: Long,
 ) {
     companion object {
         fun fromArgs(args: Array<String>): SidecarConfig {
@@ -326,6 +388,7 @@ private data class SidecarConfig(
             var workspace = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize()
             var scratch = workspace.resolve("build/code-use-semantic-sidecar").toAbsolutePath().normalize()
             var threads = 2
+            var idleMinutes = 30L
             var idx = 0
             while (idx < args.size) {
                 when (args[idx]) {
@@ -334,15 +397,16 @@ private data class SidecarConfig(
                     "--workspace" -> workspace = Paths.get(args.valueAfter(idx++)).toAbsolutePath().normalize()
                     "--scratch" -> scratch = Paths.get(args.valueAfter(idx++)).toAbsolutePath().normalize()
                     "--threads" -> threads = args.valueAfter(idx++).toInt().coerceIn(1, 8)
+                    "--idle-minutes" -> idleMinutes = args.valueAfter(idx++).toLong()
                     "--help", "-h" -> {
-                        println("Usage: --port 17841 --workspace /path/to/Field4 [--host 127.0.0.1] [--scratch path]")
+                        println("Usage: --port 17841 --workspace /path/to/Field4 [--host 127.0.0.1] [--scratch path] [--idle-minutes 30]")
                         exitProcess(0)
                     }
                     else -> error("Unknown argument '${args[idx]}'")
                 }
                 idx++
             }
-            return SidecarConfig(host, port, workspace, scratch, threads)
+            return SidecarConfig(host, port, workspace, scratch, threads, idleMinutes)
         }
 
         private fun Array<String>.valueAfter(index: Int): String {

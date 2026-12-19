@@ -31,6 +31,11 @@ Then start Field with:
 AFIELD_CODE_USE_SEMANTIC_SIDECAR_URL=http://127.0.0.1:17841 ./field.sh
 ```
 
+The sidecar outlives the Field that started it so the next launch can reuse it, but it shuts itself
+down once it is serving nobody. Each Field names its process in an `X-Field-Pid` header on every
+request; the sidecar exits when none of those processes is alive and no request has arrived for
+30 minutes. Change the wait with `--idle-minutes N`, and pass `--idle-minutes 0` to keep it running.
+
 Disable launcher-managed sidecar startup with:
 
 ```bash

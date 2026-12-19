@@ -1,6 +1,7 @@
 package afield.runtime.completion
 
 import afield.app.diagnostics.CodeUseTelemetryService
+import afield.app.diagnostics.namingFieldClient
 import afield.data.table.div
 import afield.data.table.get
 import afield.data.table.minus
@@ -220,6 +221,7 @@ object AaCompletionClient {
                 )
             )
             val request = HttpRequest.newBuilder(uri)
+                .namingFieldClient()
                 .timeout(Duration.ofMillis(timeoutMs.coerceIn(200, 30_000)))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
@@ -333,6 +335,7 @@ object AaCompletionClient {
                 )
             )
             val request = HttpRequest.newBuilder(uri)
+                .namingFieldClient()
                 .timeout(Duration.ofMillis(timeoutMs))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))

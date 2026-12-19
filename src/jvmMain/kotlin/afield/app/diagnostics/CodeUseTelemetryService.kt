@@ -81,6 +81,19 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 import kotlin.io.path.absolutePathString
 
+/**
+ * The header that tells the code-use semantic sidecar which Field process is asking. The sidecar is
+ * shared by every Field launched from one checkout and outlives them; it shuts itself down once
+ * none of the processes named here is alive and it has had no request for a while, so set this on
+ * every request to it (`/health`, `/analyze`, `/complete`, `/lower`).
+ */
+internal const val SIDECAR_CLIENT_PID_HEADER = "X-Field-Pid"
+
+private val thisFieldPid: String = ProcessHandle.current().pid().toString()
+
+/** Name this Field to the sidecar; see [SIDECAR_CLIENT_PID_HEADER]. */
+internal fun HttpRequest.Builder.namingFieldClient(): HttpRequest.Builder = header(SIDECAR_CLIENT_PID_HEADER, thisFieldPid)
+
 @Serializable
 data class CodeUseSummary(
     val enabled: Boolean,
@@ -1162,6 +1175,7 @@ object CodeUseTelemetryService {
         val healthEndpoint = base.resolve("/health")
         return runCatching {
             val request = HttpRequest.newBuilder(healthEndpoint)
+                .namingFieldClient()
                 .timeout(Duration.ofMillis(semanticSidecarTimeoutMs.coerceAtMost(800L)))
                 .header("Accept", "application/json")
                 .GET()
@@ -1209,6 +1223,7 @@ object CodeUseTelemetryService {
         return runCatching {
             val body = json.encodeToString(request)
             val httpRequest = HttpRequest.newBuilder(endpoint)
+                .namingFieldClient()
                 .timeout(Duration.ofMillis(request.timeoutMs))
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json")
