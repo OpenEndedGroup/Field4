@@ -997,4 +997,123 @@ class AstraBridgeContractTest {
         }
     }
 
+    /** Answers 500 to any request chained with `previous_response_id`, as gpt-6.3-astra did nine times of nine on 2026-12-19. */
+    private fun HttpServer.respondChainFailing(requests: MutableList<JsonNode>, answer: (JsonNode) -> String) =
+        createContext("/v1/responses") { exchange ->
+            val request = mapper.readTree(exchange.requestBody)
+            requests.add(request)
+            val chained = request.hasNonNull("previous_response_id")
+            val body = if (chained) """{"error":{"message":"An error occurred while processing your request.","type":"server_error","code":null}}"""
+                else answer(request)
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            if (chained) exchange.responseHeaders.add("x-request-id", "req_chain_${requests.size}")
+            exchange.sendResponseHeaders(if (chained) 500 else 200, body.toByteArray().size.toLong())
+            exchange.responseBody.use { it.write(body.toByteArray()) }
+        }
+
+    @Test
+    fun aChainedTurnThatKeepsGetting500sContinuesOnAReseededConversation() {
+        val priorDelay = System.getProperty("afield.ai.rateLimitMaxDelayMs")
+        System.setProperty("afield.ai.rateLimitMaxDelayMs", "250")
+        try { withServer { server, requests, bridge ->
+            val seeded = CopyOnWriteArrayList<String>()
+            server.conversationsFixture(seeded)
+            server.respondChainFailing(requests) { finalResponse("resp_fresh") }
+            val state = OpenAiIdeCodexBridge.ThreadState("chain", "conv_old", "test", initialInstructions = "thread instructions",
+                previousResponseId = "resp_broken")
+            state.reseed = { "box source\n\nSAVED BOX CONVERSATION\n<<you>>\nmake it bend\n<<ai>>\nbent\nEND SAVED BOX CONVERSATION" }
+            val context = TurnContext(listOf(ContextFragment("test.guidance", "stable guidance", stability = Stability.STABLE)), "now taper it")
+            val result = bridge.send(state, "now taper it", turnContext = context)
+
+            assertEquals("Inspected roof.", result.text)
+            assertEquals(3, requests.count { it.hasNonNull("previous_response_id") }, "the chain is retried twice before it is dropped")
+            val fresh = requests.last()
+            assertEquals("conv_new", fresh["conversation"].asText())
+            assertFalse(fresh.hasNonNull("previous_response_id"))
+            assertTrue(fresh["input"].toString().contains("stable guidance"), "the new conversation gets the stable instructions")
+            assertTrue(fresh["input"].toString().contains("now taper it"))
+            assertEquals("conv_new", state.conversationId)
+            assertEquals("resp_fresh", state.previousResponseId)
+            assertTrue(seeded.any { it.contains("thread instructions") })
+            assertTrue(seeded.any { it.contains("make it bend") }, "the new conversation opens with the saved transcript")
+        } } finally {
+            if (priorDelay == null) System.clearProperty("afield.ai.rateLimitMaxDelayMs") else System.setProperty("afield.ai.rateLimitMaxDelayMs", priorDelay)
+        }
+    }
+
+    @Test
+    fun aFollowupThatKeepsGetting500sCarriesTheTurnSoFarWithoutRerunningTools() {
+        val priorDelay = System.getProperty("afield.ai.rateLimitMaxDelayMs")
+        System.setProperty("afield.ai.rateLimitMaxDelayMs", "250")
+        try { withServer { server, requests, bridge ->
+            var toolExecutions = 0
+            bridge.registerTool(InspectPanel::class.java) { _, _ -> toolExecutions++; mapOf("volume" to 42) }
+            val seeded = CopyOnWriteArrayList<String>()
+            server.conversationsFixture(seeded)
+            server.respondChainFailing(requests) { request ->
+                if (request["conversation"]?.asText() == "conv_test") response("resp_tool", """[
+                    {"type":"message","id":"msg_a","role":"assistant","status":"completed","content":[{"type":"output_text","text":"Checking the panel first.","annotations":[]}]},
+                    {"type":"function_call","id":"fc_test","call_id":"call_one","name":"InspectPanel","arguments":"{\"panelId\":\"roof\"}","status":"completed"}
+                ]""") else finalResponse("resp_done")
+            }
+            val state = OpenAiIdeCodexBridge.ThreadState("followup", "conv_test", "test")
+            state.reseed = { "box source" }
+            val result = bridge.send(state, "inspect the roof")
+
+            assertEquals("Inspected roof.", result.text)
+            assertEquals(1, toolExecutions, "the tool ran once; the recovery tells the model what it returned")
+            val fresh = requests.last()
+            assertEquals("conv_new", fresh["conversation"].asText())
+            val input = fresh["input"].toString()
+            assertTrue(input.contains("TURN RECOVERY"))
+            assertTrue(input.contains("inspect the roof"))
+            assertTrue(input.contains("Checking the panel first."))
+            assertTrue(input.contains("InspectPanel") && input.contains("42"))
+            assertFalse(input.contains("function_call_output"), "no output may answer a call the new conversation never held")
+            assertEquals("resp_done", state.previousResponseId)
+        } } finally {
+            if (priorDelay == null) System.clearProperty("afield.ai.rateLimitMaxDelayMs") else System.setProperty("afield.ai.rateLimitMaxDelayMs", priorDelay)
+        }
+    }
+
+    @Test
+    fun withoutAReseedThe500FailsTheTurnAndNamesItsRequestId() {
+        val priorDelay = System.getProperty("afield.ai.rateLimitMaxDelayMs")
+        System.setProperty("afield.ai.rateLimitMaxDelayMs", "250")
+        try { withServer { server, requests, bridge ->
+            server.respondChainFailing(requests) { finalResponse("resp_unused") }
+            val state = OpenAiIdeCodexBridge.ThreadState("noseed", "conv_old", "test", previousResponseId = "resp_broken")
+            val error = assertFails { bridge.send(state, "inspect") }
+            assertTrue(error.message.orEmpty().contains("(request req_chain_3)"), error.message)
+            assertEquals(3, requests.size)
+            assertEquals("conv_old", state.conversationId)
+        } } finally {
+            if (priorDelay == null) System.clearProperty("afield.ai.rateLimitMaxDelayMs") else System.setProperty("afield.ai.rateLimitMaxDelayMs", priorDelay)
+        }
+    }
+
+    private fun HttpServer.conversationsFixture(seeded: MutableList<String>) =
+        createContext("/v1/conversations") { exchange ->
+            val body = if (exchange.requestURI.path.endsWith("/items")) {
+                seeded.add(String(exchange.requestBody.readBytes()))
+                """{"object":"list","data":[],"first_id":"","last_id":"","has_more":false}"""
+            } else """{"id":"conv_new","object":"conversation","created_at":1,"metadata":{}}"""
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.sendResponseHeaders(200, body.toByteArray().size.toLong())
+            exchange.responseBody.use { it.write(body.toByteArray()) }
+        }
+
+    @Test
+    fun aLongTurnsRecoveryNoteStaysInsideItsBudgetAndKeepsTheNewestResults() {
+        val tools = (1..200).map { i ->
+            OpenAiIdeCodexBridge.ToolTranscriptEntry(name = "Tool$i", callId = "c$i", argumentsJson = "{\"n\":$i}",
+                resultSummary = "summary $i", resultJson = "{\"value\":\"" + "x".repeat(5_000) + "$i\"}", elapsedMs = 1)
+        }
+        val note = OpenAiIdeCodexBridge.turnRecoveryNote("r".repeat(50_000) + " the person's words", tools, listOf("y".repeat(20_000)))
+        assertTrue(note.length <= 24_000, "length ${note.length}")
+        assertTrue(note.contains("the person's words"), "the request keeps its end")
+        assertTrue(note.contains("200. Tool200"), "the newest call survives")
+        assertTrue(note.contains("earlier call(s) omitted"))
+        assertFalse(note.contains("1. Tool1 "), "the oldest call goes first")
+    }
 }
