@@ -188,6 +188,76 @@ A handler runs once the stroke is finished, not while it is being drawn. Running
 Press ++cmd+t++ and choose the `drawing-listener` [template](templates.md#templates-that-come-with-field)
 to start with an `onStroke` handler you can edit.
 
+## Letting the drawing fall
+
+`notation.gravity()` turns the drawing into things with weight. Every rectangle, ellipse, diamond, text and pen stroke becomes a solid body, an arrow bound to a shape becomes a rope, and the drawing layer moves as they fall, swing and pile up. Return its `run()` from a box and the drawing falls for as long as the box runs:
+
+```diffstatic {data-lang=kotlin}
+notation.gravity().run()
+```
+
+Here is a drawing to drop. A flowchart hangs from a nail, each step tied to the next by an arrow; a pile of shapes, a word and a red loop sit in the air; a hatched rectangle named `floor` is the ground; and an arrow ties a box called `weight` to the box running the fall:
+
+```diffstatic {data-lang=kotlin}
+notation {
+    roughness = 1.0
+    rect(20, 640, 1360, 22, name = "floor", fill = "#868e96", fillStyle = "hachure")
+
+    // a flowchart, hanging from a nail at (820, 40)
+    val idea = rect(900, 90, 140, 60, label = "idea", fill = "#ffec99", fillStyle = "solid")
+    val plan = rect(1060, 170, 140, 60, label = "plan", fill = "#a5d8ff", fillStyle = "solid")
+    val build = diamond(1180, 250, 150, 90, label = "build?", fill = "#b2f2bb", fillStyle = "solid")
+    val ship = ellipse(1230, 380, 130, 70, label = "ship", fill = "#ffc9c9", fillStyle = "solid")
+    arrow(vec(820, 40), idea)
+    arrow(idea, plan)
+    arrow(plan, build)
+    arrow(build, ship)
+
+    // a loose pile
+    for (k in 0 until 5) {
+        val x = 330 + k * 70.0
+        rect(x, 260 - k * 30.0, 60, 40, fill = "#d0bfff", fillStyle = "solid")
+        ellipse(x + 10, 340 - k * 20.0, 46, 46, fill = "#ffd8a8", fillStyle = "solid")
+    }
+    text("notes", 700, 300, size = 36)
+    stroke((0..40).map { k -> vec(160 + 70 * cos(k * 0.157), 420 + 50 * sin(k * 0.157)) }, stroke = "#e03131")
+
+    // a box hanging from a box
+    arrow(from = thisBox.named("fall"), to = thisBox.named("weight"))
+}
+```
+
+Run the box called `fall` and the drawing comes down:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x700" video="assets/drawing_and_notation/gravity.mp4" fps="20" hide-toasts=true transcript="assets/transcripts/notation_gravity_setup.yaml" padding="0" wait="0" timeout="180" embed=true hidden=true name="notation-gravity" alt="A hand-drawn diagram over the canvas falls under gravity: the four-step flowchart swings down from its nail on a chain of arrows, the purple blocks and orange balls tumble onto the hatched floor and pile up, the word 'notes' and the red loop drop among them, and the weight box swings on its arrow beneath the fall box."}
+/*
+The boxes come from the setup transcript, and the diagram is already drawn. Switch the drawing
+layer on, as Alt-D does, then select `fall` and run it, as Alt-Up does, and watch.
+*/
+ui.eval("window.toggleDrawingLayer(); return window.drawingLayerState()")
+ui.waitForSelector("#field-drawing-layer .excalidraw", 15000.0)
+ui.pause(1500)
+ui.eval("window.toggleDrawingLayer(); return window.drawingLayerState()")
+ui.pause(500)
+ui.click("notation_gravity_fall")
+ui.pause(300)
+ui.eval("window.globalEditor.focus(); return 1")
+ui.press("Alt+ArrowUp")
+ui.pause(6000)
+```
+
+What becomes what:
+
+- A shape, a text or a closed pen stroke is a solid of that outline; an open stroke or line is a chain of thin bars.
+- Text inside a shape, or on an arrow, rides along with it.
+- An arrow bound to a shape at either end is a rope from that point. An end bound to nothing is a nail where it was drawn, so `arrow(vec(820, 40), idea)` hangs `idea` from that point. Delete an arrow while the drawing falls and whatever it held drops.
+- An arrow between two boxes, `arrow(from = a, to = b)` or one drawn by hand from box to box, hangs the boxes themselves: their frames move. The box running `gravity()` stays where it is.
+- A mark you lock in the drawing layer's toolbar, one pinned from code with `notation.pin(mark)`, or one named or labelled `floor` or `ground` stays put, and things land on it and hang from it. With none of those, an invisible floor sits a little below the lowest mark.
+
+Stopping the box puts the whole drawing, and any box it moved, back where it was. To keep what fell instead, call `notation.freeze()` from another box (or the same one, run again with a fragment) while it falls: the settled pile becomes the drawing. `notation.restore()` puts everything back without stopping the box.
+
+`gravity()` takes `gravity` (in m/s², at 100 canvas units to the metre; try 2.0 for the Moon), `floor` (the y of the invisible floor), `bounce` (0 is dead, 1 is a superball), `friction`, `boxes = false` to leave boxes alone, and `restoreOnStop = false` to leave the drawing where it lands when the box stops. The bodies are [dyn4j](physics.md)'s, stepped once a frame on the main loop.
+
 ## A long tradition
 
 Artists and composers spent much of the twentieth century pulling notation apart, and most of what they found is useful here.
