@@ -2835,6 +2835,18 @@ fun registerBuiltinCommands() {
                 newBox(args)
             }
         },{
+            id:'selection-back',
+            label:"Back to Previous Selection",
+            keys: 'cmd+alt+left',
+            detail:"Select the boxes you had selected before, like a browser's Back button (also the mouse's back button)",
+            run: () => window.selectionHistoryBack()
+        },{
+            id:'selection-forward',
+            label:"Forward to Next Selection",
+            keys: 'cmd+alt+right',
+            detail:"Undo a Back to Previous Selection (also the mouse's forward button)",
+            run: () => window.selectionHistoryForward()
+        },{
             id:'new-text-frame',
             label:"New Text Frame",
             keys:'shift+n', keyScope:'canvas',

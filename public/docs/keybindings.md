@@ -323,7 +323,7 @@ exactly what a fresh `keybindings.yaml` says.
 
 <!-- BEGIN generated: default bindings -->
 
-**152 rebindable commands**, 59 of them with a shortcut out of the box.
+**160 rebindable commands**, 61 of them with a shortcut out of the box.
 
 ??? aside "Agents: regenerating this table"
 
@@ -382,6 +382,7 @@ exactly what a fresh `keybindings.yaml` says.
 | `macro-transcript-undo` | *(none)* | both | Macro: Undo on Selection |
 | `make-function-study` | *(none)* | both | Make a Function Study |
 | `make-rectsl-scene` | *(none)* | both | Make a RectSL Scene |
+| `make-solidsl-study` | *(none)* | both | Make a SolidSL Study |
 | `make-stacksl-program` | *(none)* | both | Make a StackSL Program |
 | `measure-box-function-cost` | *(none)* | both | Measure Function Cost of Selected Box |
 | `move-forward` | *(none)* | both | Move selected boxes forward |
@@ -392,6 +393,7 @@ exactly what a fresh `keybindings.yaml` says.
 | `open-user-keybindings` | *(none)* | both | Open Keybindings |
 | `open-user-mcp-servers` | *(none)* | both | Open MCP Servers |
 | `open-user-theme` | *(none)* | both | Open User Theme |
+| `ordinaryKotlinBox` | *(none)* | both | Make ordinary Kotlin box |
 | `pack-boxes` | *(none)* | both | Pack Boxes |
 | `paste-selection` | `cmd+v` | canvas | Paste Selection |
 | `provisional-accept-all` | *(none)* | both | Accept All Provisional (Everywhere) |
@@ -412,6 +414,8 @@ exactly what a fresh `keybindings.yaml` says.
 | `save-as-template` | *(none)* | both | Save selection as template |
 | `search-docs-and-code` | `cmd+shift+d` | both | Search Documentation & Code |
 | `select-all-boxes` | *(none)* | both | Select All Boxes |
+| `selection-back` | `cmd+alt+left` | both | Back to Previous Selection |
+| `selection-forward` | `cmd+alt+right` | both | Forward to Next Selection |
 | `set-main-language` | *(none)* | both | Set Main Language |
 | `set-main-language-clojure` | *(none)* | both | Set Main Language: Clojure |
 | `set-main-language-csound` | *(none)* | both | Set Main Language: Csound |
@@ -421,6 +425,7 @@ exactly what a fresh `keybindings.yaml` says.
 | `set-main-language-kotlin` | *(none)* | both | Set Main Language: Kotlin |
 | `set-main-language-kotlinjs` | *(none)* | both | Set Main Language: Kotlin → head |
 | `set-main-language-lua` | *(none)* | both | Set Main Language: Lua |
+| `set-main-language-mojo` | *(none)* | both | Set Main Language: Mojo |
 | `set-main-language-morpho` | *(none)* | both | Set Main Language: MorphoHDL |
 | `set-main-language-nano` | *(none)* | both | Set Main Language: Nano |
 | `set-main-language-pd` | *(none)* | both | Set Main Language: Pure Data |
@@ -429,6 +434,7 @@ exactly what a fresh `keybindings.yaml` says.
 | `set-main-language-rectsl` | *(none)* | both | Set Main Language: RectSL |
 | `set-main-language-remotejs` | *(none)* | both | Set Main Language: Javascript |
 | `set-main-language-stacksl` | *(none)* | both | Set Main Language: StackSL |
+| `sharedKotlinBox` | *(none)* | both | Make shared Kotlin declarations box |
 | `show-all-layers` | *(none)* | both | Show All Layers |
 | `show-document-guide` | *(none)* | both | Show Document Guide |
 | `show-document-history` | *(none)* | both | Show Document History |
