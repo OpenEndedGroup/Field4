@@ -6589,6 +6589,15 @@ The bare parent: open a `Window`, build a `Renderer`, pump the loop.
 Nothing is drawn. Replay it when you want a renderer for boxes you are about to write, then wire
 those boxes beneath it so they can reach it through graph context.
 
+### renderer_relaunch
+
+A renderer box and a triangle beneath it, then the renderer is stopped and launched again and the
+triangle box is run once more. The triangle reappears in the new window: the child finds the new
+`Renderer` through the graph, with no change to its code. See
+[Stopping the renderer](afield_four_graphics.md#stopping-the-renderer).
+
+[Open ↗](offline.html?file=assets/agent_transcripts/renderer_relaunch/metadata.edn)
+
 ### afield_four_traditional_triangle
 
 The other half: a single draw box with no renderer of its own,

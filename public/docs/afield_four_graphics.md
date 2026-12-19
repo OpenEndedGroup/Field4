@@ -3257,6 +3257,13 @@ To start them again, select the renderer box and run **Relaunch the N box(es) st
 renderer stopped** from the command palette. It launches the renderer box first if its renderer
 is gone, then the boxes it stopped, parents before children.
 
+Launching the renderer box again, with or without a stop first, never strands its children. A
+box beneath it looks the renderer up each time it runs, so after a relaunch it finds the new one;
+a box that was not running just needs running again. Run a child while its renderer box is stopped
+and the error names the box to launch: `the renderer box 'renderer' above 'child' holds no renderer
+right now … Launch 'renderer' first`. The [renderer_relaunch](agent_transcripts.md#renderer_relaunch)
+starting point shows the whole cycle.
+
 Anything that is not a box job, such as a raw `thread {}` or a renderer stashed in a global, is
 not stopped. If it writes a buffer after the device is gone, it gets an `IllegalStateException`
 that says so. A queue submission after the renderer has gone, or a descriptor that still names a
