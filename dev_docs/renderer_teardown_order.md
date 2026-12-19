@@ -571,3 +571,25 @@ With `f11771b33`, `build/live-frame-cleanup.txt` reads `MODULE_CLEANED at frame 
 either way: this box never writes its camera UBO, so its triangle is degenerate before and after
 the cleanup. The test is that the JVM and the renderer survive, not a picture.
 
+
+## The message a child gets beneath a stopped renderer
+
+A child that looks up the renderer after its renderer box stopped gets a message naming that box.
+A box using the inherited `renderer` gets it from `missingInheritedPropertyMessage`; a box calling
+`fromContext<Renderer>()` gets it from `missingContextMessage`. Both use `missingRendererCause` in
+`Mesh_context.kt`. That function picks the renderer box by `rendererOwnerEvidence`. Runtime state
+comes first: the box carrying the `relaunch-stopped-dependents` action. After that comes source:
+`codeConstructsRenderer`, a bare or fully qualified `Renderer(` call or `once.renderer`, with
+comments and string literals removed. An owner with live jobs is reported as running but not yet
+holding a renderer (built inside `start { }`), not as stopped.
+
+The detection was measured on 2026-12-20 over 8,496 code bodies: 2,029 transcript `code` strings
+under `dev_docs/agents/transcripts`, 156 `templates/**/*.kt` files, and 6,311 `kotlin` and
+`diffstatic` fences in `public/docs`. The old test, the substring `Renderer(`, matched 397 of
+them. The new test matches 330, a subset of those 397. All 67 bodies only the old test matched
+were false positives: 55 `PathTracingRenderer(`, 8 `StereoDiagramRenderer(` and 4
+`CudaVulkan.forRenderer(`. Neither test missed a body that assigns a renderer at the top level or
+uses `once.renderer`; the two candidates the search found were FieldML consumers. One rule was
+tried and dropped: counting `prop<Renderer>` as ownership added a false positive in
+`spectral_geometry.md`, a consumer that declares it. A renderer built through a helper with
+neither marker is found only from the teardown action.
