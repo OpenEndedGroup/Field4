@@ -1990,11 +1990,12 @@ section of [Imaging and computer vision](imaging_examples.md).
 
 ### jxl_art
 
-**Pictures from JPEG XL decision trees.** Four boxes. The first decodes nine pieces from the
+**Pictures from JPEG XL decision trees.** Five boxes. The first decodes nine pieces from the
 JPEG XL art gallery from their published tree sources. The second keeps Jon Sneyers' *Rainbow
 Cubicles* in a Kotlin string with four of its numbers on sliders, and decodes it again on every
 move. The third makes eight random children of *Stairs mutating* by nudging two numbers each. The
-fourth shows nine pieces that upsample, squeeze, use the delta palette or draw splines.
+fourth shows nine pieces that upsample, squeeze, use the delta palette or draw splines, and the
+fifth eleven that use the loop filters, the XYB or CbYCr colour spaces, hidden channels or grain.
 See [JPEG XL art](jxl_art.md).
 
 ![Nine pieces from the JPEG XL art gallery decoded from their tree sources, in a grid](assets/jxl_art/gallery.png)

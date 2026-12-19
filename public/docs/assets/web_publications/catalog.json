@@ -3339,24 +3339,25 @@
     },
     "assets/agent_transcripts/jxl_art/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-18T12:24:46.519Z",
-      "channels": 5,
+      "capturedAt": "2026-12-19T05:08:14.218Z",
+      "channels": 6,
       "file": "assets/web_publications/jxl_art/document/metadata.edn",
       "files": {
-        "assets/web_publications/jxl_art/document/metadata.edn": "d5eeb757e0b3f1d870f2e0355b0c4b257085a8c5d6f4364ec4f02d85f579561d",
-        "assets/web_publications/jxl_art/document/outputs.json": "f3d0b646236e168f94b6a9d3680e0048daab9511e32fab7d17685f10a55152d0",
-        "assets/web_publications/jxl_art/outputs/0.html": "a05f83ba56460cc9bc3c7a2cd8398ac1eb4fca2a83bf9ae04720e5248330af76",
-        "assets/web_publications/jxl_art/outputs/1.html": "ad22cd8a0da2bb7bb07fc2ce7deefd1a969e92fc286a748565a225598ca128a6",
-        "assets/web_publications/jxl_art/outputs/2.html": "18b499b1490d59603014232920b5860c3a5b4f94a010323d9e9dbd10e38d1794",
-        "assets/web_publications/jxl_art/outputs/3.html": "c7494af618bbc67d837f5444edf863958677ad505e3fa57de1074ca256604e06",
-        "assets/web_publications/jxl_art/outputs/4.html": "4829d87a3b90cfb33754d1ce28da7e9ce223f60577342f7d40098e80129b4eb7"
+        "assets/web_publications/jxl_art/document/metadata.edn": "24bccad9035f1068315a3c5ba09998c1322ba27f0c1103d0b84358bdad84f390",
+        "assets/web_publications/jxl_art/document/outputs.json": "bbdb89d44d5aac889af00460c23d9df00a2401ba9a1694225ae85eca5425c49b",
+        "assets/web_publications/jxl_art/outputs/0.html": "9965d67b2cafb406ee4eb92272dfd0fe461184a16784a5d3d505faf1782a3d8a",
+        "assets/web_publications/jxl_art/outputs/1.html": "a05f83ba56460cc9bc3c7a2cd8398ac1eb4fca2a83bf9ae04720e5248330af76",
+        "assets/web_publications/jxl_art/outputs/2.html": "ad22cd8a0da2bb7bb07fc2ce7deefd1a969e92fc286a748565a225598ca128a6",
+        "assets/web_publications/jxl_art/outputs/3.html": "18b499b1490d59603014232920b5860c3a5b4f94a010323d9e9dbd10e38d1794",
+        "assets/web_publications/jxl_art/outputs/4.html": "c7494af618bbc67d837f5444edf863958677ad505e3fa57de1074ca256604e06",
+        "assets/web_publications/jxl_art/outputs/5.html": "4829d87a3b90cfb33754d1ce28da7e9ce223f60577342f7d40098e80129b4eb7"
       },
       "kinds": [
         "svg"
       ],
       "outputs": "assets/web_publications/jxl_art/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/jxl_art.yaml": "52cb17f9579dc72491cece6134cabc00b3985440cd08af6800f65eb5cb4d7f57",
+        "dev_docs/agents/transcripts/jxl_art.yaml": "dca6e4b74eb2c754e3bfd01b57afe6cb2332fe810c069fd28427e3bdd2db9e80",
         "public/docs/assets/agent_transcripts/jxl_art/guides/jxl_art.md": "458612ebf439d504be94acb566948370adca240e8d42cb37219a6ce63e98bca2",
         "public/docs/assets/agent_transcripts/jxl_art/jxl_gallery_code_.kt": "65826e1b695d9fb9e59867ef500b62d49ce9dfd532447edd1250588ea4618bb6",
         "public/docs/assets/agent_transcripts/jxl_art/jxl_mutations_code_.kt": "4cbe173f8cde7f24c1b523f5e44982e5272a83ead4f92a1ed5cf667dd870107b",

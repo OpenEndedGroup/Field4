@@ -759,13 +759,363 @@ object JxlArtGallery {
         """.trimIndent(),
     )
 
-    /** Every piece above: the 2026-12-17 set first, then the Upsample, Squeeze, DeltaPalette and Spline pieces. */
+    /** "Rift", arborelia, 2023. */
+    val rift = JxlArtPiece(
+        "Rift", "arborelia", 2023, 36, "https://jpegxl.info/art/big_gallery.html",
+        """
+            CbYCr
+            Bitdepth 11
+
+            if c > 0
+              if PrevErr > -4
+                if PrevErr > -2
+                  - NE -1
+                  - NW -16
+                - W 10
+              if W > 0
+                - AvgW+NW -1
+                - Set 100
+        """.trimIndent(),
+    )
+
+    /** "Sun in the sky", Tirr, 2024. */
+    val sunInTheSky = JxlArtPiece(
+        "Sun in the sky", "Tirr", 2024, 61, "https://jpegxl.info/art/big_gallery.html",
+        """
+            XYB
+            RCT 0
+            Bitdepth 10
+            Width 512
+            Height 512
+
+            Spline
+            2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            128 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            80 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            160 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            512 0 510 2
+            EndSpline
+
+            if c > 0
+              if c > 1
+              - Set 250
+              - Set -90
+            - Set 900
+        """.trimIndent(),
+    )
+
+    /** "Flag of Seychelles", Lonnie, 2024. */
+    val flagOfSeychelles = JxlArtPiece(
+        "Flag of Seychelles", "Lonnie", 2024, 133, "https://jpegxl.info/art/big_gallery.html",
+        """
+            RCT 0
+            HiddenChannel 4
+            Bitdepth 8
+            Orientation 4
+            Width 960
+            Height 460
+
+            if c > 0
+            if c > 1
+            if c > 2
+            if c > 3
+
+            if c > 4
+            if c > 5
+
+            if Prev3 > 1
+            if Prev4 > 1
+            if Prev5 > 1
+            if Prev6 > 1
+            - Set 136
+            - Set 85
+            - Set 35
+            - Set 255
+            - Set 58
+
+            if Prev2 > 1
+            if Prev3 > 1
+            if Prev4 > 1
+            if Prev5 > 1
+            - Set 61
+            - Set 217
+            - Set 35
+            - Set 255
+            - Set 123
+
+            if Prev1 > 1
+            if Prev2 > 1
+            if Prev3 > 1
+            if Prev4 > 1
+            - Set 0
+            - Set 252
+            - Set 215
+            - Set 255
+            - Set 0
+
+            if y > 0
+              - N + 1530
+              if x > 0
+              - W - 255
+              - Set 0
+
+            if y > 0
+              - N + 1530
+              if x > 0
+              - W - 510
+              - Set 0
+
+            if y > 0
+              - N + 1020
+              if x > 0
+              - W - 765
+              - Set 0
+
+            if y > 0
+              - N + 510
+              if x > 0
+              - W - 765
+              - Set 0
+        """.trimIndent(),
+    )
+
+    /** "Minimalism", Jon Sneyers, 2024. */
+    val minimalism = JxlArtPiece(
+        "Minimalism", "Jon Sneyers", 2024, 22, "https://jpegxl.info/art/big_gallery.html",
+        """
+            Bitdepth 1
+            Gaborish
+            EPF 2
+
+            if W+N-NW > 0
+              - NW -1
+              - Gradient 2
+        """.trimIndent(),
+    )
+
+    /** "Bruges Lace", Jon Sneyers, 2024. */
+    val brugesLace = JxlArtPiece(
+        "Bruges Lace", "Jon Sneyers", 2024, 23, "https://jpegxl.info/art/big_gallery.html",
+        """
+            Bitdepth 1
+            Gaborish
+            EPF 2
+
+            if W+N-NW > 2
+              - NW -1
+              - Gradient 2
+        """.trimIndent(),
+    )
+
+    /** "The Organ", Jon Sneyers, 2024. */
+    val theOrgan = JxlArtPiece(
+        "The Organ", "Jon Sneyers", 2024, 24, "https://jpegxl.info/art/big_gallery.html",
+        """
+            Bitdepth 10
+            /*
+            Rec2100 PQ
+            */
+            Gaborish
+            EPF 2
+            XYB
+            XYBFactors 4096 512 256
+            Upsample 1
+
+            if W+N-NW > 0
+              - NW -1
+              - Weighted 127
+        """.trimIndent(),
+    )
+
+    /** "Merry jXl-mas!", Jon Sneyers, 2024. */
+    val merryJxlMas = JxlArtPiece(
+        "Merry jXl-mas!", "Jon Sneyers", 2024, 276, "https://jpegxl.info/art/big_gallery.html",
+        """
+            Bitdepth 8
+            Rec2100
+            Orientation 1
+            Noise 0.3 0.2 0.2 0.3 0.4 0.2 0.1 0
+            Width 1920
+            Height 1080
+            Upsample 1
+
+            Spline
+            1.5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            1.5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            2 -0.25 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            149 326
+            221 346
+            299 135
+            340 303
+            390 133
+            457 354
+            619 276
+            612 236
+            534 286
+            623 354
+            725 257
+            705 234
+            765 249
+            812 234
+            722 323
+            780 351
+            886 254
+            875 227
+            944 241
+            999 231
+            896 315
+            969 348
+            1089 227
+            1098 344
+            1182 342
+            1227 224
+            1189 494
+            1068 494
+            1396 333
+            EndSpline
+
+            Spline
+            1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            3 0.5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            152 881
+            187 845
+            265 1021
+            183 1052
+            332 910
+            678 578
+            708 516
+            786 584
+            843 515
+            786 584
+            657 427
+            705 517
+            535 715
+            522 706
+            330 511
+            731 922
+            754 944
+            859 734
+            896 841
+            959 733
+            1017 935
+            1119 734
+            1198 927
+            1164 837
+            1068 831
+            1158 833
+            1201 927
+            1384 923
+            1385 831
+            1244 829
+            1247 732
+            1394 721
+            EndSpline
+
+            Spline
+            2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            4 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            1680 240
+            1680 790
+            EndSpline
+            Spline
+            2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            8 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            1680 900
+            1680 920
+            EndSpline
+
+            Squeeze
+            if c > 2
+            if c > 8
+            - Set -2
+            - Set 25
+            if c > 0
+            if c > 1
+            - Set 0
+            - Set 70
+            - Set 100
+        """.trimIndent(),
+    )
+
+    /** "Relatively interesting for 21 bytes", Jon Sneyers, 2025. */
+    val relativelyInteresting = JxlArtPiece(
+        "Relatively interesting for 21 bytes", "Jon Sneyers", 2025, 21, "https://jpegxl.info/art/big_gallery.html",
+        """
+            Bitdepth 10
+            DeltaPalette
+            Gaborish
+            EPF 2
+
+            - AvgW+NW -3
+        """.trimIndent(),
+    )
+
+    /** "The rocket", Jon Sneyers, 2025. */
+    val theRocket = JxlArtPiece(
+        "The rocket", "Jon Sneyers", 2025, 26, "https://jpegxl.info/art/big_gallery.html",
+        """
+            Bitdepth 5
+            DeltaPalette
+            EPF 2
+            Gaborish
+
+            if W+N-NW > -5
+            - NW -1
+            - Gradient 6
+        """.trimIndent(),
+    )
+
+    /** "Corruption of order", Jonnyawsom3, 2025. */
+    val corruptionOfOrder = JxlArtPiece(
+        "Corruption of order", "Jonnyawsom3", 2025, 24, "https://jpegxl.info/art/big_gallery.html",
+        """
+            Width 512
+            Height 256
+            DeltaPalette
+            EPF 2
+            Gaborish
+
+            if W-WW-NW+NWW > -4
+            - NW -1
+            - Weighted 4
+        """.trimIndent(),
+    )
+
+    /** "How to tame this thing?", Jon Sneyers, 2025. */
+    val howToTameThisThing = JxlArtPiece(
+        "How to tame this thing?", "Jon Sneyers", 2025, 27, "https://jpegxl.info/art/big_gallery.html",
+        """
+            Bitdepth 10
+            EPF 2
+            Gaborish
+            DeltaPalette
+            Squeeze
+
+            if c > 5
+            - Set -5
+
+            if c > 1
+            - Set 1
+            - W -3
+        """.trimIndent(),
+    )
+
+    /** Every piece above: the 2026-12-17 set first, then the Upsample, Squeeze, DeltaPalette and Spline
+     * pieces, then those that use Gaborish, EPF, XYB, CbYCr, HiddenChannel or Noise. */
     val pieces: List<JxlArtPiece> get() =
         [
             tropicalIslandSunset, sunsetInParadise, rainbowCubicles, interference, lovestorm, microRoughSurface,
             reticula, stairsMutating, colorLeakage, frozenSierpinski, binaryTrees, lucifersDominion,
             brachiosaurus, sierpinskiMeteorApocalypse, diagram, thunderboltsAndLightning, cyborgBrain, tablecloth,
             unexpectedMarbleAndGold, waterfallBrushes, untitledCurlyStuff, approximationOfAPerfectSunset, peaceFlag,
-            theSmilingFace,
+            theSmilingFace, rift, sunInTheSky, flagOfSeychelles, minimalism, brugesLace, theOrgan, merryJxlMas,
+            relativelyInteresting, theRocket, corruptionOfOrder, howToTameThisThing,
         ]
 }

@@ -1,7 +1,7 @@
 name: jxl_art
 description: >
   JPEG XL art (afield/media/image/jxl_art.kt): pictures drawn by the decision trees JPEG XL's
-  lossless mode uses to predict pixels, written in libjxl's jxl_from_tree language. Four
+  lossless mode uses to predict pixels, written in libjxl's jxl_from_tree language. Five
   pure-compute boxes, no Window and no Renderer:
     1. jxl_gallery    — nine published gallery pieces decoded from their tree sources, with credit.
     2. jxl_sliders    — Jon Sneyers' Rainbow Cubicles as a Kotlin string with four of its numbers on
@@ -9,6 +9,8 @@ description: >
     3. jxl_mutations  — eight random children of Jon Sneyers' Stairs mutating.
     4. jxl_switches   — nine pieces that use Upsample, Squeeze, DeltaPalette or Spline, labelled
                         with the switches each turns on.
+    5. jxl_filters    — eleven pieces that use Gaborish, EPF, XYB, CbYCr, HiddenChannel or Noise,
+                        labelled the same way.
   Replay this file into a fresh Field (field_run_transcript), then drag a slider or change a seed.
   Each `execute` op omits inline code, so it runs the box's stored `code`. Executed end-to-end by
   examples.demo-transcript.exec.
@@ -171,6 +173,44 @@ operations:
               cellSide = 260,
           )
           println(pieces.joinToString("\n"))
+  - create:
+      box: jxl_filters
+      name: 5 — Gaborish, EPF, XYB, CbYCr, HiddenChannel, Noise
+      frame: { x: 3600.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          val pieces = with(JxlArtGallery) {
+              listOf(
+                  rift,
+                  sunInTheSky,
+                  flagOfSeychelles,
+                  minimalism,
+                  brugesLace,
+                  theOrgan,
+                  merryJxlMas,
+                  relativelyInteresting,
+                  theRocket,
+                  corruptionOfOrder,
+                  howToTameThisThing,
+              )
+          }
+
+          fun switches(p: JxlArtProgram): String {
+              return listOfNotNull(
+                  "Gaborish".takeIf { p.gaborish },
+                  "EPF ${p.epf}".takeIf { p.epf > 0 },
+                  p.colorTransform.name.replace("YCbCr", "CbYCr").takeIf { p.colorTransform != JxlColorTransform.None },
+                  "${p.hiddenChannels} hidden".takeIf { p.hiddenChannels > 0 },
+                  "Noise".takeIf { p.noise != null },
+              ).joinToString(", ")
+          }
+
+          showImgGrid(
+              *pieces.map { "${switches(it.program())}, ${it.bytes} B" to it.render() }.toTypedArray(),
+              columns = 4,
+              cellSide = 220,
+          )
+          println(pieces.joinToString("\n"))
   - execute:
       box: jxl_gallery
       property: code
@@ -185,6 +225,10 @@ operations:
       type: fragment
   - execute:
       box: jxl_switches
+      property: code
+      type: fragment
+  - execute:
+      box: jxl_filters
       property: code
       type: fragment
   - wait:

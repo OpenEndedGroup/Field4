@@ -8,7 +8,7 @@ import kotlin.test.*
  * The `jxl_from_tree` interpreter against libjxl. Each gallery fixture is a [JxlArtGallery] piece;
  * its digest is the SHA-256 of the samples `djxl` 0.12.0 decodes from the piece's file (display
  * order, interleaved, each sample as a big-endian 16-bit integer). For the pieces added on
- * 2026-12-18 the file is the `.jxl` the gallery publishes; for the earlier twelve it is the `.jxl`
+ * 2026-12-18 and 2026-12-19 the file is the `.jxl` the gallery publishes; for the earlier twelve it is the `.jxl`
  * that `jxl_from_tree` 0.12.0 encodes from the same text, which decodes as the published one does
  * wherever both were checked. The published
  * files matter for two switches where the 0.12 encoder differs from what the artists used: it drops
@@ -83,9 +83,56 @@ class JxlArtTest {
     @Test
     fun unsupportedFeaturesAreReported() {
         val p = parseJxlArt("XYB Gaborish Squeeze Upsample 2 - Set 0")
-        assertEquals(listOf("XYB", "Gaborish"), p.unsupported)
+        assertEquals(emptyList(), p.unsupported)
+        assertEquals(JxlColorTransform.XYB, p.colorTransform)
+        assertTrue(p.gaborish)
         assertEquals(2, p.upsample)
         assertTrue(p.frames.first().squeeze)
+        // What is still outside the interpreter is named, including combinations.
+        val layered = parseJxlArt("FloatExpBits 8 EPF 1 NotLast - Set 0 - Set 1")
+        assertEquals(listOf("FloatExpBits", "Gaborish or EPF with NotLast"), layered.unsupported)
+    }
+
+    @Test
+    fun loopFiltersSmoothAnEdgeAndLeaveFlatAreasAlone() {
+        val edge = "Width 16 Height 4 if x > 7 - Set 255 - Set 0"
+        val sharp = parseJxlArt(edge).displaySamples().first
+        val soft = parseJxlArt("Gaborish EPF 2 $edge").displaySamples().first
+        // Next to the edge Gaborish pulls the dark side up; far from it nothing changes.
+        assertEquals(0, sharp[(1 * 16 + 7) * 3])
+        assertTrue(soft[(1 * 16 + 7) * 3] > 0)
+        assertEquals(sharp[(1 * 16 + 1) * 3], soft[(1 * 16 + 1) * 3])
+    }
+
+    @Test
+    fun colourTransformsReadTheChannelsAsLibjxlDoes() {
+        // CbYCr: channel 1 is luma, offset by 128/255; zero chroma is grey.
+        val grey = parseJxlArt("CbYCr Width 2 Height 2 if c > 1 - Set 0 if c > 0 - Set 72 - Set 0").displaySamples().first
+        assertTrue(grey.all { it == 200 })
+        // XYB stores Y, X, B-Y: a channel 0 (Y) with X = 0 and B = Y is a neutral grey.
+        val xyb = parseJxlArt("XYB Width 2 Height 2 if c > 1 - Set 0 if c > 0 - Set 0 - Set 1800").displaySamples().first
+        // R, G and B agree to within the 8-bit output dither.
+        assertTrue(xyb.max() - xyb.min() <= 1)
+        assertTrue(xyb[0] in 1..254)
+    }
+
+    @Test
+    fun hiddenChannelsArePredictedFirstAndKeptOutOfThePicture() {
+        // The tree sees the hidden channel first (c = 0, all 9) and the colours after it (40).
+        val p = parseJxlArt("HiddenChannel 1 Width 4 Height 2 if c > 0 - Set 40 - Set 9")
+        assertEquals(4, p.channelCount)
+        val (s, _, _) = p.displaySamples()
+        assertEquals(listOf(40, 40, 40, 9), s.slice(0 until 4))
+        assertEquals(3, p.render().channels)
+    }
+
+    @Test
+    fun noiseIsGrainThatRepeatsExactly() {
+        val src = "Width 32 Height 32 Noise 0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3 - Set 128"
+        val a = parseJxlArt(src).displaySamples().first
+        assertContentEquals(a, parseJxlArt(src).displaySamples().first)
+        assertTrue(a.toSet().size > 10)
+        assertTrue(a.average() in 118.0..138.0)
     }
 
     @Test
@@ -205,4 +252,37 @@ class JxlArtTest {
 
     @Test
     fun theSmilingFace() = assertMatchesDjxl(JxlArtGallery.theSmilingFace, 1024, 1024, "e9cde007a4774015c338f4743861635e26a96e2f051c71eddab3dfe1867921ef")
+
+    @Test
+    fun rift() = assertMatchesDjxl(JxlArtGallery.rift, 1024, 1024, "984342c098f3251167bbd281c80411981a6de0deb2a0263ba62c3ad977d15f8a")
+
+    @Test
+    fun sunInTheSky() = assertMatchesDjxl(JxlArtGallery.sunInTheSky, 512, 512, "e7957882143997b1df72b8473543f8dfb8a0a9d5b601f1b25abe16e9b4c7cae4")
+
+    @Test
+    fun flagOfSeychelles() = assertMatchesDjxl(JxlArtGallery.flagOfSeychelles, 960, 460, "b8da552dc0b30550e3f363c47163385af287ed17c66513489dc45158545a37a0")
+
+    @Test
+    fun minimalism() = assertMatchesDjxl(JxlArtGallery.minimalism, 1024, 1024, "b27f655939e45e378276e5804c998dc2954726e9ae53dbb7d7e0887e73b0f5c6")
+
+    @Test
+    fun brugesLace() = assertMatchesDjxl(JxlArtGallery.brugesLace, 1024, 1024, "5df72992b429811f1f8bcbcbe84f8f562c13df79a97f57d9a484c6232f59a86c")
+
+    @Test
+    fun theOrgan() = assertMatchesDjxl(JxlArtGallery.theOrgan, 1024, 1024, "dcd20408622466fc9639d983d9b30a3c68faf2ed8d5acff9cc414863d635b26b")
+
+    @Test
+    fun merryJxlMas() = assertMatchesDjxl(JxlArtGallery.merryJxlMas, 1920, 1080, "1627bb563dfe6c1cd8cad3c1f174f9aa25204bed56363bdad83d92bf9f4f6ea6")
+
+    @Test
+    fun relativelyInteresting() = assertMatchesDjxl(JxlArtGallery.relativelyInteresting, 1024, 1024, "99195ae84807d8f21046c781e585f7924f7ad3b0418b8e041de7f7d6669cd56a")
+
+    @Test
+    fun theRocket() = assertMatchesDjxl(JxlArtGallery.theRocket, 1024, 1024, "25e29aa15cd5dd995d99712b73b08a02f0fbfafc13ebf4e25164b0c7f1f88771")
+
+    @Test
+    fun corruptionOfOrder() = assertMatchesDjxl(JxlArtGallery.corruptionOfOrder, 512, 256, "14c7c2d048ffd23c674928e93d0a168d191c159d917a714da22a2651ac62cbc1")
+
+    @Test
+    fun howToTameThisThing() = assertMatchesDjxl(JxlArtGallery.howToTameThisThing, 1024, 1024, "7c48e29b974493799e326002a31e218a3ef74ed6480019beb2c50b359a63b8e6")
 }

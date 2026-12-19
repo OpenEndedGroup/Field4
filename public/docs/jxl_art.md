@@ -6,7 +6,7 @@ pixels it has already drawn. Every guess is exactly right, so the tree alone mak
 write these trees by hand in the text language of libjxl's `jxl_from_tree` tool.
 
 Field reads that language. `jxlArt(text)` decodes a tree into an [`Img`](imaging_examples.md#the-value-type),
-and `JxlArtGallery` holds two dozen published pieces with their authors' names:
+and `JxlArtGallery` holds thirty-five published pieces with their authors' names:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/gallery.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Nine pictures in a three by three grid: a tropical sunset with a large translucent X over it, a painterly sunset in blue and yellow, rainbow-coloured stepped blocks, pastel Sierpinski triangles over a dark gradient, pink and violet hearts, pink crystal cliffs, gold diagonal tubes, blue steps and a striped diagonal weave"}
 :::static
@@ -492,6 +492,61 @@ showImgGrid(
 
 ![](assets/jxl_art/splines.png)
 
+## Filters, colour spaces, hidden channels and grain
+
+The rest of the gallery's switches change what happens to the pixels after the tree has drawn
+them, the way they would for a photograph:
+
+- `Gaborish` and `EPF 1`, `2` or `3` turn on JPEG XL's two loop filters. Gaborish is a gentle 3×3
+  blur. EPF smooths each pixel towards those neighbours that look like it and leaves edges alone.
+  On a tree's flat colours and hard steps they soften the steps a little.
+- `XYB` makes the three channels the tree predicts JPEG XL's perceptual colour space instead of
+  RGB: channel 0 is luminance Y, channel 1 the red-green difference X, channel 2 the blue B with Y
+  subtracted. `XYBFactors` sets how many tree units make one unit of each, 65536, 4096 and 4096
+  by default. `CbYCr` makes them Cb, Y and Cr, the colour space of ordinary JPEG.
+- `HiddenChannel 4` adds four extra channels that the tree predicts before the colours, so the
+  colours can read them through the `Prev*` properties. They decode, but they are not part of the
+  picture.
+- `Noise` followed by eight numbers adds film grain. The numbers give its strength from dark to
+  bright, and the grain itself comes from a random number generator seeded by the position of
+  each 1024-pixel group, so it is the same on every decode.
+
+Here are eleven pieces that use them:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/filters.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="Eleven pictures in a four-column grid: green streaks falling like a curtain; a navy sky with a soft yellow glow in the top right corner; the flag of Seychelles; a nearly black square with faint diagonal lines; a grey lace of fine lines; violet and yellow organ pipes; a tartan with Merry Xmas written in glowing strokes; rainbow stripes meeting a diagonal; a blue diagonal beam; vertical coloured stripes; and a bright chequered pattern dissolving into diagonal streaks"}
+:::static
+val pieces = with(JxlArtGallery) {
+    listOf(
+        rift, sunInTheSky, flagOfSeychelles, minimalism, brugesLace, theOrgan,
+        merryJxlMas, relativelyInteresting, theRocket, corruptionOfOrder, howToTameThisThing,
+    )
+}
+
+fun switches(p: JxlArtProgram): String {
+    return listOfNotNull(
+        "Gaborish".takeIf { p.gaborish },
+        "EPF ${p.epf}".takeIf { p.epf > 0 },
+        p.colorTransform.name.replace("YCbCr", "CbYCr").takeIf { p.colorTransform != JxlColorTransform.None },
+        "${p.hiddenChannels} hidden".takeIf { p.hiddenChannels > 0 },
+        "Noise".takeIf { p.noise != null },
+    ).joinToString(", ")
+}
+
+showImgGrid(
+    *pieces.map { "${switches(it.program())}, ${it.bytes} B" to it.render() }.toTypedArray(),
+    columns = 4,
+    cellSide = 220,
+)
+println(pieces.joinToString("\n"))
+```
+
+![](assets/jxl_art/filters.png)
+
+*Rift* is by arborelia, *Sun in the sky* by Tirr, the flag of Seychelles by Lonnie and
+*Corruption of order* by Jonnyawsom3; the other seven are Jon Sneyers'. *Merry jXl-mas!* uses
+almost everything at once: a squeezed tree over 1920×1080 pixels, eight splines for the letters,
+and grain on top.
+
 ## Why this is compression
 
 In JPEG XL's lossless modular mode the encoder predicts each pixel and stores only the *residual*, the difference between the real value and
@@ -538,42 +593,49 @@ sources (the *Tropical Island Sunset* comes out at 217 bytes).
 predictor, including the weighted predictor with libjxl's default parameters, along with `Width`,
 `Height`, `Bitdepth`, `RCT` (all 42 reversible colour transforms), `Alpha`, `Orientation`,
 `GroupShift` (with the `g` property counting groups the way libjxl does), several layers with
-`NotLast`, `FramePos` and `BlendMode`, and the four switches above: `Upsample`, `Squeeze`,
-`DeltaPalette` and `Spline`. The output is clamped to the bit depth and turned into an `Img` with
-samples from 0 to 1.
+`NotLast`, `FramePos` and `BlendMode`, the four switches `Upsample`, `Squeeze`, `DeltaPalette` and
+`Spline`, and the filters, colour spaces and grain of the section before: `Gaborish`, `EPF`,
+`XYB` with `XYBFactors`, `CbYCr`, `HiddenChannel` and `Noise`. The output is clamped to the bit
+depth and turned into an `Img` with samples from 0 to 1.
 
-`XYB`, `CbYCr`, `Noise`, `Gaborish`, `EPF` and `HiddenChannel` are parsed but not applied, and
-`program.unsupported` lists the ones a tree uses, so a piece that relies on them is recognisable.
-So are two combinations: `Upsample` together with layers, alpha or `FramePos`, and `Squeeze` on a
-picture larger than one group. For those, the [online editor](https://www.januschka.com/jxl-art/)
-runs the real libjxl in the browser.
+`FloatExpBits` is parsed but not applied, and `program.unsupported` lists it when a tree uses it.
+It also lists the combinations that are not reproduced: `Upsample` together with layers, alpha or
+`FramePos`; `Gaborish`, `EPF`, `XYB`, `CbYCr` or splines together with layers; `Noise` with layers
+or `Upsample`; and `HiddenChannel` with `Squeeze`, `DeltaPalette` or `Upsample`. No gallery piece
+needs one of them. For those, the [online editor](https://www.januschka.com/jxl-art/) runs the real
+libjxl in the browser.
 
 ??? aside "How the decoder is checked"
     All 194 pieces in the jpegxl.info gallery were decoded with libjxl 0.12's `djxl` from the files
     the gallery publishes, and the samples compared one by one with `displaySamples()`. On
-    2026-12-18, 181 matched exactly, among them every piece that uses `Upsample`, `Squeeze` or
-    `DeltaPalette`, alone or together, and ten of the twelve spline pieces. *Lovebirds* and
-    *Spliney* differ by one step in 116 and 132 samples (at most 0.1%), float rounding in sums of
-    hundreds of overlapping Gaussian dots. The other eleven use a switch from the unsupported list.
+    2026-12-19, 192 matched exactly, among them every piece that uses `Upsample`, `Squeeze`,
+    `DeltaPalette`, `Gaborish`, `EPF`, `XYB`, `CbYCr`, `HiddenChannel` or `Noise`, and ten of the
+    twelve spline pieces. *Lovebirds* and *Spliney* differ by one step in 116 and 132 samples (at
+    most 0.1%), float rounding in sums of hundreds of overlapping Gaussian dots that is still
+    unexplained. On 2026-12-18 the count was 181; the eleven pieces between are the ones above.
 
     The published files are the reference rather than what today's `jxl_from_tree` writes, because
     the 0.12 release differs from the encoders the artists used in two places: it leaves the delta
     palette out when it squeezes (libjxl has since put it back, "required for JXL art"), and it
     writes a spline quantisation adjustment of 0 whatever the source asks for, which turns the
-    letters of *Peace Flag* into one white cloud. Matching also took two details of libjxl's
-    decoder: upsampled 8-bit pictures need its ordered dither before rounding, and splines need the
-    fused multiply-adds its compiler makes. `JxlArtTest` in `src/jvmFastTest` pins the SHA-256 of
-    `djxl`'s samples for every `JxlArtGallery` piece, so a change that moves one sample fails the
-    test. The decoder follows libjxl's `context_predict.h`, `rct.cc`, `squeeze.cc`, `palette.h`,
-    `stage_upsampling.cc`, `stage_write.cc` and `splines.cc` (BSD-3-Clause, the JPEG XL Project
-    Authors); the design notes are in `dev_docs/JXL_ART.md`.
+    letters of *Peace Flag* into one white cloud. Matching also took details of libjxl's decoder:
+    upsampled 8-bit pictures need its ordered dither before rounding, splines need the fused
+    multiply-adds its compiler makes, EPF divides exactly by its weights rather than with NEON's
+    reciprocal estimate, the sRGB curve after XYB is the precise rational polynomial rather than
+    the fast cubic, and the grain's random generator is seeded with the frame counted from 1.
+    `JxlArtTest` in `src/jvmFastTest` pins the SHA-256 of `djxl`'s samples for every
+    `JxlArtGallery` piece, so a change that moves one sample fails the test. The decoder follows
+    libjxl's `context_predict.h`, `rct.cc`, `squeeze.cc`, `palette.h`, `stage_upsampling.cc`,
+    `stage_write.cc`, `splines.cc`, `stage_gaborish.cc`, `stage_epf.cc`, `stage_ycbcr.cc`,
+    `stage_xyb.cc`, `stage_from_linear.cc`, `dec_noise.cc` and `stage_noise.cc` (BSD-3-Clause, the
+    JPEG XL Project Authors); the design notes are in `dev_docs/JXL_ART.md`.
 
 ## Where to go next
 
 - [JPEG XL art gallery](https://jpegxl.info/art/) and its [main gallery](https://jpegxl.info/art/big_gallery.html):
   nearly two hundred pieces, each with a link to its source.
 - [jxl-art online editor](https://www.januschka.com/jxl-art/): write a tree and see the real
-  libjxl decode it, including XYB, noise and animation.
+  libjxl decode it, including animation.
 - [Imaging and computer vision](imaging_examples.md): the `Img` type these pictures decode to,
   and what you can do with one next.
 - [RectSL examples](rectsl_examples.md): another small language that paints pictures, this time
