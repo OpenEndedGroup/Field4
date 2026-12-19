@@ -617,7 +617,13 @@ class SavingContext {
                                 touched.add(target)
                                 val cd = checkDifference(target, value.inline, maxBackups = 10)
                                 altered = altered || cd
-                                if (cd) alteredFiles.add(target)
+                                if (cd) {
+                                    alteredFiles.add(target)
+                                    // Now, as metadata.edn is below: registered only in the closing bookkeeping, a 27 MB
+                                    // ai4_chat_history's own watch event arrived first (2026-12-19), met a newer pending
+                                    // value, and each save left an "edited on disk" notice and an .external- copy.
+                                    snapshot.fileWatchManager?.markInternalSave(File(target), value.inline)
+                                }
                             }
                         }
                     }

@@ -286,4 +286,23 @@ class AutosaveDirtyTrackingTest {
         val text = info.afterShutdownFlush()
         inserted.forEach { assertTrue(it.id in text, "inserted box ${it.id} is not in metadata.edn:\n$text") }
     }
+
+    /**
+     * 2026-12-19: a 27 MB `ai4_chat_history` sidecar was written 450 ms before the save registered it as
+     * Field's own (the rest of the save wrote a 28 MB `document.md`). Its watch event arrived first, the
+     * live chat already had a newer pending value, and each save produced a "was edited on disk" notice
+     * and a 27 MB `.external-` copy of Field's own write. A sidecar is registered when it is written, as
+     * `metadata.edn` already was, not in the save's closing bookkeeping on the main thread.
+     */
+    @Test
+    fun aSidecarIsFieldsOwnWriteAsSoonAsTheSaveWritesIt() {
+        val info = savedDocument("own-write")
+        val history = "<<you>>\nhello\n<<ai>>\n" + "x".repeat(10_000)
+        info.boxes.getValue("a").setPropertyRaw("ai4_chat_history", history)
+        info.markSidecarPending("a", "ai4_chat_history")
+        assertTrue(DocumentShutdownFlush.saveIfPending(info, inline = true, reason = "test"))
+        val sidecar = File(info.filename, "a_ai4_chat_history_.md")
+        assertEquals(history, sidecar.readText())
+        assertTrue(info.fileWatchManager.isInternalSaveEvent(sidecar), "the save's own write would be taken for an external edit")
+    }
 }
