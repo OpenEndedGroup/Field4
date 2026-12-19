@@ -42,7 +42,7 @@ row, column and box. The clues are fixed. The image shows, for every pair of cel
 costs them to hold the same digit: rows, columns and boxes are the bright structure.
 
 ```edn [field-box id="sudoku_rules" role="properties"]
-{"id" "sudoku_rules" "index" 1 "name" "Sudoku, stated" "parents" ["root" "energy_renderer"] "children" ["sudoku_gpu" "sudoku_learned"] "properties" {"children" #{#afield/box "sudoku_gpu" #afield/box "sudoku_learned"} "parents" #{#afield/box "root" #afield/box "energy_renderer"} "name" "Sudoku, stated" "_tombstone" false "frame" #afield/rect [360.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sudoku_rules_code_.kt" "lines" 43 "characters" 2074 "sha256" "e37f27599feda5d4113a88a8e20a1fd2049adb0a9e0eae708cf66efd8dd3e44a"}]}
+{"id" "sudoku_rules" "index" 1 "name" "Sudoku, stated" "parents" ["root" "energy_renderer"] "children" ["sudoku_gpu" "sudoku_learned"] "properties" {"children" #{#afield/box "sudoku_gpu" #afield/box "sudoku_learned"} "parents" #{#afield/box "root" #afield/box "energy_renderer"} "name" "Sudoku, stated" "_tombstone" false "frame" #afield/rect [360.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sudoku_rules_code_.kt" "lines" 45 "characters" 2136 "sha256" "f6133f5868fd7eea73131d0d4b80be6bd57e20d426405e4643ef2ea446f0779b"}]}
 ```
 
 ```kotlin [field-property box="sudoku_rules" name="code" path="sudoku_rules_code_.kt"]
@@ -56,7 +56,9 @@ val sudoku = DiscreteEnergy(81, 9)
 for (k in 0 until 9) {
     sudoku.allDifferent((0 until 9).map { k * 9 + it }) // row k
     sudoku.allDifferent((0 until 9).map { it * 9 + k }) // column k
-    sudoku.allDifferent((0 until 9).map { (k / 3 * 3 + it / 3) * 9 + k % 3 * 3 + it % 3 }) // box k
+    val blockRow = k / 3 * 3
+    val blockColumn = k % 3 * 3
+    sudoku.allDifferent((0 until 9).map { (blockRow + it / 3) * 9 + blockColumn + it % 3 }) // box k
 }
 clues.forEachIndexed { cell, ch -> if (ch != '0') sudoku.fix(cell, ch - '1') }
 prop<DiscreteEnergy>(sudokuEnergy) = sudoku
@@ -103,7 +105,7 @@ N-queens: one variable per row, its value the column of that row's queen. Column
 and two rows a apart may not have queens a columns apart. Annealed Gibbs, one sweep per frame.
 
 ```edn [field-box id="queens_box" role="properties"]
-{"id" "queens_box" "index" 2 "name" "N-queens" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "N-queens" "_tombstone" false "frame" #afield/rect [40.0 1000.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "queens_box_code_.kt" "lines" 33 "characters" 1323 "sha256" "42c1ac60b2f1ef245d9425ee280732be343d7631b32fb8992bca4108c58be965"}]}
+{"id" "queens_box" "index" 2 "name" "N-queens" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "N-queens" "_tombstone" false "frame" #afield/rect [40.0 1000.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "queens_box_code_.kt" "lines" 36 "characters" 1364 "sha256" "c97b8fbee4548302b5e7bce22b0ef6688efb54b01eed38fd4a672d65d31676e0"}]}
 ```
 
 ```kotlin [field-property box="queens_box" name="code" path="queens_box_code_.kt"]
@@ -112,14 +114,17 @@ N-queens: one variable per row, its value the column of that row's queen. Column
 and two rows a apart may not have queens a columns apart. Annealed Gibbs, one sweep per frame.
 */
 val n = 12
+val sweeps = 200
+val seed = 4L
+
 val queens = DiscreteEnergy(n, n)
 queens.allDifferent((0 until n).toList())
 for (a in 0 until n) for (b in a + 1 until n) queens.pairCost(a, b) { x, y ->
     if (abs(x - y) == b - a) 1.0 else 0.0
 }
 
-val s = EnergyState(queens).reset(kotlin.random.Random(4))
-val gibbs = GibbsAnnealing(queens, sweeps = 200, startTemperature = 1.0, endTemperature = 0.05, seed = 4)
+val s = EnergyState(queens).reset(kotlin.random.Random(seed))
+val gibbs = GibbsAnnealing(queens, sweeps = sweeps, startTemperature = 1.0, endTemperature = 0.05, seed = seed)
 fun board() =
     "<div style='font-size:14px;color:#ccc'>sweep ${gibbs.sweep}, ${s.energy.toInt()} attacks</div>" +
         "<div style='display:grid;grid-template-columns:repeat($n,20px);grid-auto-rows:20px;width:max-content'>" +
@@ -156,7 +161,7 @@ stop moving, greedy moves and annealed Gibbs finish the board on the CPU. Re-run
 after this one has finished: it restarts the GPU descent to compare it with the CPU.
 
 ```edn [field-box id="sudoku_gpu" role="properties"]
-{"id" "sudoku_gpu" "index" 3 "name" "descend on the GPU" "parents" ["root" "sudoku_rules"] "children" ["sudoku_check"] "properties" {"children" #{#afield/box "sudoku_check"} "parents" #{#afield/box "root" #afield/box "sudoku_rules"} "name" "descend on the GPU" "_tombstone" false "frame" #afield/rect [800.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sudoku_gpu_code_.kt" "lines" 66 "characters" 2472 "sha256" "ab9d2db96eeb1b1707225cae7fdfde08b618d00c6329894ac4c7915db67f7740"} {"name" "compute" "language" "glsl" "path" "sudoku_gpu_compute_.glsl" "lines" 53 "characters" 1878 "sha256" "5e638635a8ba9d70e4ba87e4cc9d67b9a97ad60bb9726a02f8df5106c3059a42"}]}
+{"id" "sudoku_gpu" "index" 3 "name" "descend on the GPU" "parents" ["root" "sudoku_rules"] "children" ["sudoku_check"] "properties" {"children" #{#afield/box "sudoku_check"} "parents" #{#afield/box "root" #afield/box "sudoku_rules"} "name" "descend on the GPU" "_tombstone" false "frame" #afield/rect [800.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sudoku_gpu_code_.kt" "lines" 67 "characters" 2520 "sha256" "f661448b1b80d7f45c44c5558bc279851affd62a95b5ecea06095ef477e715cd"} {"name" "compute" "language" "glsl" "path" "sudoku_gpu_compute_.glsl" "lines" 53 "characters" 1878 "sha256" "5e638635a8ba9d70e4ba87e4cc9d67b9a97ad60bb9726a02f8df5106c3059a42"}]}
 ```
 
 ```kotlin [field-property box="sudoku_gpu" name="code" path="sudoku_gpu_code_.kt"]
@@ -166,6 +171,7 @@ DiscreteEnergy, one invocation per variable. The board redraws as it settles; wh
 stop moving, greedy moves and annealed Gibbs finish the board on the CPU. Re-run the check box
 after this one has finished: it restarts the GPU descent to compare it with the CPU.
 */
+val convergenceTolerance = 1e-4f
 val model = sudokuEnergy
 val state = EnergyState(model)
 
@@ -214,7 +220,7 @@ frames {
             state.p.copyInto(previous)
             lastStep = step
             if (step % 2 == 0) display("board", sudokuBoard(state, "GPU step $step"))
-            if ((step > 10 && moved < 1e-4f) || step >= clock.freezeAt) break
+            if ((step > 10 && moved < convergenceTolerance) || step >= clock.freezeAt) break
         }
         frame()
     }

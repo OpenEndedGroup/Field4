@@ -121,16 +121,19 @@ columns apart.
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/discrete_energy/queens.png" wait="1.5" capture="box" open-outputs="true" padding="20" embed=true name="energy-queens" alt="A 12 by 12 chequerboard with twelve gold queens, one in each row and column, none sharing a diagonal; above it the caption 0 attacks"}
 :::static
 val n = 12
+val sweeps = 300
+val seed = 4L
+
 val queens = DiscreteEnergy(n, n)
 queens.allDifferent((0 until n).toList())
 for (a in 0 until n) for (b in a + 1 until n) queens.pairCost(a, b) { x, y ->
     if (abs(x - y) == b - a) 1.0 else 0.0
 }
 
-val s = EnergyState(queens).reset(kotlin.random.Random(4))
+val s = EnergyState(queens).reset(kotlin.random.Random(seed))
 MeanFieldDescent(queens).settle(s)
 GreedyMoves(queens).settle(s)
-GibbsAnnealing(queens, sweeps = 300, startTemperature = 1.0, endTemperature = 0.05, seed = 4).settle(s)
+GibbsAnnealing(queens, sweeps = sweeps, startTemperature = 1.0, endTemperature = 0.05, seed = seed).settle(s)
 
 display(
     "board",
@@ -224,11 +227,17 @@ its strongest digit in blue, brighter as its belief sharpens:
 ```diffstatic_runner {data-lang=kotlin video="assets/discrete_energy/sudoku.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" timeout="240" embed=true name="energy-sudoku-video" alt="A Sudoku board whose blank cells start as dim, uncertain digits, sharpen over the descent steps with clashes left, then flicker through Gibbs sweeps until the caption reads energy 0; above it a line chart of the energy, falling steeply during the descent, then jagged and drifting down to zero through the sweeps"}
 :::static
 val clues = "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
+val sweeps = 5000
+val startTemperature = 0.6
+val endTemperature = 0.15
+
 val sudoku = DiscreteEnergy(81, 9)
 for (k in 0 until 9) {
     sudoku.allDifferent((0 until 9).map { k * 9 + it }) // row k
     sudoku.allDifferent((0 until 9).map { it * 9 + k }) // column k
-    sudoku.allDifferent((0 until 9).map { (k / 3 * 3 + it / 3) * 9 + k % 3 * 3 + it % 3 }) // box k
+    val blockRow = k / 3 * 3
+    val blockColumn = k % 3 * 3
+    sudoku.allDifferent((0 until 9).map { (blockRow + it / 3) * 9 + blockColumn + it % 3 }) // box k
 }
 clues.forEachIndexed { cell, ch -> if (ch != '0') sudoku.fix(cell, ch - '1') }
 
@@ -248,7 +257,7 @@ fun board(caption: String) =
         "</div>"
 
 val descent = MeanFieldDescent(sudoku)
-val gibbs = GibbsAnnealing(sudoku, sweeps = 5000, startTemperature = 0.6, endTemperature = 0.15, seed = 0)
+val gibbs = GibbsAnnealing(sudoku, sweeps = sweeps, startTemperature = startTemperature, endTemperature = endTemperature, seed = 0)
 
 // the energy at every drawn frame, plotted above the board
 val trace = mutableListOf<Double>()
@@ -398,8 +407,8 @@ at 50 and 60 blanks (12 and 6 of 20, against 17 and 17). Two causes, measured se
 
 A mean-field step is one matrix–vector product, `W p`, so it suits a compute shader with one
 invocation per variable. The [`discrete_energy` transcript](agent_transcripts.md#discrete_energy)
-runs it for any `DiscreteEnergy` beneath a renderer. It uploads `pairwise` and a `gpuState` buffer
-that holds two halves of beliefs, ping-ponged step by step, and steps the shader once per frame
+runs it for any `DiscreteEnergy` beneath a renderer. It uploads `pairwise` and a [`gpuState`](reference/math.md#discreteenergy-kt--discreteenergy--gpustate) buffer
+that holds two halves of beliefs, ping-ponged step by step, and reads them with [`readGpuBeliefs`](reference/math.md#discreteenergy-kt--discreteenergy--readgpubeliefs). It steps the shader once per frame
 with a `BondedClock`. The check box stops the shader after 40 steps and compares the result
 with 40 steps of `MeanFieldDescent`. The largest belief difference was 1.0·10⁻⁷, and both decode to the same
 board.
@@ -417,4 +426,4 @@ board.
 
 ## API reference
 
-- Stating and solving the energy: [`DiscreteEnergy`](reference/math.md#discreteenergy-kt-discreteenergy), [`DiscreteEnergy.allDifferent`](reference/math.md#discreteenergy-kt--discreteenergy--alldifferent), [`DiscreteEnergy.pairCost`](reference/math.md#discreteenergy-kt--discreteenergy--paircost), [`EnergyState`](reference/math.md#discreteenergy-kt-energystate), [`MeanFieldDescent`](reference/math.md#discreteenergy-kt-meanfielddescent), [`MeanFieldDescent.settle`](reference/math.md#discreteenergy-kt--meanfielddescent--settle), [`GreedyMoves`](reference/math.md#discreteenergy-kt-greedymoves), [`GreedyMoves.settle`](reference/math.md#discreteenergy-kt--greedymoves--settle), [`GibbsAnnealing`](reference/math.md#discreteenergy-kt-gibbsannealing), [`GibbsAnnealing.step`](reference/math.md#discreteenergy-kt--gibbsannealing--step), [`PseudolikelihoodLearner`](reference/math.md#discreteenergy-kt-pseudolikelihoodlearner).
+- Stating and solving the energy: [`DiscreteEnergy`](reference/math.md#discreteenergy-kt-discreteenergy), [`DiscreteEnergy.allDifferent`](reference/math.md#discreteenergy-kt--discreteenergy--alldifferent), [`DiscreteEnergy.pairCost`](reference/math.md#discreteenergy-kt--discreteenergy--paircost), [`EnergyState`](reference/math.md#discreteenergy-kt-energystate), [`MeanFieldDescent`](reference/math.md#discreteenergy-kt-meanfielddescent), [`MeanFieldDescent.settle`](reference/math.md#discreteenergy-kt--meanfielddescent--settle), [`GreedyMoves`](reference/math.md#discreteenergy-kt-greedymoves), [`GreedyMoves.settle`](reference/math.md#discreteenergy-kt--greedymoves--settle), [`GibbsAnnealing`](reference/math.md#discreteenergy-kt-gibbsannealing), [`GibbsAnnealing.step`](reference/math.md#discreteenergy-kt--gibbsannealing--step), [`GibbsAnnealing.settle`](reference/math.md#discreteenergy-kt--gibbsannealing--settle), [`PseudolikelihoodLearner`](reference/math.md#discreteenergy-kt-pseudolikelihoodlearner).

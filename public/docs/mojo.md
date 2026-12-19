@@ -98,7 +98,7 @@ appears in the editor's bottom-left corner.
 Typing a call shows its signature, with the parameter you are on highlighted: `l.circle(` shows
 `def circle(mut self, x: Float64, y: Float64, r: Float64)` with `x` lit, and each `,` moves on.
 
-**Go to definition** (F12, or Cmd-click) jumps to where a name is defined: a `def`, `struct` or
+**Go to definition** (F12, or ++cmd++-click) jumps to where a name is defined: a `def`, `struct` or
 `var` in the box, on the box's own line. A name from the prelude (`Lines`, `buffer`, `slider`) opens
 `field.mojo` in a peek view at its definition, docstring included. The standard library ships
 compiled, so its names have no source to go to; hover shows their documentation instead.
