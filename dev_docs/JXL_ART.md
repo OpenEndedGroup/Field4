@@ -149,8 +149,8 @@ placement -> write (dither for <= 8 bits).
   clipped to the frame first. Verified on two re-encoded Squeeze-only trees (1920x1080, 600x300)
   and by *Merry jXl-mas!*.
 
-Not reached: *Lovebirds* and *Spliney* still differ by one step in 116 and 132 samples. Ruled out
-on 2026-12-19: Apple libm `logf`/`hypotf` against Java (bit-identical on every input the two pieces
+Not reached: *Lovebirds* and *Spliney* still differ by one step in 116 and 132 samples. Checked with the scratch harness on
+2026-12-19 and not the cause there (conjecture, 2026-12-19; no committed reproducer): Apple libm `logf`/`hypotf` against Java (bit-identical on every input the two pieces
 feed them), segment order, span rounding (diffs are spread across the picture, not at span
 edges), `ContinuousIDCT` lane order, `FastCosf`/`FastErff`, dequantisation order. Untested
 suspects: compiler contraction inside `DrawCentripetalCatmullRomSpline` across the inlined `Point`
