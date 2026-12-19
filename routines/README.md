@@ -49,7 +49,8 @@ regex needs no quoting), then the instructions a run follows.
 The body is written to the agent (or, for a command routine, to an agent asked to run the command
 when that is the only scheduler available). It uses `$REPO`, `$WORKTREE_BASE` and `$WORKSPACE`; the
 scheduler's prompt says what each one is on this machine. A long routine keeps its step-by-step
-playbook in a `PLAYBOOK.md` beside it.
+playbook in a `PLAYBOOK.md` beside it, and may split off upper-case companions (`self-improve` has
+`MISSION.md` for its build agents, `JUDGE.md` and `HISTORY.md`) so each reader loads only its part.
 
 ## Journals
 
@@ -153,7 +154,7 @@ the page reads to say whether anything is listening. On other systems, call
 
 `start <name>` runs a routine now in the background (the page's **Run now**), and `stop <name>`
 sends its runner SIGTERM, which ends the agent's whole process group and records exit 130. Editing
-a `ROUTINE.md` or `PLAYBOOK.md` on the page commits it on a branch `routines/<name>-<stamp>` off
+a `ROUTINE.md`, `PLAYBOOK.md` or companion on the page commits it on a branch `routines/<name>-<stamp>` off
 `main` (git plumbing; no checkout is touched) and enqueues it with `tools/land.py`, so a routine's
 definition changes the way everything else on `main` does.
 

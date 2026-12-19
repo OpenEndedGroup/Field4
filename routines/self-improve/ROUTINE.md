@@ -42,7 +42,9 @@ worktrees go) and `$WORKSPACE` (the Field workspace). `$JOURNAL` is `$WORKTREE_B
 2. **Follow the playbook.** Read `$REPO/routines/self-improve/PLAYBOOK.md` in full and follow it
    exactly, top to bottom: digest, three worktree agents, the judging summary, and the record in
    `$JOURNAL/reports/<date>.md` and `SCRATCHPAD.md`. Read `SCRATCHPAD.md` for standing guidance,
-   the backlog and the do-not-retry list.
+   the backlog and the do-not-retry list. The build agents follow
+   `$REPO/routines/self-improve/MISSION.md` and the judge `$REPO/routines/self-improve/JUDGE.md`;
+   you need not read those yourself. `$REPO/routines/self-improve/HISTORY.md` holds the reasons.
 3. **Last, reclaim build output from idle worktrees**, after the report is written and the journal
    committed:
    `python3 $REPO/tools/reap_merged_worktrees.py --clean-builds --apply`.
@@ -77,8 +79,10 @@ verdict (for example "1 merge / 2 continue"), the GiB reclaimed by step 3, and t
 
 ## Changing this routine
 
-The playbook is `PLAYBOOK.md` beside this file, on `main`. A run never edits it in place. If a run
-learns something the playbook should say, it commits the change on a `nightly/<date>/playbook`
-branch and says so in the report; a person reviews that branch and lands it like any other.
+The playbook is `PLAYBOOK.md` beside this file, on `main`, with `MISSION.md`, `JUDGE.md` and
+`HISTORY.md` (keep a rule short in the first three and its incident in `HISTORY.md`). A run never
+edits it in place. If a run learns something the playbook should say, it commits the change on a
+`nightly/<date>/playbook` branch and says so in the report; a person reviews that branch and lands
+it like any other.
 Steering that is not a rule (themes, backlog, things not to retry) goes in the journal's
 `SCRATCHPAD.md`, which a run may edit.

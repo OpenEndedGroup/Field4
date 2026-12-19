@@ -45,6 +45,8 @@ class RoutinesPageTest {
         assertEquals("yes", reply?.stdin)
         val edit = routineActionCommand(RoutineAction(action = "propose-edit", name = "scout", file = "PLAYBOOK.md", subject = "tighter", text = "body"))
         assertEquals(listOf("propose-edit", "scout", "--file=PLAYBOOK.md", "--note=tighter", "--json"), edit?.arguments)
+        val companion = routineActionCommand(RoutineAction(action = "propose-edit", name = "self-improve", file = "MISSION.md", subject = "s", text = "body"))
+        assertEquals(listOf("propose-edit", "self-improve", "--file=MISSION.md", "--note=s", "--json"), companion?.arguments)
         assertEquals(
             listOf("start", "nightly-ci", "--json", "--runner=claude", "--effort=high"),
             routineActionCommand(RoutineAction(action = "start", name = "nightly-ci", runner = "claude", effort = "high"))?.arguments,
@@ -67,6 +69,7 @@ class RoutinesPageTest {
             RoutineAction(action = "mail-reply", name = "scout", id = "20261202-151719-014209-routine", text = " "),
             RoutineAction(action = "mail-new", name = "scout", subject = "two\nlines", text = "x"),
             RoutineAction(action = "propose-edit", name = "scout", file = "../../AGENTS.md", text = "x"),
+            RoutineAction(action = "propose-edit", name = "scout", file = "sources.json", text = "x"),
             RoutineAction(action = "install", name = "scout"),
             RoutineAction(action = "", name = "scout"),
         )

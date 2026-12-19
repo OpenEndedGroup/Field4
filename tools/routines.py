@@ -2228,6 +2228,8 @@ def detail(name: str, repo: Path) -> dict:
     routine = with_overrides(definition, config)
     paths = run_paths(repo)
     playbook = routine.folder / "PLAYBOOK.md"
+    companions = {path.name: path.read_text(encoding="utf-8") for path in sorted(routine.folder.glob("*.md"))
+                  if EDITABLE_FILE.fullmatch(path.name) and path.name not in ("ROUTINE.md", "PLAYBOOK.md")}
     try:
         last = json.loads((RUN_LOGS / name / "last-run.json").read_text())
     except (OSError, ValueError):
@@ -2245,6 +2247,8 @@ def detail(name: str, repo: Path) -> dict:
                                   if llms.kind_of(r) == "cli"}},
         "definition": (routine.folder / "ROUTINE.md").read_text(encoding="utf-8"),
         "playbook": playbook.read_text(encoding="utf-8") if playbook.is_file() else None,
+        # The playbook's companions (a build agent's MISSION.md, say), shown and edited like it.
+        "files": companions,
         "prompt": stub_prompt(routine, paths, entry.get("note", "")) if routine.kind == "agent" else None,
         "command": routine.get("command") or None,
         "config": entry, "recommended": recommendation(definition), "runner": choice,
@@ -2344,13 +2348,18 @@ def check_routine(r: Routine, repo: Path) -> list[str]:
     return faults
 
 
+# A file the page may show and land: ROUTINE.md, PLAYBOOK.md, or an upper-case companion beside them.
+EDITABLE_FILE = re.compile(r"[A-Z][A-Z_]{0,40}\.md")
+
+
 def propose_edit(name: str, repo: Path, filename: str, text: str, note: str = "", enqueue: bool = True) -> dict:
     """Commit *text* as `routines/<name>/<filename>` on a new branch off `main` and hand it to the
     landing queue. Plumbing only: no worktree, no checkout touched, so it is safe beside running
     sessions. A ROUTINE.md that fails `check` is refused before anything is written."""
     routine = find(name, repo)
-    if filename not in ("ROUTINE.md", "PLAYBOOK.md"):
-        raise SystemExit("only ROUTINE.md and PLAYBOOK.md are edited from here")
+    if filename not in ("ROUTINE.md", "PLAYBOOK.md") and not (
+            EDITABLE_FILE.fullmatch(filename) and filename in os.listdir(routine.folder)):  # exact case, even on APFS
+        raise SystemExit("only ROUTINE.md, PLAYBOOK.md and a routine's existing upper-case .md files are edited from here")
     if not text.strip():
         raise SystemExit("refusing to land an empty file")
     text = text.replace("\r\n", "\n")
@@ -2589,7 +2598,7 @@ def main(argv: list[str] | None = None) -> int:
         m_state.add_argument("id")
         m_state.add_argument("--json", action="store_true")
         m_state.set_defaults(state=state)
-    p_edit = sub.add_parser("propose-edit", help="Land a new ROUTINE.md or PLAYBOOK.md (stdin) through the queue.")
+    p_edit = sub.add_parser("propose-edit", help="Land a new ROUTINE.md, PLAYBOOK.md or companion .md (stdin) through the queue.")
     p_edit.add_argument("name")
     p_edit.add_argument("--file", default="ROUTINE.md")
     p_edit.add_argument("--note", default="")
