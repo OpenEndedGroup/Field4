@@ -1,11 +1,9 @@
 # Mojo in a Box
 
 [Mojo](https://mojolang.org) is Modular's systems language: Python's shape, with types, structs,
-SIMD vectors and ownership, compiled ahead of time to machine code. A Mojo box in Field is compiled
-every time you run it. Field turns the box into a small Mojo module, builds it into a shared library
-with Mojo's own compiler, loads the library into Field's process and calls it. A build takes a
-second or two. Running a box you have not changed again, or changing it back, skips the compiler
-entirely.
+SIMD vectors and ownership, compiled ahead of time to machine code. Run a Mojo box and Field
+builds a shared library with Mojo's own compiler, loads it into Field's process and calls it. A build takes a second or two. Field caches
+the library, so you can run the same code again (or undo an edit and run it) without recompiling.
 
 A Mojo box can print, put HTML in its output, draw, make sliders, and run every frame when
 launched. It shares memory with Kotlin boxes, and a Kotlin box can call the functions it exports.
@@ -25,8 +23,8 @@ uv venv ~/.afield/mojo/.venv && uv pip install --python ~/.afield/mojo/.venv 'mo
 That works on macOS (Apple silicon) and Linux. Field looks first for the executable named by
 `-Dafield.mojo` or `AFIELD_MOJO`, then in `~/.afield/mojo`, then for a `mojo` on the `PATH` it was
 started with (a pixi or conda environment). A Mojo other than 1.3 still runs, with a warning above
-the box's output. Until Mojo is
-installed, a Mojo box says so and prints the command above, and the rest of Field does not notice.
+the box's output. Until you install Mojo, the box prints the installation command above. You
+can still use the rest of Field.
 Field's welcome page lists Mojo under *Languages* with the version it found.
 
 ## Making a Mojo box
@@ -63,7 +61,7 @@ select `sq(12.0)` and run it, and the output says `144.0`.
 ## When it doesn't compile
 
 Mojo's errors land on the box's own lines, with the compiler's notes folded into the message, and
-its warnings are underlined. The line numbers are the box's, not the generated module's.
+its warnings are underlined. Field maps the compiler's line numbers back to the code you're editing.
 
 ```diffstatic_runner {data-lang=mojo screenshot="assets/mojo/error.png" capture="editor" outputs="inline" requires="mojo" expect-error=true wait="3" padding="10" timeout="240" embed=true name="mojo-error" w="900" h="240" alt="A four-line Mojo box whose last line prints y plus total. The editor marks that line in red with Mojo's message: use of unknown declaration 'total'."}
 def twice(x: Int) -> Int:
@@ -75,10 +73,9 @@ print(y + total)
 
 A box that raises (`raise Error("...")`) stops there, and the message is marked on the box.
 
-You don't have to run the box to see most of these. Mojo's language server checks the code as you
-type and underlines what it would refuse, about half a second after you stop: an unknown name, a
-`String` where an `Int` belongs. Hover over the underline for the message. Running the box
-replaces those marks with the compiler's own.
+Mojo's language server also checks the code as you type. About half a second after you stop
+typing it underlines errors, such as an unknown name or a `String` where an `Int` belongs. Hover
+over the underline for the message. Running the box replaces those marks with the compiler's own.
 
 ## Completion
 
@@ -177,8 +174,8 @@ a list.
 
 ## Every frame: `update`
 
-Define `update(dt: Float64)` and **launch** the box (not run it): Field calls `update` once a frame
-until you stop the box. The top-level statements run once first, so a slider made there is read
+Define `update(dt: Float64)` and **launch** the box. Field calls `update` once a frame until
+you stop the box. The top-level statements run once first, so a slider made there is read
 in `update` with `number(name)`.
 
 ```diffstatic_runner {data-lang=mojo video="assets/mojo/orbit.mp4" duration="6" fps="20" execution="launch" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="300" embed=true name="mojo-orbit" w="820" h="80" alt="A launched Mojo box's output: a speed slider at 1, and a lines panel of four hundred small light-blue circles travelling along a looping Lissajous figure, redrawn every frame."}
@@ -205,8 +202,8 @@ the buffer belongs to Field and not to the build.
 
 ## Shared buffers
 
-Mojo has no global variables, and every run is a fresh library, so state that has to outlive a
-run lives in a `buffer`. Field owns the memory: `buffer("particles", 800)` returns the same floats
+Use a `buffer` to keep state across runs. You can edit and rebuild a Mojo library while the
+buffer lives on in Field. Field owns the memory: `buffer("particles", 800)` returns the same floats
 on every run, and to every box that asks for that name. Launch a simulation, change the code, launch
 it again, and the particles are where they were. Ask for the same name with a different count,
 `buffer("particles", 1000)`, and the buffer grows (or shrinks) to it, keeping the floats that fit
@@ -316,7 +313,8 @@ this page and its captures. Two follow-ups in the same conversation made old bui
 measuring what keeping them cost, and wired in the language server. So we can effectively one-shot language and
 runtime bindings in Field.
 
-Most of that is Field, not Mojo. A language plugs into seams Field's other languages already use:
+Field already has much of the infrastructure a new language needs. These are the parts that
+a language binding fills in:
 
 - a `BoxExecution`, which runs, launches and stops a box and answers completion;
 - `MainLanguageRuntime`, which makes the boxes under a root speak the language;
@@ -327,8 +325,8 @@ Most of that is Field, not Mojo. A language plugs into seams Field's other langu
 A little language that lives inside a Kotlin string needs none of these: a
 [language extension](language_extensions.md) gives it an editor of its own from the browser.
 
-What the agent had to work out was the language itself: how Mojo 1.3 spells exports, pointers and
-function-pointer casts (not as older documentation, or a model's memory, has it), and how Mojo's
+Adding a language means knowing its current syntax and the behaviour of its runtime. Here the
+hard parts were how Mojo 1.3 spells exports, pointers and function-pointer casts, and how its
 runtime and language server behave inside a host that loads and unloads its code.
 
 ## Where to go next

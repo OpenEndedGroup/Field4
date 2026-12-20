@@ -1,14 +1,14 @@
 # Talking to AI4 out loud
 
-Voice turns an AI4 chat into a conversation you can have without the keyboard. What you say goes
-into a box's chat as a message, AI4's work is summed up in a quiet voice while it runs, and its
-reply is read out. When AI4 asks you to choose, the choices are read out and you answer by saying
+You can talk to the AI4 chat of a box while you're away from the keyboard. What you say goes
+into the chat as a message. You'll hear brief updates in a quieter voice as AI4 works, then
+its reply. When AI4 asks you to choose, the choices are read out and you answer by saying
 one. The microphone and speakers can be this computer's, or those of the computer you sit at when
 Field runs on another machine.
 
-This is different from [push-to-talk](voice_input.md), which transcribes on your own machine with
-Whisper and only types the prompt for you. Voice sends your speech to OpenAI to be transcribed,
-cleaned up and spoken, using the OpenAI key from the AI panel on `/welcome`.
+Voice sends your speech to OpenAI for transcription and uses OpenAI to clean up the text and
+speak the replies, with the key from the AI panel on `/welcome`. If all you want is to dictate a
+prompt, [push-to-talk](voice_input.md) transcribes it on your own machine with Whisper.
 
 ## What it needs
 
@@ -63,8 +63,9 @@ newest and the defaults. **speed** plays everything faster without raising the p
 
 ## Names in your project
 
-Speech recognition does not know your project's names, so voice learns them from the chat and the
-box's code and has the cleanup model put them back: "Staxl hooks" becomes "StackSL hooks".
+You shouldn't have to spell out the names of your libraries and variables as you talk. Voice
+uses names from the chat and the box's code to correct the transcript: "Staxl hooks" becomes
+"StackSL hooks".
 
 ## Running it from a terminal
 

@@ -547,11 +547,13 @@ other cloud on this page, so `SplatRaster` draws them. `fit` does three geometri
    neighbourhood in the original space is rotated and scaled onto the layout (an orthogonal
    Procrustes fit), and each sample moves towards the average of the positions its neighbourhoods
    predict.
-2. It gives each splat the covariance of its refined neighbourhood.
-3. It averages each splat's defining axis with its neighbours', so adjacent splats line up.
+2. It measures the covariance of each refined neighbourhood to find the directions and extent
+   of its spread.
+3. It averages each splat's main axis (the needle's direction or the disc's normal) with its
+   neighbours' axes, so adjacent splats line up.
 
-The regime is `surface`: 0 keeps only the widest direction of the neighbourhood (needles) and 1
-keeps the widest two (discs).
+Set `surface` to 0 to make each splat long in the direction of greatest spread in its
+neighbourhood. At 1 it spreads out into the plane of the two widest directions.
 
 The trajectory needs one more thing. Where two loops of the butterfly pass close to each other, the
 nearest samples in space can lie on the other strand. A needle fitted to that neighbourhood points
@@ -574,11 +576,13 @@ showImage(
 
 ![The butterfly as thin needles chosen by space alone: they mostly follow the loops, but where strands pass close together in the right lobe they point every which way, giving a hatched texture](assets/geometry_from_disk/topo_splats_crossings.png)
 
-Most of the path is still a tube, and a thinner one, because a neighbourhood that is free to reach across to a nearby strand is less stretched along the path. But the densely packed inner loops turn to hatching. The sheet in
-the first picture fails differently: discs merge loops that pass close to each other into a surface
-the data does not contain. The regime states what the data is, and the wrong one draws something
-false. Across the whole butterfly, the time window raises the mean alignment between
-needle and path from 0.905 to 0.993 (|cos| of the angle, where 1 means along the path).
+Most of the path is still a tube, though a thinner one: neighbourhoods can reach across to a
+nearby strand and are less elongated along the path. The densely packed inner loops turn to
+hatching. Look back at the sheet in the first picture, too. The discs join neighbouring loops
+into a surface that is absent from the data. When you're drawing a trajectory, choose neighbours
+and a splat shape that preserve its path. Across the whole butterfly, the time window raises the
+mean alignment between needle and path from 0.905 to 0.993 (|cos| of the angle, where 1 means along
+the path).
 
 The same splats work on a nonlinear projection. A Swiss roll in ten dimensions, laid out in 3D by
 Smile's t-SNE (`TopoSplats.tsne`), unrolls into a curved strip. As dots it is a speckled band; as
@@ -596,9 +600,9 @@ showImage(TopoSplats.render(TopoSplats.pack(fit, roll.t), roll.size, eye), 420, 
 
 ![Two renders of a t-SNE layout of the Swiss roll, an arched strip coloured yellow through green to purple along the original spiral: first as separate dots with gaps, then as overlapping discs forming one continuous sheet](assets/geometry_from_disk/topo_splats_roll.png)
 
-Where t-SNE tore the data, a neighbourhood that is tight in ten dimensions is spread across the
-layout, and its splat would be huge. `fit` clamps every splat to three times the median size
-(`maxSize`).
+Sometimes t-SNE spreads neighbours in the data far apart in the layout. To keep those splats
+from covering the picture, `fit` caps the length scale of their longest axis at three times the
+median (`maxSize`).
 
 ??? aside "Does the fit improve the layout? Trustworthiness and continuity against t-SNE"
 
@@ -616,7 +620,7 @@ layout, and its splat would be huge. `fit` clamps every splat to three times the
 
     t-SNE already keeps neighbourhoods almost perfectly at this scale, so there is little for the
     centre refinement to repair: continuity rises slightly, trustworthiness falls by a thousandth,
-    and Stress-1 barely moves. The splats change how the layout reads, not how good it is.
+    and Stress-1 barely moves. The striking change in the pictures comes from the shapes of the splats.
 
 ??? aside "What this reproduces and what it does not"
 
@@ -630,7 +634,7 @@ layout, and its splat would be huge. `fit` clamps every splat to three times the
     the page draws, with spatial-only neighbourhoods as its negative control.
 
 The [`topo_splats`](agent_transcripts.md#topo_splats) starting point leads with the butterfly and its
-regime slider, then holds the other two boxes above.
+`surface` slider, followed by the other two examples above.
 
 ## Play a sequence of splat clouds
 
