@@ -413,6 +413,148 @@ object StandardRendererDocsHarness {
         }
     }
 
+    /**
+     * The Crosslight Hull's debug view over a large field of pillars, as the sun swings from behind
+     * the camera's left to its right: each pixel tinted by the hull face its shadow was looked up
+     * through. Writes each step's lit faces to `<outputPath>.txt`.
+     */
+    suspend fun renderCrosslightFaces(
+        outputPath: String,
+        renderer: Renderer = rendererFromContextOrDocument()
+    ): File {
+        val bundle = crosslightBundle(renderer)
+        val hull = bundle.crosslightShadows ?: error("bundle built without a Crosslight Hull")
+        val suns = listOf(Vector3f(0.75f, -0.55f, 0.35f), Vector3f(0.1f, -0.7f, -0.7f), Vector3f(-0.8f, -0.45f, 0.4f))
+        val report = StringBuilder()
+        val pngs = suns.mapIndexed { i, sun ->
+            captureScene(tempPng("fabricate-crosslight-faces-$i"), bundle, renderer) {
+                bundle.scene.lightDirection.set(Vector3f(sun).normalize())
+                hull.debugView = 1
+            }.also { report.append("sun ${sun.x} ${sun.y} ${sun.z}: ${hull.describe()}\n") }
+        }
+        bundle.detachEverywhere()
+        File("$outputPath.txt").writeText(report.toString())
+        lprintln("info,doc", "crosslight faces: $report")
+        return composeAll(pngs, File(outputPath))
+    }
+
+    /**
+     * The shaded field with the Crosslight atlas inset at the bottom right: the depth of every lit
+     * face, strip-packed side by side, each tile edged in its face's debug colour.
+     */
+    suspend fun renderCrosslightAtlas(
+        outputPath: String,
+        renderer: Renderer = rendererFromContextOrDocument()
+    ): File {
+        val bundle = crosslightBundle(renderer)
+        val hull = bundle.crosslightShadows ?: error("bundle built without a Crosslight Hull")
+        val png = captureScene(File(outputPath), bundle, renderer) { hull.debugView = 2 }
+        File("$outputPath.txt").writeText(hull.describe() + "\n")
+        lprintln("info,doc", "crosslight atlas: ${hull.describe()}")
+        bundle.detachEverywhere()
+        return png
+    }
+
+    /**
+     * One close view across the field, two ways: the plain shadow map stretched over the whole
+     * scene, and the Crosslight Hull, the same 2048 × 1024 texels either way.
+     */
+    suspend fun renderCrosslightComparison(
+        outputPath: String,
+        renderer: Renderer = rendererFromContextOrDocument()
+    ): File {
+        val bundle = crosslightBundle(renderer)
+        bundle.scene.camera.at.set(-1.2f, 1.1f, -7.5f)
+        bundle.scene.camera.target.set(1.0f, 0.2f, -2.0f)
+        val plain = captureScene(tempPng("fabricate-crosslight-plain"), bundle, renderer) { bundle.scene.crosslight = false }
+        val hull = captureScene(tempPng("fabricate-crosslight-hull"), bundle, renderer) { bundle.scene.crosslight = true }
+        bundle.detachEverywhere()
+        return try {
+            composeHorizontal(plain, hull, File(outputPath))
+        } finally {
+            plain.delete()
+            hull.delete()
+        }
+    }
+
+    /** Long sunset shadows across the whole field, from a low camera, with the Crosslight Hull. */
+    suspend fun renderCrosslightSunset(
+        outputPath: String,
+        renderer: Renderer = rendererFromContextOrDocument()
+    ): File {
+        val bundle = crosslightBundle(renderer)
+        val png = captureScene(File(outputPath), bundle, renderer) {
+            bundle.scene.lightDirection.set(Vector3f(-0.55f, -0.13f, -0.82f).normalize())
+            bundle.scene.lightColor.set(1.0f, 0.62f, 0.34f)
+            bundle.scene.lightIntensity = 3.2f
+            bundle.scene.ambientColor.set(0.05f, 0.06f, 0.11f)
+            bundle.scene.backgroundColor.set(0.30f, 0.22f, 0.30f)
+            bundle.scene.camera.at.set(4.5f, 1.4f, 10.5f)
+            bundle.scene.camera.target.set(-2.0f, 0.0f, -6.0f)
+            bundle.scene.crosslightDistance = 45f
+        }
+        bundle.detachEverywhere()
+        return png
+    }
+
+    /**
+     * A field of pillars, arches and rings on a 60 m floor, built with the Crosslight Hull. The
+     * plain shadow map's box is set to cover the whole floor, for comparison.
+     */
+    fun crosslightBundle(renderer: Renderer): StandardRenderer.Bundle {
+        val bundle = StandardRenderer.build(renderer, StandardRenderer.Config(crosslightShadows = true))
+        configureCrosslightField(bundle, renderer)
+        bundle.present(renderer = renderer)
+        bundle.applyScenePlan()
+        bundle.attachTo(renderer)
+        return bundle
+    }
+
+    private fun configureCrosslightField(bundle: StandardRenderer.Bundle, renderer: Renderer) {
+        val scene = bundle.scene
+        scene.camera.at.set(0f, 6f, -16f)
+        scene.camera.target.set(0f, 0f, 2f)
+        scene.lightDirection.set(Vector3f(0.75f, -0.55f, 0.35f).normalize())
+        scene.lightTarget.set(0f, 0f, 0f)
+        scene.lightDistance = 60f
+        scene.shadowExtent = 30f
+        scene.shadowNear = 1f
+        scene.shadowFar = 120f
+        scene.shadowBias = 0.0004f
+        scene.shadowSoftness = 1f
+        scene.aoStrength = 0f
+        scene.lightIntensity = 2.2f
+        scene.ambientColor.set(0.05f, 0.05f, 0.06f)
+        scene.backgroundColor.set(0.55f, 0.62f, 0.72f)
+        scene.crosslightDistance = 30f
+        scene.crosslightKnee = 12f
+
+        registerCubeNode(
+            bundle, renderer, "ground",
+            Matrix4f().translate(0f, -0.5f, 0f).scale(60f, 1f, 60f),
+            material(Vector4f(0.78f, 0.76f, 0.72f, 1f), metallic = 0f, roughness = 0.95f),
+            size = 1f
+        )
+        val stone = material(Vector4f(0.62f, 0.58f, 0.52f, 1f), metallic = 0f, roughness = 0.8f)
+        val bronze = material(Vector4f(0.80f, 0.52f, 0.26f, 1f), metallic = 0.3f, roughness = 0.4f)
+        var i = 0
+        for (gx in -3..3) for (gz in -3..3) {
+            val x = gx * 6f + (if (gz % 2 == 0) 0f else 3f)
+            val z = gz * 6f
+            val h = 1.5f + ((gx * 7 + gz * 13 + 50) % 5) * 0.9f
+            registerCubeNode(bundle, renderer, "pillar-${i++}", Matrix4f().translate(x, h * 0.5f, z).scale(0.6f, h, 0.6f), stone)
+        }
+        for (k in 0 until 6) {
+            val a = k * PI.toFloat() / 3f
+            registerTorusNode(
+                bundle, renderer, "ring-$k",
+                Matrix4f().translate(10f * kotlin.math.cos(a), 1.3f, 10f * kotlin.math.sin(a)).rotateY(a),
+                bronze, slices = 48, stacks = 24, tubeRadius = 0.18f, majorRadius = 1.1f
+            )
+        }
+        registerTorusNode(bundle, renderer, "arch", Matrix4f().translate(0f, 0f, 0f), bronze, slices = 64, stacks = 32, tubeRadius = 0.35f, majorRadius = 2.6f)
+    }
+
     suspend fun renderAoComparison(
         outputPath: String,
         renderer: Renderer = rendererFromContextOrDocument(),
@@ -1477,6 +1619,18 @@ object StandardRendererDocsHarness {
         mesh.setVertexCount(write.writtenVertices)
         mesh.bindModel { Matrix4f(node.worldMatrix) }
         mesh.applyFabricateMaterial(node.renderable?.material ?: FabricateMaterial(baseColor = Vector4f(color)).transparent(color.w))
+    }
+
+    private fun composeAll(pngs: List<File>, output: File): File {
+        var acc = pngs.first()
+        val temps = ArrayList<File>()
+        for (next in pngs.drop(1)) {
+            val out = if (next === pngs.last()) output else tempPng("fabricate-compose").also { temps += it }
+            acc = composeHorizontal(acc, next, out)
+        }
+        pngs.forEach { it.delete() }
+        temps.forEach { it.delete() }
+        return acc
     }
 
     private fun composeHorizontal(left: File, right: File, output: File): File {

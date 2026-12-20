@@ -1,0 +1,98 @@
+name: crosslight_hull_shadows
+description: >-
+  The fabricated renderer's Crosslight Hull directional shadow (StandardRenderer.Config(crosslightShadows
+  = true)) over a 60 m field of pillars and rings: sliders swing the sun and change the hull's warp knee,
+  a checkbox switches to the plain shadow map over the same atlas, and the debug view tints faces or
+  insets the packed atlas. Method after FirstFinal Studio's Crosslight Hull explainer,
+  https://firstfinal.studio/media/demos/crosslight-hull/index.html.
+docs:
+  - page: fabricate_renderer.md#crosslight-hull-shadows
+    why: "The section this demo runs."
+operations:
+  - create:
+      box: agent_graphics_context
+      name: renderer
+      frame:
+        x: 40.0
+        y: 40.0
+        w: 300.0
+        h: 100.0
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+
+          Options.enableHDR = false
+          Options.profiling = false
+
+          once.renderer {
+              window = Window("Field")
+              Renderer(window)
+          }
+
+          println("agent graphics renderer ready")
+          start(renderer::run)
+  - launch:
+      box: agent_graphics_context
+      property: code
+      type: code
+      strand: renderer
+      code: |
+        import afield.graphics.vulkan.util.Options
+
+        prop<Window>(window)
+        prop<Renderer>(renderer)
+
+        Options.enableHDR = false
+        Options.profiling = false
+
+        once.renderer {
+            window = Window("Field")
+            Renderer(window)
+        }
+
+        println("agent graphics renderer ready")
+        start(renderer::run)
+  - wait:
+      frames: 3
+  - create:
+      box: crosslight_field
+      name: crosslight hull field
+      frame:
+        x: 40.0
+        y: 180.0
+        w: 300.0
+        h: 100.0
+      properties:
+        code: |
+          import afield.graphics.scene.fabricated.*
+
+          // The docs' field of pillars, built with the Crosslight Hull.
+          val bundle = StandardRendererDocsHarness.crosslightBundle(renderer)
+          val hull = bundle.crosslightShadows!!
+          val scene = bundle.scene
+
+          fun sun(azimuthDegrees: Double, elevationDegrees: Double) {
+              val az = Math.toRadians(azimuthDegrees)
+              val el = Math.toRadians(elevationDegrees)
+              scene.lightDirection.set(Vector3f((-cos(el) * sin(az)).toFloat(), (-sin(el)).toFloat(), (-cos(el) * cos(az)).toFloat()).normalize())
+          }
+          var azimuth = 30.0
+          var elevation = 25.0
+          sun(azimuth, elevation)
+
+          slider("Sun azimuth (degrees)", min = -180.0, max = 180.0, initialValue = azimuth) { azimuth = it; sun(azimuth, elevation) }
+          slider("Sun elevation (degrees)", min = 3.0, max = 85.0, initialValue = elevation) { elevation = it; sun(azimuth, elevation) }
+          slider("Warp knee s (m)", min = 0.0, max = 60.0, initialValue = scene.crosslightKnee.toDouble()) { scene.crosslightKnee = it.toFloat() }
+          slider("Debug view (0 off, 1 faces, 2 atlas)", min = 0.0, max = 2.0, initialValue = 2.0) { hull.debugView = Math.round(it).toInt() }
+          checkbox("Crosslight Hull (off: plain shadow map)", initialValue = true) { scene.crosslight = it }
+          hull.debugView = 2
+          println(hull.describe())
+  - connect: { parent: agent_graphics_context, child: crosslight_field }
+  - launch:
+      box: crosslight_field
+      property: code
+  - wait:
+      frames: 30

@@ -92,7 +92,18 @@ object StandardRenderer {
 			/** Texels on a side of one virtual shadow map page. */
 			val virtualShadowPageSize: Int = 128,
 			/** Clipmap levels of the virtual shadow map, each twice the resolution of the next coarser one. */
-			val virtualShadowLevels: Int = 5
+			val virtualShadowLevels: Int = 5,
+			/**
+			 * Build the shadow pass as a Crosslight Hull ([FabricateCrosslightShadows]): the camera's
+			 * view is wrapped in a five-plane hull, and depth is rendered onto each face the sunlight
+			 * leaves through, strip-packed into one [crosslightAtlasWidth] × [crosslightAtlasHeight]
+			 * atlas. [SceneDefaults.crosslight] switches it live against the plain shadow map.
+			 */
+			val crosslightShadows: Boolean = false,
+			/** Atlas width in texels of the Crosslight Hull. */
+			val crosslightAtlasWidth: Int = 2048,
+			/** Atlas height in texels of the Crosslight Hull. */
+			val crosslightAtlasHeight: Int = 1024
 		)
 
 		data class SceneDefaults(
@@ -111,6 +122,16 @@ object StandardRenderer {
 			var shadowFar: Float = DEFAULT_SHADOW_FAR,
 			var shadowStrength: Float = DEFAULT_SHADOW_STRENGTH,
 			var shadowSoftness: Float = DEFAULT_SHADOW_SOFTNESS,
+			/** In a bundle built with [Config.crosslightShadows]: the hull (true) or the plain shadow map (false). */
+			var crosslight: Boolean = true,
+			/** Crosslight Hull warp knee: how far behind the eye the hull's apex sits. 0 is the frustum; large is box-like. */
+			var crosslightKnee: Float = 12f,
+			/** How far the Crosslight Hull reaches from the eye along the view; receivers beyond it are lit. */
+			var crosslightDistance: Float = 30f,
+			/** How far upstream of the hull, towards the sun, casters still land in the Crosslight atlas. */
+			var crosslightReach: Float = 20f,
+			/** Constant Crosslight depth bias in world units, added to about one texel's worth per face. */
+			var crosslightBias: Float = 0.02f,
 			val ambientColor: Vector3f = Vector3f(DEFAULT_AMBIENT_COLOR),
 			var aoStrength: Float = DEFAULT_AO_STRENGTH,
 			var aoRadius: Float = DEFAULT_AO_RADIUS,
@@ -231,6 +252,21 @@ object StandardRenderer {
 			internal set
 
 		internal var virtualShadowClearMesh: Mesh? = null
+
+		/**
+		 * The Crosslight Hull shadow, when the bundle was built with [Config.crosslightShadows]: its
+		 * hull, lit faces and debug view. Null otherwise.
+		 */
+		var crosslightShadows: FabricateCrosslightShadows? = null
+			internal set
+
+		/**
+		 * Rebuild the Crosslight Hull for this frame slot. Once attached, the renderer's geometry phase
+		 * calls this for every frame it records.
+		 */
+		fun updateCrosslightShadows(imageIndex: Int = shadowMap.renderer.currentImage) {
+			crosslightShadows?.update(scene, shadowModule, imageIndex)
+		}
 
 		/**
 		 * Advance the virtual shadow map one frame, for frame slot [imageIndex]. Once attached, the
@@ -411,6 +447,10 @@ object StandardRenderer {
 					vsm.bindCasters(shadowModule, virtualShadowClearMesh)
 					installVirtualShadowProducer()
 				}
+				crosslightShadows?.let { hull ->
+					hull.bindCasters(shadowModule)
+					installVirtualShadowProducer()
+				}
 				installAutoSync()
 				return target
 			}
@@ -429,6 +469,7 @@ object StandardRenderer {
 					val bundle = ref.get()
 					if (bundle != null && synchronized(bundle.attachedGraphs) { bundle.attachedGraphs.isNotEmpty() }) {
 						bundle.updateVirtualShadows(scope.token.imageIndex)
+						bundle.updateCrosslightShadows(scope.token.imageIndex)
 					}
 				}
 			}
@@ -1106,10 +1147,12 @@ object StandardRenderer {
 			pageSize = config.virtualShadowPageSize,
 			levels = config.virtualShadowLevels
 		) else null
+		require(!(config.virtualShadows && config.crosslightShadows)) { "virtualShadows and crosslightShadows are alternatives; pick one" }
+		val crosslight = if (config.crosslightShadows) FabricateCrosslightShadows(renderer, config.crosslightAtlasWidth, config.crosslightAtlasHeight) else null
 
 		val shadow = RenderToTexture {
-			width = virtualShadows?.poolSize ?: resolved.shadowWidth
-			height = virtualShadows?.poolSize ?: resolved.shadowHeight
+			width = virtualShadows?.poolSize ?: crosslight?.atlasWidth ?: resolved.shadowWidth
+			height = virtualShadows?.poolSize ?: crosslight?.atlasHeight ?: resolved.shadowHeight
 			colorAttachments = 1 // simple depth-only pass with a throwaway color attachment
 			colorFormats = listOf(if (virtualShadows != null) VK_FORMAT_R8_UNORM else config.positionFormat)
 			useDepth = true
@@ -1188,7 +1231,7 @@ object StandardRenderer {
 			name = "prefab-shadow"
 			+shadow
 			blend = false
-			vertex = if (virtualShadows != null) withVirtualShadows(shadowVertex) else shadowVertex
+			vertex = if (virtualShadows != null) withVirtualShadows(shadowVertex) else if (crosslight != null) withCrosslight(shadowVertex) else shadowVertex
 			fragment = shadowFragment
 			colorFormats = shadow.parameters.colorFormats
 			depthFormat = shadow.parameters.depthFormat
@@ -1245,7 +1288,7 @@ object StandardRenderer {
 			+lighting
 			blend = false
 			vertex = fullscreenVertex
-			fragment = if (virtualShadows != null) withVirtualShadows(lightingFragment) else lightingFragment
+			fragment = if (virtualShadows != null) withVirtualShadows(lightingFragment) else if (crosslight != null) withCrosslight(lightingFragment) else lightingFragment
 			depth = 0
 			color = lighting.parameters.colorAttachments
 			textureResolver = { tex ->
@@ -1383,6 +1426,12 @@ object StandardRenderer {
 				)
 				val bundle = Bundle(gBuffer, shadow, ao, lighting, transparentComposite, motionBlur, antiAlias, gBufferModule, shadowModule, aoModule, lightingModule, transparentCopyModule, transparentModule, motionBlurModule, antiAliasModule, scene, postStack = postStack)
 				bundle.lightsBuffer = lightsBuffer
+				if (crosslight != null) {
+					bundle.crosslightShadows = crosslight
+					if (lightingQuad.push.offsets.containsKey("hullData")) {
+						lightingQuad.push.bind("hullData") { crosslight.hullData }
+					}
+				}
 				if (virtualShadows != null) {
 					bundle.virtualShadows = virtualShadows
 					bundle.virtualShadowClearMesh = vsmClearMesh
@@ -1403,6 +1452,10 @@ object StandardRenderer {
 	 */
 	internal fun withVirtualShadows(source: String): String =
 		source.replaceFirst("#version 450", "#version 450\n#define FIELD_VSM 1")
+
+	/** [source] with the Crosslight Hull paths (`#ifdef FIELD_HULL`) switched on. */
+	internal fun withCrosslight(source: String): String =
+		source.replaceFirst("#version 450", "#version 450\n#define FIELD_HULL 1")
 
 	/** Quick fullscreen triangle helper to avoid having to allocate vertex buffers for post passes. */
 	fun ModulePointer.ensureFullscreenTriangle(name: String = "fullscreen"): Mesh {
@@ -2137,6 +2190,12 @@ object StandardRenderer {
 		};
 		#endif
 
+		#ifdef FIELD_HULL
+		layout(std430, buffer_reference) readonly buffer HullData {
+			float data[];
+		};
+		#endif
+
 		layout(push_constant) uniform ModelData {
 			VertexPositions positionBuffer;
 			mat4 model;
@@ -2147,6 +2206,10 @@ object StandardRenderer {
 			#ifdef FIELD_VSM
 			VsmRenderList vsmPages;
 			int vsmMode;
+			#endif
+			#ifdef FIELD_HULL
+			HullData hullData;
+			int hullMode;
 			#endif
 		} push;
 
@@ -2181,6 +2244,23 @@ object StandardRenderer {
 				vPageLocal = local;
 				vec2 puv = (vec2(entry.y % pool, entry.y / pool) + local) / float(pool);
 				p.xy = vec2(puv.x * 2.0 - 1.0, 1.0 - puv.y * 2.0) * p.w;
+			}
+			#endif
+			#ifdef FIELD_HULL
+			if (push.hullMode != 0) {
+				// Crosslight Hull: instance i renders into lit face i's tile of the atlas, projected
+				// along the light onto that face's plane (CrosslightHull.write's layout).
+				int base = 28 + 24 * gl_InstanceIndex;
+				mat4 m;
+				for (int c = 0; c < 4; ++c) {
+					m[c] = vec4(push.hullData.data[base + 4 * c], push.hullData.data[base + 4 * c + 1],
+						push.hullData.data[base + 4 * c + 2], push.hullData.data[base + 4 * c + 3]);
+				}
+				vec4 tile = vec4(push.hullData.data[base + 16], push.hullData.data[base + 17],
+					push.hullData.data[base + 18], push.hullData.data[base + 19]);
+				p = m * (push.model * vec4(pos, 1.0));
+				vec2 uv = vec2(0.5 + 0.5 * p.x, 0.5 - 0.5 * p.y);
+				vPageLocal = (uv - tile.xy) / (tile.zw - tile.xy);
 			}
 			#endif
 			gl_Position = p;
@@ -2692,6 +2772,13 @@ object StandardRenderer {
 				GpuLight lights[];
 			};
 
+			#ifdef FIELD_HULL
+			// Crosslight Hull: header, five planes, then per lit face matrix, tile, (plane, texel size).
+			layout(std430, buffer_reference) readonly buffer HullData {
+				float data[];
+			};
+			#endif
+
 			#ifdef FIELD_VSM
 			// Virtual shadow map: a header (clip pages, pool pages per side, levels, debug view, then
 			// each level's window origin x, y in that level's pages), then one physical page (or -1)
@@ -2741,6 +2828,9 @@ object StandardRenderer {
 				VsmPageTable vsmPageTable;
 				VsmMarks vsmMarks;
 				int vsmMode;
+				#endif
+				#ifdef FIELD_HULL
+				HullData hullData;
 				#endif
 			} push;
 
@@ -2847,6 +2937,92 @@ object StandardRenderer {
 			shadow /= 9.0;
 			return clamp(shadow, 0.0, 1.0);
 		}
+
+		#ifdef FIELD_HULL
+		vec3 hullDebugColor = vec3(0.0);
+
+		// Crosslight Hull: follow the light from worldPos to the first lit face it leaves through,
+		// and filter that face's tile. Outside the hull is lit. hullFaces() == 0 means the plain map.
+		int hullFaces() { return int(push.hullData.data[0]); }
+
+		float pcfHullShadow(vec3 worldPos, vec3 normal) {
+			int faces = hullFaces();
+			for (int i = 0; i < 5; ++i) {
+				vec4 pl = vec4(push.hullData.data[8 + 4 * i], push.hullData.data[9 + 4 * i], push.hullData.data[10 + 4 * i], push.hullData.data[11 + 4 * i]);
+				if (dot(pl.xyz, worldPos) - pl.w > 1e-4 * (1.0 + abs(pl.w))) {
+					hullDebugColor = vec3(0.25);
+					return 0.0;
+				}
+			}
+			vec3 D = vec3(push.hullData.data[4], push.hullData.data[5], push.hullData.data[6]);
+			int best = 0;
+			float bestT = 1e30;
+			for (int f = 0; f < faces; ++f) {
+				int plane = int(push.hullData.data[28 + 24 * f + 20]);
+				vec4 pl = vec4(push.hullData.data[8 + 4 * plane], push.hullData.data[9 + 4 * plane], push.hullData.data[10 + 4 * plane], push.hullData.data[11 + 4 * plane]);
+				float t = (pl.w - dot(pl.xyz, worldPos)) / dot(pl.xyz, D);
+				if (t < bestT) { bestT = t; best = f; }
+			}
+			int base = 28 + 24 * best;
+			float texelWorld = push.hullData.data[base + 21];
+			// Normal offset by about a texel, then a small constant bias, both in world units.
+			vec3 offsetPos = worldPos + normal * texelWorld * 1.5 * (1.0 - abs(dot(normal, D)));
+			mat4 m;
+			for (int c = 0; c < 4; ++c) {
+				m[c] = vec4(push.hullData.data[base + 4 * c], push.hullData.data[base + 4 * c + 1],
+					push.hullData.data[base + 4 * c + 2], push.hullData.data[base + 4 * c + 3]);
+			}
+			vec4 tile = vec4(push.hullData.data[base + 16], push.hullData.data[base + 17],
+				push.hullData.data[base + 18], push.hullData.data[base + 19]);
+			vec4 q = m * vec4(offsetPos, 1.0);
+			vec3 projCoords = vec3(0.5 + 0.5 * q.x, 0.5 - 0.5 * q.y, q.z);
+			float bias = (push.hullData.data[2] + texelWorld) * push.hullData.data[3];
+			vec2 texelSize = 1.0 / vec2(textureSize(shadowMap, 0));
+			vec2 filterTexel = texelSize * max(push.shadowSoftness, 0.0);
+			vec2 lo = tile.xy + 0.5 * texelSize;
+			vec2 hi = tile.zw - 0.5 * texelSize;
+			float shadow = 0.0;
+			for (int x = -1; x <= 1; ++x) {
+				for (int y = -1; y <= 1; ++y) {
+					float pcfDepth = texture(shadowMap, clamp(projCoords.xy + vec2(x, y) * filterTexel, lo, hi)).r;
+					shadow += projCoords.z > pcfDepth + bias ? 1.0 : 0.0;
+				}
+			}
+			const vec3 faceColors[5] = vec3[](vec3(0.95, 0.35, 0.25), vec3(0.3, 0.75, 0.95), vec3(0.95, 0.8, 0.25), vec3(0.45, 0.9, 0.4), vec3(0.8, 0.45, 0.95));
+			hullDebugColor = faceColors[int(push.hullData.data[base + 20])];
+			return clamp(shadow / 9.0, 0.0, 1.0);
+		}
+
+		// Debug view 2: the atlas itself, inset at the bottom right of the frame, each lit face's tile
+		// edged in that face's colour. Depth is shown near-the-sun bright; cleared texels are black.
+		bool hullInset(vec2 uv, out vec3 c) {
+			c = vec3(0.0);
+			if (hullFaces() <= 0 || push.hullData.data[1] < 1.5) return false;
+			vec2 frame = vec2(textureSize(gPositionDepth, 0));
+			vec2 atlas = vec2(textureSize(shadowMap, 0));
+			float w = 0.5;
+			float h = w * (frame.x / frame.y) / (atlas.x / atlas.y);
+			vec2 o = vec2(0.98 - w, 0.98 - h);
+			vec2 a = (uv - o) / vec2(w, h);
+			if (any(lessThan(a, vec2(-0.006))) || any(greaterThan(a, vec2(1.006)))) return false;
+			if (any(lessThan(a, vec2(0.0))) || any(greaterThan(a, vec2(1.0)))) { c = vec3(0.9); return true; }
+			float d = texture(shadowMap, a).r;
+			c = d >= 0.9999 ? vec3(0.0) : vec3(pow(clamp(1.0 - d, 0.0, 1.0), 1.6));
+			const vec3 faceColors[5] = vec3[](vec3(0.95, 0.35, 0.25), vec3(0.3, 0.75, 0.95), vec3(0.95, 0.8, 0.25), vec3(0.45, 0.9, 0.4), vec3(0.8, 0.45, 0.95));
+			float edge = 3.0 / (w * frame.x);
+			for (int f = 0; f < hullFaces(); ++f) {
+				int base = 28 + 24 * f;
+				float u0 = push.hullData.data[base + 16];
+				float u1 = push.hullData.data[base + 18];
+				if (a.x >= u0 && a.x <= u1) {
+					vec3 fc = faceColors[int(push.hullData.data[base + 20])];
+					if (a.x - u0 < edge || u1 - a.x < edge || a.y < edge * (atlas.x / atlas.y) || 1.0 - a.y < edge * (atlas.x / atlas.y)) c = fc;
+					else c *= mix(vec3(1.0), fc, 0.35);
+				}
+			}
+			return true;
+		}
+		#endif
 
 		#ifdef FIELD_VSM
 		// Pages on a side of the light's whole box at [level]: clip pages at the coarsest level,
@@ -2965,6 +3141,10 @@ object StandardRenderer {
 		#endif
 
 		void main() {
+			#ifdef FIELD_HULL
+			vec3 insetColor;
+			if (hullInset(vUv, insetColor)) { outColor = vec4(insetColor, 1.0); return; }
+			#endif
 			vec4 albedoRough = texture(gAlbedoRoughness, vUv);
 					vec4 normalMetallic = texture(gNormalMetallic, vUv);
 					vec4 positionDepth = texture(gPositionDepth, vUv);
@@ -3019,6 +3199,8 @@ object StandardRenderer {
 
 			#ifdef FIELD_VSM
 			float shadow = (push.vsmMode != 0 ? pcfVirtualShadow(worldPos, vsmFootprint) : pcfShadow(worldPos)) * push.shadowStrength;
+			#elif defined(FIELD_HULL)
+			float shadow = (hullFaces() > 0 ? pcfHullShadow(worldPos, n) : pcfShadow(worldPos)) * push.shadowStrength;
 			#else
 			float shadow = pcfShadow(worldPos) * push.shadowStrength;
 			#endif
@@ -3060,6 +3242,12 @@ object StandardRenderer {
 				// Debug view: tint by the level (green finest, then blue, orange, magenta) and
 				// physical page (brightness) the centre tap's depth came from.
 				color = vsmDebugColor * (0.35 + 0.65 * (1.0 - 0.6 * shadow));
+			}
+			#endif
+			#ifdef FIELD_HULL
+			if (hullFaces() > 0 && push.hullData.data[1] > 0.5 && push.hullData.data[1] < 1.5) {
+				// Debug view: tint by the lit face this pixel's shadow came from (grey: outside the hull).
+				color = hullDebugColor * (0.35 + 0.65 * (1.0 - 0.6 * shadow)) + color * 0.25;
 			}
 			#endif
 			outColor = vec4(color, 1.0);
