@@ -2005,7 +2005,7 @@ of the widget. Choosing it selects the owning box, opens the output panel and ce
 in the space left by the editor. See [Open Anything](tour_interface.md#the-command-palette-and-open-anything)
 for the other search prefixes.
 
-They also reach a phone. Open `/controllers?file=<document>` on it and the **Group** tab redraws the selected box's `controlGroup(...)` at thumb size, while **Outputs** shows its output areas with their controls still live. See [Field from your phone](mobile_controllers.md#the-controller-tabs).
+They also reach a phone. Open `/controllers?file=<document>` on it and the **Group** tab redraws the selected box's `controlGroup(...)` at thumb size, while **Outputs** shows its output areas with their controls still live. There you can hold a control's label to highlight it and lock both tabs to one box; see [Keep a control surface handy](mobile_controllers.md#keep-a-control-surface-handy).
 
 <!--
 FIELD_TEST

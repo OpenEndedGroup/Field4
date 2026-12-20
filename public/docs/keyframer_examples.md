@@ -146,7 +146,7 @@ the recalled value.
 Declaring the local as a delegate of the scope makes the local authoritative and the UI its
 writable mirror. The local's name is the key name and the control's label. A hand moving the
 control writes the local. A key applying a value writes the same local and moves both the desktop
-control and the remote controller. `onChange` hears both, and assigning the local in code moves
+control and the [phone controller](mobile_controllers.md#the-controller-tabs). `onChange` hears both, and assigning the local in code moves
 the control without calling it. The programmatic UI update refreshes the box's live rerun cache but
 does not emit one document operation per animation frame, and when the box runs again each local
 holds the value the control last held from its declaration onward, without calling `onChange`.
@@ -1038,8 +1038,10 @@ look.updateAndAnimateTo(100) {
 Run the box again halfway through with a different intensity. The next move starts from the
 intensity you see now. Other lanes keep moving. The call returns the destination immediately,
 and the animation takes 100 ticks of Field’s runloop (which can differ from the number of rendered
-frames). Pass zero to apply the values immediately. Numbers and vectors interpolate.
-Text and shader programs switch on the last frame by default.
+frames). Pass zero to apply the values immediately. Each lane moves the way
+[`interpolate`](#the-words-on-this-page) blends it: numbers, vectors, rotations and
+camera poses glide, plain text switches on the last tick, and a GLSL, StackSL or RectSL program
+blends as in [Blending two programs](#blending-two-programs-not-just-two-numbers).
 
 While editing a look box, bring up completion inside `this["…"]` or `values["…"]`. Suggestions
 include the scope's lanes and their notes. The details pane shows the stored value when the key

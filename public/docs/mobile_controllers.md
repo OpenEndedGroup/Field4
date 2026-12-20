@@ -30,7 +30,7 @@ Replace `FIELD-HOST` with the machine's LAN name or address and `YOUR-DOCUMENT` 
 | Tab | What it controls |
 | --- | --- |
 | **Pad** | A large touch surface, sending Y, X or XY in absolute, delta or both modes, with shortcuts for save, restore, lock, unlock, launch, and stop. |
-| **Group** | Phone-sized sliders, toggles, text inputs, vector pads, color controls, multisliders, matrices, range sliders and menus published by the selected box's `controlGroup(...)`, with their playheads. |
+| **Group** | Phone-sized sliders, toggles, text inputs, vector pads, color controls, multisliders, matrices, range sliders and menus published by the selected box's [`controlGroup(...)`](visualizers.md#controls-sliders-toggles-colors-text-and-xy-pads), with their playheads. |
 | **Outputs** | The selected box's output areas, reformatted into a narrow scrolling column. Native controls remain interactive. |
 | **Bookmarks** | Saved Field views, shortcuts to boxes on this device, and a touch map of the canvas. |
 | **Chat** | The real AI4 conversation for the selected box and property, including attachments, code, and expandable tool-use summaries. File edits are called out by filename. |
@@ -217,11 +217,13 @@ ui.pause(10000)
 
 ## Keep a control surface handy
 
-In **Group** or **Outputs**, press and hold a control label to pick it out in amber. Hold it again to remove the highlight. **Lock** keeps both tabs on the current box, even as the selection changes on the desktop. Tap **Unlock** to follow the live selection again. The Pad has its own lock for the number you’re editing.
+In **Group** or **Outputs**, press and hold a control label to pick it out in amber. Hold it again to remove the highlight. **Lock**, which you can tap from either of those two tabs once they show a box, keeps both on that box, even as the selection changes on the desktop. Tap **Unlock** to follow the live selection again. The Pad has its own lock for the number you’re editing.
 
-Open **Bookmarks** and tap **+ Bookmark** to save the current box. Tap its name to return to it, or the × beside it to remove the shortcut. Your phone’s browser remembers shortcuts and highlights for that Field address. Use the same hostname or LAN address when you come back.
+Open **Bookmarks** and tap **+ Bookmark** to save the current box. Tap its name to return to it, or the × beside it to remove the shortcut. Your phone’s browser remembers shortcuts for each document, and highlights for each control of each box, under that Field address. Use the same hostname or LAN address when you come back.
 
-Below those shortcuts are the bookmarks saved in the Field document itself. A bookmark saved with a selection opens its box. One marked **view** moves the map to that view. Pan the map with a finger, pinch to zoom, and tap a box to reach its controls. Use the arrows above the controls to step back and forward through boxes visited on this device. On touchscreens you can also swipe inward from the left or right margin if the system leaves that gesture to the page.
+Below those shortcuts are the bookmarks saved in the Field document itself. A bookmark saved with a selection opens its box. One marked **view** moves the map to that view. Pan the map with a finger and pinch to zoom; the map moves only the view, never a box. Tap a box to select it, in Field as well as on the phone, and open its controls in **Group**, or in **Outputs** if that is the tab you came from.
+
+The ← and → arrows at the top of **Group**, **Outputs** and **Bookmarks** step back and forward through the boxes this phone has visited in the current document. On a touchscreen you can also swipe inward from the left margin to go back, or from the right margin to go forward, if the system leaves that gesture to the page.
 
 ## The Pad scrubs a number in your code
 
@@ -396,5 +398,12 @@ Tap a result to select its box and property. The controller switches to **Edit**
 
 Landscape works, but the controller is laid out for portrait, and it stays usable with the keyboard raised.
 
-Next on the Tour, [Automating Field](automating_field.md) shows how a script or an agent can work
-with a document through the same kinds of operations.
+## Where to go next
+
+- [Controls](visualizers.md#controls-sliders-toggles-colors-text-and-xy-pads) — how a box builds the
+  `controlGroup(...)` that **Group** redraws at thumb size.
+- [One value shared by a local, a control and a key](keyframer_examples.md#one-value-shared-by-a-local-a-control-and-a-key)
+  — declare a control through a `KeyframeScope`, and a key you recall moves the phone's slider too.
+- [OSC and TUIO](osc.md) — send values from a dedicated control-surface app instead.
+- Next on the Tour, [Automating Field](automating_field.md) shows how a script or an agent can work
+  with a document through the same kinds of operations.
