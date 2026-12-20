@@ -47,8 +47,8 @@ nightly builds sharing the machine:
 
 | n | BSP-OT excess over optimum | certified relative gap | phases | bids | candidate edges | time |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10,000 | 0.152% | 8.9e-10 | 7 | 2.6M | 116k | 1.1 s |
-| 100,000 | 0.0243% | 8.4e-10 | 6 | 83M | 1.21M | 19.4 s |
+| 10,000 | 0.152% | 8.9e-10 | 7 | 2.6M | 116k | 1.1 s (0.55 s in ExactOtTest) |
+| 100,000 | 0.0243% | 8.4e-10 | 6 | 83M | 1.21M | 19.4 s (13 s in ExactOtTest) |
 | 1,000,000 | 0.0038% | 6.5e-10 | 5 | 2.88G | 13.0M | 569 s |
 
 At 1M, 97% of the bids are in the first phase: the warm prices are not good enough at long range

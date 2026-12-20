@@ -8,7 +8,7 @@ solvers for it, all in `afield.geometry.spatial`, and they answer slightly diffe
 | --- | --- | --- | --- |
 | `assignment` | which target each source goes to, exactly | two sets of the same size | `O(n³)`: hundreds to a few thousand points |
 | `matchPoints` | the same, approximately | the same size, 2D or 3D | `O(n log n)`: a million points a side |
-| `matchPointsExact` | the same, exactly, with a certificate | the same size, 2D or 3D | about 1 s at 10,000 points, 20 s at 100,000, 10 minutes at a million |
+| `matchPointsExact` | the same, exactly, with a certificate | the same size, 2D or 3D | under a second at 10,000 points, 13 s at 100,000, 10 minutes at a million |
 | `sinkhorn` | how much of each source goes to each target | any sizes, any weights | `O(n·m)` per iteration |
 
 All of them use squared distance as the cost when they are given points, which is the cost that makes
@@ -212,12 +212,13 @@ Apple-silicon laptop that was busy with other builds:
 
 | points | BSP-OT, mean squared travel above the optimum | certified relative gap | time |
 | --- | --- | --- | --- |
-| 10,000 | 0.15% | 9 × 10⁻¹⁰ | 1.1 s |
-| 100,000 | 0.024% | 8 × 10⁻¹⁰ | 19 s |
+| 10,000 | 0.15% | 9 × 10⁻¹⁰ | 0.6 s |
+| 100,000 | 0.024% | 8 × 10⁻¹⁰ | 13 s |
 | 1,000,000 | 0.0038% | 6 × 10⁻¹⁰ | 9.5 minutes |
 
 The jvmTest `ExactOtTest` checks it against `assignment` on random clouds of up to 600 points and
-prints that table again from its own run. Give it two lists of `Vec3` and it matches in space, starting
+prints the first two rows from its own run; the million-point row is from a separate run of the
+same code. Give it two lists of `Vec3` and it matches in space, starting
 from the 3D `matchPoints`. `result.sourcePotential` and `result.targetPotential` are the certificate
 itself, if you want to check it: `u[i] + v[j]` never exceeds the squared distance from source `i` to
 target `j`. Both demos, the halfway picture and the flight back and forth for ever, are in one
