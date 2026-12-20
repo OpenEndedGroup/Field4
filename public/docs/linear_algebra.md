@@ -122,8 +122,8 @@ The right-hand `source.zw` is an ordinary read swizzle producing a `vec2`; the
 left-hand `target.xy` receives it. Repeated-index swizzles like `v.xx` have no
 unambiguous target, so they stay read-only: there is no `var` for them.
 
-To write numbers rather than another swizzle, use a collection literal, `target.xy = [1, 2]`, or
-`vec`, which takes any mix of `Int`, `Float` and `Double`: `target.xy = vec(1, 2.5)`.
+You can also write directly into a swizzle with a collection literal, `target.xy = [1, 2]`,
+or with `target.xy = vec(1, 2.5)`. The latter takes any mix of `Int`, `Float` and `Double`.
 
 ## Arithmetic: `+ - * /`
 
@@ -215,8 +215,7 @@ velocity { normalize() } // vec3(0.6, 0.8, 0) — same direction, unit length
 velocity len 4 // vec3(2.4, 3.2, 0) — direction kept, length 4
 ```
 
-Shorter spellings cover the everyday cases. `v.n` is a unit copy, and unlike
-`normalize()` it leaves zero as zero. `v.sq` is the squared length, `a dist b` the
+To make a unit vector, `v.n` gives you a normalized copy, with zero left as zero. `v.sq` is the squared length, `a dist b` the
 distance between two points, and `v limit 5` caps the length without changing the
 direction:
 
@@ -335,7 +334,7 @@ vec(0, 1) signedAngleTo vec(1, 0) // -1.5708: a quarter turn clockwise
 
 `.perp` is the normal of a segment and the tangent of a circle, the two moves 2D
 drawing makes most. `about … rot` reads like `lerp … to`: `about` names the pivot
-and `rot` finishes the sentence.
+and `rot` supplies the angle.
 
 A `Float` angle is accurate to about 1e-7, which is why the results above are
 only nearly `(0, 1)`. `==` compares exactly, so compare results like these with
@@ -386,8 +385,9 @@ position.fma(deltaSeconds, velocity) // position += velocity * deltaSeconds
 
 ### Easing, following and arcs
 
-The `lerp … to` sentence has variants for the moves that make a running sketch
-feel alive. Each takes the same `to b` at the end:
+Given two points `a` and `b`, you can find their midpoint or the direction from one to the other.
+Try these variants of `lerp` to move a point towards `b` by a fixed distance or along an easing
+curve:
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -452,7 +452,7 @@ vec(3, 4) proj vec(1, 0) // vec2(3, 0): the part along x
 vec(3, 4) rej vec(1, 0) // vec2(0, 4): the part across it
 ```
 
-The same shaping exists for single numbers, as `Double`s:
+These helpers also work on individual numbers and return `Double`s:
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -493,8 +493,8 @@ p jitter 0.1 // p moved by up to 0.1 in each component
 Normalizing a random point of a cube is not uniform on the sphere (it bunches
 towards the cube's corners), which is why `onSphere` exists.
 
-A whole list of points turns at once, and answers the two questions drawing code
-asks most:
+You can turn a whole list of points in one go. Here is a ring of twelve points to rotate,
+search by distance and sort by angle:
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -570,9 +570,9 @@ overload). The same names (`mul`, `determinant`, `invert`, `transpose`,
 
 ### A 3×3 linear map
 
-`Matrix3d` carries the same surface one size up. Its `set(...)` takes nine values
-column by column, like the 2×2 constructor, so the first three are the first
-column, and the visualizer prints the determinant in the header:
+`Matrix3d` works much the same way. Its `set(...)` takes nine values column by column,
+like the 2×2 constructor. The first three make up the first column, and you can read the
+determinant in the header of the visualizer:
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -617,10 +617,10 @@ runs *after* the `scale`, it moves in the already-scaled frame, so each componen
 is multiplied by its axis scale: `(5·2, 6·3, 7·4)`. The determinant stays `24`,
 because a pure translation preserves volume.
 
-For composition in the order you read it, use the expression forms. `m * n` and
-`m * v` return new values on every matrix type, and `m then n` is `n * m`, so a
-chain applies left to right. `Mat4`, Field's name for `Matrix4f`, has one-step
-builders for exactly this:
+Compose transforms with `then` and you can read the sequence from left to right as it is
+applied. `m then n` is `n * m`, and `m * n` and `m * v` return new values on every matrix
+type. Here `Mat4`, Field’s name for `Matrix4f`, constructs a scale, a rotation and a translation
+to place a point:
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -741,7 +741,7 @@ Field has all three as one type, `Hypercomplexd(a, b, eps2)` (and `Hypercomplexf
 expands the brackets with the `ε²` you give it; `Complexd` and `Complexf` are the complex numbers on
 their own, with `conj`, `abs`, `arg`, `exp` and `Complexd.polar(r, angle)`.
 
-In box code the complex numbers share the planar vocabulary of the vectors:
+In a box, you can turn, scale and interpolate complex numbers much as you would 2D vectors.
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -1223,9 +1223,8 @@ facing(target - eye) // the orientation that looks along target - eye
 `q then r` exists because `*` reads right to left: `q * r` applies `r` first, the
 most common ordering bug in rotation code. `q.forward` is the rotated −z, where a
 camera with that orientation looks (Field's camera looks down −z), with `q.up` and
-`q.right` the rotated +y and +x, so `facing(d).forward` is `d.n`. `facing` is what
-`lookAlong` is usually reached for, without its convention of turning the direction
-onto +z.
+`q.right` the rotated +y and +x, so `facing(d).forward` is `d.n`. Use `facing(d)` for a camera looking in direction `d`. The `lookAlong` method instead
+turns that direction onto +z.
 
 `DualQuat` combines the last two ideas: a quaternion whose coefficients are dual numbers. The
 quaternion half rotates; the `ε` half, whose square is 0, carries translation. Interpolating one

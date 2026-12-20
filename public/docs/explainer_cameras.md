@@ -1397,8 +1397,8 @@ controlGroup {
 
 ## Thick lenses
 
-A real lens is several pieces of glass, each with two curved faces, and every face bends every ray
-by Snell's law. A lens designer writes a lens down as a *prescription*: one row per surface, with its
+A camera lens can contain several pieces of glass, each with two faces that bend rays by Snell’s
+law. A lens designer writes a lens down as a *prescription*: one row per surface, with its
 radius, the distance to the next surface and the glass that follows. Tracing a ray means following it
 from one surface to the next, finding where it meets each face and turning it there. That is all
 [`LensPrescription.trace`](reference/simulation.md#sequentiallens-kt-lensprescription) does.
@@ -1412,8 +1412,8 @@ from one surface to the next, finding where it meets each face and turning it th
 A Cooke triplet is two positive lenses with a negative one between them, the stop in the gap before
 the middle one. This one is Geiser's f/4 design for a 50 mm lens covering ±20°, as tabulated in
 José Sasián's [Cooke triplet lecture](https://wp.optics.arizona.edu/jsasian/wp-content/uploads/sites/33/2016/03/L20_OPTI517_Cooke_triplet.pdf)
-(slide 7), shrunk here to the phone lens's 4 mm. Each fan below comes from a star at a different angle; every bend is computed at a
-surface, nothing is approximated. Drag the field angle and watch the fan from the edge of the picture
+(slide 7), shrunk here to the phone lens's 4 mm. Each fan below comes from a star at a different angle. Each ray is traced through the prescription,
+refracting at each surface. Drag the field angle and watch the fan from the edge of the picture
 stop meeting at the sensor.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/triplet_trace.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-triplet_trace" alt="A side view of three lenses, a stop and a sensor, with cyan rays from straight ahead and orange rays from an angle refracting at every face and meeting on the sensor, and a field angle slider"}
@@ -1474,8 +1474,8 @@ check a prescription before tracing a single real ray.
 ![The slide “Aspheres” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/asphere.png)
 </figure>
 
-A sphere is the easy shape to grind, and the wrong one: it bends rim rays too much, as
-[Spheres miss](#spheres-miss) showed. A moulded plastic lens can take any shape, and the usual one is
+A sphere is easy to grind, but as [Spheres miss](#spheres-miss) showed, a spherical surface
+can bend the rim rays too much. A moulded plastic lens can take any shape, and the usual one is
 the *even asphere*: a conic plus a polynomial in the height ρ from the axis,
 
 z(ρ) = cρ² / (1 + √(1 − (1 + k)c²ρ²)) + A₄ρ⁴ + A₆ρ⁶ + A₈ρ⁸ + …
@@ -1660,7 +1660,7 @@ corner of the picture; take the aspheres away and the same lens smears each star
 ![The slide “Three elements against six” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/triplet-vs-phone.png)
 </figure>
 
-The same comparison as spots: the triplet (top row, at its own f/4) and the phone lens (bottom row, at
+Compare the two designs with spot diagrams: the triplet (top row, at its own f/4) and the phone lens (bottom row, at
 f/1.8, more than twice as wide) at the same four angles, every panel 50 µm across. The triplet is fine
 in the middle of its ±20° field; at the phone's 28° and 38° its rays no longer meet, or no longer get
 through at all.
@@ -1897,8 +1897,7 @@ is usually cheaper to let the corners be a little darker.
 ![The slide “Relative illumination” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/relative-illumination.png)
 </figure>
 
-How much darker? Two things dim the corner. The rims cut the beam, and the beam that is left comes in
-tilted: the stop looks narrower from the side, and the patch of sky it images lands on a larger patch
+How much darker? The rims cut the beam, and the remaining light reaches the sensor obliquely. The stop looks narrower from the side, and the patch of sky it images lands on a larger patch
 of sensor. For a thin lens at its stop those multiply to cos⁴θ, the falloff of
 [Darker at the edges](#darker-at-the-edges). A real lens departs from cos⁴ both ways: glass in front
 of the stop can make it look larger from the side, and distortion spreads or squeezes the corners.
@@ -1997,14 +1996,14 @@ markdown(
 ![The slide “Folded light” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/folded-light.png)
 </figure>
 
-A phone is thinner than a telephoto lens is long. The way out is to lay the lens along the phone and
-turn the light into it with a prism: a *periscope* camera. Light comes down through the phone's back,
+A phone is thinner than a telephoto lens is long. Lay the lens along the phone and turn the
+light into it with a prism to make a *periscope* camera. Light comes down through the phone's back,
 enters one short face of a right-angled prism, reflects off the long face and leaves through the other
 short face, turned by 90°. The long face needs no coating if every ray meets it more steeply than the
 glass's critical angle, so that it reflects totally.
 
-A plane mirror changes the direction of the light and nothing else, so a lens behind one has the same
-focal length and the same spots as the lens unfolded. `trace` follows the rays in that unfolded frame,
+Because a plane mirror preserves the angles between the rays, the folded lens has the same
+focal length and spot diagrams as the unfolded lens. `trace` follows the rays in that unfolded frame,
 where the mirror is just a tilted window, and checks the prism's faces as rims and its long face for
 total internal reflection; the side view folds the drawing back.
 [`LensPrescription.periscope`](reference/simulation.md#sequentiallens-kt-lensprescription) puts a prism
@@ -2336,9 +2335,9 @@ controlGroup {
 
 ### Naming real frames
 
-To name the shots of a real film, show each one to a vision model with the same definitions this
-page uses: where the frame cuts the body for the size, where the camera is against the eyes for the
-angle. [`fieldcv.vlm`](python_cv.md) does that for every shot of a clip, from its middle frame, and
+To name the shots of a film of your own, give a vision model the film and the definitions from
+this page. It looks for where the frame cuts the body (the shot size) and where the camera is relative to
+the eyes (the angle). [`fieldcv.vlm`](python_cv.md) does that for every shot of a clip, from its middle frame, and
 asks for an answer it can read: the size, the angle, the person it judged, and one line on where the
 frame cuts them.
 
@@ -2391,7 +2390,7 @@ level, so answering "eye level" every time scores best.
 
 #### The rules, as a cross-check
 
-The same definitions can also be measured. A pose detector finds a person's landmarks in a frame:
+For a second opinion on the size of a shot, measure where the frame cuts the person. A pose detector finds a person's landmarks in a frame:
 `fieldcv` runs MediaPipe's, which reports 33 landmarks per person, how visible it thinks each one is,
 and a place for the ones it cannot see, often beyond the edge of the frame.
 [`poseLandmarkHeights`](reference/simulation.md#filmshots-kt--poselandmarkheights) turns them into
@@ -2401,7 +2400,7 @@ crosses that body. It needs no model, no key and no network, and every answer co
 it was read from. When the rules and the model disagree by more than a size, or one of them finds a
 person the other does not, the shot is worth a look.
 
-The first box is Python. `find_shots` cuts each film at its hard cuts: from one frame to the next,
+In the Python box, `find_shots` divides each film at its hard cuts. From one frame to the next,
 the brightness histogram and the pixels both jump at a cut and barely move within a shot, even
 while the camera pans. `shot_people` then looks for people, twice, so the two versions can be set
 side by side. The first version runs the pose detector on five frames from the middle of each shot
@@ -2465,8 +2464,8 @@ with open(os.path.join(tempfile.gettempdir(), "field_film_shots.json"), "w") as 
 print("\n".join(summary))
 ```
 
-The second box is Kotlin. It names the largest figure in each shot both ways: the first version with
-`nameFrame` and the body's lean, and the current one with MediaPipe's visibility and
+In the Kotlin box, compare the names assigned to the largest figure in each shot under both versions.
+The first uses `nameFrame` and the body’s lean. The current one uses MediaPipe’s visibility and
 [`shotAngleFromCues`](reference/simulation.md#filmshots-kt--shotanglefromcues). It shows a
 selection of shots it names correctly, the first of each size in each film, then the shots it still
 names wrongly with the stage each error goes back to, the three films as strips coloured by size,
@@ -2648,7 +2647,7 @@ markdown(
 )
 ```
 
-What changed, stage by stage:
+Here is where disagreements can arise in a shot named from landmarks.
 
 - **Cuts.** No errors found: every cut visible in the frames is a cut it finds, and no pan or walk splits a shot.
 - **Finding the figure.** The enlarged quarters found the man in the cemetery's third shot, too small
@@ -2685,7 +2684,8 @@ were built with (20 of 31): its close shots of two people talking are what a pos
 best. What they miss is people the detector cannot find, and sizes on a boundary, the two things a
 vision model handles: that is why the model names the shots and the rules check it.
 
-The answers are one labeller's, and two people would disagree on some of the one-step misses.
+The labels are from one model, and a pair of human labellers might disagree on some of the
+one-step misses as well.
 Larger labelled sets exist, but not for a page like this: CineScale's labels and frames come under a
 research agreement that forbids reproducing them, and MovieShots' project pages no longer load, so
 its terms could not be checked. The numbers that matter to a film historian come out regardless:
@@ -2702,8 +2702,8 @@ the cemetery averages about 8 seconds a shot, the newsroom about 20, the terrace
     usually the key that looks wrong: nine shots, among them a cemetery shot labelled close-up whose
     middle frame has nobody in it, and three *Charade* shots labelled full where the frame cuts at the
     thighs. Those are waiting for a person to decide; the key was not changed. A rule that made a
-    top-cut forehead a close-up cost a held-out shot and won none, and is gone. The full tables are
-    in `dev_docs/FILM_SHOT_GPU_BACKEND.md`, rounds 3 to 6.
+    top-cut forehead a close-up cost a held-out shot and won none, and is gone. The full tables live in
+    [the film-shot implementation notes](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/FILM_SHOT_GPU_BACKEND.md), rounds 3 to 6.
 
 ## Further reading
 

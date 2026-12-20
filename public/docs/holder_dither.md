@@ -7,13 +7,13 @@ dots, or strokes that turn to follow the picture's edges. It is Ergun Akleman's 
 [`HolderDither`](reference/graphics.md#holderdither-kt), that works on the CPU and can also write the result out
 as FLines for a plotter, and as a fragment shader you can run beneath a renderer and edit live.
 
-The idea fits in three lines. A *pencil* is a family of equally spaced parallel lines, with an
+Start with the lines you want on the paper. A *pencil* is a family of equally spaced parallel lines, with an
 angle and a spacing. Its function g<sub>i</sub> is 0 on a line and rises evenly to 1 halfway
 between two lines. Several pencils are combined with the Hölder, or power, mean of exponent p:
 
 H<sub>p</sub>(g<sub>0</sub>, …, g<sub>N−1</sub>) = ((1/N) Σ g<sub>i</sub><sup>p</sup>)<sup>1/p</sup>
 
-and a pixel is white where the picture is brighter than that value and black where it is not.
+A pixel is white where the picture is brighter than that value, and black everywhere else.
 Ink therefore grows outward from where the combined value is largest, halfway between lines.
 p = 1 is the ordinary average; as p grows the mean tends to the largest g<sub>i</sub>, so ink
 follows every pencil's midlines and you get crosshatching; as p falls it tends to the smallest, so
@@ -23,7 +23,7 @@ ink appears only where all the pencils are far from their lines at once, which i
 
 The simplest case is one pencil and a picture of a single grey a. A pixel is white where a > g, and
 g rises evenly from 0 on a line to 1 halfway between two, so the white bands are a × spacing wide
-and the black ones (1 − a) × spacing. Tone sets the width of the strokes and nothing else. These are
+and the black ones (1 − a) × spacing. As you change the tone, the strokes keep their spacing and grow wider or narrower. These are
 the six tones of the paper's Fig. 12, from a = 0.3 to 0.8, with the lines at 45°:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/tone_ramp.png" alt="six square panels in two rows of black and white diagonal stripes, all at the same spacing. Top row a = 0.3, 0.4, 0.5: wide black stripes with thin white gaps, the white widening to equal stripes at 0.5. Bottom row a = 0.6, 0.7, 0.8: the white bands keep widening and the black stripes thin to fine lines" wait="2" timeout="120" capture="box" open-outputs="true" padding="12" name="holder-dither-tone-ramp" embed=true}
@@ -64,8 +64,7 @@ display("main", PngEncoder.encode(pixels, w, h))
 
 The maximum leaves white only where both pencils are below the tone, a square of a² of each cell;
 the arithmetic mean leaves a diamond of half; the minimum is white wherever either pencil is, and
-the black shrinks to squares of (1 − a)². Coverage only ever grows as p falls, which is the paper's
-Eq. 4. Three pencils at π/3 put the same sequence on a triangular lattice, the paper's Fig. 16:
+the black shrinks to squares of (1 − a)². The white area grows as p falls (the paper’s Eq. 4). Three pencils at π/3 put the same sequence on a triangular lattice, the paper's Fig. 16:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/patterns_3.png" alt="six square panels of patterns from three pencils at 60 degrees. Top row: p = infinity, small white hexagons in black; p = 2, round white holes on a hexagonal grid; p = 1, larger white hexagons. Bottom row: p = 0, round black dots; p = -1, rounded black triangles; p = -infinity, small sharp black triangles pointing alternately up and down on white" wait="2" timeout="120" capture="box" open-outputs="true" padding="12" name="holder-dither-patterns-3" embed=true}
 import afield.graphics.dither.*
@@ -125,8 +124,8 @@ display("main", PngEncoder.encode(pixels, w, h))
 ```
 
 
-Nothing about the geometry changes between the four panels. The pencils are the same; only how
-their values are combined moves, and with it the shape that ink takes as the picture darkens.
+All four panels use the same pencils. Changing p changes the way their values are combined,
+and you can see the stippling turn into crosshatching.
 
 [`RgbTone.load`](reference/graphics.md#holderdither-kt) averages the image down to the width you ask for, and
 `grey()` uses the paper's weights, 0.33 red + 0.33 green + 0.34 blue. `Tone.map` is there for any
@@ -178,7 +177,7 @@ display("main", PngEncoder.encode(pixels, w, h))
 ```
 
 
-The period is the other control. The paper's Figs. 20 and 21 hold the arrangement and p fixed and
+Change the spacing between lines (the period) to change the scale of the marks. The paper's Figs. 20 and 21 hold the arrangement and p fixed and
 widen the spacing; at a fine period the marks disappear into tone, at a coarse one the pattern
 takes over the picture. Top, two pencils; bottom, three; both at p = 2, with lines 3, 4, 6 and 8
 pixels apart:
@@ -203,8 +202,7 @@ display("main", PngEncoder.encode(pixels, w, h))
 
 ## Hatching as FLines, for a plotter
 
-A pixel shader can only answer "black or white here?". The library can also answer "where should a
-pen go?". [`HolderDither.hatch`](reference/graphics.md#holderdither-kt) walks the midline of every pencil across
+For a pen plotter you need paths that a pen can follow. [`HolderDither.hatch`](reference/graphics.md#holderdither-kt) walks the midline of every pencil across
 the picture, where the raster's ink is centred, and keeps the stretches that the dither would make
 ink. The result is one FLine per pencil, each a set of separate strokes, ready for `lines(...)` or
 an SVG export. Lower p breaks the strokes into dashes and then dots, as it does in the raster:
@@ -318,7 +316,8 @@ where this does not show.
 
 ## A flat-area fallback
 
-The fix is to stop trusting the rule where it has nothing to go on. `paperOrientation` keeps the
+Try choosing a fallback direction where there is little contrast to distinguish one direction
+from another. `paperOrientation` keeps the
 winning contrast as the field's `confidence`, and `withFallback(other, low, high)` swaps in another
 field's direction where the confidence is below `low`, blending the two up to `high`. The fallback
 here is [`HolderEngraving.structureTensorOrientation`](reference/graphics.md#holderdither-kt), a
@@ -326,7 +325,7 @@ smooth estimate of the same axis that is not in the paper: it averages the outer
 gradient over a neighbourhood, so opposite gradients either side of a ridge agree, and `bias` adds
 a little of a fixed direction so that truly flat areas settle into horizontal lines.
 
-The smooth field cannot be used on its own, though, and the middle panel shows why. With the normal
+Look at the middle panel to see what happens if you use the smoothly changing normals directly. With the normal
 turning continuously, n(x) · x is no longer a distance, its gradient is no longer of length one,
 and a band meant to be 2ε wide comes out about 2ε / ‖∇F‖: lines crowd, swell and swirl into
 fingerprints. This is the failure the paper warns of in its Sec. 5.3 and shows in Fig. 13, kept here
@@ -383,10 +382,9 @@ display("main", PngEncoder.encode(HolderDither.toArgb(bits), face.width, face.he
 
 ## Lines that bend, for a plotter
 
-Straight pencils give the look of an engraving, but no single line in them bends; each region is a
-patch of parallel segments. For a plotter the lines themselves should follow the form, and with a
-pen of one width the tone has to come from how close together the lines are and how often the pen
-goes over them. [`HolderEngraving.streamlines`](reference/graphics.md#holderdither-kt) traces evenly
+If you want the pen itself to follow the contours of a face, use curves that bend continuously
+with the orientation field. With a pen of one width, control the tone through the spacing
+between the curves and the number of passes the pen makes. [`HolderEngraving.streamlines`](reference/graphics.md#holderdither-kt) traces evenly
 spaced streamlines through an orientation field (Jobard and Lefer's method, not in the paper): each
 line runs along the tangent until it reaches the edge or comes too close to another, and new lines
 start beside the ones already drawn. Given a separation that changes over the picture, here
@@ -462,7 +460,7 @@ display("main", PngEncoder.encode(pixels, w, h))
 
 ## Colour
 
-The paper's colour is coloured pencil, not printing ink. Red, green and blue are each compared with
+For coloured-pencil drawings, the paper’s method works on the three image channels directly. Red, green and blue are each compared with
 the same dithering function, through the layers of Eq. 7, so where a channel is bright its marks
 are paper and where it is dark they are ink; the marks come out in the picture's own colours, on
 white. Three layers make each mark one of four strengths rather than solid, and threshold noise
@@ -531,17 +529,17 @@ display("main", PngEncoder.encode(pixels, w, h))
 
 
 [`HolderDither.ditherRgb`](reference/graphics.md#holderdither-kt) is the plain binary version of
-the same idea, one layer and no noise, so each channel is either on or off and the colours are the
-eight primaries.
+the same idea, one layer and no noise. Each of the three channels can be on or off, giving eight
+possible colours.
 
 ### CMYK
 
-This and the next two figures are Field's extension, not the paper's. Printing works the other
-way round from the colour above: inks on white paper take light away.
+For printing, separate the picture into inks that take light away from white paper. The next
+three examples use Field’s CMYK extension to the paper.
 [`CmykTone.from(image, blackGeneration)`](reference/graphics.md#holderdither-kt) separates a
-picture into cyan, magenta, yellow and black coverage. Black generation moves that fraction of the
-grey part of each colour, min(c, m, y), into black, from `blackStart` up, and under-colour
-removal takes it back out of the other three, so the colour inks are not laid under it. With a
+picture into cyan, magenta, yellow and black coverage. Black generation takes the part of the colour common to all three inks, min(c, m, y), and
+maps values above `blackStart` into the black channel, up to `blackGeneration` at full black.
+Under-colour removal subtracts the black contribution from the other three inks. With a
 start of 0.6 black prints only the real shadows and the colour inks carry the rest.
 [`HolderEngraving.ditherCmyk`](reference/graphics.md#holderdither-kt) dithers each ink against its
 own pencils and multiplies the printed inks together on white, as overprinted transparent inks
@@ -565,10 +563,9 @@ display("main", PngEncoder.encode(pixels, photo.width, photo.height))
 
 
 A line screen is the same with one pencil per ink: `screens(spacing, count = 1)` gives each ink
-parallel lines at its screen angle, and p = 1 makes each line as wide as that ink's coverage. Lines
-4 pixels apart are finer than a pixel can draw cleanly, so the fourth argument of `ditherCmyk`
-prints each pixel at 4 × 4 points and averages the overprinted colours, which keeps every line its
-true width. The photograph is lifted a little first, as the print is darker than the screen, and
+parallel lines at its screen angle, and p = 1 makes each line as wide as that ink's coverage. At a spacing of 4 pixels, the thinnest lines may be much narrower than one pixel. Pass
+`supersample = 4` to `ditherCmyk` to average the overprinted colours at 4 × 4 points in each
+pixel and preserve those fine lines. The photograph is lifted a little first, as the print is darker than the screen, and
 black starts at a grey component of 0.5:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_lines.png" alt="the same red sports car printed as a fine CMYK line screen: straight parallel lines of cyan, magenta, yellow and black, each ink at its own angle. The body reads as clean red where magenta and yellow lines overprint, the trees behind as dark olive and black, and the white number plate and the headlamp's highlight stay bare paper" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-lines" embed=true scale="2"}
@@ -588,7 +585,7 @@ display("main", PngEncoder.encode(pixels, photo.width, photo.height))
 
 `orientedScreens(field, spacing)` turns each ink's lines from a shared orientation field instead,
 but on a photograph four screens that bend together beat against one another wherever the field
-turns; straight screens at fixed angles are what keep a print free of moiré.
+turns; fixed screen angles reduce the moiré.
 
 For a plotter with four pens, run the streamlines once per ink, through the field turned by that
 ink's angle, spaced so that a pen 1.1 pixels wide covers about as much paper as that ink's coverage
@@ -637,7 +634,7 @@ println("${HolderDither.length(pens).toInt()} pixels of pen travel")
 
 ## On the GPU
 
-The same function is short enough to run per pixel in a fragment shader. This box draws one
+Try varying the pencils as the picture changes in a fragment shader. This box draws one
 triangle over the renderer's window and dithers a photograph bound as a texture. Its controls are
 sliders for p, the number of pencils (1 to 4), the fixed pencils' angle and the line spacing in
 window pixels; **follow** for fixed pencils, lines along the tangent or lines along the gradient,

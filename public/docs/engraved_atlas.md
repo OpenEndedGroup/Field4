@@ -70,7 +70,7 @@ rows. Each row fills the band between two contours. The strokes stand close toge
 spacing along the upper contour and each runs down until it nearly reaches the contour below, so
 the contours themselves are not drawn: they show as the thin gaps between one row and the next.
 
-Three small functions do the work. `everyAlong(contour, spacing)` gives evenly spaced points along a
+To lay out each row, start with these three functions. `everyAlong(contour, spacing)` gives evenly spaced points along a
 contour, where a row's strokes start. `map.downhill(start, stopBelow, maxLength)` follows the
 gradient down from a point, the way water would run, and stops when the ground falls below
 `stopBelow`. `map.darkness(x, y, style)` says how much the ground there faces away from the light
@@ -137,9 +137,8 @@ showPlaneGrid(
 ## Cross-hatching the steepest faces
 
 On the steepest faces an engraver cuts a second set of lines *across* the hachures, along the
-slope rather than down it, to darken them further. Lines along the slope are contours, so the
-cross-hatching is more contours, at the two thirds between each pair of real ones, kept only
-where the ground is steep and in shadow. `map.gradient(x, y)` is the slope at a point; multiplied
+slope rather than down it, to darken them further. Follow extra contours at a third and two-thirds of the distance between successive levels.
+Keep only the parts on steep ground in shadow. `map.gradient(x, y)` is the slope at a point; multiplied
 by `style.relief` (how much the heights are exaggerated) it is compared with `crossHatchSlope`.
 The red lines here are the cross-hatching:
 
@@ -312,7 +311,7 @@ showPlaneGrid(
 
 ## All of it in one call
 
-Every step above is a function in `afield.geometry.terrain`, so a whole plate is a few lines.
+Now put the whole plate together with a few calls to `afield.geometry.terrain`.
 `engrave(map, style)` makes the coast, the contours, the hachures and cross-hatching and the
 ripples, and returns them by kind (`plate.coast`, `plate.hachures`, and so on; `plate.all()` in
 drawing order). `wash(map, WashStyle.HEIGHTENED)` lays the paper and the colour, with every edge
@@ -364,7 +363,8 @@ showPlaneGrid(
 
 ## Sliders for the strokes
 
-Every field of `EngravingStyle` is a number you can drive. This box redraws the plate as you move
+Put sliders on the values in `EngravingStyle` and draw a fresh plate as you change them. This
+box lets you adjust
 the hatch spacing, the relief (how much the heights are exaggerated before they are lit) and the
 direction the light comes from:
 
@@ -457,7 +457,8 @@ does, in three passes, each a number from 0 to 1 per sample:
 - **ambient occlusion** (`relief.ambientOcclusion`): how much sky a sample sees, from the skyline
   in `aoDirections` directions (16 by default) out to `aoRadius` grid units, so valleys darken and ridges stay bright whatever the sun does.
 
-Light shows every wrinkle of the ground, so it wants far more samples than the engraving's strokes.
+Light picks out every wrinkle of the ground, so for shaded relief use far more samples than
+for the engraving’s strokes.
 `Heightmap.terrariumArea(zoom, west, south, east, north)` fetches every tile over a box of
 longitude and latitude and crops to it. At zoom 11 Corsica is 1601 × 3381 samples, about 57 m
 apart, and zoom 12 halves that again (the 30 m elevation models Rayshader's maps are made from are
@@ -490,7 +491,7 @@ val shown = picture.scaledTo(1824)
 showImage(shown.pixels, shown.width, shown.height, "relief")
 ```
 
-Each pass runs on the CPU, a row of samples to a core. Measured in a box on a 10-core Apple
+Each pass runs on the CPU, distributing rows of samples among its cores. Measured in a box on a 10-core Apple
 silicon laptop, on the whole island at 802 × 1691 samples with the JIT warm: slope light 2 ms,
 the shadows about 200 ms, ambient occlusion about 1.6 s (16 directions). The 28
 tiles take about 9 s to download the first time. Ambient occlusion does not depend on the sun, so
@@ -538,12 +539,12 @@ showImage(shown.pixels, shown.width, shown.height, "relief")
 
 ## Where the resolution went
 
-The first version of these figures reused the engraving's map, and it showed. Zoom 8 tiles are
-453 m a sample, so the whole island is about 200 × 420 samples. The chain `resized(270)` then
-stretched that to 270 across, which adds no detail, and `smoothed(...)` blurred it again. The
-picture was made by colouring whole samples and blending the colours, so the coast followed the
-grid. Below is the coast around Calvi drawn both ways at the same scale: on the left the old map
-and the old drawing (`perCell = true`), on the right zoom 12 drawn pixel by pixel. Zoom 10 is not
+When you use the engraving’s coarse map for shaded relief, you lose much of the detail in the
+landscape. At zoom 8 the samples are 453 m apart, so the whole island is about 200 × 420
+samples. `resized(270)` stretches that to 270 across by interpolation, and `smoothed(...)`
+blurs it further. Below is the coast around Calvi drawn at the same scale from two maps. On the
+left, the engraving’s map coloured sample by sample (`perCell = true`). On the right, zoom 12
+rendered pixel by pixel. Zoom 10 is not
 enough here: its tiles carry a smooth shelf of land out past the real coast.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_before_after.png" alt="Two crops of the coast around Calvi in north-west Corsica at the same scale: on the left blurry blocks of colour with a stair-stepped coastline; on the right sharp ridges, valleys and a smooth, detailed coastline" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="14" embed=true name="engraved-atlas-relief-before-after"}
@@ -714,12 +715,13 @@ the shadows every frame, is not written yet.
 
 ## The same terrain in 3D
 
-The heightmap is also a surface. The
+You can also drape the engraved strokes over a 3D surface, and follow the sides of the mountain
+as you orbit it. The
 [engraved terrain starting point](agent_transcripts.md#engraved_terrain_3d) draws it on the Vulkan
 renderer. **terrain** builds a `Mesh` with one vertex per sample and two triangles per cell,
 coloured by `terrainColour(map, x, y, style)`, which is the wash style shaded by the same
 north-west light the hachures use. **draped plate** lifts the engraving onto the surface with
-`drape(lines, map, zScale)` (a plate point (x, y) goes to (x, height × zScale, y)) and hands the
+`drape(lines, map, zScale)` (a plate point (x, y) goes to (x, height above sea level × zScale + lift, y)) and hands the
 strokes to an [`FLineLayers`](afield_four_graphics.md#fline-layers), so every hachure lies on the
 slope it shades. The shading already shows where the light falls, so this plate hachures every
 slope that is not flat (`minDarkness = 0.06`), with the shadowed side still heavier. Lines drawn exactly on a surface lose the depth test to it about half the time, so
@@ -731,8 +733,8 @@ lands on the same pixel, but in front of the terrain. That only works if the dep
 // dev_docs/agents/transcripts/engraved_terrain_3d.yaml: the starting point, as it opens
 ```
 
-The mesh box is short, because a box beneath the renderer already has `renderer`, and its parent
-publishes the camera:
+Open the **terrain** box to see how each grid cell becomes two triangles, and how the same
+mesh takes colour from the slider. Its parent publishes the camera:
 
 ```diffstatic {data-lang=kotlin}
 /*
@@ -786,7 +788,7 @@ build()
 
 The plate is stroke-only geometry, so `plotterSvg` from
 [Knight tours and uncrossed paths](knight_tour_workshop.md) writes it as an SVG with one `<path>`
-per stroke, fitted to an A4 sheet. Leave the wash out; a plotter cannot fill.
+per stroke, fitted to an A4 sheet. Send the bare engraved plate and the lettering to the pen plotter.
 
 ```diffstatic {data-lang=kotlin}
 import afield.geometry.leaper.plotterSvg

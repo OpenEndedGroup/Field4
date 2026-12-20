@@ -2,8 +2,8 @@
 
 Between about 1998 and 2006 every new graphics card shipped with a demo, and each demo was really
 one technique: fur drawn as a stack of transparent slices, a pencil drawing that shades itself, the
-three coats of a car's paint, shading itself taken apart into six steps. They are still the clearest way into those techniques, and each is
-small enough to write as one box beneath a renderer. The
+three coats of a car’s paint, shading itself taken apart into six steps. They are still the clearest
+way into those techniques, and each is small enough to write as one box beneath a renderer. The
 [GPU Demo Gallery](https://gpu-demo-gallery.pages.dev/) collects the original NVIDIA and ATI demos
 and is where this page started; the shaders here are new implementations of the published
 techniques and use none of the demos' art.
@@ -11,18 +11,18 @@ techniques and use none of the demos' art.
 Every box on this page runs beneath a renderer, the way the lessons in
 [Field 4 Graphics](afield_four_graphics.md) do: a `moduleHere()` with the box's own `vertex` and
 `fragment` shaders, one `Mesh`, a `Camera` whose matrices feed the `p` and `m` push constants, and
-sliders that each feed one more push constant. The mesh is the same generated torus in every one, so
-the difference between them is all in the shaders. Each box also has `keyCamera`, so the camera
+sliders that each feed one more push constant. Every example shades a torus, so you can
+compare what the different shaders do to the same shape. Each box also has `keyCamera`, so the camera
 moves with the keyboard while the render window has focus.
 
 ## Shell fur
 
 NVIDIA's Wolfman and the ATI bear drew fur as *shells*: the same surface drawn many times, each
-copy pushed a little further out along its normals. A strand of hair is then not geometry at all.
-Each shell draws a thin slice through every strand, and a stack of thirty slices reads as a coat.
+copy pushed a little further out along its normals. The fragment shader draws a thin slice through every strand at each shell. Stack thirty or
+so slices and you get a coat of fur.
 
 The box builds 64 copies of the torus up front and gives every vertex a `shell` number; the vertex
-shader pushes shell `s` out by `s / shells` of the fur length and drops it a little for gravity,
+shader pushes shell `s` out by `s / max(shells - 1, 1)` of the fur length and drops it a little for gravity,
 and sends any shell past the **shells** slider outside the clip volume, so the slider changes the
 count without rebuilding the mesh. Fins, at the end of this section, fill in the silhouette. The [replay](agent_transcripts.md#gpu_demo_fur) sets the box up
 beneath a renderer:
@@ -233,8 +233,8 @@ void main() {
 **strand density** sets how many cells there are, and **fur length** and **gravity** move the
 shells.
 
-Shells have one artifact. Where the surface turns away at the silhouette, the slices are seen
-edge-on, and the gaps between them show as rows of dots instead of hair. The original demos hid it
+Look at the silhouette of the torus with **fins** turned off. Where the surface turns away,
+you see the slices edge-on, with gaps between them that break the hair into rows of dots. The original demos hid it
 with *fins*: a quad standing up on every edge of the mesh, textured with the same strands seen from
 the side. A fin is face-on to the viewer exactly where the shells fail, so the vertex shader works
 out how edge-on its edge is, and the fragment shader keeps it only there. The box adds one fin per
@@ -252,8 +252,8 @@ one. Because the tones nest, blending between two neighbouring tones only adds s
 change in lighting never makes strokes swim. The paper also kept stroke width constant in screen
 pixels across the mip levels.
 
-Here the six tones are not textures: the fragment shader generates each one from rows of dashes
-in the surface's uv coordinates, with the width measured in window pixels through `fwidth`. The
+Here the fragment shader draws the tones procedurally, building up six stages of rows of dashes
+in the surface’s uv coordinates. `fwidth` lets it measure stroke width in window pixels. The
 lighting gives a darkness from 0 to 6, and the shader blends the two tones either side of it. The
 [replay](agent_transcripts.md#gpu_demo_hatching) sets the box up:
 
@@ -381,11 +381,9 @@ void main() {
 }
 ```
 
-The strokes are attached to the surface, which is the difference from the
-[Hölder dither](holder_dither.md#on-the-gpu) fragment shader: that one hatches a photograph in
-window space, where the lines stay put while the picture changes under them, and a hatched model
-seen through it would slide through its own strokes as it turned. Here the strokes turn with the
-torus and the light only chooses how many of them show. **stroke spacing** and **stroke width**
+Orbit the torus and the strokes turn with it. The light only chooses how many of them show.
+For a photograph, [Hölder dither](holder_dither.md#on-the-gpu) draws the strokes in window space,
+where they stay put while the picture changes under them. **stroke spacing** and **stroke width**
 set the drawing's scale, **light angle** moves the light around the torus, and **tone curve**
 shifts how quickly the strokes thicken into crosshatch.
 
@@ -543,9 +541,8 @@ void main() {
 
 ## Principles of shading
 
-ATI's *Principles of Shading* took a logo apart and shaded it again in six steps, from bare points
-to bump maps and reflections, each step one idea added to the last. The box here does the same on
-six tori side by side: points, flat facets, per-vertex lighting, per-pixel lighting, bump mapping
+ATI’s *Principles of Shading* took a logo apart and shaded it again in six steps, from bare points
+to bump maps and reflections. Try each of those steps on six tori side by side: points, flat facets, per-vertex lighting, per-pixel lighting, bump mapping
 and an environment reflection. The tori are coarse on purpose, 32 by 16 quads, so the difference
 between the second, third and fourth steps is easy to see. **step** shows one at a time, twice
 the size, and **bump height** sets the relief of the last two. The
@@ -723,5 +720,4 @@ void main() {
   cameras every box here is built from.
 - [Hölder dither](holder_dither.md) and [Engraved maps](engraved_atlas.md#cross-hatching-the-steepest-faces) hatch in
   image space and as plotter lines, the other two ways to draw tone with strokes.
-- The [GPU Demo Gallery](https://gpu-demo-gallery.pages.dev/) has the original demos. Its Box of
-  Smoke is next for this page.
+- The [GPU Demo Gallery](https://gpu-demo-gallery.pages.dev/) has the original demos. For another of the classic techniques, see [Box of smoke](afield_four_graphics.md#box-of-smoke).

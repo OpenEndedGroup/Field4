@@ -126,11 +126,11 @@ of a particle buffer, and returns the same `targetOfSource` permutation.
 
 ## Exact matching for large clouds
 
-`matchPointsExact` gives the answer `assignment` would give, for clouds far too big for it: it takes
-the `matchPoints` pairing and repairs it until it is optimal. It also says how sure it is. Alongside
-the pairing it returns a lower bound on what *any* pairing could cost, `result.dualBound`, and
-`result.gap`, the difference, is the most the answer can be above the best possible. That is
-measured, not estimated. It stops once the gap is below a billionth of the cost (`tolerance`).
+`matchPointsExact` starts with the `matchPoints` pairing and improves it to within a specified
+tolerance of the optimum, for clouds far too big for `assignment`. Alongside the pairing it returns
+`result.dualBound`, a lower bound on what *any* pairing could cost. Subtract that from the cost of
+the returned pairing and you get `result.gap`, a bound on how much better the optimal pairing could be.
+By default the solver aims for a gap of less than a billionth of the cost (`tolerance`).
 
 Being exact matters most when the points move. Here a lit sphere and a five-petalled flower are each
 stippled into 6000 dots with [`stipple`](stipple_transport.md), and every dot flies to its partner.
@@ -207,10 +207,10 @@ showSignals(
 )
 ```
 
-Both rows start and end on the same two stipples; what differs is the flight between them. The exact
-flight keeps the even spacing of a stipple in every frame, because no two dots' paths cross.
-BSP-OT's pairing is 3.8% longer, and in its middle frames the dots cross, clump and leave holes. The plot under
-the pictures is the certificate as the repair goes. Phase 0 is the BSP-OT pairing, measured against
+Both rows start and end on the same two stipples. Look at the middle frames, where the exact
+matching keeps the dots more evenly spaced. BSP-OT’s pairing costs 3.8% more, and the dots
+cross, clump and leave holes in its middle frames. The plot under the pictures shows how the gap
+shrinks as the solver improves the pairing. Phase 0 is the BSP-OT pairing, measured against
 the final bound; each later phase shrinks the gap by about a factor of six, and the last leaves it at
 about a billionth of the cost. The run prints the gap in squared pixels.
 
@@ -233,16 +233,16 @@ prints the first two rows from its own run; the million-point row is from a sepa
 same code. Give it two lists of `Vec3` and it matches in space, starting
 from the 3D `matchPoints`. `result.sourcePotential` and `result.targetPotential` are the certificate
 itself, if you want to check it: `u[i] + v[j]` never exceeds the squared distance from source `i` to
-target `j`. Both demos, these frames and the flight back and forth for ever, are in one
-document: [optimal_transport_exact](offline.html?file=assets/optimal_transport_exact/metadata.edn).
+target `j`. Open [optimal_transport_exact](offline.html?file=assets/optimal_transport_exact/metadata.edn)
+to see the dots fly back and forth, alongside the six frames above.
 
 ??? aside "Where the method comes from"
     The approach, an approximate bijection repaired over a sparse candidate graph with dual
-    information, follows Genest and Coeurjolly, [Scalable Exact Optimal Transport
-    Assignments](https://arxiv.org/abs/2612.22399) (2026). This is built from the paper's
-    description, not its code, and the timings above are this implementation's, not the paper's.
+    information, follows the description in Genest and Coeurjolly’s [Scalable Exact Optimal Transport
+    Assignments](https://arxiv.org/abs/2612.22399) (2026). The timings above come from running
+    Field’s implementation.
     The details (warm prices integrated from the BSP-OT displacements, an ε-scaling auction, a
-    pricing query with the prices' linear slope taken out) are in `dev_docs/EXACT_OT.md`.
+    pricing query with the prices' linear slope taken out) are in [the implementation notes](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/EXACT_OT.md).
 
 ## Moving mass: Sinkhorn
 

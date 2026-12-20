@@ -368,7 +368,7 @@ view.explodeAlong(0.0, 0.0, 1.0, 600.0)
 
 ![A wall build-up exploded along its own axis](assets/fline_examples/three_inspect_explode.png)
 
-The same explode runs in a [`three { }` scene](three_output.md#measuring-and-sectioning-a-solid), where meshes carry a `group` index. There, set `line.explodeGroup = "R02-01"` on an FLine to make it travel with the mesh group of that name from `inspect(groups = …)`; a line left unset stays put while the parts move.
+You can explode parts in a [`three { }` scene](three_output.md#measuring-and-sectioning-a-solid) as well, where meshes carry a `group` index. Set `line.explodeGroup = "R02-01"` on an FLine to attach it to the mesh group of that name from `inspect(groups = …)`. Leave it unset for a line that should stay put while the parts move.
 
 #### Sectioning
 
@@ -2069,13 +2069,13 @@ for ((i, style) in styles.withIndex()) {
 lines(drawn, w = 660.0, h = 240.0, fitToSize = true)
 ```
 
-The plots carry the differences the shapes hide:
+Look at the curvature plots to see how shapes that look almost identical turn through each corner.
 
 - The superellipse's curvature starts at zero on the straight-looking side, rises to a peak at the midpoint and falls back to zero, with no breaks. In general a superellipse with exponent `n` is G(`ceil(n) - 1`) where it crosses the axes: `n = 3` is curvature-continuous there, larger `n` smoother still. Below `n = 2` its curvature there is infinite.
-- The single cubic (red) starts with a curvature that is not zero, so where four of them meet, or where one meets a straight side, curvature jumps. It matches direction but not curvature: G1.
+- The single cubic (red) starts with a curvature that is not zero, so where four of them meet, or where one meets a straight side, curvature jumps even though the tangent direction is continuous (G1).
 - Chromium's fit (yellow) tracks the superellipse's curve closely, but it too starts above zero.
 - Figma's corner (purple) leaves the side with zero curvature, but its cubics end at a different curvature from the arc they meet, so the plot steps twice.
-- The clothoid corner (blue) rises in a straight line to the arc's curvature, stays flat along the arc and falls in a straight line. Curvature never jumps: G2 throughout.
+- The clothoid corner (blue) rises in a straight line to the arc's curvature, stays flat along the arc and falls in a straight line. The curvature is continuous (G2) throughout.
 
 Without straight sides, Figma's corner reaches gauges from 0.707 to 0.854 and the clothoid corner from 0.707 to about 0.790. Above those, both grow a short straight run along each side, which is what has happened to the clothoid here.
 
@@ -2354,8 +2354,9 @@ pairs of faces whose outlines overlap on screen, compares their depths at the mi
 overlap, and draws in an order that respects every such comparison. When the comparisons go round
 in a circle (three sticks woven over one another) it draws the farthest remaining face next.
 
-`wrongOrderShare(yaw, pitch, mode)` counts the covered pixels where an order shows a different face
-from a per-pixel depth test. Averaged over eight camera turns of the scenes above:
+Compare the two orders with `wrongOrderShare(yaw, pitch, mode)`, which counts covered pixels
+where the face on top differs from the one found by a per-pixel depth test. Here are the averages
+over eight camera turns of the scenes above:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/vector_scene_benchmark.png" embed=true}
 :::static
@@ -4223,7 +4224,7 @@ fun FLine.stringArt(
 ): StringArt
 ```
 
-The shape can be any `FLine`: a glyph outline from `layoutText`, a curve you drew, a polygon. The pins go on a circle around it unless you pass a `frame`. Draw the result with `art.chordLines()`, which gives one line per chord. A single line is painted as one stroke at one opacity, so where it crosses itself nothing builds up. Separate lines composite over each other, and the shape appears where they bunch together. `art.string()` is the whole winding as one continuous line, for a plotter or an export, and `art.path` is the order the string visits the pins.
+Try winding the string to trace a glyph from `layoutText`, a curve you drew or a polygon. Any `FLine` will do. The pins go on a circle around it unless you pass a `frame`. Draw the result with `art.chordLines()`, which gives one line per chord. A single line is painted as one stroke at one opacity, so where it crosses itself nothing builds up. Separate lines composite over each other, and the shape appears where they bunch together. `art.string()` is the whole winding as one continuous line, for a plotter or an export, and `art.path` is the order the string visits the pins.
 
 Here is a Helvetica "m" with 200 pins and 1,500 strings, the setup of the Demaine font. On the left is the default scoring. On the right, `lengthBias = 0` ranks chords by their total coverage rather than their average, which favours long chords; their tangents trace the curves more loosely. Total coverage needs a light `background` penalty: with a heavy one, once the long chords are used up the cheapest move is a short chord along the rim, and the string spends the rest of its length there.
 
@@ -4278,7 +4279,7 @@ The string is fitted on a raster of the shape, `resolution` pixels on its longer
 
 Every chord joins two pins, and which end is which does not matter, so a chord is an unordered pair of pin indices. Ordered pairs `(a, b)` fill a square whose sides both wrap round the ring, a torus. Forgetting the order folds that torus in half along its diagonal, and what is left is a Möbius strip. [*Möbius string art*](https://arxiv.org/abs/2611.33918) (CC-BY-4.0) uses this strip to look at string art as a whole rather than one chord at a time.
 
-`pinPairToStrip(a, b, pins)` gives a chord's place on the strip as two numbers. The gap `k` is how many pins the chord spans going forward from one end to the other: near 0 or `pins` it is a short chord by the rim, and at `pins / 2` it is a diameter. The middle `m` is the pin halfway along that span, so it says which way the chord faces. `m` runs from 0 to `pins / 2`, because a chord turned half a turn is the same chord with its ends swapped. That is where the twist comes in: the left and right edges of the strip are glued with a flip, `(pins / 2, k)` being the same chord as `(0, pins - k)`. `stripToPinPair(m, k, pins)` goes back.
+`pinPairToStrip(a, b, pins)` gives a chord's place on the strip as two numbers. The gap `k` is how many pins the chord spans going forward from one end to the other: near 0 or `pins` it is a short chord by the rim, and at `pins / 2` it is a diameter. The middle `m` is the pin halfway along that span, so it says which way the chord faces. Before folding the torus, swapping the endpoints changes `m` by half the ring and replaces `k` by `pins - k`, while leaving the chord itself in place. So we only need `m` from 0 to `pins / 2`. That is where the twist comes in: the left and right edges of the strip are glued with a flip, `(pins / 2, k)` being the same chord as `(0, pins - k)`. `stripToPinPair(m, k, pins)` goes back.
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -4336,7 +4337,7 @@ fun FLine.stringArtGeneratrix(
 ): StringFamilies
 ```
 
-`shape.stringArtGeneratrix(strings, families)` fits `families` generatrices to a shape, `strings` chords between them. It fits them one after another, each against what the earlier ones left uncovered, scoring a family the way `stringArt` scores a chord. A coarse search tries each of `multipliers` at many offsets, round the whole ring and over arcs of it; then coordinate descent nudges every parameter in turn with shrinking steps. The paper fits its curves with a differentiable renderer; this is the plain version of the same idea, on the raster `stringArt` uses, so `remaining` means the same for both. The result has `chordLines()` and `pinDots()` like `StringArt`, a colour per family if you pass `colors`, and `stripCurves()` for the fitted curves. Its chords are not one wound string: each family is a set of strings.
+`shape.stringArtGeneratrix(strings, families)` fits `families` generatrices to a shape, `strings` chords between them. It fits them one after another, each against what the earlier ones left uncovered, scoring a family the way `stringArt` scores a chord. A coarse search tries each of `multipliers` at many offsets, round the whole ring and over arcs of it; then coordinate descent nudges every parameter in turn with shrinking steps. The paper fits its curves with a differentiable renderer. Field uses the same raster as `stringArt`, so you can compare the two results using `remaining`. The result has `chordLines()` and `pinDots()` like `StringArt`, a colour per family if you pass `colors`, and `stripCurves()` for the fitted curves. Its chords are not one wound string: each family is a set of strings.
 
 Here is the heart outline with 900 strings both ways. On the left, the greedy string. In the middle, six families of 150 strings, one colour each. On the right are the six curves on the strip, drawn over the greedy string's chords as grey dots. The fitted curves are short arcs with a few wiggles, running along the streaks the greedy chords make.
 
@@ -4382,7 +4383,7 @@ lines(
 )
 ```
 
-The two pictures differ the way the methods do. On the shared raster the greedy string leaves about 15% of the outline uncovered and the six families about 19%, so at this budget the greedy string is the better tracer by its own measure as well as by eye: it spends its chords one at a time where the outline still needs them. Each family is a fan of chords whose envelope is one smooth sweep, and where six sweeps meet they leave bold edges and stray tangents. A shape of straight strokes, like the "m", suits families even less: an envelope of chords bends everywhere, so a straight stem is only ever touched by tangents. Families come into their own as a pattern you design, with the curves on the strip as handles, rather than as a better tracer.
+Compare the two pictures. On the shared raster the greedy string leaves about 15% of the outline uncovered and the six families about 19%, so at this budget the greedy string is the better tracer by its own measure as well as by eye: it spends its chords one at a time where the outline still needs them. Each family is a fan of chords whose envelope is one smooth sweep, and where six sweeps meet they leave bold edges and stray tangents. A shape of straight strokes, like the "m", suits families even less: an envelope of chords bends everywhere, so a straight stem is only ever touched by tangents. Try varying the parameters of a `Generatrix` and watching its curve move on the strip as you design a pattern of strings.
 
 ## Advanced / experimental curves (FLineGeometry)
 
@@ -5021,7 +5022,7 @@ lines(loose, tight, ring, loop, dots, w = 420.0, h = 260.0, fitToSize = true)
 
 #### Plain points and segments { #plain-points-and-segments }
 
-When what you have is a handful of segments or a list of points rather than an `FLine` (walls in a simulation, edges of a graph, the corners of a polygon), these functions answer the same questions without building a line first. They take plain coordinates in doubles, and they are the ones Field's own layout, typography and agent code use.
+If all you have are a few segments or a list of points (walls in a simulation, edges of a graph, corners of a polygon), you can query them directly with these functions. They take plain coordinates in doubles, and they are the ones Field's own layout, typography and agent code use.
 
 <div class="field-reference" data-code-lang="kotlin" markdown>
 
@@ -5032,7 +5033,7 @@ When what you have is a handful of segments or a list of points rather than an `
 | `fun segmentsCrossProperly2D(px: Double, py: Double, qx: Double, qy: Double, rx: Double, ry: Double, sx: Double, sy: Double): Boolean` | Whether `p`–`q` and `r`–`s` cross at a point inside both. A shared endpoint or a T does not count. |
 | `fun segmentsTouch2D(px: Double, py: Double, qx: Double, qy: Double, rx: Double, ry: Double, sx: Double, sy: Double): Boolean` | Whether they meet at all: a crossing, a T, a shared endpoint or a collinear overlap. |
 | `fun orient2D(ax: Double, ay: Double, bx: Double, by: Double, cx: Double, cy: Double): Double` | Which side of `a`→`b` the point `c` is on: positive on one side, negative on the other, zero on the line. |
-| `fun signedArea2D(points: List<Vec2>): Double` | Signed area of the closed polygon through the points, with the same sign as `area2D` gives the equivalent line. |
+| `fun signedArea2D(points: List<Vec2>): Double` | Signed area of the closed polygon through the points, with the same sign that `area2D` gives an equivalent FLine. |
 | `fun pointBounds2D(points: List<Vec2>): Rect` | The rectangle around the points. |
 | `fun signedArea2D(xy: DoubleArray): Double` | The same for a flat `x0, y0, x1, y1, ...` array. `signedArea2D(count, { x(it) }, { y(it) })` reads the coordinates by index, for points that are not `Vec2`. |
 | `fun pointInRing2D(points: List<Vec2>, px: Double, py: Double): Boolean` | Whether the point is inside the closed polygon, by the even-odd rule; the direction the polygon runs does not matter. Also takes a flat `DoubleArray` or the by-index form. For a line with curves or holes use `contains2D`. |
@@ -5239,7 +5240,7 @@ val hitPts = polylineFrom(hits.map { it.v2 }).apply {
 lines(circle, diag, hitPts, w = 420.0, h = 320.0, fitToSize = true)
 ```
 
-To intersect circles, lines and arcs as shapes rather than as drawn FLines, use
+For analytic intersections of circles, lines and arcs, use
 `afield.geometry.euclid`. [Euclid's Elements](euclid_elements.md) builds Byrne's constructions from
 those intersections.
 

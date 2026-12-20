@@ -234,16 +234,16 @@ true outline, against **0.006** for the pseudo-SDF, which is the sampled-outline
 
 ## Points on a surface
 
-`SurfacePoints` scatters points over the zero set of any `ScalarField3D` and relaxes them until each
-is about `h` from its nearest neighbour, where `h(x)` is a spacing you choose. Each step, points push
-their neighbours apart within the surface's tangent plane, and then Newton steps along the gradient
+Give `SurfacePoints` a `ScalarField3D` and a spacing function `h(x)` to draw a cloud of dots on
+the surface where the field is zero. The points gradually settle until each is about `h` from its
+nearest neighbour. Each step, points push their neighbours apart within the surface's tangent plane, and then Newton steps along the gradient
 put them back on the surface. That is the Witkin–Heckbert approach, as in [Globally Adaptive and
 Locally Regular Point Discretization of Implicit Surface Geometries](https://arxiv.org/abs/2605.03803).
 Every few steps, each point counts its neighbours (weighted by distance) and compares that with a
 hexagonal packing at its own `h`. Where there are too many, a point is removed; where there are too
-few, one is added beside it. So the count settles on its own. `step()` is one frame, which lets a
-box draw the points as they move. `curvatureSpacing(field, hMin, hMax)` makes `h` smaller where the
-surface bends.
+few, one is added beside it. So the count settles on its own. Call `step()` in a loop to draw the
+points as they move, or use `relax` for several steps at once. With `curvatureSpacing(field, hMin, hMax)`, the points
+gather where the surface bends most. Compare the two choices of spacing on the same torus.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/surface_points_torus.png" wait="4.0" capture="box" open-outputs="true" padding="20"}
 :::static
@@ -278,13 +278,13 @@ The dots are coloured by each point's nearest-neighbour distance compared with t
 typical, blue is closer than typical and orange is farther. With a constant `h` on a sphere,
 `SurfacePointsTest` finishes with 640 points against a hexagonal estimate of 644. The
 nearest-neighbour distance has a spread of **3.3%** and every point is within 2·10⁻⁵ of the surface.
-The torus started with only 300 points grows to 1187 and then stays there; the area estimate is 1266,
+Start the torus with only 300 points and the count grows to 1187 and stays there. The area estimate is 1266,
 so it ends **6%** short. Halving `h` on one side of a torus puts **3.4×** as many points there, short of
 the 4× that `1/h²` predicts. The mean nearest-neighbour distance comes out at about **0.92 h**, not
 1: a relaxed packing keeps some defects, and a point next to a defect has a closer neighbour.
 
-A SolidSL program has no parametrisation to scatter over, but it has a field, and the field is all
-that is needed:
+You can do the same with a SolidSL model. Convert the drilled, blended part to a scalar field and
+use `gradedSpacing` to concentrate the points around the fillets and the lip of the hole:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/surface_points_part.png" wait="6.0" capture="box" open-outputs="true" padding="20"}
 :::static
@@ -330,16 +330,15 @@ showChart(
 ![A drilled, filleted SolidSL part drawn as dots, with a histogram of nearest-neighbour distance over h before and after relaxing, and the point count and largest move against step](assets/mesh_examples/surface_points_part.png)
 
 Relaxing narrows the spread of nearest-neighbour distances from 0–1.6 h after seeding to a peak just
-under 1, with a spread of about **12%**. The small side peak at about 0.6 is the points along the box's sharp edges.
+under 1, with a spread of about **12%**. The small peak at about 0.6 comes from points along the box’s sharp edges.
 The count settles within 4% of its estimate (2996 against 2882).
 
-Two things are needed for the points on a part like this to come to rest. The first is
-`gradedSpacing`. Across a sharp edge the raw curvature spacing drops from `hMax` to `hMin` within a
-single spacing. `gradedSpacing` samples it once on a grid and limits how fast it can change (here
-0.3 per unit of distance), so the small spacing spreads into a band around the edge. The second is
-freezing the count. Some points always sit right at the edge of the insert and fuse rules, so every
-pass swaps a few of them, and each new point starts a full move away from rest. That is the
-sawtooth, period 4, in the history plot. Adaptation stops after three quiet passes, or after
+On a part like this, use `gradedSpacing` to help the points come to rest. Across a sharp edge,
+the raw curvature spacing drops from `hMax` to `hMin` within a single spacing. `gradedSpacing` samples it once on a grid and limits how fast it can change (here
+0.3 per unit of distance), so the small spacing spreads into a band around the edge. The solver
+also needs to stop changing the count. Some points sit right at the threshold for adding or
+removing a point, so each pass swaps a few of them and each new point has a long way to move
+before settling. That is the sawtooth, period 4, in the history plot. Adaptation stops after three quiet passes, or after
 `maxAdaptPasses` (30, here step 120). On this part only the limit stops it: every pass still changes
 more than 1% of the points. After that the largest move falls from 0.25 h to **0.03 h**. With a
 constant `h`, the passes go quiet by themselves and the largest move over the last 20 steps is

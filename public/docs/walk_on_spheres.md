@@ -3,14 +3,13 @@
 Walk on Spheres solves Laplace's equation without a grid. To find the solution at one point, take
 a random walk: jump to a random point on the largest circle that fits between you and the
 boundary, and repeat until you are within a hair of the boundary. The boundary value you land on
-is one sample of the answer; the mean of many walks is the answer. Nothing is meshed, so the
+is one sample of the answer. Average many walks to estimate the solution. Nothing is meshed, so the
 boundary can be any shape you can measure a distance to, and each point is solved on its own,
 which is exactly what a fragment shader is good at.
 
-The method is Muller's (1956). This page is a first step towards the walks in
+The method is Muller’s (1956). For extensions to Neumann boundaries and kinetic diffusion, see
 [Beyond Spheres and Stars: Unified Gaussian Level-Set Walks for Higher-Order Kinetic
-Diffusion](https://arxiv.org/abs/2612.06344), which generalises the same walk to Neumann
-boundaries and kinetic diffusion; those parts are not built yet.
+Diffusion](https://arxiv.org/abs/2612.06344). Field currently implements the Dirichlet case.
 
 ## One walk, drawn
 
@@ -147,7 +146,8 @@ same walk without the record.
 ## On the CPU
 
 `WalkOnSpheres` (in `afield.simulation.pde`) is the reference solver. Give it a `WosBoundary`, a
-closed set of segments with a Dirichlet value at each end, and ask for the solution at a point:
+closed set of segments with a Dirichlet value (a prescribed value of the solution) at each end.
+Then ask for the solution at a point:
 
 ```diffstatic {data-lang=kotlin}
 import afield.simulation.pde.*
@@ -168,11 +168,12 @@ println(wos.solve(0.3, 0.2, walks = 20000)) // close to 0.05
 `FLine`s, and a `source = { x, y -> f }` argument turns the Laplace solve into a Poisson solve
 (`-Δu = f`), adding the source's contribution at every step of the walk.
 
-Each walk is an independent sample, so the error falls like one over the square root of the walk
-count: sixteen times the walks for a quarter of the error. The plot measures it at one point,
+Each walk is an independent sample, so the standard error falls as one over the square root of
+the walk count. Sixteen times as many walks gives you a quarter of the sampling error. The plot
+measures it at one point,
 40 independent estimates per walk count. Past about a thousand walks the measured line levels off:
-that floor is bias, not noise, from stopping a hair (`epsilon`) short of the boundary and from
-the 256-sided polygon standing in for the circle.
+bias from stopping a hair (`epsilon`) short of the boundary and approximating the circle with
+a 256-sided polygon can produce a floor even as the sampling error continues to fall.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/walk_on_spheres/error-vs-walks.png" wait="2" capture="box" open-outputs="true" timeout="240" embed=true name="wos-error-vs-walks" alt="log-log chart of RMS error against walk count: the measured orange line falls from about 0.17 at 16 walks to about 0.02 at 1000, tracking a blue one-over-root-walks reference, then levels off near 0.015 by 4096 walks"}
 import afield.simulation.pde.*
@@ -268,8 +269,8 @@ this page's square with its two disks, and the bare walls. A negative control ho
 
 ## Edit the boundary
 
-The boundary is not written into the shader. `wos solve` builds it from FLines: the square's four
-edges in code, and the disks from the drawing layer. Every ellipse or stroke drawn inside the grey
+Draw the boundary with FLines and you can keep changing it as the shader runs. `wos solve`
+builds it from the square’s four edges in code and the disks from the drawing layer. Every ellipse or stroke drawn inside the grey
 frame beside the box becomes boundary, held at +1 if it is red, -1 if it is blue and 0 otherwise.
 `WosBoundary.pieces` turns those FLines into segments, the box writes them into the shader's
 `Boundary` storage buffer, and the sums restart from zero:
@@ -312,9 +313,9 @@ Every pixel of the GPU solve walks on its own, so neighbouring pixels err indepe
 picture starts as speckle. [Constellations of Clusters](https://arxiv.org/abs/2612.21450)
 (arXiv:2612.21450) solves many points together instead. It groups nearby query points into
 clusters and couples their walks so that they *merge*: once two walks land on the same point they
-are the same walk from then on, and the rest of it is paid for once. Each walk still has exactly
-the law of an independent walk, so no point's answer is biased; what changes is that neighbours now
-err together, and merged walks are cheap. `CoupledWalks` is that method built on this page's
+share the same walk from then on. Each individual walk still has the same probability distribution
+it would have on its own, so coupling adds no bias. Neighbouring points now share some of their
+sampling error and the merged walks need fewer steps. `CoupledWalks` is that method built on this page's
 solver, written from the paper's description.
 
 Two walks can only merge if their next steps can land on the same point. A jump to the rim of a
@@ -322,8 +323,8 @@ circle cannot do that: two different circles share at most two points. So the co
 the other form of the mean-value property, that a harmonic function's value is also its average
 over the whole disk, and jump to a uniformly random point *inside* the largest empty disk. Two such
 disks overlap, and a maximal coupling makes the second walk land exactly on the first walk's new
-point as often as the overlap allows, about the overlap's share of its disk; otherwise it lands
-somewhere the first walk was unlikely to go.
+point with the highest probability that their two distributions allow. If the walks do not
+merge, the second walk samples from the remaining probability mass.
 
 ### Walks merging
 
@@ -534,9 +535,9 @@ markdown(
 
 At the same walk count, the RMS error per point is the same within noise (0.169 against 0.153);
 that is the coupling keeping each walk's law. The error is now in patches the size of a cluster
-rather than in single pixels, so the difference between two neighbours is a third less wrong, and
-the coupled solve took a fifth of the steps (232 231 against 1 248 911). Given those steps back, it
-runs 86 walks per point and halves the error, to 0.070. The patches have square edges because
+rather than in single pixels, so the error in the difference between neighbouring values drops by about a third, and
+the coupled solve took about a fifth of the steps (232 231 against 1 248 911). With the same budget of steps, the coupled solver runs 86 walks per point and more than halves
+the RMS error, to 0.070. The patches have square edges because
 clusters are square tiles and every tile draws the same random numbers for its walk number w, so
 neighbouring tiles walk alike without being coupled to each other.
 
@@ -553,8 +554,8 @@ steps buy give 0.088.
 
 ### Error against cost
 
-Error against the work done, for 4 to 128 walks per point at 256 points on the unit disk, each
-averaged over six runs. Coupled walks reach any error for a fraction of the steps:
+Compare the number of steps needed to reach a given RMS error. On a grid of 256 points on the
+unit disk, each solver runs with 4 to 128 walks per point and the curves average six runs.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/walk_on_spheres/coupled-cost.png" wait="2" capture="box" open-outputs="true" timeout="600" embed=true name="wos-coupled-cost" alt="log-log chart of RMS error against walk steps per point; the blue independent line runs from 0.28 at about 120 steps down to 0.06 at 4000; the green coupled line lies well to its left, from 0.28 at about 30 steps to 0.07 at 850"}
 import afield.simulation.pde.*
@@ -611,8 +612,8 @@ showChart(chart)
 
 The paper's walks extend to the heat equation, and `HeatWalks` is that extension:
 `∂u/∂t = κ Δu` inside a boundary whose temperature can change over time, from a starting
-temperature everywhere. A walk runs backwards in time from the point asked about, by Gaussian steps
-no longer than a fifth of the distance to the wall, until it reaches the wall, where it reports the
+temperature everywhere. A walk runs backwards in time from the point asked about, by Gaussian steps whose
+standard deviation is at most one fifth of the distance to the wall by default, until it reaches the wall, where it reports the
 wall's temperature at that earlier time, or time zero, where it reports the starting temperature.
 Walks from one cluster share their time steps so that two that merge agree on time as well as
 place, and a walk much nearer the wall than the rest of its cluster leaves it and finishes alone,
