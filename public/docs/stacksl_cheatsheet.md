@@ -568,7 +568,8 @@ input xyz 0.02 jitter * +           # a particle position that shivers
 1.R .>p90                           # exactly a tenth of the particles, the same tenth every frame (needs fieldStats)
 ```
 
-Each word draws one number per lane, so `rand` is four independent numbers and `rand x` is one.
+The scalar distributions draw independently for each lane, so `rand` gives you four independent
+numbers and `rand x` picks just one.
 A dot suffix applies a word to the token before it, which is how you make one term of an expression
 random without restructuring it: `foo <bar 3 * input x *` becomes `foo <bar 3.r * input x *`, and
 `3.r` means `3 rand *`. [Number forms and suffixes](#number-forms-and-suffixes) lists the suffixes.
@@ -604,9 +605,10 @@ Streams run from `@0` to `@255`. The unnamed ones are numbered by position insid
 adding a random word changes only the draws after it in the same definition, and changing the number
 in `3.R` scales the same draw rather than replacing it.
 
-The number an invocation draws comes from its key. In a `stack.auto` slot a fragment shader keys by
-its pixel, a vertex shader by its vertex and instance, and a compute, mesh or task shader by its
-global invocation id. A shader that defines `FIELD_INVOCATION_ID` keys by that, the id the
+Each shader invocation needs an identifying key to draw its random numbers. In a `stack.auto`
+slot the default key in a fragment shader comes from the pixel, in a vertex shader from the
+vertex and instance, and in a compute, mesh or task shader from the global invocation id. A
+shader that defines `FIELD_INVOCATION_ID` uses that instead, the same id the
 [state words](#state-from-frame-to-frame) and the population sample use. A particle system that
 reuses a dead particle's slot therefore gives the new particle the old one's capitalised draws,
 unless its `FIELD_INVOCATION_ID` counts generations as well. The CPU backend keys by a pixel grid over

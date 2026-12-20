@@ -3257,10 +3257,9 @@ To start them again, select the renderer box and run **Relaunch the N box(es) st
 renderer stopped** from the command palette. It launches the renderer box first if its renderer
 is gone, then the boxes it stopped, parents before children.
 
-Launching the renderer box again, with or without a stop first, never strands its children. A
-box beneath it looks the renderer up each time it runs, so after a relaunch it finds the new one;
-a box that was not running just needs running again. Run a child while its renderer box is stopped
-and the error names the box to launch: `the renderer box 'renderer' above 'child' holds no renderer
+You can launch the renderer box again at any time. Each box beneath it looks up the renderer
+when it runs, so it finds the new one the next time you run it. If you run a child while the
+renderer is stopped, the error tells you which box to launch: `the renderer box 'renderer' above 'child' holds no renderer
 right now … Launch 'renderer' first`. The [renderer_relaunch](agent_transcripts.md#renderer_relaunch)
 starting point shows the whole cycle.
 

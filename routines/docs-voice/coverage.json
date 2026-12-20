@@ -17,9 +17,9 @@
       "edited": false
     },
     "public/docs/afield_four_graphics.md": {
-      "blob": "e92e599e639ae89d2395f3d64434d14809df735a",
-      "reviewed": "2026-12-12",
-      "edited": false
+      "blob": "da4a75d42d70a28cd25bccabea7019e8a929c660",
+      "reviewed": "2026-12-20",
+      "edited": true
     },
     "public/docs/ai4_live_iframe.md": {
       "blob": "1c56ced93d2fc9c852318d5b33bf4b40217a4dd1",
@@ -222,6 +222,11 @@
       "reviewed": "2026-12-13",
       "edited": false
     },
+    "public/docs/chain_sound_shapes.md": {
+      "blob": "202df55f5a19d17a890696c398ece6709aaebf73",
+      "reviewed": "2026-12-20",
+      "edited": true
+    },
     "public/docs/chain_squircle_offsets.md": {
       "blob": "27e8f0da5e67e73efbd24240936c1c5419efeecf",
       "reviewed": "2026-12-14",
@@ -238,9 +243,9 @@
       "edited": true
     },
     "public/docs/clojure.md": {
-      "blob": "8f6c95a9a3c41f14192a833cf26000f4963cc972",
-      "reviewed": "2026-12-15",
-      "edited": true
+      "blob": "f924ddf055ec358f8762c56f0cfdeda33fdf5281",
+      "reviewed": "2026-12-20",
+      "edited": false
     },
     "public/docs/colors_examples.md": {
       "blob": "8a8dc1a8a909931c5a7353e65256c2544132c3a0",
@@ -298,8 +303,8 @@
       "edited": true
     },
     "public/docs/discrete_energy.md": {
-      "blob": "50ae6186cf0130bcb3039a563da06a4ec0c9c4a5",
-      "reviewed": "2026-12-16",
+      "blob": "1736dc35085e9a996846490f45dc276f450f111a",
+      "reviewed": "2026-12-20",
       "edited": true
     },
     "public/docs/distributions.md": {
@@ -323,9 +328,9 @@
       "edited": false
     },
     "public/docs/document_on_disk.md": {
-      "blob": "6c668e7b257200ac2ab7baf42368ed12d56f10b5",
-      "reviewed": "2026-12-15",
-      "edited": true
+      "blob": "a9b466d408e6fede2e7dd4433b8e9eec70e7685a",
+      "reviewed": "2026-12-20",
+      "edited": false
     },
     "public/docs/drawing_and_notation.md": {
       "blob": "be8ae8912f48b25073f91b01d83b80a518e465e8",
@@ -450,8 +455,8 @@
       "edited": false
     },
     "public/docs/fm1.md": {
-      "blob": "4f1fb36a7f5c7d18551e6199ee0730971a1c3582",
-      "reviewed": "2026-12-17",
+      "blob": "c7c9274dc686fe658ba04a09c79e237b79a36af5",
+      "reviewed": "2026-12-20",
       "edited": false
     },
     "public/docs/fn_intervals.md": {
@@ -465,8 +470,8 @@
       "edited": true
     },
     "public/docs/funFeatures.md": {
-      "blob": "ca5dba107c7f67453fe4321844c7f674e6bb7317",
-      "reviewed": "2026-12-10",
+      "blob": "63b0f7bfb2b8c3f92ab6d65701edf7b10edf185d",
+      "reviewed": "2026-12-20",
       "edited": false
     },
     "public/docs/functions_domains.md": {
@@ -490,8 +495,8 @@
       "edited": false
     },
     "public/docs/geometry_from_disk.md": {
-      "blob": "40d100613e2ed248d5da80cf22d2bcd1bbee397c",
-      "reviewed": "2026-12-16",
+      "blob": "2b6d8e898d689c68f6f49c4140eb8de80957ed1c",
+      "reviewed": "2026-12-20",
       "edited": true
     },
     "public/docs/gpu_schema.md": {
@@ -519,9 +524,19 @@
       "reviewed": "2026-12-17",
       "edited": true
     },
+    "public/docs/hinged_cubes.md": {
+      "blob": "57614554f9889b7f2e9b7541a53786ec6db7bb35",
+      "reviewed": "2026-12-20",
+      "edited": true
+    },
     "public/docs/imaging_examples.md": {
       "blob": "7ecdd8e47b5c13e5e1ce86004c5ab6c37dd4de4d",
       "reviewed": "2026-12-18",
+      "edited": false
+    },
+    "public/docs/index.md": {
+      "blob": "03bd0097b058050fb8534d77ffb580e63dbdf2b9",
+      "reviewed": "2026-12-20",
       "edited": false
     },
     "public/docs/installation.md": {
@@ -545,14 +560,14 @@
       "edited": true
     },
     "public/docs/jxl_art.md": {
-      "blob": "912150a7b0e9498fcd18203ae2b7418de622e8f9",
-      "reviewed": "2026-12-18",
+      "blob": "714c51477cc7e85bedd241df3bd7a10765235fb1",
+      "reviewed": "2026-12-20",
       "edited": true
     },
     "public/docs/keybindings.md": {
-      "blob": "be3c7d775c81cc6ee43a922ffc5770ddb76f2e9a",
-      "reviewed": "2026-12-16",
-      "edited": true
+      "blob": "de9e6042da9c78c526b6506e678c43d501cc35ba",
+      "reviewed": "2026-12-20",
+      "edited": false
     },
     "public/docs/keyframe_autosweep.md": {
       "blob": "83eb0de46dbb97aba63f278d3961812aa651d89c",
@@ -617,8 +632,8 @@
       "edited": true
     },
     "public/docs/logging.md": {
-      "blob": "88588385ec16f10e32950b32188135bec06c6759",
-      "reviewed": "2026-12-16",
+      "blob": "1aaca7465d73211006b9e77deb14cd01f8d548ca",
+      "reviewed": "2026-12-20",
       "edited": false
     },
     "public/docs/lp_curves.md": {
@@ -627,9 +642,9 @@
       "edited": false
     },
     "public/docs/lua.md": {
-      "blob": "f1d26e2984b434145c9509f9f09217f29acaed45",
-      "reviewed": "2026-12-17",
-      "edited": true
+      "blob": "e4e7362a5dff64c5188271c6cfe678adfa100cde",
+      "reviewed": "2026-12-20",
+      "edited": false
     },
     "public/docs/manchester_baby.md": {
       "blob": "4761580fdd4b0702700781e24277e4b98d559c9d",
@@ -666,6 +681,11 @@
       "reviewed": "2026-12-12",
       "edited": true
     },
+    "public/docs/mojo.md": {
+      "blob": "9520e1c11dae377e44a32f1dc9945b6b2940f14f",
+      "reviewed": "2026-12-20",
+      "edited": true
+    },
     "public/docs/morpho_search.md": {
       "blob": "fd745324418b6bf4c43d5beb0b8c2facecb34f22",
       "reviewed": "2026-12-17",
@@ -687,13 +707,18 @@
       "edited": false
     },
     "public/docs/moving_around_the_canvas.md": {
-      "blob": "242fc66366f32f04fd89b352cfa4a6a3715bf5de",
-      "reviewed": "2026-12-10",
+      "blob": "34bd0e8051705cc50ac47952d8ec06f5a73840d4",
+      "reviewed": "2026-12-20",
       "edited": false
     },
     "public/docs/mqtt.md": {
       "blob": "370653c7e696efa6884069452153bd0cf8dd464d",
       "reviewed": "2026-12-16",
+      "edited": true
+    },
+    "public/docs/multi_gpu.md": {
+      "blob": "17b44b5574d32bbbffd8b814b17c52d2a1731cc2",
+      "reviewed": "2026-12-20",
       "edited": true
     },
     "public/docs/nano_examples.md": {
@@ -887,9 +912,9 @@
       "edited": true
     },
     "public/docs/python_cv.md": {
-      "blob": "1c588840d50e4c69bd17e53baf60bd55af995b42",
-      "reviewed": "2026-12-17",
-      "edited": true
+      "blob": "f71da711d6ee21dfd16b878b1308cef121f6b91c",
+      "reviewed": "2026-12-20",
+      "edited": false
     },
     "public/docs/qualified_sources.md": {
       "blob": "f4abf226a5afbadb3beb2d5d6e33bee68cfe0197",
@@ -1027,10 +1052,9 @@
       "edited": true
     },
     "public/docs/stacksl_cheatsheet.md": {
-      "blob": "d2ecb076db153700a2cd046a69e6813c9f59c28b",
-      "reviewed": "2026-12-18",
-      "edited": true,
-      "note": "Kept the population-statistics introduction verbatim because the study word guide copies it into a generated resource; edited the state-block paragraph."
+      "blob": "10e5cbf2d0612dff69ef07617b8ab8712fb4614a",
+      "reviewed": "2026-12-20",
+      "edited": true
     },
     "public/docs/stacksl_conversation.md": {
       "blob": "93b6f78dd9e92245dc491c7f14f5887c4075269a",
@@ -1120,8 +1144,8 @@
       "edited": true
     },
     "public/docs/templates.md": {
-      "blob": "db5234849c65a3183a729a61703e1905abee194f",
-      "reviewed": "2026-12-16",
+      "blob": "1fd28cfa5e60e8915971df1b21bc37b3fffd680d",
+      "reviewed": "2026-12-20",
       "edited": true
     },
     "public/docs/temporal_memory.md": {
@@ -1142,9 +1166,9 @@
       "note": "docs(voice): partial catchup ac7b91cad4"
     },
     "public/docs/three_output.md": {
-      "blob": "2c474263e7c64f3be79f68e294a5868e9dd3d457",
-      "reviewed": "2026-12-18",
-      "edited": true
+      "blob": "ac87f8404b4f4f3cc0325b89c51f696e90171265",
+      "reviewed": "2026-12-20",
+      "edited": false
     },
     "public/docs/topology_tracking.md": {
       "blob": "cdc20aa8817c2bfae60d07bd3e3632eda65d2dbd",
@@ -1193,11 +1217,15 @@
       "reviewed": "2026-12-17",
       "edited": true
     },
+    "public/docs/voice.md": {
+      "blob": "3a21ccd94894c7de74b37235f3ea75ec17d827f0",
+      "reviewed": "2026-12-20",
+      "edited": true
+    },
     "public/docs/web.md": {
-      "blob": "a40c8bc0f883b0741bfe60c30053b1aa373624b7",
-      "reviewed": "2026-12-02",
-      "edited": true,
-      "note": "docs(voice): partial catchup ac7b91cad4"
+      "blob": "acf2d70cfff83d7ffb2b7ea4f6483638ef7579e0",
+      "reviewed": "2026-12-20",
+      "edited": false
     },
     "public/docs/webrtc.md": {
       "blob": "d5133b10bd54e2f8c405eb5e6f05e219ebaeb928",

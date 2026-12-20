@@ -382,7 +382,9 @@ program you can paste into the online editor linked below.
 
 ## Upsampling, squeezing, palettes and splines
 
-Four header switches change what the tree draws rather than how it predicts.
+You can grow a tiny piece of pixel art into a soft painting, build up textures at different
+scales, work with palettes or paint curves over the picture. Four more header switches give you
+these effects.
 
 `Upsample 2`, `4` or `8` decodes a picture at a fraction of its size and lets the decoder enlarge
 it with JPEG XL's own upsampling filter, a fixed 5×5 kernel per output pixel that is clamped to
@@ -433,11 +435,10 @@ channel of palette indices. A negative index picks one of 72 fixed colour change
 the `AvgAll` prediction of each channel, and an index from 0 up picks a colour from a built-in cube
 of 189. With `Squeeze` as well, the tree predicts the pyramid of the index channel.
 
-`Spline` is different again. It is not a tree feature at all but a soft stroke that JPEG XL can
-draw on top of any picture: a curve through a few control points, painted as a trail of Gaussian
-dots whose colour and width each vary along the curve. In the source a spline is three rows of 32
-numbers for the colour, one row for the width and then the points. Here are nine pieces that use
-these switches, with the switches each one turns on:
+`Spline` lets you paint a soft stroke on top of any picture: a curve through a few control points,
+painted as a trail of Gaussian dots whose colour and width vary along the curve. In the source a
+spline is three rows of 32 numbers for the colour, one row for the width and then the points.
+Here are nine pieces, labelled with the switches their authors used:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/features.png" scale="1.5" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="Nine pictures in a three by three grid: black and white scribbles with a long neck and striped legs; orange stepped triangles above a blue diagonal; blue crackle on black; a many-coloured maze; a red, white and black check; orange slabs with a speckled grey-green band; rainbow brush streaks on white; rainbow stripes with the word PACE in soft white letters; and a face of two glowing eyes and a red, yellow and magenta smile over thin diagonal stripes"}
 :::static
@@ -469,8 +470,8 @@ println(pieces.joinToString("\n"))
 
 ![](assets/jxl_art/features.png)
 
-The brachiosaurus, the meteor shower, the lightning and the brain are Jon Sneyers'; the
-tablecloth, the marble and the peace flag too. *Waterfall Brushes* is by Haley Halcyon and *the
+Jon Sneyers made the brachiosaurus, the meteor shower, the lightning, the brain, the
+tablecloth, the marble and the peace flag. *Waterfall Brushes* is by Haley Halcyon and *the
 smiling face* by eis. Taking the splines out of the last two shows what the tree draws and what
 the strokes add:
 
@@ -494,8 +495,8 @@ showImgGrid(
 
 ## Filters, colour spaces, hidden channels and grain
 
-The rest of the gallery's switches change what happens to the pixels after the tree has drawn
-them, the way they would for a photograph:
+There are also switches for filtering the picture, choosing a colour space, giving the tree
+extra channels to work with, and adding film grain just as you would to a photograph:
 
 - `Gaborish` and `EPF 1`, `2` or `3` turn on JPEG XL's two loop filters. Gaborish is a gentle 3×3
   blur. EPF smooths each pixel towards those neighbours that look like it and leaves edges alone.

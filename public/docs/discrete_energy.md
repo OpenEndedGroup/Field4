@@ -408,8 +408,9 @@ at 50 and 60 blanks (12 and 6 of 20, against 17 and 17). Two causes, measured se
 A mean-field step is one matrix–vector product, `W p`, so it suits a compute shader with one
 invocation per variable. The [`discrete_energy` transcript](agent_transcripts.md#discrete_energy)
 runs it for any `DiscreteEnergy` beneath a renderer. It uploads `pairwise` and a [`gpuState`](reference/math.md#discreteenergy-kt--discreteenergy--gpustate) buffer
-that holds two halves of beliefs, ping-ponged step by step, and reads them with [`readGpuBeliefs`](reference/math.md#discreteenergy-kt--discreteenergy--readgpubeliefs). It steps the shader once per frame
-with a `BondedClock`. The check box stops the shader after 40 steps and compares the result
+that holds two copies of the beliefs, alternating which one the shader reads and writes at each
+step. A `BondedClock` steps the shader once per frame, and [`readGpuBeliefs`](reference/math.md#discreteenergy-kt--discreteenergy--readgpubeliefs)
+retrieves the current beliefs. The check box stops the shader after 40 steps and compares the result
 with 40 steps of `MeanFieldDescent`. The largest belief difference was 1.0·10⁻⁷, and both decode to the same
 board.
 

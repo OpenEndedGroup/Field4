@@ -5,12 +5,11 @@ Field renderer, and a [`GpuLink`](reference/graphics.md#gpulink-kt-gpulink) betw
 copies buffers from one card to the other every frame. Boxes say which card each of their modules
 runs on, and the same shader, in one box, can draw on all of them.
 
-This page is built around the machine it was made for: two NVIDIA RTX PRO 6000 Blackwell cards
-driving a stereo LED wall, one card per eye. The wall is the 12k stereoscopic LED wall at the
-[Visualization Research Centre](https://vrc.hkbu.edu.hk/) at Hong Kong Baptist University, which we
-have access to. It is four 3204x4096 outputs in a row, 12816x4096 in all, with the left eye above
-the right. One card drives the wall's outputs and the other drives
-nothing at all. Two documents run on it: a test card for the wall, and a million particles drawn in
+Here's what we do with two NVIDIA RTX PRO 6000 Blackwell cards driving a stereo LED wall,
+one card per eye. We're working with the 12k stereoscopic LED wall at the
+[Visualization Research Centre](https://vrc.hkbu.edu.hk/) at Hong Kong Baptist University.
+It is four 3204x4096 outputs in a row, 12816x4096 in all, with the left eye above the right.
+One card drives all the wall's outputs and the other has no display. Two documents run on it: a test card for the wall, and a million particles drawn in
 stereo, simulated on one card and sent to the other.
 
 Copies between cards go through CUDA, so `GpuLink` needs Linux and NVIDIA GPUs. Several renderers
@@ -37,8 +36,8 @@ start(cardA::run)
 `nvidia-smi -L` lists each card with its UUID.
 
 The second card drives no display. Under X a GPU that drives no screen cannot present to a window,
-so its renderer is made with `presents = false`: it makes no window surface and draws only what
-is added to it (compute, render-to-textures, and links), never a window of its own. It still
+so make its renderer with `presents = false`. It makes no window surface but runs the compute,
+render-to-texture passes and links that you add to it. It still
 needs a window, as a handle, which can stay hidden:
 
 ```diffstatic {data-lang=kotlin}
@@ -177,8 +176,8 @@ launch `wall`, then `test card`. Stop `wall` to close the window.
 
 The second document is a million particles drifting through a noise field in a ring around the
 viewer, each drawn as a point and a trail of its last positions, in stereo across the whole wall.
-Each eye is 12816x2048 and draws every particle and every trail: 32 million line segments an eye
-with the default 16-point trails. Each card draws one.
+Each eye is 12816x2048 and shows every particle and every trail. With the default 16-point
+trails that's 32 million vertices (16 million line segments) per eye. Each card draws one eye.
 
 Card A, the card that drives the wall, simulates the particles, keeps each one's trail in a ring,
 draws the left eye and shows both eyes. Card B is sent the particles, builds the same rings from
@@ -330,15 +329,16 @@ Both cards run at once, each on its own frame. One simulation step goes through 
 | sends | the particles, A to B (`toB`) | the eye, B to A (`toA`) |
 | receives | the eye of four frames earlier's step | the particles of the frame before |
 
-No GPU waits for a copy to cross. Each link copies in three steps, on three CUDA streams: a
+In this arrangement the transfers fit into the time taken to draw, so each GPU can keep working
+while data crosses the link. Each link copies in three steps, on three CUDA streams: a
 *snapshot* of `.a` into a slot on the sending card (a fraction of a millisecond, the only part the
 sender's next frame waits for), the *trip* across PCIe into a slot on the receiving card, and a
 *landing* into `.b` just before the receiver's frame that draws it. The trip overlaps both cards'
 next frames. Two threads per link drive the steps: they wait on the CPU for each frame to finish,
 then queue the next step, so a CUDA stream never waits on Vulkan work still running.
 
-The price is latency, not throughput: the wall shows each step four frames (67 ms at 60 Hz) after
-card A simulated it.
+This arrangement keeps the wall's frame rate up at the cost of a little latency. The wall shows
+each step four frames (67 ms at 60 Hz) after card A simulated it.
 
 ## Measurements
 

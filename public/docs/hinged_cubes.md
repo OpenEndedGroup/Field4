@@ -153,8 +153,8 @@ val match = routes[0].second.end.rigidMatch(routes[1].second.end)
 println("the two folded cubes match: $match")
 ```
 
-Each stage turns some cells through half a turn, so between stages the ring lies as a tower or a
-slab: solid blocks, but not cubes. `isCompact()` says a configuration packs its bounding box with
+Each stage turns some cells through half a turn. Between stages the ring forms solid rectangular
+blocks, a tower or slab. `isCompact()` says a configuration packs its bounding box with
 no gaps; `isCube()` says, in addition, that the box is a cube.
 
 ## The same cube, placed differently
@@ -167,8 +167,8 @@ the two folded cubes match: RigidMatch(rotation [[0.0, 1.0, 0.0], [-1.0, 0.0, 0.
 ```
 
 `rigidMatch` looks for one rotation and one translation that take every cell of one configuration
-onto the cell with the same name in the other, frame and all. It finds a quarter turn, −90° about
-the vertical axis, which is the rotation the paper reports, so the two folded cubes are one
+onto the cell with the same name in the other, orientation and all. It finds a quarter turn, −90° about
+the world z-axis, which is the rotation the paper reports, so the two folded cubes are one
 labelled object in two places: the first route closes above where the cube started, the second
 below it. A mirror image, or the same shape with two
 cells swapped, has no match and gives `null`.
@@ -259,7 +259,7 @@ println("route ${route}: ${routes[route].stages.map { it.name }}, compact = ${ro
 
 `route.at(made)` folds stage one by `made[0]` of its angle, then stage two by `made[1]` about its
 hinges wherever stage one has left them, and so on. `route.at(1.5)` does the same with one number:
-stage one made, stage two half made. The same box, with the path-traced render below, is the
+stage one complete, stage two halfway through. The same box, with the path-traced render below, is the
 [hinged_photo_cube](agent_transcripts.md#hinged_photo_cube) starting point.
 
 ## Describing your own hinged cells
@@ -274,8 +274,8 @@ swing two independent wings or a chain of cells in which one fold rides on anoth
 
 Every fold is a [`RigidMotion.rotation`](swept_clearance.md#describing-a-motion) about the hinge
 line where it lies now: the line is carried by the cell on the hinge's far side from the group.
-Nothing stops a sequence from tearing a hinge or pushing one cube through another, so
-`FoldSequence.problems()` samples each stage and reports both. Both photo-cube routes report none.
+Use `FoldSequence.problems()` to check whether your folds tear a hinge or push one cube through
+another. It samples the stages and reports any problems it finds. Both photo-cube routes pass.
 
 Here a sequence for the photo cube is written out by hand, and checked:
 
