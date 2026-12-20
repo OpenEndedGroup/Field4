@@ -170,6 +170,28 @@ applying it twice is harmless — and the drawing follows the box.
 - **Anchor Drawing to Boxes** (palette) anchors selected marks to the box under each.
 - `arrow(from = box, to = box)` and `mark.anchorTo(box)` do it from code.
 
+## 4b. Gravity — `notation.gravity()`
+
+`DrawingGravity.kt`. `DrawingPhysics` is pure: it reads a `NotationScene` plus the frames of boxes the
+scene's arrows are anchored to, builds a dyn4j `World` (100 drawing units per metre, gravity +y), and
+`applyTo(scene)` writes `x`, `y`, `angle` back (bound text is carried by its container's displacement
+and rotation; rope arrows are rewritten as two points). `DrawingGravity` drives it from a box's
+returned `loop {}`; `Notation.freeze/restore/pin` act on the session's current one. Coverage:
+`DrawingGravityTest`.
+
+- Uses dyn4j's `World` directly, not `Dyn4jScene`: strokes need several fixtures per body, ropes need
+  `DistanceJoint`s with local anchors, neither of which `Dyn4jScene`'s handle surface exposes.
+- Element pose = displacement of the element's *bounding-box centre* (tracked as a body-local point,
+  since that is what Excalidraw rotates about), not of the body's centre of mass.
+- Ropes are `DistanceJoint` with only the upper limit enabled (slack allowed). Excalidraw binds an
+  arrow a gap short of the target's bounding box, which is empty space beside a diamond or ellipse,
+  so each bound end is moved onto the body before the joint is made.
+- Rate: a root-property write reaches clients on the server's 500 ms resync sweep, so each write
+  calls `doResync()` itself (in a headless page: 6 scene updates in 3 s before, 72 after). Each write
+  ships the whole scene JSON; `every =` thins writes; the default is 1 + marks/150.
+- Boxes hang with fixed rotation (a `frame` has no angle); the box running `gravity()` is pinned.
+  Their arrows are redrawn by `NotationAnchors` reacting to the frame change, not by the physics.
+
 ## Consistency
 
 The server holds the authoritative scene. Every incoming client scene is *merged* into it by

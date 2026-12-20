@@ -257,9 +257,9 @@ class NotationEdit internal constructor(
  * The drawing, as seen from one box. `notation` in box code gives you one; it reads the scene when
  * you ask it something, so a Notation kept in a variable still answers with the current drawing.
  */
-class Notation internal constructor(private val box: Box) {
+class Notation internal constructor(internal val box: Box) {
 
-    private val info: SessionInformation? get() = if (box.isInsideInitialized()) box.inside else null
+    internal val info: SessionInformation? get() = if (box.isInsideInitialized()) box.inside else null
     internal val scene: NotationScene get() = info?.let { NotationStore.scene(it) } ?: NotationScene.EMPTY
 
     // ── reading ─────────────────────────────────────────────────────────────────────────────────
@@ -726,6 +726,27 @@ class NotationBuilder internal constructor(private val owner: Box, private val k
         }
         bindTo(from.id, ref.id)
         bindTo(to.id, ref.id)
+        return ref
+    }
+
+    /**
+     * An arrow from a point to a mark, bound to the mark at its end; under [Notation.gravity] the mark
+     * hangs from [from] like a picture from a nail.
+     */
+    fun arrow(from: Vec2, to: MarkHandle, label: String? = null, name: String? = null): MarkRef {
+        val b = boundsOf(to.id) ?: error("no mark ${to.id}")
+        val e = NotationAnchors.edgeToward(b, from.x.toDouble(), from.y.toDouble())
+        val ref = arrowElement(from, e, label, name) { it.with("endBinding" to binding(to.id)) }
+        bindTo(to.id, ref.id)
+        return ref
+    }
+
+    /** An arrow from a mark, bound to it at its start, to a point. */
+    fun arrow(from: MarkHandle, to: Vec2, label: String? = null, name: String? = null): MarkRef {
+        val a = boundsOf(from.id) ?: error("no mark ${from.id}")
+        val s = NotationAnchors.edgeToward(a, to.x.toDouble(), to.y.toDouble())
+        val ref = arrowElement(s, to, label, name) { it.with("startBinding" to binding(from.id)) }
+        bindTo(from.id, ref.id)
         return ref
     }
 

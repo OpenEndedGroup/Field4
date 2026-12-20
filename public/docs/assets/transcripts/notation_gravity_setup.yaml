@@ -1,0 +1,60 @@
+name: notation_gravity_setup
+description: >
+  The drawing-with-gravity demo on drawing_and_notation.md, and its capture's setup. A `diagram`
+  box draws a little flowchart hanging from a nail, a pile of shapes, a hand-drawn loop and a
+  floor, and ties a `weight` box to the `fall` box with an arrow. `fall` runs
+  `notation.gravity().run()`. Replay this, press Alt+D to see the drawing, then run `fall`
+  (Alt+Up): the drawing drops, swings and piles up on the floor, and `weight` swings from `fall`.
+  Stop `fall` to put everything back. The capture's drive runs `fall` itself; the boxes' code is
+  the code shown on the page, so change them together.
+operations:
+  - create:
+      box: notation_gravity_fall
+      name: fall
+      frame: { x: 60, y: 60, w: 180, h: 50 }
+      properties:
+        code: |
+          notation.gravity().run()
+  - create:
+      box: notation_gravity_weight
+      name: weight
+      frame: { x: 480, y: 60, w: 140, h: 50 }
+      properties:
+        code: |
+          // hangs from `fall` by the diagram's arrow
+  - create:
+      box: notation_gravity_diagram
+      name: diagram
+      frame: { x: 60, y: 160, w: 180, h: 50 }
+      properties:
+        code: |
+          notation {
+              roughness = 1.0
+              rect(20, 640, 1360, 22, name = "floor", fill = "#868e96", fillStyle = "hachure")
+
+              // a flowchart, hanging from a nail at (820, 40)
+              val idea = rect(900, 90, 140, 60, label = "idea", fill = "#e8590c", fillStyle = "solid")
+              val plan = rect(1060, 170, 140, 60, label = "plan", fill = "#1971c2", fillStyle = "solid")
+              val build = diamond(1180, 250, 150, 90, label = "build?", fill = "#2f9e44", fillStyle = "solid")
+              val ship = ellipse(1230, 380, 130, 70, label = "ship", fill = "#c2255c", fillStyle = "solid")
+              arrow(vec(820, 40), idea)
+              arrow(idea, plan)
+              arrow(plan, build)
+              arrow(build, ship)
+
+              // a loose pile
+              for (k in 0 until 5) {
+                  val x = 330 + k * 70.0
+                  rect(x, 260 - k * 30.0, 60, 40, fill = "#d0bfff", fillStyle = "solid")
+                  ellipse(x + 10, 340 - k * 20.0, 46, 46, fill = "#ffd8a8", fillStyle = "solid")
+              }
+              text("notes", 700, 300, size = 36)
+              stroke((0..40).map { k -> vec(160 + 70 * cos(k * 0.157), 420 + 50 * sin(k * 0.157)) }, stroke = "#e03131")
+
+              // a box hanging from a box
+              arrow(from = thisBox.named("fall"), to = thisBox.named("weight"))
+          }
+  - wait:
+      millis: 500
+  - execute: { box: notation_gravity_diagram, property: code }
+  - await: {}
