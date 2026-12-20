@@ -279,7 +279,7 @@ typical, blue is closer than typical and orange is farther. With a constant `h` 
 `SurfacePointsTest` finishes with 640 points against a hexagonal estimate of 644. The
 nearest-neighbour distance has a spread of **3.3%** and every point is within 2·10⁻⁵ of the surface.
 The torus started with only 300 points grows to 1187 and then stays there; the area estimate is 1266,
-so it ends **6%** short. Halving `h` on one side of a torus puts **3.8×** as many points there, near
+so it ends **6%** short. Halving `h` on one side of a torus puts **3.4×** as many points there, short of
 the 4× that `1/h²` predicts. The mean nearest-neighbour distance comes out at about **0.92 h**, not
 1: a relaxed packing keeps some defects, and a point next to a defect has a closer neighbour.
 

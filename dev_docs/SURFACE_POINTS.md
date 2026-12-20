@@ -17,7 +17,7 @@ Seeding: area×1/h² weighted triangle sampling of a 40³ march, then projection
 | sphere r=1, h=0.15, 150 steps | 640 | 644 | 0.915 | 3.3% |
 | torus 1/0.4, h=0.12, from 300, 300 steps | 1187 | 1266 | 0.935 | 3.3% |
 | torus, h 0.08 (x>0) / 0.16, 200 steps | 1681 | 1776 | 0.919 | 6.3% |
-Density ratio across the h step: 3.77 (ideal 4). Max |f| ≤ 2e-5 everywhere.
+Density ratio across the h step: 3.38 (ideal 4; 3.77 before insert/fuse stopped after quiet passes). Max |f| ≤ 2e-5 everywhere.
 Demo box 2 (SolidSL drilled part, gradedSpacing(curvatureSpacing 0.025..0.07, slope 0.3)): 2996
 points (estimate 2882), sd 12.3%. Before the count freeze the largest move sat at the 0.25 h cap
 with or without grading, and even with a constant h (0.196 h). The cause was insert/fuse churn,
