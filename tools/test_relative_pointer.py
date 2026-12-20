@@ -1,6 +1,6 @@
 """Pointer-lock ownership and late-grant cleanup, independent of a window system."""
-import sys
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -33,6 +33,11 @@ function setup() {
     vm.runInNewContext(source, {document, window});
     const event = {isTrusted:true,pointerType:'mouse'};
     return {document,window,requests,event,api:window.FieldRelativePointer,
+        move(buttons=4, trusted=true) {
+            const move=new Event('mousemove');
+            Object.defineProperty(move,'isTrusted',{value:trusted});
+            move.buttons=buttons; window.dispatchEvent(move);
+        },
         exits:()=>exits, grant(emit=true) {
             document.pointerLockElement=document.body;
             requests.at(-1).resolve();
@@ -86,6 +91,37 @@ function setup() {
     e.requests[0].reject(new Error('denied'));
     e.document.dispatchEvent(new Event('pointerlockerror'));
     assert.equal(lost,0); assert(e.api.begin('pan',e.event));
+}
+{
+    const e=setup();
+    e.api.begin('canvas-pan',e.event); e.grant();
+    e.document.exitPointerLock=()=>{}; // asynchronous unlock
+    e.api.end('canvas-pan'); e.api.begin('canvas-pan',e.event);
+    e.move(); assert.equal(e.requests.length,1);
+    e.document.pointerLockElement=null;
+    e.document.dispatchEvent(new Event('pointerlockchange'));
+    e.move(4,false); e.move(0); assert.equal(e.requests.length,1);
+    e.move(); e.grant(); assert(e.api.locked('canvas-pan'));
+}
+{
+    const e=setup();
+    e.api.begin('canvas-pan',e.event);
+    for(let i=0;i<2;i++) {
+        e.requests[i].reject(new Error('denied'));
+        e.document.dispatchEvent(new Event('pointerlockerror'));
+        e.move();
+    }
+    assert.equal(e.requests.length,2); // no retry loop after persistent denial
+}
+for(const cancel of ['release','blur','Escape']) {
+    const e=setup(); let lost=0;
+    e.api.begin('slider',e.event); e.api.end('slider');
+    e.api.begin('canvas-pan',e.event,()=>lost++);
+    if(cancel==='release') e.api.end('canvas-pan');
+    if(cancel==='blur') e.window.dispatchEvent(new Event('blur'));
+    if(cancel==='Escape') e.window.dispatchEvent(Object.assign(new Event('keydown'),{key:'Escape'}));
+    e.grant(); e.move(); assert.equal(e.requests.length,1);
+    assert.equal(lost,cancel==='release'?0:1);
 }
 {
     const e=setup();

@@ -147,7 +147,25 @@ define("bithero/stacksl", ["require", "vs/editor/editor.api"], function (require
         .concat(registerArityVariants("bit-crush", 1, 2, false));
 
     mathWords = mathWords.concat(arityMathWords);
-    creativeWords = creativeWords.concat(arityCreativeWords);
+    // These draw one vec4, not one stack entry per component. Both the
+    // formatter and the embedded editor must agree about that push.
+    const randomDraws = new Map([
+        ["rand", "Four uniform values in [0, 1)."],
+        ["jitter", "Four signed uniform values in [-1, 1)."],
+        ["gauss", "Four standard normal values."],
+        ["expo", "Four exponential values."],
+        ["disc", "One point uniformly inside the unit disc in XY; Z and W are zero."],
+        ["sphere", "One point on the unit sphere in XYZ."],
+        ["ball", "One point inside the unit ball in XYZ."]
+    ]);
+    function randomDraw(word, definitions, marks) {
+        const base = word.replace(/@\d+$/, "");
+        if (!randomDraws.has(base)) return null;
+        // Definitions and local marks shadow an unqualified generator.
+        if (base === word && (marks?.has(word) || (definitions?.has ? definitions.has(word) : definitions?.[word]))) return null;
+        return randomDraws.get(base);
+    }
+    creativeWords = creativeWords.concat(arityCreativeWords, [...randomDraws.keys()]);
 
     var constants = [
         "pi", "tau", "e",
@@ -209,7 +227,9 @@ define("bithero/stacksl", ["require", "vs/editor/editor.api"], function (require
         return out;
     }
 
-    var pushWordSet = wordSet(stackWords.concat(constants, ["prev", "state"]));
+    // stackWords also includes constructors and shuffles, which consume operands.
+    var pushWordSet = wordSet(["input", "in", "uv", "p", "pos", "center", "centered", "time", "t", "hash", "h",
+        "0->", "1->", "2->", "3->", "prev", "state"].concat(constants));
     var unaryWordSet = wordSet([
         "neg", "negate", "1-", "abs", "floor", "ceil", "fract", "sqrt", "inversesqrt", "exp", "log",
         "sin", "cos", "tan", "asin", "acos", "atan", "normalize",
@@ -275,7 +295,7 @@ define("bithero/stacksl", ["require", "vs/editor/editor.api"], function (require
         if (!word || word === ":" || word === ";" || word === "|" || word === "]") return effect(0, 0);
         if (topModifierRegex.test(word)) return effect(1, 1);
         if (stackSelectorLiteralRegex.test(word)) return effect(stackSelectorLiteralDepth(word), 1);
-        if (isPushToken(word)) return effect(0, 1);
+        if (randomDraw(word, definitionWords, localMarkWords) || isPushToken(word)) return effect(0, 1);
         if (swizzleRegex.test(word)) return effect(1, 1);
 
         if (word === "noop") return effect(0, 0);
@@ -867,6 +887,9 @@ define("bithero/stacksl", ["require", "vs/editor/editor.api"], function (require
             const variant = arityVariant(raw)
             const word = variant ? variant.base : raw
             const canonical = stackSLCanonicalWord(word)
+            const draw = randomDraw(word, definitionWords, localMarkWords)
+            if (draw) return stackslDoc("-- vec", draw + (/^[A-Z]/.test(rawWord)
+                    ? " Fixed per invocation." : " Draws again when input.w changes."))
 
             if (STACKSL_NUMBER_RANGE_RE.test(raw)) {
                     return stackslDoc("-- vec", "Push a vec4 range spread across four scalar values.")
@@ -1272,6 +1295,7 @@ define("bithero/stacksl", ["require", "vs/editor/editor.api"], function (require
             if (word === "|" || word === "]") return stackslEffect(0, 0, "modifier prefix")
             if (STACKSL_TOP_MODIFIER_RE.test(raw)) return stackslEffect(1, 1, raw.startsWith("]") ? "driven modifier" : "top modifier")
             if (STACKSL_STACK_SELECTOR_LITERAL_RE.test(raw)) return stackslEffect(stackSelectorLiteralDepth(raw), 1, "stack selector")
+            if (randomDraw(raw, definitionWords, localMarkWords)) return stackslEffect(0, 1, "random draw")
             if (isStackSLPushToken(raw)) return stackslEffect(0, 1, "push")
             if (STACKSL_SWIZZLE_RE.test(raw)) return stackslEffect(1, 1, "swizzle")
             if (STACKSL_EXTERNAL_WRITE_RE.test(rawWord || "")) return stackslEffect(1, 0, "host write")
