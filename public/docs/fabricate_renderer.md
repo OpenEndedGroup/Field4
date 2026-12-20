@@ -993,7 +993,8 @@ expect:
 ```
 
 And the reason to want it: the sun low over the field, every pillar and ring throwing a shadow
-tens of metres long, all from one map.
+tens of metres long, all from one map. Light this low grazes the floor, so this shot raises
+`crosslightBias` to 0.1 m; at the default 0.02 m the floor shadows itself in bands.
 
 <!--
 FIELD_TEST
@@ -1009,7 +1010,7 @@ expect:
   image:
     path: /tmp/docs-fabricate-crosslight-sunset-native.png
 -->
-```diffstatic_runner {data-lang=kotlin screenshot="assets/fabricate-crosslight-sunset.png" alt="the field of pillars at sunset from a low camera at the edge of the floor: a pale orange sky, the pillars' sunlit sides glowing orange, and every pillar and bronze ring casting a dark shadow tens of metres long across the floor" source-image="/tmp/docs-fabricate-crosslight-sunset-native.png" wait="60.0" timeout="300" execution="launch" embed=true graphics-context=true name="fabricate-crosslight-sunset" hidden=true fabricate-scene="crosslight-sunset"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fabricate-crosslight-sunset.png" alt="the field of pillars at sunset from a low camera inside it: a pale orange sky, the pillars' sunlit sides glowing orange, bronze rings standing on the floor, and their shadows stretched into long dark loops and bars that stream sideways across the floor" source-image="/tmp/docs-fabricate-crosslight-sunset-native.png" wait="60.0" timeout="300" execution="launch" embed=true graphics-context=true name="fabricate-crosslight-sunset" hidden=true fabricate-scene="crosslight-sunset"}
 ```
 
 The method is FirstFinal Studio's

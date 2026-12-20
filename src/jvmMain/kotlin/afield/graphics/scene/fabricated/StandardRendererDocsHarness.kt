@@ -512,18 +512,20 @@ object StandardRendererDocsHarness {
     ): File {
         val bundle = crosslightBundle(renderer)
         val png = captureScene(File(outputPath), bundle, renderer) {
-            // The sun a few degrees up behind the camera's right shoulder: every pillar's shadow
-            // runs tens of metres away across the floor, lit faces glowing orange.
-            bundle.scene.lightDirection.set(Vector3f(-0.42f, -0.12f, -0.90f).normalize())
+            // The sun about 11 degrees up, off to the side and a little behind: every ring's and
+            // pillar's shadow streams tens of metres across the floor.
+            bundle.scene.lightDirection.set(Vector3f(0.85f, -0.19f, 0.45f).normalize())
             bundle.scene.lightColor.set(1.0f, 0.55f, 0.26f)
             bundle.scene.lightIntensity = 5.5f
             bundle.scene.ambientColor.set(0.035f, 0.04f, 0.08f)
             bundle.scene.backgroundColor.set(0.95f, 0.55f, 0.32f)
-            bundle.scene.camera.at.set(27.0f, 2.2f, 8.0f)
-            bundle.scene.camera.target.set(-6.0f, 0.4f, -4.0f)
+            bundle.scene.camera.at.set(1.5f, 1.7f, -15.5f)
+            bundle.scene.camera.target.set(-1.0f, 0.9f, 2.0f)
             bundle.scene.crosslightDistance = 50f
             bundle.scene.crosslightKnee = 10f
             bundle.scene.crosslightReach = 60f
+            // Light this low grazes the floor: a larger bias keeps it from shadowing itself.
+            bundle.scene.crosslightBias = 0.1f
         }
         bundle.detachEverywhere()
         return png
