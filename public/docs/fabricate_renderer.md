@@ -895,8 +895,8 @@ Turn it on when you build the renderer:
 val bundle = StandardRenderer.build(renderer, StandardRenderer.Config(crosslightShadows = true))
 
 bundle.scene.lightDirection.set(Vector3f(-0.55f, -0.2f, -0.8f).normalize())
-bundle.scene.crosslightKnee = 12f      // metres the hull's apex sits behind the eye
-bundle.scene.crosslightDistance = 30f  // how far along the view it reaches
+bundle.scene.crosslightKnee = 12f // metres the hull's apex sits behind the eye
+bundle.scene.crosslightDistance = 30f // how far along the view it reaches
 
 // switch to the plain shadow map, same atlas
 bundle.scene.crosslight = false
