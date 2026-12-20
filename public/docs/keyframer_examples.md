@@ -1025,8 +1025,8 @@ Running the box reads the base file, folds in your edits, and recalls the result
 Unedited lanes follow the base file on each run. Keep the base file with the work, or use
 **As code to clipboard** for a snapshot that carries every lane in the source.
 
-To move from the live look rather than jump, replace `updateAndApply` with
-`updateAndAnimateTo(100)`. Use an empty key to move just the lanes you name:
+To fade smoothly into a look over 100 frames, replace `updateAndApply` with
+`updateAndAnimateTo(100)`. Start with an empty key to animate just the lanes you name:
 
 ```diffstatic {data-lang=kotlin}
 val look = keyframeScope.Key()
@@ -1036,10 +1036,10 @@ look.updateAndAnimateTo(100) {
 ```
 
 Run the box again halfway through with a different intensity. The next move starts from the
-intensity you have reached, not the previous destination. Other lanes keep moving. The call
-returns the destination immediately; the move takes 100 Field runloop frames, not necessarily
-100 displayed images. Zero frames applies immediately. Numbers and vectors interpolate;
-text and shader programs switch on the last frame by default.
+intensity you see now. Other lanes keep moving. The call returns the destination immediately,
+and the animation takes 100 ticks of Field’s runloop (which can differ from the number of rendered
+frames). Pass zero to apply the values immediately. Numbers and vectors interpolate.
+Text and shader programs switch on the last frame by default.
 
 While editing a look box, bring up completion inside `this["…"]` or `values["…"]`. Suggestions
 include the scope's lanes and their notes. The details pane shows the stored value when the key

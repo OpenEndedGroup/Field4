@@ -282,6 +282,11 @@
       "reviewed": "2026-12-16",
       "edited": true
     },
+    "public/docs/datalog.md": {
+      "blob": "46e4e3f6be4ebb7c6d1ba4baec13bcffcc8cd3c5",
+      "reviewed": "2026-12-21",
+      "edited": true
+    },
     "public/docs/davinci_resolve.md": {
       "blob": "5118a2a18163be5bb0da02227778b865987391c7",
       "reviewed": "2026-12-15",
@@ -333,8 +338,8 @@
       "edited": false
     },
     "public/docs/drawing_and_notation.md": {
-      "blob": "be8ae8912f48b25073f91b01d83b80a518e465e8",
-      "reviewed": "2026-12-16",
+      "blob": "cfa4d6ff21a6814b5d31f83272d2ae6e94b03fa0",
+      "reviewed": "2026-12-21",
       "edited": true
     },
     "public/docs/drawing_from_data.md": {
@@ -358,6 +363,11 @@
       "reviewed": "2026-12-16",
       "edited": true
     },
+    "public/docs/engraved_atlas.md": {
+      "blob": "d0d9dc2b24bc1c359918df4b9a8a7b4048b3ef54",
+      "reviewed": "2026-12-21",
+      "edited": true
+    },
     "public/docs/enigma.md": {
       "blob": "745890dcba35f772ade578b5c284fc6a67da71ac",
       "reviewed": "2026-12-16",
@@ -372,6 +382,11 @@
       "blob": "e4f98eae56a44eb4205cd78f43eab74d21bfd96f",
       "reviewed": "2026-12-10",
       "edited": false
+    },
+    "public/docs/explainer_cameras.md": {
+      "blob": "9d0941b098a82837c2150e23eec81bfc814d8706",
+      "reviewed": "2026-12-21",
+      "edited": true
     },
     "public/docs/explainer_lights.md": {
       "blob": "4d88462097f9b9505fe3446b0e07837eabbeb97c",
@@ -449,6 +464,11 @@
       "reviewed": "2026-12-16",
       "edited": true
     },
+    "public/docs/fline_examples.md": {
+      "blob": "eb2ef7899ac1476599f8d7f6d5a0a1df9c750235",
+      "reviewed": "2026-12-21",
+      "edited": true
+    },
     "public/docs/flow_matching.md": {
       "blob": "b335d265e6633788d8de10c1028fde36ef9b8a8a",
       "reviewed": "2026-12-16",
@@ -514,6 +534,11 @@
       "reviewed": "2026-12-16",
       "edited": false
     },
+    "public/docs/gpu_tech_demos.md": {
+      "blob": "e71312bd993f5574338c92fa461826d0c8ad7bea",
+      "reviewed": "2026-12-21",
+      "edited": true
+    },
     "public/docs/graph_connectivity_examples.md": {
       "blob": "aebb73808c3bb2e99d9867748899b30452b522e9",
       "reviewed": "2026-12-16",
@@ -527,6 +552,11 @@
     "public/docs/hinged_cubes.md": {
       "blob": "57614554f9889b7f2e9b7541a53786ec6db7bb35",
       "reviewed": "2026-12-20",
+      "edited": true
+    },
+    "public/docs/holder_dither.md": {
+      "blob": "a449ee68fa50c56325fa9b3b466eb79046773739",
+      "reviewed": "2026-12-21",
       "edited": true
     },
     "public/docs/imaging_examples.md": {
@@ -580,9 +610,9 @@
       "edited": true
     },
     "public/docs/keyframer_examples.md": {
-      "blob": "897a7a6d0c6017b71ef80ca6bfbf8957efa28e0e",
-      "reviewed": "2026-12-18",
-      "edited": false
+      "blob": "a1ed61f5443510a8625a2e35a6da500efc8e6d4f",
+      "reviewed": "2026-12-21",
+      "edited": true
     },
     "public/docs/kirigami.md": {
       "blob": "93e1ddf17ae9b754d3a0ddcaab7af455143b254f",
@@ -615,6 +645,11 @@
       "reviewed": "2026-12-18",
       "edited": true
     },
+    "public/docs/linear_algebra.md": {
+      "blob": "d6f41604875d8de4f8ed31975920336e1d0dcfee",
+      "reviewed": "2026-12-21",
+      "edited": true
+    },
     "public/docs/linear_algebra_api.md": {
       "blob": "e40731fa866876cd7b4c642876d2731ad48a2dff",
       "reviewed": "2026-12-18",
@@ -632,8 +667,8 @@
       "edited": true
     },
     "public/docs/logging.md": {
-      "blob": "1aaca7465d73211006b9e77deb14cd01f8d548ca",
-      "reviewed": "2026-12-20",
+      "blob": "81588e7246802538fd20746a2c9ecbb15643dd62",
+      "reviewed": "2026-12-21",
       "edited": false
     },
     "public/docs/lp_curves.md": {
@@ -677,14 +712,19 @@
       "edited": false
     },
     "public/docs/mesh_examples.md": {
-      "blob": "929d79b8a77df585cf0bd11941b7e470ff71ff9d",
-      "reviewed": "2026-12-12",
+      "blob": "ae9ab6f0a7229e58d3b0d34ba54d0aedeff54435",
+      "reviewed": "2026-12-21",
+      "edited": true
+    },
+    "public/docs/mobile_controllers.md": {
+      "blob": "c88df49c368479bbfe4a4f6ce69044b1e87d303f",
+      "reviewed": "2026-12-21",
       "edited": true
     },
     "public/docs/mojo.md": {
-      "blob": "9520e1c11dae377e44a32f1dc9945b6b2940f14f",
-      "reviewed": "2026-12-20",
-      "edited": true
+      "blob": "8a3c37afd3715335f3644dc01f2258c6a88eecc6",
+      "reviewed": "2026-12-21",
+      "edited": false
     },
     "public/docs/morpho_search.md": {
       "blob": "fd745324418b6bf4c43d5beb0b8c2facecb34f22",
@@ -757,8 +797,8 @@
       "edited": false
     },
     "public/docs/optimal_transport.md": {
-      "blob": "beca83da42a9aff31f5a6f4425c7bc40fd95d850",
-      "reviewed": "2026-12-17",
+      "blob": "488bd503487e48ec2d7f7546c71b2b03117eabfe",
+      "reviewed": "2026-12-21",
       "edited": true
     },
     "public/docs/orca.md": {
@@ -845,6 +885,11 @@
       "blob": "1ad87adf705e8ed8935b7a623a983f2629b15c2b",
       "reviewed": "2026-12-17",
       "edited": false
+    },
+    "public/docs/physics.md": {
+      "blob": "ef06883918234136bacf40f09d7517f6d40e95a7",
+      "reviewed": "2026-12-21",
+      "edited": true
     },
     "public/docs/pinwheel_calculator.md": {
       "blob": "50f463e14db02607c12511c7ff701593e01214b9",
@@ -961,6 +1006,11 @@
       "reviewed": "2026-12-17",
       "edited": false
     },
+    "public/docs/rhino_files.md": {
+      "blob": "f3f6caa54ac96b63c7b2672c382000c2f3960f2a",
+      "reviewed": "2026-12-21",
+      "edited": true
+    },
     "public/docs/routines.md": {
       "blob": "d14c7f692ea92802f7e4571a2bf4d02b03f5439c",
       "reviewed": "2026-12-16",
@@ -1004,6 +1054,11 @@
     "public/docs/solid_conversation.md": {
       "blob": "1df2fceaa16c9ec715df01018c8038c48371485e",
       "reviewed": "2026-12-18",
+      "edited": true
+    },
+    "public/docs/solid_notation.md": {
+      "blob": "f30d6f7f0cfd41826288182e41cb0ef0dbed4a19",
+      "reviewed": "2026-12-21",
       "edited": true
     },
     "public/docs/solidcraft.md": {
@@ -1064,6 +1119,11 @@
     "public/docs/stacksl_evolve.md": {
       "blob": "b680ac2eda733aba560793efad033c27d89d6c2f",
       "reviewed": "2026-12-17",
+      "edited": true
+    },
+    "public/docs/stacksl_examples.md": {
+      "blob": "8a6b29400b43008d583a0b4f3b6a62c566d5f1fe",
+      "reviewed": "2026-12-21",
       "edited": true
     },
     "public/docs/stacksl_intervals.md": {
@@ -1217,9 +1277,19 @@
       "reviewed": "2026-12-17",
       "edited": true
     },
+    "public/docs/visualizers.md": {
+      "blob": "ef364f31a2db1c78f5cd7f045a267a1e5bfddd6f",
+      "reviewed": "2026-12-21",
+      "edited": true
+    },
     "public/docs/voice.md": {
       "blob": "3a21ccd94894c7de74b37235f3ea75ec17d827f0",
       "reviewed": "2026-12-20",
+      "edited": true
+    },
+    "public/docs/walk_on_spheres.md": {
+      "blob": "669c8aef6df858ed3c26eb31a69cea1d84042032",
+      "reviewed": "2026-12-21",
       "edited": true
     },
     "public/docs/web.md": {

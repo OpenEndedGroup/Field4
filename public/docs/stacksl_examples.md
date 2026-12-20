@@ -1090,10 +1090,9 @@ one a person opened. A number stored under a name says that name first
 literal stored in `>probe`, or the `: name … ;` definition it is written in).
 The track runs −1..2 for a number between 0 and 1, about sixty-four times further
 for a whole number such as a pixel count, and eight times further for any other.
-It never clamps: click the value, type any finite number past either end, and the
-track widens to it; NaN and infinity are refused. ++shift++-drag a slider to push
+Click the value and type any finite number past either end. The track widens to include it. ++shift++-drag a slider to push
 its number by a factor instead: each 200 pixels to the right about doubles it,
-left halves it, it crosses zero, and it has no end. Dragging a slider writes the block, so the window redraws
+left halves it. You can cross zero and keep dragging past the end of the track. Dragging a slider writes the block, so the window redraws
 with your whole shader, the host's own part included. Clicking a label selects
 the number where it sits inside the Kotlin string. **Keep these numbers** writes
 what you see back into that string, and **Reset** puts the literals back. Keys
@@ -1243,9 +1242,9 @@ ui.pause(800)
 
 ## Population statistics
 
-In a compute, vertex, fragment, mesh or task shader, StackSL can compare a value with every value
-the same expression took on the previous frame. A threshold, a contrast or a colour map then sets itself from the data instead of
-from a number you chose, and keeps setting itself as the data changes. This paints the top quarter
+In a compute, vertex, fragment, mesh or task shader, StackSL can compare each value with the
+population of values the expression took on the previous frame. Use that to set a threshold,
+contrast or colour map that adapts as the data changes. This paints the top quarter
 of whatever arrives white:
 
 ```diffstatic {data-lang=stacksl}
@@ -1271,7 +1270,7 @@ float s = signal(vec4(uv, 0.0, t)).x * shape.x + shape.y; // shape changes at fr
 vec4 c = pixel(vec4(uv, s, t));
 ```
 
-The whole box, shader and Kotlin, is `public/docs/assets/transcripts/stacksl_population_strips.yaml`.
+The [whole transcript](https://github.com/OpenEndedGroup/Field4/blob/main/public/docs/assets/transcripts/stacksl_population_strips.yaml) contains the shader and the Kotlin that drives it.
 
 ### A threshold that finds itself
 
@@ -1291,7 +1290,7 @@ black white input .z>p75 select
 // The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
 ```
 
-The fixed threshold paints 21% of the pixels white before the change and none after it, for good.
+The fixed threshold paints 21% of the pixels white before the change and none in the frames after it.
 The percentile is wrong for one frame, the one that still compares with the old field's
 statistics, and from the next frame it paints about a quarter of the new field white again, and
 holds it there. The percentile is read from a sample of the same pixels every frame, so once the
@@ -1325,8 +1324,9 @@ and `pcount` do not wander at all.
 
 ### Colours that spread themselves evenly
 
-`rank` is where a value falls among last frame's values, from 0 to 1. Fed to a colour map it uses
-every colour equally, whatever shape the distribution has: histogram equalisation in one word. The
+`rank` is where a value falls among last frame’s values, from 0 to 1. Feed that to a colour map
+and the colours spread across the range, whatever the original distribution. It is histogram
+equalisation in one word. The
 top row maps `s` straight onto the palette:
 
 ```diffstatic {data-lang=stacksl}
@@ -1349,15 +1349,14 @@ frame that still uses the old ranks, then uses the whole palette again, from dee
 ### Rarity, and values past the end
 
 `rank` squeezes everything unusual into the last few hundredths below 1, and `zscore` knows only two
-numbers about the population. Six more words measure a value against the whole distribution in
-other ways:
+numbers about the population. Six more words can bring out rare values or scale by the quartiles.
 
 - `surprise` is how many bits of surprise a value this high carries: `-log2` of the share of last
   frame's values at or above it. It is 1 at the median, 2 at `p75` and 3.3 at `p90`, and every
   halving of rarity adds a bit, so `input length surprise 4 >` picks out the rarest sixteenth
   however the values are spread. `lowsurprise` is the same for low values and `tailsurprise` for
-  either. The sketch is drawn from about two thousand values, so it cannot tell one in a thousand
-  from one in a million, and the surprises stop at 9 bits (8 for `tailsurprise`).
+  either. With a sketch of about two thousand values, both a one-in-a-thousand and a one-in-a-million
+  event are rare enough to reach the upper limit of 9 bits (8 for `tailsurprise`).
 - `gaussrank` sends the rank through the inverse normal CDF, so it comes out as a standard normal,
   whatever shape the values have, out to about ±2.9.
 - `rzscore` measures a value from the median in units of the interquartile range, scaled to agree
@@ -1447,8 +1446,8 @@ in Kotlin.
 
 ### Settling: the sample, the half-life and the deadband
 
-The percentiles and `rank` are read from a sketch drawn from a sample of about 2,048 of the
-recorded values, eight for each of its 256 centroids. Which values are in the sample is decided by a
+The percentiles and `rank` use a compact summary of the distribution (a quantile sketch),
+formed from a sample of about 2,048 values, eight for each of its 256 centroids. Which values are in the sample is decided by a
 hash of each invocation's id (its global invocation id, its vertex index or its pixel), so it is the
 same invocations every frame. Percentiles of values that hold still therefore hold still exactly,
 and their error, about a percentile point at the quartiles, is the same error frame after frame.
@@ -1462,15 +1461,15 @@ stats.sketchDeadband = 2.0 // leave the percentiles alone until they move 2 stan
 stats.strobeFrames = 4 // record a quarter of the invocations a frame; publish every 4 frames
 ```
 
-`sketchHalfLife` blends each new sketch into the last, an average of quantile curves that is
-itself a quantile curve, so the cutoff holds still and follows a change that many frames late. The
+`sketchHalfLife` blends each new sketch into the last. The average of quantile curves is itself
+a quantile curve. Set the half-life in publications (normally frames) to control how quickly the
+cutoff responds to a change. The
 exact statistics are never smoothed.
 
 `sketchDeadband` measures how far each new curve is from the published one, in standard errors of a
 quantile read from the sample, so about 1 when only sampling noise moved it. Within the band the
 published percentiles stand, unchanged; past three times the band the new ones replace them at
-once; in between they blend in at the half-life, or replace them when there is none. The result is
-stillness broken by decisive changes rather than everything arriving late. On 100,000 values that
+once; in between they blend in at the half-life, or replace them when there is none. Use this to keep a steady cutoff that still responds quickly to a large change. On 100,000 values that
 held still but had fresh noise of ±0.05 added every frame, p75 behaved like this over 180 frames:
 
 <div class="field-data-table" markdown>
@@ -1478,7 +1477,7 @@ held still but had fresh noise of ±0.05 added every frame, p75 behaved like thi
 | Setting | How far p75 wandered (standard deviation) |
 | --- | --- |
 | neither | 0.0029 |
-| `sketchHalfLife = 3.0` | 0.0010, and a real change arrives three frames late |
+| `sketchHalfLife = 3.0` | 0.0010, and halfway to a new stable value after three publications |
 | `sketchDeadband = 2.0` | 0: the same value on all 180 frames |
 
 </div>
@@ -1624,10 +1623,9 @@ keeps drawing its previous program.
 
 ## State from frame to frame
 
-Population words compare an invocation with all the others, but every frame they start again from
-nothing. A box with a state block lets each invocation keep values of its own from one frame to the
-next, so a particle that has turned white can stay white, and a pixel can fade instead of switching
-off:
+To let a particle stay white after its speed falls below a threshold, or to fade a pixel gradually,
+give each invocation a memory of its own. A box with a state block keeps those values from one
+frame to the next:
 
 ```diffstatic {data-lang=stacksl}
 black white input z rank 0.8 0.7 latch select
@@ -1735,9 +1733,9 @@ whoever takes it next.
 
 ### From plain GLSL
 
-The block is not StackSL's alone. A compute, vertex, fragment, mesh or task shader in the same box
-reaches it with `#include "fieldState"`, then reads a register by name with `fieldStateGet(name)`,
-which gives what this invocation set last frame (zero at first), and keeps a value for the next frame
+Use the state block directly from a compute, vertex, fragment, mesh or task shader in the same
+box with `#include "fieldState"`. Read a register by name with `fieldStateGet(name)`,
+which gives what this invocation set last frame (zero at first), and keep a value for the next frame
 with `fieldStateSet(name, v)`. Here each particle smooths its own speed over about a second and keeps
 a glow that fades after it was last fast:
 
@@ -1833,8 +1831,7 @@ white 0.5..2.0.R@1 0.5 * *
 ```
 
 Random words combine with the [population statistics](#population-statistics) and with [state from
-frame to frame](#state-from-frame-to-frame). `1.R .>p90` lights exactly a tenth of the particles, the
-same tenth every frame. `rand 0.1 0.1 follow` is a random signal per particle, smoothed over frames.
+frame to frame](#state-from-frame-to-frame). `1.R .>p90` lights about a tenth of the particles, the same group every frame when the population is stable. `rand 0.1 0.1 follow` is a random signal per particle, smoothed over frames.
 `input length pdraw` gives each particle a speed drawn from the speeds all the particles had last
 frame.
 
@@ -2029,8 +2026,8 @@ five `fbm` octaves are unrolled and every constant is folded in. Printed with
 `residual.toGlsl()` it is an ordinary fragment shader; the tests read it back and
 render it again to check that nothing was lost in printing.
 
-Run on one core at 96 by 96, the residual is faster, but not by much (the
-measurement is `GlslPartialEvaluatorMeasurements`, run with `./gradlew jvmMeasurements`):
+Here are the render times on one core at 96 by 96, with speedups of 1.2× to 1.7×
+(`GlslPartialEvaluatorMeasurements`, run with `./gradlew jvmMeasurements`):
 
 | program | interpreter | residual | speedup |
 |---|---|---|---|
@@ -2044,8 +2041,7 @@ those turn out to be the smaller part of its cost. The residual writes `+ - * /`
 pixel to pixel, but the builtins (`fract`, `dot`, `mix`) still make a new value
 each time, and that is most of what remains.
 
-The specializer refuses, rather than approximates, what it cannot make
-straight-line: a loop whose bound depends on the pixel, an array index that
+The specializer reports an error for these operations: a loop whose bound depends on the pixel, an array index that
 depends on the pixel, and a `discard` or `return` inside a branch on the pixel.
 None of the gallery programs uses any of these. A branch on the pixel becomes a
 select (`c ? a : b`).

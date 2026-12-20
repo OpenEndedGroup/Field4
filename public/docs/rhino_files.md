@@ -19,8 +19,9 @@ through McNeel's own openNURBS library and hands it back in Field's terms.
 `rhino(model)` draws what Rhino shows and lists what it hides: an object on a switched-off layer is
 in the viewer's Parts list, unticked, under the same layer path it has in Rhino. Meshes are shaded
 in the colour Rhino gives them (by layer, by object, by material, or from the block they sit in) and
-outlined with their Brep edges rather than their facets. Text is set as outlines lying in its own
-plane at its own height, so a label written on a wall stays on the wall as you orbit.
+outlined along their Brep (boundary representation) edges where present. Text
+is drawn as outlines in its original plane and at its original height, so a label written on a wall
+stays on the wall as you orbit.
 
 ## A sample with one of everything
 
@@ -51,7 +52,7 @@ dir.deleteRecursively()
 
 ## What comes back
 
-Object by object:
+What you can do with an object in Field depends on how it was represented in the Rhino file.
 
 <div data-code-lang="kotlin" markdown>
 
@@ -59,7 +60,7 @@ Object by object:
 | --- | --- | --- |
 | mesh | `RhinoMesh`, its quads split into triangles, with its vertex normals and (linear) vertex colours | yes |
 | Brep, extrusion | `RhinoMesh` from the render mesh Rhino saved, or tessellated from its NURBS surfaces where there is none, plus its edges as an `FLine` | Rhino's mesh, or vertices on the exact surface |
-| SubD | `RhinoMesh` on its limit surface, subdivided `subdLevel` times | vertices on the limit surface |
+| SubD (subdivision surface) | `RhinoMesh` on its limit surface, subdivided `subdLevel` times | vertices on the limit surface |
 | line, polyline, polycurve, NURBS curve | `RhinoCurve` with an `FLine` | lines and polynomial spans up to cubic, yes; arcs and other rational spans within 10⁻⁵ of the curve's size, flagged `approximated` |
 | hatch | `RhinoCurve` with `isHatch`, its boundary loops filled | as curves |
 | text | `RhinoText`: string, plane, capital height, alignment; `toFLines()` sets it | the font is Field's, not the file's |
@@ -75,8 +76,8 @@ edge as `FLine`s, and `model.on("Hull")` the objects on a layer and the layers i
 
 ## Leaving layers out
 
-`rhino(model)` takes an `include` filter. Construction geometry that Rhino shows but you do not
-want in the picture goes with one line:
+`rhino(model)` takes an `include` filter. For instance, leave out the construction geometry when
+you draw the model:
 
 ```diffstatic {data-lang=kotlin}
 three { rhino(model, include = { it.layer?.path != "Construction" }) }
@@ -88,8 +89,8 @@ brings the model up to fill the view. `hiddenLayers = false` drops what Rhino hi
 
 ## Writing a .3dm for Rhino
 
-Geometry made in Field goes the other way with `Rhino3dm.save`. Give it a file and a unit, and
-inside the block declare layers and put meshes, `FLine`s, NURBS curves, points and text on them.
+To take your own geometry into Rhino, use `Rhino3dm.save`. Give it a file and a unit. Inside
+the block declare layers and put meshes, `FLine`s, NURBS curves, points and text on them.
 Rhino opens the file as it would one of its own, with the layer tree, colours and names intact.
 
 This box grows a ring of twisted ribbons, each a spine curve and a strip of triangles under it,
@@ -206,11 +207,10 @@ Rhino saves a render mesh with each Brep face unless you choose *Save Small*. Wh
 none, `Rhino3dm.load` makes one from the face's exact NURBS surface and its trim curves, so a file
 saved small still comes back shaded. SubD objects come back the same way, as their limit surface.
 
-The example below writes such a file — a sphere, a capped cylinder, a plate with a hole, a box
-saved with its mesh and one without, and a smooth and a creased SubD box, none of them carrying a
-render mesh but the first box — and draws it twice. First, read with
-`meshing = RhinoBrepMeshing.SAVED`, the way Rhino's saved meshes alone would give it: only the
-box that has one is shaded, the rest are their edges. Then read with the default.
+To see the difference, write a file with a sphere, a capped cylinder, a plate with a hole, two
+boxes and two SubD boxes (one smooth, one creased). Only the first box has a saved render mesh.
+Read it once with `meshing = RhinoBrepMeshing.SAVED`, where only that box appears shaded, then
+read it again with the default setting and let Field build the remaining meshes.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/rhino_files/save_small.png" wait="12.0" capture="box" open-outputs="true" padding="20" requires="opennurbs" name="save_small"}
 :::static
@@ -262,9 +262,9 @@ A SubD is subdivided `subdLevel` times (3 unless you say otherwise; each level m
 the triangles) by openNURBS's own Catmull-Clark rules, and each vertex is moved onto the limit
 surface. Creased edges stay creased. `RhinoMesh.subdLevel` is set on those.
 
-Rhino's own meshes and these are not the same triangles: Rhino's render mesh settings decide its
-density, and a tessellation here follows `tolerance`. For measuring, `EVALUATE` gives every Brep the
-same treatment.
+Rhino’s render mesh settings determine the density of a saved mesh. Field’s tessellator uses
+`tolerance`. If you are measuring a whole model, use `EVALUATE` to tessellate each Brep to the
+same tolerance.
 
 ## Writing a file and reading it back
 
@@ -414,7 +414,7 @@ What the readout shows:
 
 ## Building the reader
 
-The reader and the writer are one optional native library. Build it once with `./gradlew buildOpenNurbsNative`
+Reading and writing Rhino files requires the optional openNURBS native library. Build it once with `./gradlew buildOpenNurbsNative`
 (it needs `cmake`, and the network the first time), or pick it from the optional extras when you
 first set Field up. `Rhino3dm.describe()` says whether Field found it.
 

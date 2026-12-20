@@ -127,9 +127,9 @@ cross-section at every resolution, and is wrong in a different way instead.
 
 ## Two lowerings of one source
 
-There are two ways to turn a `SolidExpr` into geometry. `toScalarField()` makes a distance field
-and marches it; `exactSolid()` hands the tree to [Manifold](manifold.md), which does exact CSG.
-Each can do things the other cannot, so pick by what you are going to do next:
+There are two ways to turn a `SolidExpr` into geometry. Use `toScalarField()` to get a distance
+field for marching cubes, or `exactSolid()` to hand the tree to [Manifold](manifold.md) for exact
+CSG. Pick the one that gives you the geometry you need next.
 
 <div class="field-data-table" markdown>
 
@@ -362,7 +362,7 @@ mirror image, for the price of a single evaluation. `profile.folded(degrees)` fo
 through the origin at that angle, and `hexFolded()` stacks four folds so that whatever sits in the
 wedge around +y repeats six times round a hexagon.
 
-The Koch snowflake shows what this buys. Every level is the hexagram plus six copies of the level
+Try a Koch snowflake to see what happens to the size of the program. Every level is the hexagram plus six copies of the level
 before, shrunk to a third and put at the hexagon's corners. Write the six copies as a union and the
 expression grows six-fold per level. Fold the plane and keep a single copy, and each level adds the same
 eight nodes:
@@ -467,7 +467,7 @@ families of bars with `mod`. It costs O(1) per level as well, but its gradient w
 
 ## Folds and repeats in 3D {#folds-and-repeats-in-3d}
 
-The same two tricks work on solids. `solid.folded(nx, ny, nz, offset)` folds space across the plane
+In three dimensions you can fold across a plane or repeat a solid. `solid.folded(nx, ny, nz, offset)` folds space across the plane
 `n·p = offset`, reflecting the side the normal points to onto the other before the child is asked.
 `octantFolded()` is three of them, `p → (|x|, |y|, |z|)`, and `tetraFolded()` folds by the three
 mirror planes of a tetrahedron.
@@ -528,7 +528,8 @@ found the inside (the naive field decides inside), and the field's slope never e
 are bounds, not exact distances: the cuts are `Difference`s and the tetrahedron is an intersection
 of planes, so the emitter's step scale is 0.7.
 
-Both sphere-traced on the GPU through `toRaymarchFragment()`, the Menger sponge at level 3:
+Raymarch both solids on the GPU through `toRaymarchFragment()`. Here is the Menger sponge
+at level 3:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/menger_gpu.png" alt="A level-3 Menger sponge sphere-traced in a native render window: a pale grey cube seen from above and to one side, each face pierced by one large square hole, eight smaller ones around it and a grid of tiny ones, with the tunnels behind them visible through the holes" wait="4" timeout="120" capture="native-window" native-wait-frames="4" trim-native=true max-width=1600 graphics-context=true embed=true name="menger-gpu"}
 import afield.lang.solidsl.*
@@ -992,10 +993,9 @@ reported rather than thrown, because a legitimately dead parameter is a fine thi
 vector — a fit over six holes where one is genuinely irrelevant — and it is the *unexpectedly* dead
 one that looks like a success.
 
-When it names one you did not expect, change the model or the seed, not the optimiser. A small
-random nudge or a restart from nearby does not help: the swallowed sphere's gradient is zero over a
-whole region of seeds, not at one unlucky point, so a nudged seed is just as dead. What works is
-giving the parameter somewhere to be nearest. Blend instead of taking a hard `min` (the
+When it names a parameter you expected to move, try changing the model or seeding it differently.
+The swallowed sphere’s gradient is zero over a whole region, so a random nudge or restart from
+nearby is unlikely to help. Give the sphere some points where it is the closest feature. Blend instead of taking a hard `min` (the
 `smoothUnion` above, whose blend passes some derivative to both children), or seed the parameter
 where its child reaches the surface: the cube above that never moved from `0.40` inside a bar of
 radius `0.55` is the same parameter that the fit above, seeded at `1.35`, carried to `0.855279`.
@@ -1167,15 +1167,14 @@ threeGrid(
 
 The printed errors show what the noise costs. `left` comes back at `0.352059` and `middle` at
 `0.500569`, errors of `+0.0021` and `+0.0006`: larger than the clean run's `4e-4`, still a
-fraction of the `0.02` jitter, because two thousand points average it out. `right` is `0.200000` again. Noise makes the parts of the shape you can see a little less
-certain; it does nothing for the part you cannot.
+fraction of the `0.02` jitter, because two thousand points average it out. `right` is `0.200000` again. The noise makes the fit a little less certain on the visible lobes. The hidden lobe is still
+underdetermined.
 
 ### Recovering the program {#recovering-the-program}
 
-`fitParameters` tunes the numbers in a program you wrote. It can't add a hole your program doesn't
-have, drop a boss it has one too many of, or decide the part is a turning rather than a block.
-`searchProgram` handles that discrete half: give it a `SolidSamples` and it returns a
-construction program, made of blocks, Z cylinders, extruded polygon prisms and revolved polygon
+`fitParameters` tunes the numbers in a program you wrote. If you want Field to choose the
+construction itself, including where to put a hole or whether to add a cylinder or a block,
+use `searchProgram`. Give it a `SolidSamples` and it returns a construction program made of blocks, Z cylinders, extruded polygon prisms and revolved polygon
 profiles, all joined and then cut. You get the program back as box code.
 
 Here are the four parts this section recovers, and under each one what the search is given: 900
@@ -1252,12 +1251,14 @@ paper publishes no code, so this implementation follows its description:
    [What makes a parameter refuse to move](#what-makes-a-parameter-refuse-to-move)): taking it out
    changes nothing.
 
-Fitness is minus the banded mean squared distance, measured in units of the target's own. Two costs
+Fitness starts with the negative mean squared difference between the two distance fields, with
+both fields clamped to a band around the surface. The score divides this by the mean square of
+the clamped target distances. Two costs
 are subtracted from it: a small one per feature, and one for any feature that reaches outside the
 part's bounds. The second is what stops the search from trimming a body with a cut ten times the
 size of the part.
 
-Sample the target near its surface with `sampleSurfaceField`, not uniformly with `sampleField`:
+Start with `sampleSurfaceField` to give the search more points near the target’s surface.
 
 ```diffstatic {data-lang=kotlin}
 val target = part.sampleSurfaceField(count = 900, seed = 3) // the search sees only this
@@ -1268,14 +1269,14 @@ result.best.toExpr() // an ordinary SolidExpr
 result.best.toCode() // the same program as box code
 ```
 
-Uniform samples spend almost nothing on a small feature. A 0.22 radius hole through a 0.3 plate
+Uniform sampling gives very few points to small features. A 0.22 radius hole through a 0.3 plate
 holds about five of 1200 uniform points, so the true three-feature bracket scores worse than the
 same bracket without its hole: -0.0120 against -0.0104. A search on that objective stops at the
 second generation, and it is right to stop. `sampleSurfaceField` puts 70% of its points within 6%
 of the part's size of the surface. On those samples the true bracket scores -0.0120 and the bracket
 without its hole scores -0.0254, so the hole is worth finding.
 
-The result to look at is the program, not the picture. Below, each part is written as a
+Compare the programs in the table below. Each part is written as a
 `SolidProgram` (the same feature vocabulary the search uses: `SolidFeature.block`, `cylinder`,
 `prism` and `revolve`, with `.cut()` for a subtraction), turned into a solid, and sampled.
 The search sees only those samples. Both columns are printed by the same `toCode()`, on the left
@@ -1353,7 +1354,8 @@ through a plate has no single right length.
 The turned part comes back as one revolve whose profile starts at the bore's radius, 0.2, rather
 than a revolve from the axis minus a bore. That is a shorter program, and it is exactly the same
 solid, because a revolve of a profile that stays 0.2 away from the axis already has the bore in it.
-The IoU on each row is the evidence that these programs make the right solid.
+Each row reports IoU (intersection over union), a sampled estimate of the volume shared by
+the two solids divided by the volume occupied by either. The four examples score 0.999 or better.
 
 The JVM test `SolidSLProgramSearchTest` pins each of these four structures exactly. The bracket and the
 plate need 14 generations; the nut and the turned part are right at generation zero, because a
@@ -1361,8 +1363,7 @@ detector proposes them whole.
 
 The bracket shows how the search gets there. These are the best programs at generation zero and at
 every generation where the program's structure changed, each with its fitness and its solid.
-`result.steps` picks them out; a generation that only nudges a number is skipped. The route
-is not a straight line. Generation zero is a tall block with a large cylinder carving out the L.
+`result.steps` picks them out; a generation that only nudges a number is skipped. Generation zero is a tall block with a large cylinder carving out the L.
 Generation 3 adds the hole to that. Generation 6 drops both for two blocks, which fit better even
 without the hole. Generation 8 cuts the hole into the two-block version:
 
@@ -1462,14 +1463,13 @@ threeGrid(
 
 ![Two rows of four grey solids. Top row, generation one: two L-shaped brackets without a hole, then two rounded shapes, a disc pared by a cut, each with a flat wall on one side. Bottom row, generation fourteen: an L-bracket with a round hole through its base, an L without the hole, a second L with the hole, and another L without it](assets/solid_notation/structure_population.png)
 
-What it still gets wrong:
+When searching for your own parts, three limitations are worth keeping in mind.
 
 - **Fewer generations miss small features.** At 600 samples and 8 generations the bracket comes
   back without its hole on all three seeds tried, and on one seed the plate comes back with a bar
   across both bosses instead of two bosses.
 - **Uniform samples miss small features at any budget**, for the reason above.
-- **The vocabulary is Z-aligned.** A hole drilled along X, a chamfer or a fillet has no feature to
-  be.
+- **The vocabulary is Z-aligned.** An X-aligned hole, chamfer or fillet cannot be expressed in the current search vocabulary.
 
 The search runs for 5 to 15 seconds per part, and nearly all of that time goes to the gradient
 fits. In a box it draws a progress bar that moves with each fit and names the generation, the best

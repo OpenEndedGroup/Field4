@@ -508,7 +508,8 @@ about a fact that is not there points you at `#whynot`, which is where you wante
 
 ## A session AI4 keeps
 
-AI4 gets the same model as a tool, `DatalogSessionRequest`, and keeps it for the length of a chat.
+Ask AI4 a series of related questions about your document and it can keep a Datalog model around
+for the length of the conversation, using the tool `DatalogSessionRequest`.
 The document relations above are read again on every call, with two more from each box's last
 run: `ran(Id, ok)` or `ran(Id, failed)`, and `error(Id, Text)` for a failed one. Rules and facts
 the agent asserts stay until it retracts them. So a relation defined to answer the first question
@@ -516,7 +517,7 @@ is still there for the second, and its rows follow the document. A box connected
 questions shows up in the second answer without the rule being asserted again.
 
 The operations are `assert`, `retract`, `query`, `why` (a derivation, or the narrowing walk when the
-fact does not hold), `relations` (what is kept, with how many rows each has now) and `reset`. An
+fact does not hold), `relations` (names of the stored relations and their current row counts) and `reset`. An
 assert that would leave the program unsafe or unstratifiable is refused and the session stays as
 it was. Retracting a rule takes what it derived with it. Each chat focused on a box has its own
 session, and the document chat has one more.
@@ -528,13 +529,13 @@ Their agents reused a kept relation in 179 of 180 cases, and agents working in S
 on each call rather than maintaining it incrementally. For a document's few hundred boxes that
 takes milliseconds.
 
-Measured in Field it has not yet paid for itself. Four related questions about a document were
-asked in one conversation, through `agent-task` on OpenAI `gpt-6.1-sol`, with the tool offered and
-with it withheld (`--withhold DatalogSessionRequest`). Each document is a tree under `loader` and a
-second root. The 400 and 1000 box documents are mostly text frames, because a code box starts its
+Keeping a session carries a cost as well. Here are the round and token counts for four related
+questions about a document asked in one conversation, through `agent-task` on OpenAI
+`gpt-6.1-sol`, with the tool offered and with it withheld (`--withhold DatalogSessionRequest`).
+Each document is a tree under `loader` and a second root. The 400 and 1000 box documents are mostly text frames, because a code box starts its
 own Kotlin REPL and about 250 of them filled Field's 8 GB heap.
 
-| document | arm | rounds | input tokens | output tokens |
+| document | tool | rounds | input tokens | output tokens |
 | --- | --- | --- | --- | --- |
 | 9 boxes | session | 8, 8 | 216k, 215k | 600, 605 |
 | 9 boxes | withheld | 4, 3 | 143k, 123k | 232, 206 |
@@ -549,8 +550,7 @@ Every run answered every question correctly. With the session the model defined 
 and named it again in most later queries. Without it, the model used `ListBoxesRequest`, from 60
 boxes on together with a [tool program](ai4_tools.md#many-calls-at-once) that walks the listing in
 JavaScript, which is the Python agent of the paper. Only at 1000 boxes did the session use fewer
-input tokens, and only in one of the two pairs. So the tool is deferred: a chat sees its name and
-loads it when a question needs it. These are a few runs on one model, on questions chosen to need
+input tokens, and only in one of the two pairs. AI4 therefore keeps the tool available by name and loads it when a question needs it. These are a few runs on one model, on questions chosen to need
 recursion.
 
 [Keeping a Datalog session](ai4_tools.md#keeping-a-datalog-session) shows the calls and what they
@@ -734,15 +734,16 @@ reported as not in the model, and no directive is ever run for a note — see
 
 ## Allocating registers
 
-Let's use Datalog to allocate a compiler's registers. First we find where each variable is live,
-a fixpoint the language is well suited to. Then we allocate registers with a linear scan, making
-one decision per instruction. That's harder: Datalog has no loops. Max Bernstein and Yannis
+Let’s use Datalog to allocate a compiler’s registers. First we find where the value of each
+variable will be needed again (where it is *live*). That calls for a fixpoint, repeating
+the rules until no new facts emerge. Then we allocate registers with a linear scan,
+making one decision per instruction. That’s harder, since Datalog has no imperative loops. Max Bernstein and Yannis
 Smaragdakis wrote both halves in Soufflé ([Linear scan register allocation in
 Datalog](https://bernsteinbear.com/blog/lsra-datalog/)); this section rewrites their program for
 Field's engine and draws what each half derives.
 
 The input is the example from Wimmer and Franz's 2010 paper, as the post encodes it: seventeen
-instructions numbered so that every use comes before the definition it reads, a loop from
+instructions, with each definition numbered before its uses, a loop from
 instruction 12 back to 3, and two registers for seven variables. Instructions are facts. The rules
 find the basic blocks, run liveness backwards over the flow, and turn each variable's live
 instructions into one interval:
@@ -906,8 +907,9 @@ println("${heads.size} blocks, ${vars.size} intervals")
 lines(out, w = 720.0, h = 340.0, fitToSize = true)
 ```
 
-Liveness is three rules. A variable is live on entry to an instruction that uses it, or live on
-exit from one that does not define it; it is live on exit if it is live on entry to any successor.
+Three rules describe liveness. A variable is live on entry to an instruction if the instruction uses
+it, or if it is live on exit from that instruction and the instruction does not redefine it. It is
+live on exit if it is live on entry to any successor.
 Those are mutually recursive, and the engine runs them until nothing changes. Then `min` and `max`
 read off the interval, which is only allowed because liveness is finished by the time the
 aggregate looks at it. The dots are `live_in`. `r10` is live all the way round the loop, because
@@ -917,7 +919,7 @@ up for its speed.
 
 ### The answer arrives a round at a time
 
-The fixpoint is not one step. Each round adds the facts that follow from the last round's, so
+Watch the fixpoint develop round by round. Each round adds the facts that follow from the last, so
 liveness walks backwards from each use one instruction per round, and round the loop again for the
 variables that cross it. The engine records the round each fact first appeared in, and colouring
 `live_in` by it shows the walk:
@@ -1069,7 +1071,7 @@ post-order". That is Datalog at its best.
 
 ### Linear scan, one instruction at a time
 
-Linear scan is where it strains. The algorithm walks the instructions in order with a set of
+Now try doing linear scan in Datalog. The algorithm walks the instructions in order with a set of
 registers. At each instruction, a register whose interval has ended is freed. At each definition
 the new interval needs a register: take a free one, and if there is none, spill whichever interval,
 the new one included, ends last.
@@ -1467,11 +1469,10 @@ came from folding register 1 into the winner over register 0, which was `r10` ag
 the two: the same end, and `r12` started later. The fold is the `forall`, and the proof shows it
 working one register at a time.
 
-What the exercise shows about Datalog: liveness and intervals are shorter than they would be in
-Kotlin, and say what they mean. The scan is longer, and it is a simulation of a loop written as
-relations over time, with a fold for `forall` and placeholders for empty registers. It works, the
-proofs are real, and the cost is that every one of the seventeen states is a set of facts. The post
-lists the obvious next steps, skipping instructions where nothing happens and comparing candidates
+Liveness and intervals take just a few rules in Datalog. The scan takes more code. We wrote
+a loop as a sequence of relations over time, with a fold for `forall` and placeholders for empty
+registers. That gives us a proof of each decision at the cost of keeping a set of facts for all
+seventeen states. The post lists the obvious next steps, skipping instructions where nothing happens and comparing candidates
 on demand.
 
 ## Reference

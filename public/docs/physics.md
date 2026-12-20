@@ -592,10 +592,10 @@ other particles**, wires the four slots, pins what `pinned` selects, registers t
 hands back a handle that speaks grid coordinates: `cloth[col, row]` is a particle index, `position`,
 `pin`, `teleport`, `grabNearest` and `lines()` all address the grid rather than the flat arrays.
 
-A cloth can take its steps two ways. By default `step` uses the Verlet constraint solve described
-here: constraints are projected back to length `iterations` times per step, it shares the
-simulation with any other particles, and colliders push the sheet out after the solve. It is the
-cheap choice. `cloth.useImplicit(colliders...)` switches the same cloth to implicit Euler, where
+A cloth can take its steps two ways. The default `step` uses the Verlet constraint solver.
+It shares the simulation with any other particles, projects the constraints back to length
+`iterations` times per step and pushes the sheet clear of colliders afterwards. This is the
+cheaper choice. `cloth.useImplicit(colliders...)` switches the same cloth to implicit Euler, where
 each step minimises one energy holding the springs, the colliders and friction, and how far the
 step is from converged can be read off as a number. Choose it when a sheet must drape on a
 surface and stay there without sliding off. It costs more per step and moves only the cloth's own
@@ -680,9 +680,9 @@ showPlaneGrid(
 
 ## `Strand`
 
-A rope is a cloth with one dimension. `sim.addStrand(count, spacing, stiffness)` appends a chain
-of `count` particles to a simulation, which may already hold a cloth or anything else, and returns
-a handle that speaks node indices: `rope[node]` is a particle index, and `position`, `pin`,
+To hang a rope in a particle simulation, use `sim.addStrand(count, spacing, stiffness)`. It
+appends a chain of `count` particles, and can share a simulation with a cloth. The returned rope
+gives you access to individual nodes: `rope[node]` is a particle index, and `position`, `pin`,
 `teleport` and `lines()` all take a node. The rope shares the simulation's one constraint set, and
 `rope.step(...)` steps the whole simulation, just as `cloth.step(...)` does.
 
@@ -731,8 +731,7 @@ loop {
 }
 ```
 
-For most of the fall the three are hard to tell apart: a falling rope is barely bent, and a bend
-that is not there has nothing to resist. The difference comes when the swing carries the rope up
+For most of the fall the three are hard to tell apart: a falling rope is barely bent, and the bending constraint has little work to do. The difference comes when the swing carries the rope up
 past the pin and its free end whips back on itself. The limp rope comes back kinked, its mean joint
 over 25°, while the stiffer two keep one smooth curve, under 10°.
 
@@ -742,8 +741,8 @@ over 25°, while the stiffer two keep one smooth curve, under 10°.
 midpoint of its two neighbours. It is the one-dimensional case of the cloth's
 [curvature](#curvature), but it is a position projection rather than a force: a force strong enough
 to hold a rope straight would sit past the `stiffness × iterations` ceiling and make the rope
-thrash. A projection has no stiffness, so it has no ceiling. It moves positions only, so each
-correction takes out the motion that went into the fold and never gives it back: a stiff rope
+thrash. Projecting the node’s position avoids that stability ceiling. Each correction takes out
+the motion that went into the fold without restoring it as elastic energy: a stiff rope
 resists bending, but it does not spring back from a bend the way a steel wire would.
 
 What it controls is how tightly the rope can fold. A rope hanging under its own weight is already
@@ -822,13 +821,13 @@ For a rod, add distance constraints across the gaps, from each node to the node 
 
 ### Tying a rope to things
 
-A rope node spends constraint slot 0 on the node after it and slot 1 on the node before, so slots 2
-and 3 are free on every node of every rope. `rope.attachTo(particle, node)` spends one of them, and
-one on the other side, on an ordinary distance constraint. The other side can be a cloth corner,
+Use `rope.attachTo(particle, node)` to tie a rope to a particle with a distance constraint. Each
+rope node uses constraint slots 0 and 1 for its two neighbours, leaving slots 2 and 3 free. The
+knot needs one free slot on either side. The other side can be a cloth corner,
 which has two slots free, or a cloth edge, which has one, or another rope, or any particle with a
 slot to spare. A cloth's interior nodes have all four slots spent on their neighbours, and
-`attachTo` throws there and names the particle rather than leaving the rope quietly untied. The
-rest length defaults to the distance at the moment of tying, so tying does not yank.
+`attachTo` reports an error naming the particle if you try to tie a rope there. The
+rest length defaults to the distance at the moment of tying, so the knot starts without an extra pull.
 
 Because the knot is an ordinary constraint, everything else in the simulation already understands
 it: the solver pulls the cloth through it, the colliders push it out of the world, and
@@ -918,11 +917,12 @@ rod. You give it a length, a radius and a material, and it bends, twists and str
 rod of that rubber or steel would, and it falls onto things, slides with friction, and can be
 pulled into a curve by a cable.
 
-A rod is described by its **strain** rather than by points. Along its length it has a curvature
-about each of two axes, a twist, and a stretch (and, if you ask for them, two shears), and each of
-these is a smooth polynomial along the rod. A rod with four strains at `degree = 4` has 16 numbers
-in all, and the shape is integrated exactly from them, so a bend of a whole turn costs no more
-than a bend of a degree. This is the Geometric Variable Strain model, and the contact follows
+The elastic rod is described by its **strain** along its length: curvature about each of two
+axes, twist, stretch and, if you ask for them, two shears. Each of these is a smooth polynomial
+along the rod. A rod with four strains at `degree = 4` has 16 numbers
+in all. The shape is obtained by integrating these strains along the rod, using a fourth-order
+Magnus step for each segment. A bend of a whole turn uses the same number of parameters as a
+bend of a degree. This is the Geometric Variable Strain model, and the contact follows
 *Contact Mechanics of Highly Deformable and Dynamic Robots via Strain-Based Modeling*
 ([arXiv:2612.15202](https://arxiv.org/abs/2612.15202), CC BY 4.0).
 
@@ -989,7 +989,7 @@ whichever cable is short, because a cable only pulls: the slack one has nothing 
 
 ### Building a rod
 
-The constructor takes the geometry, the material and the modes:
+The constructor lets you set the geometry, material and the kinds of deformation that the rod can undergo.
 
 - `length`, `radius` (metres), `youngsModulus` (pascals), `poissonRatio` and `density` (kg/m³)
   set the section stiffnesses: bending `EI`, twist `GJ`, stretch `EA`.
@@ -1304,8 +1304,8 @@ that a sheet has begun to vibrate before it becomes visible as motion.
 
 ## A slinky walking down stairs
 
-A slinky set going at the top of a flight walks down it on its own, end over end, on nothing but
-the energy of its fall. The scene below is a [`SlinkyOnStairs`](reference/simulation.md#slinky-kt-slinkyonstairs):
+Set a slinky going at the top of a flight of stairs and it walks down them on its own, end over
+end, on the energy of its fall. The scene below is a [`SlinkyOnStairs`](reference/simulation.md#slinky-kt-slinkyonstairs):
 a 40-coil [`Slinky`](reference/simulation.md#slinky-kt-slinky) standing shut on the top step of a
 [`StaircaseCollider`](reference/simulation.md#simdverletcolliders-kt-staircasecollider). For its
 first 0.6 s a hand lifts the top coil over in an arc and puts it down on the next step, the way
@@ -1313,8 +1313,8 @@ you would start one. Then it lets go, and the slinky is on its own.
 [`step`](reference/simulation.md#slinky-kt--slinkyonstairs--step) advances the simulation, and
 [`lines`](reference/simulation.md#slinky-kt--slinkyonstairs--lines) draws the current coils and stairs.
 
-The box shows the walk at a fifth of its speed, because at full speed a flip takes about a quarter
-of a second. Slowing it down does not change it: the scene always steps in substeps of 1/600 s,
+Watch the walk at a fifth of its speed, because at full speed a flip takes about a quarter
+of a second. It is the same walk whether you play it slowly or quickly: the scene always steps in substeps of 1/600 s,
 so a frame of 1/300 s shown sixty times a second is the same walk, slowed by five. The stair and spring controls start the slinky again. The slow-motion slider changes playback
 speed without restarting it.
 
@@ -1468,9 +1468,8 @@ loop {
 }
 ```
 
-A slinky stopping is part of the toy, and it stops here for the reason it stops on a real
-staircase: each flip loses a little more at its landing than the step gave it, until one flip is
-short of what it takes to lift the far end over. Where it comes to rest is less like the toy. The
+This slinky comes to rest for the same reason a real one does. Each flip loses a little more
+energy at its landing than the step gave it, until it can no longer lift the far end over. Where it comes to rest is less like the toy. The
 shut stack ends up leaning over at about 45°, its coils slid sideways over each other, which a
 real slinky's wire would not allow: the model's shear springs are softer than a real helix.
 
@@ -1589,8 +1588,8 @@ it runs out, comes to rest on a tread, and rides the escalator up at exactly the
 
 ## Implicit cloth: one step as a minimisation
 
-`Cloth` takes a step by projecting positions. `ImplicitCloth` takes a backward-Euler step instead,
-and a backward-Euler step is the minimiser of the step's *incremental potential*:
+`ImplicitCloth` takes a backward-Euler step, by finding the new positions that minimise the
+step’s *incremental potential*.
 
 E(x) = 1/(2h²) · Σ mᵢ ‖xᵢ − x̃ᵢ‖² + Σ ½ k (‖x_a − x_b‖ − L)² + Σ mᵢ g yᵢ
 
@@ -1709,8 +1708,7 @@ display("gap", gap)
 On a sheet this size a VBD sweep costs about 50 µs and a Newton step about 1.7 ms, but Newton
 reaches 10⁻⁹ in a handful of steps, while VBD's error falls slowly once the fast, local
 part of it is gone. Smooth, sheet-wide sag is the slow part for a local method. VBD is the one to
-use when you need an approximate step at a fixed, small cost per frame. Use Newton when the step
-has to be right.
+use when you need an approximate step at a fixed, small cost per frame. Use Newton when you need a tightly converged step.
 
 [implicit_cloth_solvers](agent_transcripts.md#implicit_cloth_solvers) has both boxes.
 
@@ -1722,9 +1720,8 @@ has to be right.
 cloth's own particles move; the rest of the `SimdVerlet` stands still while the cloth is stepped
 this way. `cloth.implicit = null` goes back to the constraint solve.
 
-The colliders passed to `useImplicit` become terms of E. A vertex a collider finds penetrating by
-`d` adds `½ κ d²`, so the step pushes it out as part of the same minimisation instead of
-projecting it afterwards. Each contact found at the start of a step also adds Coulomb friction,
+The colliders passed to `useImplicit` become terms of E. A vertex that penetrates a collider by
+`d` adds `½ κ d²` to E, so the minimisation itself pushes the vertex out. Each contact found at the start of a step also adds Coulomb friction,
 with the collider's own `friction`, on how far the vertex slides during the step. Without friction
 a draped sheet slides off the ball and keeps going across the floor. `restitution` does nothing
 here. A grab is a spring from the node to the hand, another term of E.

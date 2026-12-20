@@ -890,11 +890,11 @@ Those three calls all share the same basic idea:
 
 Here ᛟ is the [marker](#markers) rune the editor draws over `__m("…")`.
 
-AI4 cannot see these panels, so each one also reaches it as a line when a turn starts, worked out
-from the same values: a histogram as its bins, range, fullest bin, median and skew, such as
+When you ask AI4 about your code, it receives a description of each panel from the values that
+built it. A histogram comes through as its bins, range, fullest bin, median and skew, for example
 `histogram: 100 samples in 8 bins, range 2.84e-04..1, mode 2.84e-04..0.125 (27), median 0.456,
-roughly symmetric`; a history as its latest value, range and trend; stats as mean, sd, median and
-range. A `pianoRoll` marker does the same with its notes, pitch range and what sounds now
+roughly symmetric`. A history provides its latest value, range and trend. The `stats` marker provides the mean,
+standard deviation, median and range. A `pianoRoll` marker does the same with its notes, pitch range and what sounds now
 ([AI4 tools](ai4_tools.md)).
 
 These functions are **passthroughs**. They return the value they were given, so you can drop them into a chain when you want to inspect the value flowing through a wire without changing the computation:
@@ -953,8 +953,7 @@ loop {
 
 Run either as a launch, not a plain execute.
 
-Each chart is drawn under the line of the call that made it, and that holds while you edit the box
-around a running loop. Add lines above the call, or a comment that mentions `history`, and the chart
+The chart follows its line of code, even as you edit the box around a running loop. Add lines above the call, or a comment that mentions `history`, and the chart
 keeps appearing under the call rather than under the first line that reads `history`. The same goes
 for calls below a [`//%-` fragment break](running_code.md#the-fragment-break), and for `histogram`,
 `stats`, `distribution` and `pianoRoll`. Finding the line costs next to nothing: a whole `history()`
@@ -1039,9 +1038,9 @@ Use it for sequencers, generative rhythm systems, or anything where you want to 
 
 ### Patterns, played out in their own text
 
-A [pattern](reference/patterns.md) knows which characters of its mini-notation string each note
-came from, so it can mark the note it is playing in the code itself. Hang either of two
-visualizers off a [marker](#markers) inside `respond`:
+Watch the notes of a [pattern](reference/patterns.md) light up in your code as it plays. Each
+note knows which characters of the mini-notation string it came from. Use a [marker](#markers)
+inside `respond` with either of these visualizers.
 
 - `patOverline(event)` draws a line above the note that is sounding. The line fills from left to
   right over the note's length, and the last few notes stay behind it as fainter lines, so you can
@@ -1134,8 +1133,8 @@ marker and no change to your code. Press ++f1++ in the editor and choose **Toggl
 then run the box. The same command turns it off, and Field remembers the setting the next time you
 open the editor.
 
-Line heat counts from the box's next run. Code that was already running when you turned it on is
-not counted, so stop a launched box and launch it again.
+Line heat starts counting on the box’s next run. For code that is already launched, stop the
+box and launch it again.
 
 This box launches a `loop { }` that calls a small function forty times a frame:
 
@@ -1187,8 +1186,8 @@ churn's colour is drawn over the heat, so turn churn off while you watch which l
     heat is on: a tight arithmetic loop ran about one and a half times slower in Field's own tests.
     Turn line heat off, and run the box again, before you time it.
 
-Line heat tells you how often a line ran, not how long it took. For where the time goes, line by
-line, use the profiler's box gutter heatmap, described in
+Live line heat counts executions. To measure the time taken by each line, use the profiler’s box
+gutter heatmap, described in
 [Classes, methods, and box lines](profiling_timeline.md#classes-methods-and-box-lines); for the time
 each function of a box takes, [measure the box's functions](profiling_timeline.md#time-spent-in-each-function-of-a-box).
 Line heat needs box code instrumentation, which is on unless you have
@@ -1343,10 +1342,10 @@ it. See the [heatmap API](reference/visualization.md#heatmap-kt) and a
 
 ### Painting into a live buffer
 
-A `BufferCanvas` is a view onto memory that some other code owns and keeps using: a simulation's
-`FloatArray`, a delay line, or a `FloatBuffer` or `ByteBuffer` you are about to upload to the GPU
-(or have just read back). It copies nothing. Its edits write into that memory, so the program's
-next step sees them: `paint` and `stroke` with a round brush, `fill`, `copy` and `paste` (the
+Paint into the memory that a simulation, a delay line or a GPU buffer is using and you can
+change the course of the running program. A `BufferCanvas` is a view over a `FloatArray`,
+`FloatBuffer` or `ByteBuffer`. It edits the original memory so the program’s next step sees the
+new values. It has some familiar painting tools: `paint` and `stroke` with a round brush, `fill`, `copy` and `paste` (the
 clipboard is an [`Img`](reference/imaging.md)), `clone`, `blur`, `motionBlur` and `smudge`.
 `bufferCanvas(array, width = 160)` lays the elements out in rows. `channels`, `offset` and
 `rowStride` describe an interleaved or padded layout, and `wrapX`/`wrapY` make edits that cross
@@ -1359,8 +1358,8 @@ NaN or infinities magenta, and the caption counts each. To see numbers that live
 the range yourself with `ValueMap.Linear(lo, hi)` or `ValueMap.Signed(m)`. The caption always
 names the map in use.
 
-Here a Gray-Scott reaction-diffusion runs on two arrays, and the canvas over `v` edits the state
-between steps: a stroke into empty space, a cloned patch, a blurred square, a motion-blurred band
+Here a Gray-Scott reaction-diffusion simulation runs on two arrays. The canvas over `v` edits
+the state between steps: a stroke into empty space, a cloned patch, a blurred square, a motion-blurred band
 and a filled column. The reaction grows each edit into pattern:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/visualizers-buffer-paint.png" alt="six square greyscale frames of a Gray-Scott simulation, each captioned with the step and the edit just made. A thin painted V-shaped stroke and a small seed ring; the stroke grown into a band and a cloned ring at the lower left; the centre square blurred into a soft-edged block; the lower band smeared sideways by a motion blur; a black column filled through the labyrinth; and the final state, labyrinth everywhere except where the fill was" wait="1.0" capture="box" open-outputs="true" w="1100" h="200" embed=true name="buffer-paint"}
@@ -1426,8 +1425,8 @@ display(
 )
 ```
 
-The same storage can be viewed two ways. A delay line is one long row: viewed as rows of 210
-samples it is a picture, and viewed as a single wrapping row it can be edited along time. Pasting
+Try looking at a delay line as a picture. Arrange its samples in rows of 210 to draw it, and
+view it as one long wrapping row to edit it along time. Pasting
 the first pluck later in the ring adds a fourth, and a 61-sample motion blur over the second is a
 moving-average low-pass, which more than halves that pluck's RMS level:
 
@@ -1472,7 +1471,8 @@ over the `FloatBuffer` you are handed: that buffer is the memory the shader read
 dispatch starts from the edit. Ask for one buffer rather than one per swapchain image, which is what
 `defaultBuffer { size = … }` gives you, so there is exactly one copy to edit.
 
-A simulation that ping-pongs between two buffers needs two more steps. First, the GPU must not be
+A simulation that alternates between two buffers (reads one and writes the other) needs two
+more steps. First, the GPU must not be
 writing while you edit: stop dispatching, then wait until every frame already submitted has
 finished (`renderer.numImages` frames, plus a couple to be safe). Second, both halves have to hold
 the edit, because the next step may read either.
@@ -1540,8 +1540,9 @@ Gray-Scott simulation, which grows new pattern from it.
 
 A simulation can also read a *shape*. Turn closed outlines into a signed distance field and write
 it into a storage buffer, one float per cell, and the shader knows for every cell how far it is
-from the drawing and which side it is on. `signedDistance2D()` gives the exact field of a closed
-`FLine`, and of a list of them (their union, so overlapping outlines merge). `BufferCanvas.sample`
+from the drawing and which side it is on. `signedDistance2D()` builds a signed distance field from samples along a closed `FLine`.
+For a list of outlines it takes the minimum of their fields, so overlapping outlines merge.
+`BufferCanvas.sample`
 writes any field into a canvas, sampling each element at its centre, so the mapped buffer ends up
 holding distances in the field's units, negative inside:
 
@@ -1566,8 +1567,8 @@ across into it. The native window shows the state with the outline in orange:
 // (renderer + compute + draw + a box that adds a star outline).
 ```
 
-Redrawing is the same write again. Only the CPU writes the wall buffer and the shader only reads
-it, so there is no ping-pong to hold: build the new field and `mapAndWrite` it between frames. For
+To redraw the outline, build the new field and `mapAndWrite` it between frames. The wall buffer
+is written only by the CPU and read by the shader, so this can use a single buffer. For
 a 256 × 256 grid that is 65,536 field lookups, each a bucketed nearest-sample search, cheap enough
 to run on every edit but not every frame. In the
 [`outline_field_gpu` transcript](agent_transcripts.md#outline_field_gpu) a closed freehand stroke
@@ -1575,16 +1576,16 @@ drawn over the *walls* frame on the [drawing layer](drawing_and_notation.md) bec
 outline, and an ellipse clears the hand-drawn ones. The box's *field* output reads the wall buffer
 back and prints the largest difference from the CPU field: 0.000 cells.
 
-A stroke counts as closed because `signedDistance2D` joins every subpath's end to its start, so an
-open scribble becomes the polygon it nearly encloses. A stroke that crosses itself is decided by the
+`signedDistance2D` joins every subpath’s end to its start, so even an open scribble becomes a
+closed outline. A stroke that crosses itself is decided by the
 even-odd rule: the parts it winds around twice count as outside.
 [A drawn outline, repaired and offset](chain_squircle_offsets.md) blends two such fields with a
 smooth min, which keeps the outline but not the distances, and repairs them before offsetting.
 
 ### An outline filled into a buffer
 
-A shader often wants the shape itself rather than its distance: a mask that is 1 inside, 0 outside,
-and the fraction of the cell the shape covers along the edge. `BufferCanvas.fill` takes an `FLine`,
+To pass a filled shape to a shader, make a coverage mask. A cell inside the shape holds 1, a cell
+outside holds 0, and a cell along the edge holds the fraction of its area that the shape covers. `BufferCanvas.fill` takes an `FLine`,
 or a list of them, and writes exactly that. Each element moves toward the value by the part of its
 square the outline covers, so a buffer of zeros filled with `1f` ends up holding the coverage.
 `stroke(line, width, value)` does the same for a hard-edged line of that width:
@@ -1826,7 +1827,7 @@ val age = scene.graphPath("particle/age")?.get()
 
 Type a pattern containing `/`, `*`, `|` or `::` into the filter and it runs `graphPaths` on the whole value instead of filtering one level: `**/tag` lists every `tag` at any depth, labelled by path. Choose one (Enter, or double-click) and the tree or columns open to it. Plain text still just filters the rows in view.
 
-A segment can also test the type of the value it reaches. `::FLine` after a segment keeps only the slots holding an `FLine` (or a subclass), so `**::FLine` finds every line at any depth however it is stored, `strokes/*::FLine` only the lines directly in `strokes`, and `*::Vec3` the `Vec3`s one level down. A name and a type in one segment must both hold, and `|` still separates whole alternatives: `**::FLine | **::Vec3`. The same patterns work in the filter box, and `graphLenses<FLine>()` gives typed handles to the same slots:
+Add `::` and a type name to a search segment to filter the results by type. `::FLine` after a segment keeps only the slots holding an `FLine` (or a subclass), so `**::FLine` finds every line at any depth however it is stored, `strokes/*::FLine` only the lines directly in `strokes`, and `*::Vec3` the `Vec3`s one level down. A name and a type in one segment must both hold, and `|` still separates whole alternatives: `**::FLine | **::Vec3`. The same patterns work in the filter box, and `graphLenses<FLine>()` gives typed handles to the same slots:
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -1895,7 +1896,7 @@ ui.pause(300)
 
 Private properties are left out, as `graphPaths` leaves them out by default. Pass `includePrivate = true` to `tree` or `column` to list them; their paths then need `graphPaths(pattern, GraphWalkOptions(includePrivate = true))`. A row has no path when nothing reaches it by name: an element of a primitive array, a map key that is an object, the second of two map keys that print alike.
 
-The `watch` [template](templates.md#templates-that-come-with-field) (++cmd+t++) is a box that keeps a `tree()` of values you choose current while it runs.
+Insert the `watch` [template](templates.md#templates-that-come-with-field) (++cmd+t++) for a box that updates a `tree()` of your chosen values as it runs.
 
 #### Browsing the renderer
 
@@ -2638,7 +2639,7 @@ val after =
 check(after.trim('"').toDouble() > 0.8) { "the sweep did not move size: $after" }
 ```
 
-`playControl` moves the slider and runs its callback, so the playback drives whatever the slider drives. `recordControl(label, channel)` is the same recording without the button: it returns a recording whose `stop()` writes the curve. Arming the same control again, as a box that records on every run does, replaces the earlier recording rather than adding a second: the earlier one keeps what it took and stops listening.
+`playControl` moves the slider and runs its callback, so the playback drives whatever the slider drives. `recordControl(label, channel)` is the same recording without the button: it returns a recording whose `stop()` writes the curve. If you run a box that arms the same control again, the new recording starts and the earlier one stops listening, keeping the samples it gathered.
 
 ### Presets and morphing
 

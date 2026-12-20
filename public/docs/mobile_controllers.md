@@ -6,7 +6,7 @@ From the phone you can adjust a box's live controls and read its outputs. You ca
 
 This page needs nothing on the phone but a browser. A phone that already runs an OSC control surface (OSC is a network protocol for sending control messages; TouchOSC is one such app) can instead talk to a box directly: see [OSC and TUIO](osc.md).
 
-The phone follows Field's current box selection. Use **Select** to find a box, or **Bookmarks** to return to one. To keep adjusting its controls while someone else works on the desktop, tap **Lock** in the bottom bar.
+The phone follows Field's current box selection. Use **Select** to find a box, or **Bookmarks** to return to one. To keep the **Group** and **Outputs** tabs on one box while someone else works on the desktop, tap **Lock** in the bottom bar.
 
 ## Open it on your phone
 
@@ -217,11 +217,11 @@ ui.pause(10000)
 
 ## Keep a control surface handy
 
-In **Group** or **Outputs**, press and hold a control label to highlight it in amber. Hold again to remove the highlight. **Lock** pins both tabs to their current box; **Unlock** resumes following Field. This is separate from locking a number on the Pad.
+In **Group** or **Outputs**, press and hold a control label to pick it out in amber. Hold it again to remove the highlight. **Lock** keeps both tabs on the current box, even as the selection changes on the desktop. Tap **Unlock** to follow the live selection again. The Pad has its own lock for the number you’re editing.
 
-Open **Bookmarks** and tap **+ Bookmark** to save the current box on this device. Tap its name to return to it, or the × beside it to remove the shortcut. Shortcuts and highlights stay in this browser for this site. Changing from a LAN address to a different hostname gives you a separate set.
+Open **Bookmarks** and tap **+ Bookmark** to save the current box. Tap its name to return to it, or the × beside it to remove the shortcut. Your phone’s browser remembers shortcuts and highlights for that Field address. Use the same hostname or LAN address when you come back.
 
-The document’s own bookmarks appear below. A bookmark with selection enabled opens its box; one marked **view** moves the map instead. Drag the map to pan, pinch to zoom, or tap a box to reach its controls. Use the arrows above the controls to step back and forward through boxes visited on this device. On touchscreens you can also swipe inward from the left or right margin if the system leaves that gesture to the page.
+Below those shortcuts are the bookmarks saved in the Field document itself. A bookmark saved with a selection opens its box. One marked **view** moves the map to that view. Pan the map with a finger, pinch to zoom, and tap a box to reach its controls. Use the arrows above the controls to step back and forward through boxes visited on this device. On touchscreens you can also swipe inward from the left or right margin if the system leaves that gesture to the page.
 
 ## The Pad scrubs a number in your code
 
