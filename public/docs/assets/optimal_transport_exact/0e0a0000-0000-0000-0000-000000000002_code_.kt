@@ -19,7 +19,9 @@ val to = flower.stipple(6000, iterations = 12, invert = true)
 val exact = matchPointsExact(from, to)
 val bsp = matchPoints(from, to)
 println("BSP-OT: ${(bsp.squaredCost / 6000).f2} mean squared travel")
-println("exact:  ${exact.meanSquaredDistance.f2}, at most ${exact.gap.f6} above the best possible, in ${exact.millis.f0} ms")
+println(
+    "exact:  ${exact.meanSquaredDistance.f2}, at most ${exact.gap.f6} above the best possible, in ${exact.millis.f0} ms",
+)
 
 // Each dot is coloured by where it starts, by angle around the sphere's centre, so a dot that
 // crosses its neighbours' paths shows up as a fleck of the wrong colour.
@@ -32,8 +34,11 @@ fun draw(partner: IntArray, left: Int, t: Double) {
         val x = (a.x + (b.x - a.x) * t).toInt()
         val y = (a.y + (b.y - a.y) * t).toInt()
         val c = hue(a)
-        val argb = (0xff shl 24) or ((c.x * 255).toInt().coerceIn(0, 255) shl 16) or
-            ((c.y * 255).toInt().coerceIn(0, 255) shl 8) or (c.z * 255).toInt().coerceIn(0, 255)
+        val argb =
+            (0xff shl 24) or
+                ((c.x * 255).toInt().coerceIn(0, 255) shl 16) or
+                ((c.y * 255).toInt().coerceIn(0, 255) shl 8) or
+                (c.z * 255).toInt().coerceIn(0, 255)
         for (dy in 0..1) for (dx in 0..1) {
             val px = x + dx
             val py = y + dy
