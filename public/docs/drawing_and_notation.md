@@ -229,7 +229,7 @@ notation {
 
 Run the box called `fall` and the drawing comes down:
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x700" video="assets/drawing_and_notation/gravity.mp4" fps="20" hide-toasts=true transcript="assets/transcripts/notation_gravity_setup.yaml" padding="0" wait="0" timeout="180" embed=true hidden=true name="notation-gravity" alt="A hand-drawn diagram over the canvas falls under gravity: the four-step flowchart swings down from its nail on a chain of arrows, the purple blocks and orange balls tumble onto the hatched floor and pile up, the word 'notes' and the red loop drop among them, and the weight box swings on its arrow beneath the fall box."}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x700" video="assets/drawing_and_notation/gravity.mp4" fps="7" hide-toasts=true transcript="assets/transcripts/notation_gravity_setup.yaml" padding="0" wait="0" timeout="180" embed=true hidden=true name="notation-gravity" alt="A hand-drawn diagram over the canvas falls under gravity: the four-step flowchart swings down from its nail on a chain of arrows, the purple blocks and orange balls tumble onto the hatched floor and pile up, the word 'notes' and the red loop drop among them, and the weight box swings on its arrow beneath the fall box."}
 /*
 The boxes come from the setup transcript, and the diagram is already drawn. Switch the drawing
 layer on, as Alt-D does, then select `fall` and run it, as Alt-Up does, and watch.
@@ -258,7 +258,7 @@ What becomes what:
 
 Stopping the box puts the whole drawing, and any box it moved, back where it was. To keep what fell instead, call `notation.freeze()` from another box (or the same one, run again with a fragment) while it falls: the settled pile becomes the drawing. `notation.restore()` puts everything back without stopping the box.
 
-`gravity()` takes `gravity` (in m/s², at 100 canvas units to the metre; try 2.0 for the Moon), `floor` (the y of the invisible floor), `bounce` (0 is dead, 1 is a superball), `friction`, `boxes = false` to leave boxes alone, and `restoreOnStop = false` to leave the drawing where it lands when the box stops. The bodies are [dyn4j](physics.md)'s, stepped once a frame on the main loop.
+`gravity()` takes `gravity` (in m/s², at 100 canvas units to the metre; try 2.0 for the Moon), `floor` (the y of the invisible floor), `bounce` (0 is dead, 1 is a superball), `friction`, `boxes = false` to leave boxes alone, and `restoreOnStop = false` to leave the drawing where it lands when the box stops. Every frame sends the whole drawing to each window, so a drawing of more than 150 marks is written every second frame (more than 300, every third, and so on); `every = n` sets that yourself. The bodies are [dyn4j](physics.md)'s, stepped once a frame on the main loop.
 
 ## A long tradition
 

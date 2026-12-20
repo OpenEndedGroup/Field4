@@ -272,6 +272,8 @@ class DrawingPhysics(
         body.translate(c0.x * S, c0.y * S)
         if (angle0 != 0.0) body.rotate(angle0, c0.x * S, c0.y * S)
         body.setMass(if (isStatic(e)) MassType.INFINITE else MassType.NORMAL)
+        body.linearDamping = 0.05
+        body.angularDamping = 0.2
         world.addBody(body)
         return Item(id, body, c0, angle0, false, e, null)
     }
@@ -334,7 +336,9 @@ class DrawingPhysics(
         joint.setLimits(0.0, len)
         joint.setLowerLimitEnabled(false)
         joint.setUpperLimitEnabled(true)
-        joint.isCollisionAllowed = true
+        // Shapes a rope joins start a binding gap apart; letting them collide makes the solver shove them
+        // apart violently, and the chain is flung over its nail.
+        joint.isCollisionAllowed = false
         world.addJoint(joint)
         return Rope(id, joint, endA, endB, drawn)
     }
@@ -490,7 +494,9 @@ private val runningGravity = ConcurrentHashMap<SessionInformation, DrawingGravit
  * @param boxes whether arrows anchored to Field boxes hang those boxes too (the box running this stays put).
  * @param bounce restitution, 0 (dead) to 1 (superball).
  * @param friction surface friction.
- * @param every write the drawing every this many frames.
+ * @param every write the drawing every this many frames. Each write sends the whole drawing to every
+ *   window, so 0 (the default) picks one from the drawing's size: every frame up to 150 marks, every
+ *   second frame up to 300, and so on.
  */
 fun Notation.gravity(
     gravity: Double = 9.8,
@@ -499,14 +505,15 @@ fun Notation.gravity(
     bounce: Double = 0.25,
     friction: Double = 0.6,
     restoreOnStop: Boolean = true,
-    every: Int = 1,
+    every: Int = 0,
 ): DrawingGravity {
     val i = info ?: error("notation.gravity() needs a box in a document")
     runningGravity.remove(i)?.let { if (it.running) it.restore() }
     val scene = NotationStore.scene(i)
     val frames = i.boxes.values.associate { it.id to it.frame }
     val options = DrawingGravityOptions(gravity, floor?.toDouble(), true, boxes, bounce, friction, setOf(box.id))
-    val g = DrawingGravity(i, DrawingPhysics(scene, frames, options), restoreOnStop, every.coerceAtLeast(1))
+    val stride = if (every > 0) every else 1 + scene.live.size / 150
+    val g = DrawingGravity(i, DrawingPhysics(scene, frames, options), restoreOnStop, stride)
     runningGravity[i] = g
     box.registerStopHook { g.finish() }
     return g

@@ -188,7 +188,7 @@ returned `loop {}`; `Notation.freeze/restore/pin` act on the session's current o
   so each bound end is moved onto the body before the joint is made.
 - Rate: a root-property write reaches clients on the server's 500 ms resync sweep, so each write
   calls `doResync()` itself (in a headless page: 6 scene updates in 3 s before, 72 after). Each write
-  ships the whole scene JSON; `every =` thins writes for large drawings.
+  ships the whole scene JSON; `every =` thins writes; the default is 1 + marks/150.
 - Boxes hang with fixed rotation (a `frame` has no angle); the box running `gravity()` is pinned.
   Their arrows are redrawn by `NotationAnchors` reacting to the frame change, not by the physics.
 
