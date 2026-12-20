@@ -6,6 +6,52 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 
 ## December 2026
 
+<!-- changelog: 37379d25c3..067a64d51f -->
+### Selection history, and more JPEG XL art
+
+*19–20 December 2026*
+
+- **Selection history**: step back and forward through the boxes you have selected.
+- **More of JPEG XL**: the XYB and CbYCr colour transforms and noise now decode, so 192 of the
+  gallery's 194 pieces come out exact. [Filters, colour spaces, hidden channels and grain](jxl_art.md#filters-colour-spaces-hidden-channels-and-grain).
+- Hovering the property badge in the editor shows the box's name and links to its other
+  properties, and the Document Guide can reveal a document in Finder or copy it as Markdown.
+
+<!-- changelog: b0b2036c4e..8751e7a849 -->
+### Sounds drawn as shapes, and random words in StackSL
+
+*19 December 2026*
+
+- **Sounds as shapes**: a recording plotted against its own delayed copies, embedded with
+  `TopoSplats.takens` and drawn as fitted splats. [Sound shapes](chain_sound_shapes.md).
+- **Random words in StackSL**: random values fixed per invocation, or drawn again each frame.
+  [StackSL examples](stacksl_examples.md).
+- Mojo boxes gained hover, as-you-type errors and a first-run install. [Mojo](mojo.md#completion).
+
+<!-- changelog: c6a283a90c..56498bc24d -->
+### Talking to Field, and splats fitted to a point cloud
+
+*18–19 December 2026*
+
+- **Talking to AI4 out loud**: speak to a box's AI4 chat and hear its replies and choices,
+  through this computer's microphone or the one you sit at. [Voice](voice.md).
+- **TopoSplats**: Gaussian splats fitted to each point's neighbourhood in a 3D projection.
+  [Splats fitted to a point cloud's neighbourhoods](geometry_from_disk.md#splats-fitted-to-a-point-clouds-neighbourhoods).
+
+<!-- changelog: b1b2c4eec8..e12c169d31 -->
+### Mojo boxes, and paper surfaces you can cut out
+
+*17–18 December 2026*
+
+- **Mojo boxes**: write a box in Mojo, with drawing, sliders, per-frame updates, shared buffers
+  and calls from Kotlin. [Mojo](mojo.md).
+- **Paper surfaces**: developable strips between two rails, rolled flat for cutting.
+  [Paper surfaces](paper_surfaces.md).
+- **A learned vectorizer**: Unlimited-SVG decodes a drawing into strokes in a box.
+  [A learned vectorizer](polyvector.md#a-learned-vectorizer-unlimited-svg).
+- JPEG XL art adds upsampling, squeeze, palettes and splines.
+  [Upsampling, squeezing, palettes and splines](jxl_art.md#upsampling-squeezing-palettes-and-splines).
+
 <!-- changelog: d7c001502e..5fec93f704 -->
 ### JPEG XL art, sharp pictures from a few kernels, and coupled walks
 
