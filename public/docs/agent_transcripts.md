@@ -406,6 +406,16 @@ drawing panels, one the pen hatches beside and one it fills with cracks. Pure CP
 
 [Open →](offline.html?file=assets/agent_transcripts/a_pen_that_sees/metadata.edn)
 
+### implicit_surface_points
+
+**Evenly spaced points on any implicit surface.** The starting point of [Points on a
+surface](mesh_examples.md#points-on-a-surface): a torus covered with one spacing next to the same
+torus with a spacing that follows its curvature, redrawn as the points settle; then a drilled
+SolidSL part, with its spacing histogram and point count against step. Edit the shape or the
+spacing and run it again to watch the points re-relax. Pure CPU.
+
+[Open →](offline.html?file=assets/agent_transcripts/implicit_surface_points/metadata.edn)
+
 ### eigendrum
 
 **Draw a shape, hear it as a drum.** The starting point of [Eigendrum](eigendrum.md): the sixteen

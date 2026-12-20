@@ -1,0 +1,84 @@
+name: implicit_surface_points
+description: 'Evenly spaced, adaptive points on an implicit surface (`afield.geometry.mesh.SurfacePoints`): a torus relaxed with one spacing and with a curvature-driven spacing side by side, redrawn as it settles; then a SolidSL part with no parametrisation, with its nearest-neighbour histogram and point count against step. Edit the shape or the spacing and run again to watch it re-relax. Pure CPU. Docs page: public/docs/mesh_examples.md.'
+docs:
+- page: mesh_examples.md
+  why: The "Points on a surface" section explains the repulsion, projection and insert/fuse rule.
+operations:
+- create:
+    box: sp_torus
+    name: 1 - uniform and adaptive
+    frame:
+      x: 60.0
+      y: 60.0
+      w: 300.0
+      h: 100.0
+    properties:
+      code: |
+        // The same torus twice: one spacing everywhere, and a spacing that shrinks where it bends.
+        val left = sdfTorus(0.65, 0.35, center = vec(-1.1, 0.0, 0.0))
+        val right = sdfTorus(0.65, 0.35, center = vec(1.1, 0.0, 0.0))
+        val leftWindow = boundsAround(vec(-1.1, 0.0, 0.0), radius = 1.05)
+        val rightWindow = boundsAround(vec(1.1, 0.0, 0.0), radius = 1.05)
+        val uniform = SurfacePoints(left, leftWindow, spacing = { 0.055 })
+        val bendy = curvatureSpacing(right, hMin = 0.03, hMax = 0.09, sharpness = 4.5)
+        val adaptive = SurfacePoints(right, rightWindow, spacing = bendy)
+
+        // Each step pushes neighbours apart along the surface and projects them back onto it.
+        for (frame in 0 until 30) {
+            uniform.relax(5)
+            adaptive.relax(5)
+            three(name = "torus_points", height = 400) {
+                lines(uniform.dots(size = 0.9))
+                lines(adaptive.dots(size = 0.9))
+                camera(yaw = 0.0, pitch = 50.0, distance = 3.3)
+                background("#06080a")
+                helpers(false)
+            }
+        }
+        println("uniform  " + uniform.summary())
+        println("adaptive " + adaptive.summary())
+- create:
+    box: sp_part
+    name: 2 - a SolidSL part
+    frame:
+      x: 60.0
+      y: 200.0
+      w: 300.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.lang.solidsl.*
+
+        // A shape with no parametrisation: a SolidSL program, blended and drilled.
+        val body = smoothUnion(cuboid(1.4, 0.7, 0.7), sphere(0.62).at(0.55, 0.0, 0.25), 0.18)
+        val part = smoothDifference(body, cylinder(2.0, 0.22, 0.22).turned(90.0, 0.0, 0.0).at(-0.3, 0.0, 0.0), 0.06)
+        val field = part.toScalarField()
+        val window = boundsAround(radius = 1.25)
+
+        // Finer where it bends: the fillets, the edges and the drill's lip get the most points.
+        // gradedSpacing spreads the small spacing at a sharp edge into a band, so the points there can settle.
+        val bendy = curvatureSpacing(field, hMin = 0.025, hMax = 0.07, sharpness = 3.0)
+        val points = SurfacePoints(field, window, spacing = gradedSpacing(bendy, window, slope = 0.3))
+        val start = points.spacingRatios().toList()
+        points.relax(150, tolerance = 0.02)
+        println(points.summary())
+        println("largest move over the last 20 steps: %.3f h".format(points.moveHistory.takeLast(20).max()))
+
+        three(name = "part_points", height = 420) {
+            lines(points.dots(size = 0.9))
+            camera(yaw = 32.0, pitch = 28.0, distance = 3.0)
+            background("#06080a")
+            helpers(false)
+        }
+        showChart(
+            Chart(title = "nearest neighbour / h", xLabel = "ratio", yLabel = "points")
+                .histogram("seeded", start, bins = 40)
+                .histogram("relaxed", points.spacingRatios().toList(), bins = 40),
+            channel = "spacing",
+        )
+        showChart(
+            Chart(title = "point count and largest move per step", xLabel = "step")
+                .line("count / ${points.count}", points.countHistory.map { it.toDouble() / points.count })
+                .line("largest move / h", points.moveHistory),
+            channel = "history",
+        )

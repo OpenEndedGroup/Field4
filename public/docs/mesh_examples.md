@@ -232,6 +232,119 @@ pseudo-SDF and **4.05** through the repaired one, and every ray hits in both. Th
 because the cut only underestimates near its notch. The repaired hits land within **0.009** of the
 true outline, against **0.006** for the pseudo-SDF, which is the sampled-outline error again.
 
+## Points on a surface
+
+`SurfacePoints` scatters points over the zero set of any `ScalarField3D` and relaxes them until each
+is about `h` from its nearest neighbour, where `h(x)` is a spacing you choose. Each step, points push
+their neighbours apart within the surface's tangent plane, and then Newton steps along the gradient
+put them back on the surface. That is the Witkin–Heckbert approach, as in [Globally Adaptive and
+Locally Regular Point Discretization of Implicit Surface Geometries](https://arxiv.org/abs/2605.03803).
+Every few steps, each point counts its neighbours (weighted by distance) and compares that with a
+hexagonal packing at its own `h`. Where there are too many, a point is removed; where there are too
+few, one is added beside it. So the count settles on its own. `step()` is one frame, which lets a
+box draw the points as they move. `curvatureSpacing(field, hMin, hMax)` makes `h` smaller where the
+surface bends.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/surface_points_torus.png" wait="4.0" capture="box" open-outputs="true" padding="20"}
+:::static
+// The same torus twice: one spacing everywhere, and a spacing that shrinks where it bends.
+val left = sdfTorus(0.65, 0.35, center = vec(-1.1, 0.0, 0.0))
+val right = sdfTorus(0.65, 0.35, center = vec(1.1, 0.0, 0.0))
+val leftWindow = boundsAround(vec(-1.1, 0.0, 0.0), radius = 1.05)
+val rightWindow = boundsAround(vec(1.1, 0.0, 0.0), radius = 1.05)
+val uniform = SurfacePoints(left, leftWindow, spacing = { 0.055 })
+val bendy = curvatureSpacing(right, hMin = 0.03, hMax = 0.09, sharpness = 4.5)
+val adaptive = SurfacePoints(right, rightWindow, spacing = bendy)
+
+// Each step pushes neighbours apart along the surface and projects them back onto it.
+for (frame in 0 until 30) {
+    uniform.relax(5)
+    adaptive.relax(5)
+    three(name = "torus_points", height = 400) {
+        lines(uniform.dots(size = 0.9))
+        lines(adaptive.dots(size = 0.9))
+        camera(yaw = 0.0, pitch = 50.0, distance = 3.3)
+        background("#06080a")
+        helpers(false)
+    }
+}
+println("uniform  " + uniform.summary())
+println("adaptive " + adaptive.summary())
+```
+
+![Two tori drawn as dots on black: the left one evenly dotted, the right one with dots packed tighter around its inner rim, where it bends most](assets/mesh_examples/surface_points_torus.png)
+
+The dots are coloured by each point's nearest-neighbour distance compared with the median: white is
+typical, blue is closer than typical and orange is farther. With a constant `h` on a sphere,
+`SurfacePointsTest` finishes with 640 points against a hexagonal estimate of 644. The
+nearest-neighbour distance has a spread of **3.3%** and every point is within 2·10⁻⁵ of the surface.
+The torus started with only 300 points grows to 1187 and then stays there; the area estimate is 1266,
+so it ends **6%** short. Halving `h` on one side of a torus puts **3.4×** as many points there, short of
+the 4× that `1/h²` predicts. The mean nearest-neighbour distance comes out at about **0.92 h**, not
+1: a relaxed packing keeps some defects, and a point next to a defect has a closer neighbour.
+
+A SolidSL program has no parametrisation to scatter over, but it has a field, and the field is all
+that is needed:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/surface_points_part.png" wait="6.0" capture="box" open-outputs="true" padding="20"}
+:::static
+import afield.lang.solidsl.*
+
+// A shape with no parametrisation: a SolidSL program, blended and drilled.
+val body = smoothUnion(cuboid(1.4, 0.7, 0.7), sphere(0.62).at(0.55, 0.0, 0.25), 0.18)
+val part = smoothDifference(body, cylinder(2.0, 0.22, 0.22).turned(90.0, 0.0, 0.0).at(-0.3, 0.0, 0.0), 0.06)
+val field = part.toScalarField()
+val window = boundsAround(radius = 1.25)
+
+// Finer where it bends: the fillets, the edges and the drill's lip get the most points.
+// gradedSpacing spreads the small spacing at a sharp edge into a band, so the points there can settle.
+val bendy = curvatureSpacing(field, hMin = 0.025, hMax = 0.07, sharpness = 3.0)
+val points = SurfacePoints(field, window, spacing = gradedSpacing(bendy, window, slope = 0.3))
+val start = points.spacingRatios().toList()
+points.relax(150, tolerance = 0.02)
+println(points.summary())
+println("largest move over the last 20 steps: %.3f h".format(points.moveHistory.takeLast(20).max()))
+
+three(name = "part_points", height = 420) {
+    lines(points.dots(size = 0.9))
+    camera(yaw = 32.0, pitch = 28.0, distance = 3.0)
+    background("#06080a")
+    helpers(false)
+}
+:::fold how regular, and how the count got there
+showChart(
+    Chart(title = "nearest neighbour / h", xLabel = "ratio", yLabel = "points")
+        .histogram("seeded", start, bins = 40)
+        .histogram("relaxed", points.spacingRatios().toList(), bins = 40),
+    channel = "spacing",
+)
+showChart(
+    Chart(title = "point count and largest move per step", xLabel = "step")
+        .line("count / ${points.count}", points.countHistory.map { it.toDouble() / points.count })
+        .line("largest move / h", points.moveHistory),
+    channel = "history",
+)
+:::endfold
+```
+
+![A drilled, filleted SolidSL part drawn as dots, with a histogram of nearest-neighbour distance over h before and after relaxing, and the point count and largest move against step](assets/mesh_examples/surface_points_part.png)
+
+Relaxing narrows the spread of nearest-neighbour distances from 0–1.6 h after seeding to a peak just
+under 1, with a spread of about **12%**. The small side peak at about 0.6 is the points along the box's sharp edges.
+The count settles within 4% of its estimate (2996 against 2882).
+
+Two things are needed for the points on a part like this to come to rest. The first is
+`gradedSpacing`. Across a sharp edge the raw curvature spacing drops from `hMax` to `hMin` within a
+single spacing. `gradedSpacing` samples it once on a grid and limits how fast it can change (here
+0.3 per unit of distance), so the small spacing spreads into a band around the edge. The second is
+freezing the count. Some points always sit right at the edge of the insert and fuse rules, so every
+pass swaps a few of them, and each new point starts a full move away from rest. That is the
+sawtooth, period 4, in the history plot. Adaptation stops after three quiet passes, or after
+`maxAdaptPasses` (30, here step 120). On this part only the limit stops it: every pass still changes
+more than 1% of the points. After that the largest move falls from 0.25 h to **0.03 h**. With a
+constant `h`, the passes go quiet by themselves and the largest move over the last 20 steps is
+**0.057 h**.
+
 ## Looking at what you got
 
 A broken mesh can still look fine. A missing cap, unwelded vertices or a tear in a marched surface
