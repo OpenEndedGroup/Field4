@@ -55,11 +55,14 @@ operations:
         val field = part.toScalarField()
         val window = boundsAround(radius = 1.25)
 
-        // Finer where it bends: the fillets and the drill's lip get the most points.
-        val points = SurfacePoints(field, window, spacing = curvatureSpacing(field, hMin = 0.025, hMax = 0.07, sharpness = 3.0))
+        // Finer where it bends: the fillets, the edges and the drill's lip get the most points.
+        // gradedSpacing spreads the small spacing at a sharp edge into a band, so the points there can settle.
+        val bendy = curvatureSpacing(field, hMin = 0.025, hMax = 0.07, sharpness = 3.0)
+        val points = SurfacePoints(field, window, spacing = gradedSpacing(bendy, window, slope = 0.3))
         val start = points.spacingRatios().toList()
         points.relax(150, tolerance = 0.02)
         println(points.summary())
+        println("largest move over the last 20 steps: %.3f h".format(points.moveHistory.takeLast(20).max()))
 
         three(name = "part_points", height = 420) {
             lines(points.dots(size = 0.9))
