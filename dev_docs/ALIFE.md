@@ -244,6 +244,39 @@ not support.
 scheme's stability limit while the selected wavelength goes as `√(D/ρ)`. At the old default `rho = 0.04`
 the pattern sat at the pixel scale: a correct Turing pattern and a useless figure.
 
+### The GPU catalogue: growth per step, not "inside the Turing regime"
+
+A rule can sit well inside its Turing regime and still show a uniform tile for minutes. What a
+viewer sees is set by the fastest mode's growth **per explicit-Euler step**, `sigma_max * dt`, times
+the steps a frame. Since `dt` is capped by `D_max * dt < 0.25` and the wavelength goes as `sqrt(D/rate)`,
+that per-step growth falls as `1 / wavelength^2`, so a rule tuned for big features is slow. Measured
+from the five-point lattice dispersion relation (2026-12-21):
+
+| rule | before | after |
+| --- | --- | --- |
+| Brusselator (reference) | 0.0158 / step, wavelength 10.7 | unchanged |
+| Schnakenberg | 0.00053 (g 0.3, dt 0.005), wavelength 25.6 | 0.0013 (g 0.6, dt 0.006), wavelength 18 |
+| Gierer-Meinhardt | 0.00040 (rho 0.05), wavelength 40 | 0.0013 (rho 0.15), wavelength 23 |
+
+Std of the primary field from the rule's own starting state, `RdCpuStepper`, 64x64, 32 steps a
+frame (rdGallery's default), frame 300 / frame 1000:
+
+| rule | before | after |
+| --- | --- | --- |
+| Gray-Scott | 0.112 / 0.113 | same |
+| Brusselator | 2.97 / 2.97 | same |
+| Barkley | 0.398 / 0.395 | same |
+| Schnakenberg | 0.334 / 0.941 | 0.943 / 0.953 |
+| Gierer-Meinhardt | 0.026 / 0.949 | 0.971 / 0.973 |
+| FitzHugh-Nagumo | 0.835 / 0.837 | same |
+| Ginzburg-Landau | 0.705 / 0.690 | same |
+
+At 192x192 (numpy mirror of the same scheme, Float32) the old Gierer-Meinhardt was 0.035 at frame
+300 against a colour ramp of `a / 4`: invisibly flat. `RdGalleryAliveTest` requires frame-300 std
+to be at least half the frame-1000 std for every rule in `RD_RULES`; with the old parameters it
+fails for exactly those two. The older smoke check (`range < 1e-3` means flat) passed them, because
+seed noise alone has a range of 0.1.
+
 ### Lenia
 
 `LeniaRule`'s kernel is a **sparse tap list** (`LeniaTaps`), because a ring kernel of radius 12 has 625
