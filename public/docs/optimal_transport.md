@@ -244,6 +244,65 @@ to see the dots fly back and forth, alongside the six frames above.
     The details (warm prices integrated from the BSP-OT displacements, an ε-scaling auction, a
     pricing query with the prices' linear slope taken out) are in [the implementation notes](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/EXACT_OT.md).
 
+## Morphing between two surfaces
+
+Matching wants two clouds of the same size, and evenly spaced ones morph best. `SurfacePoints`
+gives both on any implicit surface: it spreads points over the zero set of a distance field and,
+left to itself, keeps inserting and fusing them until there are as many as its `spacing` asks for.
+Relax one shape freely, then put exactly that many on the other by passing `initialCount` and
+switching the inserting off with `adaptEvery = 0`. Here a torus is turned into a SolidSL rounded
+cube; the cube's spacing is scaled from its own area so that the same count sits evenly on it:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/optimal_transport/surface_morph.png" capture="box" open-outputs="true" wait="2.0" embed="true" padding="12" name="optimal-transport-surface-morph" alt="three clouds of evenly spaced dots in a row, seen from above at an angle and coloured in sectors by angle: a torus on the left, a rounded cube on the right, and between them the halfway frame, a lumpy ring that is part torus and part cube, with each colour still in its own sector"}
+import afield.lang.solidsl.*
+
+// A torus relaxed freely: the count is what a spacing of 0.07 needs
+val window = boundsAround(radius = 1.3)
+val torus = SurfacePoints(sdfTorus(0.8, 0.3), window, spacing = { 0.07 }).relax(150)
+
+// The same count on a rounded cube, at the spacing that spreads it evenly there
+val cube = smoothUnion(cuboid(1.1, 1.1, 1.1), sphere(0.72), 0.15).toScalarField()
+val cubeEstimate = SurfacePoints(cube, window, spacing = { 0.07 }).predictedCount
+val h = 0.07 * sqrt(cubeEstimate.toDouble() / torus.count)
+val onCube = SurfacePoints(cube, window, spacing = { h }, initialCount = torus.count, adaptEvery = 0).relax(150)
+
+val from = torus.positions()
+val to = onCube.positions()
+val n = min(from.size, to.size)
+val match = matchPointsExact(from.take(n), to.take(n))
+println("${torus.count} points on the torus, ${onCube.count} on the cube; certified gap ${match.relativeGap}")
+
+// Three frames side by side, every dot coloured by where it started around the torus
+fun frame(t: Double, shift: Double): List<FLine> =
+    (0 until 12).map { sector ->
+        fline {
+            for (i in 0 until n) {
+                val a = from[i]
+                if (((atan2(a.y.toDouble(), a.x.toDouble()) / PI + 1) * 6).toInt() % 12 != sector) continue
+                val b = to[match.targetOfSource[i]]
+                moveTo(vec(shift + a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t))
+            }
+            pointed = true
+            pointSize = 0.9
+            stroked = false
+            color = okhsl(sector * 30.0, 0.85, 0.65, 1.0)
+        }
+    }
+three(name = "surface-morph", height = 340) {
+    lines(frame(0.0, -2.7) + frame(0.5, 0.0) + frame(1.0, 2.7))
+    camera(yaw = 0.0, pitch = 40.0, distance = 5.2)
+    background("#06080a")
+    helpers(false)
+}
+```
+
+Every dot of the middle frame is on its way to a different point of the cube, and the colours stay
+in their sectors: the matching sends each part of the torus to the nearest part of the cube.
+`PlanePoints` does the same in a rectangle, and `stippleAdaptive` uses it to stipple an image with
+as many dots as its tones need, where `stipple(count)` takes the count it is given. Open the
+`one_point_relaxation` transcript in the [agent transcripts](agent_transcripts.md) to watch the morph
+run.
+
 ## Moving mass: Sinkhorn
 
 `sinkhorn` relaxes both of the one-to-one rules. The two sets can be different sizes, each point can

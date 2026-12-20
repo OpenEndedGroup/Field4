@@ -416,6 +416,16 @@ spacing and run it again to watch the points re-relax. Pure CPU.
 
 [Open →](offline.html?file=assets/agent_transcripts/implicit_surface_points/metadata.edn)
 
+### one_point_relaxation
+
+**One relaxation for stipples and surface points.** The starting point of [Morphing between two
+surfaces](optimal_transport.md#morphing-between-two-surfaces): a shaded sphere stippled with a
+fixed count by `stipple`, then with `stippleAdaptive`, which lets the picture choose the count, and
+the same on a lighter print, which gets fewer dots; then points relaxed on a torus, as many put on a
+SolidSL rounded cube, paired by `matchPointsExact` and morphed back and forth. Pure CPU.
+
+[Open →](offline.html?file=assets/agent_transcripts/one_point_relaxation/metadata.edn)
+
 ### eigendrum
 
 **Draw a shape, hear it as a drum.** The starting point of [Eigendrum](eigendrum.md): the sixteen
