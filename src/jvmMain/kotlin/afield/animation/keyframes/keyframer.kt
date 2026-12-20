@@ -111,6 +111,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.yield
 import afield.math.linalg.Quaternionf
 import afield.math.linalg.Vector2f
 import afield.math.linalg.Vector2fc
@@ -864,6 +865,20 @@ class KeyframeScope(val schemaVersion: Int = 0) {
         }
 
         /**
+         * Like [updateAndApply], but move from the live values to this edited key over [frames]
+         * Field runloop ticks. Returns the destination immediately. Re-running even with a fresh
+         * Key retargets overlapping lanes from wherever they have reached. Zero applies now.
+         * Uses [interpolate] (including lane remaps); discrete edits land on the last tick.
+         */
+        fun updateAndAnimateTo(frames: Int, block: Key.() -> Unit): Key {
+            require(frames >= 0) { "frames must be nonnegative" }
+            if (frames == 0) return updateAndApply(block)
+            block()
+            animateTo(values, frames)
+            return this
+        }
+
+        /**
          * Write this key to disk at [path] (creating parent directories) *and* append a numbered copy to
          * its `<path>.versions` history with an optional [note]. Chainable. See
          * [KeyframeScope.saveKey] for what survives the trip.
@@ -1014,8 +1029,65 @@ class KeyframeScope(val schemaVersion: Int = 0) {
             batchTargets.values.filter { batch -> batch.names.any { it in values } }.forEach { addAll(it.names) }
         }
 
-    private fun requestRecall(values: Map<String, Any?>) {
+    // Ownership belongs to the scope, not the Key: re-evaluating a box constructs a fresh Key.
+    private val moving = mutableMapOf<String, Any>()
+
+    private fun supersede(names: Set<String>) {
+        names.forEach { moving.remove(it) }
+        pendingRecalls.removeIf { recall -> recall.affectedNames.any { it in names } }
+    }
+
+    private fun animateTo(values: Map<String, Any?>, frames: Int) {
+        val owner = Any()
+        val start = Key()
+        val end = Key()
+        synchronized(recallLock) {
+            val names = affectedNames(values)
+            for ((name, value) in values) {
+                if (name !in names) continue
+                val live = targetFor(name)?.get?.invoke()
+                if (keyValuesEqual(live, value)) continue
+                start.values[name] = animationSnapshot(live)
+                end.values[name] = animationSnapshot(value)
+            }
+            // Even a request to stay exactly here must stop an earlier move.
+            supersede(names)
+            if (end.values.isEmpty()) return
+            end.values.keys.forEach { moving[it] = owner }
+        }
+        val caller = Box.context.get()
+        inMain(Box.boxContextElement(caller) + thisSessionInfo.asContextElement()) {
+            try {
+                var previous = start
+                for (tick in 1..frames) {
+                    if (tick > 1) yield()
+                    synchronized(recallLock) {
+                        end.values.keys.removeIf { moving[it] !== owner }
+                        if (end.values.isEmpty()) return@inMain
+                        // Finish with the authored values, including nulls and non-blendable lanes.
+                        val next = if (tick == frames) end else interpolate(start, end, tick.toDouble() / frames)
+                        val writes = next.values.filter { (name, value) ->
+                            moving[name] === owner && (tick == frames || !keyValuesEqual(previous[name], value))
+                        }
+                        if (writes.isNotEmpty()) requestRecall(writes, owner)
+                        previous = next
+                    }
+                }
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (failure: Throwable) {
+                val message = "Keyframe animation failed: ${failure.message}"
+                lprintln("error,keyframer", message)
+                caller?.displayError(message)
+            } finally {
+                synchronized(recallLock) { moving.values.removeIf { it === owner } }
+            }
+        }
+    }
+
+    private fun requestRecall(values: Map<String, Any?>, animation: Any? = null) {
         val pending = synchronized(recallLock) {
+            if (animation == null && moving.isNotEmpty()) affectedNames(values).forEach { moving.remove(it) }
             val hasColdBlocks = values.any { (name, value) ->
                 value is SourceBackedBlock<*> && !value.isPrepared &&
                     (name in targets || name in dynamicTargets || batchTargets.values.any { name in it.names })
@@ -2333,6 +2405,16 @@ private fun diffEntries(left: Map<String, Any?>, right: Map<String, Any?>): List
             else -> null
         }
     }
+
+private fun animationSnapshot(value: Any?): Any? = when (value) {
+    is Vector2f -> Vector2f(value)
+    is Vector3f -> Vector3f(value)
+    is Vector4f -> Vector4f(value)
+    is Quaternionf -> Quaternionf(value)
+    is DualQuaternionf -> DualQuaternionf(value)
+    is CameraPose -> value.copy(transform = DualQuaternionf(value.transform))
+    else -> value
+}
 
 private fun keyValuesEqual(a: Any?, b: Any?): Boolean =
     when {

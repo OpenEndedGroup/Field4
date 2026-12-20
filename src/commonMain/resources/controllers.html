@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-title" content="Field Controls">
     <title>Field Controllers</title>
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="/controllers.css?v=20261108-control-tooltips">
+    <link rel="stylesheet" href="/controllers.css?v=20261220-touch-map">
     <link rel="stylesheet" href="/controlHoverHelp.css">
     <link rel="stylesheet" href="/arrayControls.css">
     <!-- The law module comes first: `controllers.js` renders the same ControllerControl records the
@@ -15,7 +15,7 @@
     <script defer src="/controlLaws.js?v=20260813-control-laws"></script>
     <script defer src="/arrayControls.js"></script>
     <script defer src="/controlHoverHelp.js"></script>
-    <script defer src="/controllers.js?v=20261108-control-tooltips"></script>
+    <script defer src="/controllers.js?v=20261220-touch-map"></script>
   </head>
   <body>
     <main class="controller-shell" aria-label="Field touch controller">
@@ -23,6 +23,10 @@
         <div class="status-line">
           <span id="connection" data-state="offline" role="status">offline</span>
           <span id="readout">x 0.500 y 0.500</span>
+          <div id="box-history" hidden>
+            <button id="box-back" aria-label="Previous box" disabled>←</button>
+            <button id="box-forward" aria-label="Next box" disabled>→</button>
+          </div>
         </div>
         <div id="pad-controls" class="controls" aria-label="Controller options">
           <div class="segmented" role="group" aria-label="Value axis">
@@ -71,13 +75,22 @@
         <div id="editor-state" class="remote-state">Select a box to edit</div>
         <div id="editor-frame-host" class="remote-frame-host"></div>
       </section>
+      <section id="bookmarks-page" class="control-page controller-page" data-controller-page="bookmarks" aria-label="Bookmarks">
+        <div id="box-bookmarks"></div>
+        <div class="group-state">Field bookmarks</div>
+        <div id="field-bookmarks"></div>
+        <div class="group-state">Drag to pan · Pinch to zoom · Tap a box for controls</div>
+        <div id="bookmark-canvas"></div>
+      </section>
       <nav class="page-tabs" aria-label="Controller page">
         <button type="button" class="controller-tab active" data-page="pad"><span aria-hidden="true">◎</span><b>Pad</b></button>
         <button type="button" class="controller-tab" data-page="controls"><span aria-hidden="true">≡</span><b>Group</b></button>
         <button type="button" class="controller-tab" data-page="outputs"><span aria-hidden="true">▤</span><b>Outputs</b></button>
+        <button type="button" class="controller-tab" data-page="bookmarks"><span aria-hidden="true">⚐︎</span><b>Bookmarks</b></button>
         <button type="button" class="controller-tab" data-page="chat"><span aria-hidden="true">◇</span><b>Chat</b></button>
         <button type="button" class="controller-tab" data-page="select"><span aria-hidden="true">⌕</span><b>Select</b></button>
         <button type="button" class="controller-tab" data-page="editor"><span aria-hidden="true">⌨</span><b>Edit</b></button>
+        <button type="button" class="controller-tab" id="selection-lock" aria-pressed="false" aria-label="Lock Group and Outputs to this box" disabled><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M6 9V6a4 4 0 0 1 8 0v3"/></svg><b>Lock</b></button>
       </nav>
     </main>
   </body>

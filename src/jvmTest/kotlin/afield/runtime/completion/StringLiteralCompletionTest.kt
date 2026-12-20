@@ -297,10 +297,12 @@ class StringLiteralCompletionTest {
                 assertTrue(row.documentation.contains("Measured in scene units."))
                 assertTrue(row.runtimeDocumentationHtml.contains("0.75"))
             }
-            val (fresh, pos) = at("val look = `scope`.Key()\nlook.updateAndApply { this[\"glow@str|\"] = 1f }")
-            val row = StringLiteralCompletion.complete(box, fresh, pos)!!.metadata.single()
-            assertEquals("glow@strength", row.text)
-            assertEquals("", row.runtimeDocumentationHtml)
+            for (edit in listOf("updateAndApply", "updateAndAnimateTo(100)")) {
+                val (fresh, pos) = at("val look = `scope`.Key()\nlook.$edit { this[\"glow@str|\"] = 1f }")
+                val row = StringLiteralCompletion.complete(box, fresh, pos)!!.metadata.single()
+                assertEquals("glow@strength", row.text)
+                assertEquals("", row.runtimeDocumentationHtml)
+            }
         } finally {
             needsResync.removeAll { (b, _) -> b === box }
         }
