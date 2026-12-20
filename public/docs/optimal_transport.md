@@ -134,11 +134,12 @@ measured, not estimated. It stops once the gap is below a billionth of the cost 
 
 Being exact matters most when the points move. Here a lit sphere and a five-petalled flower are each
 stippled into 6000 dots with [`stipple`](stipple_transport.md), and every dot flies to its partner.
-Each dot is coloured by where it starts, and both pictures are caught halfway:
+Each dot is coloured by where it starts. The frames run left to right at t = 0, 0.2, 0.4, 0.6, 0.8 and
+1; the top row flies by the exact matching, the bottom row by BSP-OT:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/optimal_transport/exact_morph.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" name="optimal-transport-exact-morph" alt="two five-petalled flowers of coloured dots, halfway between a stippled sphere and a stippled flower. The left one, matched exactly, is evenly spaced, with colours in clean sectors. The right one, matched by BSP-OT, is clumped and torn in places, with flecks of the wrong colour. Under them a line falls steadily from about minus 1.5 to minus 9: the logarithm of the relative gap after each phase of the repair"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/optimal_transport/exact_morph.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" name="optimal-transport-exact-morph" alt="two rows of six frames of coloured dots, each turning a stippled sphere into a stippled five-petalled flower. In the top row, matched exactly, every frame is evenly spaced with colours in clean sectors. In the bottom row, matched by BSP-OT, the middle frames are clumped and torn in places, with flecks of the wrong colour; the first and last frames of both rows are the same. Under them a line falls steadily from about minus 1.5 to minus 9: the logarithm of the relative gap after each phase of the repair"}
 // A lit sphere and a five-petalled flower, each stippled into 6000 dots, then flown from one to the
-// other: on the left by the exact matching, on the right by BSP-OT. Both are caught halfway.
+// other: on the top row by the exact matching, on the bottom row by BSP-OT.
 val size = 360
 fun picture(tone: (Double, Double) -> Double) =
     Img.generate(size, size) { x, y -> tone(x / (size / 2.0) - 1, y / (size / 2.0) - 1).toFloat() }
@@ -165,8 +166,10 @@ println(
 // Each dot is coloured by where it starts, by angle around the sphere's centre, so a dot that
 // crosses its neighbours' paths shows up as a fleck of the wrong colour.
 fun hue(p: Vec2) = okhsl(atan2(p.y - size / 2.0, p.x - size / 2.0) * 180 / PI + 360, 0.9, 0.68)
-val pixels = IntArray(2 * size * size) { 0xff14161c.toInt() }
-fun draw(partner: IntArray, left: Int, t: Double) {
+val times = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+val width = times.size * size
+val pixels = IntArray(width * 2 * size) { 0xff14161c.toInt() }
+fun draw(partner: IntArray, left: Int, top: Int, t: Double) {
     for (i in from.indices) {
         val a = from[i]
         val b = to[partner[i]]
@@ -178,16 +181,19 @@ fun draw(partner: IntArray, left: Int, t: Double) {
                 ((c.x * 255).toInt().coerceIn(0, 255) shl 16) or
                 ((c.y * 255).toInt().coerceIn(0, 255) shl 8) or
                 (c.z * 255).toInt().coerceIn(0, 255)
-        for (dy in 0..1) for (dx in 0..1) {
+        for (dy in 0..2) for (dx in 0..2) {
             val px = x + dx
             val py = y + dy
-            if (px in 0 until size && py in 0 until size) pixels[py * 2 * size + left + px] = argb
+            if (px in 0 until size && py in 0 until size) pixels[(top + py) * width + left + px] = argb
         }
     }
 }
-draw(exact.targetOfSource, 0, 0.5)
-draw(bsp.targetOfSource, size, 0.5)
-showImage(pixels, 2 * size, size, channel = "halfway")
+// the morph left to right, exact matching on the top row, BSP-OT on the bottom
+times.forEachIndexed { k, t ->
+    draw(exact.targetOfSource, k * size, 0, t)
+    draw(bsp.targetOfSource, k * size, size, t)
+}
+showImage(pixels, width, 2 * size, channel = "morph")
 
 // The certificate as the repair goes: the most each phase's assignment can exceed the optimum,
 // relative to its cost. Phase 0 is the BSP-OT start, measured against the final dual bound.
@@ -201,8 +207,9 @@ showSignals(
 )
 ```
 
-The exact flight keeps the even spacing of a stipple the whole way, because no two dots' paths cross;
-BSP-OT's pairing is 3.8% longer, and where its dots cross they clump and leave holes. The plot under
+Both rows start and end on the same two stipples; what differs is the flight between them. The exact
+flight keeps the even spacing of a stipple in every frame, because no two dots' paths cross.
+BSP-OT's pairing is 3.8% longer, and in its middle frames the dots cross, clump and leave holes. The plot under
 the pictures is the certificate as the repair goes. Phase 0 is the BSP-OT pairing, measured against
 the final bound; each later phase shrinks the gap by about a factor of six, and the last leaves it at
 about a billionth of the cost. The run prints the gap in squared pixels.
@@ -226,7 +233,7 @@ prints the first two rows from its own run; the million-point row is from a sepa
 same code. Give it two lists of `Vec3` and it matches in space, starting
 from the 3D `matchPoints`. `result.sourcePotential` and `result.targetPotential` are the certificate
 itself, if you want to check it: `u[i] + v[j]` never exceeds the squared distance from source `i` to
-target `j`. Both demos, the halfway picture and the flight back and forth for ever, are in one
+target `j`. Both demos, these frames and the flight back and forth for ever, are in one
 document: [optimal_transport_exact](offline.html?file=assets/optimal_transport_exact/metadata.edn).
 
 ??? aside "Where the method comes from"
