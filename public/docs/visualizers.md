@@ -2004,7 +2004,7 @@ of the widget. Choosing it selects the owning box, opens the output panel and ce
 in the space left by the editor. See [Open Anything](tour_interface.md#the-command-palette-and-open-anything)
 for the other search prefixes.
 
-They also reach a phone. Open `/controllers?file=<document>` on it and the **Group** tab redraws the selected box's `controlGroup(...)` at thumb size, while **Outputs** shows its output areas with their controls still live. See [Field from your phone](mobile_controllers.md#the-six-tabs).
+They also reach a phone. Open `/controllers?file=<document>` on it and the **Group** tab redraws the selected box's `controlGroup(...)` at thumb size, while **Outputs** shows its output areas with their controls still live. See [Field from your phone](mobile_controllers.md#the-controller-tabs).
 
 <!--
 FIELD_TEST

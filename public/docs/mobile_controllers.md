@@ -6,7 +6,7 @@ From the phone you can adjust a box's live controls and read its outputs. You ca
 
 This page needs nothing on the phone but a browser. A phone that already runs an OSC control surface (OSC is a network protocol for sending control messages; TouchOSC is one such app) can instead talk to a box directly: see [OSC and TUIO](osc.md).
 
-The phone follows Field's current box selection, and a selection made on the phone becomes the document's. The page has six tabs, described in the table below. One of them, **Select**, sets the selection; the other five (**Pad**, **Group**, **Outputs**, **Chat** and **Edit**) act on whatever box it currently is.
+The phone follows Field's current box selection. Use **Select** to find a box, or **Bookmarks** to return to one. To keep adjusting its controls while someone else works on the desktop, tap **Lock** in the bottom bar.
 
 ## Open it on your phone
 
@@ -23,7 +23,7 @@ Replace `FIELD-HOST` with the machine's LAN name or address and `YOUR-DOCUMENT` 
 !!! warning "Do not expose this to the public internet"
     This page can run boxes, stop them, edit code, and ask AI4 to use tools. Use it on a trusted local network or through a private, authenticated tunnel. Do not expose Field's port directly to the public internet. On first use, mobile Safari may also ask you to accept Field's development HTTPS certificate.
 
-## The six tabs
+## The controller tabs
 
 <div class="field-data-table" markdown>
 
@@ -32,6 +32,7 @@ Replace `FIELD-HOST` with the machine's LAN name or address and `YOUR-DOCUMENT` 
 | **Pad** | A large touch surface, sending Y, X or XY in absolute, delta or both modes, with shortcuts for save, restore, lock, unlock, launch, and stop. |
 | **Group** | Phone-sized sliders, toggles, text inputs, vector pads, color controls, multisliders, matrices, range sliders and menus published by the selected box's `controlGroup(...)`, with their playheads. |
 | **Outputs** | The selected box's output areas, reformatted into a narrow scrolling column. Native controls remain interactive. |
+| **Bookmarks** | Saved Field views, shortcuts to boxes on this device, and a touch map of the canvas. |
 | **Chat** | The real AI4 conversation for the selected box and property, including attachments, code, and expandable tool-use summaries. File edits are called out by filename. |
 | **Select** | Field's [**Open Anything**](tour_interface.md#the-command-palette-and-open-anything) panel (the ++cmd+p++ search over everything in a document), adapted for touch. Search boxes, properties, commands, and document text. Choosing a result updates every other phone tab. |
 | **Edit** | A full embedded Monaco editor on the box and property chosen in **Select**. The same editor instance moves between Select and Edit, preserving its model and undo history. |
@@ -214,6 +215,14 @@ ui.waitForSelector("#docs-mobile-controller-edit", 8000.0)
 ui.pause(10000)
 ```
 
+## Keep a control surface handy
+
+In **Group** or **Outputs**, press and hold a control label to highlight it in amber. Hold again to remove the highlight. **Lock** pins both tabs to their current box; **Unlock** resumes following Field. This is separate from locking a number on the Pad.
+
+Open **Bookmarks** and tap **+ Bookmark** to save the current box on this device. Tap its name to return to it, or the × beside it to remove the shortcut. Shortcuts and highlights stay in this browser for this site. Changing from a LAN address to a different hostname gives you a separate set.
+
+The document’s own bookmarks appear below. A bookmark with selection enabled opens its box; one marked **view** moves the map instead. Drag the map to pan, pinch to zoom, or tap a box to reach its controls. Use the arrows above the controls to step back and forward through boxes visited on this device. On touchscreens you can also swipe inward from the left or right margin if the system leaves that gesture to the page.
+
 ## The Pad scrubs a number in your code
 
 The Pad does not send values to a box. It edits code: dragging rewrites the number under the editor's cursor in the box's source with the pad's value and, after a short pause, runs the box again. Put the cursor on a constant, either in the desktop editor or in the phone's **Edit** tab, then drag.
@@ -290,7 +299,7 @@ The page reads its settings from the address, so a Home Screen bookmark can open
 | Parameter | Values | Default |
 | --- | --- | --- |
 | `file` (or `document`) | The document's name | The active document |
-| `page` | `pad`, `controls` (Group), `outputs`, `chat`, `select`, `editor` (Edit) | `pad` |
+| `page` | `pad`, `controls` (Group), `outputs`, `bookmarks`, `chat`, `select`, `editor` (Edit) | `pad` |
 | `axis` | `y`, `x`, `xy` | `y` |
 | `send` | `absolute`, `delta`, `both` | `absolute` |
 | `debounceMs` | How long the Pad waits after the last change before running the box, 0 to 5000 | 200 |

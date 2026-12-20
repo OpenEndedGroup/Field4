@@ -29,7 +29,7 @@ internal object KeyframeLaneNames : StringCompletions {
 }
 
 private val identifier = """(?:`[A-Za-z_][A-Za-z0-9_]*`|[A-Za-z_][A-Za-z0-9_]*)"""
-private val updateReceiver = Regex("""($identifier)\s*\.\s*updateAndApply\s*(?:\(\s*\))?\s*$""")
+private val updateReceiver = Regex("""($identifier)\s*\.\s*(?:updateAndApply\s*(?:\(\s*\))?|updateAndAnimateTo\s*\([^{}]*\))\s*$""")
 private val literalKeyFile = Regex("""^\s*"([^"\\$\r\n]*)"\s*\.path\s*\)""")
 
 /**

@@ -2,8 +2,19 @@
 (() => {
     if (window.FieldRelativePointer) return;
     let active = null;
+    let pendingPan = null;
+
+    // A quick re-grab can land between exitPointerLock() and pointerlockchange.
+    // Retry only while the original drag is still held, never on an idle move.
+    window.addEventListener('mousemove', event => {
+        if (!pendingPan || !event.isTrusted || !(event.buttons & 4) || active || document.pointerLockElement) return;
+        const { onLost, retries } = pendingPan;
+        pendingPan = null;
+        window.FieldRelativePointer.begin('canvas-pan', event, onLost, retries);
+    }, true);
 
     function end(owner) {
+        if (owner === 'canvas-pan') pendingPan = null;
         const gesture = active;
         if (!gesture || gesture.owner !== owner) return;
         gesture.ending = true;
@@ -16,6 +27,9 @@
     }
 
     function lost() {
+        const waiting = pendingPan;
+        pendingPan = null;
+        waiting?.onLost?.();
         const gesture = active;
         if (!gesture || gesture.ending) return;
         end(gesture.owner);
@@ -34,18 +48,29 @@
         }
     });
     document.addEventListener('pointerlockerror', () => {
-        if (active && !active.locked) active = null;
+        if (!active || active.locked) return;
+        const gesture = active;
+        active = null;
+        // Chromium may reject a request just after unlocking. One retry on real
+        // motion; a persistent denial must still allow ordinary canvas dragging.
+        if (gesture.owner === 'canvas-pan' && !gesture.ending && gesture.retries > 0) {
+            pendingPan = { onLost: gesture.onLost, retries: gesture.retries - 1 };
+        }
     });
     window.addEventListener('blur', lost);
     window.addEventListener('keydown', event => { if (event.key === 'Escape') lost(); }, true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) lost(); });
 
     window.FieldRelativePointer = {
-        begin(owner, event, onLost) {
+        begin(owner, event, onLost, retries = 1) {
             if (!event.isTrusted || (event.pointerType && event.pointerType !== 'mouse')) return false;
+            if (owner === 'canvas-pan' && active?.ending) {
+                pendingPan = { onLost, retries };
+                return false;
+            }
             if (active) return active.owner === owner && !active.ending;
             if (document.pointerLockElement || !document.body?.requestPointerLock) return false;
-            const gesture = { owner, target: document.body, onLost, locked: false, ending: false };
+            const gesture = { owner, target: document.body, onLost, retries, locked: false, ending: false };
             active = gesture;
             try {
                 // Keep OS mouse acceleration; raw/unadjusted motion is less portable.

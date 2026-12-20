@@ -6,6 +6,7 @@
   const readout = document.querySelector("#readout");
   const saveValue = document.querySelector("#save-value");
   const restoreValue = document.querySelector("#restore-value");
+  const selectionLock = document.querySelector("#selection-lock");
   const lockBinding = document.querySelector("#lock-binding");
   const unlockBinding = document.querySelector("#unlock-binding");
   const launch = document.querySelector("#launch");
@@ -23,7 +24,7 @@
   const selectFrameHost = document.querySelector("#select-frame-host");
   const editorFrameHost = document.querySelector("#editor-frame-host");
 
-  const pages = ["pad", "controls", "outputs", "chat", "select", "editor"];
+  const pages = ["pad", "controls", "outputs", "bookmarks", "chat", "select", "editor"];
 
   const state = {
     socket: null,
@@ -42,6 +43,8 @@
     outputsControlsSignature: "",
     outputsUid: null,
     outputCards: new Map(),
+    pinned: null,
+    pollGeneration: 0,
     controlInfo: null,
     outputsInfo: null,
     chatFrame: null,
@@ -245,7 +248,11 @@
   }
 
   function setPage(page) {
+    if (page === 'bookmarks') destination = state.page === 'outputs' ? 'outputs' : 'controls';
     state.page = pages.includes(page) ? page : "pad";
+    state.pollGeneration++;
+    updateSelectionLock();
+    updateHistory();
     const visiblePage = state.page === "editor" ? "select" : state.page;
     document.querySelectorAll("[data-controller-page]").forEach((element) => {
       element.classList.toggle("active", element.getAttribute("data-controller-page") === visiblePage);
@@ -258,6 +265,8 @@
     } else if (state.page === "outputs") {
       fetchOutputs();
       renderGroupReadout();
+    } else if (state.page === "bookmarks") {
+      showBookmarks();
     } else if (state.page === "chat") {
       ensureChatFrame();
     } else if (state.page === "select") {
@@ -295,6 +304,7 @@
   }
 
   function applyKnownSelection(frame) {
+    if (state.pinned) return;
     const info = state.controlInfo;
     const win = frame && frame.contentWindow;
     if (!info || !info.selectedUid || !win || !win.fieldBackdoorUiReady) return;
@@ -426,23 +436,358 @@
     updateWorkspaceState();
   }
 
-  function controlsUrl() {
-    const query = targetQuery();
-    return query ? `/controllers/controls?${query}` : "/controllers/controls";
+  function readLocal(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+    catch { return fallback; }
   }
 
-  function outputsUrl() {
-    const query = targetQuery();
-    return query ? `/controllers/outputs?${query}` : "/controllers/outputs";
+  function writeLocal(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); }
+    catch { readout.textContent = 'Device storage unavailable'; }
+  }
+
+  // This is the controller's trail, not browser history or a document undo stack.
+  const trail = [];
+  let cursor = -1, navigating = false, destination = 'controls';
+  const back = document.querySelector('#box-back');
+  const forward = document.querySelector('#box-forward');
+  function updateHistory() {
+    document.querySelector('#box-history').hidden = !['controls', 'outputs', 'bookmarks'].includes(state.page);
+    back.disabled = navigating || cursor <= 0;
+    forward.disabled = navigating || cursor + 1 >= trail.length;
+    back.title = trail[cursor - 1]?.name || 'Previous box';
+    forward.title = trail[cursor + 1]?.name || 'Next box';
+  }
+
+  function rememberBox(info) {
+    if (navigating || !info.selectedUid) return;
+    const entry = { uid: info.selectedUid, name: info.selectedName || info.selectedUid,
+      property: info.selectedProperty || 'code', document: info.document };
+    if (trail[cursor]?.document !== entry.document) {
+      trail.length = 0;
+      cursor = -1;
+    }
+    if (trail[cursor]?.uid !== entry.uid) {
+      trail.splice(++cursor);
+      if (cursor >= 100) { trail.shift(); cursor--; }
+    }
+    trail[cursor] = entry;
+    updateHistory();
+  }
+
+  // Load the actual Field canvas only on first navigation. Import in its own
+  // realm so restoreBookmarkSlot and send use that document's existing socket.
+  let canvasReady;
+  function bookmarkCanvas() {
+    if (canvasReady) return canvasReady;
+    const frame = document.createElement('iframe');
+    frame.title = 'Field bookmark view';
+    frame.src = fieldProjectionUrl(state.resolvedDocument, { noeditor: '1' });
+    canvasReady = new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        canvasReady = null;
+        frame.remove();
+        reject(new Error('Canvas unavailable — tap Bookmarks to retry'));
+      }, 30000);
+      frame.addEventListener('load', () => {
+        const win = frame.contentWindow;
+        const script = win.document.createElement('script');
+        script.type = 'module';
+        script.textContent = `import {restoreBookmarkSlot, send} from '/afield.mjs';
+          window.controllerBookmarks = {restoreBookmarkSlot, send};`;
+        win.document.head.append(script);
+        function ready() {
+          if (!frame.isConnected) return;
+          if (!win.fieldBackdoorUiReady || !win.controllerBookmarks || !win.document.querySelector('.box')) {
+            setTimeout(ready, 100);
+            return;
+          }
+          clearTimeout(timeout);
+          installBookmarkMap(frame);
+          resolve(win);
+        }
+        ready();
+      });
+      document.querySelector('#bookmark-canvas').replaceChildren(frame);
+    });
+    return canvasReady;
+  }
+
+  // A read-only touch surface: gestures move Field's camera, never the boxes
+  // or controls underneath. A tap selects a box without running its code.
+  function installBookmarkMap(frame) {
+    const win = frame.contentWindow;
+    const surface = document.createElement('div');
+    surface.className = 'bookmark-map-touch';
+    surface.setAttribute('aria-hidden', 'true');
+    const fingers = new Map();
+    let tap = null;
+    function point(event) {
+      const rect = frame.getBoundingClientRect();
+      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    }
+    function pose() {
+      const [a, b = a] = fingers.values();
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
+        span: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+    }
+    function wheel(at, dx, dy, zoom) {
+      win.document.querySelector('.field-main-viewport')?.dispatchEvent(new win.WheelEvent('wheel', {
+        bubbles: true, cancelable: true, clientX: at.x, clientY: at.y,
+        deltaX: dx, deltaY: dy, ctrlKey: zoom,
+      }));
+    }
+    surface.addEventListener('pointerdown', event => {
+      surface.setPointerCapture(event.pointerId);
+      const p = point(event);
+      tap = fingers.size ? null : p;
+      fingers.set(event.pointerId, p);
+    });
+    surface.addEventListener('pointermove', event => {
+      if (!fingers.has(event.pointerId)) return;
+      const p = point(event);
+      if (tap && Math.hypot(p.x - tap.x, p.y - tap.y) < 8) return;
+      tap = null;
+      const before = pose();
+      fingers.set(event.pointerId, p);
+      const after = pose();
+      wheel(after, before.x - after.x, before.y - after.y, false);
+      if (fingers.size === 2 && before.span !== after.span) {
+        // Field's ctrl-wheel zoom multiplies the camera scale by exp(-dy/1000).
+        wheel(after, 0, 1000 * Math.log(before.span / after.span), true);
+      }
+    });
+    surface.addEventListener('pointerup', event => {
+      if (!fingers.delete(event.pointerId) || !tap) return;
+      const p = point(event);
+      const moved = Math.hypot(p.x - tap.x, p.y - tap.y);
+      tap = null;
+      if (moved >= 8) return;
+      const box = win.document.elementsFromPoint(p.x, p.y).find(el => el.matches('.box') && el.uid && el.uid !== 'root');
+      if (box) visit({ uid: box.uid, name: box.name || box.uid, document: state.resolvedDocument, property: 'code' });
+    });
+    surface.addEventListener('lostpointercapture', event => {
+      fingers.delete(event.pointerId);
+      tap = null;
+    });
+    surface.addEventListener('wheel', event => {
+      event.preventDefault();
+      wheel(point(event), event.deltaX, event.deltaY, event.ctrlKey || event.metaKey);
+    }, { passive: false });
+    frame.after(surface);
+  }
+
+  function canvasBoxes(win) {
+    return new Map(Array.from(win.document.querySelectorAll('.box'), box => [box.uid, box]));
+  }
+
+  async function visit(entry, index = null, slot = null) {
+    if (navigating || state.activeControlId) return;
+    navigating = true;
+    const page = state.page;
+    const target = page === 'bookmarks' ? destination : page;
+    const generation = ++state.pollGeneration;
+    updateHistory();
+    readout.textContent = 'Opening ' + entry.name;
+    try {
+      const win = await bookmarkCanvas();
+      if (generation !== state.pollGeneration) return;
+      if (!canvasBoxes(win).has(entry.uid)) throw new Error('Box no longer available');
+      if (slot) win.controllerBookmarks.restoreBookmarkSlot(slot, false);
+      else win.navigateToBoxProperty(entry.uid, entry.property);
+      // A repeat selection in this frame may be deduplicated even though a
+      // different client has since selected another box.
+      win.controllerBookmarks.send('controller-selection', { selectedUids: [entry.uid], property: entry.property });
+      for (let i = 0; i < 25; i++) {
+        const response = await fetch(`/controllers/${target}?${targetQuery()}`, { cache: 'no-store' });
+        const info = await response.json();
+        if (generation !== state.pollGeneration) return;
+        if (info.selectedUid === entry.uid && info.document === entry.document) {
+          if (index !== null) cursor = index;
+          if (state.pinned) state.pinned = { ...entry };
+          navigating = false;
+          rememberBox(info);
+          if (target === 'outputs') { state.outputsInfo = info; renderOutputs(info); }
+          else { state.controlInfo = info; renderControlGroup(info); }
+          setPage(target);
+          document.querySelector(`[data-controller-page="${target}"]`).scrollTop = 0;
+          return;
+        }
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      throw new Error('Selection not confirmed');
+    } catch (error) { readout.textContent = error.message; }
+    finally { navigating = false; updateHistory(); }
+  }
+
+  back.addEventListener('click', () => visit(trail[cursor - 1], cursor - 1));
+  forward.addEventListener('click', () => visit(trail[cursor + 1], cursor + 1));
+
+  // Stay just inside the system edge. Never take a drag from a widget or pad.
+  let edge;
+  document.addEventListener('pointerdown', event => {
+    edge = null;
+    if (event.pointerType !== 'touch' || !event.isPrimary || !event.target.closest('.control-page')) return;
+    if (event.target.closest('button, input, textarea, select, iframe, .phone-control, .bookmark-map-touch')) return;
+    const x = event.clientX;
+    if (x < 44 || innerWidth - x < 44) edge = { id: event.pointerId, x, y: event.clientY };
+  });
+  document.addEventListener('pointercancel', () => { edge = null; });
+  document.addEventListener('pointerup', event => {
+    const start = edge;
+    edge = null;
+    if (start?.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    if (Math.abs(dx) < 72 || Math.abs(dx) < 2 * Math.abs(event.clientY - start.y)) return;
+    if (start.x < 44 && dx > 0) back.click();
+    if (start.x >= 44 && dx < 0) forward.click();
+  });
+
+  function bookmarkButton(text, action) {
+    const button = document.createElement('button');
+    button.textContent = text;
+    button.addEventListener('click', action);
+    return button;
+  }
+
+  function renderShortcuts() {
+    const list = document.querySelector('#box-bookmarks');
+    const key = JSON.stringify(['field.boxes', state.resolvedDocument, params.get('sessionKey')]);
+    const saved = readLocal(key, []);
+    const current = trail[cursor];
+    const add = bookmarkButton(current ? `+ Bookmark ${current.name}` : 'Select a box to bookmark it', () => {
+      writeLocal(key, [...saved, current]);
+      renderShortcuts();
+    });
+    add.disabled = !current || saved.some(entry => entry.uid === current.uid);
+    list.replaceChildren(add);
+    for (const entry of saved) {
+      const row = document.createElement('div');
+      const remove = bookmarkButton('×', () => {
+        writeLocal(key, saved.filter(item => item.uid !== entry.uid));
+        renderShortcuts();
+      });
+      remove.setAttribute('aria-label', `Remove ${entry.name} from this device`);
+      row.append(bookmarkButton(entry.name, () => visit(entry)), remove);
+      list.append(row);
+    }
+  }
+
+  let bookmarkSource;
+  function refreshBookmarkList(win) {
+    // The root's properties arrive after the initial canvas ready signal.
+    const root = Array.from(win.document.querySelectorAll('.box')).find(box => box.uid === 'root');
+    const source = root?.bookmarks || '{}';
+    if (source === bookmarkSource) return;
+    bookmarkSource = source;
+    const list = document.querySelector('#field-bookmarks');
+    const boxes = canvasBoxes(win);
+    const marks = JSON.parse(source).bookmarks || [];
+    list.textContent = marks.length ? '' : 'No Field bookmarks';
+    for (const mark of marks.sort((a, b) => a.id.localeCompare(b.id))) {
+      const slot = Number(mark.id.replace('bookmark_', ''));
+      const box = boxes.get(mark.selectedBox);
+      const name = mark.name?.trim();
+      const label = name && !/^Bookmark\s*\d+$/i.test(name) ? name : box?.name || `Bookmark ${slot}`;
+      const select = box && mark.restoreSelection !== false;
+      list.append(bookmarkButton(`${slot} · ${label}${select ? '' : ' · view'}`, () => {
+        if (select) visit({ uid: box.uid, name: box.name || label, document: state.resolvedDocument,
+          property: mark.editedProperty || 'code' }, null, slot);
+        else {
+          win.controllerBookmarks.restoreBookmarkSlot(slot, false);
+          document.querySelector('#bookmark-canvas').scrollIntoView({ block: 'nearest' });
+        }
+      }));
+    }
+  }
+
+  async function showBookmarks() {
+    const list = document.querySelector('#field-bookmarks');
+    readout.textContent = 'Box bookmarks · this device';
+    list.textContent = 'Loading Field bookmarks…';
+    try {
+      if (!state.resolvedDocument || !trail.length) await resolveDocument();
+      if (state.page !== 'bookmarks') return;
+      if (!trail.length && state.controlInfo) rememberBox(state.controlInfo);
+      if (!state.resolvedDocument) throw new Error('Open a Field document first');
+      renderShortcuts();
+      const win = await bookmarkCanvas();
+      bookmarkSource = null;
+      const generation = state.pollGeneration;
+      function refresh() {
+        if (generation !== state.pollGeneration || state.page !== 'bookmarks') return;
+        refreshBookmarkList(win);
+        setTimeout(refresh, 700);
+      }
+      refresh();
+    } catch (error) { list.textContent = error.message; }
+  }
+
+  function visibleInfo() {
+    if (state.page === "controls") return state.controlInfo;
+    if (state.page === "outputs") return state.outputsInfo;
+    return null;
+  }
+
+  function updateSelectionLock() {
+    const locked = !!state.pinned;
+    selectionLock.disabled = !locked && !visibleInfo()?.selectedUid;
+    selectionLock.setAttribute("aria-pressed", String(locked));
+    selectionLock.setAttribute("aria-label", locked ? "Unlock Group and Outputs" : "Lock Group and Outputs to this box");
+    selectionLock.querySelector("b").textContent = locked ? "Unlock" : "Lock";
+    selectionLock.title = locked ? `Follow Field again (locked to ${state.pinned.name})` : "Lock Group and Outputs to this box";
+  }
+
+  selectionLock.addEventListener("click", () => {
+    const info = visibleInfo();
+    if (!state.pinned && !info?.selectedUid) return;
+    state.pinned = state.pinned ? null : {
+      uid: info.selectedUid, name: info.selectedName || info.selectedUid, document: info.document,
+    };
+    if (state.pinned) {
+      // Never expose another box's cached controls when switching locked tabs.
+      if (state.controlInfo?.selectedUid !== info.selectedUid) {
+        state.controlInfo = info;
+        renderControlGroup(info);
+      }
+      if (state.outputsInfo?.selectedUid !== info.selectedUid) {
+        state.outputsInfo = { ...info, outputs: [] };
+        renderOutputs(state.outputsInfo);
+      }
+    }
+    state.pollGeneration++;
+    updateSelectionLock();
+    fetchControlGroup();
+    fetchOutputs();
+  });
+
+  function controlsUrl(page = "controls") {
+    const query = new URLSearchParams(targetQuery());
+    if (state.pinned) {
+      query.set("pinnedUid", state.pinned.uid);
+      if (state.pinned.document) query.set("file", state.pinned.document);
+    }
+    return `/controllers/${page}?${query}`;
+  }
+
+  // Discard late responses across a tab or lock change. A server predating
+  // pinnedUid may still return the desktop selection: keep the visible widgets.
+  function acceptPoll(info, generation) {
+    return generation === state.pollGeneration && !navigating && !state.activeControlId &&
+      (!state.pinned || info.selectedUid === state.pinned.uid);
   }
 
   async function fetchControlGroup() {
     if (state.page !== "controls") return;
+    const generation = state.pollGeneration;
     try {
       const response = await fetch(controlsUrl(), { cache: "no-store" });
       if (!response.ok) return;
       const info = await response.json();
+      if (!acceptPoll(info, generation)) return;
       state.controlInfo = info;
+      rememberBox(info);
+      updateSelectionLock();
       if (!state.resolvedDocument && info.document) state.resolvedDocument = String(info.document);
       renderControlGroup(info);
     } catch (_error) {
@@ -454,11 +799,15 @@
 
   async function fetchOutputs() {
     if (state.page !== "outputs") return;
+    const generation = state.pollGeneration;
     try {
-      const response = await fetch(outputsUrl(), { cache: "no-store" });
+      const response = await fetch(controlsUrl("outputs"), { cache: "no-store" });
       if (!response.ok) return;
       const info = await response.json();
+      if (!acceptPoll(info, generation)) return;
       state.outputsInfo = info;
+      rememberBox(info);
+      updateSelectionLock();
       if (!state.resolvedDocument && info.document) state.resolvedDocument = String(info.document);
       renderOutputs(info);
     } catch (_error) {
@@ -492,7 +841,7 @@
     const controlsSignature = JSON.stringify(controls.map(controlLayoutSnapshot));
     if (controlsSignature !== state.outputsControlsSignature) {
       state.outputsControlsSignature = controlsSignature;
-      outputsControls.replaceChildren(...controls.map(renderControl));
+      outputsControls.replaceChildren(...controls.map(control => renderMarkedControl(control, info)));
     }
     updateMeterDisplays(controls);
     updateArrayDisplays(controls);
@@ -925,11 +1274,46 @@
 
     groupState.textContent = info.selectedName || info.selectedUid;
     controls.forEach((control) => {
-      groupControls.appendChild(renderControl(control));
+      groupControls.appendChild(renderMarkedControl(control, info));
     });
     updateMeterDisplays(controls);
     updateArrayDisplays(controls);
     renderGroupReadout();
+  }
+
+  function renderMarkedControl(control, info) {
+    const shell = renderControl(control);
+    const label = shell.querySelector('.phone-control-label');
+    if (!label) return shell;
+    const key = JSON.stringify(['field.favorite', info.document, info.selectedUid, control.id]);
+    shell.dataset.favoriteKey = key;
+    shell.classList.toggle('favorite', readLocal(key, false));
+    let timer, x, y;
+    function cancel() {
+      clearTimeout(timer);
+      timer = null;
+    }
+    label.addEventListener('contextmenu', event => event.preventDefault());
+    label.addEventListener('pointerdown', event => {
+      cancel();
+      if (!event.isPrimary || event.button !== 0) return;
+      x = event.clientX;
+      y = event.clientY;
+      label.setPointerCapture(event.pointerId);
+      timer = setTimeout(() => {
+        if (!label.isConnected) return;
+        const marked = !shell.classList.contains('favorite');
+        writeLocal(key, marked);
+        document.querySelectorAll('[data-favorite-key]').forEach(node => {
+          if (node.dataset.favoriteKey === key) node.classList.toggle('favorite', marked);
+        });
+      }, 550);
+    });
+    label.addEventListener('pointermove', event => {
+      if (timer && Math.hypot(event.clientX - x, event.clientY - y) > 10) cancel();
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) label.addEventListener(type, cancel);
+    return shell;
   }
 
   function renderControl(control) {
