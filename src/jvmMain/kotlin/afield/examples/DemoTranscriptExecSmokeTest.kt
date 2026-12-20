@@ -683,6 +683,9 @@ object DemoTranscriptExecSmokeTest {
         // a_pen_that_sees.md's starting point: the bundled sensing pens (PenSense) and their blind
         // twins; two drawing-panel boxes are frames {} loops. CPU only.
         "a_pen_that_sees",
+        // mesh_examples.md's "Points on a surface": SurfacePoints relaxed on two tori and a SolidSL
+        // part, drawn through three { lines(...) } and showChart. CPU only.
+        "implicit_surface_points",
         // eigendrum.md's starting point: FEM drum modes (afield.audio.modal) drawn through lines()
         // and played through WAV players; the drawing box falls back to a polar curve. CPU only.
         "eigendrum",

@@ -67,4 +67,26 @@ class SurfacePointsTest {
         val inCoarse = pos.indices.filter { pos[it].x < -0.3f }.map { ratios[it] }
         assertTrue(abs(inFine.average() - inCoarse.average()) < 0.15, "nearest/h is the same on both sides")
     }
+
+    /**
+     * curvatureSpacing on a sphere of radius 0.5 is 1 / (sharpness · √2 / 0.5) clamped; gradedSpacing
+     * keeps the minimum and never changes faster than its slope between grid neighbours.
+     */
+    @Test
+    fun spacingHelpers() {
+        val ball = sdfSphere(0.5)
+        val raw = curvatureSpacing(ball, hMin = 0.01, hMax = 1.0, sharpness = 2.0)
+        val expected = 1.0 / (2.0 * sqrt(2.0) / 0.5)
+        val onSurface = raw(Vec3(0.5f, 0f, 0f))
+        assertTrue(abs(onSurface - expected) / expected < 0.05, "curvature spacing $onSurface vs $expected")
+
+        val bounds = boundsAround(radius = 1.0)
+        val step: (Vec3) -> Double = { p -> if (p.x > 0) 0.02 else 0.2 }
+        val graded = gradedSpacing(step, bounds, slope = 0.3, resolution = 41)
+        assertTrue(graded(Vec3(0.5f, 0f, 0f)) < 0.021, "the small side is kept")
+        // 0.05 into the large side: at most 0.02 + 0.3 · (0.05 + one cell) away from the small value.
+        val near = graded(Vec3(-0.05f, 0f, 0f))
+        assertTrue(near < 0.02 + 0.3 * (0.05 + 0.05) + 1e-3, "graded band, got $near")
+        assertTrue(graded(Vec3(-0.9f, 0f, 0f)) > near, "grows away from the step")
+    }
 }
