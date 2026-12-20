@@ -3254,6 +3254,32 @@
         "public/docs/assets/agent_transcripts/implicit_cloth_solvers/metadata.edn": "a3959271ded639812b8ac9a575147d5699cfa25b5e95e564d9522b74657dcb66"
       }
     },
+    "assets/agent_transcripts/implicit_surface_points/metadata.edn": {
+      "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
+      "capturedAt": "2026-12-20T15:40:35.669Z",
+      "channels": 4,
+      "file": "assets/web_publications/implicit_surface_points/document/metadata.edn",
+      "files": {
+        "assets/web_publications/implicit_surface_points/document/metadata.edn": "19ccfa919668fc383dbe364e7a99bbf2e4cefb40f74d767cb457494f08385803",
+        "assets/web_publications/implicit_surface_points/document/outputs.json": "c6e9b2443a0a506893a95bcd7863743046ea5ea31343b923cc8655cd5114d3cd",
+        "assets/web_publications/implicit_surface_points/outputs/0.html": "07475318196e93b4737d58403765045fbdec2fd8f7a074018cdadaead5008e15",
+        "assets/web_publications/implicit_surface_points/outputs/1.html": "261a0769d00e79bec0aa60f6a9a634e459e2be34d826b26a3e74e7d73a3a61b1",
+        "assets/web_publications/implicit_surface_points/outputs/2.html": "40a4a073aea85551fb0fb54d485021682215c165fb6b164bfd5a6eb1f1d49afd",
+        "assets/web_publications/implicit_surface_points/outputs/3.html": "b4311a42924079da4c381534af315184b8dffca0082c3a3237ce3bff3f824da1"
+      },
+      "kinds": [
+        "svg",
+        "three"
+      ],
+      "outputs": "assets/web_publications/implicit_surface_points/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/implicit_surface_points.yaml": "eb05798dcb7ed5d64b12eb0a8a53f7fd56a0c88e6c8e13b8677e0de74c5273ed",
+        "public/docs/assets/agent_transcripts/implicit_surface_points/guides/mesh_examples.md": "06536e985467014360676c6d4b7ac190c7735dabbc5d97f4e42aa9f6668efa27",
+        "public/docs/assets/agent_transcripts/implicit_surface_points/metadata.edn": "3312d0d4c0b99bb54b242af8bb206a69d6a3d7e35817df8cb81d912408c059a5",
+        "public/docs/assets/agent_transcripts/implicit_surface_points/sp_part_code_.kt": "442bc1726c5a6a24479b83a13d464588b0332246b43b993f637181a7202b3e03",
+        "public/docs/assets/agent_transcripts/implicit_surface_points/sp_torus_code_.kt": "56d1bf98f397f17083764010e518756c13f6a9b000daf0045ffa102072fc5dce"
+      }
+    },
     "assets/agent_transcripts/inertial_movement/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:05:02.706Z",

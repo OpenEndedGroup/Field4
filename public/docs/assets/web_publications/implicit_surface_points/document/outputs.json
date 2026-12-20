@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-20T15:40:35.669Z",
+  "documentName": "implicit_surface_points",
+  "outputs": [
+    {
+      "uid": "sp_torus",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 480,
+      "height": 400,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "sp_part",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 480,
+      "height": 420,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "sp_part",
+      "channel": "spacing",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "sp_part",
+      "channel": "history",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/3.html"
+    }
+  ]
+}
