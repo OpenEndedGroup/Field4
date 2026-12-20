@@ -70,7 +70,7 @@ operations:
           import afield.graphics.scene.fabricated.*
 
           // The docs' field of pillars, built with the Crosslight Hull.
-          val bundle = StandardRendererDocsHarness.crosslightBundle(renderer)
+          val bundle = StandardRendererDocsHarness.crosslightBundle()
           val hull = bundle.crosslightShadows!!
           val scene = bundle.scene
 

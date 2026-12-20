@@ -881,6 +881,141 @@ expect:
 
 The marking, allocation and page rendering are those described in [Virtual Shadow Maps](https://graphics-programming.org/blog/virtual-shadow-maps), Timberdoodle's GPU Zen 3 chapter. That design moves its clipmaps' light space with the camera and allocates pages on the GPU. Here the windows move inside the light's fixed box, and allocation runs on the CPU from marks read back a few frames late. The class is [`FabricateVirtualShadowMap`](reference/renderers.md).
 
+## Crosslight Hull shadows
+
+A fixed shadow map spreads its texels over a box around the whole scene, so on a large scene each
+texel is big. Cascaded shadow maps fix that with several boxes of growing size along the view, and
+leave a seam wherever one box hands over to the next. The Crosslight Hull wraps the camera's view in
+a single five-sided hull and renders the sun's depth onto the faces of that hull, so the map follows
+the camera and nothing hands over.
+
+Turn it on when you build the renderer:
+
+```diffstatic {data-lang=kotlin}
+val bundle = StandardRenderer.build(renderer, StandardRenderer.Config(crosslightShadows = true))
+
+bundle.scene.lightDirection.set(Vector3f(-0.55f, -0.2f, -0.8f).normalize())
+bundle.scene.crosslightKnee = 12f      // metres the hull's apex sits behind the eye
+bundle.scene.crosslightDistance = 30f  // how far along the view it reaches
+
+// switch to the plain shadow map, same atlas
+bundle.scene.crosslight = false
+
+// tint by face, or show the atlas in the corner
+bundle.crosslightShadows!!.debugView = 2
+println(bundle.crosslightShadows!!.describe())
+```
+
+The hull is a pyramid. Its base is the camera's far rectangle and its apex sits `crosslightKnee`
+behind the eye. With a knee of 0 it is the view frustum itself; as the knee grows its sides turn
+towards parallel, like an orthographic box. At any depth along the view the hull is at least as wide
+as the frustum, so it always holds everything the camera sees. Each frame:
+
+1. Of the hull's five faces (four sides and the far end), keep the ones the sunlight leaves the
+   hull through: those whose outward normal points along the light. There are usually two or three.
+2. Render the scene's depth onto each of those faces, projected along the light onto the face's
+   plane. A caster and every point it shades lie on one ray of sunlight, so they land on the same
+   spot of the same face, wherever the caster is.
+3. Pack the faces side by side into one 2048 × 1024 atlas, widths in proportion to each face's shape.
+4. While lighting a pixel, follow the sunlight from it to the first face it leaves through, and
+   look its shadow up in that face's tile. Points beyond the hull are lit.
+
+Neighbouring faces meet along an edge of the hull, and both projections agree on it, so there is no
+seam to blend. Below, the debug view (`debugView = 1`) over a field of pillars as the sun swings
+around: each colour is a face, red the top, blue the left, yellow the bottom, green the right and
+violet the far end.
+
+<!--
+FIELD_TEST
+id: docs.fabricate.crosslight-faces
+runner: backdoor-box
+graphicsContext: true
+tags: [docs, fabricate, renderer, graphics, shadows]
+timeoutSec: 300
+execution: launch
+waitSec: 60.0
+expect:
+  allowMissingOutput: true
+  image:
+    path: /tmp/docs-fabricate-crosslight-faces-native.png
+-->
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fabricate-crosslight-faces.png" alt="three views over a large pale floor set with grey pillars and bronze rings, with the floor and pillars tinted in two or three flat colours, each colour the hull face that pixel's shadow was looked up through. The colours divide the ground along straight lines that run away from the camera, and the regions move and change as the sun moves from frame to frame" source-image="/tmp/docs-fabricate-crosslight-faces-native.png" wait="60.0" timeout="300" execution="launch" embed=true graphics-context=true name="fabricate-crosslight-faces" hidden=true fabricate-scene="crosslight-faces"}
+```
+
+The same field with the atlas in the corner (`debugView = 2`): each lit face's tile is edged in that
+face's colour, and the pillars' shadows are drawn bright on dark, nearest the sun brightest.
+
+<!--
+FIELD_TEST
+id: docs.fabricate.crosslight-atlas
+runner: backdoor-box
+graphicsContext: true
+tags: [docs, fabricate, renderer, graphics, shadows]
+timeoutSec: 300
+execution: launch
+waitSec: 60.0
+expect:
+  allowMissingOutput: true
+  image:
+    path: /tmp/docs-fabricate-crosslight-atlas-native.png
+-->
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fabricate-crosslight-atlas.png" alt="the field of pillars lit by the sun, with the packed shadow atlas inset at the bottom right: two or three coloured rectangles side by side, each holding the stretched silhouettes of the pillars and rings seen along the sunlight" source-image="/tmp/docs-fabricate-crosslight-atlas-native.png" wait="60.0" timeout="300" execution="launch" embed=true graphics-context=true name="fabricate-crosslight-atlas" hidden=true fabricate-scene="crosslight-atlas"}
+```
+
+Below, the same close view over the same 2048 × 1024 texels: on the left the plain shadow map,
+spread over the whole 60 m floor, and on the right the Crosslight Hull. They come out about even,
+and up close the hull is a little softer. In this version each face spreads its texels evenly,
+and the face that does most of the work is the far end, about 30 m across, so near the camera a
+texel is no smaller than the plain map's. What the hull buys here is that the map follows the
+camera across a scene of any size without a seam. Sharper shadows near the camera need the
+explainer's warp, below.
+
+<!--
+FIELD_TEST
+id: docs.fabricate.crosslight-comparison
+runner: backdoor-box
+graphicsContext: true
+tags: [docs, fabricate, renderer, graphics, shadows]
+timeoutSec: 300
+execution: launch
+waitSec: 60.0
+expect:
+  allowMissingOutput: true
+  image:
+    path: /tmp/docs-fabricate-crosslight-comparison-native.png
+-->
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fabricate-crosslight-comparison.png" alt="two close views across the field of pillars. On the left, with the plain shadow map, the pillars' shadows on the floor are blurred and blocky. On the right, with the Crosslight Hull, the same shadows are about as sharp, slightly softer and more stepped at the near shadow's tip" source-image="/tmp/docs-fabricate-crosslight-comparison-native.png" wait="60.0" timeout="300" execution="launch" embed=true graphics-context=true name="fabricate-crosslight-comparison" hidden=true fabricate-scene="crosslight-comparison"}
+```
+
+And the reason to want it: the sun low over the field, every pillar and ring throwing a shadow
+tens of metres long, all from one map.
+
+<!--
+FIELD_TEST
+id: docs.fabricate.crosslight-sunset
+runner: backdoor-box
+graphicsContext: true
+tags: [docs, fabricate, renderer, graphics, shadows]
+timeoutSec: 300
+execution: launch
+waitSec: 60.0
+expect:
+  allowMissingOutput: true
+  image:
+    path: /tmp/docs-fabricate-crosslight-sunset-native.png
+-->
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fabricate-crosslight-sunset.png" alt="the field of pillars at sunset from a low camera: warm orange light grazing the floor from the far left, every pillar and bronze ring casting a long dark shadow that streaks across the floor towards the camera, against a dusky violet sky" source-image="/tmp/docs-fabricate-crosslight-sunset-native.png" wait="60.0" timeout="300" execution="launch" embed=true graphics-context=true name="fabricate-crosslight-sunset" hidden=true fabricate-scene="crosslight-sunset"}
+```
+
+The method is FirstFinal Studio's
+[Crosslight Hull](https://firstfinal.studio/media/demos/crosslight-hull/index.html) explainer. That
+design warps the hull into a cube in a projective space where the sun becomes a point light, and
+renders each face there, so texels bunch up near the camera. That warp is not built yet. Here the knee shapes the hull, and
+each face is rendered with an orthographic projection along the light, which gives every face an
+even spread of texels. No code or figures were taken from it. The classes are
+[`FabricateCrosslightShadows`](reference/renderers.md) and `CrosslightHull`, whose geometry has a
+CPU test (`CrosslightHullTest`).
+
 ## Ambient occlusion
 
 The left side disables ambient occlusion; the right side turns it on. Both show the same cluster of matte spheres resting together on the floor. AO only modulates the ambient term here (direct light is never occluded), so its effect is clearest in the contact valleys between touching spheres, where the surfaces are starved of direct light and lit mostly by ambient. Turning AO on darkens those valleys from a soft grey to a firm crease.

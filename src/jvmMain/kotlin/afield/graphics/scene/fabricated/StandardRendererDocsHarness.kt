@@ -489,8 +489,8 @@ object StandardRendererDocsHarness {
             bundle.scene.lightIntensity = 3.2f
             bundle.scene.ambientColor.set(0.05f, 0.06f, 0.11f)
             bundle.scene.backgroundColor.set(0.30f, 0.22f, 0.30f)
-            bundle.scene.camera.at.set(4.5f, 1.4f, 10.5f)
-            bundle.scene.camera.target.set(-2.0f, 0.0f, -6.0f)
+            bundle.scene.camera.at.set(15f, 1.8f, 17f)
+            bundle.scene.camera.target.set(-4f, 0.6f, -5f)
             bundle.scene.crosslightDistance = 45f
         }
         bundle.detachEverywhere()
@@ -501,7 +501,7 @@ object StandardRendererDocsHarness {
      * A field of pillars, arches and rings on a 60 m floor, built with the Crosslight Hull. The
      * plain shadow map's box is set to cover the whole floor, for comparison.
      */
-    fun crosslightBundle(renderer: Renderer): StandardRenderer.Bundle {
+    fun crosslightBundle(renderer: Renderer = rendererFromContextOrDocument()): StandardRenderer.Bundle {
         val bundle = StandardRenderer.build(renderer, StandardRenderer.Config(crosslightShadows = true))
         configureCrosslightField(bundle, renderer)
         bundle.present(renderer = renderer)
@@ -529,11 +529,23 @@ object StandardRendererDocsHarness {
         scene.crosslightDistance = 30f
         scene.crosslightKnee = 12f
 
-        registerCubeNode(
-            bundle, renderer, "ground",
-            Matrix4f().translate(0f, -0.5f, 0f).scale(60f, 1f, 60f),
-            material(Vector4f(0.78f, 0.76f, 0.72f, 1f), metallic = 0f, roughness = 0.95f),
-            size = 1f
+        val ground = bundle.registerPullingMesh(name = "ground", maxVertices = 8192, renderer = renderer)
+        val groundWrite = StandardShapes.disk(
+            positions = ground.gBuffer.position,
+            normals = ground.gBuffer.normal,
+            radius = 30f,
+            slices = 128,
+            stacks = 1,
+            config = StandardShapes.WriteConfig(append = false)
+        )
+        ground.setVertexCount(groundWrite.writtenVertices)
+        bindFabricateMesh(
+            bundle = bundle,
+            name = "ground",
+            mesh = ground,
+            model = Matrix4f().rotateX((-PI * 0.5).toFloat()),
+            material = material(Vector4f(0.78f, 0.76f, 0.72f, 1f), metallic = 0f, roughness = 0.95f),
+            boundsRadius = 30f
         )
         val stone = material(Vector4f(0.62f, 0.58f, 0.52f, 1f), metallic = 0f, roughness = 0.8f)
         val bronze = material(Vector4f(0.80f, 0.52f, 0.26f, 1f), metallic = 0.3f, roughness = 0.4f)
