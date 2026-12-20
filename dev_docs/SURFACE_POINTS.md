@@ -18,8 +18,12 @@ Seeding: area×1/h² weighted triangle sampling of a 40³ march, then projection
 | torus 1/0.4, h=0.12, from 300, 300 steps | 1187 | 1266 | 0.935 | 3.3% |
 | torus, h 0.08 (x>0) / 0.16, 200 steps | 1681 | 1776 | 0.919 | 6.3% |
 Density ratio across the h step: 3.77 (ideal 4). Max |f| ≤ 2e-5 everywhere.
-Demo box 2 (SolidSL drilled part, curvatureSpacing 0.025..0.07): sd 14%, largest move stays at the
-0.25 h cap — not converged; the spacing jumps across sharp edges.
+Demo box 2 (SolidSL drilled part, gradedSpacing(curvatureSpacing 0.025..0.07, slope 0.3)): 2996
+points (estimate 2882), sd 12.3%. Before the count freeze the largest move sat at the 0.25 h cap
+with or without grading, and even with a constant h (0.196 h). The cause was insert/fuse churn,
+not the edges: a period-4 sawtooth. With a constant h, quiet-pass freezing alone brings it to 0.057 h.
+The graded part never goes quiet (more than 1% changes per pass), so the 30-pass cap freezes it at
+step 120 and the move falls to about 0.03 h by step 150.
 
 ## Traps
 - A kernel whose force vanishes at contact (derivative of (1 − t²)²) collapses the points into

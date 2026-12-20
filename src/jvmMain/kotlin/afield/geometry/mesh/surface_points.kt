@@ -51,6 +51,8 @@ import kotlin.random.Random
  *   coarse march. Starting far off is allowed, and the insert/fuse rule then has to do the work.
  * @param seed for the initial placement and the direction of inserted points.
  * @param adaptEvery steps between insert/fuse passes; 0 turns adaptation off and keeps the count.
+ * @param maxAdaptPasses insert/fuse passes after which the count is frozen regardless, so a
+ *   spacing that never lets the count go quiet (a steep graded band) still lets the motion decay.
  */
 class SurfacePoints(
     val field: ScalarField3D,
@@ -59,6 +61,7 @@ class SurfacePoints(
     initialCount: Int? = null,
     seed: Int = 1,
     val adaptEvery: Int = 4,
+    val maxAdaptPasses: Int = 30,
 ) {
     private val rng = Random(seed)
     private var xs = DoubleArray(0)
@@ -84,6 +87,17 @@ class SurfacePoints(
 
     /** The count a hexagonal packing at [spacing] would give, from the seeding march. */
     val predictedCount: Int
+
+    /**
+     * False once insert/fuse has gone quiet: three passes in a row that changed fewer than one
+     * point in 100. A packing keeps a few points on the edge of either rule, and each pass then
+     * swaps them, which puts a fresh point a full move from rest every [adaptEvery] steps and keeps
+     * the largest move from ever falling. Freezing the count lets the motion decay.
+     */
+    var adapting = true
+        private set
+    private var quietPasses = 0
+    private var adaptPasses = 0
 
     /** How many points there are now. */
     val count: Int get() = n
@@ -335,7 +349,7 @@ class SurfacePoints(
         }
         compact(keep)
         iterations++
-        if (adaptEvery > 0 && iterations % adaptEvery == 0) adapt(nx, ny, nz)
+        if (adapting && adaptEvery > 0 && iterations % adaptEvery == 0) adapt(nx, ny, nz)
         moveHistory.add(worst)
         countHistory.add(n)
         return worst
@@ -425,6 +439,9 @@ class SurfacePoints(
         }
         compact(keep)
         for (a in adds) addProjected(a[0], a[1], a[2])
+        if (fused + adds.size <= max(1, count0 / 100)) quietPasses++ else quietPasses = 0
+        adaptPasses++
+        if (quietPasses >= 3 || adaptPasses >= maxAdaptPasses) adapting = false
     }
 
     /** [step] until the largest move falls below [tolerance] (and the count has held still), or [iterations] run out. */
@@ -580,4 +597,63 @@ fun curvedness(field: ScalarField3D, p: Vec3, step: Double = 1e-2): Double {
         sum += dx * dx + dy * dy + dz * dz
     }
     return sqrt(sum)
+}
+
+/**
+ * [spacing], limited so that it never changes faster than [slope] per unit of distance.
+ *
+ * A raw [curvatureSpacing] jumps from `hMax` to `hMin` across a sharp edge, within one spacing, and
+ * points that straddle the jump swap back and forth between the two densities instead of settling.
+ * This samples [spacing] once on a [resolution]³ grid over [bounds], runs a chamfer pass so that
+ * neighbouring cells differ by at most `slope × cell`, and reads the result back by trilinear
+ * interpolation ([sampledField3D]). The small values around an edge then spread into a graded band.
+ * It is also much cheaper per call than the curvature estimate it wraps.
+ */
+fun gradedSpacing(
+    spacing: (Vec3) -> Double,
+    bounds: AxisAlignedBoundingBox3D,
+    slope: Double = 0.3,
+    resolution: Int = 48,
+): (Vec3) -> Double {
+    require(resolution >= 2 && slope > 0) { "need resolution >= 2 and slope > 0" }
+    val r = resolution
+    val size = bounds.size
+    val cx = size.x / (r - 1)
+    val cy = size.y / (r - 1)
+    val cz = size.z / (r - 1)
+    val v = FloatArray(r * r * r)
+    val p = Vec3()
+    for (k in 0 until r) for (j in 0 until r) for (i in 0 until r) {
+        p.set(bounds.min.x + i * cx, bounds.min.y + j * cy, bounds.min.z + k * cz)
+        v[(k * r + j) * r + i] = spacing(p).toFloat()
+    }
+    // Forward and backward chamfer sweeps along each axis until nothing changes.
+    val steps = floatArrayOf((slope * cx).toFloat(), (slope * cy).toFloat(), (slope * cz).toFloat())
+    val stride = intArrayOf(1, r, r * r)
+    var changed = true
+    var sweeps = 0
+    while (changed && sweeps < 4 * r) {
+        changed = false
+        sweeps++
+        for (a in 0 until 3) {
+            for (k in 0 until r) for (j in 0 until r) for (i in 0 until r) {
+                val c = intArrayOf(i, j, k)[a]
+                val idx = (k * r + j) * r + i
+                if (c > 0) {
+                    val m = v[idx - stride[a]] + steps[a]
+                    if (m < v[idx]) { v[idx] = m; changed = true }
+                }
+            }
+            for (k in r - 1 downTo 0) for (j in r - 1 downTo 0) for (i in r - 1 downTo 0) {
+                val c = intArrayOf(i, j, k)[a]
+                val idx = (k * r + j) * r + i
+                if (c < r - 1) {
+                    val m = v[idx + stride[a]] + steps[a]
+                    if (m < v[idx]) { v[idx] = m; changed = true }
+                }
+            }
+        }
+    }
+    val field = sampledField3D(v, r, r, r, bounds, outside = v.max())
+    return { q -> field(q).toDouble() }
 }

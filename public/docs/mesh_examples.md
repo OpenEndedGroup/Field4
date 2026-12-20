@@ -296,11 +296,14 @@ val part = smoothDifference(body, cylinder(2.0, 0.22, 0.22).turned(90.0, 0.0, 0.
 val field = part.toScalarField()
 val window = boundsAround(radius = 1.25)
 
-// Finer where it bends: the fillets and the drill's lip get the most points.
-val points = SurfacePoints(field, window, spacing = curvatureSpacing(field, hMin = 0.025, hMax = 0.07, sharpness = 3.0))
+// Finer where it bends: the fillets, the edges and the drill's lip get the most points.
+// gradedSpacing spreads the small spacing at a sharp edge into a band, so the points there can settle.
+val bendy = curvatureSpacing(field, hMin = 0.025, hMax = 0.07, sharpness = 3.0)
+val points = SurfacePoints(field, window, spacing = gradedSpacing(bendy, window, slope = 0.3))
 val start = points.spacingRatios().toList()
 points.relax(150, tolerance = 0.02)
 println(points.summary())
+println("largest move over the last 20 steps: %.3f h".format(points.moveHistory.takeLast(20).max()))
 
 three(name = "part_points", height = 420) {
     lines(points.dots(size = 0.9))
@@ -326,12 +329,21 @@ showChart(
 
 ![A drilled, filleted SolidSL part drawn as dots, with a histogram of nearest-neighbour distance over h before and after relaxing, and the point count and largest move against step](assets/mesh_examples/surface_points_part.png)
 
-Here relaxing narrows the spacing from the seeded spread (ratios from 0 to 1) to a peak just under
-1, with a spread of about **14%**. The count settles within a few percent of its estimate. On the
-tori, the largest move per step falls steadily. On this part it does not: it stays near the 0.25 h
-cap. The box's sharp edges make `curvatureSpacing` jump from `hMax` to `hMin` within one spacing,
-and points at that jump keep swapping between the two. Clamp the spacing more gently, or blur it,
-when you need the points to stop moving.
+Relaxing narrows the spread of nearest-neighbour distances from 0–1.6 h after seeding to a peak just
+under 1, with a spread of about **12%**. The small side peak at about 0.6 is the points along the box's sharp edges.
+The count settles within 4% of its estimate (2996 against 2882).
+
+Two things are needed for the points on a part like this to come to rest. The first is
+`gradedSpacing`. Across a sharp edge the raw curvature spacing drops from `hMax` to `hMin` within a
+single spacing. `gradedSpacing` samples it once on a grid and limits how fast it can change (here
+0.3 per unit of distance), so the small spacing spreads into a band around the edge. The second is
+freezing the count. Some points always sit right at the edge of the insert and fuse rules, so every
+pass swaps a few of them, and each new point starts a full move away from rest. That is the
+sawtooth, period 4, in the history plot. Adaptation stops after three quiet passes, or after
+`maxAdaptPasses` (30, here step 120). On this part only the limit stops it: every pass still changes
+more than 1% of the points. After that the largest move falls from 0.25 h to **0.03 h**. With a
+constant `h`, the passes go quiet by themselves and the largest move over the last 20 steps is
+**0.057 h**.
 
 ## Looking at what you got
 
