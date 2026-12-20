@@ -444,11 +444,16 @@ object StandardRendererDocsHarness {
      */
     suspend fun renderCrosslightAtlas(
         outputPath: String,
-        renderer: Renderer = rendererFromContextOrDocument()
+        renderer: Renderer = rendererFromContextOrDocument(),
+        warp: Boolean = true,
+        debugView: Int = 2
     ): File {
         val bundle = crosslightBundle(renderer)
         val hull = bundle.crosslightShadows ?: error("bundle built without a Crosslight Hull")
-        val png = captureScene(File(outputPath), bundle, renderer) { hull.debugView = 2 }
+        val png = captureScene(File(outputPath), bundle, renderer) {
+            bundle.scene.crosslightWarp = warp
+            hull.debugView = debugView
+        }
         File("$outputPath.txt").writeText(hull.describe() + "\n")
         lprintln("info,doc", "crosslight atlas: ${hull.describe()}")
         bundle.detachEverywhere()
@@ -456,25 +461,48 @@ object StandardRendererDocsHarness {
     }
 
     /**
-     * One close view across the field, two ways: the plain shadow map stretched over the whole
-     * scene, and the Crosslight Hull, the same 2048 × 1024 texels either way.
+     * One close view across the field, three ways over the same 2048 × 1024 texels: the plain
+     * shadow map stretched over the whole scene, the Crosslight Hull with orthographic faces, and
+     * the hull with its side faces warped by the knee. Logs the world size of one texel at a
+     * ground point 3 m in front of the eye under each.
      */
     suspend fun renderCrosslightComparison(
         outputPath: String,
         renderer: Renderer = rendererFromContextOrDocument()
     ): File {
         val bundle = crosslightBundle(renderer)
-        bundle.scene.camera.at.set(-1.2f, 1.1f, -7.5f)
-        bundle.scene.camera.target.set(1.0f, 0.2f, -2.0f)
+        val hull = bundle.crosslightShadows ?: error("bundle built without a Crosslight Hull")
+        // A level camera near the ground with the sun high and behind it: the case where the
+        // ground near the camera is looked up through a warped side face.
+        bundle.scene.camera.at.set(0f, 2.0f, -20f)
+        bundle.scene.camera.target.set(0f, 1.6f, 0f)
+        bundle.scene.lightDirection.set(Vector3f(0.3f, -1.0f, 0.6f).normalize())
         val plain = captureScene(tempPng("fabricate-crosslight-plain"), bundle, renderer) { bundle.scene.crosslight = false }
-        val hull = captureScene(tempPng("fabricate-crosslight-hull"), bundle, renderer) { bundle.scene.crosslight = true }
-        bundle.detachEverywhere()
-        return try {
-            composeHorizontal(plain, hull, File(outputPath))
-        } finally {
-            plain.delete()
-            hull.delete()
+        val flat = captureScene(tempPng("fabricate-crosslight-flat"), bundle, renderer) {
+            bundle.scene.crosslight = true
+            bundle.scene.crosslightWarp = false
         }
+        val flatTexel = nearTexel(bundle, hull)
+        val warped = captureScene(tempPng("fabricate-crosslight-warped"), bundle, renderer) { bundle.scene.crosslightWarp = true }
+        val warpedTexel = nearTexel(bundle, hull)
+        val plainTexel = 2.0 * bundle.scene.shadowExtent / hull.atlasHeight
+        lprintln("info,doc", "crosslight comparison: texel 3 m ahead on the ground, plain %.4f m, hull flat %s, hull warped %s; %s"
+            .format(plainTexel, flatTexel, warpedTexel, hull.describe()))
+        bundle.detachEverywhere()
+        return composeAll(listOf(plain, flat, warped), File(outputPath))
+    }
+
+    /** World size of one Crosslight atlas texel at the ground point 3 m in front of the camera, and its face. */
+    fun nearTexel(bundle: StandardRenderer.Bundle, hull: FabricateCrosslightShadows): String {
+        val cam = bundle.scene.camera
+        val f = cam.forward
+        val flatForward = Vector3f(f.x, 0f, f.z).normalize()
+        val p = doubleArrayOf((cam.at.x + 3f * flatForward.x).toDouble(), 0.0, (cam.at.z + 3f * flatForward.z).toDouble())
+        val face = hull.hull.select(p)
+        if (face < 0) return "outside"
+        val apex = hull.hull.vertices[0]
+        val t = (p[0] - apex[0]) * hull.hull.axis[0] + (p[1] - apex[1]) * hull.hull.axis[1] + (p[2] - apex[2]) * hull.hull.axis[2]
+        return "%.4f m (%s face)".format(hull.hull.texelWorldAt(face, t), CrosslightHull.FACE_NAMES[hull.hull.faces[face].plane])
     }
 
     /** Long sunset shadows across the whole field, from a low camera, with the Crosslight Hull. */
@@ -484,14 +512,18 @@ object StandardRendererDocsHarness {
     ): File {
         val bundle = crosslightBundle(renderer)
         val png = captureScene(File(outputPath), bundle, renderer) {
-            bundle.scene.lightDirection.set(Vector3f(-0.55f, -0.13f, -0.82f).normalize())
-            bundle.scene.lightColor.set(1.0f, 0.62f, 0.34f)
-            bundle.scene.lightIntensity = 3.2f
-            bundle.scene.ambientColor.set(0.05f, 0.06f, 0.11f)
-            bundle.scene.backgroundColor.set(0.30f, 0.22f, 0.30f)
-            bundle.scene.camera.at.set(15f, 1.8f, 17f)
-            bundle.scene.camera.target.set(-4f, 0.6f, -5f)
-            bundle.scene.crosslightDistance = 45f
+            // The sun a few degrees up behind the camera's right shoulder: every pillar's shadow
+            // runs tens of metres away across the floor, lit faces glowing orange.
+            bundle.scene.lightDirection.set(Vector3f(-0.42f, -0.12f, -0.90f).normalize())
+            bundle.scene.lightColor.set(1.0f, 0.55f, 0.26f)
+            bundle.scene.lightIntensity = 5.5f
+            bundle.scene.ambientColor.set(0.035f, 0.04f, 0.08f)
+            bundle.scene.backgroundColor.set(0.95f, 0.55f, 0.32f)
+            bundle.scene.camera.at.set(27.0f, 2.2f, 8.0f)
+            bundle.scene.camera.target.set(-6.0f, 0.4f, -4.0f)
+            bundle.scene.crosslightDistance = 50f
+            bundle.scene.crosslightKnee = 10f
+            bundle.scene.crosslightReach = 60f
         }
         bundle.detachEverywhere()
         return png

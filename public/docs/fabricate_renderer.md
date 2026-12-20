@@ -962,13 +962,18 @@ expect:
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/fabricate-crosslight-atlas.png" alt="the field of pillars lit by the sun, with the packed shadow atlas inset at the bottom right: two or three coloured rectangles side by side, each holding the stretched silhouettes of the pillars and rings seen along the sunlight" source-image="/tmp/docs-fabricate-crosslight-atlas-native.png" wait="60.0" timeout="300" execution="launch" embed=true graphics-context=true name="fabricate-crosslight-atlas" hidden=true fabricate-scene="crosslight-atlas"}
 ```
 
-Below, the same close view over the same 2048 × 1024 texels: on the left the plain shadow map,
-spread over the whole 60 m floor, and on the right the Crosslight Hull. They come out about even,
-and up close the hull is a little softer. In this version each face spreads its texels evenly,
-and the face that does most of the work is the far end, about 30 m across, so near the camera a
-texel is no smaller than the plain map's. What the hull buys here is that the map follows the
-camera across a scene of any size without a seam. Sharper shadows near the camera need the
-explainer's warp, below.
+The side faces are not rendered evenly. Along each one the hull's distance from its apex runs
+from near the camera to the far end, and `crosslightWarp` (on by default) spreads the face's texels
+by that distance the way a perspective camera does, `crosslightKnee` setting how hard. The warp only
+spreads the stretch of the face that some visible point's sunlight actually reaches, so a face that
+light reaches only near its far end is left even. Because a caster and the points it shades meet a
+face at one spot, any remapping of that face keeps them on the same texel.
+
+Below, from a level camera with the sun high behind it, over the same 2048 × 1024 texels: the plain
+shadow map spread over the whole 60 m floor, the hull with even faces, and the hull warped. Three
+metres in front of the camera one texel covers 8 cm of ground with even faces and 2 cm warped,
+against the plain map's 3 by 6 cm. Further out, the warped face's extra texels come from the far
+end, where a texel grows from 8 to 13 cm.
 
 <!--
 FIELD_TEST
@@ -984,7 +989,7 @@ expect:
   image:
     path: /tmp/docs-fabricate-crosslight-comparison-native.png
 -->
-```diffstatic_runner {data-lang=kotlin screenshot="assets/fabricate-crosslight-comparison.png" alt="two close views across the field of pillars. On the left, with the plain shadow map, the pillars' shadows on the floor are blurred and blocky. On the right, with the Crosslight Hull, the same shadows are about as sharp, slightly softer and more stepped at the near shadow's tip" source-image="/tmp/docs-fabricate-crosslight-comparison-native.png" wait="60.0" timeout="300" execution="launch" embed=true graphics-context=true name="fabricate-crosslight-comparison" hidden=true fabricate-scene="crosslight-comparison"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fabricate-crosslight-comparison.png" alt="three views from just above the floor across the field of pillars, the sun high behind the camera. The two nearest pillar shadows on the floor in the foreground are blurred in the plain shadow map, visibly stepped along their edges with the even-faced hull, and clean-edged with the warped hull" source-image="/tmp/docs-fabricate-crosslight-comparison-native.png" wait="60.0" timeout="300" execution="launch" embed=true graphics-context=true name="fabricate-crosslight-comparison" hidden=true fabricate-scene="crosslight-comparison"}
 ```
 
 And the reason to want it: the sun low over the field, every pillar and ring throwing a shadow
@@ -1004,15 +1009,16 @@ expect:
   image:
     path: /tmp/docs-fabricate-crosslight-sunset-native.png
 -->
-```diffstatic_runner {data-lang=kotlin screenshot="assets/fabricate-crosslight-sunset.png" alt="the field of pillars at sunset from a low camera: warm orange light grazing the floor from the far left, every pillar and bronze ring casting a long dark shadow that streaks across the floor towards the camera, against a dusky violet sky" source-image="/tmp/docs-fabricate-crosslight-sunset-native.png" wait="60.0" timeout="300" execution="launch" embed=true graphics-context=true name="fabricate-crosslight-sunset" hidden=true fabricate-scene="crosslight-sunset"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fabricate-crosslight-sunset.png" alt="the field of pillars at sunset from a low camera at the edge of the floor: a pale orange sky, the pillars' sunlit sides glowing orange, and every pillar and bronze ring casting a dark shadow tens of metres long across the floor" source-image="/tmp/docs-fabricate-crosslight-sunset-native.png" wait="60.0" timeout="300" execution="launch" embed=true graphics-context=true name="fabricate-crosslight-sunset" hidden=true fabricate-scene="crosslight-sunset"}
 ```
 
 The method is FirstFinal Studio's
 [Crosslight Hull](https://firstfinal.studio/media/demos/crosslight-hull/index.html) explainer. That
-design warps the hull into a cube in a projective space where the sun becomes a point light, and
-renders each face there, so texels bunch up near the camera. That warp is not built yet. Here the knee shapes the hull, and
-each face is rendered with an orthographic projection along the light, which gives every face an
-even spread of texels. No code or figures were taken from it. The classes are
+design warps the whole hull into a cube where the sun becomes a point light, so even receivers that
+share a ray of sunlight get their own texels. Here the projection runs along the light in world
+space and only the side faces are remapped, so the gain is confined to ground that a side face
+carries. With the sun ahead of the camera, light near the camera often leaves through the far end
+and gets no help. No code or figures were taken from the explainer. The classes are
 [`FabricateCrosslightShadows`](reference/renderers.md) and `CrosslightHull`, whose geometry has a
 CPU test (`CrosslightHullTest`).
 

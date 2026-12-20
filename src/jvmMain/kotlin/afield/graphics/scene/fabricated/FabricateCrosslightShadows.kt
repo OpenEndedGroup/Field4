@@ -62,11 +62,11 @@ class FabricateCrosslightShadows(
 		val p = Matrix4f(scene.projection.evaluateUniform())
 		val tanX = 1.0 / abs(p.m00().toDouble())
 		val tanY = 1.0 / abs(p.m11().toDouble())
+		hull.warp = scene.crosslightWarp
 		hull.update(eye, fwd, rt, upv, tanX, tanY, scene.crosslightDistance.toDouble(), scene.crosslightKnee.toDouble(),
 			sun, scene.crosslightReach.toDouble(), atlasWidth, atlasHeight)
 		val slot = Math.floorMod(imageIndex, maxOf(renderer.numImages, 1))
 		hullData.getAt(slot).mapAndRead {
-			for (i in 0 until CrosslightHull.FLOATS) put(i, 0f)
 			hull.write({ i, v -> put(i, v) }, debugView, scene.crosslightBias.toDouble())
 			if (!active) put(0, 0f)
 		}
