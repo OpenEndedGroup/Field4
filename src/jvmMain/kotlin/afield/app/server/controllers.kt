@@ -139,7 +139,7 @@ fun Route.installControllerRoutes(preferences: () -> FieldPreferences) {
                 ?: call.request.queryParameters["document"]
                 ?: ""
             call.respondText(
-                controllerJson.encodeToString(controllerControls(targetDocument)),
+                controllerJson.encodeToString(controllerControls(targetDocument, call.request.queryParameters["pinnedUid"])),
                 ContentType.Application.Json
             )
         }
@@ -149,7 +149,7 @@ fun Route.installControllerRoutes(preferences: () -> FieldPreferences) {
                 ?: call.request.queryParameters["document"]
                 ?: ""
             call.respondText(
-                controllerJson.encodeToString(controllerOutputs(targetDocument)),
+                controllerJson.encodeToString(controllerOutputs(targetDocument, call.request.queryParameters["pinnedUid"])),
                 ContentType.Application.Json
             )
         }
@@ -365,10 +365,11 @@ fun broadcastControllerControlUpdates(controls: List<ControllerControl>, targetD
     }
 }
 
-private fun controllerControls(targetDocument: String): ControllerControlsResponse {
+// A pin belongs to the polling client, never to the document's shared selection.
+private fun controllerControls(targetDocument: String, pinnedUid: String?): ControllerControlsResponse {
     val candidates = controllerSessions(targetDocument)
     val info = candidates.firstOrNull() ?: return ControllerControlsResponse(document = targetDocument)
-    val selection = controllerSelectionFor(targetDocument, candidates)
+    val selection = controllerSelectionFor(targetDocument, candidates, pinnedUid)
     val selectedUid = selection?.selectedUids?.lastOrNull { info.boxes.containsKey(it) }
     val selectedBox = selectedUid?.let { info.boxes[it] }
     val controls = selectedUid?.let { controllerControlsForBox(it) } ?: emptyList()
@@ -381,10 +382,10 @@ private fun controllerControls(targetDocument: String): ControllerControlsRespon
     )
 }
 
-private fun controllerOutputs(targetDocument: String): ControllerOutputsResponse {
+private fun controllerOutputs(targetDocument: String, pinnedUid: String?): ControllerOutputsResponse {
     val candidates = controllerSessions(targetDocument)
     val info = candidates.firstOrNull() ?: return ControllerOutputsResponse(document = targetDocument)
-    val selection = controllerSelectionFor(targetDocument, candidates)
+    val selection = controllerSelectionFor(targetDocument, candidates, pinnedUid)
     val selectedUid = selection?.selectedUids?.lastOrNull { info.boxes.containsKey(it) }
     val selectedBox = selectedUid?.let { info.boxes[it] }
     val outputs = selectedUid?.let { uid ->
@@ -404,7 +405,10 @@ private fun controllerOutputs(targetDocument: String): ControllerOutputsResponse
     )
 }
 
-private fun controllerSelectionFor(targetDocument: String, candidates: List<SessionInformation>): ControllerSelectionState? {
+private fun controllerSelectionFor(
+    targetDocument: String, candidates: List<SessionInformation>, pinnedUid: String?
+): ControllerSelectionState? {
+    if (pinnedUid != null) return ControllerSelectionState(selectedUids = listOf(pinnedUid))
     val target = targetDocument.trim()
     if (target.isNotBlank()) {
         controllerSelections[target]?.selection?.let { return it }

@@ -4,6 +4,7 @@ import afield.graphics.scene.*
 import afield.graphics.texture.vkFormatBytesPerPixel
 import org.lwjgl.stb.STBImageWrite.stbi_write_jpg
 import org.lwjgl.vulkan.VK10.*
+import java.lang.ref.Reference
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
@@ -208,7 +209,13 @@ internal object GpuImageCapture {
     }
 
     fun writeJpegRgb(outputPath: String, rgb: ByteBuffer, width: Int, height: Int, quality: Int) {
-        val ok = stbi_write_jpg(outputPath, width, height, 3, rgb, quality.coerceIn(1, 100))
+        val ok = try {
+            stbi_write_jpg(outputPath, width, height, 3, rgb, quality.coerceIn(1, 100))
+        } finally {
+            // LWJGL passes only the address to STB. Keep the direct buffer's cleaner
+            // from freeing the pixels while the native encoder is still reading them.
+            Reference.reachabilityFence(rgb)
+        }
         if (!ok) {
             throw IllegalStateException("stbi_write_jpg failed for $outputPath")
         }
