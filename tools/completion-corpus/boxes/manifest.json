@@ -703,6 +703,8 @@
   {"doc": "implicit_cloth_drape", "box": "cloth_implicit_drape", "codeSha256": "1280f45c2b0b4e61", "codeLines": 133, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "implicit_cloth_solvers", "box": "cloth_drape", "codeSha256": "611a35cb00322528", "codeLines": 50, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "implicit_cloth_solvers", "box": "cloth_race", "codeSha256": "57c56f1d5a8e5ba9", "codeLines": 18, "receivers": ["afield.document.graph.Box"], "preamble": ""},
+  {"doc": "implicit_surface_points", "box": "sp_part", "codeSha256": "042ddb61154d3fac", "codeLines": 35, "receivers": ["afield.document.graph.Box"], "preamble": ""},
+  {"doc": "implicit_surface_points", "box": "sp_torus", "codeSha256": "0b471fccf77974aa", "codeLines": 23, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "inertial_movement", "box": "inertial_hello", "codeSha256": "1ae735627b141bd4", "codeLines": 22, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "inertial_movement", "box": "inertial_vs_restarting", "codeSha256": "c3326d6755088e84", "codeLines": 35, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "inertial_movement", "box": "movement_playground", "codeSha256": "a2520998fada51fe", "codeLines": 120, "receivers": ["afield.document.graph.Box"], "preamble": ""},
