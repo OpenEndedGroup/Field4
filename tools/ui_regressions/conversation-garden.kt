@@ -3,7 +3,9 @@ import afield.ai.agent.*
 
 // UI fixture only: no model request. The code card records a real property edit below.
 val owner = Box.context.get()!!
-AiBoxConversation.write(owner, "<<you>>\nExplore a living drawing.\n<<ai>>\nLet the lines remember their earlier positions.\n\nThe colour can respond to speed.\n\nKeep the simulation separate from its presentation.")
+// The person's message carries an attachment, inlined for the browser as a pasted screenshot is.
+val attachment = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+AiBoxConversation.write(owner, "<<you>>\nExplore a living drawing.\n![attachment]($attachment)\n<<ai>>\nLet the lines remember their earlier positions.\n\nThe colour can respond to speed.\n\nKeep the simulation separate from its presentation.")
 val garden = AiConversationGarden.initialize(owner)
 val source = garden.nodes.single()
 val paragraph = source.passages[1]

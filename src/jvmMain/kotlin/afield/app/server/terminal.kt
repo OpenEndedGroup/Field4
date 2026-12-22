@@ -5,6 +5,7 @@ import afield.app.diagnostics.logging.lprintln
 import com.pty4j.PtyProcess
 import com.pty4j.PtyProcessBuilder
 import com.pty4j.WinSize
+import com.pty4j.unix.UnixPtyProcess
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -32,6 +33,11 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.ByteArrayOutputStream
+import java.lang.foreign.Arena
+import java.lang.foreign.FunctionDescriptor
+import java.lang.foreign.Linker
+import java.lang.foreign.ValueLayout
+import java.lang.invoke.MethodHandle
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -56,10 +62,13 @@ import kotlin.concurrent.thread
  * #### Protocol on `/pty/<id>`
  *
  * Server to client, binary frames are terminal output, the scrollback first on every connect so a
- * reload re-attaches; a text frame `{"type":"exit","code":N}` ends it. Client to server, binary or
- * text frames are keystrokes, except a text frame that is a JSON object with `"type":"resize"`,
- * which carries `cols` and `rows`. Closing the page detaches; the process keeps running until it
- * exits or is killed through `POST /api/terminal/<id>/kill`.
+ * reload re-attaches; a text frame `{"type":"exit","code":N}` ends it. A text frame
+ * `{"type":"replay","shown":N}` precedes the scrollback: a page has already had its first N bytes, so
+ * the queries in them were answered then, and answering again would type into the program. Client to
+ * server, binary or text frames are keystrokes, except a text frame that is a JSON object with
+ * `"type":"resize"`, which carries `cols` and `rows`, and the grid's `width` and `height` in CSS
+ * pixels. Closing the page detaches; the process keeps running until it exits or is killed through
+ * `POST /api/terminal/<id>/kill`.
  */
 
 /**
@@ -193,6 +202,9 @@ internal fun terminalEnvironment(base: Map<String, String>): Map<String, String>
     val env = base.toMutableMap()
     // A Field launched by an agent carries these, and `claude` refuses to start "inside" one.
     listOf("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT", "CLAUDE_CODE_CHILD_SESSION").forEach(env::remove)
+    // The terminal Field was launched from names itself in these. An image program that believes them
+    // sends what that terminal can draw and this one cannot, instead of asking.
+    env.keys.removeAll { name -> OTHER_TERMINALS.any(name::startsWith) }
     env["TERM"] = "xterm-256color"
     env["COLORTERM"] = "truecolor"
     env["TERM_PROGRAM"] = "field-terminal"
@@ -203,9 +215,98 @@ internal fun terminalEnvironment(base: Map<String, String>): Map<String, String>
     return env
 }
 
+private val OTHER_TERMINALS = listOf("KITTY_", "GHOSTTY_", "WEZTERM_", "ITERM_", "LC_TERMINAL", "TERM_PROGRAM", "TERM_SESSION_ID", "KONSOLE_", "TMUX", "VSCODE_")
+
+/**
+ * Follows terminal output byte by byte, telling text from escape sequences: CSI, and the strings
+ * (OSC, DCS, APC) that carry titles, links and images. An image is one long sequence, or a run of
+ * kitty chunks, and a cut inside it would show the rest as base64 text.
+ */
+internal class TerminalSequenceScanner {
+    private enum class State { TEXT, ESCAPE, INTERMEDIATE, CSI, STRING, STRING_ESCAPE }
+
+    private var state = State.TEXT
+    private var osc = false
+    /** The head of an APC string, as far as its `;`: a kitty command's keys. Null once past it, or in another string. */
+    private var keys: StringBuilder? = null
+    private var moreChunks = false
+
+    /** True between sequences, and not between the chunks of one kitty image. */
+    val between: Boolean get() = state == State.TEXT && !moreChunks
+
+    /** Takes [byte]; true if it is text rather than part of a sequence. */
+    fun accept(byte: Byte): Boolean {
+        val c = byte.toInt() and 0xff
+        when (state) {
+            State.TEXT -> {
+                if (c != ESC) { moreChunks = false; return true }
+                state = State.ESCAPE
+            }
+            State.ESCAPE -> escape(c)
+            State.INTERMEDIATE -> if (c !in 0x20..0x2f) state = State.TEXT
+            State.CSI -> if (c == ESC) state = State.ESCAPE else if (c in 0x40..0x7e || c == CAN || c == SUB) state = State.TEXT
+            State.STRING -> when {
+                c == ESC -> state = State.STRING_ESCAPE
+                c == CAN || c == SUB || (osc && c == BEL) -> state = State.TEXT
+                c == ';'.code -> endKeys()
+                else -> keys?.let { if (it.length < 512) it.append(c.toChar()) }
+            }
+            // ESC \ ends the string; ESC and anything else abandons it for a new sequence.
+            State.STRING_ESCAPE -> { endKeys(); if (c == '\\'.code) state = State.TEXT else escape(c) }
+        }
+        return false
+    }
+
+    private fun escape(c: Int) {
+        osc = c == ']'.code
+        keys = if (c == '_'.code) StringBuilder() else null
+        state = when (c) {
+            '['.code -> State.CSI
+            ']'.code, 'P'.code, '_'.code, '^'.code, 'X'.code -> State.STRING
+            in 0x20..0x2f -> State.INTERMEDIATE
+            ESC -> State.ESCAPE
+            else -> State.TEXT
+        }
+    }
+
+    private fun endKeys() {
+        val text = keys?.toString() ?: return
+        keys = null
+        if (text.startsWith("G")) moreChunks = "m=1" in text.drop(1).split(',')
+    }
+
+    private companion object { const val ESC = 0x1b; const val BEL = 0x07; const val CAN = 0x18; const val SUB = 0x1a }
+}
+
+/** The last [limit] bytes or so of a terminal's output, trimmed to half that between sequences, never inside an image. */
+internal class TerminalScrollback(private val limit: Int = 16 * 1024 * 1024) : ByteArrayOutputStream() {
+    fun append(bytes: ByteArray) {
+        write(bytes, 0, bytes.size)
+        if (count > limit) trim(count - limit / 2)
+    }
+
+    /** The last [n] bytes, or all there are; without copying the rest, since [FieldTerminal][afield.ui.output.FieldTerminal] polls it. */
+    fun last(n: Long): ByteArray = buf.copyOfRange(count - n.coerceIn(0, count.toLong()).toInt(), count)
+
+    private fun trim(from: Int) {
+        val scanner = TerminalSequenceScanner()
+        var cut = 0
+        while (cut < count && !(cut >= from && scanner.between && buf[cut].toInt() and 0xc0 != 0x80)) scanner.accept(buf[cut++])
+        // One sequence fills it all: what follows is its tail, so open a string that swallows that.
+        val kept = if (cut < count || scanner.between) buf.copyOfRange(cut, count) else UNFINISHED
+        reset()
+        write(kept, 0, kept.size)
+    }
+
+    private companion object { val UNFINISHED = "\u001b_~".toByteArray() }
+}
+
+/** A terminal's scrollback for a page that attaches; a page has already had its first [shown] bytes. */
+private class TerminalReplay(val bytes: ByteArray, val shown: Int)
+
 private class TerminalSession(val info: TerminalInfo, val process: PtyProcess) {
     private val lock = Any()
-    private val scrollback = ByteArrayOutputStream()
+    private val scrollback = TerminalScrollback()
     private val subscribers = mutableSetOf<Channel<ByteArray>>()
     @Volatile var exitCode: Int? = null
     /** When output last arrived, 0 before any; [writeToTerminal] waits for a shell to settle on it. */
@@ -217,9 +318,12 @@ private class TerminalSession(val info: TerminalInfo, val process: PtyProcess) {
     }
 
     /** Subscribes, returning the scrollback so far; the channel then gets everything after it. */
-    fun attach(channel: Channel<ByteArray>): ByteArray = synchronized(lock) {
+    fun attach(channel: Channel<ByteArray>): TerminalReplay = synchronized(lock) {
         if (exitCode == null) subscribers += channel else channel.close()
-        scrollback.toByteArray()
+        val bytes = scrollback.toByteArray()
+        val shown = (bytes.size - (totalBytes - shownBytes)).coerceIn(0, bytes.size.toLong()).toInt()
+        shownBytes = totalBytes
+        TerminalReplay(bytes, shown)
     }
 
     fun detach(channel: Channel<ByteArray>) = synchronized(lock) { subscribers -= channel }
@@ -227,28 +331,25 @@ private class TerminalSession(val info: TerminalInfo, val process: PtyProcess) {
     /** Bytes ever published; the scrollback holds the last of them. */
     var totalBytes = 0L
         private set
+    /** How many of [totalBytes] some page has had. */
+    private var shownBytes = 0L
 
     /** The output after byte [offset] of everything published (as much of it as the scrollback kept), and the new offset. */
     fun outputSince(offset: Long): Pair<ByteArray, Long> = synchronized(lock) {
-        val kept = scrollback.toByteArray()
-        val start = (kept.size - (totalBytes - offset)).coerceIn(0, kept.size.toLong()).toInt()
-        kept.copyOfRange(start, kept.size) to totalBytes
+        scrollback.last(totalBytes - offset) to totalBytes
     }
 
     fun publish(bytes: ByteArray) = synchronized(lock) {
         lastOutputAtMs = System.currentTimeMillis()
         totalBytes += bytes.size
-        scrollback.write(bytes)
-        if (scrollback.size() > SCROLLBACK_LIMIT) {
-            val kept = scrollback.toByteArray().let { it.copyOfRange(it.size - SCROLLBACK_LIMIT / 2, it.size) }
-            scrollback.reset(); scrollback.write(kept)
-        }
+        scrollback.append(bytes)
         // A subscriber that cannot keep up is dropped rather than waited for; reconnecting replays the scrollback.
         subscribers.removeAll { channel ->
             val dropped = !channel.trySend(bytes).isSuccess
             if (dropped) channel.close()
             dropped
         }
+        if (subscribers.isNotEmpty()) shownBytes = totalBytes
     }
 
     fun finish(code: Int) = synchronized(lock) {
@@ -260,8 +361,31 @@ private class TerminalSession(val info: TerminalInfo, val process: PtyProcess) {
     fun snapshot() = synchronized(lock) {
         info.copy(running = exitCode == null, exitCode = exitCode, viewers = subscribers.size, lastOutputAtEpochMs = lastOutputAtMs)
     }
+}
 
-    companion object { const val SCROLLBACK_LIMIT = 2 * 1024 * 1024 }
+/**
+ * Sets the pty's size, with [width] and [height] in pixels, which image programs divide by the grid
+ * to learn a cell's size. pty4j's own setter drops the pixels, so on macOS and Linux this is the
+ * `TIOCSWINSZ` ioctl on its descriptor; anywhere else, or if that fails, it is pty4j's.
+ */
+internal fun PtyProcess.resizeTerminal(cols: Int, rows: Int, width: Int, height: Int) {
+    val set = width > 0 && height > 0 && this is UnixPtyProcess && runCatching {
+        Arena.ofConfined().use { arena ->
+            // struct winsize { unsigned short ws_row, ws_col, ws_xpixel, ws_ypixel; }
+            val size = arena.allocate(8, 2)
+            listOf(rows, cols, width, height).forEachIndexed { i, n -> size.set(ValueLayout.JAVA_SHORT, i * 2L, n.toShort()) }
+            setWindowSizeIoctl.invokeWithArguments(pty.masterFD, TIOCSWINSZ, size) as Int == 0
+        }
+    }.getOrDefault(false)
+    if (!set) winSize = WinSize(cols, rows)
+}
+
+private val TIOCSWINSZ = if (System.getProperty("os.name").startsWith("Mac")) 0x80087467L else 0x5414L
+
+private val setWindowSizeIoctl: MethodHandle by lazy {
+    val linker = Linker.nativeLinker()
+    linker.downcallHandle(linker.defaultLookup().find("ioctl").get(),
+        FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS), Linker.Option.firstVariadicArg(2))
 }
 
 private object TerminalSessions {
@@ -378,8 +502,11 @@ internal fun Route.installTerminalRoutes(policy: DocsAccessPolicy) {
         val session = TerminalSessions.get(call.parameters["id"].orEmpty())
             ?: return@webSocket close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "no such terminal"))
         val output = Channel<ByteArray>(capacity = 1024)
-        val scrollback = session.attach(output)
-        if (scrollback.isNotEmpty()) send(Frame.Binary(true, scrollback))
+        val replay = session.attach(output)
+        if (replay.bytes.isNotEmpty()) {
+            send(Frame.Text("""{"type":"replay","shown":${replay.shown}}"""))
+            send(Frame.Binary(true, replay.bytes))
+        }
         val writer = launch {
             for (bytes in output) send(Frame.Binary(true, bytes))
             session.exitCode?.let { send(Frame.Text("""{"type":"exit","code":$it}""")) }
@@ -394,7 +521,8 @@ internal fun Route.installTerminalRoutes(policy: DocsAccessPolicy) {
                         if (text.startsWith("{\"type\":\"resize\"")) {
                             runCatching {
                                 val o = Json.parseToJsonElement(text).jsonObject
-                                session.process.winSize = WinSize(o["cols"]!!.jsonPrimitive.int.coerceIn(20, 500), o["rows"]!!.jsonPrimitive.int.coerceIn(5, 200))
+                                fun pixels(name: String) = (o[name]?.jsonPrimitive?.int ?: 0).coerceIn(0, 65535)
+                                session.process.resizeTerminal(o["cols"]!!.jsonPrimitive.int.coerceIn(20, 500), o["rows"]!!.jsonPrimitive.int.coerceIn(5, 200), pixels("width"), pixels("height"))
                             }
                             continue
                         }

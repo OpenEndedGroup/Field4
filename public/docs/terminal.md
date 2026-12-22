@@ -40,6 +40,30 @@ terminal("disk", "df -h | head -5", height = 200)
 `directory` sets where it starts; without it, that is the document's directory, or your home if
 the document has none yet. `width` and `height` are the panel's size in pixels.
 
+## Pictures in the terminal
+
+Programs can print images as well as text. The terminal understands the
+[kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/), sixel, and iTerm's
+inline images. File managers such as [`yazi`](https://yazi-rs.github.io) preview the picture you
+have selected, and [`timg`](https://github.com/hzeller/timg) (`brew install timg`) prints one from
+the command line:
+
+```diffstatic {data-lang=kotlin}
+terminal("photo", "timg -pk ~/Desktop/photo.png")
+```
+
+You can also print a PNG with nothing installed. The kitty protocol is the file in base64, between
+an opening and a closing escape:
+
+```diffstatic {data-lang=kotlin}
+terminal("picture", """printf '\033_Ga=T,f=100,c=60;%s\033\\\n' "$(base64 < ~/Desktop/photo.png)"""", height = 420)
+```
+
+`c=60` scales the picture to 60 columns wide; leave it out to show it at its own size.
+
+Pictures have to arrive in the output itself. A program that sends only a file's path, as some do
+when they believe they are in kitty, shows nothing, and kitty's animations are not supported.
+
 ## Typing into it from code
 
 `terminal()` returns a [`FieldTerminal`](reference/visualization.md#terminaloutput-kt-fieldterminal). Its `send(line)` types a line and a return, and

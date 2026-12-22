@@ -373,7 +373,7 @@ data class ShaderReloadError(
 )
 
 /**
- * Caption for the post-reload screenshot.
+ * What the model is told about the post-reload screenshot. The person sees [ReloadShadersResult.reloadCaption].
  *
  * Phrased as what to look *for* rather than what it is, because on the [CarriesToolImages] path the
  * caption is the only text travelling with the picture, and a bare picture answers no question.
@@ -393,8 +393,17 @@ data class ReloadShadersResult(
     val visualCheckAttached: Boolean = false,
     val visualCheckMessage: String = "",
     @get:JsonIgnore
-    val visualDataUrl: String = ""
+    val visualDataUrl: String = "",
+    /** The reloaded box's name, for the caption: several reloads in one turn each attach a picture. */
+    @get:JsonIgnore
+    val boxName: String = ""
 ) : CarriesToolImages {
+
+    /** Which reload the screenshot follows, e.g. `After reloading Pulse Verlet (compute)`. */
+    @get:JsonIgnore
+    val reloadCaption: String
+        get() = "After reloading ${boxName.ifBlank { "the shaders" }}" +
+            if (reloaded.isEmpty()) "" else " (${reloaded.joinToString(", ")})"
 
     /**
      * Derived from [visualDataUrl] rather than passed separately, so "was a picture attached" has one
@@ -411,7 +420,7 @@ data class ReloadShadersResult(
     override val toolImages: List<ToolImage>
         get() =
             if (visualDataUrl.isBlank()) emptyList()
-            else listOf(ToolImage(visualDataUrl, POST_RELOAD_SCREENSHOT_CAPTION))
+            else listOf(ToolImage(visualDataUrl, "$reloadCaption. $POST_RELOAD_SCREENSHOT_CAPTION", reloadCaption))
 }
 
 /** Looking at the render window ---------------------------------------------- */
@@ -928,12 +937,33 @@ class AgentMemoryState {
  * One image for the model to look at, as a `data:image/…;base64,…` URL.
  *
  * [caption] is what to look *for*: a bare picture in a conversation is much less useful than one that
- * says what question it answers.
+ * says what question it answers. [chatCaption] is the line the person reads above the picture in the chat
+ * panel; give one when [caption] is written as an instruction to the model.
  */
 data class ToolImage(
     val dataUrl: String,
     val caption: String = "",
+    val chatCaption: String = caption,
 )
+
+/**
+ * The chat panel's markdown for a tool's pictures, shared by both bridges: each under its
+ * [ToolImage.chatCaption] in italics.
+ *
+ * The panel's renderer reads `*…*` as italics and prints `_…_` with its underscores, so `_` is only the
+ * fallback for a caption that contains a `*`. `AiChatBlock.images()` reads either back.
+ */
+internal fun toolImagesMarkdown(images: List<ToolImage>): String = buildString {
+    images.forEachIndexed { index, image ->
+        if (index > 0) appendLine()
+        if (image.chatCaption.isNotBlank()) {
+            val mark = if ('*' in image.chatCaption) "_" else "*"
+            appendLine("$mark${image.chatCaption.trim()}$mark")
+            appendLine()
+        }
+        appendLine("![tool image](${image.dataUrl})")
+    }
+}
 
 /**
  * A tool result that has something for the model to see, not just to read.

@@ -3,6 +3,7 @@ package afield.ui.output
 import afield.document.graph.Box
 
 import afield.app.server.TerminalInfo
+import afield.app.server.TerminalSequenceScanner
 import afield.app.server.killTerminal
 import afield.app.server.startCodeTerminal
 import afield.app.server.terminalExecutable
@@ -14,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import afield.app.server.writeToTerminal
 import afield.document.workspace.FileManager
+import java.io.ByteArrayOutputStream
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -106,13 +108,14 @@ class FieldTerminal internal constructor(val id: String, startAt: Long = 0) {
 
     /** Output read from the pty but not yet consumed by a match, escapes stripped. */
     private val unread = StringBuilder()
+    private val text = TerminalText()
     /** How many bytes of the terminal's output [unread] has taken in. */
     private var readTo = startAt
 
     private fun readNew() {
         val (bytes, next) = terminalOutputSince(id, readTo) ?: error("terminal $id is gone")
         readTo = next
-        if (bytes.isNotEmpty()) unread.append(stripTerminalEscapes(bytes.toString(Charsets.UTF_8)))
+        if (bytes.isNotEmpty()) unread.append(text.append(bytes))
     }
 
     private suspend fun awaitMatch(pattern: Regex, timeoutMs: Long, from: Int = 0, skipLine: Boolean = false): MatchResult =
@@ -140,6 +143,8 @@ private val boxTerminals = ConcurrentHashMap<String, String>()
 
 /**
  * Puts a real terminal — xterm.js on a pseudo-terminal — in this box's output area on [channel].
+ *
+ * A program can print images in it, with the kitty graphics protocol, sixel or iTerm's inline images.
  *
  * With no [command] it is your login shell. Running the box again kills the terminal it showed on
  * that channel and starts a fresh one, unless [keep] is true, in which case a still-running one is
@@ -198,6 +203,24 @@ internal fun terminalIframe(id: String, width: Int, height: Int): String {
         """style="display:block;width:${width}px;height:${height}px;border:0;background:#000"></iframe>"""
 }
 
-/** CSI and OSC sequences and stray carriage returns out, so output matches as it reads on screen. */
-internal fun stripTerminalEscapes(text: String): String =
-    text.replace(Regex("\u001B\\[[0-9;?]*[ -/]*[@-~]|\u001B\\][^\u0007\u001B]*(\u0007|\u001B\\\\)|\u001B[()][0-9A-Za-z]|\u001B[=>]|\r"), "")
+/**
+ * Terminal output as it reads on screen: escape sequences, images included, and carriage returns out.
+ * It is fed in pieces, and a sequence or a character may be split between two of them.
+ */
+internal class TerminalText {
+    private val scanner = TerminalSequenceScanner()
+    private var partial = byteArrayOf()
+
+    fun append(bytes: ByteArray): String {
+        val text = ByteArrayOutputStream()
+        text.write(partial)
+        bytes.forEach { if (scanner.accept(it) && it != '\r'.code.toByte()) text.write(it.toInt()) }
+        val all = text.toByteArray()
+        // Hold back a last character that has not all arrived: its lead byte says how long it is.
+        val lead = (all.size - 1 downTo maxOf(0, all.size - 3)).firstOrNull { all[it].toInt() and 0xc0 != 0x80 }
+        val length = lead?.let { (all[it].toInt() and 0xff).let { b -> if (b >= 0xf0) 4 else if (b >= 0xe0) 3 else if (b >= 0xc0) 2 else 1 } } ?: 1
+        val end = if (lead != null && lead + length > all.size) lead else all.size
+        partial = all.copyOfRange(end, all.size)
+        return String(all, 0, end, Charsets.UTF_8)
+    }
+}

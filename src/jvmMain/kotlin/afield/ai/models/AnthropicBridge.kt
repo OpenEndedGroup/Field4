@@ -12,6 +12,7 @@ import afield.ai.tools.DescribeToolsRequest
 import afield.ai.tools.ToolImage
 
 import afield.ai.conversation.AiRateLimitRecovery
+import afield.ai.conversation.AiTurnFailure
 import afield.ai.conversation.AiRequestLedger
 import afield.ai.conversation.AiTurnInbox
 import afield.ai.conversation.PendingToolOutput
@@ -31,6 +32,7 @@ import afield.ai.diagnostics.LogSink
 import afield.ai.diagnostics.StdoutLog
 import afield.ai.diagnostics.log
 import afield.ai.tools.CarriesToolImages
+import afield.ai.tools.toolImagesMarkdown
 import afield.ai.tools.Commentary
 import afield.ai.tools.ToolExecutionContext
 import afield.ai.tools.ToolRegistry
@@ -373,17 +375,7 @@ class AnthropicBridge(
                     conversationAdditions += buildString {
                         appendLine("<<ai>>")
                         append(modelIdentity.copy(responseModel = response.model().asString()).marker())
-                        carried.forEachIndexed { index, image ->
-                            if (index > 0) appendLine()
-                            if (image.caption.isNotBlank()) {
-                                appendLine("_${image.caption}_")
-                                appendLine()
-                            }
-                            append("![tool image](")
-                            append(image.dataUrl)
-                            append(")")
-                            appendLine()
-                        }
+                        append(toolImagesMarkdown(carried))
                     }
                 }
 
@@ -501,7 +493,7 @@ class AnthropicBridge(
                 "phase" to activePhase,
                 "elapsedMs" to (System.nanoTime() - t0) / 1_000_000,
                 "toolElapsedMs" to toolElapsedMs,
-                "exceptionType" to failure::class.java.name, "message" to (failure.message ?: "")))
+                "exceptionType" to failure::class.java.name, "message" to (failure.message ?: ""), "causes" to AiTurnFailure.of(failure).causes))
             throw failure
         } finally {
             // The volatile prefix was for this turn's requests only. Whatever happened, the stored message

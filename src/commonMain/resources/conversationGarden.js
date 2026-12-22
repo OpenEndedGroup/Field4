@@ -62,6 +62,20 @@ export function mountConversationGarden(host, {request, chatUid, chatProperty, m
     const foldedBranches = new Set();
     const drafts = new Map();
     const text = ref => garden.texts[ref.revision] || '';
+    // An attached or tool image travels as `![alt](data:image/…;base64,…)`. Labels, summaries and search read its alt.
+    const inlineImage = /!\[([^\]]*)\]\((data:image\/[^)\s]+)\)/g;
+    const withoutImages = source => source.replace(inlineImage, (_match, alt) => `[${alt || 'image'}]`);
+    // What the person typed stays literal, as it always has here; only the images they attached are drawn.
+    function showHumanText(node, source) {
+        let cursor = 0;
+        for (const match of source.matchAll(inlineImage)) {
+            node.append(source.slice(cursor, match.index));
+            const img = el('img'); img.src = match[2]; img.alt = match[1] || 'image'; node.append(img);
+            cursor = match.index + match[0].length;
+        }
+        node.append(source.slice(cursor));
+        return node;
+    }
     const nodeById = id => garden.nodes.find(n => n.id === id);
     const path = id => {
         const ids = new Set();
@@ -113,7 +127,7 @@ export function mountConversationGarden(host, {request, chatUid, chatProperty, m
     const sourcePassage = () => anchor && nodeById(anchor.node)?.passages.find(p => p.id === anchor.passage);
     function updateAnchor() {
         const p = sourcePassage();
-        const snippet = anchor?.quote || (p ? text(p) : anchorText);
+        const snippet = anchor?.quote || withoutImages(p ? text(p) : anchorText);
         target.textContent = anchor ? `Reply to ${p?.role === 'you' ? 'human' : 'agent'} · “${snippet.slice(0, 120)}”` : '';
         target.hidden = !anchor;
         composer.classList.toggle('is-anchored', !!anchor);
@@ -427,7 +441,7 @@ export function mountConversationGarden(host, {request, chatUid, chatProperty, m
         const query = filter.value.trim().toLowerCase();
         if (query) {
             const matching = garden.nodes.filter(n => query.startsWith('#') ? n.tags.includes(query.slice(1)) :
-                (n.prompt + '\n' + n.passages.map(text).join('\n')).toLowerCase().includes(query));
+                withoutImages(n.prompt + '\n' + n.passages.map(text).join('\n')).toLowerCase().includes(query));
             const included = new Set();
             // Tagged entries match all descendant paths that pass through them, plus their ancestry.
             for (const n of garden.nodes) if (matching.some(m => path(n.id).has(m.id))) for (const id of path(n.id)) included.add(id);
@@ -491,7 +505,7 @@ export function mountConversationGarden(host, {request, chatUid, chatProperty, m
     function renderBranch(n, allowed, ancestors, quoted = false) {
         const branch = el('details', 'garden-branch'); branch.dataset.branch = n.id; branch.classList.toggle('garden-quoted-branch', quoted);
         branch.open = !foldedBranches.has(n.id);
-        const summary = el('summary'), glyph = el('span', 'garden-fold-glyph'), label = el('span', 'garden-fold-label', n.prompt.slice(0, 100) || 'Conversation branch');
+        const summary = el('summary'), glyph = el('span', 'garden-fold-glyph'), label = el('span', 'garden-fold-label', withoutImages(n.prompt).slice(0, 100) || 'Conversation branch');
         summary.append(glyph, label);
         summary.title = 'Collapse or expand · Alt-click deletes · Shift-click focuses · ⌘-drag moves branch';
         dragDisclosure(summary, n.id);
@@ -532,7 +546,7 @@ export function mountConversationGarden(host, {request, chatUid, chatProperty, m
         if (n.tags.length) heading.append(el('span', 'garden-tags', n.tags.map(t => '#' + t).join(' ')));
         article.append(heading);
         if (view.value === 'outline') {
-            article.append(el('div', 'garden-human', n.prompt), el('p', 'garden-outline-summary', n.passages.filter(p => p.role === 'ai').map(text).join(' ').slice(0, 220)));
+            article.append(el('div', 'garden-human', withoutImages(n.prompt)), el('p', 'garden-outline-summary', withoutImages(n.passages.filter(p => p.role === 'ai').map(text).join(' ')).slice(0, 220)));
             if (n.status === 'running') article.append(runningPlaceholder());
             return article;
         }
@@ -548,7 +562,7 @@ export function mountConversationGarden(host, {request, chatUid, chatProperty, m
         // Older servers may not yet expose the request's virtual paragraph address.
         let responseTail = heading;
         if (n.prompt && !passages.some(p => p.id === n.id + ':request')) {
-            responseTail = el('div', 'garden-human', n.prompt); article.append(responseTail);
+            responseTail = showHumanText(el('div', 'garden-human'), n.prompt); article.append(responseTail);
         }
         const renderedChildren = new Set();
         let activity = null;
@@ -569,7 +583,7 @@ export function mountConversationGarden(host, {request, chatUid, chatProperty, m
                 responseTail = activityRow(); responseTail.append(wrap);
             } else {
                 const content = el('div', 'garden-prose');
-                if (p.role === 'you') content.textContent = text(p); else content.innerHTML = markdown(text(p));
+                if (p.role === 'you') showHumanText(content, text(p)); else content.innerHTML = markdown(text(p));
                 markedQuotes = markQuotedReplies(content, children.filter(c => c.anchor.passage === p.id));
                 wrap.append(content); passageOperations(wrap, n, p); article.append(wrap); responseTail = wrap; activity = null;
             }

@@ -11,6 +11,7 @@
 package afield.ai.models
 
 import afield.ai.conversation.SuspendsTurn
+import afield.ai.conversation.AiTurnFailure
 import afield.ai.tools.DescribeToolsRequest
 import afield.ai.tools.excerpt
 
@@ -41,6 +42,7 @@ import afield.ai.diagnostics.TraceLogger
 import afield.ai.diagnostics.log
 import afield.ai.tools.AttachmentResponse
 import afield.ai.tools.CarriesToolImages
+import afield.ai.tools.toolImagesMarkdown
 import afield.ai.tools.ChecklistResult
 import afield.ai.tools.Commentary
 import afield.ai.tools.CompileKotlinResult
@@ -761,17 +763,7 @@ class OpenAiIdeCodexBridge(
                     conversationAdditions += buildString {
                         appendLine("<<ai>>")
                         append(responseIdentity(response).marker())
-                        carried.forEachIndexed { index, image ->
-                            if (index > 0) appendLine()
-                            if (image.caption.isNotBlank()) {
-                                appendLine("_${image.caption}_")
-                                appendLine()
-                            }
-                            append("![tool image](")
-                            append(image.dataUrl)
-                            append(")")
-                            appendLine()
-                        }
+                        append(toolImagesMarkdown(carried))
                     }
                     val builder = ResponseInputItem.Message.builder()
                         .role(ResponseInputItem.Message.Role.USER)
@@ -1028,7 +1020,7 @@ class OpenAiIdeCodexBridge(
                     "phase" to activePhase,
                     "elapsedMs" to (System.nanoTime() - t0) / 1_000_000,
                     "modelElapsedMs" to modelElapsedMs, "toolElapsedMs" to toolElapsedMs,
-                    "exceptionType" to failure::class.java.name, "message" to (failure.message ?: ""),
+                    "exceptionType" to failure::class.java.name, "message" to (failure.message ?: ""), "causes" to AiTurnFailure.of(failure).causes,
                     "httpStatus" to serverErrorStatus(failure), "providerRequestId" to providerRequestId(failure),
                     "reanchored" to reanchored))
                 runCatching { onProgress?.invoke(ProgressUpdate(

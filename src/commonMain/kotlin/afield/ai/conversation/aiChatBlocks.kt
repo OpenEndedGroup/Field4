@@ -269,7 +269,7 @@ fun AiChatBlock.programCalls(): List<AiChatToolCall> {
 
 /**
  * An image in a block: `![alt](src)`. A tool image sits in an `ai` block under an italic caption line saying
- * what the tool was looking at (`_Output of box 'Plan' (main), 888x810 … looking for: …_`); an attachment sits
+ * what the tool was looking at (`*Output of box 'Plan' (main), 888x810 … looking for: …*`, or `_…_` in older chats); an attachment sits
  * in a `you` block. [src] is kept only when it is a reference; a `data:` URL is reduced to its media type and
  * size, since the archive never needs the bytes inline.
  */
@@ -293,8 +293,8 @@ fun AiChatBlock.images(): List<AiChatImage> {
         for (m in imageMarkdown.findAll(line)) {
             val src = m.groupValues[2]
             val caption = (i - 1 downTo 0).asSequence().map { lines[it].trim() }.firstOrNull { it.isNotEmpty() }
-                ?.takeIf { it.length > 2 && it.startsWith("_") && it.endsWith("_") }
-                ?.removeSurrounding("_")
+                ?.takeIf { it.length > 2 && it.first() in "_*" && it.last() == it.first() && !it.startsWith("**") }
+                ?.let { it.substring(1, it.length - 1) }
             out += if (src.startsWith("data:")) {
                 AiChatImage(m.groupValues[1], caption, null, src.removePrefix("data:").substringBefore(';'),
                     src.length - src.indexOf(',') - 1)
