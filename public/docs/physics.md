@@ -5,6 +5,9 @@ uses distance constraints to hold the sheet together; `Cloth` sets up the rectan
 `SimdVerlet.debugLines()` draws the solver's state, so you can see the particles and their
 connections as you adjust it.
 
+For solid shapes that fall, stack and collide, go to
+[Rigid bodies in the plane](#rigid-bodies-in-the-plane).
+
 The solver runs on the CPU. Its debug drawing is made of `FLine`s: show them in a box with
 `showPlane`, use `Box.lines` for a 3D view, or send them to a Field 4 renderer.
 
@@ -1877,6 +1880,127 @@ The penalty lets a vertex sink about `m g / κ` into a surface before it holds. 
 and goes into a bare `ImplicitCloth` through `cloth.potentials`.
 [implicit_cloth_drape](agent_transcripts.md#implicit_cloth_drape) is this box.
 
+## Rigid bodies in the plane
+
+Draw some shapes, give them weight and let them fall. A
+[`Dyn4jScene`](reference/simulation.md#dyn4jscene-kt-dyn4jscene) turns drawn `FLine`s into solid bodies
+that tumble, stack and knock each other over, using the [dyn4j](https://dyn4j.org) engine.
+[`addLine`](reference/simulation.md#dyn4jscene-kt--dyn4jscene--addline) makes a body where the line is
+drawn, `step` moves the world on, and [`lines`](reference/simulation.md#dyn4jscene-kt--dyn4jscene--lines)
+gives you every line back where its body has got to, with its colour and fill, ready for `showPlane`.
+
+This box drops stars, hooks, planks and balls into a tray. The tray is `STATIC`, so it stays where it is:
+
+```diffstatic_runner {data-lang=kotlin video="assets/physics/rigid_pile.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="9" fps="24" timeout="300" w="760" h="520" embed=true name="physics-rigid-pile" alt="twenty-eight brightly coloured stars, C-shaped hooks, planks and balls rain into a grey tray with leaning walls, bounce off each other, tumble and roll, and settle into a heap with hooks hanging over their neighbours"}
+:::static
+import afield.simulation.physics.*
+
+val scene = Dyn4jScene(gravityY = 9.8)
+
+// The tray: a floor and two leaning walls, in one line.
+val ground = FLine().moveTo(-7, -1).lineTo(-6, 5).lineTo(6, 5).lineTo(7, -1).lineTo(8, -1).lineTo(8, 6).lineTo(-8, 6).lineTo(-8, -1).close()
+ground.color = vec(0.35, 0.37, 0.42, 1.0)
+ground.filled = true
+scene.addLine(ground, DynBodyKind.STATIC)
+
+// Three of the four shapes, drawn about the origin. The fourth is a circle.
+val star = FLine().also { f ->
+    for (k in 0 until 10) {
+        val r = if (k % 2 == 0) 0.9 else 0.4
+        f += vec(r * sin(k * PI / 5), -r * cos(k * PI / 5))
+    }
+}.close()
+val hook = FLine().moveTo(-0.8, -0.8).lineTo(0.8, -0.8).lineTo(0.8, -0.4).lineTo(-0.4, -0.4).lineTo(-0.4, 0.4).lineTo(0.8, 0.4).lineTo(0.8, 0.8).lineTo(-0.8, 0.8).close()
+val plank = FLine().rect(-1.2, -0.2, 2.4, 0.4)
+
+for (k in 0 until 28) {
+    val line = [star, hook, plank, FLine().circle(0, 0, 0.55)][k % 4] + vec(-4.5 + (k * 2.9) % 9, -2.0 - k * 1.1)
+    line.color = okhsl(k * 47.0, 0.8, 0.65, 1.0)
+    line.filled = true
+    scene.addLine(line)
+}
+
+loop {
+    repeat(4) { scene.step(1.0 / 240) }
+    showPlane(scene.lines(), window = Rect(-8.0, -4.0, 16.0, 10.0), width = 720, height = 450)
+}
+```
+
+Lengths are in metres and `y` grows downwards, as it does on the canvas, so gravity is `+9.8`. Try
+changing the shapes: any closed line works, dents and all, and the hooks here really do catch on one
+another. A line of several closed pieces is one body, and a hole is filled in. An open line, such as a ramp or a
+hill, can be a `STATIC` body for things to land on.
+
+A line's `density`, `friction` and `restitution` (its bounce, from 0 to 1) are arguments to `addLine`. Four
+short steps a frame rather than one long one stop fast, small things from passing through thin ones.
+
+### Alphabet soup
+
+Letters are lines too: `layoutText` gives [one `FLine` per letter](typography_examples.md). Here a
+word goes into a bowl three times, and a paddle stirs it. Change `word` to anything you like, and turn the
+paddle and gravity up and down while it runs.
+
+```diffstatic_runner {data-lang=kotlin video="assets/physics/rigid_soup.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="24" timeout="300" w="760" h="720" embed=true name="physics-rigid-soup" alt="the letters of 'alphabet soup', three times over and each its own colour, fall into a grey bowl, where a white cross-shaped paddle turning steadily pushes them up one side until they slide and tumble back down over each other; above it are two sliders, stirring and gravity"}
+:::static
+import afield.simulation.physics.*
+
+val word = "alphabet soup"
+var turning = 2.0
+
+val scene = Dyn4jScene(gravityY = 9.8)
+
+// The bowl: down the inside, up the outside.
+val bowl =
+    FLine().moveTo(-6, -4.5).cubicTo(-6, 7, 6, 7, 6, -4.5).lineTo(6.5, -4.5).cubicTo(6.5, 7.7, -6.5, 7.7, -6.5, -4.5).close()
+bowl.color = vec(0.35, 0.37, 0.42, 1.0)
+bowl.filled = true
+scene.addLine(bowl, DynBodyKind.STATIC)
+
+// The paddle is a cross, standing in the bottom of the bowl.
+val paddle = FLine().rect(-1.9, 1.25, 3.8, 0.3).rect(-0.15, -0.5, 0.3, 3.8)
+paddle.color = vec(0.95, 0.95, 0.95, 1.0)
+paddle.filled = true
+val stirrer = scene.addLine(paddle, DynBodyKind.STATIC)
+
+// Three helpings of the word, one line per letter.
+val letters = (0 until 3).flatMap { layoutText(word, typeface("SansSerif", 170.0)).toFLines() }
+letters.forEachIndexed { i, letter ->
+    val line = letter * 0.01
+    val c = line.center()
+    line.color = okhsl(i * 31.0, 0.8, 0.7, 1.0)
+    line.filled = true
+    scene.addLine(line - c + vec(-3.0 + (i * 2.3) % 6, -4.0 - i * 0.7, 0), friction = 0.3, restitution = 0.2)
+}
+
+controlGroup("soup") {
+    slider("stirring", min = -5.0, max = 5.0, step = 0.1, initialValue = turning) { turning = it }
+    slider("gravity", min = 0.0, max = 20.0, step = 0.1, initialValue = 9.8) { scene.world.setGravity(0.0, it) }
+}
+
+loop {
+    scene.setBodyVelocity(stirrer, 0.0, 0.0, turning)
+    repeat(4) { scene.step(1.0 / 240) }
+
+    // Whatever is flung out of the bowl goes back to where it was drawn.
+    for (letter in scene.allBodyStates()) if (letter.position.y > 7) {
+        scene.setBodyTransform(letter.handle, 0.0, 0.0, 0.0)
+        scene.setBodyVelocity(letter.handle, 0.0, 0.0, 0.0)
+    }
+    showPlane(scene.lines(), window = Rect(-7.0, -5.0, 14.0, 10.0), width = 720, height = 514)
+}
+```
+
+A `STATIC` body ignores gravity and collisions, but it moves if you give it a velocity, so
+[`setBodyVelocity`](reference/simulation.md#dyn4jscene-kt--dyn4jscene--setbodyvelocity) on the paddle's
+handle makes it a motor. [`setBodyTransform`](reference/simulation.md#dyn4jscene-kt--dyn4jscene--setbodytransform)
+is measured from where the line was drawn, which is why zeros put an escaped letter back.
+`applyImpulse` kicks a body, `removeBody` takes one out, and `scene.world` is the dyn4j world itself,
+for hinges, ropes and springs.
+
+[rigid_bodies_2d](agent_transcripts.md#rigid_bodies_2d) has both boxes, ready to open. To drop something you
+drew by hand, such as a flowchart or a doodle in the drawing layer, you need no scene:
+[`notation.gravity()`](drawing_and_notation.md#letting-the-drawing-fall) makes the drawing itself fall.
+
 ## Also in the box
 
 `afield.simulation.physics` holds more than the particle solver, and the rest is not covered here:
@@ -1892,11 +2016,13 @@ and goes into a bare `ImplicitCloth` through `cloth.potentials`.
 - **`PointDriver`**, in `PointController.kt` — a standalone position controller, position in and
   force out, which identifies the host integrator as it runs. It is not what `grabNearest` uses;
   that is the much plainer PID in `SimdVerlet.addPidPositionController`.
-- **`JoltPhysicsWorld`** and **`Dyn4jScene`** — bridges to a full rigid-body engine, in 3D and 2D
-  respectively. Different tool, different problem: `SimdVerlet` has no notion of a rigid body. Its
+- **[`JoltPhysicsWorld`](reference/simulation.md#joltphysicsworld-kt-joltphysicsworld)** — rigid bodies
+  in 3D, by way of the Jolt engine: the counterpart of
+  [`Dyn4jScene`](#rigid-bodies-in-the-plane). `SimdVerlet` has no notion of a rigid body. Its
   colliders project particles out of shapes rather than resolving two-body contacts. A collider
   with a velocity carries what it touches, but nothing it touches pushes back on it.
-- **`SimdVerletDyn4jBridge`** — the two of them talking.
+- **`SimdVerletDyn4jBridge`** — steps a particle simulation and a `Dyn4jScene` in the same frame, for
+  loose particles rather than cloth or strands.
 - **`afield.simulation.physics.pressure`** — a closed triangle mesh relaxed as a pressurized
   membrane, with tethers and supports. [Pressure membranes](pressure_membranes.md) covers it.
 
@@ -1935,6 +2061,8 @@ inside or around a shape.
   [`SLINKY_ESCALATOR.md`](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/physics/SLINKY_ESCALATOR.md).
 - [Evolving Creatures](evolving_creatures.md) — bodies of points and springs simulated with
   `SimdVerlet`, which a genetic algorithm breeds to swim on water or crawl along a floor.
+- [Letting the drawing fall](drawing_and_notation.md#letting-the-drawing-fall) — the same rigid bodies
+  under the drawing layer, with arrows for ropes.
 - [Visualizers & Controls](visualizers.md) and [Field's 3D Output](three_output.md) — where
   to send those lines other than `showPlane`.
 

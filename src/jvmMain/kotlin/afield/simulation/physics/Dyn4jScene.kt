@@ -105,7 +105,10 @@ import kotlin.math.hypot
  * `Dyn4jSceneTest` runs all of this, and the physics page's "Rigid bodies in the plane" plays with it.
  */
 
-/** Whether dyn4j moves a body, or it stands still and is only collided against. */
+/**
+ * Whether forces and collisions move a body ([DYNAMIC]), or it is only collided against ([STATIC]).
+ * A static body still moves if [Dyn4jScene.setBodyVelocity] gives it a velocity: that is a motor.
+ */
 enum class DynBodyKind {
     STATIC,
     DYNAMIC
@@ -348,7 +351,8 @@ class Dyn4jScene(
      * Teleports a body: its transform is overwritten and its velocity left as it was.
      *
      * This writes the transform's translation, so for a shape whose centroid is away from its
-     * local origin the [DynBodyState.position] read back afterwards will not be `x, y`. Moving a
+     * local origin the [DynBodyState.position] read back afterwards will not be `x, y`. For a body
+     * from [addLine] it is measured from where the line was drawn, so zeros put it back there. Moving a
      * body this way also skips collision detection on the way, so it can be placed inside
      * another one.
      */

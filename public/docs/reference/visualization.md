@@ -2193,7 +2193,7 @@ the drawing's own (y down, so gravity is +y); dyn4j works in metres, here 100 dr
 
 `src/jvmMain/kotlin/afield/ui/notation/DrawingGravity.kt` — [read the source](source/jvmMain/afield/ui/notation/DrawingGravity/)
 
-**Used in:** [Drawing and Notation](../drawing_and_notation.md), [Paint and pencil from FLines](../paint_canvas.md)
+**Used in:** [Drawing and Notation](../drawing_and_notation.md), [Paint and pencil from FLines](../paint_canvas.md), [Physics: particles, constraints and cloth](../physics.md)
 
 ### Top-level functions { #drawinggravity-kt-functions }
 

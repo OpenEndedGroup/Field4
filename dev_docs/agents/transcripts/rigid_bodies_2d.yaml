@@ -1,0 +1,138 @@
+name: rigid_bodies_2d
+description: >
+  Drawn FLines as rigid bodies in the plane, with Dyn4jScene. The first box drops stars, hooks, planks
+  and balls into a tray, where they stack and catch on each other. The second pours the letters of a
+  word into a bowl, where a turning paddle stirs them, with sliders for the paddle's speed and for
+  gravity. Both are `loop { }` boxes drawn with showPlane, so they run headless and in a live Field the
+  same way.
+
+  Replayed end to end in CI: launch each, run 90 real runloop frames, stop.
+docs:
+  - page: physics.md
+    why: "Rigid bodies in the plane shows both boxes and explains how a line becomes a body and what else a scene can do."
+operations:
+  - create:
+      box: rigid_pile
+      name: shapes into a tray
+      frame: { x: 80.0, y: 80.0, w: 360.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.simulation.physics.*
+
+          val scene = Dyn4jScene(gravityY = 9.8)
+
+          // The tray: a floor and two leaning walls, in one line.
+          val ground =
+              FLine()
+                  .moveTo(-7, -1)
+                  .lineTo(-6, 5)
+                  .lineTo(6, 5)
+                  .lineTo(7, -1)
+                  .lineTo(8, -1)
+                  .lineTo(8, 6)
+                  .lineTo(-8, 6)
+                  .lineTo(-8, -1)
+                  .close()
+          ground.color = vec(0.35, 0.37, 0.42, 1.0)
+          ground.filled = true
+          scene.addLine(ground, DynBodyKind.STATIC)
+
+          // Three of the four shapes, drawn about the origin. The fourth is a circle.
+          val star =
+              FLine()
+                  .also { f ->
+                      for (k in 0 until 10) {
+                          val r = if (k % 2 == 0) 0.9 else 0.4
+                          f += vec(r * sin(k * PI / 5), -r * cos(k * PI / 5))
+                      }
+                  }
+                  .close()
+          val hook =
+              FLine()
+                  .moveTo(-0.8, -0.8)
+                  .lineTo(0.8, -0.8)
+                  .lineTo(0.8, -0.4)
+                  .lineTo(-0.4, -0.4)
+                  .lineTo(-0.4, 0.4)
+                  .lineTo(0.8, 0.4)
+                  .lineTo(0.8, 0.8)
+                  .lineTo(-0.8, 0.8)
+                  .close()
+          val plank = FLine().rect(-1.2, -0.2, 2.4, 0.4)
+
+          for (k in 0 until 28) {
+              val line = [star, hook, plank, FLine().circle(0, 0, 0.55)][k % 4] + vec(-4.5 + (k * 2.9) % 9, -2.0 - k * 1.1)
+              line.color = okhsl(k * 47.0, 0.8, 0.65, 1.0)
+              line.filled = true
+              scene.addLine(line)
+          }
+
+          loop {
+              repeat(4) { scene.step(1.0 / 240) }
+              showPlane(scene.lines(), window = Rect(-8.0, -4.0, 16.0, 10.0), width = 720, height = 450)
+          }
+  - launch: { box: rigid_pile, property: code }
+  - await: { wait: pending }
+  - wait: { frames: 90 }
+  - stop: { box: rigid_pile }
+  - create:
+      box: alphabet_soup
+      name: alphabet soup
+      frame: { x: 860.0, y: 80.0, w: 360.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.simulation.physics.*
+
+          val word = "alphabet soup"
+          var turning = 2.0
+
+          val scene = Dyn4jScene(gravityY = 9.8)
+
+          // The bowl: down the inside, up the outside.
+          val bowl =
+              FLine()
+                  .moveTo(-6, -4.5)
+                  .cubicTo(-6, 7, 6, 7, 6, -4.5)
+                  .lineTo(6.5, -4.5)
+                  .cubicTo(6.5, 7.7, -6.5, 7.7, -6.5, -4.5)
+                  .close()
+          bowl.color = vec(0.35, 0.37, 0.42, 1.0)
+          bowl.filled = true
+          scene.addLine(bowl, DynBodyKind.STATIC)
+
+          // The paddle is a cross, standing in the bottom of the bowl.
+          val paddle = FLine().rect(-1.9, 1.25, 3.8, 0.3).rect(-0.15, -0.5, 0.3, 3.8)
+          paddle.color = vec(0.95, 0.95, 0.95, 1.0)
+          paddle.filled = true
+          val stirrer = scene.addLine(paddle, DynBodyKind.STATIC)
+
+          // Three helpings of the word, one line per letter.
+          val letters = (0 until 3).flatMap { layoutText(word, typeface("SansSerif", 170.0)).toFLines() }
+          letters.forEachIndexed { i, letter ->
+              val line = letter * 0.01
+              val c = line.center()
+              line.color = okhsl(i * 31.0, 0.8, 0.7, 1.0)
+              line.filled = true
+              scene.addLine(line - c + vec(-3.0 + (i * 2.3) % 6, -4.0 - i * 0.7, 0), friction = 0.3, restitution = 0.2)
+          }
+
+          controlGroup("soup") {
+              slider("stirring", min = -5.0, max = 5.0, step = 0.1, initialValue = turning) { turning = it }
+              slider("gravity", min = 0.0, max = 20.0, step = 0.1, initialValue = 9.8) { scene.world.setGravity(0.0, it) }
+          }
+
+          loop {
+              scene.setBodyVelocity(stirrer, 0.0, 0.0, turning)
+              repeat(4) { scene.step(1.0 / 240) }
+
+              // Whatever is flung out of the bowl goes back to where it was drawn.
+              for (letter in scene.allBodyStates()) if (letter.position.y > 7) {
+                  scene.setBodyTransform(letter.handle, 0.0, 0.0, 0.0)
+                  scene.setBodyVelocity(letter.handle, 0.0, 0.0, 0.0)
+              }
+              showPlane(scene.lines(), window = Rect(-7.0, -5.0, 14.0, 10.0), width = 720, height = 514)
+          }
+  - launch: { box: alphabet_soup, property: code }
+  - await: { wait: pending }
+  - wait: { frames: 90 }
+  - stop: { box: alphabet_soup }

@@ -200,6 +200,24 @@ class Dyn4jSceneTest {
     }
 
     @Test
+    fun aStaticBodyGivenAVelocityIsAMotorAndZerosPutALineBack() {
+        val scene = Dyn4jScene(gravityY = 9.8)
+        val paddle = scene.addLine(FLine().rect(-2.0, 1.0, 4.0, 0.3), DynBodyKind.STATIC)
+        val ball = scene.addLine(FLine().circle(-1.5, 0.5, 0.3))
+        repeat(60) {
+            scene.setBodyVelocity(paddle, 0.0, 0.0, 1.0)
+            scene.step(dt)
+        }
+        val state = scene.getBodyState(paddle)!!
+        assertEquals(1.0, state.angleRad, 1e-6, "it turns at the speed it is given, whatever leans on it")
+        assertEquals(0.0, state.position.x.toDouble(), 1e-6)
+        assertEquals(1.15, state.position.y.toDouble(), 1e-6, "and does not fall")
+        assertTrue(abs(scene.getBodyState(ball)!!.angleRad) > 0.1, "it set the ball rolling")
+        scene.setBodyTransform(ball, 0.0, 0.0, 0.0)
+        assertEquals(FLine().circle(-1.5, 0.5, 0.3).points(), scene.lineOf(ball)!!.points())
+    }
+
+    @Test
     fun changingGravityWakesWhatHasSettled() {
         val scene = Dyn4jScene(gravityY = 9.8)
         scene.addLine(floor(), DynBodyKind.STATIC)

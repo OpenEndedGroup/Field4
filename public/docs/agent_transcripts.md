@@ -916,6 +916,16 @@ cloth fall onto one shared list of colliders, a capsule rail, a box crate and th
 
 [Open →](offline.html?file=assets/agent_transcripts/cosserat_rod_contact/metadata.edn)
 
+### rigid_bodies_2d
+
+**Drawn shapes that fall, stack and get stirred.** Two boxes on
+[`Dyn4jScene`](physics.md#rigid-bodies-in-the-plane), each a `loop { }`. In the first, stars, hooks,
+planks and balls drop into a tray and heap up, the hooks catching on their neighbours. In the second
+the letters of a word fall into a bowl and a turning paddle stirs them; sliders set how fast it
+turns and how strong gravity is. Change `word` and run it again to stir something else.
+
+[Open →](offline.html?file=assets/agent_transcripts/rigid_bodies_2d/metadata.edn)
+
 ### simdverlet_world
 
 The world the cloth above hangs in: colliders, tearing and wind, plus a rope
