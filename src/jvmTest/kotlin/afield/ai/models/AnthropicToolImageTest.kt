@@ -10,6 +10,10 @@ import afield.ai.tools.POST_RELOAD_SCREENSHOT_CAPTION
 import afield.ai.tools.ReloadShadersResult
 import afield.ai.tools.ToolImage
 import afield.ai.tools.aiToolMapper
+import afield.ai.tools.toolImagesMarkdown
+import afield.ai.conversation.aiChatMarkdownHtml
+import afield.ai.conversation.images
+import afield.ai.conversation.parseAiChatBlocks
 import afield.ai.models.decodeDataUrl
 import afield.ai.models.toolResultBlock
 import afield.graphics.render.GeometryAgentTools
@@ -294,12 +298,13 @@ class AnthropicToolImageTest {
             visualCheckAttached = true,
             visualCheckMessage = "Captured Window 1 (1600 x 900)",
             visualDataUrl = "data:image/jpeg;base64,$pngBase64",
+            boxName = "Pulse Verlet",
         )
 
         val blocks = blocksOf(toolResultBlock("toolu_reload", """{"success":true}""", false, result))
         assertEquals(3, blocks.size, "the JSON result, the caption, and the picture")
         assertEquals(
-            POST_RELOAD_SCREENSHOT_CAPTION,
+            "After reloading Pulse Verlet (graphics). $POST_RELOAD_SCREENSHOT_CAPTION",
             blocks[1].text().orElseThrow().text(),
             "the settle-delay wording that used to live in the bridge now rides on the image",
         )
@@ -308,6 +313,37 @@ class AnthropicToolImageTest {
             blocks[2].image().orElseThrow().source().base64().orElseThrow().data(),
             "and the bytes are actually there",
         )
+    }
+
+    /**
+     * Three reloads in one tool program put three pictures in the chat. On 2026-12-22 all three carried
+     * the model's instruction as their caption, so they read as one result reported three times.
+     */
+    @Test
+    fun theChatNamesEachReloadAndLeavesOutTheInstruction() {
+        val images = listOf("Pulse Forces", "Pulse Verlet").flatMap { name ->
+            ReloadShadersResult(
+                success = true, target = "t", mode = "", message = "ok", reloaded = listOf("compute"),
+                visualDataUrl = "data:image/jpeg;base64,$pngBase64", boxName = name,
+            ).toolImages
+        }
+        val markdown = toolImagesMarkdown(images)
+        assertFalse("Post-shader-reload" in markdown, markdown)
+
+        val block = parseAiChatBlocks("<<ai>>\n$markdown").single()
+        assertEquals(
+            listOf("After reloading Pulse Forces (compute)", "After reloading Pulse Verlet (compute)"),
+            block.images().map { it.caption },
+            "and the archive reads the same captions back",
+        )
+        assertTrue("<em>After reloading Pulse Verlet (compute)</em>" in aiChatMarkdownHtml(markdown))
+    }
+
+    /** A caption with a `*` in it cannot be marked with `*`; the archive still reads it whole. */
+    @Test
+    fun aCaptionContainingAnAsteriskSurvives() {
+        val markdown = toolImagesMarkdown(listOf(ToolImage("data:image/png;base64,$pngBase64", "is r * 2 right?")))
+        assertEquals("is r * 2 right?", parseAiChatBlocks("<<ai>>\n$markdown").single().images().single().caption)
     }
 
     /** A reload that captured nothing is shaped exactly as it was before any of this. */

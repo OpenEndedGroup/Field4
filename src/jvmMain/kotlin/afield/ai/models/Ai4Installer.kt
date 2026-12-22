@@ -2591,10 +2591,12 @@ fun installAi4() {
                 // An OutOfMemoryError or the like still ends the turn the way it did; invokeOnCompletion records it.
                 if (e is VirtualMachineError && e !is StackOverflowError) throw e
                 val outcome = if (isAiTurnCancellation(e)) "cancelled" else "failed"
-                AiBoxConversation.failed(box, "AI ${exec.kind} $outcome: ${e.message ?: e::class.java.simpleName}")
+                val reason = if (isAiTurnCancellation(e)) null else AiTurnFailure.of(e)
+                val brief = e.message ?: e::class.java.simpleName
+                AiBoxConversation.failed(box, "AI ${exec.kind} $outcome: ${reason?.oneLine ?: brief}")
                 if (livePrefix != null) {
                     sendFinalVisibleAiPanel(
-                        "_AI ${exec.kind} $outcome: ${e.message ?: e::class.java.simpleName}_"
+                        reason?.markdown("AI ${exec.kind} $outcome") ?: "*AI ${exec.kind} $outcome: $brief*"
                     )
                 }
                 streamActive.set(false)
