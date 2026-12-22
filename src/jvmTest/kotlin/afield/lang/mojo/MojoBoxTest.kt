@@ -214,6 +214,36 @@ class MojoBoxTest {
     }
 
     @Test
+    fun everySliderABoxMakesIsShownTogetherAndWritesItsOwnProperty() {
+        needsMojo()
+        val (box, out) = capturing("mojo-sliders")
+        val lib = built("""
+            var a = slider("first", 0, 10, 2)
+            var b = slider("second", 0, 1, 0.5)
+            var c = slider("third", 1, 12, 5)
+            _ = slider("first", 0, 10, 2)
+            print(a, b, c)
+        """.trimIndent())
+        // The run's hooks: they gather its sliders, and a box that has not run whole has nothing to re-run.
+        val hooks = MojoExecution(box)
+        fun runWithHooks() = MojoHost.withBox(box, hooks) { lib.run.invokeExact(MojoHost.table) as Long }
+        assertEquals(0L, runWithHooks())
+        assertEquals("2.0 0.5 5.0", out.printed.single().trim())
+        assertEquals(3, out.shown.size, "a repeated name adds nothing")
+        val (channel, html) = out.shown.last()
+        assertEquals("controls", channel)
+        val controls = afield.ui.output.controllerControlsIn(box, "controls")
+        assertEquals(listOf("first", "second", "third"), controls.map { it.label })
+        controls.forEach { assertTrue(it.id in html, "${it.label} is in the panel") }
+
+        assertNotNull(afield.ui.output.getSliderCallback(controls[1].id))(0.25)
+        assertEquals(listOf(2.0, 0.25, 5.0), listOf("first", "second", "third").map { (box.getPropertyRaw(it) as Number).toDouble() })
+        assertEquals(0L, runWithHooks())
+        assertEquals("2.0 0.25 5.0", out.printed.last().trim())
+        assertEquals(3, out.shown.size, "a re-run leaves the panel, and the slider being dragged, alone")
+    }
+
+    @Test
     fun vectorizeRunsOverASharedBuffer() {
         needsMojo()
         val (box, out) = capturing("mojo-simd")
