@@ -4,6 +4,9 @@ import afield.geometry.path.FLine
 import afield.math.linalg.Vec2
 import afield.math.linalg.vec
 import afield.geometry.path.java2d.FLinesAndJavaShapes
+import afield.geometry.path.pointBounds2D
+import afield.geometry.path.pointInRing2D
+import afield.geometry.path.signedArea2D
 import org.dyn4j.dynamics.Body
 import org.dyn4j.geometry.Convex
 import org.dyn4j.geometry.Geometry
@@ -13,13 +16,26 @@ import org.dyn4j.geometry.decompose.Bayazit
 import org.dyn4j.geometry.decompose.Decomposer
 import org.dyn4j.world.World
 import java.awt.geom.AffineTransform
+import java.awt.geom.Area
 import java.awt.geom.FlatteningPathIterator
+import java.awt.geom.Path2D
 import java.awt.geom.PathIterator
 import kotlin.math.abs
+import kotlin.math.hypot
 
 /**
  * A 2D rigid-body scene: dyn4j's `World` behind a Kotlin surface that addresses bodies by handle,
- * with a converter from Field's own drawing into collision geometry.
+ * takes drawn [FLine]s as bodies and gives them back wherever they have got to.
+ *
+ * ```
+ * val scene = Dyn4jScene(gravityY = 9.8)
+ * scene.addLine(FLine().rect(-5, 4, 10, 1), DynBodyKind.STATIC)
+ * scene.addLine(FLine().circle(0, 0, 0.5))
+ * loop {
+ *     repeat(4) { scene.step(1.0 / 240) }
+ *     showPlane(scene.lines(), window = Rect(-6.0, -1.0, 12.0, 7.0))
+ * }
+ * ```
  *
  * [SimdVerlet] has no notion of a rigid body. Its colliders push particles out of shapes, and
  * nothing a particle touches is pushed back by it. This is the other half of that, flat: bodies
@@ -56,8 +72,9 @@ import kotlin.math.abs
  * [DynBodyKind.STATIC] sets `MassType.INFINITE`; [DynBodyKind.DYNAMIC] takes its mass from
  * [DynBodyDef.density] and the fixture areas. Density is floored just above zero, so asking for
  * `0.0` gives a very light body rather than a massless one. dyn4j lets a body that has stopped
- * moving go to rest; every mutator here clears that flag, including the two that write
- * `body.transform` directly and so bypass dyn4j entirely.
+ * moving go to rest; every mutator here clears that flag, including [setBodyTransform], which writes
+ * `body.transform` directly and so bypasses dyn4j. A change to `world.gravity` wakes every body at
+ * the next [step].
  *
  * [DynBodyState.position] is the body's centre of mass, while [setBodyTransform] writes the
  * transform's translation. For a box or a circle, both of which dyn4j builds around the origin,
@@ -70,18 +87,22 @@ import kotlin.math.abs
  * to the caller. Gravity defaults to zero on both axes: a scene made with no arguments is
  * weightless, and gravity is changed afterwards through `world.gravity`.
  *
- * #### FLines as collision geometry
+ * #### FLines as bodies
  *
- * [flattenClosedFLineLoops] turns a drawn [FLine] into vertex loops for `DynShapeDef.Concave` or
- * `Polygon`, by way of `java.awt.geom` path flattening: curves become runs of line segments at
- * the given tolerance and subdivision limit, and each subpath of three or more points comes back
- * as a loop with any duplicate closing point removed. It reads `SEG_CLOSE` off the path iterator,
+ * [addLine] makes a body where a line is drawn, and [lines] draws every such body where it is now.
+ * The scene keeps the drawn line in the body's own coordinates, so nothing has to allow for
+ * [DynBodyState.position] being the centre of mass. Closed subpaths are solid, a circle is a true
+ * circle, and an open line can only be static. The two sizes that matter are dyn4j's: it moves a body
+ * at most 2 units a step and stops correcting overlaps at 0.005, so work in metres.
+ *
+ * [flattenClosedFLineLoops] is the lower-level half, for a [DynShapeDef] built by hand. It turns a
+ * line into vertex loops by way of `java.awt.geom` path flattening, at a tolerance meant for lines
+ * drawn in pixels unless told otherwise. It reads `SEG_CLOSE` off the path iterator,
  * but its final flush accepts an unterminated subpath as well, and a dyn4j polygon is closed
  * implicitly, so a line drawn without a closing node converts to the same vertices as one drawn
  * with it. `InteriorCloseNodeTest.theDyn4jLoopFlattenerWasNeverActuallyBroken` pins that.
  *
- * Nothing else in the repository constructs a [Dyn4jScene]. These are a surface for box code to
- * call, and that one test case is the only coverage the file has.
+ * `Dyn4jSceneTest` runs all of this, and the physics page's "Rigid bodies in the plane" plays with it.
  */
 
 /** Whether dyn4j moves a body, or it stands still and is only collided against. */
@@ -110,7 +131,8 @@ sealed interface DynShapeDef {
  *
  * `density` is what sets the mass, together with the shape's area; a [DynBodyKind.STATIC] body
  * ignores it and gets infinite mass instead. `bullet` is dyn4j's flag for a body fast enough to
- * need its continuous-collision check. `userData` is handed to dyn4j untouched, which is where to
+ * need its continuous-collision check against other moving bodies; the check against static ones is
+ * always on. `userData` is handed to dyn4j untouched, which is where to
  * put the identity of whatever the body stands for — it does not come back in [DynBodyState].
  */
 data class DynBodyDef(
@@ -162,7 +184,7 @@ data class DynBodyState(
  * Gravity is a constructor argument and defaults to zero on both axes, so a scene made with no
  * arguments is weightless; after construction it is [world]`.gravity` that decides. Nothing here
  * accumulates time or draws anything: [step] advances the world by the interval it is handed, and
- * [allBodyStates] is what a caller turns into `FLine`s.
+ * [lines] is what a caller hands to `showPlane`.
  */
 class Dyn4jScene(
     gravityX: Double = 0.0,
@@ -172,11 +194,18 @@ class Dyn4jScene(
         gravity = DynVec2(gravityX, gravityY)
     }
 
-    private data class BodyRecord(val handle: DynBodyHandle, val kind: DynBodyKind, val body: Body)
+    /** [drawn] is the line the body was made from by [addLine], in the body's own coordinates. */
+    private data class BodyRecord(
+        val handle: DynBodyHandle,
+        val kind: DynBodyKind,
+        val body: Body,
+        val drawn: FLine? = null
+    )
 
     private var nextHandleId = 1L
     private val decomposer: Decomposer = Bayazit()
     private val bodyRecords = linkedMapOf<Long, BodyRecord>()
+    private val lastGravity = DynVec2(gravityX, gravityY)
 
     /**
      * Builds the body [def] describes, adds it to [world], and returns the handle it will be
@@ -211,10 +240,71 @@ class Dyn4jScene(
         body.userData = def.userData
         body.setMass(if (def.kind == DynBodyKind.STATIC) MassType.INFINITE else MassType.NORMAL)
 
+        return register(def.kind, body)
+    }
+
+    /**
+     * Makes a body out of a drawn [line], standing where the line is drawn. [lines] gives the line
+     * back wherever the body has got to.
+     *
+     * Each closed subpath is solid, concave or not, and the subpaths of one line move as one body. A
+     * subpath inside another is filled in: a letter O is a disc. An open subpath is a wire with no
+     * inside, which only a [DynBodyKind.STATIC] body can be: a floor, a ramp, a bowl to catch things.
+     * A subpath drawn as a circle becomes a true circle, so it rolls smoothly.
+     *
+     * A wire has no thickness, so something that moves further than its own size in one [step] can pass
+     * through it. Several short steps a frame prevent that.
+     *
+     * Curves are flattened to within 1/400 of the line's larger dimension, so a line drawn in metres
+     * and one drawn in pixels keep their shape equally well. The engine's own tolerances are in
+     * metres, though: draw things between about 0.1 and 10 across, and scale the picture instead.
+     *
+     * @throws IllegalArgumentException for a line with nothing in it to collide with, or for an open
+     *   subpath on a [DynBodyKind.DYNAMIC] body.
+     */
+    fun addLine(
+        line: FLine,
+        kind: DynBodyKind = DynBodyKind.DYNAMIC,
+        friction: Double = 0.6,
+        restitution: Double = 0.0,
+        density: Double = 1.0
+    ): DynBodyHandle {
+        val convexes = convexesOf(line, kind)
+        require(convexes.isNotEmpty()) { "This line has no length or area for anything to collide with" }
+        val body = Body()
+        for (convex in convexes) {
+            val fixture = body.addFixture(convex)
+            fixture.friction = friction
+            fixture.restitution = restitution
+            fixture.density = density.coerceAtLeast(1.0e-9)
+        }
+        body.setMass(if (kind == DynBodyKind.STATIC) MassType.INFINITE else MassType.NORMAL)
+        return register(kind, body, line.copy())
+    }
+
+    private fun register(kind: DynBodyKind, body: Body, drawn: FLine? = null): DynBodyHandle {
         world.addBody(body)
         val handle = DynBodyHandle(nextHandleId++)
-        bodyRecords[handle.id] = BodyRecord(handle = handle, kind = def.kind, body = body)
+        bodyRecords[handle.id] = BodyRecord(handle, kind, body, drawn)
         return handle
+    }
+
+    /**
+     * The line [addLine] made this body from, moved and turned to where the body is now, with its
+     * colour and other attributes. `null` for a handle that names nothing here, or a body that came
+     * from [addBody] and so was never drawn.
+     */
+    fun lineOf(handle: DynBodyHandle): FLine? = bodyRecords[handle.id]?.placedLine()
+
+    /** [lineOf] for every body made by [addLine], in the order they were added: a frame's picture. */
+    fun lines(): List<FLine> = bodyRecords.values.mapNotNull { it.placedLine() }
+
+    private fun BodyRecord.placedLine(): FLine? {
+        val t = body.transform
+        return drawn?.transform { p ->
+            val q = t.getTransformed(DynVec2(p.x.toDouble(), p.y.toDouble()))
+            vec(q.x, q.y, p.z)
+        }
     }
 
     /**
@@ -247,9 +337,7 @@ class Dyn4jScene(
     }
 
     /**
-     * Every body, in the order it was added, as a fresh list of snapshots.
-     *
-     * This is the per-frame read a drawing loop wants: nothing in it aliases the dyn4j bodies, so
+     * Every body, in the order it was added, as a fresh list of snapshots: nothing in it aliases the dyn4j bodies, so
      * the next [step] cannot change a list already in hand.
      */
     fun allBodyStates(): List<DynBodyState> {
@@ -315,11 +403,96 @@ class Dyn4jScene(
      * rate usually wants a fixed value here rather than a measured frame time, since a rigid-body
      * solve at a varying timestep is not reproducible.
      *
+     * If `world.gravity` has changed since the last step, every body is woken first: dyn4j would
+     * leave the ones at rest hanging where they are.
+     *
      * @throws IllegalArgumentException if [dtSeconds] is not positive.
      */
     fun step(dtSeconds: Double) {
         require(dtSeconds > 0.0) { "dtSeconds must be > 0" }
+        if (lastGravity != world.gravity) {
+            lastGravity.set(world.gravity)
+            for (record in bodyRecords.values) record.body.setAtRest(false)
+        }
         world.step(1, dtSeconds)
+    }
+
+    private fun convexesOf(line: FLine, kind: DynBodyKind): List<Convex> {
+        val points = line.nodes.filter { it !is FLine.Close }.map { vec(it.to.x, it.to.y) }
+        if (points.isEmpty()) return emptyList()
+        val bounds = pointBounds2D(points)
+        val size = maxOf(bounds.w, bounds.h)
+        if (size <= 0.0) return emptyList()
+        val tolerance = size / 400
+
+        val closed = Path2D.Double(PathIterator.WIND_NON_ZERO)
+        val wires = ArrayList<List<DynVec2>>()
+        for ((path, isClosed) in subpaths(FLinesAndJavaShapes.flineToJavaShape_notThickened(line), tolerance)) {
+            val ends = path.first().distance(path.last())
+            if (isClosed || (path.size > 3 && ends <= tolerance)) {
+                path.forEachIndexed { i, p -> if (i == 0) closed.moveTo(p.x, p.y) else closed.lineTo(p.x, p.y) }
+                closed.closePath()
+            } else if (path.size > 1) {
+                wires += path
+            }
+        }
+        require(wires.isEmpty() || kind == DynBodyKind.STATIC) {
+            "An open line has no inside, so it cannot be a moving body: close() it, or make it STATIC"
+        }
+
+        // Area turns a loop that crosses itself, or two that overlap, into simple rings.
+        val rings = subpaths(Area(closed), tolerance)
+            .map { (path, _) -> path.map { vec(it.x, it.y) } }
+            .filter { ring -> abs(signedArea2D(ring)) > size * size * 1.0e-8 }
+        val outer = rings.filter { ring ->
+            rings.none { it !== ring && pointInRing2D(it, ring[0].x.toDouble(), ring[0].y.toDouble()) }
+        }
+        return outer.flatMap { ring -> asCircle(ring, tolerance)?.let { [it] } ?: createConvexes(DynShapeDef.Concave(ring)) } +
+            wires.flatMap { Geometry.createLinks(it, false) }
+    }
+
+    /**
+     * A true circle for a [ring] that was drawn as one, or `null`. It rolls without corners, and
+     * dyn4j's continuous collision check stops a fast circle at a thin wall where it misses a polygon.
+     */
+    private fun asCircle(ring: List<Vec2>, tolerance: Double): Convex? {
+        val bounds = pointBounds2D(ring)
+        val cx = bounds.x + bounds.w / 2
+        val cy = bounds.y + bounds.h / 2
+        val radius = (bounds.w + bounds.h) / 4
+        val round = ring.indices.all { i ->
+            val a = ring[i]
+            val b = ring[(i + 1) % ring.size]
+            abs(hypot(a.x - cx, a.y - cy) - radius) <= tolerance &&
+                abs(hypot((a.x + b.x) / 2 - cx, (a.y + b.y) / 2 - cy) - radius) <= tolerance * 2
+        }
+        return if (round) Geometry.createCircle(radius).also { it.translate(cx, cy) } else null
+    }
+
+    /** The flattened subpaths of [shape] without repeated points, each with whether it was closed. */
+    private fun subpaths(shape: java.awt.Shape, tolerance: Double): List<Pair<List<DynVec2>, Boolean>> {
+        val out = ArrayList<Pair<List<DynVec2>, Boolean>>()
+        var current = ArrayList<DynVec2>()
+        fun flush(closed: Boolean) {
+            if (current.isNotEmpty()) out += current to closed
+            current = ArrayList()
+        }
+        val iterator = FlatteningPathIterator(shape.getPathIterator(null), tolerance)
+        val c = DoubleArray(6)
+        while (!iterator.isDone) {
+            when (iterator.currentSegment(c)) {
+                PathIterator.SEG_MOVETO -> {
+                    flush(false)
+                    current += DynVec2(c[0], c[1])
+                }
+                PathIterator.SEG_LINETO ->
+                    DynVec2(c[0], c[1]).let { if (current.isEmpty() || !samePoint(current.last(), it)) current += it }
+                PathIterator.SEG_CLOSE -> flush(true)
+            }
+            iterator.next()
+        }
+        flush(false)
+        return out
     }
 
     private fun createConvexes(shape: DynShapeDef): List<Convex> {
@@ -345,6 +518,8 @@ class Dyn4jScene(
 
             is DynShapeDef.Concave -> {
                 val vertices = sanitizeVertices(shape.vertices)
+                // Bayazit refuses a triangle, which is convex already.
+                if (vertices.size == 3) return listOf(Geometry.createPolygon(*vertices.toTypedArray()))
                 val parts = decomposer.decompose(vertices)
                 require(parts.isNotEmpty()) { "Concave decomposition produced no convex parts" }
                 parts
