@@ -749,15 +749,18 @@ def is_marker_line(stripped: str) -> bool:
     return False
 TRUE_VALUES = {"1", "true", "yes", "on"}
 FALSE_VALUES = {"0", "false", "no", "off"}
+# A path that does not exist hashes as "<missing>", so a moved file silently leaves the digest: the
+# package move of 2026-10-14 took seven of these out until 2026-12-22.
+# test_docs_hooks_source_refs.py::RunnerDigestSourceFiles fails when one is absent.
 RUNNER_DIGEST_SOURCE_FILES = (
     "public/docs_hooks.py",
-    "src/jsMain/kotlin/afield/Main.kt",
-    "src/jvmMain/kotlin/afield/docs/screenshot.kt",
-    "src/jvmMain/kotlin/afield/graphics/FLine.kt",
-    "src/jvmMain/kotlin/afield/graphics/FLineGeometry.kt",
-    "src/jvmMain/kotlin/afield/four/fabricated/StandardRendererDocsHarness.kt",
-    "src/jvmMain/kotlin/afield/nano/NanoVisualization.kt",
-    "src/jvmMain/kotlin/afield/graphics/someSkiko.kt",
+    "src/jsMain/kotlin/afield/app/client/Main.kt",
+    "src/jvmMain/kotlin/afield/tools/docs/screenshot.kt",
+    "src/jvmMain/kotlin/afield/geometry/path/FLine.kt",
+    "src/jvmMain/kotlin/afield/geometry/path/FLineGeometry.kt",
+    "src/jvmMain/kotlin/afield/graphics/scene/fabricated/StandardRendererDocsHarness.kt",
+    "src/jvmMain/kotlin/afield/lang/nano/NanoVisualization.kt",
+    "src/jvmMain/kotlin/afield/ui/visualization/someSkiko.kt",
     "src/commonMain/resources/outputareas2.js",
     "tools/field_backdoor.py",
     "tools/lighting/capture_background.js",
@@ -1068,6 +1071,7 @@ class RunnerState:
         self.source_refs_mode = resolve_source_refs_mode(os.environ.get(SOURCE_REFS_MODE_ENV))
         self.source_symbol_index = load_source_symbol_index(self.repo_root)
         self._source_file_digests: dict[str, str] = {}
+        self._branch_edits: frozenset[str] | None = None  # filled on first use: edited_since_capture
         self.cache, self.cache_metadata = self._load_cache()
         self.dirty = False
         self.started_at = time.monotonic()
@@ -1133,6 +1137,59 @@ class RunnerState:
             mode=self.source_refs_mode,
             extra_files=extra,
         )
+
+    def setup_refs(self, options: RunnerOptions, page_path: Path) -> tuple[str, str]:
+        """(origin, digest) of the source this fence reaches only through its transcript or source box."""
+        setup = self._setup_sources(options, page_path)
+        # The transcript's own bytes are in the code digest already (code_with_macro_digest); a source
+        # box's sidecars were in no digest at all.
+        files = setup.sources if options.macro_file else (*setup.inputs, *setup.sources)
+        return setup.origin, digest_source_files(
+            repo_root=self.repo_root, files=files, file_digest_cache=self._source_file_digests
+        )
+
+    def _setup_sources(self, options: RunnerOptions, page_path: Path) -> SetupSources:
+        return setup_source_files(
+            repo_root=self.repo_root, page_path=page_path, options=options,
+            symbol_index=self.source_symbol_index, mode=self.source_refs_mode,
+        )
+
+    def edited_since_capture(self, asset: Path, code: str, options: RunnerOptions, page_path: Path) -> bool:
+        """Whether this branch edited source the fence reaches after its committed asset was made.
+
+        For an asset with no cache entry, which incremental mode otherwise adopts as current. A new
+        worktree has no cache, so an edit made before its first docs build was adopted along with the
+        old figure (gpu-rd-gallery.png, 2026-12-21: the cache was created 77 s after the edit). Git
+        knows what the missing cache does not. Only this branch's edits count: what `main` had
+        already is `main`'s business, and an unedited checkout recaptures nothing.
+        """
+        if self.source_refs_mode == "off":
+            return False
+        if self._branch_edits is None:
+            base = (run_git(self.repo_root, "merge-base", "HEAD", "main") or "HEAD").strip()
+            self._branch_edits = files_changed_since(self.repo_root, base)
+        if not self._branch_edits:
+            return False
+        direct = set(fence_source_files(code=code, symbol_index=self.source_symbol_index, mode=self.source_refs_mode))
+        direct.update(page_capture_sources(self.repo_root, page_path))
+        setup = self._setup_sources(options, page_path)
+        edited = (direct | set(setup.inputs) | set(setup.sources)) & self._branch_edits
+        if not edited:
+            return False
+        relative = os.path.relpath(asset.resolve(), self.repo_root.resolve())
+        if relative in self._branch_edits:
+            # The branch has its own version of the figure: count only edits made after it.
+            if run_git(self.repo_root, "status", "--porcelain", "--", relative):
+                return False  # captured but not committed yet
+            captured_at = (run_git(self.repo_root, "log", "-1", "--format=%H", "--", relative) or "").strip()
+            edited &= files_changed_since(self.repo_root, captured_at, tuple(sorted(edited))) if captured_at else set()
+        if not edited:
+            return False
+        LOG.info(
+            "Field docs runner not adopting %s: this branch edited %s after it was captured", asset,
+            ", ".join(name if name in direct or name in setup.inputs else f"{name} (through {setup.origin})" for name in sorted(edited)),
+        )
+        return True
 
     def handle_capture_error(
         self, *, page_path: Path, output_path: Path, error: Exception, continuing: bool = True
@@ -2567,13 +2624,14 @@ class RunnerState:
         cache_allowed = self.runner_mode != "always"
         scene_inputs = compute_scene_inputs_digest(self.repo_root, options.fabricate_scene)
         source_refs = self.source_refs_digest(code, page_path)
+        setup_refs = self.setup_refs(options, page_path)
         cache_metadata = compute_cache_metadata(
             code=code,
             options=video_options,
             page_path=page_path,
             block_index=block_index,
             runner_source_digest=self.runner_source_digest,
-            source_refs_digest=source_refs,
+            source_refs_digest=source_refs, setup_refs=setup_refs,
             scene_inputs_digest=scene_inputs,
         )
         digest = compute_digest(
@@ -2583,7 +2641,7 @@ class RunnerState:
             block_index=block_index,
             runner_mode=self.runner_mode,
             runner_source_digest=self.runner_source_digest,
-            source_refs_digest=source_refs,
+            source_refs_digest=source_refs, setup_refs=setup_refs,
             scene_inputs_digest=scene_inputs,
         )
         cache_key = str(video_path)
@@ -2607,7 +2665,8 @@ class RunnerState:
             self.dirty = True
             self.save()
             return
-        if cache_allowed and not options.force and self.runner_mode == "incremental" and video_path.exists() and cached_digest is None:
+        if cache_allowed and not options.force and self.runner_mode == "incremental" and video_path.exists() and cached_digest is None \
+                and not self.edited_since_capture(video_path, code, options, page_path):
             LOG.info("Field docs runner using existing checked-in video asset without cache entry: %s", video_path)
             self.assets_reused += 1
             self.cache[cache_key] = digest
@@ -2828,13 +2887,14 @@ class RunnerState:
 
         cache_allowed = self.runner_mode != "always"
         source_refs = self.source_refs_digest(generated_code, page_path)
+        setup_refs = self.setup_refs(options, page_path)
         cache_metadata = compute_cache_metadata(
             code=generated_code,
             options=options,
             page_path=page_path,
             block_index=block_index,
             runner_source_digest=self.runner_source_digest,
-            source_refs_digest=source_refs,
+            source_refs_digest=source_refs, setup_refs=setup_refs,
         )
         digest = compute_digest(
             code=generated_code,
@@ -2843,7 +2903,7 @@ class RunnerState:
             block_index=block_index,
             runner_mode=self.runner_mode,
             runner_source_digest=self.runner_source_digest,
-            source_refs_digest=source_refs,
+            source_refs_digest=source_refs, setup_refs=setup_refs,
         )
         cache_key = str(audio_path)
         cached_digest = self.cache.get(cache_key)
@@ -2866,7 +2926,8 @@ class RunnerState:
             self.dirty = True
             self.save()
             return
-        if cache_allowed and not options.force and self.runner_mode == "incremental" and audio_path.exists() and cached_digest is None:
+        if cache_allowed and not options.force and self.runner_mode == "incremental" and audio_path.exists() and cached_digest is None \
+                and not self.edited_since_capture(audio_path, generated_code, options, page_path):
             LOG.info("Field docs runner using existing checked-in audio asset without cache entry: %s", audio_path)
             self.assets_reused += 1
             self.cache[cache_key] = digest
@@ -2966,15 +3027,16 @@ class RunnerState:
         cache_allowed = self.runner_mode != "always"
         scene_inputs = compute_scene_inputs_digest(self.repo_root, options.fabricate_scene)
         source_refs = self.source_refs_digest(code, page_path)
+        setup_refs = self.setup_refs(options, page_path)
         cache_metadata = compute_cache_metadata(
             code=code, options=options, page_path=page_path, block_index=block_index,
             runner_source_digest=self.runner_source_digest,
-            source_refs_digest=source_refs, scene_inputs_digest=scene_inputs,
+            source_refs_digest=source_refs, setup_refs=setup_refs, scene_inputs_digest=scene_inputs,
         )
         digest = compute_digest(
             code=code, options=options, page_path=page_path, block_index=block_index,
             runner_mode=self.runner_mode, runner_source_digest=self.runner_source_digest,
-            source_refs_digest=source_refs, scene_inputs_digest=scene_inputs,
+            source_refs_digest=source_refs, setup_refs=setup_refs, scene_inputs_digest=scene_inputs,
         )
         cache_key = str(primary)
         cached_digest = self.cache.get(cache_key)
@@ -2996,7 +3058,7 @@ class RunnerState:
                 current_metadata=cache_metadata,
             )
             or (cache_allowed and not options.force and self.runner_mode == "incremental"
-                and cached_digest is None)
+                and cached_digest is None and not self.edited_since_capture(primary, code, options, page_path))
         ):
             LOG.info("Field docs runner using existing checked-in ui drive asset: %s", primary)
             self.assets_reused += 1
@@ -3095,13 +3157,14 @@ class RunnerState:
         cache_allowed = self.runner_mode != "always"
         scene_inputs = compute_scene_inputs_digest(self.repo_root, options.fabricate_scene)
         source_refs = self.source_refs_digest(code, page_path)
+        setup_refs = self.setup_refs(options, page_path)
         cache_metadata = compute_cache_metadata(
             code=code,
             options=options,
             page_path=page_path,
             block_index=block_index,
             runner_source_digest=self.runner_source_digest,
-            source_refs_digest=source_refs,
+            source_refs_digest=source_refs, setup_refs=setup_refs,
             scene_inputs_digest=scene_inputs,
         )
         digest = compute_digest(
@@ -3111,7 +3174,7 @@ class RunnerState:
             block_index=block_index,
             runner_mode=self.runner_mode,
             runner_source_digest=self.runner_source_digest,
-            source_refs_digest=source_refs,
+            source_refs_digest=source_refs, setup_refs=setup_refs,
             scene_inputs_digest=scene_inputs,
         )
         cache_key = str(screenshot_path)
@@ -3148,7 +3211,8 @@ class RunnerState:
             self.dirty = True
             self.save()
             return
-        if cache_allowed and not options.force and self.runner_mode == "incremental" and screenshot_path.exists() and cached_digest is None:
+        if cache_allowed and not options.force and self.runner_mode == "incremental" and screenshot_path.exists() and cached_digest is None \
+                and not self.edited_since_capture(screenshot_path, code, options, page_path):
             LOG.info("Field docs runner using existing checked-in screenshot asset without cache entry: %s", screenshot_path)
             self.assets_reused += 1
             self.cache[cache_key] = digest
@@ -4355,6 +4419,122 @@ def fence_source_files(
     return tuple(sorted(reached))
 
 
+# One pass over both, so a `//` inside a string (a URL) does not start a comment.
+KOTLIN_STRING_OR_COMMENT_RE = re.compile(
+    r'(?P<string>"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*")|//[^\n]*|/\*[\s\S]*?\*/'
+)
+STRING_TEMPLATE_RE = re.compile(r'\$\{[^}"]*|\$\w+')
+IMPORT_PACKAGE_RE = re.compile(r"^[ \t]*import[ \t]+(?:\w+\.)*", re.M)
+
+
+def kotlin_names_only(code: str) -> str:
+    """`code` without the words that are not references: comments, string text (its `$name` and
+    `${...}` templates stay) and the `import a.b.` before an imported name."""
+    def replacement(match: re.Match[str]) -> str:
+        return f" {' '.join(STRING_TEMPLATE_RE.findall(match.group('string') or ''))} "
+
+    return IMPORT_PACKAGE_RE.sub("", KOTLIN_STRING_OR_COMMENT_RE.sub(replacement, code))
+
+
+def transcript_box_code(text: str) -> str:
+    """The code an operation transcript runs: each box's `code` property and each inline snippet.
+
+    Only code, so a word in a description, note, box name or layout field never attributes a source
+    file. Shader properties are left out because the symbol index is Kotlin
+    only: GLSL names in it are coincidences.
+    """
+    import yaml
+
+    document = yaml.load(text, getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+    snippets: list[Any] = []
+    for operation in (document.get("operations") if isinstance(document, dict) else None) or []:
+        for fields in operation.values() if isinstance(operation, dict) else ():
+            if not isinstance(fields, dict):
+                continue
+            properties = fields.get("properties")
+            if isinstance(properties, dict):
+                snippets.append(properties.get("code"))
+            snippets.extend((fields.get("code"), fields.get("script")))
+            if fields.get("property") == "code":
+                snippets.extend((fields.get("to"), fields.get("value")))
+    return "\n".join(snippet for snippet in snippets if isinstance(snippet, str))
+
+
+@dataclass(frozen=True)
+class SetupSources:
+    """What a fence reaches through the files its options name, rather than through its own code."""
+
+    origin: str  # the transcript or source box, as the fence spells it; "" when it names neither
+    inputs: tuple[str, ...]  # those files themselves, repo-relative
+    sources: tuple[str, ...]  # the source files their box code names, by the same rule as a fence's
+
+
+NO_SETUP_SOURCES = SetupSources("", (), ())
+
+
+def setup_source_files(
+    *,
+    repo_root: Path,
+    page_path: Path,
+    options: RunnerOptions,
+    symbol_index: dict[str, tuple[str, ...]],
+    mode: str = "direct",
+) -> SetupSources:
+    """The source a fence reaches through its `transcript=` / `macro-file=` or `source-box=`.
+
+    A capture whose boxes live in a transcript has a fence of one comment line, so the fence text
+    says nothing about the source the figure depends on. The shared `graphics-context` renderer
+    transcript is not read: it is the runner's own machinery, the same for every fence that asks.
+    """
+    if mode == "off":
+        return NO_SETUP_SOURCES
+    if options.macro_file:
+        origin = options.macro_file
+        paths = [resolve_macro_file_path(repo_root=repo_root, page_path=page_path, macro_file=options.macro_file)]
+    elif options.source_box:
+        origin = options.source_box
+        paths = [path for _, path in source_box_properties_on_disk(
+            repo_root=repo_root, source_box=options.source_box, source_box_properties=options.source_box_properties
+        )]
+    else:
+        return NO_SETUP_SOURCES
+    code: list[str] = []
+    for path in paths:
+        try:
+            text = path.read_text(encoding="utf-8")
+            if options.macro_file:
+                code.append(transcript_box_code(text))
+            elif path.name.endswith("_code_.kt"):
+                code.append(text)
+        except Exception as exc:  # unreadable or not YAML: the capture itself reports it properly
+            LOG.warning("Field docs runner could not read the box code of %s: %s", path, exc)
+    root = repo_root.resolve()
+    inputs = tuple(sorted(os.path.relpath(path.resolve(), root) for path in paths))
+    return SetupSources(origin, inputs, fence_source_files(code=kotlin_names_only("\n".join(code)), symbol_index=symbol_index, mode=mode))
+
+
+def files_changed_since(repo_root: Path, base: str, paths: tuple[str, ...] = ()) -> frozenset[str]:
+    """Repo-relative files whose working-tree content differs from commit `base`, untracked ones
+    included. Empty when git cannot say."""
+    changed: set[str] = set()
+    for arguments in (["diff", "--name-only", "--no-renames", "-z", base], ["ls-files", "--others", "--exclude-standard", "-z"]):
+        completed = run_git(repo_root, *arguments, "--", *paths)
+        if completed is None:
+            return frozenset()
+        changed.update(name for name in completed.split("\0") if name)
+    return frozenset(changed)
+
+
+def run_git(repo_root: Path, *arguments: str) -> str | None:
+    # A hook's GIT_DIR / GIT_INDEX_FILE would point this at another checkout.
+    env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    try:
+        completed = subprocess.run(["git", "-C", str(repo_root), *arguments], capture_output=True, text=True, env=env, check=False)
+    except OSError:
+        return None
+    return completed.stdout if completed.returncode == 0 else None
+
+
 CAPTURE_SOURCES_RE = re.compile(r"<!--\s*capture-sources:\s*(?P<paths>.*?)-->", re.S)
 
 
@@ -4396,7 +4576,16 @@ def compute_source_refs_digest(
     the key out of the digest payload entirely so such a fence hashes exactly as it did before this
     existed.
     """
-    files = tuple(sorted(set(fence_source_files(code=code, symbol_index=symbol_index, mode=mode)) | set(extra_files)))
+    return digest_source_files(
+        repo_root=repo_root,
+        files=(*fence_source_files(code=code, symbol_index=symbol_index, mode=mode), *extra_files),
+        file_digest_cache=file_digest_cache,
+    )
+
+
+def digest_source_files(*, repo_root: Path, files: tuple[str, ...], file_digest_cache: dict[str, str] | None = None) -> str:
+    """One digest over the names and contents of `files`, in sorted order; `""` when there are none."""
+    files = tuple(sorted(set(files)))
     if not files:
         return ""
     cache = file_digest_cache if file_digest_cache is not None else {}
@@ -4510,6 +4699,7 @@ def compute_cache_metadata(
     runner_source_digest: str,
     scene_inputs_digest: str = "",
     source_refs_digest: str = "",
+    setup_refs: tuple[str, str] = ("", ""),
 ) -> dict[str, Any]:
     options_payload = options_digest_payload(options)
     metadata = {
@@ -4529,6 +4719,10 @@ def compute_cache_metadata(
     # attribute to a source file, so a fence that reaches nothing hashes exactly as before.
     if source_refs_digest:
         metadata["sourceRefsDigest"] = source_refs_digest
+    # A separate key from sourceRefsDigest, so a cache written before it existed (2026-12-22) can adopt
+    # it while the comparison of the fence's own source stays exactly what it was.
+    if setup_refs[1]:
+        metadata["setupRefsOrigin"], metadata["setupRefsDigest"] = setup_refs
     return metadata
 
 
@@ -4542,6 +4736,7 @@ def compute_digest(
     runner_source_digest: str,
     scene_inputs_digest: str = "",
     source_refs_digest: str = "",
+    setup_refs: tuple[str, str] = ("", ""),
 ) -> str:
     payload = {
         "page": str(page_path),
@@ -4559,6 +4754,8 @@ def compute_digest(
     # attributable, so a fence that reaches no stdlib file keeps its historical digest.
     if source_refs_digest:
         payload["sourceRefs"] = source_refs_digest
+    if setup_refs[1]:
+        payload["setupRefs"] = setup_refs[1]
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
 
 
@@ -4737,6 +4934,13 @@ def compare_cache_metadata(
             if cached_metadata.get("sourceRefsDigest") is not None
             else "per-fence source coverage adopted"
         )
+    if cached_metadata.get("setupRefsDigest") != current_metadata.get("setupRefsDigest"):
+        origin = current_metadata.get("setupRefsOrigin") or cached_metadata.get("setupRefsOrigin")
+        reasons.append(
+            f"source reached through {origin} changed"
+            if cached_metadata.get("setupRefsDigest") is not None
+            else f"coverage of the source reached through {origin} adopted"
+        )
     if cached_metadata.get("codeDigest") != current_metadata.get("codeDigest"):
         reasons.append("runnable code changed")
     if cached_metadata.get("optionsDigest") != current_metadata.get("optionsDigest"):
@@ -4772,6 +4976,15 @@ def reuse_existing_asset_for_incremental(
         # reused away, which is how 54 functions_examples figures stayed wrong on main for two weeks.
         # Never reuse here: re-capture.
         return False
+    cached_setup = cached_metadata.get("setupRefsDigest")
+    current_setup = current_metadata.get("setupRefsDigest")
+    if cached_setup is not None and cached_setup != current_setup:
+        # The same, for a source file reached through the fence's transcript or source box.
+        return False
+    if cached_setup is None and current_setup is not None:
+        # The same adoption as below. The fence's own source was compared just above, so a cache from
+        # before this key still recaptures a fence whose directly named source moved.
+        return True
     if cached_refs is None and current_refs is not None:
         # First build after per-fence source coverage was introduced: the cache predates the key, so
         # there is nothing to compare against and re-capturing the whole site would prove nothing.
@@ -5533,25 +5746,29 @@ def source_box_set_commands(
     target_uid: str,
     source_box_properties: tuple[str, ...] = (),
 ) -> list[str]:
+    return [
+        shlex.join(["set", target_uid, property_name, "--file", str(path)])
+        for property_name, path in source_box_properties_on_disk(
+            repo_root=repo_root, source_box=source_box, source_box_properties=source_box_properties
+        )
+    ]
+
+
+def source_box_properties_on_disk(
+    *, repo_root: Path, source_box: str, source_box_properties: tuple[str, ...] = ()
+) -> list[tuple[str, Path]]:
+    """The (property, sidecar file) pairs a `source-box=` fence loads into its box."""
     source_ref = Path(source_box)
     if not source_ref.is_absolute():
         source_ref = repo_root / "public" / "docs" / source_ref
-    source_dir = source_ref.parent
-    source_uid = source_ref.name
-    allowed = set(source_box_properties) if source_box_properties else None
-    commands: list[str] = []
+    found: list[tuple[str, Path]] = []
     for property_name, extension in SOURCE_BOX_PROPERTIES:
-        if allowed is not None and property_name not in allowed:
+        if source_box_properties and property_name not in source_box_properties:
             continue
-        path = source_dir / f"{source_uid}_{property_name}_.{extension}"
+        path = source_ref.parent / f"{source_ref.name}_{property_name}_.{extension}"
         if path.exists():
-            commands.append(shlex.join([
-                "set",
-                target_uid,
-                property_name,
-                "--file", str(path),
-            ]))
-    return commands
+            found.append((property_name, path))
+    return found
 
 
 def resolve_macro_file_path(*, repo_root: Path, page_path: Path, macro_file: str) -> Path:
