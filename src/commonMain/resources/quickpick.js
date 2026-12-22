@@ -2636,6 +2636,18 @@ const collectEditorCommandItems = (editor) => {
                 })
 }
 
+// Editor actions that are about the selected box, so the canvas palette lists them too.
+const boxScopedEditorCommandIds = new Set(["ai-chat", "ai-chat-panel"])
+
+const collectBoxScopedEditorCommandItems = () => {
+        const shown = window.currentSelectedCode || []
+        const selected = paletteSelectedBoxes()
+        // Both act on the box in the main editor: offer them only when that is the one selected box.
+        if (selected.length !== 1 || shown.length !== 1 || shown[0] !== selected[0]) return []
+        return collectEditorCommandItems(window.globalEditor)
+                .filter((item) => boxScopedEditorCommandIds.has(paletteBaseActionId(item.id)))
+}
+
 function openFieldCommandPalette(options = {}) {
         const includeEditor = !!options.includeEditor
         const editor = options.editor || window.globalEditor
@@ -2643,7 +2655,7 @@ function openFieldCommandPalette(options = {}) {
                 ? "Cmd+Shift+P"
                 : "Ctrl+Shift+P"
         const documentItems = collectDocumentCommandItems()
-        const editorItems = includeEditor ? collectEditorCommandItems(editor) : []
+        const editorItems = includeEditor ? collectEditorCommandItems(editor) : collectBoxScopedEditorCommandItems()
         const items = paletteDedupeCommandItems([...documentItems, ...editorItems])
         fieldPalette().open({
                 includeEditor,

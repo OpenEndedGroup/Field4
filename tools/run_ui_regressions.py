@@ -4495,6 +4495,18 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
             screenshot=shell_join(["screenshot-window", "{screenshot}", "--uid", "@last", "--with-editor", "--no-pan", "--preserve-selection", "--timeout", pw_timeout]),
         ),
         UiRegression(
+            id="command-palette-canvas-chat",
+            description="Opening the command palette from the canvas with one box selected offers AI Chat on the first open, and opens the chat.",
+            commands=[
+                "new-box --name PaletteCanvasChat",
+                shell_join(["set", "@last", "code", "println(\"palette chat\")"]),
+                "editor-open @last --property code",
+                "sleep 0.5",
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/command-palette-canvas-chat.js"), "--timeout", pw_timeout]),
+            ],
+            screenshot=shell_join(["screenshot-window", "{screenshot}", "--uid", "@last", "--with-editor", "--no-pan", "--timeout", pw_timeout]),
+        ),
+        UiRegression(
             id="command-palette-smoke-sweep",
             description="Field command palette runs document, property, and editor command categories without console errors.",
             commands=[
