@@ -178,6 +178,32 @@ data class RdRule(
     /** The default value of every parameter, in [params] order. */
     fun defaults(): DoubleArray = DoubleArray(params.size) { params[it].default }
 
+    /**
+     * The starting state on a [width] x [height] grid, four floats per cell: [seed] cell by cell, or
+     * [background] with a few stamps. What [ReactionDiffusionGpu.startingState] and a CPU run share.
+     */
+    fun startingState(width: Int, height: Int, randomSeed: Long = 1L): FloatArray {
+        val out = FloatArray(width * height * 4)
+        val rng = Random(randomSeed)
+        val seed = this.seed
+        for (y in 0 until height) for (x in 0 until width) {
+            val v = seed?.invoke(x, y, width, height, rng)
+            for (i in fields.indices) out[(y * width + x) * 4 + i] = (v?.get(i) ?: background[i]).toFloat()
+        }
+        if (seed == null) {
+            // a few stamps, as discs of the stamp value, so a rule with a stable blank state starts somewhere
+            repeat(6) {
+                val cx = rng.nextInt(width); val cy = rng.nextInt(height)
+                for (dy in -6..6) for (dx in -6..6) {
+                    if (dx * dx + dy * dy > 36) continue
+                    val idx = (Math.floorMod(cy + dy, height) * width + Math.floorMod(cx + dx, width)) * 4
+                    for (i in fields.indices) out[idx + i] = (stamp[i] + 0.05 * (rng.nextDouble() - 0.5)).toFloat()
+                }
+            }
+        }
+        return out
+    }
+
     /** The GLSL compute shader that takes one step of this rule. */
     fun computeShader(): String = buildString {
         val swz = "xyzw"
@@ -661,28 +687,8 @@ class ReactionDiffusionGpu(
         return n.toLong() and 0xffffffffL
     }
 
-    /** The starting state, four floats per cell. */
-    fun startingState(): FloatArray {
-        val out = FloatArray(width * height * 4)
-        val rng = Random(randomSeed)
-        val seed = rule.seed
-        for (y in 0 until height) for (x in 0 until width) {
-            val v = seed?.invoke(x, y, width, height, rng)
-            for (i in rule.fields.indices) out[(y * width + x) * 4 + i] = (v?.get(i) ?: rule.background[i]).toFloat()
-        }
-        if (seed == null) {
-            // a few stamps, as discs of the stamp value, so a rule with a stable blank state starts somewhere
-            repeat(6) {
-                val cx = rng.nextInt(width); val cy = rng.nextInt(height)
-                for (dy in -6..6) for (dx in -6..6) {
-                    if (dx * dx + dy * dy > 36) continue
-                    val idx = (Math.floorMod(cy + dy, height) * width + Math.floorMod(cx + dx, width)) * 4
-                    for (i in rule.fields.indices) out[idx + i] = (rule.stamp[i] + 0.05 * (rng.nextDouble() - 0.5)).toFloat()
-                }
-            }
-        }
-        return out
-    }
+    /** The starting state, four floats per cell: [RdRule.startingState] at this size and [randomSeed]. */
+    fun startingState(): FloatArray = rule.startingState(width, height, randomSeed)
 
     /**
      * Registers the stepping, and by default a draw that fills the window (or the [tile] given as
@@ -984,6 +990,10 @@ val RD_BARKLEY: RdRule = RdRule(
 /**
  * Schnakenberg's activator–substrate model, `du = γ(a - u + u²v)`, `dv = γ(b - u²v)`, plus
  * diffusion with `Dv` well above `Du`: hexagonal spots.
+ *
+ * `g = 0.6` and `dt = 0.006` put the fastest Turing mode at a growth of 0.0013 per step (wavelength
+ * about 18 cells), so a 32-steps-a-frame [rdGallery] tile has patterned by frame 200. At the earlier
+ * `g = 0.3`, `dt = 0.005` it was 0.0005 per step and the tile looked uniform past frame 300.
  */
 val RD_SCHNAKENBERG: RdRule = RdRule(
     name = "Schnakenberg",
@@ -992,15 +1002,15 @@ val RD_SCHNAKENBERG: RdRule = RdRule(
     params = [
         RdParam("a", 0.1, 0.0, 0.4, "production of the activator u"),
         RdParam("b", 0.9, 0.5, 1.6, "production of the substrate v"),
-        RdParam("g", 0.3, 0.05, 1.0, "reaction speed; the wavelength goes as 1/sqrt(g)"),
+        RdParam("g", 0.6, 0.05, 1.0, "reaction speed; the wavelength goes as 1/sqrt(g)"),
         RdParam("Du", 1.0, 0.2, 2.0, "diffusion of u"),
-        RdParam("Dv", 30.0, 8.0, 45.0, "diffusion of v"),
+        RdParam("Dv", 30.0, 8.0, 40.0, "diffusion of v"),
     ],
-    dt = 0.005,
+    dt = 0.006,
     clamp = [0.0..20.0, 0.0..20.0],
     presets = mapOf(
-        "spots" to mapOf("a" to 0.1, "b" to 0.9),
-        "fine" to mapOf("g" to 0.9),
+        "spots" to mapOf("a" to 0.1, "b" to 0.9, "g" to 0.6),
+        "fine" to mapOf("g" to 0.95),
     ),
     background = [1.0, 0.9],
     stamp = [2.0, 0.5],
@@ -1013,6 +1023,10 @@ val RD_SCHNAKENBERG: RdRule = RdRule(
 /**
  * Gierer–Meinhardt activator–inhibitor, `da = ρ(a²/h - a) + σ`, `dh = ρ(a² - h)`, with a fast
  * inhibitor: the same scheme `turingPattern` runs on the CPU.
+ *
+ * `rho = 0.15` puts the fastest Turing mode at a growth of 0.0013 per step (wavelength about 23
+ * cells), so a 32-steps-a-frame [rdGallery] tile has patterned by frame 200. At the earlier
+ * `rho = 0.05` it was 0.0004 per step and the tile looked uniform past frame 300.
  */
 val RD_GIERER_MEINHARDT: RdRule = RdRule(
     name = "Gierer-Meinhardt",
@@ -1021,13 +1035,13 @@ val RD_GIERER_MEINHARDT: RdRule = RdRule(
     params = [
         RdParam("Da", 0.5, 0.1, 1.0, "diffusion of the activator"),
         RdParam("Dh", 10.0, 2.0, 12.0, "diffusion of the inhibitor"),
-        RdParam("rho", 0.05, 0.01, 0.2, "reaction rate; the wavelength goes as sqrt(D/rho)"),
+        RdParam("rho", 0.15, 0.01, 0.4, "reaction rate; the wavelength goes as sqrt(D/rho)"),
         RdParam("sigma", 0.001, 0.0, 0.02, "basal activator production"),
     ],
     dt = 0.02,
     clamp = [0.0..20.0, 1e-4..200.0],
     presets = mapOf(
-        "spots" to mapOf("sigma" to 0.001),
+        "spots" to mapOf("sigma" to 0.001, "rho" to 0.15),
     ),
     background = [1.0, 1.0],
     stamp = [3.0, 1.0],
