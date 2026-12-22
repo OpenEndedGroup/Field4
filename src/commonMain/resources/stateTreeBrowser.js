@@ -1,5 +1,5 @@
-// Read-only history browser. The host owns chat identity and draft insertion.
-export function mountStateTreeBrowser(host, {request, chatUid, insertReference}) {
+// History browser. The host owns chat identity, draft insertion, and moving the chat to another of its own states.
+export function mountStateTreeBrowser(host, {request, chatUid, insertReference, continueFrom}) {
     const el = (tag, cls, text) => {
         const node = document.createElement(tag);
         if (cls) node.className = cls;
@@ -33,7 +33,9 @@ export function mountStateTreeBrowser(host, {request, chatUid, insertReference})
     const compare = button('Discuss differences', () => putInChat(true));
     const unpin = button('Clear comparison', () => { pinned = null; updateActions(); });
     const pinnedLabel = el('p', 'state-tree-pinned');
-    actions.append(reference, pin, compare, unpin);
+    const resume = button('Continue from here', () => continueHere());
+    resume.title = 'Make this the current conversation. Turns after it stay as a branch.';
+    actions.append(resume, reference, pin, compare, unpin);
     inspector.append(actions, pinnedLabel, detail);
     const paging = el('div', 'state-tree-paging');
     const newer = button('← Newer', () => loadTree(Math.max(0, offset - 400)));
@@ -43,7 +45,7 @@ export function mountStateTreeBrowser(host, {request, chatUid, insertReference})
     panel.append(controls, status, body);
     host.append(bar, panel);
     let generation = 0, selectionGeneration = 0, owner = '', offset = 0;
-    let selected = null, pinned = null;
+    let selected = null, pinned = null, currentId = null, moving = false;
     let refreshTimer = null, treeSignature = '';
     let availabilityGeneration = 0, availabilityRequest = null, checkedAt = 0, hadProvider = false;
     async function refreshAvailability(force = false) {
@@ -68,6 +70,9 @@ export function mountStateTreeBrowser(host, {request, chatUid, insertReference})
         try { await pending; } finally { if (ticket === availabilityGeneration) availabilityRequest = null; }
     }
     function updateActions() {
+        // Only this chat's own conversation can be moved; the other histories are for reading.
+        resume.hidden = !continueFrom || sources.value !== `${owner}/conversation`;
+        resume.disabled = moving || !selected || selected.id === currentId;
         reference.disabled = !selected;
         pin.disabled = !selected;
         compare.disabled = !selected || !pinned || selected.key === pinned.key;
@@ -86,8 +91,8 @@ export function mountStateTreeBrowser(host, {request, chatUid, insertReference})
         panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); toggle.focus();
     }
     function valid(ticket) { return ticket === generation && owner === chatUid() && !panel.hidden; }
-    async function open(target = null) {
-        const previous = sources.value;
+    async function open(target = null, conversation = false) {
+        const previous = conversation ? '' : sources.value;
         if (owner !== chatUid()) pinned = null;
         owner = chatUid(); panel.hidden = false; toggle.setAttribute('aria-expanded', 'true');
         scheduleRefresh();
@@ -141,7 +146,9 @@ export function mountStateTreeBrowser(host, {request, chatUid, insertReference})
         newer.disabled = offset === 0; older.disabled = offset + nodes.length >= total;
         const scrollTop = graph.scrollTop;
         const selectedId = selected?.id || graph.querySelector('[aria-pressed="true"]')?.dataset.stateId;
-        draw(nodes, data.tree?.current);
+        currentId = data.tree?.current || null;
+        draw(nodes, currentId);
+        updateActions();
         if (!nodes.length) graph.append(el('p', '', sources.value.endsWith('/conversation')
             ? 'No saved states yet. A state appears when an AI4 turn finishes.'
             : 'No saved states in this history.'));
@@ -224,6 +231,18 @@ export function mountStateTreeBrowser(host, {request, chatUid, insertReference})
             return true;
         } catch (e) { if (valid(ticket) && pick === selectionGeneration) detail.textContent = e.message; return false; }
     }
+    async function continueHere() {
+        if (!selected || moving || owner !== chatUid()) return;
+        const ticket = generation, {id, title} = selected;
+        moving = true; updateActions();
+        try {
+            await continueFrom(id);
+            if (!valid(ticket)) return;
+            const shown = await loadTree(offset);
+            if (shown) status.textContent = `The chat now continues from “${title}”. The other branches are kept.`;
+        } catch (e) { if (valid(ticket)) status.textContent = e.message; }
+        finally { moving = false; updateActions(); }
+    }
     async function putInChat(comparison) {
         const choices = comparison ? [pinned, selected] : [selected];
         if (choices.some(c => !c) || owner !== chatUid()) return;
@@ -246,5 +265,5 @@ export function mountStateTreeBrowser(host, {request, chatUid, insertReference})
     host.addEventListener('focusin', () => refreshAvailability());
     updateActions();
     refreshAvailability(true);
-    return {open, refreshAvailability, reveal(source, node, offset = 0) { return open({source, node, offset}); }, reset() { bar.hidden = true; hadProvider = false; close(); pinned = null; resetSelection(); refreshAvailability(true); }};
+    return {open, openConversation: () => open(null, true), refreshAvailability, reveal(source, node, offset = 0) { return open({source, node, offset}); }, reset() { bar.hidden = true; hadProvider = false; close(); pinned = null; resetSelection(); refreshAvailability(true); }};
 }

@@ -217,6 +217,8 @@ private data class AiBoxChatRequest(
     val expectedText: String? = null,
     /** Make this branch (as `/branches` numbers them) current; -1 = no. */
     val switchTo: Int = -1,
+    /** Make this saved conversation state current, by its id in the session tree; empty = no. */
+    val switchToState: String = "",
     val listBranches: Boolean = false,
     /** Stop waiting for the builds a suspended turn awaited (`/stop-waiting`); the builds keep running. */
     val stopWaiting: Boolean = false,
@@ -1170,7 +1172,7 @@ fun installAi4() {
                     else "_Stopped waiting for ${if (n == 1) "1 build" else "$n builds"}; ${if (n == 1) "it keeps" else "they keep"} running._").withState()))
             return@mutableSetOf Handled.yes
         }
-        val navigating = request.rewindTo >= 0 || request.switchTo >= 0
+        val navigating = request.rewindTo >= 0 || request.switchTo >= 0 || request.switchToState.isNotEmpty()
         if (navigating || request.listBranches) {
             if (key in activeBoxChats) {
                 reply(Message("ai-chat-history").payload(AiBoxChatReply(request.uid, AiBoxConversation.read(target),
@@ -1184,6 +1186,7 @@ fun installAi4() {
                     // The states the conversation last left, for the restore below to tell its own changes from anyone else's.
                     val expectedStates = AiSessionTree.lastKnownStates(target)
                     val moved = if (request.rewindTo >= 0) AiSessionTree.rewind(target, request.rewindTo, request.expectedText)
+                        else if (request.switchToState.isNotEmpty()) AiSessionTree.switchToState(target, request.switchToState)
                         else AiSessionTree.switchTo(target, request.switchTo)
                     // The turn that waited for builds is no longer the conversation's last; its wait ends with it.
                     awaits.cancel(info, target)

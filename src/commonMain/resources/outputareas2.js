@@ -2427,6 +2427,7 @@ function ensureAiChat(container, uid, property) {
         for (const [label, action] of [["Stop", "stop"], ["Recall queued", "recall"], ["Context", "inspect"]]) {
                 chatAction(label, () => control(action));
         }
+        chatAction("Branches", () => stateBrowser.openConversation());
         chatAction("Open Garden", () => garden.open());
 
         const attachments = [];
@@ -2568,7 +2569,7 @@ function ensureAiChat(container, uid, property) {
                         "- `/clear` delete this box’s saved conversation and start fresh",
                         "- `/screenshot [window]` capture a Field 4 window and attach it as an image",
                         "- `/context` show what the last AI turn was told besides the conversation, and its size",
-                        "- `/branches` list this conversation's branches (made by rewinding or editing a message); `/branch <#>` switch to one",
+                        "- `/branches` list this conversation's branches (made by rewinding or editing a message); `/branch <#>` switch to one. **Branches** in the ☰ menu draws them",
                         "- `/stop-waiting` stop waiting for the builds the agent's last turn awaited (the builds keep running)",
                         "- `/box \"box name\"/property` reference a box property in the conversation",
                         "- `/autocomplete [on|off]` grey suggestions as you type (Tab takes one, → its next word, Esc drops it)",
@@ -2583,8 +2584,8 @@ function ensureAiChat(container, uid, property) {
         function rewindConversation(ordinal, expectedText, edit) {
                 if (!Number.isInteger(ordinal) || ordinal < 0) return;
                 const question = edit
-                        ? "Edit this message and send it again? The conversation from here on is kept as a branch (/branches)."
-                        : "Rewind to before this message? The conversation from here on is kept as a branch (/branches).";
+                        ? "Edit this message and send it again? The conversation from here on is kept as a branch: see Branches in the ☰ menu."
+                        : "Rewind to before this message? The conversation from here on is kept as a branch: see Branches in the ☰ menu.";
                 if (!window.confirm(question)) return;
                 const targetUid = chatUid();
                 setCommandBusy(true);
@@ -2896,6 +2897,20 @@ function ensureAiChat(container, uid, property) {
                         const timeout = setTimeout(() => reject(new Error("State history request timed out. Refresh to retry.")), 15000);
                         sendWithReply("ai-state-tree", payload, `ai-state-tree-${Date.now()}-${Math.random()}`, (_m, reply) => {
                                 clearTimeout(timeout); resolve(reply); return "remove";
+                        });
+                }),
+                // The same move `/branch` makes, by state id. Resolves once the panel shows the chosen conversation.
+                continueFrom: state => new Promise((resolve, reject) => {
+                        const targetUid = chatUid();
+                        const timeout = setTimeout(() => reject(new Error("Switching timed out. Refresh to see which state is current.")), 15000);
+                        sendWithReply("ai-chat-history", {uid: targetUid, switchToState: state}, `ai-chat-continue-${targetUid}-${Date.now()}`, (_m, reply) => {
+                                clearTimeout(timeout);
+                                if (reply?.error) { reject(new Error(reply.error)); return "remove"; }
+                                if (chatUid() === targetUid) {
+                                        aiChatUpdate(container, targetUid, reply?.history || "");
+                                        if (reply?.message) appendLocalChatTurn("ai", reply.message);
+                                }
+                                resolve(); return "remove";
                         });
                 }),
                 insertReference: text => {
