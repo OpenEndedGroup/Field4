@@ -57,6 +57,16 @@ class AiChatHistoryUnitsTest {
     }
 
     @Test
+    fun aRoundNamesTheModelOfItsReply() {
+        fun ai(model: String, text: String) = "<<ai>>\n" + AiChatModelIdentity("openai", model, model).marker() + text
+        val tools = "<<progress>>\nReadBoxRequest finished (2 ms)\na\n<<progress>>\nEditFileRequest finished (3 ms)\nb"
+        val chat = listOf("<<you>>\none", tools, ai("m1", "x"), "<<you>>\ntwo", ai("m2", "y"), tools, "<<you>>\nthree", tools).joinToString("\n")
+        val rounds = aiChatHistoryUnits(chat, null).filter { "ai-chat-round" in it }
+        assertEquals(listOf("m1 · OpenAI", "m2 · OpenAI", null),
+            rounds.map { Regex("<summary data-ai-model=\"([^\"]*)\"").find(it)?.groupValues?.get(1) })
+    }
+
+    @Test
     fun aQuestionClosesOnceAnswered() {
         val asked = "<<you>>\nGo\n<<progress>>\nAskUserQuestion\nKeep it?"
         val open = aiChatHistoryUnits(asked, null)

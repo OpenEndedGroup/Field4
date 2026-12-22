@@ -10,6 +10,21 @@ const draft = content.querySelector('textarea');
 draft.value = 'Keep my draft';
 await delay(800);
 check(content.offsetWidth <= 960 && content.offsetHeight <= 560, 'Default chat should remain bounded');
+// Hidden for a moment, as a screenshot of the box's other output hides the chat: it must come back as it was,
+// neither shrunk to its smallest size nor recorded as resized by hand.
+const hideForAMoment = async () => {
+    const before = [content.offsetWidth, content.offsetHeight];
+    await delay(400);
+    const panel = content.closest('.disclosure');
+    panel.style.setProperty('display', 'none', 'important');
+    await delay(900);
+    panel.style.removeProperty('display');
+    await delay(900);
+    const after = [content.offsetWidth, content.offsetHeight];
+    check(JSON.stringify(after) === JSON.stringify(before), `Hiding the chat changed its size from ${before} to ${after}`);
+};
+await hideForAMoment();
+check(api.sizesToContent('ai-chat'), 'Hiding the chat was taken for a resize by hand');
 // The native CSS resize grip changes these same inline dimensions.
 content.style.width = '1080px';
 content.style.height = '820px';
@@ -17,6 +32,7 @@ content.dispatchEvent(new MouseEvent('mouseup', {bubbles:true}));
 await delay(500);
 const size = () => [content.offsetWidth, content.offsetHeight];
 check(JSON.stringify(size()) === '[1080,820]', 'User resize was clamped: ' + size());
+await hideForAMoment();
 const history = content.__aiChatHistory;
 messages.scrollTop = 320;
 await delay(50);

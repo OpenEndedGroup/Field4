@@ -140,6 +140,9 @@ class StudyBuildAwaits(
         return markdown.substring(0, at) + row.replaceFirst("<<progress>>", "<<progress-open>>") + markdown.substring(at + row.length)
     }
 
+    /** The transcript row [shown] opens for [box] now; null when it is not waiting. */
+    fun openRow(info: SessionInformation, box: Box): String? = armed[key(info, box)]?.saved?.row
+
     private fun arm(info: SessionInformation, box: Box, saved: SavedSuspension) {
         armed[key(info, box)] = Armed(info, box, saved)
         synchronized(this) {

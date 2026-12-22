@@ -133,6 +133,8 @@ class AiChatParse internal constructor(
     internal val stablePrefix: String?,
     /** How many of [blocks] come before the last marker. */
     internal val stableBlocks: Int,
+    /** [blocks] as the markers gave them, without the block [withFallback] adds when there are none. */
+    internal val found: List<AiChatBlock>,
 )
 
 /**
@@ -149,14 +151,44 @@ fun parseAiChatHistory(history: String?, previous: AiChatParse? = null): AiChatP
         val blocks = previous.blocks.subList(0, previous.stableBlocks) + tail.blocks
         return AiChatParse(withFallback(blocks, text), header, previous.runModel,
             if (tail.lastMarkerAt >= 0) text.substring(0, tail.lastMarkerAt) else prefix,
-            previous.stableBlocks + if (tail.lastMarkerAt >= 0) tail.stableBlocks else 0)
+            previous.stableBlocks + if (tail.lastMarkerAt >= 0) tail.stableBlocks else 0, blocks)
     }
     val runModel = if (header.isEmpty()) null else runCatching {
         kotlinx.serialization.json.Json.decodeFromString<AiChatModelIdentity>(header.removePrefix(RUN_MODEL).removeSuffix(">>"))
     }.getOrNull()
     val parsed = parseTranscript(text, 0, runModel)
     return AiChatParse(withFallback(parsed.blocks, text), header, runModel,
-        if (parsed.lastMarkerAt >= 0) text.substring(0, parsed.lastMarkerAt) else null, parsed.stableBlocks)
+        if (parsed.lastMarkerAt >= 0) text.substring(0, parsed.lastMarkerAt) else null, parsed.stableBlocks, parsed.blocks)
+}
+
+/**
+ * A transcript whose end is a running reply: [prefix] is parsed once, and [blocks] parses only the reply, resuming
+ * from its last marker as it grows. The result is the parse of the two joined, provided the reply starts with a
+ * marker, which `AiLiveConversation` (jvmMain) always writes.
+ */
+class AiChatLiveParse(prefix: String) {
+    private val runModel: AiChatModelIdentity?
+    private val before: List<AiChatBlock>
+    private var stableText = ""
+    private var stable: List<AiChatBlock> = emptyList()
+
+    init {
+        val parsed = parseAiChatHistory(prefix)
+        runModel = parsed.runModel
+        before = parsed.found
+    }
+
+    fun blocks(reply: String): List<AiChatBlock> {
+        val text = reply.replace("\r\n", "\n")
+        if (!text.startsWith(stableText)) { stableText = ""; stable = emptyList() }
+        val parsed = parseTranscript(text, stableText.length, runModel)
+        val all = before + stable + parsed.blocks
+        if (parsed.lastMarkerAt >= 0) {
+            stable = stable + parsed.blocks.subList(0, parsed.stableBlocks)
+            stableText = text.substring(0, parsed.lastMarkerAt)
+        }
+        return withFallback(all, text)
+    }
 }
 
 /** Text with no block of its own (no markers, or only empty ones) shows as one ai block, as it always has. */

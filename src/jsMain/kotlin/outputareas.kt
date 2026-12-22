@@ -15,7 +15,7 @@ import kotlin.math.min
 import org.w3c.dom.*
 
 external fun disclosureInterface(container: Element): dynamic
-external fun aiChatUpdate(container: Element, uid: String, markdown: String)
+external fun aiChatUpdate(container: Element, uid: String, markdown: String, live: dynamic)
 
 private const val PRESERVE_DISCLOSURE_CONTENT = "__AFIELD_PRESERVE_DISCLOSURE_CONTENT__"
 
@@ -1039,7 +1039,14 @@ fun handleOutputAreaRequest(box: HTMLElement, set: Set_output) {
 
     if (set.channel == "ai-chat") {
         contentRoot.classList.add("ai-chat-content")
-        aiChatUpdate(contentRoot, set.uid, set.value)
+        val live = set.live?.let { mark ->
+            val state = js("({})")
+            state.turn = mark.turn
+            state.seq = mark.seq
+            state.prefixLength = mark.prefixLength
+            state
+        }
+        aiChatUpdate(contentRoot, set.uid, set.value, live)
         (inter.open as (String) -> Unit).invoke(channelId)
     } else if (isLayersChannel) {
         renderLayersPalette(contentRoot)

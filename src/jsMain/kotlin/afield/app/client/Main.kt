@@ -42,6 +42,7 @@ import afield.app.editor.routeMonacoOutput
 import afield.app.editor.shouldAutoDisplayEditor
 import afield.app.notifications.notify
 import afield.app.protocol.Action_Desc
+import afield.app.protocol.AiChatAppend
 import afield.app.protocol.ActorArc
 import afield.app.protocol.BoxScreenshotRequest
 import afield.app.protocol.BoxScreenshotResponse
@@ -6793,6 +6794,13 @@ suspend fun main() {
             scheduleCanvasHistoryCapture(versionIndex)
             Handled.yes
         }
+    }
+
+    // One change to a streaming AI4 reply. The panel's own scripts find the panel and apply it (outputareas2.js).
+    handlers.put("ai-chat-append") { message, _ ->
+        val change = Json.decodeFromJsonElement<AiChatAppend>(message.payload!!)
+        window.asDynamic().aiChatAppend(change.uid, change.turn, change.seq, change.keep, change.text, change.done)
+        Handled.yes
     }
 
     handlers.put("set-output") { message, _ ->

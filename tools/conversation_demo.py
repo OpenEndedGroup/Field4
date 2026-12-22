@@ -136,6 +136,25 @@ def _backdoor():
     return fb
 
 
+def chat_panel(events: list[dict]) -> dict:
+    """The last AI4 chat transcript in EVENTS: a full `set-output`, then the `ai-chat-append` changes to its end.
+
+    Their offsets count UTF-16 units, as Kotlin and the page do.
+    """
+    panel: dict = {}
+    text = b""
+    start = 0
+    for event in events:
+        payload = event.get("payload") or {}
+        if event.get("name") == "set-output" and payload.get("channel") == "ai-chat":
+            panel = payload
+            text = str(payload.get("value", "")).encode("utf-16-le", "surrogatepass")
+            start = (payload.get("live") or {}).get("prefixLength", 0)
+        elif event.get("name") == "ai-chat-append" and panel and payload.get("uid") == panel.get("uid"):
+            text = text[: 2 * (start + payload["keep"])] + payload["text"].encode("utf-16-le", "surrogatepass")
+    return {**panel, "value": text.decode("utf-16-le", "replace")} if panel else panel
+
+
 async def _open(fb, document: Path, port: int, study: Study, label: str, what: str):
     logger = fb.SessionLogger(fb.LOG_ROOT, [f"conversation_demo_{what}", label])
     client = fb.FieldBackdoor(port=port, workspace=str(document.parent), default_timeout=120, logger=logger, attach_existing=True)
@@ -210,8 +229,7 @@ async def record_turn(study: Study, document: Path, label: str, prompt: str, por
                 status = "completed" if any(m in n for n in notices for m in DONE) else "failed"
                 break
         events = client.events_since(seq)
-        panels = [e.get("payload", {}) for e in events if e.get("name") == "set-output" and e.get("payload", {}).get("channel") == "ai-chat"]
-        panel = panels[-1] if panels else {}
+        panel = chat_panel(events)
         text = panel.get("message", panel.get("output", panel.get("value", "")))
         if not isinstance(text, str):
             text = json.dumps(text)

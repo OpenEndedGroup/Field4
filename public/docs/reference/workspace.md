@@ -1063,7 +1063,7 @@ A value with a name, made by `value named "name"` for a `+=` that files it under
 | Declaration | Summary |
 | --- | --- |
 | <a id="server-protocol-kt--send"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">&#95;send</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nc">Message</span><span class="p">,</span> <span class="n">document</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;.&#42;&quot;</span><span class="p">)</span></code>](source/jvmMain/afield/app/protocol/Server_protocol/#L150) |  |
-| [<code class="highlight"><span class="k">fun</span> <span class="nf">&#95;send</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="nc">WebSocketSession</span><span class="o">?</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nc">Message</span><span class="p">)</span></code>](source/jvmMain/afield/app/protocol/Server_protocol/#L171) |  |
+| [<code class="highlight"><span class="k">fun</span> <span class="nf">&#95;send</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="nc">WebSocketSession</span><span class="o">?</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nc">Message</span><span class="p">)</span></code>](source/jvmMain/afield/app/protocol/Server_protocol/#L182) |  |
 
 ## ButtonControlHandler.kt { #buttoncontrolhandler-kt }
 
