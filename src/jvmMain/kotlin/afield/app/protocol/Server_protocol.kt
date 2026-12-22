@@ -167,6 +167,17 @@ fun _send(message: Message, document: String = ".*") {
     }
 }
 
+/**
+ * Note [message] as the output [document] now shows, without sending it: for output that reached the page another
+ * way (`ai-chat-append`), so a controller's copy and the box output log still have it.
+ */
+internal fun noteOutputShown(message: Message, document: String) {
+    val pattern = document.toRegex()
+    recordControllerOutputMessage(document, message)
+    BoxOutputLog.observeBroadcast(message, documents.values.singleOrNull { it.filename.matches(pattern) }?.filename.orEmpty())
+    sessions.values.filter { it.filename.matches(pattern) }.distinct().forEach { recordControllerOutputMessage(it, message) }
+}
+
 @OptIn(DelicateCoroutinesApi::class)
 fun _send(session: WebSocketSession?, message: Message) {
     if (session == null) {

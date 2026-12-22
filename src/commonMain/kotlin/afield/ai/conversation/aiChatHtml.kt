@@ -449,9 +449,12 @@ fun aiChatHistoryUnits(
 class AiChatUnitCache {
     internal var keys: List<Any> = emptyList()
     internal var htmls: List<String> = emptyList()
+
+    /** A cache starting from what this one holds, for a second view of the same chat. */
+    fun copy(): AiChatUnitCache = AiChatUnitCache().also { it.keys = keys; it.htmls = htmls }
 }
 
-private data class UnitKey(val blocks: List<AiChatBlock>, val ordinal: Int, val open: Boolean, val toolFamilies: AiChatToolFamilies?)
+private data class UnitKey(val blocks: List<AiChatBlock>, val ordinal: Int, val open: Boolean, val toolFamilies: AiChatToolFamilies?, val model: AiChatModelIdentity?)
 
 /** [aiChatHistoryUnits] over blocks already parsed, e.g. by a resumed [parseAiChatHistory]. */
 fun aiChatHistoryUnits(
@@ -466,8 +469,8 @@ fun aiChatHistoryUnits(
     }
     val units = mutableListOf<String>()
     val keys = mutableListOf<Any>()
-    fun unit(blocks: List<AiChatBlock>, ordinal: Int = -1, open: Boolean = false, render: () -> String) {
-        val key = UnitKey(blocks.toList(), ordinal, open, toolFamilies)
+    fun unit(blocks: List<AiChatBlock>, ordinal: Int = -1, open: Boolean = false, model: AiChatModelIdentity? = null, render: () -> String) {
+        val key = UnitKey(blocks.toList(), ordinal, open, toolFamilies, model)
         val at = units.size
         val html = if (cache != null && cache.keys.getOrNull(at) == key) cache.htmls[at] else render()
         units += html
@@ -502,7 +505,10 @@ fun aiChatHistoryUnits(
             val run = turns.subList(i, end)
             if (AiChatRound.folds(run)) {
                 val ordinal = roundOrdinal++
-                unit(run, ordinal) { renderRound(run, ordinal, toolFamilies, markdown) }
+                // Tool activity records no model of its own; it is the work of the reply it stands in.
+                val model = (i - 1 downTo 0).asSequence().map { turns[it] }.takeWhile { it.role != "you" }.firstNotNullOfOrNull { it.model }
+                    ?: (end until turns.size).asSequence().map { turns[it] }.takeWhile { it.role != "you" }.firstNotNullOfOrNull { it.model }
+                unit(run, ordinal, model = model) { renderRound(run, ordinal, toolFamilies, markdown, model) }
             } else {
                 unit(run) { renderProgressRun(run, markdown) }
             }
@@ -627,7 +633,8 @@ private fun renderProgressRun(run: List<AiChatBlock>, markdown: (String?) -> Str
  * the round can stay closed and still show what is happening. [AiChatRound] (commonMain) does the counting,
  * so the chat archive describes a round in the same words.
  */
-private fun renderRound(run: List<AiChatBlock>, ordinal: Int, toolFamilies: AiChatToolFamilies?, markdown: (String?) -> String): String {
+private fun renderRound(run: List<AiChatBlock>, ordinal: Int, toolFamilies: AiChatToolFamilies?, markdown: (String?) -> String,
+    model: AiChatModelIdentity?): String {
     val round = AiChatRound(run, toolFamilies)
     val parts = mutableListOf(round.callsText())
     if (round.ms > 0) parts += formatAiChatDuration(round.ms)
@@ -643,8 +650,10 @@ private fun renderRound(run: List<AiChatBlock>, ordinal: Int, toolFamilies: AiCh
     val liveHtml = round.live?.let { " <span class=\"ai-chat-round-live\">— ${shimmerIfLive(it, escapeHtml(it.title.ifBlank { "AI activity" }))}</span>" }.orEmpty()
     val failedAttr = if (round.failed > 0) " data-failed=\"${round.failed}\"" else ""
     val span = run.first().address?.let { " data-ai-from=\"${escapeHtml(it)}\" data-ai-to=\"${escapeHtml(run.last().address ?: it)}\"" }.orEmpty()
+    // The panel shows it at the end of the line once the reply is finished (field.css).
+    val modelAttr = model?.let { " data-ai-model=\"${escapeHtml(it.label())}\"" }.orEmpty()
     return "<details class=\"ai-chat-round\" data-ai-round=\"$ordinal\"$failedAttr$span>" +
-        "<summary><span class=\"ai-chat-round-line\">${parts.joinToString("<span class=\"ai-chat-round-sep\"> · </span>")}</span>$liveHtml</summary>" +
+        "<summary$modelAttr><span class=\"ai-chat-round-line\">${parts.joinToString("<span class=\"ai-chat-round-sep\"> · </span>")}</span>$liveHtml</summary>" +
         "<div class=\"ai-chat-round-body\">${renderProgressRun(run, markdown)}</div>" +
         "</details>"
 }

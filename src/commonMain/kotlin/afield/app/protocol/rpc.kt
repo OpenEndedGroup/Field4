@@ -1205,7 +1205,32 @@ data class TextRunClipboardEdit(
 )
 
 @Serializable
-data class Set_output(val uid: String, val property: String, val channel: String, val value: String)
+data class Set_output(
+    val uid: String,
+    val property: String,
+    val channel: String,
+    val value: String,
+    /** On the `ai-chat` channel while a reply streams: which update [value] is, for [AiChatAppend] to continue from. */
+    val live: AiChatLive? = null,
+)
+
+/**
+ * Where a running AI4 reply stands in a chat transcript sent whole.
+ *
+ * [prefixLength] is where the reply starts, in UTF-16 units; everything before it stays as it is for the rest of
+ * [turn], and [seq] numbers the updates to everything after it.
+ */
+@Serializable
+data class AiChatLive(val turn: String, val seq: Int, val prefixLength: Int)
+
+/**
+ * One update to a running AI4 reply (`ai-chat-append`): keep the reply's first [keep] UTF-16 units, then [text].
+ *
+ * It applies only to the state numbered [seq] - 1 of the same [turn]. A client in any other state asks for the
+ * whole chat again with `ai-chat-history`, whose reply carries an [AiChatLive]. [done] marks the turn's last one.
+ */
+@Serializable
+data class AiChatAppend(val uid: String, val turn: String, val seq: Int, val keep: Int, val text: String, val done: Boolean = false)
 
 @Serializable
 data class OutputControl(

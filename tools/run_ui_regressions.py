@@ -5186,6 +5186,19 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
             screenshot=shell_join(["screenshot-box", "ChatScroll", "{screenshot}", "--timeout", pw_timeout]),
         ),
         UiRegression(
+            id="ai-chat-incremental",
+            description="A streaming AI4 reply arrives as changes to its end: the panel matches a full render, keeps every unchanged element after a 47 MB chat, and asks again when a change is missing.",
+            document=f"ui-regression-chat-incremental-{int(time.time())}",
+            commands=[
+                "new-box --name ChatIncremental --x 40 --y 40",
+                shell_join(["run", "@last", "--file", str(TOOLS_ROOT / "ui_regressions/ai-chat-incremental.kt"), "--timeout", timeout_text]),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/ai-chat-incremental.js"), "--timeout", pw_timeout]),
+                shell_join(["run", "ChatIncremental", "--file", str(TOOLS_ROOT / "ui_regressions/ai-chat-incremental-server.kt"), "--timeout", timeout_text]),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/ai-chat-incremental-server.js"), "--timeout", pw_timeout]),
+            ],
+            screenshot=shell_join(["screenshot-box", "ChatIncremental", "{screenshot}", "--timeout", pw_timeout]),
+        ),
+        UiRegression(
             id="conversation-garden",
             description="Structured AI4 paragraph/selection replies, saved queue, root paths, tags and live code references leave the linear chat intact.",
             document=f"ui-regression-garden-{int(time.time())}",

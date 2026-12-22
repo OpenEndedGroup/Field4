@@ -1790,6 +1790,19 @@ code {
     text-align: left;
 }
 
+/* A reply names its model above each message while it runs; afterwards only its tool-call lines do, on the right. */
+.ai-chat-window .ai-chat-unit:not(.ai-chat-replying) > .ai-chat-turn.ai:not([data-ai-sources]) > .ai-chat-model {
+    display: none;
+}
+
+.ai-chat-window .ai-chat-unit:not(.ai-chat-replying) > .ai-chat-round > summary[data-ai-model]::after {
+    content: attr(data-ai-model);
+    float: right;
+    margin-left: 12px;
+    font-size: 9px;
+    opacity: 0.6;
+}
+
 .ai-chat-turn.you::before {
     text-align: right;
 }
