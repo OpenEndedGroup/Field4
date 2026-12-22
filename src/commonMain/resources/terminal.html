@@ -33,6 +33,7 @@
 import { Terminal } from "/xterm/xterm.mjs";
 import { FitAddon } from "/xterm/addon-fit.mjs";
 import { WebLinksAddon } from "/xterm/addon-web-links.mjs";
+import { ImageAddon } from "/xterm/addon-image.mjs";
 
 // The browser half of afield/server/terminal.kt: ?id=<terminal> attaches to a running pty.
 // Closing or reloading this page detaches; the process keeps running, and re-opening replays it.
@@ -57,6 +58,8 @@ const term = new Terminal({
 const fit = new FitAddon();
 term.loadAddon(fit);
 term.loadAddon(new WebLinksAddon(openExternal));
+// Images a program prints: kitty graphics, sixel, and iTerm's inline images.
+term.loadAddon(new ImageAddon());
 
 // File paths in the output are links too, opened with the file's default application: absolute
 // ones (also ~/… and file:///…), and relative ones with a folder and an extension (`src/a/B.kt`), resolved
@@ -132,7 +135,19 @@ const encoder = new TextEncoder();
 let socket = null;
 let exited = false;
 const sendResize = () => {
-    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
+    const canvas = term.dimensions?.css.canvas;
+    const size = { cols: term.cols, rows: term.rows, width: Math.round(canvas?.width || 0), height: Math.round(canvas?.height || 0) };
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "resize", ...size }));
+};
+// A replay holds the queries programs sent (what are you? do you draw kitty images?), and xterm
+// answers them again; the program is no longer asking, so the answers would arrive as typing.
+let shown = 0, replaying = 0;
+const isReply = data => /^\x1b(\[[?>=]?[\d;]*\$?[cnRtuy]|[_P\]])/.test(data);
+const writeReplay = bytes => {
+    replaying++;
+    term.write(bytes.subarray(0, shown), () => replaying--);
+    term.write(bytes.subarray(shown));
+    shown = 0;
 };
 
 function connect() {
@@ -142,10 +157,12 @@ function connect() {
     socket.onmessage = event => {
         if (typeof event.data === "string") {
             const message = JSON.parse(event.data);
+            if (message.type === "replay") shown = message.shown;
             if (message.type === "exit") { exited = true; setState(`exited ${message.code}`, "exited"); }
             return;
         }
-        term.write(new Uint8Array(event.data));
+        const bytes = new Uint8Array(event.data);
+        if (shown) writeReplay(bytes); else term.write(bytes);
     };
     socket.onclose = event => {
         if (exited) return;
@@ -156,7 +173,7 @@ function connect() {
     };
 }
 
-term.onData(data => { if (socket?.readyState === WebSocket.OPEN) socket.send(encoder.encode(data)); });
+term.onData(data => { if (replaying && isReply(data)) return; if (socket?.readyState === WebSocket.OPEN) socket.send(encoder.encode(data)); });
 term.onBinary(data => {
     if (socket?.readyState === WebSocket.OPEN) socket.send(Uint8Array.from(data, c => c.charCodeAt(0) & 0xff));
 });
@@ -170,6 +187,7 @@ const refitForFonts = () => {
     term.options.fontFamily = "monospace";
     term.options.fontFamily = family;
     fit.fit();
+    sendResize(); // the cells changed size even if the grid did not
 };
 document.fonts.ready.then(refitForFonts);
 document.fonts.addEventListener("loadingdone", refitForFonts);
