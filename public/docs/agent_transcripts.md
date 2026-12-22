@@ -18,17 +18,15 @@ graphics-topology rule (a renderer with nothing to draw, and a draw box with no 
 that needs a gesture, a headset or a service is still offered: you click once, or point it at a
 device you own.
 
-Each entry below describes a transcript in `dev_docs/agents/transcripts/`, what it builds and
-what it prints.
+Each entry describes the scene you can open, its pieces of code and their output. You can find the YAML that builds it in `dev_docs/agents/transcripts/`.
 
 **Open →** shows a document beside its entry. Open another to replace it, or use the viewer's
 arrow to open a separate tab. Documents with captured outputs show their results immediately;
 **Open in Field·4** imports an editable copy into Field.
 
-Most entries carry a figure captured from that scene's own code, or from the guide section it
-links to, and no more than three entries in a row go without one. An entry without a figure says
-why: the scene publishes to a headset, wants a camera or an external service, or opens a window the
-docs build does not capture. It also says what to run instead.
+Most entries have a figure captured from the scene’s own code or the guide section it links to.
+For scenes that need a headset, camera, external service or a window that we cannot capture
+here, the entry describes how to run them yourself.
 
 ## Running one
 
@@ -88,9 +86,10 @@ its box to see the output (a plot, an inline value thumbnail, a printed line).
 
 ### pat_song_transcription
 
-**Song to pattern.** A five-part song written with `patSongPart` is rendered to one mix, heard back by
-`patTranscribeSong` as tempo, drums, bass, chords and key, and printed as stacked `pat` code that plays
-and keeps editing. The third box re-transcribes window by window, and the code changes when the song does.
+**Song to pattern.** Render a five-part song written with `patSongPart` to a single mix.
+`patTranscribeSong` listens to it for tempo, drums, bass, chords and key, and prints stacked
+`pat` code that you can play and edit. The third box transcribes window by window, so the code
+changes as the song does.
 Walkthrough: [From a mix back to pat](audio_render_analysis.md#from-a-mix-back-to-pat).
 
 [Open →](offline.html?file=assets/agent_transcripts/pat_song_transcription/metadata.edn)
@@ -105,9 +104,9 @@ observation. See [Field Probes](field_probes.md#close-the-loop-on-a-distribution
 
 ### busy_beaver
 
-**The busy beaver champions as space-time diagrams.** BB(2), BB(3) and BB(4) side by side, the
-five-state champion's 47,176,870 steps drawn whole and reached in milliseconds by a run-length
-macro simulation, and a transition table you can edit while the diagram redraws.
+**The busy beaver champions as space-time diagrams.** See BB(2), BB(3) and BB(4) side by side,
+then the whole run of the five-state champion: 47,176,870 steps, reached in milliseconds by a
+run-length macro simulation. Change the transition table and watch the diagram redraw.
 See [Busy Beavers](busy_beaver.md).
 
 ![The five-state busy beaver champion's whole run as two tall pictures, a widening pale triangle of 1s over time in steps and in macro moves](assets/busy_beaver/bb5.png)
@@ -205,11 +204,11 @@ macro run nile_gezira_kernels
 
 ### vector_scenes
 
-**Depth-ordered 3D vector scenes.** A lighthouse built with `vectorScene { }` from cylinders, cones,
-boxes and hemispheres, drawn from four angles, turned with a camera slider, shaded flat, soft and as
-plotter outlines, a table of how many pixels a centroid sort and the pairwise order get wrong, and
-`mesh(...)` and `polyline(...)` drawing a geodesic spiral toolpath on a relief and rings on a torus,
-with the ordering time at three mesh sizes.
+**Depth-ordered 3D vector scenes.** Build a lighthouse with `vectorScene { }` from cylinders,
+cones, boxes and hemispheres. See it from four angles, turn it with a camera slider, and try
+flat shading, soft shading and plotter outlines. A table compares how many pixels the centroid
+sort and pairwise order get wrong. Then `mesh(...)` and `polyline(...)` draw a geodesic spiral
+toolpath on a relief and rings on a torus, timing the ordering at three mesh sizes.
 See [Depth-ordered 3D vector scenes](fline_examples.md#depth-ordered-3d-vector-scenes-vectorscene).
 
 ```diffstatic {data-lang=text}
@@ -324,9 +323,10 @@ A physically modelled grand piano, ported from [coopiano](https://github.com/pet
 Start with `a4` for a rendered note and its spectrum, `string` for the shape of a vibrating string,
 or `piece` for a short phrase. The other boxes explore pedals, moving stiffness, close microphones,
 prepared strings and playing sound through the piano. `live`, `close live` and `prepared live` put
-controls on an instrument you can play. `string sheet` tunes a string in a spreadsheet: length, mass
-per length and tension in units, the tension left free, and an assertion that the string sounds A3,
-so the sheet solves for the tension (528 N) and the box plays the note. See `Piano` in [Synthesis](reference/synthesis.md) and the
+controls on an instrument you can play. In `string sheet`, tune a string in a spreadsheet.
+Give it length, mass per length and tension with their physical units. Leave tension free and
+assert that the string sounds A3. The sheet solves for the tension (528 N) and the box plays
+the note. See `Piano` in [Synthesis](reference/synthesis.md) and the
 [piano tour](sound.md#a-physically-modelled-piano).
 
 [Open →](offline.html?file=assets/agent_transcripts/physical_piano/metadata.edn)
@@ -409,20 +409,20 @@ drawing panels, one the pen hatches beside and one it fills with cracks. Pure CP
 ### implicit_surface_points
 
 **Evenly spaced points on any implicit surface.** The starting point of [Points on a
-surface](mesh_examples.md#points-on-a-surface): a torus covered with one spacing next to the same
-torus with a spacing that follows its curvature, redrawn as the points settle; then a drilled
-SolidSL part, with its spacing histogram and point count against step. Edit the shape or the
-spacing and run it again to watch the points re-relax. Pure CPU.
+surface](mesh_examples.md#points-on-a-surface). Watch the points settle, first at uniform
+spacing over a torus and then at a spacing that varies with its curvature. A drilled SolidSL
+part adds a histogram of the spacing and the point count over time. Edit the shape or the
+spacing and run the box again to watch the points settle into new positions. Pure CPU.
 
 [Open →](offline.html?file=assets/agent_transcripts/implicit_surface_points/metadata.edn)
 
 ### one_point_relaxation
 
-**One relaxation for stipples and surface points.** The starting point of [Morphing between two
-surfaces](optimal_transport.md#morphing-between-two-surfaces): a shaded sphere stippled with a
-fixed count by `stipple`, then with `stippleAdaptive`, which lets the picture choose the count, and
-the same on a lighter print, which gets fewer dots; then points relaxed on a torus, as many put on a
-SolidSL rounded cube, paired by `matchPointsExact` and morphed back and forth. Pure CPU.
+**One relaxation for stipples and surface points.** Try `stipple` on a shaded sphere, then
+`stippleAdaptive`, which lets the picture choose its own point count. A lighter print gets
+fewer dots. Then settle points on a torus, put the same number on a rounded SolidSL cube, pair
+them with `matchPointsExact` and morph back and forth. See [Morphing between two
+surfaces](optimal_transport.md#morphing-between-two-surfaces). Pure CPU.
 
 [Open →](offline.html?file=assets/agent_transcripts/one_point_relaxation/metadata.edn)
 
@@ -647,8 +647,8 @@ See [Reading Saved AI4 Chats](ai4_chat_archive.md).
 **The repo tools Field's agent edits a checkout with**, in one box. It makes a three-file toy checkout
 in a temporary directory, then searches it, patches a misspelling, and reads the line back, all through
 the same tools AI4 calls when a docs revision or a landing question runs on the `field` registration ([LLMs and Keys](llms.md)). The
-rest of its output is what the job's scope refuses: a path outside the readable list, `..`, a symbolic
-link out of the root, `.git`, a read-only page, and a generated file. No model and no API key.
+rest of its output shows which files the job refuses to touch, including a path outside the
+readable list, `..`, a symbolic link out of the root, `.git`, a read-only page, and a generated file. No model and no API key.
 
 [Open →](offline.html?file=assets/agent_transcripts/ai4_repo_tools/metadata.edn)
 
@@ -1182,8 +1182,9 @@ played (the proof ends in the fact `euc(20, 4, 16, 0)`) and shows that the snare
 
 [A session AI4 keeps](datalog.md#a-session-ai4-keeps): **the Datalog session behind AI4's
 `DatalogSessionRequest`, run from a box.** Three boxes, `loader`, `mesh` and `draw`, form a chain.
-The fourth asserts a `down` relation once, asks two questions that reuse it, then retracts the
-recursive rule and asks again, printing each turn's answer and the kept relations' row counts.
+The fourth asserts a `down` relation once and asks two questions using it. Then it retracts
+the recursive rule and asks again. Compare the answers and the row counts of the retained
+relations.
 
 [Open →](offline.html?file=assets/agent_transcripts/ai4_datalog_session/metadata.edn)
 
@@ -1237,9 +1238,9 @@ the length label follow every drag. Box 2 is a slab whose height is a handle hel
 
 **A drawing bent by handles you drag.** [Many handles, Gaussian kernels](spatial_rules.md#many-handles-gaussian-kernels)
 as two boxes. Box 1 binds a grid and a ring to five handles with a `GaussianSkin` in a `three`
-scene: drag a handle and the part of the drawing inside its kernel ring follows it, with the parts
-between handles blending their moves. Box 2 is the same idea held still, with Gaussian weights
-beside inverse distance weights on one drawing.
+scene. Drag a handle to pull the nearby drawing along with it. Points between handles blend
+their moves according to the Gaussian weights. Box 2 compares Gaussian and inverse distance
+weights on one drawing, with the handles held still.
 
 [Open →](offline.html?file=assets/agent_transcripts/gaussian_skin/metadata.edn)
 
@@ -1716,7 +1717,7 @@ node's sector reaches and orange boundary rays over 240 points at τ = 0.10, 0.2
 *v-Means on a threshold slider* does the same for one τ you drag. *v-Means step by step* shows the
 root's sectors, its rays, each region's own sectors and the clusters. *v-Means pair atlas* builds
 every distinct clustering with `vec2VMeansAtlas`, draws three pairs across the threshold axis, and
-zooms onto a pair that a 0.01 threshold grid never sees part. Change `sectors`, `maxDepth` or the
+zooms in on a pair whose brief separation falls between steps of a 0.01 threshold grid. Change `sectors`, `maxDepth` or the
 data and re-run.
 
 ![Three panels of five blobs of points with orange boundary rays from the centre, cut into 37, 9 and 6 clusters as the threshold rises](assets/spatial_geometry_examples/vmeans_splits.png)
@@ -2321,7 +2322,7 @@ a breathing torus whose threads appear and fade as their 3D neighbourhoods chang
 Thirty seeds drift across the drawing. Seeds that come close bond, each bond grows a row of
 amber beads, and beads on different bonds spin a blue web between them. When a bond breaks, its
 beads fall, trailing zig-zag curtains of web, and every triangle of bonds fills with a membrane.
-Six rule groups make it, each reading only what another publishes. Press near a strand to light up
+Six rule groups make it, each reading what other rules publish. Press near a strand to light up
 the beads, bond and seeds it came from.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/agent_transcripts_gallery/spatial_rules_web.png" capture="box" open-outputs="true" embed=true hidden=true timeout="300" padding="12" name="gallery-spatial-rules-web" alt="The web after six seconds: drifting seeds joined by bonds full of amber beads, blue lace filling the angles where bonds meet, translucent blue triangles, and beads falling from broken bonds; a Counts panel below." macro-file="../../dev_docs/agents/transcripts/spatial_rules_web.yaml" capture-box="srw_web"}
@@ -3455,7 +3456,7 @@ whole derivative to whichever child is nearest, and it presents as a *converged*
 
 ### solidsl_structure_search
 
-**Recover the construction program, not just its numbers.** `searchProgram` takes a sampled solid and
+**Recover the construction program.** `searchProgram` takes a sampled solid and
 searches for a program of blocks, cylinders, extruded prisms and revolved profiles, joined and cut,
 that matches it, after ICAD. A genetic search changes the structure and `fitParameters` tunes each
 candidate's numbers. Three boxes, each running its own searches for 10 to 30 seconds: a plate with
@@ -3477,7 +3478,7 @@ you can paste into a shader.
 
 ### stacksl_partial_eval
 
-**A StackSL program specialized to its residual.** [Specializing a program](stacksl_examples.md#specializing-a-program)
+**Specialize a StackSL program.** [Specializing a program](stacksl_examples.md#specializing-a-program)
 as two boxes. Box 1 specializes `power(x, 5)` and prints the four multiplications that are left. Box 2
 specializes a StackSL program, renders the residual next to the interpreter, checks the two are
 bit-identical, and prints the residual GLSL. Edit `program` and rerun to see the residual change.
@@ -3566,10 +3567,10 @@ renderer: the scene's root node and its transform, meshes, materials and animati
 
 ### rhino_save_small
 
-**A Rhino file saved without render meshes, shaded anyway**: one box draws the file as Rhino's
-saved meshes alone give it beside the default read, where every Brep face is tessellated from its
-NURBS surface and each SubD subdivided onto its limit surface; the other measures each mesh's area
-against the exact shape. Needs the optional openNURBS wrapper. See
+**A Rhino file saved without render meshes, shaded anyway.** One box compares the meshes Rhino
+saved with Field’s default read, which tessellates each Brep face from its NURBS surface and
+subdivides each SubD onto its limit surface. The other box measures each mesh’s area against
+the exact shape. Needs the optional openNURBS wrapper. See
 [Breps without meshes](rhino_files.md#breps-without-meshes).
 
 [Open ↗](offline.html?file=assets/agent_transcripts/rhino_save_small/metadata.edn)
@@ -4142,9 +4143,9 @@ Python root: a cell that seeds `fieldcv.Segment` with a point on the dancer in t
 sample and publishes each frame and every tracked object's outline through shared memory, a cell
 that seeds a second object (the white block on the stage) while the pipeline runs, and two Kotlin
 boxes that draw the frame as a texture and the outlines as GPU line geometry.
-`public/docs/python_cv.md` is the page; the Python cells need the optional `cv` and `track`
-dependency groups, which CI does not install, so `DemoTranscriptExecSmokeTest` compiles the two
-Kotlin boxes and skips the Python.
+See [Computer vision with Python](python_cv.md). The Python cells need the optional `cv` and
+`track` dependency groups. CI compiles the two Kotlin boxes and skips the Python cells
+(`DemoTranscriptExecSmokeTest`).
 
 [Open →](offline.html?file=assets/agent_transcripts/fieldcv_segment_tracking/metadata.edn)
 
@@ -5187,7 +5188,7 @@ then timeline. Set `BarrierRecorder.batchImageBarriers = false` and run both aga
 before `RenderToTexture` batched its attachment transitions. **carry** turns on
 `BarrierRecorder.carryPostRenderBarriers` (run it again to turn it off) and records again; run
 timeline after it to see the calls fall from 83 to 44 with the picture unchanged. The numbers are in
-`dev_docs/BARRIER_RECORDER.md`.
+[the barrier recorder notes](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/BARRIER_RECORDER.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/four_barrier_timeline/metadata.edn)
 
@@ -6219,7 +6220,7 @@ macro run growing_nca
 
 ### exact_triangle_coverage
 
-**Triangles covered exactly, point-sampled beside exact.** A CPU box renders eight triangles at 32 × 24
+**Exact triangle coverage beside point sampling.** A CPU box renders eight triangles at 32 × 24
 pixels both ways and counts conservative culling over 20,000 sub-pixel triangles; beneath a renderer, a
 fullscreen box does the same on the GPU with `#include "coverage/triangle.glsl"`, fat-pixel size and window
 sharpness on sliders. See [Exact triangle coverage](afield_four_graphics.md#exact-triangle-coverage).
@@ -6269,9 +6270,9 @@ macro run nanite_cluster_lod_mesh
 
 ### nanite_cluster_lod_field
 
-**A billion triangles with the cluster cut.** 1,024 million-triangle rocks share one `ClusterLod` DAG;
-a task shader drops rocks off screen, makes the cut per rock and frustum-tests each cluster, and a
-mesh shader draws what is kept, coloured by level. The camera flies low over the field, a box beneath
+**A billion triangles with the cluster cut.** 1,024 million-triangle rocks share one `ClusterLod` DAG.
+A task shader discards rocks outside the view, chooses the level of detail for each rock and tests
+each cluster against the view frustum. A mesh shader draws the remaining clusters, coloured by level. The camera flies low over the field, a box beneath
 prints triangles and clusters drawn and the frame rate in the window, and a checkbox switches to brute
 force. Needs a GPU with mesh shaders. See
 [A billion triangles](afield_four_graphics.md#cluster-lod-billion).

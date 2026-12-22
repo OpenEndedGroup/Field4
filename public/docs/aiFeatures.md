@@ -134,9 +134,9 @@ outcome when it finishes. No model request is made while it waits. See
 When a document registers a `stateTree` provider or an extension uses `branchState`,
 **States** appears at the top of AI4 chat to browse its histories and saved conversation
 branches. Saved extension snapshots also keep the browser available after reopening.
-In an ordinary chat, open the same browser from **Branches** in the ☰ menu beside the message box.
-Select a node to inspect it.
-The current position has a cyan circle and a **current** label; selecting another node only browses it.
+In an ordinary chat, you can open the browser from **Branches** in the ☰ menu beside the message box.
+The current position has a cyan circle and a **current** label. Select any node to inspect it
+without leaving your current state.
 
 Choose **Reference in chat** to add the selected state to your draft. AI4 can then retrieve its
 contents when needed. To compare two states, choose **Keep for comparison**, select the second,
@@ -146,11 +146,11 @@ The tree updates as states are saved, keeping your selection and draft. You can 
 or use Older/Newer to page through a long history; edges whose parents are outside the current
 page are labelled.
 
-Conversation nodes show their recorded extension snapshot identities. They do not
-claim to be complete document backups. Providers explain their own coverage, such
-as a retained undo chain or checked source revisions. This browser does not merge
-states. In the chat's own conversation, **Continue from here** moves the chat to the
-selected state ([Going back](#going-back)); other histories are for reading.
+Conversation nodes identify the extension snapshots that were recorded at that point. Each
+provider describes what it saves, such as a retained undo chain or checked source revisions.
+For the chat’s own conversation history, use **Continue from here** to make the selected node
+current (see [Going back](#going-back)). Other histories are available for browsing only; there
+is no merge or whole-document restore here.
 
 AI4 and external agents share four tools:
 
@@ -217,8 +217,8 @@ is thrown away: the turns after that point stay as a branch.
 
 To see the branches, open the ☰ menu beside the message box and choose
 **Branches**. The conversation is drawn as a graph with the current point marked.
-Select any point to read it, then **Continue from here** to make it the current
-conversation; the branch you leave is kept, so you can come back the same way.
+Select any point to read it. Choose **Continue from here** and carry on chatting from there.
+The branch you leave is kept, so you can come back the same way.
 From the keyboard, `/branches` lists the branches and `/branch 1` switches to one.
 
 If the turns you rewound changed the document, Field asks whether to undo those

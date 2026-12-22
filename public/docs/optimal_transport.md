@@ -246,12 +246,12 @@ to see the dots fly back and forth, alongside the six frames above.
 
 ## Morphing between two surfaces
 
-Matching wants two clouds of the same size, and evenly spaced ones morph best. `SurfacePoints`
-gives both on any implicit surface: it spreads points over the zero set of a distance field and,
-left to itself, keeps inserting and fusing them until there are as many as its `spacing` asks for.
-Relax one shape freely, then put exactly that many on the other by passing `initialCount` and
-switching the inserting off with `adaptEvery = 0`. Here a torus is turned into a SolidSL rounded
-cube; the cube's spacing is scaled from its own area so that the same count sits evenly on it:
+For a one-to-one morph between two surfaces we need two clouds with the same number of points,
+each nicely spaced over its surface. `SurfacePoints` spreads points over the zero set of a distance
+field, inserting and merging them as needed to reach the requested `spacing`. Relax the first shape
+freely, then use its count as `initialCount` on the second shape and set `adaptEvery = 0` to keep
+that count fixed. Here we turn a torus into a rounded SolidSL cube, scaling the cube’s spacing
+from its area so that the same number of points can fit evenly over it.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/optimal_transport/surface_morph.png" capture="box" open-outputs="true" wait="2.0" embed="true" padding="12" name="optimal-transport-surface-morph" alt="three clouds of evenly spaced dots in a row, seen from above at an angle and coloured in sectors by angle: a torus on the left, a rounded cube on the right, and between them the halfway frame, a lumpy ring that is part torus and part cube, with each colour still in its own sector"}
 import afield.lang.solidsl.*
@@ -296,12 +296,12 @@ three(name = "surface-morph", height = 340) {
 }
 ```
 
-Every dot of the middle frame is on its way to a different point of the cube, and the colours stay
-in their sectors: the matching sends each part of the torus to the nearest part of the cube.
-`PlanePoints` does the same in a rectangle, and `stippleAdaptive` uses it to stipple an image with
-as many dots as its tones need, where `stipple(count)` takes the count it is given. Open the
-`one_point_relaxation` transcript in the [agent transcripts](agent_transcripts.md) to watch the morph
-run.
+Look at the middle frame. Every dot is on its way to a different point of the cube, and the
+colours stay in their sectors. The matching minimizes the dots’ total squared travel distance,
+up to the solver’s certified tolerance. `PlanePoints` spreads points in a rectangle, and
+`stippleAdaptive` uses it to stipple an image with as many dots as its tones need. Use `stipple(count)` if you have a
+particular number in mind. Open [one_point_relaxation](agent_transcripts.md#one_point_relaxation)
+to watch the morph run.
 
 ## Moving mass: Sinkhorn
 

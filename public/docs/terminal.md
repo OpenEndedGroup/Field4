@@ -52,8 +52,8 @@ the command line:
 terminal("photo", "timg -pk ~/Desktop/photo.png")
 ```
 
-You can also print a PNG with nothing installed. The kitty protocol is the file in base64, between
-an opening and a closing escape:
+You can also print a PNG yourself, without installing a picture viewer. For this example,
+we send the file as base64 text between the kitty protocol’s opening and closing escape sequences:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/terminal/kitty_image.png" capture="box" wait="4" padding="16" timeout="180" embed=true name="terminal-kitty-image" w="560" h="200" alt="A Field box with an open output panel titled 'picture' holding a black terminal. A rendered picture of a green toy car on a red cloth is printed at the top left, with the line '[process exited with code 0]' below it. The header reads 'exited 0'."}
 import java.io.File
