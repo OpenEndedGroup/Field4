@@ -147,7 +147,8 @@ starts another line with a style of its own. `show(lines)` displays it.
 
 The names follow [Lua in a Box](lua.md), so a drawing moves between the two languages with little
 change. `slider` puts a control in the box's output. Moving it sets the box's property and runs the box
-again from the build it already has, so dragging redraws without the compiler.
+again from the build it already has, so dragging redraws without the compiler. Call `slider` as many
+times as you like: they share one panel, in the order the box made them.
 
 ```diffstatic_runner {data-lang=mojo screenshot="assets/mojo/rose.png" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="240" embed=true name="mojo-rose" w="820" h="80" alt="A Mojo box's output: a controls panel with one slider, PETALS, at 4, and below it a lines panel with an orange eight-petalled rose curve."}
 from std.math import sin, cos, pi
