@@ -1304,6 +1304,10 @@ object DemoTranscriptExecSmokeTest {
         // Opens a Vulkan window and renders the fabricated renderer's fixed and virtual shadow maps;
         // the same harness call is graded on the GPU by the docs smoke docs.fabricate.virtual-shadows.
         "virtual_shadow_maps",
+        // Opens a Vulkan window for the fabricated renderer's Crosslight Hull shadows; the hull, face
+        // selection, packing and projection are graded headless by CrosslightHullTest, and the
+        // same scene by the docs smokes docs.fabricate.crosslight-*.
+        "crosslight_hull_shadows",
         // Opens a Vulkan window for a fullscreen shader that includes distributions (dist/…) and a
         // Gaussian process (gp/…) defined by the box above it; the GLSL is graded on the GPU by the
         // jvm-main smoke four.noiselang.gpu-includes and compiled by GlslIncludeTest.

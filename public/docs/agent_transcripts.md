@@ -5728,6 +5728,19 @@ Method after the GPU Zen 3 chapter on [virtual shadow maps](https://graphics-pro
 
 [Open →](offline.html?file=assets/agent_transcripts/virtual_shadow_maps/metadata.edn)
 
+### crosslight_hull_shadows
+
+The [fabricated renderer](fabricate_renderer.md#crosslight-hull-shadows) with
+`StandardRenderer.Config(crosslightShadows = true)` over a 60 m field of pillars and rings. It needs
+the `agent_graphics_context` renderer above it. Sliders swing the sun and change the hull's warp
+knee, a checkbox switches to the plain shadow map in the same atlas, and the debug view tints each
+pixel by the hull face its shadow came from or insets the packed atlas. Method after FirstFinal
+Studio's [Crosslight Hull](https://firstfinal.studio/media/demos/crosslight-hull/index.html) explainer.
+
+![A field of pillars at sunset, long shadows streaking across the floor](assets/fabricate-crosslight-sunset.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/crosslight_hull_shadows/metadata.edn)
+
 ### open_dlss_nr
 
 Draw animated ink in an editable Field fragment shader, pass it through OpenDLSS-NR at

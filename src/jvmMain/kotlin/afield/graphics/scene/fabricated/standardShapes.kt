@@ -118,15 +118,27 @@ object StandardShapes {
         par_shapes_scale(mesh, radius, radius, radius)
     }
 
+    /**
+     * A cube of side [size]. par_shapes builds it from eight shared corners spanning 0 to 1 on each
+     * axis, so by default the cube's corner, not its middle, sits at the origin (or at [center]),
+     * and its normals are averaged across the corners, shading each face as a gradient. [centered]
+     * moves the middle to the origin first, and [flat] splits the corners so each face gets its own
+     * normal, which is what a box in a lit scene wants. Both default off so existing scenes keep
+     * their geometry.
+     */
     fun cube(
         positions: DynamicallyWriteable,
         normals: DynamicallyWriteable,
         size: Float = 1f,
         center: Vec3? = null,
-        config: WriteConfig = WriteConfig()
+        config: WriteConfig = WriteConfig(),
+        centered: Boolean = false,
+        flat: Boolean = false
     ): ShapeWriteResult = buildAndWrite(positions, normals, config, {
         par_shapes_create_cube()
     }) { mesh ->
+        if (flat) par_shapes_unweld(mesh, true)
+        if (centered) par_shapes_translate(mesh, -0.5f, -0.5f, -0.5f)
         par_shapes_scale(mesh, size, size, size)
         center?.let { par_shapes_translate(mesh, it.x, it.y, it.z) }
     }

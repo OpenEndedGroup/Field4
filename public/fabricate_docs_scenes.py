@@ -57,6 +57,22 @@ FABRICATE_DOCS_SCENES: dict[str, tuple[str, str]] = {
         "renderVirtualShadowLevels",
         "fabricate virtual shadow levels ready",
     ),
+    "crosslight-faces": (
+        "renderCrosslightFaces",
+        "fabricate crosslight faces ready",
+    ),
+    "crosslight-atlas": (
+        "renderCrosslightAtlas",
+        "fabricate crosslight atlas ready",
+    ),
+    "crosslight-comparison": (
+        "renderCrosslightComparison",
+        "fabricate crosslight comparison ready",
+    ),
+    "crosslight-sunset": (
+        "renderCrosslightSunset",
+        "fabricate crosslight sunset ready",
+    ),
     "ambient-occlusion": (
         "renderAoComparison",
         "fabricate ao comparison ready",
