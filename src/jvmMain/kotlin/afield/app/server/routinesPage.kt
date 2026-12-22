@@ -41,7 +41,7 @@ internal val routineHarnesses = setOf("prompt", "launchd", "cron")
 
 /**
  * What `routines.py configure` and `start` take as a runner: a CLI registration from `llms.json`
- * (`claude`, `codex`, `pi`, `field`, or one with its own model, such as `claude-opus-5-5`); empty
+ * (`claude`, `codex`, `pi`, `field`, or one with its own model, such as `claude-opus-5-6`); empty
  * clears a choice. `routines.py` refuses a name that is not registered.
  */
 private val routineRunner = Regex("([a-z0-9][a-z0-9._-]{0,47})?")
