@@ -152,6 +152,7 @@ class AnthropicBridge(
         turnContext: TurnContext?
     ): LlmSendResult {
         val t0 = System.nanoTime()
+        val requestTokens = anthropicRequestTokens(model, maxOutputTokens)
         ctx.inbox?.checkStopped()
         if (imageDataUrls.isNotEmpty()) {
             warn("imageDataUrls (${imageDataUrls.size}) ignored — image input is a v1 follow-up for the Anthropic bridge.")
@@ -252,7 +253,7 @@ class AnthropicBridge(
             "turnId" to UUID.randomUUID().toString(), "toolIoSessionId" to toolIoSession?.id
         )
         fun requestLedger(phase: String) = AiRequestLedger.request(requestAttribution + mapOf(
-            "phase" to phase, "maxOutputTokens" to maxOutputTokens
+            "phase" to phase, "maxOutputTokens" to requestTokens
         ))
 
         val callCtx = ctx.copy(
@@ -287,10 +288,11 @@ class AnthropicBridge(
         var openOutputs: List<PendingToolOutput> = emptyList()
         try {
         var hitToolRoundCap = false
-        var response = createMessage(buildParams(systemBlocks, messages, toolDefs(), maxOutputTokens, cacheTail = tc != null), requestLedger("initial"), onProgress)
+        var sentTools = toolDefs()
+        var response = createMessage(buildParams(systemBlocks, messages, sentTools, requestTokens, cacheTail = tc != null), requestLedger("initial"), onProgress)
         countUsage(response)
         onProgress?.invoke(LlmProgressUpdate("", modelIdentity = modelIdentity.copy(responseModel = response.model().asString())))
-        messages += response.toParam()
+        if (response.content().isNotEmpty()) messages += response.toParam()
         logShape("initial", response)
 
         var rounds = 0
@@ -435,17 +437,24 @@ class AnthropicBridge(
             if (!includeTools) hitToolRoundCap = true
             val phase = if (includeTools) "followup" else "forced_final"
             activePhase = "model:$phase"
-            response = createMessage(buildParams(systemBlocks, messages, toolDefs(), maxOutputTokens, cacheTail = tc != null, toolsDisabled = !includeTools),
+            val roundTools = toolDefs()
+            if (roundTools != sentTools) dropThinking(messages)
+            sentTools = roundTools
+            response = createMessage(buildParams(systemBlocks, messages, sentTools, requestTokens, cacheTail = tc != null, toolsDisabled = !includeTools),
                 requestLedger(phase), onProgress)
             countUsage(response)
             onProgress?.invoke(LlmProgressUpdate("", modelIdentity = modelIdentity.copy(responseModel = response.model().asString())))
-            messages += response.toParam()
+            if (response.content().isNotEmpty()) messages += response.toParam()
             logShape(phase, response)
             if (!includeTools) break
         }
 
         ctx.inbox?.checkStopped()
-        val text = response.content().mapNotNull { it.text().orElse(null)?.text() }.joinToString("")
+        val refused = response.stopReason().orElse(null) == StopReason.REFUSAL
+        val text = response.content().mapNotNull { it.text().orElse(null)?.text() }.joinToString("").let {
+            if (refused) listOf(it, ANTHROPIC_REFUSAL_NOTICE).filter(String::isNotBlank).joinToString("\n\n") else it
+        }
+        if (refused) warn("the provider's safety check stopped the response (stop_reason refusal)")
         if (text.isBlank()) {
             warn("model returned no text. stopReason=${response.stopReason().orElse(null)} — try higher maxOutputTokens.")
         }
@@ -498,6 +507,9 @@ class AnthropicBridge(
             // The volatile prefix was for this turn's requests only. Whatever happened, the stored message
             // goes back to the durable text, so the next turn's history does not carry it.
             if (volatilePrefix.isNotEmpty() && turnMessageIndex < messages.size) messages[turnMessageIndex] = turnMessage(inputText)
+            // This turn's thinking was bound to the text just removed, and the next turn's stable
+            // instructions and tools may differ too.
+            dropThinking(messages)
         }
     }
 
@@ -627,6 +639,42 @@ class AnthropicBridge(
             else -> e.content
         }
     }
+}
+
+/** What the person reads when Anthropic's safety check stops a response, which otherwise arrives as no text at all. */
+internal const val ANTHROPIC_REFUSAL_NOTICE =
+    "Claude's safety check stopped this response. Rephrase the request, or choose another model for AI4 chat on the LLMs page."
+
+/** Room for thinking on top of the reply, for models that always think or do so by default. */
+private const val ANTHROPIC_THINKING_TOKENS = 10_000L
+
+/** The SDK refuses a non-streaming request it expects to run over ten minutes, which it reckons from `max_tokens`. */
+private const val ANTHROPIC_MAX_BLOCKING_TOKENS = 21_000L
+
+/**
+ * The `max_tokens` to send for a reply of up to [replyTokens]. Claude 5 and later think unless told not to
+ * (Opus 5.6 cannot be told), and thinking counts toward the limit, so a limit sized for the reply alone
+ * could be spent before the reply starts.
+ */
+internal fun anthropicRequestTokens(model: String, replyTokens: Long): Long {
+    val generation = Regex("""claude-[a-z]+-(\d+)""").find(model)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+    if (generation < 5) return replyTokens
+    return (replyTokens + ANTHROPIC_THINKING_TOKENS).coerceAtMost(maxOf(replyTokens, ANTHROPIC_MAX_BLOCKING_TOKENS))
+}
+
+/**
+ * Remove every thinking block from [messages], keeping text and tool calls. A thinking block is valid only
+ * after exactly the system prompt, tools and messages that produced it: Opus 5.6 answers 400 to one sent
+ * back after any of those changed. A history without thinking blocks is always accepted.
+ */
+internal fun dropThinking(messages: MutableList<MessageParam>) {
+    messages.replaceAll { message ->
+        val blocks = message.content().blockParams().orElse(null) ?: return@replaceAll message
+        val kept = blocks.filterNot { it.isThinking() || it.isRedactedThinking() }
+        if (kept.size == blocks.size) message else message.toBuilder().contentOfBlockParams(kept).build()
+    }
+    // A response cut off while thinking has nothing else in it, and an empty message is refused.
+    messages.removeAll { it.content().blockParams().orElse(null)?.isEmpty() == true }
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -3,6 +3,7 @@ package afield.ai.models
 import afield.ai.tools.Commentary
 
 import afield.ai.conversation.ContextFragment
+import afield.ai.conversation.Stability
 import afield.ai.conversation.TurnContext
 import afield.ai.diagnostics.SilentLog
 import afield.ai.diagnostics.log
@@ -111,6 +112,59 @@ class AnthropicBridgeContractTest {
         assertEquals(listOf("user", "assistant", "user", "assistant", "user"), history.map { it["role"].asText() })
         assertEquals("Summarised at the cap.", history[3]["content"].single()["text"].asText())
         assertEquals(forced["messages"], mapper.createArrayNode().addAll(history.take(3)))
+    }
+
+    /**
+     * Opus 5.6 answers 400 to a thinking block sent back after the system prompt, tools or messages before it changed.
+     * Within a turn nothing changes and the block goes back as it came; the turn's volatile text is then taken out of
+     * the history, so the next turn carries the call and the text but no thinking.
+     */
+    @Test
+    fun thinkingIsReplayedWithinATurnAndDroppedOnceTheTurnIsRewritten() = withServer { server, requests, bridge ->
+        val thinking = """{"type":"thinking","thinking":"","signature":"sig"}"""
+        server.createContext("/v1/messages") { exchange ->
+            requests.add(mapper.readTree(exchange.requestBody))
+            val body = when (requests.size) {
+                1 -> message("msg_1", "tool_use",
+                    """[$thinking,{"type":"tool_use","id":"toolu_1","name":"Commentary","input":{"text":"working"}}]""")
+                2 -> message("msg_2", "end_turn", """[$thinking,{"type":"text","text":"Done.","citations":null}]""")
+                3 -> message("msg_3", "max_tokens", "[$thinking]")
+                else -> message("msg_4", "refusal", "[]")
+            }
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.sendResponseHeaders(200, body.toByteArray().size.toLong())
+            exchange.responseBody.use { it.write(body.toByteArray()) }
+        }
+        fun tc(words: String) = TurnContext(listOf(ContextFragment("output", "VOLATILE-$words", stability = Stability.VOLATILE)), words)
+        fun types(message: JsonNode) = message["content"].map { it["type"].asText() }
+        val state = bridge.startThread("thinking", "")
+        fun send(words: String) = bridge.send(state, words, turnContext = tc(words))
+
+        assertEquals("Done.", send("one").text)
+        assertEquals(listOf("thinking", "tool_use"), types(requests[1]["messages"][1]))
+        assertEquals("sig", requests[1]["messages"][1]["content"][0]["signature"].asText())
+        assertEquals(requests[0]["messages"][0], requests[1]["messages"][0], "nothing before the block changed")
+
+        send("two")
+        val second = requests[2]["messages"]
+        assertFalse("VOLATILE-one" in second.toString())
+        assertEquals(listOf("tool_use"), types(second[1]))
+        assertEquals(listOf("text"), types(second[3]))
+
+        // A response that was all thinking leaves no empty message behind, and a refusal says so.
+        assertEquals(ANTHROPIC_REFUSAL_NOTICE, send("three").text)
+        assertEquals(listOf("user", "assistant", "user", "assistant", "user", "user"), requests[3]["messages"].map { it["role"].asText() })
+    }
+
+    /** Thinking counts toward `max_tokens`, so models that think by default get room for it beside the reply. */
+    @Test
+    fun modelsThatThinkGetRoomForItInMaxTokens() {
+        assertEquals(4096, anthropicRequestTokens("claude-opus-4-8", 4096))
+        assertEquals(256, anthropicRequestTokens("claude-haiku-4-5", 256))
+        assertEquals(14_096, anthropicRequestTokens("claude-opus-5-6", 4096))
+        assertEquals(10_256, anthropicRequestTokens("claude-sonnet-5", 256))
+        assertEquals(21_000, anthropicRequestTokens("claude-opus-5-6", 20_480))
+        assertEquals(24_000, anthropicRequestTokens("claude-opus-5-6", 24_000))
     }
 
     /**
