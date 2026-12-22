@@ -464,10 +464,6 @@ private class Remesher(mesh: TriMesh, val surface: MeshSurface?, val spacing: (V
         }
     }
 
-    private fun collapseShort() {
-        collapseBelow(SHORT)
-    }
-
     private fun collapseBelow(limit: Double) {
         for ((a, b) in ranked(descending = false) { it < limit }) {
             if (around[a].size == 0 || around[b].size == 0) continue
@@ -787,7 +783,7 @@ private class Remesher(mesh: TriMesh, val surface: MeshSurface?, val spacing: (V
     fun run(iterations: Int): TriMesh {
         for (round in 0 until iterations) {
             splitLong()
-            collapseShort()
+            collapseBelow(SHORT)
             flip(delaunay = false)
             slide()
         }
