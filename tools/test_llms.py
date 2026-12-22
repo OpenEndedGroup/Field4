@@ -124,7 +124,7 @@ class Import(Isolated):
         (self.dir / "anthropic-profile.txt").write_text("work\n")
         data = llms.load()
         self.assertEqual(data["uses"]["ai4.chat"], "anthropic")
-        self.assertEqual(data["registrations"]["anthropic"]["model"], "claude-opus-4-8")
+        self.assertEqual(data["registrations"]["anthropic"]["model"], "claude-opus-5-6")
         self.assertEqual(data["registrations"]["anthropic"]["key"][-1], {"ant": "work"})
         self.assertEqual(data["uses"]["ai4.fast"], "anthropic-fast")
 
