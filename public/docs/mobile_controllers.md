@@ -30,7 +30,7 @@ Replace `FIELD-HOST` with the machine's LAN name or address and `YOUR-DOCUMENT` 
 | Tab | What it controls |
 | --- | --- |
 | **Pad** | A large touch surface, sending Y, X or XY in absolute, delta or both modes, with shortcuts for save, restore, lock, unlock, launch, and stop. |
-| **Group** | Phone-sized sliders, toggles, text inputs, vector pads, color controls, multisliders, matrices, range sliders and menus published by the selected box's `controlGroup(...)`, with their playheads. |
+| **Group** | Phone-sized sliders, toggles, text inputs, vector pads, color controls, multisliders, matrices, range sliders and menus published by the selected box's [`controlGroup(...)`](visualizers.md#controls-sliders-toggles-colors-text-and-xy-pads), with their playheads. |
 | **Outputs** | The selected box's output areas, reformatted into a narrow scrolling column. Native controls remain interactive. |
 | **Bookmarks** | Saved Field views, shortcuts to boxes on this device, and a touch map of the canvas. |
 | **Chat** | The real AI4 conversation for the selected box and property, including attachments, code, and expandable tool-use summaries. File edits are called out by filename. |
@@ -135,7 +135,7 @@ loop {
 ```
 
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="window" clip-selector="#docs-mobile-controller-sequencer" transcript="../../dev_docs/agents/transcripts/docs_capture/phone_sequencer.yaml" screenshot="assets/mobile_controllers/group-sequencer.png" alt="The Group tab of the Field mobile controller at iPhone size showing the box named sequencer: a velocity multislider of sixteen bars, a four-row pattern grid with cells in red, green and blue and an orange playhead on one column, a band range slider and a wave menu reading saw, with the six tabs along the bottom" padding="0" wait="0" timeout="180" embed=true hidden=true name="mobile-controller-sequencer"}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" clip-selector="#docs-mobile-controller-sequencer" transcript="../../dev_docs/agents/transcripts/docs_capture/phone_sequencer.yaml" screenshot="assets/mobile_controllers/group-sequencer.png" alt="The Group tab of the Field mobile controller at iPhone size showing the box named sequencer: a velocity multislider of sixteen bars, a four-row pattern grid with cells in red, green and blue and an orange playhead on one column, a band range slider and a wave menu reading saw, with the seven tabs along the bottom and the Lock button just past the right edge" padding="0" wait="0" timeout="180" embed=true hidden=true name="mobile-controller-sequencer"}
 ui.eval(
     """
     document.getElementById("docs-mobile-controller-sequencer")?.remove()
@@ -217,11 +217,157 @@ ui.pause(10000)
 
 ## Keep a control surface handy
 
-In **Group** or **Outputs**, press and hold a control label to pick it out in amber. Hold it again to remove the highlight. **Lock** keeps both tabs on the current box, even as the selection changes on the desktop. Tap **Unlock** to follow the live selection again. The Pad has its own lock for the number you’re editing.
+Mark the controls you reach for most as favorites so they stand out in a long group. In **Group** or **Outputs**, press and hold a control's label for about half a second: the control turns amber. Hold it again to clear the favorite. **Lock**, the last button in the bottom bar (swipe the bar sideways if it is cut off), keeps both tabs on the box they show, even as the selection changes on the desktop; it reads **Unlock** while it is engaged, and tapping it follows the live selection again. The Pad has its own lock for the number you’re editing.
 
-Open **Bookmarks** and tap **+ Bookmark** to save the current box. Tap its name to return to it, or the × beside it to remove the shortcut. Your phone’s browser remembers shortcuts and highlights for that Field address. Use the same hostname or LAN address when you come back.
+Here the `gain` slider is a favorite and the phone is locked to its box:
 
-Below those shortcuts are the bookmarks saved in the Field document itself. A bookmark saved with a selection opens its box. One marked **view** moves the map to that view. Pan the map with a finger, pinch to zoom, and tap a box to reach its controls. Use the arrows above the controls to step back and forward through boxes visited on this device. On touchscreens you can also swipe inward from the left or right margin if the system leaves that gesture to the page.
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" clip-selector="#docs-mobile-controller-favorite" screenshot="assets/mobile_controllers/group-favorite-locked.png" alt="The Group tab of the Field mobile controller at iPhone size: the gain slider is outlined and labelled in amber as a favorite, and the bottom bar, swiped sideways, ends in the Lock button reading Unlock" padding="0" wait="0" timeout="180" embed=true hidden=true name="mobile-controller-favorite"}
+controlGroup("controls") {
+    slider("gain", min = 0.0, max = 1.0, step = 0.01, initialValue = 0.35) {}
+    slider("cutoff", min = 20.0, max = 2000.0, step = 1.0, initialValue = 640.0) {}
+    checkbox("armed", initialValue = true) {}
+    stringInput("name", initialValue = "Field") {}
+}
+
+fun phoneCenter(frame: String, selector: String): Pair<Double, Double> {
+    val at =
+        ui.eval(
+                """
+        const frame = document.getElementById("$frame")
+        const node = frame.contentDocument.querySelector(`$selector`)
+        const f = frame.getBoundingClientRect(), r = node.getBoundingClientRect()
+        return (f.left + r.left + r.width / 2) + "," + (f.top + r.top + r.height / 2)""".trimIndent(),
+            )
+            .toString()
+            .trim('"')
+            .split(",")
+    return at[0].toDouble() to at[1].toDouble()
+}
+fun phoneTap(frame: String, selector: String) {
+    val (x, y) = phoneCenter(frame, selector)
+    ui.clickAt(x, y)
+    ui.pause(800)
+}
+fun phoneEval(frame: String, body: String) =
+    ui.eval("const doc = document.getElementById(\"$frame\").contentDocument\n$body").toString()
+
+ui.eval(
+    """
+    document.getElementById("docs-mobile-controller-favorite")?.remove()
+    const driveBox = [...document.querySelectorAll(".box")].find(box => box.uid === "__docs_drive__" || box.name === "__docs_drive__")
+    if (driveBox && typeof window.selectBox === "function") {
+        ;(window.selectedList || []).slice().forEach(box => window.deselectBox(box))
+        window.selectBox(driveBox)
+        window.selectionContextChanged?.()
+    }
+    const params = new URLSearchParams(window.location.search)
+    params.set("page", "controls")
+    const frame = document.createElement("iframe")
+    frame.id = "docs-mobile-controller-favorite"
+    frame.setAttribute("title", "Field mobile controller favorite")
+    frame.setAttribute("src", "/controllers?" + params.toString())
+    frame.setAttribute("style", "position:fixed;left:32px;top:32px;width:390px;height:844px;border:0;outline:1px solid rgba(72,201,255,.75);background:#050505;z-index:2147483000")
+    document.body.appendChild(frame)
+    return frame.getAttribute("src")""".trimIndent(),
+)
+ui.waitForSelector("#docs-mobile-controller-favorite", 8000.0)
+ui.pause(6000)
+val frame = "docs-mobile-controller-favorite"
+val gain = ".phone-control-label"
+// Press and hold the first label with the real mouse, past the 550 ms the page waits for.
+fun holdLabel() {
+    val (x, y) = phoneCenter(frame, gain)
+    ui.moveMouse(x, y)
+    ui.mouseDown()
+    ui.pause(900)
+    ui.mouseUp()
+    ui.pause(400)
+}
+// A favorite left from an earlier capture in this browser: hold once to clear it first.
+if (
+    phoneEval(frame, "return String(doc.querySelector('.phone-control').classList.contains('favorite'))")
+        .contains("true")
+)
+    holdLabel()
+holdLabel()
+// At 390 px the bottom bar scrolls sideways; swipe it to bring Lock into view, as a thumb would.
+val (barX, barY) = phoneCenter(frame, ".page-tabs")
+ui.wheel(barX, barY, 400.0, 0.0)
+ui.pause(500)
+phoneTap(frame, "#selection-lock")
+ui.pause(1500)
+```
+
+Open **Bookmarks** and tap **+ Bookmark** to save the current box. Tap its name to return to it, or the × beside it to remove the shortcut. Your phone’s browser remembers shortcuts for each document, and favorites for each control of each box, under that Field address. Use the same hostname or LAN address when you come back.
+
+Below those shortcuts are the bookmarks saved in the Field document itself. A bookmark saved with a selection opens its box. One marked **view** moves the map to that view. Pan the map with a finger and pinch to zoom; the map moves only the view, never a box. Tap a box to select it, in Field as well as on the phone, and open its controls in **Group**, or in **Outputs** if that is the tab you came from.
+
+The **Bookmarks** tab with a shortcut saved for the current box, above the canvas map:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" clip-selector="#docs-mobile-controller-bookmarks" screenshot="assets/mobile_controllers/bookmarks.png" alt="The Bookmarks tab of the Field mobile controller at iPhone size: a shortcut button for the current box under the + Bookmark button, the Field bookmarks list reading No Field bookmarks, and below it the canvas map, zoomed out over an empty stretch of canvas" padding="0" wait="0" timeout="180" embed=true hidden=true name="mobile-controller-bookmarks"}
+display("main", "<div style='padding:12px;font:15px system-ui'>bookmarked from the phone</div>")
+
+fun phoneCenter(frame: String, selector: String): Pair<Double, Double> {
+    val at =
+        ui.eval(
+                """
+        const frame = document.getElementById("$frame")
+        const node = frame.contentDocument.querySelector(`$selector`)
+        const f = frame.getBoundingClientRect(), r = node.getBoundingClientRect()
+        return (f.left + r.left + r.width / 2) + "," + (f.top + r.top + r.height / 2)""".trimIndent(),
+            )
+            .toString()
+            .trim('"')
+            .split(",")
+    return at[0].toDouble() to at[1].toDouble()
+}
+fun phoneTap(frame: String, selector: String) {
+    val (x, y) = phoneCenter(frame, selector)
+    ui.clickAt(x, y)
+    ui.pause(800)
+}
+fun phoneEval(frame: String, body: String) =
+    ui.eval("const doc = document.getElementById(\"$frame\").contentDocument\n$body").toString()
+
+ui.eval(
+    """
+    document.getElementById("docs-mobile-controller-bookmarks")?.remove()
+    const driveBox = [...document.querySelectorAll(".box")].find(box => box.uid === "__docs_drive__" || box.name === "__docs_drive__")
+    if (driveBox && typeof window.selectBox === "function") {
+        ;(window.selectedList || []).slice().forEach(box => window.deselectBox(box))
+        window.selectBox(driveBox)
+        window.selectionContextChanged?.()
+    }
+    const params = new URLSearchParams(window.location.search)
+    params.set("page", "controls")
+    const frame = document.createElement("iframe")
+    frame.id = "docs-mobile-controller-bookmarks"
+    frame.setAttribute("title", "Field mobile controller bookmarks")
+    frame.setAttribute("src", "/controllers?" + params.toString())
+    frame.setAttribute("style", "position:fixed;left:32px;top:32px;width:390px;height:844px;border:0;outline:1px solid rgba(72,201,255,.75);background:#050505;z-index:2147483000")
+    document.body.appendChild(frame)
+    return frame.getAttribute("src")""".trimIndent(),
+)
+ui.waitForSelector("#docs-mobile-controller-bookmarks", 8000.0)
+ui.pause(6000)
+val frame = "docs-mobile-controller-bookmarks"
+phoneTap(frame, "[data-page=bookmarks]")
+ui.pause(1500)
+// A shortcut left from an earlier capture in this browser: remove it, then add it again.
+if (phoneEval(frame, "return String(doc.querySelector('#box-bookmarks > button').disabled)").contains("true")) {
+    phoneTap(frame, "#box-bookmarks > div button:last-child")
+}
+phoneTap(frame, "#box-bookmarks > button")
+// Pinch the map out (a ctrl-wheel over it) until the document's boxes come into view.
+val (mapX, mapY) = phoneCenter(frame, ".bookmark-map-touch")
+repeat(6) {
+    ui.wheel(mapX, mapY, 0.0, 120.0, "Control")
+    ui.pause(300)
+}
+ui.pause(6000)
+```
+
+The ← and → arrows at the top of **Group**, **Outputs** and **Bookmarks** step back and forward through the boxes this phone has visited in the current document. On a touchscreen you can also swipe inward from the left margin to go back, or from the right margin to go forward, if the system leaves that gesture to the page.
 
 ## The Pad scrubs a number in your code
 
@@ -396,5 +542,12 @@ Tap a result to select its box and property. The controller switches to **Edit**
 
 Landscape works, but the controller is laid out for portrait, and it stays usable with the keyboard raised.
 
-Next on the Tour, [Automating Field](automating_field.md) shows how a script or an agent can work
-with a document through the same kinds of operations.
+## Where to go next
+
+- [Controls](visualizers.md#controls-sliders-toggles-colors-text-and-xy-pads) — how a box builds the
+  `controlGroup(...)` that **Group** redraws at thumb size.
+- [One value shared by a local, a control and a key](keyframer_examples.md#one-value-shared-by-a-local-a-control-and-a-key)
+  — declare a control through a `KeyframeScope`, and a key you recall moves the phone's slider too.
+- [OSC and TUIO](osc.md) — send values from a dedicated control-surface app instead.
+- Next on the Tour, [Automating Field](automating_field.md) shows how a script or an agent can work
+  with a document through the same kinds of operations.
