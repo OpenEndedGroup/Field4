@@ -588,7 +588,7 @@ object StandardRendererDocsHarness {
             val x = gx * 6f + (if (gz % 2 == 0) 0f else 3f)
             val z = gz * 6f
             val h = 1.5f + ((gx * 7 + gz * 13 + 50) % 5) * 0.9f
-            registerCubeNode(bundle, renderer, "pillar-${i++}", Matrix4f().translate(x, h * 0.5f, z).scale(0.6f, h, 0.6f), stone)
+            registerBlockNode(bundle, renderer, "pillar-${i++}", Matrix4f().translate(x, h * 0.5f, z).scale(0.6f, h, 0.6f), stone)
         }
         for (k in 0 until 6) {
             val a = k * PI.toFloat() / 3f
@@ -1574,6 +1574,31 @@ object StandardRendererDocsHarness {
             material = material,
             boundsRadius = size * 0.9f
         )
+    }
+
+    /**
+     * A unit box centred on its origin with one normal per face, unlike [registerCubeNode], whose
+     * par_shapes cube spans 0 to 1 and is shaded through averaged corner normals. Scaling that cube
+     * to a floor slab put it in one quadrant from the origin outward, and scaled to a pillar it
+     * floated half its height above the floor.
+     */
+    private fun registerBlockNode(
+        bundle: StandardRenderer.Bundle,
+        renderer: Renderer,
+        name: String,
+        model: Matrix4f,
+        material: FabricateMaterial
+    ): StandardRenderer.Bundle.PullingMeshPair {
+        val mesh = bundle.registerStandardShape(name = name, initialMaxVertices = 36, renderer = renderer) { positions, normals ->
+            StandardShapes.cube(
+                positions = positions,
+                normals = normals,
+                config = StandardShapes.WriteConfig(append = false),
+                centered = true,
+                flat = true
+            )
+        }
+        return bindFabricateMesh(bundle = bundle, name = name, mesh = mesh, model = model, material = material, boundsRadius = 0.9f)
     }
 
     private data class GltfBounds(
