@@ -5,11 +5,10 @@ boxes, runs them, reads what they printed, looks at what they display, searches 
 and source. This page lists every tool Field gives a chat without any setup, and shows the
 common ones at work.
 
-The examples show real calls and their results, starting with an empty document. Each example is
-a pair of JSON blocks. The first holds the arguments the model sends when it calls the named tool;
-Field runs the tool and sends back the second, which the model reads before it decides what to do
-next. Neither appears in your chat as JSON: you see the boxes change and the model's reply. Long strings and lists are
-shortened here, and box IDs are shown as `<uid of Name>`.
+Follow a sequence of real tool calls, starting with an empty document. For each call, the first
+JSON block is what the model sends to the named tool. The second is what Field sends back for
+the model to read and decide what to do next. In chat you see the boxes change and read the
+model’s reply. Here long strings and lists are shortened and box IDs are shown as `<uid of Name>`.
 
 Your own tools join these when you register them; see
 [Give the AI a tool of your own](aiFeatures.md#give-the-ai-a-tool-of-your-own). So do the tools of
@@ -210,11 +209,11 @@ so.
 
 ### What the model hears without asking
 
-At the start of every turn the model gets one line for each panel and editor marker that describes
-itself, the current box's first. A `web(...)` page gives the address it shows now, a `controlGroup`
-its controls' values, a geometry viewer the solid it shows. Markers in the code say what they are drawing:
-a `__m("lfo").sparkline(v)` gives its samples as numbers, a pattern highlight the atom that is
-sounding, a `bop` string the characters that carry a glyph:
+At the start of every turn, the model is told what is showing in panels and editor markers
+that can describe themselves, starting with the current box. For a `web(...)` page it gets the
+current address, for a `controlGroup` the values of its controls, and for a geometry viewer
+the solid on display. It can read the samples of a `__m("lfo").sparkline(v)`, the atom that is
+sounding under a pattern highlight and the characters with glyphs over them in a `bop` string.
 
 ```diffstatic {data-lang=text}
 Output areas and editor markers showing now (as this turn starts; the current box's first):
@@ -227,9 +226,10 @@ Output areas and editor markers showing now (as this turn starts; the current bo
 `println(agentOutputAreaLines())` in any box prints the same lines, without tool names, so you can
 see what the model is told.
 
-A line goes when what it describes does: a later display into the channel, a cleared sparkline, or a
-marker whose `__m("…")` text has left the code. A sparkline printed with `println(sparkline(xs))` reaches
-the model in tool results as its heights on a 0 to 9 scale and their trend,
+These descriptions follow what’s on screen. Display something else in a channel, clear a
+sparkline or delete a marker’s `__m("…")` text and the old description goes away. A sparkline
+printed with `println(sparkline(xs))` reaches the model in tool results as its heights on a
+0 to 9 scale and their trend,
 `[sparkline: 40 bars, shape 0 1 2 3 4 5 6 7 8 9, rising, latest 1 of its range]`, since the glyphs
 carry heights but not the numbers.
 
@@ -462,7 +462,11 @@ ran, which is how the model knows the edit has not taken effect yet.
 
 ## Keeping a Datalog session
 
-For a question that follows edges, such as everything below a box or which failing boxes feed another, the model can keep a [Datalog](datalog.md#a-session-ai4-keeps) session for the chat. The document's boxes, edges, properties and last runs are read again on every call. The rules it asserts stay until it retracts them. Here it defines what lies downstream of a box once:
+Ask AI4 which boxes downstream of your settings box are failing. The model can use a
+[Datalog](datalog.md#a-session-ai4-keeps) session to follow the graph. On each call Field reads
+the current boxes, edges, properties and last runs, and the model’s rules stay until it retracts
+them. Here the model defines what it means for a box to be downstream and uses that to keep
+track of failures.
 
 <!-- ai4-call DatalogSessionRequest -->
 ```diffstatic {data-lang=json}
@@ -765,8 +769,9 @@ in the memory's repository, with an account of what it changed in `dreams/`. Set
 AI4 can also work on Field's own checkout, outside any document. The chat panel on a box gets these
 tools for the checkout Field is running from, so a conversation can add a page to the docs, register a
 transcript or run a smoke test. Set `AFIELD_AI4_REPO_TOOLS=off` to withhold them. A job can also name a
-checkout of its own: choose **Field AI4** for **Coding agent** on the [LLMs page](llms.md) (or set `FIELD_AGENT=field` for one run) and the landing
-queue's fixer, its `huh?`, and `tools/docs_notes.py revise` ask AI4 instead of `claude` or `codex`.
+checkout of its own. Choose **Field AI4** for **Coding agent** on the [LLMs page](llms.md),
+or set `FIELD_AGENT=field` for one run. The landing queue’s fixer, its `huh?` command and
+`tools/docs_notes.py revise` will then ask AI4.
 
 - `RepoReadFileRequest`, `RepoListFilesRequest` and `RepoSearchRequest` read the checkout, and
   `RepoPatchFileRequest` and `RepoWriteFileRequest` change it. Each job lists the paths it may read and
@@ -1081,12 +1086,11 @@ Housekeeping, and why a name a box reads resolves where it does.
 
 ## What each tool tells the model
 
-A tool's description is the model's only instruction on when to call it and how. Below is each
-description exactly as AI4 sends it, followed by the tool's parameters. A parameter that refers to a
-box always says whether it takes a uid, a unique name or either, because a model may see one tool
+Click a tool name in the table above to read the description and parameters AI4 sends to the
+model. The description tells the model when to call the tool and how to use it. A parameter
+that refers to a box always says whether it takes a uid, a unique name or either, because a model may see one tool
 without the others. A parameter with no description is one the tool's description already
-explains. Click a name in the table
-above to jump to its entry here.
+explains.
 
 <!-- ai4-tools-descriptions:begin -->
 ### `graph` tools

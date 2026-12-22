@@ -2,19 +2,20 @@
 
 <!-- capture-sources: src/jvmMain/kotlin/afield/audio/analysis/waveform/ src/jvmMain/kotlin/afield/examples/audio/WaveformMorphMusic.kt src/jvmMain/kotlin/afield/examples/audio/WaveformMorphLongScores.kt src/jvmMain/kotlin/afield/examples/audio/WaveformFollowupStudies.kt -->
 
-A pitched recording can be read as a stack of cycles. Put every cycle on the same phase axis and
-the stack becomes a surface. One axis is time through the recording, the other is phase within a
-cycle. The surface holds shape. Pitch tells the oscillator how fast to read across a row, and the
-envelope tells it how loud to play that row. You can borrow any of the three from a different
-recording.
+What happens if we play the waveform of a cello with the timing and pitch of a sung phrase?
+Think of a pitched recording as a stack of cycles. Put them on a common phase axis and you have
+a surface: one axis is time through the recording, the other is phase within a cycle. A row of
+this surface gives us the shape of one cycle. Pitch tells the oscillator how fast to read that
+row and the amplitude envelope tells it how loud to play it. We can borrow each of these from
+a different recording.
 
 ## Make a blend
 
 [Open the nine studies](agent_transcripts.md#waveform_morph_studies) to run and edit them in Field, or start by [listening to the scores](#play-the-blends).
 
-Paste this into a Kotlin box. It plays a blend of a recorded trumpet and clarinet. Change the
-deformation weight to move the peaks and troughs across the cycle while leaving the blend of
-their sample values fixed.
+Paste this into a Kotlin box to hear a blend of a recorded trumpet and clarinet. Leave the
+`shape` weights at 0.5 each and vary the `deformation` weights to shift the peaks and troughs
+around the cycle without changing the blend of their sample values.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/waveform_morph/player.png" capture="box" open-outputs="true" embed=true wait="1.5" timeout="120" w="760" h="140" name="waveform-morph-player" alt="Field audio player with a waveform for the trumpet and clarinet blend"}
 import afield.audio.analysis.waveform.BakedWaveformMorph
@@ -76,10 +77,11 @@ keeps going forward, and the original correspondence still selects which source 
 
 ## 01 · Recover a known deformation
 
-Start with a generated cycle, distort it with a known phase map, then fit the map using only
-the two rows. The comparison is a circular shift, which moves every feature by the same amount.
-The graph shows where each phase of the reference lands in the distorted waveform.
-On this fixture, waveform RMSE falls from 0.260 with rotation alone to 0.034 with elastic
+Take one generated cycle, distort it with a known phase map and see how close you can get to
+that map using just the two cycles. A circular shift moves every feature around the cycle by
+the same amount. Elastic registration can move each feature a different amount. In the graph
+you can trace where points on the reference cycle land on the distorted cycle. For this example,
+the root mean square waveform error falls from 0.260 with rotation alone to 0.034 with elastic
 registration. The fitted map is about 0.007 cycles RMS from the known map.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/waveform_morph/recovery.png" capture="box" open-outputs="true" embed=true wait="1.5" timeout="120" w="780" h="360" name="waveform-morph-recovery" alt="A fitted phase map closely follows the known phase map over a full cycle"}
@@ -150,10 +152,10 @@ Unit // The audio-renderer attribute builds this listening asset.
 
 ## 03 · Reconstruct a variable-pitch source
 
-The flute phrase has five pitches, unequal note lengths and short rests. Its original and
-periodic layer are close enough to sound alike. Subtract the periodic layer and the difference
-sits 35 dB below the original in RMS. The third player boosts that difference by 32 dB so you
-can hear the note edges, breaths and errors the oscillator left behind.
+Listen to a flute phrase with five pitches, unequal note lengths and short rests, then listen
+to its periodic layer. If they sound very similar, the third clip lets you hear what the
+oscillator missed. The difference sits 35 dB below the original in RMS, and we’ve boosted it
+by 32 dB so you can hear the note edges, breaths and errors.
 
 **Flute phrase, original**
 
@@ -248,7 +250,7 @@ sources. The three oscillator clips share a 587.33 Hz frequency, duration, and n
 can differ when the values cancel. The audio crossfade preserves the sources' own pitch and
 phase, so beat frequencies there are part of the comparison.
 
-Use one period from the middle of each held note. The four render paths are visible together so you can compare exactly what they share.
+Take a cycle from the middle of each held note and try the four ways of blending them in code:
 
 ```diffstatic {data-lang=kotlin}
 import afield.audio.analysis.waveform.WaveformAnalysis
@@ -365,13 +367,14 @@ Unit // The audio-renderer attribute builds this listening asset.
 
 ## 05 · Blend across instruments
 
-The next three clips run an evolving oscillator through the fitted surfaces. Hear flute to
-cello section, cello section to sung vowels, and trumpet to clarinet, each at the midpoint.
+Now let the oscillator read along the fitted surfaces over time. Listen to a blend of flute
+and cello section, cello section and sung vowels, and trumpet and clarinet, each at the midpoint.
 The vowel source is Field's [formant synth](reference/synthesis.md#filters-kt-formantfilter), driven at
 a known pitch. The cello and vowels share a C4 base so the changes in the vowel can be heard
 against a held bowed note.
 
-Change the two names, or switch one side to a sung vowel. Both sides can follow the same C4 base while keeping their relative pitch contours.
+Change the two names, or switch one side to a sung vowel. Give both sides a C4 base pitch
+while keeping the rise and fall of the pitch in each.
 
 ```diffstatic {data-lang=kotlin}
 import afield.audio.analysis.waveform.BakedWaveformMorph
@@ -567,7 +570,8 @@ Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 The cello sample is a unison section. Differences between players can leak into the residual.
-That makes it a useful edge case for a monophonic model.
+This is a good example of why a model that follows a single pitch can leave behind pitched
+sound too.
 
 ### Piano and prepared piano
 
@@ -807,7 +811,8 @@ the cello pitch and borrow what its periodic model left behind. The final clip s
 residual through [`LpcWhiten`](reference/audio.md#lpc-kt-lpcwhiten) first, so its
 broad spectral envelope is reduced. The solo residual is amplified for listening.
 
-Take the difference between the original flute and its periodic part. You can run that difference through LPC before adding it to the bowed cello.
+Toggle `whiten` in the following example to hear what LPC does to the flute’s remainder
+before you add it to the cello.
 
 ```diffstatic {data-lang=kotlin}
 import afield.audio.analysis.waveform.WaveformAnalysis
@@ -879,9 +884,9 @@ tracked periodic signal.
 
 ## 08 · Navigate four recordings
 
-Each corner of the pad represents an instrument. The two coordinates give bilinear weights
-for flute, cello, trumpet, and clarinet. The player under the pad renders a fixed position.
-The listening clip below sweeps continuously around the same four sources on a single note.
+Put four instruments in the corners of a pad. The two coordinates give bilinear weights
+for flute, cello, trumpet and clarinet. The player under the pad renders the sound at one
+position. In the clip below we sweep around the pad on a single note.
 [Give the pad a shared centre](#give-the-pad-a-shared-centre) compares different reference choices.
 
 **Four way path**
@@ -1010,7 +1015,9 @@ bringing the 165 Hz component back with reversed polarity, before returning to t
 shape. The oscillator runs at 165 Hz throughout. Each table is level-matched, and playback
 interpolates between the tables without restarting the note.
 
-Here are the actual control points. Each row at 160 Hz is a new warped cycle. The audio-rate oscillator reads the two surrounding rows at the same phase.
+Edit the shape and stretch control points to change the sweep. The bake makes a new warped
+cycle 160 times a second, and the audio-rate oscillator interpolates between the two
+surrounding cycles at the current phase.
 
 ```diffstatic {data-lang=kotlin}
 import afield.audio.analysis.waveform.PhaseWarp
@@ -1544,10 +1551,11 @@ Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 Both readers use `STAGES`, so one element of each angle-bracket pattern supplies one stage. The
-same voltages read the ordinary grid or the larger one. `shapeRange` crosses 0 and 1, which lets a
-signed weight cancel partials with different levels in the two recordings. `stretchRange` changes
-the strength of the phase map while the pitch and envelope stay convex. The plot shows the
-controls over the first twelve bars. [The MARF guide](marf.md) covers the field clocks.
+same voltages read the ordinary grid or the larger one. Extend `shapeRange` beyond 0 and 1 to
+let a negative weight cancel partials with different levels in the two recordings. `stretchRange`
+changes the strength of the phase map while pitch and envelope continue to blend with
+nonnegative weights. The plot shows the controls over the first twelve bars.
+[The MARF guide](marf.md) covers the field clocks.
 
 ```diffstatic {data-lang=kotlin}
 import afield.audio.analysis.waveform.WaveformAnalysis
@@ -2250,7 +2258,7 @@ Take one clarinet cycle and play the same melody three times. In the first take 
 fixed. In the second take the first, second, and fourth Fourier modes of the phase map run on
 different clocks. The second takes over during the middle repeat and the fourth adds shorter
 changes inside each cycle. The back half of the last repeat returns to the original cycle.
-Both takes share the pitches, note envelopes, bass and gain. The warped rows are matched to
+The two versions share the pitches, note envelopes, bass and gain. The warped rows are matched to
 the original cycle's RMS before bandlimiting.
 
 **Fixed clarinet cycle**
@@ -2781,8 +2789,8 @@ few harmonic magnitudes. It averages the matches for each reference row and adds
 component so the resulting clock can be inverted. Use
 `WaveformRegistrationSettings(timeRadius = 0.0)` to hear proportionally scaled timing. Increase
 `timeRows` when a long recording has short articulations that fall between the timing samples.
-The fit assumes events are in the same order. The distance expresses a particular idea of
-similarity, so a smooth path can still pair different events.
+The fit assumes events are in the same order. The cost function determines what counts as
+similar, so a smooth path can still pair the wrong notes or syllables.
 
 ### Phase correspondence for periodic data
 

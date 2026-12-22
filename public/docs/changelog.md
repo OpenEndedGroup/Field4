@@ -34,7 +34,7 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 *18–19 December 2026*
 
 - **Talking to AI4 out loud**: speak to a box's AI4 chat and hear its replies and choices,
-  through this computer's microphone or the one you sit at. [Voice](voice.md).
+  using the microphone on the Field server or on the computer you’re using. [Voice](voice.md).
 - **TopoSplats**: Gaussian splats fitted to each point's neighbourhood in a 3D projection.
   [Splats fitted to a point cloud's neighbourhoods](geometry_from_disk.md#splats-fitted-to-a-point-clouds-neighbourhoods).
 
@@ -58,7 +58,7 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 *16–17 December 2026*
 
 - **JPEG XL art**: pictures written as the decision trees JPEG XL uses for prediction, decoded
-  in a box from a tree with one leaf upward. [JPEG XL art](jxl_art.md).
+  in a box, starting with a tree with just one leaf. [JPEG XL art](jxl_art.md).
 - **CutTex**: an image rebuilt from a few hundred cut, anisotropic Gaussian kernels fitted by
   Adam. [Sharp pictures from a few hundred kernels](imaging_examples.md#sharp-pictures-from-a-few-hundred-kernels-cuttex).
 - **Coupled walks**: Walk on Spheres for many points at once, with clustered walks that share
@@ -102,7 +102,7 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 *12–13 December 2026*
 
 - **Implicit cloth**: one implicit-Euler step of a cloth posed as a minimisation and solved two
-  ways, by vertex block descent and by Newton-CG, with a drape and a race between them.
+  ways, by vertex block descent and by Newton-CG. Drape a cloth and compare the two solvers.
   [Implicit cloth](physics.md#implicit-cloth-one-step-as-a-minimisation).
 - **State from frame to frame in RectSL**: per-invocation values kept in the box's state block,
   shown with a trails demo. [State from frame to frame](rectsl_cheatsheet.md#state-from-frame-to-frame).
@@ -127,7 +127,7 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 - **Walk on Spheres**: Laplace's equation solved by random walks, drawn one walk at a time, then
   per pixel on the GPU, with a boundary you edit in the drawing layer. [Walk on Spheres](walk_on_spheres.md).
 - **From a mix back to pat**: take a rendered track apart into a Pat pattern, with the cases
-  that work and the ones that fail. [From a mix back to pat](audio_render_analysis.md#from-a-mix-back-to-pat).
+  examples of how far you can get. [From a mix back to pat](audio_render_analysis.md#from-a-mix-back-to-pat).
 - **The 8087 takes a logarithm**: the coprocessor's shift-and-add method, worked through
   beside the emulators. [The 8087 takes a logarithm](manchester_baby.md#the-8087-takes-a-logarithm).
 - The [Map of the docs](docs_map.md) gains a meaning layer that places pages by what they say.
@@ -274,8 +274,9 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 
 - **Overnight routines** get a page in Field: schedules, runners, run logs and progress, a
   mailbox you answer in the margin, and runs you can pick up again. [Overnight Routines](routines.md).
-- **Extended waveform morph scores** with morph and extrapolation sections, performed phrases
-  and shared centres. [Play the blends](waveform_morph.md#play-the-blends),
+- **Extended waveform morph scores**: listen to changes in the shape of a single cycle,
+  take a blend beyond its endpoints, fit two sung phrases to a common clock, or fit several
+  instruments to one shared template. [Play the blends](waveform_morph.md#play-the-blends),
   [Compose a phase map](waveform_morph.md#compose-a-phase-map).
 
 <!-- changelog: 938c9839e5..4f54357b37 -->
@@ -393,7 +394,7 @@ page's address bar now suggests from your [history](web.md#history).
 
 - **User scripts and styles** for `web()` pages.
   [User scripts and styles](web.md#user-scripts-and-styles).
-- **Javascript and Kotlin boxes run inside the page** as a head.
+- **JavaScript and Kotlin boxes run inside a web page**, with the page itself as the head.
   [Javascript boxes inside the page](web.md#javascript-boxes-inside-the-page).
 - **Downloads** from a page go into the document's files.
   [Downloads](web.md#downloads).
@@ -521,7 +522,7 @@ page's address bar now suggests from your [history](web.md#history).
 
 - **Treemaps** made of keyed, morphing FLines, built from paths and drawn with WebGL up to a
   hundred thousand cells. [Treemaps](treemaps.md).
-- **A runaway-watchdog allowance per box**: `watchdog = <seconds>`.
+- **A time limit per box** for the watchdog that stops runaway code: `watchdog = <seconds>`.
   [Running code in a box](running_code.md).
 - Real clicks reach clickable lines in the lines viewer, and pans no longer click.
 
@@ -628,7 +629,7 @@ page's address bar now suggests from your [history](web.md#history).
   [Rasterising with stream kernels](afield_four_graphics.md#stream-kernels).
 - **From a program to a net**, with a small gallery of programs run as interaction nets.
   [From a program to a net](interaction_nets_examples.md#from-a-program-to-a-net).
-- **Closed Rhino Breps mesh closed**: shared edges are stitched. [Rhino files](rhino_files.md).
+- **Meshing closed Rhino Breps** now stitches shared edges to produce closed meshes. [Rhino files](rhino_files.md).
 - Find on the canvas opens in the tab strip's find bar, and completion works inside index
   strings like `foo.bar["pea`. [Completing a path as you type](files_and_paths.md#completing-a-path-as-you-type).
 
@@ -640,7 +641,7 @@ page's address bar now suggests from your [history](web.md#history).
 - **Bundled templates**: a renderer, sky, GPU particles, a RectSL playground, a Shadertoy pass,
   control surfaces, OSCQuery and MQTT, ready to drop in. A box shows the parent it needs until
   you connect it. [Templates that come with Field](templates.md#templates-that-come-with-field).
-- **Text frames** are edited formatted, on the canvas, with a simpler toolbar.
+- **Text frames** can be edited on the canvas with their formatting visible, using a simpler toolbar.
   [Writing on the canvas](text_frames.md).
 - **Completion inside string literals**: paths, computed strings and Rhino layer names.
   [Completing a path as you type](files_and_paths.md#completing-a-path-as-you-type).
@@ -670,7 +671,7 @@ page's address bar now suggests from your [history](web.md#history).
 - **Speech**: `speak()` turns text into a Signal, with word timing.
   [Speech: a box that talks](spectral_examples.md#speech-a-box-that-talks).
 - **Reading Rhino .3dm files** through openNURBS. [Rhino files](rhino_files.md).
-- **Section caps** are path traced with lit caps, and a section can be squared to a measurement.
+- **Section caps** receive lighting in the path tracer, and a section can be squared to a measurement.
   [Measuring and sectioning a solid](three_output.md#measuring-and-sectioning-a-solid).
 - **Matching in 3D**, orthant slots and shape forces for particles.
   [Matching in 3D](optimal_transport.md#matching-in-3d).

@@ -883,11 +883,11 @@ The marking, allocation and page rendering are those described in [Virtual Shado
 
 ## Crosslight Hull shadows
 
-A fixed shadow map spreads its texels over a box around the whole scene, so on a large scene each
-texel is big. Cascaded shadow maps fix that with several boxes of growing size along the view, and
-leave a seam wherever one box hands over to the next. The Crosslight Hull wraps the camera's view in
-a single five-sided hull and renders the sun's depth onto the faces of that hull, so the map follows
-the camera and nothing hands over.
+A fixed shadow map spreads its texels over a box around the whole scene. Make the scene large
+enough and those texels get very big. Cascaded shadow maps use several boxes of growing size
+along the view, leaving a seam where one cascade meets the next. The Crosslight Hull wraps the
+camera’s view in a single five-sided hull and renders depth along the sun’s rays onto its faces.
+The map follows the camera, and the projections meet at the hull’s edges.
 
 Turn it on when you build the renderer:
 
@@ -962,11 +962,10 @@ expect:
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/fabricate-crosslight-atlas.png" alt="the field of pillars lit by the sun, with the packed shadow atlas inset at the bottom right: two or three coloured rectangles side by side, each holding the stretched silhouettes of the pillars and rings seen along the sunlight" source-image="/tmp/docs-fabricate-crosslight-atlas-native.png" wait="60.0" timeout="300" execution="launch" embed=true graphics-context=true name="fabricate-crosslight-atlas" hidden=true fabricate-scene="crosslight-atlas"}
 ```
 
-The side faces are not rendered evenly. Along each one the hull's distance from its apex runs
-from near the camera to the far end, and `crosslightWarp` (on by default) spreads the face's texels
-by that distance the way a perspective camera does, `crosslightKnee` setting how hard. The warp only
-spreads the stretch of the face that some visible point's sunlight actually reaches, so a face that
-light reaches only near its far end is left even. Because a caster and the points it shades meet a
+To give the shadows near us more detail, `crosslightWarp` (on by default) distributes the texels
+along each side face as a perspective camera would. `crosslightKnee` controls the strength of
+this effect. The warp only redistributes texels over the part of the face reached by rays from
+visible points. A face that those rays reach only near its far end is left even. Because a caster and the points it shades meet a
 face at one spot, any remapping of that face keeps them on the same texel.
 
 Below, from a level camera with the sun high behind it, over the same 2048 × 1024 texels: the plain
@@ -992,9 +991,9 @@ expect:
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/fabricate-crosslight-comparison.png" alt="three views from just above the floor across the field of pillars, the sun high behind the camera. The two nearest pillar shadows on the floor in the foreground are blurred in the plain shadow map, visibly stepped along their edges with the even-faced hull, and clean-edged with the warped hull" source-image="/tmp/docs-fabricate-crosslight-comparison-native.png" wait="60.0" timeout="300" execution="launch" embed=true graphics-context=true name="fabricate-crosslight-comparison" hidden=true fabricate-scene="crosslight-comparison"}
 ```
 
-And the reason to want it: the sun low over the field, every pillar and ring throwing a shadow
-tens of metres long, all from one map. Light this low grazes the floor, so this shot raises
-`crosslightBias` to 0.1 m; at the default 0.02 m the floor shadows itself in bands.
+Bring the sun down low over the field and every pillar and ring throws a shadow tens of
+metres long, drawn from the same map. Here `crosslightBias` is raised to 0.1 m because light
+this low grazes the floor. At the default 0.02 m the floor shadows itself in bands.
 
 <!--
 FIELD_TEST
@@ -1018,8 +1017,8 @@ The method is FirstFinal Studio's
 design warps the whole hull into a cube where the sun becomes a point light, so even receivers that
 share a ray of sunlight get their own texels. Here the projection runs along the light in world
 space and only the side faces are remapped, so the gain is confined to ground that a side face
-carries. With the sun ahead of the camera, light near the camera often leaves through the far end
-and gets no help. No code or figures were taken from the explainer. The classes are
+carries. With the sun ahead of the camera, rays from points near the camera often reach the far face,
+where the texels are evenly spaced. No code or figures were taken from the explainer. The classes are
 [`FabricateCrosslightShadows`](reference/renderers.md) and `CrosslightHull`, whose geometry has a
 CPU test (`CrosslightHullTest`).
 
