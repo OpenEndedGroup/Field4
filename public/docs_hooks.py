@@ -4424,16 +4424,25 @@ KOTLIN_STRING_OR_COMMENT_RE = re.compile(
     r'(?P<string>"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*")|//[^\n]*|/\*[\s\S]*?\*/'
 )
 STRING_TEMPLATE_RE = re.compile(r'\$\{[^}"]*|\$\w+')
+BOX_DECLARATION_RE = re.compile(r"\b(?:va[lr]|fun|class|object)\s+(\w+)|\bprop<[^>\n]*>\((\w+)\)")
 IMPORT_PACKAGE_RE = re.compile(r"^[ \t]*import[ \t]+(?:\w+\.)*", re.M)
 
 
 def kotlin_names_only(code: str) -> str:
     """`code` without the words that are not references: comments, string text (its `$name` and
-    `${...}` templates stay) and the `import a.b.` before an imported name."""
+    `${...}` templates stay), the `import a.b.` before an imported name, and names the code declares
+    itself. A box's own `val rates` is not the library's `rates`, unless the box calls it too, as in
+    `val canvas = canvas()`."""
     def replacement(match: re.Match[str]) -> str:
         return f" {' '.join(STRING_TEMPLATE_RE.findall(match.group('string') or ''))} "
 
-    return IMPORT_PACKAGE_RE.sub("", KOTLIN_STRING_OR_COMMENT_RE.sub(replacement, code))
+    code = IMPORT_PACKAGE_RE.sub("", KOTLIN_STRING_OR_COMMENT_RE.sub(replacement, code))
+    declared = {name for pair in BOX_DECLARATION_RE.findall(code) for name in pair if name}
+    uses = BOX_DECLARATION_RE.sub(" ", code)
+    return IDENTIFIER_RE.sub(
+        lambda name: "" if name.group() in declared and not re.match(r"\s*[({]", uses[name.end():name.end() + 2]) else name.group(),
+        uses,
+    )
 
 
 def transcript_box_code(text: str) -> str:

@@ -89,6 +89,8 @@ operations:
           import a.proseHelper.Thing
           // proseHelper in a comment, and /* proseHelper */
           val url = "https://proseHelper/${templateHelper(1)}"
+          val ownName = 2; println(ownName)
+          val calledToo = calledToo()
           boxHelper()
   - execute: { box: x, code: "inlineHelper()" }
   - edit: { box: x, property: code, from: "proseHelper", to: "editHelper()" }
@@ -100,7 +102,8 @@ class TranscriptBoxCodeTests(unittest.TestCase):
     def test_only_what_the_code_names_is_kept(self):
         code = docs_hooks.kotlin_names_only(docs_hooks.transcript_box_code(TRANSCRIPT))
         names = set(docs_hooks.IDENTIFIER_RE.findall(code))
-        self.assertLessEqual({"Thing", "templateHelper", "boxHelper", "inlineHelper", "editHelper"}, names)
+        self.assertLessEqual({"Thing", "templateHelper", "boxHelper", "inlineHelper", "editHelper", "calledToo"}, names)
+        self.assertNotIn("ownName", names)
         self.assertNotIn("proseHelper", names)
 
 

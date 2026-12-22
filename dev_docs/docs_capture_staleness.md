@@ -71,11 +71,79 @@ The capture digest currently includes:
 - the docs-hook script version and fixed runner-source digest;
 - declared bulk-gallery scene inputs;
 - referenced macro/transcript contents;
-- directly attributable source references found in fence code.
+- directly attributable source references found in fence code;
+- the same attribution over the box code of the fence's `transcript=` / `macro-file=`, or of its
+  `source-box=`, plus that source box's sidecar files.
 
 This gives incremental builds useful direct-source coverage, but it is not a complete dependency
 graph. An `always` build bypasses the cache for captures it can run; protected profiles and
 component-owned captures still require their own supported environments.
+
+### Source reached through a transcript
+
+A capture whose boxes live in a transcript usually has a fence of one comment line. `setup_source_files`
+in `public/docs_hooks.py` parses the transcript, takes the code its boxes and operations run, and maps
+the names in it to source files with the rule a fence's own code uses: a name counts only if one
+file declares it. `kotlin_names_only` first drops what is not a reference: comments, string text,
+import package paths, and names the box declares itself. Shader properties are skipped, because the
+index is Kotlin only.
+
+The result is its own cache key, `setupRefsDigest`. A cache written before 2026-12-22 has no such key
+and adopts it once without a capture; its `sourceRefsDigest` is still compared, so an edit to source the
+fence names itself is recaptured in the same build.
+
+### A checkout with no cache
+
+`public/.field-docs-runner-cache.json` is untracked, so a new worktree starts without one and
+incremental mode adopts each committed asset as current. Until 2026-12-22 it did so even when the
+branch had already edited the source. That is how `gpu-rd-gallery.png` stayed old on 2026-12-21: the
+cache was created 77 seconds after the edit was committed, and the fence already reached the edited
+file, by a name in its comment.
+
+`edited_since_capture` now asks git before adopting. If a file the fence reaches (its own names, the
+page's `capture-sources`, its transcript) differs from the merge base with `main`, and the branch has
+not recaptured the asset since, the asset is captured. The log names the file:
+
+```text
+Field docs runner not adopting …/fline_measure.png: this branch edited …/FLineMeasure.kt (through …/fline_measure.yaml) after it was captured
+```
+
+`FIELD_DOCS_SOURCE_REFS=off` turns both checks off.
+
+### Measuring it
+
+```sh
+uv run --project . --group docs python tools/docs_capture_audit.py --plan \
+  --touched src/jvmMain/kotlin/afield/geometry/path/FLineMeasure.kt
+```
+
+lists the fences an edit would recapture, without a JVM, and marks those reached `(through …)` a
+transcript. On 2026-12-22, over all 2,287 runner fences, page `capture-sources` included:
+
+| | before | after |
+| --- | ---: | ---: |
+| fences reaching at least one source file | 2,244 | 2,244 |
+| files per fence, mean / max | 6.34 / 53 | 7.39 / 53 |
+| the 371 transcript fences: files per fence, mean / max | 3.64 / 23 | 10.07 / 38 |
+| transcript fences reaching nothing except `DocumentToTranscript.kt` | 53 | 6 |
+| fences recaptured by an edit to `alife_reaction_diffusion_gpu.kt` | 8 | 9 |
+
+The first row does not move because every transcript fence already "reached" `DocumentToTranscript.kt`:
+the fence's code carries a comment with the transcript's path, and `transcripts` is a symbol in that
+file. The fourth row is the one to watch. 313 fences reach files they did not before.
+
+### What it still misses
+
+- **A name declared in more than one file** is dropped (3,671 of 24,131 names). 1,081 fences call at
+  least one function declared in exactly two files.
+- **Helpers one call deeper.** Following names one file further takes the mean from about 7 files a
+  fence to about 110, so this stays with `capture-sources` and `docs_capture_audit.py`.
+- **Resource files.** 1,340 fences reach a Kotlin file that names a `.glsl`, `.js`, `.html` or `.css`
+  file under `src/`; an edit to the resource alone is not seen.
+- **Names that coincide.** `println`, `toInt` or `maxOf` in a box count as Field's own function of
+  that name when one file declares it, which costs needless recaptures.
+- **A fence edited before a worktree's first build.** With no cache there is nothing to compare the
+  fence's code or options with, and the committed asset is adopted. Use `always --page`.
 
 ## Two-run determinism audit
 
@@ -189,7 +257,8 @@ movies. Future video changes should pass the same two-run decoded-frame gate bef
 
 ## Pages that depend on source their fences do not name
 
-The per-fence digest hashes the source files whose symbols a fence's code names directly. A figure
+The per-fence digest hashes the source files whose symbols a fence's code, or its transcript's box
+code, names directly. A figure
 that changes when some other file changes — a helper reached through another call, a bridge in a
 different package — needs the page to say so:
 
