@@ -138,6 +138,21 @@ class AiSessionTreeTest {
         assertTrue(AiSessionTree.branches(box).contains("**current**"))
     }
 
+    /** The Branches panel moves by state id, to a tip or to a point partway along a branch. */
+    @Test fun anySavedStateCanBecomeCurrentAndTheRestSurvive() {
+        val box = Box("tree-switch-state")
+        val first = say(box, "one", "a")!!
+        val second = say(box, "two", "b")!!
+        assertEquals(turn("one", "a").trim(), AiSessionTree.switchToState(box, first).markdown.trim())
+        assertEquals(first, AiSessionTree.load(box).head())
+        assertTrue(second in AiSessionTree.load(box).nodes(), "the later turn is kept")
+
+        assertTrue("two" in AiSessionTree.switchToState(box, second).markdown)
+        assertTrue("two" in AiBoxConversation.read(box))
+        assertFailsWith<IllegalArgumentException> { AiSessionTree.switchToState(box, "missing") }
+        assertEquals(second, AiSessionTree.load(box).head(), "a refused move changes nothing")
+    }
+
     @Test fun branchStatesFollowRewindsAndBranchSwitches() {
         val box = Box("tree-branch-state")
         fun sayWith(user: String, before: String, after: String) {

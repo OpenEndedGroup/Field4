@@ -1,0 +1,40 @@
+const delay = ms => new Promise(r => setTimeout(r, ms));
+const check = (c, text) => { if (!c) throw new Error(text); };
+const until = async (fn, text) => { for (let i = 0; i < 100; i++) { if (fn()) return; await delay(50); } throw new Error(text); };
+const content = document.querySelector('.ai-chat-content');
+content.style.width = '900px'; content.style.height = '800px';
+content.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
+const root = content.querySelector('.ai-chat-window');
+const messages = () => root.querySelector('.ai-chat-messages').textContent;
+const nodes = () => [...root.querySelectorAll('.state-tree-node')];
+const node = text => nodes().find(n => n.textContent.includes(text));
+const resume = () => [...root.querySelectorAll('.state-tree-actions button')].find(b => b.textContent === 'Continue from here');
+await until(() => messages().includes('taller'), 'chat restores');
+await delay(300);
+check(root.querySelector('.state-tree-toolbar').hidden, 'an ordinary chat keeps its toolbar row free');
+
+root.querySelector('.ai-chat-actions-toggle').click();
+const item = [...document.querySelectorAll('.ai-chat-actions-menu button')].find(b => b.textContent === 'Branches');
+check(item && item.offsetHeight > 0, 'the menu offers Branches');
+item.click();
+await until(() => nodes().length === 3, 'both branches are drawn');
+check(!root.querySelector('.state-tree-browser').hidden, 'the panel is open');
+check(node('taller').textContent.includes('current'), 'the current point is marked');
+
+const moveTo = async (text, gone) => {
+    node(text).click();
+    await until(() => !resume().disabled, `${text} can be continued`);
+    resume().click();
+    await until(() => messages().includes(text) && !messages().includes(gone), `the chat shows ${text}`);
+    await until(() => node(text)?.textContent.includes('current'), `${text} is current`);
+    check(nodes().length === 3, 'no branch was lost');
+};
+node('taller').click();
+await until(() => root.querySelector('.state-tree-detail').textContent.includes('taller'), 'detail loads');
+check(resume().disabled, 'the current point cannot be continued');
+await moveTo('wider', 'taller');
+await moveTo('taller', 'wider');
+await moveTo('circle', 'taller');
+await moveTo('wider', 'taller');
+node('wider').scrollIntoView({block: 'nearest'});
+return {ok: true, branches: 2, switches: 4};

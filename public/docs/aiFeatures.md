@@ -134,7 +134,8 @@ outcome when it finishes. No model request is made while it waits. See
 When a document registers a `stateTree` provider or an extension uses `branchState`,
 **States** appears at the top of AI4 chat to browse its histories and saved conversation
 branches. Saved extension snapshots also keep the browser available after reopening.
-Ordinary chat history alone does not show this control. Select a node to inspect it.
+In an ordinary chat, open the same browser from **Branches** in the ☰ menu beside the message box.
+Select a node to inspect it.
 The current position has a cyan circle and a **current** label; selecting another node only browses it.
 
 Choose **Reference in chat** to add the selected state to your draft. AI4 can then retrieve its
@@ -147,8 +148,9 @@ page are labelled.
 
 Conversation nodes show their recorded extension snapshot identities. They do not
 claim to be complete document backups. Providers explain their own coverage, such
-as a retained undo chain or checked source revisions. This browser does not restore
-states or merge them.
+as a retained undo chain or checked source revisions. This browser does not merge
+states. In the chat's own conversation, **Continue from here** moves the chat to the
+selected state ([Going back](#going-back)); other histories are for reading.
 
 AI4 and external agents share four tools:
 
@@ -165,8 +167,8 @@ ambiguous names require the exact IDs returned by the list tool. References from
 the browser already carry those IDs. No operation silently chooses among duplicates.
 
 Conversation forks are saved empty children that inherit the transcript, memory
-and registered snapshots. Continue one through the existing `/branches` and
-`/branch <number>` commands, which retain the existing restoration/conflict rules.
+and registered snapshots. Continue one with **Continue from here**, or with
+`/branches` and `/branch <number>`; both follow the same restoration and conflict rules.
 A `SourceStudy` fork copies the saved source into a named child revision without
 compilation or changes to live source or `HEAD`. Creating a branch does not activate
 it. These are provider-specific histories, not complete document forks.
@@ -211,8 +213,13 @@ belongs to the box's run and is replaced when re-run.
 Hover over one of your messages and two buttons appear. **rewind** takes the
 conversation back to just before that message; **edit** does the same and puts
 the message back in the input, so you can change it and send it again. Nothing
-is thrown away: the turns after that point stay as a branch. `/branches` lists
-the branches and `/branch 1` switches to one.
+is thrown away: the turns after that point stay as a branch.
+
+To see the branches, open the ☰ menu beside the message box and choose
+**Branches**. The conversation is drawn as a graph with the current point marked.
+Select any point to read it, then **Continue from here** to make it the current
+conversation; the branch you leave is kept, so you can come back the same way.
+From the keyboard, `/branches` lists the branches and `/branch 1` switches to one.
 
 If the turns you rewound changed the document, Field asks whether to undo those
 changes too. It undoes the box edits those turns made, and only those, and
