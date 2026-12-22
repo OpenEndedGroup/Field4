@@ -306,7 +306,8 @@ internal class Ai4RuntimeToolProviders(
             errors = errors,
             visualCheckAttached = visualAttached,
             visualCheckMessage = visualMessage,
-            visualDataUrl = visualDataUrl
+            visualDataUrl = visualDataUrl,
+            boxName = boxLabel(target)
         )
     }
 

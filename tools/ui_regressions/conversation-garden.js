@@ -20,6 +20,10 @@ try {
     const gardenToggle = button('Back to chat');
     const panel = root.querySelector('.conversation-garden');
     await wait(() => panel.textContent.includes('short trail'), 'structured conversation loads');
+    const attached = panel.querySelector('.garden-human img');
+    check(attached?.alt === 'attachment', 'an attached screenshot is drawn as an image');
+    await wait(() => attached.naturalWidth > 0, 'the attached image decodes');
+    check(!panel.textContent.includes('base64'), 'no image data is shown as text');
     const readingFonts = await document.fonts.load('300 11px "Iosevka Web"');
     await document.fonts.ready;
     check(readingFonts.length > 0, 'Field Iosevka loads for reading');
