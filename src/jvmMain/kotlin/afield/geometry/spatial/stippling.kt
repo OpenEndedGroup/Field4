@@ -116,6 +116,14 @@ import kotlin.random.Random
  * density, and each stretch gets one point. Every region the curve covers then starts with its exact
  * share, and the same measurement after relaxing is 0.028.
  *
+ * # When the image should choose the count
+ *
+ * Lloyd keeps the count it is given. [PlanePoints] is the other relaxation: points repel within a
+ * spacing field `h(x)` and a support measure inserts and fuses until the count matches it, the
+ * same engine ([PointRelaxation]) that puts points on implicit surfaces in
+ * `afield.geometry.mesh.SurfacePoints`. [stippleAdaptive] stipples with it, from [imageSpacing],
+ * and can hand the result to [Stippler] (`initialPoints`) for a Lloyd polish.
+ *
  * Theory predicts a different density: the *optimal* centroidal tessellation of a density `ρ` in 2-D
  * has point density `ρ^(1/2)`. Lloyd iteration from a weighted start does not travel there. On a
  * field half at brightness 1 and half at 0.5 the bright/dim count ratio stays at 2 through hundreds of
@@ -222,6 +230,9 @@ fun stipplesToImg(points: List<Vec2>, width: Int, height: Int, radius: Double = 
  * @param threads fork-join workers to split rows and columns across; small images run on one
  * @param supersample relax on a raster this many times finer than the image; 0 picks it, see
  *   [Stippler.supersample]
+ * @param initialPoints start from these [count] points instead of the Hilbert-curve sample, for
+ *   instance to Lloyd-polish points whose count [PlanePoints] chose ([stippleAdaptive] does that).
+ *   Points outside the image are clamped into it.
  */
 class Stippler(
     image: Img,
@@ -233,6 +244,7 @@ class Stippler(
     val seed: Int = 1,
     threads: Int = Runtime.getRuntime().availableProcessors(),
     supersample: Int = 0,
+    initialPoints: List<Vec2>? = null,
 ) {
     /** The image's width in pixels; points have `x` in `0..width`. */
     val width = image.width
@@ -340,8 +352,16 @@ class Stippler(
         }
         require(total > 0.0) { "the image has no ${if (invert) "darkness" else "brightness"} to stipple" }
         totalDensity = total
-        // One point per equal share of the density along the curve, jittered within its share.
-        for (i in 0 until count) placeAt(i, (i + rng.nextDouble()) * total / count)
+        if (initialPoints != null) {
+            require(initialPoints.size == count) { "initialPoints has ${initialPoints.size} points, count is $count" }
+            for (i in 0 until count) {
+                xs[i] = initialPoints[i].x.coerceIn(0f, width.toFloat())
+                ys[i] = initialPoints[i].y.coerceIn(0f, height.toFloat())
+            }
+        } else {
+            // One point per equal share of the density along the curve, jittered within its share.
+            for (i in 0 until count) placeAt(i, (i + rng.nextDouble()) * total / count)
+        }
     }
 
     /** The points as values, in pixel coordinates. Allocates a fresh list; see [xs] / [ys] to avoid it. */

@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-22T01:03:13.410Z",
+  "documentName": "one_point_relaxation",
+  "outputs": [
+    {
+      "uid": "opr_stipple",
+      "channel": "stipple(3000)",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 372,
+      "height": 278,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "opr_stipple",
+      "channel": "adaptive: 3251 dots",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 372,
+      "height": 278,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "opr_stipple",
+      "channel": "lighter print: 1562 dots",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 372,
+      "height": 278,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "opr_morph",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 480,
+      "height": 380,
+      "path": "outputs/3.html"
+    }
+  ]
+}

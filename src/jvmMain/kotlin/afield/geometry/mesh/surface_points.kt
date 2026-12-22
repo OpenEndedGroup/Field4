@@ -4,6 +4,8 @@ package afield.geometry.mesh
 
 import afield.geometry.path.FLine
 import afield.geometry.spatial.AxisAlignedBoundingBox3D
+import afield.geometry.spatial.PointConstraint
+import afield.geometry.spatial.PointRelaxation
 import afield.graphics.render.color
 import afield.graphics.render.pointSize
 import afield.graphics.render.pointed
@@ -11,9 +13,6 @@ import afield.graphics.render.stroked
 import afield.math.linalg.Vec4
 import afield.math.linalg.Vec3
 import kotlin.math.abs
-import kotlin.math.floor
-import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.sqrt
 import kotlin.random.Random
 
@@ -29,6 +28,10 @@ import kotlin.random.Random
  * kernel-weighted neighbour count compared with what a hexagonal packing at spacing `h` would
  * give, removes points where there are too many and inserts them where there are too few, so
  * the count converges to about `∫ dA / (0.866 h²)` without being told.
+ *
+ * The relaxation itself is [PointRelaxation], shared with the plane version
+ * [afield.geometry.spatial.PlanePoints]; this class supplies the surface constraint (Newton
+ * projection, gradient normal) and the seeding, and exposes the shared engine as [relaxation].
  *
  * ```kotlin
  * val torus = sdfTorus(1.0, 0.4)
@@ -64,26 +67,68 @@ class SurfacePoints(
     val maxAdaptPasses: Int = 30,
 ) {
     private val rng = Random(seed)
-    private var xs = DoubleArray(0)
-    private var ys = DoubleArray(0)
-    private var zs = DoubleArray(0)
-    private var hs = DoubleArray(0)
-    private var n = 0
     private val probe = Vec3()
     private val g = DoubleArray(3)
-    private val projected = DoubleArray(3)
-    private var cell = 1.0
-    private val buckets = HashMap<Long, IntArrayList>()
+
+    /** Newton projection onto the zero set inside [bounds]; the normal is the field's gradient. */
+    private val surface = object : PointConstraint {
+        override fun project(x: Double, y: Double, z: Double, scale: Double, out: DoubleArray): Boolean {
+            var px = x
+            var py = y
+            var pz = z
+            val e = (scale * 0.01).coerceIn(1e-4, 1e-2)
+            for (k in 0 until 8) {
+                val v = f(px, py, pz)
+                if (abs(v) < scale * PROJECTION_TOLERANCE) {
+                    out[0] = px
+                    out[1] = py
+                    out[2] = pz
+                    return inside(px, py, pz)
+                }
+                grad(px, py, pz, e)
+                val gg = g[0] * g[0] + g[1] * g[1] + g[2] * g[2]
+                if (gg < 1e-20) return false
+                var s = v / gg
+                // A Newton step longer than the spacing is leaving the neighbourhood, not converging.
+                val len = abs(s) * sqrt(gg)
+                if (len > scale) s *= scale / len
+                px -= s * g[0]
+                py -= s * g[1]
+                pz -= s * g[2]
+            }
+            val v = f(px, py, pz)
+            out[0] = px
+            out[1] = py
+            out[2] = pz
+            return abs(v) < scale * PROJECTION_TOLERANCE * 10 && inside(px, py, pz)
+        }
+
+        override fun normal(x: Double, y: Double, z: Double, scale: Double, out: DoubleArray) {
+            grad(x, y, z, (scale * 0.01).coerceIn(1e-4, 1e-2))
+            val l = sqrt(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]).coerceAtLeast(1e-20)
+            out[0] = g[0] / l
+            out[1] = g[1] / l
+            out[2] = g[2] / l
+        }
+    }
+
+    /** The shared relaxation (repulsion, projection, insert/fuse) this class seeds and reads out. */
+    val relaxation = PointRelaxation(
+        surface,
+        { x, y, z -> spacing(probe.set(x.toFloat(), y.toFloat(), z.toFloat())) },
+        rng,
+        adaptEvery,
+        maxAdaptPasses,
+    )
 
     /** Steps taken so far. */
-    var iterations = 0
-        private set
+    val iterations: Int get() = relaxation.iterations
 
     /** The point count after each step, starting with the seeded count. */
-    val countHistory = ArrayList<Int>()
+    val countHistory: List<Int> get() = relaxation.countHistory
 
     /** The largest tangential move of each step, in units of the local spacing. */
-    val moveHistory = ArrayList<Double>()
+    val moveHistory: List<Double> get() = relaxation.moveHistory
 
     /** The count a hexagonal packing at [spacing] would give, from the seeding march. */
     val predictedCount: Int
@@ -94,13 +139,16 @@ class SurfacePoints(
      * swaps them, which puts a fresh point a full move from rest every [adaptEvery] steps and keeps
      * the largest move from ever falling. Freezing the count lets the motion decay.
      */
-    var adapting = true
-        private set
-    private var quietPasses = 0
-    private var adaptPasses = 0
+    val adapting: Boolean get() = relaxation.adapting
 
     /** How many points there are now. */
-    val count: Int get() = n
+    val count: Int get() = relaxation.count
+
+    private val n: Int get() = relaxation.count
+    private val xs: DoubleArray get() = relaxation.xs
+    private val ys: DoubleArray get() = relaxation.ys
+    private val zs: DoubleArray get() = relaxation.zs
+    private val hs: DoubleArray get() = relaxation.hs
 
     init {
         val mesh = marchingCubes(field, bounds, 40)
@@ -130,7 +178,7 @@ class SurfacePoints(
                 (p[3 * a + 2] + p[3 * b + 2] + p[3 * d + 2]) / 3f,
             )
             val h = spacing(c).coerceAtLeast(1e-6)
-            weights[t] = area / (HEX_AREA * h * h)
+            weights[t] = area / (PointRelaxation.HEX_AREA * h * h)
             total += weights[t]
         }
         predictedCount = total.toInt()
@@ -142,9 +190,8 @@ class SurfacePoints(
             acc += weights[t]
             cumulative[t] = acc
         }
-        ensureCapacity(want)
         var tries = 0
-        while (n < want && tries < want * 4) {
+        while (relaxation.count < want && tries < want * 4) {
             tries++
             val r = rng.nextDouble() * acc
             var lo = 0
@@ -166,18 +213,9 @@ class SurfacePoints(
             val x = p[3 * a] + u * (p[3 * b] - p[3 * a]) + v * (p[3 * d] - p[3 * a])
             val y = p[3 * a + 1] + u * (p[3 * b + 1] - p[3 * a + 1]) + v * (p[3 * d + 1] - p[3 * a + 1])
             val z = p[3 * a + 2] + u * (p[3 * b + 2] - p[3 * a + 2]) + v * (p[3 * d + 2] - p[3 * a + 2])
-            addProjected(x, y, z)
+            relaxation.add(x.toDouble(), y.toDouble(), z.toDouble())
         }
-        countHistory.add(n)
-    }
-
-    private fun ensureCapacity(k: Int) {
-        if (k <= xs.size) return
-        val size = max(k, xs.size * 2)
-        xs = xs.copyOf(size)
-        ys = ys.copyOf(size)
-        zs = zs.copyOf(size)
-        hs = hs.copyOf(size)
+        relaxation.markSeeded()
     }
 
     private fun f(x: Double, y: Double, z: Double): Double =
@@ -189,269 +227,20 @@ class SurfacePoints(
         g[2] = (f(x, y, z + e) - f(x, y, z - e)) / (2 * e)
     }
 
-    /** Newton steps along the gradient onto the zero set; false when it does not get there. */
-    private fun project(x0: Double, y0: Double, z0: Double, scale: Double): Boolean {
-        var x = x0
-        var y = y0
-        var z = z0
-        val e = (scale * 0.01).coerceIn(1e-4, 1e-2)
-        for (k in 0 until 8) {
-            val v = f(x, y, z)
-            if (abs(v) < scale * PROJECTION_TOLERANCE) {
-                projected[0] = x
-                projected[1] = y
-                projected[2] = z
-                return inside(x, y, z)
-            }
-            grad(x, y, z, e)
-            val gg = g[0] * g[0] + g[1] * g[1] + g[2] * g[2]
-            if (gg < 1e-20) return false
-            var s = v / gg
-            // A Newton step longer than the spacing is leaving the neighbourhood, not converging.
-            val len = abs(s) * sqrt(gg)
-            if (len > scale) s *= scale / len
-            x -= s * g[0]
-            y -= s * g[1]
-            z -= s * g[2]
-        }
-        val v = f(x, y, z)
-        projected[0] = x
-        projected[1] = y
-        projected[2] = z
-        return abs(v) < scale * PROJECTION_TOLERANCE * 10 && inside(x, y, z)
-    }
-
     private fun inside(x: Double, y: Double, z: Double) =
         x >= bounds.min.x && y >= bounds.min.y && z >= bounds.min.z &&
             x <= bounds.max.x && y <= bounds.max.y && z <= bounds.max.z
-
-    private fun spacingAt(x: Double, y: Double, z: Double): Double =
-        spacing(probe.set(x.toFloat(), y.toFloat(), z.toFloat())).coerceAtLeast(1e-6)
-
-    private fun addProjected(x: Double, y: Double, z: Double): Boolean {
-        val h0 = spacingAt(x, y, z)
-        if (!project(x, y, z, h0)) return false
-        ensureCapacity(n + 1)
-        xs[n] = projected[0]
-        ys[n] = projected[1]
-        zs[n] = projected[2]
-        hs[n] = spacingAt(projected[0], projected[1], projected[2])
-        n++
-        return true
-    }
-
-    // --- neighbour grid -------------------------------------------------------------------
-
-
-    private fun key(i: Int, j: Int, k: Int): Long =
-        ((i + 0x100000).toLong() shl 42) or ((j + 0x100000).toLong() shl 21) or (k + 0x100000).toLong()
-
-    private fun rebuildGrid() {
-        var hMax = 1e-6
-        for (i in 0 until n) hMax = max(hMax, hs[i])
-        cell = hMax * SUPPORT
-        buckets.values.forEach { it.size = 0 }
-        for (i in 0 until n) {
-            buckets.getOrPut(key(cellOf(xs[i]), cellOf(ys[i]), cellOf(zs[i]))) { IntArrayList() }.add(i)
-        }
-    }
-
-    private fun cellOf(v: Double) = floor(v / cell).toInt()
-
-    private inline fun forNeighbours(i: Int, block: (j: Int, dx: Double, dy: Double, dz: Double, r2: Double) -> Unit) {
-        val ci = cellOf(xs[i])
-        val cj = cellOf(ys[i])
-        val ck = cellOf(zs[i])
-        for (a in -1..1) for (b in -1..1) for (c in -1..1) {
-            val list = buckets[key(ci + a, cj + b, ck + c)] ?: continue
-            for (m in 0 until list.size) {
-                val j = list.data[m]
-                if (j == i) continue
-                val dx = xs[i] - xs[j]
-                val dy = ys[i] - ys[j]
-                val dz = zs[i] - zs[j]
-                val r2 = dx * dx + dy * dy + dz * dz
-                if (r2 < cell * cell) block(j, dx, dy, dz, r2)
-            }
-        }
-    }
-
-    // --- one frame --------------------------------------------------------------------------
 
     /**
      * One frame: repel in the tangent plane, project back, and every [adaptEvery] steps insert
      * and fuse. Returns the largest move as a fraction of the local spacing, which falls towards
      * zero as the points settle; it jumps when the count changes.
      */
-    fun step(): Double {
-        rebuildGrid()
-        val nx = DoubleArray(n)
-        val ny = DoubleArray(n)
-        val nz = DoubleArray(n)
-        val mx = DoubleArray(n)
-        val my = DoubleArray(n)
-        val mz = DoubleArray(n)
-        for (i in 0 until n) {
-            grad(xs[i], ys[i], zs[i], (hs[i] * 0.01).coerceIn(1e-4, 1e-2))
-            val l = sqrt(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]).coerceAtLeast(1e-20)
-            nx[i] = g[0] / l
-            ny[i] = g[1] / l
-            nz[i] = g[2] / l
-            var fx = 0.0
-            var fy = 0.0
-            var fz = 0.0
-            forNeighbours(i) { j, dx, dy, dz, r2 ->
-                val hij = 0.5 * (hs[i] + hs[j])
-                val reach = hij * SUPPORT
-                if (r2 < reach * reach && r2 > 0) {
-                    val r = sqrt(r2)
-                    val t = r / reach
-                    // Strongest at contact. A kernel whose force vanishes at t = 0, such as the
-                    // derivative of (1 − t²)², lets two points sit on top of each other and act
-                    // as one, and a relaxation with it collapses into pairs.
-                    val w = (1 - t) * (1 - t)
-                    fx += w * dx / r
-                    fy += w * dy / r
-                    fz += w * dz / r
-                }
-            }
-            val dot = fx * nx[i] + fy * ny[i] + fz * nz[i]
-            fx -= dot * nx[i]
-            fy -= dot * ny[i]
-            fz -= dot * nz[i]
-            mx[i] = fx * hs[i] * STEP
-            my[i] = fy * hs[i] * STEP
-            mz[i] = fz * hs[i] * STEP
-            val len = sqrt(mx[i] * mx[i] + my[i] * my[i] + mz[i] * mz[i])
-            val cap = hs[i] * MAX_MOVE
-            if (len > cap) {
-                mx[i] *= cap / len
-                my[i] *= cap / len
-                mz[i] *= cap / len
-            }
-        }
-        var worst = 0.0
-        val keep = BooleanArray(n) { true }
-        for (i in 0 until n) {
-            val h = hs[i]
-            if (project(xs[i] + mx[i], ys[i] + my[i], zs[i] + mz[i], h)) {
-                val dx = projected[0] - xs[i]
-                val dy = projected[1] - ys[i]
-                val dz = projected[2] - zs[i]
-                worst = max(worst, sqrt(dx * dx + dy * dy + dz * dz) / h)
-                xs[i] = projected[0]
-                ys[i] = projected[1]
-                zs[i] = projected[2]
-                hs[i] = spacingAt(xs[i], ys[i], zs[i])
-            } else {
-                keep[i] = false
-            }
-        }
-        compact(keep)
-        iterations++
-        if (adapting && adaptEvery > 0 && iterations % adaptEvery == 0) adapt(nx, ny, nz)
-        moveHistory.add(worst)
-        countHistory.add(n)
-        return worst
-    }
-
-    private fun compact(keep: BooleanArray) {
-        var w = 0
-        for (i in 0 until n) {
-            if (!keep[i]) continue
-            xs[w] = xs[i]
-            ys[w] = ys[i]
-            zs[w] = zs[i]
-            hs[w] = hs[i]
-            w++
-        }
-        n = w
-    }
-
-    /** The kernel-weighted neighbour count of point [i], the local support measure. */
-    private fun support(i: Int): Double {
-        var s = 1.0
-        forNeighbours(i) { j, _, _, _, r2 ->
-            val reach = 0.5 * (hs[i] + hs[j]) * SUPPORT
-            if (r2 < reach * reach) {
-                val t2 = r2 / (reach * reach)
-                s += (1 - t2) * (1 - t2)
-            }
-        }
-        return s
-    }
-
-    private fun adapt(nx: DoubleArray, ny: DoubleArray, nz: DoubleArray) {
-        rebuildGrid()
-        val count0 = n
-        // The normals were taken before this step's move; points moved a fraction of h, so
-        // they are still good enough to pick a tangent direction for an insertion.
-        val rho = DoubleArray(count0) { support(it) }
-        val keep = BooleanArray(count0) { true }
-        val touched = BooleanArray(count0)
-        val budget = max(1, (count0 * ADAPT_FRACTION).toInt())
-        var fused = 0
-        val order = (0 until count0).sortedByDescending { rho[it] }
-        for (i in order) {
-            if (fused >= budget || rho[i] < IDEAL_SUPPORT * FUSE_ABOVE) break
-            if (touched[i]) continue
-            keep[i] = false
-            touched[i] = true
-            forNeighbours(i) { j, _, _, _, _ -> touched[j] = true }
-            fused++
-        }
-        val adds = ArrayList<DoubleArray>()
-        for (i in order.asReversed()) {
-            if (adds.size >= budget || rho[i] > IDEAL_SUPPORT * INSERT_BELOW) break
-            if (touched[i] || !keep[i]) continue
-            // Insert one spacing away from the centroid of the neighbours, in the tangent plane.
-            var cx = 0.0
-            var cy = 0.0
-            var cz = 0.0
-            forNeighbours(i) { j, dx, dy, dz, _ ->
-                touched[j] = true
-                cx -= dx
-                cy -= dy
-                cz -= dz
-            }
-            var dx = -cx
-            var dy = -cy
-            var dz = -cz
-            val dn = dx * nx[i] + dy * ny[i] + dz * nz[i]
-            dx -= dn * nx[i]
-            dy -= dn * ny[i]
-            dz -= dn * nz[i]
-            var l = sqrt(dx * dx + dy * dy + dz * dz)
-            if (l < 1e-9 * hs[i]) {
-                // No preferred side: a random tangent direction.
-                val rx = rng.nextDouble() - 0.5
-                val ry = rng.nextDouble() - 0.5
-                val rz = rng.nextDouble() - 0.5
-                val rn = rx * nx[i] + ry * ny[i] + rz * nz[i]
-                dx = rx - rn * nx[i]
-                dy = ry - rn * ny[i]
-                dz = rz - rn * nz[i]
-                l = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-12)
-            }
-            touched[i] = true
-            val s = hs[i] / l
-            adds.add(doubleArrayOf(xs[i] + dx * s, ys[i] + dy * s, zs[i] + dz * s))
-        }
-        compact(keep)
-        for (a in adds) addProjected(a[0], a[1], a[2])
-        if (fused + adds.size <= max(1, count0 / 100)) quietPasses++ else quietPasses = 0
-        adaptPasses++
-        if (quietPasses >= 3 || adaptPasses >= maxAdaptPasses) adapting = false
-    }
+    fun step(): Double = relaxation.step()
 
     /** [step] until the largest move falls below [tolerance] (and the count has held still), or [iterations] run out. */
     fun relax(iterations: Int = 100, tolerance: Double = 0.0): SurfacePoints {
-        repeat(iterations) {
-            val move = step()
-            if (move < tolerance && countHistory.size > 2 * max(1, adaptEvery) &&
-                countHistory.takeLast(2 * max(1, adaptEvery)).distinct().size == 1
-            ) return this
-        }
+        relaxation.relax(iterations, tolerance)
         return this
     }
 
@@ -461,10 +250,12 @@ class SurfacePoints(
     fun positions(): List<Vec3> = List(n) { Vec3(xs[it].toFloat(), ys[it].toFloat(), zs[it].toFloat()) }
 
     /** The unit outward normal at each point, from the field's gradient. */
-    fun normals(): List<Vec3> = List(n) {
-        grad(xs[it], ys[it], zs[it], (hs[it] * 0.01).coerceIn(1e-4, 1e-2))
-        val l = sqrt(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]).coerceAtLeast(1e-20)
-        Vec3((g[0] / l).toFloat(), (g[1] / l).toFloat(), (g[2] / l).toFloat())
+    fun normals(): List<Vec3> {
+        val out = DoubleArray(3)
+        return List(n) {
+            surface.normal(xs[it], ys[it], zs[it], hs[it], out)
+            Vec3(out[0].toFloat(), out[1].toFloat(), out[2].toFloat())
+        }
     }
 
     /** The spacing field's value at each point. */
@@ -477,14 +268,7 @@ class SurfacePoints(
      * Each point's nearest-neighbour distance divided by the spacing it wants. 1 everywhere is a
      * perfect packing; the spread of these is the regularity, their mean whether the count is right.
      */
-    fun spacingRatios(): DoubleArray {
-        rebuildGrid()
-        return DoubleArray(n) { i ->
-            var best = Double.MAX_VALUE
-            forNeighbours(i) { _, _, _, _, r2 -> best = min(best, r2) }
-            if (best == Double.MAX_VALUE) Double.NaN else sqrt(best) / hs[i]
-        }
-    }
+    fun spacingRatios(): DoubleArray = relaxation.spacingRatios()
 
     /** Count, mean and spread of [spacingRatios], worst residual: one line for a print. */
     fun summary(): String {
@@ -537,33 +321,12 @@ class SurfacePoints(
         return lines.filter { it.nodes.isNotEmpty() }
     }
 
-    private class IntArrayList {
-        var data = IntArray(8)
-        var size = 0
-        fun add(v: Int) {
-            if (size == data.size) data = data.copyOf(size * 2)
-            data[size++] = v
-        }
-    }
 
     private companion object {
-        /** Area of one point's cell in a hexagonal packing at unit spacing, √3/2. */
-        const val HEX_AREA = 0.8660254037844386
-
-        /** Kernel reach in units of spacing; the second hexagonal ring (√3 h) is inside it. */
-        const val SUPPORT = 2.0
-
-        /** [support] of a hexagonal packing at exactly spacing h: 1 + 6·(1 − ¼)² + 6·(1 − ¾)². */
-        const val IDEAL_SUPPORT = 1.0 + 6 * 0.5625 + 6 * 0.0625
-
-        const val FUSE_ABOVE = 1.1
-        const val INSERT_BELOW = 0.9
-        const val ADAPT_FRACTION = 0.05
-        const val STEP = 0.25
-        const val MAX_MOVE = 0.25
         const val PROJECTION_TOLERANCE = 1e-4
     }
 }
+
 
 /**
  * A spacing field that shrinks where [field]'s zero set bends: `h = 1 / (sharpness · κ)`

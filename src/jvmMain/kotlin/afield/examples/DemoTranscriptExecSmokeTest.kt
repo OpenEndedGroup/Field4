@@ -355,6 +355,10 @@ object DemoTranscriptExecSmokeTest {
         // for 90 real runloop frames. Both draw through stipplesToImg -> showImg (a PNG into display),
         // so no Window and no Renderer.
         "stippling",
+        // Two CPU boxes: one executed (stipple against stippleAdaptive, drawn with stipplesToImg ->
+        // showImg), one launched `loop { }` morphing SurfacePoints between a torus and a SolidSL cube
+        // through matchPointsExact, given 120 frames of three(...) output.
+        "one_point_relaxation",
         // A photograph to a printable solid, across four families that do not import one another:
         // DepthAnything (ONNX) for monocular depth, the imaging family to normalise it, reliefMesh to
         // close it into something with a volume, and Manifold for the Boolean. EXECUTE rather than
