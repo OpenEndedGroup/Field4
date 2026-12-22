@@ -135,13 +135,13 @@ extra arguments:
 
 | CLI | Model | Effort |
 | --- | --- | --- |
-| Claude Code (`claude`) | `claude-opus-5-5`, ... | `low` to `max` |
+| Claude Code (`claude`) | `claude-opus-5-6`, ... | `low` to `max` |
 | Codex (`codex`) | `gpt-6.1-sol`, ... | `low` to `xhigh` (`max` runs as `xhigh`) |
 | Pi (`pi`) | Pi's `provider/id`, such as `openai/gpt-6.1-sol` (`pi --list-models`) | `off` to `max` (`--thinking`) |
 | Field AI4 (`field`) | none: it runs on the registration chosen for **AI4 chat** | none |
 
 Register the same CLI more than once to keep two settings at hand: `claude` and
-`claude-opus-5-5`, or `pi` and `pi-sol-high`. A routine that suggests a model and effort uses
+`claude-opus-5-6`, or `pi` and `pi-sol-high`. A routine that suggests a model and effort uses
 them when the registration it runs on names none.
 
 Here is the form for a Pi registration that runs OpenAI's `gpt-6.1-sol` through Pi at high

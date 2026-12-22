@@ -334,7 +334,7 @@ def cli_registration(regs: dict, cli: str, model: str = "", effort: str = "") ->
         if reg.get("cli") == cli and reg.get("model", "") == model and reg.get("effort", "") == effort \
                 and not reg.get("args"):
             return name
-    # `claude-opus-5-5`, not `claude-claude-opus-5-5`; `codex-gpt-6.1-sol-high`; `pi-high`.
+    # `claude-opus-5-6`, not `claude-claude-opus-5-6`; `codex-gpt-6.1-sol-high`; `pi-high`.
     head = model if model.lower().startswith(cli + "-") else "-".join(p for p in (cli, model) if p)
     name = "-".join(part for part in (head, effort) if part).lower()
     name = stem = re.sub(r"[^a-z0-9._-]+", "-", name)[:44].strip("-")
