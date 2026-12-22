@@ -230,13 +230,17 @@ controlGroup("controls") {
 }
 
 fun phoneCenter(frame: String, selector: String): Pair<Double, Double> {
-    val at = ui.eval(
-        """
+    val at =
+        ui.eval(
+                """
         const frame = document.getElementById("$frame")
         const node = frame.contentDocument.querySelector(`$selector`)
         const f = frame.getBoundingClientRect(), r = node.getBoundingClientRect()
         return (f.left + r.left + r.width / 2) + "," + (f.top + r.top + r.height / 2)""".trimIndent(),
-    ).toString().trim('"').split(",")
+            )
+            .toString()
+            .trim('"')
+            .split(",")
     return at[0].toDouble() to at[1].toDouble()
 }
 fun phoneTap(frame: String, selector: String) {
@@ -244,7 +248,8 @@ fun phoneTap(frame: String, selector: String) {
     ui.clickAt(x, y)
     ui.pause(800)
 }
-fun phoneEval(frame: String, body: String) = ui.eval("const doc = document.getElementById(\"$frame\").contentDocument\n$body").toString()
+fun phoneEval(frame: String, body: String) =
+    ui.eval("const doc = document.getElementById(\"$frame\").contentDocument\n$body").toString()
 
 ui.eval(
     """
@@ -279,7 +284,11 @@ fun holdLabel() {
     ui.pause(400)
 }
 // A favorite left from an earlier capture in this browser: hold once to clear it first.
-if (phoneEval(frame, "return String(doc.querySelector('.phone-control').classList.contains('favorite'))").contains("true")) holdLabel()
+if (
+    phoneEval(frame, "return String(doc.querySelector('.phone-control').classList.contains('favorite'))")
+        .contains("true")
+)
+    holdLabel()
 holdLabel()
 // At 390 px the bottom bar scrolls sideways; swipe it to bring Lock into view, as a thumb would.
 val (barX, barY) = phoneCenter(frame, ".page-tabs")
@@ -299,13 +308,17 @@ The **Bookmarks** tab with a shortcut saved for the current box, above the canva
 display("main", "<div style='padding:12px;font:15px system-ui'>bookmarked from the phone</div>")
 
 fun phoneCenter(frame: String, selector: String): Pair<Double, Double> {
-    val at = ui.eval(
-        """
+    val at =
+        ui.eval(
+                """
         const frame = document.getElementById("$frame")
         const node = frame.contentDocument.querySelector(`$selector`)
         const f = frame.getBoundingClientRect(), r = node.getBoundingClientRect()
         return (f.left + r.left + r.width / 2) + "," + (f.top + r.top + r.height / 2)""".trimIndent(),
-    ).toString().trim('"').split(",")
+            )
+            .toString()
+            .trim('"')
+            .split(",")
     return at[0].toDouble() to at[1].toDouble()
 }
 fun phoneTap(frame: String, selector: String) {
@@ -313,7 +326,8 @@ fun phoneTap(frame: String, selector: String) {
     ui.clickAt(x, y)
     ui.pause(800)
 }
-fun phoneEval(frame: String, body: String) = ui.eval("const doc = document.getElementById(\"$frame\").contentDocument\n$body").toString()
+fun phoneEval(frame: String, body: String) =
+    ui.eval("const doc = document.getElementById(\"$frame\").contentDocument\n$body").toString()
 
 ui.eval(
     """
