@@ -4711,6 +4711,31 @@
         "public/docs/assets/agent_transcripts/one_cotangent_laplacian/metadata.edn": "2ee6f1f67a3aa1ef7911496cd56fe57c14a196d8f1d7ed28563743382336e9e3"
       }
     },
+    "assets/agent_transcripts/one_point_relaxation/metadata.edn": {
+      "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
+      "capturedAt": "2026-12-22T01:03:13.410Z",
+      "channels": 4,
+      "file": "assets/web_publications/one_point_relaxation/document/metadata.edn",
+      "files": {
+        "assets/web_publications/one_point_relaxation/document/metadata.edn": "83b8be411df6aa0e1fa17433083143f5e1cd59cdee19f107320824c93b791ad0",
+        "assets/web_publications/one_point_relaxation/document/outputs.json": "c2a22f4e19ed1e9b6a2b6010c322b6cac0a67e0cff2d28a19280e247ef7ed11a",
+        "assets/web_publications/one_point_relaxation/outputs/0.html": "80b72d8bd71bc6e4009c2c41054dee1bf5bd2206d786006af6f0ddcc9e4bf72d",
+        "assets/web_publications/one_point_relaxation/outputs/1.html": "9c535642e0dd5aaf4441bdeca4b478597bec3c33bb8178b4fe827f292b5bcd75",
+        "assets/web_publications/one_point_relaxation/outputs/2.html": "6f97fcebd1e9569dd7889d53020a02b70b314524bbb778c058244dae6a48e1a3",
+        "assets/web_publications/one_point_relaxation/outputs/3.html": "38e246bcc1ad1ebd1fc3510af48f83372591590077622545b6b77d28a963cee7"
+      },
+      "kinds": [
+        "three"
+      ],
+      "outputs": "assets/web_publications/one_point_relaxation/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/one_point_relaxation.yaml": "6abe3a138d931510f1d280fd18ec0013b1da6ea3fdc051d4a0e63c0ffcf9475e",
+        "public/docs/assets/agent_transcripts/one_point_relaxation/guides/stipple_transport.md": "85e504122fad4d8cfb7b347c56976cd6b9f0dd41fe3bdf555887764dee8f5983",
+        "public/docs/assets/agent_transcripts/one_point_relaxation/metadata.edn": "9fd038b72f6efb967eca8540b5b0fe43441af90d32eb9a37f5ebf75f8514c1e5",
+        "public/docs/assets/agent_transcripts/one_point_relaxation/opr_morph_code_.kt": "74fb95dfc34bbb4ea9fec0a6cc49e76b3879bd12df3f3d2ae1766634fb6a2be1",
+        "public/docs/assets/agent_transcripts/one_point_relaxation/opr_stipple_code_.kt": "2ae4276dd05b66ddaf20d15efd29d712deffdb5cc6f649592b4a38371b4b71e3"
+      }
+    },
     "assets/agent_transcripts/open_dlss_nr/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:14:39.530Z",
