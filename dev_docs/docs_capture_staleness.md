@@ -108,7 +108,11 @@ not recaptured the asset since, the asset is captured. The log names the file:
 Field docs runner not adopting …/fline_measure.png: this branch edited …/FLineMeasure.kt (through …/fline_measure.yaml) after it was captured
 ```
 
-`FIELD_DOCS_SOURCE_REFS=off` turns both checks off.
+This makes the first incremental build in a new worktree expensive when the branch has edited a widely
+used file. Of the 2,287 runner fences, an edit to `outputs.kt` reaches 745, to `boxImports.kt` 684 and
+to `FLine.kt` 366. Run the `--plan` command below first to see the count for your own edit. If the edit
+cannot change the figures, build with `FIELD_DOCS_SOURCE_REFS=off`, which turns both checks off, and
+recapture any page you are unsure of with `always --page`.
 
 ### Measuring it
 
