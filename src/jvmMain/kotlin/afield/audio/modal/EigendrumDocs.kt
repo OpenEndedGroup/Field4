@@ -70,7 +70,7 @@ object EigendrumDocs {
     // The sixth mode alone, held, taken past a mode of its own symmetry in [sweep] seconds, and held.
     private fun nearMiss(sweep: Double): FloatArray {
         var pose = ovals.at(0.15, 0.2)
-        val drum = ModalDrum(pose, fundamental = 220.0, alpha = 0.4, beta = 0.02)
+        val drum = ModalDrum(pose, fundamental = 220.0, alpha = 0.4, beta = 0.02, pickupX = -0.65, pickupY = 0.0)
         drum.ring(5)
         return drum.record(3.5, SR) { t ->
             val u = 0.15 + 0.13 * ((t - 0.5) / sweep).coerceIn(0.0, 1.0)

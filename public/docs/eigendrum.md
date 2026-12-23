@@ -513,12 +513,15 @@ import afield.audio.modal.*
 // Two modes of the same symmetry come within a third of a semitone and part again.
 val family = DrumFamily(-0.3..0.3, -0.3..0.3, uSamples = 13, vSamples = 13) { u, v -> PolarShape.of(u, v) }
 
-// Ring the lower of the two alone, bend the drum past the place in `sweep` seconds, and let it ring on.
-// Across is time and up is pitch. Each line is a mode, thick where the sound is.
+/*
+Ring the lower of the two alone, bend the drum past the place in `sweep` seconds, and let it ring on.
+The pickup sits where both modes move about equally. Across is time and up is pitch. Each line is a
+mode, thick when it holds the energy.
+*/
 val out = ArrayList<FLine>()
 for ((panel, sweep) in [2.0, 0.02].withIndex()) {
     var pose = family.at(0.15, 0.2)
-    val drum = ModalDrum(pose, fundamental = 220.0, alpha = 0.4, beta = 0.02)
+    val drum = ModalDrum(pose, fundamental = 220.0, alpha = 0.4, beta = 0.02, pickupX = -0.65, pickupY = 0.0)
     drum.ring(5)
     var next = 0.0
     var energy = [0.0]
