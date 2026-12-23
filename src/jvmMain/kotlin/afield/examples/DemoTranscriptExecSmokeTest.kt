@@ -690,6 +690,12 @@ object DemoTranscriptExecSmokeTest {
         // mesh_examples.md's "Points on a surface": SurfacePoints relaxed on two tori and a SolidSL
         // part, drawn through three { lines(...) } and showChart. CPU only.
         "implicit_surface_points",
+        // keyframer_examples.md's "One mode, every kind of code": blend plans and FLine curves. CPU only.
+        "keyframer_code_blend_modes",
+        // optimal_transport.md's exact matching: stipples, matchPointsExact and a showImage loop. CPU only.
+        "optimal_transport_exact",
+        // walk_on_spheres.md's coupled walks: heatmaps, a chart and two loops. CPU only.
+        "walk_on_spheres_coupled",
         // eigendrum.md's starting point: FEM drum modes (afield.audio.modal) drawn through lines()
         // and played through WAV players; the drawing box falls back to a polar curve. CPU only.
         "eigendrum",
