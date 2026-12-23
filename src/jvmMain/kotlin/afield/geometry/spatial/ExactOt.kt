@@ -472,17 +472,17 @@ object ExactOt {
         private val left = ArrayList<Int>()
         private val right = ArrayList<Int>()
         private val boxes = ArrayList<DoubleArray>()
-        lateinit var minWeight: DoubleArray
-        lateinit var loA: IntArray
-        lateinit var hiA: IntArray
-        lateinit var leftA: IntArray
-        lateinit var rightA: IntArray
 
         init {
             build(0, n)
-            loA = lo.toIntArray(); hiA = hi.toIntArray(); leftA = left.toIntArray(); rightA = right.toIntArray()
-            minWeight = DoubleArray(loA.size)
         }
+
+        // Initialised after the build above, which fills the lists these copy.
+        val loA = lo.toIntArray()
+        val hiA = hi.toIntArray()
+        val leftA = left.toIntArray()
+        val rightA = right.toIntArray()
+        val minWeight = DoubleArray(loA.size)
 
         private fun build(s: Int, e: Int): Int {
             val node = lo.size
