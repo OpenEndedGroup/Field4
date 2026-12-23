@@ -5038,7 +5038,8 @@ against. [`GpuProbe`](reference/graphics.md#gpuprobe-kt-gpuprobe)
 provides [`stage`](reference/graphics.md#gpuprobe-kt--gpuprobe--stage-2),
 [`arm`](reference/graphics.md#gpuprobe-kt--gpuprobe--arm) and
 [`verdict`](reference/graphics.md#gpuprobe-kt--gpuprobe--verdict). Change `sweepPairs` in the
-chain box and relaunch to see how more or fewer pressure sweeps affect the measured residual.
+chain box (two Jacobi sweeps per pair) and relaunch. Compare the maximum divergence left after
+projection in the printed table.
 
 Registered `COMPILE_ONLY` — box 1 opens a window — so what CI holds is that all four box bodies
 still compile against Field's real K2 import set. The numbers are asserted separately, by the
