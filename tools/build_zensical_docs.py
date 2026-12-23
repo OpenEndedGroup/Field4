@@ -591,6 +591,8 @@ NATIVE_PREREQUISITES: dict[str, tuple[Any, str]] = {
     ),
 }
 
+# A cold `import manim` takes 12 s on a quiet machine and passed 30 s under overnight load (2026-12-18, 12-20).
+PYTHON_PREREQUISITE_TIMEOUT_SECONDS = 180
 PYTHON_PREREQUISITE_GROUPS = {"manim": "manim", "torch": "track", "transformers": "track"}
 
 REQUIRES_ATTR_RE = re.compile(r'(?m)^```\w*_?runner\b[^\n]*?\brequires="([^"]*)"')
@@ -695,7 +697,7 @@ def check_native_prerequisites(
                 try:
                     result = subprocess.run([str(python[0]), "-c",
                         "import importlib, sys; importlib.import_module(sys.argv[1])", module],
-                        capture_output=True, text=True, timeout=30, check=False)
+                        capture_output=True, text=True, timeout=PYTHON_PREREQUISITE_TIMEOUT_SECONDS, check=False)
                     if result.returncode == 0:
                         continue
                     detail = (result.stderr or result.stdout).strip()[-2000:]
