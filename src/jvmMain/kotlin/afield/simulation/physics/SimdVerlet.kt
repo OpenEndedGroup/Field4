@@ -219,6 +219,14 @@ class SimdVerlet(
         constraintEdits.remove(name)
     }
 
+    /**
+     * Another engine's share of the frame, run by [step] between integration and
+     * [positionProjections]. [SimdVerletDyn4jBridge] sets it for the length of its own step, so that
+     * colliders, bending and tearing all see particles where the rigid bodies have left them. It is
+     * null for every other caller.
+     */
+    internal var coupledStep: ((state: State3, dt: Float) -> Unit)? = null
+
     /** Set once this simulation has reported a non-finite position, so it says so once. */
     @Volatile
     var diverged: Boolean = false
@@ -244,10 +252,12 @@ class SimdVerlet(
     }
 
     /**
-     * The two post-integration stages, in their fixed order: every [positionProjections] pass,
-     * then every [constraintEdits] pass. Both [step] overloads end here.
+     * The post-integration stages, in their fixed order: [coupledStep] if a bridge has set one,
+     * every [positionProjections] pass, then every [constraintEdits] pass. Both [step] overloads
+     * end here.
      */
     private fun runPostIntegration(dt: Float) {
+        coupledStep?.invoke(state, dt)
         if (positionProjections.isNotEmpty()) {
             for (projection in positionProjections.values) {
                 projection(state, dt)
@@ -523,6 +533,12 @@ class SimdVerlet(
 
         private var pendingRemovals = IntArray(16)
         private var pendingRemovalCount = 0
+
+        /**
+         * Told of every compaction, for whatever keeps particle indices of its own. The array gives
+         * each old index's new one, or `-1` for a particle that was removed.
+         */
+        internal val renumberings = ArrayList<(remap: IntArray) -> Unit>()
         internal var forceGenerators: Array<MapOfGenerators<ForceContext, Unit>> =
             Array(limit) { MapOfGenerators() }
         internal var forceContexts: Array<ForceContext>
@@ -779,6 +795,7 @@ class SimdVerlet(
             constraints?.remapNeighbors(remap, newSize)
             size = newSize
             pendingRemovalCount = 0
+            for (follow in renumberings) follow(remap)
         }
 
         fun applyQueuedRemovalsSwap(constraints: DirectedConstraints4? = null) {
@@ -832,6 +849,7 @@ class SimdVerlet(
             constraints?.remapNeighbors(remap, newSize)
             size = newSize
             pendingRemovalCount = 0
+            for (follow in renumberings) follow(remap)
         }
 
         private fun ensureRemovalCapacity(minCapacity: Int) {
