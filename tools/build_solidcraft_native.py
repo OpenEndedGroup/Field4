@@ -50,10 +50,13 @@ def main() -> None:
                          "rustup default stable).")
     if not SOURCE.exists():
         SOURCE.parent.mkdir(parents=True, exist_ok=True)
-        run("git", "clone", "--filter=blob:none", "--no-checkout", UPSTREAM, str(SOURCE))
+        # Only the pinned commit: a clone of the whole history took 1h43m and then failed (2026-12-20);
+        # the depth-1 fetch below takes under a minute.
+        run("git", "init", "--quiet", str(SOURCE))
+        run("git", "remote", "add", "origin", UPSTREAM, cwd=SOURCE)
     actual = subprocess.run(["git", "rev-parse", "-q", "--verify", "HEAD"], cwd=SOURCE, text=True, capture_output=True).stdout.strip()
     if actual != REVISION:
-        # An older pin (or a fresh --no-checkout clone): move it to this one. The checkout is
+        # An older pin (or a fresh, empty repository): move it to this one. The checkout is
         # build output; only local edits to tracked upstream files would stop it. Cargo.lock is
         # not one: building the staged bridge adds it to the workspace lockfile.
         checked_out = run("git", "ls-files", cwd=SOURCE) != ""
