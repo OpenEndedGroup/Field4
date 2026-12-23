@@ -642,7 +642,7 @@ same axes, clocks, and link lengths. The second machine connects the same joints
 order. Their traces differ because rotating around one axis changes the direction of the next.
 The faint lines show the tip paths over the same interval of time.
 
-```diffstatic_runner {data-lang=kotlin video="assets/spectral_geometry/rotation-order.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" restart-target="false" wait="4.0" duration="10" fps="24" timeout="240" padding="10" embed=true name="rotation-order" alt="Two machines with three articulated joints. Connecting the same joints in reverse order gives a different spatial tip path."}
+```diffstatic_runner {data-lang=kotlin video="assets/spectral_geometry/rotation-order.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" restart-target="false" wait="1.2" duration="10" fps="24" timeout="240" padding="10" embed=true name="rotation-order" alt="Two machines with three articulated joints. Connecting the same joints in reverse order gives a different spatial tip path."}
 :::static
 import afield.geometry.spectral.PhaseClock
 import kotlin.math.sin
@@ -718,7 +718,7 @@ Watch the hub and the moving joint on the right. The first link turns one way an
 turns the other way. Both machines use the same clock, and their bright tips stay in step
 around the same tilted ellipse. Each link starts where the previous one ends.
 
-```diffstatic_runner {data-lang=kotlin video="assets/spectral_geometry/two-circles.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" restart-target="false" wait="4.0" duration="10" fps="24" timeout="240" padding="10" embed=true name="two-circles" alt="An elliptical oscillator beside two linked circles turning in opposite directions. The white tips follow the same ellipse in step."}
+```diffstatic_runner {data-lang=kotlin video="assets/spectral_geometry/two-circles.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" restart-target="false" wait="1.2" duration="10" fps="24" timeout="240" padding="10" embed=true name="two-circles" alt="An elliptical oscillator beside two linked circles turning in opposite directions. The white tips follow the same ellipse in step."}
 :::static
 import afield.geometry.spectral.EllipseHarmonic
 import afield.geometry.spectral.EpicycleGeometry
@@ -1183,13 +1183,14 @@ room than the tube needs, so ripples that are round on the sphere come back as n
 ear. The outline stays close to the scan, while the curvature, which depends on second derivatives, swings
 between red and blue.
 
-Zixi Yi and Gary P. T. Choi study this sensitivity in
-[Conditioning-Aware Surface Parameterization for Finite Spectral Geometry](https://arxiv.org/abs/2612.22991).
-They measure how much the curvatures of a finite harmonic surface change when the input is nudged,
-and show that angle and area distortion do not in general settle the answer. Their method picks a degree
-that is accurate enough, then slides the points over the sphere at that degree to lower the
-sensitivity. In their tests that last step is a fine adjustment, with a median gain under 1% for each kind
-of starting map. `areaWeight` is a different and much coarser control: it only trades angle for area.
+Zixi Yi and Gary P. T. Choi study a related question in
+[Conditioning-Aware Surface Parameterization for Finite Spectral Geometry](https://arxiv.org/abs/2612.22991):
+how much the curvatures of a finite harmonic surface, and its Laplace–Beltrami vector, change when the
+input is nudged. They show that angle and area distortion do not in general settle the answer. Their
+method picks a degree that is accurate enough, then slides the points over the sphere at that degree to
+lower the sensitivity. In their tests that last step helped in 114 of 117 cases on nudges it had not been
+tuned on. The gain is small: on the nudges it was tuned on, the median is under 1% for each kind of
+starting map. `areaWeight` is a different and much coarser control: it only trades angle for area.
 
 To try other settings, launch **Whole Bunny** in the **spectral-geometry** template. Lower **Degree** to 8 to see
 what survives, then move **Area step** from one end to the other.
