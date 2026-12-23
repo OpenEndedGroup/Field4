@@ -46,7 +46,7 @@ import kotlin.math.sqrt
  * # Why a grid
  *
  * The waves have a bound of their own, the sum of their amplitudes, but it grows as the square root
- * of their number: about eleven standard deviations for 64 waves, where the field is hardly ever past
+ * of their number: about ten standard deviations for 64 waves, where the field is hardly ever past
  * four. The interpolant is far easier to bound. Within a cell it never leaves the range of the eight
  * corner values, and no component of its gradient exceeds the largest difference along an edge
  * divided by the spacing. Taken over a tile of 8³ cells, those give the interval and slope that

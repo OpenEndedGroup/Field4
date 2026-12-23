@@ -6137,6 +6137,19 @@ compared at the same budget rather than at whatever each had happened to accumul
 
 [Open →](offline.html?file=assets/agent_transcripts/path_tracing_emitters/metadata.edn)
 
+### rough_solids
+
+**A solid whose surface is random: smooth clay, rough stone, loose sand.** A SolidSL knob with
+Gaussian-process noise on its surface, traced on the GPU, from
+[A rough surface](solid_notation.md#a-rough-surface). *Clay, stone, sand* has sliders for the noise's length
+scale and amplitude, and a checkbox that switches from one surface to the average over all of them. *Four
+length scales* sets both kinds of picture side by side, and *the GPU against the CPU* checks one against
+the other. The last two run when you launch them.
+
+![A knob at four length scales, as one surface and as the average of 256](assets/solid_notation/rough_sweep.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/rough_solids/metadata.edn)
+
 ### path_tracing_medium
 
 **Shafts of light through haze.** Two boxes: a renderer, and a slatted strip light over a hazed room
