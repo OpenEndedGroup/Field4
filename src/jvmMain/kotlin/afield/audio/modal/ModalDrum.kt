@@ -3,6 +3,9 @@
  * [ModeSet]: a meshed drum's [DrumModes] or a spring network's [GraphModes]. Box code returns it (it is a [Signal]) and calls [ModalDrum.strike] or
  * [ModalDrum.retune] from anywhere; those only post requests, and the audio thread applies them
  * at the top of its next block, so the oscillator state stays owned by the audio thread.
+ *
+ * Given the [DrumPose]s of a [DrumFamily], the voice also knows how the modes of one shape turn into
+ * those of the next, and carries what is ringing across by that instead of by position in the list.
  */
 package afield.audio.modal
 
@@ -10,6 +13,7 @@ import afield.audio.synth.Signal
 import afield.audio.synth.SynthContext
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.abs
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -27,7 +31,10 @@ import kotlin.math.sin
  *   sample-accurately on the audio thread.
  * @param morph if not empty, a sequence of shapes (same mode count) the drum glides through, one
  *   pass every [morphPeriod] seconds and back: frequencies are interpolated between neighbours on
- *   the audio thread, so the pitch of every ringing mode bends as the outline changes.
+ *   the audio thread, so the pitch of every ringing mode bends as the outline changes. Neighbours
+ *   are matched mode k to mode k, so to follow each mode through a crossing pass a [DrumFamily.path].
+ * @param pickupX where on the unit disk behind a [DrumFamily] the drum is heard, with [pickupY]: a
+ *   mode is loud there if the skin moves there. Other mode sets are heard as the plain sum of their modes.
  */
 class ModalDrum @JvmOverloads constructor(
     modes: ModeSet,
@@ -40,16 +47,29 @@ class ModalDrum @JvmOverloads constructor(
     val autoY: Double = 0.0,
     morph: List<ModeSet> = emptyList(),
     val morphPeriod: Double = 4.0,
+    val pickupX: Double = 0.45,
+    val pickupY: Double = 0.3,
 ) : Signal() {
-    private class Bank(val modes: ModeSet, val ratio: DoubleArray, val auto: DoubleArray?)
+    private class Bank(val modes: ModeSet, val ratio: DoubleArray, val auto: DoubleArray?, val hear: DoubleArray) {
+        val pose = modes as? DrumPose
+    }
+
+    private class Hit(val amplitudes: DoubleArray, val bank: Bank)
 
     private val pending = AtomicReference(bankOf(modes))
-    private val strikes = ConcurrentLinkedQueue<DoubleArray>()
+    private val strikes = ConcurrentLinkedQueue<Hit>()
+
+    /** The bank the audio thread last played (written by it), which [morph] moves along the list. */
+    @Volatile
     private var bank: Bank? = null
     private var re = DoubleArray(0)
     private var im = DoubleArray(0)
     private val morphBanks: List<Bank> = morph.map { bankOf(it) }
     private var morphFrame = 0L
+
+    // Where the last block of a DrumPose ended, so the next one ramps on from there.
+    private var ratioNow = DoubleArray(0)
+    private var hearNow = DoubleArray(0)
     private var sinceAuto = Long.MAX_VALUE / 2
 
     init {
@@ -75,80 +95,136 @@ class ModalDrum @JvmOverloads constructor(
         private set
 
     /** The modes currently sounding (the latest retune, once the audio thread has taken it). */
-    val modes: ModeSet get() = pending.get().modes
+    val modes: ModeSet get() = playing().modes
+
+    private fun playing(): Bank = (if (morphBanks.size > 1) bank else null) ?: pending.get()
 
     /** Strike the drum at (x, y) with a mallet of [radius]; applied at the start of the next block. */
     @JvmOverloads
     fun strike(x: Double, y: Double, radius: Double = 0.03, velocity: Double = 1.0) {
         // strikeShape divides out the mallet's own mass, so aᵢ ≈ φᵢ(x, y) whatever the radius
-        val a = pending.get().modes.strikeShape(x, y, radius)
+        val b = playing()
+        val a = b.modes.strikeShape(x, y, radius)
         for (i in a.indices) a[i] *= velocity
-        strikes.add(a)
+        strikes.add(Hit(a, b))
     }
 
-    /** Swap in new modes (a changed shape); ringing modes keep their energy and change pitch. */
+    /**
+     * Swap in new modes (a changed shape); ringing modes keep their energy and change pitch. Between
+     * two [DrumPose]s of one family the head keeps its displacement: where modes have changed places
+     * or mixed, their oscillators do too.
+     */
     fun retune(newModes: ModeSet) {
         pending.set(bankOf(newModes))
     }
 
     // built on the caller's thread, so the audio thread never projects a strike itself
-    private fun bankOf(m: ModeSet) = Bank(m, m.ratios(), if (every > 0) m.strikeShape(autoX, autoY, 0.03) else null)
+    private fun bankOf(m: ModeSet): Bank {
+        val ratio = m.ratios()
+        return Bank(
+            m, ratio,
+            if (every > 0) m.strikeShape(autoX, autoY, 0.03) else null,
+            (m as? DrumPose)?.pickup(pickupX, pickupY) ?: DoubleArray(ratio.size) { 1.0 },
+        )
+    }
+
+    /** [a], one value per mode of [from], as values per mode of [to]: the same motion of the head. */
+    private fun carry(a: DoubleArray, from: DrumPose, to: DrumPose): DoubleArray {
+        val n = a.size
+        val inFrame = DoubleArray(n)
+        for (k in 0 until n) for (i in 0 until n) inFrame[i] += from.turn[k][i] * a[k]
+        return DoubleArray(n) { k -> var s = 0.0; for (i in 0 until n) s += to.turn[k][i] * inFrame[i]; s }
+    }
+
+    private fun related(a: Bank?, b: Bank): Boolean = a?.pose != null && a.pose.family === b.pose?.family
+
+    /** Move the ringing state from the bank playing now onto [next]. */
+    private fun adopt(next: Bank) {
+        val old = bank
+        if (old === next) return
+        if (related(old, next)) {
+            val from = old!!.pose!!; val to = next.pose!!
+            re = carry(re, from, to); im = carry(im, from, to); hearNow = carry(hearNow, from, to)
+            // A mode that is a mix of old ones starts from the mean of their pitches.
+            ratioNow = DoubleArray(ratioNow.size) { k ->
+                var s = 0.0
+                for (q in ratioNow.indices) s += to.overlap(k, from, q).let { it * it } * ratioNow[q]
+                s
+            }
+        } else {
+            val n = next.ratio.size
+            if (re.size != n) { re = re.copyOf(n); im = im.copyOf(n) }
+            ratioNow = next.ratio.copyOf(); hearNow = next.hear.copyOf()
+        }
+        bank = next
+    }
 
     override fun generate(output: FloatArray, numFrames: Int, ctx: SynthContext) {
-        val b = pending.get()
-        if (b !== bank) {
-            val n = b.ratio.size
-            if (re.size != n) { re = re.copyOf(n); im = im.copyOf(n) }
-            bank = b
-        }
-        while (true) {
-            val a = strikes.poll() ?: break
-            for (k in 0 until min(a.size, re.size)) re[k] += a[k]
-        }
         val sr = ctx.sampleRate.toDouble()
-        var ratio = b.ratio
-        var auto = b.auto
+        var next = pending.get()
+        var ratio = next.ratio
+        var hear = next.hear
         if (morphBanks.size > 1) {
             // triangle wave 0 → last → 0 over 2·morphPeriod, evaluated once per block
             val u = (morphFrame / (sr * morphPeriod)) % 2.0
             val pos = (if (u < 1) u else 2 - u) * (morphBanks.size - 1)
             val i0 = min(pos.toInt(), morphBanks.size - 2)
             val w = pos - i0
-            val r0 = morphBanks[i0].ratio; val r1 = morphBanks[i0 + 1].ratio
-            ratio = DoubleArray(min(r0.size, r1.size)) { r0[it] * (1 - w) + r1[it] * w }
-            auto = if (w < 0.5) morphBanks[i0].auto else morphBanks[i0 + 1].auto
-            if (re.size != ratio.size) { re = re.copyOf(ratio.size); im = im.copyOf(ratio.size) }
+            val b0 = morphBanks[i0]; val b1 = morphBanks[i0 + 1]
+            next = if (w < 0.5) b0 else b1
+            ratio = DoubleArray(min(b0.ratio.size, b1.ratio.size)) { b0.ratio[it] * (1 - w) + b1.ratio[it] * w }
+            hear = DoubleArray(ratio.size) { b0.hear[it] * (1 - w) + b1.hear[it] * w }
             morphFrame += numFrames
         }
+        adopt(next)
+        while (true) {
+            val hit = strikes.poll() ?: break
+            val a = if (hit.bank !== next && related(hit.bank, next)) carry(hit.amplitudes, hit.bank.pose!!, next.pose!!) else hit.amplitudes
+            for (k in 0 until min(a.size, re.size)) re[k] += a[k]
+        }
+        val auto = next.auto
         val n = min(re.size, ratio.size)
-        val cr = DoubleArray(n); val ci = DoubleArray(n)
-        for (k in 0 until n) {
-            val f = fundamental * ratio[k]
-            val sigma = alpha + beta * ratio[k] * ratio[k]
-            val r = if (f < sr * 0.45) exp(-sigma / sr) else 0.0
-            cr[k] = r * cos(2 * PI * f / sr); ci[k] = r * sin(2 * PI * f / sr)
-        }
+        val cr = DoubleArray(n); val ci = DoubleArray(n); val gains = DoubleArray(n)
         val autoPeriod = if (every > 0) (every * sr).toLong() else 0L
+        // A pose is reached by a ramp in short segments, so neither pitch nor loudness steps.
+        val segment = if (next.pose != null) 32 else numFrames
         var peak = 0f
-        for (t in 0 until numFrames) {
-            if (autoPeriod > 0 && sinceAuto >= autoPeriod) {
-                val a = auto
-                if (a != null) for (k in 0 until min(a.size, n)) re[k] += a[k]
-                sinceAuto = 0
-            }
-            sinceAuto++
-            var s = 0.0
+        var begin = 0
+        while (begin < numFrames) {
+            val end = min(numFrames, begin + segment)
+            val t1 = if (next.pose != null) end.toDouble() / numFrames else 1.0
             for (k in 0 until n) {
-                val nr = re[k] * cr[k] - im[k] * ci[k]
-                val ni = re[k] * ci[k] + im[k] * cr[k]
-                re[k] = nr; im[k] = ni
-                s += ni
+                val q = ratioNow[k] + (ratio[k] - ratioNow[k]) * t1
+                gains[k] = hearNow[k] + (hear[k] - hearNow[k]) * t1
+                val f = fundamental * q
+                val sigma = alpha + beta * q * q
+                val r = if (f < sr * 0.45) exp(-sigma / sr) else 0.0
+                cr[k] = r * cos(2 * PI * f / sr); ci[k] = r * sin(2 * PI * f / sr)
             }
-            val v = (s * gain).toFloat()
-            output[t] = v
-            if (kotlin.math.abs(v) > peak) peak = kotlin.math.abs(v)
+            for (t in begin until end) {
+                if (autoPeriod > 0 && sinceAuto >= autoPeriod) {
+                    if (auto != null) for (k in 0 until min(auto.size, n)) re[k] += auto[k]
+                    sinceAuto = 0
+                }
+                sinceAuto++
+                var s = 0.0
+                for (k in 0 until n) {
+                    val nr = re[k] * cr[k] - im[k] * ci[k]
+                    val ni = re[k] * ci[k] + im[k] * cr[k]
+                    re[k] = nr; im[k] = ni
+                    s += ni * gains[k]
+                }
+                val v = (s * gain).toFloat()
+                output[t] = v
+                if (abs(v) > peak) peak = abs(v)
+            }
+            begin = end
         }
+        for (k in 0 until n) { ratioNow[k] = ratio[k]; hearNow[k] = hear[k] }
         lastBlockPeak = peak
         framesRendered += numFrames
     }
+
+    /** Energy in each mode (amplitude squared), for tests and offline analysis; not synchronised with the audio thread. */
+    internal fun modeEnergy(): DoubleArray = DoubleArray(re.size) { re[it] * re[it] + im[it] * im[it] }
 }

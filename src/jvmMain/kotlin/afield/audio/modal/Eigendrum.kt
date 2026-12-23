@@ -520,6 +520,28 @@ internal fun jacobiEigen(a0: Array<DoubleArray>, vecs: Array<DoubleArray>): Doub
     return DoubleArray(n) { a[it][it] }
 }
 
+/**
+ * Visit every entry of every linear element's stiffness and mass matrices as (node, node, k, m), both
+ * triangles of the symmetric matrices included. [consistent] blends the mass from lumped (0) to consistent (1).
+ */
+internal inline fun DrumMesh.forEachElementEntry(consistent: Double, visit: (i: Int, j: Int, k: Double, m: Double) -> Unit) {
+    val id = IntArray(3); val bx = DoubleArray(3); val cy = DoubleArray(3)
+    for (t in 0 until triangleCount) {
+        for (i in 0..2) id[i] = tris[3 * t + i]
+        val ar = triArea(t)
+        val rho = density?.get(t) ?: 1.0
+        for (i in 0..2) {
+            bx[i] = y[id[(i + 1) % 3]] - y[id[(i + 2) % 3]]
+            cy[i] = x[id[(i + 2) % 3]] - x[id[(i + 1) % 3]]
+        }
+        for (i in 0..2) for (j in 0..2) {
+            val full = rho * ar / 12.0 * (if (i == j) 2.0 else 1.0)
+            val lumped = if (i == j) rho * ar / 3.0 else 0.0
+            visit(id[i], id[j], (bx[i] * bx[j] + cy[i] * cy[j]) / (4 * ar), consistent * full + (1 - consistent) * lumped)
+        }
+    }
+}
+
 internal fun solveDrumModes(mesh: DrumMesh, count: Int, mass: String, tol: Double, maxIt: Int, warm: DrumModes? = null): DrumModes {
     // free nodes, ordered by x then y to keep the band narrow
     val free = (0 until mesh.nodeCount).filter { !mesh.boundary[it] }.sortedWith(compareBy({ mesh.x[it] }, { mesh.y[it] }))
@@ -534,22 +556,9 @@ internal fun solveDrumModes(mesh: DrumMesh, count: Int, mass: String, tol: Doubl
     }
     val k = Band(n, bw); val m = Band(n, bw)
     val wc = when (mass) { "consistent" -> 1.0; "lumped" -> 0.0; else -> 0.5 }
-    for (t in 0 until mesh.triangleCount) {
-        val id = IntArray(3) { mesh.tris[3 * t + it] }
-        val ar = mesh.triArea(t)
-        val rho = mesh.density?.get(t) ?: 1.0
-        val bx = DoubleArray(3) { mesh.y[id[(it + 1) % 3]] - mesh.y[id[(it + 2) % 3]] }
-        val cy = DoubleArray(3) { mesh.x[id[(it + 2) % 3]] - mesh.x[id[(it + 1) % 3]] }
-        for (i in 0..2) {
-            val pi = pos[id[i]]; if (pi < 0) continue
-            for (j in 0..2) {
-                val pj = pos[id[j]]; if (pj < 0 || pj > pi) continue
-                k.add(pi, pj, (bx[i] * bx[j] + cy[i] * cy[j]) / (4 * ar))
-                val consistent = rho * ar / 12.0 * (if (i == j) 2.0 else 1.0)
-                val lumped = if (i == j) rho * ar / 3.0 else 0.0
-                m.add(pi, pj, wc * consistent + (1 - wc) * lumped)
-            }
-        }
+    mesh.forEachElementEntry(wc) { i, j, stiffness, massEntry ->
+        val pi = pos[i]; val pj = pos[j]
+        if (pi >= 0 && pj in 0..pi) { k.add(pi, pj, stiffness); m.add(pi, pj, massEntry) }
     }
     val kc = Band(n, bw); k.v.copyInto(kc.v); kc.cholesky()
     val p = min(n, max(count + 8, 2 * count))
