@@ -756,9 +756,7 @@ class OpenAiIdeCodexBridge(
                 // removes the duplication and, more to the point, the divergence: a by-name special
                 // case is per-bridge by construction, and AnthropicBridge never grew its half, so
                 // under that provider the screenshot was dropped in silence. One path, both bridges.
-                val carried = (toolResult as? CarriesToolImages)?.toolImages
-                    .orEmpty()
-                    .filter { it.dataUrl.isNotBlank() }
+                val carried = afield.ai.tools.imagesForModel(toolResult)
                 if (carried.isNotEmpty()) {
                     conversationAdditions += buildString {
                         appendLine("<<ai>>")

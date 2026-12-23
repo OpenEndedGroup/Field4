@@ -247,6 +247,7 @@ def automation_log_environment(repo_root: Path) -> dict[str, str]:
         "AFIELD_COMPLETION_INTERACTION_LOG_PATH": str(root / "completion_interactions"),
         "AFIELD_AI4_TOOL_IO_LOG_PATH": str(root / "ai4_tool_io"),
         "AFIELD_AI4_TOOL_EVIDENCE_PATH": str(root / "ai4_tool_io" / "evidence"),
+        "AFIELD_AI4_IMAGE_ORIGINALS_PATH": str(root / "ai4_image_originals"),
         "AFIELD_AI4_CAPTURE_DIR": str(root / "ai4_box_captures"),
         "AFIELD_CODE_USE_PATH": str(root / "code-use" / "field-code-use.sqlite"),
         "AFIELD_AI4_MEMORY_DIR": str(root / "ai4_memory"),

@@ -319,6 +319,13 @@ You can paste images into the chat input. Field sends those attachments with
 the next message, which is useful when the desired change is easier to point at
 than describe.
 
+Large pictures are reduced to 2048 pixels on their longer side before the model sees them, whether
+you pasted them or a tool captured them. Field keeps the original, and the model can ask for any part
+of it at full resolution with
+[`CropImageRequest`](ai4_tools.md#tool-cropimagerequest), so "read the small label in the corner" still
+works on a capture of a large window. Originals are kept in `~/.afield/logs/ai4_image_originals` until
+that folder passes 2 GB, when the oldest are removed first.
+
 A chat is saved with its box, rewound turns included. [Reading saved AI4 chats](ai4_chat_archive.md)
 shows how to read one back as a tree and have AI4 write a shorter version of it beside the original.
 
