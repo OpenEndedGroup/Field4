@@ -402,7 +402,7 @@ and to put new ones beside it. A flat cone turns into a heap of grains, on the l
 the right as the average. The grains are islands in a random field, so some of them hang in
 the air:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/rough_sand.png" alt="two views of a low sandy cone side by side. On the left it is a heap of separate rounded grains with a few loose ones around its edge and hanging just above it; on the right it is a smooth sand-coloured cone with a soft, fuzzy outline" wait="15" timeout="150" capture="native-window" native-wait-frames="400" max-width="1600" graphics-context=true embed=true name="solid-rough-sand"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/rough_sand.png" alt="two views of a low sandy cone side by side. On the left it is a heap of rounded grains, many of them fused, with a few loose ones around its edge and hanging just above it; on the right it is a faintly mottled sand-coloured cone with a soft, fuzzy outline" wait="15" timeout="150" capture="native-window" native-wait-frames="400" max-width="1600" graphics-context=true embed=true name="solid-rough-sand"}
 import afield.lang.solidsl.*
 import afield.lang.solidsl.study.*
 
