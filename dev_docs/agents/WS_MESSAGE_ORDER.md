@@ -10,7 +10,8 @@ The order of every name is a column of the command table in
 ## Adding a message
 
 Add the name to `MESSAGE_ORDER` and the `order` cell to its row in the inventory;
-`ServerSurfaceLedgerTest` fails until both are there. To choose, ask what goes wrong when the handler runs
+`ServerSurfaceLedgerTest` fails until both are there. (Tried on 2026-12-23 with a handler named
+`race-negative-control`: "these /ws commands have no order ... was:<[race-negative-control]>".) To choose, ask what goes wrong when the handler runs
 before the message sent just ahead of it, or after the one sent just behind.
 
 | order | what it is for | waits for | held up by it |
@@ -92,7 +93,8 @@ two runs each, in milliseconds:
 | slider alone | 1.26, 0.78 | 0.91, 0.63 | 42.2, 3.4 | 2.1, 0.9 |
 | with edits alongside | 1.07, 0.82 | 1.18, 0.69 | 40.9, 21.9 | 4.8, 1.1 |
 
-The 95th percentiles follow the load of the moment more than the code.
+The 42 ms is a run of the old code, and the same code gave 3.4 ms a minute later, so it is the load of the moment.
+Old and new were measured one after the other, not interleaved, so this shows no slowdown and does not prove a gain.
 
 Of the 169 names, 116 depend on an order. Before, 11 had one (`set-string`, and ten names on one shared queue);
 of the other 105, 48 change something or act on it and 57 only had to see the edits sent before them.
