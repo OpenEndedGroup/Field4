@@ -19,7 +19,6 @@ package afield.audio.modal
 import afield.geometry.path.FLine
 import java.util.stream.IntStream
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -32,7 +31,8 @@ import kotlin.math.sqrt
  * @param count how many of the lowest modes you want to rely on.
  * @param guard extra modes carried above them. The frame is least accurate where a mode enters or
  *   leaves the top of the set, and the guards keep that away from the modes you asked for.
- * @param h mesh spacing on the unit disk that every shape is stretched from.
+ * @param h mesh spacing on the unit disk that every shape is stretched from. Deeply lobed outlines need a
+ *   finer one: 0.07 for lobes of 0.4.
  */
 class DrumFamily @JvmOverloads constructor(
     val uRange: ClosedFloatingPointRange<Double>,
@@ -115,7 +115,11 @@ class DrumFamily @JvmOverloads constructor(
     fun meshAt(u: Double, v: Double = vRange.start): DrumMesh {
         val outline = shape(u, v)
         require(outline.minRadius(120) > 0.05) { "the outline at ($u, $v) folds through its centre" }
-        return base.polarMorphed(outline)
+        val mesh = base.polarMorphed(outline, CENTRE)
+        require((0 until mesh.triangleCount).all { mesh.triArea(it) > 0 }) {
+            "the outline at ($u, $v) is too deeply lobed for this mesh; use a smaller h or a gentler shape"
+        }
+        return mesh
     }
 
     /** The drum at (u, v) by a full eigensolve on the same mesh, to check [at] against. */
@@ -296,12 +300,15 @@ class DrumPose internal constructor(
      * the shapes are stretched from, so it moves with the skin.
      */
     fun pickup(x: Double, y: Double): DoubleArray {
-        val r = family.shape(u, v).radius(atan2(y, x))
+        val r = family.shape(u, v).stretch(x, y, CENTRE)
         return DoubleArray(modes.count) { modes.valueAt(it, x * r, y * r) }
     }
 
     override fun toString(): String = "drum at (%.3f, %.3f): %d modes + %d guards".format(u, v, family.count, family.guard)
 }
+
+/** The radius inside which the meshes are stretched gently; see [polarMorphed]. */
+private const val CENTRE = 0.15
 
 /** Passes over the grid when settling the frames; the error stops improving much past this. */
 private const val SETTLE = 40

@@ -142,6 +142,26 @@ class ModalDrum @JvmOverloads constructor(
         pending.set(bankOf(newModes))
     }
 
+    /**
+     * Play this drum for [seconds] straight into an array, as fast as it computes, calling [before] with
+     * the time at the start of every block: strike, ring and retune there. For a drum that no audio
+     * engine is playing.
+     */
+    @JvmOverloads
+    fun record(seconds: Double, sampleRate: Int = 44100, before: (Double) -> Unit = {}): FloatArray {
+        val size = 256
+        val context = SynthContext(sampleRate.toFloat(), size)
+        val block = FloatArray(size)
+        val out = FloatArray((seconds * sampleRate / size).toInt() * size)
+        for (start in out.indices step size) {
+            before(start.toDouble() / sampleRate)
+            render(block, size, context)
+            context.cycleId++
+            block.copyInto(out, start)
+        }
+        return out
+    }
+
     // built on the caller's thread, so the audio thread never projects a strike itself
     private fun bankOf(m: ModeSet): Bank {
         val ratio = m.ratios()

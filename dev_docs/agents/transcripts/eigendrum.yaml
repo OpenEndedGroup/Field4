@@ -217,7 +217,7 @@ operations:
 
         // Drums from a circle to a five-lobed flower. The voice glides through them and back every
         // 4 s, striking itself as it goes, so every mode's pitch bends with the outline.
-        val family = DrumFamily(0.0..0.4) { a, _ -> PolarShape.of(0.0, 0.0, 0.0, a) }
+        val family = DrumFamily(0.0..0.4, h = 0.07) { a, _ -> PolarShape.of(0.0, 0.0, 0.0, a) }
         val shapes = family.path(0.0, 0.4, steps = 33)
 
         // Nine of them, coloured by the sixth mode: the same vibration on every drum.
@@ -227,8 +227,8 @@ operations:
         }
         lines(pictures, w = 620.0, h = 100.0, fitToSize = true)
 
-        // One row per drum and one column per mode. Each column follows one vibration, so where two
-        // cross, the numbers along a row stop being in order.
+        // One row per drum and one column per mode, each heated on its own, so you can watch every
+        // overtone fall as the lobes deepen. Mode 1 is the reference and stays plain.
         val modeNames = ["f₁", "f₂", "f₃", "f₄", "f₅", "f₆", "f₇", "f₈"]
         val ratios = table(
             "a" to nine.map { it.u },

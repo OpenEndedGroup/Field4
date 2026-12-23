@@ -146,15 +146,28 @@ class PolarShape(val cosine: DoubleArray, val sine: DoubleArray) {
     }
 }
 
+/** How far [polarMorphed] scales the point ([x], [y]) of the unit disk away from the origin. */
+internal fun PolarShape.stretch(x: Double, y: Double, centre: Double): Double {
+    val r = radius(atan2(y, x))
+    if (centre <= 0.0) return r
+    val rho = hypot(x, y)
+    val mean = cosine[0]
+    return mean + (r - mean) * (1 + centre) * rho / (rho + centre)
+}
+
 /**
  * This mesh, taken to be of a unit disk about the origin, stretched radially so the rim follows
  * [shape]: a node at (ρ, θ) moves to ρ·r(θ). Connectivity and density are kept, so drums made this
  * way differ smoothly as the shape changes.
+ *
+ * With [centre] above 0, nodes within about that radius of the origin move less than in proportion, which
+ * keeps the triangles there well shaped when the outline is deeply lobed; 0.15 is a good value.
  */
-fun DrumMesh.polarMorphed(shape: PolarShape): DrumMesh {
+@JvmOverloads
+fun DrumMesh.polarMorphed(shape: PolarShape, centre: Double = 0.0): DrumMesh {
     val nx = DoubleArray(nodeCount); val ny = DoubleArray(nodeCount)
     for (i in 0 until nodeCount) {
-        val th = atan2(y[i], x[i]); val r = shape.radius(th)
+        val r = shape.stretch(x[i], y[i], centre)
         nx[i] = x[i] * r; ny[i] = y[i] * r
     }
     return DrumMesh(nx, ny, tris, boundary, density)
