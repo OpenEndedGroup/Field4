@@ -391,10 +391,11 @@ float fieldStatsZScore(uint channel, float value); // (value - mean) / standard 
 ```
 
 `fieldStatsQuantile` and `fieldStatsCdf` walk the whole sketch, which is fine once per frame and
-expensive once per particle. `fieldStatsRank` searches the sorted centroids, and `fieldStatsQuantileFast`
-interpolates two neighbours after finding how many centroids are filled. Both
-treat the centroids as equal weights, which they nearly are. A StackSL slot reaches all of these
-through single words such as `rank` and `.>p75`: see
+expensive once per particle. For a query on every particle, `fieldStatsRank` estimates the fraction
+of values below a given value, and `fieldStatsQuantileFast` finds the value at a given quantile.
+Both find how many centroids are filled and treat them as equally weighted, which they nearly are.
+Rank then uses a binary search through their sorted values, while the fast quantile interpolates
+between two neighbours. In StackSL you can do this with single words such as `rank` and `.>p75`: see
 [Population statistics](stacksl_examples.md#population-statistics).
 
 `fieldStatsSmoothedMean` and `fieldStatsSmoothedQuantile` use the GPU-side
