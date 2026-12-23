@@ -927,15 +927,14 @@ val scene = Dyn4jScene()
 val bridge = SimdVerletDyn4jBridge(sim, scene)
 
 // A rope hung between two nails, with some slack in it. Things land on every node of it.
-val hammock =
-    sim.addStrand(
-        count = 41,
-        spacing = 0.2f,
-        stiffness = 2880f,
-        mass = 0.1f,
-        position = { n -> vec(-3.5 + n * 0.175, 1.6 * sin(n * PI / 40), 0) },
-        pinned = { it == 0 || it == 40 },
-    )
+val hammock = sim.addStrand(
+    count = 41,
+    spacing = 0.2f,
+    stiffness = 2880f,
+    mass = 0.1f,
+    position = { n -> vec(-3.5 + n * 0.175, 1.6 * sin(n * PI / 40), 0) },
+    pinned = { it == 0 || it == 40 },
+)
 bridge.nominate(hammock)
 
 // Crates and balls, each drawn about the origin, and the handle of the body it is.
@@ -944,7 +943,9 @@ val dropped = ArrayList<Pair<DynBodyHandle, FLine>>()
 fun drop(x: Double, size: Double) {
     val round = dropped.size % 2 == 1
     val shape = if (round) DynShapeDef.Circle(size / 2) else DynShapeDef.Box(size, size)
-    val line = if (round) FLine().circle(0, 0, size / 2).moveTo(0, 0).lineTo(size / 2, 0) else FLine().rect(-size / 2, -size / 2, size, size)
+    val line =
+        if (round) FLine().circle(0, 0, size / 2).moveTo(0, 0).lineTo(size / 2, 0)
+        else FLine().rect(-size / 2, -size / 2, size, size)
     line.color = okhsl(dropped.size * 67.0, 0.8, 0.7, 1.0)
     line.thickness = 2.5
     dropped += scene.addBody(DynBodyDef(DynBodyKind.DYNAMIC, shape, x = x, y = -4.5, density = 2.0)) to line
@@ -1006,12 +1007,29 @@ class Swing {
     val bridge = SimdVerletDyn4jBridge(sim, scene)
 
     val plank = FLine().rect(-2, -0.12, 4, 0.24)
-    val swing = scene.addBody(DynBodyDef(DynBodyKind.DYNAMIC, DynShapeDef.Box(4.0, 0.24), y = 1.12, density = 4.0, linearDamping = 0.3, angularDamping = 0.3))
+    val swing = scene.addBody(
+        DynBodyDef(
+            DynBodyKind.DYNAMIC,
+            DynShapeDef.Box(4.0, 0.24),
+            y = 1.12,
+            density = 4.0,
+            linearDamping = 0.3,
+            angularDamping = 0.3,
+        ),
+    )
 
     // Two ropes nailed up above. The last node of each is at the plank's top edge, and is tied there.
-    val ropes = [-1.8, 1.8].map { x ->
-        sim.addStrand(count = 21, spacing = 0.2f, stiffness = 11520f, mass = 0.1f, position = { n -> vec(x, -3 + n * 0.2, 0) }, pinned = { it == 0 })
-    }
+    val ropes =
+        [-1.8, 1.8].map { x ->
+            sim.addStrand(
+                count = 21,
+                spacing = 0.2f,
+                stiffness = 11520f,
+                mass = 0.1f,
+                position = { n -> vec(x, -3 + n * 0.2, 0) },
+                pinned = { it == 0 },
+            )
+        }
     val knots = ropes.map { rope ->
         bridge.nominate(rope) // so that crates cannot slip out past a rope
         bridge.attach(rope[20], swing)
@@ -1030,14 +1048,18 @@ class Swing {
         line.color = okhsl(crates.size * 40.0, 0.8, 0.7, 1.0)
         line.thickness = 2.5
         val x = [-0.7, 0.7, 0.0][crates.size % 3]
-        crates += scene.addBody(DynBodyDef(DynBodyKind.DYNAMIC, DynShapeDef.Box(size, size), x = x, y = -2.2, density = 6.0)) to line
+        crates +=
+            scene.addBody(
+                DynBodyDef(DynBodyKind.DYNAMIC, DynShapeDef.Box(size, size), x = x, y = -2.2, density = 6.0),
+            ) to line
     }
 
     fun lines(): List<FLine> {
-        val bodies = (crates + (swing to plank)).map { (body, line) ->
-            val now = scene.getBodyState(body)!!
-            line * Quat().rotateZ(now.angleRad.f) + now.position
-        }
+        val bodies =
+            (crates + (swing to plank)).map { (body, line) ->
+                val now = scene.getBodyState(body)!!
+                line * Quat().rotateZ(now.angleRad.f) + now.position
+            }
         // The simulation's own constraints, so that a break shows.
         return bodies + sim.debugLines(points = false, edgeColor = vec(1.0, 0.55, 0.2, 1.0), thickness = 3.0)
     }
@@ -1096,17 +1118,16 @@ class Net {
     val bridge = SimdVerletDyn4jBridge(sim, scene)
 
     // A sheet seen face on, nailed down both sides. Every node of it is solid.
-    val sheet =
-        sim.addCloth(
-            width = 27,
-            height = 12,
-            spacing = 0.25f,
-            stiffness = 1920f,
-            mass = 0.1f,
-            curvatureStrength = 0f,
-            position = { col, row -> vec(-3.25 + col * 0.25, row * 0.25, 0) },
-            pinned = { col, _ -> col == 0 || col == 26 },
-        )
+    val sheet = sim.addCloth(
+        width = 27,
+        height = 12,
+        spacing = 0.25f,
+        stiffness = 1920f,
+        mass = 0.1f,
+        curvatureStrength = 0f,
+        position = { col, row -> vec(-3.25 + col * 0.25, row * 0.25, 0) },
+        pinned = { col, _ -> col == 0 || col == 26 },
+    )
     var ball: DynBodyHandle? = null
 
     init {
@@ -1116,12 +1137,21 @@ class Net {
 
     fun drop(mass: Double) {
         ball?.let { scene.removeBody(it) }
-        ball = scene.addBody(DynBodyDef(DynBodyKind.DYNAMIC, DynShapeDef.Circle(radius), x = 0.3, y = -2.2, density = mass / (PI * radius * radius)))
+        ball = scene.addBody(
+            DynBodyDef(
+                DynBodyKind.DYNAMIC,
+                DynShapeDef.Circle(radius),
+                x = 0.3,
+                y = -2.2,
+                density = mass / (PI * radius * radius),
+            ),
+        )
     }
 
     fun lines(): List<FLine> {
         val now = scene.getBodyState(ball!!)!!
-        val round = FLine().circle(0, 0, radius).moveTo(0, 0).lineTo(radius, 0) * Quat().rotateZ(now.angleRad.f) + now.position
+        val round =
+            FLine().circle(0, 0, radius).moveTo(0, 0).lineTo(radius, 0) * Quat().rotateZ(now.angleRad.f) + now.position
         round.color = vec(1.0, 0.6, 0.25, 1.0)
         round.thickness = 3.0
         return sim.debugLines(points = false) + round
