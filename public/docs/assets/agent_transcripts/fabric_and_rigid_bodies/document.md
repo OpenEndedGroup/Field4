@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="rope_hammock" index="0" -->
 
 ```edn [field-box id="rope_hammock" role="properties"]
-{"id" "rope_hammock" "index" 0 "name" "a rope hammock" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a rope hammock" "_tombstone" false "frame" #afield/rect [80.0 80.0 360.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rope_hammock_code_.kt" "lines" 58 "characters" 2131 "sha256" "7fd750ba523638da6429e9274f8c673d1e65c9a01c42e43d832826bdd3bff325"}]}
+{"id" "rope_hammock" "index" 0 "name" "a rope hammock" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a rope hammock" "_tombstone" false "frame" #afield/rect [80.0 80.0 360.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rope_hammock_code_.kt" "lines" 70 "characters" 2470 "sha256" "812ae78e8333fd58d240729ae6310fcf490f14558995cad177a81a6410a5ee02"}]}
 ```
 
 ```kotlin [field-property box="rope_hammock" name="code" path="rope_hammock_code_.kt"]
@@ -21,13 +21,14 @@ val sim = SimdVerlet(SimdVerlet.State3.empty())
 val scene = Dyn4jScene()
 val bridge = SimdVerletDyn4jBridge(sim, scene)
 
-// A rope hung between two nails, with some slack in it. Things land on every node of it.
+// A rope hung between two nails, with some slack in it. Things land on every node of it. It is laid out
+// along an arc with its nodes a spacing apart, so that it starts neither stretched nor squashed.
 val hammock = sim.addStrand(
     count = 41,
     spacing = 0.2f,
     stiffness = 2880f,
     mass = 0.1f,
-    position = { n -> vec(-3.5 + n * 0.175, 1.6 * sin(n * PI / 40), 0) },
+    position = { n -> vec(4.5 * sin((n - 20) * 0.0444), 4.5 * cos((n - 20) * 0.0444) - 2.84, 0) },
     pinned = { it == 0 || it == 40 },
 )
 bridge.nominate(hammock)
@@ -43,7 +44,18 @@ fun drop(x: Double, size: Double) {
         else FLine().rect(-size / 2, -size / 2, size, size)
     line.color = okhsl(dropped.size * 67.0, 0.8, 0.7, 1.0)
     line.thickness = 2.5
-    dropped += scene.addBody(DynBodyDef(DynBodyKind.DYNAMIC, shape, x = x, y = -4.5, density = 2.0)) to line
+    dropped +=
+        scene.addBody(
+            DynBodyDef(
+                DynBodyKind.DYNAMIC,
+                shape,
+                x = x,
+                y = -4.5,
+                density = 2.0,
+                linearDamping = 1.0,
+                angularDamping = 1.0,
+            ),
+        ) to line
 }
 controlGroup("hammock") {
     button("drop another") { down -> if (down) drop(random() * 3 - 1.5, 0.5 + random() * 0.6) }
@@ -57,7 +69,7 @@ loop {
     var catchUp = 0
     while (shown < now && catchUp++ < 4) {
         if (frame % 50 == 0 && dropped.size < 9) drop(1.6 * sin(frame * 0.7), 0.6 + 0.5 * abs(sin(frame * 1.3)))
-        repeat(4) { bridge.step(dt = 1f / 240f, damping = 0.998f, gravity = 9.8f, iterations = 1) }
+        repeat(4) { bridge.step(dt = 1f / 240f, damping = 0.995f, gravity = 9.8f, iterations = 1) }
         frame++
         shown += 1.0 / 60
     }
@@ -80,7 +92,7 @@ loop {
 <!-- field-box id="hanging_plank" index="1" -->
 
 ```edn [field-box id="hanging_plank" role="properties"]
-{"id" "hanging_plank" "index" 1 "name" "a plank on two ropes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a plank on two ropes" "_tombstone" false "frame" #afield/rect [860.0 80.0 360.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hanging_plank_code_.kt" "lines" 97 "characters" 3143 "sha256" "7637b2e362eee9b16af674e8fd156eeb8bbc354c96a3bb9d6b04eb7f4b8bfc15"}]}
+{"id" "hanging_plank" "index" 1 "name" "a plank on two ropes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a plank on two ropes" "_tombstone" false "frame" #afield/rect [860.0 80.0 360.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hanging_plank_code_.kt" "lines" 123 "characters" 4050 "sha256" "c02ca1509f6f000d73e7680f9567efc2e8fab775c7f53894310d91d5d3a9a8ae"}]}
 ```
 
 ```kotlin [field-property box="hanging_plank" name="code" path="hanging_plank_code_.kt"]
@@ -122,22 +134,46 @@ class Swing {
 
     init {
         // A rope breaks where it is stretched by more than this.
-        sim.addTearing(threshold = 0.2f)
+        sim.addTearing(threshold = 0.08f)
     }
 
     val crates = ArrayList<Pair<DynBodyHandle, FLine>>()
 
-    fun drop() {
+    // The weight of the plank and of every crate so far, to compare with what the knots carry.
+    var weight = 4.0 * 0.24 * 4.0 * 9.8
+
+    // Sets a crate down from just above: left, right, then in between, then on top.
+    fun add() {
         val size = 0.5 + 0.06 * crates.size
         val line = FLine().rect(-size / 2, -size / 2, size, size)
         line.color = okhsl(crates.size * 40.0, 0.8, 0.7, 1.0)
         line.thickness = 2.5
-        val x = [-0.7, 0.7, 0.0][crates.size % 3]
+        val x = [-1.25, 1.25, -0.42, 0.42, -0.8, 0.8][crates.size % 6]
+        val y = if (crates.size < 4) 0.35 else -0.45
+        weight += size * size * 12.0 * 9.8
         crates +=
             scene.addBody(
-                DynBodyDef(DynBodyKind.DYNAMIC, DynShapeDef.Box(size, size), x = x, y = -2.2, density = 6.0),
+                DynBodyDef(
+                    DynBodyKind.DYNAMIC,
+                    DynShapeDef.Box(size, size),
+                    x = x,
+                    y = y,
+                    density = 12.0,
+                    linearDamping = 0.3,
+                ),
             ) to line
     }
+
+    // What the two knots carried at each of the last 240 steps, which is half a second.
+    val readings = ArrayList<List<Double>>()
+
+    fun step() {
+        bridge.step(dt = 1f / 480f, damping = 0.999f, gravity = 9.8f, iterations = 1)
+        readings += knots.map { it.tension }
+        if (readings.size > 240) readings.removeAt(0)
+    }
+
+    fun carried(knot: Int) = readings.map { it[knot] }.average()
 
     fun lines(): List<FLine> {
         val bodies =
@@ -159,26 +195,28 @@ loop {
     val now = AnimationClock.nowSeconds() - clock
     var catchUp = 0
     while (shown < now && catchUp++ < 4) {
-        // A crate every second, each heavier than the last, until something gives. Then start again.
+        // A crate every two seconds, each heavier than the last, until something gives. Then start again.
         if (world.sim.liveEdgeCount() == 40) {
-            if (frame % 60 == 40) world.drop()
+            if (frame % 120 == 90) world.add()
             brokenAt = frame
         } else if (frame > brokenAt + 180) {
             world = Swing()
         }
-        repeat(8) { world.bridge.step(dt = 1f / 480f, damping = 0.999f, gravity = 9.8f, iterations = 1) }
+        repeat(8) { world.step() }
         frame++
         shown += 1.0 / 60
     }
     shown = maxOf(shown, now - 0.1)
 
-    val (left, right) = world.knots.map { it.tension }
+    val left = world.carried(0)
+    val right = world.carried(1)
     showPlane(
         world.lines(),
         window = Rect(-3.4, -3.3, 6.8, 6.8),
         width = 640,
         height = 640,
-        caption = "left knot carries ${left.f0} · right knot carries ${right.f0}",
+        caption =
+            "left knot ${left.f0} · right knot ${right.f0} · together ${(left + right).f0} · weight ${world.weight.f0}",
     )
 }
 ```
@@ -188,7 +226,7 @@ loop {
 <!-- field-box id="torn_sheet" index="2" -->
 
 ```edn [field-box id="torn_sheet" role="properties"]
-{"id" "torn_sheet" "index" 2 "name" "a sheet and a heavy ball" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a sheet and a heavy ball" "_tombstone" false "frame" #afield/rect [1640.0 80.0 360.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "torn_sheet_code_.kt" "lines" 79 "characters" 2278 "sha256" "8877d3e672ce16a579757c66fdc992e70ef334b9df4259c0caaffd2ced74669e"}]}
+{"id" "torn_sheet" "index" 2 "name" "a sheet and a heavy ball" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a sheet and a heavy ball" "_tombstone" false "frame" #afield/rect [1640.0 80.0 360.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "torn_sheet_code_.kt" "lines" 82 "characters" 2454 "sha256" "fedc0a578a3b2d7e374a85448588e4578cc81723d16787e4256c0819b23559e8"}]}
 ```
 
 ```kotlin [field-property box="torn_sheet" name="code" path="torn_sheet_code_.kt"]
@@ -200,7 +238,8 @@ var mass = 30.0
 class Net {
     val sim = SimdVerlet(SimdVerlet.State3.empty())
     val scene = Dyn4jScene()
-    val bridge = SimdVerletDyn4jBridge(sim, scene)
+    // Less than the usual 0.1, so that a light ball still bounces.
+    val bridge = SimdVerletDyn4jBridge(sim, scene).apply { stretchDamping = 0.03f }
 
     // A sheet seen face on, nailed down both sides. Every node of it is solid.
     val sheet = sim.addCloth(
@@ -217,7 +256,7 @@ class Net {
 
     init {
         bridge.nominate(sheet)
-        sheet.enableTearing(threshold = 0.3f)
+        sheet.enableTearing(threshold = 0.2f)
     }
 
     fun drop(mass: Double) {
@@ -229,6 +268,8 @@ class Net {
                 x = 0.3,
                 y = -2.2,
                 density = mass / (PI * radius * radius),
+                linearDamping = 0.5,
+                angularDamping = 0.5,
             ),
         )
     }
@@ -264,7 +305,7 @@ loop {
             }
             180 -> net.drop(mass)
         }
-        repeat(4) { net.bridge.step(dt = 1f / 240f, damping = 0.998f, gravity = 9.8f, iterations = 1) }
+        repeat(4) { net.bridge.step(dt = 1f / 240f, damping = 0.995f, gravity = 9.8f, iterations = 1) }
         shown += 1.0 / 60
     }
     shown = maxOf(shown, now - 0.1)

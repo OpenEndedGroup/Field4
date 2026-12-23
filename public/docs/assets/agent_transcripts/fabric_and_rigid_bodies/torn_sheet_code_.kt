@@ -6,7 +6,8 @@ var mass = 30.0
 class Net {
     val sim = SimdVerlet(SimdVerlet.State3.empty())
     val scene = Dyn4jScene()
-    val bridge = SimdVerletDyn4jBridge(sim, scene)
+    // Less than the usual 0.1, so that a light ball still bounces.
+    val bridge = SimdVerletDyn4jBridge(sim, scene).apply { stretchDamping = 0.03f }
 
     // A sheet seen face on, nailed down both sides. Every node of it is solid.
     val sheet = sim.addCloth(
@@ -23,7 +24,7 @@ class Net {
 
     init {
         bridge.nominate(sheet)
-        sheet.enableTearing(threshold = 0.3f)
+        sheet.enableTearing(threshold = 0.2f)
     }
 
     fun drop(mass: Double) {
@@ -35,6 +36,8 @@ class Net {
                 x = 0.3,
                 y = -2.2,
                 density = mass / (PI * radius * radius),
+                linearDamping = 0.5,
+                angularDamping = 0.5,
             ),
         )
     }
@@ -70,7 +73,7 @@ loop {
             }
             180 -> net.drop(mass)
         }
-        repeat(4) { net.bridge.step(dt = 1f / 240f, damping = 0.998f, gravity = 9.8f, iterations = 1) }
+        repeat(4) { net.bridge.step(dt = 1f / 240f, damping = 0.995f, gravity = 9.8f, iterations = 1) }
         shown += 1.0 / 60
     }
     shown = maxOf(shown, now - 0.1)

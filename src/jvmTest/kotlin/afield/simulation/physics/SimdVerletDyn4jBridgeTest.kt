@@ -259,6 +259,156 @@ class SimdVerletDyn4jBridgeTest {
         assertEquals(0.0, rig.scene.getBodyState(crate)!!.angleRad, 0.01)
     }
 
+    /**
+     * A plank on two ropes with crates set down on it, one after another. Bouncing or not, what the knots
+     * pass on is exactly the weight less the change of momentum; a second and a half after each crate the tensions add
+     * up to the weight to 2% at every step for half a second, with more of it on the loaded side.
+     */
+    @Test
+    fun aLoadedPlankHangsFromTwoRopesByItsWholeWeight() {
+        val rig = Rig()
+        val dt = 1f / 480f
+        fun add(width: Double, height: Double, x: Double, y: Double, density: Double) = rig.scene.bodyOf(
+            rig.scene.addBody(DynBodyDef(DynBodyKind.DYNAMIC, DynShapeDef.Box(width, height), x = x, y = y, density = density))
+        )!!.also { it.isAtRestDetectionEnabled = false }
+
+        val plank = rig.scene.addBody(DynBodyDef(DynBodyKind.DYNAMIC, DynShapeDef.Box(4.0, 0.24), y = 1.12, density = 4.0))
+        val bodies = arrayListOf(rig.scene.bodyOf(plank)!!)
+        val knots = listOf(-1.8f, 1.8f).map { x ->
+            val rope = rig.sim.addStrand(count = 21, spacing = 0.2f, mass = 0.1f, stiffness = firm(0.1f, dt, 1), position = { n -> vec(x, -3f + n * 0.2f, 0f) }, pinned = { it == 0 })
+            rig.bridge.nominate(rope)
+            rig.bridge.attach(rope[20], plank)
+        }
+        fun momentum() = bodies.sumOf { it.mass.mass * it.linearVelocity.y }
+
+        for ((n, x) in listOf(null, -1.25, 1.25, -0.42, 0.42).withIndex()) {
+            val size = 0.44 + 0.06 * n
+            if (x != null) bodies += add(size, size, x, 0.35, density = 12.0)
+            val weight = bodies.sumOf { it.mass.mass } * g
+            for (body in bodies) body.linearDamping = 0.0
+            // The first half second is the landing: nothing here is at rest.
+            val before = momentum()
+            var impulse = 0.0
+            repeat(240) {
+                rig.bridge.step(dt, 0.999f, g, 1)
+                impulse += knots.sumOf { it.joint.getReactionForce(1.0 / dt).y } * dt
+            }
+            assertEquals(weight, (impulse + momentum() - before) / (240 * dt), 1e-3 * weight, "$n crates: impulse and momentum")
+
+            for (body in bodies) body.linearDamping = 0.3
+            repeat(480) { rig.bridge.step(dt, 0.999f, g, 1) }
+            val mean = DoubleArray(2)
+            var worst = 0.0
+            repeat(240) {
+                rig.bridge.step(dt, 0.999f, g, 1)
+                for (k in 0..1) mean[k] += knots[k].tension / 240
+                worst = maxOf(worst, abs(knots.sumOf { it.tension } - weight) / weight)
+            }
+            assertTrue(worst < 0.02, "$n crates: the tension is off the weight by $worst of it")
+            if (n == 1) assertTrue(mean[0] > 1.5 * mean[1], "the crate is on the left: ${mean.toList()}")
+        }
+    }
+
+    /**
+     * The total energy, counting what each new body brings, never rises: a plank loaded crate by crate, and a sheet
+     * that a heavy ball tears. It is judged step by step, with the potential averaged over the step's two ends, as leapfrog
+     * conserves it. While `stretchDamping` was being written, damping a knotted node as if it were light, and
+     * damping before the springs act, each added hundreds of joules to scenes like these.
+     */
+    @Test
+    fun energyNeverRises() {
+        for (stretch in listOf(0.03f, 0.1f, 0.3f)) {
+            val plank = Rig()
+            plank.bridge.stretchDamping = stretch
+            val board = plank.scene.addBody(DynBodyDef(DynBodyKind.DYNAMIC, DynShapeDef.Box(4.0, 0.24), y = 1.12, density = 4.0))
+            for (x in listOf(-1.8f, 1.8f)) {
+                val rope = plank.sim.addStrand(count = 21, spacing = 0.2f, mass = 0.1f, stiffness = firm(0.1f, 1f / 480f, 1), position = { n -> vec(x, -3f + n * 0.2f, 0f) }, pinned = { it == 0 })
+                plank.bridge.nominate(rope)
+                plank.bridge.attach(rope[20], board)
+            }
+            val crates = mapOf(0 to -0.7, 480 to 0.7, 960 to 0.0)
+            assertEquals(0.0, largestRise(plank, 1f / 480f, 1440, listOf(board)) { n -> crates[n]?.let { plank.box(5.0, x = it, y = -0.5) } }, 0.02, "plank, $stretch s")
+
+            val sheet = Rig()
+            sheet.bridge.stretchDamping = stretch
+            val cloth = sheet.sim.addCloth(
+                width = 27, height = 12, spacing = 0.25f, stiffness = 1920f, mass = 0.1f, curvatureStrength = 0f,
+                position = { col, row -> vec(-3.25f + col * 0.25f, row * 0.25f, 0f) }, pinned = { col, _ -> col == 0 || col == 26 }
+            )
+            sheet.bridge.nominate(cloth)
+            cloth.enableTearing(threshold = 0.2f)
+            val edges = sheet.sim.liveEdgeCount()
+            assertEquals(0.0, largestRise(sheet, 1f / 240f, 720, emptyList()) { n -> if (n == 240) sheet.box(30.0, x = 0.3, y = -1.5, size = 1.0) else null }, 0.05, "sheet, $stretch s")
+            assertTrue(sheet.sim.liveEdgeCount() < edges - 5, "the ball should tear the sheet")
+        }
+    }
+
+    private fun largestRise(rig: Rig, dt: Float, steps: Int, first: List<DynBodyHandle>, add: (Int) -> DynBodyHandle?): Double {
+        val bodies = first.map { rig.scene.bodyOf(it)!! }.toMutableList()
+        fun potential(): Double {
+            val s = rig.sim.state
+            val c = rig.sim.constraints4!!
+            var e = -bodies.sumOf { it.mass.mass * g * it.worldCenter.y }
+            for (i in 0 until s.size) {
+                if (s.invMass!![i] > 0f) e -= g * s.y[i].toDouble() / s.invMass!![i]
+                for ((j, rest, k) in listOf(Triple(c.n0[i], c.r0[i], c.s0[i]), Triple(c.n1[i], c.r1[i], c.s1[i]), Triple(c.n2[i], c.r2[i], c.s2[i]), Triple(c.n3[i], c.r3[i], c.s3[i]))) {
+                    if (j < 0) continue
+                    val stretched = hypot((s.x[i] - s.x[j]).toDouble(), (s.y[i] - s.y[j]).toDouble()) - rest
+                    e += 0.25 * k * stretched * stretched // each spring is met from both ends
+                }
+            }
+            return e
+        }
+        fun kinetic(): Double {
+            val s = rig.sim.state
+            var e = bodies.sumOf { 0.5 * it.mass.mass * it.linearVelocity.magnitudeSquared + 0.5 * it.mass.inertia * it.angularVelocity * it.angularVelocity }
+            for (i in 0 until s.size) if (s.invMass!![i] > 0f) {
+                val speed = hypot((s.x[i] - s.px[i]).toDouble(), (s.y[i] - s.py[i]).toDouble()) / dt
+                e += 0.5 * speed * speed / s.invMass!![i]
+            }
+            return e
+        }
+        var brought = 0.0
+        var last = potential()
+        var lowest = Double.MAX_VALUE
+        var rise = 0.0
+        for (n in 0 until steps) {
+            add(n)?.let {
+                val body = rig.scene.bodyOf(it)!!
+                val own = -body.mass.mass * g * body.worldCenter.y
+                bodies += body
+                brought += own
+                last += own
+            }
+            rig.bridge.step(dt, 0.999f, g, 1)
+            val now = potential()
+            val energy = kinetic() + (now + last) / 2 - brought
+            last = now
+            lowest = minOf(lowest, energy)
+            rise = maxOf(rise, energy - lowest)
+        }
+        return rise
+    }
+
+    /** A crate lands on a hanging plank, and a second and a half later nothing moves. */
+    @Test
+    fun aLoadedPlankSettles() {
+        val rig = Rig()
+        val dt = 1f / 480f
+        val plank = rig.scene.addBody(DynBodyDef(DynBodyKind.DYNAMIC, DynShapeDef.Box(4.0, 0.24), y = 1.12, density = 4.0))
+        val ropes = listOf(-1.8f, 1.8f).map { x ->
+            rig.sim.addStrand(count = 21, spacing = 0.2f, mass = 0.1f, stiffness = firm(0.1f, dt, 1), position = { n -> vec(x, -3f + n * 0.2f, 0f) }, pinned = { it == 0 }).also {
+                rig.bridge.nominate(it)
+                rig.bridge.attach(it[20], plank)
+            }
+        }
+        val crate = rig.box(5.0, x = 0.0, y = -0.3)
+        repeat(960) { rig.bridge.step(dt, 0.999f, g, 1) }
+        for (body in listOf(plank, crate)) assertTrue(rig.velocity(body).length() < 0.05f, "still moving at ${rig.velocity(body)}")
+        val x = ropes[0].position(10).x
+        assertEquals((ropes[0].position(0).x + ropes[0].position(20).x) / 2, x, 0.005f, "a loaded rope is straight")
+    }
+
     @Test
     fun aKnotAwayFromTheParticleIsARigidLink() {
         val rig = Rig()

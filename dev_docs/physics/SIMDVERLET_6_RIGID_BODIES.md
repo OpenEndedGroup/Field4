@@ -72,6 +72,46 @@ A ball of mass 1000 keeps it too (2.99999 to 3.00001), but can then stop. It lea
 0, momentum gone. That is dyn4j's rest rule, not the contact. Set `isAtRestDetectionEnabled = false` on
 `scene.bodyOf(handle)` where so slow a drift matters.
 
+## Damping along the constraints
+
+The first version of the demos had only `damping`, the air drag, at 0.998 or 0.999 a step. They looked "a bit bouncy and underdamped, like they are trying hard to be non-conservative". Both halves were measured,
+on the demos' own scenes, as total energy less what each new body brings.
+
+**Nothing was adding energy.** Averaged over 0.1 s the energy of those demos never rose. Step by step it did, by up to
+2.8 J (hammock), 0.24 J (plank) and 5.8 J (sheet), and fell back on the next step: the ripple of node modes close to the
+stability limit. It shrank three- to fivefold at half the step, and neither dyn4j's position correction nor its
+warm starting was the cause. With all damping off and nothing touching, a plank on its ropes keeps its energy to
+0.002 J over 20 s, a hammock to 1 J and a sheet to 1.3 J in 404.
+
+**Nothing was taking the ringing out.** A crate of 5 on the plank was still moving after 5 s, with the tension swinging
+by about 40% of the weight or more. `SimdVerlet.stretchDamping` is what was missing: a dashpot along each constraint, in
+proportion to its stiffness, solved implicitly by `StretchDamper`. `Slinky.internalDamping` is the same idea,
+explicit and for its own layout. Two things that do not work, both of which add hundreds of joules:
+
+- *Taking a knotted node for a light one.* The solve stops it, the joint drags it on. `Carrier` gives it the body's mass
+  and spin instead. A node tied by a link, or by two knots, is left undamped.
+- *Damping the velocities before adding the springs.* The stability limit falls from `k dt²/m < 4` towards 2, and a sheet
+  stretched both ways is past that. The solve has to include the frame's forces, and for a node under a crate also the last
+  frame's contact push, or a loaded rope at rest would feel damping.
+
+| | before | after |
+| --- | --- | --- |
+| hammock, largest one-step rise | 2.8 J | 0.002 J |
+| plank | 0.24 J | 0.000 J |
+| sheet, torn | 5.8 J | 0.007 J |
+| crate of 5 on the plank, time to rest (under 0.1 m/s) | over 5 s | 0.9 s |
+| its tension, 1.5 to 2 s after landing | ±77% of the weight | under 0.5% |
+| rms node speed 3 s after the last drop, hammock | 0.8 m/s | 0.1 m/s |
+| rms node speed 3 s after the light ball is let go, sheet | 1.3 m/s | 0.2 m/s |
+
+"Before" and "after" are the demos as they were and as they are, so the after column also has their other changes: a little
+more air drag, damping on the crates and balls, crates set down on the plank and not dropped from 3 m. The two plank
+rows on settling are the same scene with `stretchDamping` alone changed, 0 against 0.1.
+
+The solve adds roughly 0.3 to 0.8 ms to the 0.3 ms step of the 27 × 12 sheet, on a loaded machine.
+
+The energy and swing tables above were measured without it.
+
 ## What it costs
 
 CPU time per step on a loaded M-series machine, a cloth held at both sides with a ball on it, 16 iterations:

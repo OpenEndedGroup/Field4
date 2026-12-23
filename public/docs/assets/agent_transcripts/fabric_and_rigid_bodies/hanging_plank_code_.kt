@@ -36,22 +36,46 @@ class Swing {
 
     init {
         // A rope breaks where it is stretched by more than this.
-        sim.addTearing(threshold = 0.2f)
+        sim.addTearing(threshold = 0.08f)
     }
 
     val crates = ArrayList<Pair<DynBodyHandle, FLine>>()
 
-    fun drop() {
+    // The weight of the plank and of every crate so far, to compare with what the knots carry.
+    var weight = 4.0 * 0.24 * 4.0 * 9.8
+
+    // Sets a crate down from just above: left, right, then in between, then on top.
+    fun add() {
         val size = 0.5 + 0.06 * crates.size
         val line = FLine().rect(-size / 2, -size / 2, size, size)
         line.color = okhsl(crates.size * 40.0, 0.8, 0.7, 1.0)
         line.thickness = 2.5
-        val x = [-0.7, 0.7, 0.0][crates.size % 3]
+        val x = [-1.25, 1.25, -0.42, 0.42, -0.8, 0.8][crates.size % 6]
+        val y = if (crates.size < 4) 0.35 else -0.45
+        weight += size * size * 12.0 * 9.8
         crates +=
             scene.addBody(
-                DynBodyDef(DynBodyKind.DYNAMIC, DynShapeDef.Box(size, size), x = x, y = -2.2, density = 6.0),
+                DynBodyDef(
+                    DynBodyKind.DYNAMIC,
+                    DynShapeDef.Box(size, size),
+                    x = x,
+                    y = y,
+                    density = 12.0,
+                    linearDamping = 0.3,
+                ),
             ) to line
     }
+
+    // What the two knots carried at each of the last 240 steps, which is half a second.
+    val readings = ArrayList<List<Double>>()
+
+    fun step() {
+        bridge.step(dt = 1f / 480f, damping = 0.999f, gravity = 9.8f, iterations = 1)
+        readings += knots.map { it.tension }
+        if (readings.size > 240) readings.removeAt(0)
+    }
+
+    fun carried(knot: Int) = readings.map { it[knot] }.average()
 
     fun lines(): List<FLine> {
         val bodies =
@@ -73,25 +97,27 @@ loop {
     val now = AnimationClock.nowSeconds() - clock
     var catchUp = 0
     while (shown < now && catchUp++ < 4) {
-        // A crate every second, each heavier than the last, until something gives. Then start again.
+        // A crate every two seconds, each heavier than the last, until something gives. Then start again.
         if (world.sim.liveEdgeCount() == 40) {
-            if (frame % 60 == 40) world.drop()
+            if (frame % 120 == 90) world.add()
             brokenAt = frame
         } else if (frame > brokenAt + 180) {
             world = Swing()
         }
-        repeat(8) { world.bridge.step(dt = 1f / 480f, damping = 0.999f, gravity = 9.8f, iterations = 1) }
+        repeat(8) { world.step() }
         frame++
         shown += 1.0 / 60
     }
     shown = maxOf(shown, now - 0.1)
 
-    val (left, right) = world.knots.map { it.tension }
+    val left = world.carried(0)
+    val right = world.carried(1)
     showPlane(
         world.lines(),
         window = Rect(-3.4, -3.3, 6.8, 6.8),
         width = 640,
         height = 640,
-        caption = "left knot carries ${left.f0} · right knot carries ${right.f0}",
+        caption =
+            "left knot ${left.f0} · right knot ${right.f0} · together ${(left + right).f0} · weight ${world.weight.f0}",
     )
 }

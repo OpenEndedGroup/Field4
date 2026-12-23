@@ -139,11 +139,22 @@ class SimdVerletDyn4jBridge(
     val gravityMode: DynGravityMode = DynGravityMode.MIRROR_SIM,
     val defaultSpec: BulletSpec = BulletSpec()
 ) {
+    /**
+     * [SimdVerlet.stretchDamping] for this bridge's steps, in seconds: how fast a rope or cloth stops
+     * ringing after something lands on it. It takes the place of the simulation's own while any
+     * particle is nominated or tied; before that the simulation keeps its own. `0f` turns it off.
+     */
+    var stretchDamping: Float = 0.1f
+
     /** A particle's stand-in. It is [solid] if nominated; one that [attach] made only holds knots. */
     private class StandIn(var spec: BulletSpec, var solid: Boolean) {
         val body = Body()
         var fixture: BodyFixture? = null
         var invMass = Float.NaN
+
+        /** How much the last step changed its velocity: contacts and knots. */
+        var pushX = 0.0
+        var pushY = 0.0
         val knots = ArrayList<Knot>()
     }
 
@@ -163,6 +174,10 @@ class SimdVerletDyn4jBridge(
         /**
          * The force this knot carried over the last [step], in units of mass times acceleration: a
          * crate of mass 5 hanging still from one rope under gravity 9.8 reads 49.
+         *
+         * It is one step's force, and its size only: a load that bounces makes it swing far above and
+         * below the weight, and a rope being squashed reads as a pull does. For a steady reading, damp
+         * the rope and the body and average over a fraction of a second.
          */
         val tension: Double
             get() = if (bridge.lastDt > 0.0 && isTied) joint.getReactionForce(1.0 / bridge.lastDt).magnitude else 0.0
@@ -322,6 +337,11 @@ class SimdVerletDyn4jBridge(
             Unit
         }
         val constraints3 = sim.constraints
+        val own = sim.stretchDamping
+        if (standIns.isNotEmpty()) {
+            sim.stretchDamping = stretchDamping
+            sim.stretchRiders = { riders(dt.toDouble()) }
+        }
         sim.coupledStep = ::stepBodies
         try {
             if (constraints3 != null) {
@@ -332,6 +352,8 @@ class SimdVerletDyn4jBridge(
             }
         } finally {
             sim.coupledStep = null
+            sim.stretchDamping = own
+            sim.stretchRiders = null
         }
     }
 
@@ -345,10 +367,77 @@ class SimdVerletDyn4jBridge(
         }
     }
 
+    /** The body [standIn] is part of: a single hinge makes it so. A link, or a second knot, does not. */
+    private fun carrierOf(standIn: StandIn): Body? =
+        (standIn.knots.filter { it.isTied }.singleOrNull()?.joint as? RevoluteJoint<Body>)?.body2
+
+    /** The nominated and knotted particles as [SimdVerlet.stretchDamping]'s solve needs them. */
+    private fun riders(dt: Double): List<Rider> {
+        val fall = scene.world.gravity.y * dt
+        val carriers = HashMap<Body, Carrier>()
+        return standIns.map { (index, standIn) ->
+            val body = carrierOf(standIn)
+            if (body == null) {
+                Rider(index, null, damped = standIn.knots.none { it.isTied }, pushX = standIn.pushX * dt, pushY = standIn.pushY * dt)
+            } else {
+                val carrier = carriers.getOrPut(body) {
+                    val outside = outside[body]
+                    val w = body.mass.inverseMass
+                    val falling = if (w > 0.0) fall * body.gravityScale else 0.0
+                    Carrier(
+                        w, body.mass.inverseInertia,
+                        (body.linearVelocity.x + (outside?.x ?: 0.0) * w) * dt,
+                        (body.linearVelocity.y + falling + (outside?.y ?: 0.0) * w) * dt,
+                        (body.angularVelocity + (outside?.spin ?: 0.0) * body.mass.inverseInertia) * dt
+                    )
+                }
+                Rider(index, carrier, sim.state.x[index] - body.worldCenter.x, sim.state.y[index] - body.worldCenter.y)
+            }
+        }
+    }
+
+    /** A momentum and an angular momentum. */
+    private class Impulse(var x: Double = 0.0, var y: Double = 0.0, var spin: Double = 0.0)
+
+    /** What each body with particles tied to it got from everything but them and gravity, over the last step. */
+    private val outside = HashMap<Body, Impulse>()
+
+    private fun momentum(standIn: StandIn, body: Body, sign: Double) {
+        val total = outside.getOrPut(body) { Impulse() }
+        val node = standIn.body
+        val m = sign * node.mass.mass
+        val vx = node.linearVelocity.x
+        val vy = node.linearVelocity.y
+        total.x += m * vx
+        total.y += m * vy
+        total.spin += m * ((node.worldCenter.x - body.worldCenter.x) * vy - (node.worldCenter.y - body.worldCenter.y) * vx)
+    }
+
+    private fun momentum(sign: Double) {
+        for (standIn in standIns.values) {
+            val body = carrierOf(standIn) ?: continue
+            momentum(standIn, body, sign)
+        }
+        for ((body, total) in outside) {
+            total.x += sign * body.mass.mass * body.linearVelocity.x
+            total.y += sign * body.mass.mass * body.linearVelocity.y
+            total.spin += sign * body.mass.inertia * body.angularVelocity
+        }
+    }
+
     private fun stepBodies(state: SimdVerlet.State3, dt: Float) {
         for ((index, standIn) in standIns) push(state, index, standIn, dt)
+        val before = standIns.values.map { it.body.linearVelocity.copy() }
+        outside.clear()
+        momentum(-1.0)
         scene.step(dt.toDouble())
         lastDt = dt.toDouble()
+        momentum(1.0)
+        for ((body, total) in outside) total.y -= body.mass.mass * body.gravityScale * scene.world.gravity.y * dt
+        for ((k, standIn) in standIns.values.withIndex()) {
+            standIn.pushX = standIn.body.linearVelocity.x - before[k].x
+            standIn.pushY = standIn.body.linearVelocity.y - before[k].y
+        }
         for ((index, standIn) in standIns) pull(state, index, standIn, dt.toDouble())
     }
 
