@@ -404,6 +404,13 @@ private class SphereRelaxation(private val mesh: TriMesh, private val topology: 
         }
     }
 
+    private fun cosineSum(p: DoubleArray, t: Int): Double {
+        val a = 3 * mesh.ia(t); val b = 3 * mesh.ib(t); val c = 3 * mesh.ic(t)
+        var sum = 0.0
+        for (k in 0..2) sum += p[a + k] * p[b + k] + p[b + k] * p[c + k] + p[c + k] * p[a + k]
+        return sum
+    }
+
     /** Energy, with its gradient added into [gradient] when one is given. Infinite for a flipped map. */
     private fun energy(p: DoubleArray, gradient: DoubleArray? = null): Double {
         gradient?.fill(0.0)
@@ -411,8 +418,11 @@ private class SphereRelaxation(private val mesh: TriMesh, private val topology: 
         for (t in 0 until triangles) {
             val det = determinant(p, mesh, t)
             if (det <= 0) return Double.POSITIVE_INFINITY
-            // The stretch of area σ₁σ₂, and the Dirichlet energy ½∫|∇s|² = ½ area (σ₁² + σ₂²).
+            // The stretch of area σ₁σ₂, and the Dirichlet energy ½∫|∇s|² = ½ area (σ₁² + σ₂²). The area
+            // term measures the curved triangle on the sphere, which a large flat one falls short of.
             val stretch = det / (2 * area[t])
+            val facing = 1 + cosineSum(p, t)
+            val share = 2 * atan2(det, facing) / area[t]
             var dirichlet = 0.0
             for (corner in 0..2) {
                 val i = 3 * mesh.indices[3 * t + (corner + 1) % 3]
@@ -421,7 +431,7 @@ private class SphereRelaxation(private val mesh: TriMesh, private val topology: 
                 for (k in 0..2) square += (p[i + k] - p[j + k]) * (p[i + k] - p[j + k])
                 dirichlet += cotangent[3 * t + corner] * square
             }
-            sum += dirichlet / stretch + areaWeight * area[t] * (stretch + 1 / stretch) / 2
+            sum += dirichlet / stretch + areaWeight * area[t] * (share + 1 / share) / 2
             if (gradient == null) continue
             for (corner in 0..2) {
                 val i = 3 * mesh.indices[3 * t + (corner + 1) % 3]
@@ -433,14 +443,16 @@ private class SphereRelaxation(private val mesh: TriMesh, private val topology: 
                     gradient[j + k] -= g
                 }
             }
-            val slope = (-dirichlet / (stretch * stretch) + areaWeight * area[t] * (1 - 1 / (stretch * stretch)) / 2) / (2 * area[t])
+            val perAngle = areaWeight * (1 - 1 / (share * share)) / (det * det + facing * facing)
+            val slope = -dirichlet / (stretch * stretch) / (2 * area[t]) + perAngle * facing
+            val turn = -perAngle * det
             for (corner in 0..2) {
                 val o = 3 * mesh.indices[3 * t + corner]
                 val a = 3 * mesh.indices[3 * t + (corner + 1) % 3]
                 val b = 3 * mesh.indices[3 * t + (corner + 2) % 3]
-                gradient[o] += slope * (p[a + 1] * p[b + 2] - p[a + 2] * p[b + 1])
-                gradient[o + 1] += slope * (p[a + 2] * p[b] - p[a] * p[b + 2])
-                gradient[o + 2] += slope * (p[a] * p[b + 1] - p[a + 1] * p[b])
+                gradient[o] += slope * (p[a + 1] * p[b + 2] - p[a + 2] * p[b + 1]) + turn * (p[a] + p[b])
+                gradient[o + 1] += slope * (p[a + 2] * p[b] - p[a] * p[b + 2]) + turn * (p[a + 1] + p[b + 1])
+                gradient[o + 2] += slope * (p[a] * p[b + 1] - p[a + 1] * p[b]) + turn * (p[a + 2] + p[b + 2])
             }
         }
         return sum

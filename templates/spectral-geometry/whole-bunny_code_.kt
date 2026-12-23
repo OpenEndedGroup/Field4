@@ -1,14 +1,21 @@
+import afield.geometry.spectral.Spectrum
 import afield.geometry.spectral.SphereMap
 import afield.geometry.spectral.SphericalHarmonics
-import afield.geometry.spectral.Spectrum
 import afield.geometry.spectral.sphereMap
 import afield.graphics.color.Colormaps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 
 // A map to the sphere needs a closed surface, so weld the scan and close the holes in its base.
-val scan = meshFromAnyFile("public/docs/assets/spectral_geometry/bun_zipper.ply")
-    .repaired().normalized(2.0).decimate(6000).repaired().fillHoles().mesh.withVertexNormals()
+val scan =
+    meshFromAnyFile("public/docs/assets/spectral_geometry/bun_zipper.ply")
+        .repaired()
+        .normalized(2.0)
+        .decimate(6000)
+        .repaired()
+        .fillHoles()
+        .mesh
+        .withVertexNormals()
 val basis = SphericalHarmonics(maxDegree = 32)
 val sphere = icosphereMesh(subdivisions = 5)
 val conformal by lazy { scan.sphereMap() }
@@ -67,9 +74,17 @@ frames {
                 panel(title = "Scan", camera = camera)
                 fitTo(bounds.min, bounds.max, panel = 0)
                 mesh(byHeight, wireframe = false, id = "scan")
-                panel(title = "On the sphere", caption = "area weight $weight", camera = camera.copy(pitchDegrees = 40.0, padding = 1.15))
+                panel(
+                    title = "On the sphere",
+                    caption = "area weight $weight",
+                    camera = camera.copy(pitchDegrees = 40.0, padding = 1.15),
+                )
                 mesh(map.sphereMesh.withColors(byHeight.colors!!), wireframe = true, id = "sphere")
-                panel(title = "Degree $degree", caption = if (gaussian) "Gaussian curvature" else "Mean curvature", camera = camera)
+                panel(
+                    title = "Degree $degree",
+                    caption = if (gaussian) "Gaussian curvature" else "Mean curvature",
+                    camera = camera,
+                )
                 fitTo(bounds.min, bounds.max, panel = 2)
                 mesh(painted, wireframe = false, id = "fit")
             }
