@@ -418,10 +418,10 @@ spacing and run the box again to watch the points settle into new positions. Pur
 
 ### optimal_transport_exact
 
-**The best pairing, beside a fast one.** A stippled sphere flies into a stippled flower, paired
-exactly by `matchPointsExact` on one side and by `matchPoints` on the other. The first box draws six
-frames and how the certified gap closes; launch the second to watch the dots fly back and forth.
-See [Optimal transport](optimal_transport.md). Pure CPU.
+**The best pairing, beside a fast one.** Turn a stippled sphere into a flower. The first box
+compares `matchPointsExact` and `matchPoints` over six frames. The plot shows how the
+solver’s bound on the relative cost error shrinks. Launch the second box and watch how
+the two pairings move the dots back and forth. See [Optimal transport](optimal_transport.md). Pure CPU.
 
 ![Two rows of six frames of coloured dots turning a stippled sphere into a five-petalled flower, evenly spaced in the exact top row and clumped in the middle frames of the bottom row, above a line falling steadily as the gap closes](assets/optimal_transport/exact_morph.png)
 
@@ -429,9 +429,10 @@ See [Optimal transport](optimal_transport.md). Pure CPU.
 
 ### walk_on_spheres_coupled
 
-**Random walks that merge.** Neighbouring walks that meet carry on as one, so the same number of steps
-buys more walks. The boxes compare coupled and independent solves, show one cluster merging, plot
-error against cost, and solve the heat equation with moving walls. See
+**Random walks that merge.** Neighbouring walks that meet carry on as one, so you can run
+more walks with the same number of steps. Watch a cluster merge and compare the error and
+cost of coupled and independent walks. In the last box, see heat diffuse into a square as
+hot and cold spots travel around its walls. See
 [Many points at once](walk_on_spheres.md#many-points-at-once-coupled-walks). Pure CPU.
 
 [Open →](offline.html?file=assets/agent_transcripts/walk_on_spheres_coupled/metadata.edn)
@@ -2591,9 +2592,10 @@ Walkthrough: [Capturing & replaying live state](keyframer_examples.md).
 
 ### keyframer_code_blend_modes
 
-**One blend mode, every kind of code.** Two looks half way between each other under `STEP`, `STATIC`,
-`RUNTIME` and `MIX`: as StackSL programs, as `sourceBlock` values, and as functions drawn over the
-two they came from. A fourth box shows a pair no mode can blend, and the plan saying why. See
+**Four ways to blend code.** Try `STEP`, `STATIC`, `RUNTIME` and `MIX` halfway between two
+looks. Compare the resulting StackSL programs and what the blended `sourceBlock`
+expressions return. For functions, see each halfway curve drawn over the original two. A fourth box asks for a
+blend between Kotlin keys from different boxes and prints why the blend has to step. See
 [One mode, every kind of code](keyframer_examples.md#one-mode-every-kind-of-code). Pure CPU.
 
 [Open →](offline.html?file=assets/agent_transcripts/keyframer_code_blend_modes/metadata.edn)
@@ -3507,10 +3509,11 @@ you can paste into a shader.
 
 ### stacksl_partial_eval
 
-**Specialize a StackSL program.** [Specializing a program](stacksl_examples.md#specializing-a-program)
-as two boxes. Box 1 specializes `power(x, 5)` and prints the four multiplications that are left. Box 2
-specializes a StackSL program, renders the residual next to the interpreter, checks the two are
-bit-identical, and prints the residual GLSL. Edit `program` and rerun to see the residual change.
+**Specialize a StackSL program.** Box 1 specializes `power(x, 5)` and prints the four
+multiplications that are left. Box 2 specializes a StackSL program, renders the residual
+beside the interpreter, checks the two pictures are bit-identical, and prints the residual
+GLSL. Edit `program` and rerun to see the residual change.
+See [Specializing a program](stacksl_examples.md#specializing-a-program).
 
 ![Residual GLSL for power(x, 5): four lines each multiplying the previous temp by fragUV.x, then outColor = vec4(t4, 0.0, 0.0, 1.0)](assets/stacksl/partial-eval-power.png)
 

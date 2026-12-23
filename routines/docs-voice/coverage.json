@@ -1,6 +1,6 @@
 {
   "routine": "docs-voice",
-  "baseline": "c8c380210ac6b5817ef9854efc9affc8825cd2c8",
+  "baseline": "7666f4640cec9f2a4af6869f5d5a23d336d6972f",
   "include": [
     "public/docs/**/*.md"
   ],
