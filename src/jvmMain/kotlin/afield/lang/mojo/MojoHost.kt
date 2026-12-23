@@ -8,6 +8,7 @@ import afield.graphics.render.thickness
 import afield.math.linalg.vec
 import afield.ui.output.controlGroup
 import afield.ui.visualization.lines
+import afield.ui.visualization.linesAtSize
 import afield.runtime.lifecycle.Runloop
 import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
@@ -178,7 +179,7 @@ object MojoHost {
         stub(4, "hostGetNumber", MethodType.methodType(d, j, j, d), FunctionDescriptor.of(JAVA_DOUBLE, JAVA_LONG, JAVA_LONG, JAVA_DOUBLE))
         stub(5, "hostSetNumber", MethodType.methodType(j, j, j, d), FunctionDescriptor.of(JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_DOUBLE))
         stub(6, "hostSlider", MethodType.methodType(d, j, j, d, d, d), FunctionDescriptor.of(JAVA_DOUBLE, JAVA_LONG, JAVA_LONG, JAVA_DOUBLE, JAVA_DOUBLE, JAVA_DOUBLE))
-        stub(7, "hostLines", MethodType.methodType(j, j, j, j, j), FunctionDescriptor.of(JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG))
+        stub(7, "hostLines", MethodType.methodType(j, j, j, j, j, d, d), FunctionDescriptor.of(JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_DOUBLE, JAVA_DOUBLE))
         stub(8, "hostNow", MethodType.methodType(d), FunctionDescriptor.of(JAVA_DOUBLE))
         stub(9, "hostError", MethodType.methodType(j, j, j), FunctionDescriptor.of(JAVA_LONG, JAVA_LONG, JAVA_LONG))
         stub(10, "hostBufferCount", MethodType.methodType(j, j, j, j), FunctionDescriptor.of(JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG))
@@ -271,9 +272,11 @@ object MojoHost {
         }
 
     @JvmStatic
-    fun hostLines(ops: Long, count: Long, channel: Long, channelLength: Long): Long = guarded(0L) { box ->
+    fun hostLines(ops: Long, count: Long, channel: Long, channelLength: Long, w: Double, h: Double): Long = guarded(0L) { box ->
         val list = linesFromOps(MemorySegment.ofAddress(ops).reinterpret(count * OP_FLOATS * 4), count.toInt())
-        box.lines(list, channel = text(channel, channelLength).ifBlank { "lines" })
+        val name = text(channel, channelLength).ifBlank { "lines" }
+        if (w > 0 && h > 0) box.linesAtSize(list, name, w, h)
+        else box.lines(list, channel = name)
         list.size.toLong()
     }
 

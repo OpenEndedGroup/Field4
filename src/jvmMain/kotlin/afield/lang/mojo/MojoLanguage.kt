@@ -25,6 +25,8 @@ import afield.app.protocol.handlers
 import afield.app.protocol.send
 import afield.app.server.thisSession
 import afield.document.graph.Box
+import afield.document.graph.captureLaunchEpoch
+import afield.document.graph.registerLaunchJob
 import afield.document.properties.Delegation
 import afield.runtime.MainLanguageRuntime
 import afield.runtime.TopologyWatcher
@@ -42,7 +44,11 @@ import afield.runtime.lifecycle.early
 import afield.runtime.lifecycle.inMain
 import afield.runtime.lifecycle.plugins
 import afield.runtime.registerMainLanguageRuntime
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.isActive
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.coroutines.withContext
@@ -114,7 +120,8 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
         val originSession = thisSession.get()
         val trace = ExecutionTrace.forEngine(inside, execute, mode, reply)
         val offset = execute.line
-        inMain {
+        val epoch = inside.captureLaunchEpoch()
+        val job = inMain {
             configureOutputProxies(inside, trace.reply, originSession)
             clearErrorStatus(inside, trace.reply, originSession)
             if (!MojoToolchain.isAvailable) {
@@ -136,7 +143,11 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
 
             val compiling = !MojoCompiler.isLoaded(module)
             if (compiling) inside.display("*mojo", status("compiling…"))
-            val build: MojoBuild = withContext(Dispatchers.IO) { MojoCompiler.build(module).get() }
+            val build: MojoBuild = withContext(NonCancellable + Dispatchers.IO) { MojoCompiler.build(module).get() }
+            if (!isActive) { // stopped while it compiled
+                if (build is MojoBuild.Ok) MojoCompiler.release(build.library)
+                return@inMain
+            }
 
             // Warnings first: errors painted after them stay visible.
             build.diagnostics.filter { it.kind == "warning" && it.line > 0 }.forEach { d ->
@@ -196,29 +207,53 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
             // The frame loop holds its own use: running the box again ends this loop at its next frame,
             // and only then can this build go.
             MojoCompiler.retain(lib)
-            inMain {
+            val loop = inMain {
                 var last = System.nanoTime()
-                try {
-                    while (inside.runGeneration[strand] == generation) {
-                        val now = System.nanoTime()
-                        val dt = (now - last) / 1e9
-                        last = now
-                        val status = RunScope.withCurrent(scope) {
-                            MojoHost.withBox(inside, this@MojoExecution) { lib.update.invokeExact(MojoHost.table, dt) as Long }
-                        }
-                        if (status != 0L) {
-                            inside.displayError(MojoHost.takeError() ?: "update failed", "code", -1)
-                            break
-                        }
-                        yield()
+                while (inside.runGeneration[strand] == generation) {
+                    val now = System.nanoTime()
+                    val dt = (now - last) / 1e9
+                    last = now
+                    val status = RunScope.withCurrent(scope) {
+                        MojoHost.withBox(inside, this@MojoExecution) { lib.update.invokeExact(MojoHost.table, dt) as Long }
                     }
-                } finally {
-                    MojoCompiler.release(lib)
-                    if (launchedGeneration == generation) launchedGeneration = null
-                    send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
+                    if (status != 0L) {
+                        inside.displayError(MojoHost.takeError() ?: "update failed", "code", -1)
+                        break
+                    }
+                    yield()
                 }
             }
+            // On completion rather than in a `finally`: a stop can cancel the loop before it starts.
+            loop.invokeOnCompletion {
+                MojoCompiler.release(lib)
+                if (launchedGeneration == generation) launchedGeneration = null
+                send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
+            }
+            track(loop, epoch)
         }
+        job.invokeOnCompletion { if (it is CancellationException) trace.finish(false, "stopped") }
+        // A launch counts as running from here, compile included, so whatever launched it can stop it.
+        if (launch) track(job, epoch)
+    }
+
+    /** Make [job] one of the box's jobs until it ends: what a stop cancels, and what says the box is running. */
+    private fun track(job: Job, epoch: Int) {
+        if (inside.registerLaunchJob(job, epoch)) job.invokeOnCompletion { inside.jobs.remove(job) }
+    }
+
+    /**
+     * The library Kotlin calls go to. A box that has not run yet is built and loaded here, on this thread,
+     * without running its top-level statements, so a document's Kotlin box works as soon as it is opened.
+     */
+    @Synchronized
+    internal fun libraryForCalls(): MojoLibrary {
+        library?.let { return it }
+        val build = MojoCompiler.buildNow(MojoSource.translate(inside.getPropertyRaw("code") as? String ?: ""))
+        if (build is MojoBuild.Failed) {
+            val error = build.diagnostics.firstOrNull { it.kind == "error" }
+            throw IllegalStateException("'${inside.name}' does not compile: ${error?.let { "line ${it.line}: ${it.message}" } ?: "mojo build failed"}")
+        }
+        return (build as MojoBuild.Ok).library.also { library = it }
     }
 
     /** Call [lib]'s `field_run` for this box; a raised error is marked and returns false. */

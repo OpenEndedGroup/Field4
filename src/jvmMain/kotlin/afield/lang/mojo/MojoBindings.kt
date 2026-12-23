@@ -171,13 +171,14 @@ class MojoFunction internal constructor(val box: Box, val symbol: String, privat
 
 /**
  * The compiled Mojo of the box named [name] in this document, for calling its `@export` functions:
- * `val rms = mojo("kernels")["rms"]`, then `rms(samples, count)`. The box must be a Mojo box that has run.
+ * `val rms = mojo("kernels")["rms"]`, then `rms(samples, count)`. A Mojo box that has not run yet is compiled
+ * here, which takes a second or two the first time; its top-level statements wait for it to be run.
  */
 fun Box.mojo(name: String): MojoBindings {
     val target = named(name)
     val execution = target.ke as? MojoExecution
         ?: throw IllegalStateException("'$name' is not a Mojo box (give its parent Mojo as its Main Language)")
-    if (execution.library == null) throw IllegalStateException("'$name' has not run yet: run it, then call into it")
+    execution.libraryForCalls()
     return MojoBindings(target, execution)
 }
 

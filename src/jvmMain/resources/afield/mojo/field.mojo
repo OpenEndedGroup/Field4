@@ -39,6 +39,7 @@ comptime _BUFFER_COUNT = 10
 
 comptime _TextFn = def(Int, Int) thin abi(.c) -> Int
 comptime _Text2Fn = def(Int, Int, Int, Int) thin abi(.c) -> Int
+comptime _LinesFn = def(Int, Int, Int, Int, Float64, Float64) thin abi(.c) -> Int
 comptime _BufferFn = def(Int, Int, Int) thin abi(.c) -> Int
 comptime _IntFn = def() thin abi(.c) -> Int
 comptime _FloatFn = def() thin abi(.c) -> Float64
@@ -273,6 +274,10 @@ struct Lines(Movable, Sized):
         self._op(_OP_FILLED, 1.0 if on else 0.0)
 
 
-def show(lines: Lines, channel: String = "lines"):
-    """Display `lines` in the box's output panel `channel`."""
-    _ = _slot[_Text2Fn](_LINES)(Int(lines.ops.unsafe_ptr()), len(lines), _addr(channel), channel.byte_length())
+def show(lines: Lines, channel: String = "lines", w: Float64 = 0, h: Float64 = 0):
+    """Display `lines` in the box's output panel `channel`.
+
+    With `w` and `h` the picture is the rectangle from 0, 0 to w, h, at that size in pixels, wherever
+    the lines are in it. Without them the drawing is fitted to the panel.
+    """
+    _ = _slot[_LinesFn](_LINES)(Int(lines.ops.unsafe_ptr()), len(lines), _addr(channel), channel.byte_length(), w, h)

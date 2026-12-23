@@ -1,0 +1,158 @@
+name: explainer_mojo_cloud
+description: |
+  Setup for `public/docs/explainer_mojo.md`: the deck's `thomas`, `window` and `cloud` boxes, launched
+  in that order, so the page can show the render window. `tools/explainer_pages.py` holds the code to the deck.
+operations:
+  - create:
+      box: em_mojo
+      name: mojo
+      frame: {x: 40.0, y: 40.0, w: 150.0, h: 50.0}
+      properties:
+        mainLanguage: mojo
+  - create:
+      box: em_thomas
+      name: thomas
+      frame: {x: 40.0, y: 140.0, w: 150.0, h: 50.0}
+      properties:
+        code_language: Mojo
+        code: |
+          from std.math import sin, cos, log
+          from std.random import random_float64
+
+          comptime N = 500_000
+
+          # Thomas' attractor: each axis is pushed by the sine of the next one round.
+          def update(dt: Float64):
+              var points = buffer("thomas", N * 4)
+              var drag = Float32(number("drag", 0.19))
+              for i in range(N):
+                  var p = points.load[4](i * 4)
+                  var next = p.shuffle[1, 2, 0, 3]()
+                  points.store[4](i * 4, p + (sin(next) - drag * p) * 0.03)
+
+          # Count the points that land on each pixel, seen from an angle.
+          @export("splat")
+          def splat(
+              points: Pointer[Float32, MutUntrackedOrigin], count: Int,
+              picture: Pointer[Float32, MutUntrackedOrigin], w: Int, h: Int, angle: Float32,
+          ) abi(.c):
+              for i in range(w * h):
+                  picture[unsafe_offset=i] = 0
+              var c = cos(angle)
+              var s = sin(angle)
+              for i in range(count):
+                  var p = points.unsafe_load[width=4](i * 4)
+                  var scale = Float32(h) * 1.1 / (c * p[2] - s * p[0] + 14)
+                  var x = Int(Float32(w) / 2 + (c * p[0] + s * p[2]) * scale)
+                  var y = Int(Float32(h) / 2 + p[1] * scale)
+                  if x >= 0 and x < w and y >= 0 and y < h:
+                      picture[unsafe_offset=y * w + x] += 1
+              for i in range(w * h):
+                  picture[unsafe_offset=i] = log(1 + picture[unsafe_offset=i])
+
+          _ = slider("drag", 0.05, 0.33, 0.19)
+
+          var points = buffer("thomas", N * 4)
+          for i in range(N * 4):
+              points[i] = Float32(random_float64(-3, 3))
+  - connect:
+      parent: em_mojo
+      child: em_thomas
+  - create:
+      box: em_window
+      name: window
+      frame: {x: 40.0, y: 240.0, w: 150.0, h: 50.0}
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+
+          Options.enableHDR = false
+
+          once.renderer {
+              window = Window("Half a million points")
+              Renderer(window)
+          }
+
+          start(renderer::run)
+  - create:
+      box: em_cloud
+      name: cloud
+      frame: {x: 40.0, y: 340.0, w: 150.0, h: 50.0}
+      properties:
+        code: |
+          import org.lwjgl.vulkan.VK10.*
+
+          val count = 500_000
+          val cloud = mojoBuffer("thomas", count * 4)
+
+          val module = moduleHere {
+              primitiveType = points
+              depthTest = false
+              blend = true
+              srcColor = VK_BLEND_FACTOR_SRC_ALPHA
+              dstColor = VK_BLEND_FACTOR_ONE
+          }
+          val m = Mesh()
+          module += m named "cloud"
+          renderer += module
+
+          val positions = defaultBuffer {
+              perFrame = true
+              size = count.vec4s
+          }.buffer
+
+          var turn = 0.0
+          m.positions = { positions }
+          m.turn = { turn }
+          m.aspect = { window.width / window.height.toDouble() }
+          m.resize(count)
+
+          loop {
+              turn += 0.004
+              positions.write { put(cloud.asFloatBuffer()) }
+          }
+        vertex: |
+          #version 460
+          #extension GL_EXT_buffer_reference : require
+
+          layout(std430, buffer_reference) buffer Positions { vec4 p[]; };
+
+          layout(push_constant) uniform Push {
+              Positions positions;
+              float turn;
+              float aspect;
+          } pc;
+
+          layout(location = 0) out vec3 tint;
+
+          void main() {
+              vec3 p = pc.positions.p[gl_VertexIndex].xyz;
+              float c = cos(pc.turn), s = sin(pc.turn);
+              vec3 q = vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+              float depth = q.z + 14.0;
+              gl_Position = vec4(q.x * 2.2 / pc.aspect, q.y * 2.2, 0.5 * depth, depth);
+              gl_PointSize = 1.5;
+              tint = 0.5 + 0.5 * cos(p.z * 0.6 + vec3(0.0, 1.2, 2.4));
+          }
+        fragment: |
+          #version 460
+          layout(location = 0) in vec3 tint;
+          layout(location = 0) out vec4 colour;
+
+          void main() {
+              colour = vec4(tint, 0.12);
+          }
+  - connect:
+      parent: em_window
+      child: em_cloud
+  - launch: {box: em_thomas, property: code}
+  - await: {}
+  - launch: {box: em_window, property: code}
+  - await: {}
+  - wait: {frames: 10}
+  - launch: {box: em_cloud, property: code}
+  - await: {}
+  - wait: {frames: 60}

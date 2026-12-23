@@ -277,7 +277,8 @@ The first three talks draw on Bartosz Ciechanowski's
 [Sound](https://ciechanow.ski/sound/), [Cameras and Lenses](https://ciechanow.ski/cameras-and-lenses/)
 and [Lights and Shadows](https://ciechanow.ski/lights-and-shadows/), with new prose and figures you
 can run in Field. The fourth takes up Teichmüller maps and the comparison of shapes, following the
-work of Gary P. T. Choi and his co-authors. Open a talk to explore its figures, or use the
+work of Gary P. T. Choi and his co-authors. The fifth is a first look at the Mojo language, in six
+small programs. Open a talk to explore its figures, or use the
 [presentation engine](presentation_studio.md#live-figures-beside-prose) to give the talk yourself.
 The slides can move a figure's controls, and the sound examples are ready to play.
 
@@ -302,5 +303,10 @@ The slides can move a figure's controls, and the sound examples are ready to pla
 
     **[Teichmüller Maps](explainer_teichmuller.md).** Conformal and quasi-conformal maps, the
     Beltrami coefficient, the map that distorts least, and a distance between leaf shapes.
+
+-   ![The slide "Half a million points": prose on the left, and on the right a glowing knot of looping ribbons on black, above a drag slider](assets/explainer_mojo/slides/attractor.png)
+
+    **[Mojo in Six Boxes](explainer_mojo.md).** A loop, a type, a plant, a flock, a reaction and
+    half a million points: six short Mojo programs, each asking more of the language than the last.
 
 </div>
