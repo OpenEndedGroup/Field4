@@ -3400,9 +3400,12 @@ that version, or choose **Restore** to put that value back into `sketch` alone. 
 
 ### controls_surface
 
-**A performer's control surface.** Two pure-CPU boxes built from the `controlGroup` DSL. The first
-puts a log-law cutoff slider, an XY pad, a toggle, a name and a colour beside a live figure drawn from
-whatever the box last received: click the pad, then use the arrow keys (shift for ten times the step),
+**A performer's control surface.** Two pure-CPU boxes built with
+[`controlGroup`](reference/visualization.md#outputs-kt--controlgroup), using the
+[`ControlGroupBuilder`](reference/visualization.md#outputs-kt-controlgroupbuilder). The first puts a
+[log-law cutoff slider](reference/source/jvmMain/afield/ui/output/outputs/#L2646), an
+[XY pad](reference/source/jvmMain/afield/ui/output/outputs/#L2791), a toggle, a name and a
+colour beside a live figure drawn from whatever the box last received: click the pad, then use the arrow keys (shift for ten times the step),
 Backspace or a double-click to reset, and shift-drag to ease it into place; click a slider and turn
 the wheel. The second box's slider rebuilds its own group once dragged past 0.5, replacing the DOM
 under the pointer, and the drag carries on. `dev_docs/CONTROLS_RENEWAL.md` is the write-up.

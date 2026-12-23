@@ -25,6 +25,30 @@
   ],
   "code": true,
   "files": {
+    "dev_docs/agents/demos/controls_surface/build.yaml": {
+      "blob": "2ae4f60ce407871ae7158b80556d4f6ad17e5c24",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed the changed log-law mapping body in all its authored copies. Verified identical default geometry, all edited control initial values, cached slider continuity and reset, and the rebuilt gain slider through the regenerated starting place. Republished four real output channels."
+    },
+    "dev_docs/agents/demos/controls_surface/document.md": {
+      "blob": "eb025ffc1ffa92daa42127c3bcac03b2b32b710b",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed the changed log-law mapping body in all its authored copies. Verified identical default geometry, all edited control initial values, cached slider continuity and reset, and the rebuilt gain slider through the regenerated starting place. Republished four real output channels."
+    },
+    "dev_docs/agents/demos/controls_surface/metadata.edn": {
+      "blob": "65a02914b3ec83a44fee0296c7f0715b370ef3c9",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed the changed log-law mapping body in all its authored copies. Verified identical default geometry, all edited control initial values, cached slider continuity and reset, and the rebuilt gain slider through the regenerated starting place. Republished four real output channels."
+    },
+    "dev_docs/agents/demos/controls_surface/surface_code_.kt": {
+      "blob": "ea7016c4df9671f9366aba194baccba05c9bc9e1",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed the changed log-law mapping body in all its authored copies. Verified identical default geometry, all edited control initial values, cached slider continuity and reset, and the rebuilt gain slider through the regenerated starting place. Republished four real output channels."
+    },
     "dev_docs/agents/demos/gpu_probe_bench/document.md": {
       "blob": "0656478499de30075a4f4aea28e06ed89bb54263",
       "reviewed": "2026-12-23",
@@ -54,6 +78,12 @@
       "reviewed": "2026-12-05",
       "edited": true,
       "note": "Reviewed all three changed actor bodies; live defaults and two edited Bee messages"
+    },
+    "dev_docs/agents/transcripts/controls_surface.yaml": {
+      "blob": "def4e5ca147e28cb0dbd683a6b4dee7b9023e99c",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed the changed log-law mapping body in all its authored copies. Verified identical default geometry, all edited control initial values, cached slider continuity and reset, and the rebuilt gain slider through the regenerated starting place. Republished four real output channels."
     },
     "dev_docs/agents/transcripts/discrete_energy.yaml": {
       "blob": "172d25d538996a93886f6eb8447c7a144a40712f",

@@ -11,17 +11,22 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="surface" index="0" -->
 
 ```edn [field-box id="surface" role="properties"]
-{"id" "surface" "index" 0 "name" "1 - A performer's surface" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - A performer's surface" "_tombstone" false "frame" #afield/rect [60.0 60.0 260.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "surface_code_.kt" "lines" 55 "characters" 1448 "sha256" "b55f4649fa717d2f33e9f2f881f4eb33df4ae18f58ffeb6f87160ea3d6145ef5"}]}
+{"id" "surface" "index" 0 "name" "1 - A performer's surface" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - A performer's surface" "_tombstone" false "frame" #afield/rect [60.0 60.0 260.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "surface_code_.kt" "lines" 63 "characters" 1665 "sha256" "03bd2bfbc2b6bd6b6115adbfa1171d57756fcb2b4de1b62981db74db23af017f"}]}
 ```
 
 ```kotlin [field-property box="surface" name="code" path="surface_code_.kt"]
+val minCutoff = 20.0
+val maxCutoff = 20000.0
 var cutoff = 800.0
 var orbit = Vector2f(0.3f, 0.2f)
 var armed = true
 var title = "orbit"
 var tint = Vector4f(0.05f, 0.78f, 0.93f, 1f)
+
 fun draw() {
-    val radius = 10 + 40 * log10(cutoff / 20.0) / 3.0
+    // Map the slider's log-frequency travel to a radius of 10..50 pixels.
+    val travel = log10(cutoff / minCutoff) / log10(maxCutoff / minCutoff)
+    val radius = 10 + 40 * travel
     val x = 150 + orbit.x * 120
     val y = 150 - orbit.y * 120
     val arm = fline {
@@ -45,28 +50,31 @@ fun draw() {
     )
     markdown("caption", "**$title** · cutoff `${cutoff.toInt()} Hz`")
 }
+
+// Start from the values above; the group restores values from earlier runs.
 controlGroup("controls") {
-    slider("cutoff", min = 20.0, max = 20000.0, initialValue = 800.0, law = ControlLaw.LOGARITHMIC) {
+    slider("cutoff", min = minCutoff, max = maxCutoff, initialValue = cutoff, law = ControlLaw.LOGARITHMIC) {
         cutoff = it
         draw()
     }
-    vec2Control("orbit", initialValue = Vector2f(0.3f, 0.2f), step = 0.01) {
+    vec2Control("orbit", initialValue = orbit, step = 0.01) {
         orbit = it
         draw()
     }
-    checkbox("armed", initialValue = true) {
+    checkbox("armed", initialValue = armed) {
         armed = it
         draw()
     }
-    stringInput("title", initialValue = "orbit") {
+    stringInput("title", initialValue = title) {
         title = it
         draw()
     }
-    colorPicker("tint", initialValue = Vector4f(0.05f, 0.78f, 0.93f, 1f)) {
+    colorPicker("tint", initialValue = tint) {
         tint = it
         draw()
     }
 }
+
 displayOpen("controls")
 draw()
 displayOpen("figure")
