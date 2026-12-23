@@ -2375,9 +2375,9 @@ drew by hand, such as a flowchart or a doodle in the drawing layer, you need no 
   in 3D, by way of the Jolt engine: the counterpart of
   [`Dyn4jScene`](#rigid-bodies-in-the-plane). `SimdVerlet` has no notion of a rigid body. Its
   colliders project particles out of shapes rather than resolving two-body contacts. A collider
-  with a velocity carries what it touches, but nothing it touches pushes back on it.
-- **`SimdVerletDyn4jBridge`** — steps a particle simulation and a `Dyn4jScene` in the same frame, for
-  loose particles rather than cloth or strands.
+  with a velocity carries what it touches, but nothing it touches pushes back on it. In the plane,
+  `SimdVerletDyn4jBridge` does let particles push on bodies: see
+  [Ropes and cloth that push back](#ropes-and-cloth-that-push-back).
 - **`afield.simulation.physics.pressure`** — a closed triangle mesh relaxed as a pressurized
   membrane, with tethers and supports. [Pressure membranes](pressure_membranes.md) covers it.
 

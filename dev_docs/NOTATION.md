@@ -179,8 +179,8 @@ and rotation; rope arrows are rewritten as two points). `DrawingGravity` drives 
 returned `loop {}`; `Notation.freeze/restore/pin` act on the session's current one. Coverage:
 `DrawingGravityTest`.
 
-- Uses dyn4j's `World` directly, not `Dyn4jScene`: strokes need several fixtures per body, ropes need
-  `DistanceJoint`s with local anchors, neither of which `Dyn4jScene`'s handle surface exposes.
+- Uses dyn4j's `World` directly, not `Dyn4jScene`: ropes need `DistanceJoint`s with local anchors, which
+  `Dyn4jScene`'s handle surface does not expose.
 - Element pose = displacement of the element's *bounding-box centre* (tracked as a body-local point,
   since that is what Excalidraw rotates about), not of the body's centre of mass.
 - Ropes are `DistanceJoint` with only the upper limit enabled (slack allowed). Excalidraw binds an

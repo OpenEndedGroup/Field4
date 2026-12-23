@@ -37,11 +37,11 @@ import kotlin.math.hypot
  * }
  * ```
  *
- * [SimdVerlet] has no notion of a rigid body. Its colliders push particles out of shapes, and
- * nothing a particle touches is pushed back by it. This is the other half of that, flat: bodies
- * with mass, rotation, friction and restitution, resolving contacts against one another.
- * [JoltPhysicsWorld] is the same idea in 3D, and [SimdVerletDyn4jBridge] runs a particle
- * simulation and one of these scenes in the same frame.
+ * [SimdVerlet] has no notion of a rigid body. Its colliders push particles out of shapes, and a
+ * particle never pushes back on a collider. This is the other half of that, flat: bodies with
+ * mass, rotation, friction and restitution, resolving contacts against one another.
+ * [JoltPhysicsWorld] is the same idea in 3D. [SimdVerletDyn4jBridge] steps a particle simulation
+ * and one of these scenes together, so that ropes and cloth push on the bodies and are pushed back.
  *
  * #### Handles, not bodies
  *
