@@ -1926,6 +1926,33 @@
         "public/docs/assets/afield_four_graphics/exact-coverage-gpu.png"
       ]
     },
+    "assets/agent_transcripts/fabric_and_rigid_bodies/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-23T20:39:54.499Z",
+      "channels": 5,
+      "file": "assets/web_publications/fabric_and_rigid_bodies/document/metadata.edn",
+      "files": {
+        "assets/web_publications/fabric_and_rigid_bodies/document/metadata.edn": "16ce474b5bbf318752af112415f51080cf028dcd58157ce23bff5bfc5c7d4a19",
+        "assets/web_publications/fabric_and_rigid_bodies/document/outputs.json": "dcda98b659239ce57232c859559cf24265aa15e31be78506e96197a98499cb04",
+        "assets/web_publications/fabric_and_rigid_bodies/outputs/0.html": "73d8866698f6f64208dca8e644596e27912aeb2b0ed428385bf714c89bc04f86",
+        "assets/web_publications/fabric_and_rigid_bodies/outputs/1.html": "aa729330f3531635502bb1fb11489290e80ca2716fd703356c6d233313318cd5",
+        "assets/web_publications/fabric_and_rigid_bodies/outputs/2.html": "179022704fd1ac8f2a869de691004a95fabe00cad85179dc66829c49d0db0e03",
+        "assets/web_publications/fabric_and_rigid_bodies/outputs/3.html": "4856b91bfdd232562f489935e6b57b7440b654a11ccca7dc5a962d9c107a13fb",
+        "assets/web_publications/fabric_and_rigid_bodies/outputs/4.html": "32dab11ff21ba87b5d37e9d178c0b5a511e3ce69f56e4a3209dcd31a297e93d3"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/fabric_and_rigid_bodies/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/fabric_and_rigid_bodies.yaml": "dccc73d6471fa7e6cf31c3d9d551ef6bec8ec6c48a51850b9ba3b010719a7293",
+        "public/docs/assets/agent_transcripts/fabric_and_rigid_bodies/guides/physics.md": "28cc24fdbae36de4fae00b3a91b4d102c3bbad7ffba6d426e4299d7e6a676098",
+        "public/docs/assets/agent_transcripts/fabric_and_rigid_bodies/hanging_plank_code_.kt": "c02ca1509f6f000d73e7680f9567efc2e8fab775c7f53894310d91d5d3a9a8ae",
+        "public/docs/assets/agent_transcripts/fabric_and_rigid_bodies/metadata.edn": "43ed441b29dee090c20a012fd87ba7c8fc5329c44de71cb2259516c443374e12",
+        "public/docs/assets/agent_transcripts/fabric_and_rigid_bodies/rope_hammock_code_.kt": "812ae78e8333fd58d240729ae6310fcf490f14558995cad177a81a6410a5ee02",
+        "public/docs/assets/agent_transcripts/fabric_and_rigid_bodies/torn_sheet_code_.kt": "fedc0a578a3b2d7e374a85448588e4578cc81723d16787e4256c0819b23559e8"
+      }
+    },
     "assets/agent_transcripts/faust_polyphony/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T22:52:32.972Z",
