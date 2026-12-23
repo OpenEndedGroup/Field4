@@ -33,7 +33,7 @@ start(renderer::run)
 <!-- field-box id="rough_live" index="1" -->
 
 ```edn [field-box id="rough_live" role="properties"]
-{"id" "rough_live" "index" 1 "name" "clay, stone, sand" "parents" ["root" "rough_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "rough_renderer"} "name" "clay, stone, sand" "_tombstone" false "frame" #afield/rect [420.0 40.0 520.0 160.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rough_live_code_.kt" "lines" 26 "characters" 1236 "sha256" "cf91834a94b884a826d59f3f29022d07b2e6bdf339fc16125ca2f41dc9dc2b48"}]}
+{"id" "rough_live" "index" 1 "name" "clay, stone, sand" "parents" ["root" "rough_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "rough_renderer"} "name" "clay, stone, sand" "_tombstone" false "frame" #afield/rect [420.0 40.0 520.0 160.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rough_live_code_.kt" "lines" 26 "characters" 1236 "sha256" "2b14ce84dd4d01fdf9201f8595af7df9c68d04d82d7ca17d68c98adcd2053946"}]}
 ```
 
 ```kotlin [field-property box="rough_live" name="code" path="rough_live_code_.kt"]
@@ -44,7 +44,7 @@ val foot = cylinder(0.7, 0.75, 0.45).at(0.0, 0.0, 0.35)
 val knob = smoothUnion(sphere(0.62).at(0.0, 0.0, 0.75), foot, 0.18)
 
 val stone =
-    knob.rough(amplitude = 0.03, lengthScale = 0.12).copy(coherence = 0.99, fineLengthScale = 0.025, waves = 384)
+    knob.rough(amplitude = 0.03, lengthScale = 0.12).copy(coherence = 0.97, fineLengthScale = 0.025, waves = 384)
 
 val tracer = RoughSolidTracer(renderer, stone, resolution = 256)
 tracer.ground = 0.0
@@ -55,7 +55,7 @@ tracer.display()
 
 // Every change starts the picture again.
 controlGroup {
-    slider("coherence", 0.0, 1.0, 0.005, 0.99) { tracer.rough = tracer.rough.copy(coherence = it) }
+    slider("coherence", 0.0, 1.0, 0.005, 0.97) { tracer.rough = tracer.rough.copy(coherence = it) }
     slider("length scale", 0.03, 0.6, 0.005, 0.12) { tracer.rough = tracer.rough.copy(lengthScale = it) }
     slider("fine length scale", 0.02, 0.2, 0.005, 0.025) { tracer.rough = tracer.rough.copy(fineLengthScale = it) }
     slider("amplitude", 0.0, 0.15, 0.002, 0.03) { tracer.rough = tracer.rough.copy(amplitude = it) }
