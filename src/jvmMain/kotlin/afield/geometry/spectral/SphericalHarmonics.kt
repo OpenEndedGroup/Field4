@@ -2,8 +2,10 @@
 
 package afield.geometry.spectral
 
+import afield.geometry.mesh.TriMesh
 import afield.math.linalg.Vec3
 import afield.math.linalg.Vector3d
+import java.util.stream.IntStream
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -39,23 +41,52 @@ class SphericalHarmonics(val maxDegree: Int) {
      * Project a spherical parameterization using Gauss–Legendre latitude weights and a uniform
      * azimuth grid. Increase [latitudes] to resolve finer detail in the input before truncation.
      */
-    fun fit(latitudes: Int = maxOf(16, 2 * (maxDegree + 1)), sample: (Vec3) -> Vec3): Spectrum {
+    fun fit(latitudes: Int = maxOf(16, 2 * (maxDegree + 1)), sample: (Vec3) -> Vec3): Spectrum =
+        project(latitudes, parallel = false, sample)
+
+    private fun project(latitudes: Int, parallel: Boolean, sample: (Vec3) -> Vec3): Spectrum {
         require(latitudes > maxDegree && latitudes <= Int.MAX_VALUE / 2)
         val azimuths = 2 * latitudes
-        val coefficients = DoubleArray(modes.size * 6)
-        val basis = DoubleArray(modes.size)
-        for ((z, weight) in gaussLegendre(latitudes)) {
+        // Sum around each circle of latitude first: for one order, every degree shares that sum.
+        val orders = maxDegree + 1
+        val cosines = DoubleArray(azimuths) { cos(TAU * it / azimuths) }
+        val sines = DoubleArray(azimuths) { sin(TAU * it / azimuths) }
+        val nodes = gaussLegendre(latitudes)
+        fun aroundLatitude(z: Double): DoubleArray {
+            val around = DoubleArray(6 * orders)
             val radius = sqrt(1 - z * z)
             for (i in 0 until azimuths) {
-                val phi = TAU * i / azimuths
-                val point = sample(Vec3((radius * cos(phi)).toFloat(), (radius * sin(phi)).toFloat(), z.toFloat()))
+                val point = sample(Vec3((radius * cosines[i]).toFloat(), (radius * sines[i]).toFloat(), z.toFloat()))
                 require(point.isFinite()) { "The spherical parameterization returned a non-finite position" }
-                fillBasis(z, phi, basis)
-                for (mode in basis.indices) {
-                    val weighted = basis[mode] * weight / (2 * azimuths)
-                    coefficients[6 * mode] += point.x * weighted
-                    coefficients[6 * mode + 1] += point.y * weighted
-                    coefficients[6 * mode + 2] += point.z * weighted
+                for (order in 0 until orders) {
+                    val turn = (order.toLong() * i % azimuths).toInt()
+                    val at = 6 * order
+                    around[at] += point.x * cosines[turn]
+                    around[at + 1] += point.y * cosines[turn]
+                    around[at + 2] += point.z * cosines[turn]
+                    around[at + 3] += point.x * sines[turn]
+                    around[at + 4] += point.y * sines[turn]
+                    around[at + 5] += point.z * sines[turn]
+                }
+            }
+            return around
+        }
+        val rows = IntStream.range(0, latitudes).let { if (parallel) it.parallel() else it }
+            .mapToObj { aroundLatitude(nodes[it].first) }.toList()
+
+        val coefficients = DoubleArray(modes.size * 6)
+        val basis = DoubleArray(modes.size)
+        for ((row, node) in nodes.withIndex()) {
+            val (z, weight) = node
+            val around = rows[row]
+            // At azimuth zero every cosine is one, which leaves the latitude part of the basis.
+            fillBasis(z, 0.0, basis)
+            for (order in 0 until orders) for (degree in order..maxDegree) {
+                val center = degree * (degree + 1)
+                val latitude = basis[center + order] * weight / (2 * azimuths)
+                for (axis in 0..2) {
+                    coefficients[6 * (center + order) + axis] += latitude * around[6 * order + axis]
+                    if (order > 0) coefficients[6 * (center - order) + axis] += latitude * around[6 * order + 3 + axis]
                 }
             }
         }
@@ -84,7 +115,24 @@ class SphericalHarmonics(val maxDegree: Int) {
      * surface, including the parts hidden from any one interior point.
      */
     fun fit(map: SphereMap, latitudes: Int = maxOf(64, 4 * (maxDegree + 1))): Spectrum =
-        fit(latitudes) { map.surfacePoint(it) }
+        project(latitudes, parallel = true, map::surfacePoint)
+
+    /**
+     * The reconstructed surface at every vertex of [sphere], as a mesh with exact normals and, per
+     * vertex, the curvatures from [surfaceAt]. Pass an [afield.geometry.mesh.icosphereMesh] for
+     * even detail, or a [SphereMap.sphereMesh] to get the fitted surface's own triangles back.
+     */
+    fun surface(spectrum: Spectrum, sphere: TriMesh, throughDegree: Int = maxDegree): HarmonicSurface {
+        val points = IntStream.range(0, sphere.vertexCount).parallel()
+            .mapToObj { surfaceAt(spectrum, sphere.position(it), throughDegree) }.toList()
+        fun flat(of: (HarmonicSurfacePoint) -> Vec3) = FloatArray(3 * points.size).also { out ->
+            for ((i, point) in points.withIndex()) {
+                val v = of(point)
+                out[3 * i] = v.x; out[3 * i + 1] = v.y; out[3 * i + 2] = v.z
+            }
+        }
+        return HarmonicSurface(TriMesh(flat { it.position }, sphere.indices, normals = flat { it.normal }), points)
+    }
 
     /**
      * The reconstructed surface at [direction], with its outward normal and its curvatures. They
@@ -208,6 +256,9 @@ class HarmonicSurfacePoint(
     val gaussianCurvature: Double,
     val areaStretch: Double,
 )
+
+/** A spherical-harmonic surface sampled into a mesh, with one [points] entry per vertex. */
+class HarmonicSurface(val mesh: TriMesh, val points: List<HarmonicSurfacePoint>)
 
 private fun gaussLegendre(count: Int): List<Pair<Double, Double>> {
     val nodes = MutableList(count) { 0.0 to 0.0 }

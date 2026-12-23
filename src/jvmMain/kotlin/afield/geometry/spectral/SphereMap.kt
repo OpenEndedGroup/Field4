@@ -20,7 +20,10 @@ import org.ejml.sparse.csc.factory.LinearSolverFactory_DSCC
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.log2
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -55,6 +58,8 @@ class SphereMap internal constructor(
      */
     val coverage: Double
         get() = (0 until mesh.triangleCount).sumOf(::solidAngle) / (4 * PI)
+
+    private val isOneToOne get() = flippedTriangles == 0 && abs(coverage - 1) < 1e-6
 
     /**
      * For each vertex, the log₂ of its share of the sphere over its share of the surface: 0 where
@@ -120,6 +125,14 @@ class SphereMap internal constructor(
         return SphereMap(mesh, topology, SphereRelaxation(mesh, topology, areaWeight).run(directions, iterations))
     }
 
+    /** The same directions for a surface with the same triangles, such as this one with its vertices moved. */
+    fun withSurface(moved: TriMesh): SphereMap {
+        require(moved.indices.contentEquals(mesh.indices) && moved.vertexCount == mesh.vertexCount) {
+            "The moved surface needs the same triangles as the mapped one"
+        }
+        return SphereMap(moved, topology, directions)
+    }
+
     companion object {
         /**
          * Conformal map by conformalized mean curvature flow (Kazhdan, Solomon and Ben-Chen): the
@@ -134,12 +147,22 @@ class SphereMap internal constructor(
             require(topology.isConsistentlyOriented) { "A map to the sphere needs consistently wound triangles" }
             val areas = mesh.barycentricVertexAreas()
             require(areas.all { it > 0 }) { "A map to the sphere needs a triangle with area at every vertex" }
-            val directions = flowToSphere(mesh, topology, areas)
-            untangle(directions, mesh, topology)
-            centre(directions, mesh, areas)
-            untangle(directions, mesh, topology)
-            val map = SphereMap(mesh, topology, directions)
-            check(map.flippedTriangles == 0 && abs(map.coverage - 1) < 1e-6) {
+            fun settle(directions: DoubleArray): SphereMap {
+                untangle(directions, mesh, topology)
+                centre(directions, mesh, areas)
+                untangle(directions, mesh, topology)
+                return SphereMap(mesh, topology, directions)
+            }
+            var map = settle(flowToSphere(mesh, topology, areas))
+            if (!map.isOneToOne) {
+                // The flow can stall on long sliver triangles. A flat embedding with positive weights
+                // cannot fold (Tutte), so start from one and lower the angle energy instead.
+                map = settle(embedInPlane(mesh, topology))
+                if (map.isOneToOne) {
+                    map = SphereMap(mesh, topology, SphereRelaxation(mesh, topology, 0.0).run(map.directions, 600))
+                }
+            }
+            check(map.isOneToOne) {
                 "The map to the sphere folds over itself: ${map.flippedTriangles} flipped triangles, coverage ${map.coverage}"
             }
             return map
@@ -255,6 +278,38 @@ private fun flowToSphere(mesh: TriMesh, topology: MeshTopology, areas: DoubleArr
         for (i in mass.indices) p[3 * i + k] -= mean
     }
     normalizeRows(p)
+    return p
+}
+
+/** Tutte's embedding inside one triangle of the mesh, lifted to the sphere by stereographic projection. */
+private fun embedInPlane(mesh: TriMesh, topology: MeshTopology): DoubleArray {
+    val rim = listOf(mesh.ia(0), mesh.ib(0), mesh.ic(0))
+    val right = DoubleArray(mesh.positions.size)
+    for ((corner, v) in rim.withIndex()) {
+        val x = cos(2 * PI * corner / 3)
+        val y = sin(2 * PI * corner / 3)
+        right[3 * v] = x
+        right[3 * v + 1] = y
+        for (n in topology.neighbors(v)) if (n !in rim) {
+            right[3 * n] += x
+            right[3 * n + 1] += y
+        }
+    }
+    val solver = MeshSolver(topology)
+    val weights = DoubleArray(topology.edgeCount) { 1.0 }
+    check(solver.factor(topology.cotangentLaplacianMatrix(weights, fixed = rim.toSet()))) { "The flat embedding did not factor" }
+    val p = solver.solve3(right)
+    val middle = DoubleArray(2) { k -> (0 until mesh.vertexCount).map { p[3 * it + k] }.sorted()[mesh.vertexCount / 2] }
+    val radii = (0 until mesh.vertexCount).map { hypot(p[3 * it] - middle[0], p[3 * it + 1] - middle[1]) }.sorted()
+    val scale = 1 / radii[mesh.vertexCount / 2]
+    for (i in p.indices step 3) {
+        val x = (p[i] - middle[0]) * scale
+        val y = (p[i + 1] - middle[1]) * scale
+        val square = x * x + y * y
+        p[i] = 2 * x / (square + 1)
+        p[i + 1] = 2 * y / (square + 1)
+        p[i + 2] = (square - 1) / (square + 1)
+    }
     return p
 }
 
