@@ -5,6 +5,7 @@ import afield.app.server.SessionInformation
 import afield.document.graph.Box
 import afield.document.graph.stopTrackedJobs
 import afield.runtime.lifecycle.Runloop
+import afield.tools.docs.relaunchedVideoTargetReady
 import org.junit.Assume
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -308,10 +309,13 @@ class MojoBoxTest {
         assertTrue(box.jobs.any { it.isActive }, "running from the launch, while it compiles")
         step { frames[0] > 3 }
         assertTrue(box.jobs.any { it.isActive }, "running while update is called")
+        val state = assertNotNull(box.currentRunningStates["default"], "and recorded on the box, as a Kotlin launch is")
+        assertTrue(relaunchedVideoTargetReady(state.watermark - 1, state.watermark, state, box.jobs.size), "so a video of it can start: $state")
 
         execution.stop(box)
         box.stopTrackedJobs()
         step { box.jobs.isEmpty() }
+        assertNull(box.currentRunningStates["default"], "a stopped box is not recorded as running")
         val stoppedAt = frames[0]
         repeat(5) { Runloop.runLoop.main.frame() }
         assertEquals(stoppedAt, frames[0], "a stopped box is not called again")

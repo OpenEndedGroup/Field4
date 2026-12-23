@@ -32,7 +32,7 @@ The box tries every start up to a limit and draws the longest journey it finds. 
 it takes and what it gives back, `(start: Int) -> Int`; inside it, `var n = start` is enough, because
 Mojo works the type out.
 
-```diffstatic_runner {data-lang=mojo screenshot="assets/explainer_mojo/collatz.png" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="300" embed=true name="explainer-mojo-collatz" alt="ALT"}
+```diffstatic_runner {data-lang=mojo screenshot="assets/explainer_mojo/collatz.png" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="300" embed=true name="explainer-mojo-collatz" alt="The collatz box: a slider, STARTS TO TRY, at 100,000; a jagged cyan line that climbs, wanders and falls; and the words Up to 100000, 77031 takes the longest: 350 steps to reach 1."}
 from std.math import log2
 
 # Halve an even number, triple an odd one and add one. How many steps until it reaches 1?
@@ -84,7 +84,7 @@ written as it is in a book, `z = z * z + c`.
 `@fieldwise_init` writes the constructor, and `ImplicitlyCopyable` says that a `Complex` may be
 copied without asking, as a number is. Mojo makes you say so, since copying a large value can be slow.
 
-```diffstatic_runner {data-lang=mojo screenshot="assets/explainer_mojo/mandelbrot.png" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="300" embed=true name="explainer-mojo-mandelbrot" alt="ALT"}
+```diffstatic_runner {data-lang=mojo screenshot="assets/explainer_mojo/mandelbrot.png" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="300" embed=true name="explainer-mojo-mandelbrot" alt="The mandelbrot box: sliders ZOOM at 0 and MOST STEPS at 64 above the Mandelbrot set drawn in characters, solid at signs inside and dots outside."}
 @fieldwise_init
 struct Complex(ImplicitlyCopyable):
     var re: Float64
@@ -141,7 +141,7 @@ Lindenmayer to describe how plants grow.
 The rules are a `Dict` and the remembered spots a `List`, both from Mojo's standard library. The
 drawing is Field's: `Lines` has `move_to` and `line_to`, and `show` puts it in the box's output.
 
-```diffstatic_runner {data-lang=mojo screenshot="assets/explainer_mojo/plant.png" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="300" embed=true name="explainer-mojo-plant" alt="ALT"}
+```diffstatic_runner {data-lang=mojo screenshot="assets/explainer_mojo/plant.png" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="300" embed=true name="explainer-mojo-plant" alt="The plant box: sliders ANGLE at 25 and DEPTH at 5 above a pale green plant with branching stems, and the words Depth 5: 6263 symbols."}
 from std.math import sin, cos, pi
 
 def grow(rules: Dict[String, String], start: String, times: Int) raises -> String:
@@ -208,7 +208,7 @@ fly, and don't crowd them.
 One bird is one **SIMD vector**. `b.load[4](i * 4)` reads its position and velocity together, and
 `me - other` subtracts all four numbers at once.
 
-```diffstatic_runner {data-lang=mojo video="assets/explainer_mojo/flock.mp4" duration="8" fps="20" execution="launch" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="300" embed=true name="explainer-mojo-flock" alt="ALT"}
+```diffstatic_runner {data-lang=mojo video="assets/explainer_mojo/flock.mp4" duration="8" fps="20" execution="launch" capture="box" open-outputs=true trim=true requires="mojo" wait="3" wait-output=true wait-output-kind="display" timeout="300" embed=true name="explainer-mojo-flock" alt="Three hundred short orange strokes, each a bird, moving together in groups that merge and split across a dark panel."}
 from std.math import sqrt
 from std.random import random_float64
 
@@ -326,7 +326,7 @@ with smaller steps. `cells` lists what it uses from outside itself in braces, `{
 `@export` and `abi(.c)` let other languages call `gray_scott`. A Kotlin box finds it by name, calls it
 once a frame, and shows the grid as a picture:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_mojo/reaction.mp4" duration="10" fps="15" capture="box" open-outputs=true trim=true requires="mojo" wait="1" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mojo_reaction.yaml" capture-box="em_reaction" name="explainer-mojo-reaction" alt="ALT"}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_mojo/reaction.mp4" duration="20" fps="15" capture="box" open-outputs=true trim=true requires="mojo" wait="1" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mojo_reaction.yaml" capture-box="em_reaction" name="explainer-mojo-reaction" alt="A small patch grows into a folded labyrinth in magma colours, below sliders FEED at 0.055 and KILL at 0.062 and a START AGAIN button."}
 val size = 256
 val count = size * size
 val u = mojoBuffer("u", count)
@@ -423,7 +423,7 @@ for i in range(N * 4):
 
 Launch it, then launch a Kotlin box that asks it for a picture and adds the colour:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_mojo/attractor.mp4" duration="10" fps="15" capture="box" open-outputs=true trim=true requires="mojo" wait="1" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mojo_attractor.yaml" capture-box="em_attractor" name="explainer-mojo-attractor" alt="ALT"}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_mojo/attractor.mp4" duration="10" fps="15" capture="box" open-outputs=true trim=true requires="mojo" wait="1" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mojo_attractor.yaml" capture-box="em_attractor" name="explainer-mojo-attractor" alt="A slowly turning cloud of half a million points in magma colours: two looped lobes joined by bright strands."}
 val count = 500_000
 val width = 640
 val height = 480
@@ -466,7 +466,7 @@ start(renderer::run)
 `cloud`, connected beneath it, draws the points `thomas` is moving. Each frame it copies them from the
 Mojo buffer into one on the graphics card:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_mojo/cloud.png" capture="native-window" native-wait-frames="300" trim-native=true requires="mojo" wait="1" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mojo_cloud.yaml" name="explainer-mojo-cloud" alt="ALT"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_mojo/cloud.png" capture="native-window" native-wait-frames="300" trim-native=true requires="mojo" wait="1" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mojo_cloud.yaml" name="explainer-mojo-cloud" alt="A Field render window: the same looped cloud of points on black, coloured blue, gold and magenta by place."}
 :::fold imports
 import org.lwjgl.vulkan.VK10.*
 :::endfold

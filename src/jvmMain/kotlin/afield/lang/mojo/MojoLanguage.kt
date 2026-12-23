@@ -25,6 +25,7 @@ import afield.app.protocol.handlers
 import afield.app.protocol.send
 import afield.app.server.thisSession
 import afield.document.graph.Box
+import afield.document.graph.RunningState
 import afield.document.graph.captureLaunchEpoch
 import afield.document.graph.registerLaunchJob
 import afield.document.properties.Delegation
@@ -60,6 +61,9 @@ import kotlinx.coroutines.yield
  *
  * `MojoBoxTest` drives Mojo boxes end to end.
  */
+
+/** How a launched box is recorded and announced while `update` is being called, as for a Kotlin box. */
+private const val ACTIVE_LAUNCH_MODE = "launch"
 
 /**
  * Mojo as a box language: set a box's Main Language to Mojo and its children hold Mojo.
@@ -202,7 +206,9 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
             }
 
             launchedGeneration = generation
-            send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
+            // Recorded as well as sent: a page that connects later, and a video capture, read it from the box.
+            inside.currentRunningStates[strand] = RunningState(generation, ACTIVE_LAUNCH_MODE)
+            send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand, ACTIVE_LAUNCH_MODE)))
             trace.finish(true)
             // The frame loop holds its own use: running the box again ends this loop at its next frame,
             // and only then can this build go.
@@ -227,7 +233,8 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
             loop.invokeOnCompletion {
                 MojoCompiler.release(lib)
                 if (launchedGeneration == generation) launchedGeneration = null
-                send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
+                if (inside.currentRunningStates[strand]?.watermark == generation) inside.currentRunningStates.remove(strand)
+                send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand, ACTIVE_LAUNCH_MODE)))
             }
             track(loop, epoch)
         }
