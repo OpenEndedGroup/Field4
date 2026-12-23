@@ -5031,7 +5031,11 @@ to exist; the whole `GpuProbe` idiom on one screen; the pressure-projection chai
 actually runs — divergence, twelve Jacobi sweeps, project — graded cell by cell against a closed
 form written in Kotlin; and a deliberate half-dispatch, so a reader can watch the sentinel fire and
 read what it says. Every assertion prints the measured value beside the floor it is compared
-against. The library is `afield/graphics/vulkan/util/GpuProbe.kt` and the design notes are in the repository at `dev_docs/GPU_PROBE.md`.
+against. [`GpuProbe`](reference/graphics.md#gpuprobe-kt-gpuprobe)
+provides [`stage`](reference/graphics.md#gpuprobe-kt--gpuprobe--stage-2),
+[`arm`](reference/graphics.md#gpuprobe-kt--gpuprobe--arm) and
+[`verdict`](reference/graphics.md#gpuprobe-kt--gpuprobe--verdict). Change `sweepPairs` in the
+chain box and relaunch to see how more or fewer pressure sweeps affect the measured residual.
 
 Registered `COMPILE_ONLY` — box 1 opens a window — so what CI holds is that all four box bodies
 still compile against Field's real K2 import set. The numbers are asserted separately, by the
