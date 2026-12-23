@@ -6166,10 +6166,11 @@ compared at the same budget rather than at whatever each had happened to accumul
 
 **A solid whose surface is random: smooth clay, rough stone, loose sand.** A SolidSL knob with
 Gaussian-process noise on its surface, traced on the GPU, from
-[A rough surface](solid_notation.md#a-rough-surface). *Clay, stone, sand* has sliders for the noise's length
-scale and amplitude, and a checkbox that switches from one surface to the average over all of them. *Four
-length scales* sets both kinds of picture side by side, and *the GPU against the CPU* checks one against
-the other.
+[A rough surface](solid_notation.md#a-rough-surface). *Clay, stone, sand* opens on a stone with large
+lumps and a fine skin. Its sliders set the noise's amplitude, its two length scales and its coherence, which is
+how much of it belongs to the lumps, and a checkbox averages over many surfaces that share them. *Four
+length scales* and *four coherences* set single surfaces and averages side by side, and *the GPU against the
+CPU* checks one against the other.
 
 ![A knob at four length scales, as one surface and as the average of 256](assets/solid_notation/rough_sweep.png)
 

@@ -43,6 +43,13 @@ import kotlin.math.sqrt
  * deviations, and interpolated linearly along each axis in between. The surface is the zero set of
  * the solid's own field, evaluated exactly, plus that interpolant.
  *
+ * # Holding part of it still
+ *
+ * [RoughSolid.coherence] `c` splits the noise in two: `c · held + √(1 − c²) · fresh`, where every draw
+ * with the same `shared` seed has the same held part. Both are Gaussian and independent, so the variance
+ * stays that of [RoughSolid.amplitude], and two draws have correlation `c²` at any point. The two
+ * are added before the noise is limited and sampled, so everything below applies to the sum.
+ *
  * # Why a grid
  *
  * The waves have a bound of their own, the sum of their amplitudes, but it grows as the square root
@@ -62,6 +69,11 @@ import kotlin.math.sqrt
  * @param waves how many plane waves make up one draw.
  * @param cutoff the noise is limited to this many standard deviations, which bounds where a surface
  *   can be.
+ * @param coherence how much of the noise is the same in every draw, from 0 (none, each is a new surface) to
+ *   1 (all of it, there is only one). In between, the surfaces share their large lumps and differ in the
+ *   rest; the correlation between two of them is the square of this.
+ * @param fineLengthScale the length scale of the part that differs, or null for [lengthScale]. The amplitude is
+ *   shared out by [coherence] either way.
  */
 data class RoughSolid(
     val solid: SolidExpr,
@@ -69,12 +81,16 @@ data class RoughSolid(
     val lengthScale: Double,
     val waves: Int = 128,
     val cutoff: Double = 4.0,
+    val coherence: Double = 0.0,
+    val fineLengthScale: Double? = null,
 ) {
     init {
         require(amplitude.isFinite() && amplitude >= 0.0) { "amplitude must not be negative, got $amplitude" }
         require(lengthScale.isFinite() && lengthScale > 0.0) { "lengthScale must be positive, got $lengthScale" }
         require(waves in 1..MAX_WAVES) { "waves must be in 1..$MAX_WAVES, got $waves" }
         require(cutoff.isFinite() && cutoff > 0.0) { "cutoff must be positive, got $cutoff" }
+        require(coherence in 0.0..1.0) { "coherence must be in 0..1, got $coherence" }
+        require(fineLengthScale == null || fineLengthScale.isFinite() && fineLengthScale > 0.0) { "fineLengthScale must be positive, got $fineLengthScale" }
         require(solid.bounds() != null) { "a rough solid needs a bounded solid; intersect this one with something bounded" }
     }
 
@@ -87,22 +103,39 @@ data class RoughSolid(
     /** [SolidExpr.lipschitz], or the reciprocal of [GlslSolid.stepScale] for a solid that has none. */
     val meanLipschitz: Double get() = solid.lipschitz()?.let { max(it, 1e-6) } ?: (1.0 / solid.toGlsl().stepScale)
 
-    /** The noise for [seed], as plane waves: the function before it is sampled on a grid. */
-    fun noise(seed: Long): PlaneWaveField {
-        val variance = max(amplitude * amplitude, 1e-24)
-        val scales = DoubleArray(3) { lengthScale }
-        // Two streams, so the frequencies and the weights of one draw do not start from the same state.
-        val path = GpRbfFeatures(scales, waves, variance, seed * 2).prior().samplePath(seed * 2 + 1)
-        return PlaneWaveField(0.0, path.coefficients().map { c ->
-            PlaneWave(Vec3(c[0].toFloat(), c[1].toFloat(), c[2].toFloat()), c[3], c[4])
+    /**
+     * The noise for [seed], as plane waves: the function before it is sampled on a grid. Draws with the same
+     * [shared] seed have the same held part, as much of the whole as [coherence] says. A draw with
+     * both parts has twice [waves] of them.
+     */
+    fun noise(seed: Long, shared: Long = seed): PlaneWaveField {
+        val fine = fineLengthScale ?: lengthScale
+        return PlaneWaveField(0.0, when (coherence) {
+            0.0 -> draw(seed, fine, 1.0)
+            1.0 -> draw(shared, lengthScale, 1.0)
+            // The fresh part takes its seeds from elsewhere, or it would repeat the held one when seed == shared.
+            else -> draw(shared, lengthScale, coherence) + draw(seed xor FRESH, fine, sqrt(1.0 - coherence * coherence))
         })
+    }
+
+    private fun draw(seed: Long, length: Double, scale: Double): List<PlaneWave> {
+        val variance = max(amplitude * amplitude, 1e-24)
+        // Two streams, so the frequencies and the weights of one draw do not start from the same state.
+        val path = GpRbfFeatures(DoubleArray(3) { length }, waves, variance, seed * 2).prior().samplePath(seed * 2 + 1)
+        return path.coefficients().map { c ->
+            PlaneWave(Vec3(c[0].toFloat(), c[1].toFloat(), c[2].toFloat()), c[3] * scale, c[4] * scale)
+        }
     }
 
     /** The grid a draw is sampled on, [resolution] cells along its longest side. */
     fun grid(resolution: Int = 96): RoughGrid = RoughGrid.around(solid.bounds()!!.expandedBy(reach), resolution)
 
-    /** One draw, sampled on a grid with [resolution] cells along its longest side. The same [seed] gives the same surface. */
-    fun realization(seed: Long, resolution: Int = 96): RoughRealization = RoughRealization(this, seed, grid(resolution))
+    /**
+     * One draw, sampled on a grid with [resolution] cells along its longest side. The same [seed] gives the
+     * same surface. Vary it and keep [shared] for the surfaces that [coherence] makes alike.
+     */
+    fun realization(seed: Long, resolution: Int = 96, shared: Long = seed): RoughRealization =
+        RoughRealization(this, seed, shared, grid(resolution))
 
     /**
      * How far from the solid's own surface a node of [grid] can be and still matter: [reach], plus the
@@ -114,6 +147,8 @@ data class RoughSolid(
     companion object {
         /** The most waves a draw may have. */
         const val MAX_WAVES = 1024
+
+        private const val FRESH = 0x3A5C96E1D2B47F08L
     }
 }
 
@@ -163,9 +198,9 @@ data class RoughGrid(
  * against. It is the CPU counterpart of what `RoughSolidTracer` computes for each sample, and both
  * follow the same rules, described at the top of this file.
  */
-class RoughRealization internal constructor(val rough: RoughSolid, val seed: Long, val grid: RoughGrid) {
+class RoughRealization internal constructor(val rough: RoughSolid, val seed: Long, val shared: Long, val grid: RoughGrid) {
     /** The noise before sampling. [normal] is taken from this, so shading does not show the cells. */
-    val noise: PlaneWaveField = rough.noise(seed)
+    val noise: PlaneWaveField = rough.noise(seed, shared)
 
     private val mean = rough.solid.toField3()
     private val lipschitz = rough.meanLipschitz

@@ -4,6 +4,7 @@ import afield.graphics.shader.ShaderKind
 import afield.graphics.shader.ShaderSPIRVUtils
 import afield.lang.solidsl.study.RoughSolidTracer
 import afield.math.gp.GpKernels
+import afield.math.gp.GpRbfFeatures
 import afield.math.linalg.Vec3
 import java.util.Random
 import kotlin.math.abs
@@ -30,6 +31,7 @@ class RoughSolidTest {
         "stone" to part.rough(0.05, 0.12),
         "grains" to sphere(0.8).rough(0.2, 0.12),
         "blend" to smoothUnion(sphere(0.6), cuboid(1.8, 0.5, 0.5), 0.2).rough(0.06, 0.1),
+        "held and fine" to part.rough(0.05, 0.2).copy(coherence = 0.9, fineLengthScale = 0.08),
     )
 
     private fun direction(random: Random): DoubleArray {
@@ -73,6 +75,41 @@ class RoughSolidTest {
         }
         // A Gaussian's fourth moment is three times its variance squared.
         assertEquals(3.0, fourth / draws / (0.04 * 0.04), 0.4)
+    }
+
+    @Test
+    fun `coherence keeps the variance and correlates draws by its square`() {
+        val at = Vec3(0.7f, -0.4f, 0.5f)
+        val draws = 6000
+        val tolerance = 4 * 0.04 * sqrt(2.0 / draws)
+        for (coherence in listOf(0.3, 0.7, 0.95)) for (fine in listOf(null, 0.1)) {
+            val rough = sphere(1.0).rough(0.2, 0.3).copy(coherence = coherence, fineLengthScale = fine)
+            var alone = 0.0; var first = 0.0; var both = 0.0
+            for (shared in 0L until draws) {
+                // The default, where one seed serves both parts, must not make the two parts alike.
+                val own = rough.noise(shared).evaluate(at)
+                val a = rough.noise(shared * 2 + 100_000, shared).evaluate(at)
+                val b = rough.noise(shared * 2 + 100_001, shared).evaluate(at)
+                alone += own * own; first += a * a; both += a * b
+            }
+            assertEquals(0.04, alone / draws, tolerance, "variance at $coherence, $fine, one seed for both")
+            assertEquals(0.04, first / draws, tolerance, "variance at $coherence, $fine")
+            assertEquals(0.04 * coherence * coherence, both / draws, tolerance, "covariance of two draws at $coherence, $fine")
+        }
+    }
+
+    @Test
+    fun `no coherence is a new surface each time and full coherence is a single one`() {
+        val plain = part.rough(0.05, 0.12)
+        fun waves(rough: RoughSolid, seed: Long, shared: Long) = rough.noise(seed, shared).waves.map { listOf(it.kx, it.ky, it.kz, it.a, it.b) }
+        // What a draw was before there was a coherence to set.
+        val expected = GpRbfFeatures(DoubleArray(3) { 0.12 }, 128, 0.05 * 0.05, 14).prior().samplePath(15).coefficients()
+        assertEquals(expected.map { it[3] to it[4] }, plain.noise(7).waves.map { it.a to it.b })
+        assertEquals(waves(plain, 7, 7), waves(plain, 7, 1))
+        for (seed in 1L..4L) assertEquals(waves(plain, 1, 1), waves(plain.copy(coherence = 1.0), seed, 1))
+        assertContentEquals(plain.realization(1, 48).nodes, plain.copy(coherence = 1.0).realization(9, 48, shared = 1).nodes)
+        assertFailsWith<IllegalArgumentException> { plain.copy(coherence = 1.1) }
+        assertFailsWith<IllegalArgumentException> { plain.copy(fineLengthScale = 0.0) }
     }
 
     @Test

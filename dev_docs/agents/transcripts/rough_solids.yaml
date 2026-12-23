@@ -1,10 +1,11 @@
 name: rough_solids
 description: |
   **A solid whose surface is random: smooth clay, rough stone, loose sand.** A SolidSL knob with
-  Gaussian-process noise on it, traced on the GPU. In the first box, sliders move the noise's amplitude and
-  length scale, and a checkbox switches between one surface and the average over all of them. The
-  second box sets four length scales side by side, each as one surface and as the average. The third
-  checks the GPU's surface against the same one computed on the CPU.
+  Gaussian-process noise on it, traced on the GPU. The first box draws one stone with a fine skin on large
+  lumps; sliders move the noise's amplitude, its two length scales and its coherence, which is how much of it
+  belongs to the lumps, and a checkbox averages over many surfaces that share them. The second box sets
+  four length scales side by side, each as one surface and as the average. The third does the same for
+  four settings of the coherence. The fourth checks the GPU's surface against the same one computed on the CPU.
 docs:
   - page: solid_notation.md#a-rough-surface
     why: "Explains the noise, the average over surfaces, and what the bounds are."
@@ -38,7 +39,10 @@ operations:
           val foot = cylinder(0.7, 0.75, 0.45).at(0.0, 0.0, 0.35)
           val knob = smoothUnion(sphere(0.62).at(0.0, 0.0, 0.75), foot, 0.18)
 
-          val tracer = RoughSolidTracer(renderer, knob.rough(amplitude = 0.03, lengthScale = 0.09), resolution = 160)
+          val stone =
+              knob.rough(amplitude = 0.03, lengthScale = 0.12).copy(coherence = 0.97, fineLengthScale = 0.025, waves = 384)
+
+          val tracer = RoughSolidTracer(renderer, stone, resolution = 256)
           tracer.ground = 0.0
           tracer.surfaces = 1
           tracer.view = SolidView(yawDegrees = 25.0, pitchDegrees = 16.0, distance = 1.8)
@@ -47,11 +51,14 @@ operations:
 
           // Every change starts the picture again.
           controlGroup {
-              slider("length scale", 0.03, 0.6, 0.005, 0.09) { tracer.rough = tracer.rough.copy(lengthScale = it) }
+              slider("coherence", 0.0, 1.0, 0.005, 0.97) { tracer.rough = tracer.rough.copy(coherence = it) }
+              slider("length scale", 0.03, 0.6, 0.005, 0.12) { tracer.rough = tracer.rough.copy(lengthScale = it) }
+              slider("fine length scale", 0.02, 0.2, 0.005, 0.025) { tracer.rough = tracer.rough.copy(fineLengthScale = it) }
               slider("amplitude", 0.0, 0.15, 0.002, 0.03) { tracer.rough = tracer.rough.copy(amplitude = it) }
               slider("turn", -180.0, 180.0, 1.0, 25.0) { tracer.view = tracer.view.copy(yawDegrees = it) }
               checkbox("average over surfaces", false) { tracer.surfaces = if (it) Int.MAX_VALUE else 1 }
           }
+          displayOpen("controls")
   - create:
       box: rough_sweep
       name: four length scales
@@ -85,6 +92,39 @@ operations:
               println("sweep finished")
           }
   - create:
+      box: rough_coherence
+      name: four coherences
+      frame: { x: 1040.0, y: 540.0, w: 520.0, h: 160.0 }
+      properties:
+        code: |
+          import afield.lang.solidsl.*
+          import afield.lang.solidsl.study.*
+          import afield.media.image.*
+
+          val foot = cylinder(0.7, 0.75, 0.45).at(0.0, 0.0, 0.35)
+          val knob = smoothUnion(sphere(0.62).at(0.0, 0.0, 0.75), foot, 0.18)
+          val lumpy = knob.rough(amplitude = 0.03, lengthScale = 0.12).copy(waves = 256)
+          val fine = lumpy.copy(fineLengthScale = 0.025)
+          val panels = mutableListOf<Pair<String, Img>>()
+
+          frames {
+              for ((what, rough, surfaces) in [Triple("average", lumpy, Int.MAX_VALUE), Triple("one, fine skin", fine, 1)]) {
+                  for (coherence in [0.0, 0.9, 0.97, 0.99]) {
+                      val held = rough.copy(coherence = coherence)
+                      val tracer = RoughSolidTracer(renderer, held, 480, 480, resolution = 192, name = "coherence")
+                      tracer.ground = 0.0
+                      tracer.surfaces = surfaces
+                      tracer.view = SolidView(yawDegrees = 25.0, pitchDegrees = 16.0, distance = 1.6)
+                      tracer.install()
+                      while (tracer.samples < 256) frame()
+                      panels += "$what, coherence $coherence" to tracer.readPicture()
+                      tracer.close()
+                  }
+              }
+              showImg(montage(panels, columns = 4, cellSide = 480, textScale = 3), maxSide = 2000)
+              println("coherence finished")
+          }
+  - create:
       box: rough_check
       name: the GPU against the CPU
       frame: { x: 1040.0, y: 40.0, w: 520.0, h: 160.0 }
@@ -94,7 +134,12 @@ operations:
           import afield.lang.solidsl.study.*
 
           val block = (cuboid(1.6, 1.2, 0.5) - cylinder(2.0, 0.3)) + sphere(0.4).at(0.5, 0.2, 0.4)
-          val cases = [sphere(1.0).rough(0.03, 0.4), block.rough(0.05, 0.12), sphere(0.8).rough(0.2, 0.12)]
+          val cases = [
+              sphere(1.0).rough(0.03, 0.4),
+              block.rough(0.05, 0.12),
+              sphere(0.8).rough(0.2, 0.12),
+              block.rough(0.05, 0.2).copy(coherence = 0.9, fineLengthScale = 0.08),
+          ]
 
           frames {
               val rows = mutableListOf<String>()
@@ -106,26 +151,29 @@ operations:
                   frame()
                   val a = tracer.compareWithCpu()
                   rows +=
-                      "| ${rough.amplitude} | ${rough.lengthScale} | ${"%.1e".format(a.worstNode)} | " +
+                      "| ${rough.amplitude} | ${rough.lengthScale} | ${rough.coherence} | ${"%.1e".format(a.worstNode)} | " +
                           "${a.hitOnBoth} | ${a.hitOnOne} | ${"%.1e".format(a.medianDistance)} | ${"%.1e".format(a.worstDistance)} |"
                   tracer.close()
               }
               markdown(
                   """
-                  Noise at the grid's nodes, and where the camera's rays first hit, GPU against CPU.
+                  GPU against CPU: the largest difference in the noise at the grid's nodes, how many camera rays hit
+                  the solid on both sides or on one, and the median and worst difference in distance.
 
-                  | amplitude | length scale | noise, worst | hit on both | on one only | distance, median | worst |
-                  | --: | --: | --: | --: | --: | --: | --: |""".trimIndent() + "\n" + rows.joinToString("\n"),
+                  | amplitude | length | coherence | noise | both hit | one hits | distance | worst |
+                  | --: | --: | --: | --: | --: | --: | --: | --: |""".trimIndent() + "\n" + rows.joinToString("\n"),
               )
               println("check finished")
           }
   - connect: { parent: rough_renderer, child: rough_live }
   - connect: { parent: rough_renderer, child: rough_sweep }
+  - connect: { parent: rough_renderer, child: rough_coherence }
   - connect: { parent: rough_renderer, child: rough_check }
   - launch: { box: rough_renderer, property: code, strand: renderer }
   - await: { wait: pending }
   - wait: { frames: 3 }
   - launch: { box: rough_live, property: code }
   - launch: { box: rough_sweep, property: code }
+  - launch: { box: rough_coherence, property: code }
   - launch: { box: rough_check, property: code }
   - await: { wait: pending }
