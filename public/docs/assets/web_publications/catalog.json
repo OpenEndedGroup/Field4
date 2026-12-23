@@ -6437,6 +6437,30 @@
         "public/docs/chain_rhino_render.md#capture-box=rhino_path_trace"
       ]
     },
+    "assets/agent_transcripts/rigid_bodies_2d/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-23T21:47:46.829Z",
+      "channels": 3,
+      "file": "assets/web_publications/rigid_bodies_2d/document/metadata.edn",
+      "files": {
+        "assets/web_publications/rigid_bodies_2d/document/metadata.edn": "9d8b7f36ff7a44f3c0c7fdb70a3689fdb24db071a73b8479deeaa1feffac3185",
+        "assets/web_publications/rigid_bodies_2d/document/outputs.json": "99ab78310535f34ef54c461aa1cf54461a7e19edc7ad1241fc926487b83477df",
+        "assets/web_publications/rigid_bodies_2d/outputs/0.html": "b368f5d37f8c63b8da3f89cd6d90f7f448ea51f23265d85bdd925d866df7f6c0",
+        "assets/web_publications/rigid_bodies_2d/outputs/1.html": "e8bd2945fd20618ba93d99ef3c629eca167c17372a3296631d6b16037bff353d",
+        "assets/web_publications/rigid_bodies_2d/outputs/2.html": "8a933fdba36fefc3b858cad4b3c25ca598b58112d5f87e2ca53ce7ed833217c4"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/rigid_bodies_2d/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/rigid_bodies_2d.yaml": "fc18dba8587143127ca456a4a2e6524331b25b71d166f8d56879ff2dde083884",
+        "public/docs/assets/agent_transcripts/rigid_bodies_2d/alphabet_soup_code_.kt": "5729854397573f62516b110ee48047b88a775fa906793d20563fdc46e2d17eff",
+        "public/docs/assets/agent_transcripts/rigid_bodies_2d/guides/physics.md": "51b53c88367595258eee079daddfb56f1bab48f7579e3070f146b654899ac6ad",
+        "public/docs/assets/agent_transcripts/rigid_bodies_2d/metadata.edn": "8c1e5dd8498e174f08bc4956d6d37d4ca05aa89341f33ae3f755e87b652c23fd",
+        "public/docs/assets/agent_transcripts/rigid_bodies_2d/rigid_pile_code_.kt": "6353aee5243b86865b2fa70abcb96cbcb515e52812f94c5e8f280161979282a5"
+      }
+    },
     "assets/agent_transcripts/satellites/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-07T15:03:11.574Z",

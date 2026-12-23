@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-23T21:47:46.829Z",
+  "documentName": "rigid_bodies_2d",
+  "outputs": [
+    {
+      "uid": "rigid_pile",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 746,
+      "height": 480,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "alphabet_soup",
+      "channel": "soup",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "alphabet_soup",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 746,
+      "height": 544,
+      "path": "outputs/2.html"
+    }
+  ]
+}
