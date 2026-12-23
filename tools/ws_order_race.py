@@ -28,7 +28,7 @@ if __name__ == "__main__":
     ensure_repo_python()
 
 import websockets  # noqa: E402
-from field_backdoor import FieldBackdoor, SessionLogger, grade_execution  # noqa: E402
+from field_backdoor import BackdoorError, FieldBackdoor, SessionLogger, grade_execution  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TIMEOUT = 60.0
@@ -251,7 +251,7 @@ async def edit_then_run(race: Race, trials: int) -> int:
     return wrong
 
 
-async def launch_then_stop(race: Race, trials: int) -> int:
+async def launch_then_stop(race: Race, trials: int, first: list[Message] = [], settle: float = 1.0) -> int:
     """Launch a box that animates and stop it at once: it is not running afterwards."""
     uid, wrong = await race.box("looper"), 0
     await race.run(uid, "1")
@@ -270,10 +270,37 @@ async def launch_then_stop(race: Race, trials: int) -> int:
     await race.burst(("stop-box", {"uid": uid}))
     await race.settled(0.3)
     for _ in range(trials):
-        await race.burst(launch, ("stop-box", {"uid": uid}))
-        wrong += await running(1.0)
+        await race.burst(*first, launch, ("stop-box", {"uid": uid}))
+        wrong += await running(settle)
         await race.burst(("stop-box", {"uid": uid}))
         await race.settled(0.2)
+    return wrong
+
+
+async def slow_edit_launch_stop(race: Race, trials: int) -> int:
+    """An action that takes 0.6 s, a launch and its stop, sent together: the box is not running afterwards."""
+    slow = await race.box("slow")
+    await race.run(slow, 'actionTable["race-slow"] = { _ -> Thread.sleep(600) }')
+    return await launch_then_stop(race, trials, first=[action("race-slow", slow)], settle=2.0)
+
+
+async def hung_action(race: Race, trials: int) -> int:
+    """Connect two boxes while an earlier action hangs for 25 s: they are connected, and the page can tell, within 15 s."""
+    a, b, hung, wrong = await race.box("a"), await race.box("b"), await race.box("hung"), 0
+    await race.run(hung, 'actionTable["race-hang"] = { _ -> Thread.sleep(25000) }')
+    for _ in range(trials):
+        started = time.monotonic()
+        await race.burst(action("race-hang", hung), action("-connect", a, b))
+        await asyncio.sleep(13)
+        try:
+            snapshot = await race.client.refresh_snapshot(2.0)
+            wrong += not any(b in box.get("children", []) for box in snapshot["boxes"] if box["uid"] == a)
+        except (BackdoorError, TimeoutError):  # the read is stuck behind the action as well
+            wrong += 1
+        await asyncio.sleep(max(0.0, 27 - (time.monotonic() - started)))
+        await race.settled(0.5)
+        await race.burst(action("-disconnect", a, b))
+        await race.settled(0.3)
     return wrong
 
 
@@ -324,6 +351,8 @@ SCENARIOS: dict[str, tuple[Scenario, float]] = {
     "run-then-line": (run_then_line, 0.2),
     "edit-then-run": (edit_then_run, 0.5),
     "launch-then-stop": (launch_then_stop, 0.2),
+    "slow-edit-launch-stop": (slow_edit_launch_stop, 0.2),
+    "hung-action": (hung_action, 0.03),
     "phone-slider": (phone_slider, 1.0),
     "phone-button": (phone_button, 1.0),
 }
@@ -394,7 +423,7 @@ async def main() -> int:
                 wrong = await scenario(race, trials)
                 results[name] = {"wrong": wrong, "trials": trials, "seconds": round(time.monotonic() - started, 1)}
                 if not args.json:
-                    print(f"{name:20} {wrong:4} wrong of {trials:4}   {(scenario.__doc__ or '').strip()}", flush=True)
+                    print(f"{name:22} {wrong:4} wrong of {trials:4}   {(scenario.__doc__ or '').strip()}", flush=True)
     finally:
         await client.close()
         logger.close()

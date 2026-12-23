@@ -1,13 +1,19 @@
 package afield.app.server
 
+import afield.app.commands.Action
 import afield.app.protocol.Message
+import afield.app.protocol.Notify
+import afield.document.graph.Box
+import afield.document.graph.gather
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * What a `/ws` message has to wait for before its handler runs. [MESSAGE_ORDER] gives every message name
@@ -31,7 +37,7 @@ internal enum class MessageOrder(val ordered: Boolean = true) {
     /** Runs a box, which may read any other: after every edit, and after earlier runs of the same box. */
     Run,
 
-    /** Stops a box: after a run of it that is already waiting, but only for a moment. */
+    /** Stops a box: a launch of it that is still waiting never starts, and one that has begun is waited for, but only for a moment. */
     Stop,
 
     /** Reads the document, or takes a long time over it: sees every edit sent before it, and nothing waits for it. */
@@ -135,6 +141,12 @@ private const val CONTROLS = "controls"
 private const val EVERY_BOX = "box:"
 private const val EVERY_RUN = "run:"
 
+/** The runs that leave something going, which a stop that overtakes them withdraws. The others end by themselves. */
+private val LAUNCHES = setOf("launch-all", "launch-batch", "launch-fragment", "continue-all")
+
+/** The [MessageOrder.Latest] messages that only say what the page shows now. The others can be commands, such as "next slide". */
+private val VIEWS = setOf("set-viewport", "set-viewports", "lines-view")
+
 /** How long a stop waits for a run ahead of it. A stop that seems to do nothing is worse than one out of order. */
 private const val STOP_WAIT_MILLIS = 250L
 
@@ -144,17 +156,28 @@ internal fun messagePlace(message: Message): LanePlace? {
     // A name without a handler of its own is a reply the server is waiting for (`sendWithReply`): it never waits.
     return when (MESSAGE_ORDER[message.name] ?: MessageOrder.Free) {
         MessageOrder.Free -> null
-        MessageOrder.Box -> LanePlace(boxesOf(message.name, payload).map { "$EVERY_BOX$it" }, after = listOf(DOCUMENT))
+        MessageOrder.Box -> LanePlace(
+            boxesOf(message.name, payload).map { "$EVERY_BOX$it" }, after = listOf(DOCUMENT),
+            values = valuesOf(message.name, payload),
+            // Pasting a passage moves it, and doing that twice is not the same as doing it once.
+            repeatable = payload?.get("textRunClipboard").let { it == null || it is JsonNull },
+        )
         MessageOrder.Document -> LanePlace(listOf(DOCUMENT), after = listOf(EVERY_BOX, EVERY_RUN))
-        MessageOrder.Run -> LanePlace(boxesOf(message.name, payload).map { "$EVERY_RUN$it" }, after = listOf(EVERY_BOX, DOCUMENT))
+        MessageOrder.Run -> LanePlace(
+            boxesOf(message.name, payload).map { "$EVERY_RUN$it" }, after = listOf(EVERY_BOX, DOCUMENT),
+            launches = message.name in LAUNCHES,
+        )
         MessageOrder.Stop -> LanePlace(
-            boxesOf(message.name, payload).map { "$EVERY_RUN$it" }, atMostMillis = STOP_WAIT_MILLIS,
+            boxesOf(message.name, payload).map { "$EVERY_RUN$it" }, atMostMillis = STOP_WAIT_MILLIS, stops = true,
         )
         MessageOrder.After -> LanePlace(emptyList(), after = listOf(EVERY_BOX, DOCUMENT))
         MessageOrder.Control -> LanePlace(listOf(CONTROLS))
         MessageOrder.Press -> LanePlace(listOf(CONTROLS), after = listOf(EVERY_BOX, DOCUMENT))
         MessageOrder.Drawing -> LanePlace(listOf("drawing:${payload?.text("sessionId")}"))
-        MessageOrder.Latest -> LanePlace(listOf("latest:${message.name}"))
+        MessageOrder.Latest -> LanePlace(
+            listOf("latest:${message.name}"),
+            values = if (message.name in VIEWS) listOf(message.name) else emptyList(), repeatable = true,
+        )
     }
 }
 
@@ -169,6 +192,80 @@ private fun boxesOf(name: String, payload: JsonObject?): List<String> {
         "notation-scene", "notation-anchor-selection" -> listOf("root")
         else -> listOfNotNull(payload?.text("uid"))
     }
+}
+
+/** The values a [MessageOrder.Box] message replaces whole, as `<uid>/<property>`; empty for one that merges into what is there. */
+private fun valuesOf(name: String, payload: JsonObject?): List<String> {
+    fun value(set: JsonObject?) = set?.text("uid")?.let { "$it/${set.text("property")}" }
+    return when (name) {
+        "set-rects" -> (payload?.get("values") as? JsonArray).orEmpty().mapNotNull { value(it as? JsonObject) }.distinct()
+        "set-string", "set-rect", "agent-set-property" -> listOfNotNull(value(payload))
+        else -> emptyList()
+    }
+}
+
+/**
+ * What is left of [message] at this [turn], and the payloads (`Execute`) of the launches in it that were stopped
+ * while they waited. The message is null when nothing is left of it.
+ */
+internal fun partFor(turn: LaneTurn, message: Message): Pair<Message?, List<JsonElement>> {
+    val payload = message.payload as? JsonObject ?: return message to emptyList()
+    fun with(list: String, kept: List<JsonElement>) =
+        if (kept.isEmpty()) null else message.copy(payload = JsonObject(payload + (list to JsonArray(kept))))
+    if (turn.only != null && message.name == "set-rects") return with("values", (payload["values"] as? JsonArray).orEmpty().filter {
+        val set = it as? JsonObject
+        "${set?.text("uid")}/${set?.text("property")}" in turn.only
+    }) to emptyList()
+    if (turn.stopped.isEmpty()) return message to emptyList()
+    if (message.name != "launch-batch") return null to listOf(payload)
+    val (out, left) = (payload["executions"] as? JsonArray).orEmpty().partition { "$EVERY_RUN${(it as? JsonObject)?.text("uid")}" in turn.stopped }
+    return with("executions", left) to out
+}
+
+/** [message] for a log line: its name, the action or property, and its boxes. Never a value. */
+internal fun described(message: Message): String {
+    val payload = message.payload as? JsonObject
+    val selection = (payload?.get("uid_currentSelection") as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+    val boxes = (boxesOf(message.name, payload) + selection).distinct()
+    val shown = boxes.take(3).joinToString(", ") + if (boxes.size > 3) " and ${boxes.size - 3} more" else ""
+    return listOfNotNull(message.name, payload?.text("uid_action") ?: payload?.text("property"), shown.takeIf { boxes.isNotEmpty() }?.let { "(box $it)" })
+        .joinToString(" ")
+}
+
+/**
+ * [message] for the person looking at the page, starting a sentence: "Action 'Tidy' on 'Sketch'".
+ *
+ * @param boxes the boxes of its document by id
+ */
+internal fun describedPlainly(message: Message, boxes: Map<String, Box>): String {
+    val payload = message.payload as? JsonObject
+    val selection = (payload?.get("uid_currentSelection") as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+    val uids = (boxesOf(message.name, payload) + selection).distinct()
+    val names = uids.map { boxes[it]?.name.orEmpty().ifBlank { "a box" } }
+    val named = names.take(2).joinToString(", ") { if (it == "a box") it else "'$it'" } + if (names.size > 2) " and ${names.size - 2} more" else ""
+    return when (MESSAGE_ORDER[message.name]) {
+        MessageOrder.Run -> (if (message.name.startsWith("execute")) "Running " else "Launching ") + named
+        MessageOrder.Stop -> "Stopping $named"
+        MessageOrder.Box -> payload?.text("property").let { if (it == null || it == "frame") "Moving $named" else "The edit to '$it' of $named" }
+        else -> {
+            val id = payload?.text("uid_action") ?: return "'${message.name}'" + if (names.isEmpty()) "" else " on $named"
+            val custom = uids.firstNotNullOfOrNull { uid -> boxes[uid]?.gather<MutableMap<String, Action>>("actions")?.get(id)?.desc?.ifBlank { null } }
+            "Action '${custom ?: id.removePrefix("-")}'" + if (names.isEmpty()) "" else " on $named"
+        }
+    }
+}
+
+/**
+ * The notification for [stall]. It has a slot of its own in the page, so the message that it is over replaces
+ * the one that it began, and `<<timeago>>` keeps counting without anything more being sent.
+ */
+internal fun stallNotice(stall: Stall): Notify {
+    val what = escapeNotifyText(stall.message.plainly())
+    val text = when (val ran = stall.endedAfter) {
+        null -> "<b>Stalled</b> $what has been running since <<timeago:${stall.startedAt}>>. Field has stopped waiting for it, and later changes go ahead."
+        else -> "$what finished after ${ran / 1000} s. It may have changed things you edited meanwhile."
+    }
+    return Notify(text, "stall-${stall.id}")
 }
 
 private val rawView = Regex(""""debug_uid"\s*:\s*"([^"]+)"""")
@@ -187,28 +284,30 @@ internal fun rawPlace(text: String): LanePlace? {
 /**
  * Runs [dispatch] at [place] among the messages of this socket. One that takes no place in a lane runs as a
  * child of the socket, after waiting for what [place] names, so a long request ends with its page.
+ *
+ * Neither runs on the thread that reads the socket: a handler that blocks would stop every message with it.
  */
-internal fun CoroutineScope.dispatchInOrder(lanes: EditLanes, place: LanePlace?, dispatch: suspend CoroutineScope.() -> Unit) {
-    when {
-        place == null -> launch(block = dispatch)
-        place.lanes.isEmpty() -> {
-            val turn = lanes.turn(place)
-            launch {
-                turn()
-                dispatch()
-            }
-        }
-        else -> lanes.submit(place) {
-            // [dispatch] never suspends, and sets this thread's session. The lanes share their threads with
-            // coroutines of every kind, which must not find this page's session there afterwards.
-            val session = thisSession.get()
-            val info = thisSessionInfo.get()
-            try {
-                dispatch()
-            } finally {
-                if (session == null) thisSession.remove() else thisSession.set(session)
-                if (info == null) thisSessionInfo.remove() else thisSessionInfo.set(info)
-            }
+internal fun CoroutineScope.dispatchInOrder(
+    lanes: EditLanes, place: LanePlace?, what: LaneMessage, dispatch: suspend CoroutineScope.(LaneTurn) -> Unit,
+) {
+    // [dispatch] never suspends, and sets this thread's session. These threads are shared with coroutines of
+    // every kind, which must not find this page's session there afterwards.
+    val guarded: suspend CoroutineScope.(LaneTurn) -> Unit = { turn ->
+        val session = thisSession.get()
+        val info = thisSessionInfo.get()
+        try {
+            dispatch(turn)
+        } finally {
+            if (session == null) thisSession.remove() else thisSession.set(session)
+            if (info == null) thisSessionInfo.remove() else thisSessionInfo.set(info)
         }
     }
+    if (place != null && place.lanes.isNotEmpty()) return lanes.submit(place, what, guarded)
+    val turn = place?.let { lanes.turn(it, what) }
+    val began = AtomicBoolean(false)
+    launch(SocketThreads.requests) {
+        turn?.invoke()
+        began.set(true)
+        guarded(LaneTurn())
+    }.invokeOnCompletion { if (!began.get()) lanes.dropped(what) }
 }

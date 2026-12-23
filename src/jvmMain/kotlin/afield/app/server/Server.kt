@@ -5880,9 +5880,10 @@ class Server {
                             // The headless capture browser is automation, not a person watching.
                             if ("HeadlessChrome" in call.request.headers[HttpHeaders.UserAgent].orEmpty()) automationSockets.add(ts)
                             // Runs in arrival order what has to be; see MessageOrder. Everything else starts at once.
-                            val lanes = EditLanes(onOvertake = { lane ->
-                                lprintln("warning,server", "/ws: a message in lane $lane has not finished; the ones behind it are going ahead")
-                            })
+                            val lanes = EditLanes(
+                                warn = { lprintln("warning,server", "/ws: $it") },
+                                stall = { _send(ts, Message("notify").payload(stallNotice(it))) },
+                            )
                             try {
                                 for (frame in incoming) {
                                     if (frame is Frame.Text) {
@@ -5902,7 +5903,7 @@ class Server {
                                         }
 
                                         if (message == null) {
-                                            val dispatch: suspend CoroutineScope.() -> Unit = {
+                                            val dispatch: suspend CoroutineScope.(LaneTurn) -> Unit = {
                                                 thisSession.set(ts)
                                                 thisSessionInfo.set(sessions.get(ts))
                                                 try {
@@ -5915,14 +5916,14 @@ class Server {
                                                     t.printStackTrace()
                                                 }
                                             }
-                                            dispatchInOrder(lanes, rawPlace(text), dispatch)
+                                            val place = rawPlace(text)
+                                            dispatchInOrder(lanes, place, LaneMessage("a frame of ${place?.lanes?.first()}"), dispatch)
                                         } else {
-                                            val dispatch: suspend CoroutineScope.() -> Unit = {
+                                            val dispatch: suspend CoroutineScope.(LaneTurn) -> Unit = { turn ->
                                                 thisSession.set(ts)
                                                 thisSessionInfo.set(sessions.get(ts))
-                                                val savedScope = this.coroutineContext
                                                 try {
-                                                    val r = handle(message) { message2 ->
+                                                    val reply = { message2: Message ->
                                                         val message3 =
                                                             message.replyTo?.let { message2.toName(it) } ?: message2
                                                         val m = Json.encodeToString(message3)
@@ -5930,11 +5931,16 @@ class Server {
                                                         // but still applies output back pressure when the browser falls behind.
                                                         sendWithOutputBackPressure(ts, message3, m)
                                                     }
+                                                    val (left, withdrawn) = partFor(turn, message)
+                                                    withdrawn.forEach { launchWithdrawn(it, reply) }
+                                                    // Whoever asked has the answer from the first time.
+                                                    if (left != null) handle(left, if (turn.only == null) reply else { _ -> })
                                                 } catch (t: Throwable) {
                                                     t.printStackTrace()
                                                 }
                                             }
-                                            dispatchInOrder(lanes, messagePlace(message), dispatch)
+                                            val what = LaneMessage(described(message)) { describedPlainly(message, sessions[ts]?.boxes.orEmpty()) }
+                                            dispatchInOrder(lanes, messagePlace(message), what, dispatch)
                                         }
                                     }
                                 }

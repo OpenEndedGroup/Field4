@@ -46,6 +46,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 
@@ -147,6 +148,13 @@ internal fun launchAllRequest(target: Box, exec: Execute, reply: (Message) -> Un
     FlightRecorder.recordLaunchEntrypoint("launch-all", box, exec, strand = "default")
     OperationTranscript.recordLaunch(box, exec, strand = "default")
     box.ke.launchAll(box, exec, exec.code, "default", verdictTimed("launch.all", System.nanoTime(), box.id, reply))
+}
+
+/** Answers a launch that was stopped while it was still waiting for its turn, so whoever sent it stops waiting. */
+internal fun launchWithdrawn(launch: JsonElement, reply: (Message) -> Unit) {
+    val exec = Json.decodeFromJsonElement<Execute>(launch)
+    ExecutionTrace(box(exec.uid), exec.property, exec.code, exec.requestId, "launch", reply)
+        .finish(false, "Launch was stopped before it started")
 }
 
 /** [reply], recording a [LatencySpans] span named [name] from [start] to the first `execution-verdict` through it. */
