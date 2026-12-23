@@ -423,6 +423,8 @@ exactly by `matchPointsExact` on one side and by `matchPoints` on the other. The
 frames and how the certified gap closes; launch the second to watch the dots fly back and forth.
 See [Optimal transport](optimal_transport.md). Pure CPU.
 
+![Two rows of six frames of coloured dots turning a stippled sphere into a five-petalled flower, evenly spaced in the exact top row and clumped in the middle frames of the bottom row, above a line falling steadily as the gap closes](assets/optimal_transport/exact_morph.png)
+
 [Open →](offline.html?file=assets/agent_transcripts/optimal_transport_exact/metadata.edn)
 
 ### walk_on_spheres_coupled
