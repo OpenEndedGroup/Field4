@@ -1180,7 +1180,7 @@ displayOpen("main")
 
 An ear is a tube, and the map opens it into a disc. Around the base of the disc there is far more
 room than the tube needs, so ripples that are round on the sphere come back as narrow ridges along the
-ear. The outline barely moves, while the curvature, which depends on second derivatives, swings
+ear. The outline stays close to the scan, while the curvature, which depends on second derivatives, swings
 between red and blue.
 
 Zixi Yi and Gary P. T. Choi study this sensitivity in
