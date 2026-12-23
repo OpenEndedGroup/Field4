@@ -402,7 +402,7 @@ and to put new ones beside it. A flat cone turns into a heap of grains, on the l
 the right as the average. The grains are islands in a random field, so some of them hang in
 the air:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/rough_sand.png" alt="two views of a low sandy cone side by side. On the left it is a heap of separate rounded grains with a few loose ones around its edge and hanging just above it; on the right it is a smooth sand-coloured cone with a soft, fuzzy outline" timeout="150" capture="native-window" native-wait-frames="400" max-width="1600" graphics-context=true embed=true name="solid-rough-sand"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/rough_sand.png" alt="two views of a low sandy cone side by side. On the left it is a heap of separate rounded grains with a few loose ones around its edge and hanging just above it; on the right it is a smooth sand-coloured cone with a soft, fuzzy outline" wait="15" timeout="150" capture="native-window" native-wait-frames="400" max-width="1600" graphics-context=true embed=true name="solid-rough-sand"}
 import afield.lang.solidsl.*
 import afield.lang.solidsl.study.*
 
@@ -414,7 +414,7 @@ for ((side, surfaces) in [1, Int.MAX_VALUE].withIndex()) {
     tracer.surfaces = surfaces
     tracer.albedo = vec(0.66, 0.50, 0.32)
     tracer.ground = 0.0
-    tracer.view = SolidView(yawDegrees = 25.0, pitchDegrees = 20.0, distance = 2.6)
+    tracer.view = SolidView(yawDegrees = 25.0, pitchDegrees = 20.0, distance = 2.2)
     tracer.install()
     tracer.display(Rect(side * half, 0.0, half, window.height.toDouble()))
 }
@@ -423,9 +423,10 @@ for ((side, surfaces) in [1, Int.MAX_VALUE].withIndex()) {
 ### On the CPU
 
 `realization` gives one surface without a renderer. It can be evaluated, traced with rays, or turned into a
-mesh to print, and the same seed always gives the same surface:
+mesh, and the same seed always gives the same surface. This one has a loose piece above it, which you would
+remove before printing:
 
-```diffstatic {data-lang=kotlin}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/rough_mesh.png" alt="a wireframe-shaded mesh of a lumpy sphere, with one small piece floating free just above it" wait="6" timeout="90" capture="box" open-outputs="true" padding="20" embed=true name="solid-rough-mesh"}
 import afield.lang.solidsl.*
 
 val stone = sphere(1.0).rough(amplitude = 0.05, lengthScale = 0.12)
