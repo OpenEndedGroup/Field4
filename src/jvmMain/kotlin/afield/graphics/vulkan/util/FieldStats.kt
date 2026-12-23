@@ -541,14 +541,16 @@ class ShaderFieldStats(
         ensureRenderer(renderer)
         graphicsParameters?.let { return it }
         hasGraphicsProducer = true
-        return buffer(from = null, name = FIELD_STATS_GRAPHICS_BUFFER_NAME) {
-            size = graphicsBufferBytes
-            storage()
-            dest()
-        }.also {
-            it.toBuffer(renderer)
-            graphicsParameters = it
-            gatherModule = buildGatherModule(renderer)
+        return AutoDisposer.uncollected {
+            buffer(from = null, name = FIELD_STATS_GRAPHICS_BUFFER_NAME) {
+                size = graphicsBufferBytes
+                storage()
+                dest()
+            }.also {
+                it.toBuffer(renderer)
+                graphicsParameters = it
+                gatherModule = buildGatherModule(renderer)
+            }
         }
     }
 
@@ -831,7 +833,11 @@ class ShaderFieldStats(
         initialized = false
         graphicsParameters = null
         gatherModule = null
+        // The block belongs to its box, not to the simulation whose construction first asks for it.
+        AutoDisposer.uncollected { allocate(renderer) }
+    }
 
+    private fun allocate(renderer: Renderer) {
         partialParameters = buffer(from = null, name = FIELD_STATS_PARTIAL_BUFFER_NAME) {
             size = partialBufferBytes
             storage()
