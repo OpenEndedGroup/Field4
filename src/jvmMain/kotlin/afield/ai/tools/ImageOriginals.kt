@@ -33,6 +33,9 @@ import java.util.Base64
 internal object ImageOriginals {
     const val MAX_SIDE = 2048
     const val MAX_BYTES = 2L shl 30
+
+    /** The most bytes a picture is sent with: under 5 MB as base64, the smallest limit a provider sets for one. */
+    const val MAX_SENT_BYTES = 3_500_000
     const val ID_PREFIX = "ai4full:"
 
     /** The original behind a reduced picture, with both sizes in pixels. */
@@ -48,15 +51,17 @@ internal object ImageOriginals {
             ?: File(System.getProperty("user.home"), ".afield/logs/ai4_image_originals")
 
     /**
-     * [dataUrl] with no side over [MAX_SIDE], keeping the original of one that had to be reduced. Anything else, a
-     * picture that cannot be decoded or a remote URL included, comes back as it was.
+     * [dataUrl] with no side over [MAX_SIDE], keeping the original of one that had to be reduced. A smaller picture over
+     * [MAX_SENT_BYTES] is only encoded again. Anything else, a picture that cannot be decoded or a remote URL included,
+     * comes back as it was.
      */
     fun fit(dataUrl: String): String = runCatching {
         val bytes = decode(dataUrl) ?: return dataUrl
         Image.makeFromEncoded(bytes).use { image ->
-            if (maxOf(image.width, image.height) <= MAX_SIDE) return dataUrl
+            val tooLarge = maxOf(image.width, image.height) > MAX_SIDE
+            if (!tooLarge && bytes.size <= MAX_SENT_BYTES) return dataUrl
             val (encoded, w, h) = draw(image, Rect.makeWH(image.width.toFloat(), image.height.toFloat()))
-            link(encoded, bytes, image.width, image.height, w, h)
+            if (tooLarge) link(encoded, bytes, image.width, image.height, w, h)
             encoded
         }
     }.getOrDefault(dataUrl)

@@ -804,8 +804,9 @@ class OpenAiIdeCodexBridge(
 
             // What the person wrote while this round ran (AiTurnInbox), after every call's output.
             callCtx.inbox?.drainForModel()?.takeIf { it.isNotEmpty() }?.let { taken ->
-                val text = AiTurnInbox.modelText(taken)
-                toolOutputs += buildMessageItem(ResponseInputItem.Message.Role.USER, text, taken.flatMap { it.images })
+                val images = AiTurnInbox.modelImages(taken)
+                val text = AiTurnInbox.modelText(taken, images)
+                toolOutputs += buildMessageItem(ResponseInputItem.Message.Role.USER, text, images)
                 info("user interjection: ${taken.size} message(s), ${text.length} chars")
                 toolIo("user_interjection", mapOf("round" to (rounds + 1), "messages" to taken.size, "text" to text))
             }

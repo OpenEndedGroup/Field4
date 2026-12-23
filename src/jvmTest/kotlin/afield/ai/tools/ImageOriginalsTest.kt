@@ -79,6 +79,20 @@ class ImageOriginalsTest {
     }
 
     @Test
+    fun aHeavyPictureThatFitsIsEncodedAgainAtItsOwnSize() {
+        val random = java.util.Random(1)
+        val noise = BufferedImage(1300, 1100, BufferedImage.TYPE_INT_RGB).apply {
+            for (y in 0 until height) for (x in 0 until width) setRGB(x, y, random.nextInt(0x1000000))
+        }
+        val heavy = url(noise)
+        assertTrue(heavy.length > ImageOriginals.MAX_SENT_BYTES * 4 / 3, "a PNG over the limit")
+        val sent = ImageOriginals.fit(heavy)
+        assertTrue(sent.length < ImageOriginals.MAX_SENT_BYTES * 4 / 3)
+        assertEquals(1300 to 1100, read(sent).let { it.width to it.height })
+        assertNull(ImageOriginals.sourceOf(sent), "no pixels were left out, so there is nothing to crop")
+    }
+
+    @Test
     fun aPastedPictureIsNamedByItsPosition() {
         val urls = listOf(url(picture(300, 300)), url(picture(1000, 4096))).map(ImageOriginals::fit)
         val note = attachedImagesNote(urls)

@@ -138,7 +138,7 @@ asserts both halves.
 | surface | tool images out | image input (a person pastes one) |
 |---|---|---|
 | `OpenAiIdeCodexBridge` (OpenAI, OpenRouter) | **yes** — a following user-role message (`:433`) | yes |
-| `AnthropicBridge` | **yes**, since 2026-08-11 — inside the `tool_result` | **no** — `imageDataUrls` is warned and dropped (`:100`) |
+| `AnthropicBridge` | **yes**, since 2026-08-11 — inside the `tool_result` | **yes**, since 2026-12-23 — image blocks before the words of the message (`attachedImageBlocks`) |
 | MCP backdoor (`agent-ai-tool-call`) | **yes**, up to eight, as a separate `images` list beside the `aiToolMapper` JSON (from which `@get:JsonIgnore` still removes them) | n/a |
 
 The Anthropic row was "no" until this branch, and it was the interesting kind of no.
@@ -178,8 +178,10 @@ goes, because a 400 from an oversized attachment would lose the answer in order 
 the drop is reported through the bridge's `warn` rather than being silent. Silence is the bug this
 whole section is about.
 
-**Current boundary:** user-supplied image input is still dropped on the Anthropic path. The MCP
-backdoor now carries tool-result images separately from the JSON result, as shown in the table;
+Every picture, attached or captured, is first fitted by `ImageOriginals` (2048 pixels a side), and
+`CropImageRequest` shows part of a reduced one in full. An attached picture the Messages API would
+refuse leaves a sentence in its place, so the model knows there was one. The MCP
+backdoor carries tool-result images separately from the JSON result, as shown in the table;
 `field_mcp.py` converts up to eight of them into MCP image content. Keep important measurements in
 the structured result too, so callers can use them without interpreting the image.
 
