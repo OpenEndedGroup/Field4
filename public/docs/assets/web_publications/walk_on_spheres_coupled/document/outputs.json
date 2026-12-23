@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-23T08:58:23.407Z",
+  "documentName": "walk_on_spheres_coupled",
+  "outputs": [
+    {
+      "uid": "c985cb1b-5659-41f0-8e2f-e7b00522f4d0",
+      "channel": "solution",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 299,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "c985cb1b-5659-41f0-8e2f-e7b00522f4d0",
+      "channel": "error",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 299,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "c985cb1b-5659-41f0-8e2f-e7b00522f4d0",
+      "channel": "numbers",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 480,
+      "height": 135,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "a752fad7-7555-49dc-aa57-3f449a55d62d",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/3.html"
+    }
+  ]
+}

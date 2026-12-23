@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-23T08:58:06.902Z",
+  "documentName": "optimal_transport_exact",
+  "outputs": [
+    {
+      "uid": "0e0a0000-0000-0000-0000-000000000001",
+      "channel": "morph",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 308,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "0e0a0000-0000-0000-0000-000000000001",
+      "channel": "gap",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "plotly"
+      ],
+      "width": 712,
+      "height": 228,
+      "path": "outputs/1.html"
+    }
+  ]
+}
