@@ -5,7 +5,7 @@
 Build shapes from oscillations, fit surfaces with plane waves, and take a mesh apart into its
 lowest modes. Open **spectral-geometry** from [**Templates**](templates.md#insert-a-template) on the Field welcome screen, then
 launch **Ellipse chain**, **Plane-wave instrument**, **Discover plane waves**,
-**Manifold harmonics**, **Growing shell**, **Brain coral**, or **Curvature growth** with
+**Manifold harmonics**, **Growing shell**, **Brain coral**, **Curvature growth**, or **Whole Bunny** with
 ++alt+arrow-up++ (Option for Alt on macOS).
 Change a coefficient and watch what it does to the geometry.
 
@@ -18,6 +18,7 @@ Change a coefficient and watch what it does to the geometry.
 | [Growing shell](#growing-a-shell-from-its-rest-metric) | Increase **Rest stretch** to buckle a confined surface. Use **Growth stage** to inspect the folds as they form. |
 | [Brain coral](#brain-coral) | Grow deep walls around a maze. Compare zero and positive **Curvature bias**, then adjust **Growth depth**. |
 | [Curvature growth](#curvature-growth) | Grow a coral lip forward with **Tip feeding** and **Curvature response**. Lower **Target edge length** and show the triangulation to see refinement. |
+| [Whole Bunny](#the-whole-bunny) | Move **Area step** to 0 and the ears vanish. Move it to the other end and look for ridges along them. Drop **Degree** to watch the shape simplify. |
 
 ## Ellipses and clocks
 
@@ -907,7 +908,8 @@ displayOpen("main")
 
 The sealed scan turns beside the spherical fit. Both make two low turns while the fit advances
 one degree per second, from 1 through 32. Compare the paws and haunches each time they pass through
-profile. The radial envelope still bridges some of the space between the paws.
+profile. The radial envelope still bridges some of the space between the paws, which
+[the next section](#the-whole-bunny) opens up.
 
 ```diffstatic_runner {data-lang=kotlin video="assets/spectral_geometry/spherical-bunny-turntable.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" restart-target="false" wait="1.2" duration="32" fps="24" timeout="360" padding="10" embed=true name="spherical-bunny-turntable" alt="Two low turns around the Stanford Bunny scan and its spherical fit, advancing one degree per second from 1 through 32."}
 :::static
@@ -973,6 +975,225 @@ animate {
 }
 ```
 
+### The whole Bunny
+
+Rays only see what one point can see. To keep the hollows, give every point of the surface a direction
+of its own: `sphereMap()` spreads the closed scan over the sphere without folding it, and `fit` then
+reads the surface through that map. Both fits below have the same number of coefficients.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spectral_geometry/whole-bunny.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" wait="2.0" timeout="180" padding="10" embed=true name="whole-bunny" alt="Three Bunnies in a row. The degree 24 fit to rays from the head looks like a sheet draped over the body, with no haunch or separate paws. The degree 24 fit through the sphere map has ears, haunch, tail and paws, close to the scan beside it."}
+:::static
+import afield.geometry.spectral.SphericalHarmonics
+import afield.geometry.spectral.sphereMap
+
+val scan = meshFromAnyFile("public/docs/assets/spectral_geometry/bun_zipper.ply")
+    .repaired().normalized(2.0).decimate(6000).repaired().fillHoles().mesh.withVertexNormals()
+val basis = SphericalHarmonics(maxDegree = 24)
+val sphere = icosphereMesh(subdivisions = 5)
+
+// The whole surface, spread over the sphere so that no part of it gets left out.
+val map = scan.sphereMap(areaWeight = 1.0)
+val whole = basis.surface(basis.fit(map), sphere).mesh
+
+:::fold The envelope from the last section, at the same degree
+val bvh = scan.bvh()
+val candidates = buildList {
+    for (ix in 0..6) for (iy in 0..6) for (iz in 0..6) {
+        add(vec(-0.80 + 0.047 * ix, 0.27 + 0.042 * iy, -0.04 + 0.060 * iz))
+    }
+}
+val origin = candidates.minBy(bvh::signedDistance)
+val outermost = basis.fit(latitudes = 68) { bvh.raycastAll(origin, it).last().point }
+val envelope = basis.surface(outermost, sphere).mesh
+:::endfold
+
+three(name = "whole-bunny", width = 960, height = 400) {
+    background("#080808")
+    helpers(false)
+    columns(3)
+    val camera = ThreeCameraSpec(yawDegrees = -34.0, pitchDegrees = 10.0, padding = 1.02)
+    val bounds = scan.bounds()
+    for ((i, shape) in [envelope, whole, scan].withIndex()) {
+        panel(title = ["Rays from the head", "The whole surface", "Scan"][i], caption = ["degree 24", "degree 24", null][i], camera = camera)
+        fitTo(bounds.min, bounds.max, panel = i)
+        mesh(shape, wireframe = false, id = "bunny-$i")
+    }
+}
+displayOpen("main")
+```
+
+`sphereMap` needs one closed surface with no handles, so the scan is welded and the holes in its base
+are filled first. The map starts from
+[conformalized mean curvature flow](https://arxiv.org/abs/1203.6819), which flows the surface into a
+sphere while nearly keeping the angles of its triangles.
+
+#### Making room for the ears
+
+Keeping angles costs the Bunny its ears. A long limb shrinks as it flattens onto the sphere, and
+here both ears end up in a speck too small for degree 32 to see. `areaWeight` trades some angle for
+area. As the points slide to make room, the ears grow out of the head. Yellow marks the top of the scan.
+
+```diffstatic_runner {data-lang=kotlin video="assets/spectral_geometry/bunny-ears-return.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" restart-target="false" wait="1.2" duration="10" fps="24" timeout="360" padding="10" embed=true name="bunny-ears-return" alt="A sphere coloured by height on the scan, beside the degree 32 Bunny. The yellow ear regions swell across the sphere, and two ears grow out of a bare round head, then shrink back."}
+:::static
+import afield.geometry.spectral.SphericalHarmonics
+import afield.geometry.spectral.sphereMap
+import afield.graphics.color.Colormaps
+
+val scan = meshFromAnyFile("public/docs/assets/spectral_geometry/bun_zipper.ply")
+    .repaired().normalized(2.0).decimate(6000).repaired().fillHoles().mesh.withVertexNormals()
+val basis = SphericalHarmonics(maxDegree = 32)
+val sphere = icosphereMesh(subdivisions = 5)
+
+// Stop the relaxation early, and later, to see the ears claim their room. Every stop is a map.
+val conformal = scan.sphereMap()
+val maps = [0, 60, 120, 200, 260, 280, 295, 305, 315, 325, 335, 350, 400].map { conformal.spreadArea(1.0, iterations = it) }
+val fits = maps.map { basis.surface(basis.fit(it), sphere).mesh }
+
+:::fold Blend two neighbours in the row, and colour the sphere by height on the scan
+fun blend(row: List<TriMesh>, at: Double, unit: Boolean): TriMesh {
+    val i = at.toInt().coerceAtMost(row.size - 2)
+    val t = (at - i).toFloat()
+    val mixed = TriMesh(FloatArray(row[0].positions.size) { row[i].positions[it] * (1 - t) + row[i + 1].positions[it] * t }, row[0].indices)
+    return if (unit) mixed.transformed { Vec3(it).normalize() } else mixed.withVertexNormals()
+}
+val bounds = scan.bounds()
+val byHeight = scan.coloredBy { p ->
+    val color = Colormaps.sample("viridis", ((p.y - bounds.min.y) / (bounds.max.y - bounds.min.y)).toDouble())
+    vec(color.r, color.g, color.b)
+}.colors!!
+:::endfold
+
+val start = AnimationClock.nowSeconds()
+var opened = false
+animate {
+    val now = AnimationClock.nowSeconds()
+    val time = if (AnimationClock.isFrameIndexed()) now else now - start
+    // Out and back in ten seconds, resting a moment at each end.
+    val at = (0.5 - 0.62 * cos(2 * PI * time / 10.0)).coerceIn(0.0, 1.0) * (maps.size - 1)
+    three(name = "ears-return", width = 920, height = 440) {
+        background("#080808")
+        helpers(false)
+        columns(2)
+        panel(title = "Where the scan lands on the sphere", camera = ThreeCameraSpec(yawDegrees = -34.0, pitchDegrees = 40.0, padding = 1.1))
+        mesh(blend(maps.map { it.sphereMesh }, at, unit = true).withColors(byHeight), wireframe = false, id = "sphere")
+        panel(title = "Degree 32", camera = ThreeCameraSpec(yawDegrees = -34.0, pitchDegrees = 10.0, padding = 1.02))
+        fitTo(bounds.min, bounds.max, panel = 1)
+        mesh(blend(fits, at, unit = false), wireframe = false, id = "bunny")
+    }
+    if (!opened) {
+        displayOpen("main")
+        opened = true
+    }
+}
+```
+
+#### Curvature shows the difference
+
+`basis.surface` returns the fitted mesh with its curvatures, taken from the derivatives of the harmonics
+themselves. Red bulges outward and blue curves inward. All three Bunnies below have degree 32 and
+come from the same scan. Only the map differs.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spectral_geometry/bunny-maps.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" wait="3.0" timeout="240" padding="10" embed=true name="bunny-maps" alt="Three spheres coloured by height on the scan, above the three degree 32 Bunnies fitted through them, painted with mean curvature. Keeping angles leaves almost no yellow on the sphere and a Bunny with no ears. Weight 1 gives smooth ears. Weight 30 gives the ears the most room and streaks them with red and blue."}
+:::static
+import afield.geometry.spectral.SphericalHarmonics
+import afield.geometry.spectral.sphereMap
+import afield.graphics.color.Colormaps
+
+val scan = meshFromAnyFile("public/docs/assets/spectral_geometry/bun_zipper.ply")
+    .repaired().normalized(2.0).decimate(6000).repaired().fillHoles().mesh.withVertexNormals()
+val basis = SphericalHarmonics(maxDegree = 32)
+val sphere = icosphereMesh(subdivisions = 6)
+val conformal = scan.sphereMap()
+
+:::fold Colour the scan by height, so the ears are yellow wherever they land
+val bounds = scan.bounds()
+val byHeight = scan.coloredBy { p ->
+    val color = Colormaps.sample("viridis", ((p.y - bounds.min.y) / (bounds.max.y - bounds.min.y)).toDouble())
+    vec(color.r, color.g, color.b)
+}
+:::endfold
+
+three(name = "bunny-maps", width = 960, height = 720) {
+    background("#080808")
+    helpers(false)
+    columns(3)
+    val weights = [0.0, 1.0, 30.0]
+    for ((i, weight) in weights.withIndex()) {
+        panel(title = ["Keep angles", "Between", "Keep areas"][i], caption = "area weight $weight",
+            camera = ThreeCameraSpec(yawDegrees = -34.0, pitchDegrees = 40.0, padding = 1.1))
+        mesh(conformal.spreadArea(weight).sphereMesh.withColors(byHeight.colors!!), wireframe = false, id = "sphere-$i")
+    }
+    for ((i, weight) in weights.withIndex()) {
+        val fitted = basis.surface(basis.fit(conformal.spreadArea(weight)), sphere)
+        val painted = fitted.mesh.withColors(
+            fitted.points.flatMap { point ->
+                val color = Colormaps.sample("coolwarm", 0.5 + point.meanCurvature / 16)
+                [color.r.toFloat(), color.g.toFloat(), color.b.toFloat()]
+            }.toFloatArray(),
+        )
+        panel(title = "Degree 32", caption = "mean curvature", camera = ThreeCameraSpec(yawDegrees = -34.0, pitchDegrees = 10.0, padding = 1.02))
+        fitTo(bounds.min, bounds.max, panel = 3 + i)
+        mesh(painted, wireframe = false, id = "fit-$i")
+    }
+}
+displayOpen("main")
+```
+
+Without ears to describe, the first Bunny spends its harmonics on the fur of the chest. The last one
+gives the ears their full share of the sphere and gets the shape of their tips right, but streaks run
+down them. Close up, beside the curvature of the scan itself, the streaks turn out to belong to the fit:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spectral_geometry/bunny-ears.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" wait="3.0" timeout="240" padding="10" embed=true name="bunny-ears" alt="The Bunny's ears close up, painted with mean curvature. At area weight 1 they are mostly smooth. At area weight 30 red and blue ridges run along them. The scan has a rim and a hollow but no such ridges."}
+:::static
+import afield.geometry.spectral.SphericalHarmonics
+import afield.geometry.spectral.sphereMap
+import afield.graphics.color.Colormaps
+
+val scan = meshFromAnyFile("public/docs/assets/spectral_geometry/bun_zipper.ply")
+    .repaired().normalized(2.0).decimate(6000).repaired().fillHoles().mesh.withVertexNormals()
+val basis = SphericalHarmonics(maxDegree = 32)
+val sphere = icosphereMesh(subdivisions = 6)
+val conformal = scan.sphereMap()
+
+fun paint(mesh: TriMesh, curvature: List<Double>) = mesh.withColors(
+    curvature.flatMap {
+        val color = Colormaps.sample("coolwarm", 0.5 + it / 24)
+        [color.r.toFloat(), color.g.toFloat(), color.b.toFloat()]
+    }.toFloatArray(),
+)
+val fits = [1.0, 30.0].map { weight ->
+    val fitted = basis.surface(basis.fit(conformal.spreadArea(weight)), sphere)
+    paint(fitted.mesh, fitted.points.map { it.meanCurvature })
+}
+three(name = "bunny-ears", width = 960, height = 400) {
+    background("#080808")
+    helpers(false)
+    columns(3)
+    for ((i, shape) in [fits[0], fits[1], paint(scan, scan.meanCurvature().toList())].withIndex()) {
+        panel(title = ["Area weight 1", "Area weight 30", "Scan"][i], caption = "mean curvature", camera = ThreeCameraSpec(yawDegrees = -60.0, pitchDegrees = 15.0),
+            bounds = ThreeBounds([-0.95f, 0.15f, -0.6f], [0.2f, 1.1f, 0.4f]), fitBounds = true)
+        mesh(shape, wireframe = false, id = "ears-$i")
+    }
+}
+displayOpen("main")
+```
+
+An ear is a tube, and the map opens it into a disc. Around the base of the disc there is far more
+room than the tube needs, so ripples that are round on the sphere come back as narrow ridges along the
+ear. The outline barely moves, while the curvature, which depends on second derivatives, swings
+between red and blue.
+
+Zixi Yi and Gary P. T. Choi study this sensitivity in
+[Conditioning-Aware Surface Parameterization for Finite Spectral Geometry](https://arxiv.org/abs/2612.22991).
+They measure how much the curvatures of a finite harmonic surface change when the input is nudged,
+and show that angle and area distortion do not in general settle the answer. Their method picks a degree
+that is accurate enough, then slides the points over the sphere at that degree to lower the
+sensitivity. In their tests that last step is a fine adjustment, with a median gain under 1% for each kind
+of starting map. `areaWeight` is a different and much coarser control: it only trades angle for area.
+
+To try other settings, launch **Whole Bunny** in the **spectral-geometry** template. Lower **Degree** to 8 to see
+what survives, then move **Area step** from one end to the other.
+
 ## Shared coefficients and Vulkan evaluation
 
 All three domains use `Spectrum` for channel coefficients, mode frequencies, energy,
@@ -997,7 +1218,7 @@ buffer evaluator for larger spectra or live coefficient animation.
 
 ## API reference
 
-- Spectral geometry implementations: [`EpicycleGeometry`](reference/graphics.md#epicycles-kt-epicyclegeometry), [`EpicycleGeometry.torus`](reference/graphics.md#epicycles-kt--epicyclegeometry-companion--torus), [`EpicycleGeometry.fit`](reference/graphics.md#epicycles-kt--epicyclegeometry-companion--fit), [`PhaseClock`](reference/graphics.md#epicycles-kt-phaseclock), [`PhaseClock.phase`](reference/graphics.md#epicycles-kt--phaseclock--phase), [`CotangentLaplacian`](reference/graphics.md#manifoldharmonics-kt-cotangentlaplacian), [`CotangentLaplacian.basis`](reference/graphics.md#manifoldharmonics-kt--cotangentlaplacian--basis), [`PlaneWaveField`](reference/graphics.md#planewaves-kt-planewavefield), [`PlaneWaveField.fitDirectional`](reference/graphics.md#planewaves-kt--planewavefield-companion--fitdirectional).
+- Spectral geometry implementations: [`EpicycleGeometry`](reference/graphics.md#epicycles-kt-epicyclegeometry), [`EpicycleGeometry.torus`](reference/graphics.md#epicycles-kt--epicyclegeometry-companion--torus), [`EpicycleGeometry.fit`](reference/graphics.md#epicycles-kt--epicyclegeometry-companion--fit), [`PhaseClock`](reference/graphics.md#epicycles-kt-phaseclock), [`PhaseClock.phase`](reference/graphics.md#epicycles-kt--phaseclock--phase), [`SphereMap`](reference/graphics.md#spheremap-kt-spheremap), [`SphericalHarmonics`](reference/graphics.md#sphericalharmonics-kt-sphericalharmonics), [`CotangentLaplacian`](reference/graphics.md#manifoldharmonics-kt-cotangentlaplacian), [`CotangentLaplacian.basis`](reference/graphics.md#manifoldharmonics-kt--cotangentlaplacian--basis), [`PlaneWaveField`](reference/graphics.md#planewaves-kt-planewavefield), [`PlaneWaveField.fitDirectional`](reference/graphics.md#planewaves-kt--planewavefield-companion--fitdirectional).
 
 ## Where to go next
 
