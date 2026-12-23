@@ -84,6 +84,8 @@
       ],
       "match": [
         "ViewBoxOutput",
+        "CaptureRenderWindow",
+        "CropImage",
         "InspectGeometryView",
         "ListGeometryViews",
         "Attachment",

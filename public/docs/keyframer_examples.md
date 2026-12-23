@@ -1038,10 +1038,10 @@ look.updateAndAnimateTo(100) {
 Run the box again halfway through with a different intensity. The next move starts from the
 intensity you see now. Other lanes keep moving. The call returns the destination immediately,
 and the animation takes 100 ticks of Field’s runloop (which can differ from the number of rendered
-frames). Pass zero to apply the values immediately. Each lane moves the way
-[`interpolate`](#the-words-on-this-page) blends it: numbers, vectors, rotations and
-camera poses glide, plain text switches on the last tick, and a GLSL, StackSL or RectSL program
-blends as in [Blending two programs](#blending-two-programs-not-just-two-numbers).
+frames). Pass zero to apply the values immediately. Each lane follows its own
+[`interpolate`](#the-words-on-this-page) rule. Numbers, vectors, rotations and camera poses glide.
+Plain text switches on the last tick. For GLSL, StackSL and RectSL programs, see
+[Blending two programs](#blending-two-programs-not-just-two-numbers).
 
 While editing a look box, bring up completion inside `this["…"]` or `values["…"]`. Suggestions
 include the scope's lanes and their notes. The details pane shows the stored value when the key

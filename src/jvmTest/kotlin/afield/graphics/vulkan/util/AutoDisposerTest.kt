@@ -88,4 +88,23 @@ class AutoDisposerTest {
         assertTrue(before.disable())
         AutoDisposer.releaseOwner(owner) { it.run() }
     }
+
+    /** A box's field probe allocates while a simulation is being built, and must survive its release. */
+    @Test
+    fun uncollectedAllocationsOutliveTheSimulationBeingBuilt() {
+        val owner = Any()
+        val ran = mutableListOf<String>()
+        val simulation = AutoDisposer.beginCollecting()
+        AutoDisposer.register(Any(), "VulkanBuffer(grid)", owner) { ran += "grid" }
+        val probe = AutoDisposer.uncollected {
+            AutoDisposer.register(Any(), "VulkanBuffer(probe)", owner) { ran += "probe" }
+        }
+        AutoDisposer.register(Any(), "Image(grid)", owner) { ran += "image" }
+        val tokens = simulation.finish()
+        assertEquals(listOf("VulkanBuffer(grid)", "Image(grid)"), tokens.map(AutoDisposer::nameOf))
+
+        AutoDisposer.release(tokens) { it.run() }
+        assertEquals(listOf("image", "grid"), ran)
+        assertTrue(probe.disable(), "the probe's buffer is still live")
+    }
 }

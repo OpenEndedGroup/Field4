@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-23T08:57:59.273Z",
+  "documentName": "keyframer_code_blend_modes",
+  "outputs": [
+    {
+      "uid": "535b7aff-fde4-4e33-b6bd-11a217835f1a",
+      "channel": "stacksl",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 468,
+      "height": 485,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "a8489c36-6a36-4927-acb2-2c8b46b53c60",
+      "channel": "refusal",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 468,
+      "height": 169,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "101dacf0-eb2d-4592-9430-5419bee8f0a8",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "101dacf0-eb2d-4592-9430-5419bee8f0a8",
+      "channel": "modes",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 381,
+      "height": 151,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "c05ab442-80f1-45db-81ef-967958dea1a5",
+      "channel": "blocks",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 224,
+      "height": 124,
+      "path": "outputs/4.html"
+    }
+  ]
+}

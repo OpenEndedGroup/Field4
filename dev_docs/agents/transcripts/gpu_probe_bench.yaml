@@ -121,11 +121,14 @@ operations:
           gradient is a backward difference, so the two are exact adjoints and div.grad is
           precisely the 5-point Laplacian the Jacobi sweeps invert.
           */
-          val N = 32
+          val N = 32 // Grid side; the assertion bounds below are measured for this fixture.
+          val sweepPairs = 6 // Edit this and relaunch. Each pair returns pressure to pressureA.
+          val sampleFrames = [1, 2, 4, 8]
+
           val CELLS = N * N
           val FLOATS = CELLS * 4
-          val GROUPS = CELLS / 64
-          val SWEEPS = 12
+          val GROUPS = (CELLS + 63) / 64 // 64 invocations per workgroup; the shader guards the tail.
+          val sweepsPerFrame = 2 * sweepPairs
 
           val head =
               """#version 450
@@ -203,8 +206,10 @@ operations:
               val x = (i + 0.5) / N
               val y = (j + 0.5) / N
               val o = (j * N + i) * 4
-              seeded[o] = (sin(2 * Math.PI * x * 3) * cos(2 * Math.PI * y * 2) + 0.5 * sin(2 * Math.PI * x * 9)).toFloat()
-              seeded[o + 1] = (cos(2 * Math.PI * x * 2) * sin(2 * Math.PI * y * 3) + 0.5 * sin(2 * Math.PI * y * 7)).toFloat()
+              val phaseX = 2 * PI * x
+              val phaseY = 2 * PI * y
+              seeded[o] = (sin(phaseX * 3) * cos(phaseY * 2) + 0.5 * sin(phaseX * 9)).toFloat()
+              seeded[o + 1] = (cos(phaseX * 2) * sin(phaseY * 3) + 0.5 * sin(phaseY * 7)).toFloat()
           }
           probe.upload(velocity, seeded)
           probe.fill(pressureA, 0f)
@@ -232,10 +237,9 @@ operations:
           }
 
           /*
-          Three stages. Note there is ONE `stage` call for all twelve Jacobi sweeps: a Stage is
-          one shader and one compile, and each `dispatch` adds a workgroup launch plus its own
-          barrier, so sweep k reads what sweep k-1 wrote. Twelve compiles would have been the
-          obvious mistake. SWEEPS is even, so the answer lands back in pressureA.
+          One stage compiles the Jacobi shader; each dispatch adds a launch and barrier.
+          Sweep k reads the pressure sweep k-1 wrote. The sweeps come in pairs so the
+          project pass reads pressureA and the next frame starts with the latest pressure.
           */
           probe.stage("divergence", divergenceGlsl).dispatch(groups = GROUPS) {
               bind("velocity") { velocity }
@@ -243,7 +247,7 @@ operations:
               bind("side") { N }
           }
           val jacobi = probe.stage("jacobi", jacobiGlsl)
-          for (k in 0 until SWEEPS) {
+          for (k in 0 until sweepsPerFrame) {
               val from = if (k % 2 == 0) pressureA else pressureB
               val to = if (k % 2 == 0) pressureB else pressureA
               jacobi.dispatch(groups = GROUPS, label = "sweep" + k) {
@@ -301,12 +305,12 @@ operations:
                   */
                   probe.atLeast("input field max |div|", before, 2.2f, buffer = "velocity")
 
-                  // Claim 2: the sweep. Pressure re-zeroed each sample, so frames x SWEEPS is
+                  // Claim 2: the sweep. Pressure re-zeroed each sample, so frames x sweepsPerFrame is
                   // the whole iteration count and the points are comparable.
                   println("  frames  sweeps   max |div| after   reduction")
                   var first = 0f
                   var last = 0f
-                  for (f in [1, 2, 4, 8]) {
+                  for (f in sampleFrames) {
                       probe.idle()
                       probe.fill(pressureA, 0f)
                       probe.fill(pressureB, 0f)
@@ -321,7 +325,7 @@ operations:
                       val after = maxAbs(divergenceOf(probe.read(velocityOut)))
                       if (first == 0f) first = after
                       last = after
-                      println("  %6d  %6d   %15.5f   %7.1fx".format(pumped, pumped * SWEEPS, after, before / after))
+                      println("  %6d  %6d   %15.5f   %7.1fx".format(pumped, pumped * sweepsPerFrame, after, before / after))
                   }
                   /*
                   Measured 2584.5x at 96 sweeps and 262.4x between the ends of the sweep.

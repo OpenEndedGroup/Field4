@@ -1,0 +1,103 @@
+# Generated from keyframer_code_blend_modes/metadata.edn by afield.examples.DocumentToTranscript.
+name: keyframer_code_blend_modes
+description: "Blend two code keyframes in each of the four codeBlend modes, for StackSL programs, sourceBlock values and sourceBlock functions, with each plan's own report. Pure CPU."
+docs:
+- page: keyframer_examples.md#one-mode-every-kind-of-code
+  why: Run the four modes over the same pairs of looks the section compares.
+operations:
+  - create:
+      box: "535b7aff-fde4-4e33-b6bd-11a217835f1a"
+      name: "stacksl_modes"
+      frame: { x: 40.0, y: 40.0, w: 200.0, h: 60.0 }
+      properties:
+        "autorun": false
+        "code": |
+          // Two StackSL looks: different numbers, and fbm against noise. What each mode makes of them.
+          val warm = "uv 3.0 * fbm 0.15 +"
+          val cool = "uv 8.0 * noise 0.45 +"
+          val modes = [CodeBlendMode.STEP, CodeBlendMode.STATIC, CodeBlendMode.RUNTIME, CodeBlendMode.MIX]
+          val text =
+              modes.joinToString("\n") { mode ->
+                  val plan = planStackSLCodeBlend(warm, cool, CodeBlendOptions(mode = mode))
+                  val program = when (plan.effectiveMode) {
+                      CodeBlendMode.STEP -> warm
+                      CodeBlendMode.STATIC -> plan.bake(0.5)
+                      else -> plan.runtimeSource
+                  }
+                  "${plan.describe()}  program at t = 0.5: $program\n"
+              }
+          markdown("stacksl", "~~~\n$text~~~")
+  - create:
+      box: "a8489c36-6a36-4927-acb2-2c8b46b53c60"
+      name: "refusal"
+      frame: { x: 280.0, y: 40.0, w: 200.0, h: 60.0 }
+      properties:
+        "autorun": false
+        "code": |
+          // Two Kotlin keys written in different boxes: every mode steps, and the plan says why.
+          val scope = KeyframeScope()
+          scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.MIX)
+          val here = scope.Key("level" to SourceBackedBlock<Any?>(thisBox.id, "2.0f"))
+          val there = scope.Key("level" to SourceBackedBlock<Any?>("some_other_box", "8.0f"))
+          val plan = scope.codeBlendPlans(here, there).getValue("level")
+          markdown("refusal", "~~~\n${plan.describe()}refusal: ${plan.refusal}\n~~~")
+  - create:
+      box: "101dacf0-eb2d-4592-9430-5419bee8f0a8"
+      name: "modes"
+      frame: { x: 520.0, y: 40.0, w: 200.0, h: 60.0 }
+      properties:
+        "autorun": false
+        "code": |
+          // Two looks for one shape, each a function of x. restless's offset also decays, which is not a number.
+          val scope = KeyframeScope()
+          val calm = scope.Key("shape" to sourceBlock { x: Double -> 0.6 * sin(2.0 * x) + 0.1 })
+          val restless = scope.Key("shape" to sourceBlock { x: Double -> 0.9 * sin(3.0 * x) + 0.3 * exp(-0.4 * x) })
+
+          // Draw a function of x across one turn, shifted down by row.
+          fun curve(f: (Double) -> Any?, row: Int, shade: List<Double>, width: Double) = FLine().apply {
+              (0..200).forEach { i ->
+                  val x = i * 2 * PI / 200
+                  val p = vec(i * 3.0, row * 220.0 - (f(x) as Number).toDouble() * 90)
+                  if (i == 0) moveTo(p) else lineTo(p)
+              }
+              thickness = width
+              color = vec(shade[0], shade[1], shade[2], shade[3])
+          }
+
+          val modes = [CodeBlendMode.STEP, CodeBlendMode.STATIC, CodeBlendMode.RUNTIME, CodeBlendMode.MIX]
+          val drawn = mutableListOf<FLine>()
+          val rows = modes.mapIndexed { row, mode ->
+              scope.codeBlend = CodeBlendOptions(mode = mode)
+              // The key half way between the two, in this mode: a function either way.
+              val half = scope.interpolate(calm, restless, 0.5).values["shape"] as SourceBackedFunction<Double, Any?>
+              drawn += curve(calm.values["shape"] as SourceBackedFunction<Double, Any?>, row, [0.3, 0.6, 1.0, 0.6], 1.5)
+              drawn += curve(restless.values["shape"] as SourceBackedFunction<Double, Any?>, row, [1.0, 0.6, 0.3, 0.6], 1.5)
+              drawn += curve(half, row, [0.85, 0.85, 0.85, 1.0], 2.5)
+              val plan = scope.codeBlendPlans(calm, restless).getValue("shape")
+              "| ${row + 1} | `$mode` | ${plan.effectiveMode} | ${plan.forks.size} | ${(half(1.0) as Number).f3} |"
+          }
+          lines(drawn, w = 640.0, h = 620.0, fitToSize = true)
+          markdown(
+              "modes",
+              "faint blue: calm · faint orange: restless · grey: the key at t = 0.5\n\n" +
+                  "| row | asked | delivered | forks | value at x = 1 |\n|---|---|---|---|---|\n" +
+                  rows.joinToString("\n"),
+          )
+  - create:
+      box: "c05ab442-80f1-45db-81ef-967958dea1a5"
+      name: "block_modes"
+      frame: { x: 760.0, y: 40.0, w: 200.0, h: 60.0 }
+      properties:
+        "autorun": false
+        "code": |
+          // Two sourceBlock looks: different numbers, and a + that becomes a -. Each mode at t = 0.5.
+          val scope = KeyframeScope()
+          val quiet = scope.Key("level" to sourceBlock { 2.0f * 3.0f + 1.0f })
+          val loud = scope.Key("level" to sourceBlock { 8.0f * 3.0f - 5.0f })
+          val modes = [CodeBlendMode.STEP, CodeBlendMode.STATIC, CodeBlendMode.RUNTIME, CodeBlendMode.MIX]
+          val rows = modes.map { mode ->
+              scope.codeBlend = CodeBlendOptions(mode = mode)
+              val half = scope.interpolate(quiet, loud, 0.5).values["level"] as SourceBackedBlock<*>
+              "| `$mode` | ${scope.codeBlendPlans(quiet, loud).getValue("level").effectiveMode} | ${half()} |"
+          }
+          markdown("blocks", "| asked | delivered | value at t = 0.5 |\n|---|---|---|\n" + rows.joinToString("\n"))

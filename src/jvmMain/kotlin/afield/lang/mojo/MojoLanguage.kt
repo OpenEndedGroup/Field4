@@ -87,8 +87,8 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
     var library: MojoLibrary? = null
         private set
 
-    /** Sliders already shown in this run, so `update` calling `slider` each frame doesn't rebuild them. */
-    private val shownSliders = HashSet<String>()
+    /** Sliders shown in this run, by name in order, so `update` calling `slider` each frame doesn't rebuild them. */
+    private val shownSliders = LinkedHashMap<String, MojoHost.Slider>()
 
     @Volatile
     private var launchedGeneration: Int? = null
@@ -231,7 +231,8 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
         return true
     }
 
-    override fun sliderShown(box: Box, name: String): Boolean = !shownSliders.add(name)
+    override fun addSlider(box: Box, slider: MojoHost.Slider): List<MojoHost.Slider>? =
+        if (shownSliders.putIfAbsent(slider.name, slider) == null) shownSliders.values.toList() else null
 
     override fun sliderMoved(box: Box, name: String, value: Double) {
         // A launched box reads its sliders in `update`; any other box runs again with the new value.

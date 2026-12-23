@@ -1,5 +1,5 @@
 // A run of tool activity between two pieces of text folds into one round: a single closed line
-// ("5 tool calls · 3.4 s · 1 failed · 1 note · 1 edit · 1 look") with the activity as it always
+// ("1 program · 5 tool calls · 3.4 s · 1 failed · 1 note · 1 edit · 1 look") with the activity as it always
 // rendered inside. A round the reader opens stays open while the turn streams on; a running round
 // shows its live status on the closed line; status lines alone stay a status row.
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -17,7 +17,7 @@ const finished = [
     "<<progress>>\nDocumentGuideReadRequest finished (5 ms)\nRead docs/start-here.md",
     "<<progress>>\n_field_sketch_edit_e0b4aeb5c8da0381fe14367f finished (1200 ms)\nrevision 5",
     "<<progress>>\nViewBoxOutputRequest finished (2100 ms)\nOne image",
-    "<<progress>>\nRunToolProgramRequest finished (150 ms)\n" +
+    "<<progress>>\nRunToolProgramRequest finished (150 ms)\nPurpose: Note the plan and preview it\n" +
         "- ✓ `DocumentGuideAppend` `{\"path\":\"docs/plan.md\"}` — 4 ms\n" +
         "- ✗ `_field_services_previewEdit_5934acd4743a29fadd988cf7` `{\"expectedRevision\":\"empty\"}` — 91 ms — Provide 1–64 atomic edits.",
     "<<ai>>\nThe rooms are in.",
@@ -51,11 +51,13 @@ const first = rounds()[0];
 const line = first.querySelector('summary').textContent;
 check(rounds().length === 1, `one round, got ${rounds().length}`);
 check(!first.open, 'a round starts closed');
-check(line.startsWith('5 tool calls'), `program calls count as calls: ${line}`);
+check(line.startsWith('1 program · 5 tool calls'), `program calls count as calls: ${line}`);
 check(line.includes('3.4 s'), `time sums the top-level calls: ${line}`);
 check(first.querySelector('.ai-chat-round-failed')?.textContent === '1 failed', `failures: ${line}`);
 for (const noun of ['1 note', '1 edit', '1 look']) check(line.includes(noun), `"${noun}" in: ${line}`);
 check(first.querySelectorAll('.ai-chat-round-body > .ai-chat-progress').length === 4, 'the four tool blocks render inside as before');
+const program = first.querySelector('.ai-chat-progress[data-kind="program"] > summary');
+check(program?.textContent === 'Note the plan and preview it2 tool calls · 150 ms', `a program is titled by its purpose: ${program?.textContent}`);
 check(first.querySelector('.ai-chat-round-body .ai-chat-status')?.textContent === 'Waiting for model', 'the status line renders inside as before');
 check(!messages.querySelector('.ai-chat-round + .ai-chat-turn.ai + .ai-chat-round'), 'the lone Completed status is not a round');
 check([...messages.querySelectorAll(':scope .ai-chat-thread > .ai-chat-unit > .ai-chat-status-row')].some(row => row.textContent === 'Completed'), 'status lines alone stay a status row');

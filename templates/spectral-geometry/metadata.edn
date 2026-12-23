@@ -2,7 +2,7 @@
  "boxes"
  [{"id" "root"
    "properties" {"name" "Spectral Geometry"
-                 "children" #{#afield/box "ellipses" #afield/box "waves" #afield/box "fit" #afield/box "manifold" #afield/box "growth" #afield/box "brain-coral" #afield/box "growing-shell"}}}
+                 "children" #{#afield/box "ellipses" #afield/box "waves" #afield/box "fit" #afield/box "manifold" #afield/box "growth" #afield/box "brain-coral" #afield/box "growing-shell" #afield/box "whole-bunny"}}}
   {"id" "ellipses"
    "properties" {"name" "Ellipse chain"
                  "frame" #afield/rect [65.0 90.0 255.0 82.0]
@@ -37,4 +37,9 @@
    "properties" {"name" "Growing shell"
                  "frame" #afield/rect [65.0 3000.0 255.0 82.0]
                  "parents" #{#afield/box "root"}
-                 "code" #afield/file "growing-shell_code_.kt"}}]}
+                 "code" #afield/file "growing-shell_code_.kt"}}
+  {"id" "whole-bunny"
+   "properties" {"name" "Whole Bunny"
+                 "frame" #afield/rect [1310.0 3000.0 255.0 82.0]
+                 "parents" #{#afield/box "root"}
+                 "code" #afield/file "whole-bunny_code_.kt"}}]}

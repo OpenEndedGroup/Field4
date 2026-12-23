@@ -106,6 +106,23 @@ object AutoDisposer {
     }
 
     /**
+     * Run [block] with this thread's collections set aside, so nothing it registers joins them.
+     *
+     * For something that allocates while a simulation is being built but outlives it: a box's field
+     * probe is made once and serves every later run. Claimed by the first simulation, its buffer was
+     * released when the box ran again, and the probe's next write crashed the JVM.
+     */
+    fun <T> uncollected(block: () -> T): T {
+        val stack = collectors.get() ?: return block()
+        collectors.remove()
+        try {
+            return block()
+        } finally {
+            collectors.set(stack)
+        }
+    }
+
+    /**
      * Release [tokens] now rather than at collection, newest first, through [enqueue] (a renderer's
      * retirement queue, so frames still in flight keep their handles). A token whose resource was
      * already released, explicitly or by the collector, does nothing. Returns how many were still live.

@@ -134,8 +134,9 @@ outcome when it finishes. No model request is made while it waits. See
 When a document registers a `stateTree` provider or an extension uses `branchState`,
 **States** appears at the top of AI4 chat to browse its histories and saved conversation
 branches. Saved extension snapshots also keep the browser available after reopening.
-Ordinary chat history alone does not show this control. Select a node to inspect it.
-The current position has a cyan circle and a **current** label; selecting another node only browses it.
+In an ordinary chat, you can open the browser from **Branches** in the ☰ menu beside the message box.
+The current position has a cyan circle and a **current** label. Select any node to inspect it
+without leaving your current state.
 
 Choose **Reference in chat** to add the selected state to your draft. AI4 can then retrieve its
 contents when needed. To compare two states, choose **Keep for comparison**, select the second,
@@ -145,10 +146,11 @@ The tree updates as states are saved, keeping your selection and draft. You can 
 or use Older/Newer to page through a long history; edges whose parents are outside the current
 page are labelled.
 
-Conversation nodes show their recorded extension snapshot identities. They do not
-claim to be complete document backups. Providers explain their own coverage, such
-as a retained undo chain or checked source revisions. This browser does not restore
-states or merge them.
+Conversation nodes identify the extension snapshots that were recorded at that point. Each
+provider describes what it saves, such as a retained undo chain or checked source revisions.
+For the chat’s own conversation history, use **Continue from here** to make the selected node
+current (see [Going back](#going-back)). Other histories are available for browsing only; there
+is no merge or whole-document restore here.
 
 AI4 and external agents share four tools:
 
@@ -165,8 +167,8 @@ ambiguous names require the exact IDs returned by the list tool. References from
 the browser already carry those IDs. No operation silently chooses among duplicates.
 
 Conversation forks are saved empty children that inherit the transcript, memory
-and registered snapshots. Continue one through the existing `/branches` and
-`/branch <number>` commands, which retain the existing restoration/conflict rules.
+and registered snapshots. Continue one with **Continue from here**, or with
+`/branches` and `/branch <number>`; both follow the same restoration and conflict rules.
 A `SourceStudy` fork copies the saved source into a named child revision without
 compilation or changes to live source or `HEAD`. Creating a branch does not activate
 it. These are provider-specific histories, not complete document forks.
@@ -211,8 +213,13 @@ belongs to the box's run and is replaced when re-run.
 Hover over one of your messages and two buttons appear. **rewind** takes the
 conversation back to just before that message; **edit** does the same and puts
 the message back in the input, so you can change it and send it again. Nothing
-is thrown away: the turns after that point stay as a branch. `/branches` lists
-the branches and `/branch 1` switches to one.
+is thrown away: the turns after that point stay as a branch.
+
+To see the branches, open the ☰ menu beside the message box and choose
+**Branches**. The conversation is drawn as a graph with the current point marked.
+Select any point to read it. Choose **Continue from here** and carry on chatting from there.
+The branch you leave is kept, so you can come back the same way.
+From the keyboard, `/branches` lists the branches and `/branch 1` switches to one.
 
 If the turns you rewound changed the document, Field asks whether to undo those
 changes too. It undoes the box edits those turns made, and only those, and
@@ -308,9 +315,16 @@ Snapshots can include prompts, source and images. They stay in the document's `a
 alongside the event log, and are not automatically pruned. Treat that folder as conversation data
 when sharing a document. Inspecting an earlier context does not rerun tools or restore the live world.
 
-You can paste images into the chat input. Field sends those attachments with
-the next message, which is useful when the desired change is easier to point at
-than describe.
+You can paste images into the chat input when the change you want is easier to point at than
+describe. OpenAI and Claude models receive them with your message, even when you send it while
+AI4 is still working.
+
+Field shrinks large pictures to 2048 pixels on the longer side before sending them to the model,
+whether you've pasted them or a tool has captured them. You can still ask AI4 to "read the small
+label in the corner" of a large window. It can use
+[`CropImageRequest`](ai4_tools.md#tool-cropimagerequest) to look at a small part of the original at
+full resolution. Field keeps the originals in `~/.afield/logs/ai4_image_originals`, removing the
+oldest first to keep the folder within 2 GB.
 
 A chat is saved with its box, rewound turns included. [Reading saved AI4 chats](ai4_chat_archive.md)
 shows how to read one back as a tree and have AI4 write a shorter version of it beside the original.
@@ -605,8 +619,9 @@ and a box-authored tool by its own name or the name the model sees,
 `tools["echo.box"]({...})` or `tools.echo_box({...})`. The model sees a box tool's
 name with every character other than letters, digits, `_` and `-` turned into `_`,
 because the model providers accept no others, so two tools whose names would meet
-that way (`house.check` and `house_check`) cannot both be registered. In the panel,
-a program's line opens to show each call it made and how long it took.
+that way (`house.check` and `house_check`) cannot both be registered. In the chat panel,
+the program's title tells you what it set out to do. Open it to see its code, its output and
+each tool call with its timing.
 
 A call that fails stops the program. If a tool could not run, or its result says
 `success: false` or `error: true`, the call throws a `ToolFailure` whose `result` is

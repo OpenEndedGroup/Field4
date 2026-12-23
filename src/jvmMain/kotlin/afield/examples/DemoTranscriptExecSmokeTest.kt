@@ -251,6 +251,9 @@ object DemoTranscriptExecSmokeTest {
         // the cloth's no-Window argument (CPU physics plus showPlane). Its sliders and button are
         // registered on the way in, so the control path is exercised too.
         "slinky_escalator",
+        // Ropes and cloth against rigid bodies: three `loop { }` boxes, particles and dyn4j on the CPU
+        // plus showPlane, the same no-Window argument once more.
+        "fabric_and_rigid_bodies",
         // CosseratRod: two `loop { }` boxes on CPU physics plus showPlane, the same no-Window
         // argument as the slinky; sliders and a button registered on the way in.
         "cosserat_rod_contact",
@@ -693,6 +696,12 @@ object DemoTranscriptExecSmokeTest {
         // mesh_examples.md's "Points on a surface": SurfacePoints relaxed on two tori and a SolidSL
         // part, drawn through three { lines(...) } and showChart. CPU only.
         "implicit_surface_points",
+        // keyframer_examples.md's "One mode, every kind of code": blend plans and FLine curves. CPU only.
+        "keyframer_code_blend_modes",
+        // optimal_transport.md's exact matching: stipples, matchPointsExact and a showImage loop. CPU only.
+        "optimal_transport_exact",
+        // walk_on_spheres.md's coupled walks: heatmaps, a chart and two loops. CPU only.
+        "walk_on_spheres_coupled",
         // eigendrum.md's starting point: FEM drum modes (afield.audio.modal) drawn through lines()
         // and played through WAV players; the drawing box falls back to a polar curve. CPU only.
         "eigendrum",
@@ -1116,6 +1125,8 @@ object DemoTranscriptExecSmokeTest {
         "path_tracer_instrument",
         "path_tracing_emitters",
         "path_tracing_medium",
+        // solid_notation.md#a-rough-surface: opens a window and accumulates on the GPU.
+        "rough_solids",
         // Clojure box parity: its Kotlin root is compiled; the three Clojure boxes are a guest
         // language and skipped. ClojureFieldCoreTest and ClojureHostTest run the Clojure half.
         "clojure_box_parity",
@@ -1307,6 +1318,10 @@ object DemoTranscriptExecSmokeTest {
         // Opens a Vulkan window and renders the fabricated renderer's fixed and virtual shadow maps;
         // the same harness call is graded on the GPU by the docs smoke docs.fabricate.virtual-shadows.
         "virtual_shadow_maps",
+        // Opens a Vulkan window for the fabricated renderer's Crosslight Hull shadows; the hull, face
+        // selection, packing and projection are graded headless by CrosslightHullTest, and the
+        // same scene by the docs smokes docs.fabricate.crosslight-*.
+        "crosslight_hull_shadows",
         // Opens a Vulkan window for a fullscreen shader that includes distributions (dist/…) and a
         // Gaussian process (gp/…) defined by the box above it; the GLSL is graded on the GPU by the
         // jvm-main smoke four.noiselang.gpu-includes and compiled by GlslIncludeTest.

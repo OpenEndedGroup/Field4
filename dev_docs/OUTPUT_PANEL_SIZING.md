@@ -29,3 +29,10 @@ Run a case with `uv run --project . --group backdoor python tools/run_ui_regress
 These are browser checks, not assertions about the crop of a documentation screenshot. When
 investigating a capture, start Playwright before running the box so the browser session sees its
 output; use the [backdoor guide](agents/FIELD_BACKDOOR.md) for capture and session details.
+
+## A hidden panel has no size
+
+`rememberSize` and the auto-size passes do nothing while a panel has no layout (`hasLayout`). Its box's layer can hide it, and
+so can a screenshot that leaves one channel out: AI4's look at a box's output hides `ai-chat` with `display: none !important`.
+The panel then measures 0 by 0. The resize observer used to take that for a drag, clamp it to the smallest size and save it,
+so a chat came back 320 by 180 (`run_ui_regressions.py --id ai-chat-resize`).

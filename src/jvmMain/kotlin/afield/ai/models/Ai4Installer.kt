@@ -217,6 +217,8 @@ private data class AiBoxChatRequest(
     val expectedText: String? = null,
     /** Make this branch (as `/branches` numbers them) current; -1 = no. */
     val switchTo: Int = -1,
+    /** Make this saved conversation state current, by its id in the session tree; empty = no. */
+    val switchToState: String = "",
     val listBranches: Boolean = false,
     /** Stop waiting for the builds a suspended turn awaited (`/stop-waiting`); the builds keep running. */
     val stopWaiting: Boolean = false,
@@ -239,6 +241,8 @@ private data class AiBoxChatReply(
     val running: Boolean = false,
     /** What the box's suspended turn waits for (`AwaitStudyBuildsRequest`); null when it is not waiting. */
     val suspendedOn: afield.ai.agent.AiChatSuspension? = null,
+    /** While a turn runs: which of its updates [history] is, so the panel can continue from it. */
+    val live: AiChatLive? = null,
 )
 
 @kotlinx.serialization.Serializable
@@ -787,6 +791,8 @@ fun installAi4() {
      * turn starts or ends, so a message is either queued in a live turn's inbox or starts a turn of its own.
      */
     val turnInboxes = ConcurrentHashMap<String, AiTurnInbox>()
+    /** What the panels of each running box chat have been sent, by box chat key. */
+    val panelStreams = ConcurrentHashMap<String, AiChatPanelStream>()
     val agentMemoryByKey = ConcurrentHashMap<String, AgentMemoryState>()
     // Box chats waiting for builds without the model; a document that loads arms the waits saved with it.
     val awaits = afield.ai.agent.StudyBuildAwaits.live
@@ -1170,7 +1176,7 @@ fun installAi4() {
                     else "_Stopped waiting for ${if (n == 1) "1 build" else "$n builds"}; ${if (n == 1) "it keeps" else "they keep"} running._").withState()))
             return@mutableSetOf Handled.yes
         }
-        val navigating = request.rewindTo >= 0 || request.switchTo >= 0
+        val navigating = request.rewindTo >= 0 || request.switchTo >= 0 || request.switchToState.isNotEmpty()
         if (navigating || request.listBranches) {
             if (key in activeBoxChats) {
                 reply(Message("ai-chat-history").payload(AiBoxChatReply(request.uid, AiBoxConversation.read(target),
@@ -1184,6 +1190,7 @@ fun installAi4() {
                     // The states the conversation last left, for the restore below to tell its own changes from anyone else's.
                     val expectedStates = AiSessionTree.lastKnownStates(target)
                     val moved = if (request.rewindTo >= 0) AiSessionTree.rewind(target, request.rewindTo, request.expectedText)
+                        else if (request.switchToState.isNotEmpty()) AiSessionTree.switchToState(target, request.switchToState)
                         else AiSessionTree.switchTo(target, request.switchTo)
                     // The turn that waited for builds is no longer the conversation's last; its wait ends with it.
                     awaits.cancel(info, target)
@@ -1218,6 +1225,12 @@ fun installAi4() {
             chatThreadByKey.keys.removeIf { it.startsWith(key) }
             agentMemoryByKey.keys.removeIf { it.startsWith(key) }
             send(Message("set-output").payload(Set_output(target.id, "outputarea", "ai-chat", "")))
+        }
+        // A running turn's panels are ahead of the saved transcript: answer with what they show, and its number.
+        val streaming = panelStreams[key]?.snapshot()
+        if (streaming != null && !request.clear) {
+            reply(Message("ai-chat-history").payload(AiBoxChatReply(request.uid, streaming.first, live = streaming.second).withState()))
+            return@mutableSetOf Handled.yes
         }
         // A panel opened mid-turn shows what is waiting for that turn too; the saved transcript never holds it.
         val queued = turnInboxes[key]?.queuedMarkdown().orEmpty()
@@ -2216,6 +2229,8 @@ fun installAi4() {
             notify("Could not start a durable AI run: ${failure.message}", "AI4")
             return@mutableSetOf Handled.yes
         }
+        // Saves what the running reply has not saved yet, for a turn that ends without a final transcript.
+        val saveUnsavedReply = java.util.concurrent.atomic.AtomicReference<() -> Unit> {}
         ai4Scope.launch {
             val turnJob = kotlin.coroutines.coroutineContext[kotlinx.coroutines.Job]!!
             inbox.onStop = { turnJob.cancel(java.util.concurrent.CancellationException("Stopped by the user")) }
@@ -2228,7 +2243,6 @@ fun installAi4() {
             val liveLock = Any()
             val liveConversation = AiLiveConversation()
             var livePrefix: String? = null
-            var lastPush = 0L
             var turnModel = (if (exec.kind == "general") chatBridge else bridge)?.modelIdentity
 
             fun baseWithoutPendingAi(): String {
@@ -2238,35 +2252,82 @@ fun installAi4() {
                     .removeSuffix("<<ai>>")
             }
 
+            // Fixed once the turn has begun; everything a streamed update costs is in what follows it.
+            val liveHead by lazy { AiLiveConversation.head(baseWithoutPendingAi()) }
+
             fun renderLiveConversation(
                 aiText: String = "",
                 latestProgressOpen: Boolean = true,
                 additions: String = ""
             ): String {
-                return liveConversation.render(baseWithoutPendingAi(), turnModel,
+                return liveHead + liveConversation.renderTail(turnModel,
                     live = latestProgressOpen, finalText = aiText.takeIf { it.isNotEmpty() }, additions = additions)
             }
 
-            // The panel is sent the transcript plus whatever waits in the inbox, with a build wait's row open
-            // while it lasts; only the transcript is saved.
-            fun sendToPanel(markdown: String) {
+            // The panel is sent the reply plus whatever waits in the inbox, with a build wait's row open while it
+            // lasts; only the transcript is saved. Sends the whole transcript once, then only what changed.
+            var openRow: String? = null
+            fun sendToPanel(replyTail: String, done: Boolean = false) {
                 if (gardenNode != null) return // Garden reads structured updates, never replaces the linear panel.
-                val queued = inbox.queuedMarkdown()
-                val shown = awaits.shown(sessionInfo, box, markdown).let { if (queued.isEmpty()) it else it.trimEnd() + "\n" + queued }
-                _send(Message("set-output").payload(Set_output(box.id, "outputarea", "ai-chat", shown)), document = escapedDocPath)
+                val panel = panelStreams.computeIfAbsent(boxChatKey) {
+                    AiChatPanelStream(box.id, liveHead) { _send(it, document = escapedDocPath) }
+                }
+                synchronized(panel) {
+                    // The waiting row may stand in an earlier turn, which only a full send can change.
+                    val row = awaits.openRow(sessionInfo, box)
+                    if (row != openRow) {
+                        openRow = row
+                        panel.rebase(if (row != null && row !in replyTail) awaits.shown(sessionInfo, box, liveHead) else liveHead)
+                    }
+                    val queued = inbox.queuedMarkdown()
+                    panel.push(awaits.shown(sessionInfo, box, replyTail).let { if (queued.isEmpty()) it else it.trimEnd() + "\n" + queued }, done)
+                }
             }
 
-            fun pushLiveConversation(latestProgressOpen: Boolean = true) {
-                if (!streamActive.get()) return
-                val markdown = renderLiveConversation(latestProgressOpen = latestProgressOpen)
+            fun saveLive() {
+                val markdown = renderLiveConversation()
                 saveHistory(markdown)
-                sendToPanel(markdown)
+                if (gardenNode == null)
+                    noteOutputShown(Message("set-output").payload(Set_output(box.id, "outputarea", "ai-chat", markdown)), escapedDocPath)
             }
 
-            inbox.onQueued = { pushLiveConversation(latestProgressOpen = true) }
+            // Saving costs the whole transcript, so it follows the panel at its own slower pace.
+            fun after(ms: Long, block: () -> Unit) {
+                ai4Scope.launch {
+                    kotlinx.coroutines.delay(ms)
+                    runCatching(block).onFailure { lprintln("warning,ai4", "could not update a running chat: ${it.message}") }
+                }
+            }
+            val liveSaves = AiTrailingThrottle(1_000L, ::after) { saveLive() }
+            val livePushes = AiTrailingThrottle(80L, ::after) {
+                if (streamActive.get()) {
+                    if (gardenNode != null) saveLive()
+                    else {
+                        sendToPanel(liveConversation.renderTail(turnModel))
+                        liveSaves.request()
+                    }
+                }
+            }
+            saveUnsavedReply.set { if (livePrefix != null) liveSaves.request(now = true) }
+
+            /** Save and show the finished [markdown], which starts with [liveHead]; no live update follows it. */
+            fun finishLive(markdown: String) {
+                livePushes.close()
+                liveSaves.close()
+                saveHistory(markdown)
+                if (gardenNode == null)
+                    noteOutputShown(Message("set-output").payload(Set_output(box.id, "outputarea", "ai-chat", markdown)), escapedDocPath)
+                sendToPanel(markdown.substring(liveHead.length), done = true)
+            }
+
+            fun pushLiveConversation() {
+                if (streamActive.get()) livePushes.request(now = true)
+            }
+
+            inbox.onQueued = { pushLiveConversation() }
             inbox.onDelivered = { taken ->
                 synchronized(liveLock) { taken.forEach { liveConversation.user(it.shown) } }
-                pushLiveConversation(latestProgressOpen = true)
+                pushLiveConversation()
             }
 
             fun visibleUserBlockForKind(): String = when (exec.kind) {
@@ -2298,7 +2359,7 @@ fun installAi4() {
                     liveConversation.progress(OpenAiIdeCodexBridge.ProgressUpdate(title = title))
                 }
                 streamActive.set(true)
-                pushLiveConversation(latestProgressOpen = true)
+                pushLiveConversation()
             }
 
             val progressCallback: (OpenAiIdeCodexBridge.ProgressUpdate) -> Unit = { progress ->
@@ -2311,7 +2372,7 @@ fun installAi4() {
                         progress.modelIdentity?.let { turnModel = it }
                         liveConversation.progress(progress)
                     }
-                    pushLiveConversation(latestProgressOpen = true)
+                    pushLiveConversation()
                 }
             }
 
@@ -2321,8 +2382,7 @@ fun installAi4() {
                     latestProgressOpen = false,
                     additions = additions
                 )
-                saveHistory(next)
-                sendToPanel(next)
+                finishLive(next)
                 return next
             }
 
@@ -2439,12 +2499,7 @@ fun installAi4() {
                                 synchronized(liveLock) {
                                     liveConversation.text(chunk)
                                 }
-                                val now = System.currentTimeMillis()
-                                if (now - lastPush >= 80L) {
-                                    lastPush = now
-                                    if (!streamActive.get()) return@chatGeneral
-                                    pushLiveConversation(latestProgressOpen = true)
-                                }
+                                livePushes.request()
                             },
                             onProgress = { progress ->
                                 progressCallback(progress)
@@ -2591,10 +2646,12 @@ fun installAi4() {
                 // An OutOfMemoryError or the like still ends the turn the way it did; invokeOnCompletion records it.
                 if (e is VirtualMachineError && e !is StackOverflowError) throw e
                 val outcome = if (isAiTurnCancellation(e)) "cancelled" else "failed"
-                AiBoxConversation.failed(box, "AI ${exec.kind} $outcome: ${e.message ?: e::class.java.simpleName}")
+                val reason = if (isAiTurnCancellation(e)) null else AiTurnFailure.of(e)
+                val brief = e.message ?: e::class.java.simpleName
+                AiBoxConversation.failed(box, "AI ${exec.kind} $outcome: ${reason?.oneLine ?: brief}")
                 if (livePrefix != null) {
                     sendFinalVisibleAiPanel(
-                        "_AI ${exec.kind} $outcome: ${e.message ?: e::class.java.simpleName}_"
+                        reason?.markdown("AI ${exec.kind} $outcome") ?: "*AI ${exec.kind} $outcome: $brief*"
                     )
                 }
                 streamActive.set(false)
@@ -2682,8 +2739,7 @@ fun installAi4() {
                             append("\n").append(awaits.suspend(sessionInfo, box, suspension, exec.property, exec.maxToolRounds).row)
                         suspension.question?.let { append("\n").append(afield.ai.conversation.AiChatBlock.questionRow(it.question, it.choices)) }
                     }
-                    saveHistory(next)
-                    sendToPanel(next)
+                    finishLive(next)
                     val changedEntries = provisionalDelta(provisionalBeforeAi, provisionalEntries(docPath))
                     if (changedEntries.isNotEmpty()) {
                         setProvisionalArchive(
@@ -2765,6 +2821,7 @@ fun installAi4() {
                         }.getOrDefault(emptyMap()),
                         branchBefore = branchBefore.get(),
                         branchAfter = runCatching { AgentExtensionRegistry.snapshotBranchStates(box) }.getOrDefault(emptyMap()))
+                runCatching { saveUnsavedReply.get().invoke() }
                 if (gardenNode == null) AiSessionTree.recordTurn(box, savedHistory, history(), meta)
             }.onFailure { lprintln("warning,ai4", "session tree: could not record the turn: ${it.message}") }
             runCatching {
@@ -2791,6 +2848,7 @@ fun installAi4() {
                 AiBoxConversation.running(box, false)
                 undelivered = synchronized(turnInboxes) {
                     turnInboxes.remove(boxChatKey, inbox)
+                    panelStreams.remove(boxChatKey)
                     activeBoxChats.remove(boxChatKey)
                     inbox.close()
                 }

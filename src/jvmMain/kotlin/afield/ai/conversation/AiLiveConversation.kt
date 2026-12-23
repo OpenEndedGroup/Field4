@@ -58,7 +58,14 @@ internal class AiLiveConversation {
         entries += Activity(update)
     }
 
-    @Synchronized fun render(prefix: String, model: AiChatModelIdentity?, live: Boolean = true,
+    fun render(prefix: String, model: AiChatModelIdentity?, live: Boolean = true,
+        finalText: String? = null, additions: String = ""): String = head(prefix) + renderTail(model, live, finalText, additions)
+
+    /**
+     * This turn alone, without the transcript before it: what follows [head] in [render]. It starts with a
+     * block marker, so it parses into the same blocks on its own as it does at the end of the transcript.
+     */
+    @Synchronized fun renderTail(model: AiChatModelIdentity?, live: Boolean = true,
         finalText: String? = null, additions: String = ""): String {
         val snapshot = entries.toMutableList()
         // The bridge's final text is the final response, not all earlier commentary.
@@ -73,7 +80,6 @@ internal class AiLiveConversation {
             }
         }
         return buildString {
-            append(prefix.trimEnd()); if (isNotEmpty()) append("\n")
             snapshot.forEachIndexed { index, entry ->
                 when (entry) {
                     is Text -> {
@@ -93,5 +99,10 @@ internal class AiLiveConversation {
                 append("<<ai>>\n"); model?.let { append(it.marker()) }; append(finalText)
             }
         }
+    }
+
+    companion object {
+        /** The transcript before a turn, as [render] puts it ahead of the turn's own blocks. */
+        fun head(prefix: String): String = prefix.trimEnd().let { if (it.isEmpty()) it else it + "\n" }
     }
 }

@@ -55,7 +55,7 @@
   },
   "providerDefaults": {
     "openai": {"chat": "gpt-6-astra", "fast": "gpt-6-luna", "fallback": "gpt-5.4"},
-    "anthropic": {"chat": "claude-opus-4-8", "fast": "claude-haiku-4-5", "fallback": "claude-sonnet-5"},
+    "anthropic": {"chat": "claude-opus-5-6", "fast": "claude-haiku-4-5", "fallback": "claude-sonnet-5"},
     "openrouter": {"chat": "openai/gpt-5.6-sol", "fast": "openai/gpt-6-luna", "fallback": "openai/gpt-5.4"}
   }
 }

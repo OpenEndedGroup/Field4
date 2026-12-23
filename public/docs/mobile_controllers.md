@@ -217,7 +217,13 @@ ui.pause(10000)
 
 ## Keep a control surface handy
 
-Mark the controls you reach for most as favorites so they stand out in a long group. In **Group** or **Outputs**, press and hold a control's label for about half a second: the control turns amber. Hold it again to clear the favorite. **Lock**, the last button in the bottom bar (swipe the bar sideways if it is cut off), keeps both tabs on the box they show, even as the selection changes on the desktop; it reads **Unlock** while it is engaged, and tapping it follows the live selection again. The Pad has its own lock for the number you’re editing.
+In a long **Group** or **Outputs** panel, pick out the controls you use most. Hold a control’s
+label for about half a second and it turns amber. Hold it again to clear the highlight.
+
+Say you’re playing with this set of controls while someone else is working at the desktop. Tap
+**Lock**, at the end of the bottom bar (swipe the bar sideways if needed), to keep both tabs on
+this box while the desktop selection changes. Tap **Unlock** to follow the selection again. The
+Pad has its own lock for the number you’re editing.
 
 Here the `gain` slider is a favorite and the phone is locked to its box:
 
@@ -298,9 +304,14 @@ phoneTap(frame, "#selection-lock")
 ui.pause(1500)
 ```
 
-Open **Bookmarks** and tap **+ Bookmark** to save the current box. Tap its name to return to it, or the × beside it to remove the shortcut. Your phone’s browser remembers shortcuts for each document, and favorites for each control of each box, under that Field address. Use the same hostname or LAN address when you come back.
+Open **Bookmarks** and tap **+ Bookmark** to save the current box. Tap its name to return to
+it, or the × beside it to remove the shortcut. Your phone’s browser remembers which boxes
+you bookmarked in each document and which controls you highlighted in each box. Use the same hostname or LAN address when you come back.
 
-Below those shortcuts are the bookmarks saved in the Field document itself. A bookmark saved with a selection opens its box. One marked **view** moves the map to that view. Pan the map with a finger and pinch to zoom; the map moves only the view, never a box. Tap a box to select it, in Field as well as on the phone, and open its controls in **Group**, or in **Outputs** if that is the tab you came from.
+Below those shortcuts are the bookmarks saved in the Field document itself. A bookmark saved
+with a selection opens its box. One marked **view** moves the map to that view. Pan the map
+with a finger and pinch to zoom. Tap a box to select it in Field and bring up its controls on the phone in **Group** (or **Outputs**
+if you came from that tab).
 
 The **Bookmarks** tab with a shortcut saved for the current box, above the canvas map:
 

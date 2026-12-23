@@ -403,7 +403,7 @@ function renderAdd(editing = null, current = {}) {
     rows["Effort"].forEach(n => n.hidden = !efforts.length);
     baseUrl.placeholder = kind === "api" ? state.providers[what].baseUrl : "";
     keyEnv.placeholder = kind === "api" ? ((state.providers[what].keySources.find(k => k.startsWith("$")) || "").slice(1) || "an environment variable") : "";
-    model.placeholder = { pi: "openai/gpt-6.1-sol (pi --list-models)", claude: "claude-opus-5-5", codex: "gpt-6.1-sol", field: "AI4 chat's model" }[what]
+    model.placeholder = { pi: "openai/gpt-6.1-sol (pi --list-models)", claude: "claude-opus-5-6", codex: "gpt-6.1-sol", field: "AI4 chat's model" }[what]
       || (what === "local" ? "the id the server lists" : "the provider's model id");
     hint.textContent = kind === "cli" ? `Signs itself in: ${state.clis[what].signIn}.`
       : `Key, first found: ${state.providers[what].keySources.join(", ")}; or save one after adding.`;

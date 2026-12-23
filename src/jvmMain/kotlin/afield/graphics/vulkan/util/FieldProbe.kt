@@ -1313,7 +1313,12 @@ class ShaderFieldProbe(
             return existing
         }
 
-        return buffer(from = null, name = FIELD_PROBE_BUFFER_NAME) {
+        // The probe belongs to its box, not to the simulation whose construction first asks for it.
+        return AutoDisposer.uncollected { allocateBuffer(renderer) }
+    }
+
+    private fun allocateBuffer(renderer: Renderer): BufferParameters =
+        buffer(from = null, name = FIELD_PROBE_BUFFER_NAME) {
             size = FIELD_PROBE_HEADER_BYTES.toLong() + FIELD_PROBE_MAX_SAMPLES.toLong() * 16L
             storage()
             // The GPU writes this buffer (atomics + reservoir) and the CPU reads it back every
@@ -1328,7 +1333,6 @@ class ShaderFieldProbe(
             bufferParameters = it
             it.toBuffer(renderer)
         }
-    }
 
     private fun resetHeader(target: VulkanBuffer) {
         target.mapAndWrite_bytes {

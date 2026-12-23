@@ -18,153 +18,6 @@ private fun escapeHtml(text: String): String {
         .replace("'", "&#39;")
 }
 
-/**
- * A code span, or math: `$$…$$` and `\[…\]` display, `\(…\)` inline, and `$…$` inline only when the dollars
- * hug their content and the closing one is not followed by a digit (Pandoc's rule), so "$5 and $10" stays
- * prose. The first match wins, so a `$` inside a code span is code and a backtick inside math is TeX.
- */
-internal val literalSpan = Regex(
-    "`([^`]+)`" +
-        "|\\$\\$(.+?)\\$\\$" +
-        "|\\\\\\[(.+?)\\\\\\]" +
-        "|\\\\\\((.+?)\\\\\\)" +
-        "|(?<![\\\\$])\\$([^\\s$](?:[^$]*[^\\s\\\\$])?)\\$(?![$0-9])"
-)
-
-/**
- * Code spans, math, emphasis, images and links. A code span is literal: the `*` in `` `sin(r * 3.6)` `` is
- * multiplication, so emphasis and links are only looked for between code spans, never inside or across one.
- * Math is literal the same way. It leaves here as `<span class="ai-math">` holding its source, delimiters and
- * all, with the TeX in `data-tex`; the browser typesets it (aiChatMath.js), and anywhere that does not still
- * reads the source.
- */
-private fun inlineFormat(text: String, positions: List<Int>? = null): String {
-    if (positions != null) return mappedMarkdownInline(text, positions)
-    val out = StringBuilder(text.length + 16)
-    var index = 0
-    for (span in literalSpan.findAll(text)) {
-        out.append(formatProse(text.substring(index, span.range.first)))
-        val groups = span.groupValues
-        if (groups[1].isNotEmpty()) {
-            out.append("<code>").append(groups[1]).append("</code>")
-        } else {
-            val display = groups[2].isNotEmpty() || groups[3].isNotEmpty()
-            val tex = (2..5).map { groups[it] }.first { it.isNotEmpty() }.trim()
-            val kind = if (display) "ai-math ai-math-display" else "ai-math"
-            out.append("<span class=\"").append(kind).append("\" data-tex=\"").append(tex).append("\">")
-                .append(span.value).append("</span>")
-        }
-        index = span.range.last + 1
-    }
-    out.append(formatProse(text.substring(index)))
-    return out.toString()
-}
-
-internal val markdownLinkSpan = Regex("""!?\[([^\]]*)\]\(([^)]+)\)""")
-
-private fun formatEmphasis(text: String): String = text
-    .replace(Regex("\\*\\*\\*([^*]+)\\*\\*\\*"), "<strong><em>$1</em></strong>")
-    .replace(Regex("\\*\\*([^*]+)\\*\\*"), "<strong>$1</strong>")
-    .replace(Regex("\\*([^*\\s][^*]*)\\*"), "<em>$1</em>")
-
-private fun formatProse(text: String): String = buildString {
-    var cursor = 0
-    for (match in markdownLinkSpan.findAll(text)) {
-        append(formatEmphasis(text.substring(cursor, match.range.first)))
-        if (match.value.startsWith("!")) append(replaceImages(match.value))
-        else {
-            val label = formatEmphasis(match.groupValues[1])
-            append(replaceLinks("[$label](${match.groupValues[2]})"))
-        }
-        cursor = match.range.last + 1
-    }
-    append(formatEmphasis(text.substring(cursor)))
-}
-
-private fun replaceImages(text: String): String {
-    val sb = StringBuilder(text.length)
-    var index = 0
-    while (index < text.length) {
-        val open = text.indexOf("![", index)
-        if (open == -1) {
-            sb.append(text.substring(index))
-            break
-        }
-        val close = text.indexOf(']', open + 2)
-        if (close == -1 || close + 1 >= text.length || text[close + 1] != '(') {
-            sb.append(text.substring(index, open + 2))
-            index = open + 2
-            continue
-        }
-        val end = text.indexOf(')', close + 2)
-        if (end == -1) {
-            sb.append(text.substring(index, open + 2))
-            index = open + 2
-            continue
-        }
-        val alt = text.substring(open + 2, close)
-        val src = text.substring(close + 2, end)
-        if (src.isEmpty()) {
-            sb.append(text.substring(index, open + 2))
-            index = open + 2
-            continue
-        }
-        sb.append(text.substring(index, open))
-        sb.append("<img class=\"ai-chat-inline-image\" src=\"")
-        sb.append(src)
-        sb.append("\" alt=\"")
-        sb.append(alt)
-        // `loading="lazy"` earns nothing on a `data:` URL -- the bytes are already inline, so there is
-        // no fetch to defer -- and it actively hurts: a screenshot below the fold stays unloaded, so it
-        // contributes no height and never fires the `load` that `renderChatMessages` settles the scroll
-        // on. Deferring stays worthwhile for a real URL.
-        if (!src.startsWith("data:")) sb.append("\" loading=\"lazy")
-        sb.append("\" />")
-        index = end + 1
-    }
-    return sb.toString()
-}
-
-private fun replaceLinks(text: String): String {
-    val sb = StringBuilder(text.length)
-    var index = 0
-    while (index < text.length) {
-        val open = text.indexOf('[', index)
-        if (open == -1) {
-            sb.append(text.substring(index))
-            break
-        }
-        val close = text.indexOf(']', open + 1)
-        if (close == -1 || close + 1 >= text.length || text[close + 1] != '(') {
-            sb.append(text.substring(index, open + 1))
-            index = open + 1
-            continue
-        }
-        val end = text.indexOf(')', close + 2)
-        if (end == -1) {
-            sb.append(text.substring(index, open + 1))
-            index = open + 1
-            continue
-        }
-        val label = text.substring(open + 1, close)
-        val url = text.substring(close + 2, end)
-        if (label.isEmpty() || url.isEmpty()) {
-            sb.append(text.substring(index, open + 1))
-            index = open + 1
-            continue
-        }
-        sb.append(text.substring(index, open))
-        sb.append("<a href=\"")
-        sb.append(url)
-        if (url.startsWith("field:", ignoreCase = true)) sb.append("\">")
-        else sb.append("\" target=\"_blank\" rel=\"noopener noreferrer\">")
-        sb.append(label)
-        sb.append("</a>")
-        index = end + 1
-    }
-    return sb.toString()
-}
-
 private val bulletMarker = Regex("^[-*]\\s+")
 private val numberMarker = Regex("^\\d+[.)]\\s+")
 
@@ -449,9 +302,12 @@ fun aiChatHistoryUnits(
 class AiChatUnitCache {
     internal var keys: List<Any> = emptyList()
     internal var htmls: List<String> = emptyList()
+
+    /** A cache starting from what this one holds, for a second view of the same chat. */
+    fun copy(): AiChatUnitCache = AiChatUnitCache().also { it.keys = keys; it.htmls = htmls }
 }
 
-private data class UnitKey(val blocks: List<AiChatBlock>, val ordinal: Int, val open: Boolean, val toolFamilies: AiChatToolFamilies?)
+private data class UnitKey(val blocks: List<AiChatBlock>, val ordinal: Int, val open: Boolean, val toolFamilies: AiChatToolFamilies?, val model: AiChatModelIdentity?)
 
 /** [aiChatHistoryUnits] over blocks already parsed, e.g. by a resumed [parseAiChatHistory]. */
 fun aiChatHistoryUnits(
@@ -466,8 +322,8 @@ fun aiChatHistoryUnits(
     }
     val units = mutableListOf<String>()
     val keys = mutableListOf<Any>()
-    fun unit(blocks: List<AiChatBlock>, ordinal: Int = -1, open: Boolean = false, render: () -> String) {
-        val key = UnitKey(blocks.toList(), ordinal, open, toolFamilies)
+    fun unit(blocks: List<AiChatBlock>, ordinal: Int = -1, open: Boolean = false, model: AiChatModelIdentity? = null, render: () -> String) {
+        val key = UnitKey(blocks.toList(), ordinal, open, toolFamilies, model)
         val at = units.size
         val html = if (cache != null && cache.keys.getOrNull(at) == key) cache.htmls[at] else render()
         units += html
@@ -502,7 +358,10 @@ fun aiChatHistoryUnits(
             val run = turns.subList(i, end)
             if (AiChatRound.folds(run)) {
                 val ordinal = roundOrdinal++
-                unit(run, ordinal) { renderRound(run, ordinal, toolFamilies, markdown) }
+                // Tool activity records no model of its own; it is the work of the reply it stands in.
+                val model = (i - 1 downTo 0).asSequence().map { turns[it] }.takeWhile { it.role != "you" }.firstNotNullOfOrNull { it.model }
+                    ?: (end until turns.size).asSequence().map { turns[it] }.takeWhile { it.role != "you" }.firstNotNullOfOrNull { it.model }
+                unit(run, ordinal, model = model) { renderRound(run, ordinal, toolFamilies, markdown, model) }
             } else {
                 unit(run) { renderProgressRun(run, markdown) }
             }
@@ -627,7 +486,8 @@ private fun renderProgressRun(run: List<AiChatBlock>, markdown: (String?) -> Str
  * the round can stay closed and still show what is happening. [AiChatRound] (commonMain) does the counting,
  * so the chat archive describes a round in the same words.
  */
-private fun renderRound(run: List<AiChatBlock>, ordinal: Int, toolFamilies: AiChatToolFamilies?, markdown: (String?) -> String): String {
+private fun renderRound(run: List<AiChatBlock>, ordinal: Int, toolFamilies: AiChatToolFamilies?, markdown: (String?) -> String,
+    model: AiChatModelIdentity?): String {
     val round = AiChatRound(run, toolFamilies)
     val parts = mutableListOf(round.callsText())
     if (round.ms > 0) parts += formatAiChatDuration(round.ms)
@@ -643,8 +503,10 @@ private fun renderRound(run: List<AiChatBlock>, ordinal: Int, toolFamilies: AiCh
     val liveHtml = round.live?.let { " <span class=\"ai-chat-round-live\">— ${shimmerIfLive(it, escapeHtml(it.title.ifBlank { "AI activity" }))}</span>" }.orEmpty()
     val failedAttr = if (round.failed > 0) " data-failed=\"${round.failed}\"" else ""
     val span = run.first().address?.let { " data-ai-from=\"${escapeHtml(it)}\" data-ai-to=\"${escapeHtml(run.last().address ?: it)}\"" }.orEmpty()
+    // The panel shows it at the end of the line once the reply is finished (field.css).
+    val modelAttr = model?.let { " data-ai-model=\"${escapeHtml(it.label())}\"" }.orEmpty()
     return "<details class=\"ai-chat-round\" data-ai-round=\"$ordinal\"$failedAttr$span>" +
-        "<summary><span class=\"ai-chat-round-line\">${parts.joinToString("<span class=\"ai-chat-round-sep\"> · </span>")}</span>$liveHtml</summary>" +
+        "<summary$modelAttr><span class=\"ai-chat-round-line\">${parts.joinToString("<span class=\"ai-chat-round-sep\"> · </span>")}</span>$liveHtml</summary>" +
         "<div class=\"ai-chat-round-body\">${renderProgressRun(run, markdown)}</div>" +
         "</details>"
 }
@@ -656,6 +518,7 @@ private fun renderProgressTurn(turn: AiChatBlock, markdown: (String?) -> String)
     val title = lines.firstOrNull()?.trim()?.ifBlank { null } ?: "AI activity"
     val body = lines.drop(1).joinToString("\n").trim().ifBlank { turn.content }
     val isEdit = title.contains("EditFile", ignoreCase = true) || title.contains("edit file", ignoreCase = true)
+    if (turn.isProgram) return renderProgram(turn, markdown)
     val file = PROGRESS_FILE.find(turn.content)
         ?.groupValues
         ?.drop(1)
@@ -667,6 +530,24 @@ private fun renderProgressTurn(turn: AiChatBlock, markdown: (String?) -> String)
     val fileHtml = if (file.isNotBlank()) "<span class=\"ai-chat-progress-file\">${escapeHtml(file)}</span>" else ""
     return "<details class=\"ai-chat-progress\"$kind$open${addressAttr(turn)}>" +
         "<summary><span>${shimmerIfLive(turn, escapeHtml(summaryTitle))}</span>$fileHtml</summary>" +
+        markdown(body) +
+        "</details>"
+}
+
+/** A tool program: closed, what it was for, how many calls it made and its time; open, those calls, its output and code. */
+private fun renderProgram(turn: AiChatBlock, markdown: (String?) -> String): String {
+    val call = turn.toolCall()
+    val calls = turn.programCalls().size
+    val meta = listOfNotNull(
+        when (calls) { 0 -> null; 1 -> "1 tool call"; else -> "$calls tool calls" },
+        call?.ms?.let { if (it < 1000) "$it ms" else formatAiChatDuration(it) },
+        "failed".takeIf { call?.ok == false },
+    ).joinToString(" · ")
+    val purpose = turn.programPurpose
+    val body = if (purpose == null) turn.body else turn.body.substringAfter('\n', "").trim()
+    return "<details class=\"ai-chat-progress\" data-kind=\"program\"${addressAttr(turn)}>" +
+        "<summary><span>${escapeHtml(purpose?.ifBlank { null } ?: "Program")}</span>" +
+        "<span class=\"ai-chat-progress-meta\">${escapeHtml(meta)}</span></summary>" +
         markdown(body) +
         "</details>"
 }

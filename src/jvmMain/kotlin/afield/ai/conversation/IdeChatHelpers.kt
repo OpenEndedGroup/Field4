@@ -303,10 +303,15 @@ class IdeChatHelpers(
         onTextDelta: ((String) -> Unit)? = null,
         onProgress: ((OpenAiIdeCodexBridge.ProgressUpdate) -> Unit)? = null
     ): OpenAiIdeCodexBridge.SendResult {
+        val images = imageUrls.map(afield.ai.tools.ImageOriginals::fit)
         val attachmentNote = attachmentContextNote(ctx.attachments)
         val fragments = buildInstructionFragments(InstructionMode.Chat, lang, userPrompt, null, null, ctx).toMutableList()
         if (extraInstructions.isNotBlank()) fragments += ContextFragment("extra", "\n\n$extraInstructions")
         if (attachmentNote.isNotBlank()) fragments += ContextFragment("attachments", "\n\n$attachmentNote", stability = Stability.VOLATILE)
+        // Kept with the request: the picture stays in the conversation, so the way to its original must too.
+        afield.ai.tools.attachedImagesNote(images).takeIf { it.isNotEmpty() }?.let {
+            fragments += ContextFragment("images", "\n\n$it", FragmentRetention.DURABLE, Stability.VOLATILE)
+        }
         focusedPassageContext(ctx)?.let(fragments::add)
         val tc = turn(fragments, userPrompt)
 
@@ -316,7 +321,7 @@ class IdeChatHelpers(
             fileText = code,
             ctx = ctx,
             vectorStoreIds = vectorStoreIds,
-            imageDataUrls = imageUrls,
+            imageDataUrls = images,
             onTextDelta = onTextDelta,
             onProgress = onProgress,
             maxOutputTokens = 10000,

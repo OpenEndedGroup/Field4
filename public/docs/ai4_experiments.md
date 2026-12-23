@@ -81,9 +81,10 @@ large to keep in the conversation is stored whole, and the call's record says wh
 ## Branching an experiment
 
 Hover over one of your requests in the chat to rewind to just before it, or to edit it and send it
-again. The later requests are kept as a branch, and `/branches` and `/branch <n>` switch between
-them. What the box keeps for the conversation goes back too: the Studio's canvas is restored to how
-it was before the request you rewound to, and switching branch brings back that branch's canvas.
+again. The later requests are kept as a branch. Open **Branches** in the chat’s ☰ menu to see
+the branches and continue from any of them. You can also list them with `/branches` and switch
+with `/branch <n>`. The Studio’s canvas goes back to its state before the request you rewound
+to. Switch branches and you get that branch’s canvas back too.
 [AI4 Paints](ai4_painting.md) shows one conversation that branched into a night and a stormy morning
 from the same dusk painting.
 

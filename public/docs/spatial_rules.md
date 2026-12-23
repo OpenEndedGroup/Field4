@@ -5,9 +5,9 @@ process can draw, publish points for another rule to find, and suspend with `nex
 local variables carry over between frames. When the pattern breaks, the process can finish the
 drawing on its own time.
 
-This page starts with a tutorial that builds one piece a rule at a time. After it come six
-finished pieces, three of which write out by hand what the tutorial's helpers do, and a summary
-of the API.
+We’ll use these rules to grow a drawing, starting with a handful of wandering points and
+adding one rule at a time. You can also jump to [six finished pieces](#six-finished-pieces)
+or look up how the rules work in [Publishing and matching](#publishing-and-matching).
 
 ## Build a web, one rule at a time
 
@@ -73,10 +73,9 @@ play(world, w = w, h = h)
 ### 2. Draw a line between nearby seeds
 
 A rule group watches what the sources publish. `points("seed").pairsWithin(110.0)` matches every
-pair of seeds closer than 110 units, and `onEnter` starts a process for each pair at the frame it
-first matches. Inside, `match.live` stays true while the pair is still a match. `whileLive { }`
-runs its block once a frame until it is not, so this process draws a line between the pair's
-current positions for as long as they stay close.
+pair of seeds closer than 110 units, and `onEnter` starts a process for each pair on the frame it
+first matches. `whileLive { }` runs its block once a frame for as long as `match.live` is true.
+Here that draws a line between the two seeds wherever they move, until they drift apart.
 
 ```diff_runner {data-lang=kotlin video="assets/spatial_rules/tutorial_links.mp4" capture="box" execution="launch" wait-output="true" open-outputs="true" duration="6" fps="20" w="640" h="420" timeout="300" embed=true name="spatial-tutorial-links" alt="Drifting dots with straight lines joining every pair that comes close; lines appear and vanish as the dots move."}
 :::after
@@ -1042,12 +1041,11 @@ Each rule reads what the rules above it publish:
 
 ## Six finished pieces
 
-The first three pieces use the same rules as the tutorial, but write their loops out by hand.
-`while (match.live) { ...; nextFrame() }` is what `whileLive` does, a `while` loop against `now`
-is `during`, and the box's own `loop { }` around `world.step` is `play`. Read them side by side
-with the tutorial steps they echo. The fourth, a set of ropes, uses the helpers and adds a little
-physics. The fifth keeps a minimum spanning tree, which it computes itself, over seeds that come and go.
-The sixth pins shapes between moving points, and runs its rules on several threads at once.
+In the filament, the loom and the torus below, you can see what the tutorial’s helpers do by
+reading the loops they stand for. `while (match.live) { ...; nextFrame() }` is what `whileLive`
+does, a `while` loop against `now` is `during`, and the box’s own `loop { }` around `world.step`
+is `play`. The following pieces add some physics, compute a pattern of their own, and pin shapes
+between moving points.
 
 Open **spatial_rules_tour** under **Starting Points** on Field’s welcome screen or from the
 [agent transcript gallery](agent_transcripts.md#spatial_rules_tour). Run **Start here · run the tour**
@@ -1437,9 +1435,9 @@ Cyan threads join points in the same ring, and amber threads cross between rings
 has its own age and fades out when its match ends. The count under the drawing reports
 committed graph edges, so a fading thread can still be visible after its edge has retracted.
 
-This is the tutorial's [bond rule](#2-draw-a-line-between-nearby-seeds), unchanged in shape, run
-over a thousand points. This box uses the same rule engine with parallel radius queries. It batches the tiny point
-marks into one FLine and lets each matching process contribute its own thread.
+Run the tutorial’s [bond rule](#2-draw-a-line-between-nearby-seeds) over a thousand points.
+Here we search for nearby points in parallel, draw all the tiny point marks in one FLine, and
+let each matching process draw its own thread.
 
 ```diffstatic_runner {data-lang=kotlin video="assets/spatial_rules/thousand.mp4" capture="box" execution="launch" wait-output="true" open-outputs="true" duration="7" fps="18" w="1020" h="650" timeout="360" embed=true name="spatial-thousand-film" alt="A rotating torus of a thousand pale samples, with waves of dense cyan and amber proximity threads fading in and out as the tube swells. A readout shows the live point and edge counts."}
 import afield.data.graph.SpatialLifetime.MATCH
@@ -2120,18 +2118,18 @@ play(world, w = 900.0, h = 400.0, after = { markdown("Fence", "$panels panels") 
 handles, use a [`GaussianSkin`](reference/graphics.md#flinegaussianskin-kt-gaussianskin). Give it
 the handles' bind points and a kernel width. Every point of a shape is then shared among the
 handles, with each handle's share falling off as a Gaussian of the point's distance from it. When
-you move, turn or scale a handle with a `HandlePose`, the points it owns follow it, and points
-between handles blend their transforms smoothly.
+you move, turn or scale a handle with a `HandlePose`, points near it follow closely, and points
+between handles blend their transforms according to these weights.
 
 Below, a grid and a ring are bound to four handles. Two stay still, one is dragged up and right,
 and the fourth is moved and turned a quarter. The rings show each kernel's width around where its
 handle is now. On the left the weights are Gaussian. On the right the same drawing has inverse
 distance weights (`SkinWeights.INVERSE_DISTANCE`, Shepard's weights). With Gaussian kernels the
-two still handles keep their corners square, because nothing else reaches them. Inverse distance
-weights never let go, so the turned handle twists the top right corner too. The cost of narrow
-kernels shows between the handles: where one kernel hands over to the next, the Gaussian grid folds
-sharply, and the inverse distance grid bends smoothly. Widen the kernels and the fold softens, but
-the handles start to reach each other's corners.
+two still handles keep their corners square, because the distant handles have very little
+influence there. With inverse distance weights the turned handle twists the top right corner
+too. Look between the handles: the Gaussian grid folds sharply as the influence shifts from one
+handle to the next. The inverse distance grid bends more gently. Widen the kernels to soften
+the fold and watch the handles begin to pull at each other’s corners.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/spatial_rules/gaussian_skin.png" embed=true name="spatial-gaussian-skin" alt="Two copies of a grid with a ring in it, bent by four orange handles with amber circles showing each kernel's width. On the left, with Gaussian weights, the top two corners stay square and the grid folds sharply between the kernels. On the right, with inverse distance weights, the grid bends smoothly but the top right corner is twisted by the turned handle."}
 :::static
@@ -2379,10 +2377,9 @@ parallel fact reads `id` 0 until then. Switching a rule between serial and paral
 can change the publication IDs assigned across rules. Submitted drawings are collected in
 task order.
 
-What the engine cannot order is the box's own variables. Processes that share a counter or a
-total may now change it at the same moment, and `standing++` on a plain `var` can then lose a
-count. Make it `val standing = 0.atomic` and write `standing += 1`, or `var standing = 0.atomic`
-to keep `standing++`; `0.0.atomic` does the same for a total. `"$standing"` prints the value and
+When two processes update the box’s own counter at the same moment, `standing++` on a plain
+`var` can lose a count. Make it `val standing = 0.atomic` and write `standing += 1`, or
+`var standing = 0.atomic` to keep `standing++`; `0.0.atomic` does the same for a total. `"$standing"` prints the value and
 `standing.value` reads it. Anything else the processes share should only be read.
 
 ## API reference

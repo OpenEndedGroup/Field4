@@ -1,6 +1,6 @@
 import { mountConversationGarden } from "./conversationGarden.js";
 import { mountStateTreeBrowser } from "./stateTreeBrowser.js";
-import { aiChatMarkdownToHtml, aiChatHistoryToHtml, aiChatHistoryToUnits, aiChatSetToolFamilies, send, sendWithReply } from "./afield.mjs";
+import { aiChatMarkdownToHtml, aiChatHistoryToHtml, aiChatHistoryToUnits, aiChatLiveView, aiChatLiveUnits, aiChatSetToolFamilies, send, sendWithReply } from "./afield.mjs";
 import { renderAiChatFences } from "./aiChatFenceRenderers.js";
 import { typesetAiChatMath } from "./aiChatMath.js";
 import { installAiChatFenceCatalog } from "./aiChatFenceCatalog.js";
@@ -624,6 +624,8 @@ function disclosureInterface(container) {
                                 const current = disclosures.get(id);
                                 const state = ensureState(id);
                                 if (!current || !usesContentAutoSize(current) || !state.open || state.userSized || state.autoSizeToken !== token) return;
+                                // Hidden content measures as nothing; showing it again resizes it, which asks anew.
+                                if (!hasLayout(current)) return;
 
                                 const natural = contentSizeForDisclosure(current);
                                 const currentWidth = Number(state.width) || DEFAULT_W;
@@ -1056,9 +1058,17 @@ function disclosureInterface(container) {
                 states.set(id, st);
         }
 
+        // Whether the panel is laid out at all. Something around it can be hidden for a moment (its box's
+        // layer, or the panel itself while a screenshot leaves it out), and it then measures 0 by 0.
+        function hasLayout(d) {
+                return d.cw.getClientRects().length > 0;
+        }
+
         function rememberSize(id, d) {
                 if (d.inline || d.borrowed) return;
-                if (d.cw.style.display === "none") return;
+                // A hidden panel's size is nobody's choice. Taken for a drag, it was clamped to the smallest
+                // size and kept: a chat came back 320 by 180 after the AI looked at its box's output.
+                if (d.cw.style.display === "none" || !hasLayout(d)) return;
                 const st = ensureState(id);
                 // Persist layout pixels, not the canvas-zoomed screen rectangle.
                 const clamped = clampSizeForId(id, d.cw.offsetWidth, d.cw.offsetHeight, true);
@@ -2041,12 +2051,17 @@ function chatPinnedToBottom(messages) {
  *
  * `options.forceBottom` is for the moments where jumping to the newest turn is the point rather than
  * an interruption: the local echo of a message you just sent, and switching the panel to another box.
+ *
+ * `options.units` are the transcript's units when the caller has them already (a streaming reply, whose earlier
+ * turns are not read again), `options.replyFrom` the first unit of a reply still under way, and `options.continues` says this render follows another of the same reply. A
+ * continuing render never looks at the transcript's text: comparing it would cost its whole length.
  */
 function renderChatMessages(messages, markdown, options) {
         if (!messages) return;
         const forceBottom = !!(options && options.forceBottom);
         const text = markdown || "";
-        if (!forceBottom && messages.__chatMarkdown === text) return;
+        const continues = !!options?.continues;
+        if (!continues && !forceBottom && messages.__chatMarkdown === text) return;
 
         // A new streamed chunk can arrive before the previous chunk's images have loaded.
         // Carry the intended position forward instead of recording a temporarily clamped offset.
@@ -2077,13 +2092,15 @@ function renderChatMessages(messages, markdown, options) {
 
         // Round numbers belong to one transcript: another box's chat, or a cleared one, starts afresh.
         const previous = messages.__chatMarkdown;
-        if (previous != null && previous.slice(0, 256) !== text.slice(0, 256)) {
+        if (!continues && previous != null && previous.slice(0, 256) !== text.slice(0, 256)) {
                 messages.__chatRoundStates?.clear();
                 // Nor do its units: a matching round in another chat must not carry over this one's fold.
                 messages.__chatUnits = null;
         }
-        const fresh = renderChatUnits(messages, aiChatHistoryToUnits(text));
+        const fresh = renderChatUnits(messages, options?.units || aiChatHistoryToUnits(text), !!options?.units);
         messages.__chatMarkdown = text;
+        const replyFrom = options?.replyFrom ?? Infinity;
+        messages.__chatUnits.forEach((unit, index) => unit.node.classList.toggle("ai-chat-replying", index >= replyFrom));
         // Only the units that changed are new DOM; everything older keeps its highlighting, fence previews,
         // typeset math, loaded images and fold state, so a streamed chunk costs the size of the tail.
         const images = [];
@@ -2092,7 +2109,7 @@ function renderChatMessages(messages, markdown, options) {
                 if (event === "settled") pendingFenceRenders--;
                 finish();
         };
-        for (const {node, dimensions} of fresh) {
+        for (const {node, dimensions, unwrap} of fresh) {
                 restoreRoundStates(messages, node);
                 // Phase-lock the live-status shimmer to the document clock; a burst of tool updates would
                 // otherwise restart the sweep on every render and it would never get across the text.
@@ -2112,6 +2129,7 @@ function renderChatMessages(messages, markdown, options) {
                         }
                         images.push(img);
                 });
+                if (unwrap) node.replaceWith(...node.childNodes);
         }
         const settle = () => {
                 // Old image callbacks cannot override a newer render or the reader's own gesture.
@@ -2169,12 +2187,57 @@ function keepChatAtBottom(messages, force) {
         messages.__chatStickTimer = setTimeout(() => messages.__chatStickStop?.(), messages.__chatStickForce ? 1500 : 600);
 }
 
+// Past this a turn is rebuilt whole: comparing its blocks would copy the images inlined in them.
+const CHAT_PATCH_LIMIT = 500_000;
+
+/**
+ * An ordinary turn's Markdown body as separate blocks (paragraphs, fences, tables), each with the HTML it was
+ * built from, and the HTML of the turn around them; null for a unit of any other shape. Read before the turn is
+ * decorated: highlighting and previews change a block's HTML, not what it was built from.
+ */
+function chatTurnBlocks(root) {
+        const turn = root.childNodes.length === 1 ? root.firstElementChild : null;
+        const body = turn?.classList.contains("ai-chat-turn") ? turn.querySelector(":scope > .ai-chat-markdown") : null;
+        if (!body) return null;
+        const nodes = [...body.childNodes];
+        const parts = nodes.map(node => node.outerHTML ?? `#${node.nodeValue}`);
+        const around = turn.cloneNode(false).outerHTML
+                + [...turn.childNodes].map(node => node === body ? "" : node.outerHTML ?? node.nodeValue).join("");
+        return {body, nodes, parts, around};
+}
+
+/**
+ * Show [html] in [unit]'s element by replacing its blocks from the first that differs, so a growing reply costs
+ * its last paragraph and everything above keeps its highlighting, previews and selection. Returns the new unit,
+ * or null when it must be rebuilt. The new blocks come back in a wrapper, for the caller to decorate and unwrap.
+ */
+function patchChatUnit(unit, html) {
+        if (!unit?.blocks || html.length > CHAT_PATCH_LIMIT) return null;
+        const old = unit.blocks;
+        const template = document.createElement("template");
+        template.innerHTML = html;
+        const next = chatTurnBlocks(template.content);
+        if (!next || next.around !== old.around) return null;
+        let kept = 0;
+        while (kept < old.parts.length && kept < next.parts.length && old.parts[kept] === next.parts[kept]
+                && old.nodes[kept].parentNode === old.body) kept++;
+        const wrapper = document.createElement("div");
+        const removed = document.createElement("div");
+        const last = kept ? old.nodes[kept - 1] : null;
+        while (last ? last.nextSibling : old.body.firstChild) removed.append(last ? last.nextSibling : old.body.firstChild);
+        wrapper.append(...next.nodes.slice(kept));
+        old.body.append(wrapper);
+        const blocks = {body: old.body, nodes: [...old.nodes.slice(0, kept), ...next.nodes.slice(kept)], parts: next.parts, around: old.around};
+        return {unit: {html, node: unit.node, blocks}, wrapper, removed};
+}
+
 /**
  * Bring the thread's units in line with [units] (aiChatHistoryToUnits), reusing every unit whose HTML is
  * unchanged and building only the rest. Returns the new units, each with the image sizes of the unit it
- * replaced, for the caller to decorate. `messages.__chatUnits = null` forces a full rebuild.
+ * replaced, for the caller to decorate. `messages.__chatUnits = null` forces a full rebuild. While a reply
+ * streams ([live]) a turn that grew is patched in place (patchChatUnit).
  */
-function renderChatUnits(messages, units) {
+function renderChatUnits(messages, units, live = false) {
         let thread = messages.__chatThread;
         if (units.length === 0) {
                 messages.innerHTML = "";
@@ -2200,23 +2263,34 @@ function renderChatUnits(messages, units) {
                 const kept = byHtml.get(html)?.shift();
                 return kept || {html, node: null};
         });
-        const leftover = [...byHtml.values()].flat();
+        const leftover = new Set([...byHtml.values()].flat());
         const leftoverDimensions = new Map();
-        for (const unit of leftover) {
-                unit.node.querySelectorAll("img").forEach(img => {
+        const noteDimensions = root => root.querySelectorAll("img").forEach(img => {
                         const width = img.naturalWidth || Number(img.getAttribute("width"));
                         const height = img.naturalHeight || Number(img.getAttribute("height"));
                         if (width > 0 && height > 0) leftoverDimensions.set(img.getAttribute("src"), {width, height});
                 });
+        const fresh = [];
+        if (live) next.forEach((unit, index) => {
+                const old = messages.__chatUnits[index];
+                const patch = !unit.node && leftover.has(old) ? patchChatUnit(old, unit.html) : null;
+                if (!patch) return;
+                leftover.delete(old);
+                noteDimensions(patch.removed);
+                next[index] = patch.unit;
+                fresh.push({node: patch.wrapper, dimensions: leftoverDimensions, unwrap: true});
+        });
+        for (const unit of leftover) {
+                noteDimensions(unit.node);
                 unit.node.remove();
         }
-        const fresh = [];
         let cursor = thread.firstChild;
         for (const unit of next) {
                 if (!unit.node) {
                         unit.node = document.createElement("div");
                         unit.node.className = "ai-chat-unit";
                         unit.node.innerHTML = unit.html;
+                        if (live && unit.html.length <= CHAT_PATCH_LIMIT) unit.blocks = chatTurnBlocks(unit.node);
                         fresh.push({node: unit.node, dimensions: leftoverDimensions});
                 }
                 if (unit.node === cursor) cursor = cursor.nextSibling;
@@ -2242,7 +2316,7 @@ function restoreAiChat(container, uid) {
         sendWithReply("ai-chat-history", {uid}, `ai-chat-load-${uid}-${Date.now()}-${Math.random()}`, (_message, response) => {
                 if (container.__aiChatEpoch !== epoch || container.__aiChat?.uid !== uid) return "remove";
                 if ((container.__aiChatHistory || "") !== before || response?.uid !== uid) return "remove";
-                if (typeof response.history === "string") aiChatUpdate(container, uid, response.history);
+                if (typeof response.history === "string") aiChatUpdate(container, uid, response.history, response.live);
                 return "remove";
         });
 }
@@ -2427,6 +2501,7 @@ function ensureAiChat(container, uid, property) {
         for (const [label, action] of [["Stop", "stop"], ["Recall queued", "recall"], ["Context", "inspect"]]) {
                 chatAction(label, () => control(action));
         }
+        chatAction("Branches", () => stateBrowser.openConversation());
         chatAction("Open Garden", () => garden.open());
 
         const attachments = [];
@@ -2568,7 +2643,7 @@ function ensureAiChat(container, uid, property) {
                         "- `/clear` delete this box’s saved conversation and start fresh",
                         "- `/screenshot [window]` capture a Field 4 window and attach it as an image",
                         "- `/context` show what the last AI turn was told besides the conversation, and its size",
-                        "- `/branches` list this conversation's branches (made by rewinding or editing a message); `/branch <#>` switch to one",
+                        "- `/branches` list this conversation's branches (made by rewinding or editing a message); `/branch <#>` switch to one. **Branches** in the ☰ menu draws them",
                         "- `/stop-waiting` stop waiting for the builds the agent's last turn awaited (the builds keep running)",
                         "- `/box \"box name\"/property` reference a box property in the conversation",
                         "- `/autocomplete [on|off]` grey suggestions as you type (Tab takes one, → its next word, Esc drops it)",
@@ -2583,8 +2658,8 @@ function ensureAiChat(container, uid, property) {
         function rewindConversation(ordinal, expectedText, edit) {
                 if (!Number.isInteger(ordinal) || ordinal < 0) return;
                 const question = edit
-                        ? "Edit this message and send it again? The conversation from here on is kept as a branch (/branches)."
-                        : "Rewind to before this message? The conversation from here on is kept as a branch (/branches).";
+                        ? "Edit this message and send it again? The conversation from here on is kept as a branch: see Branches in the ☰ menu."
+                        : "Rewind to before this message? The conversation from here on is kept as a branch: see Branches in the ☰ menu.";
                 if (!window.confirm(question)) return;
                 const targetUid = chatUid();
                 setCommandBusy(true);
@@ -2898,6 +2973,20 @@ function ensureAiChat(container, uid, property) {
                                 clearTimeout(timeout); resolve(reply); return "remove";
                         });
                 }),
+                // The same move `/branch` makes, by state id. Resolves once the panel shows the chosen conversation.
+                continueFrom: state => new Promise((resolve, reject) => {
+                        const targetUid = chatUid();
+                        const timeout = setTimeout(() => reject(new Error("Switching timed out. Refresh to see which state is current.")), 15000);
+                        sendWithReply("ai-chat-history", {uid: targetUid, switchToState: state}, `ai-chat-continue-${targetUid}-${Date.now()}`, (_m, reply) => {
+                                clearTimeout(timeout);
+                                if (reply?.error) { reject(new Error(reply.error)); return "remove"; }
+                                if (chatUid() === targetUid) {
+                                        aiChatUpdate(container, targetUid, reply?.history || "");
+                                        if (reply?.message) appendLocalChatTurn("ai", reply.message);
+                                }
+                                resolve(); return "remove";
+                        });
+                }),
                 insertReference: text => {
                         textarea.value += (textarea.value ? "\n\n" : "") + text;
                         textarea.dispatchEvent(new Event("input", {bubbles: true}));
@@ -3135,12 +3224,87 @@ function highlightCodeBlock(block) {
         }
 }
 
-function aiChatUpdate(container, uid, markdown) {
+// ---- a streaming reply -----------------------------------------------------
+//
+// While a turn runs the server sends the whole chat once, marked with where the reply starts, and then only
+// numbered changes to the reply (`ai-chat-append`, AiChatPanelStream on the server). `liveChats` holds what those
+// changes apply to, by box. A change that does not follow the last one (this page joined late, or something else
+// replaced the chat) asks for the whole chat again; changes that arrive meanwhile wait in `liveChatResyncs`.
+
+const liveChats = new Map();
+const liveChatResyncs = new Map();
+const LIVE_RESYNC_TIMEOUT_MS = 10_000;
+
+/** Show [markdown], the whole chat of box [uid]. [live] ({turn, seq, prefixLength}) marks one with a reply under way. */
+function aiChatUpdate(container, uid, markdown, live) {
+        const text = markdown || "";
+        const waiting = liveChatResyncs.get(uid)?.changes || [];
+        liveChatResyncs.delete(uid);
+        const state = live ? {
+                turn: live.turn, seq: live.seq, prefix: text.slice(0, live.prefixLength), tail: text.slice(live.prefixLength)
+        } : null;
+        if (state) {
+                state.view = aiChatLiveView(state.prefix);
+                state.replyFrom = aiChatLiveUnits(state.view, "").length;
+                liveChats.set(uid, state);
+        } else liveChats.delete(uid);
         const chat = ensureAiChat(container, uid, container.__aiChat?.property || "code");
+        showAiChat(container, chat, uid, text, state && {units: aiChatLiveUnits(state.view, state.tail), replyFrom: state.replyFrom});
+        if (state) for (const change of waiting) {
+                if (change.turn === state.turn && !applyLiveChange(uid, change)) { resyncLiveChat(uid, change); break; }
+        }
+}
+
+function showAiChat(container, chat, uid, text, options) {
         container.__aiChatEpoch = (container.__aiChatEpoch || 0) + 1;
-        container.__aiChatHistory = markdown || "";
-        renderChatMessages(chat.messages, container.__aiChatHistory);
-        updateControllerChat(uid, markdown);
+        container.__aiChatHistory = text;
+        renderChatMessages(chat.messages, text, options);
+        updateControllerChat(uid, text, options);
+}
+
+function aiChatContainer(uid) {
+        const content = findBoxByUid(uid)?.querySelector(".outputArea .ai-chat-content");
+        return content?.__aiChat?.uid === uid ? content : null;
+}
+
+/** One `ai-chat-append` from the server. */
+function aiChatAppend(uid, turn, seq, keep, text, done) {
+        const change = {turn, seq, keep, text, done};
+        const resync = liveChatResyncs.get(uid);
+        if (resync && performance.now() - resync.since < LIVE_RESYNC_TIMEOUT_MS) resync.changes.push(change);
+        else if (!applyLiveChange(uid, change)) resyncLiveChat(uid, change);
+}
+
+/** Apply [change] if it follows what is shown; false when something before it is missing. */
+function applyLiveChange(uid, {turn, seq, keep, text, done}) {
+        const state = liveChats.get(uid);
+        if (!state || state.turn !== turn) return false;
+        if (seq <= state.seq) return true;
+        if (seq !== state.seq + 1 || keep > state.tail.length) return false;
+        state.seq = seq;
+        state.tail = state.tail.slice(0, keep) + text;
+        const options = {units: aiChatLiveUnits(state.view, state.tail), continues: true, replyFrom: done ? Infinity : state.replyFrom};
+        // A string built by joining costs nothing until something reads it, and nothing does while a reply streams.
+        const history = state.prefix + state.tail;
+        const container = aiChatContainer(uid);
+        if (container) showAiChat(container, container.__aiChat, uid, history, options);
+        else updateControllerChat(uid, history, options);
+        return true;
+}
+
+function resyncLiveChat(uid, change) {
+        const container = aiChatContainer(uid);
+        // No panel to show it in: one that opens later loads the chat itself (restoreAiChat).
+        if (!container) return;
+        const resync = {since: performance.now(), changes: [change]};
+        liveChatResyncs.set(uid, resync);
+        sendWithReply("ai-chat-history", {uid}, `ai-chat-resync-${uid}-${Date.now()}-${Math.random()}`, (_message, response) => {
+                // A full update that arrived first has already settled it.
+                if (liveChatResyncs.get(uid) !== resync || response?.uid !== uid) return "remove";
+                if (container.isConnected && typeof response.history === "string") aiChatUpdate(container, uid, response.history, response.live);
+                else liveChatResyncs.delete(uid);
+                return "remove";
+        });
 }
 
 const controllerChatHistory = new Map();
@@ -3152,7 +3316,7 @@ function controllerChatSelectedUid() {
         return selected[0].uid || selected[0].getAttribute?.("uid") || selected[0].getAttribute?.("data-uid") || "";
 }
 
-function updateControllerChat(uid, markdown) {
+function updateControllerChat(uid, markdown, options) {
         if (uid) controllerChatHistory.set(uid, markdown || "");
         const root = document.querySelector("#controller-chat-root");
         if (!root || controllerChatSelectedUid() !== uid) return;
@@ -3162,7 +3326,7 @@ function updateControllerChat(uid, markdown) {
         try {
                 const chat = ensureAiChat(container, uid, window.selectedProperty || window.currentSelectedProperty || "code");
                 container.__aiChatHistory = markdown || "";
-                renderChatMessages(chat.messages, container.__aiChatHistory);
+                renderChatMessages(chat.messages, container.__aiChatHistory, options);
         } finally {
                 container.__controllerChatUpdating = false;
         }
@@ -3232,7 +3396,10 @@ function restoreAiChatPanel(uid) {
                 // The normal history request recovers interrupted turns and shows the current server
                 // transcript, rather than reviving a stale running indicator from disk.
                 ensureAiChat(content, uid, state?.property || "code");
-                if (Number.isFinite(state?.width) && state.width > 0 && Number.isFinite(state?.height) && state.height > 0) {
+                // Exactly the smallest size is what a panel hidden for a moment used to save (rememberSize), so it
+                // is not taken for the reader's choice.
+                const collapsed = state?.width === AI_CHAT_MIN_W && state?.height === AI_CHAT_MIN_H;
+                if (!collapsed && Number.isFinite(state?.width) && state.width > 0 && Number.isFinite(state?.height) && state.height > 0) {
                         inter.setSize("ai-chat", state.width, state.height);
                 }
                 if (state?.open === false) inter.close("ai-chat");
@@ -3423,6 +3590,7 @@ function aiChatVoiceContext(container) {
 window.aiChatVoiceTarget = aiChatVoiceTarget;
 window.aiChatVoiceContext = aiChatVoiceContext;
 window.aiChatUpdate = aiChatUpdate;
+window.aiChatAppend = aiChatAppend;
 window.openAiChatForBox = openAiChatForBox;
 // Copied garden references retain the exact human/agent paragraph address.
 async function revealGardenReference() {

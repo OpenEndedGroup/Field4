@@ -89,6 +89,7 @@ class AutomationWorkspaceTests(unittest.TestCase):
         self.assertEqual(environment["AFIELD_COMPLETION_INTERACTION_LOG_PATH"], str(logs / "completion_interactions"))
         self.assertEqual(environment["AFIELD_AI4_TOOL_IO_LOG_PATH"], str(logs / "ai4_tool_io"))
         self.assertEqual(environment["AFIELD_AI4_TOOL_EVIDENCE_PATH"], str(logs / "ai4_tool_io" / "evidence"))
+        self.assertEqual(environment["AFIELD_AI4_IMAGE_ORIGINALS_PATH"], str(logs / "ai4_image_originals"))
         self.assertEqual(environment["AFIELD_AI4_CAPTURE_DIR"], str(logs / "ai4_box_captures"))
         # AI4's memory is read into every turn, so a scratch turn must not write the user's.
         self.assertEqual(environment["AFIELD_AI4_MEMORY_DIR"], str(logs / "ai4_memory"))

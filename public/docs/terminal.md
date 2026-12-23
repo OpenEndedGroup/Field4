@@ -40,6 +40,33 @@ terminal("disk", "df -h | head -5", height = 200)
 `directory` sets where it starts; without it, that is the document's directory, or your home if
 the document has none yet. `width` and `height` are the panel's size in pixels.
 
+## Pictures in the terminal
+
+Programs can print images as well as text. The terminal understands the
+[kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/), sixel, and iTerm's
+inline images. File managers such as [`yazi`](https://yazi-rs.github.io) preview the picture you
+have selected, and [`timg`](https://github.com/hzeller/timg) (`brew install timg`) prints one from
+the command line:
+
+```diffstatic {data-lang=kotlin}
+terminal("photo", "timg -pk ~/Desktop/photo.png")
+```
+
+You can also print a PNG yourself, without installing a picture viewer. For this example,
+we send the file as base64 text between the kitty protocol’s opening and closing escape sequences:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/terminal/kitty_image.png" capture="box" wait="4" padding="16" timeout="180" embed=true name="terminal-kitty-image" w="560" h="200" alt="A Field box with an open output panel titled 'picture' holding a black terminal. A rendered picture of a green toy car on a red cloth is printed at the top left, with the line '[process exited with code 0]' below it. The header reads 'exited 0'."}
+import java.io.File
+
+val picture = File("public/docs/assets/fabricate-toy-car-donmccurdy-reference-close.png").absolutePath
+terminal("picture", """printf '\033_Ga=T,f=100,c=60;%s\033\\\n' "$(base64 < '$picture')"""", height = 380)
+```
+
+`c=60` scales the picture to 60 columns wide; leave it out to show it at its own size.
+
+Pictures have to arrive in the output itself. A program that sends only a file's path, as some do
+when they believe they are in kitty, shows nothing, and kitty's animations are not supported.
+
 ## Typing into it from code
 
 `terminal()` returns a [`FieldTerminal`](reference/visualization.md#terminaloutput-kt-fieldterminal). Its `send(line)` types a line and a return, and

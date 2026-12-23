@@ -138,4 +138,59 @@ class TerminalCommandTest {
         assertTrue(process.waitFor(10, TimeUnit.SECONDS))
         assertEquals("30 100", output.lines().map { it.trim() }.last { it.isNotEmpty() })
     }
+
+    /** Image programs divide the pixels by the grid; pty4j's own setter leaves them zero. */
+    @Test
+    fun aPtyChildSeesItsSizeInPixels() {
+        val ask = "import fcntl,struct,termios;input();print(*struct.unpack('4H',fcntl.ioctl(0,termios.TIOCGWINSZ,b' '*8)))"
+        val process = PtyProcessBuilder(arrayOf("/usr/bin/env", "python3", "-c", ask))
+            .setEnvironment(terminalEnvironment(System.getenv())).setInitialColumns(80).setInitialRows(24).setConsole(false).start()
+        process.resizeTerminal(100, 30, 800, 510)
+        process.outputStream.write("\n".toByteArray()); process.outputStream.flush()
+        val output = process.inputStream.bufferedReader().readText()
+        assertTrue(process.waitFor(10, TimeUnit.SECONDS))
+        assertEquals("30 100 800 510", output.lines().map { it.trim() }.last { it.isNotEmpty() })
+    }
+
+    @Test
+    fun theTerminalFieldWasLaunchedFromIsNotTheOneTheChildIsIn() {
+        val env = terminalEnvironment(mapOf("KITTY_WINDOW_ID" to "1", "GHOSTTY_RESOURCES_DIR" to "/g", "TERM_PROGRAM" to "iTerm.app", "TERM_PROGRAM_VERSION" to "3", "TERMINFO" to "/t"))
+        assertEquals(setOf("TERM_PROGRAM", "TERMINFO"), env.keys.intersect(setOf("KITTY_WINDOW_ID", "GHOSTTY_RESOURCES_DIR", "TERM_PROGRAM", "TERM_PROGRAM_VERSION", "TERMINFO")))
+        assertEquals("field-terminal", env["TERM_PROGRAM"])
+    }
+
+    private fun kittyImage(chunks: Int) =
+        (1..chunks).joinToString("") { "\u001b_G${if (it == 1) "a=T,f=100," else ""}m=${if (it < chunks) 1 else 0};${"QUJD".repeat(10)}\u001b\\" }
+
+    @Test
+    fun theScrollbackIsNeverCutInsideAnImage() {
+        val piece = "é" + kittyImage(4) + "\u001b]0;title\u0007\u001b[1mtext\u001b[0m"
+        for (limit in 300..700) {
+            val scrollback = TerminalScrollback(limit)
+            repeat(12) { scrollback.append(piece.toByteArray()) }
+            val kept = scrollback.toString(Charsets.UTF_8)
+            assertTrue(scrollback.size() <= limit, "kept ${scrollback.size()} of $limit")
+            val shown = afield.ui.output.TerminalText().append(kept.toByteArray())
+            assertTrue(shown.isNotEmpty() && "étext".repeat(12).endsWith(shown), "limit $limit shows $shown")
+            assertFalse(Regex("^\u001b_Gm=").containsMatchIn(kept), "limit $limit starts with a later chunk")
+        }
+    }
+
+    @Test
+    fun anImageLargerThanTheScrollbackLeavesNoBase64Behind() {
+        val scrollback = TerminalScrollback(200)
+        scrollback.append(("\u001b_Ga=T;" + "QUJD".repeat(100)).toByteArray())
+        scrollback.append("QUJD\u001b\\after".toByteArray())
+        assertEquals("after", afield.ui.output.TerminalText().append(scrollback.toByteArray()))
+        assertEquals("ter", scrollback.last(3).toString(Charsets.UTF_8))
+    }
+
+    @Test
+    fun outputReadsAsTextHoweverItIsSplit() {
+        val bytes = ("a\u001b[31mré€😀\u001b[0m\r\n" + kittyImage(3) + "\u001b(B\u001b]8;;http://x\u001b\\link\u001bPq#0~\u001b\\!").toByteArray()
+        for (size in 1..bytes.size) {
+            val text = afield.ui.output.TerminalText()
+            assertEquals("aré€😀\nlink!", bytes.toList().chunked(size).joinToString("") { text.append(it.toByteArray()) }, "in pieces of $size")
+        }
+    }
 }

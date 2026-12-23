@@ -11,6 +11,7 @@
 package afield.ai.models
 
 import afield.ai.conversation.SuspendsTurn
+import afield.ai.conversation.AiTurnFailure
 import afield.ai.tools.DescribeToolsRequest
 import afield.ai.tools.excerpt
 
@@ -41,6 +42,7 @@ import afield.ai.diagnostics.TraceLogger
 import afield.ai.diagnostics.log
 import afield.ai.tools.AttachmentResponse
 import afield.ai.tools.CarriesToolImages
+import afield.ai.tools.toolImagesMarkdown
 import afield.ai.tools.ChecklistResult
 import afield.ai.tools.Commentary
 import afield.ai.tools.CompileKotlinResult
@@ -754,24 +756,12 @@ class OpenAiIdeCodexBridge(
                 // removes the duplication and, more to the point, the divergence: a by-name special
                 // case is per-bridge by construction, and AnthropicBridge never grew its half, so
                 // under that provider the screenshot was dropped in silence. One path, both bridges.
-                val carried = (toolResult as? CarriesToolImages)?.toolImages
-                    .orEmpty()
-                    .filter { it.dataUrl.isNotBlank() }
+                val carried = afield.ai.tools.imagesForModel(toolResult)
                 if (carried.isNotEmpty()) {
                     conversationAdditions += buildString {
                         appendLine("<<ai>>")
                         append(responseIdentity(response).marker())
-                        carried.forEachIndexed { index, image ->
-                            if (index > 0) appendLine()
-                            if (image.caption.isNotBlank()) {
-                                appendLine("_${image.caption}_")
-                                appendLine()
-                            }
-                            append("![tool image](")
-                            append(image.dataUrl)
-                            append(")")
-                            appendLine()
-                        }
+                        append(toolImagesMarkdown(carried))
                     }
                     val builder = ResponseInputItem.Message.builder()
                         .role(ResponseInputItem.Message.Role.USER)
@@ -814,8 +804,9 @@ class OpenAiIdeCodexBridge(
 
             // What the person wrote while this round ran (AiTurnInbox), after every call's output.
             callCtx.inbox?.drainForModel()?.takeIf { it.isNotEmpty() }?.let { taken ->
-                val text = AiTurnInbox.modelText(taken)
-                toolOutputs += buildMessageItem(ResponseInputItem.Message.Role.USER, text, taken.flatMap { it.images })
+                val images = AiTurnInbox.modelImages(taken)
+                val text = AiTurnInbox.modelText(taken, images)
+                toolOutputs += buildMessageItem(ResponseInputItem.Message.Role.USER, text, images)
                 info("user interjection: ${taken.size} message(s), ${text.length} chars")
                 toolIo("user_interjection", mapOf("round" to (rounds + 1), "messages" to taken.size, "text" to text))
             }
@@ -1028,7 +1019,7 @@ class OpenAiIdeCodexBridge(
                     "phase" to activePhase,
                     "elapsedMs" to (System.nanoTime() - t0) / 1_000_000,
                     "modelElapsedMs" to modelElapsedMs, "toolElapsedMs" to toolElapsedMs,
-                    "exceptionType" to failure::class.java.name, "message" to (failure.message ?: ""),
+                    "exceptionType" to failure::class.java.name, "message" to (failure.message ?: ""), "causes" to AiTurnFailure.of(failure).causes,
                     "httpStatus" to serverErrorStatus(failure), "providerRequestId" to providerRequestId(failure),
                     "reanchored" to reanchored))
                 runCatching { onProgress?.invoke(ProgressUpdate(

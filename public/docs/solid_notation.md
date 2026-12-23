@@ -354,6 +354,133 @@ lower bound on the true distance, and several nodes break that: `Intersect` and 
 pointwise maxima, and a twisted `Extrude` shears space. The emitter reports `1.0`, `0.7` or `0.4` with
 the offending node named; multiply your march step by it.
 
+## A rough surface {#a-rough-surface}
+
+`rough` adds random noise to a solid's distance field, so that its surface becomes clay, stone or
+loose sand. It takes two lengths. `amplitude` is the standard deviation of the noise, which sets
+roughly how far the surface moves. `lengthScale` sets the distance over which the noise stays
+correlated: a shorter length gives finer detail. The noise approximates a draw from a
+[Gaussian process](gaussian_processes.md#a-field-through-space), and a solid with such a surface is
+called a Gaussian process implicit surface.
+
+`RoughSolidTracer` draws one on the GPU, lit by a sun and a sky. Here is one surface of a knob:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/rough_stone.png" alt="a squat, dome-topped knob of pale stone standing on grey ground under a grey-blue sky, its whole surface lumpy with rounded pits and ridges, lit from the right with a ragged blue-grey shadow falling to the left" timeout="120" capture="native-window" native-wait-frames="300" max-width="1600" graphics-context=true embed=true name="solid-rough-stone"}
+import afield.lang.solidsl.*
+import afield.lang.solidsl.study.*
+
+val foot = cylinder(0.7, 0.75, 0.45).at(0.0, 0.0, 0.35)
+val knob = smoothUnion(sphere(0.62).at(0.0, 0.0, 0.75), foot, 0.18)
+
+val tracer = RoughSolidTracer(renderer, knob.rough(amplitude = 0.03, lengthScale = 0.06), resolution = 192)
+tracer.surfaces = 1 // keep to a single surface
+tracer.ground = 0.0
+tracer.view = SolidView(yawDegrees = 25.0, pitchDegrees = 16.0, distance = 1.7)
+tracer.install()
+tracer.display()
+```
+
+The picture improves with every frame, and starts again when you change a property. For a slider, assign
+a new `rough`: `tracer.rough = tracer.rough.copy(lengthScale = it)`.
+
+### One surface, or the average of all of them
+
+Leave `surfaces` alone and every frame draws a new surface, so the picture converges to the average over
+all of them. That is how a material looks when its roughness is too fine to see. The amplitude is
+0.03 in all eight pictures below, and only the length scale changes. In the top row, a long one gives a
+smooth, slightly wrong knob and a short one gives coral. In the bottom row the silhouettes blur by the
+same amount, but as the slopes get steeper the shading flattens, because each pixel now averages over facets
+that face every way and shadow one another.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/rough_sweep.png" capture="box" open-outputs="true" padding="20" embed=true hidden=true timeout="180" wait-output=true wait-output-kind="all" wait-output-contains="sweep finished" name="solid-rough-sweep" macro-file="../../dev_docs/agents/transcripts/rough_solids.yaml" capture-box="rough_sweep" alt="Two rows of four pictures of the same knob at length scales 0.5, 0.2, 0.09 and 0.04. Top row, one surface each: smooth, gently dented, lumpy, and finely pitted like coral. Bottom row, the average of 256 surfaces: the same smooth silhouette with soft edges each time, its shading flatter and more even at the short length scales."}
+// dev_docs/agents/transcripts/rough_solids.yaml, box "four length scales"
+```
+
+`coherence` covers the range between those two rows. It is the part of the noise that every surface shares, from 0 for a new
+surface each frame to 1 for the same one. The lumps that are shared stay where they are, and only the rest
+is averaged. The amplitude stays the same at every setting. In the top row below, a coherence of
+0.9 gives a stone you would recognise, out of focus, and by 0.99 it is nearly sharp.
+
+The part that is not shared can have a `fineLengthScale` of its own. On a single surface, in the bottom
+row, that puts a fine skin on large lumps, and the coherence sets how strong the skin is:
+
+```diffstatic {data-lang=kotlin}
+tracer.surfaces = 1
+tracer.rough =
+    knob.rough(amplitude = 0.03, lengthScale = 0.12).copy(coherence = 0.97, fineLengthScale = 0.025, waves = 256)
+```
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/rough_coherence.png" capture="box" open-outputs="true" padding="20" embed=true hidden=true timeout="240" wait-output=true wait-output-kind="all" wait-output-contains="coherence finished" name="solid-rough-coherence" macro-file="../../dev_docs/agents/transcripts/rough_solids.yaml" capture-box="rough_coherence" alt="Two rows of four pictures of the same knob at coherences 0, 0.9, 0.97 and 0.99. Top row, averages: a featureless knob with soft edges, then one lumpy knob that comes steadily into focus. Bottom row, one surface with a fine skin: loose coral, then the same lumps as above under a crust that gets finer and flatter until it looks like weathered stone."}
+// dev_docs/agents/transcripts/rough_solids.yaml, box "four coherences"
+```
+
+In an average with a high coherence, a fine length scale makes no visible difference.
+
+### Grains
+
+When the amplitude is well above the length scale, the noise is steep enough to cut pieces off the solid
+and to put new ones beside it. A flat cone turns into a heap of grains, on the left as one surface and on
+the right as the average. The grains are islands in a random field, so some of them hang in
+the air:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/rough_sand.png" alt="two views of a low sandy cone side by side. On the left it is a heap of rounded grains, many of them fused, with a few loose ones around its edge and hanging just above it; on the right it is a faintly mottled sand-coloured cone with a soft, fuzzy outline" wait="15" timeout="150" capture="native-window" native-wait-frames="400" max-width="1600" graphics-context=true embed=true name="solid-rough-sand"}
+import afield.lang.solidsl.*
+import afield.lang.solidsl.study.*
+
+val heap = cone(0.8, 1.2).at(0.0, 0.0, 0.3).rough(amplitude = 0.08, lengthScale = 0.03)
+val half = window.width / 2.0
+
+for ((side, surfaces) in [1, Int.MAX_VALUE].withIndex()) {
+    val tracer =
+        RoughSolidTracer(renderer, heap, window.width / 2, window.height, resolution = 256, name = "sand $side")
+    tracer.surfaces = surfaces
+    tracer.albedo = vec(0.66, 0.50, 0.32)
+    tracer.ground = 0.0
+    tracer.view = SolidView(yawDegrees = 25.0, pitchDegrees = 20.0, distance = 2.2)
+    tracer.install()
+    tracer.display(Rect(side * half, 0.0, half, window.height.toDouble()))
+}
+```
+
+### On the CPU
+
+`realization` gives one surface without a renderer. It can be evaluated, traced with rays, or turned into a
+mesh, and the same seed always gives the same surface. This one has a loose piece above it, which you would
+remove before printing:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/rough_mesh.png" alt="a wireframe-shaded mesh of a lumpy sphere, with one small piece floating free just above it" wait="6" timeout="90" capture="box" open-outputs="true" padding="20" embed=true name="solid-rough-mesh"}
+import afield.lang.solidsl.*
+
+val stone = sphere(1.0).rough(amplitude = 0.05, lengthScale = 0.12)
+showMesh(stone.realization(seed = 4).march(128), title = "one surface of a rough sphere")
+```
+
+### What is exact and what is not
+
+Every ray of a sample, from the camera, after a bounce or towards the sun, meets the same surface. That
+matters: drawing the noise afresh along each ray would be a different material, without the shadows
+that a bump throws on its neighbour. Sharing the surface between pixels as well is the idea of
+[ReCache-GPIS](https://arxiv.org/abs/2612.25430) (Jose Aguerre, 2026), and it leaves every
+pixel's average unbiased.
+
+The march cannot step over a surface. The noise is sampled on a grid and interpolated, so over each block of
+8 × 8 × 8 cells its range and its steepest slope are known exactly, and every step is short enough for both.
+The other half of that promise is the solid's own slope, which `lipschitz()` reads off the expression. It
+returns `null` for a twisted or tapered `Extrude` and for `Repeat`. Those still draw, with the step
+scale from [the previous section](#the-same-source-as-a-shader) in its place, but a thin feature
+can be missed.
+
+Some things are approximate, or left out:
+
+- One surface is a sum of 128 waves, which is close to a Gaussian process but not one. Its
+  variance and correlation are right on average over surfaces. `RoughSolid` takes `waves` if you want more. A fine skin
+  that looks combed in one direction is one strong wave showing through: raise `waves`, or change the tracer's `seed`.
+- The grid has to resolve the length scale. `tracer.cellsPerLength` says how many cells span it; below
+  about 2, raise `resolution`.
+- The noise is limited to four standard deviations (`cutoff`).
+- The covariance is the squared exponential (RBF), the same everywhere on the solid. Surfaces are diffuse, and
+  light bounces `bounces` times, twice by default.
+
 ## Folds: the Koch snowflake in O(N) {#folds-the-koch-snowflake-in-on}
 
 A fold reflects one side of a line onto the other before the shape underneath is asked for its
@@ -1540,8 +1667,13 @@ For structure there is a third, [`solidsl_structure_search`](agent_transcripts.m
 three boxes that each run a [program search](#recovering-the-program) on a part and show what came
 back.
 
+The rough solids have their own starting point, [`rough_solids`](agent_transcripts.md#rough_solids), with
+sliders for the length scale and the amplitude. It needs a GPU.
+
 ## Where to go next
 
 - [Talking a solid into existence](solid_conversation.md): a SolidSL study in AI4 chat, which the
   model edits, turns, cuts open and shades in GLSL of its own.
 - [Studies](studies.md): the operations a study shares with the function, shader and scene studies.
+- [Gaussian processes](gaussian_processes.md): the noise behind a [rough surface](#a-rough-surface),
+  and how to condition a field on measurements.

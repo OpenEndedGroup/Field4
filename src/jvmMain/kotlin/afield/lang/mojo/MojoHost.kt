@@ -6,7 +6,7 @@ import afield.graphics.render.color
 import afield.graphics.render.filled
 import afield.graphics.render.thickness
 import afield.math.linalg.vec
-import afield.ui.output.slider
+import afield.ui.output.controlGroup
 import afield.ui.visualization.lines
 import afield.runtime.lifecycle.Runloop
 import java.lang.foreign.Arena
@@ -130,8 +130,13 @@ object MojoHost {
     /** What the running box's execution provides to the host. */
     interface Hooks {
         fun sliderMoved(box: Box, name: String, value: Double)
-        fun sliderShown(box: Box, name: String): Boolean
+
+        /** Add [slider] to this run's sliders and return them all in order, or null if its name is already shown. */
+        fun addSlider(box: Box, slider: Slider): List<Slider>?
     }
+
+    /** One `slider(...)` call: the property it writes and its range. */
+    data class Slider(val name: String, val lo: Double, val hi: Double, val initial: Double)
 
     /** Run [block] with [box] as the box Mojo callbacks address. */
     fun <T> withBox(box: Box, hooks: Hooks?, block: () -> T): T {
@@ -239,17 +244,31 @@ object MojoHost {
         val key = text(name, nameLength)
         val value = (box.getPropertyRaw(key) as? Number)?.toDouble()?.coerceIn(minOf(lo, hi), maxOf(lo, hi)) ?: initial
         val hooks = hooks
-        if (hooks == null || !hooks.sliderShown(box, key)) {
+        val slider = Slider(key, lo, hi, initial)
+        val sliders = if (hooks == null) listOf(slider) else hooks.addSlider(box, slider)
+        if (sliders != null) {
             if (box.getPropertyRaw(key) == null) box.setPropertyRaw(key, value, true)
-            // A power-of-ten step, so a slider from 1 to 12 starting at 5 shows 5, not 5.004.
-            val step = Math.pow(10.0, kotlin.math.floor(kotlin.math.log10(kotlin.math.abs(hi - lo).coerceAtLeast(1e-9) / 1000)))
-            box.slider(key, lo, hi, step = step, initialValue = value) { v ->
-                box.setPropertyRaw(key, v, true)
-                hooks?.sliderMoved(box, key, v)
-            }
+            showSliders(box, sliders, hooks)
         }
         value
     }
+
+    /**
+     * Show [sliders] as the box's one `controls` panel. A panel holds whatever was displayed in it last,
+     * so each new slider shows the whole set again. The box's properties own the values.
+     */
+    private fun showSliders(box: Box, sliders: List<Slider>, hooks: Hooks?) =
+        box.controlGroup(restoreValues = false) {
+            for ((name, lo, hi, initial) in sliders) {
+                val value = (box.getPropertyRaw(name) as? Number)?.toDouble() ?: initial
+                // A power-of-ten step, so a slider from 1 to 12 starting at 5 shows 5, not 5.004.
+                val step = Math.pow(10.0, kotlin.math.floor(kotlin.math.log10(kotlin.math.abs(hi - lo).coerceAtLeast(1e-9) / 1000)))
+                slider(name, lo, hi, step = step, initialValue = value.coerceIn(minOf(lo, hi), maxOf(lo, hi))) { v ->
+                    box.setPropertyRaw(name, v, true)
+                    hooks?.sliderMoved(box, name, v)
+                }
+            }
+        }
 
     @JvmStatic
     fun hostLines(ops: Long, count: Long, channel: Long, channelLength: Long): Long = guarded(0L) { box ->

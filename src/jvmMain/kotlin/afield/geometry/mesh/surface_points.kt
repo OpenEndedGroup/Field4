@@ -213,7 +213,7 @@ class SurfacePoints(
             val x = p[3 * a] + u * (p[3 * b] - p[3 * a]) + v * (p[3 * d] - p[3 * a])
             val y = p[3 * a + 1] + u * (p[3 * b + 1] - p[3 * a + 1]) + v * (p[3 * d + 1] - p[3 * a + 1])
             val z = p[3 * a + 2] + u * (p[3 * b + 2] - p[3 * a + 2]) + v * (p[3 * d + 2] - p[3 * a + 2])
-            relaxation.add(x.toDouble(), y.toDouble(), z.toDouble())
+            relaxation.add(x, y, z)
         }
         relaxation.markSeeded()
     }

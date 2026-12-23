@@ -200,6 +200,7 @@ class KeyframerCoverageTest {
             "Key::update(Key.() -> Unit)" to covered(),
             "Key::applyKey()" to covered(),
             "Key::updateAndApply(Key.() -> Unit)" to covered(),
+            "Key::updateAndAnimateTo(Int, Key.() -> Unit)" to covered(),
             "Key::save(Path, String?)" to covered(),
             "Key::updateCode(String, Boolean)" to covered(),
             "Key::copyUpdateCodeToClipboard(String, Boolean)" to
@@ -435,8 +436,8 @@ class KeyframerCoverageTest {
 
         // The exact numbers published on public/docs/keyframer_examples.md. If this test has to
         // change, that page has to change in the same commit.
-        assertEquals(137, total, "total public behavioural declarations")
-        assertEquals(125, covered, "declarations covered by KeyframerTest")
+        assertEquals(138, total, "total public behavioural declarations")
+        assertEquals(126, covered, "declarations covered by KeyframerTest")
         assertEquals(12, unreachable, "declarations unreachable in a headless unit test")
 
         // Every uncovered declaration must carry a reason — no silent gaps.

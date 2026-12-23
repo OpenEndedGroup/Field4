@@ -69,7 +69,17 @@ data class AiChatBlock(
      */
     val isFieldMessage: Boolean get() = role == "you" && content.startsWith(FIELD_MESSAGE_PREFIX)
 
+    /** A tool program's block (`RunToolProgramRequest`): several calls, or only computation, behind one tool call. */
+    val isProgram: Boolean get() = toolCall()?.name == "RunToolProgram"
+
+    /** What a tool program said it was for; null in chats saved before the trace recorded it. */
+    val programPurpose: String? get() = if (!isProgram) null
+        else body.lineSequence().firstOrNull()?.takeIf { it.startsWith(PROGRAM_PURPOSE_PREFIX) }?.removePrefix(PROGRAM_PURPOSE_PREFIX)?.trim()
+
     companion object {
+        /** How a tool program's trace begins when the program gave its purpose; see [programPurpose]. */
+        const val PROGRAM_PURPOSE_PREFIX = "Purpose: "
+
         /** How a request Field writes itself begins; see [isFieldMessage]. */
         const val FIELD_MESSAGE_PREFIX = "**Field:** "
         private const val BUILD_WAIT_PREFIX = "Waiting for "
@@ -116,6 +126,10 @@ fun splitLensMarkers(content: String): AiChatLensMarkers {
 
 private val chatMarkers = listOf("<<you>>", "<<ai>>", "<<summary>>", "<<progress>>", "<<progress-open>>", "<<queued>>")
 
+/** [text] with any block marker in it made inert, for text a tool produced: the parser cuts at a marker anywhere. */
+fun escapeAiChatMarkers(text: String): String =
+    chatMarkers.fold(text) { s, marker -> s.replace(marker, "‹‹" + marker.removePrefix("<<")) }
+
 /** The `<<run-model:{json}>>` line a saved chat may open with: the model its run is recorded as using. */
 private const val RUN_MODEL = "<<run-model:"
 
@@ -133,6 +147,8 @@ class AiChatParse internal constructor(
     internal val stablePrefix: String?,
     /** How many of [blocks] come before the last marker. */
     internal val stableBlocks: Int,
+    /** [blocks] as the markers gave them, without the block [withFallback] adds when there are none. */
+    internal val found: List<AiChatBlock>,
 )
 
 /**
@@ -149,14 +165,44 @@ fun parseAiChatHistory(history: String?, previous: AiChatParse? = null): AiChatP
         val blocks = previous.blocks.subList(0, previous.stableBlocks) + tail.blocks
         return AiChatParse(withFallback(blocks, text), header, previous.runModel,
             if (tail.lastMarkerAt >= 0) text.substring(0, tail.lastMarkerAt) else prefix,
-            previous.stableBlocks + if (tail.lastMarkerAt >= 0) tail.stableBlocks else 0)
+            previous.stableBlocks + if (tail.lastMarkerAt >= 0) tail.stableBlocks else 0, blocks)
     }
     val runModel = if (header.isEmpty()) null else runCatching {
         kotlinx.serialization.json.Json.decodeFromString<AiChatModelIdentity>(header.removePrefix(RUN_MODEL).removeSuffix(">>"))
     }.getOrNull()
     val parsed = parseTranscript(text, 0, runModel)
     return AiChatParse(withFallback(parsed.blocks, text), header, runModel,
-        if (parsed.lastMarkerAt >= 0) text.substring(0, parsed.lastMarkerAt) else null, parsed.stableBlocks)
+        if (parsed.lastMarkerAt >= 0) text.substring(0, parsed.lastMarkerAt) else null, parsed.stableBlocks, parsed.blocks)
+}
+
+/**
+ * A transcript whose end is a running reply: [prefix] is parsed once, and [blocks] parses only the reply, resuming
+ * from its last marker as it grows. The result is the parse of the two joined, provided the reply starts with a
+ * marker, which `AiLiveConversation` (jvmMain) always writes.
+ */
+class AiChatLiveParse(prefix: String) {
+    private val runModel: AiChatModelIdentity?
+    private val before: List<AiChatBlock>
+    private var stableText = ""
+    private var stable: List<AiChatBlock> = emptyList()
+
+    init {
+        val parsed = parseAiChatHistory(prefix)
+        runModel = parsed.runModel
+        before = parsed.found
+    }
+
+    fun blocks(reply: String): List<AiChatBlock> {
+        val text = reply.replace("\r\n", "\n")
+        if (!text.startsWith(stableText)) { stableText = ""; stable = emptyList() }
+        val parsed = parseTranscript(text, stableText.length, runModel)
+        val all = before + stable + parsed.blocks
+        if (parsed.lastMarkerAt >= 0) {
+            stable = stable + parsed.blocks.subList(0, parsed.stableBlocks)
+            stableText = text.substring(0, parsed.lastMarkerAt)
+        }
+        return withFallback(all, text)
+    }
 }
 
 /** Text with no block of its own (no markers, or only empty ones) shows as one ai block, as it always has. */
@@ -256,10 +302,10 @@ fun AiChatBlock.toolCall(): AiChatToolCall? {
     return AiChatToolCall(tool, aiChatToolName(tool), m.groupValues[2] == "finished", m.groupValues[3].toLongOrNull())
 }
 
-/** The calls a tool program made, from the `- ✓ …` / `- ✗ …` lines of its block body. */
+/** The calls a tool program made, from the `- ✓ …` / `- ✗ …` lines of its block body, before its output and code. */
 fun AiChatBlock.programCalls(): List<AiChatToolCall> {
     if (!isProgress) return emptyList()
-    return body.lineSequence().mapNotNull { line ->
+    return body.lineSequence().takeWhile { !it.startsWith("```") }.mapNotNull { line ->
         val m = programLine.find(line.trim()) ?: return@mapNotNull null
         val tool = m.groupValues[2]
         AiChatToolCall(tool, aiChatToolName(tool), m.groupValues[1] == "✓", m.groupValues[3].toLongOrNull(),
@@ -269,7 +315,7 @@ fun AiChatBlock.programCalls(): List<AiChatToolCall> {
 
 /**
  * An image in a block: `![alt](src)`. A tool image sits in an `ai` block under an italic caption line saying
- * what the tool was looking at (`_Output of box 'Plan' (main), 888x810 … looking for: …_`); an attachment sits
+ * what the tool was looking at (`*Output of box 'Plan' (main), 888x810 … looking for: …*`, or `_…_` in older chats); an attachment sits
  * in a `you` block. [src] is kept only when it is a reference; a `data:` URL is reduced to its media type and
  * size, since the archive never needs the bytes inline.
  */
@@ -293,8 +339,8 @@ fun AiChatBlock.images(): List<AiChatImage> {
         for (m in imageMarkdown.findAll(line)) {
             val src = m.groupValues[2]
             val caption = (i - 1 downTo 0).asSequence().map { lines[it].trim() }.firstOrNull { it.isNotEmpty() }
-                ?.takeIf { it.length > 2 && it.startsWith("_") && it.endsWith("_") }
-                ?.removeSurrounding("_")
+                ?.takeIf { it.length > 2 && it.first() in "_*" && it.last() == it.first() && !it.startsWith("**") }
+                ?.let { it.substring(1, it.length - 1) }
             out += if (src.startsWith("data:")) {
                 AiChatImage(m.groupValues[1], caption, null, src.removePrefix("data:").substringBefore(';'),
                     src.length - src.indexOf(',') - 1)

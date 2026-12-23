@@ -375,6 +375,12 @@ class Dyn4jScene(
         body.setAtRest(false)
     }
 
+    /**
+     * The dyn4j body behind [handle], or `null` if it names nothing here. This is what dyn4j's own
+     * joints are made between, for `world.addJoint`.
+     */
+    fun bodyOf(handle: DynBodyHandle): Body? = bodyRecords[handle.id]?.body
+
     /** Adds a world-frame force to a body, to act over the next [step]. */
     fun applyForce(handle: DynBodyHandle, fx: Double, fy: Double) {
         val body = bodyRecords[handle.id]?.body ?: return

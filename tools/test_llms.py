@@ -92,8 +92,8 @@ class Import(Isolated):
         (self.dir / "routines" / "config.json").write_text(json.dumps({"version": 1, "routines": {
             "consolidate": {"enabled": True, "runner": "claude"},
             "docs-voice": {"enabled": True, "runner": "codex"},
-            "nightly-ci": {"enabled": True, "model": "claude-opus-5-5", "runner": "claude"},
-            "self-improve": {"enabled": True, "model": "claude-opus-5-5", "runner": "claude"},
+            "nightly-ci": {"enabled": True, "model": "claude-opus-5-6", "runner": "claude"},
+            "self-improve": {"enabled": True, "model": "claude-opus-5-6", "runner": "claude"},
             "feel-bench": {}}}))
 
     def test_a_machine_like_this_one(self) -> None:
@@ -105,11 +105,11 @@ class Import(Isolated):
                                          "model": "qwen3.8-27b", "contextTokens": 65536},
                          "a provider that is not selected keeps its settings as a registration")
         self.assertNotIn("local-fast", regs, "the same model three times is one registration")
-        self.assertEqual(regs["claude-opus-5-5"], {"cli": "claude", "model": "claude-opus-5-5"})
+        self.assertEqual(regs["claude-opus-5-6"], {"cli": "claude", "model": "claude-opus-5-6"})
         self.assertEqual(data["uses"], {
             "ai4.chat": "openai", "ai4.fast": "openai-fast", "ai4.fallback": "openai-fallback",
             "routine.consolidate": "claude", "routine.docs-voice": "codex",
-            "routine.nightly-ci": "claude-opus-5-5", "routine.self-improve": "claude-opus-5-5"})
+            "routine.nightly-ci": "claude-opus-5-6", "routine.self-improve": "claude-opus-5-6"})
         self.assertEqual(set(llms.MIGRATIONS), set(data["migrated"]))
         self.assertTrue({"claude", "codex", "pi", "field"} <= set(regs))
 
@@ -124,7 +124,7 @@ class Import(Isolated):
         (self.dir / "anthropic-profile.txt").write_text("work\n")
         data = llms.load()
         self.assertEqual(data["uses"]["ai4.chat"], "anthropic")
-        self.assertEqual(data["registrations"]["anthropic"]["model"], "claude-opus-4-8")
+        self.assertEqual(data["registrations"]["anthropic"]["model"], "claude-opus-5-6")
         self.assertEqual(data["registrations"]["anthropic"]["key"][-1], {"ant": "work"})
         self.assertEqual(data["uses"]["ai4.fast"], "anthropic-fast")
 
@@ -259,7 +259,7 @@ class Editing(Isolated):
     def test_cli_registration_names(self) -> None:
         regs = llms.load()["registrations"]
         self.assertEqual(llms.cli_registration(regs, "claude"), "claude")
-        self.assertEqual(llms.cli_registration(regs, "claude", "claude-opus-5-5"), "claude-opus-5-5")
+        self.assertEqual(llms.cli_registration(regs, "claude", "claude-opus-5-6"), "claude-opus-5-6")
         self.assertEqual(llms.cli_registration(regs, "codex", "gpt-6.1-sol", "high"), "codex-gpt-6.1-sol-high")
         regs["pi-high"] = {"provider": "openai", "model": "x"}
         self.assertEqual(llms.cli_registration(regs, "pi", "", "high"), "pi-high-2", "never overwrites another")

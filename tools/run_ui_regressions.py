@@ -4495,6 +4495,18 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
             screenshot=shell_join(["screenshot-window", "{screenshot}", "--uid", "@last", "--with-editor", "--no-pan", "--preserve-selection", "--timeout", pw_timeout]),
         ),
         UiRegression(
+            id="command-palette-canvas-chat",
+            description="Opening the command palette from the canvas with one box selected offers AI Chat on the first open, and opens the chat.",
+            commands=[
+                "new-box --name PaletteCanvasChat",
+                shell_join(["set", "@last", "code", "println(\"palette chat\")"]),
+                "editor-open @last --property code",
+                "sleep 0.5",
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/command-palette-canvas-chat.js"), "--timeout", pw_timeout]),
+            ],
+            screenshot=shell_join(["screenshot-window", "{screenshot}", "--uid", "@last", "--with-editor", "--no-pan", "--timeout", pw_timeout]),
+        ),
+        UiRegression(
             id="command-palette-smoke-sweep",
             description="Field command palette runs document, property, and editor command categories without console errors.",
             commands=[
@@ -4607,6 +4619,16 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
                 shell_join(["page-eval", "--body", "--file", str(files["value_viewer_panel_sizing_js"]), "--timeout", pw_timeout]),
             ],
             screenshot=shell_join(["screenshot-box", "@last", "{screenshot}", "--padding", "16", "--open-outputs", "--no-pan", "--timeout", pw_timeout]),
+        ),
+        UiRegression(
+            id="ai-chat-branches",
+            description="An ordinary chat's Branches menu item draws its rewound branches, and Continue from here moves the chat to one and back.",
+            commands=[
+                "new-box --name ChatBranches --x 40 --y 40",
+                shell_join(["run", "@last", "--file", str(TOOLS_ROOT / "ui_regressions/ai-chat-branches.kt"), "--timeout", timeout_text]),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/ai-chat-branches.js"), "--timeout", pw_timeout]),
+            ],
+            screenshot=shell_join(["screenshot-box", "@last", "{screenshot}", "--padding", "16", "--open-outputs", "--timeout", pw_timeout]),
         ),
         UiRegression(
             id="state-tree-browser",
@@ -5174,6 +5196,19 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
                 shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/ai-chat-scroll.js"), "--timeout", pw_timeout]),
             ],
             screenshot=shell_join(["screenshot-box", "ChatScroll", "{screenshot}", "--timeout", pw_timeout]),
+        ),
+        UiRegression(
+            id="ai-chat-incremental",
+            description="A streaming AI4 reply arrives as changes to its end: the panel matches a full render, keeps every unchanged element after a 47 MB chat, and asks again when a change is missing.",
+            document=f"ui-regression-chat-incremental-{int(time.time())}",
+            commands=[
+                "new-box --name ChatIncremental --x 40 --y 40",
+                shell_join(["run", "@last", "--file", str(TOOLS_ROOT / "ui_regressions/ai-chat-incremental.kt"), "--timeout", timeout_text]),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/ai-chat-incremental.js"), "--timeout", pw_timeout]),
+                shell_join(["run", "ChatIncremental", "--file", str(TOOLS_ROOT / "ui_regressions/ai-chat-incremental-server.kt"), "--timeout", timeout_text]),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/ai-chat-incremental-server.js"), "--timeout", pw_timeout]),
+            ],
+            screenshot=shell_join(["screenshot-box", "ChatIncremental", "{screenshot}", "--timeout", pw_timeout]),
         ),
         UiRegression(
             id="conversation-garden",

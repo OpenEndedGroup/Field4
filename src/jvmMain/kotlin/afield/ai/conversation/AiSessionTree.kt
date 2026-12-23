@@ -447,11 +447,24 @@ object AiSessionTree {
     }
 
     /** Make branch tip [index] (as [branches] numbers them) the head. */
-    fun switchTo(box: Box, index: Int): Rewind = synchronized(lock) {
+    fun switchTo(box: Box, index: Int): Rewind = moveHead(box) { session ->
+        val tip = session.branchPoints().getOrNull(index) ?: throw IllegalArgumentException("No branch $index.")
+        (tip["id"] as JsonPrimitive).content
+    }
+
+    /**
+     * Make the saved state [id] the head: a branch's tip, or a point partway along one, which leaves the turns
+     * after it as a branch the way a rewind does. By id, so a branch made meanwhile cannot shift the choice.
+     */
+    fun switchToState(box: Box, id: String): Rewind = moveHead(box) { session ->
+        require(id in session.nodes()) { "This conversation state is no longer available. Refresh the tree." }
+        id
+    }
+
+    private fun moveHead(box: Box, choose: (Session) -> String): Rewind = synchronized(lock) {
         val session = load(box)
         reconcile(box, session, AiBoxConversation.read(box))
-        val tip = session.branchPoints().getOrNull(index) ?: throw IllegalArgumentException("No branch $index.")
-        val id = (tip["id"] as JsonPrimitive).content
+        val id = choose(session)
         val markdown = AiImageBlobs.inline(session.renderRaw(id), box)
         setHead(session, id, markdown)
         save(box, session)

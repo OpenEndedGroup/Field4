@@ -5896,6 +5896,7 @@ class Server {
                             val orderedControls = kotlinx.coroutines.channels.Channel<suspend CoroutineScope.() -> Unit>(
                                 kotlinx.coroutines.channels.Channel.UNLIMITED)
                             val controlConsumer = launch { for (dispatch in orderedControls) dispatch() }
+                            val edits = EditLanes()
                             try {
                                 for (frame in incoming) {
                                     if (frame is Frame.Text) {
@@ -5946,16 +5947,20 @@ class Server {
                                                     t.printStackTrace()
                                                 }
                                             }
+                                            val edit = (message.payload as? JsonObject)?.takeIf { message.name == "set-string" }
                                             // A review decision must see any text draft flushed before it on this socket.
-                                            val textEdit = message.name == "set-string" &&
-                                                (message.payload as? JsonObject)?.get("property") == JsonPrimitive("contents")
+                                            val textEdit = edit?.get("property") == JsonPrimitive("contents")
+                                            val editedBox = (edit?.get("uid") as? JsonPrimitive)?.content
                                             if (textEdit || message.name in ORDERED_CONTROL_MESSAGES)
                                                 orderedControls.send(dispatch)
+                                            else if (editedBox != null) edits.submit(editedBox, dispatch)
                                             else launch(block = dispatch)
                                         }
                                     }
                                 }
                             } finally {
+                                // Before the document is detached: the last edits sent ahead of a reload still count.
+                                edits.finish()
                                 orderedControls.cancel()
                                 controlConsumer.cancel()
                                 LiveOutputIframeBridge.gone(ts)

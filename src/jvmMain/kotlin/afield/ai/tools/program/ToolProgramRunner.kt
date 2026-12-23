@@ -21,7 +21,6 @@ import org.graalvm.polyglot.EnvironmentAccess
 import org.graalvm.polyglot.HostAccess
 import org.graalvm.polyglot.PolyglotAccess
 import org.graalvm.polyglot.PolyglotException
-import org.graalvm.polyglot.ResourceLimits
 import org.graalvm.polyglot.SandboxPolicy
 import org.graalvm.polyglot.Source
 import org.graalvm.polyglot.io.IOAccess
@@ -46,14 +45,16 @@ import java.util.concurrent.atomic.AtomicReference
  * `__describe`, `__settle`) and one JSON string of tool names; a prelude builds the friendly
  * `tools.X(...)`, `tools.X.raw(...)`, `check(...)`, `progress(...)`, `text(...)` and `show(...)` surface from
  * those in JS. The context runs under `SandboxPolicy.CONSTRAINED` with no IO, no threads, no processes,
- * no native access, no polyglot access, no environment and no host class lookup, and carries a statement
- * limit, so a program cannot reach a Java object even by accident.
+ * no native access, no polyglot access, no environment and no host class lookup, so a program cannot reach
+ * a Java object even by accident.
  *
  * ## Ending a program
  *
  * A program ends by settling its promise (stage `ok`; or `tool-failed` for an uncaught failing call,
  * `check-failed` for an uncaught `check`, `runtime` for any other error), by a syntax error, by running out
- * of statements, calls or time, or because its turn was cancelled. Time and cancellation are a watchdog's job:
+ * of calls, time or memory, or because its turn was cancelled. There is no limit on computation but the time
+ * the program asked for: a parameter sweep is a fair use of one. (A cap of ten million statements stopped such
+ * sweeps after 0.4 s of a 12 s allowance.) Time, memory and cancellation are a watchdog's job:
  * it closes the context from its own thread, which Graal honours the next time the program thread is in
  * guest code, so a tool call already running is allowed to finish. A cancellation is rethrown as a
  * `CancellationException` so the turn ends rather than reporting a tool error, matching every bridge's
@@ -82,18 +83,20 @@ internal class ToolProgramRunner(private val registry: ToolRegistry) {
         )
         val callable = callableNames(ctx)
         val owner = Thread.currentThread()
+        val allocatedAtStart = allocatedBytes(owner)
         val context = buildContextInterruptibly()
         var closing = false
         val tick = watchdog.scheduleAtFixedRate({
             val reason = when {
                 owner.isInterrupted -> StopReason.CANCELLED
                 System.nanoTime() > state.deadlineNanos -> StopReason.TIMEOUT
+                heapNearlyFull() && allocatedBytes(owner) - allocatedAtStart > MEMORY_SUSPECT_BYTES -> StopReason.MEMORY
                 else -> null
             }
             if (reason != null) state.stop.compareAndSet(null, reason)
             // Graal's close(true) interrupts whatever the thread is doing, host code included. A cancelled
-            // turn wants exactly that; a timeout does not — it would cut a RunBox off mid-wait and the
-            // interrupt would read as the turn being cancelled. So on a timeout, wait for a running tool
+            // turn wants exactly that; a timeout or a memory stop does not — it would cut a RunBox off mid-wait and the
+            // interrupt would read as the turn being cancelled. So on those, wait for a running tool
             // call to come back ([ProgramState.call] refuses the next one), then close.
             val stopping = state.stop.get()
             if (!closing && stopping != null && (stopping == StopReason.CANCELLED || !state.inCall)) {
@@ -131,13 +134,11 @@ internal class ToolProgramRunner(private val registry: ToolRegistry) {
                 fatal != null -> throw fatal
                 state.stop.get() == StopReason.CANCELLED -> throw CancellationException("tool program cancelled with the turn")
                 state.stop.get() == StopReason.TIMEOUT -> { stage = "timeout"; message = timeoutMessage(timeoutMs) }
+                state.stop.get() == StopReason.MEMORY -> { stage = "memory"; message = MEMORY_MESSAGE }
                 e.isSyntaxError -> {
                     stage = "syntax"
                     message = "${e.message}" + (e.sourceLocation?.let { " (line ${it.startLine})" } ?: "")
                     syntaxHint(request.code)?.let { message += " $it" }
-                }
-                e.isCancelled || (e.message ?: "").contains("Statement count limit") -> {
-                    stage = "statement-limit"; message = "The program ran more than $STATEMENT_LIMIT statements."
                 }
                 e.isHostException && isAiTurnCancellation(e.asHostException()) -> throw e.asHostException()
                 else -> { stage = "runtime"; message = (e.message ?: e.toString()).take(2000) }
@@ -147,12 +148,16 @@ internal class ToolProgramRunner(private val registry: ToolRegistry) {
             runCatching { context.close(true) }
         }
         state.fatal.get()?.let { throw it }
-        if (state.stop.get() == StopReason.TIMEOUT) {
+        val stopped = state.stop.get()
+        if (stopped == StopReason.TIMEOUT || stopped == StopReason.MEMORY) {
             // Our own close(true) may have interrupted this thread on its way out; that interrupt is ours,
             // not the turn's, and leaving it set would cancel the turn at its next wait.
             Thread.interrupted()
             // The refused next call surfaces in JS as a rejection, which would otherwise read as `runtime`.
-            if (stage != "syntax") { stage = "timeout"; message = timeoutMessage(timeoutMs) }
+            if (stage != "syntax") {
+                if (stopped == StopReason.MEMORY) { stage = "memory"; message = MEMORY_MESSAGE }
+                else { stage = "timeout"; message = timeoutMessage(timeoutMs) }
+            }
         }
         if (state.stop.get() == StopReason.CANCELLED || owner.isInterrupted) {
             throw CancellationException("tool program cancelled with the turn")
@@ -182,6 +187,8 @@ internal class ToolProgramRunner(private val registry: ToolRegistry) {
             imagesShown = state.images.size,
             toolImages = state.images.toList(),
             nestedCalls = state.nested.toList(),
+            purpose = request.purpose,
+            code = request.code,
         )
     }
 
@@ -345,7 +352,7 @@ internal class ToolProgramRunner(private val registry: ToolRegistry) {
         }
     }
 
-    private enum class StopReason { TIMEOUT, CANCELLED }
+    private enum class StopReason { TIMEOUT, MEMORY, CANCELLED }
 
     companion object {
         const val MAX_TIMEOUT_SECONDS = 300.0
@@ -361,7 +368,10 @@ internal class ToolProgramRunner(private val registry: ToolRegistry) {
         const val NESTED_HEAD_CHARS = 1_000
         const val MAX_PROGRESS_LINES = 200
         const val MAX_PROGRESS_CHARS = 200
-        const val STATEMENT_LIMIT = 10_000_000L
+        /** A program is only suspected of filling the heap once it has allocated this much itself. */
+        const val MEMORY_SUSPECT_BYTES = 1L shl 30
+        private const val MEMORY_MESSAGE =
+            "Stopped because Field was nearly out of memory while the program was allocating; the output and calls so far are below."
         private const val WATCHDOG_MS = 100L
         /** Arguments that say how long a nested call may wait; each is cut to the time the program has left. */
         internal val TIMEOUT_FIELDS = listOf("timeoutSeconds", "waitSeconds")
@@ -423,8 +433,17 @@ internal class ToolProgramRunner(private val registry: ToolRegistry) {
                 .build()
         }
 
-        /** One instance, because contexts on a shared engine share code only under the same limits. */
-        private val limits: ResourceLimits = ResourceLimits.newBuilder().statementLimit(STATEMENT_LIMIT, null).build()
+        /** Whether the JVM's heap is nearly full. Replaceable in tests. */
+        @Volatile
+        internal var heapNearlyFull: () -> Boolean = {
+            val rt = Runtime.getRuntime()
+            rt.totalMemory() - rt.freeMemory() > rt.maxMemory() / 10 * 9
+        }
+
+        /** Bytes [thread] has allocated so far; 0 where the JVM does not count them. */
+        private fun allocatedBytes(thread: Thread): Long =
+            (java.lang.management.ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean)
+                ?.getThreadAllocatedBytes(thread.threadId())?.coerceAtLeast(0) ?: 0
 
         internal fun newContext(): Context =
             Context.newBuilder("js")
@@ -448,7 +467,6 @@ internal class ToolProgramRunner(private val registry: ToolRegistry) {
                 .out(ByteArrayOutputStream())
                 .err(ByteArrayOutputStream())
                 .`in`(InputStream.nullInputStream())
-                .resourceLimits(limits)
                 .build()
 
         /** `RunBoxRequest` → `RunBox`; a name that would collide, or has no suffix, keeps its full spelling. */
