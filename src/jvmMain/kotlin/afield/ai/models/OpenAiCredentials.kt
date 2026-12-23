@@ -437,11 +437,23 @@ internal val localRequestTimeout: com.openai.core.Timeout = com.openai.core.Time
     .read(java.time.Duration.ofMinutes(5))
     .build()
 
+/**
+ * The SDK's JSON mapper without Jackson's 20,000,000-character limit on one string. When OpenAI compacts a long
+ * conversation it returns one encrypted string, and with ten or so window captures in the conversation that string
+ * passed the limit: on 2026-12-23 three chats each failed at the end of a turn, once past the compaction threshold.
+ */
+internal val openAiJsonMapper: com.fasterxml.jackson.databind.json.JsonMapper by lazy {
+    com.openai.core.jsonMapper().copy().apply {
+        factory.setStreamReadConstraints(factory.streamReadConstraints().rebuild().maxStringLength(Int.MAX_VALUE).build())
+    }
+}
+
 fun openAiClientFromFieldConfig(config: AiProviderRuntimeConfig = activeAiProviderRuntimeConfig()): OpenAIClient {
     return try {
         OpenAIOkHttpClient.builder()
             .apiKey(config.apiKey)
             .baseUrl(config.baseUrl)
+            .jsonMapper(openAiJsonMapper)
             .apply {
                 // The SDK's default caps a whole request at 10 minutes. A local model at ~15 tokens/s cannot
                 // write a large tool call in that time: on 2026-10-28 a round was cut at 602 s, mid-answer.
