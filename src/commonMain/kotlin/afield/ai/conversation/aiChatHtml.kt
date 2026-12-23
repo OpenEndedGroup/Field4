@@ -665,6 +665,7 @@ private fun renderProgressTurn(turn: AiChatBlock, markdown: (String?) -> String)
     val title = lines.firstOrNull()?.trim()?.ifBlank { null } ?: "AI activity"
     val body = lines.drop(1).joinToString("\n").trim().ifBlank { turn.content }
     val isEdit = title.contains("EditFile", ignoreCase = true) || title.contains("edit file", ignoreCase = true)
+    if (turn.isProgram) return renderProgram(turn, markdown)
     val file = PROGRESS_FILE.find(turn.content)
         ?.groupValues
         ?.drop(1)
@@ -676,6 +677,24 @@ private fun renderProgressTurn(turn: AiChatBlock, markdown: (String?) -> String)
     val fileHtml = if (file.isNotBlank()) "<span class=\"ai-chat-progress-file\">${escapeHtml(file)}</span>" else ""
     return "<details class=\"ai-chat-progress\"$kind$open${addressAttr(turn)}>" +
         "<summary><span>${shimmerIfLive(turn, escapeHtml(summaryTitle))}</span>$fileHtml</summary>" +
+        markdown(body) +
+        "</details>"
+}
+
+/** A tool program: closed, what it was for, how many calls it made and its time; open, those calls, its output and code. */
+private fun renderProgram(turn: AiChatBlock, markdown: (String?) -> String): String {
+    val call = turn.toolCall()
+    val calls = turn.programCalls().size
+    val meta = listOfNotNull(
+        when (calls) { 0 -> null; 1 -> "1 tool call"; else -> "$calls tool calls" },
+        call?.ms?.let { if (it < 1000) "$it ms" else formatAiChatDuration(it) },
+        "failed".takeIf { call?.ok == false },
+    ).joinToString(" · ")
+    val purpose = turn.programPurpose
+    val body = if (purpose == null) turn.body else turn.body.substringAfter('\n', "").trim()
+    return "<details class=\"ai-chat-progress\" data-kind=\"program\"${addressAttr(turn)}>" +
+        "<summary><span>${escapeHtml(purpose?.ifBlank { null } ?: "Program")}</span>" +
+        "<span class=\"ai-chat-progress-meta\">${escapeHtml(meta)}</span></summary>" +
         markdown(body) +
         "</details>"
 }

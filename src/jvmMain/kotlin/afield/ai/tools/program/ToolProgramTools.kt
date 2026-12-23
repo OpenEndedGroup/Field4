@@ -1,5 +1,7 @@
 package afield.ai.tools.program
 
+import afield.ai.conversation.AiChatBlock
+import afield.ai.conversation.escapeAiChatMarkers
 import afield.ai.tools.CarriesToolImages
 import afield.ai.models.LlmToolTranscriptEntry
 import afield.ai.tools.SummarisesForToolLog
@@ -27,11 +29,11 @@ import com.fasterxml.jackson.databind.JsonNode
  * #### What a program can reach
  *
  * Only the tools, and only through one string-in, string-out bridge: the runner builds a
- * GraalJS context with no host access, no IO, no threads, no processes, no environment and a
- * statement limit, so there is no `Java.type`, no `require`, no `fetch` and no timers. A tool call
- * from a program goes through [ToolRegistry.executeByName] — the same dispatcher a model's own call
- * goes through, with the same gates — so a program can do nothing the conversation could not do one
- * call at a time, and every edit it makes is recorded exactly as the direct call would record it.
+ * GraalJS context with no host access, no IO, no threads, no processes and no environment, so there is no
+ * `Java.type`, no `require`, no `fetch` and no timers. A tool call from a program goes through
+ * [ToolRegistry.executeByName] — the same dispatcher a model's own call goes through, with the same gates —
+ * so a program can do nothing the conversation could not do one call at a time, and every edit it makes is
+ * recorded exactly as the direct call would record it.
  *
  * A program is not a transaction. One that fails halfway leaves its earlier edits in place; they are
  * recorded and undoable like any other agent edit, but nothing rolls them back.
@@ -116,7 +118,7 @@ interface CarriesNestedToolCalls {
 
 data class RunToolProgramResult(
     val success: Boolean,
-    /** `ok`, `tool-failed`, `check-failed`, `runtime`, `syntax`, `timeout`, `statement-limit`, `call-cap` or `unsettled`. */
+    /** `ok`, `tool-failed`, `check-failed`, `runtime`, `syntax`, `timeout`, `memory`, `call-cap` or `unsettled`. */
     val stage: String,
     val message: String,
     /** What the program passed to text(...), one line per call, at most 16000 characters. */
@@ -134,6 +136,9 @@ data class RunToolProgramResult(
     @get:JsonIgnore override val nestedCalls: List<NestedToolCall> = emptyList(),
     /** Nested results kept whole in [ToolEvidence] because they were too large for the transcript. */
     val nestedClipped: Int = 0,
+    /** The request's own purpose and code, for the chat panel's trace; the model already has them. */
+    @get:JsonIgnore val purpose: String = "",
+    @get:JsonIgnore val code: String = "",
 ) : CarriesToolImages, SummarisesForToolLog, CarriesNestedToolCalls {
     override fun toolLogSummary(): String =
         "program stage=$stage calls=$totalCalls failed=$failedCalls output=${output.length} chars " +
@@ -220,7 +225,9 @@ internal fun nestedToolIoEvents(round: Int, parentCallId: String, result: Any): 
 
 /**
  * A program's calls as the body of its "finished" line in the chat panel — Pi's nested call trace, in the
- * place Field already shows tool progress: one line per call with its time and outcome, then how it ended.
+ * place Field already shows tool progress: what the program was for, one line per call with its time and
+ * outcome, what it gave back to the model, its code, then how it ended. A program that only computes makes no
+ * calls, so without the last three its trace would say nothing.
  * Null for a result that is not a program, so other tools keep their own body.
  */
 internal fun nestedTraceMarkdown(result: Any): String? {
@@ -228,7 +235,15 @@ internal fun nestedTraceMarkdown(result: Any): String? {
     // A markdown list, one call per item, the tool and its arguments as code spans so a `*` in box code
     // stays a `*` (the panel renders this as markdown).
     fun code(text: String) = "`" + text.replace("`", "'") + "`"
-    return buildString {
+    // The panel's fences end at the next three backticks, wherever they are.
+    fun fence(label: String, language: String, text: String, limit: Int) = buildString {
+        if (text.isBlank()) return@buildString
+        val shown = if (text.length <= limit) text.trimEnd() else text.take(limit) + "\n… ${text.length - limit} more characters"
+        append('\n').append(label).append("\n```").append(language).append('\n').append(shown.replace("```", "'''")).append("\n```\n")
+    }
+    return escapeAiChatMarkers(buildString {
+        program.purpose.replace('\n', ' ').trim().takeIf { it.isNotEmpty() }
+            ?.let { append(AiChatBlock.PROGRAM_PURPOSE_PREFIX).append(it.take(300)).append('\n') }
         program.calls.forEach { call ->
             val args = call.args.replace("\n", " ").take(80)
             append("- ").append(if (call.ok) "✓ " else "✗ ").append(code(call.tool.removeSuffix("Request"))).append(' ').append(code(args))
@@ -238,8 +253,15 @@ internal fun nestedTraceMarkdown(result: Any): String? {
             append('\n')
         }
         if (program.totalCalls > program.calls.size) append("- … ").append(program.totalCalls - program.calls.size).append(" more\n")
+        append(fence("Output", "text", program.output, TRACE_OUTPUT_CHARS))
+        append(fence("Returned", "json", program.returned?.toPrettyString().orEmpty(), TRACE_OUTPUT_CHARS))
+        append(fence("Program", "js", program.code, TRACE_CODE_CHARS))
         append("\nprogram ").append(program.stage).append(": ").append(program.totalCalls).append(" call(s), ")
             .append(program.failedCalls).append(" failed, ").append(program.elapsedMs).append(" ms")
         if (program.message.isNotBlank()) append(" — ").append(program.message.take(200))
-    }
+    })
 }
+
+/** How much of a program's output, returned value and code its trace keeps; the tool I/O log has all of it. */
+private const val TRACE_OUTPUT_CHARS = 3_000
+private const val TRACE_CODE_CHARS = 6_000

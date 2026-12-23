@@ -613,7 +613,8 @@ and a box-authored tool by its own name or the name the model sees,
 name with every character other than letters, digits, `_` and `-` turned into `_`,
 because the model providers accept no others, so two tools whose names would meet
 that way (`house.check` and `house_check`) cannot both be registered. In the panel,
-a program's line opens to show each call it made and how long it took.
+a program's line says what the program was for, and opens to show each call it made
+and how long it took, what it returned, and its code.
 
 A call that fails stops the program. If a tool could not run, or its result says
 `success: false` or `error: true`, the call throws a `ToolFailure` whose `result` is

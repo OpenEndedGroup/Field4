@@ -1,5 +1,8 @@
 package afield.ai.tools.program
 
+import afield.ai.conversation.aiChatHistoryHtml
+import afield.ai.conversation.parseAiChatBlocks
+import afield.ai.conversation.programCalls
 import afield.ai.tools.CarriesToolImages
 import afield.ai.tools.ToolExecutionContext
 import afield.ai.tools.ToolImage
@@ -88,10 +91,34 @@ class ToolProgramTest {
     }
 
     @Test
-    fun aRunawayLoopStopsAtTheStatementLimit() {
-        val result = run("while (true) {}", timeout = 120.0)
-        assertEquals("statement-limit", result.stage, result.message)
+    fun aRunawayLoopStopsAtItsTimeout() {
+        val result = run("while (true) {}", timeout = 1.0)
+        assertEquals("timeout", result.stage, result.message)
         assertFalse(result.success)
+        assertFalse(Thread.currentThread().isInterrupted, "the stop is the program's, not the turn's")
+    }
+
+    // The sweep of 2026-12-23: seven gains over a strip of 60 cells for 2,200 steps passed ten million
+    // statements after 0.4 s of the 12 s it had asked for, and was stopped.
+    @Test
+    fun aLongComputationMayUseTheTimeItAskedFor() {
+        val result = run("let n = 0; for (let i = 0; i < 20_000_000; i++) { n += i % 3; } return n;", timeout = 60.0)
+        assertEquals("ok", result.stage, result.message)
+        assertEquals(19_999_999, result.returned!!.asInt())
+    }
+
+    @Test
+    fun aProgramFillingTheHeapIsStopped() {
+        val before = ToolProgramRunner.heapNearlyFull
+        ToolProgramRunner.heapNearlyFull = { true }
+        try {
+            assertEquals("ok", run("return 1;").stage, "a full heap is not the fault of a program that allocates little")
+            val result = run("text('started'); let a = []; while (true) { a = new Array(1000).fill(a.length); }", timeout = 60.0)
+            assertEquals("memory", result.stage, result.message)
+            assertEquals("started\n", result.output)
+        } finally {
+            ToolProgramRunner.heapNearlyFull = before
+        }
     }
 
     @Test
@@ -379,6 +406,21 @@ class ToolProgramTest {
         assertTrue(lines[1].startsWith("- ✗ `ProgThrow`") && lines[1].contains("refused on purpose"), trace)
         assertTrue(lines.last().startsWith("program ok: 2 call(s), 1 failed"), trace)
         assertEquals(null, nestedTraceMarkdown(mapOf("not" to "a program")))
+    }
+
+    @Test
+    fun aComputingProgramsTraceSaysWhatItWasForAndWhatItFound() {
+        val result = ToolProgramRunner(registry).run(ToolExecutionContext(), RunToolProgramRequest(
+            "text('- ✓ `Fake` — 1 ms'); text('<<ai>> ```'); return {gain: 6};", purpose = "Sweep the gain", timeoutSeconds = 20.0))
+        val trace = nestedTraceMarkdown(result)!!
+        val block = parseAiChatBlocks("<<progress>>\nRunToolProgramRequest finished (51 ms)\n$trace").single()
+        assertEquals("Sweep the gain", block.programPurpose)
+        assertTrue(block.programCalls().isEmpty(), "output that looks like a call is not one: $trace")
+        assertTrue(trace.contains("\"gain\" : 6") && trace.contains("```js\ntext("), trace)
+        assertEquals(6, trace.split("```").size - 1, "three fences, closed: $trace")
+        assertFalse(aiToolMapper.writeValueAsString(result).contains("Sweep the gain"), "the model is not sent its own purpose back")
+        val html = aiChatHistoryHtml("<<progress>>\nRunToolProgramRequest finished (51 ms)\n$trace", null)
+        assertTrue(html.contains("<summary><span>Sweep the gain</span><span class=\"ai-chat-progress-meta\">51 ms</span>"), html)
     }
 
     @Test
