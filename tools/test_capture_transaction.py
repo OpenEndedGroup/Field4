@@ -201,6 +201,9 @@ class RunnerCaptureTransactionTests(unittest.TestCase):
         state.runner_mode, state.runner_source_digest = "always", "fixture"
         state.cache, state.cache_metadata, state.dirty = {}, {}, False
         state.source_refs_digest = Mock(return_value="fixture")
+        state.setup_refs = Mock(return_value=("", ""))
+        # A folder that is not a git checkout: edited_since_capture finds no edits and adopts.
+        state.source_refs_mode, state.source_symbol_index, state._branch_edits = "direct", {}, None
         state.screenshots_run = state.videos_run = state.audio_run = state.ui_drives_run = 0
         state.cache_hits = state.assets_reused = 0
         state.captures_started = 0
