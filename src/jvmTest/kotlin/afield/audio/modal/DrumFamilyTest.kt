@@ -180,28 +180,6 @@ class DrumFamilyTest {
         }
     }
 
-    @Test
-    fun guardTable() {
-        for (n in listOf(9, 13)) for (g in listOf(0, 4, 8)) {
-            val f = DrumFamily(-0.3..0.3, -0.3..0.3, n, n, count = 12, guard = g) { u, v -> PolarShape.of(u, v) }
-            val r = java.util.Random(4); val all = ArrayList<Double>()
-            repeat(100) {
-                val u = r.nextDouble() * 0.6 - 0.3; val v = r.nextDouble() * 0.6 - 0.3
-                val a = f.at(u, v).lambda; val e = f.exact(u, v).lambda
-                for (k in 0 until 12) all += cents(a[k], e[k])
-            }
-            all.sort(); println("X samples $n guard $g median ${all[600]} p95 ${all[1140]} max ${all.last()}")
-        }
-        val t1 = System.nanoTime(); repeat(500) { square.at(0.1 + it * 1e-4, 0.05) }
-        println("X query ms ${(System.nanoTime() - t1) / 5e8}")
-        val t2 = System.nanoTime(); repeat(20) { square.exact(0.1 + it * 1e-4, 0.05) }
-        println("X exact ms ${(System.nanoTime() - t2) / 2e7}")
-        for ((u, v) in listOf(0.2 to 0.2, -0.27 to 0.13, 0.3 to 0.3)) {
-            val e = square.exact(u, v).lambda; val fine = polarDrumMesh(0.04) { PolarShape.of(u, v).radius(it) }.modes(12).lambda
-            println("X mesh ($u,$v) " + (0 until 12).joinToString(" ") { "%.1f".format(cents(e[it], fine[it])) })
-        }
-    }
-
     companion object {
         private const val SR = 48_000f
         private const val BLOCK = 256

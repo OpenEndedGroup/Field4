@@ -977,14 +977,15 @@ set and solves the small problem that is left, twenty rows instead of several hu
 
 `count` is how many modes you want and `guard` how many extra to carry. Interpolation is worst where
 a mode enters or leaves the top of the set, and the guards keep that away from the modes you
-hear. For the ovals above, sampled 13 × 13, these are the errors in pitch of the lowest twelve modes over
-a hundred random shapes, against full solves on the same mesh:
+asked for. For the ovals above, these are the worst errors in pitch among the lowest twelve modes of a
+hundred random shapes, against full solves on the same mesh:
 
-| guard modes | median | 95% within | worst |
+| samples | no guards | 4 guards | 8 guards |
 | --- | --- | --- | --- |
-| 0 | 0.001 cents | 0.3 cents | 92 cents |
-| 4 | 0.001 cents | 0.1 cents | 2 cents |
-| 8 | 0.002 cents | 0.2 cents | 3 cents |
+| 9 × 9 | 148 cents | 29 cents | 6 cents |
+| 13 × 13 | 92 cents | 1 cent | 3 cents |
+
+Such misses are rare: at 13 × 13, 95% of the pitches are within a third of a cent with any of the three.
 
 When the shape changes, `ModalDrum` works out how much of each old mode is in each new one and moves
 the ringing oscillators across in those proportions, so the head's motion carries on unbroken. It is
