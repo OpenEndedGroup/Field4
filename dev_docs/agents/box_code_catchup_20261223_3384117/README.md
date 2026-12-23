@@ -95,4 +95,4 @@ The initial site-rendering attempt was interrupted by the tool-session reset.
 A full rebuild installed the site, but the link gate caught two missing
 method anchors in the generated `ControlGroupBuilder` table. The method links
 now use the exact published source-mirror locations of the grouped slider and
-XY-pad methods. The final site build is queued for a machine load slot.
+XY-pad methods. The final site build passed the rendered link gate. I also resolved all four links from the emitted index page to their actual HTML targets, including the exact grouped methods. The registered theme 404 gap was the only remaining missing fragment.
