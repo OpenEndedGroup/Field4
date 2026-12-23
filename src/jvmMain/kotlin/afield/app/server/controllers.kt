@@ -7,6 +7,7 @@ import afield.app.protocol.ControllerControl
 import afield.app.protocol.ControllerControlsResponse
 import afield.app.protocol.ControllerSelectionState
 import afield.ui.output.controllerControlsForBox
+import afield.ui.output.deliverControlCallback
 import afield.ui.visualization.encodeArrayControlValues
 import afield.ui.visualization.getArrayCallback
 import afield.ui.output.getButtonCallback
@@ -35,10 +36,6 @@ import io.ktor.server.routing.route
 import io.ktor.server.websocket.webSocket
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -71,7 +68,6 @@ private data class ControllerSelectionRecord(
 
 private val controllerSelections = ConcurrentHashMap<String, ControllerSelectionRecord>()
 private val controllerOutputAreas = ConcurrentHashMap<String, ConcurrentHashMap<String, ConcurrentHashMap<String, ControllerOutputArea>>>()
-private val controllerCallbackScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 private val controllerClientCounts = ConcurrentHashMap<String, AtomicInteger>()
 
 @Serializable
@@ -563,8 +559,9 @@ private fun updateControllerColor(input: ControllerInput, targetDocument: String
     }
 }
 
+/** In the box's lane with the desktop's own controls, so a phone's release never runs before its press ([deliverControlCallback]). */
 private fun launchControllerCallback(kind: String, controlId: String, callback: () -> Unit) {
-    controllerCallbackScope.launch {
+    deliverControlCallback(controlId, edge = kind == "button", kind = if (kind == "array") kind else "") {
         runCatching { callback() }
             .onFailure { throwable ->
                 lprintln("error,controllers", "Error in $kind controller callback for $controlId: ${throwable.message}")
