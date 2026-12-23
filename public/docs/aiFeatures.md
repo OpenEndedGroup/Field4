@@ -317,7 +317,8 @@ when sharing a document. Inspecting an earlier context does not rerun tools or r
 
 You can paste images into the chat input. Field sends those attachments with
 the next message, which is useful when the desired change is easier to point at
-than describe.
+than describe. OpenAI and Claude models both see them, as they do pictures in a message you send while
+AI4 is still working.
 
 Large pictures are reduced to 2048 pixels on their longer side before the model sees them, whether
 you pasted them or a tool captured them. Field keeps the original, and the model can ask for any part

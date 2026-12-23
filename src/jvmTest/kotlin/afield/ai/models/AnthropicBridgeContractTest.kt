@@ -2,6 +2,7 @@ package afield.ai.models
 
 import afield.ai.tools.Commentary
 
+import afield.ai.conversation.AiTurnInbox
 import afield.ai.conversation.ContextFragment
 import afield.ai.conversation.Stability
 import afield.ai.conversation.TurnContext
@@ -154,6 +155,50 @@ class AnthropicBridgeContractTest {
         // A response that was all thinking leaves no empty message behind, and a refusal says so.
         assertEquals(ANTHROPIC_REFUSAL_NOTICE, send("three").text)
         assertEquals(listOf("user", "assistant", "user", "assistant", "user", "user"), requests[3]["messages"].map { it["role"].asText() })
+    }
+
+    /**
+     * Pictures a person attaches go before their words, stay in the history for the next turn, and arrive with a
+     * message sent while the turn runs, after the tool results. One the API would refuse leaves a sentence instead.
+     */
+    @Test
+    fun attachedPicturesReachTheModelAndStayInTheConversation() = withServer { server, requests, bridge ->
+        server.createContext("/v1/messages") { exchange ->
+            requests.add(mapper.readTree(exchange.requestBody))
+            val body = if (requests.size == 1) message("msg_1", "tool_use",
+                """[{"type":"tool_use","id":"toolu_1","name":"Commentary","input":{"text":"working"}}]""")
+            else text("msg_${requests.size}", "Seen.")
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.sendResponseHeaders(200, body.toByteArray().size.toLong())
+            exchange.responseBody.use { it.write(body.toByteArray()) }
+        }
+        fun tc(words: String) = TurnContext(listOf(ContextFragment("output", "VOLATILE-$words", stability = Stability.VOLATILE)), words)
+        fun types(message: JsonNode) = message["content"].map { it["type"].asText() }
+        val large = "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(java.io.ByteArrayOutputStream().also {
+            javax.imageio.ImageIO.write(java.awt.image.BufferedImage(3000, 1500, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", it)
+        }.toByteArray())
+        val inbox = AiTurnInbox()
+        assertTrue(inbox.offer(AiTurnInbox.Pending("like this", "like this", listOf(large))))
+        val state = bridge.startThread("pictures", "")
+
+        bridge.send(state, "What is this?", ctx = ToolExecutionContext(inbox = inbox), turnContext = tc("What is this?"),
+            imageDataUrls = listOf("data:image/png;base64,cGFzdGVk", "data:image/svg+xml;base64,PHN2Zy8+"))
+        val asked = requests[0]["messages"].single()
+        assertEquals(listOf("image", "text", "text"), types(asked))
+        assertEquals("cGFzdGVk", asked["content"][0]["source"]["data"].asText())
+        assertEquals("image/png", asked["content"][0]["source"]["media_type"].asText())
+        assertTrue("picture 2 of 2 could not be sent" in asked["content"][1]["text"].asText())
+        assertTrue("What is this?" in asked["content"][2]["text"].asText())
+
+        val meanwhile = requests[1]["messages"].last()
+        assertEquals(listOf("tool_result", "image", "text"), types(meanwhile))
+        val words = meanwhile["content"][2]["text"].asText()
+        assertTrue("like this" in words && "Shown at 2048 x 1024, reduced from 3000 x 1500" in words, words)
+
+        bridge.send(state, "And now?", turnContext = tc("And now?"))
+        val kept = requests[2]["messages"][0]
+        assertEquals("cGFzdGVk", kept["content"][0]["source"]["data"].asText())
+        assertFalse("VOLATILE" in kept.toString(), "only the turn's volatile text goes")
     }
 
     /** Thinking counts toward `max_tokens`, so models that think by default get room for it beside the reply. */

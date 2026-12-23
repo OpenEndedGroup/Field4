@@ -81,7 +81,7 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * v1 runs the loop non-streaming and delivers assistant text through `onTextDelta` at the end;
  * `onProgress` (tool use/finish, commentary) works live. True token streaming via
- * `client.messages().createStreaming(...)` and image/thinking support are follow-ups.
+ * `client.messages().createStreaming(...)` and control of thinking are follow-ups.
  */
 class AnthropicBridge(
     private var client: AnthropicClient = anthropicClientFromFieldConfig(),
@@ -156,9 +156,6 @@ class AnthropicBridge(
         val t0 = System.nanoTime()
         val requestTokens = anthropicRequestTokens(model, maxOutputTokens)
         ctx.inbox?.checkStopped()
-        if (imageDataUrls.isNotEmpty()) {
-            warn("imageDataUrls (${imageDataUrls.size}) ignored — image input is a v1 follow-up for the Anthropic bridge.")
-        }
         if (vectorStoreIds.isNotEmpty()) {
             warn("vectorStoreIds ignored — Anthropic has no hosted file_search; wire retrieval as a tool instead.")
         }
@@ -195,14 +192,13 @@ class AnthropicBridge(
         }
         // After a suspended turn, its last round's tool results open this turn's message, ahead of the prompt.
         val suspendedResults = state.suspendedRound?.outputs.orEmpty()
-        fun turnMessage(text: String): MessageParam = if (suspendedResults.isEmpty()) userText(text) else
+        val pictures = attachedImageBlocks(imageDataUrls, ::warn)
+        fun turnMessage(text: String): MessageParam = if (suspendedResults.isEmpty() && pictures.isEmpty()) userText(text) else
             MessageParam.builder().role(MessageParam.Role.USER).contentOfBlockParams(
                 suspendedResults.map { ContentBlockParam.ofToolResult(toolResultBlock(it.callId, it.outputJson, it.isError, it.outputJson, ::warn)) } +
-                    ContentBlockParam.ofText(TextBlockParam.builder().text(text).build())).build()
+                    pictures + ContentBlockParam.ofText(TextBlockParam.builder().text(text).build())).build()
         ctx.inbox?.journal?.context(turnContext, if (tc != null) "system+prefix" else "inline",
-            if (volatilePrefix.isEmpty()) inputText else "$volatilePrefix\n\n$inputText", emptyList())
-        if (imageDataUrls.isNotEmpty()) ctx.inbox?.journal?.event("context.images-omitted", mapOf(
-            "count" to imageDataUrls.size.toString(), "reason" to "This bridge does not send user image attachments."))
+            if (volatilePrefix.isEmpty()) inputText else "$volatilePrefix\n\n$inputText", imageDataUrls)
         val turnMessageIndex = messages.size
         messages += turnMessage(if (volatilePrefix.isEmpty()) inputText else "$volatilePrefix\n\n$inputText")
         // In the history now, so a retry after a failed request does not send the results twice.
@@ -399,11 +395,12 @@ class AnthropicBridge(
             if (suspension != null) break
 
             // What the person wrote while this round ran (AiTurnInbox): a text block after the tool results,
-            // which must come first in the message. Their images are dropped, as a turn's own are here.
+            // which must come first in the message, and their pictures.
             callCtx.inbox?.drainForModel()?.takeIf { it.isNotEmpty() }?.let { taken ->
-                val text = AiTurnInbox.modelText(taken)
+                val images = AiTurnInbox.modelImages(taken)
+                val text = AiTurnInbox.modelText(taken, images)
+                resultBlocks += attachedImageBlocks(images, ::warn)
                 resultBlocks += ContentBlockParam.ofText(TextBlockParam.builder().text(text).build())
-                if (taken.any { it.images.isNotEmpty() }) warn("images sent while the turn ran are ignored by the Anthropic bridge.")
                 info("user interjection: ${taken.size} message(s), ${text.length} chars")
                 toolIo("user_interjection", mapOf("round" to (rounds + 1), "messages" to taken.size, "text" to text))
             }
@@ -734,35 +731,46 @@ internal fun toolResultBlock(
     blocks += ToolResultBlockParam.Content.Block.ofText(TextBlockParam.builder().text(resultJson).build())
 
     for (image in carried) {
-        val decoded = decodeDataUrl(image.dataUrl)
-        if (decoded == null) {
-            onOversize("dropped a tool image: not a base64 data URL this bridge can send")
-            continue
-        }
-        val (mediaType, data) = decoded
-        if (data.length > ANTHROPIC_MAX_IMAGE_BASE64_CHARS) {
-            onOversize(
-                "dropped a tool image: ${data.length} base64 chars exceeds the " +
-                    "$ANTHROPIC_MAX_IMAGE_BASE64_CHARS limit; the text result was still sent"
-            )
-            continue
-        }
+        val block = imageBlock(image.dataUrl) { onOversize("dropped a tool image: $it; the text result was still sent") } ?: continue
         if (image.caption.isNotBlank()) {
             blocks += ToolResultBlockParam.Content.Block.ofText(
                 TextBlockParam.builder().text(image.caption).build()
             )
         }
-        blocks += ToolResultBlockParam.Content.Block.ofImage(
-            ImageBlockParam.builder()
-                .source(Base64ImageSource.builder().mediaType(mediaType).data(data).build())
-                .build()
-        )
+        blocks += ToolResultBlockParam.Content.Block.ofImage(block)
     }
 
     // Every image was rejected, so there is nothing a block list buys over the plain string.
     if (blocks.size == 1) return builder.content(resultJson).build()
     return builder.contentOfBlocks(blocks).build()
 }
+
+/** [dataUrl] as an image block, or null, with the reason given to [onDrop], for one the Messages API would refuse. */
+private fun imageBlock(dataUrl: String, onDrop: (String) -> Unit): ImageBlockParam? {
+    val (mediaType, data) = decodeDataUrl(dataUrl) ?: run {
+        onDrop("not a base64 data URL this bridge can send (PNG, JPEG, GIF or WebP)")
+        return null
+    }
+    if (data.length > ANTHROPIC_MAX_IMAGE_BASE64_CHARS) {
+        onDrop("${data.length} base64 chars exceeds the $ANTHROPIC_MAX_IMAGE_BASE64_CHARS limit")
+        return null
+    }
+    return ImageBlockParam.builder().source(Base64ImageSource.builder().mediaType(mediaType).data(data).build()).build()
+}
+
+/**
+ * The pictures a person attached, as blocks to put before their words. One that cannot be sent leaves a sentence in
+ * its place, so the model says it did not see the picture instead of guessing at it.
+ */
+internal fun attachedImageBlocks(dataUrls: List<String>, onDrop: (String) -> Unit = {}): List<ContentBlockParam> =
+    dataUrls.mapIndexed { i, url ->
+        var reason = ""
+        imageBlock(url) { reason = it }?.let(ContentBlockParam::ofImage) ?: run {
+            onDrop("dropped attached picture ${i + 1} of ${dataUrls.size}: $reason")
+            ContentBlockParam.ofText(TextBlockParam.builder()
+                .text("[Attached picture ${i + 1} of ${dataUrls.size} could not be sent to you: $reason.]").build())
+        }
+    }
 
 /**
  * Split a `data:image/png;base64,…` URL into the media type the API wants and the payload.

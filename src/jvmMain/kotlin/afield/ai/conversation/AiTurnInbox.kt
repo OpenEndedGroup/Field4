@@ -118,11 +118,16 @@ class AiTurnInbox(val journal: AiRunJournal? = null) {
     }
 
     companion object {
+        /** The pictures of [messages], sized for a model as a turn's own attachments are. */
+        fun modelImages(messages: List<Pending>): List<String> =
+            messages.flatMap { it.images }.map(afield.ai.tools.ImageOriginals::fit)
+
         /**
          * The user message a bridge sends for [messages]. The model is told when they were written, because
          * a message that arrives between tool calls otherwise reads as if it preceded the work already done.
+         * [images] are the pictures sent with it ([modelImages]); the text says how to see one that was reduced in full.
          */
-        fun modelText(messages: List<Pending>): String = buildString {
+        fun modelText(messages: List<Pending>, images: List<String> = emptyList()): String = buildString {
             val (field, person) = messages.partition { it.fromField }
             if (person.isNotEmpty()) {
                 append("[The user sent ")
@@ -137,6 +142,7 @@ class AiTurnInbox(val journal: AiRunJournal? = null) {
                 append("finished. Take their outcome into account from here on.]\n\n")
                 append(field.joinToString("\n\n") { it.forModel.trim() })
             }
+            afield.ai.tools.attachedImagesNote(images).takeIf { it.isNotEmpty() }?.let { append("\n\n").append(it) }
         }
 
         /** Several undelivered messages, as the one request their follow-up turn sends. */
