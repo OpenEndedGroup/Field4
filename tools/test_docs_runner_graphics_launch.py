@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "public"))
 
 import docs_hooks  # noqa: E402
+import field_backdoor  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS_ROOT = REPO_ROOT / "public" / "docs"
@@ -39,8 +40,9 @@ class _Options:
     couple this test to every unrelated field added to it later.
     """
 
-    def __init__(self, timeout: float):
+    def __init__(self, timeout: float, graphics_context: bool = True):
         self.timeout = timeout
+        self.graphics_context = graphics_context
 
 
 class GraphicsLaunchTimeoutTests(unittest.TestCase):
@@ -76,6 +78,25 @@ class GraphicsLaunchTimeoutTests(unittest.TestCase):
         self.assertEqual(docs_hooks.GRAPHICS_LAUNCH_TIMEOUT_FLOOR_SECONDS, 90.0)
         page = (DOCS_ROOT / "puppet_browser.md").read_text()
         self.assertIn('timeout="90"', page)
+
+
+class CaptureProcessBudgetTests(unittest.TestCase):
+    """The outer limit must leave room for the floors inside it, or they never bind."""
+
+    def test_a_tight_graphics_fence_outlives_its_renderer_launch(self):
+        options = _Options(10.0)
+        outer = docs_hooks.runner_subprocess_timeout(options=options, is_video=False)
+        self.assertGreater(outer, docs_hooks.graphics_launch_timeout(options))
+
+    def test_a_tight_plain_fence_outlives_its_browser_attach(self):
+        outer = docs_hooks.runner_subprocess_timeout(options=_Options(10.0, graphics_context=False), is_video=False)
+        self.assertGreater(outer, field_backdoor.PLAYWRIGHT_ATTACH_FLOOR)
+
+    def test_the_runner_and_the_backdoor_agree_on_the_attach_floor(self):
+        self.assertEqual(docs_hooks.PLAYWRIGHT_ATTACH_FLOOR_SEC, field_backdoor.PLAYWRIGHT_ATTACH_FLOOR)
+
+    def test_a_short_caller_timeout_does_not_shorten_the_attach(self):
+        self.assertGreaterEqual(field_backdoor.playwright_attach_budget(10.0, 10.0), field_backdoor.PLAYWRIGHT_ATTACH_FLOOR)
 
 
 class GraphicsCorpusBudgetTests(unittest.TestCase):

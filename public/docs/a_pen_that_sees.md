@@ -154,10 +154,11 @@ Two numbers say what sight adds. *Following* is the share of a pen's points that
 within 8 pixels, `following(line)`; *joins* is the share of its strokes that end on ink,
 `joins(line)`. Each is averaged over twenty seeds, from the primers above.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/a_pen_that_sees/measures.png" embed=true alt="A table with columns seeing and blind. Michaux beside a line, following: 0.86 seeing, 0.59 blind. Cracks in an outline, joins: 0.85 seeing, 0.19 blind"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/a_pen_that_sees/measures.png" timeout="180" embed=true alt="A table with columns seeing and blind. Michaux beside a line, following: 0.86 seeing, 0.59 blind. Cracks in an outline, joins: 0.85 seeing, 0.19 blind"}
 :::static
 import afield.ai.learning.pen.*
 
+watchdog = 120 // eighty drawings take about twenty seconds, longer on a busy machine
 val yours = fline {
     breakNext()
     for (i in 0..120) {

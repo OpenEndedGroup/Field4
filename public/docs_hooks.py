@@ -100,9 +100,9 @@ SCRIPT_VERSION = 18
 #
 # 20.0 keeps the fail-fast property this file cares about (a genuine hang is killed in ~30s, not
 # 180s) while leaving ~2x headroom over the worst measured capture. It is deliberately not derived
-# from the child's Playwright attach budget: `playwright_attach_budget` honours the caller's timeout
-# once the browser is warm, so the two are consistent, and the remaining question is only how much
-# non-command overhead a capture is allowed.
+# from the child's Playwright attach budget: `runner_subprocess_timeout` adds the grace on top of
+# that floor and the renderer launch's, so the remaining question is only how much non-command
+# overhead a capture is allowed.
 RUNNER_SUBPROCESS_GRACE_SEC = float(os.environ.get("FIELD_DOCS_SUBPROCESS_GRACE", "20"))
 # Frame-synchronous video is intentionally allowed to run slower than playback. Budget aggregate
 # wall time from frame count, not media seconds: sustained GPU/CI load may make one exact browser
@@ -121,6 +121,9 @@ SERVER_START_DEADLINE_SEC = float(os.environ.get(SERVER_START_TIMEOUT_ENV, "120"
 # at ~50s during a legitimate first-time browser download.
 PLAYWRIGHT_READY_MARKER = Path(__file__).resolve().parent.parent / ".field-backdoor" / "playwright-ready"
 PLAYWRIGHT_FIRST_RUN_HEADROOM_SEC = float(os.environ.get("AFIELD_PLAYWRIGHT_ATTACH_TIMEOUT", "180"))
+# The child's own floor for attaching a browser that is already installed (PLAYWRIGHT_ATTACH_FLOOR
+# in tools/field_backdoor.py).
+PLAYWRIGHT_ATTACH_FLOOR_SEC = 45.0
 # Opt-in warm-session capture path: reuse ONE persistent field_session daemon
 # (JVM + WebSocket + Playwright page attached once) across non-graphics captures
 # instead of spawning a fresh field_backdoor.py process per capture. Measured
@@ -5724,7 +5727,16 @@ def code_with_macro_digest(*, code: str, options: RunnerOptions, repo_root: Path
 
 
 def runner_subprocess_timeout(*, options: RunnerOptions, is_video: bool) -> float:
+    """The limit on one capture's whole process, outside every budget used inside it.
+
+    The browser attach and the renderer launch have floors of their own, above a tight fence's
+    `timeout`. This has to allow for them: with only the fence's 10s plus the grace,
+    `afield_four_graphics.md` was killed at 30s, well inside the 90s its renderer was promised.
+    """
     base = video_capture_timeout(options) if is_video else options.timeout
+    base = max(base, PLAYWRIGHT_ATTACH_FLOOR_SEC)
+    if options.graphics_context:
+        base = max(base, graphics_launch_timeout(options))
     budget = base + RUNNER_SUBPROCESS_GRACE_SEC
     if not PLAYWRIGHT_READY_MARKER.exists():
         budget = max(budget, PLAYWRIGHT_FIRST_RUN_HEADROOM_SEC + RUNNER_SUBPROCESS_GRACE_SEC)
