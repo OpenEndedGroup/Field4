@@ -690,6 +690,10 @@ object DemoTranscriptExecSmokeTest {
         // mesh_examples.md's "Points on a surface": SurfacePoints relaxed on two tori and a SolidSL
         // part, drawn through three { lines(...) } and showChart. CPU only.
         "implicit_surface_points",
+        // mesh_examples.md's "Even triangles with remesh" and stipple_transport.md's drawn shape: remesh on a
+        // marched and a Manifold mesh, points on a mesh and in two letters, drawn through three and
+        // lines(). CPU only.
+        "points_on_any_surface",
         // eigendrum.md's starting point: FEM drum modes (afield.audio.modal) drawn through lines()
         // and played through WAV players; the drawing box falls back to a polar curve. CPU only.
         "eigendrum",

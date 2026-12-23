@@ -10,6 +10,8 @@ tangent, and can name mirror walls.
 | --- | --- | --- | --- |
 | `SurfacePoints` | Newton steps onto the field's zero set, inside the bounds; normal = gradient | area-weighted triangles of a marching-cubes mesh | adaptive (support measure) |
 | `PlanePoints` | clamp to the rectangle; normal `+z`; the four edges are mirrors | stratified over a 128-wide grid, weighted `1/h²` | adaptive |
+| `SurfacePoints(mesh, spacing)` | `MeshSurface` (`mesh_surface.kt`): nearest point through a `MeshBvh`; crease-aware interpolated normal; open borders are mirrors | area-weighted triangles of the mesh, refined | adaptive |
+| `PlanePoints(shape, spacing)` | `PlaneRegion`: the outline resolved under its fill rule (`java.awt.geom.Area`), points outside go to its nearest edge; the edges are mirrors | the same grid, weighted by how much of each cell is inside | adaptive |
 | `Stippler` | — (not on the core) | Hilbert-curve stratified | fixed |
 
 ## Why Stippler is not on the core
@@ -52,6 +54,21 @@ away are missed, and their kernel weight is small. In `PointRelaxationTest`, few
 - Torus (h = 0.06) to a rounded SolidSL cube with `initialCount` and `adaptEvery = 0`: 2996 → 2996,
   so no projection dropped a point; `matchPointsExact` mean squared move 0.149.
 
+## Meshes and drawn shapes (2026-12-22, SurfacePointsTest and PointRelaxationTest)
+
+| case | points | hex estimate | nearest/h mean | sd |
+| --- | --- | --- | --- | --- |
+| icosphere mesh | 1427 | 1449 | 0.922 | 3.2% |
+| torus mesh | 1790 | 1819 | 0.918 | 3.2% |
+| cube mesh | 1317 | 1357 | 0.885 | 7.9% |
+| open tube mesh | 499 | 507 | 0.909 | 4.5% |
+| ring (even-odd, one hole) | 867 | 881 | 0.905 | 4.5% |
+| the same two circles, non-zero | 1045 | 1065 | 0.913 | 3.9% |
+| five-pointed star | 416 | 424 | 0.871 | 16.6% |
+
+A sharp edge costs regularity (cube, star) but not count. The four tests that existed before print
+the same numbers as before.
+
 ## Traps
 
 - Insert/fuse changes at most 5% of the points per pass, for at most `maxAdaptPasses` (30)
@@ -59,3 +76,6 @@ away are missed, and their kernel weight is small. In `PointRelaxationTest`, few
   limit applies to `SurfacePoints` too (torus from 300 stops at 1187 of 1266).
 - `matchPointsExact` still needs equal counts. On a surface, `adaptEvery = 0` holds the count
   only if no projection fails. Take `min` of the two sizes to be safe.
+- In a star's tips there is no room for a point half a spacing from both walls, so a few points
+  (8 of 416) end up on the outline itself. None is beyond it.
+- On a mesh wall thinner than about a quarter of the spacing, a point can project to the other side.

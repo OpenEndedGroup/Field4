@@ -1,7 +1,8 @@
 # SurfacePoints — measurements and traps
 
 `src/jvmMain/kotlin/afield/geometry/mesh/surface_points.kt`; user docs in
-`public/docs/mesh_examples.md#points-on-a-surface`; test `SurfacePointsTest`.
+`public/docs/mesh_examples.md#points-on-a-surface`; test `SurfacePointsTest`. The mesh constructor is
+measured in [POINT_RELAXATION.md](POINT_RELAXATION.md), remeshing in [MESH_REMESH.md](MESH_REMESH.md).
 
 ## Method
 Tangent-plane repulsion, kernel `w(t) = (1 − t)²`, `t = r / (2 h_ij)`, `h_ij` the mean of the two
