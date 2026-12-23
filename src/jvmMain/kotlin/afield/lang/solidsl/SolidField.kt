@@ -197,6 +197,59 @@ private fun visitProfile(p: Profile, out: MutableList<String>) {
     }
 }
 
+/**
+ * A number no difference quotient of this shape's field exceeds, read off the tree, or null when none
+ * can be proved.
+ *
+ * With `L` in hand a marcher standing where the field reads `d > 0` can move `d / L` in any direction
+ * without crossing the surface. Primitives, booleans, blends, offsets, shells and scales all give 1:
+ * a pointwise `min` or `max` changes no slope, and the smooth blends are weighted averages of their
+ * children's gradients. A `Gyroid` gives `√3 · scale`. A twisted or tapered `Extrude` steepens
+ * without limit away from its axis, and a `Repeat` can jump at a cell wall, so both give null.
+ */
+fun SolidExpr.lipschitz(): Double? {
+    fun all(children: List<SolidExpr>): Double? =
+        children.map { it.lipschitz() ?: return null }.maxOrNull() ?: 0.0
+    return when (this) {
+        is SolidExpr.Sphere, is SolidExpr.Cuboid, is SolidExpr.Cylinder -> 1.0
+        SolidExpr.Empty -> 0.0
+        is SolidExpr.Gyroid -> sqrt(3.0) * abs(scale)
+        is SolidExpr.Extrude -> if (twistDegrees != 0.0 || scaleTop != 1.0) null else profileLipschitz(profile)?.let { max(it, 1.0) }
+        is SolidExpr.Revolve -> profileLipschitz(profile)?.let { max(it, 1.0) }
+        is SolidExpr.Translate -> child.lipschitz()
+        is SolidExpr.Rotate -> child.lipschitz()
+        is SolidExpr.Mirror -> child.lipschitz()
+        is SolidExpr.Fold -> child.lipschitz()
+        is SolidExpr.Repeat -> null
+        is SolidExpr.Scale -> child.lipschitz()
+        is SolidExpr.Round -> child.lipschitz()
+        is SolidExpr.Shell -> child.lipschitz()
+        is SolidExpr.Union -> all(children)
+        is SolidExpr.Intersect -> all(children)
+        is SolidExpr.Difference -> all(children)
+        is SolidExpr.SmoothUnion -> all(listOf(a, b))
+        is SolidExpr.SmoothDifference -> all(listOf(a, b))
+    }
+}
+
+private fun profileLipschitz(p: Profile): Double? {
+    fun all(children: List<Profile>): Double? =
+        children.map { profileLipschitz(it) ?: return null }.maxOrNull() ?: 0.0
+    return when (p) {
+        is Profile.Circle, is Profile.Rect, is Profile.Polygon -> 1.0
+        Profile.Empty -> 0.0
+        is Profile.Offset -> profileLipschitz(p.child)
+        is Profile.Translate -> profileLipschitz(p.child)
+        is Profile.Rotate -> profileLipschitz(p.child)
+        is Profile.Fold -> profileLipschitz(p.child)
+        is Profile.Repeat -> null
+        is Profile.Scale -> profileLipschitz(p.child)
+        is Profile.Union -> all(p.children)
+        is Profile.Intersect -> all(p.children)
+        is Profile.Difference -> all(p.children)
+    }
+}
+
 // ==============================================================================================
 // The lowering itself
 // ==============================================================================================

@@ -1,0 +1,21 @@
+#version 460
+#extension GL_EXT_buffer_reference : require
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+//@COMMON
+
+// Samples this draw's noise at every grid node that a surface could be near.
+void main() {
+    ivec3 n = ivec3(gl_GlobalInvocationID);
+    if (any(greaterThan(n, pc.s.cells.xyz))) return;
+    vec3 p = pc.s.grid.xyz + vec3(n) * pc.s.grid.w;
+    float v = 0.0;
+    if (abs(sdSolid(p)) <= pc.s.noise.w) {
+        for (int i = 0; i < pc.s.cells.w; ++i) {
+            int w = 5 * i;
+            float angle = dot(vec3(pc.s.waves[w], pc.s.waves[w + 1], pc.s.waves[w + 2]), p);
+            v += pc.s.waves[w + 3] * cos(angle) + pc.s.waves[w + 4] * sin(angle);
+        }
+        v = clamp(v, -pc.s.noise.x, pc.s.noise.x);
+    }
+    pc.nodes.v[nodeIndex(n)] = v;
+}

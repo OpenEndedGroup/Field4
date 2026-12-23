@@ -1,0 +1,159 @@
+#version 460
+#extension GL_EXT_buffer_reference : require
+layout(local_size_x = 8, local_size_y = 8) in;
+//@COMMON
+
+const float PI = 3.141592653589793;
+const float MISS = -1.0;      // the ray leaves without meeting the solid
+const float EXHAUSTED = -2.0; // it ran out of steps first
+const int MAX_STEPS = 1024;
+
+// ---- random numbers for the path: unrelated to the noise draw, different for every pixel and sample
+uint state;
+float random() {
+    state = state * 747796405u + 2891336453u;
+    uint w = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return float(((w >> 22u) ^ w) >> 8u) / 16777216.0;
+}
+uint scramble(uint v) {
+    v = (v ^ 61u) ^ (v >> 16u);
+    v *= 9u;
+    v ^= v >> 4u;
+    v *= 0x27d4eb2du;
+    return v ^ (v >> 15u);
+}
+
+float noiseAt(vec3 p) {
+    vec3 u = clamp((p - pc.s.grid.xyz) / pc.s.grid.w, vec3(0.0), vec3(pc.s.cells.xyz));
+    ivec3 n = min(ivec3(u), pc.s.cells.xyz - 1);
+    vec3 f = u - vec3(n);
+    int i = nodeIndex(n);
+    int dy = pc.s.cells.x + 1;
+    int dz = dy * (pc.s.cells.y + 1);
+    vec4 low = vec4(pc.nodes.v[i], pc.nodes.v[i + 1], pc.nodes.v[i + dy], pc.nodes.v[i + dy + 1]);
+    vec4 high = vec4(pc.nodes.v[i + dz], pc.nodes.v[i + dz + 1], pc.nodes.v[i + dz + dy], pc.nodes.v[i + dz + dy + 1]);
+    vec4 q = mix(low, high, f.z);
+    vec2 r = mix(q.xy, q.zw, f.y);
+    return mix(r.x, r.y, f.x);
+}
+
+// Distance to the first surface along a ray, or MISS or EXHAUSTED. Every step is one that the
+// bounds prove clear: see RoughRealization.trace.
+float march(vec3 o, vec3 d, float hit) {
+    float h = pc.s.grid.w, reach = pc.s.noise.x, slope = pc.s.noise.y;
+    vec3 local = o - pc.s.grid.xyz;
+    vec3 size = vec3(pc.s.cells.xyz) * h;
+    vec3 inv = 1.0 / mix(d, vec3(1e-12), lessThan(abs(d), vec3(1e-12)));
+    vec3 a = -local * inv, b = (size - local) * inv;
+    vec3 near = min(a, b), far = max(a, b);
+    float t = max(0.0, max(near.x, max(near.y, near.z)));
+    float end = min(far.x, min(far.y, far.z));
+    float side = float(TILE) * h;
+    ivec3 last = pc.s.cells.xyz / TILE - 1;
+    vec3 ahead = vec3(greaterThan(inv, vec3(0.0)));
+    for (int i = 0; i < MAX_STEPS; ++i) {
+        if (t > end) return MISS;
+        vec3 p = o + d * t;
+        float m = sdSolid(p);
+        float clear = m - reach;
+        if (clear > 0.25 * h) { t += clear / slope; continue; }
+        vec3 q = (local + d * t) / side;
+        ivec3 tile = clamp(ivec3(floor(q)), ivec3(0), last);
+        vec3 walls = (vec3(tile) + ahead - q) * side * inv;
+        float exit = max(min(walls.x, min(walls.y, walls.z)), 0.0) + 1e-3 * h;
+        vec4 bound = pc.tiles.v[tileIndex(tile)];
+        float step = (m + bound.x) / slope;
+        if (step < exit) {
+            float f = m + noiseAt(p);
+            if (f < hit) return t;
+            step = max(step, f / (slope + bound.z));
+        }
+        t += min(step, exit);
+    }
+    return EXHAUSTED;
+}
+
+// The solid's gradient by differences, plus the gradient of the noise's own waves, so that shading
+// does not show the grid's cells.
+vec3 normalAt(vec3 p) {
+    float e = pc.s.grid.w * 0.05;
+    vec2 k = vec2(1.0, -1.0);
+    vec3 g = (k.xyy * sdSolid(p + k.xyy * e) + k.yyx * sdSolid(p + k.yyx * e) +
+              k.yxy * sdSolid(p + k.yxy * e) + k.xxx * sdSolid(p + k.xxx * e)) / (4.0 * e);
+    for (int i = 0; i < pc.s.cells.w; ++i) {
+        int w = 5 * i;
+        vec3 f = vec3(pc.s.waves[w], pc.s.waves[w + 1], pc.s.waves[w + 2]);
+        float angle = dot(f, p);
+        g += f * (pc.s.waves[w + 4] * cos(angle) - pc.s.waves[w + 3] * sin(angle));
+    }
+    return normalize(g);
+}
+
+vec3 sky(vec3 d) { return mix(pc.s.horizon.rgb, pc.s.zenith.rgb, smoothstep(0.0, 1.0, max(d.z, 0.0))); }
+
+void basis(vec3 n, out vec3 a, out vec3 b) {
+    a = normalize(abs(n.z) < 0.9 ? cross(n, vec3(0, 0, 1)) : cross(n, vec3(1, 0, 0)));
+    b = cross(n, a);
+}
+
+vec3 aroundSun() {
+    vec3 a, b;
+    basis(pc.s.sun.xyz, a, b);
+    float r = sqrt(random()) * pc.s.sun.w, phi = 2.0 * PI * random();
+    return normalize(pc.s.sun.xyz + r * (cos(phi) * a + sin(phi) * b));
+}
+
+vec3 cosineAround(vec3 n) {
+    vec3 a, b;
+    basis(n, a, b);
+    float u = random(), phi = 2.0 * PI * random(), r = sqrt(u);
+    return normalize(r * cos(phi) * a + r * sin(phi) * b + sqrt(max(1.0 - u, 0.0)) * n);
+}
+
+void main() {
+    ivec2 px = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(px, pc.s.image.xy))) return;
+    int index = px.y * pc.s.image.x + px.x;
+    state = scramble(uint(index)) ^ scramble(uint(pc.s.image.z) * 0x9e3779b9u + 7u);
+
+    // The first sample goes through the pixel's centre, so its hit distances can be compared.
+    vec2 jitter = pc.s.image.z == 0 ? vec2(0.5) : vec2(random(), random());
+    vec2 uv = ((vec2(px) + jitter) * 2.0 - vec2(pc.s.image.xy)) / float(pc.s.image.y);
+    vec3 o = pc.s.eye.xyz;
+    vec3 d = normalize(pc.s.forward.xyz + pc.s.right.xyz * uv.x - pc.s.up.xyz * uv.y);
+    float hit = pc.s.noise.z;
+    vec3 light = vec3(0.0), through = vec3(1.0);
+    float cover = 0.0;
+
+    for (int i = 0; i <= pc.s.image.w; ++i) {
+        float t = march(o, d, i == 0 ? hit : 0.5 * hit);
+        if (i == 0) pc.hits.v[index] = t;
+        bool ground = false;
+        if (pc.s.forward.w > 0.5 && d.z < -1e-6) {
+            float g = (pc.s.eye.w - o.z) / d.z;
+            if (g > 0.0 && (t < 0.0 || g < t)) { t = g; ground = true; }
+        }
+        if (t < 0.0) { light += through * sky(d); break; }
+        if (i == pc.s.image.w) break;
+        if (i == 0 && !ground) cover = 1.0;
+
+        vec3 p = o + d * t;
+        vec3 n = ground ? vec3(0, 0, 1) : normalAt(p);
+        if (ground) {
+            float fade = smoothstep(0.4, 1.0, length(p - pc.s.grid.xyz) / pc.s.horizon.w);
+            light += through * fade * pc.s.horizon.rgb;
+            through *= 1.0 - fade;
+            if (fade >= 1.0) break;
+        }
+        through *= ground ? pc.s.groundAlbedo.rgb : pc.s.albedo.rgb;
+        o = p + n * 4.0 * hit;
+        vec3 l = aroundSun();
+        float facing = dot(n, l);
+        if (facing > 0.0 && march(o, l, 0.5 * hit) == MISS) light += through * pc.s.sunColor.rgb * facing;
+        d = cosineAround(n);
+    }
+
+    vec4 value = vec4(light, cover);
+    float count = float(pc.s.image.z);
+    pc.image.v[index] = pc.s.image.z == 0 ? value : mix(pc.image.v[index], value, 1.0 / (count + 1.0));
+}
