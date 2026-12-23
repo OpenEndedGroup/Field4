@@ -21,6 +21,27 @@ Per-axis linear interpolation loses variance. For RBF noise with spacing h, aver
 variance kept is `((2 + exp(-h²/2ℓ²)) / 3)³`: standard deviation 0.94σ at 2 cells per length, 0.97σ at 3,
 0.99σ at 5.
 
+## Between one surface and the average
+
+`coherence` c: `noise = c·held(shared) + √(1−c²)·fresh(seed)`, two independent draws. Variance stays σ², and two
+surfaces with the same `shared` seed have correlation c² at a point (with `fineLengthScale` ℓ' the covariance is
+c²·k_ℓ + (1−c²)·k_ℓ'). c = 0 and c = 1 use exactly the waves of a plain draw, so both ends are the
+pictures from before there was a coherence. The sum is clamped and sampled, so `reach`, the band and the
+tile bounds need no change; the "held and fine" subject in `RoughSolidTest` runs through all of those tests.
+
+Tried on the knob, amplitude 0.03, length 0.09 and 0.12 (2026-12-23):
+
+- Same length scale, averaged: the lumps stay and lose focus. The blur is about σ√(1−c²) wide, so c has to be
+  close to 1 to look coherent: at 0.9 it is still 0.44σ. From about 0.97 one stone is clearly readable.
+- Fine length scale, averaged: almost the same picture; slightly flatter shading below c ≈ 0.9 and no visible
+  difference at 0.96 and above. Not worth a control for this use alone.
+- Fine length scale on one surface (`surfaces = 1`): the best of them, large lumps with a crisp weathered skin.
+  c then sets the skin's strength. This is what the demo opens on.
+- Not tried: letting the fresh part drift slowly in time.
+
+One draw of 128 waves at ℓ' = 0.025 showed parallel ripples. They did not move with the sun or with a finer grid, and
+other seeds had none: a single strong wave, repeated many times across the solid. 256 or 384 waves hide it.
+
 ## Why a grid and not the waves' own bound
 
 `PlaneWaveField.lipschitzBound` and the sum of amplitudes are hard bounds, but both grow as √N. The
@@ -52,9 +73,13 @@ field and G the tile's slope bound. It reports a hit at `f < h/100`.
 - GPU against CPU (320 × 240 rays, 96 cells, `compareWithCpu`, three scenes; the demo's third box):
   hit distances agree to 1e-7 in the median and 2.1e-4 at worst, on scenes about 2 across; no ray hit on one side only.
   Nodes agree to 1.2e-6. A node that lies exactly on the band's edge may be sampled by one side only.
-  In one of the three scenes 1 ray of 76,800 used up its 1024 steps.
+  A fourth scene with coherence 0.9 and two length scales agrees as well: nodes to 2.4e-7, 27,272 hits on both
+  sides and none on one, distances to 1.0e-4.
+  In one of the first three scenes 1 ray of 76,800 used up its 1024 steps.
 - Time per sample at 160 cells, amplitude 0.03, length 0.09, two bounces: at most 8.4 ms at 1024 × 640 (the
   display's refresh, so an upper bound) and 15.5 ms at 2048 × 1280, a new surface every sample.
+  A coherence between 0 and 1 doubles the waves. With 2 × 384 of them and 256 cells a new surface every sample
+  takes 47 ms at 2056 × 1262; one held surface is sampled once and does not pay for its nodes again.
 
 ## Not done
 

@@ -395,6 +395,26 @@ that face every way and shadow one another.
 // dev_docs/agents/transcripts/rough_solids.yaml, box "four length scales"
 ```
 
+`coherence` covers the range between those two rows. It is the part of the noise that every surface shares, from 0 for a new
+surface each frame to 1 for the same one. The lumps that are shared stay where they are, and only the rest
+is averaged. The amplitude stays the same at every setting. In the top row below, a coherence of
+0.9 gives a stone you would recognise, out of focus, and by 0.99 it is nearly sharp.
+
+The part that is not shared can have a `fineLengthScale` of its own. On a single surface, in the bottom
+row, that puts a fine skin on large lumps, and the coherence sets how strong the skin is:
+
+```diffstatic {data-lang=kotlin}
+tracer.surfaces = 1
+tracer.rough =
+    knob.rough(amplitude = 0.03, lengthScale = 0.12).copy(coherence = 0.99, fineLengthScale = 0.025, waves = 256)
+```
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/rough_coherence.png" capture="box" open-outputs="true" padding="20" embed=true hidden=true timeout="240" wait-output=true wait-output-kind="all" wait-output-contains="coherence finished" name="solid-rough-coherence" macro-file="../../dev_docs/agents/transcripts/rough_solids.yaml" capture-box="rough_coherence" alt="Two rows of four pictures of the same knob at coherences 0, 0.9, 0.97 and 0.99. Top row, averages: a featureless knob with soft edges, then one lumpy knob that comes steadily into focus. Bottom row, one surface with a fine skin: loose coral, then the same lumps as above under a crust that gets finer and flatter until it looks like weathered stone."}
+// dev_docs/agents/transcripts/rough_solids.yaml, box "four coherences"
+```
+
+In an average with a high coherence, a fine length scale makes no visible difference.
+
 ### Grains
 
 When the amplitude is well above the length scale, the noise is steep enough to cut pieces off the solid
@@ -452,7 +472,8 @@ can be missed.
 Some things are approximate, or left out:
 
 - One surface is a sum of 128 waves, which is close to a Gaussian process but not one. Its
-  variance and correlation are right on average over surfaces. `RoughSolid` takes `waves` if you want more.
+  variance and correlation are right on average over surfaces. `RoughSolid` takes `waves` if you want more. A fine skin
+  that looks combed in one direction is one strong wave showing through: raise `waves`, or change the tracer's `seed`.
 - The grid has to resolve the length scale. `tracer.cellsPerLength` says how many cells span it; below
   about 2, raise `resolution`.
 - The noise is limited to four standard deviations (`cutoff`).
