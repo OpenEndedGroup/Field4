@@ -425,6 +425,15 @@ See [Optimal transport](optimal_transport.md). Pure CPU.
 
 [Open →](offline.html?file=assets/agent_transcripts/optimal_transport_exact/metadata.edn)
 
+### walk_on_spheres_coupled
+
+**Random walks that merge.** Neighbouring walks that meet carry on as one, so the same number of steps
+buys more walks. The boxes compare coupled and independent solves, show one cluster merging, plot
+error against cost, and solve the heat equation with moving walls. See
+[Many points at once](walk_on_spheres.md#many-points-at-once-coupled-walks). Pure CPU.
+
+[Open →](offline.html?file=assets/agent_transcripts/walk_on_spheres_coupled/metadata.edn)
+
 ### one_point_relaxation
 
 **One relaxation for stipples and surface points.** Try `stipple` on a shaded sphere, then
@@ -6680,15 +6689,6 @@ few random walks per pixel into a float ping-pong target, and a box that shows t
 See [Walk on Spheres](walk_on_spheres.md#on-the-gpu).
 
 [Open →](offline.html?file=assets/agent_transcripts/walk_on_spheres_gpu/metadata.edn)
-
-### walk_on_spheres_coupled
-
-**Random walks that merge.** Neighbouring walks that meet carry on as one, so the same number of steps
-buys more walks. The boxes compare coupled and independent solves, show one cluster merging, plot
-error against cost, and solve the heat equation with moving walls. See
-[Many points at once](walk_on_spheres.md#many-points-at-once-coupled-walks). Pure CPU.
-
-[Open →](offline.html?file=assets/agent_transcripts/walk_on_spheres_coupled/metadata.edn)
 
 ### variable_width_strokes_gpu
 
