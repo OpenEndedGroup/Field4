@@ -258,7 +258,9 @@ Try drawing and deleting marks while the box runs. How a mark behaves depends on
 
 Stopping the box puts the whole drawing, and any box it moved, back where it was. To keep the settled pile, call `notation.freeze()` while the box is still running. You can do this from another box or by running that line as a fragment in the same box. `notation.restore()` puts everything back without stopping the box.
 
-`gravity()` takes `gravity` (in m/s², at 100 canvas units to the metre; try 2.0 for the Moon), `floor` (the y of the invisible floor), `bounce` (0 is dead, 1 is a superball), `friction`, `boxes = false` to leave boxes alone, and `restoreOnStop = false` to leave the drawing where it lands when the box stops. Every frame sends the whole drawing to each window, so a drawing of more than 150 marks is written every second frame (more than 300, every third, and so on); `every = n` sets that yourself. The bodies are [dyn4j](physics.md)'s, stepped once a frame on the main loop.
+`gravity()` takes `gravity` (in m/s², at 100 canvas units to the metre; try 2.0 for the Moon), `floor` (the y of the invisible floor), `bounce` (0 is dead, 1 is a superball), `friction`, `boxes = false` to leave boxes alone, and `restoreOnStop = false` to leave the drawing where it lands when the box stops. Every frame sends the whole drawing to each window, so a drawing of more than 150 marks is written every second frame (more than 300, every third, and so on); `every = n` sets that yourself. The bodies are dyn4j's, stepped once a frame on the main loop.
+
+To drop shapes your code makes, rather than marks in the drawing, see [Rigid bodies in the plane](physics.md#rigid-bodies-in-the-plane).
 
 ## A long tradition
 
