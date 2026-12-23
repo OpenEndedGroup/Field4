@@ -118,8 +118,13 @@ class SphereMap internal constructor(
      *
      * Angle is `(σ₁² + σ₂²) / 2σ₁σ₂` and area `(σ₁σ₂ + 1/σ₁σ₂) / 2`, for the map's two principal
      * stretches σ, as in Degener, Meseth and Klein's adjustable parameterization. Both are 1 at best.
+     * Weights well below 1 give the thinnest limbs most of the sphere, because what they lost under
+     * the angle term alone costs the most.
+     *
+     * @param iterations stop here if the energy is still falling. It usually settles well before.
+     *   A smaller number gives a map on the way there, itself one-to-one.
      */
-    fun spreadArea(areaWeight: Double, iterations: Int = 400): SphereMap {
+    fun spreadArea(areaWeight: Double, iterations: Int = 4000): SphereMap {
         require(areaWeight.isFinite() && areaWeight >= 0.0 && iterations >= 0)
         if (areaWeight == 0.0 || iterations == 0) return this
         check(flippedTriangles == 0) { "Area can only be spread over a map with no flipped triangles" }
