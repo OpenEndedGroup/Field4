@@ -6,6 +6,58 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 
 ## December 2026
 
+<!-- changelog: d14f3ea2a0..f0cb90e291 -->
+### Rough stone and sand in SolidSL
+
+*23 December 2026*
+
+- **Rough surfaces**: `rough` adds random noise to a solid, so its surface becomes clay, stone or
+  loose sand. `RoughSolidTracer` draws it on the GPU, as one surface or as the average of all of
+  them. [A rough surface](solid_notation.md#a-rough-surface).
+- Pictures you attach to an AI4 chat now reach Claude models.
+
+<!-- changelog: d586586952..aa5597529f -->
+### Going back to another branch of an AI4 chat
+
+*22–23 December 2026*
+
+- **Branches in any chat**: choose **Branches** in an AI4 chat's ☰ menu to see the conversation as
+  a graph, then **Continue from here** to carry on from any point. The branch you leave is kept.
+  [Going back](aiFeatures.md#going-back).
+- **Large pictures**: AI4 sees pictures at up to 2048 pixels on the longer side, and can crop
+  into the original at full resolution. [CropImageRequest](ai4_tools.md#tool-cropimagerequest).
+- Replies stream faster in long chats, the default Claude model is Opus 5.6, and AI Chat is
+  offered the first time you open the command palette from the canvas.
+
+<!-- changelog: ca5e6c0a6c..fc6daa442c -->
+### Sun shadows that follow the camera, and pictures in the terminal
+
+*22 December 2026*
+
+- **Crosslight Hull shadows**: a shadow map for the standard renderer that wraps the camera's
+  view in one hull, without the seams that cascaded shadow maps leave.
+  [Crosslight Hull shadows](fabricate_renderer.md#crosslight-hull-shadows).
+- **Pictures in the terminal**: Field's terminals show kitty, sixel and iTerm images, so tools
+  like `yazi` and `timg` work. [Pictures in the terminal](terminal.md#pictures-in-the-terminal).
+- **Morphing between two surfaces**: put the same number of points on two shapes and fly one to
+  the other. [Morphing between two surfaces](optimal_transport.md#morphing-between-two-surfaces).
+- A Mojo box now shows every slider it makes. [Mojo](mojo.md#drawing-and-sliders).
+
+<!-- changelog: dd9e08070e..8666f1d551 -->
+### Exact matching for large clouds, and drawings that fall
+
+*20–21 December 2026*
+
+- **Exact matching**: `matchPointsExact` pairs two point clouds at the least total squared
+  distance, and reports how far from the best its answer could be.
+  [Exact matching for large clouds](optimal_transport.md#exact-matching-for-large-clouds).
+- **Gravity in the drawing layer**: `notation.gravity()` gives your shapes weight and turns the
+  arrows bound to them into ropes. [Letting the drawing fall](drawing_and_notation.md#letting-the-drawing-fall).
+- **Points on a surface**: `SurfacePoints` spreads points evenly over an implicit surface, or
+  closer together where it bends. [Points on a surface](mesh_examples.md#points-on-a-surface).
+- **Field from your phone**: lock the phone to one box, highlight favourite controls, and get
+  around by bookmarks and a touch map. [Keep a control surface handy](mobile_controllers.md#keep-a-control-surface-handy).
+
 <!-- changelog: 37379d25c3..067a64d51f -->
 ### Selection history, and more JPEG XL art
 
