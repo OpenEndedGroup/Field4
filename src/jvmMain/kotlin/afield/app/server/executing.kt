@@ -43,6 +43,8 @@ import afield.app.server.Server.Companion.stop
 import afield.app.diagnostics.logging.lprintln
 import afield.runtime.kotlin.SpareEngines
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -105,13 +107,14 @@ internal fun executeAllRequest(
         if (message.name == "execution-verdict" && box.ke is KotlinExecution) SpareEngines.prepare(box)
         reply(message)
     }
-    inMain {
+    val body: suspend CoroutineScope.() -> Unit = {
         LatencySpans.record("execute.queue", requested, box = box.id)
         // Before the engine is replaced, and before this thread's session is set (this can
         // suspend): a box blocked in a propUp pull is still evaluating in that engine.
         ReactiveRuns.awaitNotBlocked(box)
         val previousSession = thisSession.get()
         val previousSessionInfo = thisSessionInfo.get()
+        var run: Job? = null
         try {
             if (originSession == null) thisSession.remove() else thisSession.set(originSession)
             if (originSessionInfo == null) thisSessionInfo.remove() else thisSessionInfo.set(originSessionInfo)
@@ -123,12 +126,18 @@ internal fun executeAllRequest(
                 box.replaceKi(LatencySpans.time("engine.reset", box = box.id) { makeKIHere(box, reason = "execute-all handler reset") })
             box.properties["_introduction"] = "" // ditto for introduction
             box.properties.remove("_attic")
-            box.ke.executeAll(box, exec, timedReply)
+            when (val ke = box.ke) {
+                is KotlinExecution -> run = ke.startExecuteAll(box, exec, timedReply)
+                else -> ke.executeAll(box, exec, timedReply)
+            }
         } finally {
             if (previousSession == null) thisSession.remove() else thisSession.set(previousSession)
             if (previousSessionInfo == null) thisSessionInfo.remove() else thisSessionInfo.set(previousSessionInfo)
         }
+        // After the session is put back, because this suspends: a line run next waits for the whole run.
+        run?.join()
     }
+    (box.ke as? KotlinExecution)?.inOrder(body) ?: inMain(body)
 }
 
 /** The body of the `launch-all` handler, shared with Field's own agent (`LaunchBoxRequest`). */
