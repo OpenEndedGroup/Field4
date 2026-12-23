@@ -25,21 +25,34 @@ operations:
         var target = 0.0 to 0.0
         var wander = true
         val edge = polygonFLine([-0.3, -0.3, 0.3, -0.3, 0.3, 0.3, -0.3, 0.3]).apply { color = vec(0.45, 0.45, 0.45, 1.0) }
-        val curves = family.crossings(modes = 8).map { c ->
-            c.line.apply { color = hsl(c.rank / 7.0, 0.75, 0.62) }
-        }
-        fun pad() {
-            val here = fline { circle(pose.u, pose.v, 0.012) }.apply {
-                filled = true
-                color = vec(1, 1, 1, 1)
+        val curves =
+            family.crossings(modes = 8).map { c ->
+                c.line.apply { color = hsl(c.rank / 7.0, 0.75, 0.62) }
             }
-            lines(curves + edge + here, channel = "shape", w = 300.0, h = 300.0, fitToSize = true, onDrag = { e ->
-                wander = false
-                target = e.x.coerceIn(-0.3, 0.3) to e.y.coerceIn(-0.3, 0.3)
-            })
+        fun pad() {
+            val here = fline {
+                circle(pose.u, pose.v, 0.012)
+            }
+                .apply {
+                    filled = true
+                    color = vec(1, 1, 1, 1)
+                }
+            lines(
+                curves + edge + here,
+                channel = "shape",
+                w = 300.0,
+                h = 300.0,
+                fitToSize = true,
+                onDrag = { e ->
+                    wander = false
+                    target = e.x.coerceIn(-0.3, 0.3) to e.y.coerceIn(-0.3, 0.3)
+                },
+            )
         }
         pad()
-        checkbox("wander", wander) { wander = it }
+        controlGroup("controls") {
+            button("wander", hoverText = "Let the shape move by itself again.") { down -> if (down) wander = true }
+        }
 
         // Click the head to strike it there.
         fun strike(e: LinesDragEvent) {
@@ -79,17 +92,26 @@ operations:
                 val pitch = now.modes.ratios()
                 val swing = pitch.mapIndexed { k, f -> now.levels[k] * sin(2 * PI * 110 * f * now.frame / 48000 / 150) }
                 val height = DoubleArray(modes.mesh.nodeCount) { n -> swing.indices.sumOf { swing[it] * modes.shapes[it][n] } }
-                val bars = pitch.indices.map { k ->
-                    fline {
-                        moveTo(1.6 + 0.9 * (pitch[k] - 1), 1.3)
-                        lineTo(1.6 + 0.9 * (pitch[k] - 1), 1.29 - 1.6 * now.levels[k].coerceAtMost(1.5))
-                    }.apply {
-                        color = hsl(k / 20.0, 0.75, 0.62)
-                        thickness = 4.0
+                val bars =
+                    pitch.indices.map { k ->
+                        fline {
+                            moveTo(1.6 + 0.9 * (pitch[k] - 1), 1.3)
+                            lineTo(1.6 + 0.9 * (pitch[k] - 1), 1.29 - 1.6 * now.levels[k].coerceAtMost(1.5))
+                        }
+                            .apply {
+                                color = hsl(k / 20.0, 0.75, 0.62)
+                                thickness = 4.0
+                            }
                     }
-                }
                 val head = modes.mesh.displacementMesh(height, levels = 10, peak = 1.5)
-                lines(head + bars, channel = "drum", w = 560.0, h = 300.0, framing = LinesFraming.Fixed(-1.6, -1.6, 6.0, 3.2), onDrag = ::strike)
+                lines(
+                    head + bars,
+                    channel = "drum",
+                    w = 560.0,
+                    h = 300.0,
+                    framing = LinesFraming.Fixed(-1.6, -1.6, 6.0, 3.2),
+                    onDrag = ::strike,
+                )
             }
         } + audio(drum, gain = 1f)
 - create:
@@ -115,21 +137,24 @@ operations:
         val blue = vec(0.4, 0.7, 1.0, 1.0)
         val out = ArrayList<FLine>()
         for (k in 0 until 8) {
-            out += fline {
-                path.forEachIndexed { i, p ->
-                    if (i == 0) moveTo(across(p.u), up(p.ratios()[k])) else lineTo(across(p.u), up(p.ratios()[k]))
+            out +=
+                fline {
+                    path.forEachIndexed { i, p ->
+                        if (i == 0) moveTo(across(p.u), up(p.ratios()[k])) else lineTo(across(p.u), up(p.ratios()[k]))
+                    }
                 }
-            }.apply {
-                color = if (k == 5) orange else if (k == 6) blue else vec(0.55, 0.55, 0.55, 1.0)
-                thickness = if (k == 5 || k == 6) 3.0 else 1.5
-            }
+                    .apply {
+                        color = if (k == 5) orange else if (k == 6) blue else vec(0.55, 0.55, 0.55, 1.0)
+                        thickness = if (k == 5 || k == 6) 3.0 else 1.5
+                    }
         }
 
         // White rings are full solves of drums that lie between the family's samples.
         for (i in 0 until 12) {
             val u = -0.275 + 0.05 * i
             family.exact(u, 0.12).lambda.take(8).forEach { l ->
-                out += fline { circle(across(u), up(sqrt(l / family.referenceLambda)), 4.0) }.apply { color = vec(1, 1, 1, 0.9) }
+                out +=
+                    fline { circle(across(u), up(sqrt(l / family.referenceLambda)), 4.0) }.apply { color = vec(1, 1, 1, 0.9) }
             }
         }
 
@@ -138,7 +163,11 @@ operations:
             val p = path[i * 30]
             fun FLine.place() = copy().apply { transform { v -> v.mul(75f).add(i * 250f, 130f + row * 225f, 0f) } }
             out += p.modes.modeMesh(k, 12).map { it.place() }
-            out += p.modes.nodalLines(k).place().apply { color = if (k == 5) orange else blue; thickness = 2.0 }
+            out +=
+                p.modes.nodalLines(k).place().apply {
+                    color = if (k == 5) orange else blue
+                    thickness = 2.0
+                }
         }
         lines(out, w = 600.0, h = 520.0, fitToSize = true)
 - create:
@@ -166,32 +195,37 @@ operations:
             drum.ring(5)
             var next = 0.0
             var energy = [0.0]
-            val sound = drum.record(3.5) { seconds ->
-                val u = 0.15 + 0.13 * ((seconds - 0.5) / sweep).coerceIn(0.0, 1.0)
-                pose = family.follow(pose, u, 0.2)
-                drum.retune(pose)
+            val sound =
+                drum.record(3.5) { seconds ->
+                    val u = 0.15 + 0.13 * ((seconds - 0.5) / sweep).coerceIn(0.0, 1.0)
+                    pose = family.follow(pose, u, 0.2)
+                    drum.retune(pose)
 
-                val now = drum.ringing
-                if (now != null && seconds >= next) {
-                    next += 0.02
-                    val order = (now.modes as DrumPose).byPitch()
-                    energy = order.map { now.levels[it] * now.levels[it] }
-                    for (rank in 5..6) {
-                        val share = energy[rank] / energy.sum()
-                        val x = panel * 620 + 160 * seconds
-                        val y = -1200 * ln(now.modes.ratios()[order[rank]] / 2.4) / ln(2.0)
-                        out += fline {
-                            moveTo(x, y)
-                            lineTo(x + 3.2, y)
-                        }.apply {
-                            color = if (rank == 5) vec(1.0, 0.65, 0.25, 1.0) else vec(0.4, 0.7, 1.0, 1.0)
-                            thickness = 1 + 11 * share
+                    val now = drum.ringing
+                    if (now != null && seconds >= next) {
+                        next += 0.02
+                        val order = (now.modes as DrumPose).byPitch()
+                        energy = order.map { now.levels[it] * now.levels[it] }
+                        for (rank in 5..6) {
+                            val share = energy[rank] / energy.sum()
+                            val x = panel * 620 + 160 * seconds
+                            val y = -1200 * ln(now.modes.ratios()[order[rank]] / 2.4) / ln(2.0)
+                            out +=
+                                fline {
+                                    moveTo(x, y)
+                                    lineTo(x + 3.2, y)
+                                }
+                                    .apply {
+                                        color = if (rank == 5) vec(1.0, 0.65, 0.25, 1.0) else vec(0.4, 0.7, 1.0, 1.0)
+                                        thickness = 1 + 11 * share
+                                    }
                         }
                     }
                 }
-            }
             display("in $sweep s", WavFloatArrayWriter.encodeMono16(sound, 44100))
-            println("in $sweep s: ${(100 * energy[5] / energy.sum()).f1}% in the lower mode, ${(100 * energy[6] / energy.sum()).f1}% in the upper")
+            println(
+                "in $sweep s: ${(100 * energy[5] / energy.sum()).f1}% in the lower mode, ${(100 * energy[6] / energy.sum()).f1}% in the upper",
+            )
         }
         lines(out, w = 600.0, h = 190.0, fitToSize = true)
 - create:
