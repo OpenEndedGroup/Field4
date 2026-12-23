@@ -5039,10 +5039,10 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
                     [("Sketch", 80, 80), ("One", 320, 80), ("Two", 320, 260), ("Gone", 560, 80), ("Looper", 560, 260)]],
                 shell_join(["run", "Sketch", "--file", str(TOOLS_ROOT / "ui_regressions/ws-stall.kt")]),
                 shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/ws-stall.js"), "--timeout", pw_timeout]),
-                shell_join(["screenshot-window", str(BUILD_ROOT / "scratch" / "ws-stall-running.png"), "--timeout", pw_timeout]),
+                shell_join(["screenshot-window", str(BUILD_ROOT / "scratch" / "ws-stall-running.png"), "--include-notifications", "--timeout", pw_timeout]),
                 shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/ws-stall-over.js"), "--timeout", pw_timeout]),
             ],
-            screenshot=shell_join(["screenshot-window", "{screenshot}", "--timeout", pw_timeout]),
+            screenshot=shell_join(["screenshot-window", "{screenshot}", "--include-notifications", "--timeout", pw_timeout]),
         ),
         UiRegression(
             id="regular-connections",

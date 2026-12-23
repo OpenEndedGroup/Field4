@@ -11,6 +11,7 @@ import kotlinx.browser.window
 import kotlinx.serialization.json.Json
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.WebSocket
+import org.w3c.dom.asList
 import web.timers.clearTimeout
 import web.timers.setTimeout
 import kotlin.js.Date
@@ -138,6 +139,8 @@ fun initializeClient() {
     }
     client.onclose = {
         notify("Disconnected (try reloading this window)", "connectivity")
+        // The word that these are over would have come on this socket, so they leave as other toasts do.
+        document.querySelectorAll(".notify-ongoing").asList().forEach { node -> (node as HTMLElement).classList.remove("notify-ongoing") }
         console.info("[ws] closed", it)
         clientOpen = false
         window.asDynamic().fieldClientOpen = false

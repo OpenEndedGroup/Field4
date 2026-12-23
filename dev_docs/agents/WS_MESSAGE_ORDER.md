@@ -74,7 +74,8 @@ One notification, in the page that sent the message:
 
 > **Stalled** Action 'Tidy the sketch' on 'Sketch' has been running since 14:02:11 (12s ago). Field has stopped waiting for it, and later changes go ahead.
 
-The time keeps counting. When the handler returns, the same notification changes to "… finished after 26 s. It may
+The time keeps counting. A page keeps its last four notifications, but this one stays, however many come after it,
+until the handler returns or the page loses its connection. When the handler returns, the same notification changes to "… finished after 26 s. It may
 have changed things you edited meanwhile."
 
 It appears when the ten seconds are up *and* something was waiting. A long action that holds nobody up is not a
@@ -104,8 +105,8 @@ the engine that was about to be replaced. `KotlinExecution.inOrder` now runs a b
 uv run --project . --group backdoor python tools/ws_order_race.py --port <a running Field's port>
 ```
 
-The machine was shared with other builds (load average 30 to 170), which makes these races more likely than on a
-quiet one. "Before" is `a8a40219ea`.
+The machine was shared with other builds (load average 30 to 170 before, 20 to 42 after), which makes these races
+more likely than on a quiet one. "Before" is `a8a40219ea`; "after" is `1bbc2f1514`.
 
 | scenario | wrong before | wrong after |
 | --- | --- | --- |
@@ -121,19 +122,22 @@ quiet one. "Before" is `a8a40219ea`.
 | `run-then-line`: the whole box, then a line of it | 8 of 8 | 0 of 40 |
 | `edit-then-run`: edit a property, then run | 0 of 100 | 0 of 100 |
 | `launch-then-stop`: launch a box and stop it at once | 3 of 8; 8 of 40 | 0 of 40 |
+| `slow-edit-launch-stop`: an action of 0.6 s, a launch and its stop | 8 of 20 | 0 of 40 |
+| `hung-action`: connect two boxes while an action hangs for 25 s | 2 of 3 | 0 of 6 |
 | `phone-slider`: where a slider on the phone was let go | 9 of 200 | 0 of 200 |
 | `phone-button`: a press on the phone before its release | 5 of 200 | 0 of 200 |
 
-A slider is no slower. From sending a value to its callback, `--latency --trials 600` at 120 values a second,
-two runs each, in milliseconds:
+From sending a slider's value to its callback, `--latency --trials 600` at 120 values a second, two runs each, in
+milliseconds:
 
 | | median before | median after | 95th percentile before | 95th percentile after |
 | --- | --- | --- | --- | --- |
-| slider alone | 1.26, 0.78 | 0.91, 0.63 | 42.2, 3.4 | 2.1, 0.9 |
-| with edits alongside | 1.07, 0.82 | 1.18, 0.69 | 40.9, 21.9 | 4.8, 1.1 |
+| slider alone | 1.26, 0.78 | 1.29, 2.25 | 42.2, 3.4 | 37.7, 3.0 |
+| with edits alongside | 1.07, 0.82 | 1.66, 1.91 | 40.9, 21.9 | 2.6, 2.7 |
 
-The 42 ms is a run of the old code, and the same code gave 3.4 ms a minute later, so it is the load of the moment.
-Old and new were measured one after the other, not interleaved, so this shows no slowdown and does not prove a gain.
+The 95th percentile of a slider alone is anywhere from 3 to 42 ms, before and after alike. The medians after are up
+to 1.5 ms higher. Old and new were measured hours apart on a loaded machine, so this neither shows nor rules out a
+slowdown of that size.
 
 Of the 169 names, 116 depend on an order. Before, 11 had one (`set-string`, and ten names on one shared queue);
 of the other 105, 48 change something or act on it and 57 only had to see the edits sent before them.

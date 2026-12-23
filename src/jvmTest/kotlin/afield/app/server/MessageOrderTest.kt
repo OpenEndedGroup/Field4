@@ -194,6 +194,7 @@ class MessageOrderTest {
         val action = message("perform-action", """{"uid_currentSelection":["1"],"uid_action":"-tidy"}""")
         assertTrue("Action 'tidy' on 'Sketch &lt;1&gt;' has been running since <<timeago:5>>" in told(action).text, told(action).text)
         assertTrue("Action 'tidy' on 'Sketch &lt;1&gt;' finished after 25 s" in told(action, 25_300).text)
+        assertEquals(listOf(true, false), listOf(told(action), told(action, 25_300)).map { "notify-ongoing" in it.text })
         assertEquals(told(action).category, told(action, 25_300).category)
         assertEquals("Moving 'Notes'", describedPlainly(message("set-rect", """{"uid":"2","property":"frame"}"""), boxes))
         assertEquals("The edit to 'code' of 'Notes'", describedPlainly(message("set-string", """{"uid":"2","property":"code"}"""), boxes))

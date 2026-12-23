@@ -257,12 +257,13 @@ internal fun describedPlainly(message: Message, boxes: Map<String, Box>): String
 
 /**
  * The notification for [stall]. It has a slot of its own in the page, so the message that it is over replaces
- * the one that it began, and `<<timeago>>` keeps counting without anything more being sent.
+ * the one that it began, `<<timeago>>` keeps counting without anything more being sent, and `notify-ongoing` keeps later
+ * notifications from pushing it out while the handler is still running.
  */
 internal fun stallNotice(stall: Stall): Notify {
     val what = escapeNotifyText(stall.message.plainly())
     val text = when (val ran = stall.endedAfter) {
-        null -> "<b>Stalled</b> $what has been running since <<timeago:${stall.startedAt}>>. Field has stopped waiting for it, and later changes go ahead."
+        null -> "<b class='notify-ongoing'>Stalled</b> $what has been running since <<timeago:${stall.startedAt}>>. Field has stopped waiting for it, and later changes go ahead."
         else -> "$what finished after ${ran / 1000} s. It may have changed things you edited meanwhile."
     }
     return Notify(text, "stall-${stall.id}")

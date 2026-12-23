@@ -173,9 +173,11 @@ var notify = (text, cat = "") => {
 
         newDiv.notifySequence = ++notifySequence;
         newDiv.classList.remove("field-toast-stale", "field-toast-exit");
-        // Oldest first, so the least recently posted bubbles are the ones that leave.
+        // Oldest first, so the least recently posted bubbles are the ones that leave. One that tells of something still
+        // going on (`<b class="notify-ongoing">`) stays until its category is updated or the socket closes.
         const liveBubbles = notifyBubblesNewestFirst(Array.from(document.getElementsByClassName("bubble"))
-                .filter((node) => !node.classList.contains("field-toast-exit"))).reverse();
+                .filter((node) => !node.classList.contains("field-toast-exit") &&
+                        (node === newDiv || !node.querySelector(".notify-ongoing")))).reverse();
         let excess = liveBubbles.length - 4;
         for (const a of liveBubbles) {
                 if (a !== newDiv) {
