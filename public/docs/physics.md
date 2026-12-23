@@ -897,6 +897,9 @@ too.
 The [`simdverlet_world`](agent_transcripts.md#simdverlet_world) document ties a rope into a sheet
 with tearing, wind and colliders all running, and the knot is among the edges that tear.
 
+To hang a solid thing from a rope, or have the rope catch one, go to
+[Ropes and cloth that push back](#ropes-and-cloth-that-push-back).
+
 ### How long a rope can be
 
 A rope needs more of the solver than a cloth does. In a cloth the load spreads across a pinned
@@ -2165,8 +2168,7 @@ and goes into a bare `ImplicitCloth` through `cloth.potentials`.
   respectively. Different tool, different problem: `SimdVerlet` has no notion of a rigid body. Its
   colliders project particles out of shapes rather than resolving two-body contacts. A collider
   with a velocity carries what it touches, but nothing it touches pushes back on it.
-- **`SimdVerletDyn4jBridge`** — the two of them in one frame:
-  [ropes and cloth that push back](#ropes-and-cloth-that-push-back).
+- **`SimdVerletDyn4jBridge`** — the two of them talking.
 - **`afield.simulation.physics.pressure`** — a closed triangle mesh relaxed as a pressurized
   membrane, with tethers and supports. [Pressure membranes](pressure_membranes.md) covers it.
 

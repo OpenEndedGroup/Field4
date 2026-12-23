@@ -916,17 +916,6 @@ cloth fall onto one shared list of colliders, a capsule rail, a box crate and th
 
 [Open →](offline.html?file=assets/agent_transcripts/cosserat_rod_contact/metadata.edn)
 
-### fabric_and_rigid_bodies
-
-**Ropes and cloth that catch things, hold things up and tear.** Three boxes on
-[`SimdVerletDyn4jBridge`](physics.md#ropes-and-cloth-that-push-back), each a `loop { }`. Crates and
-balls fall into a rope hammock, which sags to fit them. A plank hangs from two ropes while heavier and
-heavier crates land on it, with the force in each knot in the caption, until a rope breaks. A sheet
-held at both sides bounces a light ball, then a heavy one goes through it; a slider sets how
-heavy.
-
-[Open →](offline.html?file=assets/agent_transcripts/fabric_and_rigid_bodies/metadata.edn)
-
 ### simdverlet_world
 
 The world the cloth above hangs in: colliders, tearing and wind, plus a rope
@@ -947,6 +936,17 @@ sphere and the floor, and both ends of that sentence are asserted by
   [`addStrand`](reference/simulation.md#strand-kt--addstrand).
 
 [Open →](offline.html?file=assets/agent_transcripts/simdverlet_world/metadata.edn)
+
+### fabric_and_rigid_bodies
+
+**Ropes and cloth that catch things, hold things up and tear.** Three boxes on
+[`SimdVerletDyn4jBridge`](physics.md#ropes-and-cloth-that-push-back), each a `loop { }`. Crates and
+balls fall into a rope hammock, which sags to fit them. A plank hangs from two ropes while heavier and
+heavier crates land on it, with the force in each knot in the caption, until a rope breaks. A sheet
+held at both sides bounces a light ball, then a heavy one goes through it; a slider sets how
+heavy.
+
+[Open →](offline.html?file=assets/agent_transcripts/fabric_and_rigid_bodies/metadata.edn)
 
 ### evolving_water_bugs
 

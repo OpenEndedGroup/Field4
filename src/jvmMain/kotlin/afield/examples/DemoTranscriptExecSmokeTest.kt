@@ -251,12 +251,12 @@ object DemoTranscriptExecSmokeTest {
         // the cloth's no-Window argument (CPU physics plus showPlane). Its sliders and button are
         // registered on the way in, so the control path is exercised too.
         "slinky_escalator",
-        // CosseratRod: two `loop { }` boxes on CPU physics plus showPlane, the same no-Window
-        // argument as the slinky; sliders and a button registered on the way in.
-        "cosserat_rod_contact",
         // Ropes and cloth against rigid bodies: three `loop { }` boxes, particles and dyn4j on the CPU
         // plus showPlane, the same no-Window argument once more.
         "fabric_and_rigid_bodies",
+        // CosseratRod: two `loop { }` boxes on CPU physics plus showPlane, the same no-Window
+        // argument as the slinky; sliders and a button registered on the way in.
+        "cosserat_rod_contact",
         // Inertial easing and the movement model built on it, as three `loop { }` boxes that get
         // longer in that order — launched, 90 frames, stopped, on the same no-Window argument as the
         // cloth: `showSignals` and `showPlane` are Plotly/Skia into `display`. The equality the
