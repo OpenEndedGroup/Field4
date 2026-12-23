@@ -51,8 +51,8 @@ import kotlin.math.sqrt
  *
  * [step] runs, in this order: queued removals, zero the accumulators, gravity, the per-particle
  * force generators, the registered [bulkForces], the caller's `accumulateForces`, `iterations`
- * passes of the constraint solve, Verlet integration, the registered [positionProjections], and
- * the registered [constraintEdits]. Everything up to integration is force space; those last two
+ * passes of the constraint solve, [stretchDamping] if it is on, Verlet integration, the registered
+ * [positionProjections], and the registered [constraintEdits]. Everything up to integration is force space; those last two
  * stages are the only places in a frame where positions are written directly.
  *
  * Those three maps are how a layer in another file joins the frame without `step` knowing about
@@ -219,6 +219,41 @@ class SimdVerlet(
         constraintEdits.remove(name)
     }
 
+    /**
+     * The internal friction of the constraints, in seconds: about how long a stretched one takes to
+     * settle. `0f`, the default, is none, and a stiff rope or cloth then rings for as long as the air
+     * lets it. Around `0.1f` it gives and comes back without shivering.
+     *
+     * This damps only how fast the two ends of a constraint move apart or together. Unlike the
+     * `damping` argument of [step], which is air drag, it does not slow a fall or a swing, and it
+     * changes no momentum. It has no stability ceiling of its own: a large value makes a rope
+     * leathery, not explosive.
+     *
+     * It applies to the 4-slot constraints that [Cloth] and [Strand] build, where they are wired both
+     * ways. The 3-slot [step] and [Cloth.useImplicit] ignore it.
+     */
+    var stretchDamping: Float = 0f
+        set(value) {
+            require(value >= 0f && value.isFinite()) { "stretchDamping is a time in seconds, zero or more" }
+            field = value
+        }
+
+    private val stretchDamper by lazy { StretchDamper() }
+
+    /**
+     * Lists the particles rigid bodies act on, for [stretchDamping]'s solve. [SimdVerletDyn4jBridge] sets it
+     * for its own step only. It is asked in mid-step, after queued removals have renumbered the particles.
+     */
+    internal var stretchRiders: (() -> List<Rider>)? = null
+
+    /**
+     * Another engine's share of the frame, run by [step] between integration and
+     * [positionProjections]. [SimdVerletDyn4jBridge] sets it for the length of its own step, so that
+     * colliders, bending and tearing all see particles where the rigid bodies have left them. It is
+     * null for every other caller.
+     */
+    internal var coupledStep: ((state: State3, dt: Float) -> Unit)? = null
+
     /** Set once this simulation has reported a non-finite position, so it says so once. */
     @Volatile
     var diverged: Boolean = false
@@ -244,10 +279,12 @@ class SimdVerlet(
     }
 
     /**
-     * The two post-integration stages, in their fixed order: every [positionProjections] pass,
-     * then every [constraintEdits] pass. Both [step] overloads end here.
+     * The post-integration stages, in their fixed order: [coupledStep] if a bridge has set one,
+     * every [positionProjections] pass, then every [constraintEdits] pass. Both [step] overloads
+     * end here.
      */
     private fun runPostIntegration(dt: Float) {
+        coupledStep?.invoke(state, dt)
         if (positionProjections.isNotEmpty()) {
             for (projection in positionProjections.values) {
                 projection(state, dt)
@@ -381,7 +418,7 @@ class SimdVerlet(
      *
      * The whole frame, in order: queued removals, zero the accumulators, gravity, the
      * per-particle force generators, [bulkForces], [accumulateForces], `iterations` of the
-     * constraint solve, Verlet integration, [positionProjections] (the colliders), and finally
+     * constraint solve, [stretchDamping], Verlet integration, [positionProjections] (the colliders), and finally
      * [constraintEdits] (tearing). Everything up to integration is force space; the last two
      * stages are the only ones that touch positions directly.
      *
@@ -491,6 +528,10 @@ class SimdVerlet(
             )
         }
 
+        if (stretchDamping > 0f && constraints != null && iterations > 0) {
+            stretchDamper.apply(state, constraints, dt, damping, iterations, stretchDamping, stretchRiders?.invoke().orEmpty())
+        }
+
         integrateVerlet3(state, dt = dt, damping = damping)
         runPostIntegration(dt)
         reportDivergence(dt, iterations)
@@ -523,6 +564,12 @@ class SimdVerlet(
 
         private var pendingRemovals = IntArray(16)
         private var pendingRemovalCount = 0
+
+        /**
+         * Told of every compaction, for whatever keeps particle indices of its own. The array gives
+         * each old index's new one, or `-1` for a particle that was removed.
+         */
+        internal val renumberings = ArrayList<(remap: IntArray) -> Unit>()
         internal var forceGenerators: Array<MapOfGenerators<ForceContext, Unit>> =
             Array(limit) { MapOfGenerators() }
         internal var forceContexts: Array<ForceContext>
@@ -779,6 +826,7 @@ class SimdVerlet(
             constraints?.remapNeighbors(remap, newSize)
             size = newSize
             pendingRemovalCount = 0
+            for (follow in renumberings) follow(remap)
         }
 
         fun applyQueuedRemovalsSwap(constraints: DirectedConstraints4? = null) {
@@ -832,6 +880,7 @@ class SimdVerlet(
             constraints?.remapNeighbors(remap, newSize)
             size = newSize
             pendingRemovalCount = 0
+            for (follow in renumberings) follow(remap)
         }
 
         private fun ensureRemovalCapacity(minCapacity: Int) {

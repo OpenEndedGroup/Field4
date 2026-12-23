@@ -251,6 +251,9 @@ object DemoTranscriptExecSmokeTest {
         // the cloth's no-Window argument (CPU physics plus showPlane). Its sliders and button are
         // registered on the way in, so the control path is exercised too.
         "slinky_escalator",
+        // Ropes and cloth against rigid bodies: three `loop { }` boxes, particles and dyn4j on the CPU
+        // plus showPlane, the same no-Window argument once more.
+        "fabric_and_rigid_bodies",
         // CosseratRod: two `loop { }` boxes on CPU physics plus showPlane, the same no-Window
         // argument as the slinky; sliders and a button registered on the way in.
         "cosserat_rod_contact",
