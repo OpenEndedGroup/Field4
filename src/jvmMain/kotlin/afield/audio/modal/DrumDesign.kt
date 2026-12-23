@@ -62,6 +62,12 @@ class PolarShape(val cosine: DoubleArray, val sine: DoubleArray) {
     @JvmOverloads
     fun outline(samples: Int = 256): FLine = polygonFLine(polygon(samples))
 
+    /** The outline [t] of the way from this one to [other], radius by radius; harmonics one of them lacks count as 0. */
+    fun blend(other: PolarShape, t: Double): PolarShape {
+        fun mix(a: DoubleArray, b: DoubleArray) = DoubleArray(maxOf(a.size, b.size)) { (1 - t) * (a.getOrNull(it) ?: 0.0) + t * (b.getOrNull(it) ?: 0.0) }
+        return PolarShape(mix(cosine, other.cosine), mix(sine, other.sine))
+    }
+
     /** A copy with the given coefficients changed. */
     fun copy(cosine: DoubleArray = this.cosine.copyOf(), sine: DoubleArray = this.sine.copyOf()) = PolarShape(cosine, sine)
 

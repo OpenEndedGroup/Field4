@@ -17,8 +17,10 @@ import kotlin.math.abs
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * A playable drum made from [modes] (a [DrumModes] or a [GraphModes]). Each mode is a phasor z ← z·r·e^(iω) whose imaginary part is
@@ -35,6 +37,8 @@ import kotlin.math.sin
  *   are matched mode k to mode k, so to follow each mode through a crossing pass a [DrumFamily.path].
  * @param pickupX where on the unit disk behind a [DrumFamily] the drum is heard, with [pickupY]: a
  *   mode is loud there if the skin moves there. Other mode sets are heard as the plain sum of their modes.
+ * @param glide seconds over which pitch and loudness move to a new [DrumPose] after [retune]; at least
+ *   one audio block. Set it near the interval between your calls, about 0.02 for one a frame.
  */
 class ModalDrum @JvmOverloads constructor(
     modes: ModeSet,
@@ -49,6 +53,7 @@ class ModalDrum @JvmOverloads constructor(
     val morphPeriod: Double = 4.0,
     val pickupX: Double = 0.45,
     val pickupY: Double = 0.3,
+    val glide: Double = 0.0,
 ) : Signal() {
     private class Bank(val modes: ModeSet, val ratio: DoubleArray, val auto: DoubleArray?, val hear: DoubleArray) {
         val pose = modes as? DrumPose
@@ -70,6 +75,7 @@ class ModalDrum @JvmOverloads constructor(
     // Where the last block of a DrumPose ended, so the next one ramps on from there.
     private var ratioNow = DoubleArray(0)
     private var hearNow = DoubleArray(0)
+    private var rampLeft = 0.0
     private var sinceAuto = Long.MAX_VALUE / 2
 
     init {
@@ -94,6 +100,17 @@ class ModalDrum @JvmOverloads constructor(
     var lastBlockPeak: Float = 0f
         private set
 
+    /**
+     * What is ringing: [levels]`[k]` is the amplitude of mode k of [modes], and [frame] the sample it
+     * was taken at. The audio thread publishes a new one every block, for pictures and meters.
+     */
+    class Ringing(val modes: ModeSet, val levels: DoubleArray, val frame: Long)
+
+    /** The state of the drum at the end of the latest block, null before the first. */
+    @Volatile
+    var ringing: Ringing? = null
+        private set
+
     /** The modes currently sounding (the latest retune, once the audio thread has taken it). */
     val modes: ModeSet get() = playing().modes
 
@@ -107,6 +124,13 @@ class ModalDrum @JvmOverloads constructor(
         val a = b.modes.strikeShape(x, y, radius)
         for (i in a.indices) a[i] *= velocity
         strikes.add(Hit(a, b))
+    }
+
+    /** Set mode [mode] alone ringing with [amplitude], added to whatever rings already. */
+    @JvmOverloads
+    fun ring(mode: Int, amplitude: Double = 1.0) {
+        val b = playing()
+        strikes.add(Hit(DoubleArray(b.ratio.size).also { it[mode] = amplitude }, b))
     }
 
     /**
@@ -156,6 +180,7 @@ class ModalDrum @JvmOverloads constructor(
             if (re.size != n) { re = re.copyOf(n); im = im.copyOf(n) }
             ratioNow = next.ratio.copyOf(); hearNow = next.hear.copyOf()
         }
+        rampLeft = 0.0
         bank = next
     }
 
@@ -176,7 +201,10 @@ class ModalDrum @JvmOverloads constructor(
             hear = DoubleArray(ratio.size) { b0.hear[it] * (1 - w) + b1.hear[it] * w }
             morphFrame += numFrames
         }
+        val moved = bank !== next
         adopt(next)
+        // The list of a morph is a moving target, so there every block is a ramp of its own.
+        if (moved || morphBanks.size > 1) rampLeft = max(numFrames.toDouble(), if (morphBanks.size > 1) 0.0 else glide * sr)
         while (true) {
             val hit = strikes.poll() ?: break
             val a = if (hit.bank !== next && related(hit.bank, next)) carry(hit.amplitudes, hit.bank.pose!!, next.pose!!) else hit.amplitudes
@@ -186,16 +214,20 @@ class ModalDrum @JvmOverloads constructor(
         val n = min(re.size, ratio.size)
         val cr = DoubleArray(n); val ci = DoubleArray(n); val gains = DoubleArray(n)
         val autoPeriod = if (every > 0) (every * sr).toLong() else 0L
-        // A pose is reached by a ramp in short segments, so neither pitch nor loudness steps.
+        // A pose is reached by a ramp in short segments, so neither pitch nor loudness steps. Other
+        // modes are taken at once.
         val segment = if (next.pose != null) 32 else numFrames
         var peak = 0f
         var begin = 0
         while (begin < numFrames) {
             val end = min(numFrames, begin + segment)
-            val t1 = if (next.pose != null) end.toDouble() / numFrames else 1.0
+            val step = if (next.pose == null || rampLeft <= end - begin) 1.0 else (end - begin) / rampLeft
+            rampLeft = max(0.0, rampLeft - (end - begin))
             for (k in 0 until n) {
-                val q = ratioNow[k] + (ratio[k] - ratioNow[k]) * t1
-                gains[k] = hearNow[k] + (hear[k] - hearNow[k]) * t1
+                ratioNow[k] += (ratio[k] - ratioNow[k]) * step
+                hearNow[k] += (hear[k] - hearNow[k]) * step
+                gains[k] = hearNow[k]
+                val q = ratioNow[k]
                 val f = fundamental * q
                 val sigma = alpha + beta * q * q
                 val r = if (f < sr * 0.45) exp(-sigma / sr) else 0.0
@@ -220,11 +252,8 @@ class ModalDrum @JvmOverloads constructor(
             }
             begin = end
         }
-        for (k in 0 until n) { ratioNow[k] = ratio[k]; hearNow[k] = hear[k] }
+        ringing = Ringing(next.modes, DoubleArray(n) { sqrt(re[it] * re[it] + im[it] * im[it]) }, framesRendered + numFrames)
         lastBlockPeak = peak
         framesRendered += numFrames
     }
-
-    /** Energy in each mode (amplitude squared), for tests and offline analysis; not synchronised with the audio thread. */
-    internal fun modeEnergy(): DoubleArray = DoubleArray(re.size) { re[it] * re[it] + im[it] * im[it] }
 }
