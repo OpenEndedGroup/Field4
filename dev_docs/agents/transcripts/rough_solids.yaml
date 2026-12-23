@@ -1,0 +1,130 @@
+name: rough_solids
+description: |
+  **A solid whose surface is random: smooth clay, rough stone, loose sand.** A SolidSL knob with
+  Gaussian-process noise on it, traced on the GPU. In the first box, sliders move the noise's amplitude and
+  length scale, and a checkbox switches between one surface and the average over all of them. The
+  second box sets four length scales side by side, each as one surface and as the average. The third
+  checks the GPU's surface against the same one computed on the CPU.
+docs:
+  - page: solid_notation.md#a-rough-surface
+    why: "Explains the noise, the average over surfaces, and what the bounds are."
+operations:
+  - create:
+      box: rough_renderer
+      name: renderer
+      frame: { x: 40.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+
+          Options.enableHDR = false
+          once.renderer {
+              window = Window("Field · rough solids")
+              Renderer(window)
+          }
+          start(renderer::run)
+  - create:
+      box: rough_live
+      name: clay, stone, sand
+      frame: { x: 420.0, y: 40.0, w: 520.0, h: 160.0 }
+      properties:
+        code: |
+          import afield.lang.solidsl.*
+          import afield.lang.solidsl.study.*
+
+          val foot = cylinder(0.7, 0.75, 0.45).at(0.0, 0.0, 0.35)
+          val knob = smoothUnion(sphere(0.62).at(0.0, 0.0, 0.75), foot, 0.18)
+
+          val tracer = RoughSolidTracer(renderer, knob.rough(amplitude = 0.03, lengthScale = 0.09), resolution = 160)
+          tracer.ground = 0.0
+          tracer.surfaces = 1
+          tracer.view = SolidView(yawDegrees = 25.0, pitchDegrees = 16.0, distance = 1.8)
+          tracer.install()
+          tracer.display()
+
+          // Every change starts the picture again.
+          controlGroup {
+              slider("length scale", 0.03, 0.6, 0.005, 0.09) { tracer.rough = tracer.rough.copy(lengthScale = it) }
+              slider("amplitude", 0.0, 0.15, 0.002, 0.03) { tracer.rough = tracer.rough.copy(amplitude = it) }
+              slider("turn", -180.0, 180.0, 1.0, 25.0) { tracer.view = tracer.view.copy(yawDegrees = it) }
+              checkbox("average over surfaces", false) { tracer.surfaces = if (it) Int.MAX_VALUE else 1 }
+          }
+  - create:
+      box: rough_sweep
+      name: four length scales
+      frame: { x: 40.0, y: 420.0, w: 520.0, h: 160.0 }
+      properties:
+        code: |
+          import afield.lang.solidsl.*
+          import afield.lang.solidsl.study.*
+          import afield.media.image.*
+
+          val foot = cylinder(0.7, 0.75, 0.45).at(0.0, 0.0, 0.35)
+          val knob = smoothUnion(sphere(0.62).at(0.0, 0.0, 0.75), foot, 0.18)
+          val panels = mutableListOf<Pair<String, Img>>()
+
+          frames {
+              for (surfaces in [1, Int.MAX_VALUE]) {
+                  for (lengthScale in [0.5, 0.2, 0.09, 0.04]) {
+                      val rough = knob.rough(amplitude = 0.03, lengthScale = lengthScale)
+                      val tracer = RoughSolidTracer(renderer, rough, 480, 480, resolution = 160, name = "sweep")
+                      tracer.ground = 0.0
+                      tracer.surfaces = surfaces
+                      tracer.view = SolidView(yawDegrees = 25.0, pitchDegrees = 16.0, distance = 1.9)
+                      tracer.install()
+                      while (tracer.samples < 256) frame()
+                      val what = if (surfaces == 1) "one surface" else "average of 256"
+                      panels += "$what, length scale $lengthScale" to tracer.readPicture()
+                      tracer.close()
+                  }
+              }
+              showImg(montage(panels, columns = 4, cellSide = 480, textScale = 3), maxSide = 2000)
+              println("sweep finished")
+          }
+  - create:
+      box: rough_check
+      name: the GPU against the CPU
+      frame: { x: 1040.0, y: 40.0, w: 520.0, h: 160.0 }
+      properties:
+        code: |
+          import afield.lang.solidsl.*
+          import afield.lang.solidsl.study.*
+
+          val block = (cuboid(1.6, 1.2, 0.5) - cylinder(2.0, 0.3)) + sphere(0.4).at(0.5, 0.2, 0.4)
+          val cases = [sphere(1.0).rough(0.03, 0.4), block.rough(0.05, 0.12), sphere(0.8).rough(0.2, 0.12)]
+
+          frames {
+              val rows = mutableListOf<String>()
+              for (rough in cases) {
+                  val tracer = RoughSolidTracer(renderer, rough, 320, 240, resolution = 96, name = "check")
+                  tracer.maxSamples = 1
+                  tracer.install()
+                  while (tracer.samples < 1) frame()
+                  frame()
+                  val a = tracer.compareWithCpu()
+                  rows +=
+                      "| ${rough.amplitude} | ${rough.lengthScale} | ${"%.1e".format(a.worstNode)} | " +
+                          "${a.hitOnBoth} | ${a.hitOnOne} | ${"%.1e".format(a.medianDistance)} | ${"%.1e".format(a.worstDistance)} |"
+                  tracer.close()
+              }
+              markdown(
+                  """
+                  Noise at the grid's nodes, and where the camera's rays first hit, GPU against CPU.
+
+                  | amplitude | length scale | noise, worst | hit on both | on one only | distance, median | worst |
+                  | --: | --: | --: | --: | --: | --: | --: |
+                  """.trimIndent() + "\n" + rows.joinToString("\n")
+              )
+              println("check finished")
+          }
+  - connect: { parent: rough_renderer, child: rough_live }
+  - connect: { parent: rough_renderer, child: rough_sweep }
+  - connect: { parent: rough_renderer, child: rough_check }
+  - launch: { box: rough_renderer, property: code, strand: renderer }
+  - await: { wait: pending }
+  - wait: { frames: 3 }
+  - launch: { box: rough_live, property: code }
+  - await: { wait: pending }

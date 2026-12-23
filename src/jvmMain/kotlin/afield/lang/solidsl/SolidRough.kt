@@ -29,8 +29,8 @@ import kotlin.math.sqrt
  * showMesh(stone.realization(seed = 4).march(128))   // one draw, as a mesh
  * ```
  *
- * [RoughSolid] is the description, [RoughRealization] one draw of it. `RoughSolidTracer` draws the
- * average over draws on the GPU, a new one for each sample.
+ * [RoughSolid] is the description, [RoughRealization] one draw of it. `RoughSolidTracer` draws
+ * either one of them or the average over many on the GPU.
  *
  * # What one draw is
  *
@@ -103,6 +103,13 @@ data class RoughSolid(
 
     /** One draw, sampled on a grid with [resolution] cells along its longest side. The same [seed] gives the same surface. */
     fun realization(seed: Long, resolution: Int = 96): RoughRealization = RoughRealization(this, seed, grid(resolution))
+
+    /**
+     * How far from the solid's own surface a node of [grid] can be and still matter: [reach], plus the
+     * most the solid's field can change across a cell. Infinite when [isBounded] is false.
+     */
+    fun band(grid: RoughGrid): Double =
+        if (isBounded) (reach + meanLipschitz * sqrt(3.0) * grid.spacing) * 1.0001 else 1e30
 
     companion object {
         /** The most waves a draw may have. */
@@ -179,7 +186,7 @@ class RoughRealization internal constructor(val rough: RoughSolid, val seed: Lon
     }
 
     private fun sampleNodes() {
-        val band = if (rough.isBounded) reach + lipschitz * sqrt(3.0) * grid.spacing else Double.POSITIVE_INFINITY
+        val band = rough.band(grid)
         val h = grid.spacing
         val waves = noise.waves
         IntStream.rangeClosed(0, grid.cellsZ).parallel().forEach { k ->

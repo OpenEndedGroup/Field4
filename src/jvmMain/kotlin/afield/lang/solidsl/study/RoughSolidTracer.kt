@@ -25,7 +25,9 @@ import afield.lang.solidsl.RoughRealization
 import afield.lang.solidsl.RoughSolid
 import afield.lang.solidsl.toGlsl
 import afield.math.linalg.Rectanglef
+import afield.math.linalg.Vec2
 import afield.math.linalg.Vec3
+import afield.media.image.Img
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.vulkan.VK10.VK_BUFFER_USAGE_STORAGE_BUFFER_BIT
 import org.lwjgl.vulkan.VK10.VK_BUFFER_USAGE_TRANSFER_DST_BIT
@@ -37,13 +39,16 @@ import org.lwjgl.vulkan.VK10.vkCmdCopyBuffer
 import org.lwjgl.vulkan.VK12.VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT
 import org.lwjgl.vulkan.VkBufferCopy
 import java.nio.ByteBuffer
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
 
 /**
- * Draws the average of a [RoughSolid] over its random surfaces, on the GPU, one surface per sample.
+ * Draws a [RoughSolid] on the GPU: one of its random surfaces, or the average over them.
  *
  * ```kotlin
  * val tracer = RoughSolidTracer(renderer, sphere(1.0).rough(0.08, 0.15)).install()
@@ -55,11 +60,13 @@ import kotlin.math.tan
  */
 
 /**
- * A progressive picture of a [RoughSolid]: every sample draws one new surface, and every pixel, every
- * bounce and every shadow ray of that sample meets that same surface.
+ * A progressive picture of a [RoughSolid]. Every sample is traced against one surface, which every
+ * pixel, bounce and shadow ray of that sample meets.
  *
- * The picture converges to the mean over surfaces. Sharing one surface between pixels leaves each
- * pixel's own average unbiased, and it is why an unfinished picture looks like a few overlaid
+ * With [surfaces] at 1 that is always the same surface, and the picture settles on one particular rough
+ * object. Left alone, each sample draws a new one and the picture converges to the mean over all of
+ * them, which is what roughness too fine to see looks like. Sharing a surface between pixels leaves
+ * each pixel's own average unbiased; it is why an unfinished average looks like a few overlaid
  * surfaces rather than like grain. Light is a sun with a soft edge and a sky, with diffuse surfaces
  * and [bounces] surfaces along a path.
  *
@@ -69,7 +76,8 @@ import kotlin.math.tan
  *
  * @param resolution grid cells along the longest side of the solid with its noise. See
  *   [cellsPerLength].
- * @param width the picture's size in pixels, with [height]; zero takes the window's.
+ * @param width the picture's size in pixels, with [height]; zero takes half the window's, which
+ *   [display] scales up.
  * @param name names the passes. A second tracer with the same name replaces the first.
  */
 class RoughSolidTracer(
@@ -80,8 +88,8 @@ class RoughSolidTracer(
     val resolution: Int = 128,
     val name: String = "rough-solid",
 ) : Target, AutoCloseable {
-    val width: Int = width.takeIf { it > 0 } ?: renderer.swapChain.swapChainExtent.width()
-    val height: Int = height.takeIf { it > 0 } ?: renderer.swapChain.swapChainExtent.height()
+    val width: Int = width.takeIf { it > 0 } ?: (renderer.swapChain.swapChainExtent.width() / 2).coerceAtLeast(1)
+    val height: Int = height.takeIf { it > 0 } ?: (renderer.swapChain.swapChainExtent.height() / 2).coerceAtLeast(1)
 
     /** What is drawn. The solid has to stay the one the tracer was made with. */
     var rough: RoughSolid = rough
@@ -112,7 +120,7 @@ class RoughSolidTracer(
         set(value) { if (value != field) reset(); field = value }
 
     /** Which way the sun is, from the solid. */
-    var sunDirection: Vec3 = Vec3(0.55f, -0.5f, 0.62f)
+    var sunDirection: Vec3 = Vec3(0.85f, -0.25f, 0.5f)
         set(value) { require(value.length() > 0f); if (value != field) reset(); field = value }
 
     /** The sun's radius as seen from the solid, in degrees: a wider sun casts a softer shadow. */
@@ -120,11 +128,11 @@ class RoughSolidTracer(
         set(value) { require(value in 0.0..45.0); if (value != field) reset(); field = value }
 
     /** The brightness of a white surface facing the sun, linear RGB. */
-    var sunColor: Vec3 = Vec3(2.5f, 2.25f, 1.9f)
+    var sunColor: Vec3 = Vec3(1.9f, 1.68f, 1.38f)
         set(value) { if (value != field) reset(); field = value }
 
     /** The sky overhead and at the horizon, linear RGB. The horizon is also the backdrop. */
-    var sky: Pair<Vec3, Vec3> = Vec3(0.26f, 0.38f, 0.62f) to Vec3(0.55f, 0.58f, 0.62f)
+    var sky: Pair<Vec3, Vec3> = Vec3(0.16f, 0.24f, 0.42f) to Vec3(0.30f, 0.33f, 0.38f)
         set(value) { if (value != field) reset(); field = value }
 
     /** Multiplies the picture on its way to the window. Changes nothing that has been averaged. */
@@ -133,11 +141,15 @@ class RoughSolidTracer(
     /** Stop adding samples at this many. */
     var maxSamples: Int = Int.MAX_VALUE
 
-    /** The first sample's seed; sample `i` draws the surface `seed + i`. */
+    /** How many different surfaces to average over: 1 shows a single one. */
+    var surfaces: Int = Int.MAX_VALUE
+        set(value) { require(value >= 1) { "surfaces must be at least 1" }; if (value != field) reset(); field = value }
+
+    /** The first surface's seed; sample `i` uses `seed + i % surfaces`. */
     var seed: Long = 1L
         set(value) { if (value != field) reset(); field = value }
 
-    /** How many surfaces have been averaged since the last change. */
+    /** How many samples have been averaged since the last change. */
     @Volatile var samples: Int = 0
         private set
 
@@ -150,9 +162,12 @@ class RoughSolidTracer(
     @Volatile private var restart = true
     private var closed = false
     private var installed = false
+    private val shown = ArrayList<ModulePointer>()
     private val disposals = ArrayList<() -> Unit>()
     private val settings: List<VulkanBuffer>
     private var turn = 0
+    /** The surface the grid holds now, so that one shown for many samples is sampled once. */
+    private var sampled: Pair<RoughSolid, Long>? = null
     private val nodes: VulkanBuffer
     private val tiles: VulkanBuffer
     private val image: VulkanBuffer
@@ -234,13 +249,15 @@ class RoughSolidTracer(
         mesh.push.bind("width") { width }
         mesh.push.bind("height") { height }
         mesh.push.bind("exposure") { if (samples > 0) exposure.toFloat() else 0f }
-        mesh.push.bind("corner") { afield.math.linalg.Vec2((viewport?.x ?: 0.0).toFloat(), (viewport?.y ?: 0.0).toFloat()) }
+        mesh.push.bind("corner") { Vec2((viewport?.x ?: 0.0).toFloat(), (viewport?.y ?: 0.0).toFloat()) }
         mesh.push.bind("size") {
             val extent = renderer.swapChain.swapChainExtent
-            afield.math.linalg.Vec2((viewport?.w ?: extent.width().toDouble()).toFloat(), (viewport?.h ?: extent.height().toDouble()).toFloat())
+            Vec2((viewport?.w ?: extent.width().toDouble()).toFloat(), (viewport?.h ?: extent.height().toDouble()).toFloat())
         }
         module += "screen" to mesh
-        renderer.renderList.modules["$name-display"] = module
+        renderer.renderList += "$name-display" to module
+        shown += module
+        disposals += { module.current.cleanup() }
         return module
     }
 
@@ -251,6 +268,9 @@ class RoughSolidTracer(
         if (samples >= maxSamples) return
         val now = settings[turn++ % settings.size]
         val g = grid
+        val surface = rough to surfaceSeed()
+        val redraw = surface != sampled
+        sampled = surface
         now.mapAndWrite_bytes { writeSettings(this, g) }
         val counts = listOf(
             Triple(g.cellsX / 4 + 1, g.cellsY / 4 + 1, g.cellsZ / 4 + 1),
@@ -260,6 +280,7 @@ class RoughSolidTracer(
         // The previous sample may still be reading the noise this one replaces.
         listOf(nodes, tiles, image).forEach { computeMemoryBarrier(command, it) }
         passes.forEachIndexed { i, (module, mesh) ->
+            if (i < 2 && !redraw) return@forEachIndexed
             mesh.x = counts[i].first; mesh.y = counts[i].second; mesh.z = counts[i].third
             mesh.push["s"] = now
             module.current.render(command, Rectanglef())
@@ -272,16 +293,17 @@ class RoughSolidTracer(
         samples++
     }
 
+    private fun surfaceSeed(): Long = seed + samples % surfaces
+
     private fun writeSettings(b: ByteBuffer, g: RoughGrid) {
         b.clear()
         fun f(vararg v: Double) = v.forEach { b.putFloat(it.toFloat()) }
         fun v(a: Vec3, w: Double = 0.0) = f(a.x.toDouble(), a.y.toDouble(), a.z.toDouble(), w)
         val camera = rays()
-        val waves = rough.noise(seed + samples).waves
+        val waves = rough.noise(surfaceSeed()).waves
         f(g.x, g.y, g.z, g.spacing)
         b.putInt(g.cellsX).putInt(g.cellsY).putInt(g.cellsZ).putInt(waves.size)
-        val band = if (rough.isBounded) rough.reach + rough.meanLipschitz * sqrt(3.0) * g.spacing * 1.001 else 1e30
-        f(rough.reach, rough.meanLipschitz, g.spacing * 0.01, band)
+        f(rough.reach, rough.meanLipschitz, g.spacing * 0.01, rough.band(g))
         b.putInt(width).putInt(height).putInt(samples).putInt(bounces)
         f(camera.eye[0], camera.eye[1], camera.eye[2], ground ?: 0.0)
         f(camera.forward[0], camera.forward[1], camera.forward[2], if (ground != null) 1.0 else 0.0)
@@ -314,6 +336,15 @@ class RoughSolidTracer(
      */
     fun readImage(): FloatArray = read(image)
 
+    /** The picture as [display] shows it, for `montage` or a file. Call it on the render thread. */
+    fun readPicture(): Img {
+        val linear = readImage()
+        return Img(width, height, 3, FloatArray(width * height * 3) { i ->
+            val v = 1.0 - exp(-linear[i / 3 * 4 + i % 3] * exposure)
+            (if (v <= 0.0031308) v * 12.92 else 1.055 * v.pow(1 / 2.4) - 0.055).toFloat()
+        })
+    }
+
     /**
      * How far the last sample's camera rays went before they met the solid, one per pixel: -1 where
      * they missed it, -2 where the march ran out of steps. The first sample's go through the pixel
@@ -324,9 +355,14 @@ class RoughSolidTracer(
     /** The noise of the last sample at the nodes of [grid], in [RoughGrid.node] order. Call it on the render thread. */
     fun readNodes(): FloatArray = read(nodes).copyOf(grid.nodeCount)
 
-    /** What [compareWithCpu] found. Lengths are in the solid's units. */
+    /**
+     * What [compareWithCpu] found, with lengths in the solid's units: the largest difference in the
+     * noise at any of the [nodes] and how many only one side sampled ([nodesOnOne]); then, over
+     * [pixels] camera rays, how many hit on both sides or on one, how many the GPU gave up on, and
+     * how far apart the hits are.
+     */
     data class Agreement(
-        val nodes: Int, val worstNode: Double,
+        val nodes: Int, val worstNode: Double, val nodesOnOne: Int,
         val pixels: Int, val hitOnBoth: Int, val hitOnOne: Int, val exhausted: Int,
         val medianDistance: Double, val worstDistance: Double,
     )
@@ -340,7 +376,12 @@ class RoughSolidTracer(
         check(samples == 1) { "compare after exactly one sample: set maxSamples to 1 and reset()" }
         val cpu: RoughRealization = rough.realization(seed, resolution)
         val gpuNodes = readNodes()
-        val worstNode = gpuNodes.indices.maxOf { kotlin.math.abs(gpuNodes[it] - cpu.nodes[it]).toDouble() }
+        // A node exactly at the edge of the band can round to either side of it. Neither answer can
+        // change the surface, so those are counted apart.
+        val onOne = gpuNodes.indices.count { (gpuNodes[it] == 0f) != (cpu.nodes[it] == 0f) }
+        val worstNode = gpuNodes.indices.maxOf {
+            if ((gpuNodes[it] == 0f) != (cpu.nodes[it] == 0f)) 0.0 else abs(gpuNodes[it] - cpu.nodes[it]).toDouble()
+        }
         val gpuHits = readHits()
         val camera = rays()
         val distances = ArrayList<Double>()
@@ -351,10 +392,10 @@ class RoughSolidTracer(
             val l = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])
             val t = cpu.trace(camera.eye[0], camera.eye[1], camera.eye[2], d[0] / l, d[1] / l, d[2] / l)
             val s = gpuHits[y * width + x]
-            if (t != null && s >= 0f) distances += kotlin.math.abs(t - s) else if (t != null || s >= 0f) one++
+            if (t != null && s >= 0f) distances += abs(t - s) else if (t != null || s >= 0f) one++
         }
         distances.sort()
-        return Agreement(gpuNodes.size, worstNode, width * height, distances.size, one, gpuHits.count { it == -2f },
+        return Agreement(gpuNodes.size, worstNode, onOne, width * height, distances.size, one, gpuHits.count { it == -2f },
             distances.getOrElse(distances.size / 2) { 0.0 }, distances.lastOrNull() ?: 0.0)
     }
 
@@ -384,7 +425,7 @@ class RoughSolidTracer(
         if (closed) return
         closed = true
         if (installed) renderer.computeList.others.remove(name, this)
-        renderer.renderList.modules.remove("$name-display")
+        shown.forEach { renderer.renderList.modules.remove("$name-display", it) }
         val release = disposals.asReversed().toList()
         renderer.cleanup += Runnable { release.forEach { it() } }
     }
@@ -418,7 +459,10 @@ class RoughSolidTracer(
                 ivec2 i = ivec2(floor(q));
                 vec2 f = q - vec2(i);
                 vec3 c = mix(mix(at(i), at(i + ivec2(1, 0)), f.x), mix(at(i + ivec2(0, 1)), at(i + 1), f.x), f.y);
-                color = vec4(1.0 - exp(-c * pc.exposure), 1.0);
+                c = 1.0 - exp(-c * pc.exposure);
+                // Half a level of noise, scaled to linear light, so slow gradients do not band.
+                float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+                color = vec4(c + dither / 255.0 * 2.2 * pow(max(c, vec3(1e-3)), vec3(0.55)), 1.0);
             }
         """
     }
