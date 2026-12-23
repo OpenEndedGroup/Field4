@@ -389,12 +389,13 @@ lines(
 <!-- field-box id="ps_measure" index="7" -->
 
 ```edn [field-box id="ps_measure" role="properties"]
-{"id" "ps_measure" "index" 7 "name" "5 - seeing against blind, measured" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 - seeing against blind, measured" "_tombstone" false "frame" #afield/rect [60.0 2060.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ps_measure_code_.kt" "lines" 33 "characters" 1195 "sha256" "276988f5196df048b094462dea6022c5be150fbb473dfef2773dad6a9178d152"}]}
+{"id" "ps_measure" "index" 7 "name" "5 - seeing against blind, measured" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 - seeing against blind, measured" "_tombstone" false "frame" #afield/rect [60.0 2060.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ps_measure_code_.kt" "lines" 34 "characters" 1281 "sha256" "d8f7b119b5c72a9424b8468f9dd1fc8d1a49eb2d166a0b8b2caef91a9f23e38f"}]}
 ```
 
 ```kotlin [field-property box="ps_measure" name="code" path="ps_measure_code_.kt"]
 import afield.ai.learning.pen.*
 
+watchdog = 120 // eighty drawings take about twenty seconds, longer on a busy machine
 // following: the share of the pen's points with older ink within 8 pixels. joins: the share
 // of its strokes that end on ink. Twenty seeds each, the same primers as boxes 2 and 3.
 val yours = fline {
