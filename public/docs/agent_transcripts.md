@@ -416,6 +416,26 @@ spacing and run the box again to watch the points settle into new positions. Pur
 
 [Open →](offline.html?file=assets/agent_transcripts/implicit_surface_points/metadata.edn)
 
+### optimal_transport_exact
+
+**The best pairing, beside a fast one.** A stippled sphere flies into a stippled flower, paired
+exactly by `matchPointsExact` on one side and by `matchPoints` on the other. The first box draws six
+frames and how the certified gap closes; launch the second to watch the dots fly back and forth.
+See [Optimal transport](optimal_transport.md). Pure CPU.
+
+![Two rows of six frames of coloured dots turning a stippled sphere into a five-petalled flower, evenly spaced in the exact top row and clumped in the middle frames of the bottom row, above a line falling steadily as the gap closes](assets/optimal_transport/exact_morph.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/optimal_transport_exact/metadata.edn)
+
+### walk_on_spheres_coupled
+
+**Random walks that merge.** Neighbouring walks that meet carry on as one, so the same number of steps
+buys more walks. The boxes compare coupled and independent solves, show one cluster merging, plot
+error against cost, and solve the heat equation with moving walls. See
+[Many points at once](walk_on_spheres.md#many-points-at-once-coupled-walks). Pure CPU.
+
+[Open →](offline.html?file=assets/agent_transcripts/walk_on_spheres_coupled/metadata.edn)
+
 ### one_point_relaxation
 
 **One relaxation for stipples and surface points.** Try `stipple` on a shaded sphere, then
@@ -2568,6 +2588,15 @@ dead centre of frame for the whole move, while lerping the two positions cuts th
 Walkthrough: [Capturing & replaying live state](keyframer_examples.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/keyframer_worked_example/metadata.edn)
+
+### keyframer_code_blend_modes
+
+**One blend mode, every kind of code.** Two looks half way between each other under `STEP`, `STATIC`,
+`RUNTIME` and `MIX`: as StackSL programs, as `sourceBlock` values, and as functions drawn over the
+two they came from. A fourth box shows a pair no mode can blend, and the plan saying why. See
+[One mode, every kind of code](keyframer_examples.md#one-mode-every-kind-of-code). Pure CPU.
+
+[Open →](offline.html?file=assets/agent_transcripts/keyframer_code_blend_modes/metadata.edn)
 
 ### keyframe_code_blend
 
