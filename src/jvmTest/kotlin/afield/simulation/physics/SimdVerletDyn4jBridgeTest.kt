@@ -141,7 +141,7 @@ class SimdVerletDyn4jBridgeTest {
     // Contact
     // ------------------------------------------------------------------------------------------
 
-    /** Measured: the total stays within 4e-5 of its start in all six. */
+    /** Measured: the total stays within 4e-5 of its start up to a ball of mass 10, and at 1000 too. */
     @Test
     fun aParticleAndABallExchangeMomentum() {
         for (mass in listOf(0.1, 1.0, 10.0, 1000.0)) for (bounce in listOf(0.0, 1.0)) {

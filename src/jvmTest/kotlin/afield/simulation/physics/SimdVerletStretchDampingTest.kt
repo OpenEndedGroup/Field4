@@ -5,6 +5,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.sqrt
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
@@ -92,6 +93,30 @@ class SimdVerletStretchDampingTest {
         val s = sheet.state
         val fastest = (0 until s.size).maxOf { abs(s.x[it] - s.px[it]) + abs(s.y[it] - s.py[it]) } / dt
         assertTrue(fastest < 0.05f, "still moving at $fastest")
+    }
+
+    /**
+     * Off, which is the default, a step is bit for bit the frame it was before there was any damping: gravity, the
+     * constraint solve and the integration, put together here from the kernels.
+     */
+    @Test
+    fun offItChangesNothing() {
+        val stepped = looseSheet(0f)
+        val byHand = looseSheet(0f)
+        assertEquals(0f, SimdVerlet(SimdVerlet.State3.empty()).stretchDamping)
+        repeat(480) {
+            stepped.step(dt, 0.999f, 9.8f, 4, stepped.constraints4)
+            val s = byHand.state
+            SimdVerlet.zero3(s)
+            for (i in 0 until s.size) s.ay[i] += 9.8f
+            SimdVerlet.solveDirectedDist4InPlace(state = s, constraints = byHand.constraints4!!, iterations = 4)
+            SimdVerlet.integrateVerlet3(s, dt = dt, damping = 0.999f)
+        }
+        val a = stepped.state
+        val b = byHand.state
+        for ((one, other) in listOf(a.x to b.x, a.y to b.y, a.z to b.z, a.px to b.px, a.py to b.py, a.pz to b.pz)) {
+            assertContentEquals(other.copyOf(b.size), one.copyOf(a.size))
+        }
     }
 
     @Test

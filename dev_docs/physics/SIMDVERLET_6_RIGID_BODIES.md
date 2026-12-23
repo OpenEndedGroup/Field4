@@ -74,8 +74,9 @@ A ball of mass 1000 keeps it too (2.99999 to 3.00001), but can then stop. It lea
 
 ## Damping along the constraints
 
-The first version of the demos had only `damping`, the air drag, at 0.998 or 0.999 a step. They looked "a bit bouncy and underdamped, like they are trying hard to be non-conservative". Both halves were measured,
-on the demos' own scenes, as total energy less what each new body brings.
+The first version of the demos had only `damping`, the air drag, at 0.998 or 0.999 a step. The fabric in
+them bounced and quivered for so long that it seemed to be gaining energy. Whether it was, and why it did not settle, was
+measured on the demos' own scenes, as total energy less what each new body brings.
 
 **Nothing was adding energy.** Averaged over 0.1 s the energy of those demos never rose. Step by step it did, by up to
 2.8 J (hammock), 0.24 J (plank) and 5.8 J (sheet), and fell back on the next step: the ripple of node modes close to the

@@ -1009,7 +1009,7 @@ that can tell you its `tension` and that you can `untie()`.
 
 This plank hangs from two ropes. Every two seconds a heavier crate is set down on it, and the caption
 compares what the two knots carry with the weight of everything hung from them. `addTearing` makes the ropes
-breakable, and in the end one of them breaks:
+breakable, and in the end one of them breaks, and then the other:
 
 ```diffstatic_runner {data-lang=kotlin video="assets/physics/hanging_plank.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="13" fps="24" timeout="300" w="720" h="720" embed=true name="physics-hanging-plank" alt="A plank hangs level from two orange ropes. Coloured crates are set down on it one by one, the plank dipping a little under each, while the caption shows the two knots together reading close to the weight. Then one rope snaps and the plank swings down on the other, spilling the crates."}
 import afield.simulation.physics.*
