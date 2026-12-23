@@ -747,8 +747,13 @@ Modeling](https://doi.org/10.1145/1057432.1057457). Three things are kept:
 Two sharp edges closer together than the spacing leave thin triangles between them, so ask for a
 spacing no larger than the thinnest part. The mesh has to be manifold: `remesh` throws, and says how
 many edges are at fault, when three triangles share one. [`repairToSolid()`](geometry_from_disk.md#what-repairtosolid-does)
-can help with those. Texture coordinates and vertex colours are
-dropped.
+can help with those. Vertex colours come along, and so do texture coordinates, unless the texture
+has a seam; then they are dropped.
+
+A round hole or rim is cut into chords as long as the spacing, so a hole of radius 5 at spacing 5
+comes out a hexagon. `maxDeviation` does not see that where the hole is cut in a flat face, because
+the old rim lies on the new face. Compare `signedVolume()` before and after, and see
+[Smaller where it bends](#smaller-where-it-bends) for the remedy.
 
 ### What a solver gets from it
 
@@ -792,10 +797,25 @@ The example also counts edges with a negative [cotangent weight](#one-cotangent-
 mesh, none on the remeshed one. With a negative weight the Laplacian pushes a value away from its
 neighbour, so smoothing or diffusion can overshoot there.
 
+[`meanCurvature()`](#measuring-and-querying) gains more. It should be 1 everywhere on this sphere; the
+rms error is 0.53 on the marched mesh and **0.15** on the remeshed one. Ask for a spacing a little
+over the old edge length, as here. At the same length the new vertices still feel the old facets, and
+the error is 0.29.
+
+Other places where it pays:
+
+- [A folded sheet](#distance-along-the-surface-and-carving-toolpaths): its grid is stretched down the
+  steep walls, and the distance across the fold was 3% short.
+- [Filling a solid with TetGen](tetgen.md#fewer-elements-from-an-even-surface): half the tetrahedra
+  from the same bracket.
+- [Manifold harmonics](spectral_geometry.md#stanford-bunny-in-manifold-harmonics): higher modes of a
+  decimated scan closer to the full scan's.
+
 ### Smaller where it bends
 
 Give `remesh` a function of position to vary the spacing. `mesh.curvatureSpacing(hMin, hMax)` makes
-one that is small where the mesh bends tightly and grows gradually away from there.
+one that is small where the mesh bends tightly and grows gradually away from there. A drilled hole
+counts as a bend, so it stays round.
 `SurfacePoints` takes a mesh and the same function, for
 [relaxed points](#points-on-a-surface) on any mesh, including one that never had a field:
 
@@ -954,7 +974,8 @@ the area-weighted surface centroid and `solidCentroid()` for the enclosed solid'
 Discrete curvature: `gaussianCurvature()` is the angle deficit and `meanCurvature()` the cotangent
 Laplacian's magnitude, both divided by the mixed Voronoi area from `mixedVertexAreas()`. On a sphere
 of radius *r* they are 1/*r*² and 1/*r*. A torus is the shape to look at, because its Gaussian
-curvature has both signs, positive on the outside and negative in the hole:
+curvature has both signs, positive on the outside and negative in the hole. On a marched mesh,
+[`remesh`](#what-a-solver-gets-from-it) first: slivers make these noisy.
 
 ![Gaussian curvature on a torus (red outside, blue in the hole), mean curvature as a smooth gradient, and a convex hull of 200 points](assets/mesh_gallery/09-measure-and-query.png)
 
@@ -972,7 +993,8 @@ val total = (0 until mesh.vertexCount).sumOf { k[it] * areas[it] } // == 2 * PI 
 `raycast(origin, direction)`, `raycastAll(...)`, `closestPoint(query)`, `contains(query)` (a parity
 test, so it needs a watertight mesh) and `signedDistance(query)`. `asSdf()` hands the whole thing
 back as a `ScalarField3D`, which closes the loop: you can march a mesh's own signed distance field
-and get a remeshed version of it. There are `TriMesh.raycast` / `closestPoint` / `contains`
+and get a remeshed version of it (for even triangles on the same surface, use
+[`remesh`](#even-triangles-with-remesh)). There are `TriMesh.raycast` / `closestPoint` / `contains`
 shorthands that build a throwaway BVH, fine for one query and wrong for a loop.
 
 `convexHullMesh(points)` is an incremental hull with no dependencies, and
@@ -998,14 +1020,15 @@ once and every further `distance(...)` call, with one source or many, costs two 
 
 On a curved shell the difference from straight-line distance is plain. Below, a sheet folded into a
 deep trough, measured from one point on the near side. The point straight across the trough is
-1.80 away through the air and 2.98 along the surface. On the left the rings carry on over the far
+1.80 away through the air and 3.07 along the surface. On the left the rings carry on over the far
 side as arcs centred on the source, as if the trough were not there; on the right they pile up down
 the trough walls, and once over the far lip they run parallel to it, because every path there comes
 up out of the same trough.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/geodesic_vs_euclidean.png" wait="3.0" capture="box" open-outputs="true" padding="20"}
 // A sheet with a deep fold down the middle: the far wall is close through the air and far along the stone.
-val shell = heightfieldMesh(90, 60, 3.0, 2.0) { x, _ -> -1.1f * exp(-(x * x) / 0.12f) }
+// The grid stretches down the steep walls, so even it out before measuring along it.
+val shell = heightfieldMesh(90, 60, 3.0, 2.0) { x, _ -> -1.1f * exp(-(x * x) / 0.12f) }.remesh(0.04)
 val source = shell.nearestVertex(-0.9, 0, 0)
 
 val straight = shell.euclideanDistance(source)
@@ -1339,7 +1362,11 @@ three(height = 360) {
 How accurate is it? On a unit icosphere, against exact great-circle distance from a pole, the mean
 error is 0.021 radians at 642 vertices, 0.014 at 2,562 and 0.011 at 10,242 (0.67%, 0.45% and 0.35% of the half circumference; worst vertex 0.050, 0.033, 0.025) (`MeshGeodesicTest`). The heat
 method smooths a little near the source, controlled by `timeScale`: larger rounds the
-isolines, smaller sharpens them and eventually gets noisy. On an open mesh the rings meet the boundary at right
+isolines, smaller sharpens them and eventually gets noisy. Stretched triangles cost more than
+either. The folded sheet above unrolls flat, so its distances are known exactly: as `heightfieldMesh`
+makes it, the rms error is 0.060, and after [`remesh`](#even-triangles-with-remesh) at the same edge
+length it is 0.010, with fewer vertices. The relief and the floors have better triangles to begin with, and
+remeshing those changes little. On an open mesh the rings meet the boundary at right
 angles, because both solves use natural boundary conditions.
 
 ## A Voronoi diagram as solids

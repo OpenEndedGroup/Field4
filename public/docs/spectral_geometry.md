@@ -363,6 +363,13 @@ go {
 }
 ```
 
+Decimation keeps the outline and leaves uneven triangles, which the higher modes notice. Against the
+full scan's 34,834 vertices, the first 95 eigenvalues above zero are off by 4.9% rms on this mesh, and
+the 95th is 9% low. Add [`.remesh(0.098)`](mesh_examples.md#even-triangles-with-remesh) before
+`withVertexNormals()` and that becomes 2.6% rms and 4.5% low, with slightly fewer vertices. Do this when you use the
+eigenvalues themselves, for a heat time or a frequency. The lowest 35 modes gain nothing: they are 1.4%
+off as they are and 1.8% off remeshed.
+
 Scan and zippered reconstruction courtesy of Greg Turk and Marc Levoy at the Stanford University
 Computer Graphics Laboratory. [Stanford 3D Scanning Repository](https://graphics.stanford.edu/data/3Dscanrep/).
 

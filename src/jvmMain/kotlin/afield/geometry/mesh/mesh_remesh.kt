@@ -4,6 +4,7 @@ package afield.geometry.mesh
 
 import afield.math.linalg.Vec3
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -39,10 +40,15 @@ import kotlin.math.sqrt
  *  - **Open borders**, in the same way.
  *
  * The vertices lie on the input's triangles, to within a twentieth of the spacing where the input has
- * edges that short, so the deviation is the sag of a chord, about
- * `spacing² / 8r` on a curve of radius `r`: measure it with [maxDeviation]. Where creases or corners
- * are closer together than the spacing, the triangles between them stay small or thin. Normals are
- * recomputed; uvs and colours are dropped.
+ * edges that short, so the deviation is the sag of a chord, about `spacing² / 8r` on a curve of
+ * radius `r`. Measure it with [maxDeviation], and compare the volumes as well when the mesh has
+ * holes drilled through flat faces: the old rim then lies on the new flat face, at no distance. A hole
+ * five times the spacing round comes out as a pentagon, so give one a smaller spacing
+ * ([TriMesh.curvatureSpacing]). Where creases or corners are closer together than the spacing, the
+ * triangles between them stay small or thin.
+ *
+ * Vertex colours are carried over. So are texture coordinates, unless the texture has a seam, where
+ * one place on the surface has two of them; then they are dropped. Normals are recomputed.
  *
  * @param spacing the wanted edge length, the same quantity as [SurfacePoints]' spacing: the result
  *   has about `area / (0.866 spacing²)` vertices and twice as many triangles.
@@ -96,7 +102,44 @@ fun TriMesh.remesh(
     // Edges far shorter than the spacing go first: a marched or Boolean mesh can carry a strip of needles
     // a ten-thousandth wide, and its two sides would otherwise be kept as a pair of creases.
     val clean = Remesher(welded, null, spacing).withoutSpecks()
-    return Remesher(clean, MeshSurface(clean, creaseAngleDegrees, spacing), spacing).run(iterations)
+    val even = Remesher(clean, MeshSurface(clean, creaseAngleDegrees, spacing), spacing).run(iterations)
+    return if (hasColors || hasUvs) even.paintedFrom(this, weldTolerance) else even
+}
+
+/**
+ * This mesh with [source]'s colours at the nearest point of it, and its texture coordinates too,
+ * unless they have a seam: one vertex of a shared surface cannot be at both sides of a texture.
+ */
+private fun TriMesh.paintedFrom(source: TriMesh, weldTolerance: Double): TriMesh {
+    val colors = source.colors
+    val uvs = source.uvs?.takeUnless { source.hasUvSeam(weldTolerance) }
+    if (colors == null && uvs == null) return this
+    val newColors = colors?.let { FloatArray(3 * vertexCount) }
+    val newUvs = uvs?.let { FloatArray(2 * vertexCount) }
+    val bvh = source.bvh()
+    val at = DoubleArray(3)
+    val weight = DoubleArray(3)
+    fun blend(from: FloatArray, width: Int, t: Int, k: Int): Float {
+        var sum = 0.0
+        for (c in 0..2) sum += weight[c] * from[width * source.indices[3 * t + c] + k]
+        return sum.toFloat()
+    }
+    for (v in 0 until vertexCount) {
+        val t = bvh.nearest(x(v).toDouble(), y(v).toDouble(), z(v).toDouble(), at)
+        source.barycentric(t, at, weight)
+        if (newColors != null) for (k in 0..2) newColors[3 * v + k] = blend(colors, 3, t, k)
+        if (newUvs != null) for (k in 0..1) newUvs[2 * v + k] = blend(uvs, 2, t, k)
+    }
+    return TriMesh(positions, indices, normals, newUvs, newColors)
+}
+
+/** True where two vertices in one place have different texture coordinates. */
+private fun TriMesh.hasUvSeam(weldTolerance: Double): Boolean {
+    val uvs = uvs ?: return false
+    val (group, first) = weldGroups(weldTolerance)
+    return (0 until vertexCount).any { v ->
+        (0..1).any { k -> abs(uvs[2 * v + k] - uvs[2 * first[group[v]] + k]) > 1e-5f }
+    }
 }
 
 /**

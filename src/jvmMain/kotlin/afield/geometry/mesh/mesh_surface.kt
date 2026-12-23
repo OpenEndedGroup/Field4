@@ -50,6 +50,9 @@ internal class MeshSurface(val mesh: TriMesh, val creaseAngleDegrees: Double = 3
     // The edge opposite each corner, and three normals per triangle, one at each corner.
     private val oppositeEdge = IntArray(3 * mesh.triangleCount)
     private val cornerNormals = DoubleArray(9 * mesh.triangleCount)
+
+    /** For each corner, which fan it is in: the triangles round a vertex on one side of every crease. */
+    private val fanOf = IntArray(3 * mesh.triangleCount)
     private val walls: WallSegments
 
     init {
@@ -128,6 +131,7 @@ internal class MeshSurface(val mesh: TriMesh, val creaseAngleDegrees: Double = 3
     private fun buildCornerNormals() {
         val done = BooleanArray(3 * mesh.triangleCount)
         val fan = ArrayList<Int>()
+        var fans = 0
         for (start in done.indices) {
             if (done[start]) continue
             val v = mesh.indices[start]
@@ -155,6 +159,8 @@ internal class MeshSurface(val mesh: TriMesh, val creaseAngleDegrees: Double = 3
                 }
             }
             val l = sqrt(sum[0] * sum[0] + sum[1] * sum[1] + sum[2] * sum[2])
+            for (corner in fan) fanOf[corner] = fans
+            fans++
             for (corner in fan) for (a in 0..2) {
                 cornerNormals[3 * corner + a] = if (l > 1e-12) sum[a] / l else faceNormals[3 * (corner / 3) + a]
             }
@@ -216,7 +222,7 @@ internal class MeshSurface(val mesh: TriMesh, val creaseAngleDegrees: Double = 3
         if (t < 0) t = bvh.nearest(x, y, z, at)
         out.fill(0.0, 0, 3)
         if (t < 0) return
-        barycentric(t)
+        mesh.barycentric(t, at, weight)
         addCornerNormals(t, out)
         // On a crease, average with the other side.
         for (c in 0..2) {
@@ -232,37 +238,6 @@ internal class MeshSurface(val mesh: TriMesh, val creaseAngleDegrees: Double = 3
 
     private fun addCornerNormals(t: Int, out: DoubleArray) {
         for (c in 0..2) for (a in 0..2) out[a] += weight[c] * cornerNormals[9 * t + 3 * c + a]
-    }
-
-    /** The barycentric weights of [at] in triangle [t], into [weight]. */
-    private fun barycentric(t: Int) {
-        val p = mesh.positions
-        val a = 3 * mesh.ia(t)
-        val b = 3 * mesh.ib(t)
-        val c = 3 * mesh.ic(t)
-        var uu = 0.0
-        var vv = 0.0
-        var uv = 0.0
-        var wu = 0.0
-        var wv = 0.0
-        for (k in 0..2) {
-            val u = p[b + k].toDouble() - p[a + k]
-            val v = p[c + k].toDouble() - p[a + k]
-            val w = at[k] - p[a + k]
-            uu += u * u
-            vv += v * v
-            uv += u * v
-            wu += w * u
-            wv += w * v
-        }
-        val det = uu * vv - uv * uv
-        if (det <= 1e-30 * uu * vv || det <= 0) {
-            weight.fill(1.0 / 3)
-            return
-        }
-        weight[1] = ((vv * wu - uv * wv) / det).coerceIn(0.0, 1.0)
-        weight[2] = ((uu * wv - uv * wu) / det).coerceIn(0.0, 1.0)
-        weight[0] = (1 - weight[1] - weight[2]).coerceAtLeast(0.0)
     }
 
     /** Triangle [t]'s height above the edge opposite [corner]. */
@@ -293,7 +268,7 @@ internal class MeshSurface(val mesh: TriMesh, val creaseAngleDegrees: Double = 3
     fun interpolate(values: DoubleArray, p: Vec3): Double {
         val t = bvh.nearest(p.x.toDouble(), p.y.toDouble(), p.z.toDouble(), at)
         if (t < 0) return Double.NaN
-        barycentric(t)
+        mesh.barycentric(t, at, weight)
         val total = weight[0] + weight[1] + weight[2]
         return (weight[0] * values[mesh.ia(t)] + weight[1] * values[mesh.ib(t)] + weight[2] * values[mesh.ic(t)]) / total
     }
@@ -348,6 +323,29 @@ internal class MeshSurface(val mesh: TriMesh, val creaseAngleDegrees: Double = 3
         x[0] * x[0] + 2 * x[1] * x[1] + x[2] * x[2]
     }
 
+    /**
+     * `√(κ₁² + κ₂²)` at each vertex, averaged over the triangles round it. Where a crease passes
+     * through, each side is averaged on its own and the tighter one counts, or the flat face a
+     * hole is drilled through would hide the bend of the hole.
+     */
+    fun vertexCurvatures(): DoubleArray {
+        val squared = squaredCurvatures()
+        val fans = (fanOf.maxOrNull() ?: -1) + 1
+        val sum = DoubleArray(fans)
+        val area = DoubleArray(fans)
+        for (corner in fanOf.indices) {
+            val w = mesh.triangleArea(corner / 3)
+            sum[fanOf[corner]] += w * squared[corner / 3]
+            area[fanOf[corner]] += w
+        }
+        val out = DoubleArray(mesh.vertexCount)
+        for (corner in fanOf.indices) {
+            val f = fanOf[corner]
+            if (area[f] > 0) out[mesh.indices[corner]] = max(out[mesh.indices[corner]], sqrt(sum[f] / area[f]))
+        }
+        return out
+    }
+
     private fun cross(p: FloatArray, a: Int, b: Int, c: Int): DoubleArray {
         val ux = p[3 * b].toDouble() - p[3 * a]
         val uy = p[3 * b + 1].toDouble() - p[3 * a + 1]
@@ -373,6 +371,37 @@ internal class MeshSurface(val mesh: TriMesh, val creaseAngleDegrees: Double = 3
     }
 }
 
+/** The barycentric weights in triangle [t] of the point in it nearest [at], into [weight]; thirds when it has no area. */
+internal fun TriMesh.barycentric(t: Int, at: DoubleArray, weight: DoubleArray) {
+    val p = positions
+    val a = 3 * ia(t)
+    val b = 3 * ib(t)
+    val c = 3 * ic(t)
+    var uu = 0.0
+    var vv = 0.0
+    var uv = 0.0
+    var wu = 0.0
+    var wv = 0.0
+    for (k in 0..2) {
+        val u = p[b + k].toDouble() - p[a + k]
+        val v = p[c + k].toDouble() - p[a + k]
+        val w = at[k] - p[a + k]
+        uu += u * u
+        vv += v * v
+        uv += u * v
+        wu += w * u
+        wv += w * v
+    }
+    val det = uu * vv - uv * uv
+    if (det <= 1e-30 * uu * vv || det <= 0) {
+        weight.fill(1.0 / 3)
+        return
+    }
+    weight[1] = ((vv * wu - uv * wv) / det).coerceIn(0.0, 1.0)
+    weight[2] = ((uu * wv - uv * wu) / det).coerceIn(0.0, 1.0)
+    weight[0] = (1 - weight[1] - weight[2]).coerceAtLeast(0.0)
+}
+
 /** This mesh welded, with the triangles the weld folded onto a line dropped, and its winding made consistent if it was not. */
 internal fun TriMesh.weldedSurface(weldTolerance: Double): TriMesh {
     val welded = weld(weldTolerance)
@@ -391,7 +420,8 @@ internal fun TriMesh.weldedSurface(weldTolerance: Double): TriMesh {
  * ```
  *
  * Curvature is measured from how the vertex normals turn across each triangle, averaged over the
- * triangles at a vertex. A crease does not count as a bend: a cube gets [hMax] everywhere. The
+ * triangles at a vertex, each side of a crease on its own. A crease does not count as a bend: a
+ * cube gets [hMax] everywhere, and a hole drilled in it gets the spacing its radius asks for. The
  * result is then limited so that it never grows faster than [slope] per unit of distance along the
  * mesh's edges, which is what [gradedSpacing] does for a field on a grid. The field is defined
  * everywhere; away from the mesh it answers for the nearest point on it.
@@ -413,19 +443,9 @@ fun TriMesh.curvatureSpacing(
     require(slope > 0) { "slope must be positive, got $slope" }
     val surface = MeshSurface(weldedSurface(defaultWeldTolerance()), creaseAngleDegrees) { hMin }
     val mesh = surface.mesh
-    val squared = surface.squaredCurvatures()
-    val sum = DoubleArray(mesh.vertexCount)
-    val area = DoubleArray(mesh.vertexCount)
-    for (t in 0 until mesh.triangleCount) {
-        val w = mesh.triangleArea(t)
-        for (c in 0..2) {
-            sum[mesh.indices[3 * t + c]] += w * squared[t]
-            area[mesh.indices[3 * t + c]] += w
-        }
-    }
+    val bend = surface.vertexCurvatures()
     val h = DoubleArray(mesh.vertexCount) { v ->
-        val k = if (area[v] > 0) sqrt(sum[v] / area[v]) else 0.0
-        (1 / (sharpness * k).coerceAtLeast(1e-9)).coerceIn(hMin, hMax)
+        (1 / (sharpness * bend[v]).coerceAtLeast(1e-9)).coerceIn(hMin, hMax)
     }
     // Dijkstra from the small values outwards: h may grow by at most slope times the edge length.
     val rings = Array(mesh.vertexCount) { surface.topology.neighbors(it) }

@@ -130,12 +130,41 @@ takes, a maximum element volume: \( h^3 / (6\sqrt{2}) \), the volume of a regula
 
 The input surface sets the coarsest mesh you can get. TetGen keeps every triangle it is given, and
 this bracket's 618 triangles are already about 10 mm across, so asking for larger elements than that
-changes nothing, and `tetrahedralize` logs a warning saying so.
+changes nothing, and `tetrahedralize` logs a warning saying so. To go coarser, give it
+[a more even surface](#fewer-elements-from-an-even-surface).
 
 Finer requests work as expected. Cost grows roughly in proportion to the element count, about
 11–14 µs per element, so a 36,000-element mesh takes about half a second: fast enough to re-mesh on
 every geometry edit. The `afield.geometry.mesh.tetgen` package has no way to update a mesh in place, so re-meshing is how you
 follow an edit. The measured sweep is under [Measurements](#measurements).
+
+### Fewer elements from an even surface
+
+Most of that triangle count is needles running from the bores to the far corners, and TetGen has to
+fill the space round each one with small elements. [`remesh`](mesh_examples.md#even-triangles-with-remesh)
+replaces them with near-equilateral triangles first:
+
+```diffstatic {data-lang=kotlin}
+val even = surface.remesh(surface.curvatureSpacing(hMin = 1.5, hMax = 5.0))
+val mesh = Tetgen.tetrahedralize(even, targetEdgeLength = 5.0)
+```
+
+`curvatureSpacing` keeps the triangles small round the bores, 1.5 mm, and lets them grow to 5 mm on the flats:
+
+<div class="field-data-table" markdown>
+
+| surface | `preserveSurface` | nodes | elements | worst radius ratio | below 0.10 | volume |
+|---|---|---|---|---|---|---|
+| as built, 618 triangles | `false` | 8,279 | 36,475 | 0.0410 | 18 | exact |
+| remeshed, 4,564 triangles | `false` | 4,277 | 17,815 | 0.0437 | 15 | +0.054% |
+| remeshed, 4,564 triangles | `true` | 3,865 | 16,368 | 0.0360 | 15 | +0.054% |
+
+</div>
+
+Half the elements, at the same quality. The price is the volume: a bore's 48 sides become fewer, longer
+ones. A single spacing is worse for that. `remesh(5.0)` turns the 5 mm bores into hexagons and adds
+0.62% to the volume. The last row keeps the surface triangle for triangle, which
+[fails on the Boolean's own surface](#preservesurface-on-a-boolean-result).
 
 ## Into Kratos
 
@@ -555,6 +584,9 @@ places. `-Y` refuses to add the boundary points that refinement needs, and on a 
 produced — with the long thin triangles a cylinder-through-a-block leaves — there is nowhere else for
 the refinement to go. The size request goes with it: 509 elements when you asked for something 130
 times finer.
+
+[Remeshing the surface](#fewer-elements-from-an-even-surface) takes the long triangles away. After
+`surface.remesh(3.0)` the same call gives 39,614 elements, 4 of them slivers, and a worst ratio of 0.0382.
 
 ### The sharp edge
 

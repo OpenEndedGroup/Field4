@@ -5,11 +5,16 @@ import afield.math.linalg.Vec3
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** [remesh]: better triangles, the same surface, the same topology, and creases and borders where they were. */
@@ -204,6 +209,57 @@ class MeshRemeshTest {
         println("geodesic rms error: ${rough.vertexCount} vertices %.4f -> ${even.vertexCount} vertices %.4f; negative cotangent weights ${negative(rough)} -> ${negative(even)}".format(before, after))
         assertTrue(after < before, "rms error $before -> $after")
         assertEquals(0, negative(even), "no negative cotangent weights")
+    }
+
+    /** Colours follow the surface, flat-shaded copies included, and so do texture coordinates until they have a seam. */
+    @Test
+    fun coloursAndSeamlessTextureStay() {
+        val sheet = heightfieldMesh(30, 30, 2.0, 2.0) { x, z -> 0.2f * x * z }.let { m ->
+            TriMesh(m.positions, m.indices, null, FloatArray(2 * m.vertexCount) { m.positions[3 * (it / 2) + 2 * (it % 2)] }, null)
+        }
+        fun painted(p: Vec3) = Vec3(0.5f + 0.4f * p.x, 0.5f - 0.4f * p.z, 0.25f)
+        for ((name, mesh) in listOf("shared" to sheet, "flat-shaded" to sheet.flatShaded())) {
+            val out = mesh.coloredBy(::painted).remesh(0.11)
+            val colors = assertNotNull(out.colors, name)
+            val uvs = assertNotNull(out.uvs, name)
+            for (v in 0 until out.vertexCount) {
+                val want = painted(out.position(v))
+                for ((k, w) in listOf(want.x, want.y, want.z).withIndex()) assertEquals(w, colors[3 * v + k], 1e-4f, "$name colour")
+                assertEquals(out.x(v), uvs[2 * v], 1e-4f, "$name u")
+                assertEquals(out.z(v), uvs[2 * v + 1], 1e-4f, "$name v")
+            }
+        }
+        // Two copies of the sheet's middle line, with different coordinates either side of it: a seam.
+        fun left(t: Int) = sheet.x(sheet.ia(t)) + sheet.x(sheet.ib(t)) + sheet.x(sheet.ic(t)) < 0
+        val halves = sheet.filterTriangles { left(it) } + sheet.filterTriangles { !left(it) }
+        val shifted = TriMesh(halves.positions, halves.indices, null, FloatArray(2 * halves.vertexCount) { halves.uvs!![it] + if (it >= halves.vertexCount) 5f else 0f })
+        assertNotNull(shifted.uvs)
+        assertNull(shifted.remesh(0.2).uvs, "a seam cannot be kept")
+    }
+
+    /** The spacing at a drilled hole is the one its radius asks for, though the flat face it is cut in meets it there. */
+    @Test
+    fun aDrilledHoleIsABend() {
+        // A square plate with a 48-sided hole: two flat rings and two walls.
+        val n = 48
+        val plate = triMesh {
+            fun ring(radius: (Double) -> Double, y: Double) = (0 until n).map { i ->
+                val a = 2 * PI * i / n
+                vertex(radius(a) * cos(a), y, radius(a) * sin(a))
+            }
+            val square = { a: Double -> 2 / max(abs(cos(a)), abs(sin(a))) }
+            val round = { _: Double -> 0.5 }
+            val rings = listOf(ring(round, 0.0), ring(square, 0.0), ring(square, 0.3), ring(round, 0.3))
+            for (r in 0..3) for (i in 0 until n) {
+                val j = (i + 1) % n
+                val next = rings[(r + 1) % 4]
+                quad(rings[r][i], next[i], next[j], rings[r][j])
+            }
+        }
+        val spacing = plate.curvatureSpacing(hMin = 0.01, hMax = 1.0, sharpness = 4.0)
+        assertEquals(0.5 / 4, spacing(Vec3(0.5f, 0f, 0f)), 0.01, "at the rim")
+        assertEquals(0.5 / 4, spacing(Vec3(0.5f, 0.15f, 0f)), 0.01, "on the wall")
+        assertTrue(spacing(Vec3(1.9f, 0f, 1.9f)) > 0.3, "on the flat")
     }
 
     /** A flat-shaded mesh is welded first; a surface that is not manifold is refused, with the reason. */
