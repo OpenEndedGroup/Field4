@@ -539,7 +539,7 @@ const installMojoLanguageServer = (editor, monacoApi, resolveContext) => {
                 }
                 const version = model.getVersionId()
                 // From the clock, so it keeps growing across reopened editors and other tabs: the server
-                // handles messages out of order and keeps only the newest per box.
+                // skips a check once it has seen a newer one for the box, from any of them.
                 mojoDiagnosticsSequence = Math.max(mojoDiagnosticsSequence + 1, Date.now())
                 const sequence = mojoDiagnosticsSequence
                 sendWithReply("mojo-diagnostics", { uid, code: model.getValue(), version, sequence }, "mojo-diagnostics", (message, payload) => {

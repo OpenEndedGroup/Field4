@@ -311,6 +311,11 @@ the size of the HTTP write surface, and until this page nothing enumerated it. I
 only `/ws` dispatch table: more channels live in `rawHandlers` and are counted in
 [their own section](#the-other-ws-dispatch-table-rawhandlers) below.
 
+The `order` column says what a command waits for before it runs: `Free` commands start at once, the
+others take effect in the order their page sent them. It is `MESSAGE_ORDER` in `MessageOrder.kt`, and
+[`WS_MESSAGE_ORDER.md`](agents/WS_MESSAGE_ORDER.md) says what each value means and how to choose one.
+A command with no order fails `ServerSurfaceLedgerTest`, as one with no row does.
+
 The `declared in` column is derived mechanically from where the `handlers[…]` assignment
 sits, and that is deliberate. An earlier draft of this page tried to compute a *reach* column
 per command — filesystem, process, database — from markers in each handler body. It was
@@ -406,177 +411,177 @@ into a capture context of its own in the server's Chromium and runs the client's
 scripts in that page, so a frame can film any page or local file the machine can open. That adds no
 reach to a client that `agent-eval` and `launch-all` already let run arbitrary code in Field's JVM.
 
-| command | declared in |
-| --- | --- |
-| `agent-ai-tool-call` | `agent_backdoor.kt` |
-| `agent-ai-tools-list` | `agent_backdoor.kt` |
-| `agent-box-screenshot` | `agent_backdoor.kt` |
-| `agent-box-video` | `agent_backdoor.kt` |
-| `agent-canvas-flight` | `agent_backdoor.kt` |
-| `agent-create-box` | `agent_backdoor.kt` |
-| `agent-dispose-graphics-context` | `agent_backdoor.kt` |
-| `agent-ensure-graphics-context` | `agent_backdoor.kt` |
-| `agent-eval` | `agent_backdoor.kt` |
-| `agent-film-page` | `agent_backdoor.kt` |
-| `agent-get-property` | `agent_backdoor.kt` |
-| `agent-lifecycle-census` | `agent_backdoor.kt` |
-| `agent-native-window-record` | `agent_backdoor.kt` |
-| `agent-native-window-screenshot` | `agent_backdoor.kt` |
-| `agent-open-document` | `agent_backdoor.kt` |
-| `agent-open-editor` | `agent_backdoor.kt` |
-| `agent-open-playwright` | `agent_backdoor.kt` |
-| `agent-playwright-input` | `agent_backdoor.kt` |
-| `agent-run-jvm-main` | `agent_backdoor.kt` |
-| `agent-save-document` | `agent_backdoor.kt` |
-| `agent-set-property` | `agent_backdoor.kt` |
-| `agent-snapshot` | `agent_backdoor.kt` |
-| `agent-task` | `agent_backdoor.kt` |
-| `agent-wait-frames` | `agent_backdoor.kt` |
-| `agent-why` | `agent_backdoor.kt` |
-| `agent-window-screenshot` | `agent_backdoor.kt` |
-| `agent-window-video` | `agent_backdoor.kt` |
-| `ai-assist` | `Ai4Installer.kt` |
-| `ai4-memory-dream` | `ai4Memory.kt` |
-| `ai-chat-command` | `Ai4Installer.kt` |
-| `ai-chat-context` | `Ai4Installer.kt` |
-| `ai-chat-history` | `Ai4Installer.kt` |
-| `ai-garden` | `Ai4Installer.kt` |
-| `ai-chat-rewind-world` | `Ai4Installer.kt` |
-| `ai-chat-screenshot` | `Ai4Installer.kt` |
-| `ai-chat-suggest` | `Ai4Installer.kt` |
-| `ai-state-tree` | `Ai4Installer.kt` |
-| `ai-text-frame-suggest` | `Ai4Installer.kt` |
-| `ai-transcribe` | `VoiceTranscriber.kt` |
-| `ai-transcribe-warm` | `VoiceTranscriber.kt` |
-| `arrange-boxes-result` | `Server.kt` |
-| `arrange-by-presentation` | `Server.kt` |
-| `array-update` | `visualizers.kt` |
-| `blame-history-line` | `history.kt` |
-| `box-cost` | `BoxCost.kt` |
-| `button-update` | `ButtonControlHandler.kt` |
-| `chat_history` | `Ai4Installer.kt` |
-| `chat_input` | `Ai4Installer.kt` |
-| `checkbox-update` | `Server.kt` |
-| `cherry-pick-history-version` | `history.kt` |
-| `color-update` | `Server.kt` |
-| `complete` | `Server.kt` |
-| `complete-kotlin-ai` | `Server.kt` |
-| `completion-interaction` | `Server.kt` |
-| `continue-all` | `executing.kt` |
-| `controller-selection` | `Server.kt` |
-| `copy-boxes` | `Server.kt` |
-| `coroutine-profile` | `CoroutineProfiling.kt` |
-| `create-file-proxy-box` | `fileproxy.kt` |
-| `custom-marking-fire` | `Server.kt` |
-| `custom-marking-request` | `Server.kt` |
-| `debug-probe` | `Server.kt` |
-| `debug-source-probe` | `Server.kt` |
-| `dependency-graph` | `dependencies.kt` |
-| `diff-history-version` | `history.kt` |
-| `docs_search_input` | `DocsSearchInstaller.kt` |
-| `document-guide` | `documentGuides.kt` |
-| `electron-rtt-release` | `ElectronRTTView.kt` |
-| `electron-rtt-subscribe` | `ElectronRTTView.kt` |
-| `lines-drag` | `Server.kt` |
-| `lines-view` | `Server.kt` |
-| `presentation-shown` | `Server.kt` |
-| `webrtc-aaaframe-signed-in` | `WebRTC.kt` |
-| `webrtc-publishers-pick` | `WebRTC.kt` |
-| `webrtc-publishers-subscribe` | `WebRTC.kt` |
-| `webrtc-sink-status` | `WebRTC.kt` |
-| `execute-all` | `executing.kt` |
-| `execute-fragment` | `executing.kt` |
-| `execute-symbol` | `executing.kt` |
-| `export-document` | `Server.kt` |
-| `export-web-document` | `Server.kt` |
-| `export-ipynb` | `importing.kt` |
-| `file-complete` | `FileChooser.kt` |
-| `file-upload-update` | `Server.kt` |
-| `fline-click` | `Server.kt` |
-| `fline-hover` | `Server.kt` |
-| `fline-edit-add-line` | `Server.kt` |
-| `fline-edit-append-line` | `Server.kt` |
-| `fline-edit-begin-line` | `Server.kt` |
-| `fline-edit-clear` | `Server.kt` |
-| `fline-edit-commit` | `Server.kt` |
-| `fline-edit-end-line` | `Server.kt` |
-| `fline-edit-translate` | `Server.kt` |
-| `get-all-layers` | `Server.kt` |
-| `glsl-context` | `Server.kt` |
-| `hello` | `Server.kt` |
-| `hello_chat` | `Ai4Installer.kt` |
-| `history-box-story` | `history.kt` |
-| `history-line-churn` | `history.kt` |
-| `history-property-version` | `history.kt` |
-| `history-rail-line-stats` | `history.kt` |
-| `history-selection-versions` | `history.kt` |
-| `import-ipynb` | `importing.kt` |
-| `import-metadata-edn` | `importing.kt` |
-| `import-metadata-edn-nested` | `importing.kt` |
-| `replay-output-areas` | `Server.kt` |
-| `initialize` | `Server.kt` |
-| `insert-template` | `templating.kt` |
-| `interrupt-box` | `executing.kt` |
-| `launch-all` | `executing.kt` |
-| `launch-batch` | `executing.kt` |
-| `launch-fragment` | `executing.kt` |
-| `line-heat-watch` | `LineHeat.kt` |
-| `line-note` | `Server.kt` |
-| `live-output-iframe-ready` | `Server.kt` |
-| `live-output-iframe-reply` | `Server.kt` |
-| `list-history-versions` | `history.kt` |
-| `load-chat-messages` | `chat.kt` |
-| `macro-transcript-command` | `Server.kt` |
-| `memory-eval` | `agent_backdoor.kt` |
-| `mojo-definition` | `MojoLanguage.kt` |
-| `mojo-diagnostics` | `MojoLanguage.kt` |
-| `mojo-hover` | `MojoLanguage.kt` |
-| `mojo-signature` | `MojoLanguage.kt` |
-| `name-history-version` | `history.kt` |
-| `nest-list-request` | `Server.kt` |
-| `notation-anchor-selection` | `NotationServer.kt` |
-| `notation-scene` | `NotationServer.kt` |
-| `notation-selection` | `NotationServer.kt` |
-| `open-user-mcp-config` | `McpConfigCommand.kt` |
-| `output-ack` | `Server.kt` |
-| `output-request` | OutputRequests.kt |
-| `paste-boxes` | `Server.kt` |
-| `perform-action` | `Server.kt` |
-| `post-chat-message` | `chat.kt` |
-| `provisional-accept` | `Server.kt` |
-| `provisional-accept-all` | `Server.kt` |
-| `provisional-record-accepted-value` | `Server.kt` |
-| `provisional-reject` | `Server.kt` |
-| `provisional-reject-all` | `Server.kt` |
-| `reload-user-keybindings` | `UserKeybindingsManager.kt` |
-| `report-command-inventory` | `UserKeybindingsManager.kt` |
-| `request-templates` | `templating.kt` |
-| `resolve-completion` | `Server.kt` |
-| `resolve-source` | `Server.kt` |
-| `restore-history-version` | `history.kt` |
-| `save-as-template` | `templating.kt` |
-| `search-history-versions` | `history.kt` |
-| `set-active-layer` | `Server.kt` |
-| `set-rect` | `Server.kt` |
-| `set-rects` | `Server.kt` |
-| `set-string` | `Server.kt` |
-| `set-viewport` | `Server.kt` |
-| `set-viewports` | `Server.kt` |
-| `set-visible-layers` | `Server.kt` |
-| `shared-ui-intent` | `Server.kt` |
-| `slider-update` | `Server.kt` |
-| `slideshow-command` | `Server.kt` |
-| `stacksl-regions` | `Server.kt` |
-| `stop-all` | `executing.kt` |
-| `stop-box` | `executing.kt` |
-| `text-frame-review` | `Server.kt` |
-| `store-history-screenshot` | `history.kt` |
-| `string-update` | `Server.kt` |
-| `stroke-layer-ack` | `StrokeSketch.kt` |
-| `symbol-context` | `Server.kt` |
-| `transcript-line-activity` | `history.kt` |
-| `vec2-update` | `Server.kt` |
-| `web-profile-event` | `Server.kt` |
+| command | declared in | order |
+| --- | --- | --- |
+| `agent-ai-tool-call` | `agent_backdoor.kt` | After |
+| `agent-ai-tools-list` | `agent_backdoor.kt` | After |
+| `agent-box-screenshot` | `agent_backdoor.kt` | After |
+| `agent-box-video` | `agent_backdoor.kt` | After |
+| `agent-canvas-flight` | `agent_backdoor.kt` | After |
+| `agent-create-box` | `agent_backdoor.kt` | After |
+| `agent-dispose-graphics-context` | `agent_backdoor.kt` | After |
+| `agent-ensure-graphics-context` | `agent_backdoor.kt` | After |
+| `agent-eval` | `agent_backdoor.kt` | After |
+| `agent-film-page` | `agent_backdoor.kt` | After |
+| `agent-get-property` | `agent_backdoor.kt` | After |
+| `agent-lifecycle-census` | `agent_backdoor.kt` | After |
+| `agent-native-window-record` | `agent_backdoor.kt` | After |
+| `agent-native-window-screenshot` | `agent_backdoor.kt` | After |
+| `agent-open-document` | `agent_backdoor.kt` | Free |
+| `agent-open-editor` | `agent_backdoor.kt` | Free |
+| `agent-open-playwright` | `agent_backdoor.kt` | Free |
+| `agent-playwright-input` | `agent_backdoor.kt` | Latest |
+| `agent-run-jvm-main` | `agent_backdoor.kt` | Free |
+| `agent-save-document` | `agent_backdoor.kt` | After |
+| `agent-set-property` | `agent_backdoor.kt` | Box |
+| `agent-snapshot` | `agent_backdoor.kt` | After |
+| `agent-task` | `agent_backdoor.kt` | After |
+| `agent-wait-frames` | `agent_backdoor.kt` | After |
+| `agent-why` | `agent_backdoor.kt` | After |
+| `agent-window-screenshot` | `agent_backdoor.kt` | After |
+| `agent-window-video` | `agent_backdoor.kt` | After |
+| `ai-assist` | `Ai4Installer.kt` | After |
+| `ai4-memory-dream` | `ai4Memory.kt` | Free |
+| `ai-chat-command` | `Ai4Installer.kt` | After |
+| `ai-chat-context` | `Ai4Installer.kt` | Free |
+| `ai-chat-history` | `Ai4Installer.kt` | After |
+| `ai-garden` | `Ai4Installer.kt` | After |
+| `ai-chat-rewind-world` | `Ai4Installer.kt` | Document |
+| `ai-chat-screenshot` | `Ai4Installer.kt` | After |
+| `ai-chat-suggest` | `Ai4Installer.kt` | After |
+| `ai-state-tree` | `Ai4Installer.kt` | After |
+| `ai-text-frame-suggest` | `Ai4Installer.kt` | After |
+| `ai-transcribe` | `VoiceTranscriber.kt` | Free |
+| `ai-transcribe-warm` | `VoiceTranscriber.kt` | Free |
+| `arrange-boxes-result` | `Server.kt` | Free |
+| `arrange-by-presentation` | `Server.kt` | After |
+| `array-update` | `visualizers.kt` | Control |
+| `blame-history-line` | `history.kt` | After |
+| `box-cost` | `BoxCost.kt` | Free |
+| `button-update` | `ButtonControlHandler.kt` | Press |
+| `chat_history` | `Ai4Installer.kt` | Free |
+| `chat_input` | `Ai4Installer.kt` | After |
+| `checkbox-update` | `Server.kt` | Control |
+| `cherry-pick-history-version` | `history.kt` | Document |
+| `color-update` | `Server.kt` | Control |
+| `complete` | `Server.kt` | Free |
+| `complete-kotlin-ai` | `Server.kt` | Free |
+| `completion-interaction` | `Server.kt` | Free |
+| `continue-all` | `executing.kt` | Run |
+| `controller-selection` | `Server.kt` | Latest |
+| `copy-boxes` | `Server.kt` | After |
+| `coroutine-profile` | `CoroutineProfiling.kt` | Free |
+| `create-file-proxy-box` | `fileproxy.kt` | After |
+| `custom-marking-fire` | `Server.kt` | Free |
+| `custom-marking-request` | `Server.kt` | After |
+| `debug-probe` | `Server.kt` | Free |
+| `debug-source-probe` | `Server.kt` | Free |
+| `dependency-graph` | `dependencies.kt` | After |
+| `diff-history-version` | `history.kt` | After |
+| `docs_search_input` | `DocsSearchInstaller.kt` | Free |
+| `document-guide` | `documentGuides.kt` | After |
+| `electron-rtt-release` | `ElectronRTTView.kt` | Free |
+| `electron-rtt-subscribe` | `ElectronRTTView.kt` | Free |
+| `lines-drag` | `Server.kt` | Control |
+| `lines-view` | `Server.kt` | Latest |
+| `presentation-shown` | `Server.kt` | Latest |
+| `webrtc-aaaframe-signed-in` | `WebRTC.kt` | Free |
+| `webrtc-publishers-pick` | `WebRTC.kt` | Latest |
+| `webrtc-publishers-subscribe` | `WebRTC.kt` | Free |
+| `webrtc-sink-status` | `WebRTC.kt` | Latest |
+| `execute-all` | `executing.kt` | Run |
+| `execute-fragment` | `executing.kt` | Run |
+| `execute-symbol` | `executing.kt` | Run |
+| `export-document` | `Server.kt` | After |
+| `export-web-document` | `Server.kt` | After |
+| `export-ipynb` | `importing.kt` | After |
+| `file-complete` | `FileChooser.kt` | Free |
+| `file-upload-update` | `Server.kt` | Control |
+| `fline-click` | `Server.kt` | Free |
+| `fline-hover` | `Server.kt` | Control |
+| `fline-edit-add-line` | `Server.kt` | Drawing |
+| `fline-edit-append-line` | `Server.kt` | Drawing |
+| `fline-edit-begin-line` | `Server.kt` | Drawing |
+| `fline-edit-clear` | `Server.kt` | Drawing |
+| `fline-edit-commit` | `Server.kt` | Drawing |
+| `fline-edit-end-line` | `Server.kt` | Drawing |
+| `fline-edit-translate` | `Server.kt` | Drawing |
+| `get-all-layers` | `Server.kt` | After |
+| `glsl-context` | `Server.kt` | Free |
+| `hello` | `Server.kt` | Free |
+| `hello_chat` | `Ai4Installer.kt` | Free |
+| `history-box-story` | `history.kt` | After |
+| `history-line-churn` | `history.kt` | After |
+| `history-property-version` | `history.kt` | After |
+| `history-rail-line-stats` | `history.kt` | Free |
+| `history-selection-versions` | `history.kt` | After |
+| `import-ipynb` | `importing.kt` | After |
+| `import-metadata-edn` | `importing.kt` | After |
+| `import-metadata-edn-nested` | `importing.kt` | After |
+| `replay-output-areas` | `Server.kt` | Free |
+| `initialize` | `Server.kt` | Free |
+| `insert-template` | `templating.kt` | After |
+| `interrupt-box` | `executing.kt` | Free |
+| `launch-all` | `executing.kt` | Run |
+| `launch-batch` | `executing.kt` | Run |
+| `launch-fragment` | `executing.kt` | Run |
+| `line-heat-watch` | `LineHeat.kt` | Latest |
+| `line-note` | `Server.kt` | Free |
+| `live-output-iframe-ready` | `Server.kt` | Free |
+| `live-output-iframe-reply` | `Server.kt` | Free |
+| `list-history-versions` | `history.kt` | Free |
+| `load-chat-messages` | `chat.kt` | Free |
+| `macro-transcript-command` | `Server.kt` | After |
+| `memory-eval` | `agent_backdoor.kt` | Free |
+| `mojo-definition` | `MojoLanguage.kt` | Free |
+| `mojo-diagnostics` | `MojoLanguage.kt` | Free |
+| `mojo-hover` | `MojoLanguage.kt` | Free |
+| `mojo-signature` | `MojoLanguage.kt` | Free |
+| `name-history-version` | `history.kt` | After |
+| `nest-list-request` | `Server.kt` | After |
+| `notation-anchor-selection` | `NotationServer.kt` | Box |
+| `notation-scene` | `NotationServer.kt` | Box |
+| `notation-selection` | `NotationServer.kt` | Latest |
+| `open-user-mcp-config` | `McpConfigCommand.kt` | Free |
+| `output-ack` | `Server.kt` | Free |
+| `output-request` | `OutputRequests.kt` | Press |
+| `paste-boxes` | `Server.kt` | After |
+| `perform-action` | `Server.kt` | Document |
+| `post-chat-message` | `chat.kt` | Free |
+| `provisional-accept` | `Server.kt` | Document |
+| `provisional-accept-all` | `Server.kt` | Document |
+| `provisional-record-accepted-value` | `Server.kt` | Box |
+| `provisional-reject` | `Server.kt` | Document |
+| `provisional-reject-all` | `Server.kt` | Document |
+| `reload-user-keybindings` | `UserKeybindingsManager.kt` | Free |
+| `report-command-inventory` | `UserKeybindingsManager.kt` | Latest |
+| `request-templates` | `templating.kt` | Free |
+| `resolve-completion` | `Server.kt` | Free |
+| `resolve-source` | `Server.kt` | Free |
+| `restore-history-version` | `history.kt` | Document |
+| `save-as-template` | `templating.kt` | After |
+| `search-history-versions` | `history.kt` | After |
+| `set-active-layer` | `Server.kt` | Document |
+| `set-rect` | `Server.kt` | Box |
+| `set-rects` | `Server.kt` | Box |
+| `set-string` | `Server.kt` | Box |
+| `set-viewport` | `Server.kt` | Latest |
+| `set-viewports` | `Server.kt` | Latest |
+| `set-visible-layers` | `Server.kt` | Document |
+| `shared-ui-intent` | `Server.kt` | Latest |
+| `slider-update` | `Server.kt` | Control |
+| `slideshow-command` | `Server.kt` | Latest |
+| `stacksl-regions` | `Server.kt` | Free |
+| `stop-all` | `executing.kt` | Stop |
+| `stop-box` | `executing.kt` | Stop |
+| `text-frame-review` | `Server.kt` | Press |
+| `store-history-screenshot` | `history.kt` | After |
+| `string-update` | `Server.kt` | Control |
+| `stroke-layer-ack` | `StrokeSketch.kt` | Free |
+| `symbol-context` | `Server.kt` | Free |
+| `transcript-line-activity` | `history.kt` | Free |
+| `vec2-update` | `Server.kt` | Control |
+| `web-profile-event` | `Server.kt` | Latest |
 
 ## The other `/ws` dispatch table: `rawHandlers`
 

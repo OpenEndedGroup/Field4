@@ -317,9 +317,8 @@ object VisionPoseStream {
     /**
      * Poses dropped for arriving out of order, rather than applied over a newer one.
      *
-     * Some of these are *normal and expected*, and the cause is on this side: Field's `/ws` reader
-     * dispatches each raw message in its own coroutine, so two poses decoded concurrently can finish
-     * in either order. The head sends strictly in order over one socket; what arrives here is not.
+     * The head sends strictly in order over one socket and Field's `/ws` takes one socket's poses in
+     * order, so this stays near zero. A head that reconnects may add a few from its old socket.
      *
      * Compare it against [frameCount], not against a sampled rate — both are cumulative since
      * startup, and comparing a total to a windowed delta says nothing.
@@ -430,9 +429,8 @@ object VisionPoseStream {
 
     private fun publish(frame: VisionPoseFrame) {
         val previous = synchronized(publishLock) {
-            // Latest-wins has to mean it. Field's `/ws` reader launches a coroutine per raw message,
-            // so poses decode concurrently and finish in either order; without this an older pose
-            // overwrites a newer one a few percent of the time, which is the "world swims when I turn
+            // Latest-wins has to mean it. One socket's poses come in order, but a reconnecting head has
+            // two sockets for a moment; an older pose over a newer one is the "world swims when I turn
             // my head" failure rather than anything visible as lag.
             if (!supersedes(frame)) {
                 regressions.incrementAndGet()

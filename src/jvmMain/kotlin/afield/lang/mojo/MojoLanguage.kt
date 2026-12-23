@@ -313,8 +313,8 @@ fun installMojoLanguage() {
 
 /**
  * The newest request each box's editor sent to have its code checked, by sequence number, so a check
- * that newer typing overtook is skipped. Messages arrive out of order, so this is the highest seen,
- * not the last.
+ * that newer typing overtook is skipped. Two tabs may have the box open, each on a socket of its own,
+ * and `/ws` promises no order for this message, so this is the highest seen, not the last.
  */
 private val newestDiagnostics = java.util.concurrent.ConcurrentHashMap<String, Long>()
 

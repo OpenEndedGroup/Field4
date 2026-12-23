@@ -392,9 +392,9 @@ class ServerSurfaceLedgerTest {
      * how the two censuses came to be disjoint by accident of spelling in the first place.
      */
     private fun commandRows() = select(
-        { it.size == 2 && it[1].endsWith(".kt") && !it[0].endsWith(".kt") && !it[0].startsWith(RAW_PREFIX) },
+        { it.size == 3 && it[1].endsWith(".kt") && !it[0].contains(' ') && !it[0].startsWith(RAW_PREFIX) },
         { it[0] },
-        { it[1] },
+        { "${it[1]} | ${it[2]}" },
     )
 
     private fun rawChannelRows() = select(
@@ -659,7 +659,27 @@ class ServerSurfaceLedgerTest {
      */
     @Test
     fun everyWebSocketCommandIsInTheLedgerAndEveryLedgerRowIsACommand() {
-        assertLedger("/ws command", surface.commands, commandRows(), "| `<command>` | `<file>` |")
+        val discovered = surface.commands.mapValues { (name, file) -> "$file | ${MESSAGE_ORDER[name] ?: "no order"}" }
+        assertLedger("/ws command", discovered, commandRows(), "| `<command>` | `<file>` | <order> |")
+    }
+
+    /**
+     * Every command has a [MessageOrder], and none is given to a name nothing handles.
+     *
+     * Without one a command starts the moment it arrives, beside the ones sent just before and after it. That
+     * is how a drag came to end on an earlier frame and a pen stroke to lose its points, each unnoticed for months.
+     */
+    @Test
+    fun everyWebSocketCommandHasAnOrder() {
+        assertEquals(
+            emptySet(), surface.commands.keys - MESSAGE_ORDER.keys,
+            "these /ws commands have no order. Decide what each must wait for and add it to MESSAGE_ORDER in " +
+                "MessageOrder.kt (how to choose: dev_docs/agents/WS_MESSAGE_ORDER.md)",
+        )
+        assertEquals(
+            emptySet(), MESSAGE_ORDER.keys - surface.commands.keys,
+            "MESSAGE_ORDER in MessageOrder.kt orders these names, which no handler takes",
+        )
     }
 
     /**
