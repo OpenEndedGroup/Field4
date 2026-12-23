@@ -23,10 +23,10 @@ import kotlin.math.abs
  * val scene = Dyn4jScene()
  * val bridge = SimdVerletDyn4jBridge(sim, scene)
  *
- * val rope = sim.addStrand(count = 40, spacing = 0.1f, stiffness = 200f, mass = 0.1f)
+ * val rope = sim.addStrand(count = 40, spacing = 0.1f, stiffness = 2880f, mass = 0.1f)
  * bridge.nominate(rope)                    // things land on it
  * bridge.attach(rope[39], crate)           // and this hangs from it
- * loop { repeat(8) { bridge.step(dt = 1f / 480f, gravity = 9.8f, iterations = 16) } }
+ * loop { repeat(4) { bridge.step(dt = 1f / 240f, gravity = 9.8f, iterations = 1) } }
  * ```
  *
  * There are two ways for a particle to meet a body. [nominate] gives it a circle in the dyn4j world,
@@ -65,12 +65,15 @@ import kotlin.math.abs
  *
  * #### How heavy a load
  *
- * Contacts and joints stay stable however heavy the body is. What gives out is the fabric, which
- * stretches. A segment under tension `T` lengthens by `T / (stiffness * iterations)`, and that
- * product cannot go past about `mass / dt²` for particles of the given mass. So the shortest possible
- * stretch is `T * dt² / mass`: four steps where there was one make a rope sixteen times stiffer, once
- * its stiffness has been raised to match. `dev_docs/physics/SIMDVERLET_6_RIGID_BODIES.md` has the
- * measurements.
+ * Fabric under a load stretches. A segment under tension `T` lengthens by
+ * `T / (stiffness * iterations)`, and the solver diverges once that product passes `mass / dt²` for a
+ * rope, or about half of it for a cloth. So keep to half of that for a rope and a third for a cloth,
+ * and take shorter steps for a heavier load: a rope at half the ceiling stretches by
+ * `2 * T * dt² / mass` a segment, sixteen times less for steps a quarter as long.
+ *
+ * A knot stayed stable with a body 10 000 times a node's mass, the heaviest measured. A contact is good
+ * to about 100 times at `dt = 1/240`; past that a body can bounce back with more energy than it
+ * brought. `dev_docs/physics/SIMDVERLET_6_RIGID_BODIES.md` has the numbers.
  *
  * #### Removal
  *

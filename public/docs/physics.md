@@ -909,6 +909,275 @@ stability ceiling: at 3600 the 64-node rope no longer settles. For a long rope t
 length, use fewer, longer segments. For a given rope length the stretch falls with the square of
 the spacing.
 
+## Ropes and cloth that push back
+
+A rope can catch a falling crate, sag under it and hold it up. A `SimdVerletDyn4jBridge` steps a
+particle simulation and a [`Dyn4jScene`](reference/simulation.md#dyn4jscene-kt-dyn4jscene) of rigid
+bodies together, so that each pushes on the other. Here crates and balls fall into a rope hung between
+two nails:
+
+```diffstatic_runner {data-lang=kotlin video="assets/physics/rope_hammock.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="24" timeout="300" w="760" h="600" embed=true name="physics-rope-hammock" alt="An orange rope hung slack between two points. Coloured outlined crates and balls fall into it one after another, the rope kinking and swaying at each landing, until nine of them lie heaped in a hammock pulled down to fit them."}
+import afield.simulation.physics.*
+
+val sim = SimdVerlet(SimdVerlet.State3.empty())
+val scene = Dyn4jScene()
+val bridge = SimdVerletDyn4jBridge(sim, scene)
+
+// A rope hung between two nails, with some slack in it. Things land on every node of it.
+val hammock =
+    sim.addStrand(
+        count = 41,
+        spacing = 0.2f,
+        stiffness = 2880f,
+        mass = 0.1f,
+        position = { n -> vec(-3.5 + n * 0.175, 1.6 * sin(n * PI / 40), 0) },
+        pinned = { it == 0 || it == 40 },
+    )
+bridge.nominate(hammock)
+
+// Crates and balls, each drawn about the origin, and the handle of the body it is.
+val dropped = ArrayList<Pair<DynBodyHandle, FLine>>()
+
+fun drop(x: Double, size: Double) {
+    val round = dropped.size % 2 == 1
+    val shape = if (round) DynShapeDef.Circle(size / 2) else DynShapeDef.Box(size, size)
+    val line = if (round) FLine().circle(0, 0, size / 2).moveTo(0, 0).lineTo(size / 2, 0) else FLine().rect(-size / 2, -size / 2, size, size)
+    line.color = okhsl(dropped.size * 67.0, 0.8, 0.7, 1.0)
+    line.thickness = 2.5
+    dropped += scene.addBody(DynBodyDef(DynBodyKind.DYNAMIC, shape, x = x, y = -4.5, density = 2.0)) to line
+}
+
+var frame = 0
+var shown = 0.0
+val clock = AnimationClock.nowSeconds()
+loop {
+    val now = AnimationClock.nowSeconds() - clock
+    var catchUp = 0
+    while (shown < now && catchUp++ < 4) {
+        if (frame % 50 == 0 && dropped.size < 9) drop(1.6 * sin(frame * 0.7), 0.6 + 0.5 * abs(sin(frame * 1.3)))
+        repeat(4) { bridge.step(dt = 1f / 240f, damping = 0.998f, gravity = 9.8f, iterations = 1) }
+        frame++
+        shown += 1.0 / 60
+    }
+    shown = maxOf(shown, now - 0.1)
+
+    val bodies = dropped.map { (body, line) ->
+        val now = scene.getBodyState(body)!!
+        line * Quat().rotateZ(now.angleRad.f) + now.position
+    }
+    val rope = hammock.lines().onEach {
+        it.color = vec(1.0, 0.55, 0.2, 1.0)
+        it.thickness = 3.0
+    }
+    showPlane(bodies + rope, window = Rect(-4.2, -3.4, 8.4, 6.4), width = 720, height = 549)
+}
+```
+
+`bridge.nominate(hammock)` puts every node of the rope among the rigid bodies as a small circle. The
+circles are half a `spacing` in radius, so neighbours touch, and those of one rope or one cloth pass
+through each other. For a smaller or larger one, or to nominate only some of the nodes, give it a
+particle index and a [`BulletSpec`](reference/simulation.md#simdverletdyn4jbridge-kt-bulletspec):
+`bridge.nominate(hammock[3], BulletSpec(radius = 0.05f))`.
+
+[`bridge.step`](reference/simulation.md#simdverletdyn4jbridge-kt--simdverletdyn4jbridge--step) takes the
+same arguments as `rope.step`, and everything else in the simulation goes on working: colliders, wind,
+tearing, `bendStiffness`. Gravity makes everything fall at the same rate, whatever its mass. Everything
+happens in the x/y plane.
+
+### Hanging things from a rope
+
+[`bridge.attach(particle, body)`](reference/simulation.md#simdverletdyn4jbridge-kt--simdverletdyn4jbridge--attach)
+ties a particle to a rigid body, as [`attachTo`](#tying-a-rope-to-things) ties it to another particle.
+The knot is where the particle is, or at a point on the body that you give as `at`. It returns a knot
+that can tell you its `tension` and that you can `untie()`.
+
+This plank hangs from two ropes. A heavier crate lands on it every second, and the caption reads the two
+knots. `addTearing` makes the ropes breakable, and in the end one of them breaks:
+
+```diffstatic_runner {data-lang=kotlin video="assets/physics/hanging_plank.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="13" fps="24" timeout="300" w="720" h="720" embed=true name="physics-hanging-plank" alt="A plank hangs level from two orange ropes. Coloured crates drop onto it one a second and pile up, the plank tilting and bouncing, while the caption shows the force in each knot rising. Then one rope snaps and the plank swings down on the other, spilling the crates."}
+import afield.simulation.physics.*
+
+class Swing {
+    val sim = SimdVerlet(SimdVerlet.State3.empty())
+    val scene = Dyn4jScene()
+    val bridge = SimdVerletDyn4jBridge(sim, scene)
+
+    val plank = FLine().rect(-2, -0.12, 4, 0.24)
+    val swing = scene.addBody(DynBodyDef(DynBodyKind.DYNAMIC, DynShapeDef.Box(4.0, 0.24), y = 1.12, density = 4.0, linearDamping = 0.3, angularDamping = 0.3))
+
+    // Two ropes nailed up above. The last node of each is at the plank's top edge, and is tied there.
+    val ropes = [-1.8, 1.8].map { x ->
+        sim.addStrand(count = 21, spacing = 0.2f, stiffness = 11520f, mass = 0.1f, position = { n -> vec(x, -3 + n * 0.2, 0) }, pinned = { it == 0 })
+    }
+    val knots = ropes.map { rope ->
+        bridge.nominate(rope) // so that crates cannot slip out past a rope
+        bridge.attach(rope[20], swing)
+    }
+
+    init {
+        // A rope breaks where it is stretched by more than this.
+        sim.addTearing(threshold = 0.2f)
+    }
+
+    val crates = ArrayList<Pair<DynBodyHandle, FLine>>()
+
+    fun drop() {
+        val size = 0.5 + 0.06 * crates.size
+        val line = FLine().rect(-size / 2, -size / 2, size, size)
+        line.color = okhsl(crates.size * 40.0, 0.8, 0.7, 1.0)
+        line.thickness = 2.5
+        val x = [-0.7, 0.7, 0.0][crates.size % 3]
+        crates += scene.addBody(DynBodyDef(DynBodyKind.DYNAMIC, DynShapeDef.Box(size, size), x = x, y = -2.2, density = 6.0)) to line
+    }
+
+    fun lines(): List<FLine> {
+        val bodies = (crates + (swing to plank)).map { (body, line) ->
+            val now = scene.getBodyState(body)!!
+            line * Quat().rotateZ(now.angleRad.f) + now.position
+        }
+        // The simulation's own constraints, so that a break shows.
+        return bodies + sim.debugLines(points = false, edgeColor = vec(1.0, 0.55, 0.2, 1.0), thickness = 3.0)
+    }
+}
+
+var world = Swing()
+var frame = 0
+var shown = 0.0
+var brokenAt = 0
+val clock = AnimationClock.nowSeconds()
+loop {
+    val now = AnimationClock.nowSeconds() - clock
+    var catchUp = 0
+    while (shown < now && catchUp++ < 4) {
+        // A crate every second, each heavier than the last, until something gives. Then start again.
+        if (world.sim.liveEdgeCount() == 40) {
+            if (frame % 60 == 40) world.drop()
+            brokenAt = frame
+        } else if (frame > brokenAt + 180) {
+            world = Swing()
+        }
+        repeat(8) { world.bridge.step(dt = 1f / 480f, damping = 0.999f, gravity = 9.8f, iterations = 1) }
+        frame++
+        shown += 1.0 / 60
+    }
+    shown = maxOf(shown, now - 0.1)
+
+    val (left, right) = world.knots.map { it.tension }
+    showPlane(
+        world.lines(),
+        window = Rect(-3.4, -3.3, 6.8, 6.8),
+        width = 640,
+        height = 640,
+        caption = "left knot carries ${left.f0} · right knot carries ${right.f0}",
+    )
+}
+```
+
+At rest the two knots together carry the weight of the plank and its load, and each reads more when the
+load is on its side.
+
+### Tearing a sheet
+
+A cloth works the same way. This one is seen face on and held at both sides. It bounces a ball of mass 2, and
+a ball of mass 30 goes through it. The slider sets the second ball's mass; try 5:
+
+```diffstatic_runner {data-lang=kotlin video="assets/physics/torn_sheet.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="13" fps="24" timeout="300" w="720" h="780" embed=true name="physics-torn-sheet" alt="A blue grid of cloth held along its left and right edges sags under a light orange ball that bounces and rolls on it. The ball is replaced by a heavy one, which drives the sheet down into a deep V, rips it from its edges and falls through, leaving rags hanging at the sides."}
+import afield.simulation.physics.*
+
+val radius = 0.55
+var mass = 30.0
+
+class Net {
+    val sim = SimdVerlet(SimdVerlet.State3.empty())
+    val scene = Dyn4jScene()
+    val bridge = SimdVerletDyn4jBridge(sim, scene)
+
+    // A sheet seen face on, nailed down both sides. Every node of it is solid.
+    val sheet =
+        sim.addCloth(
+            width = 27,
+            height = 12,
+            spacing = 0.25f,
+            stiffness = 1920f,
+            mass = 0.1f,
+            curvatureStrength = 0f,
+            position = { col, row -> vec(-3.25 + col * 0.25, row * 0.25, 0) },
+            pinned = { col, _ -> col == 0 || col == 26 },
+        )
+    var ball: DynBodyHandle? = null
+
+    init {
+        bridge.nominate(sheet)
+        sheet.enableTearing(threshold = 0.3f)
+    }
+
+    fun drop(mass: Double) {
+        ball?.let { scene.removeBody(it) }
+        ball = scene.addBody(DynBodyDef(DynBodyKind.DYNAMIC, DynShapeDef.Circle(radius), x = 0.3, y = -2.2, density = mass / (PI * radius * radius)))
+    }
+
+    fun lines(): List<FLine> {
+        val now = scene.getBodyState(ball!!)!!
+        val round = FLine().circle(0, 0, radius).moveTo(0, 0).lineTo(radius, 0) * Quat().rotateZ(now.angleRad.f) + now.position
+        round.color = vec(1.0, 0.6, 0.25, 1.0)
+        round.thickness = 3.0
+        return sim.debugLines(points = false) + round
+    }
+}
+
+var net = Net()
+var frame = 0
+var shown = 0.0
+val clock = AnimationClock.nowSeconds()
+
+controlGroup("second ball") {
+    slider("mass", min = 1.0, max = 50.0, step = 1.0, initialValue = mass) { mass = it }
+}
+
+loop {
+    val now = AnimationClock.nowSeconds() - clock
+    var catchUp = 0
+    while (shown < now && catchUp++ < 4) {
+        // A ball of mass 2 first, then the heavy one, then a new sheet.
+        when (frame++ % 420) {
+            0 -> {
+                net = Net()
+                net.drop(2.0)
+            }
+            180 -> net.drop(mass)
+        }
+        repeat(4) { net.bridge.step(dt = 1f / 240f, damping = 0.998f, gravity = 9.8f, iterations = 1) }
+        shown += 1.0 / 60
+    }
+    shown = maxOf(shown, now - 0.1)
+
+    showPlane(net.lines(), window = Rect(-3.6, -3.0, 7.2, 7.2), width = 640, height = 640)
+}
+```
+
+### How heavy a load
+
+A rope stretches under a load, and [its stiffness has a ceiling](#how-long-a-rope-can-be): `stiffness ×
+iterations` has to stay below `mass / dt²`, where `mass` is one node's. Half of that is a good choice for
+a rope, and a third for a cloth. The way to a stronger rope is a shorter step, with the stiffness raised to
+match. This is how much a rope of nodes 0.2 apart stretches at half the ceiling, with a crate
+hanging from it at rest:
+
+| crate's mass / one node's | `dt = 1/60` | `dt = 1/240` | `dt = 1/480` |
+| --- | --- | --- | --- |
+| 10 | 27% | 1.7% | 0.4% |
+| 100 | 270% | 17% | 4% |
+| 1000 | 2700% | 170% | 43% |
+
+Heavier nodes help as much as lighter crates do: only the ratio counts. A knot holds steady at every
+ratio in the table. A rope that catches things is good to about 100, at `dt = 1/240` or less; with
+anything heavier the landing gets violent, and the load can bounce higher than it fell from.
+
+A swinging or bouncing load keeps going for a long time, because `damping` slows only the particles. Give
+the body some `linearDamping` to settle it.
+
+[fabric_and_rigid_bodies](agent_transcripts.md#fabric_and_rigid_bodies) has the three boxes, ready to open.
+
 ## `CosseratRod`
 
 A `Strand` is a chain of particles, so it can stretch, swing and fold, but it has no twist and no
@@ -1896,7 +2165,8 @@ and goes into a bare `ImplicitCloth` through `cloth.potentials`.
   respectively. Different tool, different problem: `SimdVerlet` has no notion of a rigid body. Its
   colliders project particles out of shapes rather than resolving two-body contacts. A collider
   with a velocity carries what it touches, but nothing it touches pushes back on it.
-- **`SimdVerletDyn4jBridge`** — the two of them talking.
+- **`SimdVerletDyn4jBridge`** — the two of them in one frame:
+  [ropes and cloth that push back](#ropes-and-cloth-that-push-back).
 - **`afield.simulation.physics.pressure`** — a closed triangle mesh relaxed as a pressurized
   membrane, with tethers and supports. [Pressure membranes](pressure_membranes.md) covers it.
 
