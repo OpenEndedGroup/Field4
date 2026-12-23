@@ -184,6 +184,10 @@ class ChatArchiveTest {
         val run = parseAiChatBlocks("<<progress>>\nWaiting for model\n<<progress>>\nDocumentGuideAppendRequest finished (1500 ms)\nok\n<<progress>>\nAttachmentRequest failed (0 ms)\nno")
         assertTrue(AiChatRound.folds(run))
         assertEquals("2 tool calls · 1.5 s · 1 failed · 1 note · 1 look", AiChatRound(run, ChatToolFamilies.default).line())
+        val programs = parseAiChatBlocks("<<progress>>\nRunToolProgramRequest finished (51 ms)\nPurpose: Read\n- ✓ `ListBoxes` `{}` — 9 ms\n- ✓ `GetBoxProperty` `{}` — 9 ms\n" +
+            "<<progress>>\nRunToolProgramRequest failed (426 ms)\nPurpose: Sweep\n\nprogram timeout: 0 call(s), 0 failed, 420 ms")
+        assertEquals("2 programs · 2 tool calls · <1 s · 1 failed", AiChatRound(programs, ChatToolFamilies.default).line())
+        assertEquals("1 program · <1 s · 1 failed", AiChatRound(programs.drop(1), ChatToolFamilies.default).line())
         val lens = parseAiChatBlocks("<<ai>>\n<<source:t-1.b0..t-1.b2, t-2.b1>>\nPlanned it, then a gable.")
         assertEquals(listOf("t-1.b0..t-1.b2", "t-2.b1"), lens.single().sources)
         assertEquals("Planned it, then a gable.", lens.single().content)
