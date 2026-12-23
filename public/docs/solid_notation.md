@@ -406,7 +406,7 @@ row, that puts a fine skin on large lumps, and the coherence sets how strong the
 ```diffstatic {data-lang=kotlin}
 tracer.surfaces = 1
 tracer.rough =
-    knob.rough(amplitude = 0.03, lengthScale = 0.12).copy(coherence = 0.99, fineLengthScale = 0.025, waves = 256)
+    knob.rough(amplitude = 0.03, lengthScale = 0.12).copy(coherence = 0.97, fineLengthScale = 0.025, waves = 256)
 ```
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/rough_coherence.png" capture="box" open-outputs="true" padding="20" embed=true hidden=true timeout="240" wait-output=true wait-output-kind="all" wait-output-contains="coherence finished" name="solid-rough-coherence" macro-file="../../dev_docs/agents/transcripts/rough_solids.yaml" capture-box="rough_coherence" alt="Two rows of four pictures of the same knob at coherences 0, 0.9, 0.97 and 0.99. Top row, averages: a featureless knob with soft edges, then one lumpy knob that comes steadily into focus. Bottom row, one surface with a fine skin: loose coral, then the same lumps as above under a crust that gets finer and flatter until it looks like weathered stone."}
