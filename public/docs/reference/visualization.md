@@ -6114,25 +6114,25 @@ One rectangle's worth of a treemap: a leaf, or a branch whose rectangle holds it
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="treemapview-kt--detachtreemapsession"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">detachTreemapSession</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="nc">WebSocketSession</span><span class="p">)</span></code>](source/jvmMain/afield/ui/visualization/treemap/TreemapView/#L262) | A websocket closed: stop sending its views anything. |
-| <a id="treemapview-kt--installtreemaphandler"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">installTreemapHandler</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/ui/visualization/treemap/TreemapView/#L273) |  |
+| <a id="treemapview-kt--detachtreemapsession"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">detachTreemapSession</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="nc">WebSocketSession</span><span class="p">)</span></code>](source/jvmMain/afield/ui/visualization/treemap/TreemapView/#L260) | A websocket closed: stop sending its views anything. |
+| <a id="treemapview-kt--installtreemaphandler"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">installTreemapHandler</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/ui/visualization/treemap/TreemapView/#L271) |  |
 
 ### TreemapFrameStats { #treemapview-kt-treemapframestats }
 
-[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">TreemapFrameStats</span><span class="p">(</span><span class="k">val</span> <span class="n">cells</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">descriptionBytes</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">bufferBytes</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="k">val</span> <span class="n">packMs</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/ui/visualization/treemap/TreemapView/#L121)
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">TreemapFrameStats</span><span class="p">(</span><span class="k">val</span> <span class="n">cells</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">descriptionBytes</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">bufferBytes</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="k">val</span> <span class="n">packMs</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/ui/visualization/treemap/TreemapView/#L119)
 
 What packing and sending the latest frame cost.
 
 ### TreemapView { #treemapview-kt-treemapview }
 
-[<code class="highlight"><span class="k">class</span> <span class="nc">TreemapView</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">val</span> <span class="n">uid</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/ui/visualization/treemap/TreemapView/#L193)
+[<code class="highlight"><span class="k">class</span> <span class="nc">TreemapView</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">val</span> <span class="n">uid</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/ui/visualization/treemap/TreemapView/#L191)
 
 The server side of one treemap viewer: the viewers attached to it, the frame they were last sent, and the [`Treemap`](visualization.md#treemap-kt-treemap) whose callbacks their clicks reach. A view lives as long as its box and channel; running the box again hands the same view a new [`Treemap`](visualization.md#treemap-kt-treemap).
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="treemapview-kt--treemapview--lastframe"></a>[<code class="highlight"><span class="k">var</span> <span class="n">lastFrame</span><span class="p">:</span> <span class="nc">TreemapFrameStats</span><span class="o">?</span></code>](source/jvmMain/afield/ui/visualization/treemap/TreemapView/#L204) | What the last frame cost to pack, for tests and the bench. |
-| <a id="treemapview-kt--treemapview--hasviewer"></a>[<code class="highlight"><span class="k">val</span> <span class="n">hasViewer</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/ui/visualization/treemap/TreemapView/#L210) |  |
+| <a id="treemapview-kt--treemapview--lastframe"></a>[<code class="highlight"><span class="k">var</span> <span class="n">lastFrame</span><span class="p">:</span> <span class="nc">TreemapFrameStats</span><span class="o">?</span></code>](source/jvmMain/afield/ui/visualization/treemap/TreemapView/#L202) | What the last frame cost to pack, for tests and the bench. |
+| <a id="treemapview-kt--treemapview--hasviewer"></a>[<code class="highlight"><span class="k">val</span> <span class="n">hasViewer</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/ui/visualization/treemap/TreemapView/#L208) |  |
 
 ## visualizers.kt { #visualizers-kt }
 
