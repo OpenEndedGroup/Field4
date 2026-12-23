@@ -20,6 +20,7 @@ class MarkdownSourceTest {
             "![a picture](https://example.org/pic.png) ![](data:image/png;base64,AA==)",
             "inline \\(x^2\\) and \$x\$ and \$\$a+b\$\$ and `\$x\$`.",
             "| A | B |\n| :--- | ---: |\n| *same* | same |\n| | & |",
+            "**Lower `trigger` slowly** and *see `x`*, **set \$\\rho\$**\$y\$, **[the `a` label](https://example.org/`b`)**\$z\$, ![`c`](u)",
             "before\n\n```kotlin\nval x = \"<&\"\n```\n\nafter",
             "```\nno language\n```\n\n```glsl\nfloat a = 0.;"
         )
