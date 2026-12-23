@@ -198,7 +198,8 @@ class EditLanesTest {
         withTimeout(10_000) { done.await() }
         assertEquals((0 until 5).toList(), log.toList())
         assertEquals(1, told.said.size, told.said.toString())
-        assertTrue("slow has run for" in told.said[0] && "action 0 and later messages go ahead" in told.said[0], told.said[0])
+        // They stop waiting at the same instant, so any of them may be the one that is named. The order is asserted above.
+        assertTrue(Regex("slow has run for \\d+ ms; action \\d and whatever else waited go ahead of it").matches(told.said[0]), told.said[0])
         assertEquals(listOf("Slow" to null), told.stalls.map { it.message.plainly() to it.endedAfter })
         hang.complete(Unit)
         lanes.finish()

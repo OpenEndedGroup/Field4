@@ -196,7 +196,7 @@ internal class EditLanes(
 
     private fun overtake(ahead: Entry, what: LaneMessage): Unit = synchronized(ahead) {
         if (ahead.returned || ahead.overtakers.getAndIncrement() > 0) return
-        warn("${ahead.what.log} has run for ${ahead.ranMillis} ms; ${what.log} and later messages go ahead of it")
+        warn("${ahead.what.log} has run for ${ahead.ranMillis} ms; ${what.log} and whatever else waited go ahead of it")
         stall(Stall(ahead.number, ahead.what, System.currentTimeMillis() - ahead.ranMillis, null))
     }
 
