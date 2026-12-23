@@ -947,6 +947,8 @@ breaks. A sheet
 held at both sides bounces a light ball, then a heavy one goes through it; a slider sets how
 heavy.
 
+<video controls muted loop playsinline preload="metadata" src="assets/physics/rope_hammock.mp4" width="1534" height="1236" style="max-width:100%;height:auto;aspect-ratio:1534/1236" aria-label="An orange rope hung slack between two points. Coloured outlined crates and balls fall into it one after another, the rope kinking and swaying at each landing, until nine of them lie heaped in a hammock pulled down to fit them."></video>
+
 [Open →](offline.html?file=assets/agent_transcripts/fabric_and_rigid_bodies/metadata.edn)
 
 ### evolving_water_bugs
