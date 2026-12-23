@@ -1119,6 +1119,8 @@ object DemoTranscriptExecSmokeTest {
         "path_tracer_instrument",
         "path_tracing_emitters",
         "path_tracing_medium",
+        // solid_notation.md#a-rough-surface: opens a window and accumulates on the GPU.
+        "rough_solids",
         // Clojure box parity: its Kotlin root is compiled; the three Clojure boxes are a guest
         // language and skipped. ClojureFieldCoreTest and ClojureHostTest run the Clojure half.
         "clojure_box_parity",
