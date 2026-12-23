@@ -642,7 +642,7 @@ same axes, clocks, and link lengths. The second machine connects the same joints
 order. Their traces differ because rotating around one axis changes the direction of the next.
 The faint lines show the tip paths over the same interval of time.
 
-```diffstatic_runner {data-lang=kotlin video="assets/spectral_geometry/rotation-order.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" restart-target="false" wait="1.2" duration="10" fps="24" timeout="240" padding="10" embed=true name="rotation-order" alt="Two machines with three articulated joints. Connecting the same joints in reverse order gives a different spatial tip path."}
+```diffstatic_runner {data-lang=kotlin video="assets/spectral_geometry/rotation-order.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" restart-target="false" wait="4.0" duration="10" fps="24" timeout="240" padding="10" embed=true name="rotation-order" alt="Two machines with three articulated joints. Connecting the same joints in reverse order gives a different spatial tip path."}
 :::static
 import afield.geometry.spectral.PhaseClock
 import kotlin.math.sin
@@ -718,7 +718,7 @@ Watch the hub and the moving joint on the right. The first link turns one way an
 turns the other way. Both machines use the same clock, and their bright tips stay in step
 around the same tilted ellipse. Each link starts where the previous one ends.
 
-```diffstatic_runner {data-lang=kotlin video="assets/spectral_geometry/two-circles.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" restart-target="false" wait="1.2" duration="10" fps="24" timeout="240" padding="10" embed=true name="two-circles" alt="An elliptical oscillator beside two linked circles turning in opposite directions. The white tips follow the same ellipse in step."}
+```diffstatic_runner {data-lang=kotlin video="assets/spectral_geometry/two-circles.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" restart-target="false" wait="4.0" duration="10" fps="24" timeout="240" padding="10" embed=true name="two-circles" alt="An elliptical oscillator beside two linked circles turning in opposite directions. The white tips follow the same ellipse in step."}
 :::static
 import afield.geometry.spectral.EllipseHarmonic
 import afield.geometry.spectral.EpicycleGeometry
@@ -1033,7 +1033,7 @@ Keeping angles costs the Bunny its ears. A long limb shrinks as it flattens onto
 here both ears end up in a speck too small for degree 32 to see. `areaWeight` trades some angle for
 area. As the points slide to make room, the ears grow out of the head. Yellow marks the top of the scan.
 
-```diffstatic_runner {data-lang=kotlin video="assets/spectral_geometry/bunny-ears-return.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" restart-target="false" wait="1.2" duration="10" fps="24" timeout="360" padding="10" embed=true name="bunny-ears-return" alt="A sphere coloured by height on the scan, beside the degree 32 Bunny. The yellow ear regions swell across the sphere, and two ears grow out of a bare round head, then shrink back."}
+```diffstatic_runner {data-lang=kotlin video="assets/spectral_geometry/bunny-ears-return.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" restart-target="false" wait="4.0" duration="10" fps="24" timeout="360" padding="10" embed=true name="bunny-ears-return" alt="A sphere coloured by height on the scan, beside the degree 32 Bunny. The yellow ear regions swell across the sphere, and two ears grow out of a bare round head, then shrink back."}
 :::static
 import afield.geometry.spectral.SphericalHarmonics
 import afield.geometry.spectral.sphereMap
@@ -1054,7 +1054,9 @@ fun blend(row: List<TriMesh>, at: Double, unit: Boolean): TriMesh {
     val i = at.toInt().coerceAtMost(row.size - 2)
     val t = (at - i).toFloat()
     val mixed = TriMesh(FloatArray(row[0].positions.size) { row[i].positions[it] * (1 - t) + row[i + 1].positions[it] * t }, row[0].indices)
-    return if (unit) mixed.transformed { Vec3(it).normalize() } else mixed.withVertexNormals()
+    if (!unit) return mixed.withVertexNormals()
+    val round = mixed.transformed { Vec3(it).normalize() }
+    return round.withNormals(round.positions)
 }
 val bounds = scan.bounds()
 val byHeight = scan.coloredBy { p ->
@@ -1063,27 +1065,25 @@ val byHeight = scan.coloredBy { p ->
 }.colors!!
 :::endfold
 
+fun draw(at: Double) = three(name = "ears-return", width = 920, height = 440) {
+    background("#080808")
+    helpers(false)
+    columns(2)
+    panel(title = "Where the scan lands on the sphere", camera = ThreeCameraSpec(yawDegrees = -34.0, pitchDegrees = 40.0, padding = 1.1))
+    mesh(blend(maps.map { it.sphereMesh }, at, unit = true).withColors(byHeight), wireframe = false, id = "sphere")
+    panel(title = "Degree 32", camera = ThreeCameraSpec(yawDegrees = -34.0, pitchDegrees = 10.0, padding = 1.02))
+    fitTo(bounds.min, bounds.max, panel = 1)
+    mesh(blend(fits, at, unit = false), wireframe = false, id = "bunny")
+}
+draw(0.0)
+displayOpen("main")
+
 val start = AnimationClock.nowSeconds()
-var opened = false
 animate {
     val now = AnimationClock.nowSeconds()
     val time = if (AnimationClock.isFrameIndexed()) now else now - start
     // Out and back in ten seconds, resting a moment at each end.
-    val at = (0.5 - 0.62 * cos(2 * PI * time / 10.0)).coerceIn(0.0, 1.0) * (maps.size - 1)
-    three(name = "ears-return", width = 920, height = 440) {
-        background("#080808")
-        helpers(false)
-        columns(2)
-        panel(title = "Where the scan lands on the sphere", camera = ThreeCameraSpec(yawDegrees = -34.0, pitchDegrees = 40.0, padding = 1.1))
-        mesh(blend(maps.map { it.sphereMesh }, at, unit = true).withColors(byHeight), wireframe = false, id = "sphere")
-        panel(title = "Degree 32", camera = ThreeCameraSpec(yawDegrees = -34.0, pitchDegrees = 10.0, padding = 1.02))
-        fitTo(bounds.min, bounds.max, panel = 1)
-        mesh(blend(fits, at, unit = false), wireframe = false, id = "bunny")
-    }
-    if (!opened) {
-        displayOpen("main")
-        opened = true
-    }
+    draw((0.5 - 0.62 * cos(2 * PI * time / 10.0)).coerceIn(0.0, 1.0) * (maps.size - 1))
 }
 ```
 
