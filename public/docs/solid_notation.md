@@ -357,10 +357,11 @@ the offending node named; multiply your march step by it.
 ## A rough surface {#a-rough-surface}
 
 `rough` adds random noise to a solid's distance field, so that its surface becomes clay, stone or
-loose sand. It takes two lengths. `amplitude` is how far the surface moves, as a standard deviation,
-and `lengthScale` is how far apart two points have to be before they move independently. The noise is
-a draw from a [Gaussian process](gaussian_processes.md#a-field-through-space), and a solid with such a
-surface is called a Gaussian process implicit surface.
+loose sand. It takes two lengths. `amplitude` is the standard deviation of the noise, which sets
+roughly how far the surface moves. `lengthScale` sets the distance over which the noise stays
+correlated: a shorter length gives finer detail. The noise approximates a draw from a
+[Gaussian process](gaussian_processes.md#a-field-through-space), and a solid with such a surface is
+called a Gaussian process implicit surface.
 
 `RoughSolidTracer` draws one on the GPU, lit by a sun and a sky. Here is one surface of a knob:
 
