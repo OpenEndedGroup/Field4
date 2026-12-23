@@ -76,6 +76,9 @@ class ModalDrum @JvmOverloads constructor(
     private var ratioNow = DoubleArray(0)
     private var hearNow = DoubleArray(0)
     private var rampLeft = 0.0
+
+    // The basis the phasors are in, one row per mode in the family's frame, on its way to the pose's own.
+    private var turnNow: Array<DoubleArray> = emptyArray()
     private var sinceAuto = Long.MAX_VALUE / 2
 
     init {
@@ -172,35 +175,43 @@ class ModalDrum @JvmOverloads constructor(
         )
     }
 
-    /** [a], one value per mode of [from], as values per mode of [to]: the same motion of the head. */
-    private fun carry(a: DoubleArray, from: DrumPose, to: DrumPose): DoubleArray {
+    /** [a], one value per row of [from], as values per row of [to]: the same motion of the head. */
+    private fun carry(a: DoubleArray, from: Array<DoubleArray>, to: Array<DoubleArray>): DoubleArray {
         val n = a.size
         val inFrame = DoubleArray(n)
-        for (k in 0 until n) for (i in 0 until n) inFrame[i] += from.turn[k][i] * a[k]
-        return DoubleArray(n) { k -> var s = 0.0; for (i in 0 until n) s += to.turn[k][i] * inFrame[i]; s }
+        for (k in 0 until n) for (i in 0 until n) inFrame[i] += from[k][i] * a[k]
+        return DoubleArray(n) { k -> var s = 0.0; for (i in 0 until n) s += to[k][i] * inFrame[i]; s }
     }
 
     private fun related(a: Bank?, b: Bank): Boolean = a?.pose != null && a.pose.family === b.pose?.family
 
-    /** Move the ringing state from the bank playing now onto [next]. */
-    private fun adopt(next: Bank) {
-        val old = bank
-        if (old === next) return
-        if (related(old, next)) {
-            val from = old!!.pose!!; val to = next.pose!!
-            re = carry(re, from, to); im = carry(im, from, to); hearNow = carry(hearNow, from, to)
-            // A mode that is a mix of old ones starts from the mean of their pitches.
-            ratioNow = DoubleArray(ratioNow.size) { k ->
-                var s = 0.0
-                for (q in ratioNow.indices) s += to.overlap(k, from, q).let { it * it } * ratioNow[q]
-                s
+    /** Turn the ringing state onto the basis [to], which becomes [turnNow]. */
+    private fun turnTo(to: Array<DoubleArray>) {
+        val from = turnNow
+        if (from === to) return
+        re = carry(re, from, to); im = carry(im, from, to); hearNow = carry(hearNow, from, to)
+        // A mode that is a mix of old ones starts from the mean of their pitches.
+        ratioNow = DoubleArray(ratioNow.size) { k ->
+            var s = 0.0
+            for (q in ratioNow.indices) {
+                var o = 0.0
+                for (i in ratioNow.indices) o += to[k][i] * from[q][i]
+                s += o * o * ratioNow[q]
             }
-        } else {
+            s
+        }
+        turnNow = to
+    }
+
+    /** Make [next] the playing bank, keeping the ringing state. */
+    private fun adopt(next: Bank) {
+        if (bank === next) return
+        if (!related(bank, next)) {
             val n = next.ratio.size
             if (re.size != n) { re = re.copyOf(n); im = im.copyOf(n) }
             ratioNow = next.ratio.copyOf(); hearNow = next.hear.copyOf()
+            next.pose?.let { turnNow = it.turn }
         }
-        rampLeft = 0.0
         bank = next
     }
 
@@ -209,6 +220,7 @@ class ModalDrum @JvmOverloads constructor(
         var next = pending.get()
         var ratio = next.ratio
         var hear = next.hear
+        var turn = next.pose?.turn
         if (morphBanks.size > 1) {
             // triangle wave 0 → last → 0 over 2·morphPeriod, evaluated once per block
             val u = (morphFrame / (sr * morphPeriod)) % 2.0
@@ -219,18 +231,25 @@ class ModalDrum @JvmOverloads constructor(
             next = if (w < 0.5) b0 else b1
             ratio = DoubleArray(min(b0.ratio.size, b1.ratio.size)) { b0.ratio[it] * (1 - w) + b1.ratio[it] * w }
             hear = DoubleArray(ratio.size) { b0.hear[it] * (1 - w) + b1.hear[it] * w }
+            if (turn != null && related(b0, b1)) turn = between(b0.pose!!.turn, b1.pose!!.turn, w) ?: turn
             morphFrame += numFrames
         }
         val moved = bank !== next
         adopt(next)
         // The list of a morph is a moving target, so there every block is a ramp of its own.
         if (moved || morphBanks.size > 1) rampLeft = max(numFrames.toDouble(), if (morphBanks.size > 1) 0.0 else glide * sr)
+        // Modes trade a little motion wherever the shape changes. Doing it a little every block, not all at
+        // once for each new pose, keeps a slow change from shaking other modes awake.
+        if (turn != null) {
+            val part = if (morphBanks.size > 1) 1.0 else min(1.0, numFrames / max(rampLeft, 1.0))
+            turnTo(if (part >= 1.0) turn else between(turnNow, turn, part) ?: turn)
+        }
         while (true) {
             val hit = strikes.poll() ?: break
-            val a = if (hit.bank !== next && related(hit.bank, next)) carry(hit.amplitudes, hit.bank.pose!!, next.pose!!) else hit.amplitudes
+            val a = if (related(hit.bank, next)) carry(hit.amplitudes, hit.bank.pose!!.turn, turnNow) else hit.amplitudes
             for (k in 0 until min(a.size, re.size)) re[k] += a[k]
         }
-        val auto = next.auto
+        val auto = next.pose?.let { p -> next.auto?.let { carry(it, p.turn, turnNow) } } ?: next.auto
         val n = min(re.size, ratio.size)
         val cr = DoubleArray(n); val ci = DoubleArray(n); val gains = DoubleArray(n)
         val autoPeriod = if (every > 0) (every * sr).toLong() else 0L
@@ -272,8 +291,32 @@ class ModalDrum @JvmOverloads constructor(
             }
             begin = end
         }
-        ringing = Ringing(next.modes, DoubleArray(n) { sqrt(re[it] * re[it] + im[it] * im[it]) }, framesRendered + numFrames)
+        val x = next.pose?.let { carry(re, turnNow, it.turn) } ?: re
+        val y = next.pose?.let { carry(im, turnNow, it.turn) } ?: im
+        ringing = Ringing(next.modes, DoubleArray(n) { sqrt(x[it] * x[it] + y[it] * y[it]) }, framesRendered + numFrames)
         lastBlockPeak = peak
         framesRendered += numFrames
     }
+}
+
+/**
+ * The orthogonal matrix [t] of the way from [a] to [b], both orthogonal with matching rows; null when
+ * their rows differ too much for a halfway point to mean anything.
+ */
+private fun between(a: Array<DoubleArray>, b: Array<DoubleArray>, t: Double): Array<DoubleArray>? {
+    val n = a.size
+    var m = Array(n) { k -> DoubleArray(n) { (1 - t) * a[k][it] + t * b[k][it] } }
+    // Newton's iteration towards the nearest orthogonal matrix, M ← (3 − M Mᵀ) M / 2.
+    repeat(6) {
+        val g = Array(n) { i -> DoubleArray(n) { j -> var s = 0.0; for (k in 0 until n) s += m[i][k] * m[j][k]; s } }
+        var off = 0.0
+        for (i in 0 until n) for (j in 0 until n) off = max(off, abs(g[i][j] - if (i == j) 1.0 else 0.0))
+        if (off < 1e-9) return m
+        m = Array(n) { i ->
+            val row = DoubleArray(n)
+            for (j in 0 until n) { val w = (if (i == j) 1.5 else 0.0) - 0.5 * g[i][j]; for (k in 0 until n) row[k] += w * m[j][k] }
+            row
+        }
+    }
+    return null
 }

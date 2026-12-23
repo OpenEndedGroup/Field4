@@ -44,7 +44,7 @@ object EigendrumDocs {
         "triad" -> designShape(doubleArrayOf(4.0, 5.0, 6.0), start = PolarShape.fromPolygon(heart, 3), h = 0.08).shape
             .let { polarDrumMesh(0.06) { 1.0 }.polarMorphed(it).modes(12) }
             .let { it.render(it.strike(0.3, 0.25, 0.04), 220.0, 2.5) }
-        "crossing-rank" -> ringThrough(ovals.path(-0.3, 0.0, 0.12, steps = 65).map { ovals.at(it.u, it.v).modes })
+        "crossing-rank" -> ringThrough(ovals.path(-0.3, 0.0, 0.12, steps = 65).map { ByRank(ovals.at(it.u, it.v)) })
         "crossing-mode" -> ringThrough(ovals.path(-0.3, 0.0, 0.12, steps = 65))
         "near-miss-slow" -> nearMiss(2.0)
         "near-miss-fast" -> nearMiss(0.02)
@@ -56,6 +56,9 @@ object EigendrumDocs {
     val ovals: DrumFamily by lazy {
         DrumFamily(-0.3..0.3, -0.3..0.3, uSamples = 13, vSamples = 13) { u, v -> PolarShape.of(u, v) }
     }
+
+    /** A drum of a family without its family: a plain set of modes, which [ModalDrum] can only match by pitch order. */
+    private class ByRank(private val pose: DrumPose) : ModeSet by pose
 
     // The sixth mode alone, ringing while the drum morphs once through the list.
     private fun ringThrough(shapes: List<ModeSet>): FloatArray {

@@ -148,6 +148,18 @@ class DrumFamilyTest {
         assertTrue(slow < 0.1 && fast > 0.6, "upper share: slow $slow, fast $fast")
     }
 
+    /** One mode ringing through a slow morph stays that mode: the poses of a path do not shake others awake. */
+    @Test
+    fun aSlowMorphKeepsOneModeRinging() {
+        val path = square.path(-0.3, 0.0, v0 = 0.12, steps = 33)
+        val drum = ModalDrum(path[0], fundamental = 220.0, alpha = 0.0, beta = 0.0, morph = path, morphPeriod = 3.0)
+        drum.ring(5)
+        drum.record(2.9)
+        val e = drum.ringing!!.levels.map { it * it }
+        println("after the morph: mode 5 holds ${e[5]} of ${e.sum()}, next ${e.sortedDescending()[1]}")
+        assertTrue(abs(e.sum() - 1) < 1e-6 && e[5] > 0.99)
+    }
+
     /** Changing shape adds no clicks: the output bends no more sharply than a still drum's. */
     @Test
     fun morphingAddsNoClicks() {

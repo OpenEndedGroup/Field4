@@ -536,7 +536,7 @@ for ((panel, sweep) in [2.0, 0.02].withIndex()) {
                 for (rank in 5..6) {
                     val share = energy[rank] / energy.sum()
                     val x = panel * 620 + 160 * seconds
-                    val y = -1200 * ln(now.modes.ratios()[order[rank]] / 2.4) / ln(2.0)
+                    val y = -4500 * ln(now.modes.ratios()[order[rank]] / 2.4) / ln(2.0)
                     out +=
                         fline {
                             moveTo(x, y)
@@ -554,7 +554,7 @@ for ((panel, sweep) in [2.0, 0.02].withIndex()) {
         "in $sweep s: ${(100 * energy[5] / energy.sum()).f1}% in the lower mode, ${(100 * energy[6] / energy.sum()).f1}% in the upper",
     )
 }
-lines(out, w = 600.0, h = 190.0, fitToSize = true)
+lines(out, w = 600.0, h = 280.0, fitToSize = true)
 ```
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/eigendrum/near-miss-slow.wav" audio-spec="near-miss-slow" audio-renderer="afield.audio.modal.EigendrumDocs" embed=true hidden=true name="eigendrum-near-miss-slow"}
