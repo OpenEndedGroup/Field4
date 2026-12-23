@@ -41,7 +41,8 @@ class SphereMap internal constructor(
 ) {
     /** The mesh's connectivity with every vertex moved to its direction on the unit sphere. */
     val sphereMesh: TriMesh by lazy {
-        TriMesh(FloatArray(directions.size) { directions[it].toFloat() }, mesh.indices.copyOf())
+        val positions = FloatArray(directions.size) { directions[it].toFloat() }
+        TriMesh(positions, mesh.indices.copyOf(), normals = positions)
     }
     private val sphereBvh by lazy { sphereMesh.bvh() }
 
