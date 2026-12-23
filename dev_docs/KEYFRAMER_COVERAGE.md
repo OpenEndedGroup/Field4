@@ -14,8 +14,8 @@ The three figures are asserted, not printed, by `KeyframerCoverageTest`:
 
 | | |
 | --- | --- |
-| total public behavioural declarations | 137 |
-| covered by `KeyframerTest` | 125 (91.2%) |
+| total public behavioural declarations | 138 |
+| covered by `KeyframerTest` | 126 (91.3%) |
 | unreachable in a headless unit test | 12 |
 
 Data-class members the Kotlin compiler generates are excluded, on the same grounds the codebase
