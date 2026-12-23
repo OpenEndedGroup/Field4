@@ -144,7 +144,7 @@ class SimdVerletDyn4jBridgeTest {
     /** Measured: the total stays within 4e-5 of its start in all six. */
     @Test
     fun aParticleAndABallExchangeMomentum() {
-        for (mass in listOf(0.1, 1.0, 10.0)) for (bounce in listOf(0.0, 1.0)) {
+        for (mass in listOf(0.1, 1.0, 10.0, 1000.0)) for (bounce in listOf(0.0, 1.0)) {
             val rig = Rig()
             val dt = 1f / 240f
             val i = rig.sim.addParticle(px0 = -3f * dt)
@@ -152,6 +152,8 @@ class SimdVerletDyn4jBridgeTest {
             val ball = rig.scene.addBody(
                 DynBodyDef(DynBodyKind.DYNAMIC, DynShapeDef.Circle(0.5), x = 1.5, density = mass / (PI * 0.25), restitution = bounce)
             )
+            // At mass 1000 the ball leaves at 0.006, slow enough for dyn4j to put it to sleep half a second later.
+            rig.scene.bodyOf(ball)!!.isAtRestDetectionEnabled = false
             repeat(240) { rig.bridge.step(dt, 1f, 0f, 1) }
             val particle = (rig.sim.state.x[i] - rig.sim.state.px[i]) / dt.toDouble()
             val struck = rig.velocity(ball).x.toDouble()

@@ -67,6 +67,11 @@ light box 3 m higher than it fell from. Lay a slack rope out along a curve of th
 **Momentum.** One particle against one free ball, mass 0.1 to 10, restitution 0 and 1: total momentum within
 4e-5 of 3.
 
+A ball of mass 1000 keeps it too (2.99999 to 3.00001), but can then stop. It leaves a bouncing particle at
+0.006 m/s, and dyn4j puts a body that has been that slow for half a second, touching nothing awake, to sleep: velocity
+0, momentum gone. That is dyn4j's rest rule, not the contact. Set `isAtRestDetectionEnabled = false` on
+`scene.bodyOf(handle)` where so slow a drift matters.
+
 ## What it costs
 
 CPU time per step on a loaded M-series machine, a cloth held at both sides with a ball on it, 16 iterations:
