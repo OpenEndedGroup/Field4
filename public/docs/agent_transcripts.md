@@ -471,6 +471,17 @@ morphing from the bare drum to the harmonic one. Pure CPU.
 
 [Open →](offline.html?file=assets/agent_transcripts/harmonic_drum/metadata.edn)
 
+### drum_morph
+
+**Bend a drum while it rings.** The playable part of [Eigendrum](eigendrum.md#bend-it-while-it-rings):
+drag on a pad to change a drum's shape, click the head to strike it, and watch the modes slide past
+each other in pitch. Three more boxes follow a mode through a crossing and check it against full
+solves, take a mode slowly and quickly past a near miss, and morph between your last two drawings. Pure CPU.
+
+![Lines of pitch against shape, an orange one and a blue one crossing among grey ones, above two rows of drums coloured by the crossing modes](assets/eigendrum/crossing.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/drum_morph/metadata.edn)
+
 ### penrose_spectra
 
 **Strike a Penrose tiling.** The starting point of [The tiling as a graph](debruijn_tilings.md#the-tiling-as-a-graph):

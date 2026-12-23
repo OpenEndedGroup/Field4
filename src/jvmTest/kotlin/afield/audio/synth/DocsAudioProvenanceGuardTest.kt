@@ -70,7 +70,7 @@ class DocsAudioProvenanceGuardTest {
             Origin.STEAM_AUDIO_HRTF to 3,
             Origin.STEAM_AUDIO_DIRECT to 2,
             Origin.SONIC_PI to 1,
-            Origin.MODAL_SYNTHESIS to 29,
+            Origin.MODAL_SYNTHESIS to 34,
             Origin.ADDITIVE_GRAINS to 3,
             Origin.NEURAL_SPEECH to 4,
             Origin.WAVEFORM_MORPH to 45,
@@ -437,7 +437,10 @@ class DocsAudioProvenanceGuardTest {
          * `audio_render_analysis.md` added two (2026-12-11), [Origin.STAND_IN_SYNTH]:
          * [PatSongTranscriptionDocs] plays a five-part song as written and as heard back by
          * [patTranscribeSong], both through [patRenderStereo].
+         *
+         * `eigendrum.md` added five more (2026-12-23), [Origin.MODAL_SYNTHESIS]: a mode through a crossing by
+         * rank and by shape, a near miss taken slowly and quickly, and a drum struck as it changes shape.
          */
-        const val EXPECTED_FENCE_COUNT = 220
+        const val EXPECTED_FENCE_COUNT = 225
     }
 }
