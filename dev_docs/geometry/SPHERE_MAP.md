@@ -35,12 +35,12 @@ sensitive tenth of the area.
 | Area weight | Area | Error, degree 24 | Median, top tenth, degree 24 | Error, degree 32 | Median, top tenth, degree 32 |
 | --- | --- | --- | --- | --- | --- |
 | 0 | 5.01 | 0.1603 | 60, 360 | 0.1556 | 121, 653 |
-| 0.1 | 1.69 | 0.0290 | 51, 417 | 0.0190 | 99, 720 |
-| 0.3 | 1.26 | 0.0184 | 64, 365 | 0.0113 | 125, 619 |
-| 1 | 0.86 | 0.0115 | 78, 313 | 0.0072 | 158, 545 |
-| 3 | 0.55 | 0.0094 | 89, 318 | 0.0064 | 180, 517 |
-| 10 | 0.29 | 0.0098 | 98, 353 | 0.0069 | 194, 562 |
-| 30 | 0.15 | 0.0111 | 102, 352 | 0.0081 | 202, 589 |
+| 0.1 | 1.69 | 0.0290 | 50, 417 | 0.0190 | 99, 719 |
+| 0.3 | 1.26 | 0.0185 | 64, 364 | 0.0113 | 124, 618 |
+| 1 | 0.86 | 0.0115 | 78, 311 | 0.0072 | 158, 545 |
+| 3 | 0.55 | 0.0094 | 89, 317 | 0.0064 | 181, 517 |
+| 10 | 0.29 | 0.0098 | 98, 354 | 0.0069 | 194, 562 |
+| 30 | 0.14 | 0.0111 | 102, 351 | 0.0081 | 202, 591 |
 
 The best area preservation gives neither the best position nor the steadiest curvature, and no weight wins every column.
 This is one shape, one noise model and analytic curvature. It is not a reproduction of Yi and Choi (arXiv 2612.22991), who use
@@ -56,7 +56,7 @@ It does not rank the mapping families. `spreadArea` is not that refinement, whic
 ## Traps
 
 - **Convergence.** Relaxation from the conformal map crawls, then the ears open within about 50 steps.
-  With a limit of 400 steps, weights of 1 and below had nearly settled and weight 30 had not (area 0.77 octaves instead of 0.15).
+  With a limit of 400 steps, weights of 1 and below had nearly settled and weight 30 had not (area 0.77 octaves instead of about 0.15).
   The limit is now 4000.
 - **Small weights are not nearly conformal.** The angle term does not fix the Möbius freedom, so a
   small area term spends it on the most squeezed triangles: below 0.1 the ears take over the sphere and the paws blur.
