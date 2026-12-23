@@ -43,6 +43,31 @@ From `MeshRemeshTest`; "moved" is `maxDeviation`, in spacings.
 Vertex count is within 6% of `area / 0.866h²`. On random marched CSG shapes, topology held on every
 one, with 147 of 17,908 triangles under 15°. A run takes 8 to 350 ms on these sizes.
 
+## What it changes for a solver (2026-12-23)
+
+Each measured in a box on the mesh of the page named, before and after.
+
+| page, mesh | quantity | before | after |
+| --- | --- | --- | --- |
+| mesh_examples, folded sheet (unrolls, so exact) | geodesic error, rms | 0.0604, 5551 vertices | 0.0097, 4497 |
+| mesh_examples, marched unit sphere at 30 | mean curvature error, rms | 0.534, 3110 | 0.153, 1894 (0.29 at the same edge length) |
+| tetgen, bracket at 5 mm, `curvatureSpacing(1.5, 5.0)` | tetrahedra | 36,475 | 17,815, volume +0.054% |
+| tetgen, bracket at 3 mm, `preserveSurface` | below radius ratio 0.05 | 285 of 509 | 4 of 39,614 |
+| spectral_geometry, bunny decimated to 2400 | first 95 eigenvalues against the full scan's, rms | 4.91%, 1270 | 2.55%, 1254 |
+| same, lowest 35 | rms | 1.43% | 1.78% |
+
+No gain worth a sentence: the L-shaped floor (0.00943 to 0.00927), the carved relief (0.00677 to
+0.00655), a `torusMesh` (0.0255 to 0.0223), umbrella Taubin smoothing (the same), the Teichmüller page's
+`planeMesh` (identical), the five-lobed drum (worst eigenvalue 0.43% to 0.27%), and the kirigami plate, on
+which nothing is solved. The bunny's reference eigenvalues are SciPy's `eigsh` on the 34,834-vertex
+scan with the same cotangent matrix and lumped mass; Field's solver agrees with it on the
+decimated mesh.
+
+`GrowingShell.remesh` stays separate. Its edges carry rest lengths and its vertices growth weights and
+core radii, which a split or a flip has to share out. It has no input surface to project to, and it
+may not slide or collapse a vertex, because the clearance check has only proved the current surface free of
+contact.
+
 ## What differs from the paper
 
 - The split and collapse limits are 4/3 and 4/5 times 0.95. With the paper's, the mean edge came out
@@ -57,6 +82,14 @@ one, with 147 of 17,908 triangles under 15°. A run takes 8 to 350 ms on these s
 
 ## Traps
 
+- `maxDeviation` cannot see a rim cut into chords when the hole is drilled through a flat face: the
+  old rim vertices lie on the new face. `remesh(5.0)` turned bores of radius 5 into hexagons at a
+  deviation of 2e-6. Compare volumes (+0.62% there).
+- `curvatureSpacing` averages the bend on each side of a crease separately and takes the tighter. Averaged
+  together, a rim's spacing came out 4.0 where its radius asked for 2.5.
+- A grid of right triangles is already a fixed point: every vertex has six triangles and no edge is
+  long or short, so `planeMesh` at its own edge length comes back unchanged, at 45°.
+- Uvs with a seam are dropped. Keeping them would need the seam held as a curve, as creases are.
 - Projection to the nearest point must be limited in distance, and must refuse a face turned the
   other way. Without the side test the two skins of a thin shell swap. Without the distance limit,
   one vertex jumped across the mesh and the edge splitting ran away from there.

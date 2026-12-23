@@ -51,14 +51,16 @@ lines(
 From `code`
 
 A sheet with a deep fold down the middle: the far wall is close through the air and far along the stone.
+The grid stretches down the steep walls, so even it out before measuring along it.
 
 ```edn [field-box id="geodesic-vs-euclidean" role="properties"]
-{"id" "geodesic-vs-euclidean" "index" 1 "name" "Geodesic vs straight-line distance on a folded sheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Geodesic vs straight-line distance on a folded sheet" "_tombstone" false "frame" #afield/rect [60.0 60.0 420.0 100.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "geodesic-vs-euclidean_code_.kt" "lines" 32 "characters" 1411 "sha256" "5cc4f39c7fbf1bf5dd42ff9a006e9497884fa7b2df5dcfbeb623642900a1159f"}]}
+{"id" "geodesic-vs-euclidean" "index" 1 "name" "Geodesic vs straight-line distance on a folded sheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Geodesic vs straight-line distance on a folded sheet" "_tombstone" false "frame" #afield/rect [60.0 60.0 420.0 100.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "geodesic-vs-euclidean_code_.kt" "lines" 33 "characters" 1498 "sha256" "a4e8fa19ca9bc38c0c6ed1ba5d6dd5969a43eac7261e8ac488daa1e2c8922679"}]}
 ```
 
 ```kotlin [field-property box="geodesic-vs-euclidean" name="code" path="geodesic-vs-euclidean_code_.kt"]
 // A sheet with a deep fold down the middle: the far wall is close through the air and far along the stone.
-val shell = heightfieldMesh(90, 60, 3.0, 2.0) { x, _ -> -1.1f * kotlin.math.exp(-(x * x) / 0.12f) }
+// The grid stretches down the steep walls, so even it out before measuring along it.
+val shell = heightfieldMesh(90, 60, 3.0, 2.0) { x, _ -> -1.1f * exp(-(x * x) / 0.12f) }.remesh(0.04)
 val source = shell.nearestVertex(-0.9, 0, 0)
 
 val straight = shell.euclideanDistance(source)
