@@ -301,6 +301,15 @@ class ShaderInvocationState(
             initialized = false
             clearFrame = -1
         }
+        // The block belongs to its box, not to the simulation whose construction first asks for it.
+        AutoDisposer.uncollected { allocate(renderer) }
+        lprintln(
+            "graphics",
+            "stateHere in '${box.name}': ${sizeText(bytes)} for $capacity invocations × $registers registers."
+        )
+    }
+
+    private fun allocate(renderer: Renderer) {
         stateParameters = buffer(from = null, name = INVOCATION_STATE_BUFFER_NAME) {
             size = bytes
             storage()
@@ -312,10 +321,6 @@ class ShaderInvocationState(
             dest()
             streamReads()
         }.also { it.toBuffer(renderer) }
-        lprintln(
-            "graphics",
-            "stateHere in '${box.name}': ${sizeText(bytes)} for $capacity invocations × $registers registers."
-        )
     }
 
     private fun stateBuffer(): VulkanBuffer = stateParameters!!.toBuffer(rendererRef!!).getAt(0, write = false)

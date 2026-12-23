@@ -90,6 +90,9 @@ class GpRbfFeatures(
         frequencies = Array(frequencyCount) { DoubleArray(dimensions) { rng.nextGaussian() / scales[it] } }
     }
     private val amplitude = sqrt(variance / frequencyCount)
+    internal fun coefficients(weights: DoubleArray): List<DoubleArray> = frequencies.mapIndexed { i, k ->
+        k + doubleArrayOf(amplitude * weights[2 * i], amplitude * weights[2 * i + 1])
+    }
     internal fun features(point: DoubleArray): DoubleArray {
         require(point.size == dimensions && point.all { it.isFinite() })
         val out = DoubleArray(featureCount)
@@ -157,4 +160,11 @@ class GpFeaturePath internal constructor(private val features: GpRbfFeatures, pr
                                         private val mean: (DoubleArray) -> Double) {
     /** This drawn function's value at [point]. The same cost at every query, in any order. */
     operator fun invoke(vararg point: Double): Double = mean(point) + gpDot(features.features(point), weights)
+
+    /**
+     * The path without its mean, as plane waves: one array per frequency holding the frequency vector
+     * `k` and then `a` and `b`, for a term `a·cos(k·x) + b·sin(k·x)`. This is what a shader needs to
+     * evaluate the same function.
+     */
+    fun coefficients(): List<DoubleArray> = features.coefficients(weights)
 }

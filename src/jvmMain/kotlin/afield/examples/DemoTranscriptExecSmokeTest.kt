@@ -251,6 +251,9 @@ object DemoTranscriptExecSmokeTest {
         // the cloth's no-Window argument (CPU physics plus showPlane). Its sliders and button are
         // registered on the way in, so the control path is exercised too.
         "slinky_escalator",
+        // Ropes and cloth against rigid bodies: three `loop { }` boxes, particles and dyn4j on the CPU
+        // plus showPlane, the same no-Window argument once more.
+        "fabric_and_rigid_bodies",
         // CosseratRod: two `loop { }` boxes on CPU physics plus showPlane, the same no-Window
         // argument as the slinky; sliders and a button registered on the way in.
         "cosserat_rod_contact",
@@ -694,6 +697,12 @@ object DemoTranscriptExecSmokeTest {
         // marched and a Manifold mesh, points on a mesh and in two letters, drawn through three and
         // lines(). CPU only.
         "points_on_any_surface",
+        // keyframer_examples.md's "One mode, every kind of code": blend plans and FLine curves. CPU only.
+        "keyframer_code_blend_modes",
+        // optimal_transport.md's exact matching: stipples, matchPointsExact and a showImage loop. CPU only.
+        "optimal_transport_exact",
+        // walk_on_spheres.md's coupled walks: heatmaps, a chart and two loops. CPU only.
+        "walk_on_spheres_coupled",
         // eigendrum.md's starting point: FEM drum modes (afield.audio.modal) drawn through lines()
         // and played through WAV players; the drawing box falls back to a polar curve. CPU only.
         "eigendrum",
@@ -1117,6 +1126,8 @@ object DemoTranscriptExecSmokeTest {
         "path_tracer_instrument",
         "path_tracing_emitters",
         "path_tracing_medium",
+        // solid_notation.md#a-rough-surface: opens a window and accumulates on the GPU.
+        "rough_solids",
         // Clojure box parity: its Kotlin root is compiled; the three Clojure boxes are a guest
         // language and skipped. ClojureFieldCoreTest and ClojureHostTest run the Clojure half.
         "clojure_box_parity",

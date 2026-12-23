@@ -84,6 +84,7 @@ AUTO_JDWP_PORT = "auto"
 # for minutes (which previously caused docs captures to be killed at ~50s and then
 # retried with full JVM restarts). A marker file records that the browser is ready.
 PLAYWRIGHT_ATTACH_FIRST_RUN_FLOOR = float(os.environ.get("AFIELD_PLAYWRIGHT_ATTACH_TIMEOUT", "180"))
+PLAYWRIGHT_ATTACH_FLOOR = 45.0
 PLAYWRIGHT_READY_MARKER = REPO_ROOT / ".field-backdoor" / "playwright-ready"
 MAX_EVENTS = 4000
 # Log values WHOLE by default. 0 means "do not truncate"; set a positive value to cap.
@@ -481,13 +482,15 @@ def playwright_attach_budget(timeout: float | None, default_timeout: float) -> f
 
     The first attach on a machine may download browser binaries, so allow a
     generous one-time floor (recorded by PLAYWRIGHT_READY_MARKER). Once the
-    browser is known-ready, attaches are near-instant and we honor the caller's
-    timeout so a genuine hang fails fast instead of blocking for minutes.
+    browser is known-ready, attaches are near-instant on a quiet machine, so a
+    genuine hang fails at PLAYWRIGHT_ATTACH_FLOOR instead of blocking for minutes.
+    A caller's shorter timeout is for its own example, not for attaching the
+    browser: a docs fence's `timeout="10"` stopped a recapture here on 2026-12-23.
     """
     requested = default_timeout if timeout is None else timeout
     if not PLAYWRIGHT_READY_MARKER.exists():
         return max(requested, PLAYWRIGHT_ATTACH_FIRST_RUN_FLOOR)
-    return requested
+    return max(requested, PLAYWRIGHT_ATTACH_FLOOR)
 
 
 def mark_playwright_ready() -> None:
@@ -4208,8 +4211,8 @@ def parse_command(command_line: str) -> argparse.Namespace:
 
 async def ensure_playwright_attached(client: FieldBackdoor, *, timeout: float, reason: str) -> dict[str, Any]:
     # Upgrade to the generous first-run floor only when the browser might still
-    # be downloading on this machine; otherwise honor the caller's timeout so a
-    # hung attach fails fast rather than blocking for the old 180s floor.
+    # be downloading on this machine; otherwise a hung attach fails at the 45s
+    # floor rather than blocking for the old 180s one.
     attach_timeout = playwright_attach_budget(timeout, client.default_timeout)
     client.logger.log(
         "ensure_playwright_attached_start",

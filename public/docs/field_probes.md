@@ -286,6 +286,9 @@ CPU.
 
 ### Kotlin side
 
+[`fieldStatsHere`](reference/graphics.md#shaders-kt--fieldstatshere) returns a
+[`ShaderFieldStats`](reference/graphics.md#fieldstats-kt-shaderfieldstats).
+
 ```diffstatic {data-lang=kotlin}
 fun Box.fieldStatsHere(
     channels: Int = 1, // independent distributions (1..64)
@@ -383,14 +386,16 @@ float fieldStatsCdf(uint channel, float value);
 float fieldStatsSmoothedMean(uint slot, uint channel, float halfLife);
 float fieldStatsSmoothedQuantile(uint slot, uint channel, float q, float halfLife);
 float fieldStatsRank(uint channel, float value); // 0..1, a binary search: cheap per invocation
-float fieldStatsQuantileFast(uint channel, float q); // the same, for quantiles
-float fieldStatsZScore(uint channel, float value);
+float fieldStatsQuantileFast(uint channel, float q); // interpolate neighbouring centroids
+float fieldStatsZScore(uint channel, float value); // (value - mean) / standard deviation
 ```
 
 `fieldStatsQuantile` and `fieldStatsCdf` walk the whole sketch, which is fine once per frame and
-expensive once per particle. `fieldStatsRank` and `fieldStatsQuantileFast` binary-search it instead,
-treating its centroids as equal weights, which they nearly are. A StackSL slot reaches all of these
-through single words such as `rank` and `.>p75`: see
+expensive once per particle. For a query on every particle, `fieldStatsRank` estimates the fraction
+of values below a given value, and `fieldStatsQuantileFast` finds the value at a given quantile.
+Both find how many centroids are filled and treat them as equally weighted, which they nearly are.
+Rank then uses a binary search through their sorted values, while the fast quantile interpolates
+between two neighbours. In StackSL you can do this with single words such as `rank` and `.>p75`: see
 [Population statistics](stacksl_examples.md#population-statistics).
 
 `fieldStatsSmoothedMean` and `fieldStatsSmoothedQuantile` use the GPU-side

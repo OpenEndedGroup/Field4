@@ -1016,9 +1016,10 @@ The method is FirstFinal Studio's
 [Crosslight Hull](https://firstfinal.studio/media/demos/crosslight-hull/index.html) explainer. That
 design warps the whole hull into a cube where the sun becomes a point light, so even receivers that
 share a ray of sunlight get their own texels. Here the projection runs along the light in world
-space and only the side faces are remapped, so the gain is confined to ground that a side face
-carries. With the sun ahead of the camera, rays from points near the camera often reach the far face,
-where the texels are evenly spaced. No code or figures were taken from the explainer. The classes are
+space and only the side faces are remapped. A point on the ground gains detail when its ray
+towards the sun reaches a side face. With the sun ahead of the camera, rays from points near the
+camera often reach the far face, where the texels are evenly spaced. No code or figures were
+taken from the explainer. The classes are
 [`FabricateCrosslightShadows`](reference/renderers.md) and `CrosslightHull`, whose geometry has a
 CPU test (`CrosslightHullTest`).
 

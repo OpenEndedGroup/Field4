@@ -69,7 +69,17 @@ data class AiChatBlock(
      */
     val isFieldMessage: Boolean get() = role == "you" && content.startsWith(FIELD_MESSAGE_PREFIX)
 
+    /** A tool program's block (`RunToolProgramRequest`): several calls, or only computation, behind one tool call. */
+    val isProgram: Boolean get() = toolCall()?.name == "RunToolProgram"
+
+    /** What a tool program said it was for; null in chats saved before the trace recorded it. */
+    val programPurpose: String? get() = if (!isProgram) null
+        else body.lineSequence().firstOrNull()?.takeIf { it.startsWith(PROGRAM_PURPOSE_PREFIX) }?.removePrefix(PROGRAM_PURPOSE_PREFIX)?.trim()
+
     companion object {
+        /** How a tool program's trace begins when the program gave its purpose; see [programPurpose]. */
+        const val PROGRAM_PURPOSE_PREFIX = "Purpose: "
+
         /** How a request Field writes itself begins; see [isFieldMessage]. */
         const val FIELD_MESSAGE_PREFIX = "**Field:** "
         private const val BUILD_WAIT_PREFIX = "Waiting for "
@@ -115,6 +125,10 @@ fun splitLensMarkers(content: String): AiChatLensMarkers {
 }
 
 private val chatMarkers = listOf("<<you>>", "<<ai>>", "<<summary>>", "<<progress>>", "<<progress-open>>", "<<queued>>")
+
+/** [text] with any block marker in it made inert, for text a tool produced: the parser cuts at a marker anywhere. */
+fun escapeAiChatMarkers(text: String): String =
+    chatMarkers.fold(text) { s, marker -> s.replace(marker, "‹‹" + marker.removePrefix("<<")) }
 
 /** The `<<run-model:{json}>>` line a saved chat may open with: the model its run is recorded as using. */
 private const val RUN_MODEL = "<<run-model:"
@@ -288,10 +302,10 @@ fun AiChatBlock.toolCall(): AiChatToolCall? {
     return AiChatToolCall(tool, aiChatToolName(tool), m.groupValues[2] == "finished", m.groupValues[3].toLongOrNull())
 }
 
-/** The calls a tool program made, from the `- ✓ …` / `- ✗ …` lines of its block body. */
+/** The calls a tool program made, from the `- ✓ …` / `- ✗ …` lines of its block body, before its output and code. */
 fun AiChatBlock.programCalls(): List<AiChatToolCall> {
     if (!isProgress) return emptyList()
-    return body.lineSequence().mapNotNull { line ->
+    return body.lineSequence().takeWhile { !it.startsWith("```") }.mapNotNull { line ->
         val m = programLine.find(line.trim()) ?: return@mapNotNull null
         val tool = m.groupValues[2]
         AiChatToolCall(tool, aiChatToolName(tool), m.groupValues[1] == "✓", m.groupValues[3].toLongOrNull(),

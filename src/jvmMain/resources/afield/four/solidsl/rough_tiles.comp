@@ -1,0 +1,22 @@
+#version 460
+#extension GL_EXT_buffer_reference : require
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+//@COMMON
+
+// The noise's range and steepest slope over each tile of 8 x 8 x 8 cells, from its 9 x 9 x 9 nodes.
+void main() {
+    ivec3 tile = ivec3(gl_GlobalInvocationID);
+    if (any(greaterThanEqual(tile, pc.s.cells.xyz / TILE))) return;
+    float lo = 1e30, hi = -1e30;
+    vec3 edge = vec3(0.0);
+    for (int c = 0; c <= TILE; ++c) for (int b = 0; b <= TILE; ++b) for (int a = 0; a <= TILE; ++a) {
+        ivec3 n = tile * TILE + ivec3(a, b, c);
+        float v = pc.nodes.v[nodeIndex(n)];
+        lo = min(lo, v);
+        hi = max(hi, v);
+        if (a < TILE) edge.x = max(edge.x, abs(pc.nodes.v[nodeIndex(n + ivec3(1, 0, 0))] - v));
+        if (b < TILE) edge.y = max(edge.y, abs(pc.nodes.v[nodeIndex(n + ivec3(0, 1, 0))] - v));
+        if (c < TILE) edge.z = max(edge.z, abs(pc.nodes.v[nodeIndex(n + ivec3(0, 0, 1))] - v));
+    }
+    pc.tiles.v[tileIndex(tile)] = vec4(lo, hi, length(edge) / pc.s.grid.w, 0.0);
+}

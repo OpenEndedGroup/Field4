@@ -756,9 +756,7 @@ class OpenAiIdeCodexBridge(
                 // removes the duplication and, more to the point, the divergence: a by-name special
                 // case is per-bridge by construction, and AnthropicBridge never grew its half, so
                 // under that provider the screenshot was dropped in silence. One path, both bridges.
-                val carried = (toolResult as? CarriesToolImages)?.toolImages
-                    .orEmpty()
-                    .filter { it.dataUrl.isNotBlank() }
+                val carried = afield.ai.tools.imagesForModel(toolResult)
                 if (carried.isNotEmpty()) {
                     conversationAdditions += buildString {
                         appendLine("<<ai>>")
@@ -806,8 +804,9 @@ class OpenAiIdeCodexBridge(
 
             // What the person wrote while this round ran (AiTurnInbox), after every call's output.
             callCtx.inbox?.drainForModel()?.takeIf { it.isNotEmpty() }?.let { taken ->
-                val text = AiTurnInbox.modelText(taken)
-                toolOutputs += buildMessageItem(ResponseInputItem.Message.Role.USER, text, taken.flatMap { it.images })
+                val images = AiTurnInbox.modelImages(taken)
+                val text = AiTurnInbox.modelText(taken, images)
+                toolOutputs += buildMessageItem(ResponseInputItem.Message.Role.USER, text, images)
                 info("user interjection: ${taken.size} message(s), ${text.length} chars")
                 toolIo("user_interjection", mapOf("round" to (rounds + 1), "messages" to taken.size, "text" to text))
             }

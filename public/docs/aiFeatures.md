@@ -315,9 +315,16 @@ Snapshots can include prompts, source and images. They stay in the document's `a
 alongside the event log, and are not automatically pruned. Treat that folder as conversation data
 when sharing a document. Inspecting an earlier context does not rerun tools or restore the live world.
 
-You can paste images into the chat input. Field sends those attachments with
-the next message, which is useful when the desired change is easier to point at
-than describe.
+You can paste images into the chat input when the change you want is easier to point at than
+describe. OpenAI and Claude models receive them with your message, even when you send it while
+AI4 is still working.
+
+Field shrinks large pictures to 2048 pixels on the longer side before sending them to the model,
+whether you've pasted them or a tool has captured them. You can still ask AI4 to "read the small
+label in the corner" of a large window. It can use
+[`CropImageRequest`](ai4_tools.md#tool-cropimagerequest) to look at a small part of the original at
+full resolution. Field keeps the originals in `~/.afield/logs/ai4_image_originals`, removing the
+oldest first to keep the folder within 2 GB.
 
 A chat is saved with its box, rewound turns included. [Reading saved AI4 chats](ai4_chat_archive.md)
 shows how to read one back as a tree and have AI4 write a shorter version of it beside the original.
@@ -612,8 +619,9 @@ and a box-authored tool by its own name or the name the model sees,
 `tools["echo.box"]({...})` or `tools.echo_box({...})`. The model sees a box tool's
 name with every character other than letters, digits, `_` and `-` turned into `_`,
 because the model providers accept no others, so two tools whose names would meet
-that way (`house.check` and `house_check`) cannot both be registered. In the panel,
-a program's line opens to show each call it made and how long it took.
+that way (`house.check` and `house_check`) cannot both be registered. In the chat panel,
+the program's title tells you what it set out to do. Open it to see its code, its output and
+each tool call with its timing.
 
 A call that fails stops the program. If a tool could not run, or its result says
 `success: false` or `error: true`, the call throws a `ToolFailure` whose `result` is

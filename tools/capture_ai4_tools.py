@@ -80,7 +80,7 @@ NAMESPACES = {
     "retrieval": "Natural-language search over Field's source, workspace code and docs.",
     "codeuse": "What box code has actually called, from Field's local telemetry.",
     "macros": "Saved operation-transcript macros: list, read, write, run, undo.",
-    "render": "The native render window: capture it, reload its shaders.",
+    "render": "The native render window: capture it, reload its shaders. Also a full-resolution look at part of any picture.",
     "geometry": "Geometry views and review notes (see [Geometry review](geometry_review.md)).",
     "builds": "Long-running study builds (see [Let AI4 wait for long builds](ai4_long_builds.md)).",
     "kit": "The document's kit (see [Kits](kits.md)).",

@@ -3,13 +3,16 @@ package afield.ai.conversation
 /**
  * # Rounds: a run of tool activity between two pieces of text
  *
- * The chat panel folds each round to one line ("4 tool calls · 22 s · 1 failed · 1 edit · 3 build
+ * The chat panel folds each round to one line ("1 program · 4 tool calls · 22 s · 1 failed · 1 edit · 3 build
  * steps"); the chat archive gives agents the same line when they read a chat. Both describe a round with
  * [AiChatRound], so what a reader sees and what a lens-writing agent reads agree.
  */
 class AiChatRound(val blocks: List<AiChatBlock>, families: AiChatToolFamilies?) {
-    /** Every tool call: a tool program counts as the calls it made. */
-    val calls: List<AiChatToolCall> = blocks.flatMap { b -> b.programCalls().ifEmpty { listOfNotNull(b.toolCall()) } }
+    /** Every tool call, those a tool program made included. The program itself is one of [programs], not a call. */
+    val calls: List<AiChatToolCall> = blocks.flatMap { b -> if (b.isProgram) b.programCalls() else listOfNotNull(b.toolCall()) }
+
+    /** Tool programs: each is one block in the open round, however many of [calls] it made (none, if it only computed). */
+    val programs: Int = blocks.count { it.isProgram }
 
     /** Time in top-level calls; a program's own time already covers the calls inside it. */
     val ms: Long = blocks.sumOf { it.toolCall()?.ms ?: 0L }
@@ -17,7 +20,9 @@ class AiChatRound(val blocks: List<AiChatBlock>, families: AiChatToolFamilies?) 
     /** Each top-level call's time, in order: what the panel's sparkline draws. Not in [line], which agents read. */
     val callMs: List<Long> = blocks.mapNotNull { it.toolCall()?.ms }
 
-    val failed: Int = calls.count { !it.ok } + blocks.count { it.title.startsWith("Failed") || it.title.startsWith("Error") }
+    /** Failed calls, and programs that failed with no failed call to show for it. */
+    val failed: Int = calls.count { !it.ok } +
+        blocks.count { b -> b.isProgram && b.toolCall()?.ok == false && b.programCalls().all { it.ok } } + blocks.count { it.title.startsWith("Failed") || it.title.startsWith("Error") }
 
     /** Families that have a `count` noun, in catalog order, with how many calls fell in each. */
     val families: List<Pair<AiChatToolFamilies.Family, Int>> = families?.let { f ->
@@ -28,7 +33,12 @@ class AiChatRound(val blocks: List<AiChatBlock>, families: AiChatToolFamilies?) 
     /** The live item of a running turn, if this round holds it. */
     val live: AiChatBlock? = blocks.lastOrNull { it.role == "progress-open" }
 
-    fun callsText(): String = if (calls.size == 1) "1 tool call" else "${calls.size} tool calls"
+    /** "2 programs · 6 tool calls"; whichever there are none of is left out. */
+    fun callsText(): String = listOfNotNull(
+        if (programs == 0) null else if (programs == 1) "1 program" else "$programs programs",
+        if (calls.isEmpty() && programs > 0) null else if (calls.size == 1) "1 tool call" else "${calls.size} tool calls",
+    ).joinToString(" · ")
+
     fun failedText(): String = "$failed failed"
     fun familyText(family: AiChatToolFamilies.Family, n: Int): String = "$n ${if (n == 1) family.count[0] else family.count[1]}"
 

@@ -25,6 +25,48 @@
   ],
   "code": true,
   "files": {
+    "dev_docs/agents/demos/controls_surface/build.yaml": {
+      "blob": "2ae4f60ce407871ae7158b80556d4f6ad17e5c24",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed the changed log-law mapping body in all its authored copies. Verified identical default geometry, all edited control initial values, cached slider continuity and reset, and the rebuilt gain slider through the regenerated starting place. Republished four real output channels."
+    },
+    "dev_docs/agents/demos/controls_surface/document.md": {
+      "blob": "eb025ffc1ffa92daa42127c3bcac03b2b32b710b",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed the changed log-law mapping body in all its authored copies. Verified identical default geometry, all edited control initial values, cached slider continuity and reset, and the rebuilt gain slider through the regenerated starting place. Republished four real output channels."
+    },
+    "dev_docs/agents/demos/controls_surface/metadata.edn": {
+      "blob": "65a02914b3ec83a44fee0296c7f0715b370ef3c9",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed the changed log-law mapping body in all its authored copies. Verified identical default geometry, all edited control initial values, cached slider continuity and reset, and the rebuilt gain slider through the regenerated starting place. Republished four real output channels."
+    },
+    "dev_docs/agents/demos/controls_surface/surface_code_.kt": {
+      "blob": "ea7016c4df9671f9366aba194baccba05c9bc9e1",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed the changed log-law mapping body in all its authored copies. Verified identical default geometry, all edited control initial values, cached slider continuity and reset, and the rebuilt gain slider through the regenerated starting place. Republished four real output channels."
+    },
+    "dev_docs/agents/demos/gpu_probe_bench/document.md": {
+      "blob": "0656478499de30075a4f4aea28e06ed89bb54263",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed the one changed pressure-chain body and its exact copies. Live defaults matched all four sweep rows and all six claims; eight and three sweep pairs, 33x33 tail dispatch, and the regenerated starting place verified."
+    },
+    "dev_docs/agents/demos/gpu_probe_bench/metadata.edn": {
+      "blob": "c31ce866e15b97df1cbcc82da44201c807eb6a7f",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed the one changed pressure-chain body and its exact copies. Live defaults matched all four sweep rows and all six claims; eight and three sweep pairs, 33x33 tail dispatch, and the regenerated starting place verified."
+    },
+    "dev_docs/agents/demos/gpu_probe_bench/probe_chain_code_.kt": {
+      "blob": "dc73c4a98ab7c0a7dcf5baf992977d302c29a898",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed the one changed pressure-chain body and its exact copies. Live defaults matched all four sweep rows and all six claims; eight and three sweep pairs, 33x33 tail dispatch, and the regenerated starting place verified."
+    },
     "dev_docs/agents/transcripts/actor_relay.yaml": {
       "blob": "4f7259754e73ebe3a313b3d0d747cf38433ee02e",
       "reviewed": "2026-12-05",
@@ -36,6 +78,12 @@
       "reviewed": "2026-12-05",
       "edited": true,
       "note": "Reviewed all three changed actor bodies; live defaults and two edited Bee messages"
+    },
+    "dev_docs/agents/transcripts/controls_surface.yaml": {
+      "blob": "def4e5ca147e28cb0dbd683a6b4dee7b9023e99c",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed the changed log-law mapping body in all its authored copies. Verified identical default geometry, all edited control initial values, cached slider continuity and reset, and the rebuilt gain slider through the regenerated starting place. Republished four real output channels."
     },
     "dev_docs/agents/transcripts/discrete_energy.yaml": {
       "blob": "172d25d538996a93886f6eb8447c7a144a40712f",
@@ -60,6 +108,12 @@
       "reviewed": "2026-12-10",
       "edited": false,
       "note": "Reviewed both default-math-import changes and checked live defaults, a 0.3-second trail and a 1.5-second stop."
+    },
+    "dev_docs/agents/transcripts/gpu_probe_bench.yaml": {
+      "blob": "c64242401a64871620a0b5991d02c69d092f5e2b",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed the one changed pressure-chain body and its exact copies. Live defaults matched all four sweep rows and all six claims; eight and three sweep pairs, 33x33 tail dispatch, and the regenerated starting place verified."
     },
     "dev_docs/agents/transcripts/nested_workshop.yaml": {
       "blob": "e0332f50ac767777199e681187c34d60361dad9a",
@@ -108,6 +162,12 @@
       "reviewed": "2026-12-19",
       "edited": true,
       "note": "Reviewed both changed Kotlin bodies. Original and revised defaults have identical queens board and all 76 Sudoku board events; eight queens and an extra Sudoku clue still solve. Both published captures regenerated byte-for-byte."
+    },
+    "public/docs/field_probes.md": {
+      "blob": "fdfb678c92c715d62fb469e2a31ec35d902e16b5",
+      "reviewed": "2026-12-23",
+      "edited": true,
+      "note": "Reviewed both changed API listing bodies against source. Actual fragment recording verified default capacity and explicit 2048 cap, rank, interpolated median and z-score with 0.25 and 0.75 query edits."
     },
     "public/docs/files_and_paths.md": {
       "blob": "6dec1f33323dea2cc1b70de6583d1311a04a2b74",

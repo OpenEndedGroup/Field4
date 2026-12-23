@@ -722,6 +722,8 @@ and sizes when the distinction matters.
 
 Here the feature seed chooses the model, while the sample seed chooses a function from it.
 Once drawn, the function can be evaluated anywhere, in any order, including in separate tiles.
+[A rough surface](solid_notation.md#a-rough-surface) adds such a draw to a solid's distance field, which
+turns a smooth shape into stone or sand.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/gaussian_processes/field3d.png" wait="1.5" capture="box" open-outputs="true" padding="20"}
 :::static

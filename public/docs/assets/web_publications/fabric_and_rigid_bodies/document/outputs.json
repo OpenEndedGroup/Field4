@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-23T20:39:54.499Z",
+  "documentName": "fabric_and_rigid_bodies",
+  "outputs": [
+    {
+      "uid": "rope_hammock",
+      "channel": "hammock",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 48,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "rope_hammock",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 746,
+      "height": 579,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "hanging_plank",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 666,
+      "height": 693,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "torn_sheet",
+      "channel": "second ball",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "torn_sheet",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 666,
+      "height": 670,
+      "path": "outputs/4.html"
+    }
+  ]
+}

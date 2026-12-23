@@ -428,6 +428,27 @@ remeshed; a body with thin limbs, its triangles and dots smaller where it bends;
 
 [Open →](offline.html?file=assets/agent_transcripts/points_on_any_surface/metadata.edn)
 
+### optimal_transport_exact
+
+**The best pairing, beside a fast one.** Turn a stippled sphere into a flower. The first box
+compares `matchPointsExact` and `matchPoints` over six frames. The plot shows how the
+solver’s bound on the relative cost error shrinks. Launch the second box and watch how
+the two pairings move the dots back and forth. See [Optimal transport](optimal_transport.md). Pure CPU.
+
+![Two rows of six frames of coloured dots turning a stippled sphere into a five-petalled flower, evenly spaced in the exact top row and clumped in the middle frames of the bottom row, above a line falling steadily as the gap closes](assets/optimal_transport/exact_morph.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/optimal_transport_exact/metadata.edn)
+
+### walk_on_spheres_coupled
+
+**Random walks that merge.** Neighbouring walks that meet carry on as one, so you can run
+more walks with the same number of steps. Watch a cluster merge and compare the error and
+cost of coupled and independent walks. In the last box, see heat diffuse into a square as
+hot and cold spots travel around its walls. See
+[Many points at once](walk_on_spheres.md#many-points-at-once-coupled-walks). Pure CPU.
+
+[Open →](offline.html?file=assets/agent_transcripts/walk_on_spheres_coupled/metadata.edn)
+
 ### one_point_relaxation
 
 **One relaxation for stipples and surface points.** Try `stipple` on a shaded sphere, then
@@ -948,6 +969,20 @@ sphere and the floor, and both ends of that sentence are asserted by
   [`addStrand`](reference/simulation.md#strand-kt--addstrand).
 
 [Open →](offline.html?file=assets/agent_transcripts/simdverlet_world/metadata.edn)
+
+### fabric_and_rigid_bodies
+
+**Ropes and cloth that catch things, hold things up and tear.** Three boxes on
+[`SimdVerletDyn4jBridge`](physics.md#ropes-and-cloth-that-push-back), each a `loop { }`. Crates and
+balls fall into a rope hammock, which sags to fit them. A plank hangs from two ropes while heavier and
+heavier crates are set down on it, with what the knots carry and the true weight in the caption, until a rope
+breaks. A sheet
+held at both sides bounces a light ball, then a heavy one goes through it; a slider sets how
+heavy.
+
+<video controls muted loop playsinline preload="metadata" src="assets/physics/rope_hammock.mp4" width="1534" height="1236" style="max-width:100%;height:auto;aspect-ratio:1534/1236" aria-label="An orange rope hung slack between two points. Coloured outlined crates and balls fall into it one after another, the rope kinking and swaying at each landing, until nine of them lie heaped in a hammock pulled down to fit them."></video>
+
+[Open →](offline.html?file=assets/agent_transcripts/fabric_and_rigid_bodies/metadata.edn)
 
 ### evolving_water_bugs
 
@@ -2581,6 +2616,16 @@ Walkthrough: [Capturing & replaying live state](keyframer_examples.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/keyframer_worked_example/metadata.edn)
 
+### keyframer_code_blend_modes
+
+**Four ways to blend code.** Try `STEP`, `STATIC`, `RUNTIME` and `MIX` halfway between two
+looks. Compare the resulting StackSL programs and what the blended `sourceBlock`
+expressions return. For functions, see each halfway curve drawn over the original two. A fourth box asks for a
+blend between Kotlin keys from different boxes and prints why the blend has to step. See
+[One mode, every kind of code](keyframer_examples.md#one-mode-every-kind-of-code). Pure CPU.
+
+[Open →](offline.html?file=assets/agent_transcripts/keyframer_code_blend_modes/metadata.edn)
+
 ### keyframe_code_blend
 
 What to do when the two keyframes are *programs*. Two looks for one
@@ -3381,9 +3426,12 @@ that version, or choose **Restore** to put that value back into `sketch` alone. 
 
 ### controls_surface
 
-**A performer's control surface.** Two pure-CPU boxes built from the `controlGroup` DSL. The first
-puts a log-law cutoff slider, an XY pad, a toggle, a name and a colour beside a live figure drawn from
-whatever the box last received: click the pad, then use the arrow keys (shift for ten times the step),
+**A performer's control surface.** Two pure-CPU boxes built with
+[`controlGroup`](reference/visualization.md#outputs-kt--controlgroup), using the
+[`ControlGroupBuilder`](reference/visualization.md#outputs-kt-controlgroupbuilder). The first puts a
+[log-law cutoff slider](reference/source/jvmMain/afield/ui/output/outputs/#L2646), an
+[XY pad](reference/source/jvmMain/afield/ui/output/outputs/#L2791), a toggle, a name and a
+colour beside a live figure drawn from whatever the box last received: click the pad, then use the arrow keys (shift for ten times the step),
 Backspace or a double-click to reset, and shift-drag to ease it into place; click a slider and turn
 the wheel. The second box's slider rebuilds its own group once dragged past 0.5, replacing the DOM
 under the pointer, and the drag carries on. `dev_docs/CONTROLS_RENEWAL.md` is the write-up.
@@ -3490,10 +3538,11 @@ you can paste into a shader.
 
 ### stacksl_partial_eval
 
-**Specialize a StackSL program.** [Specializing a program](stacksl_examples.md#specializing-a-program)
-as two boxes. Box 1 specializes `power(x, 5)` and prints the four multiplications that are left. Box 2
-specializes a StackSL program, renders the residual next to the interpreter, checks the two are
-bit-identical, and prints the residual GLSL. Edit `program` and rerun to see the residual change.
+**Specialize a StackSL program.** Box 1 specializes `power(x, 5)` and prints the four
+multiplications that are left. Box 2 specializes a StackSL program, renders the residual
+beside the interpreter, checks the two pictures are bit-identical, and prints the residual
+GLSL. Edit `program` and rerun to see the residual change.
+See [Specializing a program](stacksl_examples.md#specializing-a-program).
 
 ![Residual GLSL for power(x, 5): four lines each multiplying the previous temp by fragUV.x, then outColor = vec4(t4, 0.0, 0.0, 1.0)](assets/stacksl/partial-eval-power.png)
 
@@ -5014,7 +5063,12 @@ to exist; the whole `GpuProbe` idiom on one screen; the pressure-projection chai
 actually runs — divergence, twelve Jacobi sweeps, project — graded cell by cell against a closed
 form written in Kotlin; and a deliberate half-dispatch, so a reader can watch the sentinel fire and
 read what it says. Every assertion prints the measured value beside the floor it is compared
-against. The library is `afield/graphics/vulkan/util/GpuProbe.kt` and the design notes are in the repository at `dev_docs/GPU_PROBE.md`.
+against. [`GpuProbe`](reference/graphics.md#gpuprobe-kt-gpuprobe)
+provides [`stage`](reference/graphics.md#gpuprobe-kt--gpuprobe--stage-2),
+[`arm`](reference/graphics.md#gpuprobe-kt--gpuprobe--arm) and
+[`verdict`](reference/graphics.md#gpuprobe-kt--gpuprobe--verdict). Change `sweepPairs` in the
+chain box (two Jacobi sweeps per pair) and relaunch. Compare the maximum divergence left after
+projection in the printed table.
 
 Registered `COMPILE_ONLY` — box 1 opens a window — so what CI holds is that all four box bodies
 still compile against Field's real K2 import set. The numbers are asserted separately, by the
@@ -6119,6 +6173,20 @@ right from the smaller lamp. Flipping the flag resets accumulation, so the two e
 compared at the same budget rather than at whatever each had happened to accumulate.
 
 [Open →](offline.html?file=assets/agent_transcripts/path_tracing_emitters/metadata.edn)
+
+### rough_solids
+
+**A solid whose surface is random: smooth clay, rough stone, loose sand.** A SolidSL knob with
+Gaussian-process noise on its surface, traced on the GPU, from
+[A rough surface](solid_notation.md#a-rough-surface). *Clay, stone, sand* opens on a stone with large
+lumps and a fine skin. Its sliders set the noise's amplitude, its two length scales and its coherence, which is
+how much of it belongs to the lumps, and a checkbox averages over many surfaces that share them. *Four
+length scales* and *four coherences* set single surfaces and averages side by side, and *the GPU against the
+CPU* checks one against the other.
+
+![A knob at four length scales, as one surface and as the average of 256](assets/solid_notation/rough_sweep.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/rough_solids/metadata.edn)
 
 ### path_tracing_medium
 

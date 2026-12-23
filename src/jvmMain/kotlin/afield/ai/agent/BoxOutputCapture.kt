@@ -169,7 +169,10 @@ data class PictureStats(
     fun describeDominant(): String = dominant.joinToString(", ") { (hex, share) -> "$hex ${"%.1f".format(share * 100)}%" }
 }
 
-/** A JPEG data URL of [image], its long side scaled down to at most [maxSide] pixels. */
+/**
+ * A JPEG data URL of [image], its long side scaled down to at most [maxSide] pixels. The original of one that was
+ * scaled is kept, so that a model can ask for part of it ([afield.ai.tools.CropImageRequest]).
+ */
 internal fun jpegDataUrl(image: BufferedImage, maxSide: Int = 1200, quality: Float = 0.85f): String {
     val scale = minOf(1.0, maxSide.toDouble() / maxOf(image.width, image.height))
     val w = maxOf(1, (image.width * scale).toInt())
@@ -194,7 +197,12 @@ internal fun jpegDataUrl(image: BufferedImage, maxSide: Int = 1200, quality: Flo
     } finally {
         writer.dispose()
     }
-    return "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(out.toByteArray())
+    val url = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(out.toByteArray())
+    if (scale < 1.0) runCatching {
+        val original = ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
+        afield.ai.tools.ImageOriginals.link(url, original, image.width, image.height, w, h)
+    }
+    return url
 }
 
 /**

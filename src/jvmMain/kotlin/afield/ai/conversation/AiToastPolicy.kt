@@ -55,7 +55,7 @@ internal fun LogSink.userNotice(text: String, attention: Boolean = false) =
 /** No arguments, paths, generated identifiers or result payloads enter this surface. */
 internal fun LogSink.toolActivity(name: String) {
     val text = when (name) {
-        "ViewBoxOutputRequest", "CaptureRenderWindowRequest" -> "Checking the view…"
+        "ViewBoxOutputRequest", "CaptureRenderWindowRequest", "CropImageRequest" -> "Checking the view…"
         "EditFileRequest", "SetBoxPropertyRequest" -> "Updating the document…"
         "CompileKotlinRequest" -> "Checking the code…"
         "LaunchBoxRequest", "RunBoxRequest" -> "Running a document step…"

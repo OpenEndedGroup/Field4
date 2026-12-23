@@ -1,5 +1,6 @@
 import afield.ai.learning.pen.*
 
+watchdog = 120 // eighty drawings take about twenty seconds, longer on a busy machine
 // following: the share of the pen's points with older ink within 8 pixels. joins: the share
 // of its strokes that end on ink. Twenty seeds each, the same primers as boxes 2 and 3.
 val yours = fline {
