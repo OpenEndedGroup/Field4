@@ -115,8 +115,7 @@ operations:
                   Noise at the grid's nodes, and where the camera's rays first hit, GPU against CPU.
 
                   | amplitude | length scale | noise, worst | hit on both | on one only | distance, median | worst |
-                  | --: | --: | --: | --: | --: | --: | --: |
-                  """.trimIndent() + "\n" + rows.joinToString("\n")
+                  | --: | --: | --: | --: | --: | --: | --: |""".trimIndent() + "\n" + rows.joinToString("\n"),
               )
               println("check finished")
           }

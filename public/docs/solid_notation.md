@@ -410,7 +410,8 @@ val heap = cone(0.8, 1.2).at(0.0, 0.0, 0.3).rough(amplitude = 0.08, lengthScale 
 val half = window.width / 2.0
 
 for ((side, surfaces) in [1, Int.MAX_VALUE].withIndex()) {
-    val tracer = RoughSolidTracer(renderer, heap, window.width / 2, window.height, resolution = 256, name = "sand $side")
+    val tracer =
+        RoughSolidTracer(renderer, heap, window.width / 2, window.height, resolution = 256, name = "sand $side")
     tracer.surfaces = surfaces
     tracer.albedo = vec(0.66, 0.50, 0.32)
     tracer.ground = 0.0
