@@ -42,6 +42,7 @@ import java.nio.ByteBuffer
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -65,7 +66,8 @@ import kotlin.math.tan
  *
  * With [surfaces] at 1 that is always the same surface, and the picture settles on one particular rough
  * object. Left alone, each sample draws a new one and the picture converges to the mean over all of
- * them, which is what roughness too fine to see looks like. Sharing a surface between pixels leaves
+ * them, which is what roughness too fine to see looks like. [RoughSolid.coherence] is the range in between: the lumps
+ * that are held stay sharp enough to see, and the rest averages into a soft skin on them. Sharing a surface between pixels leaves
  * each pixel's own average unbiased; it is why an unfinished average looks like a few overlaid
  * surfaces rather than like grain. Light is a sun with a soft edge and a sky, with diffuse surfaces
  * and [bounces] surfaces along a path.
@@ -145,7 +147,7 @@ class RoughSolidTracer(
     var surfaces: Int = Int.MAX_VALUE
         set(value) { require(value >= 1) { "surfaces must be at least 1" }; if (value != field) reset(); field = value }
 
-    /** The first surface's seed; sample `i` uses `seed + i % surfaces`. */
+    /** The first surface's seed; sample `i` uses `seed + i % surfaces`. Also the seed of the part [RoughSolid.coherence] holds. */
     var seed: Long = 1L
         set(value) { if (value != field) reset(); field = value }
 
@@ -156,8 +158,8 @@ class RoughSolidTracer(
     /** The grid the current [rough] is sampled on. */
     val grid: RoughGrid get() = rough.grid(resolution)
 
-    /** Grid cells per length scale. Below about 2, linear interpolation flattens the noise: raise [resolution]. */
-    val cellsPerLength: Double get() = grid.cellsPerLength(rough.lengthScale)
+    /** Grid cells per length scale, the finer one if there are two. Below about 2, linear interpolation flattens the noise: raise [resolution]. */
+    val cellsPerLength: Double get() = grid.cellsPerLength(min(rough.lengthScale, rough.fineLengthScale ?: rough.lengthScale))
 
     @Volatile private var restart = true
     private var closed = false
@@ -179,7 +181,7 @@ class RoughSolidTracer(
         try {
             // One buffer of settings per frame that may still be in flight, written by the CPU.
             settings = List(renderer.numImages + 1) {
-                own(VulkanBuffer(renderer, HEADER_BYTES + RoughSolid.MAX_WAVES * 20L, STORAGE,
+                own(VulkanBuffer(renderer, HEADER_BYTES + 2 * RoughSolid.MAX_WAVES * 20L, STORAGE,
                     VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT or VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, needsDeviceAddress = true))
             }
             val side = (resolution + RoughGrid.TILE - 1) / RoughGrid.TILE * RoughGrid.TILE
@@ -268,7 +270,8 @@ class RoughSolidTracer(
         if (samples >= maxSamples) return
         val now = settings[turn++ % settings.size]
         val g = grid
-        val surface = rough to surfaceSeed()
+        // With everything held, every seed gives the same surface.
+        val surface = rough to if (rough.coherence == 1.0) seed else surfaceSeed()
         val redraw = surface != sampled
         sampled = surface
         now.mapAndWrite_bytes { writeSettings(this, g) }
@@ -300,7 +303,7 @@ class RoughSolidTracer(
         fun f(vararg v: Double) = v.forEach { b.putFloat(it.toFloat()) }
         fun v(a: Vec3, w: Double = 0.0) = f(a.x.toDouble(), a.y.toDouble(), a.z.toDouble(), w)
         val camera = rays()
-        val waves = rough.noise(surfaceSeed()).waves
+        val waves = rough.noise(surfaceSeed(), seed).waves
         f(g.x, g.y, g.z, g.spacing)
         b.putInt(g.cellsX).putInt(g.cellsY).putInt(g.cellsZ).putInt(waves.size)
         f(rough.reach, rough.meanLipschitz, g.spacing * 0.01, rough.band(g))
