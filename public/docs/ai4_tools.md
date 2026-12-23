@@ -187,10 +187,10 @@ output area and hands the model the picture.
   ],
   "width": 430,
   "height": 172,
-  "inkFraction": 0.04012979989183342,
+  "inkFraction": 0.03980530016224987,
   "dominantColours": [
-    "#050505 72.7%",
-    "#151515 23.3%",
+    "#050505 74.1%",
+    "#151515 21.9%",
     "#3a6ea5 2.4%",
     "#203a56 0.7%",
     "… 2 more"
@@ -817,7 +817,7 @@ A few tools appear only in a particular kind of chat, such as one about a RectSL
 pages cover them.
 
 <!-- ai4-tools-reference:begin -->
-110 tools in 22 namespaces.
+111 tools in 22 namespaces.
 
 ### `graph`
 
@@ -835,7 +835,7 @@ Boxes: make, read, change, connect, run, launch, stop, and look at their output.
 | [`PatchBoxTextRequest`](#tool-patchboxtextrequest) | Edit part of a box's text property in place, without resending the whole text. | mutate document |
 | [`ReadBoxOutputRequest`](#tool-readboxoutputrequest) | Read what a box has printed, displayed, or reported since a marker (0 = everything retained). | read document |
 | [`ReadNotationRequest`](#tool-readnotationrequest) | Read the drawing layer: the marks (strokes, arrows, lines, rectangles, ellipses, text, frames) people and boxes draw over the canvas with ++alt+d++. | read document |
-| [`ReadWebPageRequest`](#tool-readwebpagerequest) | Read the web page a box shows with web(...) — the browser in its output area — as it is in the user's Field window right now: its address and title (after any links the user followed), the text visible on screen, what the user has selected, and the page's full text, a window of it at a time (offset, maxChars). | read document |
+| [`ReadWebPageRequest`](#tool-readwebpagerequest) | Read the web page a box shows with web(...) — the browser in its output area — as it is in the user's Field window right now. | read document |
 | [`RunBoxRequest`](#tool-runboxrequest) | Run a box's code once to completion (like the Run command) and wait for its verdict. | execute code |
 | [`SetBoxPropertyRequest`](#tool-setboxpropertyrequest) | Replace a whole text property on a box, most often `code`, e.g. property = `code`, value = `println(1)`. | mutate document |
 | [`StopBoxRequest`](#tool-stopboxrequest) | Stop a running box and everything it launched (e.g. box = `Ticker`). | control runtime |
@@ -1001,11 +1001,12 @@ Saved operation-transcript macros: list, read, write, run, undo.
 
 ### `render`
 
-The native render window: capture it, reload its shaders.
+The native render window: capture it, reload its shaders. Also a full-resolution look at part of any picture.
 
 | Tool | What it does | Effects |
 | --- | --- | --- |
 | [`CaptureRenderWindowRequest`](#tool-capturerenderwindowrequest) | Capture a live Field 4 (Vulkan) render window and attach it as an image, so you can see what a renderer box is actually drawing. | capture image, gpu |
+| [`CropImageRequest`](#tool-cropimagerequest) | Look at part of a picture at full resolution. | filesystem read |
 | [`ReloadShadersRequest` \*](#tool-reloadshadersrequest) | Reload shader modules for the current Field box or target box/file ref. | capture image, control runtime, gpu |
 
 ### `geometry`
@@ -1227,7 +1228,7 @@ Read the drawing layer: the marks (strokes, arrows, lines, rectangles, ellipses,
 
 *Effects: read document. Schema sent with every request.*
 
-Read the web page a box shows with web(...) — the browser in its output area — as it is in the user's Field window right now: its address and title (after any links the user followed), the text visible on screen, what the user has selected, and the page's full text, a window of it at a time (offset, maxChars). With find, also every place that text occurs, with the words around it. Use it whenever the user asks about what a box's web page says or shows: ViewBoxOutputRequest gives its picture, this gives its words. Needs Field's Electron window showing the document; it fails saying so otherwise. e.g. box = `Web Page`, find = `Indian`
+Read the web page a box shows with web(...) — the browser in its output area — as it is in the user's Field window right now. Returns its address and title (after any links the user followed), the text visible on screen, what the user has selected, and the page's full text, a window of it at a time (offset, maxChars). With find, also every place that text occurs, with the words around it. Use it whenever the user asks about what a box's web page says or shows: ViewBoxOutputRequest gives its picture, this gives its words. Needs Field's Electron window showing the document; it fails saying so otherwise. e.g. box = `Web Page`, find = `Indian`
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -2053,6 +2054,21 @@ Capture a live Field 4 (Vulkan) render window and attach it as an image, so you 
 | `uid` | string | Box uid or afield:// ref to look for windows from. Empty uses the box this chat belongs to. |
 | `settleMs` | integer | Milliseconds to wait before capturing, to let an animation or a recompile settle. Clamped to 0..5000. |
 | `note` | string | What you are looking for in this capture. Travels with the image as its caption. |
+
+#### `CropImageRequest` { #tool-cropimagerequest }
+
+*Effects: filesystem read. Schema sent with every request.*
+
+Look at part of a picture at full resolution. A large picture, attached by the person or captured by a tool, reaches you reduced, and the text beside it gives the id of its original (ai4full:…). Returns that part as a picture. Use it to read small text or check fine detail; do not use it on a picture that was not reduced. Fails with success=false when the original is no longer kept. e.g. the top right quarter: x = 0.5, y = 0, width = 0.5, height = 0.5.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `image` (required) | string | The original's id, ai4full:…, from the text beside the reduced picture. |
+| `x` (required) | number | Left edge of the part, as a fraction of the picture's width from its left, 0 to 1. |
+| `y` (required) | number | Top edge of the part, as a fraction of the picture's height from its top, 0 to 1. |
+| `width` (required) | number | Width of the part, as a fraction of the picture's width. |
+| `height` (required) | number | Height of the part, as a fraction of the picture's height. |
+| `note` | string | What you are looking for. Travels with the picture as its caption. |
 
 #### `ReloadShadersRequest` { #tool-reloadshadersrequest }
 

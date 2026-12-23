@@ -154,7 +154,9 @@ internal suspend fun captureChatScreenshot(
     try {
         renderer.captureWindowToFile(window, out.toString())
         val bytes = Files.readAllBytes(out)
-        val dataUrl = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(bytes)
+        // Fitted here as well as on the way to the model, so the chat, its history and the document's
+        // saved pictures hold the reduced copy; CropImageRequest still reaches the full-size one.
+        val dataUrl = ImageOriginals.fit("data:image/jpeg;base64," + Base64.getEncoder().encodeToString(bytes))
         return AiChatScreenshotResponse(
             success = true,
             dataUrl = dataUrl,

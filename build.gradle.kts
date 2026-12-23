@@ -1468,6 +1468,7 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     // project. Set before the `afield.` forwarding below, so an explicit `-D…` still wins.
     systemProperty("afield.ai4.toolIoLog.path", "build/test-ai-logs/ai4_tool_io")
     systemProperty("afield.ai4.toolEvidence.path", "build/test-ai-logs/ai4_tool_io/evidence")
+    systemProperty("afield.ai4.imageOriginals.path", "build/test-ai-logs/ai4_image_originals")
     systemProperty("afield.ai.usageLog.path", "build/test-ai-logs/ai_usage")
     // The code-use database (`CodeUseTelemetryService`) records every snippet a session compiles,
     // and test workers were the largest writer to the user's ~/.afield copy: on 2026-11-20, 709,834

@@ -1658,7 +1658,7 @@ fun installAgentBackdoorHandlers() {
                 reply(
                     Message("agent-ai-tool-call").payload(
                         AgentAiToolCallResponse(name = request.name, ok = true, result = resultJson,
-                            images = (result as? afield.ai.tools.CarriesToolImages)?.toolImages.orEmpty()
+                            images = afield.ai.tools.imagesForModel(result)
                                 .take(8).map { AgentToolImage(it.dataUrl, it.caption) })
                     )
                 )

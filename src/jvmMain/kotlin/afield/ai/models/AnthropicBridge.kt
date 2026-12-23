@@ -368,9 +368,7 @@ class AnthropicBridge(
                 // this provider ever wrote one, so that test could never come true, so `visualCheck`
                 // was refused in perpetuity and the missing attachment here had nothing to attach.
                 // That gate is gone; this block is now only about what the person sees.
-                val carried = (result as? CarriesToolImages)?.toolImages
-                    .orEmpty()
-                    .filter { it.dataUrl.isNotBlank() }
+                val carried = afield.ai.tools.imagesForModel(result)
                 if (carried.isNotEmpty()) {
                     conversationAdditions += buildString {
                         appendLine("<<ai>>")
@@ -381,7 +379,7 @@ class AnthropicBridge(
 
                 val isError = (result as? Map<*, *>)?.get("error") == true
                 resultBlocks += ContentBlockParam.ofToolResult(
-                    toolResultBlock(use.id(), resultJson, isError, result, ::warn)
+                    toolResultBlock(use.id(), resultJson, isError, result, ::warn, carried)
                 )
                 roundResults += result
                 roundOutputs += PendingToolOutput(use.id(), name, resultJson, isError)
@@ -717,6 +715,7 @@ internal const val ANTHROPIC_MAX_IMAGE_BASE64_CHARS = 5 * 1024 * 1024
  * @param onOversize called with a human-readable reason when an image is dropped, so a silent drop is
  *   at least a logged one. Dropping the image and keeping the text is deliberate: a 400 from an
  *   oversized attachment would lose the answer as well.
+ * @param carried the images to attach, already sized for a model; by default those of [result].
  */
 internal fun toolResultBlock(
     toolUseId: String,
@@ -724,12 +723,11 @@ internal fun toolResultBlock(
     isError: Boolean,
     result: Any,
     onOversize: (String) -> Unit = {},
+    carried: List<afield.ai.tools.ToolImage> = afield.ai.tools.imagesForModel(result),
 ): ToolResultBlockParam {
     val builder = ToolResultBlockParam.builder().toolUseId(toolUseId)
     if (isError) builder.isError(true)
 
-    val carried = (result as? CarriesToolImages)?.toolImages.orEmpty()
-        .filter { it.dataUrl.isNotBlank() }
     if (carried.isEmpty()) return builder.content(resultJson).build()
 
     val blocks = mutableListOf<ToolResultBlockParam.Content.Block>()

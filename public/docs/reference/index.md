@@ -742,7 +742,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**47539 public symbols across 2107 source files**, 29018 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**47554 public symbols across 2108 source files**, 29019 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -771,7 +771,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 146 | 3605 | 1864 (51%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 272 | 3791 | 1639 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
-| [AI4](ai4.md) | 112 | 2476 | 937 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
+| [AI4](ai4.md) | 113 | 2491 | 938 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 39 | 981 | 593 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
@@ -1578,6 +1578,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>conversation/<wbr></small> [IdeChatHelpers.kt](ai4.md#idechathelpers-kt) | AI4 | 7 | 2 | The entry points an editor or chat panel calls to run one AI4 turn against a box's code. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>texture/<wbr></small> [Image.kt](graphics.md#image-kt) | Graphics | 25 | 18 | `Image` wraps a `VkImage` and its memory, created from an `Image.ImageData` description, including the external-memory exports used to hand frames to other processes. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>device/<wbr></small> [ImageLayouts.kt](graphics.md#imagelayouts-kt) | Graphics | 4 | 3 | Maps Field's logical image layouts to the layout handed to Vulkan, collapsing to `GENERAL` when the driver supports `VK_KHR_unified_image_layouts`. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr></small> [ImageOriginals.kt](ai4.md#imageoriginals-kt) | AI4 | 15 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>util/<wbr></small> [ImageReducer.kt](graphics.md#imagereducer-kt) | Graphics | 9 | 8 | Reduces an image to global summary statistics on the GPU in two compute passes. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [ImageReducerExample.kt](examples.md#imagereducerexample-kt) | Examples | 6 | 3 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>texture/<wbr></small> [ImageView.kt](graphics.md#imageview-kt) | Graphics | 19 | 10 | `ImageView` wraps a `VkImageView` over an image, and the small interfaces Field's shader bindings use to find views and samplers. | [Field 4 Graphics](../afield_four_graphics.md) |
