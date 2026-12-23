@@ -1169,9 +1169,9 @@ hanging from it at rest:
 | 100 | 270% | 17% | 4% |
 | 1000 | 2700% | 170% | 43% |
 
-Heavier nodes help as much as lighter crates do: only the ratio counts. A knot holds steady at every
-ratio in the table. A rope that catches things is good to about 100, at `dt = 1/240` or less; with
-anything heavier the landing gets violent, and the load can bounce higher than it fell from.
+Heavier nodes help as much as lighter crates do: only the ratio counts. The knot itself holds
+steady at every ratio in the table. For things that land on a rope, stay in the part of the table where the
+stretch is below about 100%; beyond it a load can bounce higher than it fell from.
 
 A swinging or bouncing load keeps going for a long time, because `damping` slows only the particles. Give
 the body some `linearDamping` to settle it.

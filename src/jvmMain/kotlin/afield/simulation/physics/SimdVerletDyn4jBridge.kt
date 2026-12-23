@@ -71,9 +71,10 @@ import kotlin.math.abs
  * and take shorter steps for a heavier load: a rope at half the ceiling stretches by
  * `2 * T * dt² / mass` a segment, sixteen times less for steps a quarter as long.
  *
- * A knot stayed stable with a body 10 000 times a node's mass, the heaviest measured. A contact is good
- * to about 100 times at `dt = 1/240`; past that a body can bounce back with more energy than it
- * brought. `dev_docs/physics/SIMDVERLET_6_RIGID_BODIES.md` has the numbers.
+ * A knot stayed stable with a body 10 000 times a node's mass, the heaviest measured. A box landing on
+ * a rope is held without gaining energy up to about 100 times at `dt = 1/60`, 300 at `1/240` and 3000
+ * at `1/480`, by which point the rope has stretched to a multiple of its length.
+ * `dev_docs/physics/SIMDVERLET_6_RIGID_BODIES.md` has the numbers.
  *
  * #### Removal
  *
@@ -105,7 +106,10 @@ enum class DynGravityMode {
  * @param radius the circle's radius. A body can pass between two neighbours whose gap,
  *   `distance - 2 * radius`, is wider than it is.
  * @param bullet dyn4j's flag for a body fast enough to need its continuous-collision check against
- *   other moving bodies. It defaults to `true` here, against `false` in [DynBodyDef].
+ *   other moving bodies. It defaults to `true` here, for loose particles, against `false` in
+ *   [DynBodyDef]. That check moves bodies back to where they first touched without taking anything
+ *   from their speed, so on the nodes of a loaded rope or cloth it adds energy: whole fabrics are
+ *   nominated with `false`.
  * @param group nominated particles with the same non-null group pass through one another.
  *   Nominating a whole [Cloth] or [Strand] uses the fabric itself, so its nodes do not jostle.
  */
@@ -198,10 +202,12 @@ class SimdVerletDyn4jBridge(
      *
      * The default radius is half the rope's spacing: neighbouring circles touch, and only stretching
      * opens a gap between them.
+     *
+     * They are not bullets, and nor should a body be that is to land on fabric: see [BulletSpec].
      */
     fun nominate(
         strand: Strand,
-        spec: BulletSpec = defaultSpec.copy(radius = strand.spacing / 2, group = strand)
+        spec: BulletSpec = defaultSpec.copy(radius = strand.spacing / 2, group = strand, bullet = false)
     ) {
         require(strand.sim === sim) { "this strand belongs to another simulation" }
         for (i in strand.base until strand.end) nominate(i, spec)
@@ -210,7 +216,7 @@ class SimdVerletDyn4jBridge(
     /** Nominates every node of [cloth]. As for a [Strand], the nodes do not collide with each other. */
     fun nominate(
         cloth: Cloth,
-        spec: BulletSpec = defaultSpec.copy(radius = cloth.spacing / 2, group = cloth)
+        spec: BulletSpec = defaultSpec.copy(radius = cloth.spacing / 2, group = cloth, bullet = false)
     ) {
         require(cloth.sim === sim) { "this cloth belongs to another simulation" }
         for (i in cloth.base until cloth.end) nominate(i, spec)

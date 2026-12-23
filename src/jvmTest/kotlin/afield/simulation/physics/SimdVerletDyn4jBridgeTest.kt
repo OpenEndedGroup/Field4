@@ -175,10 +175,13 @@ class SimdVerletDyn4jBridgeTest {
         assertTrue(meet(null) < 0f)
     }
 
-    /** A box a hundred times as heavy as a node lands on a rope, is held, and gains no energy from it. */
+    /**
+     * A box up to a thousand times as heavy as a node lands on a rope, is held, and never comes back up
+     * higher than it fell from. With `bullet = true` on the rope the heavier ones gained energy.
+     */
     @Test
     fun aRopeCatchesAFallingBox() {
-        for (ratio in listOf(1, 10, 100)) {
+        for (ratio in listOf(1, 10, 100, 1000)) {
             val rig = Rig()
             val dt = 1f / 480f
             val rope = rig.sim.addStrand(

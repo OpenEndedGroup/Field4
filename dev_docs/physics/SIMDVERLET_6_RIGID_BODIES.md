@@ -42,17 +42,24 @@ energy at the end is within 0.2 m of the start in every run.
 
 | body / node | catch 1/60 | catch 1/240 | catch 1/480 | swing 1/60 | swing 1/240 | swing 1/480 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 0.33 | 0.005 | 0.002 | 0.03 | 0.13 | 0.03 |
-| 10 | 0.008 | 0.001 | 0.000 | 0.11 | 0.17 | 0.20 |
-| 30 | 0.014 | 0.002 | 0.000 | 0.12 | 0.07 | 0.01 |
-| 100 | 3.5 | 0.04 | 0.000 | 0.06 | 0.05 | 0.01 |
-| 300 | 6.5 | 0.43 | 0.18 | 0.07 | 0.02 | 0.04 |
-| 1000 | 13 | 1.6 | 0.32 | 0.10 | 0.01 | 0.01 |
-| 3000 | 22 | 28 | 0.35 | 0.00 | 0.02 | 0.01 |
+| 1 | 0.02 | 0.005 | 0.002 | 0.03 | 0.13 | 0.03 |
+| 10 | 0.000 | 0.001 | 0.000 | 0.11 | 0.17 | 0.20 |
+| 30 | 0.000 | 0.000 | 0.000 | 0.12 | 0.07 | 0.01 |
+| 100 | 0.000 | 0.000 | 0.000 | 0.06 | 0.05 | 0.01 |
+| 300 | 1.6 | 0.000 | 0.000 | 0.07 | 0.02 | 0.04 |
+| 1000 | 0.07 | 0.56 | 0.000 | 0.10 | 0.01 | 0.01 |
+| 3000 | 0.05 | 19 | 0.000 | 0.00 | 0.02 | 0.01 |
 
-So a contact is good to about 100 and a knot was never the problem. Why heavy contacts gain energy was not
-established. dyn4j corrects overlap by moving positions, which stretches springs without costing velocity,
-and that is the first thing to look at.
+At the ratios where a catch gains energy the rope is no longer a rope: static stretch is several times its
+length. The box fell through or was far below the frame in those runs, so read them as "broken", not as a scale.
+
+**`bullet = true` on the nodes is what makes heavy contacts gain energy.** It was the default for
+nominations. The same catches with it on rose by 3.5 m at ratio 100 and `1/60`, 0.43 m at 300 and `1/240`, and
+0.18 m at 300 and `1/480`, all of them zero above. More velocity iterations and a smaller position
+correction changed nothing. dyn4j's continuous check moves two bodies back to their time of impact and leaves
+their velocities alone, which on a loaded spring is free energy. So `nominate(strand)` and `nominate(cloth)`
+turn it off. The check against static bodies is always on, and the rope's circles are `spacing` thick, so at
+`1/240` a thing has to move at over 240 spacings a second to miss it.
 
 A rope laid out shorter than its rest length starts compressed and springs open: in one early run that threw a
 light box 3 m higher than it fell from. Lay a slack rope out along a curve of the right length.
@@ -64,13 +71,13 @@ light box 3 m higher than it fell from. Lay a slack rope out along a curve of th
 
 CPU time per step on a loaded M-series machine, a cloth held at both sides with a ball on it, 16 iterations:
 
-| cloth | nothing nominated | every node | every node, `bullet = false` |
+| cloth | nothing nominated | every node, `bullet = true` | every node |
 | --- | --- | --- | --- |
 | 16 × 8 | 0.22 ms | 0.43 ms | 0.39 ms |
 | 32 × 14 | 0.78 ms | 1.88 ms | 1.50 ms |
 | 40 × 24 | 1.86 ms | 4.25 ms | 3.46 ms |
 
-About 2 to 2.5 µs a nominated node. The constraint solve is most of the rest, and `iterations = 1` with the
+The last column is what `nominate(cloth)` does: about 1.5 µs a node. The constraint solve is most of the rest, and `iterations = 1` with the
 stiffness multiplied up is the same cloth for less. The demos do that.
 
 ## What is not here
