@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="dm_play" index="0" -->
 
 ```edn [field-box id="dm_play" role="properties"]
-{"id" "dm_play" "index" 0 "name" "1 - a drum you bend while it rings" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - a drum you bend while it rings" "_tombstone" false "frame" #afield/rect [60.0 60.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dm_play_code_.kt" "lines" 100 "characters" 3477 "sha256" "bec386b4481858aa46827ff0a320fb825d2ff763e61fc11bbf93d13085827400"}]}
+{"id" "dm_play" "index" 0 "name" "1 - a drum you bend while it rings" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - a drum you bend while it rings" "_tombstone" false "frame" #afield/rect [60.0 60.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dm_play_code_.kt" "lines" 101 "characters" 3512 "sha256" "15b0bd6e556964d925c5be4e3fe87a152a4f2de499f725495f1bbcd039b81834"}]}
 ```
 
 ```kotlin [field-property box="dm_play" name="code" path="dm_play_code_.kt"]
@@ -68,10 +68,11 @@ loop {
     val t = AnimationClock.nowSeconds()
     if (wander) {
         target = 0.27 * sin(0.7 * (t - start)) to 0.27 * sin(1.1 * (t - start))
-        if (t >= nextStrike) {
-            drum.strike(0.35, 0.2, 0.05)
-            nextStrike = t + 1.4
-        }
+    }
+    // Keep striking, whoever is moving the shape.
+    if (t >= nextStrike) {
+        drum.strike(0.35, 0.2, 0.05)
+        nextStrike = t + 0.5
     }
 
     // Ease toward the target, however fast the loop runs.

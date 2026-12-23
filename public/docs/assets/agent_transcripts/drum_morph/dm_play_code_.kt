@@ -51,10 +51,11 @@ loop {
     val t = AnimationClock.nowSeconds()
     if (wander) {
         target = 0.27 * sin(0.7 * (t - start)) to 0.27 * sin(1.1 * (t - start))
-        if (t >= nextStrike) {
-            drum.strike(0.35, 0.2, 0.05)
-            nextStrike = t + 1.4
-        }
+    }
+    // Keep striking, whoever is moving the shape.
+    if (t >= nextStrike) {
+        drum.strike(0.35, 0.2, 0.05)
+        nextStrike = t + 0.5
     }
 
     // Ease toward the target, however fast the loop runs.

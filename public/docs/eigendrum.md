@@ -300,10 +300,10 @@ ModalDrum(shapes[0], fundamental = 110.0, every = 0.6, autoX = 0.3, autoY = 0.1,
 
 ### Modes that cross
 
-Each column of that table follows one vibration, and in this family the eight stay in order. In most
-families they do not. Some modes fall faster than others, so one can start above its neighbour and end
-below it. Sorting by pitch would lose track: the sixth-lowest mode before a crossing and the
-sixth-lowest after it are different vibrations.
+Each column of that table follows one vibration, and in this family the eight stay in order, apart
+from pairs that share a pitch. In most families they do not. Some modes fall faster than others, so
+one can start above its neighbour and end below it. Sorting by pitch would lose track: the sixth-
+lowest mode before a crossing and the sixth-lowest after it are different vibrations.
 
 This example walks across a family of ovals with three soft corners. The orange and blue lines are
 two modes crossing, and the drums underneath show those same two modes at five places along the walk.
@@ -378,14 +378,14 @@ path to get the second.
 ### Bend it while it rings
 
 A family with two parameters makes a pad. Launch this box, then drag on the square to change the
-shape and click the drum to strike it. Each curve on the pad is a line of shapes where two modes share a
-pitch, so crossing one lets two of the bars pass through each other. Until you drag, the shape
-wanders and strikes itself; **wander** sets it going again.
+shape and click the drum to strike it. Each curve on the pad is a line of shapes where two modes
+share a pitch, so crossing one lets two of the bars pass through each other. The drum strikes itself
+all the while. The shape wanders until you drag; **wander** sets it going again.
 
 `family.follow(pose, u, v)` finds the new drum and keeps its modes in the order of the old one.
 `drum.retune(pose)` hands it to the voice, which ramps to it over `glide` seconds.
 
-```diffstatic_runner {data-lang=kotlin video="assets/eigendrum/play.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" timeout="240" w="620" embed=true name="eigendrum-play" alt="A square pad covered in coloured curves with a white dot moving across it; below, a drum head changing shape as orange and blue patches swing on it, beside a row of coloured bars that slide sideways past one another and fade between strikes"}
+```diffstatic_runner {data-lang=kotlin video="assets/eigendrum/play.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" timeout="240" w="620" embed=true name="eigendrum-play" alt="A square pad covered in coloured curves with a white dot moving across it; below, a drum head changing shape as orange and blue patches swing on it, beside a row of coloured bars that slide sideways past one another and jump at each strike"}
 :::static
 import afield.audio.modal.*
 
@@ -440,10 +440,11 @@ loop {
     val t = AnimationClock.nowSeconds()
     if (wander) {
         target = 0.27 * sin(0.7 * (t - start)) to 0.27 * sin(1.1 * (t - start))
-        if (t >= nextStrike) {
-            drum.strike(0.35, 0.2, 0.05)
-            nextStrike = t + 1.4
-        }
+    }
+    // Keep striking, whoever is moving the shape.
+    if (t >= nextStrike) {
+        drum.strike(0.35, 0.2, 0.05)
+        nextStrike = t + 0.5
     }
 
     // Ease toward the target, however fast the loop runs.
