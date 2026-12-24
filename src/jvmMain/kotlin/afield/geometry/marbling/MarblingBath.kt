@@ -221,7 +221,9 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
      * @param tolerance how far an outline may stray from the true curve.
      */
     fun outlines(thickness: Double = 0.7, tolerance: Double = 0.08): List<FLine> =
-        layers(tolerance, 6000).flatMap { line -> line.pieces().flatMap { clipToSheet(it) } }.onEach {
+        layers(tolerance, 6000).flatMap { line ->
+            line.pieces().flatMap { clipToSheet(it) }.onEach { it.properties.putAll(line.properties) }
+        }.onEach {
             it.filled = false
             it.stroked = true
             it.thickness = thickness
@@ -325,7 +327,6 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
             }
             at = next
         }
-        out.forEach { it.properties.putAll(line.properties) }
         return out
     }
 

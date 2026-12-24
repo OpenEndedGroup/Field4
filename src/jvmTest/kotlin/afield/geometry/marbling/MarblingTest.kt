@@ -204,6 +204,7 @@ class MarblingTest {
         }
         val pens = bath.outlines()
         assertTrue(pens.size > 40)
+        assertEquals(setOf(red, blue), pens.map { it.color }.toSet(), "each pen keeps its ink's colour")
         for (l in pens + bath.lines()) l.fast2DBounds().let {
             assertTrue(it.x > -0.01 && it.y > -0.01 && it.x + it.w < 200.01 && it.y + it.h < 120.01, "$it")
         }
