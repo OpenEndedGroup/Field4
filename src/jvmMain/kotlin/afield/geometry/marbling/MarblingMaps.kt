@@ -25,10 +25,8 @@
 
 package afield.geometry.marbling
 
+import afield.app.protocol.Rect
 import afield.geometry.path.FLine
-import afield.graphics.render.color
-import afield.graphics.render.filled
-import afield.graphics.render.stroked
 import afield.math.linalg.Vec2
 import afield.math.linalg.Vec4
 import afield.math.linalg.vec
@@ -158,7 +156,7 @@ data class Drop(val center: Vec2, val radius: Double, override val color: Vec4 =
 data class Comb(
     val shift: Vec2,
     val spacing: Double? = null,
-    val width: Double = (spacing ?: 60.0) / 7.0,
+    val width: Double = (spacing ?: 45.0) / 5.0,
     val through: Vec2 = vec(0, 0),
 ) : MarblingMap {
     private val length = hypot(shift.x.toDouble(), shift.y.toDouble())
@@ -431,8 +429,13 @@ internal fun interface InkCurve {
     fun at(t: Double, into: InkPoint)
 }
 
-/** Halve intervals of [curve] until the cubics through [maps] are within [tolerance]; the points in order. */
-internal fun trace(curve: InkCurve, maps: List<MarblingMap>, from: Int, tolerance: Double, maxPieces: Int, start: Int): List<Pair<Double, InkPoint>> {
+/**
+ * Halve intervals of [curve] until the cubics through `maps[from]` onwards are within [tolerance]; the points in order.
+ * Pieces well outside [visible] are left coarse.
+ */
+internal fun trace(
+    curve: InkCurve, maps: List<MarblingMap>, from: Int, tolerance: Double, maxPieces: Int, start: Int, visible: Rect? = null,
+): List<Pair<Double, InkPoint>> {
     fun at(t: Double): InkPoint {
         val p = InkPoint()
         p.tolerance = tolerance
@@ -449,7 +452,10 @@ internal fun trace(curve: InkCurve, maps: List<MarblingMap>, from: Int, toleranc
             val h = t1 - t0
             val reach = hypot(mid.x - a.x, mid.y - a.y) + hypot(b.x - mid.x, b.y - mid.y)
             val handles = h * (hypot(a.dx, a.dy) + hypot(b.dx, b.dy)) / 3
-            badness = if ((reach < tolerance && handles < tolerance) || h < 1e-9) 0.0 else {
+            fun outside(far: Double) = visible != null && (
+                max(a.x, max(b.x, mid.x)) < visible.x - far || minOf(a.x, b.x, mid.x) > visible.x + visible.w + far ||
+                    max(a.y, max(b.y, mid.y)) < visible.y - far || minOf(a.y, b.y, mid.y) > visible.y + visible.h + far)
+            badness = if ((reach < tolerance && handles < tolerance) || h < 1e-9 || outside(reach + handles)) 0.0 else {
                 // how far the cubic misses the true middle, sideways; sliding along the curve costs little
                 val ex = (a.x + b.x) / 2 + h / 8 * (a.dx - b.dx) - mid.x
                 val ey = (a.y + b.y) / 2 + h / 8 * (a.dy - b.dy) - mid.y

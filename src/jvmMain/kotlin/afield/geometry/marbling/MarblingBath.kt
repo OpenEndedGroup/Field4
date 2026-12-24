@@ -22,7 +22,6 @@ package afield.geometry.marbling
 
 import afield.app.protocol.Rect
 import afield.geometry.path.FLine
-import afield.geometry.path.byIntersectionWith
 import afield.graphics.render.color
 import afield.graphics.render.filled
 import afield.graphics.render.rect
@@ -112,15 +111,16 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
      * @param margin how far beyond the sheet drops may land, so combing has ink to bring in.
      */
     fun sprinkle(
-        count: Int, radius: Number, colors: List<Vec4>, variety: Double = 0.45, seed: Int = steps.size,
-        margin: Double = 0.15 * maxOf(width, height),
+        count: Int, radius: Number, colors: List<Vec4>, variety: Number = 0.45, seed: Int = steps.size,
+        margin: Number = 0.15 * maxOf(width, height),
     ): MarblingBath {
         val random = Random(seed)
         val normal = random.asJavaRandom()
+        val beyond = margin.toDouble()
         repeat(count) {
-            val x = -margin + random.nextDouble() * (width + 2 * margin)
-            val y = -margin + random.nextDouble() * (height + 2 * margin)
-            drop(x, y, radius.toDouble() * exp(variety * normal.nextGaussian().coerceIn(-2.5, 2.5)), colors[random.nextInt(colors.size)])
+            val x = -beyond + random.nextDouble() * (width + 2 * beyond)
+            val y = -beyond + random.nextDouble() * (height + 2 * beyond)
+            drop(x, y, radius.toDouble() * exp(variety.toDouble() * normal.nextGaussian().coerceIn(-2.5, 2.5)), colors[random.nextInt(colors.size)])
         }
         return this
     }
@@ -141,17 +141,17 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
      * @param swayPhase where the weave starts, in turns.
      */
     fun comb(
-        shift: Vec2, spacing: Number, width: Number = spacing.toDouble() / 7.0, offset: Double = 0.0,
-        sway: Double = 0.0, swayLength: Double = 100.0, swayPhase: Double = 0.0,
+        shift: Vec2, spacing: Number, width: Number = spacing.toDouble() / 5.0, offset: Number = 0.0,
+        sway: Number = 0.0, swayLength: Number = 100.0, swayPhase: Number = 0.0,
     ): MarblingBath {
         val length = shift.length().toDouble().coerceAtLeast(1e-12)
-        val aside = offset * spacing.toDouble() / length
+        val aside = offset.toDouble() * spacing.toDouble() / length
         val comb = Comb(shift, spacing.toDouble(), width.toDouble(), vec(-shift.y * aside, shift.x * aside))
-        return add(if (sway == 0.0) comb else wavyComb(comb, sway, swayLength, swayPhase))
+        return add(if (sway.toDouble() == 0.0) comb else wavyComb(comb, sway.toDouble(), swayLength.toDouble(), swayPhase.toDouble()))
     }
 
     /** A comb drawn one way and then back with its tines in the gaps: the zigzag marblers call gel-git, "come and go". */
-    fun thereAndBack(shift: Vec2, spacing: Number, width: Number = spacing.toDouble() / 7.0): MarblingBath {
+    fun thereAndBack(shift: Vec2, spacing: Number, width: Number = spacing.toDouble() / 5.0): MarblingBath {
         comb(shift, spacing, width)
         return comb(vec(-shift.x, -shift.y), spacing, width, offset = 0.5)
     }
@@ -161,8 +161,8 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
         add(Swirl(vec(x, y), angle.toDouble(), radius.toDouble()))
 
     /** Draw a stick through the ink along [path]; see [Stylus]. */
-    fun stylus(path: List<Vec2>, radius: Number = 14.0, drag: Double = 0.6): MarblingBath =
-        add(Stylus(path, radius.toDouble(), drag))
+    fun stylus(path: List<Vec2>, radius: Number = 14.0, drag: Number = 0.6): MarblingBath =
+        add(Stylus(path, radius.toDouble(), drag.toDouble()))
 
     /** Lay a filled line on the bath as ink; see [InkShape]. */
     fun ink(line: FLine, color: Vec4 = line.color): MarblingBath = add(InkShape(line, color))
@@ -183,7 +183,7 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
                 p.dx = -2 * PI * r * sin(a)
                 p.dy = 2 * PI * r * cos(a)
             }
-            FLine().appendTraced(trace(circle, all, index + 1, tolerance, maxPieces, 6), true).close()
+            FLine().appendTraced(trace(circle, all, index + 1, tolerance, maxPieces, 6, sheet), true).close()
         } else (step as InkShape).line.marbled(all.subList(index + 1, all.size), tolerance, maxPieces)
         line.color = (step as Ink).color
         return line
