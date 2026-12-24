@@ -58,7 +58,8 @@ import kotlin.math.tan
 /**
  * Progressive GPU path tracer: stackless software BVH on every Field Vulkan device, optional KHR ray queries.
  * Construct/install/close on Field's render thread, like other Field 4 modules. Scene and environment
- * are snapshots; recreate the tracer to edit them. Camera motion resets or optionally reprojects history;
+ * are snapshots; recreate the tracer to edit them. The picture on a [PathTraceScreen] is the exception
+ * and can change every frame. Camera motion resets or optionally reprojects history;
  * lighting edits always reset accumulation.
  * Output is a fixed-resolution linear HDR RTT. Call blitToScreen separately for exposure + Reinhard presentation.
  * Installing under the same name retires the previous tracer; no coroutine lifetime bookkeeping is needed.
@@ -245,7 +246,34 @@ class PathTracingRenderer(
      */
     var emitterSampling: Boolean = true
         set(value) { if (value != field) reset(); field = value }
-    /** Emissive triangles this scene offers the direct sampler; zero leaves emission to BSDF hits. */
+    /**
+     * Aim light samples at the bright parts of a glowing picture, rather than uniformly over the
+     * triangles it is painted on. It applies to every emissive texture whose coordinates cover the
+     * picture once, a [PathTraceScreen] included, and only while [emitterSampling] is on. Both
+     * settings converge to the same image. Changing this value resets accumulation.
+     */
+    var textureEmitterSampling: Boolean = true
+        set(value) { if (value != field) reset(); field = value }
+    /**
+     * Old samples kept, at most, when a [PathTraceScreen] shows a new picture. Zero starts again, so
+     * the image is always lit by the current picture alone and is as noisy as one frame's samples.
+     * A larger number blends the lighting over about that many samples: smoother, but it trails
+     * behind the film. Pixels that look straight at the screen never keep anything, so the picture
+     * itself stays sharp.
+     */
+    var lightHistory: Int = 0
+        set(value) { require(value in 0..256); field = value }
+    /**
+     * Radiance of the lines drawn around the leaves of every sampled picture the camera sees directly,
+     * or zero for none. They show where light samples go and add no light to the scene.
+     * Changing this value resets accumulation.
+     */
+    var leafOverlay: Float = 0f
+        set(value) { require(value.isFinite() && value >= 0f); if (value != field) reset(); field = value }
+    /**
+     * Entries in the direct sampler's table: emissive triangles, with a whole picture counting as one.
+     * Zero leaves emission to BSDF hits.
+     */
     val emitterCount: Int get() = packed.emitterCount
     var rayEpsilon: Float = 0.0001f
         set(value) { require(value.isFinite() && value > 0f); if (value != field) reset(); field = value }
@@ -345,6 +373,7 @@ class PathTracingRenderer(
             val emitterTable = upload(packed.emitterByteSize, packed::writeEmitters)
             val emitterLookup = upload(packed.emitterLookupByteSize, packed::writeEmitterLookup)
             val textures = upload(packed.textureByteSize, packed::writeTextures)
+            val panels = upload(packed.panelByteSize, packed::writePanels)
             val directions = upload(sobolWords.size * 4L) { it.asIntBuffer().put(sobolWords) }
             accumulation = own(VulkanBuffer(renderer, width.toLong() * height * 16,
                 VK_BUFFER_USAGE_STORAGE_BUFFER_BIT or VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT or VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
@@ -395,7 +424,7 @@ class PathTracingRenderer(
             materialMesh.push.setMembers(module.ci.pushConstants.flatMap { it.members })
             sceneBuffers.putAll(mapOf("triangles" to triangles, "nodes" to nodes, "materials" to materials,
                 "accumulation" to accumulation, "distribution" to distribution, "directions" to directions, "textures" to textures,
-                "emitterTable" to emitterTable, "emitterLookup" to emitterLookup))
+                "emitterTable" to emitterTable, "emitterLookup" to emitterLookup, "panels" to panels))
             val display = own(Module(parameters(renderer) {
                 name = "${this@PathTracingRenderer.name}-resolve"
                 +output
@@ -464,6 +493,70 @@ class PathTracingRenderer(
         reset("material $index edited")
     }
 
+    // ----------------------------------------------------------------- moving light
+
+    private class Patch(val target: VulkanBuffer, val offset: Long, val size: Long, val writer: (ByteBuffer) -> Unit)
+    /** Host-visible copies in rotation, one more than can be in flight, so none is rewritten while the GPU reads it. */
+    private val patchStaging = arrayOfNulls<VulkanBuffer>(PATCH_SLOTS)
+    private var patchSlot = 0
+    private var panelsInTable = true
+
+    /**
+     * Copy new pictures and the tables they change to the GPU, in [command] ahead of this frame's
+     * dispatch. Returns true if the light changed.
+     */
+    private fun updateLight(command: CommandBuffer): Boolean {
+        val changed = packed.liveImages.indices.filter { packed.takePicture(it) }.map { packed.liveImages[it].index }
+        val retable = panelsInTable != textureEmitterSampling
+        if (changed.isEmpty() && !retable) return false
+        panelsInTable = textureEmitterSampling
+        val oldTable = packed.emitterDistribution
+        val oldLookup = packed.emitterLookup
+        packed.weighEmitters(panelsInTable)
+        val patches = mutableListOf<Patch>()
+        for (index in changed) {
+            val (offset, size) = packed.textureRange(index)
+            patches += Patch(sceneBuffers.getValue("textures"), offset, size) { packed.writeTexture(packed.textures[index], it) }
+            val (leafOffset, leafSize) = packed.leafRange(index)
+            if (leafSize > 0) patches += Patch(sceneBuffers.getValue("panels"), leafOffset, leafSize) { packed.writeLeaves(index, it) }
+        }
+        if (packed.panels.isNotEmpty())
+            patches += Patch(sceneBuffers.getValue("panels"), 0, packed.panelHeaderByteSize, packed::writePanelHeaders)
+        // A lone screen keeps probability one whatever it shows, so these rarely change.
+        if (!oldTable.contentEquals(packed.emitterDistribution))
+            patches += Patch(sceneBuffers.getValue("emitterTable"), 0, packed.emitterByteSize, packed::writeEmitters)
+        if (!oldLookup.contentEquals(packed.emitterLookup))
+            patches += Patch(sceneBuffers.getValue("emitterLookup"), 0, packed.emitterLookupByteSize, packed::writeEmitterLookup)
+
+        val total = patches.sumOf { it.size }
+        patchSlot = (patchSlot + 1) % PATCH_SLOTS
+        val staging = patchStaging[patchSlot]?.takeIf { it.requestedSize >= total } ?: own(VulkanBuffer(renderer, total,
+            VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT or VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) { cleanup() }
+            .also { patchStaging[patchSlot] = it }
+        staging.mapAndWrite_bytes {
+            var at = 0
+            patches.forEach { p ->
+                position(at)
+                p.writer(slice().order(order()).also { it.limit(p.size.toInt()) })
+                at += p.size.toInt()
+            }
+        }
+        // Earlier frames may still be reading the old picture.
+        memoryBarrier(command, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_READ_BIT,
+            VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT)
+        MemoryStack.stackPush().use { stack ->
+            var at = 0L
+            patches.forEach { p ->
+                val region = VkBufferCopy.calloc(1, stack).srcOffset(at).dstOffset(p.offset).size(p.size)
+                vkCmdCopyBuffer(command.vkCommandBuffer, staging.buffer, p.target.buffer, region)
+                at += p.size
+            }
+        }
+        memoryBarrier(command, VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
+            VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_READ_BIT)
+        return changed.isNotEmpty()
+    }
+
     /** Register compute and RTT passes. Reusing a name retires the previous tracer. */
     fun install(): PathTracingRenderer {
         check(!closed)
@@ -496,7 +589,7 @@ class PathTracingRenderer(
                     "Raise samplesPerFrame instead.",
             )
         }
-        updateFrame()
+        updateFrame(lightChanged = updateLight(command))
         memoryBarrier(command, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_READ_BIT or VK_ACCESS_2_MEMORY_WRITE_BIT,
             VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_READ_BIT or VK_ACCESS_2_SHADER_WRITE_BIT)
         materialModule.current.render(command, afield.math.linalg.Rectanglef())
@@ -625,7 +718,7 @@ class PathTracingRenderer(
     /** [reloadIntegrator] from a working-copy `trace.comp`; see [integratorSource]. */
     fun reloadIntegrator(file: File): IntegratorReload = reloadIntegrator(integratorSource(file))
 
-    private fun updateFrame() {
+    private fun updateFrame(lightChanged: Boolean) {
         val forward = camera.forward; val right = camera.right
         val up = Vector3f(right).cross(forward).normalize()
         require(camera.p.fov.isFinite() && camera.p.fov > 0.0 && camera.p.fov < Math.PI) {
@@ -687,6 +780,15 @@ class PathTracingRenderer(
         if (hardReset || cameraChanged) samples = 0
         if (hardReset || (cameraChanged && !temporalReuse && frameOutput == null)) sequenceIndex = 0
         previousCamera = values; seenReset = revision
+        if (lightChanged && !hardReset) {
+            samples = minOf(samples, lightHistory)
+            // A new generation, but not a restart of the Sobol sequence: that would paint the same
+            // noise over every frame of the film.
+            if (resetVersion.compareAndSet(revision, revision + 1)) {
+                seenReset = revision + 1
+                resetReason = "emission changed"
+            }
+        }
         if (temporalReuse && historyBuffers.isEmpty()) {
             // Two disjoint histories: this dispatch only reads the previous one and writes the other.
             historyBuffers = List(2) {
@@ -718,7 +820,8 @@ class PathTracingRenderer(
         frame["temporal"] = Int4(historyMode, sequenceIndex, temporalMaxSamples, 0)
         frame["historyPolicy"] = Vector4f(temporalMotionSensitivity, temporalRoughnessSensitivity, temporalMaxBlurRadius, 0f)
         frame["fog"] = Vector4f(fogColorValue, fogDensity)
-        frame["fogOptions"] = Vector4f(fogStartDistance, if (fogBackground) 1f else 0f, 0f, 0f)
+        frame["fogOptions"] = Vector4f(fogStartDistance, if (fogBackground) 1f else 0f,
+            if (textureEmitterSampling) leafOverlay else 0f, 0f)
         frame["medium"] = Vector4f(mediumAlbedoValue, mediumDensity)
         val bounds = mediumBoundsValue
         frame["mediumOptions"] = Vector4f(mediumAnisotropy, if (bounds != null) 1f else 0f, 0f, 0f)
@@ -730,7 +833,7 @@ class PathTracingRenderer(
         frame["scene"] = Int4(packed.nodes.size, envWidth, envHeight, maxBounces)
         frame["lighting"] = Vector4f(environmentIntensity, environmentRotation, rayEpsilon, if (showEnvironment) 1f else 0f)
         frame["sampling"] = Vector4f(indirectClamp, pixelJitter, apertureRadius, if (apertureRadius > 0f) focus else 1f)
-        frame["emitters"] = Int4(if (emitterSampling) packed.emitterCount else 0, 0, 0, 0)
+        frame["emitters"] = Int4(if (emitterSampling) packed.emitterCount else 0, if (lightChanged) lightHistory else -1, 0, 0)
         frame["background"] = Vector4f(backgroundValue.x * backgroundValue.w, backgroundValue.y * backgroundValue.w,
             backgroundValue.z * backgroundValue.w, backgroundValue.w)
     }
@@ -790,6 +893,7 @@ class PathTracingRenderer(
         }
     }
     companion object {
+        private const val PATCH_SLOTS = 5
         internal val sobolWords: IntArray by lazy {
             val data = PathTracingRenderer::class.java.getResourceAsStream("/afield/four/pathtracing/sobol-100x32.bin")!!.use { it.readBytes() }
             check(data.size == 100 * 32 * 4)
