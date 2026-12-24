@@ -704,6 +704,9 @@ object DemoTranscriptExecSmokeTest {
         "keyframer_code_blend_modes",
         // optimal_transport.md's exact matching: stipples, matchPointsExact and a showImage loop. CPU only.
         "optimal_transport_exact",
+        // manifold_diffusion.md's tangent OU / exponential-map splitting on a sphere and flat torus;
+        // three CPU-trained models drawn through three { } and showChart. No native window.
+        "manifold_diffusion",
         // walk_on_spheres.md's coupled walks: heatmaps, a chart and two loops. CPU only.
         "walk_on_spheres_coupled",
         // eigendrum.md's starting point: FEM drum modes (afield.audio.modal) drawn through lines()

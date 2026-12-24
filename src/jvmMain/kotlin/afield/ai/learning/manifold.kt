@@ -89,7 +89,6 @@ interface SplittingManifold {
 
   /** Geodesic distance, computed through [log]. */
   fun distance(a: DoubleArray, b: DoubleArray): Double = vectorNorm(log(a, b))
-
 }
 
 /** The round sphere `S²` of [radius], represented by ambient points and tangent vectors in `R³`. */
@@ -153,11 +152,12 @@ class SphereManifold(val radius: Double = 1.0) : SplittingManifold {
     val a = canonical(from)
     val b = canonical(to)
     val cosine = (vectorDot(a, b) / (radius * radius)).coerceIn(-1.0, 1.0)
-    val cross = doubleArrayOf(
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    )
+    val cross =
+        doubleArrayOf(
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        )
     val sine = (vectorNorm(cross) / (radius * radius)).coerceIn(0.0, 1.0)
     val angle = atan2(sine, cosine)
     if (sine > 1e-12) {

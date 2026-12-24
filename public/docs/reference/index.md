@@ -742,7 +742,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**47710 public symbols across 2117 source files**, 29137 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**47816 public symbols across 2119 source files**, 29233 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -772,7 +772,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Languages](languages.md) | 146 | 3605 | 1864 (51%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 273 | 3793 | 1641 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 113 | 2492 | 939 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
-| [Machine learning](machine-learning.md) | 39 | 981 | 593 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
+| [Machine learning](machine-learning.md) | 41 | 1087 | 689 (63%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
 | [Output](output.md) | 1 | 25 | 25 (100%) |  |
@@ -1790,6 +1790,8 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>buffers/<wbr></small> [magic.kt](graphics.md#magic-kt) | Graphics | 50 | 49 | The buffer DSL: `buffer` and `defaultBuffer` build a `BufferParameters` that says how a Vulkan buffer is sized, placed in memory and used. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>text/<wbr>sentences/<wbr></small> [Main.kt](graphics.md#main-kt) | Graphics | 1 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr></small> [MainLanguageRegistry.kt](workspace.md#mainlanguageregistry-kt) | Workspace | 12 | 2 | The registry that lets a box choose the language its children run in, such as Python instead of Kotlin. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>learning/<wbr></small> [manifold.kt](machine-learning.md#manifold-kt) | Machine learning | 65 | 59 |  | [Splitting Diffusion on Manifolds](../manifold_diffusion.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>learning/<wbr></small> [manifolddiffusion.kt](machine-learning.md#manifolddiffusion-kt) | Machine learning | 41 | 37 |  | [Splitting Diffusion on Manifolds](../manifold_diffusion.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>spectral/<wbr></small> [ManifoldFlow.kt](graphics.md#manifoldflow-kt) | Graphics | 9 | 2 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>spectral/<wbr></small> [ManifoldHarmonics.kt](graphics.md#manifoldharmonics-kt) | Graphics | 25 | 8 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>solid/<wbr>manifold/<wbr></small> [ManifoldHeaderCheck.kt](graphics.md#manifoldheadercheck-kt) | Graphics | 5 | 5 | Checks every FFM descriptor `ManifoldNative` binds against the prototypes in the installed `manifoldc.h`, and against the structs and enums in its `types.h`. |  |
@@ -2785,7 +2787,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>text/<wbr></small> [typography.kt](graphics.md#typography-kt) | Graphics | 109 | 102 | Text as geometry: a string becomes contours, and from there everything Field already does to geometry applies to letters. | [Typography as geometry — a string becomes contours](../typography_examples.md), [A Word Cut as a Stencil](../chain_stencil_bridges.md), [Datalog in a box](../datalog.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>text/<wbr></small> [typography_field.kt](graphics.md#typography-field-kt) | Graphics | 31 | 31 | The bridges out of a `TextLayout` and into the four families Field already has. | [Typography as geometry — a string becomes contours](../typography_examples.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>stdlib/<wbr></small> [TypographyGallery.kt](examples.md#typographygallery-kt) | Examples | 2 | 1 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>leaper/<wbr></small> [UncrossedLeaperDrawing.kt](graphics.md#uncrossedleaperdrawing-kt) | Graphics | 6 | 6 |  | [Knight tours and uncrossed paths](../knight_tour_workshop.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>leaper/<wbr></small> [UncrossedLeaperDrawing.kt](graphics.md#uncrossedleaperdrawing-kt) | Graphics | 6 | 6 |  | [Knight tours and uncrossed paths](../knight_tour_workshop.md), [Splitting Diffusion on Manifolds](../manifold_diffusion.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>leaper/<wbr></small> [UncrossedLeapers.kt](graphics.md#uncrossedleapers-kt) | Graphics | 48 | 29 |  | [Knight tours and uncrossed paths](../knight_tour_workshop.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>ai/<wbr></small> [UnderfitOperations.kt](audio-ai.md#underfitoperations-kt) | Audio AI | 23 | 23 | Request builder for source-conditioned Stable Audio 3 generation, with LoRAs named by digest. | [Field Audio AI](../field_audio_ai.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>units/<wbr></small> [units.kt](math.md#units-kt) | Math | 47 | 13 | Physical units for Field's spreadsheet-style numbers. |  |

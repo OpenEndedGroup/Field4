@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-24T20:35:44.912Z",
+  "documentName": "manifold_diffusion",
+  "outputs": [
+    {
+      "uid": "md_sphere",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 1100,
+      "height": 500,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "md_sphere",
+      "channel": "metrics",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 353,
+      "height": 280,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "md_forward",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 1100,
+      "height": 500,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "md_forward",
+      "channel": "checks",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 386,
+      "height": 113,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "md_torus",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 1000,
+      "height": 480,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "md_torus",
+      "channel": "density",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "md_torus",
+      "channel": "metrics",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 353,
+      "height": 169,
+      "path": "outputs/6.html"
+    }
+  ]
+}

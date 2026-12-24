@@ -273,6 +273,7 @@ nav:
       # Before flow matching, whose minibatch coupling is the exact assignment this page opens with.
       - Optimal Transport: optimal_transport.md
       - Flow Matching: flow_matching.md
+      - Manifold Diffusion: manifold_diffusion.md
       - Stipple Transport: stipple_transport.md
     - Colour & Images:
       - Color trajectories and palettes: colors_examples.md

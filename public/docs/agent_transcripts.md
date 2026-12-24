@@ -439,6 +439,18 @@ the two pairings move the dots back and forth. See [Optimal transport](optimal_t
 
 [Open →](offline.html?file=assets/agent_transcripts/optimal_transport_exact/metadata.edn)
 
+### manifold_diffusion
+
+**Denoising score matching without leaving the manifold.** Forward tangent-OU and geodesic paths on
+a sphere and flat torus, then learned reverse samples against exact target laws. The sphere box
+compares an ambient Euclidean flow, including its radial residual; the torus box plots the exact
+angular marginal against generated samples. See
+[Splitting Diffusion on Manifolds](manifold_diffusion.md).
+
+![Grey target and cyan generated samples on a sphere and a torus, with forward split trajectories between violet initial points and cyan terminal points](assets/manifold_diffusion/forward.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/manifold_diffusion/metadata.edn)
+
 ### walk_on_spheres_coupled
 
 **Random walks that merge.** Neighbouring walks that meet carry on as one, so you can run

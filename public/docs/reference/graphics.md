@@ -2935,7 +2935,7 @@ around the posed vertices, which keeps them tight under rotation.
 
 `src/jvmMain/kotlin/afield/geometry/leaper/UncrossedLeaperDrawing.kt` — [read the source](source/jvmMain/afield/geometry/leaper/UncrossedLeaperDrawing/)
 
-**Used in:** [Knight tours and uncrossed paths](../knight_tour_workshop.md)
+**Used in:** [Knight tours and uncrossed paths](../knight_tour_workshop.md), [Splitting Diffusion on Manifolds](../manifold_diffusion.md)
 
 ### Top-level functions { #uncrossedleaperdrawing-kt-functions }
 

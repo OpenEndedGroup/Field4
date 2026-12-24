@@ -4136,6 +4136,36 @@
         "public/docs/assets/agent_transcripts/manchester_baby/metadata.edn": "1b3e1cfe657da59873d0fa2ba08aff5f6c4f9d8c33df70da83b39bcdd116fa97"
       }
     },
+    "assets/agent_transcripts/manifold_diffusion/metadata.edn": {
+      "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
+      "capturedAt": "2026-12-24T20:35:44.912Z",
+      "channels": 7,
+      "file": "assets/web_publications/manifold_diffusion/document/metadata.edn",
+      "files": {
+        "assets/web_publications/manifold_diffusion/document/metadata.edn": "278921a87c01d8014ea3b7df649acec2d784acbb7adba9a0e8ea4223bb2fbc30",
+        "assets/web_publications/manifold_diffusion/document/outputs.json": "ea44ddeb0cd281c001c78d3b0a85fe4d5d9cd40d3da377cebef040ba93226d19",
+        "assets/web_publications/manifold_diffusion/outputs/0.html": "d6fd70dd6e1636010efa290e20ccf12c4a79ba5f075e4ca7edd0d2c5f269dcdc",
+        "assets/web_publications/manifold_diffusion/outputs/1.html": "87513df9dd97e291eafd3196faad3eb9f3b189b202e35a593dfa3786aa457e56",
+        "assets/web_publications/manifold_diffusion/outputs/2.html": "6015adca7100cdda86b5c4560aea680f4783d5576467c2a2f207a16705c32623",
+        "assets/web_publications/manifold_diffusion/outputs/3.html": "640372d477ca29b9291e79cce7b8d06c400d9fd80bfa8952bb1c622a8cbf8621",
+        "assets/web_publications/manifold_diffusion/outputs/4.html": "914cf17e1cac0c8278c83ef3661210200a16c99e0cae44698976c5f2806678c8",
+        "assets/web_publications/manifold_diffusion/outputs/5.html": "41f8984434cf3509cd58d2904f6e8dc6eed0893ea8eed8a64b59eca86684db51",
+        "assets/web_publications/manifold_diffusion/outputs/6.html": "e3c79421ae1512c0fb8872c7d31c837a9f1aaf8180399baf3991748d3b9391c0"
+      },
+      "kinds": [
+        "svg",
+        "three"
+      ],
+      "outputs": "assets/web_publications/manifold_diffusion/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/manifold_diffusion.yaml": "831374520c924cf9069d2eddfbc0f0641e05dde510326e89af25e7b6c7b9dbac",
+        "public/docs/assets/agent_transcripts/manifold_diffusion/guides/manifold_diffusion.md": "32495923db75dac07c2545e0652275e11d8decb599fb0147aa625c9753d5e80c",
+        "public/docs/assets/agent_transcripts/manifold_diffusion/md_forward_code_.kt": "1a94d50b9acab4027da064cad0d2eda9c9c169678a341a199bc6775556fd79ee",
+        "public/docs/assets/agent_transcripts/manifold_diffusion/md_sphere_code_.kt": "de9c2de9cc8a34429c1eb8c01ba7b1012b60b2faa8187d1654e2c5dc965bea41",
+        "public/docs/assets/agent_transcripts/manifold_diffusion/md_torus_code_.kt": "6f993c83d546ce60a895a25bb0e198eac23c15d44b0a509434333c36cc6ad4be",
+        "public/docs/assets/agent_transcripts/manifold_diffusion/metadata.edn": "6ccffc85e4b4df997c0278cb28306386be3c06a25a425d9d37c0400f61167b3a"
+      }
+    },
     "assets/agent_transcripts/manifold_solids/metadata.edn": {
       "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
       "capturedAt": "2026-12-15T13:33:00.162Z",

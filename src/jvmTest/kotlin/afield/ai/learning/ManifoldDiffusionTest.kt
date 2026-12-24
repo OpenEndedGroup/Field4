@@ -96,8 +96,14 @@ class ManifoldDiffusionTest {
             "ODE $odeDistance, finite-target floor $finiteFloor, loss ${model.loss(200)}",
     )
     assertTrue(meanZ > 0.35, "the north-pole mode should actually be covered, mean z was $meanZ")
-    assertTrue(refinedDistance < learnedDistance, "eight reverse refinements should reduce integration bias")
-    assertTrue(refinedOdeDistance < odeDistance, "refinement should also improve the probability-flow ODE")
+    assertTrue(
+        refinedDistance < learnedDistance,
+        "eight reverse refinements should reduce integration bias",
+    )
+    assertTrue(
+        refinedOdeDistance < odeDistance,
+        "refinement should also improve the probability-flow ODE",
+    )
 
     // A same-data Euclidean flow is the flat-space comparison. Do not project it before measuring
     // the constraint residual; the projected copy is only for a separate distribution distance.
@@ -168,7 +174,10 @@ class ManifoldDiffusionTest {
         "learned torus reverse SDE ($learnedDistance) should beat exact uniform ($uniformDistance); " +
             "ODE $odeDistance, finite-target floor $finiteFloor, loss ${model.loss(200)}",
     )
-    assertTrue(refinedDistance < learnedDistance, "eight torus refinements should reduce integration bias")
+    assertTrue(
+        refinedDistance < learnedDistance,
+        "eight torus refinements should reduce integration bias",
+    )
     assertTrue(refinedOdeDistance < odeDistance, "refinement should also improve the torus ODE")
     println(
         "torus held-out energy: learned SDE $learnedDistance, learned ODE $odeDistance, " +
