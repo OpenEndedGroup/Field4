@@ -147,10 +147,7 @@ fun SolidExpr.fieldNotes(): List<String> {
                 if (e.children.size > 1) out += "Difference is a pointwise max, which reads less than the distance outside the rim of a cut, never more"
                 e.children.forEach(::visit)
             }
-            is SolidExpr.SmoothUnion -> {
-                out += "SmoothUnion is built on a smooth min, which reads less than the distance near the blend, never more"
-                visit(e.a); visit(e.b)
-            }
+            is SolidExpr.SmoothUnion -> { visit(e.a); visit(e.b) }
             is SolidExpr.SmoothDifference -> {
                 out += "SmoothDifference is built on a smooth max, which reads less than the distance near the blend, never more"
                 visit(e.a); visit(e.b)

@@ -15,8 +15,8 @@ import kotlin.math.sqrt
  *
  * ```kotlin
  * val post = Profile.rect(2.0, 0.6).extruded(2.0, twistDegrees = 90.0)
- * post.slope().bound        // 1.29: the field never changes faster than this
- * post.slope().stepScale    // 0.77: so a step of 0.77 times its value crosses nothing
+ * post.slope().bound        // 1.27: the field never changes faster than this
+ * post.slope().stepScale    // 0.79: so a step of 0.79 times its value crosses nothing
  * ```
  *
  * # Safe to march and exact are different claims
@@ -94,8 +94,8 @@ fun SolidExpr.slope(): SolidSlope = when (this) {
     is SolidExpr.Repeat -> child.slope().let { s ->
         if (isMirrored()) s else SolidSlope(
             s.bound * GUESS, false,
-            s.reasons + "Repeat($x, $y, $z): the child is not symmetric about its cell, so the next copy can be nearer than " +
-                "the field says; a step scale of ${short(1 / GUESS)} is a guess",
+            s.reasons + ("Repeat($x, $y, $z): the child is not symmetric about its cell, so the next copy can be nearer than " +
+                "the field says; a step scale of ${short(1 / GUESS)} is a guess"),
         )
     }
     is SolidExpr.Union -> steepest(children.map { it.slope() })
@@ -118,8 +118,8 @@ fun Profile.slope(): SolidSlope = when (this) {
     is Profile.Repeat -> child.slope().let { s ->
         if (isMirrored()) s else SolidSlope(
             s.bound * GUESS, false,
-            s.reasons + "Profile.Repeat($x, $y): the child is not symmetric about its cell, so the next copy can be nearer than " +
-                "the field says; a step scale of ${short(1 / GUESS)} is a guess",
+            s.reasons + ("Profile.Repeat($x, $y): the child is not symmetric about its cell, so the next copy can be nearer than " +
+                "the field says; a step scale of ${short(1 / GUESS)} is a guess"),
         )
     }
     is Profile.Union -> steepest(children.map { it.slope() })
@@ -146,30 +146,42 @@ private fun short(v: Double) = "%.3g".format(v)
 // ---- twist and taper -------------------------------------------------------------------------
 
 /**
- * How far from the axis a profile's outline reaches, as far as twist and taper are concerned: a bound on the
- * length of `(f - g·q, g × q)`, or of its first part alone when [turns] is false.
+ * How far a profile's outline reaches from the axis, along and across its own gradient: bounds on
+ * `|f - g·q|`, on `|g × q|`, and on the length of the two together. [across] is null when it has no bound, which
+ * leaves [both] without one as well.
  */
-internal class Arm(val reach: Double, val turns: Boolean)
+internal class Arm(val along: Double, val across: Double?, val both: Double) {
+    /** The steepest a sweep gets along the axis, tapering by [taper] and turning by [twist] a unit of height. Null without a bound. */
+    fun climb(taper: Double, twist: Double): Double? = when {
+        twist == 0.0 -> taper * along
+        across == null -> null
+        else -> min(hypot(taper * along, twist * across), both * hypot(taper, twist))
+    }
+}
 
 /** [Arm] for this profile, or null when its field is a constant somewhere and has no outline to speak of. */
 internal fun Profile.arm(): Arm? {
     fun widest(all: List<Profile>): Arm? {
         val arms = all.map { it.arm() ?: return null }
-        return if (arms.isEmpty()) null else Arm(arms.maxOf { it.reach }, arms.all { it.turns })
+        if (arms.isEmpty()) return null
+        return Arm(arms.maxOf { it.along }, arms.map { it.across ?: Double.NaN }.max().takeIf { !it.isNaN() }, arms.maxOf { it.both })
     }
+    fun moved(arm: Arm?, by: Double) = arm?.let { Arm(it.along + by, it.across?.plus(by), it.both + by) }
     return when (this) {
-        is Profile.Circle -> Arm(abs(radius), true)
-        is Profile.Rect -> Arm(hypot(x / 2, y / 2), true)
-        is Profile.Polygon -> if (points.size < 3) null else Arm(points.maxOf { hypot(it.x, it.y) }, true)
+        // A circle's gradient points straight out from its centre, so turning it changes nothing.
+        is Profile.Circle -> Arm(abs(radius), 0.0, abs(radius))
+        is Profile.Rect -> hypot(x / 2, y / 2).let { Arm(it, max(abs(x), abs(y)) / 2, it) }
+        is Profile.Polygon -> if (points.size < 3) null else points.maxOf { hypot(it.x, it.y) }.let { Arm(it, it, it) }
         Profile.Empty -> null
-        is Profile.Offset -> child.arm()?.let { Arm(it.reach + abs(delta), it.turns) }
-        is Profile.Translate -> child.arm()?.let { Arm(it.reach + child.slope().bound * hypot(x, y), it.turns) }
+        is Profile.Offset -> child.arm()?.let { Arm(it.along + abs(delta), it.across, it.both + abs(delta)) }
+        is Profile.Translate -> moved(child.arm(), child.slope().bound * hypot(x, y))
         is Profile.Rotate -> child.arm()
         is Profile.Fold -> child.arm()
-        is Profile.Repeat -> child.arm()?.let {
-            Arm(it.reach + child.slope().bound * hypot(abs(x) * countX, abs(y) * countY), it.turns)
+        is Profile.Repeat -> moved(child.arm(), child.slope().bound * hypot(abs(x) * countX, abs(y) * countY))
+        is Profile.Scale -> child.arm()?.let {
+            val k = min(abs(x), abs(y))
+            Arm(it.along * k, if (abs(x) == abs(y)) it.across?.times(k) else null, it.both * k)
         }
-        is Profile.Scale -> child.arm()?.let { Arm(it.reach * min(abs(x), abs(y)), it.turns && abs(x) == abs(y)) }
         // A min never picks an empty child, and a cut never uses one.
         is Profile.Union -> widest(children.filter { it != Profile.Empty })
         is Profile.Intersect -> widest(children)
@@ -183,7 +195,7 @@ internal val SolidExpr.Extrude.isStraight: Boolean get() = twistDegrees == 0.0 &
 internal fun SolidExpr.Extrude.reach(): Double? = profile.bounds()?.let { it.radius() * max(1.0, scaleTop) }
 
 /**
- * The slope of a twisted or tapered extrusion. For a profile whose [Arm] does not turn, the bound holds
+ * The slope of a twisted or tapered extrusion. For a profile whose [Arm] has no bound across, this one holds
  * within twice the solid's own radius of the axis, and is marked unproved because it does not hold beyond.
  */
 private fun extrudeSlope(e: SolidExpr.Extrude): SolidSlope {
@@ -197,11 +209,17 @@ private fun extrudeSlope(e: SolidExpr.Extrude): SolidSlope {
     }
     val taper = abs(e.scaleTop - 1.0) / e.height
     val twist = abs(Math.toRadians(e.twistDegrees)) / e.height
-    val along = if (arm.turns || twist == 0.0) arm.reach * hypot(taper, twist * max(1.0, e.scaleTop))
-    else taper * arm.reach + twist * p.bound * 2 * reach
-    val bound = hypot(p.bound, along)
-    return if (arm.turns || twist == 0.0) SolidSlope(bound, p.isProved, p.reasons + "$name: slope at most ${short(bound)}, from how far the profile reaches")
-    else SolidSlope(bound, false, p.reasons + "$name of a non-uniformly scaled profile: slope at most ${short(bound)} near the solid, and more beyond twice its radius")
+    val climb = arm.climb(taper, twist * max(1.0, e.scaleTop))
+    if (climb != null) {
+        val bound = hypot(p.bound, climb)
+        return SolidSlope(bound, p.isProved, if (bound > 1) p.reasons + "$name: slope at most ${short(bound)}, from how far the profile reaches" else p.reasons)
+    }
+    // Within 2 · reach of the axis s |g × q| is at most that times the profile's own slope, whichever way g points.
+    val bound = hypot(p.bound, taper * arm.along + twist * p.bound * 2 * reach)
+    return SolidSlope(
+        bound, false,
+        p.reasons + "$name of a non-uniformly scaled profile: slope at most ${short(bound)} near the solid, and more beyond twice its radius",
+    )
 }
 
 // ---- repeats ---------------------------------------------------------------------------------
@@ -240,11 +258,11 @@ internal fun SolidExpr.mirrorCentre(axis: Int): Double? = when (this) {
         val m = eulerMatrix(x, y, z)
         val row = DoubleArray(3) { m[axis * 3 + it] }
         val along = (0..2).firstOrNull { abs(abs(row[it]) - 1.0) < 1e-14 }
-        if (along == null) null else child.mirrorCentre(along)?.let { if (row[along] < 0) -it else it }
+        if (along == null) null else child.mirrorCentre(along)?.let { if (row[along] < 0) 0.0 - it else it }
     }
     is SolidExpr.Scale -> child.mirrorCentre(axis)?.times(when (axis) { 0 -> x; 1 -> y; else -> z })
     is SolidExpr.Mirror -> normalize3(x, y, z).toList().let { n ->
-        if (n[axis] == 0.0) child.mirrorCentre(axis) else if (abs(n[axis]) == 1.0) child.mirrorCentre(axis)?.let { -it } else null
+        if (n[axis] == 0.0) child.mirrorCentre(axis) else if (abs(n[axis]) == 1.0) child.mirrorCentre(axis)?.let { 0.0 - it } else null
     }
     is SolidExpr.Fold -> normalize3(x, y, z).toList().let { n ->
         if (n[axis] == 0.0) child.mirrorCentre(axis) else if (abs(n[axis]) == 1.0) offset * n[axis] else null
@@ -269,7 +287,7 @@ internal fun Profile.mirrorCentre(axis: Int): Double? = when (this) {
         val a = Math.toRadians(degrees)
         val row = if (axis == 0) doubleArrayOf(cos(a), -sin(a)) else doubleArrayOf(sin(a), cos(a))
         val along = (0..1).firstOrNull { abs(abs(row[it]) - 1.0) < 1e-14 }
-        if (along == null) null else child.mirrorCentre(along)?.let { if (row[along] < 0) -it else it }
+        if (along == null) null else child.mirrorCentre(along)?.let { if (row[along] < 0) 0.0 - it else it }
     }
     is Profile.Scale -> child.mirrorCentre(axis)?.times(if (axis == 0) x else y)
     // Folded across the axis itself it is symmetric about 0; across the other one, as symmetric as the child.
@@ -350,8 +368,8 @@ internal fun SolidExpr.stepPlan(): Pair<StepPlan, Boolean> {
             is SolidExpr.Extrude -> {
                 val reach = e.reach()
                 // Unproved for the whole of space, but proved near the solid: extrudeSlope's last case.
-                val nearOnly = !slope.isProved && e.profile.slope().isProved && e.profile.arm()?.turns == false && e.height > 0 && e.scaleTop >= 0
-                if (e.isStraight || reach == null || !(slope.isProved || nearOnly)) guess()
+                val nearOnly = !slope.isProved && e.profile.slope().isProved && e.profile.arm()?.let { it.across == null } == true && e.height > 0 && e.scaleTop >= 0
+                if (e.isStraight || reach == null || !(slope.isProved || nearOnly) || slope.isProved && slope.bound <= 1.0) guess()
                 else if (outside) value()
                 else StepPlan.Bounded(e, slope.stepScale, reach, nearOnly)
             }

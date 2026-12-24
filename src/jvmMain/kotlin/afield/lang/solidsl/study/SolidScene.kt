@@ -2,6 +2,7 @@
 
 package afield.lang.solidsl.study
 
+import afield.lang.solidsl.Field3
 import afield.lang.solidsl.SolidExpr
 import afield.lang.solidsl.bounds
 import afield.lang.solidsl.toGlsl
@@ -207,7 +208,7 @@ object SolidStudyShader {
             |        float clear = clearOf(p);
             |        float near = RADIUS * 2e-4 * (1.0 + t / RADIUS);
             |        // The clearance can also be small beside a repeat's cell wall, so the field has the last word.
-            |        if (abs(clear) < near && abs(sdScene(p)) < near) { hit = true; break; }
+            |        if (clear < near && sdScene(p) < near) { hit = true; break; }
             |        t += max(clear, RADIUS * 1e-4);
             |        if (t > far) break;
             |    }
@@ -232,10 +233,26 @@ object SolidStudyShader {
  * Used when there is no window to draw on; a study says so with every frame.
  */
 object SolidCpuTracer {
+    /** What every ray of a picture did: how many steps it took, and where along it the surface was, or NaN if it met none. */
+    class March(val width: Int, val height: Int, val steps: IntArray, val distances: DoubleArray)
+
+    /**
+     * Only the march of [render]: [solid] from [view], moving each ray as far as [step] says is clear. Pass the
+     * solid's own field, or some fraction of it, to see where stepping by that goes wrong.
+     */
+    fun march(solid: SolidExpr, width: Int, height: Int, view: SolidView = SolidView(), step: Field3 = solid.toStepField()): March {
+        val steps = IntArray(width * height); val distances = DoubleArray(width * height)
+        trace(SolidScene(solid), width, height, view, step) { pixel, n, t -> steps[pixel] = n; distances[pixel] = t }
+        return March(width, height, steps, distances)
+    }
+
     /** [scene] at [width] by [height] from [view], as linear colour, rows top to bottom. */
-    fun render(scene: SolidScene, width: Int, height: Int, view: SolidView): CpuRaster {
+    fun render(scene: SolidScene, width: Int, height: Int, view: SolidView): CpuRaster =
+        trace(scene, width, height, view, scene.solid.toStepField(), null)!!
+
+    /** The picture, or null and only a call for each pixel when there is a [marched] to call. */
+    private fun trace(scene: SolidScene, width: Int, height: Int, view: SolidView, step: Field3, marched: ((pixel: Int, steps: Int, t: Double) -> Unit)?): CpuRaster? {
         val field = scene.solid.toLevelSetField()
-        val step = scene.solid.toStepField()
         val (c, radius) = SolidStudyShader.frame(scene.solid)
         val axis = when (view.section) { "x" -> 0; "y" -> 1; "z" -> 2; else -> -1 }
         val yaw = Math.toRadians(view.yawDegrees); val pitch = Math.toRadians(view.pitchDegrees)
@@ -255,7 +272,7 @@ object SolidCpuTracer {
         fun lin(shift: Int) = SolidStudyShader.srgbToLinear(((scene.background shr shift) and 0xff) / 255.0)
         val bg = doubleArrayOf(lin(16), lin(8), lin(0))
         val key = norm(doubleArrayOf(0.5, -0.6, 0.8)); val fillDir = norm(doubleArrayOf(-0.7, 0.4, 0.3))
-        val rgba = FloatArray(width * height * 4)
+        val rgba = FloatArray(if (marched == null) width * height * 4 else 0)
         IntStream.range(0, height).parallel().forEach { py ->
             for (px in 0 until width) {
                 val u = ((px + 0.5) * 2.0 - width) / height
@@ -264,14 +281,17 @@ object SolidCpuTracer {
                 val far = radius * (view.distance + 1.5)
                 var t = max(0.0, radius * view.distance - radius * 1.05)
                 var hit = false
+                var taken = 0
                 for (i in 0 until 160) {
+                    taken++
                     val x = eye[0] + rd[0] * t; val y = eye[1] + rd[1] * t; val z = eye[2] + rd[2] * t
                     val clear = cutOpen(step.at(x, y, z), x, y, z)
                     val near = radius * 5e-4 * (1 + t / radius)
-                    if (kotlin.math.abs(clear) < near && kotlin.math.abs(sd(x, y, z)) < near) { hit = true; break }
+                    if (clear < near && sd(x, y, z) < near) { hit = true; break }
                     t += max(clear, radius * 1e-4)
                     if (t > far) break
                 }
+                if (marched != null) { marched(py * width + px, taken, if (hit) t else Double.NaN); continue }
                 val base = (py * width + px) * 4
                 val shade = 1.0 - 0.125 * sqrt(u * u + v * v)
                 var col = doubleArrayOf(bg[0] * shade, bg[1] * shade, bg[2] * shade)
@@ -295,7 +315,7 @@ object SolidCpuTracer {
                 rgba[base] = col[0].toFloat(); rgba[base + 1] = col[1].toFloat(); rgba[base + 2] = col[2].toFloat(); rgba[base + 3] = 1f
             }
         }
-        return CpuRaster(width, height, rgba)
+        return if (marched == null) CpuRaster(width, height, rgba) else null
     }
 
     private fun dot(a: DoubleArray, b: DoubleArray) = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
