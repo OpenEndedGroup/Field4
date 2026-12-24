@@ -12,6 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -134,6 +136,25 @@ internal fun routineTerminalArguments(request: RoutineAction): List<String>? {
     val log = routineReportArguments(request.name, request.source) ?: return null
     if (!request.source.endsWith(".log")) return null
     return listOf("tools/routines.py", mode, log[1], log[2])
+}
+
+/**
+ * The folder in what `routines.py resume|handoff --print` answers, or `null` when it refused. Its
+ * JSON is the last line: stderr is merged into [output], so a warning may come first.
+ */
+internal fun routineTerminalDirectory(output: String): Path? = runCatching {
+    val answer = routineJson.parseToJsonElement(output.trim().lines().last()).jsonObject
+    Path.of(answer.getValue("cwd").jsonPrimitive.content)
+}.getOrNull()?.takeIf { it.isAbsolute }
+
+private val routineLogStamp = Regex("(\\d{4})(\\d{2})(\\d{2})-(\\d{2})(\\d{2})\\d{2}-\\d+\\.log")
+
+/** A terminal's title, with when its run started: two runs of one routine are otherwise alike. */
+internal fun routineTerminalTitle(request: RoutineAction): String {
+    val what = if (request.action == "continue") "its own session" else "handoff"
+    val run = routineLogStamp.matchEntire(request.source.substringAfterLast('/'))?.destructured
+        ?.let { (year, month, day, hour, minute) -> ", run of $year-$month-$day $hour:$minute" }.orEmpty()
+    return "${request.name}: $what$run"
 }
 
 /** A `routines.py` invocation: its arguments, and what goes to its stdin. */
@@ -303,8 +324,11 @@ internal fun Route.installRoutinesRoutes(policy: DocsAccessPolicy) {
         if (request.action == "continue" || request.action == "handoff") {
             val arguments = routineTerminalArguments(request)
                 ?: return@post call.respond(HttpStatusCode.BadRequest, "not a run log of ${request.name}")
-            val title = "${request.name}: " + if (request.action == "continue") "its own session" else "handoff"
-            return@post startCodeTerminal(docsNotesPython() + arguments, checkout, title, 120, 36)
+            // The tool starts here and moves to the run's folder before it becomes the agent, so ask
+            // it where that is. When it refuses, the terminal says why, and it never left here.
+            val (_, answer) = withContext(Dispatchers.IO) { runRoutinesTool(checkout, arguments.drop(1) + "--print") }
+            val agentDirectory = routineTerminalDirectory(answer) ?: checkout
+            return@post startCodeTerminal(docsNotesPython() + arguments, checkout, routineTerminalTitle(request), 120, 36, agentDirectory)
                 .fold(
                     { call.respondText(routineJson.encodeToString(TerminalInfo.serializer(), it), ContentType.Application.Json) },
                     { call.respond(HttpStatusCode.Conflict, it.message ?: "could not start a terminal") },
