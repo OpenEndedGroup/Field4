@@ -17,7 +17,8 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
- * Evenly spaced points on the zero set of a [ScalarField3D], relaxed frame by frame.
+ * Evenly spaced points on a surface, relaxed frame by frame: the zero set of a [ScalarField3D], or a
+ * [TriMesh].
  *
  * The 3D, surface-bound cousin of [afield.geometry.spatial.Stippler]. Points repel their
  * neighbours with a short-range kernel whose reach is set by a spacing field `h(x)`, move only
@@ -45,33 +46,89 @@ import kotlin.random.Random
  * [sampledField3D]. The field does not have to be a true distance, only smooth enough near its
  * zero set for a gradient to point across it.
  *
- * @param field negative inside, positive outside; the surface is its zero set.
- * @param bounds where the surface is. Seeding marches the field over it, and points that leave
- *   it are dropped.
- * @param spacing the wanted distance to the nearest neighbour at a point on the surface.
- *   [curvatureSpacing] builds one from the field.
- * @param initialCount how many points to start with; `null` estimates the converged count from a
- *   coarse march. Starting far off is allowed, and the insert/fuse rule then has to do the work.
- * @param seed for the initial placement and the direction of inserted points.
- * @param adaptEvery steps between insert/fuse passes; 0 turns adaptation off and keeps the count.
- * @param maxAdaptPasses insert/fuse passes after which the count is frozen regardless, so a
+ * A mesh takes the same relaxation: `SurfacePoints(mesh, spacing = { 0.08 })`. There the points are
+ * put back by the nearest point on the mesh, open borders act as mirrors, so points settle about
+ * half a spacing inside one, and [TriMesh.curvatureSpacing] is the adaptive spacing. [remesh] is
+ * the related step from even points to even triangles.
+ *
+ * @property field the surface is its zero set: negative inside, positive outside. For a mesh it is
+ *   the unsigned distance to it.
+ * @property bounds where the surface is. Points that leave it are dropped.
+ * @property spacing the wanted distance to the nearest neighbour at a point on the surface.
+ * @property adaptEvery steps between insert/fuse passes; 0 turns adaptation off and keeps the count.
+ * @property maxAdaptPasses insert/fuse passes after which the count is frozen regardless, so a
  *   spacing that never lets the count go quiet (a steep graded band) still lets the motion decay.
  */
-class SurfacePoints(
+class SurfacePoints private constructor(
     val field: ScalarField3D,
     val bounds: AxisAlignedBoundingBox3D,
     val spacing: (Vec3) -> Double,
-    initialCount: Int? = null,
-    seed: Int = 1,
-    val adaptEvery: Int = 4,
-    val maxAdaptPasses: Int = 30,
+    initialCount: Int?,
+    seed: Int,
+    val adaptEvery: Int,
+    val maxAdaptPasses: Int,
+    onMesh: MeshSurface?,
 ) {
+    /**
+     * Points on the zero set of [field].
+     *
+     * @param field negative inside, positive outside; the surface is its zero set.
+     * @param bounds where the surface is. Seeding marches the field over it, and points that leave
+     *   it are dropped.
+     * @param spacing the wanted distance to the nearest neighbour at a point on the surface.
+     *   [curvatureSpacing] builds one from the field.
+     * @param initialCount how many points to start with; `null` estimates the converged count from a
+     *   coarse march. Starting far off is allowed, and the insert/fuse rule then has to do the work.
+     * @param seed for the initial placement and the direction of inserted points.
+     * @param adaptEvery steps between insert/fuse passes; 0 keeps the count.
+     * @param maxAdaptPasses insert/fuse passes after which the count is frozen regardless.
+     */
+    constructor(
+        field: ScalarField3D,
+        bounds: AxisAlignedBoundingBox3D,
+        spacing: (Vec3) -> Double,
+        initialCount: Int? = null,
+        seed: Int = 1,
+        adaptEvery: Int = 4,
+        maxAdaptPasses: Int = 30,
+    ) : this(field, bounds, spacing, initialCount, seed, adaptEvery, maxAdaptPasses, null)
+
+    /**
+     * Points on [mesh], open or closed. It is welded first, so flat-shaded and split-normal meshes
+     * are one surface.
+     *
+     * The mesh should be finer than, or as smooth as, the points are meant to be: they sit on its
+     * triangles, not on the curve the triangles stand for. Two sheets closer together than a
+     * quarter of the spacing are too close to tell apart, and a point may change sides.
+     *
+     * @param mesh the surface.
+     * @param spacing the wanted distance to the nearest neighbour. [TriMesh.curvatureSpacing] builds one.
+     * @param initialCount how many points to start with; `null` estimates it from the mesh's area.
+     * @param seed for the initial placement and the direction of inserted points.
+     * @param adaptEvery steps between insert/fuse passes; 0 keeps the count.
+     * @param maxAdaptPasses insert/fuse passes after which the count is frozen regardless.
+     * @param creaseAngleDegrees an edge that turns more than this is sharp, and [normals] do not
+     *   average across it.
+     */
+    constructor(
+        mesh: TriMesh,
+        spacing: (Vec3) -> Double,
+        initialCount: Int? = null,
+        seed: Int = 1,
+        adaptEvery: Int = 4,
+        maxAdaptPasses: Int = 30,
+        creaseAngleDegrees: Double = 35.0,
+    ) : this(MeshSurface(mesh.weldedSurface(mesh.defaultWeldTolerance()), creaseAngleDegrees, spacing), spacing, initialCount, seed, adaptEvery, maxAdaptPasses)
+
+    private constructor(on: MeshSurface, spacing: (Vec3) -> Double, initialCount: Int?, seed: Int, adaptEvery: Int, maxAdaptPasses: Int) :
+        this({ p -> on.distance(p).toFloat() }, on.bvh.bounds(), spacing, initialCount, seed, adaptEvery, maxAdaptPasses, on)
+
     private val rng = Random(seed)
     private val probe = Vec3()
     private val g = DoubleArray(3)
 
     /** Newton projection onto the zero set inside [bounds]; the normal is the field's gradient. */
-    private val surface = object : PointConstraint {
+    private val surface: PointConstraint = onMesh ?: object : PointConstraint {
         override fun project(x: Double, y: Double, z: Double, scale: Double, out: DoubleArray): Boolean {
             var px = x
             var py = y
@@ -151,8 +208,8 @@ class SurfacePoints(
     private val hs: DoubleArray get() = relaxation.hs
 
     init {
-        val mesh = marchingCubes(field, bounds, 40)
-        require(!mesh.isEmpty) { "the field has no zero set inside $bounds" }
+        val mesh = onMesh?.mesh?.refinedForSampling() ?: marchingCubes(field, bounds, 40)
+        require(!mesh.isEmpty) { if (onMesh != null) "the mesh has no triangles" else "the field has no zero set inside $bounds" }
         val tri = mesh.triangleCount
         val weights = DoubleArray(tri)
         var total = 0.0
@@ -249,7 +306,7 @@ class SurfacePoints(
     /** The points, a new [Vec3] each. */
     fun positions(): List<Vec3> = List(n) { Vec3(xs[it].toFloat(), ys[it].toFloat(), zs[it].toFloat()) }
 
-    /** The unit outward normal at each point, from the field's gradient. */
+    /** The unit outward normal at each point: the field's gradient, or the mesh's interpolated normal. */
     fun normals(): List<Vec3> {
         val out = DoubleArray(3)
         return List(n) {
@@ -261,7 +318,7 @@ class SurfacePoints(
     /** The spacing field's value at each point. */
     fun spacings(): DoubleArray = hs.copyOf(n)
 
-    /** `|field|` at each point; with a distance field this is how far off the surface each sits. */
+    /** `|field|` at each point; with a distance field, or a mesh, this is how far off the surface each sits. */
     fun residuals(): DoubleArray = DoubleArray(n) { abs(f(xs[it], ys[it], zs[it])) }
 
     /**
@@ -324,6 +381,33 @@ class SurfacePoints(
 
     private companion object {
         const val PROJECTION_TOLERANCE = 1e-4
+
+        /**
+         * The mesh as loose triangles, none longer than a fortieth of its size, so that a spacing
+         * read once per triangle follows the field across a cube's two-triangle face.
+         */
+        fun TriMesh.refinedForSampling(): TriMesh {
+            val longest = bounds().size.length() / 40
+            val out = TriMeshBuilder()
+            fun emit(a: Vec3, b: Vec3, c: Vec3, depth: Int) {
+                val ab = a.distance(b)
+                val bc = b.distance(c)
+                val ca = c.distance(a)
+                if (depth == 0 || maxOf(ab, bc, ca) <= longest) {
+                    out.triangle(out.vertex(a), out.vertex(b), out.vertex(c))
+                    return
+                }
+                // Halve the longest edge.
+                fun middle(p: Vec3, q: Vec3) = Vec3((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2)
+                when (maxOf(ab, bc, ca)) {
+                    ab -> middle(a, b).let { emit(a, it, c, depth - 1); emit(it, b, c, depth - 1) }
+                    bc -> middle(b, c).let { emit(a, b, it, depth - 1); emit(a, it, c, depth - 1) }
+                    else -> middle(c, a).let { emit(a, b, it, depth - 1); emit(it, b, c, depth - 1) }
+                }
+            }
+            for (t in 0 until triangleCount) triangle(t).let { (a, b, c) -> emit(a, b, c, 14) }
+            return out.build()
+        }
     }
 }
 

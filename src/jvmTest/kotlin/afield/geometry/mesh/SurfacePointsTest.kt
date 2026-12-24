@@ -89,4 +89,55 @@ class SurfacePointsTest {
         assertTrue(near < 0.02 + 0.3 * (0.05 + 0.05) + 1e-3, "graded band, got $near")
         assertTrue(graded(Vec3(-0.9f, 0f, 0f)) > near, "grows away from the step")
     }
+
+    /** On meshes: the hexagonal count, on the triangles, half a spacing off an open border, and across a crease. */
+    @Test
+    fun meshesTakeTheSameRelaxation() {
+        val h = 0.1
+        val cases = listOf(
+            "sphere" to icosphereMesh(4),
+            "torus" to marchingCubes(sdfTorus(1.0, 0.4), boundsAround(radius = 1.5), 40),
+            "cube" to boxMesh(1.4, 1.4, 1.4),
+            "open tube" to cylinderMesh(48, 0.5, 1.4, caps = false),
+        )
+        for ((name, mesh) in cases) {
+            val pts = SurfacePoints(mesh, spacing = { h }).relax(200)
+            val hex = mesh.surfaceArea() / (0.866 * h * h)
+            println("mesh $name: " + pts.summary())
+            assertTrue(abs(pts.count - hex) / hex < 0.05, "$name: count ${pts.count} within 5% of the hexagonal estimate $hex")
+            assertTrue(pts.residuals().max() < 1e-5, "$name: on the mesh")
+            val (m, s) = sd(pts.spacingRatios())
+            // A point beside a cube's edge has its nearest neighbour round the corner, nearer than along the surface.
+            assertTrue(s / m < if (name == "cube") 0.2 else 0.08, "$name: spread ${s / m}")
+        }
+        val tube = SurfacePoints(cases[3].second, spacing = { h }).relax(200).positions()
+        val ends = tube.map { 0.7 - maxOf(abs(it.y), if (abs(it.y) > 0.5f) 0f else abs(it.z)) }
+        assertTrue(ends.count { it < 0.1 * h } < tube.size / 50, "${ends.count { it < 0.1 * h }} of ${tube.size} points sit on the border")
+    }
+
+    /** From a third of the points, and with the spacing halved on one side: count and density follow, as on a field. */
+    @Test
+    fun meshCountConvergesAndFollowsH() {
+        val torus = torusMesh(96, 48)
+        val from = SurfacePoints(torus, spacing = { 0.08 }, initialCount = SurfacePoints(torus, spacing = { 0.08 }).predictedCount / 3).relax(300)
+        assertTrue(abs(from.count - from.predictedCount) < 0.1 * from.predictedCount, from.summary())
+        val pts = SurfacePoints(torus, spacing = { p -> if (p.x > 0) 0.05 else 0.1 }).relax(200).positions()
+        val ratio = pts.count { it.x > 0.1f }.toDouble() / pts.count { it.x < -0.1f }
+        println("mesh torus graded: ratio %.2f; from a third: ".format(ratio) + from.summary())
+        assertTrue(ratio in 3.0..5.0, "density ratio $ratio near 4")
+    }
+
+    /** A normal is a face's own up to the crease, the average of the two on it, and smooth on a curve. */
+    @Test
+    fun meshNormalsRespectCreases() {
+        val cube = MeshSurface(boxMesh())
+        val n = DoubleArray(3)
+        cube.normal(0.5, 0.45, 0.1, 0.1, n)
+        assertTrue(abs(n[0] - 1) < 1e-6, "face normal ${n.toList()}")
+        cube.normal(0.5, 0.5, 0.1, 0.1, n)
+        assertTrue(abs(n[0] - sqrt(0.5)) < 1e-6 && abs(n[1] - sqrt(0.5)) < 1e-6, "edge normal ${n.toList()}")
+        for ((p, q) in SurfacePoints(icosphereMesh(3), spacing = { 0.2 }).relax(20).let { it.positions() zip it.normals() }) {
+            assertTrue(Vec3(p).normalize().dot(q) > 0.999f, "sphere normal $q at $p")
+        }
+    }
 }

@@ -123,6 +123,76 @@ procedural density movie, which makes an interpolation check possible for this e
 The [measurement record](assets/stipple_transport/measurements.json) includes per-frame results,
 integration convergence, path diagnostics and the training/device options.
 
+## Let the picture choose how many dots
+
+`stipple(count)` puts down the number of dots you ask for, however dark the picture is. With
+`stippleAdaptive` you give a spacing instead, `hMin` pixels between dots at full strength, and the
+count follows from the tones. A lighter print gets fewer dots, and the same tone always gets the same
+texture. This example stipples one drawing twice, the second time printed lighter:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stipple_transport/adaptive.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
+:::static
+// A shaded ball on a white floor; `lift` lightens the whole print.
+fun ball(lift: Double) =
+    Img.generate(300, 240) { x, y ->
+        val dx = (x - 140) / 90.0
+        val dy = (y - 112) / 90.0
+        val r2 = dx * dx + dy * dy
+        val tone =
+            if (r2 < 1.0) 0.1 + 0.9 * max(0.0, -0.45 * dx - 0.55 * dy + 0.7 * sqrt(1.0 - r2))
+            else 1.0 - 0.6 * exp(-2.0 * ((x - 180) / 95.0).pow(2) - 2.0 * ((y - 208) / 19.0).pow(2))
+        (1.0 - (1.0 - tone) * (1.0 - lift)).toFloat()
+    }
+
+// The same spacing for both: 2.5 px between dots where the print is black, up to 30 px on white.
+val prints = [ball(0.0), ball(0.6)]
+val dots = prints.map { it.stippleAdaptive(hMin = 2.5, hMax = 30.0, invert = true) }
+println("${dots[0].size} dots, then ${dots[1].size} on the lighter print")
+val sideBySide = dots[0] + dots[1].map { it + vec(300, 0) }
+showImg(stipplesToImg(sideBySide, 600, 240))
+```
+
+![A shaded ball with its shadow, stippled twice with one spacing rule: on the left with dots packed close in the shaded side, on the right, from a lighter print, with about a third as many dots](assets/stipple_transport/adaptive.png)
+
+That comes to 2401 dots, then 774. `invert = true` puts the dots where the picture is dark, and
+`hMax` is the widest gap, so white paper still gets a sparse scatter. The dots repel each other
+within a rectangle, `PlanePoints`, and one is added or removed wherever there are too few or too
+many for the spacing there. Pass `lloyd = 10` to finish with the relaxation `stipple` uses, at the
+same count. A matcher such as [`matchPointLoop`](#give-a-stippled-loop-stable-slots) needs equal
+counts, so use `stipple(count)` for that.
+
+### Dots inside a drawn shape
+
+`PlanePoints` also takes a closed `FLine` in place of the rectangle. Holes stay empty, by the line's
+own fill rule, and the outline acts as a wall. The points then have the even spacing of the
+rectangle up to every edge:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stipple_transport/drawn_shape.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
+:::static
+// Any closed line will do. These two characters have corners, thin parts and four holes.
+val letters = layoutText("&8", typeface("Serif", 320.0))
+val shape = letters.toFLine()
+val even = PlanePoints(shape, spacing = { 6.0 }).relax()
+
+// The spacing may vary: 4 at the top of the letters, 12 at the bottom.
+val box = letters.bounds
+val graded = PlanePoints(shape, spacing = { p -> 4.0 + 8.0 * (p.y - box.y) / box.h }).relax()
+println(even.summary())
+println(graded.summary())
+
+val shift = vec(box.w + 60, 0)
+lines(
+    stipplesToFLine(even.points(), size = 0.6),
+    stipplesToFLine(graded.points().map { it + shift }, size = 0.6),
+)
+```
+
+![An ampersand and a figure eight filled with evenly spaced white dots, their holes empty; beside them the same two characters with dots packed at the top and spread out towards the bottom](assets/stipple_transport/drawn_shape.png)
+
+The left pair settles at 861 dots, where its area predicts 887. Where a stroke is thinner than
+the spacing, the dots fall into a single row. Pass any `(Vec2) -> Double` as the spacing.
+`imageSpacing(image, hMin)` is the one `stippleAdaptive` uses, so a shape and a picture can be combined.
+
 ## Give a stippled loop stable slots
 
 To animate the dots in a looping film, stipple each decoded frame with the same number of points.
@@ -239,6 +309,9 @@ For animation, use the movie-conditioned field above.
 
 ## API reference
 
+- Stippling by spacing: [`stippleAdaptive`](reference/graphics.md#plane-points-kt--stippleadaptive),
+  [`imageSpacing`](reference/graphics.md#plane-points-kt--imagespacing) and
+  [`PlanePoints`](reference/graphics.md#plane-points-kt-planepoints).
 - Transporting points through the learned field:
   [`StippleTransport`](reference/machine-learning.md#stippletransport-kt-stippletransport) —
   [`flowMap`](reference/machine-learning.md#stippletransport-kt--stippletransport--flowmap),

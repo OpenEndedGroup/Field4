@@ -2652,19 +2652,19 @@
     },
     "assets/agent_transcripts/geodesic_carving/metadata.edn": {
       "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
-      "capturedAt": "2026-12-15T13:32:00.597Z",
+      "capturedAt": "2026-12-23T22:11:59.301Z",
       "channels": 7,
       "file": "assets/web_publications/geodesic_carving/document/metadata.edn",
       "files": {
-        "assets/web_publications/geodesic_carving/document/metadata.edn": "a4b0c63949a83af5e19f9962eb706be151bc59d7aab59256baf2d447dff1d193",
-        "assets/web_publications/geodesic_carving/document/outputs.json": "a60f6f37a606dd9f101ecc94246582b5946818199bc525d42c6176aa9684ed2a",
+        "assets/web_publications/geodesic_carving/document/metadata.edn": "d22df6970778ee30c59e690eff6346a2626dd60dc14bd0e4ae4d331e06e7a45e",
+        "assets/web_publications/geodesic_carving/document/outputs.json": "adba30d3e685a5e17eb3fc407482944b51b40cd96ecdeafae3bd5d736b8b467e",
         "assets/web_publications/geodesic_carving/outputs/0.html": "8de5809075dfab6d0e67a41b641969c908515b69ac95d88533f99ba2bd33c05f",
-        "assets/web_publications/geodesic_carving/outputs/1.html": "b75bb57903e1e963992fb7eb63e02534eee6c6b179a8fae51a42493a795340f3",
-        "assets/web_publications/geodesic_carving/outputs/2.html": "d7cb5b3f1eb9b30dbd906f586270c2d69f32164e47b1773dd9de555550a68ec8",
+        "assets/web_publications/geodesic_carving/outputs/1.html": "262ee0a80452b3e2fc2e2339397241e74556ad81e8b1e8ee1c8fd12959dab530",
+        "assets/web_publications/geodesic_carving/outputs/2.html": "34ae2ae523610adaacb6f659e77ed18786a8dfd76ea65c5d3238b99354a57aa7",
         "assets/web_publications/geodesic_carving/outputs/3.html": "b1fd45a51d7a40ff6d9e59c098869b32b27a89910f8c4d1ce19767374ffa2538",
         "assets/web_publications/geodesic_carving/outputs/4.html": "3197e4db836c227fd8fa03fad191a70d54256e1966215ab73cbefa5b0971d950",
         "assets/web_publications/geodesic_carving/outputs/5.html": "248574b7f03ede80e5ad86231a1777d190721aa805e59ec963cfc7e2529cf2f3",
-        "assets/web_publications/geodesic_carving/outputs/6.html": "fd5cc241e41f7133406dbd96aac16ab7fa803f2e0a810576c9ea31c60675f7de"
+        "assets/web_publications/geodesic_carving/outputs/6.html": "d2d84babfa691f24060f7abda935e7653ea69eae7850ab51ab96e7e85ca26402"
       },
       "kinds": [
         "svg",
@@ -2672,13 +2672,13 @@
       ],
       "outputs": "assets/web_publications/geodesic_carving/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/geodesic_carving.yaml": "9f06ce24cec8cd761abc6ee51505f52054e591a708b074e612d9c5c10836b6c5",
+        "dev_docs/agents/transcripts/geodesic_carving.yaml": "7ae1994eeb1ce8ae1d48fb4683f483226100bb524b8fa01177af26f16aa0bfe6",
         "public/docs/assets/agent_transcripts/geodesic_carving/double-spiral-room_code_.kt": "7c9dd29d4075083fa246958ed2595be2f7b5cf62cb3fe561e1763c936b2862a9",
         "public/docs/assets/agent_transcripts/geodesic_carving/double-spiral_code_.kt": "737ca840e117f92b386f46c87b6dcf59b680ea35025e3a0d338f618df6d811c2",
         "public/docs/assets/agent_transcripts/geodesic_carving/geodesic-spiral_code_.kt": "603479175894d87ad91b2f0ad4118af99bd313778f7c3a5da91183a2dd790afe",
-        "public/docs/assets/agent_transcripts/geodesic_carving/geodesic-vs-euclidean_code_.kt": "5cc4f39c7fbf1bf5dd42ff9a006e9497884fa7b2df5dcfbeb623642900a1159f",
+        "public/docs/assets/agent_transcripts/geodesic_carving/geodesic-vs-euclidean_code_.kt": "a4e8fa19ca9bc38c0c6ed1ba5d6dd5969a43eac7261e8ac488daa1e2c8922679",
         "public/docs/assets/agent_transcripts/geodesic_carving/guides/mesh_examples.md": "4f008f9a9b8715a9cc07445c90fc5e41852f5ebb42c8a256a91e44409dacef07",
-        "public/docs/assets/agent_transcripts/geodesic_carving/metadata.edn": "1fdbe6bbad84b98e05aaec8a02ce9411d57780c7dc20273bc95ca452f937d6e3",
+        "public/docs/assets/agent_transcripts/geodesic_carving/metadata.edn": "55f67feaea0094a4cfa5cf0ec09c8bd026cc4b4cc9d34b3af8cb984b9f05ff7f",
         "public/docs/assets/agent_transcripts/geodesic_carving/port-sweep_code_.kt": "3cc2456c932d4ea0156e282fcd449678d92554f69a86641d35b901dfb72e0f9c",
         "public/docs/assets/agent_transcripts/geodesic_carving/relaxed-spiral_code_.kt": "383ffb00cf9edc3341a75f1383585594bc29eacd6dd57758ee52622baa9cc0cb",
         "public/docs/assets/agent_transcripts/geodesic_carving/roughing-passes_code_.kt": "602b7f3832f8bccdeee69c95aa662cbe86c5bb3fd698eab34d46a30c4421912c"
@@ -6032,6 +6032,35 @@
         "public/docs/assets/agent_transcripts/point_matching/metadata.edn": "f55457e6581e6df970b30988015c9a61c4fb116516866e9208797a93270840c5",
         "public/docs/assets/agent_transcripts/point_matching/million_pixels_code_.kt": "f48806fdf02b26b1133ee04360aa8d2d6c023769c3969c5b0503de0911ebb130",
         "public/docs/assets/agent_transcripts/point_matching/square_to_heart_code_.kt": "94e292d1e78f48f52ee1382be5ebc79c119869976b43161a8939166cfc51c987"
+      }
+    },
+    "assets/agent_transcripts/points_on_any_surface/metadata.edn": {
+      "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
+      "capturedAt": "2026-12-23T23:55:32.234Z",
+      "channels": 4,
+      "file": "assets/web_publications/points_on_any_surface/document/metadata.edn",
+      "files": {
+        "assets/web_publications/points_on_any_surface/document/metadata.edn": "0b4611577b95a0e0223c49e118efd0be2a4a276335289bb5bc613bc1e497c95c",
+        "assets/web_publications/points_on_any_surface/document/outputs.json": "22648a8472b2296e52bd0bb4ed7422c576f0a84aac24a915f72a5d9bd2df6790",
+        "assets/web_publications/points_on_any_surface/outputs/0.html": "fe6db2a8ceff5e7d72f0264847cab5f0c9863feb3e5de4c7400504210f64ca70",
+        "assets/web_publications/points_on_any_surface/outputs/1.html": "9ee6e42af49d3b5e7d5804396178081ca3652a1207c2095773851d4ce178ec45",
+        "assets/web_publications/points_on_any_surface/outputs/2.html": "0b8c4b9187a9b5d6c21c6d3707f25b2fbcf1f91a2b002d23e1b1bc1ee51f4ad3",
+        "assets/web_publications/points_on_any_surface/outputs/3.html": "e76383b16abab98c235459d67f83faa22ab02add0813f624e36d1ff83a249e20"
+      },
+      "kinds": [
+        "svg",
+        "three"
+      ],
+      "outputs": "assets/web_publications/points_on_any_surface/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/points_on_any_surface.yaml": "27bf78890c2b770a64f3c36c5fdc70653d608cfc5bd1844d387d1eefb4a8b797",
+        "public/docs/assets/agent_transcripts/points_on_any_surface/guides/mesh_examples.md": "b4088ee63c720594e21cde79019c2c78e0f07547286c48ad49c8c7aa93232c47",
+        "public/docs/assets/agent_transcripts/points_on_any_surface/guides/stipple_transport.md": "9429234bd6c6eff1f195d0aec5bc9802a0c4ad81320c9825b22560a60029c24a",
+        "public/docs/assets/agent_transcripts/points_on_any_surface/metadata.edn": "062a7870b052270ccd41d9d5cce835ca7cb5791b83a03b0d05436e358cbe78a9",
+        "public/docs/assets/agent_transcripts/points_on_any_surface/ps_even_code_.kt": "1f6376cf93d35202f43405ad873102cdc44bef787f32856c32e48aeae9cb841e",
+        "public/docs/assets/agent_transcripts/points_on_any_surface/ps_geodesic_code_.kt": "f387e70ff7af945a9eda10ceb558307fd5ad58ef151cc3f92e510697fa2e4eb3",
+        "public/docs/assets/agent_transcripts/points_on_any_surface/ps_graded_code_.kt": "4d0df71892f6b1b91fd10f782e320dac3984d5cd71d5bc1788242c0fd405d7ac",
+        "public/docs/assets/agent_transcripts/points_on_any_surface/ps_shape_code_.kt": "162ae1c269b39600b3091a0de1c7329e0b7beccbcb96da59bd3f69b26b8f124b"
       }
     },
     "assets/agent_transcripts/polytope_canonical_gallery/metadata.edn": {

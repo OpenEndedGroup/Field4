@@ -717,9 +717,30 @@ class MeshBvh(val mesh: TriMesh, leafSize: Int = 8) {
 
     /** The nearest point of the mesh's surface to [query], or `null` for an empty mesh. */
     fun closestPoint(query: Vec3): SurfacePoint? {
-        if (nodeCount == 0) return null
+        val at = DoubleArray(3)
         val qx = query.x.toDouble(); val qy = query.y.toDouble(); val qz = query.z.toDouble()
-        var best2 = Double.MAX_VALUE
+        val t = nearest(qx, qy, qz, at)
+        if (t < 0) return null
+        val dx = at[0] - qx; val dy = at[1] - qy; val dz = at[2] - qz
+        return SurfacePoint(t, Vec3(at[0].toFloat(), at[1].toFloat(), at[2].toFloat()), sqrt(dx * dx + dy * dy + dz * dz))
+    }
+
+    /**
+     * [closestPoint] in doubles, for a loop of many queries: writes the nearest point into [out] and
+     * returns its triangle, or `-1` when nothing is within [maxDistance]. A small [maxDistance]
+     * prunes the search, so say how far the answer can be when you know. With [accept], only the
+     * triangles it returns true for count: one side of a thin wall, say.
+     */
+    fun nearest(
+        qx: Double,
+        qy: Double,
+        qz: Double,
+        out: DoubleArray,
+        maxDistance: Double = Double.MAX_VALUE,
+        accept: ((triangle: Int) -> Boolean)? = null,
+    ): Int {
+        if (nodeCount == 0) return -1
+        var best2 = if (maxDistance < 1e150) maxDistance * maxDistance else Double.MAX_VALUE
         var bestTri = -1
         var bx = 0.0; var by = 0.0; var bz = 0.0
         val stack = IntArray(64)
@@ -735,7 +756,7 @@ class MeshBvh(val mesh: TriMesh, leafSize: Int = 8) {
                     val c = closestOnTriangle(mesh, t, qx, qy, qz)
                     val dx = c[0] - qx; val dy = c[1] - qy; val dz = c[2] - qz
                     val d2 = dx * dx + dy * dy + dz * dz
-                    if (d2 < best2) { best2 = d2; bestTri = t; bx = c[0]; by = c[1]; bz = c[2] }
+                    if (d2 < best2 && (accept == null || accept(t))) { best2 = d2; bestTri = t; bx = c[0]; by = c[1]; bz = c[2] }
                 }
             } else {
                 // Descend into the nearer child first so the pruning bound tightens sooner.
@@ -747,8 +768,8 @@ class MeshBvh(val mesh: TriMesh, leafSize: Int = 8) {
                 }
             }
         }
-        if (bestTri < 0) return null
-        return SurfacePoint(bestTri, Vec3(bx.toFloat(), by.toFloat(), bz.toFloat()), sqrt(best2))
+        if (bestTri >= 0) { out[0] = bx; out[1] = by; out[2] = bz }
+        return bestTri
     }
 
     /**

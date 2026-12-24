@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-23T23:55:32.234Z",
+  "documentName": "points_on_any_surface",
+  "outputs": [
+    {
+      "uid": "ps_shape",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "ps_even",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 480,
+      "height": 500,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "ps_graded",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 480,
+      "height": 360,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "ps_geodesic",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 480,
+      "height": 340,
+      "path": "outputs/3.html"
+    }
+  ]
+}

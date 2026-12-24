@@ -696,6 +696,10 @@ object DemoTranscriptExecSmokeTest {
         // mesh_examples.md's "Points on a surface": SurfacePoints relaxed on two tori and a SolidSL
         // part, drawn through three { lines(...) } and showChart. CPU only.
         "implicit_surface_points",
+        // mesh_examples.md's "Even triangles with remesh" and stipple_transport.md's drawn shape: remesh on a
+        // marched and a Manifold mesh, points on a mesh and in two letters, drawn through three and
+        // lines(). CPU only.
+        "points_on_any_surface",
         // keyframer_examples.md's "One mode, every kind of code": blend plans and FLine curves. CPU only.
         "keyframer_code_blend_modes",
         // optimal_transport.md's exact matching: stipples, matchPointsExact and a showImage loop. CPU only.

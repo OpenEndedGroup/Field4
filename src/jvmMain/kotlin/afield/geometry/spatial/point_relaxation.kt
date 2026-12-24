@@ -9,8 +9,8 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
- * Where a [PointRelaxation]'s points are allowed to be: a plane region, an implicit surface, or
- * anything else a point can be projected onto and has a normal.
+ * Where a [PointRelaxation]'s points are allowed to be: a plane region, an implicit surface, a
+ * triangle mesh, or anything else a point can be projected onto and has a normal.
  *
  * The relaxation moves every point in the tangent plane of the constraint set, then calls
  * [project] to put it back. For the plane that is a clamp and the normal is `+z`; for a surface
@@ -61,8 +61,8 @@ interface PointConstraint {
  * density-weighted centroid of its Voronoi cell and keeps the count it was given. The two meet in
  * [stippleAdaptive], which lets this relaxation pick the count and Lloyd polish the result.
  *
- * Use the wrappers; this is public so a new constraint (a mesh, a height field, a sphere of
- * directions) can reuse the same rules.
+ * Use the wrappers; this is public so a new constraint (a height field, a sphere of directions) can
+ * reuse the same rules.
  *
  * @param constraint where points may be.
  * @param spacing the wanted nearest-neighbour distance at `(x, y, z)`.

@@ -1,5 +1,6 @@
 // A sheet with a deep fold down the middle: the far wall is close through the air and far along the stone.
-val shell = heightfieldMesh(90, 60, 3.0, 2.0) { x, _ -> -1.1f * kotlin.math.exp(-(x * x) / 0.12f) }
+// The grid stretches down the steep walls, so even it out before measuring along it.
+val shell = heightfieldMesh(90, 60, 3.0, 2.0) { x, _ -> -1.1f * exp(-(x * x) / 0.12f) }.remesh(0.04)
 val source = shell.nearestVertex(-0.9, 0, 0)
 
 val straight = shell.euclideanDistance(source)

@@ -678,6 +678,184 @@ The deviation grows *slower* than the triangle count falls. Decimation trades on
 degenerate count. A decimator that hits its budget by producing slivers has not helped you, and the
 minimum angle is where that shows up first.
 
+## Even triangles with `remesh`
+
+`remesh(spacing)` keeps the shape and replaces the triangles: near-equilateral ones, all about
+`spacing` on a side. Use it on a mesh that is about to be solved on. Marching cubes leaves a sliver
+wherever the surface passes close to a corner of its grid. A Boolean leaves needles that run from
+each cut to the far corners of the flat faces. Both look fine when shaded, so this example draws
+the edges too:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/remesh_even.png" wait="4.0" capture="box" open-outputs="true" padding="20"}
+:::static
+import afield.geometry.solid.manifold.Solid
+
+// A marched blob: slivers wherever the surface grazes a corner of the grid.
+val field = sdfSmoothUnion(sdfSphere(0.6), sdfSphere(0.4, center = vec(0.6, 0.25, 0.0)), 0.25)
+val blob = marchingCubes(field, boundsAround(vec(0.2, 0.05, 0.0), radius = 1.0), 28)
+
+// A Boolean: long needles across the flat faces, and a fan of them round every cut.
+val drilled = Solid.cube(1.4, 1.0, 0.6, center = true) - Solid.cylinder(2.0, 0.25, segments = 64, center = true)
+val part = (drilled + Solid.sphere(0.45, segments = 64).translated(0.7, 0.1, 0.2)).toTriMesh()
+
+val evenBlob = blob.remesh(0.08)
+val evenPart = part.remesh(0.08)
+
+for ((name, before, after) in [Triple("blob", blob, evenBlob), Triple("part", part, evenPart)]) {
+    println("$name: smallest angle %.2f° -> %.1f°, moved by at most %.4f, watertight ${after.isWatertight()}, χ ${before.topology().eulerCharacteristic} -> ${after.topology().eulerCharacteristic}"
+        .format(before.quality().minAngleDegrees, after.quality().minAngleDegrees, maxDeviation(before, after)))
+}
+:::fold draw all four with their edges
+// Every edge is drawn, also the flat ones the viewer's own wireframe leaves out.
+three(height = 500) {
+    columns(2)
+    val meshes = [
+        "marched — ${blob.triangleCount} triangles" to blob,
+        "remesh(0.08) — ${evenBlob.triangleCount} triangles" to evenBlob,
+        "Boolean — ${part.triangleCount} triangles" to part,
+        "remesh(0.08) — ${evenPart.triangleCount} triangles" to evenPart,
+    ]
+    for ((i, titled) in meshes.withIndex()) {
+        val (title, mesh) = titled
+        panel(title = title, camera = ThreeCameraSpec(yawDegrees = -25.0, pitchDegrees = 20.0))
+        mesh(mesh, wireframe = false, flatShading = true)
+        lines(mesh.toFLines(MeshLines.EDGES).onEach { it.color = vec(0.05, 0.07, 0.1, 1.0) }, id = "edges$i", panel = i)
+    }
+}
+:::endfold
+```
+
+![Four panels with every edge drawn. A two-lobed blob from marching cubes, with grid lines and slivers across it, beside the same blob in even triangles. Below, a drilled box fused with a ball, its flat faces cut into long needles that fan out from the corners to the hole, beside the same part with even triangles over the faces, the inside of the hole and the ball](assets/mesh_examples/remesh_even.png)
+
+The smallest angle in the blob goes from 0.06° to **40.8°**, and in the part from 0.02° to **20.7°**. An
+equilateral triangle has 60°. Neither mesh moves by more than **0.0063**, 8% of the spacing. The new
+vertices lie on the old surface, so the difference is how far a flat triangle cuts inside a curve,
+about `spacing² / 8r` where the radius is `r`.
+
+Each round splits the long edges, collapses the short ones, flips edges towards six triangles at a
+vertex, and slides each vertex to the middle of its triangles and back onto the surface. It is
+Botsch and Kobbelt's method from [A Remeshing Approach to Multiresolution
+Modeling](https://doi.org/10.1145/1057432.1057457). Three things are kept:
+
+- **Topology.** A closed mesh stays closed, with the same number of holes, pieces and borders.
+- **Sharp edges.** An edge that turns by more than `creaseAngleDegrees` (35 by default) stays sharp,
+  and so do the corners where such edges meet. A marched mesh of a sharp shape has ragged edges,
+  which can pass for many small creases; try `creaseAngleDegrees = 60.0` there. The normals are smooth all over, so
+  shade a sharp-edged result with `flatShading = true` or `shadedNormals()`.
+- **Open borders.** Vertices on a border slide along it and never leave it.
+
+Two sharp edges closer together than the spacing leave thin triangles between them, so ask for a
+spacing no larger than the thinnest part. The mesh has to be manifold: `remesh` throws, and says how
+many edges are at fault, when three triangles share one. [`repairToSolid()`](geometry_from_disk.md#what-repairtosolid-does)
+can help with those. Vertex colours come along, and so do texture coordinates, unless the texture
+has a seam; then they are dropped.
+
+A round hole or rim is cut into chords as long as the spacing, so a hole of radius 5 at spacing 5
+comes out a hexagon. `maxDeviation` does not see that where the hole is cut in a flat face, because
+the old rim lies on the new face. Compare `signedVolume()` before and after, and see
+[Smaller where it bends](#smaller-where-it-bends) for the remedy.
+
+### What a solver gets from it
+
+On a unit sphere the exact distance from the pole is an angle, so you can see the error of
+[`geodesicDistance`](#distance-along-the-surface-and-carving-toolpaths) at every vertex. Here it is on a
+marched sphere, and on the same sphere remeshed with fewer vertices:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/remesh_geodesic.png" wait="4.0" capture="box" open-outputs="true" padding="20"}
+:::static
+// On a unit sphere the distance along the surface from the pole is an angle, so the error can be seen.
+val rough = marchingCubes(sdfSphere(1.0), boundsAround(radius = 1.3), 30).weld(1e-6)
+val even = rough.remesh(1.2 * rough.meanEdgeLength())
+
+fun errors(mesh: TriMesh): DoubleArray {
+    val pole = mesh.nearestVertex(0, 1, 0)
+    val top = vec(mesh.position(pole)).normalize()
+    val along = mesh.geodesicDistance(pole)
+    return DoubleArray(mesh.vertexCount) { v ->
+        abs(along[v] - acos(top.dot(vec(mesh.position(v)).normalize()).coerceIn(-1f, 1f)))
+    }
+}
+
+three(height = 340) {
+    columns(2)
+    for ((name, mesh) in ["marched" to rough, "remeshed" to even]) {
+        val error = errors(mesh)
+        val negative = mesh.topology().cotangentWeights().count { it < 0 }
+        println("$name: ${mesh.vertexCount} vertices, rms error %.4f, worst %.4f, $negative negative cotangent weights"
+            .format(sqrt(error.sumOf { it * it } / error.size), error.max()))
+        panel(title = "$name — ${mesh.vertexCount} vertices")
+        mesh(mesh.coloredByScalar(error, "magma", low = 0.0, high = 0.05), unlit = true)
+    }
+}
+```
+
+![Two spheres coloured by the error of the distance from the pole, on one colour scale from dark purple for none to pale yellow for the most. The marched sphere has a bright stripe from top to bottom that follows its grid. The remeshed one is dark purple at the top, turning gradually to pink at the bottom](assets/mesh_examples/remesh_geodesic.png)
+
+The rms error falls from 0.0268 to **0.0171** radians with 1894 vertices in place of 3110, and the
+worst vertex from 0.057 to 0.031. The bright stripe on the left follows the marching grid.
+The example also counts edges with a negative [cotangent weight](#one-cotangent-laplacian): 178 on the marched
+mesh, none on the remeshed one. With a negative weight the Laplacian pushes a value away from its
+neighbour, so smoothing or diffusion can overshoot there.
+
+[`meanCurvature()`](#measuring-and-querying) gains more. It should be 1 everywhere on this sphere; the
+rms error is 0.53 on the marched mesh and **0.15** on the remeshed one. Ask for a spacing a little
+over the old edge length, as here. At the same length the new vertices still feel the old facets, and
+the error is 0.29.
+
+Other places where it pays:
+
+- [A folded sheet](#distance-along-the-surface-and-carving-toolpaths): its grid is stretched down the
+  steep walls, and the distance across the fold was 3% short.
+- [Filling a solid with TetGen](tetgen.md#fewer-elements-from-an-even-surface): half the tetrahedra
+  from the same bracket.
+- [Manifold harmonics](spectral_geometry.md#stanford-bunny-in-manifold-harmonics): higher modes of a
+  decimated scan closer to the full scan's.
+
+### Smaller where it bends
+
+Give `remesh` a function of position to vary the spacing. `mesh.curvatureSpacing(hMin, hMax)` makes
+one that is small where the mesh bends tightly and grows gradually away from there. A drilled hole
+counts as a bend, so it stays round.
+`SurfacePoints` takes a mesh and the same function, for
+[relaxed points](#points-on-a-surface) on any mesh, including one that never had a field:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/remesh_graded.png" wait="5.0" capture="box" open-outputs="true" padding="20"}
+:::static
+// A body with thin limbs: a coarse mesh would do for the middle, but not for the tips.
+var field = sdfSphere(0.55)
+for (i in 0 until 6) {
+    val a = i * TAU / 6
+    val tip = vec(1.1 * cos(a), 0.25 * sin(3 * a), 1.1 * sin(a))
+    field = sdfSmoothUnion(field, sdfCapsule(vec(0, 0, 0), tip, 0.09), 0.18)
+}
+val rough = marchingCubes(field, boundsAround(radius = 1.3), 70)
+
+// The same spacing drives the triangles and, on the mesh itself, a set of points.
+val spacing = rough.curvatureSpacing(hMin = 0.03, hMax = 0.11, sharpness = 3.0)
+val graded = rough.remesh(spacing)
+val points = SurfacePoints(rough, spacing).relax(150)
+
+println("${rough.triangleCount} -> ${graded.triangleCount} triangles; ${graded.quality()}")
+println("moved by at most %.4f".format(maxDeviation(rough, graded)))
+println(points.summary())
+:::fold draw the mesh and the points
+three(height = 360) {
+    columns(2)
+    val view = ThreeCameraSpec(yawDegrees = 20.0, pitchDegrees = 45.0)
+    panel(title = "remesh(curvatureSpacing) — ${graded.triangleCount} triangles", camera = view)
+    mesh(graded)
+    panel(title = "SurfacePoints(mesh, spacing) — ${points.count} points", camera = view)
+    lines(points.dots(size = 0.9), id = "points")
+}
+:::endfold
+```
+
+![A round body with six thin limbs. On the left it is drawn as a mesh with small triangles on the limbs and large ones on the body; on the right as dots, packed closely on the limbs and widely spaced on the body](assets/mesh_examples/remesh_graded.png)
+
+Points on a mesh behave as they do on a field, and settle at 3146 here against an estimate of 3374
+from the area. On a sharp edge a point can move off either way. An open border acts as a mirror, so
+the points stop about half a spacing inside it and do not pile up along it.
+
 ## Drawing it, and writing it out
 
 `toFLines(mode)` is the bridge back into Field. Five modes:
@@ -796,7 +974,8 @@ the area-weighted surface centroid and `solidCentroid()` for the enclosed solid'
 Discrete curvature: `gaussianCurvature()` is the angle deficit and `meanCurvature()` the cotangent
 Laplacian's magnitude, both divided by the mixed Voronoi area from `mixedVertexAreas()`. On a sphere
 of radius *r* they are 1/*r*² and 1/*r*. A torus is the shape to look at, because its Gaussian
-curvature has both signs, positive on the outside and negative in the hole:
+curvature has both signs, positive on the outside and negative in the hole. On a marched mesh,
+[`remesh`](#what-a-solver-gets-from-it) first: slivers make these noisy.
 
 ![Gaussian curvature on a torus (red outside, blue in the hole), mean curvature as a smooth gradient, and a convex hull of 200 points](assets/mesh_gallery/09-measure-and-query.png)
 
@@ -814,7 +993,8 @@ val total = (0 until mesh.vertexCount).sumOf { k[it] * areas[it] } // == 2 * PI 
 `raycast(origin, direction)`, `raycastAll(...)`, `closestPoint(query)`, `contains(query)` (a parity
 test, so it needs a watertight mesh) and `signedDistance(query)`. `asSdf()` hands the whole thing
 back as a `ScalarField3D`, which closes the loop: you can march a mesh's own signed distance field
-and get a remeshed version of it. There are `TriMesh.raycast` / `closestPoint` / `contains`
+and get a remeshed version of it (for even triangles on the same surface, use
+[`remesh`](#even-triangles-with-remesh)). There are `TriMesh.raycast` / `closestPoint` / `contains`
 shorthands that build a throwaway BVH, fine for one query and wrong for a loop.
 
 `convexHullMesh(points)` is an incremental hull with no dependencies, and
@@ -840,14 +1020,15 @@ once and every further `distance(...)` call, with one source or many, costs two 
 
 On a curved shell the difference from straight-line distance is plain. Below, a sheet folded into a
 deep trough, measured from one point on the near side. The point straight across the trough is
-1.80 away through the air and 2.98 along the surface. On the left the rings carry on over the far
+1.80 away through the air and 3.07 along the surface. On the left the rings carry on over the far
 side as arcs centred on the source, as if the trough were not there; on the right they pile up down
 the trough walls, and once over the far lip they run parallel to it, because every path there comes
 up out of the same trough.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/geodesic_vs_euclidean.png" wait="3.0" capture="box" open-outputs="true" padding="20"}
 // A sheet with a deep fold down the middle: the far wall is close through the air and far along the stone.
-val shell = heightfieldMesh(90, 60, 3.0, 2.0) { x, _ -> -1.1f * exp(-(x * x) / 0.12f) }
+// The grid stretches down the steep walls, so even it out before measuring along it.
+val shell = heightfieldMesh(90, 60, 3.0, 2.0) { x, _ -> -1.1f * exp(-(x * x) / 0.12f) }.remesh(0.04)
 val source = shell.nearestVertex(-0.9, 0, 0)
 
 val straight = shell.euclideanDistance(source)
@@ -1181,7 +1362,11 @@ three(height = 360) {
 How accurate is it? On a unit icosphere, against exact great-circle distance from a pole, the mean
 error is 0.021 radians at 642 vertices, 0.014 at 2,562 and 0.011 at 10,242 (0.67%, 0.45% and 0.35% of the half circumference; worst vertex 0.050, 0.033, 0.025) (`MeshGeodesicTest`). The heat
 method smooths a little near the source, controlled by `timeScale`: larger rounds the
-isolines, smaller sharpens them and eventually gets noisy. On an open mesh the rings meet the boundary at right
+isolines, smaller sharpens them and eventually gets noisy. Stretched triangles cost more than
+either. The folded sheet above unrolls flat, so its distances are known exactly: as `heightfieldMesh`
+makes it, the rms error is 0.060, and after [`remesh`](#even-triangles-with-remesh) at the same edge
+length it is 0.010, with fewer vertices. The relief and the floors have better triangles to begin with, and
+remeshing those changes little. On an open mesh the rings meet the boundary at right
 angles, because both solves use natural boundary conditions.
 
 ## A Voronoi diagram as solids
@@ -1229,6 +1414,8 @@ showMeshGrid(
 | smooth without shrinking | `taubinSmooth(iterations = 30, lambda = 0.6, mu = -0.63)` | Alternates smoothing passes to reduce shrinkage. Compare the result with the original when feature preservation matters. |
 | more detail | `loopSubdivide(2)` | Subdivides triangle connectivity twice. This adds mesh detail and changes the surface; it does not recover detail absent from the source. |
 | less detail, bounded error | `decimate(target)` then `maxDeviation(original, small)` | Reduces the mesh toward the requested target, then measures deviation from the original. Treat the measurement as a check on the chosen simplification. |
+| even triangles, same shape | `remesh(spacing)` then `maxDeviation(original, even)` | Replaces the triangles with near-equilateral ones about `spacing` on a side. Topology, sharp edges and open borders are kept. |
+| fine triangles only where it bends | `remesh(curvatureSpacing(hMin, hMax))` | Varies the spacing with the curvature, between the two limits. |
 | hard edges for a renderer | `flatShaded()`, or `shadedNormals(creaseAngleDegrees = 35.0)` | Creates flat face normals or splits shading at the chosen crease angle in degrees. This controls visible hard edges separately from topology repair. |
 | soft edges | `withVertexNormals()` | Computes shared vertex normals for smooth shading. It does not weld disconnected vertices or close holes. |
 | a mesh that came in broken | `repaired(1e-6)` (weld, drop degenerates, fix winding) | Welds nearby vertices, removes degenerate triangles and repairs winding. Check topology afterwards; repair is not proof that an arbitrary input became a valid solid. |
@@ -1251,6 +1438,7 @@ Every runnable example above is a box: paste it into Field, change a resolution,
 parameter or an SDF expression, and run it again. To start from boxes that already run, open
 **mesh_geometry_examples** from Starting points on the welcome screen, or
 [open it here](offline.html?file=assets/agent_transcripts/mesh_geometry_examples/metadata.edn).
+The remeshing examples are in [points_on_any_surface](agent_transcripts.md#points_on_any_surface).
 
 ??? aside "Agents: where the pictures come from"
     The images under the runnable examples are each box's own output, drawn by the Three.js viewer
@@ -1419,6 +1607,8 @@ Change surface normals, density or smoothness.
 | `fun TriMesh.laplacianSmooth(iterations: Int = 1, lambda: Double = 0.5, cotangent: Boolean = false, preserveBoundary: Boolean = true): TriMesh` | Laplacian smoothing: each vertex moved `lambda` of the way toward the weighted average of its neighbours, `iterations` times. [API](reference/graphics.md#mesh-process-kt). |
 | `fun TriMesh.taubinSmooth(iterations: Int = 10, lambda: Double = 0.5, mu: Double = -0.53, cotangent: Boolean = false, preserveBoundary: Boolean = true): TriMesh` | Taubin λ/μ smoothing: a shrinking pass at `+λ` followed by an inflating pass at `-μ`, `iterations` times. [API](reference/graphics.md#mesh-process-kt). |
 | `fun TriMesh.decimate(targetTriangles: Int, maxError: Double? = null, weldTolerance: Double = defaultWeldTolerance()): TriMesh` | Simplify towards `targetTriangles` by quadric-error-metric edge collapse, without increasing the number of open edges. [API](reference/graphics.md#mesh-process-kt). |
+| `fun TriMesh.remesh(spacing: Double, iterations: Int = 10, creaseAngleDegrees: Double = 35.0, weldTolerance: Double = defaultWeldTolerance()): TriMesh` | The same surface with near-equilateral triangles about `spacing` on a side; `spacing` may also be a function of position. [API](reference/graphics.md#mesh-remesh-kt). |
+| `fun TriMesh.curvatureSpacing(hMin: Double, hMax: Double, sharpness: Double = 4.0, slope: Double = 0.3, creaseAngleDegrees: Double = 35.0): (Vec3) -> Double` | A spacing that shrinks where the mesh bends, for `remesh` and `SurfacePoints`. [API](reference/graphics.md#mesh-surface-kt). |
 | `fun TriMesh.quality(): MeshQuality` | Measure this mesh's triangle shapes — see [`MeshQuality`](reference/graphics.md#mesh-process-kt-meshquality). [API](reference/graphics.md#mesh-process-kt). |
 | `MeshQuality` | How well-shaped a mesh's triangles are — the number to look at before and after a remesh, a decimation or a marching pass. [API](reference/graphics.md#mesh-process-kt). |
 

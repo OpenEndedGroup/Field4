@@ -416,6 +416,18 @@ spacing and run the box again to watch the points settle into new positions. Pur
 
 [Open →](offline.html?file=assets/agent_transcripts/implicit_surface_points/metadata.edn)
 
+### points_on_any_surface
+
+**Even triangles and even dots.** The starting point of [Even triangles with
+`remesh`](mesh_examples.md#even-triangles-with-remesh): a marched blob and a Boolean before and after, with
+every edge drawn; the error of a geodesic distance on a marched sphere and on the same sphere
+remeshed; a body with thin limbs, its triangles and dots smaller where it bends; and two letters
+[filled with dots](stipple_transport.md#dots-inside-a-drawn-shape), their holes left empty. Pure CPU.
+
+![Four panels with every edge drawn: a marched blob and a drilled Boolean part, each beside the same shape in even triangles](assets/mesh_examples/remesh_even.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/points_on_any_surface/metadata.edn)
+
 ### optimal_transport_exact
 
 **The best pairing, beside a fast one.** Turn a stippled sphere into a flower. The first box

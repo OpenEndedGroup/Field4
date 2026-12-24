@@ -1,0 +1,153 @@
+name: points_on_any_surface
+description: >
+  Relaxed points and even triangles on any mesh, and inside any closed line. `ps_even` remeshes a
+  marched blob and a Manifold Boolean with `TriMesh.remesh` and draws every edge before and after.
+  `ps_geodesic` colours the error of `geodesicDistance` on a marched sphere and on the same sphere
+  remeshed. `ps_graded` drives both `remesh` and `SurfacePoints(mesh, spacing)` from the mesh's own
+  `curvatureSpacing`. `ps_shape` fills two letters with `PlanePoints(shape, spacing)`, holes left empty.
+  Pure CPU; each box is executed. Docs pages: public/docs/mesh_examples.md and
+  public/docs/stipple_transport.md.
+docs:
+  - page: mesh_examples.md
+    why: "The section on even triangles with remesh explains what is kept, and what a solver gets from it."
+  - page: stipple_transport.md
+    why: "The section on dots inside a drawn shape uses the last box."
+operations:
+  - create:
+      box: ps_even
+      name: 1 - even triangles
+      frame: { x: 80.0, y: 80.0, w: 340.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.geometry.solid.manifold.Solid
+
+          // A marched blob: slivers wherever the surface grazes a corner of the grid.
+          val field = sdfSmoothUnion(sdfSphere(0.6), sdfSphere(0.4, center = vec(0.6, 0.25, 0.0)), 0.25)
+          val blob = marchingCubes(field, boundsAround(vec(0.2, 0.05, 0.0), radius = 1.0), 28)
+
+          // A Boolean: long needles across the flat faces, and a fan of them round every cut.
+          val drilled = Solid.cube(1.4, 1.0, 0.6, center = true) - Solid.cylinder(2.0, 0.25, segments = 64, center = true)
+          val part = (drilled + Solid.sphere(0.45, segments = 64).translated(0.7, 0.1, 0.2)).toTriMesh()
+
+          val evenBlob = blob.remesh(0.1)
+          val evenPart = part.remesh(0.1)
+
+          for ((name, before, after) in [Triple("blob", blob, evenBlob), Triple("part", part, evenPart)]) {
+              println(
+                  "$name: smallest angle %.2f° -> %.1f°, moved by at most %.4f, watertight ${after.isWatertight()}, χ ${before.topology().eulerCharacteristic} -> ${after.topology().eulerCharacteristic}"
+                      .format(before.quality().minAngleDegrees, after.quality().minAngleDegrees, maxDeviation(before, after)),
+              )
+          }
+
+          // Every edge is drawn, also the flat ones the viewer's own wireframe leaves out.
+          three(height = 500) {
+              columns(2)
+              val meshes = [
+                  "marched — ${blob.triangleCount} triangles" to blob,
+                  "remesh(0.1) — ${evenBlob.triangleCount} triangles" to evenBlob,
+                  "Boolean — ${part.triangleCount} triangles" to part,
+                  "remesh(0.1) — ${evenPart.triangleCount} triangles" to evenPart,
+              ]
+              for ((i, titled) in meshes.withIndex()) {
+                  val (title, mesh) = titled
+                  panel(title = title, camera = ThreeCameraSpec(yawDegrees = -25.0, pitchDegrees = 20.0))
+                  mesh(mesh, wireframe = false, flatShading = true)
+                  lines(mesh.toFLines(MeshLines.EDGES).onEach { it.color = vec(0.05, 0.07, 0.1, 1.0) }, id = "edges$i", panel = i)
+              }
+          }
+
+          // Try this: a larger spacing, or creaseAngleDegrees = 180.0, which lets every edge round off.
+  - create:
+      box: ps_geodesic
+      name: 2 - what a solver gains
+      frame: { x: 80.0, y: 780.0, w: 340.0, h: 100.0 }
+      properties:
+        code: |
+          // On a unit sphere the distance along the surface from the pole is an angle, so the error can be seen.
+          val rough = marchingCubes(sdfSphere(1.0), boundsAround(radius = 1.3), 30).weld(1e-6)
+          val even = rough.remesh(1.2 * rough.meanEdgeLength())
+
+          fun errors(mesh: TriMesh): DoubleArray {
+              val pole = mesh.nearestVertex(0, 1, 0)
+              val top = vec(mesh.position(pole)).normalize()
+              val along = mesh.geodesicDistance(pole)
+              return DoubleArray(mesh.vertexCount) { v ->
+                  abs(along[v] - acos(top.dot(vec(mesh.position(v)).normalize()).coerceIn(-1f, 1f)))
+              }
+          }
+
+          three(height = 340) {
+              columns(2)
+              for ((name, mesh) in ["marched" to rough, "remeshed" to even]) {
+                  val error = errors(mesh)
+                  val negative = mesh.topology().cotangentWeights().count { it < 0 }
+                  println(
+                      "$name: ${mesh.vertexCount} vertices, rms error %.4f, worst %.4f, $negative negative cotangent weights"
+                          .format(sqrt(error.sumOf { it * it } / error.size), error.max()),
+                  )
+                  panel(title = "$name — ${mesh.vertexCount} vertices")
+                  mesh(mesh.coloredByScalar(error, "magma", low = 0.0, high = 0.05), unlit = true)
+              }
+          }
+
+          // Try this: march at 60 instead of 30. The remeshed sphere follows; the stripe on the marched one stays.
+  - create:
+      box: ps_graded
+      name: 3 - smaller where it bends
+      frame: { x: 80.0, y: 1380.0, w: 340.0, h: 100.0 }
+      properties:
+        code: |
+          // A body with thin limbs: a coarse mesh would do for the middle, but not for the tips.
+          var field = sdfSphere(0.55)
+          for (i in 0 until 6) {
+              val a = i * TAU / 6
+              val tip = vec(1.1 * cos(a), 0.25 * sin(3 * a), 1.1 * sin(a))
+              field = sdfSmoothUnion(field, sdfCapsule(vec(0, 0, 0), tip, 0.09), 0.18)
+          }
+          val rough = marchingCubes(field, boundsAround(radius = 1.3), 70)
+
+          // The same spacing drives the triangles and, on the mesh itself, a set of points.
+          val spacing = rough.curvatureSpacing(hMin = 0.03, hMax = 0.11, sharpness = 3.0)
+          val graded = rough.remesh(spacing)
+          val points = SurfacePoints(rough, spacing).relax(150)
+
+          println("${rough.triangleCount} -> ${graded.triangleCount} triangles; ${graded.quality()}")
+          println("moved by at most %.4f".format(maxDeviation(rough, graded)))
+          println(points.summary())
+
+          three(height = 360) {
+              columns(2)
+              val view = ThreeCameraSpec(yawDegrees = 20.0, pitchDegrees = 45.0)
+              panel(title = "remesh(curvatureSpacing) — ${graded.triangleCount} triangles", camera = view)
+              mesh(graded)
+              panel(title = "SurfacePoints(mesh, spacing) — ${points.count} points", camera = view)
+              lines(points.dots(size = 0.9), id = "points")
+          }
+  - create:
+      box: ps_shape
+      name: 4 - dots inside a drawn shape
+      frame: { x: 80.0, y: 2000.0, w: 340.0, h: 100.0 }
+      properties:
+        code: |
+          // Any closed line will do. These two characters have corners, thin parts and four holes.
+          val letters = layoutText("&8", typeface("Serif", 320.0))
+          val shape = letters.toFLine()
+          val even = PlanePoints(shape, spacing = { 6.0 }).relax()
+
+          // The spacing may vary: 4 at the top of the letters, 12 at the bottom.
+          val box = letters.bounds
+          val graded = PlanePoints(shape, spacing = { p -> 4.0 + 8.0 * (p.y - box.y) / box.h }).relax()
+          println(even.summary())
+          println(graded.summary())
+
+          val shift = vec(box.w + 60, 0)
+          lines(
+              stipplesToFLine(even.points(), size = 0.6),
+              stipplesToFLine(graded.points().map { it + shift }, size = 0.6),
+          )
+
+          // Try this: other characters, or your own closed FLine in place of `shape`.
+  - execute: { box: ps_even, property: code }
+  - execute: { box: ps_geodesic, property: code }
+  - execute: { box: ps_graded, property: code }
+  - execute: { box: ps_shape, property: code }
