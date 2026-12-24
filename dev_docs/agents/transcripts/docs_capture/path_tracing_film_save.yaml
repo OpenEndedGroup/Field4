@@ -113,6 +113,8 @@ operations:
               videoFrames(film, width = 480, fps = 12.0, start = 7.8, duration = 8.0).forEachIndexed { i, picture ->
                   showing.show(picture.crop(40, 12, 400, 252))
                   tracing.reset()
+                  // The reset happens on the tracer's next frame, so see the old count go before waiting for the new one.
+                  while (tracing.samples >= 96) frame()
                   while (tracing.samples < 96) frame()
                   from.captureWindowToFile(outputPath = File(folder, "%04d.png".format(i)).absolutePath)
               }

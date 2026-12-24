@@ -281,6 +281,12 @@ use equal `maxBounces`; BSDF sampling alone runs one bounce deeper (trap 2).
 where a wrong UV Jacobian or a wrong leaf lookup would show. Playing seven pictures into a running tracer and then converging ends within 0.00001 (worst tile 0.00091, 4,212 pixels)
 from a tracer built with the last picture.
 
+**Scenes without a glowing picture.** The previous `trace.comp` was swapped into the same tracer with
+`reloadIntegrator` and compared at 64 samples, 320 × 200, five bounces, 256,000 floats, with `temporalReuse` on and off. With no
+emissive triangle every float has the same bits. With two plain lamps 45,944 floats differ, by at most 6.4e-5
+relative and by less than 3.5e-7 for 99% of all floats: the arithmetic for a lone triangle is unchanged, and the shader compiler
+rounds it differently now that a second branch sits beside it.
+
 ## Two harness facts
 
 **Equal sample budgets have to be made, not assumed.** `awaitSamples` polls, and the
