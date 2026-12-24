@@ -498,6 +498,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 - [euclid](graphics.md#elements-kt)
 - [kinematics](graphics.md#clearancebody-kt)
 - [leaper](graphics.md#uncrossedleaperdrawing-kt)
+- [marbling](graphics.md#marblingbath-kt)
 - *mesh* — [Graphics](graphics.md#clusterlod-kt) · [Math](math.md#linalg-mesh-kt) · [Simulation](simulation.md#tetmeshviews-kt)
     - *tetgen* — [Graphics](graphics.md#tetgensolid-kt) · [Simulation](simulation.md#tetmeshviews-kt)
 - [network](graphics.md#geometrynetwork-kt)
@@ -742,7 +743,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**47790 public symbols across 2124 source files**, 29210 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**47851 public symbols across 2126 source files**, 29251 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -755,7 +756,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 67 | 2814 | 2167 (77%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 30 | 1441 | 702 (48%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 525 | 12550 | 8200 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 527 | 12611 | 8241 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 54 | 1004 | 602 (59%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -1799,6 +1800,8 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>solid/<wbr>manifold/<wbr></small> [ManifoldSmokeTest.kt](graphics.md#manifoldsmoketest-kt) | Graphics · internal | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>util/<wbr></small> [MapOfSequences.kt](graphics.md#mapofsequences-kt) | Graphics | 14 | 5 | Keyed collections of running sequences that a host steps once per frame. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>topology/<wbr>mapper/<wbr></small> [Mapper.kt](graphics.md#mapper-kt) | Graphics | 24 | 15 | Mapper: a graph that summarises the shape of a point cloud, in any number of dimensions. | [Mapper graphs of point clouds](../mapper.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>marbling/<wbr></small> [MarblingBath.kt](graphics.md#marblingbath-kt) | Graphics | 21 | 19 | A marbling bath: drops, combs and swirls kept in order, drawn as layers of filled `FLine`s. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>marbling/<wbr></small> [MarblingMaps.kt](graphics.md#marblingmaps-kt) | Graphics | 40 | 22 | Marbling as exact maps of the plane, applied to lines. | [Marbling with lines](../marbling.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [Marf.kt](patterns.md#marf-kt) | Patterns | 110 | 67 | Function generation over the pattern language: stored material, a trajectory that reads it, and the timing of that traversal, kept as three separate patterns. | [A pattern as a function generator](../marf.md), [Elastic waveform morphing](../waveform_morph.md), [Spatial artificial life](../alife_examples.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [MarfGallery.kt](patterns.md#marfgallery-kt) | Patterns | 11 | 8 | Headless **figure gallery** for the function-generation layer in `Marf.kt`, and the check that every figure on `marf.md` is a measurement of the reader it claims to draw. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [MarfSmokeTest.kt](patterns.md#marfsmoketest-kt) | Patterns · internal | 2 | 1 | The worked example for `Marf.kt`, and the check that it holds together: one bank, several readers, and what each reader is doing printed as text. |  |
@@ -2499,7 +2502,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>solidsl/<wbr>study/<wbr></small> [SolidStudies.kt](graphics.md#solidstudies-kt) | Graphics | 62 | 25 |  | [Talking a solid into existence](../solid_conversation.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>solidsl/<wbr>study/<wbr></small> [SolidStudyGpu.kt](graphics.md#solidstudygpu-kt) | Graphics | 9 | 6 | Where a SolidSL study's pictures come from: `SolidFrames` draws a scene from any `SolidView` on the window's GPU, or on the CPU when there is no window, and `SolidLive` keeps the window itself turning the current revision. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>physics/<wbr>pressure/<wbr></small> [Solver.kt](simulation.md#solver-kt) | Simulation | 25 | 3 | `InflationSolver` relaxes an `Envelope` to equilibrium by raising pressure in steps and minimising the `Mechanics` energy at each one with Field's L-BFGS. | [Pressure membranes](../pressure_membranes.md) |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>visualization/<wbr></small> [someSkiko.kt](visualization.md#someskiko-kt) | Visualization | 19 | 12 | Drawing `FLine`s into a box's output as SVG: `Box.lines` and `Box.l` display them, `linesToHTML` and `drawToSVG` return the markup, and `outputTo` draws one line onto a Skia `Canvas`. | [Eigendrum: hear the shape of a drum](../eigendrum.md), [Filming a Timeline](../filming_a_timeline.md), [Physics: particles, constraints and cloth](../physics.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>visualization/<wbr></small> [someSkiko.kt](visualization.md#someskiko-kt) | Visualization | 19 | 12 | Drawing `FLine`s into a box's output as SVG: `Box.lines` and `Box.l` display them, `linesToHTML` and `drawToSVG` return the markup, and `outputTo` draws one line onto a Skia `Canvas`. | [Eigendrum: hear the shape of a drum](../eigendrum.md), [Filming a Timeline](../filming_a_timeline.md), [Marbling with lines](../marbling.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [SonicPi.kt](audio.md#sonicpi-kt) | Audio | 88 | 31 | Sonic Pi v5 driven from a Field box, in owned mode. | [Sonic Pi](../sonic_pi.md) |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [SonicPiActivity.kt](audio.md#sonicpiactivity-kt) | Audio · internal | 0 | 0 | Sonic Pi's per-line activity, shown in the editor. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [SonicPiEditorExtension.kt](audio.md#sonicpieditorextension-kt) | Audio | 5 | 1 | The `#sonicpi` editor extension and the vocabulary it completes against. |  |

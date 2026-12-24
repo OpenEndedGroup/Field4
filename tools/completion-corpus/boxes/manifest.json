@@ -440,7 +440,7 @@
   {"doc": "explainer_lights", "box": "el_soft_shadow", "codeSha256": "631c5394cee8dce4", "codeLines": 68, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "explainer_lights", "box": "el_sphere_light", "codeSha256": "b6cbc1e3ce4440eb", "codeLines": 35, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "explainer_mojo", "box": "em_attractor", "codeSha256": "5700f283c71af3bc", "codeLines": 14, "receivers": ["afield.document.graph.Box"], "preamble": ""},
-  {"doc": "explainer_mojo", "box": "em_cloud", "codeSha256": "72988cedefd1b659", "codeLines": 31, "receivers": ["afield.document.graph.Box"], "preamble": "explainer_mojo__em_cloud.preamble.kt"},
+  {"doc": "explainer_mojo", "box": "em_cloud", "codeSha256": "5cf59e25a08aa62b", "codeLines": 23, "receivers": ["afield.document.graph.Box"], "preamble": "explainer_mojo__em_cloud.preamble.kt"},
   {"doc": "explainer_mojo", "box": "em_reaction", "codeSha256": "0a9306d3c098d50f", "codeLines": 33, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "explainer_mojo", "box": "em_window", "codeSha256": "e769913160a08277", "codeLines": 13, "receivers": ["afield.document.graph.Box"], "preamble": "explainer_mojo__em_window.preamble.kt"},
   {"doc": "explainer_sine_pitch", "box": "esp_deck", "codeSha256": "3e724b318a1fe7d6", "codeLines": 65, "receivers": ["afield.document.graph.Box"], "preamble": ""},
