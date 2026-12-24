@@ -1,0 +1,381 @@
+# Marbling (afield.geometry.marbling): every box is self-contained, CPU only and needs no network. Code matches public/docs/marbling.md.
+name: marbling
+operations:
+- create:
+    box: 696a2cb9-c899-5589-8710-8e40766c079b
+    name: shawl
+    frame:
+      x: 60.0
+      y: 60.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+
+        val green = hexColor("#12372f")
+        val bath = marbling(720, 440, paper = hexColor("#f6ecd9")) {
+            sprinkle(120, radius = 22, colors = [green], seed = 1)
+            sprinkle(130, radius = 22, colors = [hexColor("#d6402b")], seed = 2)
+            sprinkle(100, radius = 18, colors = [hexColor("#c2287a")], seed = 3)
+            sprinkle(130, radius = 16, colors = [hexColor("#e9cf4a")], seed = 4)
+            sprinkle(100, radius = 11, colors = [hexColor("#fbf3dc"), green], seed = 5)
+            // there and back sideways, then a fine comb down
+            thereAndBack(vec(150, 0), spacing = 48)
+            comb(vec(0, 30), spacing = 13)
+            // and turned by hand
+            for ((x, y, turn) in [Triple(120, 130, 1), Triple(330, 300, -1), Triple(540, 130, 1), Triple(690, 330, -1), Triple(60, 380, -1)]) {
+                swirl(x, y, angle = 1.6 * turn, radius = 150)
+            }
+        }
+        showImg(bath.raster(1080, samples = 3), maxSide = 1080)
+- create:
+    box: 6040e8ed-6b07-58c2-8150-dee72f3c3e8e
+    name: four maps
+    frame:
+      x: 1060.0
+      y: 60.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+
+        // eight circles, drawn as cream discs on ink
+        val ink = hexColor("#16324f")
+        val cream = hexColor("#f6efdf")
+        val sheet = Rect(0.0, 0.0, 240.0, 240.0)
+        val rings = (8 downTo 1).map { k ->
+            fline {
+                circle(120, 120, k * 13)
+                filled = true
+                stroked = false
+                color = if (k % 2 == 0) ink else cream
+            }
+        }
+        fun after(map: MarblingMap) = [fline { rect(sheet); filled = true; stroked = false; color = cream }] + rings.map { map(it) }
+
+        val drop = Drop(vec(80, 120), radius = 34.0, color = hexColor("#c8402f"))
+        showPlaneGrid(
+            "a drop" to after(drop) + fline { circle(80, 120, 34); filled = true; stroked = false; color = drop.color },
+            "a tine" to after(Comb(shift = vec(0, 80), width = 9.0, through = vec(135, 0))),
+            "a comb" to after(Comb(shift = vec(0, 60), spacing = 34.0)),
+            "a swirl" to after(Swirl(vec(85, 120), angle = 4.0, radius = 45.0)),
+            columns = 4,
+            cellWidth = 230,
+            cellHeight = 230,
+            padding = 0.0,
+            window = sheet,
+        )
+- create:
+    box: 40f1aa61-d439-5404-9cd9-16810f777487
+    name: step by step
+    frame:
+      x: 2060.0
+      y: 60.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+
+        val bath = marbling(300, 300, paper = hexColor("#f6efdf")) {
+            sprinkle(60, radius = 20, colors = [hexColor("#16324f")], seed = 1)
+            sprinkle(60, radius = 20, colors = [hexColor("#c8402f")], seed = 2)
+            sprinkle(60, radius = 15, colors = [hexColor("#e9b63a"), hexColor("#f6efdf")], seed = 3)
+            comb(vec(90, 0), spacing = 50)
+            comb(vec(-90, 0), spacing = 50, offset = 0.5)
+            comb(vec(0, 30), spacing = 15)
+        }
+        fun after(count: Int) = bath.upTo(count).lines()
+        showPlaneGrid(
+            "one colour" to after(60),
+            "a second pushes it aside" to after(120),
+            "two more" to after(180),
+            "a comb drawn right" to after(181),
+            "and back, between" to after(182),
+            "a finer comb, down" to after(183),
+            columns = 3,
+            cellWidth = 290,
+            cellHeight = 290,
+            padding = 0.0,
+            window = bath.sheet,
+        )
+- create:
+    box: 2b111a9d-1078-58b4-9073-8f5cfecd2b4f
+    name: stone
+    frame:
+      x: 60.0
+      y: 880.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+
+        val bath = marbling(640, 440, paper = hexColor("#f3f1ea")) {
+            // the first colour down is squeezed into veins by everything after it
+            sprinkle(100, radius = 20, colors = [hexColor("#15151c")], seed = 1)
+            sprinkle(140, radius = 27, colors = [hexColor("#8f3b30")], seed = 2)
+            sprinkle(280, radius = 9, colors = [hexColor("#1f86c4")], variety = 0.7, seed = 3)
+            sprinkle(320, radius = 8, colors = [hexColor("#f2d21b")], variety = 0.7, seed = 4)
+        }
+        showPlane(bath.lines(), window = bath.sheet, width = 640, height = 440, padding = 0.0)
+- create:
+    box: c4ce5d97-b874-5292-b297-6bb5020d5e77
+    name: bouquet
+    frame:
+      x: 1060.0
+      y: 880.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+
+        val bath = marbling(640, 440, paper = hexColor("#f4ead2")) {
+            sprinkle(110, radius = 24, colors = [hexColor("#16324f")], seed = 1)
+            sprinkle(110, radius = 24, colors = [hexColor("#b8352c")], seed = 2)
+            sprinkle(120, radius = 20, colors = [hexColor("#e3b04b"), hexColor("#f4ead2")], seed = 3)
+            sprinkle(90, radius = 13, colors = [hexColor("#2f7f78"), hexColor("#fbf3dc")], seed = 4)
+            // nonpareil: there and back, then a fine comb across
+            thereAndBack(vec(150, 0), spacing = 48)
+            comb(vec(0, 30), spacing = 12)
+            // bouquet: two rows of wide-set tines, weaving opposite ways
+            comb(vec(0, -70), spacing = 120, width = 22, sway = 24, swayLength = 130)
+            comb(vec(0, -70), spacing = 120, width = 22, offset = 0.5, sway = 24, swayLength = 130, swayPhase = 0.5)
+        }
+        showImg(bath.raster(960, samples = 3), maxSide = 960)
+- create:
+    box: 2ef3c4c1-82db-5b72-a01b-7c3e13a1c040
+    name: suminagashi
+    frame:
+      x: 2060.0
+      y: 880.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+
+        val ink = hexColor("#26324a")
+        val water = hexColor("#f5f0e4")
+        val bath = marbling(640, 440, paper = water) {
+            // two brushes, one with ink and one with clear resin, touched to the water in turn
+            rings(210, 200, count = 44, radius = 210, colors = [ink, water])
+            rings(470, 290, count = 36, radius = 170, colors = [ink, water])
+            rings(420, 90, count = 18, radius = 70, colors = [hexColor("#a8432f"), water])
+            // a breath across the surface
+            add(Wave(vec(16, 26), length = 330.0))
+            add(Wave(vec(-18, 12), length = 190.0, phase = 0.3))
+            swirl(320, 230, angle = 1.1, radius = 170)
+            swirl(560, 140, angle = -0.9, radius = 120)
+        }
+        showPlane(bath.lines(), window = bath.sheet, width = 640, height = 440, padding = 0.0)
+- create:
+    box: 2dc728be-681d-5d0a-94d3-14e2a6a039d2
+    name: marbling_by_hand
+    frame:
+      x: 60.0
+      y: 1700.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+
+        val inks = [hexColor("#16324f"), hexColor("#c8402f"), hexColor("#e9b63a"), hexColor("#2f7f78"), hexColor("#f6efdf")]
+        var ink = 0
+        var tool = "drop"
+
+        val bath = marbling(560, 400, paper = hexColor("#f6efdf")) {
+            sprinkle(150, radius = 26, colors = inks, seed = 3)
+        }
+
+        // draw what is on the bath, and what the hand is doing now, if anything
+        fun draw(doing: MarblingMap? = null) {
+            val sheet = marbling(560, 400, paper = bath.paper) {
+                steps += bath.steps
+                if (doing != null) add(doing)
+            }
+            lines(
+                sheet.lines(tolerance = if (doing == null) 0.08 else 0.4),
+                channel = "bath",
+                w = 560.0,
+                h = 400.0,
+                framing = LinesFraming.Fixed(0.0, 0.0, 560.0, 400.0),
+                onDrag = ::touch,
+            )
+        }
+
+        var path = [vec(0, 0)]
+        fun touch(e: LinesDragEvent) {
+            val here = vec(e.x, e.y)
+            path = if (e.phase == LinesDragEvent.Phase.START) [here] else path + here
+            val from = path.first()
+            val pull = here - from
+            val step =
+                when (tool) {
+                    // press, and pull outwards for a bigger drop
+                    "drop" -> Drop(from, 12.0 + pull.length(), inks[ink])
+                    // pull the comb the way you want the ink to go
+                    "comb" -> Comb(pull, spacing = 40.0, through = from)
+                    // pull sideways to wind it up
+                    "swirl" -> Swirl(from, angle = pull.x / 40.0, radius = 70.0)
+                    else -> Stylus(path, radius = 16.0)
+                }
+            if (e.phase == LinesDragEvent.Phase.END) {
+                bath.add(step)
+                draw()
+            } else draw(step)
+        }
+
+        draw()
+
+        controlGroup("tools") {
+            keys("drop", "comb", "swirl", "stick") { key, down -> if (down) tool = ["drop", "comb", "swirl", "stick"][key] }
+            keys("navy", "red", "gold", "teal") { key, down -> if (down) ink = key }
+            keys("undo") { _, down ->
+                if (down) {
+                    bath.steps.removeLastOrNull()
+                    draw()
+                }
+            }
+        }
+- create:
+    box: 6df4ae4c-e87c-5f34-9c3d-664d77b10810
+    name: a word as ink
+    frame:
+      x: 1060.0
+      y: 1700.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+        import afield.graphics.text.*
+
+        // the word as one filled line, holes and all, centred on the sheet
+        val word = layoutText("ebru", typeface("Serif", 330.0)).toFLine()
+        val b = word.fast2DBounds()
+        val centred = word + vec(360 - b.x - b.w / 2, 180 - b.y - b.h / 2)
+
+        val bath = marbling(720, 360, paper = hexColor("#f6efdf")) {
+            sprinkle(130, radius = 26, colors = [hexColor("#c8402f")], seed = 7)
+            sprinkle(140, radius = 17, colors = [hexColor("#e9b63a"), hexColor("#f6efdf")], seed = 8)
+            ink(centred, hexColor("#16324f"))
+            // a few pale drops push the letters about
+            sprinkle(26, radius = 9, colors = [hexColor("#f6efdf")], seed = 9, margin = 0)
+            comb(vec(0, 20), spacing = 20)
+        }
+        showPlane(bath.lines(), window = bath.sheet, width = 720, height = 360, padding = 0.0)
+- create:
+    box: ecdbbfb2-752b-5f11-a59f-6106726c1769
+    name: a picture in the bath
+    frame:
+      x: 2060.0
+      y: 1700.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+        import afield.media.image.*
+
+        val girl = javax.imageio.ImageIO.read(java.io.File("public/docs/assets/holder_dither/vermeer_face.jpg")).toImg()
+        val bath = marbling(544, 640) {
+            comb(vec(0, 34), spacing = 30)
+            swirl(420, 120, angle = -3.0, radius = 100)
+        }
+        showImgGrid("the painting" to girl, "combed down, the turban turned" to bath.raster(544, photo = girl, samples = 3), columns = 2, cellSide = 460)
+- create:
+    box: f1d665b5-b687-5e63-9a0a-f7b81226d918
+    name: look closer
+    frame:
+      x: 60.0
+      y: 2520.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+
+        val bath = marbling(300, 300, paper = hexColor("#f4ead2")) {
+            sprinkle(70, radius = 22, colors = [hexColor("#23153f")], seed = 1)
+            sprinkle(70, radius = 22, colors = [hexColor("#d9481f")], seed = 2)
+            sprinkle(80, radius = 18, colors = [hexColor("#f6c417")], seed = 3)
+            thereAndBack(vec(120, 0), spacing = 48)
+            comb(vec(0, 34), spacing = 14)
+        }
+        // the same bath through a smaller and smaller window, drawn afresh for each
+        fun near(size: Double) = Rect(158.0 - size / 2, 152.0 - size / 2, size, size)
+        val views = [300.0, 30.0, 3.0]
+        val panels = views.map { size -> "${(300 / size).i}×" to bath.lines(tolerance = size / 4000, within = near(size)).map { it * (300 / size) + vec(-near(size).x, -near(size).y) * (300 / size) } }
+        showPlaneGrid(*panels.toTypedArray(), columns = 3, cellWidth = 290, cellHeight = 290, padding = 0.0)
+- create:
+    box: 54d55dd3-1c51-5f94-8bfc-1a1eb716d7d5
+    name: for a plotter
+    frame:
+      x: 1060.0
+      y: 2520.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.leaper.plotterSvg
+        import afield.geometry.marbling.*
+
+        val bath = marbling(297, 210, paper = hexColor("#ffffff")) {
+            rings(110, 100, count = 22, radius = 100, colors = [hexColor("#16324f"), hexColor("#c8402f")])
+            rings(215, 120, count = 16, radius = 70, colors = [hexColor("#16324f")])
+            comb(vec(0, 40), spacing = 60)
+            swirl(200, 90, 2.0, 60)
+        }
+        val pens = bath.outlines(thickness = 0.8)
+        val svg = plotterSvg(pens, widthMm = 297.0, heightMm = 210.0)
+        val file = java.io.File(System.getProperty("java.io.tmpdir"), "marbling.svg")
+        file.writeText(svg)
+        print("${pens.size} strokes in $file")
+
+        // the same strokes on screen
+        val white = fline { rect(bath.sheet); filled = true; stroked = false; color = bath.paper }
+        showPlane([white] + pens, window = bath.sheet, width = 760, height = 537, padding = 0.0)
+- execute:
+    box: 696a2cb9-c899-5589-8710-8e40766c079b
+    property: code
+- execute:
+    box: 6040e8ed-6b07-58c2-8150-dee72f3c3e8e
+    property: code
+- execute:
+    box: 40f1aa61-d439-5404-9cd9-16810f777487
+    property: code
+- execute:
+    box: 2b111a9d-1078-58b4-9073-8f5cfecd2b4f
+    property: code
+- execute:
+    box: c4ce5d97-b874-5292-b297-6bb5020d5e77
+    property: code
+- execute:
+    box: 2ef3c4c1-82db-5b72-a01b-7c3e13a1c040
+    property: code
+- execute:
+    box: 2dc728be-681d-5d0a-94d3-14e2a6a039d2
+    property: code
+- execute:
+    box: 6df4ae4c-e87c-5f34-9c3d-664d77b10810
+    property: code
+- execute:
+    box: ecdbbfb2-752b-5f11-a59f-6106726c1769
+    property: code
+- execute:
+    box: f1d665b5-b687-5e63-9a0a-f7b81226d918
+    property: code
+- execute:
+    box: 54d55dd3-1c51-5f94-8bfc-1a1eb716d7d5
+    property: code
+- await:
+    wait: pending
+description: 'Marbled paper as FLines: drops, combs and swirls as exact maps, five traditional patterns, a bath to play with, a word and a painting marbled, and a plotter sheet.'
+docs:
+- page: marbling.md
+  why: What each map does, how the patterns are made and how the curves stay smooth.

@@ -171,7 +171,7 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
     /** The first [count] steps as a bath of their own, for stepping through how a sheet was made. */
     fun upTo(count: Int): MarblingBath = MarblingBath(width, height, paper).also { it.steps += steps.take(count) }
 
-    private fun layer(index: Int, all: List<MarblingMap>, tolerance: Double, maxPieces: Int): FLine {
+    private fun layer(index: Int, all: List<MarblingMap>, tolerance: Double, maxPieces: Int, within: Rect): FLine {
         val step = all[index]
         val line = if (step is Drop) {
             val r = step.radius
@@ -184,18 +184,18 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
                 p.dx = -2 * PI * r * sin(a)
                 p.dy = 2 * PI * r * cos(a)
             }
-            FLine().appendTraced(trace(circle, all, index + 1, tolerance, maxPieces, 6, sheet), true).close()
+            FLine().appendTraced(trace(circle, all, index + 1, tolerance, maxPieces, 6, within), true).close()
         } else (step as InkShape).line.marbled(all.subList(index + 1, all.size), tolerance, maxPieces)
         line.color = (step as Ink).color
         return line
     }
 
-    private fun layers(tolerance: Double, maxPieces: Int): List<FLine> {
+    private fun layers(tolerance: Double, maxPieces: Int, within: Rect = sheet): List<FLine> {
         val all = steps.toList()
         val inks = all.indices.filter { all[it] is Ink }
-        return IntStream.range(0, inks.size).parallel().mapToObj { layer(inks[it], all, tolerance, maxPieces) }.toList().filter {
+        return IntStream.range(0, inks.size).parallel().mapToObj { layer(inks[it], all, tolerance, maxPieces, within) }.toList().filter {
             val b = it.fast2DBounds()
-            b.x < width && b.y < height && b.x + b.w > 0.0 && b.y + b.h > 0.0
+            b.x < within.x + within.w && b.y < within.y + within.h && b.x + b.w > within.x && b.y + b.h > within.y
         }
     }
 
@@ -205,10 +205,12 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
      * @param tolerance how far an outline may stray from the true curve. Smaller is smoother close up and
      *   makes more points; there is no resolution to run out of.
      * @param maxPieces the most cubics a drop's outline may take.
+     * @param within the part of the sheet to draw, for looking closely at a corner with a small [tolerance]
+     *   without working out the rest as finely.
      */
-    fun lines(tolerance: Double = 0.08, maxPieces: Int = 6000): List<FLine> {
-        val background = FLine().rect(sheet).also { it.color = paper }
-        return (listOf(background) + layers(tolerance, maxPieces).map { trimmed(it) }.filter { it.nodes.size > 2 }).onEach {
+    fun lines(tolerance: Double = 0.08, maxPieces: Int = 6000, within: Rect = sheet): List<FLine> {
+        val background = FLine().rect(within).also { it.color = paper }
+        return (listOf(background) + layers(tolerance, maxPieces, within).map { trimmed(it, within) }.filter { it.nodes.size > 2 }).onEach {
             it.filled = true
             it.stroked = false
         }
@@ -233,13 +235,17 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
      * A filled line cut to the sheet. What lies outside is flattened onto the nearest edge, which leaves the
      * fill inside exactly as it was; pieces wholly inside stay cubics.
      */
-    private fun trimmed(line: FLine): FLine {
-        fun inside(p: Vec3) = p.x >= 0 && p.y >= 0 && p.x <= width && p.y <= height
+    private fun trimmed(line: FLine, within: Rect): FLine {
+        val x0 = within.x
+        val y0 = within.y
+        val x1 = x0 + within.w
+        val y1 = y0 + within.h
+        fun inside(p: Vec3) = p.x >= x0 && p.y >= y0 && p.x <= x1 && p.y <= y1
         val b = line.fast2DBounds()
-        if (b.x >= 0.0 && b.y >= 0.0 && b.x + b.w <= width && b.y + b.h <= height) return line
+        if (b.x >= x0 && b.y >= y0 && b.x + b.w <= x1 && b.y + b.h <= y1) return line
         val out = FLine()
         fun go(x: Double, y: Double, start: Boolean = false) {
-            val q = vec(x.coerceIn(0.0, width), y.coerceIn(0.0, height), 0.0)
+            val q = vec(x.coerceIn(x0, x1), y.coerceIn(y0, y1), 0.0)
             if (start) {
                 out.moveTo(q)
                 return
@@ -249,9 +255,8 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
             if (last is FLine.LineTo) {
                 // wandering up and down one edge encloses nothing, so only where it ends matters
                 val o = out.endPointOf(out.nodes.size - 2)
-                val w = width.toFloat()
-                val h = height.toFloat()
-                if ((q.x == p.x && p.x == o.x && (q.x == 0f || q.x == w)) || (q.y == p.y && p.y == o.y && (q.y == 0f || q.y == h))) {
+                if ((q.x == p.x && p.x == o.x && (q.x == x0.toFloat() || q.x == x1.toFloat())) ||
+                    (q.y == p.y && p.y == o.y && (q.y == y0.toFloat() || q.y == y1.toFloat()))) {
                     last.to = q
                     return
                 }
@@ -260,7 +265,7 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
         }
         fun straight(ax: Double, ay: Double, bx: Double, by: Double) {
             // between the lines through the sheet's edges, moving to the nearest edge keeps a straight line straight
-            val cuts = doubleArrayOf(-ax / (bx - ax), (width - ax) / (bx - ax), -ay / (by - ay), (height - ay) / (by - ay))
+            val cuts = doubleArrayOf((x0 - ax) / (bx - ax), (x1 - ax) / (bx - ax), (y0 - ay) / (by - ay), (y1 - ay) / (by - ay))
             cuts.sort()
             for (t in cuts) if (t > 0.0 && t < 1.0) go(ax + (bx - ax) * t, ay + (by - ay) * t)
             go(bx, by)
