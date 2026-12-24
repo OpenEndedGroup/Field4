@@ -54,29 +54,30 @@ where the field is below 0. *Before* is the old shader's rule. A miss is no hit,
 - The misses *before* are of three kinds. On the gyroid ball 18,600 rays ran out of steps, 30,108 went on to the background and 14,634 hit
   something further on (ribbon 7,828, 4,293 and 6,268; assembly 7,382, 7,924 and 13,054). Of 400 a solid checked along the ray, the
   median went through 0.014 to 0.025 radii of solid, against a smallest step of 0.0001. They are plain in the pictures, where the gyroid ball is in shreds and the ribbon's lower turns are torn.
-- The 63 on the Menger sponge ran out of steps. The 21 on the gallery column were not looked into.
+- The 63 on the Menger sponge and the 21 on the gallery column ran out of steps.
 - Both marches also report some hits early, because they stop within a small distance and the reference only inside: 2,035 against 2,018 on the
   plate, 3,827 against 3,572 on Sierpinski, 113 against 275 on the gyroid ball, 747 against 1,193 on the assembly.
 - Second check, on the CPU in double precision against uniform samples R/4000 apart, 128 × 96 rays, 16 solids (`SolidSLSlopeTest`):
   0 passed after. The old scale passed 2,438 of 2,727 on the gyroid ball, 3,790 of 4,066 on a gyroid plate, 607 of 3,042 on the ribbon, 37 of 114 on a
   lopsided row. Up to 20 rays a solid run out of steps.
-- Two solids take *more* steps now, because the old step was unsafe: the gyroid plate (12.55 → 14.34) and the ribbon on the CPU (14.62 → 15.88).
+- On the CPU three solids take *more* steps now, because the old step was unsafe: the lopsided row (4.53 → 13.66), the gyroid plate
+  (12.55 → 14.34) and the ribbon (14.62 → 15.88).
 
-**GPU time.** Milliseconds for 24 marches a pixel at 2048 × 1536, median (min..max) of 7 interleaved runs. The machine was loaded and
-its power state was not recorded, so read the step counts first.
+**GPU time.** Milliseconds for 24 marches a pixel at 2048 × 1536, median (min..max) of 7 interleaved runs, on AC power (47 to 48%, charging).
+Other builds were running (load average about 20), so read the step counts first.
 
 | solid | before | after |
 | --- | --- | --- |
-| plate and boss | 55.4 (43.2..72.9) | 47.8 (39.6..61.8) |
-| Menger 3 | 106.4 (93.7..119.6) | 87.1 (79.6..99.5) |
-| Sierpinski 5 | 54.0 (45.4..66.4) | 46.2 (36.3..59.4) |
-| gallery column | 129.5 (112.8..152.4) | 81.2 (59.8..122.9) |
-| drilled block | 126.8 (91.4..137.9) | 93.5 (74.3..100.5) |
-| gyroid ball | 53.8 (36.4..76.5) | 35.2 (26.3..41.4) |
-| ribbon | 31.7 (21.6..36.3) | 29.4 (24.5..34.4) |
-| assembly | 110.9 (86.9..136.5) | 67.4 (40.8..82.6) |
+| plate and boss | 49.0 (48.9..51.9) | 41.6 (39.6..49.8) |
+| Menger 3 | 127.8 (102.2..141.7) | 101.1 (89.6..118.8) |
+| Sierpinski 5 | 65.7 (54.2..69.7) | 56.2 (47.0..85.5) |
+| gallery column | 162.5 (127.7..169.0) | 108.3 (102.4..160.7) |
+| drilled block | 145.9 (120.9..200.1) | 120.8 (105.0..132.3) |
+| gyroid ball | 58.4 (54.2..61.5) | 33.1 (32.2..46.1) |
+| ribbon | 37.6 (33.3..40.3) | 35.6 (31.9..48.9) |
+| assembly | 135.4 (128.0..161.5) | 75.2 (72.8..99.8) |
 
-The ranges overlap for most of them.
+Every median falls, but only the gyroid ball's and the assembly's ranges are clear of each other.
 
 ## Not done
 
