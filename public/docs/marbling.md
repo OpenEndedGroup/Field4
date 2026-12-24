@@ -5,7 +5,7 @@ them, and lay a sheet on top to lift the pattern off. Each of those moves is an 
 where every point of the surface goes. Here they act on FLines, so the sheet below is a list of
 closed curves. You can print it at any size, plot it, or go back and change the third stroke.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/marbling/shawl.png" alt="A sheet of marbled paper in magenta, orange, ochre, cream and dark green: thousands of fine scalloped arches in rows, the rows themselves bent into great S-shaped sweeps" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" embed=true name="marbling-shawl"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/marbling/shawl.png" alt="A sheet of marbled paper in magenta, orange, ochre, cream and dark green: thousands of fine scalloped arches in rows, the rows themselves bent into great S-shaped sweeps" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" scale="1.2" embed=true name="marbling-shawl"}
 import afield.geometry.marbling.*
 
 val green = hexColor("#12372f")
@@ -59,8 +59,8 @@ showPlaneGrid(
     "a comb" to after(Comb(shift = vec(0, 60), spacing = 34.0)),
     "a swirl" to after(Swirl(vec(85, 120), angle = 4.0, radius = 45.0)),
     columns = 4,
-    cellWidth = 230,
-    cellHeight = 230,
+    cellWidth = 215,
+    cellHeight = 215,
     padding = 0.0,
     window = sheet,
 )
@@ -97,8 +97,8 @@ showPlaneGrid(
     "and back, between" to after(182),
     "a finer comb, down" to after(183),
     columns = 3,
-    cellWidth = 290,
-    cellHeight = 290,
+    cellWidth = 280,
+    cellHeight = 280,
     padding = 0.0,
     window = bath.sheet,
 )
@@ -123,8 +123,8 @@ val bath = marbling(640, 440, paper = hexColor("#f3f1ea")) {
     // the first colour down is squeezed into veins by everything after it
     sprinkle(100, radius = 20, colors = [hexColor("#15151c")], seed = 1)
     sprinkle(140, radius = 27, colors = [hexColor("#8f3b30")], seed = 2)
-    sprinkle(280, radius = 9, colors = [hexColor("#1f86c4")], variety = 0.7, seed = 3)
-    sprinkle(320, radius = 8, colors = [hexColor("#f2d21b")], variety = 0.7, seed = 4)
+    sprinkle(360, radius = 7.5, colors = [hexColor("#1f86c4")], variety = 0.6, seed = 3)
+    sprinkle(420, radius = 6.5, colors = [hexColor("#f2d21b")], variety = 0.6, seed = 4)
 }
 showPlane(bath.lines(), window = bath.sheet, width = 640, height = 440, padding = 0.0)
 ```
@@ -136,7 +136,7 @@ Raise `variety` for a wider mix of drop sizes, or change a `seed` for a differen
 For a bouquet, start with nonpareil and draw one more comb up through it, with two rows of wide-set
 tines that weave from side to side in opposite directions. Give `comb` a `sway` to make its tines weave:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/marbling/bouquet.png" alt="Bouquet marbling: rows of fan-shaped sprays in red, gold, cream, blue and teal, each fan rising from a narrow stem between two curving currents" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" embed=true name="marbling-bouquet"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/marbling/bouquet.png" alt="Bouquet marbling: rows of fan-shaped sprays in red, gold, cream, blue and teal, each fan rising from a narrow stem between two curving currents" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" scale="1.2" embed=true name="marbling-bouquet"}
 import afield.geometry.marbling.*
 
 val bath = marbling(640, 440, paper = hexColor("#f4ead2")) {
@@ -187,7 +187,8 @@ showPlane(bath.lines(), window = bath.sheet, width = 640, height = 440, padding 
 `lines(..., onDrag = ...)` tells the box where the pointer is, so a bath can be a toy. Press on the
 sheet to put down a drop, and pull outwards to make it bigger. Then pick another tool: pull a comb
 the way you want the ink to go, wind up a swirl by pulling sideways, or draw a stick through freehand.
-Each stroke shows as you make it and joins the list when you let go:
+Each stroke shows as you make it and joins the list when you let go. For a bigger sheet, drag the bottom
+right corner of its panel:
 
 ```diffstatic {data-lang=kotlin}
 import afield.geometry.marbling.*
@@ -238,25 +239,29 @@ fun touch(e: LinesDragEvent) {
     } else draw(step)
 }
 
-draw()
-
 controlGroup("tools") {
-    keys("drop", "comb", "swirl", "stick") { key, down -> if (down) tool = ["drop", "comb", "swirl", "stick"][key] }
-    keys("navy", "red", "gold", "teal") { key, down -> if (down) ink = key }
-    keys("undo") { _, down ->
-        if (down) {
-            bath.steps.removeLastOrNull()
-            draw()
+    keys("drop", "comb", "swirl", "stick", "undo") { key, down ->
+        when {
+            !down -> {}
+            key < 4 -> tool = ["drop", "comb", "swirl", "stick"][key]
+            else -> {
+                bath.steps.removeLastOrNull()
+                draw()
+            }
         }
     }
+    keys("navy", "red", "gold", "teal") { key, down -> if (down) ink = key }
 }
+draw()
+displayOpen("tools")
+displayOpen("bath")
 ```
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="marbling_by_hand" video="assets/marbling/by_hand.mp4" fps="15" transcript="../../dev_docs/agents/transcripts/docs_capture/marbling_by_hand.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="marbling-by-hand" alt="A marbled sheet above two rows of buttons. A red drop grows under the pointer and pushes its neighbours aside; a comb is pulled down through the whole sheet and drags every colour into peaks; a swirl winds up; a stick is drawn through in a curve"}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="marbling_by_hand" video="assets/marbling/by_hand.mp4" fps="15" transcript="../../dev_docs/agents/transcripts/docs_capture/marbling_by_hand.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="marbling-by-hand" alt="A marbled sheet below two rows of buttons. A red drop grows under the pointer and pushes its neighbours aside; a comb is pulled down through the whole sheet and drags every colour into peaks; a swirl winds up; a stick is drawn through in a curve"}
 // The page position of a point on the sheet, in the bath's own coordinates.
 fun at(x: Double, y: Double): Pair<Double, Double> {
     val r = ui.eval(
-        "const p = [...document.querySelectorAll('.afield-lines-output svg path')].filter(p => p.getBoundingClientRect().width > 0)[0]; const r = p.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(',')",
+        "const r = document.querySelector('.nested-svg-stage path').getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(',')",
     ).toString().trim('"').split(',').map { it.toDouble() }
     return r[0] + r[2] * x / 560 to r[1] + r[3] * y / 400
 }
@@ -290,7 +295,15 @@ fun drag(points: List<Pair<Double, Double>>, ms: Long = 45) {
 
 fun line(x0: Double, y0: Double, x1: Double, y1: Double, n: Int) = (0..n).map { x0 + (x1 - x0) * it / n to y0 + (y1 - y0) * it / n }
 
-ui.pause(700)
+// Give the sheet some room first, by dragging the corner of its panel.
+val corner = ui.eval(
+    "const r = document.querySelector('.nested-svg-stage').closest('.disclosure-content').getBoundingClientRect(); return [r.right, r.bottom, r.left, r.top].join(',')",
+).toString().trim('"').split(',').map { it.toDouble() }
+ui.moveMouse(corner[0] - 5, corner[1] - 5, 5)
+ui.mouseDown()
+ui.moveMouse(corner[2] + 610, corner[3] + 440, 12)
+ui.mouseUp()
+ui.pause(900)
 key("red")
 drag(line(180.0, 170.0, 235.0, 170.0, 24))
 key("gold")
@@ -338,7 +351,7 @@ showPlane(bath.lines(), window = bath.sheet, width = 720, height = 360, padding 
 The maps all run backwards, so you can start with a photograph instead of a blank sheet. `raster`
 carries each pixel back through the strokes to find where it came from:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/marbling/photo.png" alt="Two pictures side by side: the head of Vermeer’s Girl with a Pearl Earring, and the same painting combed downwards so her eyes, mouth and collar ripple into points, with the back of her blue turban wound into a spiral" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" embed=true name="marbling-photo"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/marbling/photo.png" alt="Two pictures side by side: the head of Vermeer’s Girl with a Pearl Earring, and the same painting combed downwards so her eyes, mouth and collar ripple into points, with the back of her blue turban wound into a spiral" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" scale="2" embed=true name="marbling-photo"}
 import afield.geometry.marbling.*
 import afield.media.image.*
 
@@ -373,7 +386,7 @@ val bath = marbling(300, 300, paper = hexColor("#f4ead2")) {
 fun near(size: Double) = Rect(158.0 - size / 2, 152.0 - size / 2, size, size)
 val views = [300.0, 30.0, 3.0]
 val panels = views.map { size -> "${(300 / size).i}×" to bath.lines(tolerance = size / 4000, within = near(size)).map { it * (300 / size) + vec(-near(size).x, -near(size).y) * (300 / size) } }
-showPlaneGrid(*panels.toTypedArray(), columns = 3, cellWidth = 290, cellHeight = 290, padding = 0.0)
+showPlaneGrid(*panels.toTypedArray(), columns = 3, cellWidth = 280, cellHeight = 280, padding = 0.0)
 ```
 
 ## For a pen plotter

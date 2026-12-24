@@ -62,8 +62,8 @@ operations:
             "a comb" to after(Comb(shift = vec(0, 60), spacing = 34.0)),
             "a swirl" to after(Swirl(vec(85, 120), angle = 4.0, radius = 45.0)),
             columns = 4,
-            cellWidth = 230,
-            cellHeight = 230,
+            cellWidth = 215,
+            cellHeight = 215,
             padding = 0.0,
             window = sheet,
         )
@@ -96,8 +96,8 @@ operations:
             "and back, between" to after(182),
             "a finer comb, down" to after(183),
             columns = 3,
-            cellWidth = 290,
-            cellHeight = 290,
+            cellWidth = 280,
+            cellHeight = 280,
             padding = 0.0,
             window = bath.sheet,
         )
@@ -117,8 +117,8 @@ operations:
             // the first colour down is squeezed into veins by everything after it
             sprinkle(100, radius = 20, colors = [hexColor("#15151c")], seed = 1)
             sprinkle(140, radius = 27, colors = [hexColor("#8f3b30")], seed = 2)
-            sprinkle(280, radius = 9, colors = [hexColor("#1f86c4")], variety = 0.7, seed = 3)
-            sprinkle(320, radius = 8, colors = [hexColor("#f2d21b")], variety = 0.7, seed = 4)
+            sprinkle(360, radius = 7.5, colors = [hexColor("#1f86c4")], variety = 0.6, seed = 3)
+            sprinkle(420, radius = 6.5, colors = [hexColor("#f2d21b")], variety = 0.6, seed = 4)
         }
         showPlane(bath.lines(), window = bath.sheet, width = 640, height = 440, padding = 0.0)
 - create:
@@ -230,18 +230,22 @@ operations:
             } else draw(step)
         }
 
-        draw()
-
         controlGroup("tools") {
-            keys("drop", "comb", "swirl", "stick") { key, down -> if (down) tool = ["drop", "comb", "swirl", "stick"][key] }
-            keys("navy", "red", "gold", "teal") { key, down -> if (down) ink = key }
-            keys("undo") { _, down ->
-                if (down) {
-                    bath.steps.removeLastOrNull()
-                    draw()
+            keys("drop", "comb", "swirl", "stick", "undo") { key, down ->
+                when {
+                    !down -> {}
+                    key < 4 -> tool = ["drop", "comb", "swirl", "stick"][key]
+                    else -> {
+                        bath.steps.removeLastOrNull()
+                        draw()
+                    }
                 }
             }
+            keys("navy", "red", "gold", "teal") { key, down -> if (down) ink = key }
         }
+        draw()
+        displayOpen("tools")
+        displayOpen("bath")
 - create:
     box: 6df4ae4c-e87c-5f34-9c3d-664d77b10810
     name: a word as ink
@@ -311,7 +315,7 @@ operations:
         fun near(size: Double) = Rect(158.0 - size / 2, 152.0 - size / 2, size, size)
         val views = [300.0, 30.0, 3.0]
         val panels = views.map { size -> "${(300 / size).i}×" to bath.lines(tolerance = size / 4000, within = near(size)).map { it * (300 / size) + vec(-near(size).x, -near(size).y) * (300 / size) } }
-        showPlaneGrid(*panels.toTypedArray(), columns = 3, cellWidth = 290, cellHeight = 290, padding = 0.0)
+        showPlaneGrid(*panels.toTypedArray(), columns = 3, cellWidth = 280, cellHeight = 280, padding = 0.0)
 - create:
     box: 54d55dd3-1c51-5f94-8bfc-1a1eb716d7d5
     name: for a plotter

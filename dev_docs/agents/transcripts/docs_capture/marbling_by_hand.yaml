@@ -59,18 +59,22 @@ operations:
             } else draw(step)
         }
 
-        draw()
-
         controlGroup("tools") {
-            keys("drop", "comb", "swirl", "stick") { key, down -> if (down) tool = ["drop", "comb", "swirl", "stick"][key] }
-            keys("navy", "red", "gold", "teal") { key, down -> if (down) ink = key }
-            keys("undo") { _, down ->
-                if (down) {
-                    bath.steps.removeLastOrNull()
-                    draw()
+            keys("drop", "comb", "swirl", "stick", "undo") { key, down ->
+                when {
+                    !down -> {}
+                    key < 4 -> tool = ["drop", "comb", "swirl", "stick"][key]
+                    else -> {
+                        bath.steps.removeLastOrNull()
+                        draw()
+                    }
                 }
             }
+            keys("navy", "red", "gold", "teal") { key, down -> if (down) ink = key }
         }
+        draw()
+        displayOpen("tools")
+        displayOpen("bath")
 - execute:
     box: marbling_by_hand
     property: code
