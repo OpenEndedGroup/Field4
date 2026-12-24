@@ -25,7 +25,7 @@ imports a copy you can run and edit. To give the talk, run its `deck` box in Fie
 ![The slide “A loop”: its prose and four lines of Mojo on the left, and on the right a jagged cyan line falling to 1.](assets/explainer_mojo/slides/loop.png)
 </figure>
 
-Halve an even number. Triple an odd one and add one. Every number anyone has tried ends at 1, and
+Halve an even number. Triple an odd one and add one. Every positive starting number anyone has tried reaches 1, and
 nobody has proved that they all do: that is the **Collatz conjecture**.
 
 The box tries every start up to a limit and draws the longest journey it finds. `collatz` says what
@@ -77,8 +77,8 @@ tries up to a hundred thousand numbers without calling the compiler.
 ![The slide “A type of your own”: a struct with two floats on the left, and on the right the Mandelbrot set drawn in characters.](assets/explainer_mojo/slides/struct.png)
 </figure>
 
-A **struct** is a few values with their own arithmetic. This one is a complex number: two floats,
-with `__add__` and `__mul__` to say what + and × mean for them. The Mandelbrot set's rule can then be
+A **struct** groups values into a type of your own. This one is a complex number: two floats,
+with `__add__` and `__mul__` to say what + and × mean for it. The Mandelbrot set's rule can then be
 written as it is in a book, `z = z * z + c`.
 
 `@fieldwise_init` writes the constructor, and `ImplicitlyCopyable` says that a `Complex` may be

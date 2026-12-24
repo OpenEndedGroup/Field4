@@ -1007,8 +1007,8 @@ happens in the x/y plane.
 
 [`bridge.attach(particle, body)`](reference/simulation.md#simdverletdyn4jbridge-kt--simdverletdyn4jbridge--attach)
 ties a particle to a rigid body, as [`attachTo`](#tying-a-rope-to-things) ties it to another particle.
-The knot is where the particle is, or at a point on the body that you give as `at`. It returns a knot
-that can tell you its `tension` and that you can `untie()`.
+The knot is where the particle is, or at a point on the body that you give as `at`. `attach` returns
+the knot, so you can read its `tension` or `untie()` it.
 
 This plank hangs from two ropes. Every two seconds a heavier crate is set down on it, and the caption
 compares what the two knots carry with the weight of everything hung from them. `addTearing` makes the ropes
