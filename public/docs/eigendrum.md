@@ -27,6 +27,9 @@ bringing its overtones close to a harmonic series. Then we'll try
 Those examples have a starting point of their own: **harmonic drum**.
 [Browse it ↗](offline.html?file=assets/agent_transcripts/harmonic_drum/metadata.edn)
 
+To play first and read later, open **drum morph**: drag on a pad and the drum bends while it rings.
+[Browse it ↗](offline.html?file=assets/agent_transcripts/drum_morph/metadata.edn)
+
 ## Sixteen modes of a square
 
 A unit square is the drum whose answer we know: λ = π²(m² + n²), so 19.74, then 49.35 twice, then
@@ -257,28 +260,37 @@ drum
 ## A drum that changes shape
 
 `retune(newModes)` swaps the drum's shape while it rings: the oscillators keep their energy and
-change pitch. With `morph = shapes`, the voice glides through a list of shapes and back, every
-`morphPeriod` seconds, interpolating each mode's frequency on the audio thread. Here nine drums run
-from a circle to the five-lobed flower. The table shows the overtones closing in on the
+change pitch. To bend a drum smoothly, describe a whole family of shapes. `DrumFamily` takes a
+function from one or two numbers to an outline, solves a set of samples, and then finds any drum in
+between in about a millisecond.
+
+Here the family runs from a circle to the five-lobed flower. `path` gives a list of drums along the
+way, and with `morph = shapes` the voice glides through them and back every `morphPeriod` seconds.
+The picture shows one mode on nine of the drums, and the table shows the overtones closing in on the
 fundamental as the lobes deepen, so the strikes sound lower and more clustered at the flower end.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/eigendrum/morph.png" embed=true alt="Nine drum shapes in a row, from a circle to a deep five-lobed flower, each glowing orange with its first mode; below, a table of frequency ratios for modes one to six, the second falling from 1.593 to 1.499 and the fourth from 2.135 to 1.716"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/eigendrum/morph.png" embed=true alt="Nine drums in a row, from a circle to a deep five-lobed flower, each with the same mode: an orange centre and a blue ring that gathers into the five lobes; below, a table of frequency ratios for eight modes, all falling as the lobes deepen, the second from 1.593 to 1.499 and the sixth from 2.295 to 1.813"}
 import afield.audio.modal.*
 
-// Nine drums from a circle to a five-lobed flower. The voice glides through them and back
-// every 4 s, striking itself as it goes, so every mode's pitch bends with the outline.
-val shapes = (0..8).map { i -> polarDrumMesh(0.07) { t -> 1 + 0.05 * i * cos(5 * t) }.modes(12) }
-val outlines = shapes.flatMapIndexed { i, m ->
-    m.modeMesh(0).map { it.copy().apply { transform { v -> v.add(i * 2.8f, 0f, 0f) } } }
+// Drums from a circle to a five-lobed flower. The voice glides through them and back every
+// 4 s, striking itself as it goes, so every mode's pitch bends with the outline.
+val family = DrumFamily(0.0..0.4, h = 0.07) { a, _ -> PolarShape.of(0.0, 0.0, 0.0, a) }
+val shapes = family.path(0.0, 0.4, steps = 33)
+
+// Nine of them, coloured by the sixth mode: the same vibration on every drum.
+val nine = shapes.indices.filter { it % 4 == 0 }.map { shapes[it] }
+val pictures = nine.flatMapIndexed { i, drum ->
+    drum.modes.modeMesh(5).map { it.copy().apply { transform { v -> v.add(i * 2.8f, 0f, 0f) } } }
 }
-lines(outlines, w = 620.0, h = 100.0, fitToSize = true)
-// One row per shape; each mode's column is heated on its own, so you can watch every
+lines(pictures, w = 620.0, h = 100.0, fitToSize = true)
+
+// One row per drum and one column per mode, each heated on its own, so you can watch every
 // overtone fall as the lobes deepen. Mode 1 is the reference and stays plain.
-val modeNames = ["f₁", "f₂", "f₃", "f₄", "f₅", "f₆"]
+val modeNames = ["f₁", "f₂", "f₃", "f₄", "f₅", "f₆", "f₇", "f₈"]
 val ratios = table(
-    "a" to shapes.indices.map { 0.05 * it },
-    *modeNames.mapIndexed { k, name -> name to shapes.map { it.ratios()[k] } }.toTypedArray(),
-).apply { title = "f / f₁ of modes 1–6" }
+    "a" to nine.map { it.u },
+    *modeNames.mapIndexed { k, name -> name to nine.map { it.ratios()[k] / it.ratios()[0] } }.toTypedArray(),
+).apply { title = "f / f₁ of modes 1–8" }
     .format("a") { (it as Double).f2 }
 modeNames.forEach { name -> ratios.format(name) { (it as Double).f3 } }
 ratios.heat(*modeNames.drop(1).toTypedArray())
@@ -286,8 +298,310 @@ display("ratios", ratios)
 ModalDrum(shapes[0], fundamental = 110.0, every = 0.6, autoX = 0.3, autoY = 0.1, morph = shapes, morphPeriod = 4.0)
 ```
 
-The interpolation follows modes by their rank, so where two modes cross in pitch partway through
-the morph, they swap roles rather than crossing.
+### Modes that cross
+
+Each column of that table follows one vibration, and in this family the eight stay in order, apart
+from pairs that share a pitch. In most families they do not. Some modes fall faster than others, so
+one can start above its neighbour and end below it. Sorting by pitch would lose track: the sixth-
+lowest mode before a crossing and the sixth-lowest after it are different vibrations.
+
+This example walks across a family of ovals with three soft corners. The orange and blue lines are
+two modes crossing, and the drums underneath show those same two modes at five places along the walk.
+The white rings are full solves of drums that lie between the samples.
+
+```diffstatic_runner {data-lang=kotlin trim=true screenshot="assets/eigendrum/crossing.png" embed=true alt="Eight lines of pitch against shape with white rings sitting on them. A thick orange line rises through a thick blue one near the left. Below, two rows of five drums from a wide bean to a long oval: the upper row keeps a level nodal line through the middle, the lower row never has one"}
+import afield.audio.modal.*
+
+// Cross the ovals with the corners held at v = 0.12. Mode k of each drum is mode k of the one before.
+val family = DrumFamily(-0.3..0.3, -0.3..0.3, uSamples = 13, vSamples = 13) { u, v -> PolarShape.of(u, v) }
+val path = family.path(-0.3, 0.3, v0 = 0.12, steps = 121)
+fun across(u: Double) = 1667 * u + 500
+fun up(pitch: Double) = -300 * ln(pitch) / ln(2.0)
+
+// Eight modes in grey, with the sixth in orange and the seventh in blue.
+val orange = vec(1.0, 0.65, 0.25, 1.0)
+val blue = vec(0.4, 0.7, 1.0, 1.0)
+val out = ArrayList<FLine>()
+for (k in 0 until 8) {
+    out +=
+        fline {
+            path.forEachIndexed { i, p ->
+                if (i == 0) moveTo(across(p.u), up(p.ratios()[k])) else lineTo(across(p.u), up(p.ratios()[k]))
+            }
+        }
+            .apply {
+                color = if (k == 5) orange else if (k == 6) blue else vec(0.55, 0.55, 0.55, 1.0)
+                thickness = if (k == 5 || k == 6) 3.0 else 1.5
+            }
+}
+
+// White rings are full solves of drums that lie between the family's samples.
+for (i in 0 until 12) {
+    val u = -0.275 + 0.05 * i
+    family.exact(u, 0.12).lambda.take(8).forEach { l ->
+        out +=
+            fline { circle(across(u), up(sqrt(l / family.referenceLambda)), 4.0) }.apply { color = vec(1, 1, 1, 0.9) }
+    }
+}
+
+// The two modes on five of those drums: the picture stays with the line.
+for ((row, k) in [5, 6].withIndex()) for (i in 0..4) {
+    val p = path[i * 30]
+    fun FLine.place() = copy().apply { transform { v -> v.mul(75f).add(i * 250f, 130f + row * 225f, 0f) } }
+    out += p.modes.modeMesh(k, 12).map { it.place() }
+    out +=
+        p.modes.nodalLines(k).place().apply {
+            color = if (k == 5) orange else blue
+            thickness = 2.0
+        }
+}
+lines(out, w = 600.0, h = 520.0, fitToSize = true)
+```
+
+You can hear the difference. Below, the orange mode rings alone while the drum bends from the left
+edge of the plot to the middle. Followed by its place in the pitch order, it climbs, then turns
+back down at the crossing as it takes over the other mode's pitch:
+
+```diffstatic_runner {data-lang=kotlin audio="assets/eigendrum/crossing-rank.wav" audio-spec="crossing-rank" audio-renderer="afield.audio.modal.EigendrumDocs" embed=true hidden=true name="eigendrum-crossing-rank"}
+// offline-rendered by EigendrumDocs.renderWav("crossing-rank", ...): the sixth-lowest mode, whichever that is
+```
+
+Followed as a vibration, it keeps climbing:
+
+```diffstatic_runner {data-lang=kotlin audio="assets/eigendrum/crossing-mode.wav" audio-spec="crossing-mode" audio-renderer="afield.audio.modal.EigendrumDocs" embed=true hidden=true name="eigendrum-crossing-mode"}
+// offline-rendered by EigendrumDocs.renderWav("crossing-mode", ...): one mode of a DrumFamily, followed by shape
+```
+
+`morph` matches a plain list of drums by pitch order, as in the first clip. Pass it a `DrumFamily`
+path to get the second.
+
+### Bend it while it rings
+
+A family with two parameters makes a pad. Launch this box, then drag on the square to change the
+shape and click the drum to strike it. Each curve on the pad is a line of shapes where two modes
+share a pitch, so crossing one lets two of the bars pass through each other. The drum strikes itself
+all the while. The shape wanders until you drag; **wander** sets it going again.
+
+`family.follow(pose, u, v)` finds the new drum and keeps its modes in the order of the old one.
+`drum.retune(pose)` hands it to the voice, which ramps to it over `glide` seconds.
+
+```diffstatic_runner {data-lang=kotlin video="assets/eigendrum/play.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" timeout="240" w="620" embed=true name="eigendrum-play" alt="A square pad covered in coloured curves with a white dot moving across it; below, a drum head changing shape as orange and blue patches swing on it, beside a row of coloured bars that slide sideways past one another and jump at each strike"}
+:::static
+import afield.audio.modal.*
+
+// Drums r = 1 + u cos 2θ + v cos 3θ: u squeezes the circle to an oval, v gives it three corners.
+val family = DrumFamily(-0.3..0.3, -0.3..0.3, uSamples = 13, vSamples = 13) { u, v -> PolarShape.of(u, v) }
+var pose = family.at(0.0, 0.0)
+val drum = ModalDrum(pose, fundamental = 110.0, alpha = 0.9, beta = 0.1, glide = 0.03)
+
+// Launch the box, then drag on the pad to change the shape. On each curve two modes share a pitch.
+var target = 0.0 to 0.0
+var wander = true
+val edge = polygonFLine([-0.3, -0.3, 0.3, -0.3, 0.3, 0.3, -0.3, 0.3]).apply { color = vec(0.45, 0.45, 0.45, 1.0) }
+val curves =
+    family.crossings(modes = 8).map { c ->
+        c.line.apply { color = hsl(c.rank / 7.0, 0.75, 0.62) }
+    }
+fun pad() {
+    val here = fline {
+        circle(pose.u, pose.v, 0.012)
+    }
+        .apply {
+            filled = true
+            color = vec(1, 1, 1, 1)
+        }
+    lines(
+        curves + edge + here,
+        channel = "shape",
+        w = 300.0,
+        h = 300.0,
+        fitToSize = true,
+        onDrag = { e ->
+            wander = false
+            target = e.x.coerceIn(-0.3, 0.3) to e.y.coerceIn(-0.3, 0.3)
+        },
+    )
+}
+pad()
+controlGroup("controls") {
+    button("wander", hoverText = "Let the shape move by itself again.") { down -> if (down) wander = true }
+}
+
+// Click the head to strike it there.
+fun strike(e: LinesDragEvent) {
+    if (e.phase == LinesDragEvent.Phase.START) drum.strike(e.x, e.y, 0.05)
+}
+
+val start = AnimationClock.nowSeconds()
+var last = start
+var nextStrike = start
+var nextPicture = start
+loop {
+    val t = AnimationClock.nowSeconds()
+    if (wander) {
+        target = 0.27 * sin(0.7 * (t - start)) to 0.27 * sin(1.1 * (t - start))
+    }
+    // Keep striking, whoever is moving the shape.
+    if (t >= nextStrike) {
+        drum.strike(0.35, 0.2, 0.05)
+        nextStrike = t + 0.5
+    }
+
+    // Ease toward the target, however fast the loop runs.
+    val ease = 1 - exp(-8 * (t - last))
+    last = t
+    val u = pose.u + ease * (target.first - pose.u)
+    val v = pose.v + ease * (target.second - pose.v)
+    if (abs(u - pose.u) + abs(v - pose.v) > 1e-5) {
+        pose = family.follow(pose, u, v)
+        drum.retune(pose)
+    }
+
+    // The head as it moves, slowed 150 times, and a bar per mode: across is pitch, up is loudness.
+    val now = drum.ringing
+    if (t >= nextPicture && now != null) {
+        nextPicture = t + 0.04
+        pad()
+        val modes = (now.modes as DrumPose).modes
+        val pitch = now.modes.ratios()
+        val swing = pitch.mapIndexed { k, f -> now.levels[k] * sin(2 * PI * 110 * f * now.frame / 48000 / 150) }
+        val height = DoubleArray(modes.mesh.nodeCount) { n -> swing.indices.sumOf { swing[it] * modes.shapes[it][n] } }
+        val bars =
+            pitch.indices.map { k ->
+                fline {
+                    moveTo(1.6 + 0.9 * (pitch[k] - 1), 1.3)
+                    lineTo(1.6 + 0.9 * (pitch[k] - 1), 1.29 - 1.6 * now.levels[k].coerceAtMost(1.5))
+                }
+                    .apply {
+                        color = hsl(k / 20.0, 0.75, 0.62)
+                        thickness = 4.0
+                    }
+            }
+        val head = modes.mesh.displacementMesh(height, levels = 10, peak = 1.5)
+        lines(
+            head + bars,
+            channel = "drum",
+            w = 560.0,
+            h = 300.0,
+            framing = LinesFraming.Fixed(-1.6, -1.6, 6.0, 3.2),
+            onDrag = ::strike,
+        )
+    }
+} + audio(drum, gain = 1f)
+```
+
+Eight strikes while the shape wanders round the pad:
+
+```diffstatic_runner {data-lang=kotlin audio="assets/eigendrum/morph-play.wav" audio-spec="morph-play" audio-renderer="afield.audio.modal.EigendrumDocs" embed=true hidden=true name="eigendrum-morph-play"}
+// offline-rendered by EigendrumDocs.renderWav("morph-play", ...): a two-parameter family struck as it moves
+```
+
+### Slowly or quickly past a near miss
+
+Not every pair of modes can cross. These shapes are all symmetric top to bottom, so each mode is
+either the same above and below or opposite. One of each kind can cross. Two of the same kind come
+close, trade shapes, and move apart again.
+
+What a ringing mode does there depends on how fast you go. This box rings one mode and bends the
+drum past a near miss twice. Taken in two seconds, the sound stays on its own pitch curve. In a
+fiftieth of a second the head has no time to change its motion, and most of the sound jumps to
+the other curve.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/eigendrum/near-miss.png" embed=true alt="Two audio players above two pictures of pitch against time. On the left an orange and a blue line approach and part, and the orange one stays thick throughout. On the right the drum changes all at once, and the thick line continues in blue at the higher pitch, leaving a thin orange one below"}
+import afield.audio.engine.WavFloatArrayWriter
+import afield.audio.modal.*
+
+// Two modes of the same symmetry come within a third of a semitone and part again.
+val family = DrumFamily(-0.3..0.3, -0.3..0.3, uSamples = 13, vSamples = 13) { u, v -> PolarShape.of(u, v) }
+
+/*
+Ring the lower of the two alone, bend the drum past the place in `sweep` seconds, and let it ring on.
+The pickup sits where both modes move about equally. Across is time and up is pitch. Each line is a
+mode, thick when it holds the energy.
+*/
+val out = ArrayList<FLine>()
+for ((panel, sweep) in [2.0, 0.02].withIndex()) {
+    var pose = family.at(0.15, 0.2)
+    val drum = ModalDrum(pose, fundamental = 220.0, alpha = 0.4, beta = 0.02, pickupX = -0.65, pickupY = 0.0)
+    drum.ring(5)
+    var next = 0.0
+    var energy = [0.0]
+    val sound =
+        drum.record(3.5) { seconds ->
+            val u = 0.15 + 0.13 * ((seconds - 0.5) / sweep).coerceIn(0.0, 1.0)
+            pose = family.follow(pose, u, 0.2)
+            drum.retune(pose)
+
+            val now = drum.ringing
+            if (now != null && seconds >= next) {
+                next += 0.02
+                val order = (now.modes as DrumPose).byPitch()
+                energy = order.map { now.levels[it] * now.levels[it] }
+                for (rank in 5..6) {
+                    val share = energy[rank] / energy.sum()
+                    val x = panel * 620 + 160 * seconds
+                    val y = -4500 * ln(now.modes.ratios()[order[rank]] / 2.4) / ln(2.0)
+                    out +=
+                        fline {
+                            moveTo(x, y)
+                            lineTo(x + 3.2, y)
+                        }
+                            .apply {
+                                color = if (rank == 5) vec(1.0, 0.65, 0.25, 1.0) else vec(0.4, 0.7, 1.0, 1.0)
+                                thickness = 1 + 11 * share
+                            }
+                }
+            }
+        }
+    display("in $sweep s", WavFloatArrayWriter.encodeMono16(sound, 44100))
+    println(
+        "in $sweep s: ${(100 * energy[5] / energy.sum()).f1}% in the lower mode, ${(100 * energy[6] / energy.sum()).f1}% in the upper",
+    )
+}
+lines(out, w = 600.0, h = 280.0, fitToSize = true)
+```
+
+```diffstatic_runner {data-lang=kotlin audio="assets/eigendrum/near-miss-slow.wav" audio-spec="near-miss-slow" audio-renderer="afield.audio.modal.EigendrumDocs" embed=true hidden=true name="eigendrum-near-miss-slow"}
+// offline-rendered by EigendrumDocs.renderWav("near-miss-slow", ...): past the near miss in 2 s
+```
+
+```diffstatic_runner {data-lang=kotlin audio="assets/eigendrum/near-miss-fast.wav" audio-spec="near-miss-fast" audio-renderer="afield.audio.modal.EigendrumDocs" embed=true hidden=true name="eigendrum-near-miss-fast"}
+// offline-rendered by EigendrumDocs.renderWav("near-miss-fast", ...): past the near miss in 0.02 s
+```
+
+Quick gestures on the pad and slow ones therefore leave different notes ringing.
+
+### From one drawing to another
+
+The ends of a family can be drawn. This box takes your last two strokes from the drawing layer, fits
+each as in [A drum that plays a chord](#a-drum-that-plays-a-chord), and morphs between them. With
+fewer than two strokes it uses a heart and a four-cornered star. The picture follows the fifth mode from
+one end to the other.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/eigendrum/drawn-morph.png" embed=true alt="Seven drums morphing from a rounded heart to a four-cornered star, each coloured by its fifth mode, whose two nodal lines join into a ring round an orange centre"}
+import afield.audio.modal.*
+
+// Draw two closed shapes on the drawing layer (Alt+D, freedraw), then run this box: the drum morphs
+// from one to the other and back. With fewer than two it uses a heart and a four-cornered star.
+val drawn = notation.strokes.takeLast(2).map { PolarShape.fromLine(it.toFLine(), 8) }
+val (from, to) =
+    if (drawn.size == 2) drawn else [PolarShape.fromPolygon(EigendrumDocs.heart, 8), PolarShape.of(0.0, 0.0, 0.3)]
+val family = DrumFamily(0.0..1.0, uSamples = 17) { t, _ -> from.blend(to, t) }
+val path = family.path(0.0, 1.0, steps = 65)
+
+// Seven drums on the way, and one mode followed from end to end.
+val out = ArrayList<FLine>()
+for (i in 0..6) {
+    val drum = path[i * 64 / 6].modes
+    fun FLine.place() = copy().apply { transform { v -> v.add(i * 2.8f, 0f, 0f) } }
+    out += drum.modeMesh(4, 12).map { it.place() }
+    out += drum.nodalLines(4).place().apply { color = vec(1, 1, 1, 1) }
+}
+lines(out, w = 640.0, h = 110.0, fitToSize = true)
+ModalDrum(path[0], fundamental = 130.0, every = 0.6, autoX = 0.3, autoY = 0.2, morph = path, morphPeriod = 4.0)
+```
+
+An outline has to be star-shaped, meaning every point of it is visible from the middle.
 
 ## Raman's harmonic drum
 
@@ -653,6 +967,38 @@ A thousand-node drum solves in well under a second.
 
 `render` gives mode i the frequency f₀√(λᵢ/λ₁) and decay rate α + β(fᵢ/f₀)², so the high modes die
 first, as on a real membrane. Change `alpha` and `beta` for a drier or more ringing head.
+
+### Between the solved shapes
+
+`DrumFamily` stretches one disk mesh to every outline, so a node on one drum has a counterpart on all
+the others. Single modes make poor samples to interpolate, because they swap and mix as they cross. The
+space spanned by the lowest twenty or so changes smoothly, crossings included. So each sample's
+modes are rotated, as a set, to line up with its neighbours' (an orthogonal Procrustes fit,
+weighted by mass). The rotated sets can then be interpolated between samples.
+
+For a new outline, the family assembles that drum's own K and M, projects them onto the interpolated
+set and solves the small problem that is left, twenty rows instead of several hundred.
+
+`count` is how many modes you want and `guard` how many extra to carry. Interpolation is worst where
+a mode enters or leaves the top of the set, and the guards keep that away from the modes you
+asked for. For the ovals above, these are the worst errors in pitch among the lowest twelve modes of a
+hundred random shapes, against full solves on the same mesh:
+
+| samples | no guards | 4 guards | 8 guards |
+| --- | --- | --- | --- |
+| 9 × 9 | 148 cents | 29 cents | 6 cents |
+| 13 × 13 | 92 cents | 1 cent | 3 cents |
+
+Such misses are rare: at 13 × 13, 95% of the pitches are within a third of a cent with any of the three.
+
+When the shape changes, `ModalDrum` works out how much of each old mode is in each new one and moves
+the ringing oscillators across in those proportions, so the head's motion carries on unbroken. It is
+heard at one point of the skin, `pickupX`, `pickupY`.
+
+Interpolating the space instead of the modes is the idea of Vishnu Nittoor, Otman Benchekroun, Yue
+Chang, Ty Trusty and Eitan Grinspun, "Spectral Frame Fields over Shape Spaces",
+[arXiv:2612.26610](https://arxiv.org/abs/2612.26610) (2026). They train a neural network to give the
+set for any shape; a grid of samples is enough for two parameters.
 
 The same synthesis runs on any network of masses and springs.
 [Striking the tiling](debruijn_tilings.md#striking-the-tiling) builds one from a Penrose tiling's

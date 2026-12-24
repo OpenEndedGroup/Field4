@@ -54,7 +54,8 @@ captures are recorded in the 2026-11-08 section below.
   AtomicReference; the audio thread drains them at block start — no Runloop code touches DSP state.
   Strike amplitudes are divided by 2πr² so aᵢ ≈ φᵢ(x, y).
 - `morph = shapes`: the audio thread interpolates frequency ratios by mode rank (triangle wave,
-  per block). Rank-following means crossings swap roles.
+  per block). A plain list is followed by rank, so crossings swap roles; `DrumFamily.path` gives a list
+  in which mode k is one vibration throughout (2026-12-23, below).
 - Verified in the real engine: launching ed_live, `ModalDrum.latest.framesRendered` rose
   29,696 → 177,152 over ~3 s (≈48 kHz) with block peaks ≈0.1; ed_morph peaks 0.19–0.49.
   Unit test renders blocks via SynthContext: silent until struck, peak 1.18 at gain 0.2 (default
@@ -148,3 +149,57 @@ Code: `HarmonicDrum.kt` (density, labels, harmonicity, sweep), `DrumDesign.kt` (
 - Hadamard shape gradient: −∫(∂φ/∂n)² V·n ds from boundary triangles, to replace the finite
   differences in `designShape` (cost now 2 × params solves per iteration).
 - Targets beyond the third note: more harmonics or a different parameterisation for 4:5:6:8.
+
+## Families of drums: modes followed through crossings (2026-12-23)
+
+Code: `DrumFamily.kt` (`DrumFamily`, `DrumPose`, `DrumCrossing`), `ModalDrum` (`carry`, `glide`, `ring`,
+`record`, `ringing`), `polarMorphed(centre)`; test `DrumFamilyTest`; page sections from "A drum that
+changes shape" to "From one drawing to another" and "Between the solved shapes"; starting point
+`dev_docs/agents/transcripts/drum_morph.yaml`. After Nittoor et al., "Spectral Frame Fields over Shape
+Spaces" (arXiv:2612.26610), without the network.
+
+### Method
+- Sample shapes on a grid, all `base.polarMorphed(shape, 0.15)`. Solve `count + guard` modes at each.
+- Overlaps between grid neighbours are Σ √(mₐm_b) φₐφ_b with lumped masses. Each basis is turned onto the
+  one before it (polar factor of the overlap), then 40 Gauss–Seidel passes turn each onto the sum of its
+  neighbours. Without the settling the gauge depends on the route across the grid and low modes pick up
+  errors of 10–40 cents at isolated shapes.
+- A query interpolates the frame with 4 (or 4 × 4) point Lagrange weights, assembles this shape's K and
+  M applied to the frame, projects, orthonormalises symmetrically (M^−1/2), and solves with `jacobiEigen`.
+- `follow` pairs modes by largest overlap in frame coordinates. Modes within 1e-3 in λ (0.9 cents) are
+  first turned in their own plane onto the previous ones, so the disk's pairs stay put.
+- The voice does not use the labels. Phasors go through the frame: a′ = Tnew Toldᵀ a, orthogonal, so the
+  energy is exact and a sweep from pitch-ordered poses sounds the same as from tracked ones (largest
+  sample difference 2e-4 of the peak). Output is read at a pickup point, since a plain sum of modes
+  depends on their signs. Pitch and pickup gains ramp in 32-sample steps.
+
+### Numbers
+Family r = 1 + u cos 2θ + v cos 3θ, |u|, |v| ≤ 0.3, h = 0.1. 100 random shapes (seed 4) × 12 modes,
+reduced pitch against a full solve on the same mesh, cents:
+
+| samples | guard | median | 95th percentile | worst |
+|---|---|---|---|---|
+| 9 × 9 | 0 | 0.011 | 0.87 | 147.5 |
+| 9 × 9 | 4 | 0.010 | 0.27 | 29.0 |
+| 9 × 9 | 8 | 0.018 | 0.60 | 5.9 |
+| 13 × 13 | 0 | 0.001 | 0.32 | 91.8 |
+| 13 × 13 | 4 | 0.001 | 0.12 | 1.2 |
+| 13 × 13 | 8 | 0.003 | 0.32 | 3.2 |
+
+- Same mesh against a freshly made h = 0.04 mesh, three shapes: within 4.4 cents.
+- Query about 0.6 ms, full solve at the same h about 29 ms (warm JVM, loaded machine).
+- Past the near miss at v = 0.2, u 0.15 → 0.28 (33 cents apart at closest): 2 s leaves 0.00002% of the
+  energy in the upper mode, 0.03 s puts 79% there.
+
+### Limits and traps
+- Radial stretching inverted triangles at the centre for r = 1 + 0.4 cos 5θ ("matrix not positive
+  definite"). `centre` fixes it; `designShape` still uses the plain stretch, so its numbers are unchanged.
+- That flower at h = 0.1 is up to 34 cents off a fine mesh, because the rim is too coarse for its lobes.
+  The page and the test use h = 0.07
+  (within 21 cents). The test first ran at 0.1 and failed its 25-cent bound; h was changed, the bound was not.
+- Labels depend on the path. In a two-parameter family two modes of one symmetry can meet at a point, and
+  going round it, or passing it in steps of a different size, can exchange their colours. The sound is
+  unaffected.
+- `crossings` needs mirror-symmetric shapes; without symmetry, crossings are isolated points.
+- Guard modes sound too, at pitches less accurate than the rest. Silencing them would click whenever a
+  mode crossed into the set.

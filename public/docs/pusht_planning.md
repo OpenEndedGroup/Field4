@@ -96,7 +96,7 @@ of its speed away within a tenth of a second, and Coulomb friction where the pus
 
 A planner copies its world tens of thousands of times per decision, so it helps that the entire
 state is eight numbers, `[x, y, θ, vx, vy, ω, px, py]`, and `copy()` is an array copy. For
-general rigid-body simulations, see [`Dyn4jScene`](physics.md).
+general rigid-body simulations, see [`Dyn4jScene`](physics.md#rigid-bodies-in-the-plane).
 
 ```diffstatic {data-lang=kotlin}
 val world = PushT.at(x = 0.4, y = 0.4, angle = 0.0, px = 0.4, py = 0.22)

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-29T22:52:20.293Z",
+  "capturedAt": "2026-12-23T21:00:23.267Z",
   "documentName": "eigendrum",
   "outputs": [
     {
@@ -160,11 +160,11 @@
     {
       "uid": "ed_morph",
       "channel": "ratios",
-      "open": false,
+      "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 300,
-      "height": 253,
+      "width": 400,
+      "height": 258,
       "path": "outputs/13.html"
     }
   ]

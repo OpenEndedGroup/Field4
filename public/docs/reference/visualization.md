@@ -2193,7 +2193,7 @@ the drawing's own (y down, so gravity is +y); dyn4j works in metres, here 100 dr
 
 `src/jvmMain/kotlin/afield/ui/notation/DrawingGravity.kt` — [read the source](source/jvmMain/afield/ui/notation/DrawingGravity/)
 
-**Used in:** [Drawing and Notation](../drawing_and_notation.md), [Paint and pencil from FLines](../paint_canvas.md)
+**Used in:** [Drawing and Notation](../drawing_and_notation.md), [Paint and pencil from FLines](../paint_canvas.md), [Physics: particles, constraints and cloth](../physics.md)
 
 ### Top-level functions { #drawinggravity-kt-functions }
 
@@ -5697,7 +5697,7 @@ callbacks; everything else goes through Skia's SVG canvas.
 
 `src/jvmMain/kotlin/afield/ui/visualization/someSkiko.kt` — [read the source](source/jvmMain/afield/ui/visualization/someSkiko/)
 
-**Used in:** [Filming a Timeline](../filming_a_timeline.md), [Physics: particles, constraints and cloth](../physics.md), [Presenting with Field](../presentation_studio.md)
+**Used in:** [Eigendrum: hear the shape of a drum](../eigendrum.md), [Filming a Timeline](../filming_a_timeline.md), [Physics: particles, constraints and cloth](../physics.md)
 
 ### Top-level functions { #someskiko-kt-functions }
 

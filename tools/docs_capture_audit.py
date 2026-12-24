@@ -592,6 +592,7 @@ class Fence:
     code: str
     language_key: str
     outputs: tuple[Path, ...]
+    options: Any  # docs_hooks.RunnerOptions
 
 
 @dataclass(frozen=True)
@@ -732,7 +733,8 @@ def iter_fences(pages: Sequence[Path]) -> Iterator[Fence]:
                 line_number=start_line,
                 options=options,
             )
-            code = hooks.wrap_runnable_code_for_language(code=code, language_key=language_key)
+            if not hooks.runs_in_language_root(options):
+                code = hooks.wrap_runnable_code_for_language(code=code, language_key=language_key)
             previous_by_language[language_key] = code
             outputs = tuple(
                 hooks.resolve_output_path(page, value)
@@ -746,6 +748,7 @@ def iter_fences(pages: Sequence[Path]) -> Iterator[Fence]:
                 code=code,
                 language_key=language_key,
                 outputs=outputs,
+                options=options,
             )
 
 
@@ -1297,6 +1300,19 @@ def run_inventory(filters: Sequence[str], *, suffixes: set[str] | None = None) -
 # ── plan mode (blast radius of the per-fence source digest) ──────────────────────────────────────
 
 
+def fence_reach(hooks: Any, fence: Fence, *, index: dict[str, tuple[str, ...]], mode: str) -> tuple[set[str], Any]:
+    """(files the fence's own digest covers, what it reaches through its transcript or source box),
+    computed the way `RunnerState` computes them."""
+    code = hooks.code_with_macro_digest(code=fence.code, options=fence.options, repo_root=REPO_ROOT, page_path=fence.page)
+    direct = set(hooks.fence_source_files(code=code, symbol_index=index, mode=mode))
+    if mode != "off":
+        direct.update(hooks.page_capture_sources(REPO_ROOT, fence.page))
+    setup = hooks.setup_source_files(
+        repo_root=REPO_ROOT, page_path=fence.page, options=fence.options, symbol_index=index, mode=mode
+    )
+    return direct, setup
+
+
 def run_plan(filters: Sequence[str], *, touched: Sequence[str], mode: str) -> int:
     """What the new per-fence digest covers, and what touching a given source file would invalidate.
 
@@ -1309,22 +1325,34 @@ def run_plan(filters: Sequence[str], *, touched: Sequence[str], mode: str) -> in
     fences = list(iter_fences(select_pages(filters)))
     per_file: dict[str, list[str]] = {}
     uncovered: list[str] = []
-    total_refs = 0
+    counts: list[int] = []
+    through_setup = 0
     for fence in fences:
-        files = hooks.fence_source_files(code=fence.code, symbol_index=index, mode=mode)
-        total_refs += len(files)
+        direct, setup = fence_reach(hooks, fence, index=index, mode=mode)
+        reached_through = set(setup.sources) - direct
+        counts.append(len(direct) + len(reached_through))
+        through_setup += bool(reached_through)
         label = f"{fence.page.relative_to(DOCS_DIR)}#{fence.block_index}"
-        if not files:
+        if not counts[-1]:
             uncovered.append(label)
-        for source in files:
+        for source in direct:
             per_file.setdefault(source, []).append(label)
-    print(f"{len(fences)} fence(s); {total_refs / max(1, len(fences)):.1f} source file(s) per fence on average\n")
+        for source in reached_through:
+            per_file.setdefault(source, []).append(f"{label} (through {setup.origin})")
+    print(
+        f"{len(fences)} fence(s); {sum(counts) / max(1, len(fences)):.1f} source file(s) per fence on average, "
+        f"{max(counts, default=0)} at most; {through_setup} fence(s) reach files only through their transcript or source box\n"
+    )
     print("source file -> fences that reach it (top 30):")
     for source, labels in sorted(per_file.items(), key=lambda item: -len(item[1]))[:30]:
         print(f"  {len(labels):>4}  {source}")
     if touched:
         print()
         for candidate in touched:
+            if not (REPO_ROOT / candidate).is_file():
+                # A mistyped path would otherwise read as "invalidates 0 fences".
+                print(f"touching {candidate}: no such file in this checkout")
+                continue
             hits = per_file.get(candidate, [])
             print(f"touching {candidate} would invalidate {len(hits)} of {len(fences)} fence(s)")
             for label in hits[:12]:

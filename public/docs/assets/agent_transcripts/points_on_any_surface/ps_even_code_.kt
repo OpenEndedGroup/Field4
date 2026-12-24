@@ -8,8 +8,8 @@ val blob = marchingCubes(field, boundsAround(vec(0.2, 0.05, 0.0), radius = 1.0),
 val drilled = Solid.cube(1.4, 1.0, 0.6, center = true) - Solid.cylinder(2.0, 0.25, segments = 64, center = true)
 val part = (drilled + Solid.sphere(0.45, segments = 64).translated(0.7, 0.1, 0.2)).toTriMesh()
 
-val evenBlob = blob.remesh(0.08)
-val evenPart = part.remesh(0.08)
+val evenBlob = blob.remesh(0.1)
+val evenPart = part.remesh(0.1)
 
 for ((name, before, after) in [Triple("blob", blob, evenBlob), Triple("part", part, evenPart)]) {
     println(
@@ -23,9 +23,9 @@ three(height = 500) {
     columns(2)
     val meshes = [
         "marched — ${blob.triangleCount} triangles" to blob,
-        "remesh(0.08) — ${evenBlob.triangleCount} triangles" to evenBlob,
+        "remesh(0.1) — ${evenBlob.triangleCount} triangles" to evenBlob,
         "Boolean — ${part.triangleCount} triangles" to part,
-        "remesh(0.08) — ${evenPart.triangleCount} triangles" to evenPart,
+        "remesh(0.1) — ${evenPart.triangleCount} triangles" to evenPart,
     ]
     for ((i, titled) in meshes.withIndex()) {
         val (title, mesh) = titled

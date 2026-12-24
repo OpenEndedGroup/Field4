@@ -46,7 +46,7 @@ lines(
 <!-- field-box id="ps_even" index="1" -->
 
 ```edn [field-box id="ps_even" role="properties"]
-{"id" "ps_even" "index" 1 "name" "1 - even triangles" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - even triangles" "_tombstone" false "frame" #afield/rect [80.0 80.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ps_even_code_.kt" "lines" 38 "characters" 1968 "sha256" "609a9a98ca8b27bcf7eece8f73e69adbe7be78d5f8c224350b1617e6b478fc88"}]}
+{"id" "ps_even" "index" 1 "name" "1 - even triangles" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - even triangles" "_tombstone" false "frame" #afield/rect [80.0 80.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ps_even_code_.kt" "lines" 38 "characters" 1964 "sha256" "1f6376cf93d35202f43405ad873102cdc44bef787f32856c32e48aeae9cb841e"}]}
 ```
 
 ```kotlin [field-property box="ps_even" name="code" path="ps_even_code_.kt"]
@@ -60,8 +60,8 @@ val blob = marchingCubes(field, boundsAround(vec(0.2, 0.05, 0.0), radius = 1.0),
 val drilled = Solid.cube(1.4, 1.0, 0.6, center = true) - Solid.cylinder(2.0, 0.25, segments = 64, center = true)
 val part = (drilled + Solid.sphere(0.45, segments = 64).translated(0.7, 0.1, 0.2)).toTriMesh()
 
-val evenBlob = blob.remesh(0.08)
-val evenPart = part.remesh(0.08)
+val evenBlob = blob.remesh(0.1)
+val evenPart = part.remesh(0.1)
 
 for ((name, before, after) in [Triple("blob", blob, evenBlob), Triple("part", part, evenPart)]) {
     println(
@@ -75,9 +75,9 @@ three(height = 500) {
     columns(2)
     val meshes = [
         "marched — ${blob.triangleCount} triangles" to blob,
-        "remesh(0.08) — ${evenBlob.triangleCount} triangles" to evenBlob,
+        "remesh(0.1) — ${evenBlob.triangleCount} triangles" to evenBlob,
         "Boolean — ${part.triangleCount} triangles" to part,
-        "remesh(0.08) — ${evenPart.triangleCount} triangles" to evenPart,
+        "remesh(0.1) — ${evenPart.triangleCount} triangles" to evenPart,
     ]
     for ((i, titled) in meshes.withIndex()) {
         val (title, mesh) = titled

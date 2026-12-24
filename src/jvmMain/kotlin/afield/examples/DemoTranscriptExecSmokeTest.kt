@@ -257,6 +257,9 @@ object DemoTranscriptExecSmokeTest {
         // CosseratRod: two `loop { }` boxes on CPU physics plus showPlane, the same no-Window
         // argument as the slinky; sliders and a button registered on the way in.
         "cosserat_rod_contact",
+        // Rigid bodies in the plane: two `loop { }` boxes on dyn4j plus showPlane, the same no-Window
+        // argument again; the second registers its sliders on the way in.
+        "rigid_bodies_2d",
         // Inertial easing and the movement model built on it, as three `loop { }` boxes that get
         // longer in that order — launched, 90 frames, stopped, on the same no-Window argument as the
         // cloth: `showSignals` and `showPlane` are Plotly/Skia into `display`. The equality the
@@ -709,6 +712,7 @@ object DemoTranscriptExecSmokeTest {
         // eigendrum.md's Raman and design sections: loaded drums, the harmonicity sweep, syahi and
         // outline fits with leastSquares, and a live ModalDrum morph. CPU only.
         "harmonic_drum",
+        "drum_morph",
         // debruijn_tilings.md's graph-spectrum section: exact zero-state counts, dense EJML spectra
         // and strikes for a Penrose tiling's vertex graph; the live ModalDrum box is not executed. CPU only.
         "penrose_spectra",
