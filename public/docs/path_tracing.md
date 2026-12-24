@@ -1501,7 +1501,7 @@ Both of these are 256 samples per pixel at 480 × 360, three bounces, two lamps 
 The extra shadow ray costs one traversal per surface interaction. A scene with no
 emissive triangle is bit-for-bit identical with the control on or off.
 
-Each emissive triangle is weighted by its area times its emitted brightness: the emission factor, times the mean of its emission texture when it has one. Three things are excluded from the table, and in each case the consequence is
+Each emissive triangle is weighted by its area times its emitted brightness: the emission factor, times the mean of its emission texture when it has one. A glowing picture on a flat panel is [sampled by what it shows](#light-a-scene-with-a-film). Three things are excluded from the table, and in each case the consequence is
 that emission from them is found by BSDF sampling alone, exactly as before:
 
 - **Emitters behind stochastic alpha coverage** (`AlphaMode.MASK` or `BLEND`). The
@@ -1515,6 +1515,201 @@ another bounce to make. So `emitterSampling = true` at three bounces transports 
 `false` transports at four. That is more light for the same budget, not a brightness
 bug — but a strict A/B of the two flags at equal `maxBounces` shows the deeper
 setting slightly brighter, and on this scene that difference is 1.9% of the image.
+
+## Light a scene with a film
+
+A screen in the scene can be its only lamp, and what it shows can change on every frame.
+Here five rabbits watch Annabelle Whitford's serpentine dance, and the room takes its colour from
+her dress:
+
+<video controls loop muted playsinline preload="metadata" aria-label="A dark room with five rabbit figures on a glossy floor, facing a large screen. A dancer in a billowing dress moves on the screen, and her changing colours light the wall, floor and figures. Fine lines divide the screen into rectangles, smallest over the dancer.">
+  <source src="assets/path_tracing/film_room.mp4" type="video/mp4">
+</video>
+
+`scene.screen` adds the screen and returns something you can show pictures on. Name its corners as
+a viewer in front of it sees them, and give the size in pixels of the pictures it will show:
+
+```diffstatic {data-lang=kotlin}
+val screen = scene.screen(
+    bottomLeft = Vector3f(-3.2f, 0.6f, -2.9f),
+    bottomRight = Vector3f(3.2f, 0.6f, -2.9f),
+    topRight = Vector3f(3.2f, 5.4f, -2.9f),
+    topLeft = Vector3f(-3.2f, 5.4f, -2.9f),
+    width = 480,
+    height = 360,
+    brightness = 6f, // radiance of a white pixel
+)
+```
+
+Then show it pictures, before or after the tracer is built. `videoFrames` reads them from a file:
+
+```diffstatic {data-lang=kotlin}
+import afield.media.video.videoFrames
+
+for (picture in videoFrames("python/fieldcv/samples/annabelle_serpentine_dance.mp4", width = 480, fps = 10.0)) {
+    screen.show(picture)
+    delay(100)
+}
+```
+
+`show` takes any `Img` of the right size, from any thread, and the tracer uses the newest one on its next
+frame. The camera, the geometry and the other materials stay as they were. Only the front of a screen
+glows, and from behind it is not there at all.
+
+Load the starting point
+[`path_tracing_film`](agent_transcripts.md#path_tracing_film) for the whole room. It traces 640 × 400
+at one sample per pixel per frame, so it is grainier live than in the clip above:
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="film_room" transcript="dev_docs/agents/transcripts/path_tracing_film.yaml" screenshot="assets/path_tracing/film_live.png" wait="4" timeout="300" native-wait-frames="4" embed=true hidden=true name="path-tracing-film-live" alt="One live frame of the same room: the dancer on the screen divided by fine lines, the rabbits and wall lit by her, with a light grain over the wall and floor"}
+```
+
+### Keep the light steady between pictures
+
+Each new picture changes the light everywhere, so by default the tracer throws away its samples and starts
+again. At one sample per frame that is noisy. `lightHistory` keeps some of them:
+
+```diffstatic {data-lang=kotlin}
+tracer.lightHistory = 16 // blend the light over about this many samples; 0 starts again
+```
+
+The room then trails the film by about that many samples, which reads as a soft fade. The screen
+itself never blends, so the film stays sharp. Reflections of it on glossy surfaces do blend. Showing the same picture again changes
+nothing, so a paused film carries on converging.
+
+### Where the light samples go
+
+Most of a film frame is dark, so a light sample sent to a random point on the screen is usually
+wasted. The tracer cuts each picture into at most 4,000 rectangles, large where it is even and small
+where it is busy, and sends light samples to each in proportion to how much it glows. Draw them over the picture
+with `leafOverlay`:
+
+```diffstatic {data-lang=kotlin}
+tracer.leafOverlay = 0.6f // brightness of the lines; 0 hides them
+println("${screen.leaves.count} pieces, ready in ${screen.prepareMillis} ms")
+```
+
+The method is LeafAlias, by Jose Aguerre:
+[*LeafAlias*, arXiv 2612.25379](https://arxiv.org/abs/2612.25379). It works on any glowing material with an
+`emissionTexture`, including one from a glTF file. It is on by default, and `tracer.textureEmitterSampling = false` goes back to
+choosing a random point on each triangle.
+
+It helps most when the light in a picture is in a small part of it. These two rooms are lit by a title card, thin white
+handwriting on black. Both have had 16 samples per pixel. The first aims at the screen's triangles:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/path_tracing/film_by_triangle.png" capture="native-window" graphics-context=true execution="launch" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="film_by_triangle done" embed=true hidden=true timeout="180" name="path-tracing-film-by-triangle" alt="A white ball and a gold ball beside a screen of white handwriting, after 16 samples aimed at random points on the screen: heavy grain over the floor, wall and balls"}
+import afield.graphics.scene.fabricated.*
+import afield.graphics.vulkan.util.Camera
+import afield.media.video.videoFrames
+
+val scene = PathTraceScene()
+val ground = scene.material(PathTraceMaterial.plastic(0.6f, 0.6f, 0.6f, 0.4f))
+val white = scene.material(PathTraceMaterial.diffuse(0.75f, 0.75f, 0.75f))
+val gold = scene.material(PathTraceMaterial.metal(0.95f, 0.70f, 0.32f, 0.35f))
+scene.quad(Vector3f(-6f, 0f, -3f), Vector3f(-6f, 0f, 6f), Vector3f(6f, 0f, 6f), Vector3f(6f, 0f, -3f), ground)
+scene.quad(Vector3f(-3.6f, 0f, 6f), Vector3f(-3.6f, 0f, -3f), Vector3f(-3.6f, 5f, -3f), Vector3f(-3.6f, 5f, 6f), white)
+scene.sphere(Vector3f(-1.7f, 0.8f, -0.8f), 0.8f, white, 64, 32)
+scene.sphere(Vector3f(1.5f, 0.7f, -0.6f), 0.7f, gold, 64, 32)
+val screen = scene.screen(
+    Vector3f(-2.4f, 0.5f, -2.9f),
+    Vector3f(2.4f, 0.5f, -2.9f),
+    Vector3f(2.4f, 4.1f, -2.9f),
+    Vector3f(-2.4f, 4.1f, -2.9f),
+    width = 480,
+    height = 360,
+    brightness = 40f,
+)
+
+// The opening title of Ballet mécanique: thin white handwriting on black.
+val title = "python/fieldcv/samples/ballet_mecanique_swing.mp4"
+screen.show(videoFrames(title, width = 480, start = 1.0).first())
+
+val camera = Camera(renderer).also {
+    it.at.set(1.6f, 1.7f, 5.4f)
+    it.target.set(-0.3f, 1.5f, -1f)
+    it.p.fov = 0.85
+}
+val tracer = PathTracingRenderer(renderer, scene, PathTraceEnvironment.constant(0f), 960, 600, camera, name = "film-compare")
+tracer.maxBounces = 3
+tracer.showEnvironment = false
+tracer.background = Vector4f(0f, 0f, 0f, 1f)
+tracer.textureEmitterSampling = false
+tracer.install()
+tracer.blitToScreen()
+frames {
+    while (tracer.samples < 16) frame()
+    tracer.paused = true
+    println("film_by_triangle done at ${tracer.samples} samples")
+}
+```
+
+The second aims at the handwriting:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/path_tracing/film_by_leaf.png" capture="native-window" graphics-context=true execution="launch" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="film_by_leaf done" embed=true hidden=true timeout="180" name="path-tracing-film-by-leaf" alt="The same scene and sample count with samples aimed at the bright pieces of the picture: the floor, wall and balls are much smoother"}
+import afield.graphics.scene.fabricated.*
+import afield.graphics.vulkan.util.Camera
+import afield.media.video.videoFrames
+
+val scene = PathTraceScene()
+val ground = scene.material(PathTraceMaterial.plastic(0.6f, 0.6f, 0.6f, 0.4f))
+val white = scene.material(PathTraceMaterial.diffuse(0.75f, 0.75f, 0.75f))
+val gold = scene.material(PathTraceMaterial.metal(0.95f, 0.70f, 0.32f, 0.35f))
+scene.quad(Vector3f(-6f, 0f, -3f), Vector3f(-6f, 0f, 6f), Vector3f(6f, 0f, 6f), Vector3f(6f, 0f, -3f), ground)
+scene.quad(Vector3f(-3.6f, 0f, 6f), Vector3f(-3.6f, 0f, -3f), Vector3f(-3.6f, 5f, -3f), Vector3f(-3.6f, 5f, 6f), white)
+scene.sphere(Vector3f(-1.7f, 0.8f, -0.8f), 0.8f, white, 64, 32)
+scene.sphere(Vector3f(1.5f, 0.7f, -0.6f), 0.7f, gold, 64, 32)
+val screen = scene.screen(
+    Vector3f(-2.4f, 0.5f, -2.9f),
+    Vector3f(2.4f, 0.5f, -2.9f),
+    Vector3f(2.4f, 4.1f, -2.9f),
+    Vector3f(-2.4f, 4.1f, -2.9f),
+    width = 480,
+    height = 360,
+    brightness = 40f,
+)
+
+// The opening title of Ballet mécanique: thin white handwriting on black.
+val title = "python/fieldcv/samples/ballet_mecanique_swing.mp4"
+screen.show(videoFrames(title, width = 480, start = 1.0).first())
+
+val camera = Camera(renderer).also {
+    it.at.set(1.6f, 1.7f, 5.4f)
+    it.target.set(-0.3f, 1.5f, -1f)
+    it.p.fov = 0.85
+}
+val tracer = PathTracingRenderer(renderer, scene, PathTraceEnvironment.constant(0f), 960, 600, camera, name = "film-compare")
+tracer.maxBounces = 3
+tracer.showEnvironment = false
+tracer.background = Vector4f(0f, 0f, 0f, 1f)
+tracer.textureEmitterSampling = true
+tracer.install()
+tracer.blitToScreen()
+frames {
+    while (tracer.samples < 16) frame()
+    tracer.paused = true
+    println("film_by_leaf done at ${tracer.samples} samples")
+}
+```
+
+@@TABLE@@
+
+@@COST@@
+
+Some pictures cannot be cut up this way: one that repeats across the surface or is mapped so that two places
+show the same part of it, one on a mesh of more than 64 triangles, and one whose triangles cover less than
+half of it. Those lamps are sampled by triangle, as before, and the image converges to the same result.
+
+??? aside "How the clip and the numbers were made"
+    The clip is `dev_docs/agents/transcripts/docs_capture/path_tracing_film_save.yaml`. It holds each
+    picture until the tracer has 96 samples per pixel, with `lightHistory = 0`, saves the
+    presented window, and plays the results back at the film's own speed, 12 pictures a second. The
+    live picture under it is a single frame of the starting point as it runs.
+
+    @@ASIDE@@
+
+    The film is *Annabelle Serpentine Dance*, by W. K. L. Dickson and William Heise for Edison, 1895, tinted by
+    hand, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Serpentine_Dance_(1895)_-_yt.webm).
+    The title card is from *Ballet mécanique*, by Fernand Léger and Dudley Murphy, 1924. The method and the
+    full measurements are in `dev_docs/emitter_sampling.md`.
 
 ## Denoising a still
 
