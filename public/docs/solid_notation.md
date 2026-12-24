@@ -1661,7 +1661,7 @@ what a torus is.
 
 <iframe
   style="width:100%;height:520px;border:1px solid #2a3038;border-radius:8px"
-  src="offline.html?file=assets/solidsl_gallery/metadata.edn"
+  src="offline.html?file=assets/agent_transcripts/solidsl_gallery/metadata.edn"
   loading="lazy"></iframe>
 
 The [`solidsl_gallery`](agent_transcripts.md#solidsl_gallery) starting point has six boxes. Open it and run them:
