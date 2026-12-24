@@ -374,4 +374,4 @@ Every one of these limits is also listed in `song.warnings`.
 
 - [Beat and pitch analysis](audio_ai_analysis.md)
 - [The audio visualizer](visualizers.md#recorded-audio-waveform-player-playhead-and-navigation)
-- [Every sound path in Field](sound_paths.md)
+- [How to make sound in Field](sound_paths.md)

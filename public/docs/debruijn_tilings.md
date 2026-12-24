@@ -903,6 +903,29 @@ val drum = ModalDrum(
 drum
 ```
 
+A [pattern](pattern_language.md) can choose the vertices. Here `note` strikes the one with the most
+confined weight, so 220 Hz sings out, and `hush` strikes one with none, where that pitch is missing:
+
+```diffstatic {data-lang=kotlin}
+import afield.audio.modal.*
+
+// A rhythm that turns the 220 Hz note on and off by where it strikes. Launch this box.
+val graph = deBruijnTiling(symmetry = 5, radius = 6.0, scale = 1.0).vertexGraph()
+val modes = graph.springModes(8.0)
+val weight = modes.spectrum.zeroWeights()
+val inside = graph.interior(0.5 * graph.extent)
+val vertices = mapOf("note" to inside.maxBy { weight[it] }, "hush" to inside.minBy { weight[it] })
+val drum = ModalDrum(modes, fundamental = modes.fundamentalFor(220.0), alpha = 3.0, beta = 0.2)
+
+pat("note hush [hush note] hush").respondAhead(ahead = 0.1, cps = 0.5) { event ->
+    val v = vertices.getValue(event.value)
+    drum.strike(graph.x[v], graph.y[v], after = event.start - now)
+} + audio(drum, gain = 1f)
+```
+
+[A rhythm on a changing drum](eigendrum.md#a-rhythm-on-a-changing-drum) plays a drawn drum this way
+and bends it with a second pattern.
+
 ### How the spectrum is computed
 
 `vertexGraph` merges tile corners that coincide and sorts the vertices by position, so that

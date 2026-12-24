@@ -191,6 +191,32 @@ class PresentationFiguresTest {
         show.command("stop")
     }
 
+    /** The same wait for a figure that has never run: its slider exists a moment before its panel is drawn. */
+    @Test fun aControlWaitsUntilAFirstRunHasShownItsControls() = runBlocking {
+        val (host, figures) = deck("tone")
+        val tone = figures[0]
+        val runner = object : FigureRunner by FakeRunner(figures) {
+            override fun launch(boxes: List<Box>) {}
+            override fun controlRegistration(box: Box, channel: String, label: String): Any? =
+                afield.ui.output.controlRegistration(box, channel, label)
+        }
+        val show = host.presentation {
+            step("Low") { audience { figure("tone") }; control("tone", "frequency", 440.0) }
+        }
+        show.figureStage.runner = runner
+        show.command("start")
+        val run = java.util.Collections.synchronizedList(mutableListOf<Double>())
+        val atDisplay = java.util.Collections.synchronizedList(mutableListOf<Double>())
+        // The display is the step after registration: hold it, and see that nothing is set meanwhile.
+        tone.output.displayProxy = { _, _ -> Thread.sleep(500); atDisplay += run }
+        tone.controlGroup("controls") { slider("frequency", 100.0, 1000.0, initialValue = 900.0) { run += it } }
+        assertEquals(emptyList<Double>(), atDisplay.toList(), "nothing is applied before the group is drawn")
+        val deadline = System.currentTimeMillis() + 5_000
+        while (440.0 !in run && System.currentTimeMillis() < deadline) kotlinx.coroutines.delay(50)
+        assertEquals(440.0, run.lastOrNull(), "the first run gets the step's value once its group is shown")
+        show.command("stop")
+    }
+
     /**
      * The Lights deck's additive figure: the slide turns "blue" off, a cue turns it on. The figure had
      * been ticked before, so its relaunched run showed a stale tick; the step's "off" landed while the

@@ -425,6 +425,66 @@ const renderDebugProbeEvent = (editor, payload) => {
         window.addOutput(editor, html, line, "normal", annotation, sequence, -1, -1, -1)
 }
 
+// The same K2 session as symbol-context, but only after edits settle. Cursor moves and
+// live-value refreshes must never trigger a whole-box analysis.
+const installKotlinDiagnostics = (editor, monacoApi, resolveContext) => {
+        const owner = "field-kotlin"
+        let timer, generation = 0, markedModel = null
+
+        const boxOf = model => {
+                if (model?.getLanguageId() !== "kotlin") return null
+                const context = resolveContext()
+                return context?.property === "code" ? context.uid : null
+        }
+        const schedule = () => {
+                clearTimeout(timer)
+                const ticket = ++generation
+                if (markedModel && !markedModel.isDisposed()) monacoApi.editor.setModelMarkers(markedModel, owner, [])
+                markedModel = null
+                const check = (attempt = 0) => {
+                        const model = editor.getModel()
+                        const uid = boxOf(model)
+                        if (!uid || ticket !== generation) return
+                        const version = model.getVersionId()
+                        const code = model.getValue()
+                        if (!code.trim()) return
+                        // sendWithReply replaces an earlier callback of the same name. Keep each
+                        // request tied to its own model, even across reopened boxes with version 1.
+                        sendWithReply("kotlin-diagnostics", {uid, version, code}, `kotlin-diagnostics-${ticket}`, (_, reply) => {
+                                if (!reply || ticket !== generation || model.isDisposed() || editor.getModel() !== model ||
+                                        reply.uid !== boxOf(model) || reply.version !== model.getVersionId()) return "once"
+                                if (reply.retry && attempt < 30) {
+                                        timer = setTimeout(() => check(attempt + 1), Math.min(3000, 250 * (attempt + 1)))
+                                        return "once"
+                                }
+                                const markers = (reply.errors || []).map(error => {
+                                        // Missing tokens have zero width, often just after the last character.
+                                        const end = model.getPositionAt(error.end)
+                                        const start = model.getPositionAt(error.start === error.end ?
+                                                Math.max(0, error.start - 1) : error.start)
+                                        return {
+                                                startLineNumber: start.lineNumber, startColumn: start.column,
+                                                endLineNumber: end.lineNumber, endColumn: end.column,
+                                                severity: monacoApi.MarkerSeverity.Error, source: "Kotlin", message: error.message,
+                                        }
+                                })
+                                monacoApi.editor.setModelMarkers(model, owner, markers)
+                                markedModel = model
+                                return "once"
+                        })
+                }
+                timer = setTimeout(check, 300)
+        }
+        editor.onDidChangeModelContent(schedule)
+        editor.onDidChangeModel?.(schedule)
+        editor.onDidChangeModelLanguage?.(schedule)
+        editor.onDidDispose?.(() => {
+                clearTimeout(timer)
+                generation++
+        })
+        schedule()
+}
+
 // Mojo's language server (MojoLsp.kt) in the editor: errors underlined as you type, the server's
 // description of a name on hover, a call's signatures as its arguments are typed, and go to
 // definition (F12, Cmd-click). The editor sends the code it holds; the server translates it, asks
@@ -969,14 +1029,16 @@ const initMonaco = () => {
         installLanguageExtensions(ed, monaco)
         installStackSLFlowLens(ed, monaco)
         installStackSLEmbeddedHighlight(ed, monaco)
-        installMojoLanguageServer(ed, monaco, () => {
+        const languageContext = () => {
                 const selected = window.currentSelectedCode || []
                 if (!selected[0] || !selected[0].uid) return null
                 return {
                         uid: selected[0].uid,
                         property: window.currentSelectedProperty || "code",
                 }
-        })
+        }
+        installKotlinDiagnostics(ed, monaco, languageContext)
+        installMojoLanguageServer(ed, monaco, languageContext)
         installDebugProbeDoubleClick(ed, () => {
                 const selected = window.currentSelectedCode || []
                 if (!selected[0] || !selected[0].uid) return null

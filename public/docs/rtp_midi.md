@@ -121,6 +121,8 @@ A session accepts every invitation it receives, from any machine on the network.
 
 ## See also
 
+- [A rhythm on a changing drum](eigendrum.md#a-rhythm-on-a-changing-drum), where notes from a
+  session strike a drum and the modulation wheel bends it.
 - [OSC](osc.md) and [OSCQuery](oscquery.md), for tools that speak OSC instead.
 - [SMPTE timecode](smpte_timecode.md) for picture and sound on a shared clock.
 - [DaVinci Resolve](davinci_resolve.md) for timeline markers and playhead control.

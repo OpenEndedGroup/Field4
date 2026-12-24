@@ -7,6 +7,7 @@ import afield.geometry.path.java2d.FLinesAndJavaShapes
 import afield.geometry.path.pointBounds2D
 import afield.geometry.path.pointInRing2D
 import afield.geometry.path.signedArea2D
+import org.dyn4j.collision.Filter
 import org.dyn4j.dynamics.Body
 import org.dyn4j.geometry.Convex
 import org.dyn4j.geometry.Geometry
@@ -21,6 +22,7 @@ import java.awt.geom.FlatteningPathIterator
 import java.awt.geom.Path2D
 import java.awt.geom.PathIterator
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.hypot
 
 /**
@@ -92,7 +94,7 @@ import kotlin.math.hypot
  * [addLine] makes a body where a line is drawn, and [lines] draws every such body where it is now.
  * The scene keeps the drawn line in the body's own coordinates, so nothing has to allow for
  * [DynBodyState.position] being the centre of mass. Closed subpaths are solid, a circle is a true
- * circle, and an open line can only be static. The two sizes that matter are dyn4j's: it moves a body
+ * circle, and an open line can move only if it is given a thickness. The two sizes that matter are dyn4j's: it moves a body
  * at most 2 units a step and stops correcting overlaps at 0.005, so work in metres.
  *
  * [flattenClosedFLineLoops] is the lower-level half, for a [DynShapeDef] built by hand. It turns a
@@ -181,6 +183,11 @@ data class DynBodyState(
     val kind: DynBodyKind
 )
 
+/** Lets a nominated particle that [BulletSpec.passes] through the body [handle] do so. Everything else collides. */
+internal class BodyFilter(val handle: DynBodyHandle) : Filter {
+    override fun isAllowed(filter: Filter): Boolean = filter !is ParticleFilter || handle !in filter.passes
+}
+
 /**
  * A dyn4j `World` plus the handle table that keeps [DynBodyHandle]s pointing at the right bodies.
  *
@@ -253,6 +260,7 @@ class Dyn4jScene(
      * Each closed subpath is solid, concave or not, and the subpaths of one line move as one body. A
      * subpath inside another is filled in: a letter O is a disc. An open subpath is a wire with no
      * inside, which only a [DynBodyKind.STATIC] body can be: a floor, a ramp, a bowl to catch things.
+     * With a [thickness] it is a chain of bars that wide, which can move: a hook, a coat hanger.
      * A subpath drawn as a circle becomes a true circle, so it rolls smoothly.
      *
      * A wire has no thickness, so something that moves further than its own size in one [step] can pass
@@ -262,17 +270,19 @@ class Dyn4jScene(
      * and one drawn in pixels keep their shape equally well. The engine's own tolerances are in
      * metres, though: draw things between about 0.1 and 10 across, and scale the picture instead.
      *
+     * @param thickness how wide an open subpath is. Zero leaves it a wire. Closed ones ignore it.
      * @throws IllegalArgumentException for a line with nothing in it to collide with, or for an open
-     *   subpath on a [DynBodyKind.DYNAMIC] body.
+     *   subpath without a [thickness] on a [DynBodyKind.DYNAMIC] body.
      */
     fun addLine(
         line: FLine,
         kind: DynBodyKind = DynBodyKind.DYNAMIC,
         friction: Double = 0.6,
         restitution: Double = 0.0,
-        density: Double = 1.0
+        density: Double = 1.0,
+        thickness: Double = 0.0
     ): DynBodyHandle {
-        val convexes = convexesOf(line, kind)
+        val convexes = convexesOf(line, kind, thickness)
         require(convexes.isNotEmpty()) { "This line has no length or area for anything to collide with" }
         val body = Body()
         for (convex in convexes) {
@@ -288,6 +298,7 @@ class Dyn4jScene(
     private fun register(kind: DynBodyKind, body: Body, drawn: FLine? = null): DynBodyHandle {
         world.addBody(body)
         val handle = DynBodyHandle(nextHandleId++)
+        for (fixture in body.fixtures) fixture.filter = BodyFilter(handle)
         bodyRecords[handle.id] = BodyRecord(handle, kind, body, drawn)
         return handle
     }
@@ -427,7 +438,7 @@ class Dyn4jScene(
         world.step(1, dtSeconds)
     }
 
-    private fun convexesOf(line: FLine, kind: DynBodyKind): List<Convex> {
+    private fun convexesOf(line: FLine, kind: DynBodyKind, thickness: Double): List<Convex> {
         val points = line.nodes.filter { it !is FLine.Close }.map { vec(it.to.x, it.to.y) }
         if (points.isEmpty()) return emptyList()
         val bounds = pointBounds2D(points)
@@ -446,8 +457,8 @@ class Dyn4jScene(
                 wires += path
             }
         }
-        require(wires.isEmpty() || kind == DynBodyKind.STATIC) {
-            "An open line has no inside, so it cannot be a moving body: close() it, or make it STATIC"
+        require(wires.isEmpty() || thickness > 0.0 || kind == DynBodyKind.STATIC) {
+            "An open line has no inside, so it cannot be a moving body: close() it, give it a thickness, or make it STATIC"
         }
 
         // Area turns a loop that crosses itself, or two that overlap, into simple rings.
@@ -458,7 +469,15 @@ class Dyn4jScene(
             rings.none { it !== ring && pointInRing2D(it, ring[0].x.toDouble(), ring[0].y.toDouble()) }
         }
         return outer.flatMap { ring -> asCircle(ring, tolerance)?.let { [it] } ?: createConvexes(DynShapeDef.Concave(ring)) } +
-            wires.flatMap { Geometry.createLinks(it, false) }
+            wires.flatMap { if (thickness > 0.0) bars(it, thickness) else Geometry.createLinks(it, false) }
+    }
+
+    /** A bar along each segment of [wire], long enough to overlap its neighbours at the corners. */
+    private fun bars(wire: List<DynVec2>, thickness: Double): List<Convex> = wire.zipWithNext { a, b ->
+        Geometry.createRectangle(a.distance(b) + thickness, thickness).also {
+            it.rotate(atan2(b.y - a.y, b.x - a.x))
+            it.translate((a.x + b.x) / 2, (a.y + b.y) / 2)
+        }
     }
 
     /**

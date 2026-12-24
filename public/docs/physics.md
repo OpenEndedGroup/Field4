@@ -1007,8 +1007,8 @@ happens in the x/y plane.
 
 [`bridge.attach(particle, body)`](reference/simulation.md#simdverletdyn4jbridge-kt--simdverletdyn4jbridge--attach)
 ties a particle to a rigid body, as [`attachTo`](#tying-a-rope-to-things) ties it to another particle.
-The knot is where the particle is, or at a point on the body that you give as `at`. It returns a knot
-that can tell you its `tension` and that you can `untie()`.
+The knot is where the particle is, or at a point on the body that you give as `at`. `attach` returns
+the knot, so you can read its `tension` or `untie()` it.
 
 This plank hangs from two ropes. Every two seconds a heavier crate is set down on it, and the caption
 compares what the two knots carry with the weight of everything hung from them. `addTearing` makes the ropes
@@ -1252,6 +1252,12 @@ hanging from it at rest:
 Heavier nodes help as much as lighter crates do: only the ratio counts. The knot itself holds
 steady at every ratio in the table. For things that land on a rope, stay in the part of the table where the
 stretch is below about 100%; beyond it a load can bounce higher than it fell from.
+
+When a rope must not stretch at all, tie both ends and then call
+[`bridge.keepLength(rope)`](reference/simulation.md#simdverletdyn4jbridge-kt--simdverletdyn4jbridge--keeplength).
+It joins whatever the two ends are tied to with a limit that does nothing while the rope is slack and takes the
+load when it is taut, at any ratio of masses. Arrows in [a falling drawing](drawing_and_notation.md#arrows-as-ropes)
+are ropes of this kind.
 
 ### Settling
 
@@ -2284,7 +2290,8 @@ loop {
 Lengths are in metres and `y` grows downwards, as it does on the canvas, so gravity is `+9.8`. Try
 changing the shapes: any closed line works, dents and all, and the hooks here really do catch on one
 another. A line of several closed pieces is one body, and a hole is filled in. An open line, such as a ramp or a
-hill, can be a `STATIC` body for things to land on.
+hill, can be a `STATIC` body for things to land on. Give an open line a `thickness` and it can move as well, as a
+chain of bars that wide.
 
 A line's `density`, `friction` and `restitution` (its bounce, from 0 to 1) are arguments to `addLine`. Four
 short steps a frame rather than one long one stop fast, small things from passing through thin ones.

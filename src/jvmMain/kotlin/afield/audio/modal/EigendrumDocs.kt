@@ -6,7 +6,9 @@
 package afield.audio.modal
 
 import afield.audio.engine.WavFloatArrayWriter
+import afield.audio.synth.pat
 import kotlin.math.PI
+import kotlin.math.exp
 import kotlin.math.sin
 
 /** The eigendrum page's audio scenes. */
@@ -15,7 +17,7 @@ object EigendrumDocs {
     private const val SR = 44100
 
     /** Scene names [renderWav] accepts. */
-    val scenes = listOf("square-centre", "square-off", "kac-a", "kac-b", "polar", "disk-bare", "disk-raman", "disk-syahi", "triad", "crossing-rank", "crossing-mode", "near-miss-slow", "near-miss-fast", "morph-play")
+    val scenes = listOf("square-centre", "square-off", "kac-a", "kac-b", "polar", "disk-bare", "disk-raman", "disk-syahi", "triad", "crossing-rank", "crossing-mode", "near-miss-slow", "near-miss-fast", "morph-play", "pattern-round", "pattern-bend")
 
     /** The heart-ish outline the page's "Your own drum" box falls back to, as x, y coordinates. */
     val heart: DoubleArray
@@ -49,6 +51,8 @@ object EigendrumDocs {
         "near-miss-slow" -> nearMiss(2.0)
         "near-miss-fast" -> nearMiss(0.02)
         "morph-play" -> play()
+        "pattern-round" -> patterned(0.0)
+        "pattern-bend" -> patterned(1.0)
         else -> throw IllegalArgumentException("unknown eigendrum scene '$name'; known: $scenes")
     }
 
@@ -88,6 +92,33 @@ object EigendrumDocs {
             pose = ovals.follow(pose, 0.27 * sin(a), 0.27 * sin(1.5 * a))
             drum.retune(pose)
             if (t >= next * 0.9 && next < 8) { drum.strike(0.35, 0.2 - 0.05 * (next % 3), 0.05); next++ }
+        }
+    }
+
+    // The page's two patterns, four cycles of them at one every two seconds: strikes on the first, and on the
+    // second a shape to ease towards, [amount] of the way out from the circle.
+    private fun patterned(amount: Double): FloatArray {
+        val cps = 0.5
+        val places = mapOf("c" to (0.0 to 0.0), "m" to (0.35 to 0.2), "e" to (0.6 to 0.1), "s" to (-0.1 to 0.55))
+        val shapes = mapOf("round" to (0.0 to 0.0), "oval" to (0.3 to 0.0), "pick" to (0.0 to 0.3), "bean" to (-0.25 to 0.25))
+        val beat = pat("c e [m m] e c [e m] s <e*3 m>").eventSequence().iterator()
+        val bend = pat("round oval <pick bean>").eventSequence().iterator()
+        var strike = beat.next(); var shape = bend.next()
+        var target = 0.0 to 0.0
+        var pose = ovals.at(0.0, 0.0)
+        val drum = ModalDrum(pose, fundamental = 98.0, alpha = 1.2, beta = 0.25, glide = 0.03)
+        var last = 0.0
+        return drum.record(4 / cps, SR) { t ->
+            while (strike.arc.start.toDouble() / cps < t + 0.1) {
+                val (x, y) = places.getValue(strike.value)
+                drum.strike(x, y, 0.05, after = strike.arc.start.toDouble() / cps - t)
+                strike = beat.next()
+            }
+            while (shape.arc.start.toDouble() / cps <= t) { target = shapes.getValue(shape.value); shape = bend.next() }
+            val ease = 1 - exp(-10 * (t - last))
+            last = t
+            pose = ovals.follow(pose, pose.u + ease * (amount * target.first - pose.u), pose.v + ease * (amount * target.second - pose.v))
+            drum.retune(pose)
         }
     }
 }

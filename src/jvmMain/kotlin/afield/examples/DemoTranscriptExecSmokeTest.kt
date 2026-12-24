@@ -254,6 +254,8 @@ object DemoTranscriptExecSmokeTest {
         // Ropes and cloth against rigid bodies: three `loop { }` boxes, particles and dyn4j on the CPU
         // plus showPlane, the same no-Window argument once more.
         "fabric_and_rigid_bodies",
+        // A drawing whose arrows are ropes: one box draws, the falling and plotting loops are not launched.
+        "drawing_ropes",
         // CosseratRod: two `loop { }` boxes on CPU physics plus showPlane, the same no-Window
         // argument as the slinky; sliders and a button registered on the way in.
         "cosserat_rod_contact",
@@ -879,6 +881,9 @@ object DemoTranscriptExecSmokeTest {
         // CPU lighting in three views; LightingTest checks the physics they are drawn from.
         "explainer_lights",
         "explainer_teichmuller", // its deck opens Electron presentation windows
+        // The Mojo deck: its deck box opens Electron audience windows, and its figures need the optional
+        // Mojo toolchain (./gradlew prepareMojo). MojoBoxTest runs Mojo boxes where it is installed.
+        "explainer_mojo",
         // Box 2 returns a live patSynth launch (an audio-engine registration held while the box runs);
         // the drawing-to-facts path and the live re-solve are covered by DatalogRhythmLiveTest.
         "datalog_rhythm_drawn",
@@ -1131,6 +1136,8 @@ object DemoTranscriptExecSmokeTest {
         "frame_history_reprojection",
         "path_tracer_instrument",
         "path_tracing_emitters",
+        // path_tracing.md#light-a-scene-with-a-film: opens a window and plays a film into the tracer.
+        "path_tracing_film",
         "path_tracing_medium",
         // solid_notation.md#a-rough-surface: opens a window and accumulates on the GPU.
         "rough_solids",

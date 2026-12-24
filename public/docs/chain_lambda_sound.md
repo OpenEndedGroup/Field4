@@ -316,7 +316,7 @@ interaction net cannot simply drop a wire; most of the rest are `scope` and `uns
 * [Patterns & Rhythm](pattern_language.md) for the event model and the mini-notation, and
   [`PAT_CONDENSE.md`](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/PAT_CONDENSE.md)
   for the condenser, the bounds it searches under and what it refuses.
-* [Sound](sound.md) and [Making a Sound, Every Path There Is](sound_paths.md) for the voice used
+* [Sound](sound.md) and [How to make sound in Field](sound_paths.md) for the voice used
   here and how audio is rendered offline for these pages.
 * [A cellular automaton you can hear](chain_ca_sound.md) uses the same mask, condense and play
   steps, fed by an elementary cellular automaton instead of a reduction.

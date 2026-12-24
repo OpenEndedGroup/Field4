@@ -581,6 +581,20 @@ data class StackSLRegion(val bodyStart: Int, val bodyEnd: Int, val slot: String?
 @Serializable
 data class StackSLRegionsResponse(val regions: List<StackSLRegion>)
 
+@Serializable
+data class KotlinDiagnosticsRequest(val uid: String, val code: String, val version: Int)
+
+@Serializable
+data class KotlinEditorError(val start: Int, val end: Int, val message: String)
+
+@Serializable
+data class KotlinDiagnosticsResponse(
+    val errors: List<KotlinEditorError> = emptyList(),
+    val retry: Boolean = false,
+    val version: Int = 0,
+    val uid: String = "",
+)
+
 /**
  * The code of Mojo box [uid] as the editor holds it, at Monaco model [version], to check as it is
  * typed. [sequence] only grows (the editor takes it from the clock), so the server can tell the newest

@@ -34,7 +34,7 @@ object MojoCatalog {
         MojoCompletion("slider", "function", "slider(name, lo, hi, initial) -> Float64", "A slider in the box's output that writes property `name`; returns its value."),
         MojoCompletion("frame", "function", "frame() -> Int", "Field's frame counter."),
         MojoCompletion("now", "function", "now() -> Float64", "Seconds since Field started."),
-        MojoCompletion("show", "function", "show(lines, channel=\"lines\")", "Display a Lines drawing in the box's output."),
+        MojoCompletion("show", "function", "show(lines, channel=\"lines\", w=0, h=0)", "Display a Lines drawing in the box's output, w by h if you give a size."),
         MojoCompletion("Lines", "struct", "Lines()", "A drawing: move_to, line_to, cubic_to, circle, close, new_line, color, thickness, filled."),
         MojoCompletion("Buffer", "struct", "Buffer(address, count)", "A shared Float32 array: b[i], b.load[8](i), b.store(i, v), len(b)."),
         MojoCompletion("update", "function", "def update(dt: Float64)", "Define it, then Launch the box: Field calls it once a frame."),

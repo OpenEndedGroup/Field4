@@ -1,0 +1,50 @@
+{
+ "tool": "tools/presentation/capture-deck.mjs (macOS screencapture -l of this checkout's Electron audience window)",
+ "transcript": "dev_docs/agents/transcripts/explainer_mojo.yaml",
+ "transcriptSha256": "dc06b90c6ca7c50ed4c5a2e0777dc3b3a5b1fd4a9659de316dcedf1810333d97",
+ "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
+ "slides": [
+  {
+   "file": "loop.png",
+   "capture": "03-loop-cue1.png",
+   "captureSha256": "a99ed94e61d24049c7a6ebf93b770786f723b867d00d6078bdf9cce54292df45",
+   "sha256": "a63547fd0e12d42615314b327f56a92d48bed4f32dff853b98f11df56f847e0f"
+  },
+  {
+   "file": "struct.png",
+   "capture": "04-struct.png",
+   "captureSha256": "acfc4873f2871bc849b1ab80c6328ebe91b0335c02b49b862c88c6be8fe6ac3c",
+   "sha256": "7f54945d42194f0af847e9a808f1ae2c05e777b73f356c3589df5d4773c95b32"
+  },
+  {
+   "file": "plant.png",
+   "capture": "07-plant-cue1.png",
+   "captureSha256": "70de5a95338de53439792468a92574d8293c3ceaf3fcb7482466b645ecdd2897",
+   "sha256": "3528fe38b5d6efc7da538e928906f72dccb2d4b5d987980b69988229f3fb072b"
+  },
+  {
+   "file": "flock.png",
+   "capture": "10-flock-cue1.png",
+   "captureSha256": "532fdb2700387186c64ffbaf92d0a3db495d6c1443aee27f96daa092b377a26e",
+   "sha256": "12514578dca01656746bb0ad26a23b008f2df1802bae8341bbad023c92f3545f"
+  },
+  {
+   "file": "reaction.png",
+   "capture": "11-reaction.png",
+   "captureSha256": "b948f0870bb74f1704a72366d9546f6c24035473d3b76df94acd3c9c0ed372a6",
+   "sha256": "a864e6a1e64f39b67da1b06e9f19aa4c01a9a04f097ff1a1d31dacf491777068"
+  },
+  {
+   "file": "attractor.png",
+   "capture": "14-attractor-cue1.png",
+   "captureSha256": "0fc3426fcd1029f27dfd86484f28cf07e349aa498be2bf651eef7d524d6d2d57",
+   "sha256": "1167554d6df6b7dbbe0a3c88bcc614ecdbd9f46d4330308750e4a4f80a8abf86"
+  },
+  {
+   "file": "your-turn.png",
+   "capture": "15-your-turn.png",
+   "captureSha256": "30c2d90b74e1e33bda7c0e0f3b8447611b36122661d3e56abcac9369b412b9eb",
+   "sha256": "da96e37609999669e5ea8fbf6722ae2c43ee6968ff8bb43de8830baef2f91f54"
+  }
+ ]
+}

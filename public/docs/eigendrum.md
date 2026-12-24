@@ -27,7 +27,8 @@ bringing its overtones close to a harmonic series. Then we'll try
 Those examples have a starting point of their own: **harmonic drum**.
 [Browse it ↗](offline.html?file=assets/agent_transcripts/harmonic_drum/metadata.edn)
 
-To play first and read later, open **drum morph**: drag on a pad and the drum bends while it rings.
+To play first and read later, open **drum morph**: drag on a pad and the drum bends while it rings,
+or let [two patterns](#a-rhythm-on-a-changing-drum) strike it and bend it.
 [Browse it ↗](offline.html?file=assets/agent_transcripts/drum_morph/metadata.edn)
 
 ## Sixteen modes of a square
@@ -302,8 +303,8 @@ ModalDrum(shapes[0], fundamental = 110.0, every = 0.6, autoX = 0.3, autoY = 0.1,
 
 Each column of that table follows one vibration, and in this family the eight stay in order, apart
 from pairs that share a pitch. In most families they do not. Some modes fall faster than others, so
-one can start above its neighbour and end below it. Sorting by pitch would lose track: the sixth-
-lowest mode before a crossing and the sixth-lowest after it are different vibrations.
+one can start above its neighbour and end below it. Sorting by pitch would lose track of them: the sixth-lowest mode before a crossing
+and the sixth-lowest after it are different vibrations.
 
 This example walks across a family of ovals with three soft corners. The orange and blue lines are
 two modes crossing, and the drums underneath show those same two modes at five places along the walk.
@@ -602,6 +603,190 @@ ModalDrum(path[0], fundamental = 130.0, every = 0.6, autoX = 0.3, autoY = 0.2, m
 ```
 
 An outline has to be star-shaped, meaning every point of it is visible from the middle.
+
+## A rhythm on a changing drum
+
+A [pattern](pattern_language.md) can play the drum. `respondAhead` calls you a little before each
+event, and `after` tells `strike` how long to wait, so the strike lands on the exact sample. In this
+one `c` strikes the centre and `e` strikes out toward the edge:
+
+```diffstatic {data-lang=kotlin}
+import afield.audio.modal.*
+
+val drum = ModalDrum(polarDrumMesh(0.06) { t -> 1 + 0.3 * cos(5 * t) }.modes(16), fundamental = 110.0)
+pat("c e [e e] c").respondAhead(ahead = 0.1, cps = 0.5) { event ->
+    drum.strike(if (event.value == "c") 0.0 else 0.6, 0.1, after = event.start - now)
+} + audio(drum, gain = 0.8f)
+```
+
+A second pattern can bend the drum meanwhile. Its words name shapes: `"round oval <pick bean>"` asks
+for three shapes a cycle, and swaps the third every time round. The rhythm has eight steps to its
+three, so the drum is often still bending when a strike lands, and strikes on the same place ring
+differently as it goes.
+
+```diffstatic_runner {data-lang=kotlin audio="assets/eigendrum/pattern-round.wav" audio-spec="pattern-round" audio-renderer="afield.audio.modal.EigendrumDocs" embed=true hidden=true name="eigendrum-pattern-round"}
+// offline-rendered by EigendrumDocs.renderWav("pattern-round", ...): the rhythm below on a drum that stays round
+```
+
+That is the rhythm on a drum that stays round. Here it is again with the second pattern bending the
+drum:
+
+```diffstatic_runner {data-lang=kotlin audio="assets/eigendrum/pattern-bend.wav" audio-spec="pattern-bend" audio-renderer="afield.audio.modal.EigendrumDocs" embed=true hidden=true name="eigendrum-pattern-bend"}
+// offline-rendered by EigendrumDocs.renderWav("pattern-bend", ...): the same rhythm, with the shapes "round oval <pick
+// bean>"
+```
+
+Launch the box and the last three seconds stream away from the drum. Each ribbon is a mode: its height
+is its pitch, its width is how loudly it rings, and it keeps its colour when it crosses another. The dots underneath are the strikes, coloured like the
+rings on the head, and the outlines are the shapes. Pull **bend** down to 0 to hold the drum round.
+[`patOverline`](visualizers.md#patterns-played-out-in-their-own-text) marks each word in the code
+as it plays.
+
+```diffstatic_runner {data-lang=kotlin video="assets/eigendrum/rhythm.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" real-time=true timeout="240" w="620" embed=true name="eigendrum-rhythm" alt="Coloured ribbons, one per mode, stream left from a drum head that keeps changing shape. They swell at each strike and slide up and down together as the head bends from round to oval to three-cornered. Under them run rows of coloured dots, one per strike, and small outlines of the shapes; on the head a ring fills in where each strike lands"}
+:::static
+import afield.audio.modal.*
+
+// Two patterns play one drum. The first says where to strike it, the second what shape to bend it into.
+// Launch the box, then change a word in either and launch it again.
+val beat = pat("c e [m m] e c [e m] s <e*3 m>")
+val bend = pat("round oval <pick bean>")
+val cps = 0.5
+
+// The words the patterns use: places on the head, and shapes r = 1 + u cos 2θ + v cos 3θ.
+val places = mapOf("c" to (0.0 to 0.0), "m" to (0.35 to 0.2), "e" to (0.6 to 0.1), "s" to (-0.1 to 0.55))
+val shapes = mapOf("round" to (0.0 to 0.0), "oval" to (0.3 to 0.0), "pick" to (0.0 to 0.3), "bean" to (-0.25 to 0.25))
+
+val family = DrumFamily(-0.3..0.3, -0.3..0.3, uSamples = 9, vSamples = 9) { u, v -> PolarShape.of(u, v) }
+var pose = family.at(0.0, 0.0)
+val drum = ModalDrum(pose, fundamental = 98.0, alpha = 1.2, beta = 0.25, glide = 0.03)
+
+// At 0 the drum stays round.
+var amount = 1.0
+controlGroup("controls") {
+    slider("bend", 0.0, 1.0, initialValue = 1.0) { amount = it }
+}
+
+:::fold the picture: the head now, and to its left the last three seconds of every mode
+class Moment(val at: Double, val pitch: DoubleArray, val level: DoubleArray)
+val past = ArrayDeque<Moment>()
+val marks = ArrayDeque<Pair<Double, String>>()
+fun colorOf(place: String) = hsl(places.keys.indexOf(place) / 4.0 + 0.1, 0.8, 0.65)
+
+fun picture(t: Double) {
+    val now = drum.ringing ?: return
+    while (past.isNotEmpty() && past.first().at < t - 3) past.removeFirst()
+    while (marks.isNotEmpty() && marks.first().first < t - 3) marks.removeFirst()
+    fun across(at: Double) = -1.6 + 1.6 * (at - t)
+
+    // A ribbon per mode: up is pitch, wide is loud.
+    val out = ArrayList<FLine>()
+    for (k in 0 until family.size) {
+        out +=
+            fline {
+                past.forEachIndexed { i, m ->
+                    val y = 2.4 - 1.5 * m.pitch[k] - 0.09 * m.level[k].coerceAtMost(1.5) - 0.004
+                    if (i == 0) moveTo(across(m.at), y) else lineTo(across(m.at), y)
+                }
+                past.reversed().forEach { m ->
+                    lineTo(across(m.at), 2.4 - 1.5 * m.pitch[k] + 0.09 * m.level[k].coerceAtMost(1.5) + 0.004)
+                }
+            }
+                .apply {
+                    filled = true
+                    color = hsl(k / 22.0, 0.7, 0.6)
+                }
+    }
+    // Under the ribbons, the words the two patterns said: a dot per strike, an outline per shape.
+    for ((at, word) in marks) {
+        if (at > t) continue
+        val shape = shapes[word]
+        out +=
+            if (shape == null) {
+                fline { circle(across(at), 1.2 + 0.12 * places.keys.indexOf(word), 0.05) }
+                    .apply {
+                        filled = true
+                        color = colorOf(word)
+                    }
+            } else {
+                PolarShape.of(amount * shape.first, amount * shape.second).outline(48).apply {
+                    transform { v -> v.mul(0.17f).add(across(at).toFloat(), 1.85f, 0f) }
+                    color = vec(0.8, 0.8, 0.8, 1.0)
+                }
+            }
+    }
+
+    // The head, slowed 150 times, and the places the rhythm can strike.
+    val modes = (now.modes as DrumPose).modes
+    val swing = now.modes.ratios().mapIndexed { k, f -> now.levels[k] * sin(2 * PI * 98 * f * now.frame / 48000 / 150) }
+    val height = DoubleArray(modes.mesh.nodeCount) { n -> swing.indices.sumOf { swing[it] * modes.shapes[it][n] } }
+    out += modes.mesh.displacementMesh(height, levels = 10, peak = 1.5)
+    for ((name, p) in places) {
+        val hit = marks.any { (at, word) -> word == name && t - at in 0.0..0.12 }
+        out +=
+            fline { circle(p.first, p.second, if (hit) 0.13 else 0.05) }
+                .apply {
+                    filled = hit
+                    color = colorOf(name)
+                    thickness = 2.0
+                }
+    }
+    lines(out, channel = "drum", w = 620.0, h = 330.0, framing = LinesFraming.Fixed(-6.5, -2.2, 8.0, 4.2))
+}
+:::endfold
+
+var target = 0.0 to 0.0
+var last = AnimationClock.nowSeconds()
+var nextPicture = last
+
+beat.respondAhead(ahead = 0.1, cps = cps) { event ->
+    val (x, y) = places[event.value] ?: return@respondAhead
+    drum.strike(x, y, 0.05, after = event.start - now)
+    marks.addLast(AnimationClock.nowSeconds() + event.start - now to event.value)
+    __m("beat").patOverline(event)
+} +
+    bend.respond(cps = cps) { event ->
+        target = shapes[event.value] ?: target
+        marks.addLast(AnimationClock.nowSeconds() to event.value)
+        __m("bend").patOverline(event, color = "#fa0")
+    } +
+    loop {
+        // Ease toward the shape the pattern asked for, however fast the loop runs.
+        val t = AnimationClock.nowSeconds()
+        val ease = 1 - exp(-10 * (t - last))
+        last = t
+        pose = family.follow(pose, pose.u + ease * (amount * target.first - pose.u), pose.v + ease * (amount * target.second - pose.v))
+        drum.retune(pose)
+        drum.ringing?.let { past.addLast(Moment(t, it.modes.ratios(), it.levels)) }
+        if (t >= nextPicture) {
+            nextPicture = t + 0.04
+            picture(t)
+        }
+    } +
+    audio(drum, gain = 0.8f)
+```
+
+Now change the words. `"c*8"` strikes one place, so everything you hear changing is the drum.
+`bend = pat("<round oval>")` takes a whole cycle over each shape, and `pat("[round pick]*4")` shakes
+it. To add a word, give it a place or a shape in the two maps.
+
+The slider is in a `controlGroup`, so the **Group** tab of
+[Field from your phone](mobile_controllers.md#the-controller-tabs) has it too.
+
+A MIDI keyboard or a DAW can join in over the network. Put this import at the top of the box and the
+rest just before `beat.respondAhead`. Each octave then runs from the centre of the head at C to its
+edge at B, and the modulation wheel sets how far the drum bends.
+
+```diffstatic {data-lang=kotlin}
+import afield.io.midi.rtp.*
+
+val midi = rtpMidi("Field")
+midi.onNote { pitch, velocity, _ ->
+    if (velocity > 0) drum.strike(0.6 * (pitch % 12) / 11, 0.1, 0.05, velocity = velocity / 127.0)
+}
+midi.onControl { cc, value, _ -> if (cc == 1) amount = value / 127.0 }
+```
+
+[Network MIDI](rtp_midi.md) shows how to connect one.
 
 ## Raman's harmonic drum
 
@@ -1000,20 +1185,25 @@ Chang, Ty Trusty and Eitan Grinspun, "Spectral Frame Fields over Shape Spaces",
 [arXiv:2612.26610](https://arxiv.org/abs/2612.26610) (2026). They train a neural network to give the
 set for any shape; a grid of samples is enough for two parameters.
 
-The same synthesis runs on any network of masses and springs.
-[Striking the tiling](debruijn_tilings.md#striking-the-tiling) builds one from a Penrose tiling's
-vertices and edges, where a tenth of the modes share a single pitch, and plays it through
-`ModalDrum`.
-
-For a membrane under steady load rather than vibrating, see
-[Pressure membranes](pressure_membranes.md). For playing sound in boxes and the pattern-to-audio
-path, see [Sound](sound.md).
-
-[Walk on Spheres](walk_on_spheres.md) solves Laplace's equation inside a drawn boundary, the
-same operator with no eigenvalue. You can skip the mesh: start random walks from the point you
-want to sample, and read the boundary value near each walk's end.
-
 The method and the Gordon–Webb–Wolpert coordinates follow Toby Driscoll, "Eigenmodes of isospectral
 drums", *SIAM Review* 39 (1997), and Cleve Moler's
 [blog post](https://blogs.mathworks.com/cleve/2012/08/06/can-one-hear-the-shape-of-a-drum-part-1-eigenvalues/);
 the idea of a drum you draw is [eigendrum.com](https://eigendrum.com)'s.
+
+## Where to go next
+
+- [Striking the tiling](debruijn_tilings.md#striking-the-tiling) plays a network of masses and
+  springs with the same modes. It builds one from a Penrose tiling's vertices and edges, where a tenth
+  of the modes share a single pitch.
+- [Patterns](pattern_language.md) has the rest of the language the rhythm is written in, and
+  [Sound](sound.md) plays it on real drum samples and a modelled piano.
+- [How to make sound in Field](sound_paths.md) compares the drum with every other way of making a
+  sound here, and helps you pick one.
+- [The shape of a sound](chain_sound_shapes.md) draws one strike of the tabla-like drum as a spiral
+  in space.
+- [Manifold harmonics](spectral_geometry.md#manifold-harmonics) finds the modes of a surface in three
+  dimensions, and rebuilds the surface from a few of them.
+- [Pressure membranes](pressure_membranes.md) puts a steady load on a membrane instead of a strike.
+- [Walk on Spheres](walk_on_spheres.md) solves Laplace's equation inside a drawn boundary, the same
+  operator with no eigenvalue, and needs no mesh: random walks start from the point you want to
+  sample, and each reads the boundary where it ends.

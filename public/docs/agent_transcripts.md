@@ -499,8 +499,10 @@ morphing from the bare drum to the harmonic one. Pure CPU.
 
 **Bend a drum while it rings.** The playable part of [Eigendrum](eigendrum.md#bend-it-while-it-rings):
 drag on a pad to change a drum's shape, click the head to strike it, and watch the modes slide past
-each other in pitch. Three more boxes follow a mode through a crossing and check it against full
-solves, take a mode slowly and quickly past a near miss, and morph between your last two drawings. Pure CPU.
+each other in pitch. The next three follow a mode through a crossing and check it against full
+solves, take a mode slowly and quickly past a near miss, and morph between your last two drawings. In the
+last one a [rhythm](eigendrum.md#a-rhythm-on-a-changing-drum) written in words strikes the drum while a
+second pattern bends it. Pure CPU.
 
 ![Lines of pitch against shape, an orange one and a blue one crossing among grey ones, above two rows of drums coloured by the crossing modes](assets/eigendrum/crossing.png)
 
@@ -739,6 +741,17 @@ headless, since the drawing is data on the server and needs no window. See
 [Drawing and Notation](drawing_and_notation.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/drawing_notation/metadata.edn)
+
+### drawing_ropes
+
+A drawing whose arrows are ropes. A slack arrow between two posts catches the shapes that fall into it, a heavy
+mark pulls a light one up over a peg, and a lamp swings on a stroke of the pen. Run `drawing`, press ++alt+d++ to
+see the marks, then run `fall`; `pull` plots how hard two of the ropes are pulling.
+[Arrows as ropes](drawing_and_notation.md#arrows-as-ropes) explains it.
+
+<video controls muted loop playsinline preload="metadata" src="assets/drawing_and_notation/ropes.mp4" width="2800" height="1400" style="max-width:100%;height:auto;aspect-ratio:2800/1400" aria-label="A hand-drawn scene falls under gravity: a crate, a ball, a diamond and the word 'catch!' drop into a slack arrow strung between two posts, which sags to hold them; a heavy red block sinks to the floor and draws a small purple one up to a round peg; and an orange lamp swings on a pen stroke below a beam."></video>
+
+[Open →](offline.html?file=assets/agent_transcripts/drawing_ropes/metadata.edn)
 
 ### offline_viewer_demo
 
@@ -1010,10 +1023,9 @@ sphere and the floor, and both ends of that sentence are asserted by
 **Ropes and cloth that catch things, hold things up and tear.** Three boxes on
 [`SimdVerletDyn4jBridge`](physics.md#ropes-and-cloth-that-push-back), each a `loop { }`. Crates and
 balls fall into a rope hammock, which sags to fit them. A plank hangs from two ropes while heavier and
-heavier crates are set down on it, with what the knots carry and the true weight in the caption, until a rope
-breaks. A sheet
-held at both sides bounces a light ball, then a heavy one goes through it; a slider sets how
-heavy.
+heavier crates are set down on it until a rope breaks. The caption shows what the knots carry and
+the true weight. A sheet held at both sides bounces a light ball, then a heavy one goes through it;
+a slider sets its weight.
 
 <video controls muted loop playsinline preload="metadata" src="assets/physics/rope_hammock.mp4" width="1534" height="1236" style="max-width:100%;height:auto;aspect-ratio:1534/1236" aria-label="An orange rope hung slack between two points. Coloured outlined crates and balls fall into it one after another, the rope kinking and swaying at each landing, until nine of them lie heaped in a hammock pulled down to fit them."></video>
 
@@ -1463,7 +1475,7 @@ that outlines each stroke you draw. From
 ### sound_render_path
 
 **One beat, three ways of sounding it.** The companion to the real-drums section of
-[Sound: the Pattern → Audio Path](sound.md). Box 0 draws the beat as a piano roll. Box 1 plays it
+[Sound: from a pattern to something you can hear](sound.md). Box 0 draws the beat as a piano roll. Box 1 plays it
 through the synth stand-in and box 2 through the Dirt samples: play them back to back. Box 3 shows
 the per-event fallback, where a sample name the library does not have is voiced by the synth and
 mixed in with the rest. Box 4 reports where Field looked for the sample library and what it found.
@@ -3074,7 +3086,9 @@ The three boxes from the end of [SolidSL](solid_notation.md#open-this). *One sha
 puts one part through both lowerings and shows the meshes side by side; *the same source as a GLSL
 raymarcher* prints the emitted shader and what the simplifier drops; *refusals, and the hybrid build*
 lists every refusal with its reason. Two more draw the fold fractals: the Koch snowflake, and a
-slice through the Menger sponge and the Sierpinski tetrahedron. The first and third fall back to the field lowering when
+slice through the Menger sponge and the Sierpinski tetrahedron. The last,
+[*how far a ray may step*](solid_notation.md#how-far-a-ray-may-step), colours each pixel by the steps its ray took and
+marks the rays that pass a surface when the steps are too long. The first and third fall back to the field lowering when
 Manifold is not installed, and say so.
 
 [Open →](offline.html?file=assets/agent_transcripts/solidsl_gallery/metadata.edn)
@@ -4108,6 +4122,20 @@ iteration of Lui, Lam, Yau and Gu, and two leaf figures that compare outlines by
 in Field's Electron app.
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_teichmuller/metadata.edn)
+
+### explainer_mojo
+
+**A talk on the Mojo language, in six small programs.** One box, `deck`, is a presentation that goes
+from a loop to a struct, a plant grown from two rules, three hundred birds, a chemical reaction and
+half a million points on Thomas' attractor. Each figure is its own box: the Mojo ones sit under a
+root whose `mainLanguage` is `mojo`, and two Kotlin boxes, `reaction` and `attractor`, call into them
+through shared buffers. `window` and `cloud` are an extra that draws the attractor's points with
+Vulkan. Needs Mojo 1.3 (`./gradlew prepareMojo`). Run `deck` in Field's Electron app, or read
+[Mojo in Six Boxes](explainer_mojo.md).
+
+![The slide “Half a million points”: prose on the left, and on the right a glowing tangle of loops above a drag slider.](assets/explainer_mojo/slides/attractor.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_mojo/metadata.edn)
 
 ### audio_ai_underfit_mancini
 
@@ -6196,6 +6224,19 @@ underneath the instrument and put it back, which is the part a printed line cann
   [`install`](reference/renderers.md#pathtracegpusmoke-kt--pathtracedemo--install).
 
 [Open →](offline.html?file=assets/agent_transcripts/path_tracer_instrument/metadata.edn)
+
+### path_tracing_film
+
+**A dark room lit by nothing but a film.** Five rabbits watch the hand-tinted *Annabelle Serpentine
+Dance* of 1895, and the colour of the room follows her dress. Four boxes: a renderer, the room with its
+screen, a projector that shows the film ten pictures a second, and a drawing of the pieces each picture
+is cut into so that light samples go to its bright parts. The same pieces are outlined on the screen in the
+room; set `tracer.leafOverlay = 0f` to hide them. [Light a scene with a film](path_tracing.md#light-a-scene-with-a-film)
+explains each step.
+
+![One live frame of the room: the dancer on the screen divided by fine lines, the rabbits and wall lit by her, with a light grain over the wall and floor](assets/path_tracing/film_live.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/path_tracing_film/metadata.edn)
 
 ### path_tracing_emitters
 

@@ -185,7 +185,7 @@ a.triggers().respond(cps = 1.0) { event ->
 editor, the source text that produced each event.
 
 `voice` is an ordinary pattern carrying `gain` and `pan` annotations, so every route in
-[Sound: the Pattern → Audio Path](sound.md) takes it unchanged. `triggers()` gives one event per
+[Sound: from a pattern to something you can hear](sound.md) takes it unchanged. `triggers()` gives one event per
 stage, and the event's `whole` is the stage's real span, so `respond` strikes it once and the
 callback sees the stage's true length. A `trigger` pattern thins that stream without touching the
 continuous output.

@@ -287,6 +287,11 @@ class DocumentTypes(private val session: SessionInformation) {
         if (!publishing && !initial.isCompleted && !Runloop.isMainThread && !SharedReplEnvironment.isCompileThread) {
             runBlocking { withTimeoutOrNull(120_000) { initial.await() } }
         }
+        return editorView(forBox)
+    }
+
+    /** Editor queries may see the last published types while shared boxes are restoring. */
+    fun editorView(forBox: Box?): CompileView {
         val visible = publications.values.filter { it.boxId != forBox?.id }
         return CompileView(everyRoot.toList(), visible.flatMap { it.imports })
     }

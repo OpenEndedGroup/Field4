@@ -32,9 +32,9 @@ small enough that `SolidSLGlslTest` can parse the shader BACK and run it against
 Kotlin field. 29 shapes, 58,000 sampled points, worst disagreement 6.3e-15. That is a
 measurement of the backend's fidelity, not a hope that two tree walks agree.
 */
-println(
-    "step scale ${emitted.stepScale} — ${if (emitted.notes.isEmpty()) "a true distance field, so sphere tracing is exact" else "the field over-estimates distance somewhere"}",
-)
+println("step scale ${"%.3f".format(emitted.stepScale)}, for a slope of at most ${"%.3f".format(emitted.slope.bound)}")
+emitted.slope.reasons.forEach { println("  - $it") }
+println("where the field is not an exact distance:")
 emitted.notes.forEach { println("  - $it") }
 println()
 

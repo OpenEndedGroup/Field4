@@ -984,8 +984,8 @@ animate {
 
 ### The whole Bunny
 
-Rays only see what one point can see. To keep the hollows, give every point of the surface a direction
-of its own: `sphereMap()` spreads the closed scan over the sphere without folding it, and `fit` then
+Rays from one point miss the hollows hidden behind the surface. To keep them, give every point of
+the surface a direction of its own: `sphereMap()` spreads the closed scan over the sphere without folding it, and `fit` then
 reads the surface through that map. Both fits below have the same number of coefficients.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/spectral_geometry/whole-bunny.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" wait="2.0" timeout="180" padding="10" embed=true name="whole-bunny" alt="Three Bunnies in a row. The degree 24 fit to rays from the head looks like a sheet draped over the body, with no haunch or separate paws. The degree 24 fit through the sphere map has ears, haunch, tail and paws, close to the scan beside it."}
@@ -1232,3 +1232,4 @@ buffer evaluator for larger spectra or live coefficient animation.
 
 - [Teichmüller maps](explainer_teichmuller.md): the cotangent Laplacian of a planar mesh as the
   linear Beltrami solver with μ = 0, and the maps of least distortion built on it.
+- [Eigendrum](eigendrum.md): the modes of a flat shape held still at its rim, played as a drum.

@@ -33,8 +33,7 @@ Timings: square/disk ≈0.13–0.17 s, Kac pair (two drums) 0.55 s.
 
 ## Known gaps
 - Degenerate pairs come back as arbitrary mixtures (rotated pictures).
-- Live engine: sound is a rendered buffer shown as a WAV player, not a `FieldAudioEngine` voice;
-  `ResonatorBank` (analysis bank) was not reused — it is a tracking analyser, not a modal voice.
+- `ResonatorBank` (analysis bank) was not reused — it is a tracking analyser, not a modal voice.
 - Drawing-layer path (`notation.strokes`) ran only on its fallback in the demo; no real stroke
   was drawn during verification.
 
@@ -203,3 +202,29 @@ reduced pitch against a full solve on the same mesh, cents:
 - `crossings` needs mirror-symmetric shapes; without symmetry, crossings are isolated points.
 - Guard modes sound too, at pitches less accurate than the rest. Silencing them would click whenever a
   mode crossed into the set.
+
+## A pattern plays the drum (2026-12-24)
+
+Page section "A rhythm on a changing drum"; box 5 of `drum_morph.yaml`; clips `pattern-round` and
+`pattern-bend` in `EigendrumDocs`; test `EigendrumTest.strikesAfterLandOnTheSampleAPatternAsksFor`.
+
+- `ModalDrum` is a `Signal`, so `audio(drum, gain = 1f)` plays it and any DSP that takes a source wraps
+  it (`PlateReverb(source = drum)`). `SoundPathMap` had listed it as offline only.
+- `strike(..., after = seconds)` puts the strike on its own sample. A pattern callback passes
+  `event.start - now` under `respondAhead`. The render loop cuts its 32-sample segments at each due strike.
+- The engine pulls blocks in bursts, so `framesRendered` read from another thread is ragged. `lead` is the
+  furthest-ahead point the rendered frames reached against the clock in the last 0.15 to 0.3 s. Read every
+  5 ms for 3 s on a loaded machine: `framesRendered` spread 8.18 ms (sd; range 83), `lead` 0.93 ms (range
+  5.2). A dropout is forgotten within 0.3 s; an earlier version sank slowly and left strikes 0.18 s late
+  after a 0.2 s gap. The audio thread turns the due time into a frame, so a strike timed before the first
+  block keeps its wait. Under `record` the clock is the time in the recording and `after` is exact.
+  `EigendrumTest` drives `generate` in bursts with its own clock for both cases.
+- `follow` halves a step (up to 5 times) while any audible mode overlaps its old self by 0.8 or less. Steps
+  of 6 and 17 ms through the bend hardly need it; at 33 ms and more, whole steps swapped labels, such as 7 with
+  10. Fastest glide in any 30 ms of a mode at a tenth of the loudest level or more, whole steps against
+  halved: 102 and 102 cents at 5.8 ms, 165 and 149 at 17 ms, 258 and 179 at 35 ms, 392 and 250 at 58 ms.
+  Moves over 100 cents remain where modes really cross.
+- The ribbons draw all 20 modes and let the panel's edge cut them, because a label can end at any pitch.
+- `respondAhead` needs an `ahead` longer than the runloop's worst gap, or strikes land late together.
+  The box uses 0.1 s.
+- The box solves a 9 × 9 family rather than 13 × 13, which took 24 s on the loaded machine.

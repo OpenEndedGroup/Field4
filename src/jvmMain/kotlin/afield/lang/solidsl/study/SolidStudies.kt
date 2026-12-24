@@ -254,7 +254,7 @@ class SolidStudy internal constructor(val box: Box) : LiveStudy {
         return StudyReport(r.id, linkedMapOf("revision" to r.id,
             "bounds" to b?.let { mapOf("min" to listOf(it.min.x, it.min.y, it.min.z), "max" to listOf(it.max.x, it.max.y, it.max.z)) },
             "nodes" to nodes(e), "simplifiedNodes" to nodes(simple),
-            "glslStatements" to glsl.statementCount, "stepScale" to glsl.stepScale, "fieldNotes" to e.fieldNotes(),
+            "glslStatements" to glsl.statementCount, "stepScale" to glsl.stepScale, "stepScaleProved" to glsl.slope.isProved, "steepParts" to glsl.slope.reasons, "fieldNotes" to e.fieldNotes(),
             "ownShading" to scene.shade.isNotBlank(), "exact" to exactResult,
             "tree" to e.toString().take(1500)))
     }
@@ -301,7 +301,7 @@ data class ObserveSolidStudy(override val revision: String = "current", override
 data class OrbitSolidStudy(val revision: String = "current", val views: List<SolidView> = listOf(SolidView()),
     @JsonPropertyDescription("Pixels across each view, 96..1024; 0 chooses 640 for one view and 320 for several") val size: Int = 0)
 
-@JsonClassDescription("Reports a revision's solid without drawing it: bounds, how many nodes the tree has (and after the simplifier), the GLSL statement count and safe march step, field notes (nodes that are not true distances, which slow the march), whether it has its own shading, and with `exact = true` whether Manifold's exact path builds it or refuses (e.g. a smooth blend has no exact form). Use it before promising a printable mesh, or when the picture shows holes or smearing.")
+@JsonClassDescription("Reports a revision's solid without drawing it: bounds, how many nodes the tree has (and after the simplifier), the GLSL statement count, the safe march step with the steep parts that shorten it, field notes (where the field is not an exact distance), whether it has its own shading, and with `exact = true` whether Manifold's exact path builds it or refuses (e.g. a smooth blend has no exact form). Use it before promising a printable mesh, or when the picture shows holes or smearing.")
 data class DescribeSolidStudy(val revision: String = "current", val exact: Boolean = false)
 
 @JsonClassDescription("Use this before SetSolidNumbers to choose a value: returns one knob drawn at 2..9 values side by side at one turntable time, e.g. values `[0.05, 0.1, 0.2]`, without publishing. An unknown knob fails; a value that breaks the compile shows as an error tile.")

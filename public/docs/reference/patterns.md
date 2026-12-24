@@ -99,7 +99,7 @@ list.
 
 `src/jvmMain/kotlin/afield/audio/synth/BooleanNetworkSequencing.kt` — [read the source](source/jvmMain/afield/audio/synth/BooleanNetworkSequencing/)
 
-**Used in:** [Boolean network music examples](../boolean_network_music_examples.md)
+**Used in:** [Boolean network music examples](../boolean_network_music_examples.md), [Eigendrum: hear the shape of a drum](../eigendrum.md), [Patterns: writing rhythm as a function of time](../pattern_language.md)
 
 ### Top-level functions { #booleannetworksequencing-kt-functions }
 

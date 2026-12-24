@@ -343,8 +343,10 @@ private fun emptySvg(w: Double, h: Double): String {
 
 private fun wrapLinesOutput(
     svg: String, bounds: afield.app.protocol.Rect? = null, dragId: String? = null, handles: String? = null,
-    transition: Double = 0.0, viewId: String? = null,
+    transition: Double = 0.0, viewId: String? = null, size: Pair<Double, Double>? = null,
 ): String {
+    // With a size the viewer keeps the picture at w by h pixels; without one it fits it to the panel.
+    val sizeAttrs = size?.let { (w, h) -> """ data-afield-figure-width="${jsonN(w)}" data-afield-figure-height="${jsonN(h)}"""" } ?: ""
     val boundsAttrs = bounds?.let {
         """ data-afield-bounds-x="${jsonN(it.x)}" data-afield-bounds-y="${jsonN(it.y)}" data-afield-bounds-w="${jsonN(it.w)}" data-afield-bounds-h="${jsonN(it.h)}""""
     } ?: ""
@@ -353,8 +355,15 @@ private fun wrapLinesOutput(
     val handlesAttr = handles?.let { """ data-afield-handles="${attr(it)}"""" } ?: ""
     val transitionAttr = if (transition > 0.0 && transition.isFinite()) """ data-afield-transition="${jsonN(transition)}"""" else ""
     val viewAttr = viewId?.let { """ data-afield-view="${attr(it)}"""" } ?: ""
-    return """<div class="afield-lines-output" data-afield-lines-output="true"$boundsAttrs$dragAttr$handlesAttr$transitionAttr$viewAttr>$svg</div>"""
+    return """<div class="afield-lines-output" data-afield-lines-output="true"$boundsAttrs$dragAttr$handlesAttr$transitionAttr$viewAttr$sizeAttrs>$svg</div>"""
 }
+
+/**
+ * Show the rectangle from 0, 0 to [w], [h] of these [lines] in [channel], at [w] by [h] pixels: the panel
+ * takes the picture's size, where `lines(...)` fits the picture to the panel's.
+ */
+internal fun Box.linesAtSize(lines: List<FLine>, channel: String, w: Double, h: Double) =
+    display(channel, wrapLinesOutput(drawToSVG(lines.renderableLines(), w, h), afield.app.protocol.Rect(0.0, 0.0, w, h), size = w to h))
 
 /**
  * A pointer dragged across a `lines(...)` drawing, in the lines' own coordinates: [phase] is

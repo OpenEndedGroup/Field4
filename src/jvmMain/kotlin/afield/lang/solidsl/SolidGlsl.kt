@@ -48,17 +48,18 @@ import kotlin.math.sin
  * of them are caught. Compilation alone — which is where the 2D precedent stops — proves only that
  * the text is *valid*.
  *
- * # A raymarcher needs to know when the field lies
+ * # How far a ray may step
  *
- * Sphere tracing steps along the ray by the field's value, which is only safe when that value is a
- * lower bound on the true distance. Several nodes here return something larger than the true distance
- * ([SolidExpr.Intersect] and [SolidExpr.Difference] are pointwise maxima; a twisted [SolidExpr.Extrude]
- * shears space), and stepping by an over-estimate walks a ray straight through a thin wall.
+ * Sphere tracing steps along the ray by the field's value, which is safe as long as the value is never
+ * more than the distance to the surface. A field with slope at most 1 has that property, whether or not it is
+ * an exact distance, and every primitive and boolean has slope at most 1. Three things here are steeper, or
+ * jump: a twisted or tapered [SolidExpr.Extrude], a [SolidExpr.Gyroid], and a [SolidExpr.Repeat] of
+ * something lopsided. Stepping by their value walks a ray straight through a thin wall.
  *
- * So [GlslSolid.stepScale] is part of the result rather than a magic number in the shader: the
- * emitter reads [fieldNotes] and reports the multiplier the march should use. `1.0` means the field
- * is a true distance function and sphere tracing is exact; anything less says how much this
- * particular expression has to be slowed down, and [GlslSolid.notes] says which node caused it.
+ * So [GlslSolid.slope] is part of the result rather than a magic number in the shader. It is
+ * [SolidExpr.slope], read off the tree, and [GlslSolid.stepScale] is its reciprocal. One number has to
+ * suit the steepest part of the whole solid. [toGlslStep] emits a second function that uses each part's
+ * own slope, and [toRaymarchFragment] marches by it where it differs.
  */
 
 /** The emitted shader, plus what a marcher needs to know about the field it describes. */
@@ -75,19 +76,23 @@ data class GlslSolid(
      */
     val statementCount: Int,
 
-    /**
-     * The safe sphere-tracing step, as a fraction of the field's value.
-     *
-     * `1.0` when every node in the expression returns a true distance. Lower when one does not — see
-     * this file's KDoc — with [notes] naming the offenders.
-     */
-    val stepScale: Double,
+    /** [SolidExpr.slope]: how steep the field can be, whether that is proved, and which nodes are to blame. */
+    val slope: SolidSlope,
 
-    /** [SolidExpr.fieldNotes], carried through, because they are exactly what [stepScale] is derived from. */
+    /** [SolidExpr.fieldNotes]: where the field is not an exact distance. That does not slow a march down; [slope] does. */
     val notes: List<String>,
 ) {
+    /**
+     * The safe sphere-tracing step, as a fraction of the field's value: [SolidSlope.stepScale].
+     *
+     * `1.0` when no node in the expression is steeper than a distance. Lower when one is, with
+     * [slope]'s reasons naming it.
+     */
+    val stepScale: Double get() = slope.stepScale
+
     override fun toString(): String =
-        "GlslSolid($functionName, $statementCount statements, stepScale $stepScale" +
+        "GlslSolid($functionName, $statementCount statements, stepScale ${"%.3g".format(stepScale)}" +
+            (if (slope.isProved) "" else " (a guess)") +
             (if (notes.isEmpty()) ", exact distance field)" else ", ${notes.size} note(s))")
 }
 
@@ -103,21 +108,36 @@ fun SolidExpr.toGlsl(functionName: String = "sdSolid"): GlslSolid {
     val d = emitSolid(this, p0, w)
     w.line("    return $d;")
     w.line("}")
-    val notes = fieldNotes()
-    return GlslSolid(
-        glsl = w.text(),
-        functionName = functionName,
-        statementCount = w.count,
-        // 0.7 is the usual "the field over-estimates somewhere" safety factor, and 0.4 for a shear,
-        // which over-estimates by the shear rate rather than by a bounded amount. Both are stated
-        // here, once, rather than left as a constant in whoever's shader.
-        stepScale = when {
-            notes.isEmpty() -> 1.0
-            notes.any { it.contains("shears space") || it.contains("not a distance function") } -> 0.4
-            else -> 0.7
-        },
-        notes = notes,
-    )
+    return GlslSolid(glsl = w.text(), functionName = functionName, statementCount = w.count, slope = slope(), notes = fieldNotes())
+}
+
+/**
+ * [toStepField] as GLSL.
+ *
+ * @property glsl `float <functionName>(vec3 p) { … }`, which stands alone.
+ * @property isUniform true when this is only the field times [GlslSolid.stepScale], so a marcher that already has the
+ *   field's value has no need of it.
+ * @property isProved whether every step is proved, as [isStepProved] says.
+ */
+data class GlslStep(val glsl: String, val functionName: String, val isUniform: Boolean, val isProved: Boolean)
+
+/**
+ * This shape's clear distance as a GLSL function: how far a ray may move from a point outside it without
+ * crossing the surface. See [toStepField].
+ *
+ * It reaches zero with the field, but it can also be small away from the surface, next to a cell wall
+ * in a repeat. So decide a hit with the field, and move by this.
+ *
+ * @param functionName the emitted function's name.
+ */
+fun SolidExpr.toGlslStep(functionName: String = "sdSolidStep"): GlslStep {
+    val (plan, proved) = stepPlan()
+    val w = GlslWriter()
+    w.line("float $functionName(vec3 p) {")
+    val r = emitStep(plan, GlslPoint(w.assign("x", "p.x"), w.assign("y", "p.y"), w.assign("z", "p.z")), w)
+    w.line("    return $r;")
+    w.line("}")
+    return GlslStep(w.text(), functionName, plan.isUniform, proved)
 }
 
 /** [Profile.toGlsl2]'s body: `float name(vec2 p)`, one statement per emitted assignment. */
@@ -155,6 +175,7 @@ void main() {
  */
 fun SolidExpr.toRaymarchFragment(maxSteps: Int = 128, functionName: String = "sdSolid"): String {
     val f = toGlsl(functionName)
+    val step = toGlslStep(functionName + "Step")
     val radius = bounds()?.let {
         val s = it.size
         0.5 * kotlin.math.sqrt((s.x * s.x + s.y * s.y + s.z * s.z).toDouble())
@@ -173,8 +194,8 @@ fun SolidExpr.toRaymarchFragment(maxSteps: Int = 128, functionName: String = "sd
 
         ${f.glsl.trimEnd()}
 
-        // The march step is scaled by ${f.stepScale}: ${if (f.notes.isEmpty()) "this expression is a true distance field" else f.notes.first()}
-        const float STEP_SCALE = ${f.stepScale};
+        ${f.slope.reasons.joinToString("\n        ") { "// $it" }.ifEmpty { "// The field is nowhere steeper than a distance, so a step is its whole value" }}
+        ${if (step.isUniform) "const float STEP_SCALE = ${glslFloat(f.stepScale)};" else "// This is how far a ray may move from p without crossing the surface\n        ${step.glsl.trimEnd()}\n"}
         const vec3 CENTRE = vec3(${glslFloat(centre.x.toDouble())}, ${glslFloat(centre.y.toDouble())}, ${glslFloat(centre.z.toDouble())});
         const float RADIUS = ${glslFloat(radius)};
 
@@ -205,9 +226,9 @@ fun SolidExpr.toRaymarchFragment(maxSteps: Int = 128, functionName: String = "sd
             float hit = -1.0;
             for (int i = 0; i < $maxSteps; ++i) {
                 vec3 q = eye + ray * t;
-                float d = $functionName(q);
-                if (d < RADIUS * 1e-4) { hit = t; break; }
-                t += max(d * STEP_SCALE, RADIUS * 1e-5);
+                float clear = ${if (step.isUniform) "$functionName(q)" else "${step.functionName}(q)"};
+                if (clear < RADIUS * 1e-4${if (step.isUniform) "" else " && $functionName(q) < RADIUS * 1e-4"}) { hit = t; break; }
+                t += max(clear${if (step.isUniform) " * STEP_SCALE" else ""}, RADIUS * 1e-5);
                 if (t > dist * 3.0) break;
             }
 
@@ -293,7 +314,8 @@ private fun emitSolid(e: SolidExpr, p: GlslPoint, w: GlslWriter): String = when 
         // expression would be correct and would also be the kind of thing that drifts.
         val s = if (straight) null else {
             val u = w.assign("t", "clamp(${p.z} / ${glslFloat(h)}, 0.0, 1.0)")
-            w.assign("t", "1.0 + ${glslFloat(e.scaleTop - 1.0)} * $u") to u
+            val along = "1.0 + ${glslFloat(e.scaleTop - 1.0)} * $u"
+            w.assign("t", if (e.scaleTop in 0.0..SMALLEST_TAPER) "max($along, ${glslFloat(SMALLEST_TAPER)})" else along) to u
         }
         val (qx, qy) = if (s == null) {
             p.x to p.y
@@ -338,87 +360,12 @@ private fun emitSolid(e: SolidExpr, p: GlslPoint, w: GlslWriter): String = when 
 
     SolidExpr.Empty -> w.assign("d", GLSL_FAR)
 
-    is SolidExpr.Translate -> emitSolid(
-        e.child,
-        GlslPoint(
-            w.assign("x", "${p.x} - ${glslFloat(e.x)}"),
-            w.assign("y", "${p.y} - ${glslFloat(e.y)}"),
-            w.assign("z", "${p.z} - ${glslFloat(e.z)}"),
-        ),
-        w,
-    )
-
-    is SolidExpr.Rotate -> {
-        // The transpose of the X-then-Y-then-Z Euler matrix, folded to nine literals — the same nine
-        // `eulerMatrix` gives both other lowerings, so the three cannot drift apart on a convention.
-        val m = transpose3(eulerMatrix(e.x, e.y, e.z))
-        emitSolid(
-            e.child,
-            GlslPoint(
-                w.assign("x", "${glslFloat(m[0])} * ${p.x} + ${glslFloat(m[1])} * ${p.y} + ${glslFloat(m[2])} * ${p.z}"),
-                w.assign("y", "${glslFloat(m[3])} * ${p.x} + ${glslFloat(m[4])} * ${p.y} + ${glslFloat(m[5])} * ${p.z}"),
-                w.assign("z", "${glslFloat(m[6])} * ${p.x} + ${glslFloat(m[7])} * ${p.y} + ${glslFloat(m[8])} * ${p.z}"),
-            ),
-            w,
-        )
-    }
-
-    is SolidExpr.Scale -> {
-        val inner = emitSolid(
-            e.child,
-            GlslPoint(
-                w.assign("x", "${p.x} / ${glslFloat(e.x)}"),
-                w.assign("y", "${p.y} / ${glslFloat(e.y)}"),
-                w.assign("z", "${p.z} / ${glslFloat(e.z)}"),
-            ),
-            w,
-        )
-        w.assign("d", "$inner * ${glslFloat(min(abs(e.x), min(abs(e.y), abs(e.z))))}")
-    }
-
-    is SolidExpr.Mirror -> {
-        val (nx, ny, nz) = normalize3(e.x, e.y, e.z)
-        val dot = w.assign(
-            "t",
-            "2.0 * (${p.x} * ${glslFloat(nx)} + ${p.y} * ${glslFloat(ny)} + ${p.z} * ${glslFloat(nz)})",
-        )
-        emitSolid(
-            e.child,
-            GlslPoint(
-                w.assign("x", "${p.x} - $dot * ${glslFloat(nx)}"),
-                w.assign("y", "${p.y} - $dot * ${glslFloat(ny)}"),
-                w.assign("z", "${p.z} - $dot * ${glslFloat(nz)}"),
-            ),
-            w,
-        )
-    }
-
-    is SolidExpr.Fold -> {
-        val (nx, ny, nz) = normalize3(e.x, e.y, e.z)
-        val k = w.assign(
-            "t",
-            "2.0 * max(${p.x} * ${glslFloat(nx)} + ${p.y} * ${glslFloat(ny)} + ${p.z} * ${glslFloat(nz)} - ${glslFloat(e.offset)}, 0.0)",
-        )
-        emitSolid(
-            e.child,
-            GlslPoint(
-                w.assign("x", "${p.x} - $k * ${glslFloat(nx)}"),
-                w.assign("y", "${p.y} - $k * ${glslFloat(ny)}"),
-                w.assign("z", "${p.z} - $k * ${glslFloat(nz)}"),
-            ),
-            w,
-        )
-    }
-
-    is SolidExpr.Repeat -> emitSolid(
-        e.child,
-        GlslPoint(
-            emitRepeatCell(p.x, e.x, e.countX, "x", w),
-            emitRepeatCell(p.y, e.y, e.countY, "y", w),
-            emitRepeatCell(p.z, e.z, e.countZ, "z", w),
-        ),
-        w,
-    )
+    is SolidExpr.Translate -> emitSolid(e.child, emitMoved(e, p, w), w)
+    is SolidExpr.Rotate -> emitSolid(e.child, emitMoved(e, p, w), w)
+    is SolidExpr.Mirror -> emitSolid(e.child, emitMoved(e, p, w), w)
+    is SolidExpr.Fold -> emitSolid(e.child, emitMoved(e, p, w), w)
+    is SolidExpr.Repeat -> emitSolid(e.child, emitMoved(e, p, w), w)
+    is SolidExpr.Scale -> w.assign("d", "${emitSolid(e.child, emitMoved(e, p, w), w)} * ${glslFloat(smallestFactor(e))}")
 
     is SolidExpr.Round -> w.assign("d", "${emitSolid(e.child, p, w)} - ${glslFloat(e.radius)}")
 
@@ -451,6 +398,107 @@ private fun emitSolid(e: SolidExpr, p: GlslPoint, w: GlslWriter): String = when 
         val nb = w.assign("t", "-$db")
         emitSmoothMax(da, nb, max(e.k, 1e-9), w)
     }
+}
+
+private fun smallestFactor(e: SolidExpr.Scale) = min(abs(e.x), min(abs(e.y), abs(e.z)))
+
+/** The point a transform [e] asks its child about, for the point [p]: [moveField]'s rule. */
+private fun emitMoved(e: SolidExpr, p: GlslPoint, w: GlslWriter): GlslPoint = when (e) {
+
+    is SolidExpr.Translate -> GlslPoint(
+        w.assign("x", "${p.x} - ${glslFloat(e.x)}"),
+        w.assign("y", "${p.y} - ${glslFloat(e.y)}"),
+        w.assign("z", "${p.z} - ${glslFloat(e.z)}"),
+    )
+
+    is SolidExpr.Rotate -> {
+        // The transpose of the X-then-Y-then-Z Euler matrix, folded to nine literals — the same nine
+        // `eulerMatrix` gives both other lowerings, so the three cannot drift apart on a convention.
+        val m = transpose3(eulerMatrix(e.x, e.y, e.z))
+        GlslPoint(
+            w.assign("x", "${glslFloat(m[0])} * ${p.x} + ${glslFloat(m[1])} * ${p.y} + ${glslFloat(m[2])} * ${p.z}"),
+            w.assign("y", "${glslFloat(m[3])} * ${p.x} + ${glslFloat(m[4])} * ${p.y} + ${glslFloat(m[5])} * ${p.z}"),
+            w.assign("z", "${glslFloat(m[6])} * ${p.x} + ${glslFloat(m[7])} * ${p.y} + ${glslFloat(m[8])} * ${p.z}"),
+        )
+    }
+
+    is SolidExpr.Scale -> GlslPoint(
+        w.assign("x", "${p.x} / ${glslFloat(e.x)}"),
+        w.assign("y", "${p.y} / ${glslFloat(e.y)}"),
+        w.assign("z", "${p.z} / ${glslFloat(e.z)}"),
+    )
+
+    is SolidExpr.Mirror -> {
+        val (nx, ny, nz) = normalize3(e.x, e.y, e.z)
+        val dot = w.assign(
+            "t",
+            "2.0 * (${p.x} * ${glslFloat(nx)} + ${p.y} * ${glslFloat(ny)} + ${p.z} * ${glslFloat(nz)})",
+        )
+        GlslPoint(
+            w.assign("x", "${p.x} - $dot * ${glslFloat(nx)}"),
+            w.assign("y", "${p.y} - $dot * ${glslFloat(ny)}"),
+            w.assign("z", "${p.z} - $dot * ${glslFloat(nz)}"),
+        )
+    }
+
+    is SolidExpr.Fold -> {
+        val (nx, ny, nz) = normalize3(e.x, e.y, e.z)
+        val k = w.assign(
+            "t",
+            "2.0 * max(${p.x} * ${glslFloat(nx)} + ${p.y} * ${glslFloat(ny)} + ${p.z} * ${glslFloat(nz)} - ${glslFloat(e.offset)}, 0.0)",
+        )
+        GlslPoint(
+            w.assign("x", "${p.x} - $k * ${glslFloat(nx)}"),
+            w.assign("y", "${p.y} - $k * ${glslFloat(ny)}"),
+            w.assign("z", "${p.z} - $k * ${glslFloat(nz)}"),
+        )
+    }
+
+    is SolidExpr.Repeat -> GlslPoint(
+        emitRepeatCell(p.x, e.x, e.countX, "x", w),
+        emitRepeatCell(p.y, e.y, e.countY, "y", w),
+        emitRepeatCell(p.z, e.z, e.countZ, "z", w),
+    )
+
+    else -> error("${e::class.simpleName} is not a transform")
+}
+
+/** [stepField] in GLSL, in the same grammar as [emitSolid]. */
+private fun emitStep(plan: StepPlan, p: GlslPoint, w: GlslWriter): String = when (plan) {
+
+    is StepPlan.Value -> w.assign("r", "${emitSolid(plan.e, p, w)} * ${glslFloat(if (plan.outside) -plan.scale else plan.scale)}")
+
+    is StepPlan.Bounded -> {
+        val f = emitSolid(plan.e, p, w)
+        val out = w.assign("t", "max(sqrt(${p.x} * ${p.x} + ${p.y} * ${p.y}) - ${glslFloat(plan.reach)}, 0.0)")
+        val end = w.assign("t", "max(max(-${p.z}, ${p.z} - ${glslFloat(plan.e.height)}), 0.0)")
+        val clear = w.assign("t", "sqrt($out * $out + $end * $end)")
+        val near = w.assign("r", "max($f * ${glslFloat(plan.scale)}, $clear)")
+        if (plan.nearOnly) w.assign("r", "($clear > ${glslFloat(plan.reach)}) ? $clear : $near") else near
+    }
+
+    is StepPlan.Moved -> {
+        val r = emitStep(plan.child, emitMoved(plan.e, p, w), w)
+        if (plan.e is SolidExpr.Scale) w.assign("r", "$r * ${glslFloat(smallestFactor(plan.e))}") else r
+    }
+
+    is StepPlan.NextDoor -> {
+        val q = emitMoved(plan.e, p, w)
+        val inCell = emitStep(plan.child, q, w)
+        val spacing = listOf(abs(plan.e.x), abs(plan.e.y), abs(plan.e.z))
+        listOf(q.x, q.y, q.z).foldIndexed(inCell) { i, r, c ->
+            val s = spacing[i]
+            if (s == 0.0) r else {
+                val above = w.assign("t", "($c > ${glslFloat(s / 2)}) ? $GLSL_FAR : ${glslFloat(s + plan.low[i])} - $c")
+                val below = w.assign("t", "($c < ${glslFloat(-s / 2)}) ? $GLSL_FAR : $c - ${glslFloat(plan.high[i] - s)}")
+                w.assign("r", "min($r, min($above, $below))")
+            }
+        }
+    }
+
+    is StepPlan.Least -> plan.of.map { emitStep(it, p, w) }.reduce { a, b -> w.assign("r", "min($a, $b)") }
+
+    is StepPlan.Greatest -> plan.of.map { emitStep(it, p, w) }.reduce { a, b -> w.assign("r", "max($a, $b)") }
 }
 
 private fun foldSolid(

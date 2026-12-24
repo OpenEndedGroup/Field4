@@ -143,7 +143,9 @@ Everything else is Mojo's own standard library: `from std.math import sin`, `Lis
 
 `Lines()` is a drawing you add to: `move_to`, `line_to`, `cubic_to`, `circle` and `close`, and
 `color(r, g, b, a)`, `thickness(t)` and `filled()` for the style of the current line. `new_line()`
-starts another line with a style of its own. `show(lines)` displays it.
+starts another line with a style of its own. `show(lines)` displays it, fitted to its panel.
+`show(lines, w=640, h=360)` gives the picture a fixed size instead: a rectangle from 0, 0 to
+640, 360 pixels, wherever the lines are in it.
 
 The names follow [Lua in a Box](lua.md), so a drawing moves between the two languages with little
 change. `slider` puts a control in the box's output. Moving it sets the box's property and runs the box
@@ -256,7 +258,7 @@ def rms(xs: Pointer[Float32, MutUntrackedOrigin], n: Int) abi(.c) -> Float64:
     return sqrt(total / Float64(n))
 ```
 
-Run it once, then, in a Kotlin box:
+Then, in a Kotlin box:
 
 ```diffstatic {data-lang=kotlin}
 val kernels = mojo("kernels")
@@ -266,7 +268,7 @@ println(kernels["rms"](mojoBuffer("wave"), 4096))
 ```
 
 `mojo(name)` finds the Mojo box by name; `["rms"]` reads the function's Mojo signature to know how
-to call it. The handle follows the box: edit the Mojo, run it again, and the Kotlin's next call goes
+to call it. If the Mojo box hasn't run yet, `mojo(name)` compiles it first. The handle follows the box: edit the Mojo, run it again, and the Kotlin's next call goes
 to the new build, with no need to run the Kotlin again. A changed signature is read again too. `Int` takes a Kotlin integer, `Float32` and
 `Float64` any number, `Bool` a Boolean, and a `Pointer` parameter takes a `mojoBuffer`, a
 `MemorySegment`, or a Kotlin `FloatArray`, `DoubleArray`, `IntArray` or `LongArray`. An array is
@@ -337,6 +339,8 @@ runtime and language server behave inside a host that loads and unloads its code
 - [Python and computer vision](python_cv.md#into-the-graphics) for the other way Field shares memory
   between a language and Kotlin.
 - [Box output](box_output.md) for what `display` channels and panels can hold.
+- [Mojo in Six Boxes](explainer_mojo.md) is a talk that goes from a loop to half a million points, with
+  every figure a Mojo box you can open.
 - Open questions and next builds:
     - **GPU kernels.** Mojo's GPU programming (`DeviceContext`, kernels on Apple silicon's Metal
       and on NVIDIA) ships in Modular's `max` package rather than the plain `mojo` one. A Mojo box

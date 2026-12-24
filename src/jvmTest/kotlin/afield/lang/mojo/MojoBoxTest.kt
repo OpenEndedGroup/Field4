@@ -1,9 +1,16 @@
 package afield.lang.mojo
 
+import afield.app.protocol.Execute
+import afield.app.server.SessionInformation
 import afield.document.graph.Box
+import afield.document.graph.stopTrackedJobs
+import afield.runtime.lifecycle.Runloop
+import afield.tools.docs.relaunchedVideoTargetReady
 import org.junit.Assume
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -202,9 +209,13 @@ class MojoBoxTest {
             l.circle(50, 50, 20)
             l.filled()
             show(l)
+            show(l, "sized", w=640, h=360)
         """.trimIndent())
         assertEquals(0L, run(box, lib))
-        val (channel, html) = out.shown.single()
+        assertEquals(listOf("lines", "sized"), out.shown.map { it.first })
+        assertTrue("""data-afield-figure-width="640""" in out.shown[1].second, "w and h are the picture's size: ${out.shown[1].second.take(400)}")
+        assertFalse("data-afield-figure-width" in out.shown[0].second, "without them it fits the panel")
+        val (channel, html) = out.shown[0]
         assertEquals("lines", channel)
         assertTrue("<svg" in html, html.take(200))
         val update = assertNotNull(lib.update)
@@ -270,6 +281,66 @@ class MojoBoxTest {
         val peak = out.printed.single().removePrefix("peak ").toFloat()
         assertTrue(peak in 0.49f..0.5f, "every sample was halved: $peak")
         assertEquals((kotlin.math.sin(1.0) * 0.5).toFloat(), mojoBuffer("mojo-test-wave")[10], 1e-6f)
+    }
+
+    @Test
+    fun aLaunchedBoxIsRunningUntilItIsStopped() {
+        needsMojo()
+        val box = Box("mojo-launch-stop")
+        // A launch reports to its document's pages, so the box needs one.
+        box.inside = SessionInformation(filename = "<mojo-launch-stop>", documentName = "mojolaunchstop", root = box, ephemeral = true)
+        val code = """
+            def update(dt: Float64):
+                var c = buffer("mojo-test-launch", 1)
+                c[0] = c[0] + 1
+        """.trimIndent()
+        // The Runloop's own framer, stepped by hand; the compile happens on another thread.
+        fun step(until: () -> Boolean) {
+            val deadline = System.nanoTime() + 60_000_000_000L
+            while (!until()) {
+                check(System.nanoTime() < deadline) { "timed out" }
+                Runloop.runLoop.main.frame()
+                Thread.sleep(2)
+            }
+        }
+        val frames = mojoBuffer("mojo-test-launch", 1).also { it[0] = 0f }
+        val execution = MojoExecution(box)
+        execution.launchAll(box, Execute(uid = box.id, type = "launch", line = 0, code = code, singleLine = false), code, "default") {}
+        assertTrue(box.jobs.any { it.isActive }, "running from the launch, while it compiles")
+        step { frames[0] > 3 }
+        assertTrue(box.jobs.any { it.isActive }, "running while update is called")
+        val state = assertNotNull(box.currentRunningStates["default"], "and recorded on the box, as a Kotlin launch is")
+        assertTrue(relaunchedVideoTargetReady(state.watermark - 1, state.watermark, state, box.jobs.size), "so a video of it can start: $state")
+
+        execution.stop(box)
+        box.stopTrackedJobs()
+        step { box.jobs.isEmpty() }
+        assertNull(box.currentRunningStates["default"], "a stopped box is not recorded as running")
+        val stoppedAt = frames[0]
+        repeat(5) { Runloop.runLoop.main.frame() }
+        assertEquals(stoppedAt, frames[0], "a stopped box is not called again")
+    }
+
+    @Test
+    fun kotlinCompilesAMojoBoxThatHasNotRun() {
+        needsMojo()
+        val (box, out) = capturing("mojo-unrun")
+        box.setPropertyRaw("code", """
+            @export("twice")
+            def twice(x: Int) abi(.c) -> Int:
+                return 2 * x
+
+            print("ran")
+        """.trimIndent())
+        val execution = MojoExecution(box)
+        val library = execution.libraryForCalls()
+        assertEquals(42L, MojoFunction(box, "twice", library)(21))
+        assertTrue(out.printed.isEmpty(), "its top-level statements wait for a run")
+        assertEquals(library, execution.libraryForCalls(), "built once")
+
+        box.setPropertyRaw("code", "var x = nonsense")
+        val error = assertFailsWith<IllegalStateException> { MojoExecution(box).libraryForCalls() }
+        assertTrue("line 1" in error.message!!, error.message)
     }
 
     @Test

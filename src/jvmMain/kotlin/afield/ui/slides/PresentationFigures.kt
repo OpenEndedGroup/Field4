@@ -171,6 +171,8 @@ internal class FigureStage(private val host: Box, var runner: FigureRunner = Fie
      * the old run's control, and the new run would then start from its own initial value.
      */
     private val previousRun = HashMap<Triple<String, String, String>, Any>()
+    /** Controls on a box launched for the first time, until its run has shown them: a value set sooner is drawn over. */
+    private val firstRun = HashSet<Triple<String, String, String>>()
 
     private fun key(c: FigureControl) = Triple(c.box.id, c.channel, c.label)
 
@@ -178,13 +180,19 @@ internal class FigureStage(private val host: Box, var runner: FigureRunner = Fie
         val ids = boxes.map { it.id }.toSet()
         controls.filter { it.box.id in ids }.forEach { c ->
             val old = runner.controlRegistration(c.box, c.channel, c.label)
-            if (old != null) previousRun[key(c)] = old else previousRun.remove(key(c))
+            if (old != null) previousRun[key(c)] = old else { previousRun.remove(key(c)); firstRun += key(c) }
         }
         runner.launch(boxes)
     }
 
-    /** True while [c]'s box is still showing the controls of the run before the one this stage launched. */
+    /** True until the run this stage launched has shown [c]: its box may still show the previous run's controls, or none. */
     private fun waitingForNewRun(c: FigureControl): Boolean {
+        if (key(c) in firstRun) {
+            // Zero showings: the control is registered, and its group is about to be drawn with the box's own value.
+            val showings = runner.controlRegistration(c.box, c.channel, c.label)
+            if (showings == 0) return true
+            if (showings != null) firstRun -= key(c)
+        }
         val old = previousRun[key(c)] ?: return false
         if (runner.controlRegistration(c.box, c.channel, c.label) == old) return true
         previousRun.remove(key(c))
@@ -260,6 +268,7 @@ internal class FigureStage(private val host: Box, var runner: FigureRunner = Fie
         stopped.clear()
         seen.clear()
         previousRun.clear()
+        firstRun.clear()
     }
 
     internal fun log(missing: List<FigureControl>) {

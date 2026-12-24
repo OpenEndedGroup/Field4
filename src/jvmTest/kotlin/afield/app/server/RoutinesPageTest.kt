@@ -1,5 +1,6 @@
 package afield.app.server
 
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -121,6 +122,26 @@ class RoutinesPageTest {
         }
         assertNull(routineTerminalArguments(RoutineAction(action = "continue", name = "Not A Name", source = log)))
         assertNull(routineTerminalArguments(RoutineAction(action = "start", name = "scout", source = log)))
+    }
+
+    @Test
+    fun aRoutineTerminalReportsTheFolderItsAgentRunsIn() {
+        val answer = """{"argv": ["/bin/claude", "--resume", "abc"], "cwd": "/Users/marc/field4"}"""
+        assertEquals(Path.of("/Users/marc/field4"), routineTerminalDirectory("$answer\n"))
+        assertEquals(Path.of("/Users/marc/field4"), routineTerminalDirectory("warning: a note on stderr\n$answer\n"))
+        for (bad in listOf("", "scout: that run recorded no agent session", "{}", """{"cwd": "relative"}""", """{"cwd": null}""")) {
+            assertNull(routineTerminalDirectory(bad), bad)
+        }
+    }
+
+    @Test
+    fun aRoutineTerminalsTitleSaysWhichRunItIs() {
+        val log = "/Users/marc/.afield/routines/scout/20261202-191549-393411.log"
+        assertEquals("scout: its own session, run of 2026-12-02 19:15",
+            routineTerminalTitle(RoutineAction(action = "continue", name = "scout", source = log)))
+        assertEquals("scout: handoff, run of 2026-12-02 19:15",
+            routineTerminalTitle(RoutineAction(action = "handoff", name = "scout", source = log)))
+        assertEquals("scout: handoff", routineTerminalTitle(RoutineAction(action = "handoff", name = "scout", source = "/x/other.log")))
     }
 
     @Test

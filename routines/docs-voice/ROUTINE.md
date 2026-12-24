@@ -3,6 +3,7 @@ name: docs-voice
 title: Documentation voice catchup
 summary: Reviews new and extended public documentation for Marc's voice and a clear journey for the reader, then lands the prose edits.
 kind: agent
+codex-model: gpt-6.1-terra
 runner: codex
 schedule: 0 14 * * 6
 runtime-hours: 3

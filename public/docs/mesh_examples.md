@@ -681,7 +681,7 @@ minimum angle is where that shows up first.
 ## Even triangles with `remesh`
 
 `remesh(spacing)` keeps the shape and replaces the triangles: near-equilateral ones, all about
-`spacing` on a side. Use it on a mesh that is about to be solved on. Marching cubes leaves a sliver
+`spacing` on a side. Use it to prepare a mesh for a solver. Marching cubes leaves a sliver
 wherever the surface passes close to a corner of its grid. A Boolean leaves needles that run from
 each cut to the far corners of the flat faces. Both look fine when shaded, so this example draws
 the edges too:
@@ -792,7 +792,7 @@ three(height = 340) {
 ![Two spheres coloured by the error of the distance from the pole, on one colour scale from dark purple for none to pale yellow for the most. The marched sphere has a bright stripe from top to bottom that follows its grid. The remeshed one is dark purple at the top, turning gradually to pink at the bottom](assets/mesh_examples/remesh_geodesic.png)
 
 The rms error falls from 0.0268 to **0.0171** radians with 1894 vertices in place of 3110, and the
-worst vertex from 0.057 to 0.031. The bright stripe on the left follows the marching grid.
+error at the worst vertex falls from 0.057 to 0.031. The bright stripe on the left follows the marching grid.
 The example also counts edges with a negative [cotangent weight](#one-cotangent-laplacian): 178 on the marched
 mesh, none on the remeshed one. With a negative weight the Laplacian pushes a value away from its
 neighbour, so smoothing or diffusion can overshoot there.

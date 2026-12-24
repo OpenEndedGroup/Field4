@@ -159,6 +159,7 @@ Runner attributes, by what they decide. Hyphenated names also answer to an under
 - `audio-renderer="afield.audio.synth.SomeDocs"` — the object whose `renderWav(scene, path)` renders `audio-spec` or `video-audio-spec`; `DoughDspSoundDocs` when omitted.
 - `duration="5"` — video length in seconds.
 - `fps="30"` — video frame rate.
+- `real-time=true` — films the box at the speed it plays. Use it when a pattern or live audio drives the picture, because those keep real time while other videos step `AnimationClock` one frame at a time.
 - `embed=true` — puts the result below the code block. Without it the capture still runs, but nothing of it reaches the page.
 - `alt="..."` — alt text for the embedded image.
 - `hidden=true` — renders the figure without the fence above it.

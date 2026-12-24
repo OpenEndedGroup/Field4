@@ -789,7 +789,7 @@ fun SolidExpr.toADField(numerics: SolidNumerics, prefix: String = ""): ADField3 
             val taper = num("scaleTop", scaleTop)
             ADField3 { px, py, pz ->
                 val u = (pz / h).clamp(0.0, 1.0)
-                val s = (taper - 1.0) * u + 1.0
+                val s = ((taper - 1.0) * u + 1.0).let { if (scaleTop >= 0.0) max(it, SMALLEST_TAPER) else it }
                 val a = -twist * u
                 val ca = cos(a); val sa = sin(a)
                 val qx = (ca * px - sa * py) / s

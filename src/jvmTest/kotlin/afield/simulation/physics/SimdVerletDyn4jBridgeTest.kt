@@ -520,4 +520,68 @@ class SimdVerletDyn4jBridgeTest {
         assertFailsWith<IllegalArgumentException> { rig.bridge.nominate(i, BulletSpec(radius = 0f)) }
         assertFailsWith<IllegalArgumentException> { rig.bridge.nominate(9) }
     }
+
+    // ------------------------------------------------------------------------------------------
+    // A rope's length
+    // ------------------------------------------------------------------------------------------
+
+    /** Measured without it at these settings: 120% over at a ratio of 200, 600% at 1000. */
+    @Test
+    fun aRopeWithKeepLengthHoldsAnythingWithoutStretching() {
+        for (ratio in listOf(100, 1000, 10_000)) {
+            val rig = Rig()
+            val dt = 1f / 240f
+            val rope = rig.sim.addStrand(11, 0.1f, firm(0.02f, dt, 1), 0.02f, position = { n -> vec(n * 0.0707f, n * 0.0707f, 0f) }, pinned = { it == 0 })
+            val box = rig.box(mass = ratio * 0.02, x = 0.707, y = 1.007)
+            val knot = rig.bridge.attach(rope[10], box)
+            val limit = rig.bridge.keepLength(rope)!!
+            val start = rig.at(box).y
+            var longest = 0.0
+            var highest = Float.MAX_VALUE
+            repeat(5 * 240) {
+                rig.bridge.step(dt, 1f, g, 1)
+                longest = maxOf(longest, hypot(rope.position(10).x.toDouble(), rope.position(10).y.toDouble()))
+                highest = minOf(highest, rig.at(box).y)
+            }
+            assertTrue(longest < 1.03, "ratio $ratio: the rope of 1 reached $longest")
+            assertTrue(highest > start - 0.05f, "ratio $ratio: let go at $start, swung up to $highest")
+            assertTrue(knot.isTied && limit.isTied)
+            knot.untie()
+            assertFalse(limit.isTied, "untying the end lets go of the length too")
+        }
+    }
+
+    @Test
+    fun keepLengthLetsGoWhenTheRopeBreaksAndNeedsBothEndsHeld() {
+        val rig = Rig()
+        val dt = 1f / 240f
+        val rope = rig.sim.addStrand(11, 0.1f, firm(0.02f, dt, 1), 0.02f, position = { n -> vec(0f, n * 0.1f, 0f) }, pinned = { it == 0 })
+        assertFailsWith<IllegalArgumentException> { rig.bridge.keepLength(rope) }
+        val box = rig.box(mass = 5.0, x = 0.0, y = 1.3)
+        rig.bridge.attach(rope[10], box)
+        val limit = rig.bridge.keepLength(rope)!!
+        repeat(240) { rig.bridge.step(dt, 1f, g, 1) }
+        assertEquals(49.0, limit.tension, 2.0)
+        rope.constraints.clearSlots(rope[5])
+        assertFalse(rope.isWhole())
+        repeat(240) { rig.bridge.step(dt, 1f, g, 1) }
+        assertFalse(limit.isTied)
+        assertTrue(rig.at(box).y > 5f, "the box should have fallen, is at ${rig.at(box).y}")
+
+        val nailed = rig.sim.addStrand(5, 0.1f, position = { n -> vec(n * 0.1f, -3f, 0f) }, pinned = { it == 0 || it == 4 })
+        assertEquals(null, rig.bridge.keepLength(nailed))
+    }
+
+    @Test
+    fun aParticlePassesThroughTheBodiesItIsToldTo() {
+        for (kind in DynBodyKind.entries) for (passes in listOf(false, true)) {
+            val rig = Rig()
+            val dt = 1f / 240f
+            val wall = rig.scene.addBody(DynBodyDef(kind, DynShapeDef.Box(0.4, 4.0), x = 1.0, density = 1000.0))
+            val i = rig.sim.addParticle(px0 = -3f * dt)
+            rig.bridge.nominate(i, BulletSpec(passes = if (passes) setOf(wall) else emptySet()))
+            repeat(240) { rig.bridge.step(dt, 1f, 0f, 1) }
+            assertEquals(passes, rig.sim.state.x[i] > 2.9f, "$kind, passes = $passes: at ${rig.sim.state.x[i]}")
+        }
+    }
 }

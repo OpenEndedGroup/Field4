@@ -1,0 +1,94 @@
+name: explainer_mojo_reaction
+description: |
+  Setup for `public/docs/explainer_mojo.md`: the deck's `kernels` and `reaction` boxes on their own,
+  so the page can show `reaction`'s output. `tools/explainer_pages.py` holds the code to the deck.
+operations:
+  - create:
+      box: em_mojo
+      name: mojo
+      frame: {x: 40.0, y: 40.0, w: 150.0, h: 50.0}
+      properties:
+        mainLanguage: mojo
+  - create:
+      box: em_kernels
+      name: kernels
+      frame: {x: 40.0, y: 140.0, w: 150.0, h: 50.0}
+      properties:
+        code_language: Mojo
+        code: |
+          from std.algorithm import vectorize
+
+          comptime Floats = Pointer[Float32, MutUntrackedOrigin]
+
+          def react(u: Floats, v: Floats, u2: Floats, v2: Floats, w: Int, h: Int, feed: Float32, kill: Float32):
+              for y in range(1, h - 1):
+                  var row = y * w + 1
+
+                  def cells[width: Int](x: Int) {var u, var v, var u2, var v2, var row, var w, var feed, var kill}:
+                      var i = row + x
+                      var a = u.unsafe_load[width=width](i)
+                      var b = v.unsafe_load[width=width](i)
+                      var spread_a = u.unsafe_load[width=width](i - 1) + u.unsafe_load[width=width](i + 1)
+                          + u.unsafe_load[width=width](i - w) + u.unsafe_load[width=width](i + w) - 4 * a
+                      var spread_b = v.unsafe_load[width=width](i - 1) + v.unsafe_load[width=width](i + 1)
+                          + v.unsafe_load[width=width](i - w) + v.unsafe_load[width=width](i + w) - 4 * b
+                      var reaction = a * b * b
+                      u2.unsafe_store(i, a + 0.2 * spread_a - reaction + feed * (1 - a))
+                      v2.unsafe_store(i, b + 0.1 * spread_b + reaction - (feed + kill) * b)
+
+                  vectorize[8](w - 2, cells)
+
+          @export("gray_scott")
+          def gray_scott(
+              u: Pointer[Float32, MutUntrackedOrigin], v: Pointer[Float32, MutUntrackedOrigin],
+              u2: Pointer[Float32, MutUntrackedOrigin], v2: Pointer[Float32, MutUntrackedOrigin],
+              w: Int, h: Int, steps: Int, feed: Float32, kill: Float32,
+          ) abi(.c):
+              for _ in range(steps // 2):
+                  react(u, v, u2, v2, w, h, feed, kill)
+                  react(u2, v2, u, v, w, h, feed, kill)
+  - connect:
+      parent: em_mojo
+      child: em_kernels
+  - create:
+      box: em_reaction
+      name: reaction
+      frame: {x: 40.0, y: 240.0, w: 150.0, h: 50.0}
+      properties:
+        code: |
+          val size = 256
+          val count = size * size
+          val u = mojoBuffer("u", count)
+          val v = mojoBuffer("v", count)
+          val u2 = mojoBuffer("u2", count)
+          val v2 = mojoBuffer("v2", count)
+
+          // U everywhere, with a square of V in the middle to start the reaction
+          fun seed() {
+              for (y in 0 until size) for (x in 0 until size) {
+                  val inside = x in 118..138 && y in 118..138
+                  u[y * size + x] = if (inside) 0.5f else 1f
+                  v[y * size + x] = if (inside) 0.25f else 0f
+              }
+              u2.copyFrom(u.toFloatArray())
+              v2.copyFrom(v.toFloatArray())
+          }
+
+          seed()
+          var feed = 0.055
+          var kill = 0.062
+          controlGroup {
+              slider("feed", 0.02, 0.07, step = 0.0005, initialValue = feed) { feed = it }
+              slider("kill", 0.055, 0.067, step = 0.0005, initialValue = kill) { kill = it }
+              button("start again") { if (it) seed() }
+          }
+
+          val kernels = mojo("kernels")
+
+          loop {
+              kernels["gray_scott"](u, v, u2, v2, size, size, 40, feed, kill)
+              showImg(Img(size, size, 1, v.toFloatArray()).colormap("magma", 0f, 0.4f))
+          }
+  - launch: {box: em_reaction, property: code}
+  - await: {}
+  - wait: {frames: 60}
