@@ -23,7 +23,7 @@ import kotlin.math.sqrt
  * Two choices differ from the paper, and `dev_docs/emitter_sampling.md` measures the second. Where
  * the paper keeps dark leaves reachable with a floor under their density, here the image is
  * filtered by the footprint of bilinear interpolation before anything is measured, so a leaf has
- * zero probability only where the interpolated picture is exactly black. And a leaf is weighted by the root mean square of its luminance rather than its mean, which is the weight that
+ * zero probability only where the interpolated picture is black, to within rounding. And a leaf is weighted by the root mean square of its luminance rather than its mean, which is the weight that
  * minimises variance when the point inside a leaf is chosen uniformly.
  */
 class EmissionLeaves private constructor(

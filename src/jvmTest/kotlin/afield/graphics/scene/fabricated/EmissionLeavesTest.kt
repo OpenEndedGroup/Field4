@@ -105,10 +105,12 @@ class EmissionLeavesTest {
         val mean = sum / n; val error = sqrt((squares / n - mean * mean) / n)
         assertEquals(leaves.meanLuminance, mean, 4 * error)
         assertEquals(leaves.relativeVariance, squares / n / (mean * mean) - 1, 0.1 * leaves.relativeVariance + 0.01)
-        // Wherever the interpolated picture glows at all, the sampler has to be able to land.
+        // Wherever the interpolated picture glows, the sampler has to be able to land. Below a billionth
+        // of the mean the summed-area tables may round a leaf to black (this blob's tail is 1e-21
+        // there); such a point has density zero on both sides, so the BSDF arm carries it whole.
         repeat(100_000) {
             val u = random.nextFloat(); val v = random.nextFloat()
-            if (bilinear(u, v) > 0.0) assertTrue(leaves.density(leaves.leafAt(u, v)) > 0f, "unreachable light at $u, $v")
+            if (bilinear(u, v) > 1e-9 * leaves.meanLuminance) assertTrue(leaves.density(leaves.leafAt(u, v)) > 0f, "unreachable light at $u, $v")
         }
     }
 
