@@ -5,6 +5,8 @@ import afield.geometry.path.FLine
 import afield.graphics.render.color
 import afield.graphics.render.filled
 import afield.graphics.render.thickness
+import afield.graphics.vulkan.buffers.HasBuffer
+import afield.graphics.vulkan.device.CommandBuffer
 import afield.math.linalg.vec
 import afield.ui.output.controlGroup
 import afield.ui.visualization.lines
@@ -40,34 +42,71 @@ import kotlin.math.sin
  * memory. The old memory is retired, never freed: a Mojo `Buffer` taken before the resize still
  * points at it, and writing through that must not land in freed memory. Retired memory is kept for
  * the rest of the session; resizing is rare, and only a resize retires any.
+ *
+ * It is also a Vulkan buffer: `m.positions = { mojoBuffer("points") }` hands a shader its address, and on
+ * a Mac the shader reads (and may write) this very memory, with no copy. Reaching the memory from
+ * the CPU, here or with Mojo's `buffer(name, count)`, first waits for any submitted frame that is
+ * still drawing it, so a frame never shows half of one update and half of the next. A view kept
+ * from before ([asFloatBuffer], a Mojo `Buffer` in a global) does not wait: ask again each frame.
  */
-class MojoBuffer internal constructor(val name: String, count: Int) {
+class MojoBuffer internal constructor(val name: String, count: Int) : HasBuffer {
 
     /** How many floats it holds now. */
     @Volatile
     var count: Int = count
         private set
 
-    /** The memory: [count] floats, 64-byte aligned so any SIMD width loads it aligned. Replaced by a resize. */
+    /** [pages] is what was allocated, whole pages from a page boundary; [floats] the part in use. */
+    private class Memory(n: Int) {
+        val pages: MemorySegment = Arena.ofShared().allocate((4L * n.coerceAtLeast(1) + PAGE_BYTES - 1) / PAGE_BYTES * PAGE_BYTES, PAGE_BYTES)
+        val floats: MemorySegment = pages.asSlice(0, 4L * n)
+    }
+
     @Volatile
-    var segment: MemorySegment = allocate(count)
-        private set
+    private var memory = Memory(count)
+
+    /** The memory: [count] floats, starting on a page boundary. Replaced by a resize. */
+    val segment: MemorySegment
+        get() {
+            for (share in shares) share.settle()
+            return memory.floats
+        }
 
     /** Memory a resize replaced, kept so a stale pointer still points at live memory. */
-    private val retired = ArrayList<MemorySegment>()
+    private val retired = ArrayList<Memory>()
 
-    private fun allocate(n: Int): MemorySegment = Arena.ofShared().allocate(4L * n.coerceAtLeast(1), 64)
+    /** One for each renderer that has drawn it. Replaced, never changed, so a reader needs no lock. */
+    @Volatile
+    private var shares: Array<MojoVulkanShare> = emptyArray()
 
     /** Resize to [newCount] floats: what fits is copied across, the rest is zero. */
     @Synchronized
     internal fun resize(newCount: Int) {
         if (newCount == count) return
-        val next = allocate(newCount)
-        MemorySegment.copy(segment, 0, next, 0, 4L * minOf(count, newCount))
-        retired += segment
-        segment = next
+        val next = Memory(newCount)
+        MemorySegment.copy(segment, 0, next.floats, 0, 4L * minOf(count, newCount))
+        retired += memory
+        memory = next
         count = newCount
     }
+
+    @Synchronized
+    private fun onDevice(cmd: CommandBuffer): HasBuffer {
+        val renderer = cmd.device.renderer ?: error("$this: no renderer is recording this frame")
+        val share = shares.find { it.renderer === renderer } ?: MojoVulkanShare(renderer).also { made ->
+            shares = (shares.filterNot { it.renderer.isClosed } + made).toTypedArray()
+        }
+        return share.use(memory.pages, memory.floats.byteSize())
+    }
+
+    override fun getGPUAddress(cmd: CommandBuffer): Long = onDevice(cmd).getGPUAddress(cmd)
+
+    override fun getBuffer(cmd: CommandBuffer): Long = onDevice(cmd).getBuffer(cmd)
+
+    override fun getBuffer(): Long = error("$this can be on several renderers: use getBuffer(cmd)")
+
+    /** Whether [renderer]'s shaders read this memory itself (`true`) or a copy of it for each frame. */
+    fun isSharedWith(renderer: afield.graphics.vulkan.Renderer): Boolean = shares.any { it.renderer === renderer && it.inPlace }
 
     /** Its address, as a Mojo `Int`. */
     val address: Long get() = segment.address()
@@ -88,6 +127,11 @@ class MojoBuffer internal constructor(val name: String, count: Int) {
     }
 
     override fun toString() = "MojoBuffer('$name', $count floats)"
+
+    companion object {
+        /** What memory is allocated in, so Vulkan and Metal can use it in place: a page on Apple silicon. */
+        const val PAGE_BYTES = 16384L
+    }
 }
 
 /** Every shared buffer by name: one namespace for the whole Field process. */

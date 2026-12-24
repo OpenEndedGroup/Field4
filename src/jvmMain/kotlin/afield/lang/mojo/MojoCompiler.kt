@@ -127,11 +127,18 @@ object MojoCompiler {
 
     val cacheRoot: Path get() = Path.of(System.getProperty("user.home"), ".afield", "cache", "mojo")
 
-    /** The prelude's text, from the jar. */
-    val preludeText: String by lazy {
-        MojoCompiler::class.java.getResource("/afield/mojo/field.mojo")?.readText()
-            ?: error("afield/mojo/field.mojo is missing from the classpath")
+    /** Field's own Mojo modules by file name, from the jar: the prelude, and `field_gpu.mojo` for boxes that import it. */
+    val preludes: Map<String, String> by lazy {
+        listOf("field.mojo", GPU_PRELUDE).associateWith { name ->
+            MojoCompiler::class.java.getResource("/afield/mojo/$name")?.readText()
+                ?: error("afield/mojo/$name is missing from the classpath")
+        }
     }
+
+    private const val GPU_PRELUDE = "field_gpu.mojo"
+
+    /** The prelude every box starts from. */
+    val preludeText: String get() = preludes.getValue("field.mojo")
 
     /** `-O` for box builds: `AFIELD_MOJO_OPT` (0–3), else 3 — Mojo's default. */
     val optimization: Int get() = System.getenv("AFIELD_MOJO_OPT")?.toIntOrNull()?.coerceIn(0, 3) ?: 3
@@ -142,14 +149,15 @@ object MojoCompiler {
         return md.digest().joinToString("") { "%02x".format(it) }.take(24)
     }
 
-    /** The prelude, written once per content under the cache so `-I` can find it. */
+    /** The preludes, written once per content under the cache so `-I` can find them. */
     private fun preludeDirectory(): Path {
-        val dir = cacheRoot.resolve("prelude-" + sha(preludeText))
-        val file = dir.resolve("field.mojo")
-        if (!Files.exists(file)) {
+        val dir = cacheRoot.resolve("prelude-" + sha(*preludes.values.toTypedArray()))
+        for ((name, text) in preludes) {
+            val file = dir.resolve(name)
+            if (Files.exists(file)) continue
             Files.createDirectories(dir)
             val tmp = Files.createTempFile(dir, "field", ".tmp")
-            Files.writeString(tmp, preludeText)
+            Files.writeString(tmp, text)
             Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         }
         return dir
@@ -161,8 +169,11 @@ object MojoCompiler {
     /** Whether [module] is already compiled and loaded, so [build] will not start the compiler. */
     fun isLoaded(module: MojoModule): Boolean = loaded.containsKey(key(module))
 
-    private fun key(module: MojoModule): String =
-        sha(module.text, preludeText, MojoToolchain.version ?: "?", "O$optimization", System.getProperty("os.arch"))
+    private fun key(module: MojoModule): String {
+        val parts = listOf(module.text, preludeText, MojoToolchain.version ?: "?", "O$optimization", System.getProperty("os.arch"))
+        // Only for a box that uses it, so a change to it leaves every other box's build cached.
+        return sha(*(if (module.usesGpu) parts + preludes.getValue(GPU_PRELUDE) else parts).toTypedArray())
+    }
 
     private val libraryExtension: String
         get() = if (System.getProperty("os.name").lowercase().contains("mac")) "dylib" else "so"
@@ -207,6 +218,9 @@ object MojoCompiler {
         val seconds = (System.nanoTime() - started) / 1e9
         val diagnostics = MojoSource.parseDiagnostics(output, module, source.toString())
         if (process.exitValue() != 0 || !Files.exists(partial)) {
+            MojoToolchain.missingForGpu(output)?.let { missing ->
+                return MojoBuild.Failed(listOf(MojoDiagnostic("error", missing, module.gpuImportLine, -1, -1)), output)
+            }
             val shown = diagnostics.filter { it.kind == "error" }.ifEmpty {
                 listOf(MojoDiagnostic("error", cleanText(output).ifBlank { "mojo build failed (exit ${process.exitValue()})" }, -1, -1, -1))
             }

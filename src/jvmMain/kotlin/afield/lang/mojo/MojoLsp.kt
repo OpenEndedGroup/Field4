@@ -47,11 +47,11 @@ object MojoLsp {
     data class Signatures(val signatures: List<Signature>, val active: Int, val activeParameter: Int)
 
     /**
-     * Where a name is defined: in the box ([inBox], box line and columns, from 1) or in the prelude
-     * (`field.mojo`'s line and columns, from 1). The standard library comes compiled, so names from it
-     * have no definition to go to.
+     * Where a name is defined: in the box ([inBox], box line and columns, from 1) or in one of Field's
+     * own modules ([file], `field.mojo` or `field_gpu.mojo`, its line and columns, from 1). The standard
+     * library comes compiled, so names from it have no definition to go to.
      */
-    data class Target(val inBox: Boolean, val line: Int, val column: Int, val endColumn: Int)
+    data class Target(val inBox: Boolean, val line: Int, val column: Int, val endColumn: Int, val file: String? = null)
 
     /** Where completions, hovers, signatures, definitions and diagnostics are worked out, one at a time, away from the socket that asked. */
     val executor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
@@ -207,14 +207,11 @@ object MojoLsp {
                     val (boxLine, from) = toBox(document, boxLines, startLine, startChar) ?: return@mapNotNull null
                     Target(true, boxLine, from, toBox(document, boxLines, startLine, endChar)!!.second)
                 }
-                target.endsWith("/field.mojo") -> Target(false, startLine + 1, startChar + 1, endChar + 1)
-                else -> null
+                else -> target.substringAfterLast('/').takeIf { it in MojoCompiler.preludes }
+                    ?.let { Target(false, startLine + 1, startChar + 1, endChar + 1, it) }
             }
         }
     }
-
-    /** The prelude as the server reads it, for the editor to show a definition in. */
-    val preludeText: String get() = MojoCompiler.preludeText
 
     private fun position(e: JsonElement?): Pair<Int, Int>? {
         val o = e as? JsonObject ?: return null
@@ -346,8 +343,10 @@ object MojoLsp {
         process?.takeIf { it.isAlive }?.let { return out }
         val server = MojoToolchain.lspServer ?: return null
         Files.createDirectories(directory)
-        val prelude = directory.resolve("field.mojo")
-        if (!Files.exists(prelude) || Files.readString(prelude) != MojoCompiler.preludeText) Files.writeString(prelude, MojoCompiler.preludeText)
+        for ((name, text) in MojoCompiler.preludes) {
+            val prelude = directory.resolve(name)
+            if (!Files.exists(prelude) || Files.readString(prelude) != text) Files.writeString(prelude, text)
+        }
         versions.clear()
         sent.clear()
         parsed.clear()

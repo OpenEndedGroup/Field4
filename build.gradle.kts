@@ -3958,6 +3958,15 @@ tasks.register<Exec>("prepareMojo") {
         if (gradle.startParameter.isOffline) listOf("--offline") else emptyList())
 }
 
+// The same, with Modular's max-core for GPU kernels in Mojo boxes (`from field_gpu import *`).
+tasks.register<Exec>("prepareMojoGpu") {
+    group = "optional"
+    description = "Installs Mojo 1.3 and what its GPU kernels need into ~/.afield/mojo/.venv."
+    outputs.upToDateWhen { false }
+    commandLine(rootPythonCommand + listOf("tools/prepare_mojo.py", "--gpu", "--uv", resolvedUvExecutable) +
+        if (gradle.startParameter.isOffline) listOf("--offline") else emptyList())
+}
+
 // meshoptimizer's native library, for ClusterLod's cluster level of detail. The Java bindings are
 // always on the classpath; the native library is an optional first-run extra ("meshoptimizer"),
 // unpacked into build/meshoptimizer/ and recorded in build/meshoptimizer.path. ClusterLod reads that
