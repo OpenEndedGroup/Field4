@@ -32,7 +32,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "public/docs"
 TRANSCRIPTS = ROOT / "dev_docs/agents/transcripts"
-DECKS = ("sound", "cameras", "lights")
+DECKS = ("sound", "cameras", "lights", "mojo")
 # Every file this check reads, by its full repo path. The lander runs only the Python suites whose
 # checker names a changed file this way (check_staged_generated_artifacts._files_named_by_suites);
 # when these were built as f"explainer_{deck}.md", a branch that added three figures to the cameras
@@ -41,12 +41,23 @@ PAGES = {
     "sound": "public/docs/explainer_sound.md",
     "cameras": "public/docs/explainer_cameras.md",
     "lights": "public/docs/explainer_lights.md",
+    "mojo": "public/docs/explainer_mojo.md",
 }
 DECK_FILES = {
     "sound": "dev_docs/agents/transcripts/explainer_sound.yaml",
     "cameras": "dev_docs/agents/transcripts/explainer_cameras.yaml",
     "lights": "dev_docs/agents/transcripts/explainer_lights.yaml",
+    "mojo": "dev_docs/agents/transcripts/explainer_mojo.yaml",
 }
+# Figures that need several boxes are captured from a cut-down transcript; its boxes are the deck's too.
+CAPTURE_SETUPS = {
+    "mojo": (
+        "dev_docs/agents/transcripts/docs_capture/explainer_mojo_reaction.yaml",
+        "dev_docs/agents/transcripts/docs_capture/explainer_mojo_attractor.yaml",
+        "dev_docs/agents/transcripts/docs_capture/explainer_mojo_cloud.yaml",
+    ),
+}
+SHADERS = ("vertex", "fragment")
 
 # Top-level helpers that only put pixels or lines on screen. Folding them leaves the physics in view.
 FOLDED_HELPERS = {
@@ -67,14 +78,21 @@ FENCE = re.compile(
 NAME = re.compile(r'\bname="explainer-(?P<deck>[a-z]+)-(?P<figure>[a-z0-9_]+)"')
 
 
+def box_code(transcript: Path) -> dict[str, str]:
+    """The `code` of every box in a transcript, by box name, and its shaders as `<name>_vertex`."""
+    data = yaml.safe_load(transcript.read_text(encoding="utf-8"))
+    code: dict[str, str] = {}
+    for op in data["operations"]:
+        properties = op.get("create", {}).get("properties", {})
+        for key in ("code", *SHADERS):
+            if key in properties:
+                name = op["create"]["name"]
+                code[name if key == "code" else f"{name}_{key}"] = properties[key]
+    return code
+
+
 def figure_code(deck: str) -> dict[str, str]:
-    """The `code` of every box in a deck's transcript, by box name."""
-    data = yaml.safe_load((TRANSCRIPTS / Path(DECK_FILES[deck]).name).read_text(encoding="utf-8"))
-    return {
-        op["create"]["name"]: op["create"]["properties"]["code"]
-        for op in data["operations"]
-        if "create" in op and "code" in op["create"].get("properties", {})
-    }
+    return box_code(TRANSCRIPTS / Path(DECK_FILES[deck]).name)
 
 
 def strip_folds(body: str) -> str:
@@ -150,6 +168,10 @@ def problems() -> list[str]:
             found.append(f"{_shown(page)}: missing")
             continue
         code = figure_code(deck)
+        for setup in CAPTURE_SETUPS.get(deck, ()):
+            for name, body in box_code(ROOT / setup).items():
+                if body != code.get(name):
+                    found.append(f"{setup}: box {name!r} differs from the one in explainer_{deck}.yaml")
         shown = set()
         text = page.read_text(encoding="utf-8")
         for match, fence_deck, figure in fences(page):

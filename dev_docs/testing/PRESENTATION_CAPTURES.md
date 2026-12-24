@@ -133,7 +133,7 @@ afterwards, and never signal a `Field4` you did not start.
 
 ## The explainer pages' slides
 
-`public/docs/explainer_{sound,cameras,lights}.md` show, in the right margin beside each figure, the
+`public/docs/explainer_{sound,cameras,lights,mojo}.md` show, in the right margin beside each figure, the
 slide that first uses it, plus the title slide and the "Further reading" slide. They are
 `capture-deck.mjs` window captures of the deck presented in this checkout's Electron, one deck at a
 time: replay the transcript into a disposable workspace document, open it in Electron (started with

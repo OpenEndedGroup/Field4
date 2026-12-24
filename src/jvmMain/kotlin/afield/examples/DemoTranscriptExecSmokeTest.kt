@@ -877,6 +877,9 @@ object DemoTranscriptExecSmokeTest {
         // CPU lighting in three views; LightingTest checks the physics they are drawn from.
         "explainer_lights",
         "explainer_teichmuller", // its deck opens Electron presentation windows
+        // The Mojo deck: its deck box opens Electron audience windows, and its figures need the optional
+        // Mojo toolchain (./gradlew prepareMojo). MojoBoxTest runs Mojo boxes where it is installed.
+        "explainer_mojo",
         // Box 2 returns a live patSynth launch (an audio-engine registration held while the box runs);
         // the drawing-to-facts path and the live re-solve are covered by DatalogRhythmLiveTest.
         "datalog_rhythm_drawn",

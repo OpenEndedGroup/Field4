@@ -4097,6 +4097,20 @@ in Field's Electron app.
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_teichmuller/metadata.edn)
 
+### explainer_mojo
+
+**A talk on the Mojo language, in six small programs.** One box, `deck`, is a presentation that goes
+from a loop to a struct, a plant grown from two rules, three hundred birds, a chemical reaction and
+half a million points on Thomas' attractor. Each figure is its own box: the Mojo ones sit under a
+root whose `mainLanguage` is `mojo`, and two Kotlin boxes, `reaction` and `attractor`, call into them
+through shared buffers. `window` and `cloud` are an extra that draws the attractor's points with
+Vulkan. Needs Mojo 1.3 (`./gradlew prepareMojo`). Run `deck` in Field's Electron app, or read
+[Mojo in Six Boxes](explainer_mojo.md).
+
+![The slide “Half a million points”: prose on the left, and on the right a glowing tangle of loops above a drag slider.](assets/explainer_mojo/slides/attractor.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_mojo/metadata.edn)
+
 ### audio_ai_underfit_mancini
 
 Import a held-out excerpt, hash the completed Experiment in Terror
