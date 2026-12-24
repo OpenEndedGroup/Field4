@@ -779,6 +779,11 @@ code {
     font-family: var(--field-font-code), var(--field-font-code-fallback);
 }
 
+/* Monaco uses its own font stack for inline code in Markdown hovers and suggestions. */
+:root .monaco-editor {
+    --monaco-monospace-font: var(--field-font-code);
+}
+
 .field-md code {
     font-family: var(--field-font-code);
     color: var(--field-code-accent);
