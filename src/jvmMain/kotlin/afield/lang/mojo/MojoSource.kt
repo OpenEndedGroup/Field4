@@ -52,8 +52,18 @@ class MojoModule(
     /** The box's `@export` functions. */
     val exports: List<MojoExport>,
 ) {
+    /** The box line that brings in GPU kernels (`from field_gpu import *`, or Modular's `max.gpu` itself), or -1. */
+    val gpuImportLine: Int = text.split("\n").indexOfFirst { GPU_IMPORT.containsMatchIn(it) }.let { if (it < 0) -1 else boxLine(it + 1) }
+
+    /** Whether the box has GPU kernels. */
+    val usesGpu: Boolean = GPU_IMPORT.containsMatchIn(text)
+
     /** The box line for module line [moduleLine] (1-based), or -1. */
     fun boxLine(moduleLine: Int): Int = lineMap.getOrNull(moduleLine - 1)?.takeIf { it > 0 } ?: -1
+
+    private companion object {
+        val GPU_IMPORT = Regex("""^\s*(from|import)\s+(field_gpu|max\.gpu)\b""", RegexOption.MULTILINE)
+    }
 }
 
 object MojoSource {

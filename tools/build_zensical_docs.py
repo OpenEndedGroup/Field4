@@ -323,6 +323,13 @@ def mojo_executable_path(repo_root: Path) -> Path:
     return Path(on_path) if on_path else managed
 
 
+def mojo_gpu_package_path(repo_root: Path) -> Path:
+    """Modular's max-core beside that Mojo, which GPU kernels (`from field_gpu import *`) compile against."""
+    environment = mojo_executable_path(repo_root).parent.parent
+    found = sorted(environment.glob("lib/python*/site-packages/max_core-*.dist-info"))
+    return found[-1] if found else environment / "lib/python3/site-packages/max_core.dist-info"
+
+
 def browser_bridge_library_path(repo_root: Path) -> Path:
     """Where `BrowserHandleTransport.forThisPlatform` will look, from Python.
 
@@ -577,6 +584,11 @@ NATIVE_PREREQUISITES: dict[str, tuple[Any, str]] = {
     "mojo": (
         mojo_executable_path,
         "uv venv ~/.afield/mojo/.venv && uv pip install --python ~/.afield/mojo/.venv 'mojo>=1.3,<1.4'",
+    ),
+    "mojo-gpu": (
+        mojo_gpu_package_path,
+        "uv pip install --python ~/.afield/mojo/.venv 'mojo>=1.3,<1.4' max-core, and on a Mac "
+        "xcodebuild -downloadComponent MetalToolchain",
     ),
     "browser-bridge": (browser_bridge_library_path, "./gradlew buildFieldBrowserBridge"),
     "electron-runtime": (electron_runtime_path, "./gradlew electronInstall"),

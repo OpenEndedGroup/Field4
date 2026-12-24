@@ -37,6 +37,10 @@ object MojoCatalog {
         MojoCompletion("show", "function", "show(lines, channel=\"lines\", w=0, h=0)", "Display a Lines drawing in the box's output, w by h if you give a size."),
         MojoCompletion("Lines", "struct", "Lines()", "A drawing: move_to, line_to, cubic_to, circle, close, new_line, color, thickness, filled."),
         MojoCompletion("Buffer", "struct", "Buffer(address, count)", "A shared Float32 array: b[i], b.load[8](i), b.store(i, v), len(b)."),
+        MojoCompletion("gpu_run", "function", "gpu_run[kernel](count, *args, wait=True)", "Run a kernel on the GPU for count indices (from field_gpu import *)."),
+        MojoCompletion("gpu_buffer", "function", "gpu_buffer(name, count)", "A shared buffer as a GPU kernel takes it, in place (from field_gpu import *)."),
+        MojoCompletion("gpu", "function", "gpu() -> DeviceContext", "Modular's DeviceContext, one for the whole of Field (from field_gpu import *)."),
+        MojoCompletion("Floats", "comptime", null, "A gpu_buffer inside a kernel: a pointer to its floats (from field_gpu import *)."),
         MojoCompletion("update", "function", "def update(dt: Float64)", "Define it, then Launch the box: Field calls it once a frame."),
     )
 

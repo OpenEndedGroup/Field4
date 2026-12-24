@@ -463,8 +463,8 @@ once.renderer {
 start(renderer::run)
 ```
 
-`cloud`, connected beneath it, draws the points `thomas` is moving. Each frame it copies them from the
-Mojo buffer into one on the graphics card:
+`cloud`, connected beneath it, draws the points `thomas` is moving. On a Mac the
+graphics card reads them straight from the Mojo buffer:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_mojo/cloud.png" capture="native-window" native-wait-frames="300" trim-native=true max-width="1600" requires="mojo" wait="1" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mojo_cloud.yaml" name="explainer-mojo-cloud" alt="A Field render window: the same looped cloud of points on black, coloured blue, gold and magenta by place."}
 :::fold imports
@@ -485,21 +485,13 @@ val m = Mesh()
 module += m named "cloud"
 renderer += module
 
-val positions = defaultBuffer {
-    perFrame = true
-    size = count.vec4s
-}.buffer
-
 var turn = 0.0
-m.positions = { positions }
+m.positions = { cloud }
 m.turn = { turn }
 m.aspect = { window.width / window.height.toDouble() }
 m.resize(count)
 
-loop {
-    turn += 0.004
-    positions.write { put(cloud.asFloatBuffer()) }
-}
+loop { turn += 0.004 }
 ```
 
 Its `vertex` property turns the cloud and places each point:

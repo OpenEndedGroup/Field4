@@ -413,7 +413,7 @@ private fun installMojoEditorHandlers() {
             reply(Message("mojo-definition").payload(MojoDefinitionResponse(
                 request.uid, request.position,
                 targets = targets.map { MojoDefinitionTarget(it.inBox, it.line, it.column, it.endColumn) },
-                prelude = if (targets.any { !it.inBox }) MojoLsp.preludeText else "",
+                prelude = targets.firstNotNullOfOrNull { it.file }?.let { MojoCompiler.preludes[it] }.orEmpty(),
             )))
         }
         Handled.yes

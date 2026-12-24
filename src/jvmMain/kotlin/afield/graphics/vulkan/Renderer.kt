@@ -433,6 +433,18 @@ class Renderer @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Block until the GPU has finished every frame submitted so far. For memory a shader reads in
+     * place: call it on the main thread, between frames, before the CPU writes that memory again.
+     */
+    @ThreadOwned(ThreadOwner.RUNLOOP)
+    fun waitForSubmittedFrames() = CPUSpan.time("wait_submitted_frames") {
+        windowContexts.forEach { ctx ->
+            ctx.computeFences.forEach { it.fenceWait() }
+            ctx.fences.forEach { it.fenceWait() }
+        }
+    }
+
     private fun drainComputeSubmissionCallbacks(ctxIndex: Int, imageIndex: Int, fence: Fence) {
         val key = ctxIndex to imageIndex
         val callbacks = synchronized(computeSubmissionLock) {
@@ -874,6 +886,7 @@ class Renderer @JvmOverloads constructor(
             instance = Instance(Options.validate, directDisplays = windows.any { it.directDisplay != null })
             physicalDevice = PhysicalDevice.createPhysicalDevice(instance, Options.preferredDevice, gpu)
             device = Device(physicalDevice, instance)
+            device.renderer = this
         } catch (t: Throwable) {
             throw IllegalStateException(
                 "Could not start Vulkan: ${t.message ?: t.javaClass.simpleName}. " +
