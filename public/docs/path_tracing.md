@@ -1560,7 +1560,7 @@ Load the starting point
 [`path_tracing_film`](agent_transcripts.md#path_tracing_film) for the whole room. It traces 640 × 400
 at one sample per pixel per frame, so it is grainier live than in the clip above:
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="film_room" transcript="dev_docs/agents/transcripts/path_tracing_film.yaml" screenshot="assets/path_tracing/film_live.png" wait="4" timeout="300" native-wait-frames="4" embed=true hidden=true name="path-tracing-film-live" alt="One live frame of the same room: the dancer on the screen divided by fine lines, the rabbits and wall lit by her, with a light grain over the wall and floor"}
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="film_room" transcript="dev_docs/agents/transcripts/path_tracing_film.yaml" screenshot="assets/path_tracing/film_live.png" wait="4" timeout="300" native-wait-frames="4" embed=true hidden=true name="path-tracing-film-live" max-width=1120 alt="One live frame of the same room: the dancer on the screen divided by fine lines, the rabbits and wall lit by her, with a light grain over the wall and floor"}
 // The transcript builds the renderer, the room, the projector and the leaves box, and launches each in turn.
 ```
 
@@ -1597,7 +1597,7 @@ choosing a random point on each triangle.
 It helps most when the light in a picture is in a small part of it. These two rooms are lit by a title card, thin white
 handwriting on black. Both have had 16 samples per pixel. The first aims at the screen's triangles:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/path_tracing/film_by_triangle.png" capture="native-window" graphics-context=true execution="launch" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="film_by_triangle done" embed=true hidden=true timeout="180" name="path-tracing-film-by-triangle" alt="A white ball and a gold ball beside a screen of white handwriting, after 16 samples aimed at random points on the screen: heavy grain over the floor, wall and balls"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/path_tracing/film_by_triangle.png" capture="native-window" graphics-context=true execution="launch" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="film_by_triangle done" embed=true hidden=true timeout="180" name="path-tracing-film-by-triangle" max-width=1200 alt="A white ball and a gold ball beside a screen of white handwriting, after 16 samples aimed at random points on the screen: heavy grain over the floor, wall and balls"}
 import afield.graphics.scene.fabricated.*
 import afield.graphics.vulkan.util.Camera
 import afield.media.video.videoFrames
@@ -1645,7 +1645,7 @@ frames {
 
 The second aims at the handwriting:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/path_tracing/film_by_leaf.png" capture="native-window" graphics-context=true execution="launch" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="film_by_leaf done" embed=true hidden=true timeout="180" name="path-tracing-film-by-leaf" alt="The same scene and sample count with samples aimed at the bright pieces of the picture: the floor, wall and balls are much smoother"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/path_tracing/film_by_leaf.png" capture="native-window" graphics-context=true execution="launch" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="film_by_leaf done" embed=true hidden=true timeout="180" name="path-tracing-film-by-leaf" max-width=1200 alt="The same scene and sample count with samples aimed at the bright pieces of the picture: the floor, wall and balls are much smoother"}
 import afield.graphics.scene.fabricated.*
 import afield.graphics.vulkan.util.Camera
 import afield.media.video.videoFrames
