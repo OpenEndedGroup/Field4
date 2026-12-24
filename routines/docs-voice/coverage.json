@@ -31,8 +31,28 @@
       "reviewed": "2026-12-24",
       "edited": false
     },
+    "public/docs/eigendrum.md": {
+      "blob": "d88da2be57ea1e0bc998b5d0521f56bebe1bf87a",
+      "reviewed": "2026-12-24",
+      "edited": true
+    },
+    "public/docs/explainer_mojo.md": {
+      "blob": "bacd4e38a93db237cf0094079e4c8f068915e11e",
+      "reviewed": "2026-12-24",
+      "edited": true
+    },
+    "public/docs/mesh_examples.md": {
+      "blob": "cc389da6abd66709cdcac398b84c8d394c0a9d50",
+      "reviewed": "2026-12-24",
+      "edited": true
+    },
     "public/docs/mojo.md": {
       "blob": "5e89c4874b2b0d70f69c7a5c3b02da55fb3ab9b1",
+      "reviewed": "2026-12-24",
+      "edited": true
+    },
+    "public/docs/physics.md": {
+      "blob": "9ba5c749f3bb8321969d7ee9937cdf7196fd1c23",
       "reviewed": "2026-12-24",
       "edited": true
     },
@@ -45,6 +65,11 @@
       "blob": "b84d1f848f0d44dcd48ab4e5e877f69acd487827",
       "reviewed": "2026-12-24",
       "edited": false
+    },
+    "public/docs/spectral_geometry.md": {
+      "blob": "8cfd81c9c4b66aadafaa983a7fdf433aa2143c01",
+      "reviewed": "2026-12-24",
+      "edited": true
     },
     "public/docs/stipple_transport.md": {
       "blob": "6de6db470e6d91a79490f486d8354cacb322d668",

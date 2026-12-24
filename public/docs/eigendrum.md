@@ -302,8 +302,8 @@ ModalDrum(shapes[0], fundamental = 110.0, every = 0.6, autoX = 0.3, autoY = 0.1,
 
 Each column of that table follows one vibration, and in this family the eight stay in order, apart
 from pairs that share a pitch. In most families they do not. Some modes fall faster than others, so
-one can start above its neighbour and end below it. Sorting by pitch would lose track: the sixth-
-lowest mode before a crossing and the sixth-lowest after it are different vibrations.
+one can start above its neighbour and end below it. Sorting by pitch would lose track of them: the sixth-lowest mode before a crossing
+and the sixth-lowest after it are different vibrations.
 
 This example walks across a family of ovals with three soft corners. The orange and blue lines are
 two modes crossing, and the drums underneath show those same two modes at five places along the walk.
