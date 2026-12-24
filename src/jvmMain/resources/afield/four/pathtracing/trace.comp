@@ -10,7 +10,7 @@ const float PI = 3.141592653589793;
 struct Triangle { vec4 a; vec4 b; vec4 c; vec4 na; vec4 nb; vec4 nc; vec4 uv[6]; vec4 color[3]; };
 struct Node { vec4 lo; vec4 hi; ivec4 data; };
 struct Material { vec4 base; vec4 emission; vec4 optical; vec4 absorption; ivec4 maps; vec4 coverage; vec4 textureParams; vec4 scattering; };
-// optical: transmission flag, IOR, thin-sheet flag, reserved. absorption: sigma_a or sheet tint.
+// optical: transmission flag, IOR, thin-sheet flag, emission-can-change flag. absorption: sigma_a or sheet tint.
 // scattering: interior sigma_s RGB per world unit and Henyey-Greenstein g; zero rgb is plain glass.
 layout(buffer_reference,std430,buffer_reference_align=16) readonly buffer Triangles { Triangle items[]; };
 layout(buffer_reference,std430,buffer_reference_align=16) readonly buffer Nodes { Node items[]; };
@@ -32,6 +32,8 @@ layout(set=0,binding=3,std140) uniform SceneBuffers {
     // emitterTable: cumulative probability and triangle index per emissive triangle.
     // emitterLookup: selection probability and area per triangle, the inverse map MIS needs.
     Distribution emitterTable; Distribution emitterLookup; FramePixels frameOutput;
+    // Glowing pictures sampled by content: see panelDensity for the layout.
+    TextureData panels;
 } ptScene;
 layout(set=0,binding=0) uniform Frame {
     vec4 origin; vec4 right; vec4 up; vec4 forward;
@@ -44,8 +46,8 @@ layout(set=0,binding=0) uniform Frame {
     vec4 previousOrigin; vec4 previousRight; vec4 previousUp; vec4 previousForward;
     vec4 historyPolicy; // motion sensitivity, roughness sensitivity, maximum defocus radius in pixels, reserved
     vec4 fog; // linear RGB, density per world unit
-    vec4 fogOptions; // clear start distance, fog background misses, reserved, reserved
-    ivec4 emitters; // sampled emissive-triangle count (zero disables direct emitter sampling), reserved
+    vec4 fogOptions; // clear start distance, fog background misses, radiance of the leaf outlines, reserved
+    ivec4 emitters; // sampler table entries (zero disables direct emitter sampling); old samples to keep now the light changed, or -1; leaf table (0 ordered, 1 alias); reserved
     // The participating medium, which is a different thing from fog above: fog attenuates a
     // finished radiance by the primary hit distance, this one is sampled along every segment.
     vec4 medium; // single-scattering albedo RGB, extinction per world unit in w (zero disables)
@@ -353,20 +355,77 @@ vec3 samplePhase(vec3 rd,float g,vec2 xi) {
 }
 
 struct EmitterSample { vec3 direction; vec3 radiance; float pdf; float distance; };
-// Probability this triangle's own area sampling would have produced a hit arriving along
+// A panel is a set of triangles that together show one picture, once. ptScene.panels holds, in vec4s:
+//   per panel          (selection probability, picture block, first triangle record, triangle count)
+//   per panel triangle (triangle index, picture area per world area, first corner uv), (inverse of
+//                      the two uv edges, by rows), (the two uv edges)
+//   per picture        (leaves, map columns, texels per map cell, offset of the map), (size in texels),
+//                      two vec4s a leaf: (left, top, right, bottom), (alias threshold, alias, density, cumulative),
+//                      then the map from cells to leaf indices, four to a vec4.
+int panelLeaf(int block,vec2 uv) {
+    vec4 head=ptScene.panels.items[block];ivec2 size=ivec2(ptScene.panels.items[block+1].xy);
+    ivec2 cell=clamp(ivec2(uv*vec2(size)),ivec2(0),size-1)/int(head.z);
+    int index=cell.y*int(head.y)+cell.x;
+    return int(ptScene.panels.items[block+int(head.w)+index/4][index&3]);
+}
+// Density over the unit picture square of sampling uv, by exactly the leaf sampleEmitter would use.
+float panelDensity(int block,vec2 uv) { return ptScene.panels.items[block+3+2*panelLeaf(block,uv)].z; }
+vec2 panelUV(int record,vec2 bary) {
+    vec4 edges=ptScene.panels.items[record+2];
+    return clamp(ptScene.panels.items[record].zw+edges.xy*bary.x+edges.zw*bary.y,vec2(0),vec2(1));
+}
+// Probability this emitter's own sampling would have produced a hit arriving along
 // direction after travelling dist, as a solid-angle density. Zero whenever the emitter strategy
 // cannot produce the point at all, which leaves the BSDF-hit arm's MIS weight at exactly one.
-float emitterPdf(int id,vec3 direction,float dist) {
+float emitterPdf(int id,vec2 bary,vec3 direction,float dist) {
     if (frame.emitters.x<=0) return 0.0;
     vec2 entry=ptScene.emitterLookup.items[id];
+    if (entry.x<0.0) {
+        vec4 panel=ptScene.panels.items[-1-int(entry.x)];int record=int(entry.y);
+        if (panel.x<=0.0) return 0.0;
+        entry=vec2(panel.x*panelDensity(int(panel.y),panelUV(record,bary))*ptScene.panels.items[record].y,1.0);
+    }
     if (entry.x<=0.0 || entry.y<=0.0) return 0.0;
     Triangle t=ptScene.triangles.items[id];
     float cosLight=abs(dot(normalize(cross(t.b.xyz-t.a.xyz,t.c.xyz-t.a.xyz)),direction));
     return entry.x*dist*dist/max(entry.y*cosLight,1e-20);
 }
-// Pick a triangle from the power-weighted table, then a point uniformly over its area. The
-// dist^2/|cos| Jacobian is what converts that area density into something comparable with a BSDF
-// pdf, and is where this kind of change is usually wrong.
+// Pick a point of a panel: a leaf of its picture through either table, a position inside the leaf,
+// then the triangle showing that part of the picture. Returns false where no triangle does.
+bool samplePanel(vec4 panel,float selector,vec2 xi,out int id,out vec2 bary,out float areaPdf) {
+    int block=int(panel.y);uint count=uint(ptScene.panels.items[block].x);
+    int leaf;
+    if (frame.emitters.z==0) {
+        int low=0,high=int(count)-1;
+        while (low<high) { int middle=(low+high)/2; if (selector<ptScene.panels.items[block+3+2*middle].w) high=middle; else low=middle+1; }
+        leaf=low;
+    } else {
+        // One 24-bit variate has to choose both the bucket and which side of its threshold. The wide
+        // product keeps every bit of the remainder, and the hash fills in the ones below, or thresholds
+        // would be rounded to a few thousandths with four thousand leaves.
+        uint bits=min(uint(selector*16777216.0),16777215u),bucket,rest;
+        umulExtended(bits<<8,count,bucket,rest);
+        float below=float(hash(pixelSeed^hash(sampleIndex)^hash(bits+0x51ed270bu))>>8)*(1.0/16777216.0);
+        float remainder=min(float(rest)*(1.0/4294967296.0)+below*float(count)*(1.0/16777216.0),0.99999994);
+        vec4 table=ptScene.panels.items[block+3+2*int(bucket)];
+        leaf=remainder<table.x ? int(bucket) : int(table.y);
+    }
+    vec4 box=ptScene.panels.items[block+2+2*leaf];
+    float density=ptScene.panels.items[block+3+2*leaf].z;
+    vec2 uv=mix(box.xy,box.zw,xi);
+    float best=-1e-5;id=-1;
+    for (int i=0;i<int(panel.w);i++) {
+        int record=int(panel.z)+3*i;
+        vec4 head=ptScene.panels.items[record],inverse=ptScene.panels.items[record+1];
+        vec2 d=uv-head.zw,b=vec2(dot(inverse.xy,d),dot(inverse.zw,d));
+        float inside=min(min(b.x,b.y),1.0-b.x-b.y);
+        if (inside>best) { best=inside;id=int(head.x);bary=clamp(b,vec2(0),vec2(1));areaPdf=panel.x*density*head.y; }
+    }
+    return id>=0 && areaPdf>0.0;
+}
+// Pick an entry from the power-weighted table, then a point: uniformly over a lone triangle, or by
+// brightness over a panel's picture. The dist^2/|cos| Jacobian is what converts that area density
+// into something comparable with a BSDF pdf, and is where this kind of change is usually wrong.
 EmitterSample sampleEmitter(vec3 origin,float selector,vec2 xi) {
     EmitterSample s=EmitterSample(vec3(0,0,1),vec3(0),0.0,0.0);
     int count=frame.emitters.x;
@@ -374,11 +433,20 @@ EmitterSample sampleEmitter(vec3 origin,float selector,vec2 xi) {
     int low=0,high=count-1;
     while (low<high) { int middle=(low+high)/2; if (selector<ptScene.emitterTable.items[middle].x) high=middle; else low=middle+1; }
     int id=int(ptScene.emitterTable.items[low].y);
-    vec2 entry=ptScene.emitterLookup.items[id];
+    vec2 entry,panelBary;
+    bool onPanel=id<0;
+    if (onPanel) {
+        // What is left of the selector within its interval is uniform again, and picks the leaf.
+        float start=low>0 ? ptScene.emitterTable.items[low-1].x : 0.0,areaPdf;
+        vec4 panel=ptScene.panels.items[-1-id];
+        if (panel.x<=0.0) return s;
+        if (!samplePanel(panel,(selector-start)/panel.x,xi,id,panelBary,areaPdf)) return s;
+        entry=vec2(areaPdf,1.0);
+    } else entry=ptScene.emitterLookup.items[id];
     if (entry.x<=0.0 || entry.y<=0.0) return s;
     Triangle t=ptScene.triangles.items[id];
     float edge=sqrt(clamp(xi.x,0.0,1.0));
-    vec2 bary=vec2(edge*(1.0-xi.y),edge*xi.y);
+    vec2 bary=onPanel ? panelBary : vec2(edge*(1.0-xi.y),edge*xi.y);
     vec3 point=t.a.xyz*(1.0-bary.x-bary.y)+t.b.xyz*bary.x+t.c.xyz*bary.y;
     vec3 delta=point-origin;
     float d2=dot(delta,delta);
@@ -541,6 +609,21 @@ bool survives(inout vec3 throughput,float etaScale,uint domain,int bounce) {
     throughput/=survive;
     return true;
 }
+// Whether a camera ray of this pixel ended on a picture that can change, whose old samples are then worthless.
+bool lookingAtMovie=false;
+// Lines about a pixel wide around the leaves of a picture seen directly.
+vec3 leafOutline(Hit hit,vec3 point,vec3 toCamera,vec3 normal) {
+    vec2 entry=ptScene.emitterLookup.items[hit.triangle];int record=int(entry.y);
+    int block=int(ptScene.panels.items[-1-int(entry.x)].y);
+    vec2 uv=panelUV(record,hit.bary);
+    vec4 box=ptScene.panels.items[block+2+2*panelLeaf(block,uv)];
+    float pixel=2.0*length(frame.up.xyz)*dot(point-frame.origin.xyz,frame.forward.xyz)/float(frame.image.y);
+    // Half a pixel's width on the picture, treating the picture's two axes alike.
+    vec2 texels=ptScene.panels.items[block+1].xy;
+    float width=0.5*pixel*sqrt(ptScene.panels.items[record].y*texels.x*texels.y)/sqrt(max(dot(normal,toCamera),0.1));
+    vec2 inside=min(uv-box.xy,box.zw-uv)*texels;
+    return min(inside.x,inside.y)<width ? vec3(0.25,0.9,1.0)*frame.fogOptions.z : vec3(0);
+}
 vec4 tracePath(vec3 ro,vec3 rd,out HistoryPixel guide,out float primaryDepth) {
     primaryDepth=-1.0;
     guide=HistoryPixel(vec4(0),vec4(0,0,0,-1),vec4(0,0,0,-1),vec4(0));
@@ -669,9 +752,13 @@ vec4 tracePath(vec3 ro,vec3 rd,out HistoryPixel guide,out float primaryDepth) {
         vec3 toHit=point-previousPoint;
         float hitDistance=length(toHit);
         float emissionWeight=previousDelta || hitDistance<=0.0 ? 1.0 :
-            powerWeight(previousPdf,emitterPdf(hit.triangle,toHit/hitDistance,hitDistance));
+            powerWeight(previousPdf,emitterPdf(hit.triangle,hit.bary,toHit/hitDistance,hitDistance));
         vec3 emitted=throughput*m.emission.rgb*emissionWeight;
         if (bounce<2) radiance+=emitted; else indirect+=emitted;
+        if (bounce==0) {
+            if (ptScene.materials.items[int(t.a.w)].optical.w>0.5) lookingAtMovie=true;
+            if (frame.fogOptions.z>0.0 && ptScene.emitterLookup.items[hit.triangle].x<0.0) radiance+=leafOutline(hit,point,-rd,geometric);
+        }
         float bsdfPdf=0.0; vec3 next;
         if (glass) {
             bool thin=m.optical.z>0.5;
@@ -898,6 +985,7 @@ void main() {
         if (!sameSurface(guide,previous,worldPixel(guide.position.xyz,frame.origin,frame.up,frame.forward)))
             guide.normal.w=-1.0;
     } else if (frame.temporal.x==2) old=reproject(guide,count);
+    if (frame.emitters.y>=0) count=lookingAtMovie ? 0.0 : min(count,float(frame.emitters.y));
     float total=count+float(frame.image.w);
     vec4 mean=old+(sum-float(frame.image.w)*old)/total;
     // Keep unfogged history, so reprojection uses the NEW camera distance even through dense fog.

@@ -1134,6 +1134,8 @@ object DemoTranscriptExecSmokeTest {
         "frame_history_reprojection",
         "path_tracer_instrument",
         "path_tracing_emitters",
+        // path_tracing.md#light-a-scene-with-a-film: opens a window and plays a film into the tracer.
+        "path_tracing_film",
         "path_tracing_medium",
         // solid_notation.md#a-rough-surface: opens a window and accumulates on the GPU.
         "rough_solids",

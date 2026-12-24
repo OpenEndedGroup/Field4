@@ -60,8 +60,8 @@ import kotlin.math.sqrt
  * `--stage=emitters` or `dev_docs/agents/demos/path_tracing_emitters/verify.yaml` in a live box.
  */
 object PathTraceEmitterGpuSmoke {
-    private const val WIDTH = 96
-    private const val HEIGHT = 72
+    internal const val WIDTH = 96
+    internal const val HEIGHT = 72
     /** Enough for the two enclosure scenes, whose incident radiance field is uniform and near-field. */
     private const val ENCLOSURE_SAMPLES = 16384
     /** The lamp box's high reference, and the low one it is compared against to separate noise from bias. */
@@ -134,14 +134,14 @@ object PathTraceEmitterGpuSmoke {
 
     // ------------------------------------------------------------- machinery
 
-    private class Shot(val pixels: FloatArray, val samples: Int, val emitters: Int)
+    internal class Shot(val pixels: FloatArray, val samples: Int, val emitters: Int)
 
     /**
      * The sibling helper in [PathTraceGpuSmoke] gives up after sixty seconds, which a
      * 65536-sample reference does not fit into on a machine that is doing anything else. Two runs
      * died there having reached 63168 and 10496 samples, which reads as a hang and is only load.
      */
-    private suspend fun awaitSamples(tracer: PathTracingRenderer, count: Int, seconds: Long = 900) {
+    internal suspend fun awaitSamples(tracer: PathTracingRenderer, count: Int, seconds: Long = 900) {
         val deadline = System.nanoTime() + seconds*1_000_000_000L
         while (tracer.samples < count) {
             check(System.nanoTime() < deadline) { "Timed out waiting for $count samples; got ${tracer.samples}" }
@@ -149,10 +149,11 @@ object PathTraceEmitterGpuSmoke {
         }
     }
 
-    private suspend fun converge(renderer: Renderer, backend: PathTracingRenderer.Backend,
+    internal suspend fun converge(renderer: Renderer, backend: PathTracingRenderer.Backend,
                                  scene: PathTraceScene, environment: PathTraceEnvironment,
                                  camera: Camera, emitters: Boolean, bounces: Int, target: Int,
-                                 perFrame: Int, jitter: Float = 0f, showBackground: Boolean = false): Shot {
+                                 perFrame: Int, jitter: Float = 0f, showBackground: Boolean = false,
+                                 configure: PathTracingRenderer.() -> Unit = {}): Shot {
         val tracer = PathTracingRenderer(renderer, scene, environment, WIDTH, HEIGHT, camera, backend,
             name = "emitter-check")
         return tracer.use {
@@ -164,6 +165,7 @@ object PathTraceEmitterGpuSmoke {
             // comparison is measuring antialiasing rather than the estimator.
             tracer.pixelJitter = jitter
             tracer.samplesPerFrame = perFrame
+            tracer.configure()
             tracer.install()
             awaitSamples(tracer, target)
             tracer.paused = true
@@ -175,14 +177,14 @@ object PathTraceEmitterGpuSmoke {
         }
     }
 
-    private fun luminance(p: FloatArray, i: Int) = 0.2126*p[i*4] + 0.7152*p[i*4+1] + 0.0722*p[i*4+2]
+    internal fun luminance(p: FloatArray, i: Int) = 0.2126*p[i*4] + 0.7152*p[i*4+1] + 0.0722*p[i*4+2]
 
     /**
      * Two runs that stopped on the same sample. They cannot be *made* to: `awaitSamples` polls and
      * the render thread may fit one more dispatch in between. An equal-budget claim has to be true,
      * so the second run targets whatever the first actually reached and the pair is retried.
      */
-    private suspend fun matched(first: suspend (Int) -> Shot, second: suspend (Int) -> Shot,
+    internal suspend fun matched(first: suspend (Int) -> Shot, second: suspend (Int) -> Shot,
                                 target: Int): Pair<Shot, Shot> {
         var a = first(target); var b = second(a.samples); var attempts = 0
         while (a.samples != b.samples && attempts++ < 6) {
@@ -193,7 +195,7 @@ object PathTraceEmitterGpuSmoke {
     }
 
     /** Relative agreement of two converged images: whole-image, worst tile, and the per-pixel spread. */
-    private class Agreement(val pixels: Int, val global: Double, val worstTile: String, val worstTileValue: Double,
+    internal class Agreement(val pixels: Int, val global: Double, val worstTile: String, val worstTileValue: Double,
                             val tiles: Int, val median: Double, val p95: Double) {
         override fun toString() = "${pixels} px: global ${show(global)}, worst of $tiles tiles " +
             "${show(worstTileValue)} (tile $worstTile), per-pixel median ${show(median)}, p95 ${show(p95)}"
@@ -205,7 +207,7 @@ object PathTraceEmitterGpuSmoke {
      * tightest one. Errors are independent per pixel, so a tile of 288 of them is a far stronger
      * statement than any single pixel.
      */
-    private fun agree(a: FloatArray, b: FloatArray, pixels: List<Int>): Agreement {
+    internal fun agree(a: FloatArray, b: FloatArray, pixels: List<Int>): Agreement {
         var sumA = 0.0; var sumB = 0.0
         pixels.forEach { i -> sumA += luminance(a, i); sumB += luminance(b, i) }
         val tiles = (0 until 4).flatMap { ty -> (0 until 6).map { tx -> tx to ty } }.mapNotNull { (tx, ty) ->
@@ -223,13 +225,13 @@ object PathTraceEmitterGpuSmoke {
             relative[relative.size/2], relative[(relative.size*95)/100])
     }
 
-    private fun rmse(image: FloatArray, reference: FloatArray, pixels: List<Int>): Double {
+    internal fun rmse(image: FloatArray, reference: FloatArray, pixels: List<Int>): Double {
         var sum = 0.0
         pixels.forEach { i -> for (c in 0..2) { val d = image[i*4+c]-reference[i*4+c]; sum += d.toDouble()*d } }
         return sqrt(sum / (pixels.size*3))
     }
 
-    private fun show(v: Double) = "%.5f".format(v)
+    internal fun show(v: Double) = "%.5f".format(v)
 
     /** Exposure plus the same Reinhard curve the tracer's own presentation pass uses, then sRGB. */
     private fun writePng(pixels: FloatArray, width: Int, height: Int, exposure: Float, file: File) {
