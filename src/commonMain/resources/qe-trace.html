@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field · Elimination</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f4ec;color:#203333;font:14px system-ui}
+main{max-width:1450px;margin:auto;padding:16px}
+header,nav,.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+header{justify-content:space-between}
+h1{font:italic 26px Georgia;margin:0}
+small,summary,.tag{font:11px monospace;letter-spacing:.06em;color:#526565}
+button,select{cursor:pointer;border:1px solid #bec9c3;border-radius:4px;background:transparent;padding:6px 9px;color:inherit;font:13px system-ui}
+button:hover,select:hover{background:#dee9e1}
+#run{background:#115954;color:white}
+textarea{display:block;width:100%;border:0;border-bottom:1px solid #8fa29b;background:#fffdf7;margin:12px 0 6px;padding:10px;font:18px monospace;resize:vertical}
+summary{cursor:pointer}details{margin:8px 0;line-height:1.6}
+#sentence{font:20px Georgia;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 0 14px}
+#sentence button{font:inherit;padding:0 2px;border:0;border-bottom:2px solid #a2b9ac;border-radius:0}
+#sentence .lit{background:#ffdb98;border-color:#b25320}
+nav{padding:8px 0;border-block:1px solid #cbd2c9}
+input{flex:1;min-width:80px;accent-color:#12665e}
+#grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,34%);height:330px}
+#view,#log{overflow:auto;scrollbar-width:thin}
+#log{border-left:1px solid #cbd2c9}
+#log button{width:100%;display:block;text-align:left;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;border:0;border-radius:0;border-bottom:1px solid #dee1db;font:14px Georgia}
+#log .on{background:#155957;color:white}
+#log .on small{color:white}
+#log .ancestor{background:#f8e7cb}
+#view{position:relative;background:radial-gradient(#d6dcd4 .8px,transparent .9px) 0 0/16px 16px}
+#map{position:relative;margin:auto}
+svg{position:absolute;left:0;top:0}
+#map button{position:absolute;width:148px;height:51px;border:1px solid #bdcbc5;background:#fffdf7;font:16px Georgia;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:1px;box-shadow:0 2px 0 #20333312}
+#map .hot{border-color:#be6a31;background:#ffedca}
+#map .chosen{background:#135955;color:white;border-color:#135955}
+#map .chosen small{color:#dcf0e3}
+#map small{display:block;margin-bottom:4px}
+article{border-top:1px solid #bdcbc5;padding:10px 0;overflow-wrap:anywhere}
+#expr,#answer{font:18px Georgia;max-height:145px;overflow:auto;margin:6px 0;white-space:pre-wrap}
+#status{font:12px monospace;color:#90431e}
+#parents button{padding:2px 5px;font:12px monospace}
+@media(max-width:620px){#grid{display:block;height:auto}#view{height:300px}#log{height:105px}}
+</style>
+<main>
+<header><h1>Elimination <small> / ℝ</small></h1><div class="row">
+<select id="examples" aria-label="Example sentences"></select>
+<button id="run">Compile ↵</button><button id="stop">Stop</button></div></header>
+<textarea id="input" aria-label="Sentence" rows="2" spellcheck="false"></textarea>
+<details><summary>Syntax · quadratic virtual substitution · Ctrl/⌘ Enter</summary>
+Prefix all quantifiers, e.g. <code>forall a: exists x: x^2 = a</code>. Use distinct bound names, integer constants,
+explicit * and powers ^0 to ^32. Comparisons = != &lt; &gt; &lt;= &gt;= and connectives not, and, or, -&gt;.
+Unicode ∃ ∀ ¬ ∧ ∨ → ≤ ≥ ≠ also work. Each eliminated variable must have degree ≤ 2 when reached.
+Select a clause or a node. Gold marks its ancestry. Click the numbered parents to walk upstream.
+The graph shows the current step and two generations above it. The list holds the full trace.</details>
+<div id="sentence"></div>
+<nav><button id="prev" aria-label="Previous">←</button><button id="play">Play</button><button id="next" aria-label="Next">→</button>
+<input type="range" min="1" max="1" value="1" id="seek" aria-label="Trace step">
+<button id="last">End</button><span id="status" role="status"></span><button id="save">JSON ↓</button></nav>
+<canvas id="overview" style="display:block;width:100%;height:92px;cursor:crosshair" aria-label="Dependencies in execution order. Select a step with the slider above." title="Arcs connect parents to children. Bar height shows log expression length."></canvas><section id="grid"><div id="view"><div id="map"></div></div><div id="log"></div></section>
+<article><div class="row"><small id="rule"></small><div class="row" id="parents"></div></div><div id="expr"></div></article>
+<article><small>QUANTIFIER-FREE RESULT</small><div id="answer"></div></article>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const presets={
+ 'Moving root':'∃ x: x^2 = a ∧ x > 1',
+ 'Discriminant':'exists x: x^2 + a*x + b = 0',
+ 'Degenerate degree':'exists x: a*x^2 + b*x + c = 0',
+ 'Alternation':'forall a: exists x: x^2 = a',
+ 'Two intervals':'exists x: (x > a and x < b) or (x > c and x < d)',
+ 'Branch growth':'exists x: x^2=a and x^2=b and x>c and x<d',
+ 'Degree boundary':'exists x: x^3 + x = a'
+}
+for(const key of Object.keys(presets))$('examples').add(new Option(key,key))
+let nodes=[],at=0,source='',result=null,error=null,worker,timer,deadline,playing=false
+function item(parent,tag,text,action){
+ const b=document.createElement(tag);b.textContent=text;parent.append(b)
+ if(action)b.onclick=action
+ return b
+}
+function ancestors(id){
+ const seen=new Set(),stack=[id]
+ while(stack.length){const k=stack.pop();if(!k||seen.has(k))continue
+ seen.add(k);stack.push(...nodes[k-1].parents)}
+ return seen
+}
+function pause(){playing=false;clearTimeout(timer);$('play').textContent='Play'}
+function select(id){pause();at=Math.min(nodes.length,Math.max(1,id));render()}
+function overview(seen){
+ const cv=$('overview'),w=cv.clientWidth,h=92,dpr=window.devicePixelRatio||1
+ cv.width=w*dpr;cv.height=h*dpr
+ const ctx=cv.getContext('2d')
+ ctx.scale(dpr,dpr)
+ const x=id=>9+(w-18)*(id-1)/Math.max(1,nodes.length-1)
+ const px=Math.min(8,(w-18)/Math.max(1,nodes.length)*.75)
+ for(const n of nodes){
+   const X=x(n.id)
+   ctx.strokeStyle=n.id===at?'#b55b28':seen.has(n.id)?'#ae642c77':'#4268602e'
+   for(const p of n.parents){
+     const Y=x(p),rise=Math.min(76,8+Math.sqrt(X-Y)*3.7)
+     ctx.beginPath();ctx.moveTo(Y,63);ctx.bezierCurveTo(Y,63-rise,X,63-rise,X,63);ctx.stroke()
+   }
+   ctx.fillStyle=n.id===at?'#bf5121':seen.has(n.id)?'#bb833b':'#567672'
+   ctx.fillRect(X-px/2,65,Math.max(.7,px),Math.min(26,2+Math.log2(1+n.text.length)*1.8))
+ }
+ if(at){ctx.fillStyle='#1b3c39';ctx.fillRect(x(at)-.8,1,1.6,90)}
+}
+$('overview').onclick=e=>select(1+Math.round((e.offsetX-9)/Math.max(1,e.target.clientWidth-18)*(nodes.length-1)))
+function render(){
+ const a=nodes[at-1],seen=ancestors(at),log=$('log')
+ $('status').textContent=at+' / '+nodes.length+(worker?' · compiling':error?' · stopped':'')
+ $('seek').max=Math.max(nodes.length,1);$('seek').value=at
+ $('stop').disabled=!worker
+ $('answer').textContent=error||result||'…'
+ $('expr').textContent=a?.text||''
+ $('rule').textContent=a?'#'+at+' · '+a.rule.toUpperCase():''
+ for(const id of ['sentence','parents','map','log'])$(id).replaceChildren()
+ overview(seen)
+ if(!a)return
+ let j=0
+ const sentence=$('sentence')
+ for(const s of nodes.filter(x=>x.span).sort((a,b)=>a.span[0]-b.span[0])){
+   const [lo,hi]=s.span
+   if(lo<j)continue
+   sentence.append(source.slice(j,lo))
+   const el=item(sentence,'button',source.slice(lo,hi),()=>select(s.id))
+   if(seen.has(s.id))el.className='lit'
+   j=hi
+ }
+ sentence.append(source.slice(j))
+ for(const id of a.parents)item($('parents'),'button','↑ '+id,()=>select(id))
+ for(const n of nodes){
+   const el=item(log,'button','',()=>select(n.id))
+   item(el,'small','#'+n.id+' '+n.rule+'  ')
+   el.append(n.text.slice(0,160))
+   el.className=n.id===at?'on':seen.has(n.id)?'ancestor':''
+ }
+ const row=log.children[at-1]
+ log.scrollTop+=row.getBoundingClientRect().top-log.getBoundingClientRect().top-log.clientHeight/2
+ const mid=a.parents,top=[...new Set(mid.flatMap(i=>nodes[i-1].parents))].filter(i=>!mid.includes(i))
+ const levels=[top,mid,[at]],map=$('map'),view=$('view')
+ const W=Math.max(view.clientWidth,164*Math.max(...levels.map(r=>r.length)))
+ map.style.width=W+'px';map.style.height='310px'
+ const loc=new Map(),svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('width',W);svg.setAttribute('height',310);map.append(svg)
+ levels.forEach((r,l)=>r.forEach((id,k)=>{
+   const n=nodes[id-1],x=W/2+164*(k-(r.length-1)/2),y=22+105*l
+   loc.set(id,{x,y})
+   const btn=item(map,'button','',()=>select(id))
+   item(btn,'small','#'+id+' · '+n.rule);btn.append(n.text.slice(0,80))
+   btn.title=n.text;btn.style.left=x-74+'px';btn.style.top=y+'px'
+   btn.className=id===at?'chosen':'hot'
+ }))
+ for(const [id,t] of loc)for(const parent of nodes[id-1].parents){
+   const p=loc.get(parent);if(!p||p.y>=t.y)continue
+   const path=document.createElementNS(svg.namespaceURI,'path')
+   path.setAttribute('d','M'+p.x+' '+(p.y+51)+' C'+p.x+' '+(p.y+85)+' '+t.x+' '+(t.y-34)+' '+t.x+' '+t.y)
+   path.setAttribute('stroke','#b27444');path.setAttribute('fill','none');svg.append(path)
+ }
+ view.scrollLeft=(W-view.clientWidth)/2
+}
+function tick(){
+ if(!playing)return
+ if(at<nodes.length){at++;render()}
+ if(at===nodes.length&&!worker){pause();return}
+ timer=setTimeout(tick,Math.max(55,Math.min(400,9500/(nodes.length||1))))
+}
+function play(){pause();if(at===nodes.length&&!worker)at=0;playing=true;$('play').textContent='Pause';tick()}
+function finish(reason){
+ worker?.terminate();worker=null;clearTimeout(deadline);error=reason
+ if(reason)pause()
+ if(!at&&nodes.length)at=1
+ render()
+}
+function compile(s){
+ pause();finish(null);source=String(s);$('input').value=source
+ nodes=[];at=0;result=null;error=null
+ const w=worker=new Worker('qe-engine.js')
+ w.onmessage=({data})=>{
+   if(w!==worker)return
+   if(data.node){nodes.push(data.node);if(nodes.length===1)play()}
+   else{result=data.result??null;finish(data.error||null)}
+ }
+ w.onerror=e=>{if(w===worker)finish(e.message||'Unable to load qe-engine.js')}
+ w.postMessage(source)
+ deadline=setTimeout(()=>finish('Time limit reached'),12000);render()
+}
+$('examples').onchange=()=>compile(presets[$('examples').value])
+$('input').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();compile(e.target.value)}}
+$('run').onclick=()=>compile($('input').value)
+$('stop').onclick=()=>finish('Cancelled')
+$('play').onclick=()=>playing?pause():play()
+$('prev').onclick=()=>select(at-1)
+$('next').onclick=()=>select(at+1)
+$('last').onclick=()=>select(nodes.length)
+$('seek').oninput=e=>select(+e.target.value)
+window.addEventListener("resize",render)
+function snapshot(){return {source,nodes,at,result,error,running:!!worker,ancestors:[...ancestors(at)]}}
+window.qeTrace={compile,select,snapshot:()=>structuredClone(snapshot())}
+$('save').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}))
+ a.download='elimination.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+compile(new URLSearchParams(location.search).get('q')??Object.values(presets)[0])
+</script></html>
