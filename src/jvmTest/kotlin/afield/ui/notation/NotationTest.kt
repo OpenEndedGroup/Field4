@@ -402,7 +402,7 @@ class NotationTest {
     fun anArrowCanCurveThroughPointsOnItsWay() {
         a.notation {
             val left = rect(0, 0, 100, 40)
-            val right = rect(400, 0, 100, 40)
+            val right = pin(rect(400, 0, 100, 40, name = "right"))
             arrow(left, right, name = "slack", via = listOf(vec(150, 200), vec(350, 200)))
             arrow(left, right, name = "straight")
             arrow(from = a, to = b, name = "boxes", via = listOf(vec(300, 400)))
@@ -417,6 +417,7 @@ class NotationTest {
         assertEquals("2", named("slack").obj("roundness")!!["type"].toString())
         assertEquals(2, named("straight").worldPoints().size)
         assertEquals(JsonNull, named("straight")["roundness"])
+        assertEquals(setOf(named("right").string("id")), DrawingPhysics(scene, options = DrawingGravityOptions(boxes = false)).staticIds)
         assertEquals(3, named("boxes").worldPoints().size)
         assertTrue(named("boxes").worldPoints().last().y > 160f)
     }

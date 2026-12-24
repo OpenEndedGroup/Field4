@@ -685,6 +685,17 @@ class NotationBuilder internal constructor(private val owner: Box, private val k
         return add(e)
     }
 
+    /**
+     * Makes a mark drawn in this block stay put when the drawing falls (`notation.gravity()`): things land on
+     * it and hang from it. [Notation.pin] does the same to any mark.
+     */
+    fun pin(mark: MarkRef): MarkRef {
+        val i = made.indexOfFirst { it.string("id") == mark.id }
+        require(i >= 0) { "${mark.id} was not drawn in this block; use notation.pin for it" }
+        made[i] = made[i].withCustom("fieldStatic", JsonPrimitive(true))
+        return mark
+    }
+
     /** An arrow between two points, curving through the points of [via] if there are any. */
     fun arrow(from: Vec2, to: Vec2, label: String? = null, name: String? = null, via: List<Vec2> = emptyList()): MarkRef =
         arrowElement(from, to, label, name, via) { it }
