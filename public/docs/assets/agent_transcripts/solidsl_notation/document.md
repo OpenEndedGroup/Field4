@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="solidsl_shader" index="0" -->
 
 ```edn [field-box id="solidsl_shader" role="properties"]
-{"id" "solidsl_shader" "index" 0 "name" "SolidSL — the same value, lowered to GLSL" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "SolidSL — the same value, lowered to GLSL" "_tombstone" false "frame" #afield/rect [80.0 700.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "solidsl_shader_code_.kt" "lines" 66 "characters" 3016 "sha256" "7cd7d7d1524d45bd9a9ceee7fba5a919fe3cfda62fffe4da30efd1e21dfd25df"}]}
+{"id" "solidsl_shader" "index" 0 "name" "SolidSL — the same value, lowered to GLSL" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "SolidSL — the same value, lowered to GLSL" "_tombstone" false "frame" #afield/rect [80.0 700.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "solidsl_shader_code_.kt" "lines" 67 "characters" 3069 "sha256" "ecd3c6e89c7199879901c2c73011b819fea8847483bae1bf8346d07d896bf5a7"}]}
 ```
 
 ```kotlin [field-property box="solidsl_shader" name="code" path="solidsl_shader_code_.kt"]
@@ -33,11 +33,12 @@ val emitted = scene.toGlsl()
 println("---- the expression, as a distance function ----")
 println("function         ${emitted.functionName}")
 println("statements       ${emitted.statementCount}")
-println("step scale       ${emitted.stepScale}")
+println("step scale       ${emitted.stepScale.f3}")
+emitted.slope.reasons.forEach { println("  because $it") }
 if (emitted.notes.isEmpty()) {
-    println("notes            (none — a true distance field, so sphere tracing is exact)")
+    println("notes            (none — the field is an exact distance)")
 } else {
-    println("notes:")
+    println("not exact where:")
     emitted.notes.forEach { println("  - $it") }
 }
 println()

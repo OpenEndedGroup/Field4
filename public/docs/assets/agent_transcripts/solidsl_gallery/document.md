@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 6 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. Solid notation — folds: the Koch snowflake in O(N)
@@ -225,12 +225,86 @@ controlGroup("Menger and Sierpinski") {
 }
 ```
 
-## 4. Solid notation — one shape, two evaluations
+## 4. Solid notation — how far a ray may step
 
-<!-- field-box id="cross_check" index="3" -->
+<!-- field-box id="march_steps" index="3" -->
+
+```edn [field-box id="march_steps" role="properties"]
+{"id" "march_steps" "index" 3 "name" "Solid notation — how far a ray may step" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Solid notation — how far a ray may step" "_tombstone" false "frame" #afield/rect [3860.0 80.0 380.0 50.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "march_steps_code_.kt" "lines" 63 "characters" 2676 "sha256" "31ec8759d6ac7a7997944e8cbf886b6f928a0a91f1a90178aa5df364e4c1f275"}]}
+```
+
+```kotlin [field-property box="march_steps" name="code" path="march_steps_code_.kt"]
+import afield.lang.solidsl.*
+import afield.lang.solidsl.study.*
+
+/*
+---- how far a ray may step -----------------------------------------------------------
+One ray per pixel, coloured by how many steps it took: purple for a few, yellow for 80 or
+more. White is where the steps were too long and the ray went past the first surface.
+*/
+val width = 480
+val height = 360
+val view = SolidView(yawDegrees = 25.0, pitchDegrees = 30.0, distance = 1.25)
+
+// a drilled plate with one twisted ribbon standing on it
+fun part(twist: Double): SolidExpr {
+    val plate = cuboid(2.6, 1.8, 0.3) - cylinder(1.0, 0.3).at(0.7, 0.3, 0.0)
+    val ribbon = Profile.rect(0.9, 0.06).extruded(1.4, twistDegrees = twist).at(-0.6, 0.0, 0.1)
+    return plate + ribbon
+}
+
+val rules = ["each part's own slope", "one scale, from the steepest part", "0.4 of the field", "the whole field"]
+var twist = 540.0
+var rule = 0
+
+fun show() {
+    val solid = part(twist)
+    val field = solid.toField3()
+    fun scaled(by: Double) = Field3 { x, y, z -> field.at(x, y, z) * by }
+    val step = when (rule) {
+        0 -> solid.toStepField()
+        1 -> scaled(solid.slope().stepScale)
+        2 -> scaled(0.4)
+        else -> field
+    }
+    // the truth to compare with: a twentieth of the field at a time, until the ray is inside
+    val careful = SolidCpuTracer.march(solid, width, height, view, scaled(0.05), maxSteps = 20_000, near = 0.0)
+    val march = SolidCpuTracer.march(solid, width, height, view, step)
+
+    fun surface(m: SolidCpuTracer.March, i: Int) = if (m.distances[i].isNaN()) 1e9 else m.distances[i]
+    val missed = BooleanArray(width * height) { surface(march, it) > surface(careful, it) + 0.02 }
+    val tired = BooleanArray(width * height) { missed[it] && march.distances[it].isNaN() && march.steps[it] == 160 }
+    val passed = BooleanArray(width * height) { missed[it] && !tired[it] }
+    val steps = Array(height) { y -> DoubleArray(width) { x -> march.steps[y * width + x].toDouble() } }
+    val image = heatmapImage(steps, width = width, vmin = 0.0, vmax = 80.0, smooth = false, flipY = false)
+    passed.forEachIndexed { i, past -> if (past) image.pixels[i] = 0xffffffff.toInt() }
+    showImage(image.pixels, width, height, "steps")
+    println(
+        "${rules[rule]}: ${"%.1f".format(march.steps.average())} steps a ray, " +
+            "${passed.count { it }} of ${passed.size} rays past a surface, " +
+            "${tired.count { it }} out of steps",
+    )
+}
+
+show()
+controlGroup("March") {
+    menu("step", rules) { index, _ ->
+        rule = index
+        show()
+    }
+    slider("twist", min = 0.0, max = 900.0, initialValue = 540.0) {
+        twist = it
+        show()
+    }
+}
+```
+
+## 5. Solid notation — one shape, two evaluations
+
+<!-- field-box id="cross_check" index="4" -->
 
 ```edn [field-box id="cross_check" role="properties"]
-{"id" "cross_check" "index" 3 "name" "Solid notation — one shape, two evaluations" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Solid notation — one shape, two evaluations" "_tombstone" false "frame" #afield/rect [80.0 80.0 380.0 50.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "cross_check_code_.kt" "lines" 128 "characters" 6497 "sha256" "8132550ecc3726f62e8e150ed3223cb003acf43a57d9a6649f9346ef5425acce"}]}
+{"id" "cross_check" "index" 4 "name" "Solid notation — one shape, two evaluations" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Solid notation — one shape, two evaluations" "_tombstone" false "frame" #afield/rect [80.0 80.0 380.0 50.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "cross_check_code_.kt" "lines" 128 "characters" 6497 "sha256" "8132550ecc3726f62e8e150ed3223cb003acf43a57d9a6649f9346ef5425acce"}]}
 ```
 
 ```kotlin [field-property box="cross_check" name="code" path="cross_check_code_.kt"]
@@ -364,12 +438,12 @@ run {
 }
 ```
 
-## 5. Solid notation — the same source as a GLSL raymarcher
+## 6. Solid notation — the same source as a GLSL raymarcher
 
-<!-- field-box id="glsl_backend" index="4" -->
+<!-- field-box id="glsl_backend" index="5" -->
 
 ```edn [field-box id="glsl_backend" role="properties"]
-{"id" "glsl_backend" "index" 4 "name" "Solid notation — the same source as a GLSL raymarcher" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Solid notation — the same source as a GLSL raymarcher" "_tombstone" false "frame" #afield/rect [1020.0 80.0 380.0 50.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "glsl_backend_code_.kt" "lines" 62 "characters" 2701 "sha256" "55fbd4d0850acfd4710ce4bdae0501b31cb2648f74cbb37c3f8390a0cecd3e4a"}]}
+{"id" "glsl_backend" "index" 5 "name" "Solid notation — the same source as a GLSL raymarcher" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Solid notation — the same source as a GLSL raymarcher" "_tombstone" false "frame" #afield/rect [1020.0 80.0 380.0 50.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "glsl_backend_code_.kt" "lines" 62 "characters" 2740 "sha256" "ac7ecb51bbbd016f7bf1d598c1c0b6e15ddbf7d38029e4f6065ad55942daaf96"}]}
 ```
 
 ```kotlin [field-property box="glsl_backend" name="code" path="glsl_backend_code_.kt"]
@@ -407,9 +481,9 @@ small enough that `SolidSLGlslTest` can parse the shader BACK and run it against
 Kotlin field. 29 shapes, 58,000 sampled points, worst disagreement 6.3e-15. That is a
 measurement of the backend's fidelity, not a hope that two tree walks agree.
 */
-println(
-    "step scale ${emitted.stepScale} — ${if (emitted.notes.isEmpty()) "a true distance field, so sphere tracing is exact" else "the field over-estimates distance somewhere"}",
-)
+println("step scale ${"%.3f".format(emitted.stepScale)}, for a slope of at most ${"%.3f".format(emitted.slope.bound)}")
+emitted.slope.reasons.forEach { println("  - $it") }
+println("where the field is not an exact distance:")
 emitted.notes.forEach { println("  - $it") }
 println()
 
