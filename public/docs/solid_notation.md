@@ -302,7 +302,7 @@ window of its own and borrows its parent's.
 Two calls turn an expression into GLSL:
 
 ```diffstatic {data-lang=kotlin}
-val emitted = scene.toGlsl() // GlslSolid(sdSolid, 174 statements, stepScale 0.4, 2 notes)
+val emitted = scene.toGlsl() // GlslSolid(sdSolid, 174 statements, stepScale 0.756, 2 note(s))
 println(scene.toRaymarchFragment()) // sphere tracing, a normal, two lights, ready to paste
 ```
 
@@ -387,10 +387,11 @@ A ray also gives up after `maxSteps`, 128 unless you say otherwise. A hard twist
 few rays that graze it can run out before they arrive. If you see pinholes along its edges, raise `maxSteps`.
 
 Here is a drilled plate with a ribbon twisted one and a half turns, one ray per pixel, coloured by the number of steps
-from purple (few) to yellow (80 or more). The menu switches to a single scale, to 0.4 of the field and to the whole
-field. White marks the rays that then go past the ribbon:
+from purple (few) to yellow (80 or more). A ray takes 9.4 steps on average. The menu switches to one scale for the
+whole solid (25.4 steps), to 0.4 of the field (19.7) and to the whole field (7.3), which is too far: white marks the
+6,622 rays that go straight through the ribbon.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/march_steps.png" wait="8.0" capture="box" open-outputs="true" padding="20" embed=true hidden=true name="solidsl-gallery-march-steps" macro-file="../../dev_docs/agents/transcripts/solidsl_gallery.yaml" capture-box="march_steps" alt="TODO"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/march_steps.png" wait="8.0" capture="box" open-outputs="true" padding="20" embed=true hidden=true name="solidsl-gallery-march-steps" macro-file="../../dev_docs/agents/transcripts/solidsl_gallery.yaml" capture-box="march_steps" alt="A map of steps per ray for a plate with a round hole and a tall ribbon twisted one and a half turns. Most of it is dark purple. The ribbon and the rim of the plate have a blue-green glow, and the ribbon's left edges are thin yellow lines. Below it are a menu for the step rule and a slider for the twist"}
 // dev_docs/agents/transcripts/solidsl_gallery.yaml, box "how far a ray may step"
 ```
 

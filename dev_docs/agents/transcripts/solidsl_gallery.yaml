@@ -456,18 +456,22 @@ operations:
                       2 -> scaled(0.4)
                       else -> field
                   }
-              val careful = SolidCpuTracer.march(solid, width, height, view)
+              // the truth to compare with: a twentieth of the field at a time, until the ray is inside
+              val careful = SolidCpuTracer.march(solid, width, height, view, scaled(0.05), maxSteps = 20_000, near = 0.0)
               val march = SolidCpuTracer.march(solid, width, height, view, step)
 
               fun surface(m: SolidCpuTracer.March, i: Int) = if (m.distances[i].isNaN()) 1e9 else m.distances[i]
-              val passed = BooleanArray(width * height) { surface(march, it) > surface(careful, it) + 0.02 }
+              val missed = BooleanArray(width * height) { surface(march, it) > surface(careful, it) + 0.02 }
+              val tired = BooleanArray(width * height) { missed[it] && march.distances[it].isNaN() && march.steps[it] == 160 }
+              val passed = BooleanArray(width * height) { missed[it] && !tired[it] }
               val steps = Array(height) { y -> DoubleArray(width) { x -> march.steps[y * width + x].toDouble() } }
               val image = heatmapImage(steps, width = width, vmin = 0.0, vmax = 80.0, smooth = false, flipY = false)
               passed.forEachIndexed { i, past -> if (past) image.pixels[i] = 0xffffffff.toInt() }
               showImage(image.pixels, width, height, "steps")
               println(
                   "${rules[rule]}: ${"%.1f".format(march.steps.average())} steps a ray, " +
-                      "${passed.count { it }} of ${passed.size} rays past a surface",
+                      "${passed.count { it }} of ${passed.size} rays past a surface, " +
+                      "${tired.count { it }} out of steps",
               )
           }
 

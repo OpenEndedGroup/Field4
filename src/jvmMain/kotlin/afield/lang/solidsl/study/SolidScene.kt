@@ -238,20 +238,22 @@ object SolidCpuTracer {
 
     /**
      * Only the march of [render]: [solid] from [view], moving each ray as far as [step] says is clear. Pass the
-     * solid's own field, or some fraction of it, to see where stepping by that goes wrong.
+     * solid's own field, or some fraction of it, to see where stepping by that goes wrong. A ray that has taken
+     * [maxSteps] steps gives up and counts as having met nothing. It stops once it is within [near] of the surface, in
+     * units of the solid's radius; with 0 it stops only when it is inside.
      */
-    fun march(solid: SolidExpr, width: Int, height: Int, view: SolidView = SolidView(), step: Field3 = solid.toStepField()): March {
+    fun march(solid: SolidExpr, width: Int, height: Int, view: SolidView = SolidView(), step: Field3 = solid.toStepField(), maxSteps: Int = 160, near: Double = 5e-4): March {
         val steps = IntArray(width * height); val distances = DoubleArray(width * height)
-        trace(SolidScene(solid), width, height, view, step) { pixel, n, t -> steps[pixel] = n; distances[pixel] = t }
+        trace(SolidScene(solid), width, height, view, step, maxSteps, near) { pixel, n, t -> steps[pixel] = n; distances[pixel] = t }
         return March(width, height, steps, distances)
     }
 
     /** [scene] at [width] by [height] from [view], as linear colour, rows top to bottom. */
     fun render(scene: SolidScene, width: Int, height: Int, view: SolidView): CpuRaster =
-        trace(scene, width, height, view, scene.solid.toStepField(), null)!!
+        trace(scene, width, height, view, scene.solid.toStepField(), 160, 5e-4, null)!!
 
     /** The picture, or null and only a call for each pixel when there is a [marched] to call. */
-    private fun trace(scene: SolidScene, width: Int, height: Int, view: SolidView, step: Field3, marched: ((pixel: Int, steps: Int, t: Double) -> Unit)?): CpuRaster? {
+    private fun trace(scene: SolidScene, width: Int, height: Int, view: SolidView, step: Field3, maxSteps: Int, tolerance: Double, marched: ((pixel: Int, steps: Int, t: Double) -> Unit)?): CpuRaster? {
         val field = scene.solid.toLevelSetField()
         val (c, radius) = SolidStudyShader.frame(scene.solid)
         val axis = when (view.section) { "x" -> 0; "y" -> 1; "z" -> 2; else -> -1 }
@@ -282,11 +284,11 @@ object SolidCpuTracer {
                 var t = max(0.0, radius * view.distance - radius * 1.05)
                 var hit = false
                 var taken = 0
-                for (i in 0 until 160) {
+                for (i in 0 until maxSteps) {
                     taken++
                     val x = eye[0] + rd[0] * t; val y = eye[1] + rd[1] * t; val z = eye[2] + rd[2] * t
                     val clear = cutOpen(step.at(x, y, z), x, y, z)
-                    val near = radius * 5e-4 * (1 + t / radius)
+                    val near = radius * tolerance * (1 + t / radius)
                     if (clear < near && sd(x, y, z) < near) { hit = true; break }
                     t += max(clear, radius * 1e-4)
                     if (t > far) break

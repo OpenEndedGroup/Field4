@@ -32,8 +32,9 @@ A `smoothUnion`, `smoothDifference`, `rounded` or `shelled` round a steep part f
 
 ## Measured, 2026-12-24
 
-**Slopes** (`SolidSLSlopeTest`, 120,000 pairs each, 36 solids, a third of them near the walls where the rules change): none above its bound;
-the steepest seen is at least 90% of the bound on all but a few. Control: shrinking the climb of six twists and tapers by 15% is caught in every one.
+**Slopes** (`SolidSLSlopeTest`, 120,000 pairs of points each, 35 solids; for extrusions a third of the pairs lie near the walls where the rules change): none above its bound;
+the steepest seen is within 5% of the bound on all but one, a twisted profile repeat at 90%. Control: a bound with 15% less climb is exceeded on
+all six twists and tapers tried.
 
 **Hits.** GPU, single precision, 640 × 480 rays, view 35°/24°. The reference is a march at a quarter of the proved scale or 0.05 that stops only
 where the field is below 0. *Before* is the old shader's rule. A miss is no hit, or one more than 0.004 radii behind the reference.
@@ -50,15 +51,32 @@ where the field is below 0. *Before* is the old shader's rule. A miss is no hit,
 | assembly | 0.4 | 25.00 → 9.75 | 90,596 | 28,360 | 24 |
 
 - Every miss *after* is a ray that used all 160 steps before it arrived. With 2,000 allowed there are none.
-- The misses *before* went through solid: a median of 0.014 to 0.025 radii of it, against a smallest step of 0.0001. They are plain in
-  the pictures, where the gyroid ball is in shreds and the ribbon's lower turns are torn.
+- The misses *before* are of three kinds. On the gyroid ball 18,600 rays ran out of steps, 30,108 went on to the background and 14,634 hit
+  something further on (ribbon 7,828, 4,293 and 6,268; assembly 7,382, 7,924 and 13,054). Of 400 a solid checked along the ray, the
+  median went through 0.014 to 0.025 radii of solid, against a smallest step of 0.0001. They are plain in the pictures, where the gyroid ball is in shreds and the ribbon's lower turns are torn.
+- The 63 on the Menger sponge ran out of steps. The 21 on the gallery column were not looked into.
+- Both marches also report some hits early, because they stop within a small distance and the reference only inside: 2,035 against 2,018 on the
+  plate, 3,827 against 3,572 on Sierpinski, 113 against 275 on the gyroid ball, 747 against 1,193 on the assembly.
 - Second check, on the CPU in double precision against uniform samples R/4000 apart, 128 × 96 rays, 16 solids (`SolidSLSlopeTest`):
-  0 passed after. Before, 2,438 of 2,727 on the gyroid ball, 3,790 of 4,066 on a gyroid plate, 607 of 3,042 on the ribbon, 37 of 114 on a
+  0 passed after. The old scale passed 2,438 of 2,727 on the gyroid ball, 3,790 of 4,066 on a gyroid plate, 607 of 3,042 on the ribbon, 37 of 114 on a
   lopsided row. Up to 20 rays a solid run out of steps.
 - Two solids take *more* steps now, because the old step was unsafe: the gyroid plate (12.55 → 14.34) and the ribbon on the CPU (14.62 → 15.88).
 
-**GPU time**: see the worklog of the night; the runs were on a loaded machine, one with its power state unrecorded and one on battery.
-Step counts do not depend on either.
+**GPU time.** Milliseconds for 24 marches a pixel at 2048 × 1536, median (min..max) of 7 interleaved runs. The machine was loaded and
+its power state was not recorded, so read the step counts first.
+
+| solid | before | after |
+| --- | --- | --- |
+| plate and boss | 55.4 (43.2..72.9) | 47.8 (39.6..61.8) |
+| Menger 3 | 106.4 (93.7..119.6) | 87.1 (79.6..99.5) |
+| Sierpinski 5 | 54.0 (45.4..66.4) | 46.2 (36.3..59.4) |
+| gallery column | 129.5 (112.8..152.4) | 81.2 (59.8..122.9) |
+| drilled block | 126.8 (91.4..137.9) | 93.5 (74.3..100.5) |
+| gyroid ball | 53.8 (36.4..76.5) | 35.2 (26.3..41.4) |
+| ribbon | 31.7 (21.6..36.3) | 29.4 (24.5..34.4) |
+| assembly | 110.9 (86.9..136.5) | 67.4 (40.8..82.6) |
+
+The ranges overlap for most of them.
 
 ## Not done
 
