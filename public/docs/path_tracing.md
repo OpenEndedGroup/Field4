@@ -2068,6 +2068,10 @@ Implementation and parameter details for the helpers used above:
 - [`PathTraceScene.material`](reference/renderers.md#pathtracescene-kt--pathtracescene--material)
 - [`PathTraceScene.sphere`](reference/renderers.md#pathtracescene-kt--pathtracescene--sphere)
 
+- [`PathTraceScene.screen`](reference/renderers.md#pathtracescreen-kt--screen) and
+  [`PathTraceScene.liveImage`](reference/renderers.md#pathtracescreen-kt--liveimage)
+- [`PathTraceScreen.show`](reference/renderers.md#pathtracescreen-kt--pathtracescreen--show)
+
 - [`PathTraceDemo`](reference/renderers.md#pathtracegpusmoke-kt-pathtracedemo)
 
 - Installing the glass-study scene:
