@@ -98,8 +98,11 @@ data class TerminalInfo(
     val lastOutputAtEpochMs: Long = 0,
 )
 
-/** What a launch runs, and where. */
-internal data class TerminalPlan(val argv: List<String>, val directory: Path, val title: String)
+/**
+ * What a launch runs, and where. [agentDirectory] is where the agent ends up, which the pages show
+ * and resolve printed paths against; it differs from [directory] when argv is a launcher that moves.
+ */
+internal data class TerminalPlan(val argv: List<String>, val directory: Path, val title: String, val agentDirectory: Path = directory)
 
 private val terminalJson = Json { encodeDefaults = true; explicitNulls = true; ignoreUnknownKeys = true }
 
@@ -422,7 +425,7 @@ private object TerminalSessions {
             return Result.failure(IllegalStateException("could not start ${command.first()}: $error"))
         }
         val id = UUID.randomUUID().toString()
-        val info = TerminalInfo(id, launch.kind, plan.title, directory.toString(), System.currentTimeMillis(), true, batch = launch.batch)
+        val info = TerminalInfo(id, launch.kind, plan.title, plan.agentDirectory.toString(), System.currentTimeMillis(), true, batch = launch.batch)
         val session = TerminalSession(info, process)
         lprintln("server", "Terminal $id (${launch.kind}) in $directory: ${command.first()}")
         synchronized(this) {
@@ -546,10 +549,15 @@ internal fun Route.installTerminalRoutes(policy: DocsAccessPolicy) {
 // caller names the argv and the directory. The browser half is the same /terminal.html and /pty/<id>.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Starts [argv] in [directory] on a pty, under the same running-terminal cap as the pages' terminals. */
-internal fun startCodeTerminal(argv: List<String>, directory: Path, title: String, cols: Int, rows: Int): Result<TerminalInfo> {
+/**
+ * Starts [argv] in [directory] on a pty, under the same running-terminal cap as the pages' terminals.
+ * [agentDirectory] is the folder to report, for a launcher that changes folder before it runs the agent.
+ */
+internal fun startCodeTerminal(
+    argv: List<String>, directory: Path, title: String, cols: Int, rows: Int, agentDirectory: Path = directory,
+): Result<TerminalInfo> {
     require(argv.isNotEmpty()) { "a terminal needs a command" }
-    return TerminalSessions.start(TerminalLaunch("box", cols = cols, rows = rows), TerminalPlan(argv, directory, title))
+    return TerminalSessions.start(TerminalLaunch("box", cols = cols, rows = rows), TerminalPlan(argv, directory, title, agentDirectory))
 }
 
 /**
