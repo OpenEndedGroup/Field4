@@ -196,18 +196,62 @@ class DrawingPhysics(
         for (t in texts) riders[t.string("id") ?: continue] = Rider(t.string("containerId")!!, t)
     }
 
-    /** Advances the world by [dt] seconds. The steps are all [STEP] long, so what is left over waits for the next call. */
+    /**
+     * Advances the world by [dt] seconds. The steps are all of one length, so what is left over waits for the next
+     * call. Once it [isSettled] this does nothing.
+     */
     fun step(dt: Double) {
         behind = (behind + dt).coerceIn(0.0, 0.1)
-        while (behind > STEP - 1e-9) {
-            bridge.step(STEP.toFloat(), damping = 0.995f, gravity = options.gravity.toFloat(), iterations = 1)
-            behind -= STEP
-            time += STEP
+        // Rigid bodies alone do as well with half as many.
+        val h = if (ropes.isEmpty()) STEP * 2 else STEP
+        while (behind > h - 1e-9) {
+            behind -= h
+            time += h
+            if (isSettled) continue
+            bridge.step(h.toFloat(), damping = 0.995f, gravity = options.gravity.toFloat(), iterations = 1)
             for (rope in ropes.values) {
                 rope.pull += (tensionOf(rope) - rope.pull) * STEP / 0.1
                 if (rope.pull > options.breakAt && rope.loose == null) snap(rope)
             }
         }
+        lookForRest()
+    }
+
+    /** Whether everything stopped a second or more ago. A settled drawing stands still until [wake], or [sync] finding a change. */
+    var isSettled: Boolean = false
+        private set
+
+    /** Where everything was at [restSince]; nothing has moved [STILL] from there since. */
+    private var restAt = DoubleArray(0)
+    private var restSince = 0.0
+
+    /** Sets a settled drawing going again. */
+    fun wake() {
+        restAt = DoubleArray(0)
+        isSettled = false
+    }
+
+    private fun lookForRest() {
+        if (isSettled) return
+        val now = DoubleArray(items.size * 3 + ropes.size * 2)
+        var k = 0
+        for (item in items.values) {
+            val c = item.body.worldCenter
+            now[k++] = c.x
+            now[k++] = c.y
+            now[k++] = item.body.transform.rotationAngle * item.body.rotationDiscRadius
+        }
+        for (rope in ropes.values) {
+            val p = rope.strand.position(rope.strand.count / 2)
+            now[k++] = p.x.toDouble()
+            now[k++] = p.y.toDouble()
+        }
+        if (now.size == restAt.size && now.indices.all { abs(now[it] - restAt[it]) < STILL * S }) {
+            isSettled = time - restSince > 1.0
+            return
+        }
+        restAt = now
+        restSince = time
     }
 
     /**
@@ -252,8 +296,9 @@ class DrawingPhysics(
      */
     fun sync(scene: NotationScene, frameOf: (String) -> Rect? = { null }) {
         fun gone(id: String) = scene[id]?.isDeletedElement() != false
-        ropes.keys.filter(::gone).forEach(::dropRope)
+        ropes.keys.filter(::gone).forEach { dropRope(it); wake() }
         for (item in items.values.filter { !it.isBox && gone(it.id) }) {
+            wake()
             items.remove(item.id)
             ropes.values.filter { it.a.item === item || it.b.item === item }.forEach { dropRope(it.id) }
             bodies2D.removeBody(item.handle)
@@ -268,6 +313,7 @@ class DrawingPhysics(
         }
         if (ready.isEmpty()) return
         ready.forEach { waiting.remove(it.string("id")) }
+        wake()
         add(ready, frameOf)
     }
 
@@ -526,6 +572,9 @@ class DrawingPhysics(
         private const val NODE = 15.0
         const val ROPE_POINT = 25.0
 
+        /** What moves less than this in a second, in drawing units, counts as still. */
+        private const val STILL = 0.25
+
         /** A rope this close to a straight line, in drawing units, is written as one. */
         private const val STRAIGHT = 0.75
         private val POSE_KEYS = setOf("x", "y", "angle", "points", "width", "height", "roundness", "elbowed", "pressures", "startBinding", "endBinding")
@@ -552,6 +601,10 @@ class DrawingGravity internal constructor(
     @Volatile var running: Boolean = false
         private set
 
+    /** The scene as the last write left it, and the one everything came to rest in: neither needs writing again. */
+    private var written: NotationScene? = null
+    private var settledIn: NotationScene? = null
+
     /** The per-frame loop; return it from a box (`notation.gravity().run()`) and the drawing falls until the box stops. */
     fun run(): Frames {
         running = true
@@ -560,10 +613,15 @@ class DrawingGravity internal constructor(
         return loop {
             if (!running) { frame(); return@loop }
             val now = System.nanoTime()
-            physics.sync(NotationStore.scene(info)) { info.boxes[it]?.frame }
+            val scene = NotationStore.scene(info)
+            if (scene !== written) physics.wake() // someone changed the drawing
+            physics.sync(scene) { info.boxes[it]?.frame }
             physics.step((now - last) / 1e9)
             last = now
-            if (n++ % every == 0) write()
+            if (n++ % every == 0 && !(physics.isSettled && settledIn === scene)) {
+                write()
+                settledIn = if (physics.isSettled) written else null
+            }
         }.end { finish() }
     }
 
@@ -596,6 +654,7 @@ class DrawingGravity internal constructor(
     private fun write() {
         NotationAnchors.falling[info] = physics.ropeIds.toSet()
         NotationStore.update(info) { physics.applyTo(it) }
+        written = NotationStore.scene(info)
         for ((id, f) in physics.boxFrames()) {
             val b = info.boxes[id] ?: continue
             val o = b.frame

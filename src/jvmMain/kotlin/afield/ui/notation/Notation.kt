@@ -945,19 +945,19 @@ class NotationBuilder internal constructor(private val owner: Box, private val k
  * the root box's `drawing` property; this caches its parse and serialises writers per document.
  */
 internal object NotationStore {
-    private class Cached(val text: String?, val scene: NotationScene)
+    private class Cached(val text: String?, val scene: NotationScene, val readable: Boolean = true)
     private val cache = ConcurrentHashMap<SessionInformation, Cached>()
     private val selections = ConcurrentHashMap<SessionInformation, List<String>>()
 
     fun text(info: SessionInformation): String? = info.root.getPropertyRaw("drawing") as? String
 
-    fun scene(info: SessionInformation): NotationScene {
+    fun scene(info: SessionInformation): NotationScene = cached(info).scene
+
+    private fun cached(info: SessionInformation): Cached {
         val t = text(info)
-        val c = cache[info]
-        if (c != null && c.text === t) return c.scene
-        val parsed = NotationScene.parse(t)
-        cache[info] = Cached(t, parsed)
-        return parsed
+        cache[info]?.let { if (it.text === t) return it }
+        val parsed = NotationScene.parseOrNull(t)
+        return Cached(t, parsed ?: NotationScene.EMPTY, parsed != null).also { cache[info] = it }
     }
 
     /** Applies [f] to the current scene and stores the result if anything changed. Returns (before, after). */
@@ -965,7 +965,7 @@ internal object NotationStore {
         synchronized(info.root) {
             // A drawing that is present but unreadable reads as empty, and is never written over:
             // replacing it would turn a parse problem into lost work.
-            if (NotationScene.parseOrNull(text(info)) == null) {
+            if (!cached(info).readable) {
                 notify("The document's drawing could not be read, so it was not changed", "drawing")
                 return@synchronized scene(info) to scene(info)
             }

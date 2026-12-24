@@ -12,6 +12,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -310,5 +311,24 @@ class DrawingGravityTest {
             return p.tension("r")!!
         }
         assertEquals(hang(0.0), hang(80_000.0), 0.02)
+    }
+
+    @Test
+    fun aSettledDrawingStandsStillUntilSomethingChanges() {
+        val scene = scene(*posts(), rope("r", "left", "right", *slack), el("block", "rectangle", 260.0, 60.0, 80.0, 60.0), el("floor", "rectangle", 0.0, 700.0, 600.0, 20.0, locked))
+        val p = DrawingPhysics(scene)
+        run(p, 1.0)
+        assertFalse(p.isSettled)
+        run(p, 24.0)
+        assertTrue(p.isSettled)
+        val pull = p.tension("r")!!
+        val before = p.pose("block")
+        run(p, 1.0)
+        assertEquals(before, p.pose("block"))
+        assertEquals(pull, p.tension("r"))
+        p.sync(scene.withElement(scene["r"]!!.with("isDeleted" to JsonPrimitive(true))))
+        assertFalse(p.isSettled)
+        run(p, 3.0)
+        assertEquals(670.0, p.y("block"), 2.0)
     }
 }
