@@ -144,8 +144,8 @@ Everything else is Mojo's own standard library: `from std.math import sin`, `Lis
 `Lines()` is a drawing you add to: `move_to`, `line_to`, `cubic_to`, `circle` and `close`, and
 `color(r, g, b, a)`, `thickness(t)` and `filled()` for the style of the current line. `new_line()`
 starts another line with a style of its own. `show(lines)` displays it, fitted to its panel.
-`show(lines, w=640, h=360)` gives the picture a size instead: the rectangle from 0, 0 to 640, 360, in
-pixels, wherever the lines are in it.
+`show(lines, w=640, h=360)` gives the picture a fixed size instead: a rectangle from 0, 0 to
+640, 360 pixels, wherever the lines are in it.
 
 The names follow [Lua in a Box](lua.md), so a drawing moves between the two languages with little
 change. `slider` puts a control in the box's output. Moving it sets the box's property and runs the box
