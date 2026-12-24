@@ -189,6 +189,7 @@ fun PathTracingRenderer.status(): PathTraceStatus {
             "fogBackground" to fogBackground,
             "emitterSampling" to emitterSampling,
             "textureEmitterSampling" to textureEmitterSampling,
+            "leafTable" to leafTable,
             "lightHistory" to lightHistory,
             "leafOverlay" to leafOverlay,
             "mediumDensity" to mediumDensity,

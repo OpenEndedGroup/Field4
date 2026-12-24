@@ -47,7 +47,7 @@ layout(set=0,binding=0) uniform Frame {
     vec4 historyPolicy; // motion sensitivity, roughness sensitivity, maximum defocus radius in pixels, reserved
     vec4 fog; // linear RGB, density per world unit
     vec4 fogOptions; // clear start distance, fog background misses, radiance of the leaf outlines, reserved
-    ivec4 emitters; // sampler table entries (zero disables direct emitter sampling); old samples to keep now the light changed, or -1; reserved
+    ivec4 emitters; // sampler table entries (zero disables direct emitter sampling); old samples to keep now the light changed, or -1; leaf table (0 ordered, 1 alias); reserved
     // The participating medium, which is a different thing from fog above: fog attenuates a
     // finished radiance by the primary hit distance, this one is sampled along every segment.
     vec4 medium; // single-scattering albedo RGB, extinction per world unit in w (zero disables)
@@ -360,7 +360,7 @@ struct EmitterSample { vec3 direction; vec3 radiance; float pdf; float distance;
 //   per panel triangle (triangle index, picture area per world area, first corner uv), (inverse of
 //                      the two uv edges, by rows), (the two uv edges)
 //   per picture        (leaves, map columns, texels per map cell, offset of the map), (size in texels),
-//                      two vec4s a leaf: (left, top, right, bottom), (alias threshold, alias, density),
+//                      two vec4s a leaf: (left, top, right, bottom), (alias threshold, alias, density, cumulative),
 //                      then the map from cells to leaf indices, four to a vec4.
 int panelLeaf(int block,vec2 uv) {
     vec4 head=ptScene.panels.items[block];ivec2 size=ivec2(ptScene.panels.items[block+1].xy);
@@ -390,19 +390,26 @@ float emitterPdf(int id,vec2 bary,vec3 direction,float dist) {
     float cosLight=abs(dot(normalize(cross(t.b.xyz-t.a.xyz,t.c.xyz-t.a.xyz)),direction));
     return entry.x*dist*dist/max(entry.y*cosLight,1e-20);
 }
-// Pick a point of a panel: a leaf of its picture through the alias table, a position inside the leaf,
+// Pick a point of a panel: a leaf of its picture through either table, a position inside the leaf,
 // then the triangle showing that part of the picture. Returns false where no triangle does.
 bool samplePanel(vec4 panel,float selector,vec2 xi,out int id,out vec2 bary,out float areaPdf) {
     int block=int(panel.y);uint count=uint(ptScene.panels.items[block].x);
-    // One 24-bit variate has to choose both the bucket and which side of its threshold. The wide
-    // product keeps every bit of the remainder, and the hash fills in the ones below, or thresholds
-    // would be rounded to a few thousandths with four thousand leaves.
-    uint bits=min(uint(selector*16777216.0),16777215u),bucket,rest;
-    umulExtended(bits<<8,count,bucket,rest);
-    float below=float(hash(pixelSeed^hash(sampleIndex)^hash(bits+0x51ed270bu))>>8)*(1.0/16777216.0);
-    float remainder=min(float(rest)*(1.0/4294967296.0)+below*float(count)*(1.0/16777216.0),0.99999994);
-    vec4 table=ptScene.panels.items[block+3+2*int(bucket)];
-    int leaf=remainder<table.x ? int(bucket) : int(table.y);
+    int leaf;
+    if (frame.emitters.z==0) {
+        int low=0,high=int(count)-1;
+        while (low<high) { int middle=(low+high)/2; if (selector<ptScene.panels.items[block+3+2*middle].w) high=middle; else low=middle+1; }
+        leaf=low;
+    } else {
+        // One 24-bit variate has to choose both the bucket and which side of its threshold. The wide
+        // product keeps every bit of the remainder, and the hash fills in the ones below, or thresholds
+        // would be rounded to a few thousandths with four thousand leaves.
+        uint bits=min(uint(selector*16777216.0),16777215u),bucket,rest;
+        umulExtended(bits<<8,count,bucket,rest);
+        float below=float(hash(pixelSeed^hash(sampleIndex)^hash(bits+0x51ed270bu))>>8)*(1.0/16777216.0);
+        float remainder=min(float(rest)*(1.0/4294967296.0)+below*float(count)*(1.0/16777216.0),0.99999994);
+        vec4 table=ptScene.panels.items[block+3+2*int(bucket)];
+        leaf=remainder<table.x ? int(bucket) : int(table.y);
+    }
     vec4 box=ptScene.panels.items[block+2+2*leaf];
     float density=ptScene.panels.items[block+3+2*leaf].z;
     vec2 uv=mix(box.xy,box.zw,xi);

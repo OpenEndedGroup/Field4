@@ -6,8 +6,8 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * Where on a glowing picture a light sample should go: a quadtree cut from the image, with an alias
- * table over its leaves.
+ * Where on a glowing picture a light sample should go: a quadtree cut from the image, and two tables
+ * that pick one of its leaves.
  *
  * This is the sampling half of LeafAlias (Aguerre, https://arxiv.org/abs/2612.25379), which splits an
  * emissive image into at most a fixed number of rectangles, large where the picture is flat and
@@ -17,14 +17,17 @@ import kotlin.math.sqrt
  *
  * Three quantities have to agree or the path tracer is biased rather than noisy: the probability
  * [sample] picks a leaf with, the density [density] reports for it, and the leaf [leafAt] finds
- * under a point. All three are read back from the stored single-precision table, never from the
- * weights that built it.
+ * under a point. The probabilities are read back from the stored single-precision table, never from
+ * the weights that built it.
  *
- * Two choices differ from the paper, and `dev_docs/emitter_sampling.md` measures the second. Where
+ * Three choices differ from the paper, and `dev_docs/emitter_sampling.md` measures the last two. Where
  * the paper keeps dark leaves reachable with a floor under their density, here the image is
  * filtered by the footprint of bilinear interpolation before anything is measured, so a leaf has
  * zero probability only where the interpolated picture is black, to within rounding. And a leaf is weighted by the root mean square of its luminance rather than its mean, which is the weight that
- * minimises variance when the point inside a leaf is chosen uniformly.
+ * minimises variance when the point inside a leaf is chosen uniformly. Third, a leaf is found by
+ * default in a cumulative table kept in Z-order, which costs a search but keeps evenly spread random
+ * numbers evenly spread over the picture; the paper's constant-time alias table scatters them. Both are
+ * built, and [Table] chooses.
  */
 class EmissionLeaves private constructor(
     /** Image width in texels. */
@@ -34,6 +37,7 @@ class EmissionLeaves private constructor(
     /** Leaf edges fall on multiples of this many texels. */
     val blockSize: Int,
     private val rects: IntArray,
+    internal val cumulative: FloatArray,
     internal val probability: FloatArray,
     internal val threshold: FloatArray,
     internal val alias: IntArray,
@@ -45,6 +49,9 @@ class EmissionLeaves private constructor(
 ) {
     /** One leaf in texels, left and top inclusive, with the probability of a light sample landing in it. */
     data class Leaf(val x: Int, val y: Int, val width: Int, val height: Int, val probability: Float)
+
+    /** How a uniform number picks a leaf: a search of the cumulative table, or the paper's alias table. */
+    enum class Table { ORDERED, ALIAS }
 
     /** A sampled point in 0..1 image coordinates, the leaf it came from, and its density over the unit square. */
     data class Sample(val u: Float, val v: Float, val leaf: Int, val density: Float)
@@ -79,11 +86,19 @@ class EmissionLeaves private constructor(
      * The point three uniform numbers in 0..1 choose. [selector] picks the leaf and [a], [b] the
      * position inside it. An entirely black image has nothing to choose, and answers null.
      */
-    fun sample(selector: Double, a: Float, b: Float): Sample? {
+    fun sample(selector: Double, a: Float, b: Float, table: Table = Table.ORDERED): Sample? {
         if (meanLuminance <= 0.0) return null
         val scaled = selector.coerceIn(0.0, 1.0) * count
         val bucket = min(scaled.toInt(), count - 1)
-        val leaf = if (scaled - bucket < threshold[bucket]) bucket else alias[bucket]
+        val leaf = when (table) {
+            Table.ALIAS -> if (scaled - bucket < threshold[bucket]) bucket else alias[bucket]
+            Table.ORDERED -> {
+                var low = 0
+                var high = count - 1
+                while (low < high) { val middle = (low + high) / 2; if (selector < cumulative[middle]) high = middle else low = middle + 1 }
+                low
+            }
+        }
         return Sample((left(leaf) + a * (right(leaf) - left(leaf))) / width,
             (top(leaf) + b * (bottom(leaf) - top(leaf))) / height, leaf, density(leaf))
     }
@@ -101,6 +116,8 @@ class EmissionLeaves private constructor(
     companion object {
         /** Leaves an image is cut into at most, unless its texture says otherwise. */
         const val DEFAULT_BUDGET = 4000
+        /** Relative variance below which the picture is no longer worth cutting. */
+        private const val ENOUGH = 0.01
 
         /**
          * Cut a linear RGBA image into at most [budget] leaves. The wrap modes are
@@ -154,10 +171,15 @@ class EmissionLeaves private constructor(
 
             val pending = PriorityQueue<Block>(compareByDescending { it.gain })
             val done = ArrayList<Block>(budget)
-            fun place(b: Block) { if (b.splits) pending += b else done += b }
+            var weight = 0.0
+            fun place(b: Block) { if (b.splits) pending += b else done += b; weight += b.weight }
             place(Block(0, 0, columns, rows))
-            while (pending.isNotEmpty() && pending.size + done.size + 3 <= budget) {
+            // Every cut also breaks up the low-discrepancy pattern of the samples, so stop once the
+            // variance left in the picture is too small to see. A flat picture is not cut at all.
+            fun worthCutting() = rule == Rule.PAPER || (weight / total).let { it * it } - 1 > ENOUGH
+            while (pending.isNotEmpty() && pending.size + done.size + 3 <= budget && worthCutting()) {
                 val b = pending.remove()
+                weight -= b.weight
                 val mx = (b.x0 + b.x1 + 1) / 2
                 val my = (b.y0 + b.y1 + 1) / 2
                 place(Block(b.x0, b.y0, mx, my))
@@ -178,15 +200,27 @@ class EmissionLeaves private constructor(
                 rects[4 * i + 3] = min(height, b.y1 * block)
                 for (y in b.y0 until b.y1) blockLeaf.fill(i, y * columns + b.x0, y * columns + b.x1)
             }
+            val weights = blocks.sumOf { it.weight }
+            val cumulative = FloatArray(n)
+            val probability = FloatArray(n)
+            var running = 0.0
+            var previous = 0f
+            for (i in 0 until n) if (weights > 0.0) {
+                running += blocks[i].weight / weights
+                cumulative[i] = if (i == n - 1) 1f else running.toFloat().coerceIn(previous, 1f)
+                probability[i] = cumulative[i] - previous
+                previous = cumulative[i]
+            }
+            // Built from the rounded probabilities, so either table answers to the same density.
             val threshold = FloatArray(n)
             val alias = IntArray(n)
-            val probability = aliasTable(DoubleArray(n) { blocks[it].weight }, threshold, alias)
+            aliasTable(DoubleArray(n) { probability[it].toDouble() }, threshold, alias)
             val texels = width.toDouble() * height
             var secondMoment = 0.0
             blocks.forEachIndexed { i, b ->
                 if (probability[i] > 0f) secondMoment += b.squares * b.area / (probability[i] * texels * texels)
             }
-            return EmissionLeaves(width, height, block, rects, probability, threshold, alias, blockLeaf,
+            return EmissionLeaves(width, height, block, rects, cumulative, probability, threshold, alias, blockLeaf,
                 secondMoment, total / texels)
         }
 

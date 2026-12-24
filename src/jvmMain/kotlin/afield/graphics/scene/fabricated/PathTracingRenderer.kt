@@ -255,6 +255,13 @@ class PathTracingRenderer(
     var textureEmitterSampling: Boolean = true
         set(value) { if (value != field) reset(); field = value }
     /**
+     * How a leaf of a picture is picked. The ordered table keeps the samples evenly spread and is the
+     * better choice; the alias table is LeafAlias as published, for comparison. Both converge to the
+     * same image. Changing this value resets accumulation.
+     */
+    var leafTable: EmissionLeaves.Table = EmissionLeaves.Table.ORDERED
+        set(value) { if (value != field) reset(); field = value }
+    /**
      * Old samples kept, at most, when a [PathTraceScreen] shows a new picture. Zero starts again, so
      * the image is always lit by the current picture alone and is as noisy as one frame's samples.
      * A larger number blends the lighting over about that many samples: smoother, but it trails
@@ -833,7 +840,7 @@ class PathTracingRenderer(
         frame["scene"] = Int4(packed.nodes.size, envWidth, envHeight, maxBounces)
         frame["lighting"] = Vector4f(environmentIntensity, environmentRotation, rayEpsilon, if (showEnvironment) 1f else 0f)
         frame["sampling"] = Vector4f(indirectClamp, pixelJitter, apertureRadius, if (apertureRadius > 0f) focus else 1f)
-        frame["emitters"] = Int4(if (emitterSampling) packed.emitterCount else 0, if (lightChanged) lightHistory else -1, 0, 0)
+        frame["emitters"] = Int4(if (emitterSampling) packed.emitterCount else 0, if (lightChanged) lightHistory else -1, leafTable.ordinal, 0)
         frame["background"] = Vector4f(backgroundValue.x * backgroundValue.w, backgroundValue.y * backgroundValue.w,
             backgroundValue.z * backgroundValue.w, backgroundValue.w)
     }

@@ -45,14 +45,16 @@ class EmissionLeavesTest {
         }
     }
 
-    @Test fun aliasTableReproducesTheLeafProbabilities() {
+    @Test fun bothTablesReproduceTheLeafProbabilities() {
         val leaves = EmissionLeaves.build(160, 120, picture(160, 120), budget = 200)
-        // Stratified selectors resolve the table exactly, to one part in the number of draws.
-        val draws = 2_000_000
-        val hits = IntArray(leaves.count)
-        repeat(draws) { hits[assertNotNull(leaves.sample((it + 0.5) / draws, 0.5f, 0.5f)).leaf]++ }
-        hits.forEachIndexed { i, n ->
-            assertEquals(leaves.leaves[i].probability.toDouble(), n.toDouble() / draws, 2.0 * leaves.count / draws, "leaf $i")
+        for (table in EmissionLeaves.Table.entries) {
+            // Stratified selectors resolve the table exactly, to one part in the number of draws.
+            val draws = 2_000_000
+            val hits = IntArray(leaves.count)
+            repeat(draws) { hits[assertNotNull(leaves.sample((it + 0.5) / draws, 0.5f, 0.5f, table)).leaf]++ }
+            hits.forEachIndexed { i, n ->
+                assertEquals(leaves.leaves[i].probability.toDouble(), n.toDouble() / draws, 2.0 * leaves.count / draws, "$table, leaf $i")
+            }
         }
     }
 
@@ -74,7 +76,7 @@ class EmissionLeavesTest {
             val random = Random(11)
             repeat(20_000) {
                 // The margin keeps a point off its leaf's own edge, where rounding may name the neighbour.
-                val s = assertNotNull(leaves.sample(random.nextDouble(), 0.001f + 0.998f * random.nextFloat(), 0.001f + 0.998f * random.nextFloat()))
+                val s = assertNotNull(leaves.sample(random.nextDouble(), 0.001f + 0.998f * random.nextFloat(), 0.001f + 0.998f * random.nextFloat(), EmissionLeaves.Table.entries[it % 2]))
                 assertEquals(s.leaf, leaves.leafAt(s.u, s.v))
                 assertEquals(s.density, leaves.density(leaves.leafAt(s.u, s.v)))
             }

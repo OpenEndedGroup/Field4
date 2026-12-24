@@ -415,7 +415,8 @@ class PathTraceScene {
             for (i in 0 until l.count) {
                 out.putFloat(l.left(i).toFloat() / l.width).putFloat(l.top(i).toFloat() / l.height)
                     .putFloat(l.right(i).toFloat() / l.width).putFloat(l.bottom(i).toFloat() / l.height)
-                out.putFloat(l.threshold[i]).putFloat(l.alias[i].toFloat()).putFloat(l.density(i)).putFloat(0f)
+                out.putFloat(l.threshold[i]).putFloat(l.alias[i].toFloat()).putFloat(l.density(i))
+                    .putFloat(l.cumulative[i])
             }
             repeat(8 * (capacity - l.count)) { out.putFloat(0f) }
             for (leaf in l.blockLeaf) out.putFloat(leaf.toFloat())

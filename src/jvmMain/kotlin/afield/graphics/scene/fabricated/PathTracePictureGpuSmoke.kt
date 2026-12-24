@@ -8,7 +8,6 @@ import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.agree
 import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.awaitSamples
 import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.converge
 import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.luminance
-import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.matched
 import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.rmse
 import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.show
 import afield.graphics.vulkan.Renderer
@@ -73,13 +72,25 @@ object PathTracePictureGpuSmoke {
         texturedQuad(Vector3f(2.4f, 2.6f, -1.5f), Vector3f(2.4f, 2.6f, 1.5f), Vector3f(2.4f, 0.3f, 1.5f), Vector3f(2.4f, 0.3f, -1.5f), glow)
     }
 
-    private enum class Sampler { LEAVES, TRIANGLES, NONE }
+    private enum class Sampler { LEAVES, ALIAS, TRIANGLES, NONE }
+
+    private fun PathTracingRenderer.use(sampler: Sampler) {
+        emitterSampling = sampler != Sampler.NONE
+        textureEmitterSampling = sampler == Sampler.LEAVES || sampler == Sampler.ALIAS
+        leafTable = if (sampler == Sampler.ALIAS) EmissionLeaves.Table.ALIAS else EmissionLeaves.Table.ORDERED
+    }
 
     private suspend fun shot(renderer: Renderer, backend: PathTracingRenderer.Backend, scene: PathTraceScene, sampler: Sampler,
                              target: Int, perFrame: Int): Shot =
         // Direct sampling reaches one segment past maxBounces, so none at four matches either at three.
         converge(renderer, backend, scene, PathTraceEnvironment.constant(0f), camera(renderer), sampler != Sampler.NONE,
-            if (sampler == Sampler.NONE) 4 else 3, target, perFrame) { textureEmitterSampling = sampler == Sampler.LEAVES }
+            if (sampler == Sampler.NONE) 4 else 3, target, perFrame) { use(sampler) }
+
+    /** The render thread can fit in one dispatch too many before it is paused, so ask again until it does not. */
+    private suspend fun exactly(samples: Int, take: suspend () -> Shot): Shot {
+        repeat(40) { take().let { if (it.samples == samples) return it } }
+        error("Never stopped on exactly $samples samples")
+    }
 
     /** Surfaces lit by the picture: not the background, and not the picture itself. */
     private fun lit(reference: Shot) = (0 until WIDTH * HEIGHT).filter {
@@ -94,6 +105,9 @@ object PathTracePictureGpuSmoke {
         println("$name, leaves against triangles at ${leaves.samples} samples: $sharp")
         check(sharp.global < 0.002) { "$name: whole-image disagreement ${sharp.global}" }
         check(sharp.worstTileValue < 0.01) { "$name: tile ${sharp.worstTile} disagrees by ${sharp.worstTileValue}" }
+        val alias = agree(shot(renderer, backend, scene, Sampler.ALIAS, 16384, 64).pixels, triangles.pixels, pixels)
+        println("$name, the alias table against triangles: $alias")
+        check(alias.global < 0.002 && alias.worstTileValue < 0.01) { "$name: the alias table disagrees: $alias" }
         val blunt = agree(leaves.pixels, shot(renderer, backend, scene, Sampler.NONE, 32768, 64).pixels, pixels)
         val blunter = agree(leaves.pixels, shot(renderer, backend, scene, Sampler.NONE, 2048, 64).pixels, pixels)
         println("$name, leaves against BSDF sampling alone at 32768 samples: $blunt")
@@ -106,11 +120,15 @@ object PathTracePictureGpuSmoke {
     private suspend fun error(renderer: Renderer, backend: PathTracingRenderer.Backend, name: String, scene: PathTraceScene, leaves: EmissionLeaves): Double {
         val reference = shot(renderer, backend, scene, Sampler.LEAVES, 32768, 64)
         val pixels = lit(reference)
-        val (a, b) = matched({ shot(renderer, backend, scene, Sampler.LEAVES, it, 1) },
-            { shot(renderer, backend, scene, Sampler.TRIANGLES, it, 1) }, 64)
-        val byLeaf = rmse(a.pixels, reference.pixels, pixels); val byTriangle = rmse(b.pixels, reference.pixels, pixels)
-        println("$name at ${a.samples} samples, ${pixels.size} lit pixels: RMSE ${show(byTriangle)} by triangle, " +
-            "${show(byLeaf)} by leaf, ratio ${show(byTriangle / byLeaf)}; ${leaves.count} leaves leave relative variance ${show(leaves.relativeVariance)}")
+        val rows = listOf(4, 64).map { n ->
+            val (leaf, triangle, alias) = listOf(Sampler.LEAVES, Sampler.TRIANGLES, Sampler.ALIAS).map {
+                rmse(exactly(n) { shot(renderer, backend, scene, it, n, 1) }.pixels, reference.pixels, pixels)
+            }
+            println("$name at $n samples, ${pixels.size} lit pixels: RMSE ${show(triangle)} by triangle, ${show(leaf)} by leaf, " +
+                "ratio ${show(triangle / leaf)} (alias table ${show(alias)}); ${leaves.count} leaves leave relative variance ${show(leaves.relativeVariance)}")
+            triangle to leaf
+        }
+        val (byTriangle, byLeaf) = rows.last()
         return byTriangle / byLeaf
     }
 
@@ -168,7 +186,7 @@ object PathTracePictureGpuSmoke {
                 val tracer = PathTracingRenderer(renderer, room(frame(6.0)).first, PathTraceEnvironment.constant(0f), 640, 360, camera(renderer), backend, name = "picture-cost")
                 tracer.use {
                     tracer.maxBounces = 3; tracer.samplesPerFrame = 16
-                    tracer.emitterSampling = sampler != Sampler.NONE; tracer.textureEmitterSampling = sampler == Sampler.LEAVES
+                    tracer.use(sampler)
                     tracer.install(); awaitSamples(tracer, 320)
                     val from = tracer.samples; val start = System.nanoTime()
                     awaitSamples(tracer, from + 1600)
