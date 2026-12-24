@@ -27,8 +27,8 @@ operations:
       properties:
         code: |
           import afield.geometry.mesh.decimate
-          import afield.graphics.scene.meshFromAnyFile
           import afield.graphics.scene.fabricated.*
+          import afield.graphics.scene.meshFromAnyFile
           import afield.graphics.vulkan.util.Camera
           import afield.math.linalg.Matrix4f
 
@@ -46,7 +46,13 @@ operations:
           // The room: floor, back wall, left wall. The open sides are black.
           scene.quad(Vector3f(-4.2f, 0f, -3f), Vector3f(-4.2f, 0f, 7f), Vector3f(8f, 0f, 7f), Vector3f(8f, 0f, -3f), ground)
           scene.quad(Vector3f(-4.2f, 0f, -3f), Vector3f(8f, 0f, -3f), Vector3f(8f, 6f, -3f), Vector3f(-4.2f, 6f, -3f), plaster)
-          scene.quad(Vector3f(-4.2f, 0f, 7f), Vector3f(-4.2f, 0f, -3f), Vector3f(-4.2f, 6f, -3f), Vector3f(-4.2f, 6f, 7f), plaster)
+          scene.quad(
+              Vector3f(-4.2f, 0f, 7f),
+              Vector3f(-4.2f, 0f, -3f),
+              Vector3f(-4.2f, 6f, -3f),
+              Vector3f(-4.2f, 6f, 7f),
+              plaster,
+          )
 
           // The screen is the only light. Every picture shown on it has to be 400 by 252.
           screen = scene.screen(
@@ -102,7 +108,10 @@ operations:
           import java.io.File
 
           val film = "python/fieldcv/samples/annabelle_serpentine_dance.mp4"
-          val folder = File("build/film-room").also { it.deleteRecursively(); it.mkdirs() }
+          val folder = File("build/film-room").also {
+              it.deleteRecursively()
+              it.mkdirs()
+          }
           val tracing = tracer
           val showing = screen
           val from = renderer
@@ -119,9 +128,22 @@ operations:
                   from.captureWindowToFile(outputPath = File(folder, "%04d.png".format(i)).absolutePath)
               }
               ProcessBuilder(
-                  "ffmpeg", "-y", "-framerate", "12", "-i", "$folder/%04d.png",
-                  "-crf", "24", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "$folder/film.mp4",
-              ).inheritIO().start().waitFor()
+                  "ffmpeg",
+                  "-y",
+                  "-framerate",
+                  "12",
+                  "-i",
+                  "$folder/%04d.png",
+                  "-crf",
+                  "24",
+                  "-pix_fmt",
+                  "yuv420p",
+                  "-movflags",
+                  "+faststart",
+                  "$folder/film.mp4",
+              ).inheritIO()
+                  .start()
+                  .waitFor()
               println("film saved")
           }
   - connect: { parent: film_renderer, child: film_room }
