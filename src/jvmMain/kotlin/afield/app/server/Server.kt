@@ -74,6 +74,9 @@ import afield.app.protocol.ColorUpdate
 import afield.app.protocol.Completion
 import afield.app.protocol.CompletionInteractionEvent
 import afield.app.protocol.CompletionRequest
+import afield.app.protocol.KotlinDiagnosticsRequest
+import afield.app.protocol.KotlinDiagnosticsResponse
+import afield.runtime.completion.AaCompletionClient
 import afield.app.protocol.CompletionResolveRequest
 import afield.app.protocol.CompletionResolveResult
 import afield.app.protocol.ControllerControl
@@ -3362,6 +3365,19 @@ class Server {
                     }
                 }
 
+                Handled.yes
+            })
+
+            handlers["kotlin-diagnostics"] = mutableSetOf({ message, reply ->
+                val request = Json.decodeFromJsonElement<KotlinDiagnosticsRequest>(message.payload!!)
+                val target = thisSessionInfo.get().boxes[request.uid]
+                GlobalScope.launch(Dispatchers.IO) {
+                    val result = runCatching {
+                        if (target?.ke is KotlinExecution) AaCompletionClient.editorErrors(target, request.code)
+                        else KotlinDiagnosticsResponse()
+                    }.getOrDefault(KotlinDiagnosticsResponse())
+                    reply(Message("kotlin-diagnostics").payload(result.copy(uid = request.uid, version = request.version)))
+                }
                 Handled.yes
             })
 

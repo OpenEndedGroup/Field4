@@ -40,7 +40,7 @@ What was uncovered before this page existed, and is what it adds:
 | HTTP **read** routes | 51 | nothing — the mutating census skips `get` outright |
 | **all-method** routes (`route(…) { handle { … } }`) | 13 | nothing — they name no verb, so no verb regex saw them |
 | `staticFiles` directory mounts | 7 | nothing — invisible to every route regex in the tree |
-| `/ws` **command** names (`handlers`) | 130 | nothing |
+| `/ws` **command** names (`handlers`) | 170 | nothing |
 | `/ws` **raw channels** (`rawHandlers`) | 10 | nothing — a second dispatch table nothing had counted |
 
 The second and fifth rows arrived on 2026-08-22, and the first row moved from 34 to 36 the
@@ -327,7 +327,7 @@ the file, and the reach is described per file below in prose that a human checke
 
 | declaring file | commands |
 | --- | --- |
-| `Server.kt` | 64 |
+| `Server.kt` | 65 |
 | `agent_backdoor.kt` | 28 |
 | `history.kt` | 14 |
 | `executing.kt` | 10 |
@@ -522,6 +522,7 @@ reach to a client that `agent-eval` and `launch-all` already let run arbitrary c
 | `initialize` | `Server.kt` | Free |
 | `insert-template` | `templating.kt` | After |
 | `interrupt-box` | `executing.kt` | Free |
+| `kotlin-diagnostics` | `Server.kt` | Free |
 | `launch-all` | `executing.kt` | Run |
 | `launch-batch` | `executing.kt` | Run |
 | `launch-fragment` | `executing.kt` | Run |

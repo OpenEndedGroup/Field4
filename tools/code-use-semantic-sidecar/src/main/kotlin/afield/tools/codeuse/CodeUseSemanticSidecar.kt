@@ -205,7 +205,13 @@ data class CompletionResponse(
     val candidates: List<CompletionCandidate> = emptyList(),
 )
 
-/** One error in the lowered file, attributed to the region of the lowering it sits in. */
+/** Offsets refer to the unmodified editor text, end exclusive. */
+@Serializable
+data class EditorError(val start: Int, val end: Int, val message: String)
+
+@Serializable
+data class EditorDiagnostics(val errors: List<EditorError> = emptyList(), val retry: Boolean = false)
+
 @Serializable
 data class LoweringError(
     val region: String,
@@ -270,6 +276,11 @@ fun main(args: Array<String>) {
                 )
             }
         )
+    }
+    route("/editor-errors") { exchange ->
+        if (exchange.requestMethod != "POST") return@route exchange.respondText(405, "POST required")
+        val req = json.decodeFromString<CompletionRequest>(exchange.requestBody.bufferedReader().use { it.readText() })
+        exchange.respondJson(completionAnalyzer.editorErrors(req))
     }
     // The lowering invariant: type-check the synthetic file completion analyses, rather than trusting it.
     // Same request shape as /complete on purpose — a lowering that is only checked under a *different*
@@ -836,7 +847,10 @@ private class K2CompletionAnalyzer(private val config: SidecarConfig) {
                 // way the client can tell a slow start from a broken backend.
                 CompletionResponse(false, "k2-aa", "AA session build failed: ${it.message}")
             } ?: CompletionResponse(true, "k2-aa", "session building (warming up; using K1 meanwhile)")
-        val result = cached.lock.withLock {
+        // A cold diagnostic pass can take seconds. Bound the wait before falling back to K1.
+        if (!cached.lock.tryLock(120, java.util.concurrent.TimeUnit.MILLISECONDS))
+            return CompletionResponse(true, "k2-aa", "session busy")
+        val result = try {
             cached.completer.complete(
                 snippet = req.snippet,
                 cursor = req.cursor.coerceIn(0, req.snippet.length),
@@ -847,6 +861,8 @@ private class K2CompletionAnalyzer(private val config: SidecarConfig) {
                 replImports = req.replImports,
                 jsTarget = req.jsTarget,
             )
+        } finally {
+            cached.lock.unlock()
         }
         // What survives the cap, in order of how badly the caller needs it. The candidate list is sorted
         // BY NAME, so a plain `take(limit)` cuts the alphabet: at the old client limit of 200, `s.` on a
@@ -924,6 +940,18 @@ private class K2CompletionAnalyzer(private val config: SidecarConfig) {
             c.kind == AaCandidate.Kind.EXTENSION && !generic -> 1
             c.kind == AaCandidate.Kind.EXTENSION -> 2
             else -> 3
+        }
+    }
+
+    fun editorErrors(req: CompletionRequest): EditorDiagnostics {
+        val roots = req.classpathRoots.mapNotNull(::pathIfExists).distinct()
+        if (roots.isEmpty()) return EditorDiagnostics()
+        val cached = cachedSession(roots) ?: return EditorDiagnostics(retry = true)
+        if (!cached.lock.tryLock()) return EditorDiagnostics(retry = true)
+        return try {
+            EditorDiagnostics(cached.completer.editorErrors(req))
+        } finally {
+            cached.lock.unlock()
         }
     }
 

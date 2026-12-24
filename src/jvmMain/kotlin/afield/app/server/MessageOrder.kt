@@ -125,7 +125,7 @@ internal val MESSAGE_ORDER: Map<String, MessageOrder> = buildMap {
         // The request carries the text and position it asks about, or a number the page compares.
         "complete", "complete-kotlin-ai", "resolve-completion", "resolve-source", "completion-interaction",
         "symbol-context", "glsl-context", "stacksl-regions", "line-note", "file-complete",
-        "mojo-diagnostics", "mojo-hover", "mojo-signature", "mojo-definition",
+        "kotlin-diagnostics", "mojo-diagnostics", "mojo-hover", "mojo-signature", "mojo-definition",
         // Asks for something no message of this socket changes, or whose callback runs on its own anyway.
         "request-templates", "list-history-versions", "history-rail-line-stats", "transcript-line-activity",
         "replay-output-areas", "box-cost", "coroutine-profile", "debug-probe", "debug-source-probe", "memory-eval",

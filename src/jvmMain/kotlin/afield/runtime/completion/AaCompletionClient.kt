@@ -1,5 +1,9 @@
 package afield.runtime.completion
 
+import afield.app.protocol.KotlinDiagnosticsResponse
+import afield.document.graph.Box
+import afield.graphics.shader.normalizePreambleText
+import afield.runtime.macros.gatherPreambleUpwards
 import afield.app.diagnostics.CodeUseTelemetryService
 import afield.app.diagnostics.namingFieldClient
 import afield.data.table.div
@@ -275,6 +279,32 @@ object AaCompletionClient {
         }.getOrElse {
             Outcome(null, "error ${it.javaClass.simpleName}: ${it.message}")
         }
+    }
+
+    /** Read-only. In particular, opening an editor must not construct a box engine. */
+    fun editorErrors(box: Box, code: String): KotlinDiagnosticsResponse {
+        val uri = endpoint()?.resolve("/editor-errors") ?: return KotlinDiagnosticsResponse()
+        val shared = if (box.isInsideInitialized()) box.inside.documentTypes.editorView(box) else null
+        val body = Req(
+            snippet = code, cursor = code.length,
+            preamble = normalizePreambleText(gatherPreambleUpwards(box)),
+            implicitReceivers = listOf(Box::class.java.name),
+            replImports = introImports + shared?.imports.orEmpty(),
+            classpathRoots = classpathRoots + shared?.roots.orEmpty().map { it.path },
+        )
+        val request = HttpRequest.newBuilder(uri).namingFieldClient()
+            .timeout(Duration.ofSeconds(8))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(json.encodeToString(body))).build()
+        val response = httpClient.send(request, HttpResponse.BodyHandlers.ofString())
+        if (response.statusCode() != 200) return KotlinDiagnosticsResponse()
+        val result = json.decodeFromString<KotlinDiagnosticsResponse>(response.body())
+        // A previous partial run can leave names available only in this box's live REPL.
+        val vars = box.liveKi?.context?.vars ?: return result
+        return result.copy(errors = result.errors.filterNot {
+            it.message.startsWith("Unresolved reference") && " on receiver " !in it.message &&
+                code.substring(it.start, it.end) in vars
+        })
     }
 
     /** One error in the lowered file, with the region of the lowering it belongs to. */
