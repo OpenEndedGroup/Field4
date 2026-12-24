@@ -4055,6 +4055,8 @@ through shared buffers. `window` and `cloud` are an extra that draws the attract
 Vulkan. Needs Mojo 1.3 (`./gradlew prepareMojo`). Run `deck` in Field's Electron app, or read
 [Mojo in Six Boxes](explainer_mojo.md).
 
+![The slide “Half a million points”: prose on the left, and on the right a glowing tangle of loops above a drag slider.](assets/explainer_mojo/slides/attractor.png)
+
 [Open →](offline.html?file=assets/agent_transcripts/explainer_mojo/metadata.edn)
 
 ### audio_ai_underfit_mancini

@@ -118,7 +118,9 @@ operations:
           #version 460
           #extension GL_EXT_buffer_reference : require
 
-          layout(std430, buffer_reference) buffer Positions { vec4 p[]; };
+          layout(std430, buffer_reference) buffer Positions {
+              vec4 p[];
+          };
 
           layout(push_constant) uniform Push {
               Positions positions;

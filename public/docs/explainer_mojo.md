@@ -423,7 +423,7 @@ for i in range(N * 4):
 
 Launch it, then launch a Kotlin box that asks it for a picture and adds the colour:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_mojo/attractor.mp4" duration="10" fps="15" capture="box" open-outputs=true trim=true requires="mojo" wait="1" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mojo_attractor.yaml" capture-box="em_attractor" name="explainer-mojo-attractor" alt="A slowly turning cloud of half a million points in magma colours: two looped lobes joined by bright strands."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_mojo/attractor.mp4" duration="6" fps="15" capture="box" open-outputs=true trim=true requires="mojo" wait="1" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mojo_attractor.yaml" capture-box="em_attractor" name="explainer-mojo-attractor" alt="A slowly turning cloud of half a million points in magma colours: two looped lobes joined by bright strands."}
 val count = 500_000
 val width = 640
 val height = 480
@@ -466,7 +466,7 @@ start(renderer::run)
 `cloud`, connected beneath it, draws the points `thomas` is moving. Each frame it copies them from the
 Mojo buffer into one on the graphics card:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_mojo/cloud.png" capture="native-window" native-wait-frames="300" trim-native=true requires="mojo" wait="1" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mojo_cloud.yaml" name="explainer-mojo-cloud" alt="A Field render window: the same looped cloud of points on black, coloured blue, gold and magenta by place."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_mojo/cloud.png" capture="native-window" native-wait-frames="300" trim-native=true max-width="1600" requires="mojo" wait="1" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mojo_cloud.yaml" name="explainer-mojo-cloud" alt="A Field render window: the same looped cloud of points on black, coloured blue, gold and magenta by place."}
 :::fold imports
 import org.lwjgl.vulkan.VK10.*
 :::endfold
@@ -508,7 +508,9 @@ Its `vertex` property turns the cloud and places each point:
 #version 460
 #extension GL_EXT_buffer_reference : require
 
-layout(std430, buffer_reference) buffer Positions { vec4 p[]; };
+layout(std430, buffer_reference) buffer Positions {
+    vec4 p[];
+};
 
 layout(push_constant) uniform Push {
     Positions positions;

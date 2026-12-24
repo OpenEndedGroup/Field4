@@ -448,7 +448,9 @@ operations:
           #version 460
           #extension GL_EXT_buffer_reference : require
 
-          layout(std430, buffer_reference) buffer Positions { vec4 p[]; };
+          layout(std430, buffer_reference) buffer Positions {
+              vec4 p[];
+          };
 
           layout(push_constant) uniform Push {
               Positions positions;
@@ -502,7 +504,9 @@ operations:
                           +"Mojo is Modular's language, mojolang.org. Words and figures made in Field."
                       }
                   }
-                  markdownNote("Six small programs, simplest first. The first figure compiles as its slide comes up. [[next]]")
+                  markdownNote(
+                      "Six small programs, simplest first. The first figure compiles as its slide comes up. [[next]]",
+                  )
               }
 
               section("The language") {
@@ -528,7 +532,9 @@ operations:
                       }
                       control("collatz", "starts to try", 100.0)
                       cue("Try 100,000") { control("collatz", "starts to try", 100_000.0, glideMs = 4000) }
-                      markdownNote("The line is the longest journey found. Next tries every start up to 100,000, again and again. [[back]] [[next]]")
+                      markdownNote(
+                          "The line is the longest journey found. Next tries every start up to 100,000, again and again. [[back]] [[next]]",
+                      )
                   }
                   step("A type of your own", id = "struct") {
                       audience {
@@ -611,7 +617,9 @@ operations:
                       }
                       control("flock", "alignment", 0.0)
                       cue("Fly together") { control("flock", "alignment", 2.0, glideMs = 1500) }
-                      markdownNote("With alignment at 0 they clump. Next has each bird steer the way its neighbours do. [[back]] [[next]]")
+                      markdownNote(
+                          "With alignment at 0 they clump. Next has each bird steer the way its neighbours do. [[back]] [[next]]",
+                      )
                   }
               }
 
@@ -641,7 +649,9 @@ operations:
                           control("reaction", "feed", 0.03, glideMs = 3000)
                           control("reaction", "kill", 0.062, glideMs = 3000)
                       }
-                      markdownNote("Give the maze a few seconds to fill. Next feeds it less, and the walls break up. [[back]] [[next]]")
+                      markdownNote(
+                          "Give the maze a few seconds to fill. Next feeds it less, and the walls break up. [[back]] [[next]]",
+                      )
                   }
                   step("Half a million points", id = "attractor") {
                       audience {
