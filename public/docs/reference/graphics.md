@@ -4,7 +4,7 @@
 
 Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side.
 
-523 source file(s), 12530 public symbol(s), 8182 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+525 source file(s), 12591 public symbol(s), 8223 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -3058,6 +3058,224 @@ What a search found: the [`best`](graphics.md#uncrossedleapers-kt--uncrossedsear
 | <a id="uncrossedleapers-kt--uncrossedsearchresult--closed"></a><code class="highlight"><span class="k">val</span> <span class="n">closed</span><span class="p">:</span> <span class="nc">Boolean</span></code> |  |
 | <a id="uncrossedleapers-kt--uncrossedsearchresult--length"></a>[<code class="highlight"><span class="k">val</span> <span class="n">length</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/geometry/leaper/UncrossedLeapers/#L351) |  |
 | <a id="uncrossedleapers-kt--uncrossedsearchresult--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/leaper/UncrossedLeapers/#L353) |  |
+
+## MarblingBath.kt { #marblingbath-kt }
+
+A marbling bath: drops, combs and swirls kept in order, drawn as layers of filled [`FLine`](graphics.md#fline-kt-fline)s.
+
+```diffstatic {data-lang=kotlin}
+val bath = marbling(400, 300, paper = hexColor("#f4ead5")) {
+    sprinkle(60, radius = 18.0, colors = [hexColor("#1d3557"), hexColor("#c1121f")])
+    comb(vec(0, 40), spacing = 20.0)
+}
+showPlane(bath.lines(), window = bath.sheet, width = 800, height = 600, padding = 0.0)
+```
+
+The steps are a plain list. Change one, remove one or put one in the middle and ask for [`MarblingBath.lines`](graphics.md#marblingbath-kt--marblingbath--lines) again.
+
+Two facts make this work. Later ink pushes earlier ink aside, so painting the drops in the order they
+fell shows the bath as it is. And a map that is continuous both ways never makes two outlines cross, so
+[`MarblingBath.outlines`](graphics.md#marblingbath-kt--marblingbath--outlines) needs no hidden lines removed before it goes to a plotter.
+
+Tests: `MarblingTest`.
+
+`src/jvmMain/kotlin/afield/geometry/marbling/MarblingBath.kt` — [read the source](source/jvmMain/afield/geometry/marbling/MarblingBath/)
+
+### Top-level functions { #marblingbath-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="marblingbath-kt--marbling"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">marbling</span><span class="p">(</span><span class="n">width</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">paper</span><span class="p">:</span> <span class="nc">Vec4</span> <span class="o">=</span> <span class="nf">vec</span><span class="p">(</span><span class="mf">0.96</span><span class="p">,</span> <span class="mf">0.93</span><span class="p">,</span> <span class="mf">0.86</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="nc">MarblingBath</span><span class="p">.</span><span class="p">(</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span> <span class="o">=</span> <span class="p">{</span><span class="p">}</span><span class="p">)</span><span class="p">:</span> <span class="nc">MarblingBath</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L59) | Start a [`MarblingBath`](graphics.md#marblingbath-kt-marblingbath) of `width` by `height` and run `block` on it. |
+
+### InkShape { #marblingbath-kt-inkshape }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">InkShape</span><span class="p">(</span><span class="k">val</span> <span class="n">line</span><span class="p">:</span> <span class="nc">FLine</span><span class="p">,</span> <span class="k">override</span> <span class="k">val</span> <span class="n">color</span><span class="p">:</span> <span class="nc">Vec4</span><span class="p">)</span> <span class="p">:</span> <span class="nc">MarblingMap</span><span class="p">,</span> <span class="nc">Ink</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L53)
+
+Any filled line laid on the bath as ink: lettering, a drawn stroke, a leaf.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="marblingbath-kt--inkshape--push"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">push</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L54) |  |
+| <a id="marblingbath-kt--inkshape--pull"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">pull</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L55) |  |
+
+### MarblingBath { #marblingbath-kt-marblingbath }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">MarblingBath</span><span class="p">(</span><span class="k">val</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">var</span> <span class="n">paper</span><span class="p">:</span> <span class="nc">Vec4</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L69)
+
+The bath: a sheet of `width` by `height`, and what has been done to the ink on it. Y runs down, as on screen.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="marblingbath-kt--marblingbath--steps"></a>[<code class="highlight"><span class="k">val</span> <span class="n">steps</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L71) | Everything done so far, in order. Edit it freely. |
+| <a id="marblingbath-kt--marblingbath--sheet"></a>[<code class="highlight"><span class="k">val</span> <span class="n">sheet</span><span class="p">:</span> <span class="nc">Rect</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L74) | The sheet's rectangle, for `showPlane(window = ...)`. |
+| <a id="marblingbath-kt--marblingbath--add"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">add</span><span class="p">(</span><span class="n">step</span><span class="p">:</span> <span class="nc">MarblingMap</span><span class="p">)</span><span class="p">:</span> <span class="nc">MarblingBath</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L77) | Add any map. |
+| <a id="marblingbath-kt--marblingbath--drop"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">drop</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">radius</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nc">Vec4</span><span class="p">)</span><span class="p">:</span> <span class="nc">MarblingBath</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L83) | One drop of ink; see [`Drop`](graphics.md#marblingmaps-kt-drop). |
+| <a id="marblingbath-kt--marblingbath--rings"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">rings</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">radius</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">colors</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Vec4</span><span class="p">&gt;</span><span class="p">)</span><span class="p">:</span> <span class="nc">MarblingBath</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L96) | Drop after drop in the same place, taking the `colors` in turn: the rings of suminagashi. |
+| <a id="marblingbath-kt--marblingbath--sprinkle"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">sprinkle</span><span class="p">(</span><span class="n">count</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">radius</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">colors</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Vec4</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">variety</span><span class="p">:</span> <span class="nc">Number</span> <span class="o">=</span> <span class="mf">0.45</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="n">steps</span><span class="p">.</span><span class="n">size</span><span class="p">,</span> <span class="n">margin</span><span class="p">:</span> <span class="nc">Number</span> <span class="o">=</span> <span class="mf">0.15</span> <span class="o">&#42;</span> <span class="nf">maxOf</span><span class="p">(</span><span class="n">width</span><span class="p">,</span> <span class="n">height</span><span class="p">)</span><span class="p">)</span><span class="p">:</span> <span class="nc">MarblingBath</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L114) | Flick `count` drops from a brush, at random places on and around the sheet. |
+| <a id="marblingbath-kt--marblingbath--tine"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">tine</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">shift</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Number</span> <span class="o">=</span> <span class="mf">9.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">MarblingBath</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L130) | One tine drawn right across the bath through (`x`, `y`), dragging the ink under it by `shift`; see [`Comb`](graphics.md#marblingmaps-kt-comb). |
+| <a id="marblingbath-kt--marblingbath--comb"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">comb</span><span class="p">(</span><span class="n">shift</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">,</span> <span class="n">spacing</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Number</span> <span class="o">=</span> <span class="n">spacing</span><span class="p">.</span><span class="nf">toDouble</span><span class="p">(</span><span class="p">)</span> <span class="p">/</span> <span class="mf">5.0</span><span class="p">,</span> <span class="n">offset</span><span class="p">:</span> <span class="nc">Number</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">sway</span><span class="p">:</span> <span class="nc">Number</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">swayLength</span><span class="p">:</span> <span class="nc">Number</span> <span class="o">=</span> <span class="mf">100.0</span><span class="p">,</span> <span class="n">swayPhase</span><span class="p">:</span> <span class="nc">Number</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">MarblingBath</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L144) | A comb drawn across the bath, dragging the ink under each tine by `shift`; see [`Comb`](graphics.md#marblingmaps-kt-comb). |
+| <a id="marblingbath-kt--marblingbath--thereandback"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">thereAndBack</span><span class="p">(</span><span class="n">shift</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">,</span> <span class="n">spacing</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Number</span> <span class="o">=</span> <span class="n">spacing</span><span class="p">.</span><span class="nf">toDouble</span><span class="p">(</span><span class="p">)</span> <span class="p">/</span> <span class="mf">5.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">MarblingBath</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L155) | A comb drawn one way and then back with its tines in the gaps: the zigzag marblers call gel-git, "come and go". |
+| <a id="marblingbath-kt--marblingbath--swirl"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">swirl</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">angle</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">radius</span><span class="p">:</span> <span class="nc">Number</span><span class="p">)</span><span class="p">:</span> <span class="nc">MarblingBath</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L161) | Turn the ink about (`x`, `y`) by `angle` radians; see [`Swirl`](graphics.md#marblingmaps-kt-swirl). |
+| <a id="marblingbath-kt--marblingbath--stylus"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">stylus</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Vec2</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">radius</span><span class="p">:</span> <span class="nc">Number</span> <span class="o">=</span> <span class="mf">14.0</span><span class="p">,</span> <span class="n">drag</span><span class="p">:</span> <span class="nc">Number</span> <span class="o">=</span> <span class="mf">0.6</span><span class="p">)</span><span class="p">:</span> <span class="nc">MarblingBath</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L165) | Draw a stick through the ink along `path`; see [`Stylus`](graphics.md#marblingmaps-kt-stylus). |
+| <a id="marblingbath-kt--marblingbath--ink"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">ink</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="nc">FLine</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nc">Vec4</span> <span class="o">=</span> <span class="n">line</span><span class="p">.</span><span class="n">color</span><span class="p">)</span><span class="p">:</span> <span class="nc">MarblingBath</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L169) | Lay a filled line on the bath as ink; see [`InkShape`](graphics.md#marblingbath-kt-inkshape). |
+| <a id="marblingbath-kt--marblingbath--upto"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">upTo</span><span class="p">(</span><span class="n">count</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">MarblingBath</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L172) | The first `count` steps as a bath of their own, for stepping through how a sheet was made. |
+| <a id="marblingbath-kt--marblingbath--lines"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">lines</span><span class="p">(</span><span class="n">tolerance</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.08</span><span class="p">,</span> <span class="n">maxPieces</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">6000</span><span class="p">,</span> <span class="n">within</span><span class="p">:</span> <span class="nc">Rect</span> <span class="o">=</span> <span class="n">sheet</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L211) | The sheet as filled lines, the paper first and the latest ink last, cut off at its edges. |
+| <a id="marblingbath-kt--marblingbath--outlines"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">outlines</span><span class="p">(</span><span class="n">thickness</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.7</span><span class="p">,</span> <span class="n">tolerance</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.08</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L225) | Every outline as a pen stroke in its ink's colour, cut off at the edge of the sheet. No two cross. |
+| <a id="marblingbath-kt--marblingbath--raster"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">raster</span><span class="p">(</span><span class="n">pixelWidth</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">photo</span><span class="p">:</span> <span class="nc">Img</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">2</span><span class="p">)</span><span class="p">:</span> <span class="nc">Img</span></code>](source/jvmMain/afield/geometry/marbling/MarblingBath/#L348) | The sheet as pixels, found by carrying each pixel back through the steps to the ink it came from. |
+
+## MarblingMaps.kt { #marblingmaps-kt }
+
+Marbling as exact maps of the plane, applied to lines.
+
+A drop of ink pushes everything already on the bath outwards; a tine drags the ink beside it along
+its own direction; a swirl turns the ink about a centre. Each is a closed-form, area-preserving
+[`MarblingMap`](graphics.md#marblingmaps-kt-marblingmap) with an exact inverse, so each can act on an [`FLine`](graphics.md#fline-kt-fline):
+
+```diffstatic {data-lang=kotlin}
+val combed = Comb(shift = vec(0, 60), spacing = 24.0)(ring)
+val both = ring.marbled([Drop(vec(120, 90), 40.0), Swirl(vec(200, 90), angle = 2.0, radius = 60.0)])
+```
+
+[`marbled`](graphics.md#marblingmaps-kt--marbled) pushes positions and tangents through the whole list of maps, evaluated on the original
+curve, and returns cubics that follow the true image to a tolerance. Sampling again after every
+stroke would add an error each time; here ten combs cost the same accuracy as one.
+
+[`MarblingBath`](graphics.md#marblingbath-kt-marblingbath) keeps the drops and strokes in order and draws the sheet.
+
+The drop, the tine and the circular tine follow Shufang Lu, Aubrey Jaffer, Xiaogang Jin, Hanli Zhao and
+Xiaoyang Mao, "Mathematical Marbling", IEEE Computer Graphics and Applications 32(6), 2012. The
+falloff beside a tine is Field's own choice: a rounded one that sums in closed form over a whole comb.
+
+Tests: `MarblingTest`.
+
+`src/jvmMain/kotlin/afield/geometry/marbling/MarblingMaps.kt` — [read the source](source/jvmMain/afield/geometry/marbling/MarblingMaps/)
+
+**Used in:** [Marbling with lines](../marbling.md)
+
+### Top-level functions { #marblingmaps-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="marblingmaps-kt--wavycomb"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">wavyComb</span><span class="p">(</span><span class="n">comb</span><span class="p">:</span> <span class="nc">Comb</span><span class="p">,</span> <span class="n">sway</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">phase</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">MarblingMap</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L276) | A comb whose tines weave from side to side as it is drawn, each following the same sine wave. |
+| <a id="marblingmaps-kt--marbled"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">FLine</span><span class="p">.</span><span class="nf">marbled</span><span class="p">(</span><span class="n">maps</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MarblingMap</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">tolerance</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span> <span class="n">maxPieces</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">6000</span><span class="p">)</span><span class="p">:</span> <span class="nc">FLine</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L516) | This line after each of `maps` has acted on it in turn, as smooth cubics. |
+
+### InkPoint { #marblingmaps-kt-inkpoint }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">InkPoint</span><span class="p">(</span><span class="p">@</span><span class="nc">JvmField</span> <span class="k">var</span> <span class="n">x</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="p">@</span><span class="nc">JvmField</span> <span class="k">var</span> <span class="n">y</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="p">@</span><span class="nc">JvmField</span> <span class="k">var</span> <span class="n">dx</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="p">@</span><span class="nc">JvmField</span> <span class="k">var</span> <span class="n">dy</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L49)
+
+A point of a curve on its way through a list of maps: where it is, its derivative along the curve, and how finely the curve has to be sampled around it.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="marblingmaps-kt--inkpoint--rate"></a>[<code class="highlight"><span class="k">var</span> <span class="n">rate</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L51) | The largest speed seen so far, in units of the local size of the map being applied. |
+| <a id="marblingmaps-kt--inkpoint--tolerance"></a>[<code class="highlight"><span class="k">var</span> <span class="n">tolerance</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L54) | Movements smaller than this do not ask for more samples. |
+| <a id="marblingmaps-kt--inkpoint--detail"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">detail</span><span class="p">(</span><span class="n">amount</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">scale</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L57) | Note that a map moves ink by about `amount` here and changes over a distance `scale`. |
+
+### MarblingMap { #marblingmaps-kt-marblingmap }
+
+[<code class="highlight"><span class="k">interface</span> <span class="nc">MarblingMap</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L69)
+
+An exact, area-preserving, invertible map of the plane.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="marblingmaps-kt--marblingmap--push"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">push</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L71) | Move `p` and its derivative forwards. |
+| <a id="marblingmaps-kt--marblingmap--pull"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">pull</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L77) | Move the position of `p` backwards, ignoring its derivative. Returns false when nothing was here before the map: the inside of a [`Drop`](graphics.md#marblingmaps-kt-drop) is new ink. |
+| <a id="marblingmaps-kt--marblingmap--invoke"></a>[<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">invoke</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">)</span><span class="p">:</span> <span class="nc">Vec2</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L80) | Where `p` goes. |
+| <a id="marblingmaps-kt--marblingmap--inverse"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">inverse</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">)</span><span class="p">:</span> <span class="nc">Vec2</span><span class="o">?</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L83) | Where the ink now at `p` came from, or null inside a [`Drop`](graphics.md#marblingmaps-kt-drop). |
+| [<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">invoke</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="nc">FLine</span><span class="p">)</span><span class="p">:</span> <span class="nc">FLine</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L86) | The image of a whole line. See [`marbled`](graphics.md#marblingmaps-kt--marbled). |
+
+### Ink { #marblingmaps-kt-ink }
+
+[<code class="highlight"><span class="k">interface</span> <span class="nc">Ink</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L92)
+
+Something put on the bath that carries colour: a [`Drop`](graphics.md#marblingmaps-kt-drop) or an [`InkShape`](graphics.md#marblingbath-kt-inkshape).
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="marblingmaps-kt--ink--color"></a>[<code class="highlight"><span class="k">val</span> <span class="n">color</span><span class="p">:</span> <span class="nc">Vec4</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L94) | The colour it is filled with. |
+
+### Drop { #marblingmaps-kt-drop }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">Drop</span><span class="p">(</span><span class="k">val</span> <span class="n">center</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">,</span> <span class="k">val</span> <span class="n">radius</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">override</span> <span class="k">val</span> <span class="n">color</span><span class="p">:</span> <span class="nc">Vec4</span> <span class="o">=</span> <span class="nf">vec</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span><span class="p">)</span> <span class="p">:</span> <span class="nc">MarblingMap</span><span class="p">,</span> <span class="nc">Ink</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L107)
+
+A round drop of ink that pushes everything else outwards.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="marblingmaps-kt--drop--push"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">push</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L111) |  |
+| <a id="marblingmaps-kt--drop--pull"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">pull</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L131) |  |
+
+### Comb { #marblingmaps-kt-comb }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">Comb</span><span class="p">(</span><span class="k">val</span> <span class="n">shift</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">,</span> <span class="k">val</span> <span class="n">spacing</span><span class="p">:</span> <span class="nc">Double</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="k">val</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="p">(</span><span class="n">spacing</span> <span class="o">?</span><span class="p">:</span> <span class="mf">45.0</span><span class="p">)</span> <span class="p">/</span> <span class="mf">5.0</span><span class="p">,</span> <span class="k">val</span> <span class="n">through</span><span class="p">:</span> <span class="nc">Vec2</span> <span class="o">=</span> <span class="nf">vec</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span><span class="p">)</span> <span class="p">:</span> <span class="nc">MarblingMap</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L156)
+
+A row of parallel tines, or a single one, drawn right across the bath in a straight line.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="marblingmaps-kt--comb--shift"></a><code class="highlight"><span class="k">val</span> <span class="n">shift</span><span class="p">:</span> <span class="nc">Vec2</span></code> |  |
+| <a id="marblingmaps-kt--comb--spacing"></a><code class="highlight"><span class="k">val</span> <span class="n">spacing</span><span class="p">:</span> <span class="nc">Double</span><span class="o">?</span></code> |  |
+| <a id="marblingmaps-kt--comb--width"></a><code class="highlight"><span class="k">val</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="marblingmaps-kt--comb--through"></a><code class="highlight"><span class="k">val</span> <span class="n">through</span><span class="p">:</span> <span class="nc">Vec2</span></code> |  |
+| <a id="marblingmaps-kt--comb--push"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">push</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L192) |  |
+| <a id="marblingmaps-kt--comb--pull"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">pull</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L204) |  |
+
+### Wave { #marblingmaps-kt-wave }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">Wave</span><span class="p">(</span><span class="k">val</span> <span class="n">shift</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">,</span> <span class="k">val</span> <span class="n">length</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">phase</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="p">:</span> <span class="nc">MarblingMap</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L220)
+
+The whole bath swayed from side to side in a sine wave: every point moves along [`shift`](graphics.md#marblingmaps-kt--comb--shift) by an amount that depends only on how far it is across that direction.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="marblingmaps-kt--wave--push"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">push</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L228) |  |
+| <a id="marblingmaps-kt--wave--pull"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">pull</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L239) |  |
+| <a id="marblingmaps-kt--wave--reversed"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">reversed</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Wave</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L247) | The wave that undoes this one. |
+
+### MarblingSequence { #marblingmaps-kt-marblingsequence }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">MarblingSequence</span><span class="p">(</span><span class="k">val</span> <span class="n">maps</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MarblingMap</span><span class="p">&gt;</span><span class="p">)</span> <span class="p">:</span> <span class="nc">MarblingMap</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L255)
+
+Several maps one after another, as one map.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="marblingmaps-kt--marblingsequence--push"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">push</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L256) |  |
+| <a id="marblingmaps-kt--marblingsequence--pull"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">pull</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L260) |  |
+
+### Swirl { #marblingmaps-kt-swirl }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">Swirl</span><span class="p">(</span><span class="k">val</span> <span class="n">center</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">,</span> <span class="k">val</span> <span class="n">angle</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">radius</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span> <span class="p">:</span> <span class="nc">MarblingMap</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L289)
+
+Ink turned about `center`: by [`angle`](math.md#linalg-kt--angle) in the middle, less and less further out.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="marblingmaps-kt--swirl--push"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">push</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L315) |  |
+| <a id="marblingmaps-kt--swirl--pull"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">pull</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L317) |  |
+
+### RingTine { #marblingmaps-kt-ringtine }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">RingTine</span><span class="p">(</span><span class="k">val</span> <span class="n">center</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">,</span> <span class="k">val</span> <span class="n">radius</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">shift</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="n">radius</span> <span class="p">/</span> <span class="mf">5.0</span><span class="p">)</span> <span class="p">:</span> <span class="nc">MarblingMap</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L331)
+
+A single tine drawn once round a circle, dragging the ink beside its path with it.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="marblingmaps-kt--ringtine--push"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">push</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L357) |  |
+| <a id="marblingmaps-kt--ringtine--pull"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">pull</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L359) |  |
+
+### Stylus { #marblingmaps-kt-stylus }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">Stylus</span><span class="p">(</span><span class="k">val</span> <span class="n">path</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Vec2</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">radius</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">14.0</span><span class="p">,</span> <span class="k">val</span> <span class="n">drag</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.6</span><span class="p">)</span> <span class="p">:</span> <span class="nc">MarblingMap</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L376)
+
+A stick drawn freehand through the ink, moving only what is near it.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="marblingmaps-kt--stylus--push"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">push</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L417) |  |
+| <a id="marblingmaps-kt--stylus--pull"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">pull</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">InkPoint</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/geometry/marbling/MarblingMaps/#L421) |  |
 
 ## ClusterLod.kt { #clusterlod-kt }
 
