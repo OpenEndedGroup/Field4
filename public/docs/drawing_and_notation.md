@@ -455,6 +455,8 @@ Next on the Tour, [The Documentation Browser](completion_doc_browser.md) shows h
 To use canvas strokes as program inputs, see [A Drawn Score, Heard](chain_drawn_score.md)
 for a score or [Drawn Strokes Become Paint](chain_drawn_paint.md) for pressure-sensitive brushes.
 
+Pass a stroke's points to a stick drawn through [marbled ink](marbling.md#with-your-own-hands).
+
 To hang and break ropes your code makes, see [Ropes and cloth that push back](physics.md#ropes-and-cloth-that-push-back).
 
 Use [Drawing on iPad](drawing_on.md) to bring pen input from a tablet into a Field document.

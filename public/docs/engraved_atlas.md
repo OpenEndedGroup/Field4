@@ -816,6 +816,7 @@ where the tone of a photograph, not a heightmap, sets how close the engraved lin
   marching-squares contouring that draws the coast, the contours and the ripples.
 - [A pen that sees](a_pen_that_sees.md) hatches around a drawing with a learned pen, a different
   kind of hatching that follows strokes, not slopes.
+- [Marbling with lines](marbling.md#for-a-pen-plotter) makes a very different sheet for the same plotter.
 - [Hölder dither](holder_dither.md) engraves photographs instead of terrain, with lines that
   follow the picture's edges and swell in its shadows.
 - [A changing list of FLines](afield_four_graphics.md#fline-layers) is the GPU layer the draped

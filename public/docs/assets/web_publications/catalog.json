@@ -4187,6 +4187,48 @@
         "public/docs/assets/agent_transcripts/mapper_explorer/metadata.edn": "1d2ae92449a8867a0fc4d90f2f1b1067bb68b8f5fa397b1158516f3e0b461e72"
       }
     },
+    "assets/agent_transcripts/marbling/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-24T13:18:56.828Z",
+      "channels": 12,
+      "file": "assets/web_publications/marbling/document/metadata.edn",
+      "files": {
+        "assets/web_publications/marbling/document/metadata.edn": "077f5ba9f506be176f880c13e04432e92e9248683fdc732ef187e276f691cc4e",
+        "assets/web_publications/marbling/document/outputs.json": "6ffe9cb8fabbdde81987fb10643a7bc19801c813b313435046236e60b1699648",
+        "assets/web_publications/marbling/outputs/0.html": "e505f6dd02f8d4724f1f50e48da2c3c74feccead7bc37080e3c07cb5a47c9f6e",
+        "assets/web_publications/marbling/outputs/1.html": "d2701a6bfbe1b69e352b5556b05e488d338929d70ba1ebe706ad3cea0579da3b",
+        "assets/web_publications/marbling/outputs/10.html": "b93f87f399c85702169e1d7711da02b83519f60773301c7fc33f7ea1dcb2478f",
+        "assets/web_publications/marbling/outputs/11.html": "5b4527c9aadb60129d949a8f4e50f3e71796bd2d4ecbd08f9a55092eb30b8a48",
+        "assets/web_publications/marbling/outputs/2.html": "09a7f5dafcc75500f05a03963dd902b0042dac4cc1e7fbfcf5e826d0a3ebc7d5",
+        "assets/web_publications/marbling/outputs/3.html": "0f644fc45e5cf526bdbb4b41eb54c564c8e1a05d7dae47160afea08e860a6c1b",
+        "assets/web_publications/marbling/outputs/4.html": "c54679fd7d69fa093538497fd14973f46362d6b9ffd09dbe3a44efe756857a17",
+        "assets/web_publications/marbling/outputs/5.html": "c7d9fc90ee186ecc93de4f5fc10234c584420319602f2579ae8a586d3a8448dc",
+        "assets/web_publications/marbling/outputs/6.html": "90e345e9b21155b20487df1ca0f8dcf928a68ba3041b3d8a9dfac8cc58ab49f2",
+        "assets/web_publications/marbling/outputs/7.html": "6313f38eda1e62a957c02c361555c2bf0bd21c84723733fc2636c0bc94e94174",
+        "assets/web_publications/marbling/outputs/8.html": "e19282d3771183d8741c40a52d3d9cdf9ece17dec0c4e31662cd07c3e0fc6d7e",
+        "assets/web_publications/marbling/outputs/9.html": "9733401d0164488a31a6717443b92cd1d68cc4d7726236069e55f53e19547f81"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/marbling/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/marbling.yaml": "ad53a322bdb7801985d294b98ac590444c507f89f457daf544037fc31f69384c",
+        "public/docs/assets/agent_transcripts/marbling/2b111a9d-1078-58b4-9073-8f5cfecd2b4f_code_.kt": "9c52b6bdfa306a992b72189bb6ab8c2bc07f69d8126464d02d077cde3ee0c632",
+        "public/docs/assets/agent_transcripts/marbling/2dc728be-681d-5d0a-94d3-14e2a6a039d2_code_.kt": "a29069b4a92000a344c72d78f62144ed73465d9986eeb7a36269b4c6742bae25",
+        "public/docs/assets/agent_transcripts/marbling/2ef3c4c1-82db-5b72-a01b-7c3e13a1c040_code_.kt": "21302551e9effa5a1a47ab61f75759bd5cc847294850be52bf5dc52d34f31ed8",
+        "public/docs/assets/agent_transcripts/marbling/40f1aa61-d439-5404-9cd9-16810f777487_code_.kt": "525558e470c38627f1d3481180b10d83de3374b8844bab9c5117fb90428fb285",
+        "public/docs/assets/agent_transcripts/marbling/54d55dd3-1c51-5f94-8bfc-1a1eb716d7d5_code_.kt": "ac48f1627238606b932366da031ec76a48b52081f7b924f4b0d767466cfb4ceb",
+        "public/docs/assets/agent_transcripts/marbling/6040e8ed-6b07-58c2-8150-dee72f3c3e8e_code_.kt": "a611191c07a740c0ef2c5bd271aaff6123e0ea455519bd3ed5a09ab370b0a140",
+        "public/docs/assets/agent_transcripts/marbling/696a2cb9-c899-5589-8710-8e40766c079b_code_.kt": "a12b01e8594096dba6adb4dd4714fa8e38a404df9f88082135b018c171b92701",
+        "public/docs/assets/agent_transcripts/marbling/6df4ae4c-e87c-5f34-9c3d-664d77b10810_code_.kt": "c244ecc4348d5826b55e14eb8cc36b0855938f9a640a1b4842998dbc85888198",
+        "public/docs/assets/agent_transcripts/marbling/c4ce5d97-b874-5292-b297-6bb5020d5e77_code_.kt": "3a503b2da7f16822c7892493a4b0351d713b7d07d3b3d733d9f1586999e96e53",
+        "public/docs/assets/agent_transcripts/marbling/ecdbbfb2-752b-5f11-a59f-6106726c1769_code_.kt": "03d6f4ab4fc2e1f79b025f6218840e5ab3fbf1ead7eb433c6d3f4ad0c2af85ea",
+        "public/docs/assets/agent_transcripts/marbling/f1d665b5-b687-5e63-9a0a-f7b81226d918_code_.kt": "9ff2f599a8d7d052d1a4488351e413f2f60f580aafd0a80197f6210a6b3ede27",
+        "public/docs/assets/agent_transcripts/marbling/guides/marbling.md": "8da186b0d65f5c37c65e3978cdbb2a5ee655426796d272b3aa730f2dccadbb23",
+        "public/docs/assets/agent_transcripts/marbling/metadata.edn": "2915768e8db8ea5d9228de68acdf25f0d0de12f541dada777d1ec615130de28e"
+      }
+    },
     "assets/agent_transcripts/marf_field_clocks/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:10:46.557Z",

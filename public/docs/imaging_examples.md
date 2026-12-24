@@ -349,6 +349,9 @@ least-squares through more. The points are Hartley-normalised first; without tha
 on pixel-scale coordinates is bad enough to visibly distort the fit.
 `warpQuadToRect(quad, w, h)` wraps it up as the "flatten the photographed page" operation.
 
+For warps that bend, [Marbling with lines](marbling.md#a-picture-in-the-bath) carries each pixel back
+through combs and swirls the same way.
+
 ![](assets/imaging_gallery/08-warps.png)
 
 The rectified checkerboard matches the original to a mean absolute error of 0.0036 over the interior.
