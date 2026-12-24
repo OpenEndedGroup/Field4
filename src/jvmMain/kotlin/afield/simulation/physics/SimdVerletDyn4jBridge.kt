@@ -438,6 +438,14 @@ class SimdVerletDyn4jBridge(
         }
     }
 
+    /** The force that contacts put on particle [index] over the last step. Zero for one that is tied to something. */
+    internal fun contactForce(index: Int): DynVec2 {
+        val standIn = standIns[index]
+        if (standIn == null || lastDt <= 0.0 || standIn.body.mass.isInfinite || standIn.knots.any { it.isTied }) return DynVec2()
+        val m = standIn.body.mass.mass / lastDt
+        return DynVec2(standIn.pushX * m, standIn.pushY * m)
+    }
+
     /** The body [standIn] is part of: a single hinge makes it so. A link, or a second knot, does not. */
     private fun carrierOf(standIn: StandIn): Body? =
         (standIn.knots.filter { it.isTied }.singleOrNull()?.joint as? RevoluteJoint<Body>)?.body2

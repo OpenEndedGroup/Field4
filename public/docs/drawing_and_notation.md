@@ -232,20 +232,15 @@ Launch `fall` and the drawing comes down:
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x700" video="assets/drawing_and_notation/gravity.mp4" fps="7" hide-toasts=true transcript="assets/transcripts/notation_gravity_setup.yaml" padding="0" wait="0" timeout="180" embed=true hidden=true name="notation-gravity" alt="A hand-drawn diagram over the canvas falls under gravity: the four-step flowchart swings down from its nail on a chain of arrows, the purple blocks and orange balls tumble onto the hatched floor and pile up, the word 'notes' and the red loop drop among them, and the weight box swings on its arrow beneath the fall box."}
 /*
 The boxes come from the setup transcript, and the diagram is already drawn. Switch the drawing
-layer on, as Alt-D does, then select `fall` and run it, as Alt-Up does, and watch.
+layer on and off, as Alt-D does, then launch `fall` and watch.
 */
 ui.eval("window.toggleDrawingLayer(); return window.drawingLayerState()")
 ui.waitForSelector("#field-drawing-layer .excalidraw", 15000.0)
 ui.pause(1500)
 ui.eval("window.toggleDrawingLayer(); return window.drawingLayerState()")
 ui.pause(500)
-ui.click("notation_gravity_fall")
-ui.pause(300)
-ui.eval("window.globalEditor.focus(); return 1")
-ui.press("Alt+ArrowUp")
-ui.pause(200)
-ui.eval("window.hideMonaco(); return true")
-ui.pause(6000)
+thisBox.named("fall")!!.begin() // from here, so that no editor opens over the picture
+ui.pause(6500)
 ```
 
 Try drawing and deleting marks while the box runs. How a mark behaves depends on what you drew.
@@ -253,7 +248,7 @@ Try drawing and deleting marks while the box runs. How a mark behaves depends on
 - A shape, a piece of text or a closed pen stroke is a solid of that outline; an open stroke or line is a chain of thin bars. A pen stroke drawn from one mark to another is a rope between them.
 - Text inside a shape, or on an arrow, rides along with it.
 - An arrow bound to a shape at either end is a [rope](#arrows-as-ropes) from that point, as long as you drew it. An end bound to nothing is a nail where it was drawn, so `arrow(vec(820, 40), idea)` hangs `idea` from that point. Delete an arrow while the drawing falls and whatever it held drops.
-- An arrow between two boxes, `arrow(from = a, to = b)` or one drawn by hand from box to box, hangs the boxes themselves: their frames move. The box running `gravity()` stays where it is.
+- An arrow between two boxes, `arrow(from = a, to = b)` or one drawn by hand from box to box, hangs the boxes themselves: their frames move. The box running `gravity()` does not fall. Drag either box and it goes with your hand; when you stop, it swings from there.
 - A mark you lock in the drawing layer's toolbar, one pinned from code with `notation.pin(mark)`, or one named or labelled `floor` or `ground` stays put, and things land on it and hang from it. With none of those, an invisible floor sits a little below the lowest mark.
 - A mark you draw while the box runs falls too, half a second after you finish it.
 
@@ -281,25 +276,20 @@ notation {
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x700" video="assets/drawing_and_notation/ropes.mp4" fps="7" hide-toasts=true transcript="../../dev_docs/agents/transcripts/drawing_ropes.yaml" padding="0" wait="0" timeout="180" embed=true hidden=true name="notation-ropes" alt="A hand-drawn scene falls under gravity: a crate, a ball, a diamond and the word 'catch!' drop into a slack arrow strung between two posts, which sags to hold them; a heavy red block sinks to the floor and draws a small purple one up to a round peg; and an orange lamp swings on a pen stroke below a beam."}
 /*
 The boxes and the drawing come from the setup transcript. Switch the drawing layer on, as Alt-D
-does, then select `fall` and run it, as Alt-Up does, and watch.
+does, then launch `fall` and watch.
 */
 ui.eval("window.toggleDrawingLayer(); return window.drawingLayerState()")
 ui.waitForSelector("#field-drawing-layer .excalidraw", 15000.0)
 ui.pause(1500)
 ui.eval("window.toggleDrawingLayer(); return window.drawingLayerState()")
 ui.pause(500)
-ui.click("drawing_ropes_fall")
-ui.pause(300)
-ui.eval("window.globalEditor.focus(); return 1")
-ui.press("Alt+ArrowUp")
-ui.pause(200)
-ui.eval("window.hideMonaco(); return true")
-ui.pause(8000)
+thisBox.named("fall")!!.begin() // from here, so that no editor opens over the picture
+ui.pause(8500)
 ```
 
 Ropes pass through each other, through the marks they are tied to, and through any mark they were drawn across. They rest on everything else.
 
-While the drawing falls, `notation.tension(mark)` says how hard a rope is pulling, in newtons:
+While the drawing falls, `notation.tension(mark)` says how hard a rope is pulling, in newtons. The rope's own weight is left out, so an empty one reads 0:
 
 ```diffstatic {data-lang=kotlin}
 notation.tension(notation.named("hammock")!!)

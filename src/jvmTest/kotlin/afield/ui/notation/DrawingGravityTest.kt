@@ -216,7 +216,7 @@ class DrawingGravityTest {
             rope("r", null, "m", 50.0 to 0.0, 50.0 to 100.0), rope("s", "m", "n", 50.0 to 200.0, 50.0 to 300.0)))
         run(chain, 4.0)
         assertEquals(9.8, chain.tension("s")!!, 0.3)
-        assertTrue(chain.tension("r")!! in 19.6..23.0, "the upper rope pulls with ${chain.tension("r")}: both marks and the lower rope")
+        assertEquals(19.6, chain.tension("r")!!, 0.4) // both marks, and nothing for the lower rope
         assertEquals(null, chain.tension("m"))
     }
 
@@ -298,9 +298,8 @@ class DrawingGravityTest {
         assertEquals(675.0, p.y("new"), 2.0)
         assertEquals(setOf("r", "t"), p.ropeIds)
         assertTrue(p.y("low") < 440, "the new mark hangs at ${p.y("low")}")
-        // m, low and the rope between them, which weighs something too
         assertEquals(14.7, p.tension("t")!! + 9.8, 0.4)
-        assertTrue(p.tension("r")!! in 14.7..18.0, "the upper rope pulls with ${p.tension("r")}")
+        assertEquals(14.7, p.tension("r")!!, 0.4)
     }
 
     @Test
@@ -330,5 +329,79 @@ class DrawingGravityTest {
         assertFalse(p.isSettled)
         run(p, 3.0)
         assertEquals(670.0, p.y("block"), 2.0)
+    }
+
+    /** Two still posts with a slack rope: it weighs a good deal, being made to catch things, and none of that is a load. */
+    @Test
+    fun anEmptyRopePullsWithNothingAndHolds() {
+        fun marks(y: Double) = scene(*posts(), rope("r", "left", "right", *slack), el("block", "rectangle", 260.0, y, 80.0, 60.0), el("floor", "rectangle", 0.0, 700.0, 600.0, 20.0, locked))
+        for (limit in listOf(20.0, 1.0)) {
+            val p = DrawingPhysics(marks(600.0), options = DrawingGravityOptions(breakAt = limit))
+            run(p, 6.0)
+            assertEquals(0.0, p.tension("r")!!, 0.05)
+            assertEquals(500f, p.ropeEnds("r")!!.second.x, "breakAt = $limit")
+        }
+        // with the block in it, each half of the rope holds half its weight, along the slope it leaves the post at
+        val p = DrawingPhysics(marks(60.0))
+        run(p, 15.0)
+        val (a, b) = p.ropePath("r")!!.let { it[0] to it[1] }
+        val sine = (b.y - a.y) / hypot((b.x - a.x).toDouble(), (b.y - a.y).toDouble())
+        val expected = 0.48 * 9.8 / (2 * sine)
+        assertEquals(expected, p.tension("r")!!, expected * 0.1)
+    }
+
+    /** A rope much heavier than either mark it joins does not decide which of them goes down. */
+    @Test
+    fun aLongRopesWeightDoesNotTipThePulley() {
+        val p = DrawingPhysics(scene(
+            el("floor", "rectangle", 0.0, 1500.0, 900.0, 20.0, locked), el("peg", "ellipse", 350.0, 200.0, 100.0, 100.0, locked),
+            el("a", "rectangle", 200.0, 500.0, 100.0, 60.0), el("b", "rectangle", 510.0, 900.0, 80.0, 60.0),
+            rope("r", "a", "b", 250.0 to 500.0, 250.0 to 250.0, 300.0 to 180.0, 400.0 to 150.0, 500.0 to 180.0, 550.0 to 250.0, 550.0 to 900.0),
+        ))
+        run(p, 4.0)
+        assertTrue(p.y("a") > 600, "the heavier mark, on the shorter side, is at ${p.y("a")}")
+    }
+
+    /** A box dragged by hand stays with the hand, before and after the drawing settles, and then swings from there. */
+    @Test
+    fun aDraggedBoxGoesWithTheHandAndSwingsFromThere() {
+        val arrow = el("link", "arrow", 100.0, 60.0, 100.0, 100.0, "points" to pts(0.0 to 0.0, 100.0 to 100.0),
+            "customData" to buildJsonObject {
+                put("fieldStart", buildJsonObject { put("box", JsonPrimitive("top")) })
+                put("fieldEnd", buildJsonObject { put("box", JsonPrimitive("bottom")) })
+            })
+        val frames = mapOf("top" to Rect(50.0, 0.0, 100.0, 60.0), "bottom" to Rect(150.0, 160.0, 100.0, 60.0))
+        val p = DrawingPhysics(scene(arrow), frames, DrawingGravityOptions(pinnedBoxes = setOf("top")))
+        fun drag(id: String, to: Rect) {
+            val from = p.boxFrames()[id]!!
+            for (k in 1..20) {
+                val f = Rect(from.x + (to.x - from.x) * k / 20, from.y + (to.y - from.y) * k / 20, to.w, to.h)
+                p.moveBox(id, f)
+                repeat(2) { p.step(1.0 / 60) }
+                val now = p.boxFrames()[id]!!
+                assertEquals(f.x, now.x, 1e-3); assertEquals(f.y, now.y, 1e-3)
+                val (a, b) = p.ropeEnds("link")!!
+                val end = if (id == "top") a else b
+                assertEquals(f.x + 50, end.x.toDouble(), 1e-3); assertEquals(f.y + if (id == "top") 60.0 else 0.0, end.y.toDouble(), 1e-3)
+            }
+        }
+        fun hangsBelow(x: Double, y: Double) {
+            var seconds = 0
+            while (!p.isSettled && seconds++ < 120) run(p, 1.0)
+            assertTrue(p.isSettled, "still swinging: ${p.boxFrames()}")
+            val f = p.boxFrames()["bottom"]!!
+            assertEquals(x, f.x + 50, 3.0); assertEquals(y + hypot(100.0, 100.0), f.y, 4.0)
+        }
+        run(p, 0.5)
+        drag("bottom", Rect(60.0, 120.0, 100.0, 60.0)) // while it swings
+        hangsBelow(100.0, 60.0)
+        drag("bottom", Rect(0.0, 150.0, 100.0, 60.0)) // once it is still
+        hangsBelow(100.0, 60.0)
+        drag("bottom", Rect(400.0, 500.0, 100.0, 60.0)) // further than the arrow reaches
+        hangsBelow(100.0, 60.0)
+        drag("top", Rect(250.0, 100.0, 100.0, 60.0)) // the one that does not fall takes the other along
+        assertEquals(Rect(250.0, 100.0, 100.0, 60.0), p.boxFrames()["top"])
+        hangsBelow(300.0, 160.0)
+        assertEquals(frames, p.originalBoxFrames())
     }
 }

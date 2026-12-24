@@ -99,17 +99,25 @@ class DrawingPhysics(
     private inner class Item(val id: String, val handle: DynBodyHandle, val centre: Vec2, val origin: JsonObject?, val frame0: Rect?) {
         val body: Body = bodies2D.bodyOf(handle)!!
         val isBox: Boolean get() = frame0 != null
+
+        /** A box's frame as it was last put somewhere by hand, and the time until which it is held there. */
+        var frame: Rect? = frame0
+        var heldAt: Vector2? = null
+        var heldUntil = 0.0
         val isStill: Boolean get() = body.mass.isInfinite
         val angle0: Double = origin?.finite("angle") ?: 0.0
         val turned: Double get() = body.transform.rotationAngle
-        fun centreNow(): Vec2 = if (isStill) centre else drawing(body.getWorldPoint(metres(centre)))
+        fun centreNow(): Vec2 = if (isStill && !isBox) centre else drawing(body.getWorldPoint(metres(centre)))
     }
 
     /** A rope's end: the mark it is on, if any, and where it was drawn. */
     private inner class End(val item: Item?, val drawn: Vec2) {
         val moves: Boolean get() = item?.isStill == false
+
+        /** Whether the end goes with a body. A box that does not fall can still be dragged. */
+        val rides: Boolean get() = moves || item?.isBox == true
         private val local = item?.body?.getLocalPoint(metres(drawn))
-        fun now(): Vec2 = if (moves) drawing(item!!.body.getWorldPoint(local)) else drawn
+        fun now(): Vec2 = if (rides) drawing(item!!.body.getWorldPoint(local)) else drawn
     }
 
     /** One arrow or stroke as a rope. [limit] keeps its ends within its length, so no load stretches it. */
@@ -117,8 +125,12 @@ class DrawingPhysics(
         val id: String, val strand: Strand, val a: End, val b: End, val isStroke: Boolean,
         val knotA: SimdVerletDyn4jBridge.Knot?, val knotB: SimdVerletDyn4jBridge.Knot?, val limit: SimdVerletDyn4jBridge.Knot?,
     ) {
-        /** The pull it carries, averaged over the last tenth of a second or so. */
+        /** The pull of what it carries, without its own weight, averaged over the last tenth of a second or so. */
         var pull = 0.0
+
+        /** The weight it was given, and how much of that it has now: none once it carries something. */
+        var weight = 0.0
+        var lightness = 1.0
 
         /** The end that let go when it snapped. */
         var loose: End? = null
@@ -208,13 +220,70 @@ class DrawingPhysics(
             behind -= h
             time += h
             if (isSettled) continue
-            bridge.step(h.toFloat(), damping = 0.995f, gravity = options.gravity.toFloat(), iterations = 1)
+            bridge.step(h.toFloat(), damping = 0.995f, gravity = options.gravity.toFloat(), iterations = 1) { state, _ -> lighten(state) }
+            hold()
             for (rope in ropes.values) {
-                rope.pull += (tensionOf(rope) - rope.pull) * STEP / 0.1
+                val load = loadOn(rope)
+                // It takes a twentieth of a second to change, so that a load does not jolt it.
+                rope.lightness += ((1 - 8 * load / rope.weight).coerceIn(0.0, 1.0) - rope.lightness) * STEP / 0.05
+                val own = rope.weight * rope.lightness
+                rope.pull += ((if (load > 0) tensionOf(rope) * load / (load + own) else 0.0) - rope.pull) * STEP / 0.1
                 if (rope.pull > options.breakAt && rope.loose == null) snap(rope)
             }
         }
         lookForRest()
+    }
+
+    /**
+     * The nodes have to be heavy to hold a load or to run over a mark: light ones stretch, or are pushed through it.
+     * It is only their inertia that does this, so a rope that carries something is let off its weight.
+     */
+    private fun lighten(state: SimdVerlet.State3) {
+        val invMass = state.invMass ?: return
+        for (rope in ropes.values) for (n in 0 until rope.strand.count) {
+            val i = rope.strand[n]
+            if (invMass[i] > 0f) state.ay[i] -= (options.gravity * (1 - rope.lightness) / invMass[i]).toFloat()
+        }
+    }
+
+    /**
+     * How hard the marks a rope meets push on it, and its limit pulls: nothing for one that hangs empty. A mark under
+     * a rope between two fixed marks holds some of it up, and is not a load.
+     */
+    private fun loadOn(rope: Rope): Double {
+        val between = !rope.a.moves && !rope.b.moves
+        var load = rope.limit?.tension ?: 0.0
+        for (n in 1 until rope.strand.count - 1) {
+            val f = bridge.contactForce(rope.strand[n])
+            if (!between || f.y * options.gravity >= 0) load += f.magnitude
+        }
+        return load
+    }
+
+    /**
+     * Box [id] has been put at [frame] by hand. It is held there for a moment, and then falls or swings from where it
+     * is: a drag is many of these. Ignored for a box that is not part of this.
+     */
+    fun moveBox(id: String, frame: Rect) {
+        val item = items["box:$id"] ?: return
+        val to = metres(vec(frame.x + frame.w / 2, frame.y + frame.h / 2))
+        item.body.translate(to.difference(item.body.getWorldPoint(metres(item.centre))))
+        item.frame = frame
+        item.heldAt = item.body.transform.translation
+        item.heldUntil = time + HOLD
+        hold()
+        wake()
+    }
+
+    /** Keeps the boxes in someone's hand where the hand is. */
+    private fun hold() {
+        for (item in items.values) {
+            val at = item.heldAt ?: continue
+            item.body.setLinearVelocity(0.0, 0.0)
+            item.body.transform.setTranslation(at)
+            bodies2D.world.isUpdateRequired = true
+            if (time > item.heldUntil) item.heldAt = null
+        }
     }
 
     /** Whether everything stopped a second or more ago. A settled drawing stands still until [wake], or [sync] finding a change. */
@@ -283,8 +352,8 @@ class DrawingPhysics(
 
     /**
      * What rope [id] pulls with, in newtons, averaged over about the last tenth of a second. A square metre of
-     * mark (100 by 100 drawing units) has a mass of 1, so it hangs with 9.8. Zero for a slack or broken rope;
-     * null for a mark that is not a rope.
+     * mark (100 by 100 drawing units) has a mass of 1, so it hangs with 9.8. The rope's own weight is left out, so
+     * this is zero for one that hangs slack or empty, as it is for a broken one. Null for a mark that is not a rope.
      */
     fun tension(id: String): Double? = ropes[id]?.pull
 
@@ -368,7 +437,7 @@ class DrawingPhysics(
     /** The frames the moving boxes should have now. */
     fun boxFrames(): Map<String, Rect> = items.values.filter { it.isBox }.associate { item ->
         val c = item.centreNow()
-        val f = item.frame0!!
+        val f = item.frame!!
         item.id.removePrefix("box:") to Rect(c.x - f.w / 2, c.y - f.h / 2, f.w, f.h)
     }
 
@@ -511,7 +580,7 @@ class DrawingPhysics(
             stiffness = (0.5 * mass / (STEP * STEP)).toFloat(),
             mass = mass,
             position = { n -> vec(nodes[n].x, nodes[n].y, 0.0) },
-            pinned = { n -> n == 0 && !a.moves || n == nodes.size - 1 && !b.moves },
+            pinned = { n -> n == 0 && !a.rides || n == nodes.size - 1 && !b.rides },
         )
         // A rope collides with everything but other ropes, what it is tied to, and what it was drawn across.
         val under = items.values.filter { item ->
@@ -519,9 +588,9 @@ class DrawingPhysics(
         }
         val radius = min(strand.spacing / 2, 0.03f)
         bridge.nominate(strand, BulletSpec(radius, friction = 0.1, bullet = false, group = this, passes = under.map { it.handle }.toSet()))
-        val knotA = if (a.moves) bridge.attach(strand[0], a.item!!.handle) else null
-        val knotB = if (b.moves) bridge.attach(strand[nodes.size - 1], b.item!!.handle) else null
-        ropes[id] = Rope(id, strand, a, b, isStroke, knotA, knotB, bridge.keepLength(strand, max(length * S, 0.001)))
+        val knotA = if (a.rides) bridge.attach(strand[0], a.item!!.handle) else null
+        val knotB = if (b.rides) bridge.attach(strand[nodes.size - 1], b.item!!.handle) else null
+        ropes[id] = Rope(id, strand, a, b, isStroke, knotA, knotB, bridge.keepLength(strand, max(length * S, 0.001))).also { it.weight = max(nodes.size * mass * abs(options.gravity), 1e-9) }
     }
 
     /**
@@ -572,6 +641,9 @@ class DrawingPhysics(
         private const val NODE = 15.0
         const val ROPE_POINT = 25.0
 
+        /** How long a box stays where a hand put it, in seconds: longer than the gap between two moves of a drag. */
+        private const val HOLD = 0.2
+
         /** What moves less than this in a second, in drawing units, counts as still. */
         private const val STILL = 0.25
 
@@ -605,6 +677,9 @@ class DrawingGravity internal constructor(
     private var written: NotationScene? = null
     private var settledIn: NotationScene? = null
 
+    /** The frame each hung box was last given here. Any other means that someone has dragged it. */
+    private val placed = HashMap<String, Rect>()
+
     /** The per-frame loop; return it from a box (`notation.gravity().run()`) and the drawing falls until the box stops. */
     fun run(): Frames {
         running = true
@@ -616,6 +691,13 @@ class DrawingGravity internal constructor(
             val scene = NotationStore.scene(info)
             if (scene !== written) physics.wake() // someone changed the drawing
             physics.sync(scene) { info.boxes[it]?.frame }
+            for ((id, f) in physics.boxFrames()) {
+                val b = info.boxes[id]?.frame ?: continue
+                if (differ(b, placed[id] ?: f)) {
+                    placed[id] = b
+                    physics.moveBox(id, b)
+                }
+            }
             physics.step((now - last) / 1e9)
             last = now
             if (n++ % every == 0 && !(physics.isSettled && settledIn === scene)) {
@@ -651,6 +733,8 @@ class DrawingGravity internal constructor(
         NotationAnchors.falling.remove(info)
     }
 
+    private fun differ(a: Rect, b: Rect) = abs(a.x - b.x) > 0.05 || abs(a.y - b.y) > 0.05 || abs(a.w - b.w) > 0.05 || abs(a.h - b.h) > 0.05
+
     private fun write() {
         NotationAnchors.falling[info] = physics.ropeIds.toSet()
         NotationStore.update(info) { physics.applyTo(it) }
@@ -658,7 +742,9 @@ class DrawingGravity internal constructor(
         for ((id, f) in physics.boxFrames()) {
             val b = info.boxes[id] ?: continue
             val o = b.frame
-            if (abs(o.x - f.x) > 0.05 || abs(o.y - f.y) > 0.05) b.frame = f
+            if (placed[id]?.let { differ(o, it) } == true) continue // dragged since: the next frame takes that up
+            if (differ(o, f)) b.frame = f
+            placed[id] = b.frame
         }
         // Property changes reach clients on a 500 ms sweep; a falling drawing needs every frame of it,
         // so flush now, as a box drag does.
@@ -726,8 +812,8 @@ fun Notation.restore() {
 
 /**
  * What the rope [mark] pulls with while the drawing falls, in newtons, averaged over about a tenth of a second.
- * A mark 100 units square has a mass of 1, so it hangs with 9.8. Zero when nothing is falling, and for a slack
- * rope or a mark that is not one.
+ * A mark 100 units square has a mass of 1, so it hangs with 9.8. The rope's own weight is left out. Zero when
+ * nothing is falling, for a rope that hangs slack or empty, and for a mark that is not a rope.
  */
 fun Notation.tension(mark: MarkHandle): Double = info?.let { runningGravity[it] }?.takeIf { it.running }?.physics?.tension(mark.id) ?: 0.0
 
