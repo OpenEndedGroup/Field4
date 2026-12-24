@@ -1,5 +1,6 @@
 package afield.geometry.marbling
 
+import afield.app.protocol.Rect
 import afield.geometry.path.FLine
 import afield.geometry.path.polylineFrom
 import afield.graphics.render.circle
@@ -162,10 +163,16 @@ class MarblingTest {
             comb(vec(30, 0), spacing = 14)
             swirl(150, 150, 2.0, 90)
         }
-        val rings = bath.lines(tolerance = 0.02).drop(1).map { flat(it, 4) }
-        assertEquals(14, rings.size)
-        for (i in 1 until rings.size) for (p in rings[i])
-            assertTrue(inside(p, rings[i - 1]), "ring $i leaves ring ${i - 1} at $p")
+        // whole rings, in a window nothing reaches the edge of, then the same rings cut to the sheet
+        for (window in listOf(Rect(-300.0, -300.0, 900.0, 900.0), bath.sheet)) {
+            val rings = bath.lines(tolerance = 0.02, within = window).drop(1).map { flat(it, 4) }
+            assertEquals(14, rings.size)
+            // cut rings share the sheet's edge, where neither is inside the other
+            fun onEdge(p: Vec2) = p.x <= window.x || p.y <= window.y || p.x >= window.x + window.w || p.y >= window.y + window.h
+            if (window != bath.sheet) assertTrue(rings.all { r -> r.none(::onEdge) }, "a ring reaches the wide window's edge")
+            for (i in 1 until rings.size) for (p in rings[i])
+                if (!onEdge(p)) assertTrue(inside(p, rings[i - 1]), "ring $i leaves ring ${i - 1} at $p")
+        }
     }
 
     @Test

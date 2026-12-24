@@ -19,7 +19,14 @@ val bath = marbling(720, 440, paper = hexColor("#f6ecd9")) {
     thereAndBack(vec(150, 0), spacing = 48)
     comb(vec(0, 30), spacing = 13)
     // and turned by hand
-    for ((x, y, turn) in [Triple(120, 130, 1), Triple(330, 300, -1), Triple(540, 130, 1), Triple(690, 330, -1), Triple(60, 380, -1)]) {
+    for ((x, y, turn) in
+        [
+            Triple(120, 130, 1),
+            Triple(330, 300, -1),
+            Triple(540, 130, 1),
+            Triple(690, 330, -1),
+            Triple(60, 380, -1),
+        ]) {
         swirl(x, y, angle = 1.6 * turn, radius = 150)
     }
 }
@@ -42,19 +49,34 @@ import afield.geometry.marbling.*
 val ink = hexColor("#16324f")
 val cream = hexColor("#f6efdf")
 val sheet = Rect(0.0, 0.0, 240.0, 240.0)
-val rings = (8 downTo 1).map { k ->
+val rings =
+    (8 downTo 1).map { k ->
+        fline {
+            circle(120, 120, k * 13)
+            filled = true
+            stroked = false
+            color = if (k % 2 == 0) ink else cream
+        }
+    }
+fun after(map: MarblingMap) = [
     fline {
-        circle(120, 120, k * 13)
+        rect(sheet)
         filled = true
         stroked = false
-        color = if (k % 2 == 0) ink else cream
-    }
-}
-fun after(map: MarblingMap) = [fline { rect(sheet); filled = true; stroked = false; color = cream }] + rings.map { map(it) }
+        color = cream
+    },
+] + rings.map { map(it) }
 
 val drop = Drop(vec(80, 120), radius = 34.0, color = hexColor("#c8402f"))
 showPlaneGrid(
-    "a drop" to after(drop) + fline { circle(80, 120, 34); filled = true; stroked = false; color = drop.color },
+    "a drop" to
+        after(drop) +
+            fline {
+                circle(80, 120, 34)
+                filled = true
+                stroked = false
+                color = drop.color
+            },
     "a tine" to after(Comb(shift = vec(0, 80), width = 9.0, through = vec(135, 0))),
     "a comb" to after(Comb(shift = vec(0, 60), spacing = 34.0)),
     "a swirl" to after(Swirl(vec(85, 120), angle = 4.0, radius = 45.0)),
@@ -223,16 +245,15 @@ fun touch(e: LinesDragEvent) {
     path = if (e.phase == LinesDragEvent.Phase.START) [here] else path + here
     val from = path.first()
     val pull = here - from
-    val step =
-        when (tool) {
-            // press, and pull outwards for a bigger drop
-            "drop" -> Drop(from, 12.0 + pull.length(), inks[ink])
-            // pull the comb the way you want the ink to go
-            "comb" -> Comb(pull, spacing = 40.0, through = from)
-            // pull sideways to wind it up
-            "swirl" -> Swirl(from, angle = pull.x / 40.0, radius = 70.0)
-            else -> Stylus(path, radius = 16.0)
-        }
+    val step = when (tool) {
+        // press, and pull outwards for a bigger drop
+        "drop" -> Drop(from, 12.0 + pull.length(), inks[ink])
+        // pull the comb the way you want the ink to go
+        "comb" -> Comb(pull, spacing = 40.0, through = from)
+        // pull sideways to wind it up
+        "swirl" -> Swirl(from, angle = pull.x / 40.0, radius = 70.0)
+        else -> Stylus(path, radius = 16.0)
+    }
     if (e.phase == LinesDragEvent.Phase.END) {
         bath.add(step)
         draw()
@@ -257,16 +278,26 @@ displayOpen("bath")
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="660x760" capture-box="marbling_by_hand" video="assets/marbling/by_hand.mp4" fps="15" transcript="../../dev_docs/agents/transcripts/docs_capture/marbling_by_hand.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="marbling-by-hand" alt="A marbled sheet below two rows of buttons. The sheet's panel is dragged bigger, then a red drop grows under the pointer and pushes its neighbours aside; a comb is pulled down through the whole sheet and drags every colour into peaks; a swirl winds up; a stick is drawn through in a curve"}
 // The page position of a point on the sheet, in the bath's own coordinates.
 fun at(x: Double, y: Double): Pair<Double, Double> {
-    val r = ui.eval(
-        "const r = document.querySelector('.nested-svg-stage path').getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(',')",
-    ).toString().trim('"').split(',').map { it.toDouble() }
+    val r =
+        ui.eval(
+                "const r = document.querySelector('.nested-svg-stage path').getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(',')",
+            )
+            .toString()
+            .trim('"')
+            .split(',')
+            .map { it.toDouble() }
     return r[0] + r[2] * x / 560 to r[1] + r[3] * y / 400
 }
 
 fun key(name: String) {
-    val p = ui.eval(
-        "const b = [...document.querySelectorAll('button')].filter(b => b.textContent.trim().toLowerCase() === '$name' && b.getBoundingClientRect().width > 0)[0]; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2].join(',')",
-    ).toString().trim('"').split(',').map { it.toDouble() }
+    val p =
+        ui.eval(
+                "const b = [...document.querySelectorAll('button')].filter(b => b.textContent.trim().toLowerCase() === '$name' && b.getBoundingClientRect().width > 0)[0]; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2].join(',')",
+            )
+            .toString()
+            .trim('"')
+            .split(',')
+            .map { it.toDouble() }
     ui.moveMouse(p[0], p[1], 10)
     ui.pause(150)
     ui.mouseDown()
@@ -290,12 +321,18 @@ fun drag(points: List<Pair<Double, Double>>, ms: Long = 45) {
     ui.pause(500)
 }
 
-fun line(x0: Double, y0: Double, x1: Double, y1: Double, n: Int) = (0..n).map { x0 + (x1 - x0) * it / n to y0 + (y1 - y0) * it / n }
+fun line(x0: Double, y0: Double, x1: Double, y1: Double, n: Int) =
+    (0..n).map { x0 + (x1 - x0) * it / n to y0 + (y1 - y0) * it / n }
 
 // Make the sheet bigger first, by dragging the bottom right corner of its panel.
-val corner = ui.eval(
-    "const r = document.querySelector('.nested-svg-stage').closest('.disclosure-content').getBoundingClientRect(); return [r.right, r.bottom, r.left, r.top].join(',')",
-).toString().trim('"').split(',').map { it.toDouble() }
+val corner =
+    ui.eval(
+            "const r = document.querySelector('.nested-svg-stage').closest('.disclosure-content').getBoundingClientRect(); return [r.right, r.bottom, r.left, r.top].join(',')",
+        )
+        .toString()
+        .trim('"')
+        .split(',')
+        .map { it.toDouble() }
 ui.moveMouse(corner[0] - 5, corner[1] - 5, 10)
 ui.pause(250)
 ui.mouseDown()
@@ -311,7 +348,7 @@ drag(line(280.0, 130.0, 280.0, 215.0, 36))
 key("swirl")
 drag(line(390.0, 190.0, 500.0, 190.0, 36))
 key("stick")
-drag((0..56).map { 60.0 + it * 7.0 to 290.0 + 70.0 * kotlin.math.sin(it * 0.17) })
+drag((0..56).map { 60.0 + it * 7.0 to 290.0 + 70.0 * sin(it * 0.17) })
 ui.pause(900)
 ```
 
@@ -358,7 +395,12 @@ val bath = marbling(544, 640) {
     comb(vec(0, 34), spacing = 30)
     swirl(420, 120, angle = -3.0, radius = 100)
 }
-showImgGrid("the painting" to girl, "combed down, the turban turned" to bath.raster(544, photo = girl, samples = 3), columns = 2, cellSide = 460)
+showImgGrid(
+    "the painting" to girl,
+    "combed down, the turban turned" to bath.raster(544, photo = girl, samples = 3),
+    columns = 2,
+    cellSide = 460,
+)
 ```
 
 [`warpPerspective`](imaging_examples.md#geometry-affine-and-projective-warps) does the same for a
@@ -383,7 +425,12 @@ val bath = marbling(300, 300, paper = hexColor("#f4ead2")) {
 // the same bath through a smaller and smaller window, drawn afresh for each
 fun near(size: Double) = Rect(158.0 - size / 2, 152.0 - size / 2, size, size)
 val views = [300.0, 30.0, 3.0]
-val panels = views.map { size -> "${(300 / size).i}×" to bath.lines(tolerance = size / 4000, within = near(size)).map { it * (300 / size) + vec(-near(size).x, -near(size).y) * (300 / size) } }
+val panels = views.map { size ->
+    "${(300 / size).i}×" to
+        bath.lines(tolerance = size / 4000, within = near(size)).map {
+            it * (300 / size) + vec(-near(size).x, -near(size).y) * (300 / size)
+        }
+}
 showPlaneGrid(*panels.toTypedArray(), columns = 3, cellWidth = 280, cellHeight = 280, padding = 0.0)
 ```
 
@@ -411,7 +458,12 @@ file.writeText(svg)
 print("${pens.size} strokes in $file")
 
 // the same strokes on screen
-val white = fline { rect(bath.sheet); filled = true; stroked = false; color = bath.paper }
+val white = fline {
+    rect(bath.sheet)
+    filled = true
+    stroked = false
+    color = bath.paper
+}
 showPlane([white] + pens, window = bath.sheet, width = 760, height = 537, padding = 0.0)
 ```
 

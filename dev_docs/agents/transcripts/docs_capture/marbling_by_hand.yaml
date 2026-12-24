@@ -43,16 +43,15 @@ operations:
             path = if (e.phase == LinesDragEvent.Phase.START) [here] else path + here
             val from = path.first()
             val pull = here - from
-            val step =
-                when (tool) {
-                    // press, and pull outwards for a bigger drop
-                    "drop" -> Drop(from, 12.0 + pull.length(), inks[ink])
-                    // pull the comb the way you want the ink to go
-                    "comb" -> Comb(pull, spacing = 40.0, through = from)
-                    // pull sideways to wind it up
-                    "swirl" -> Swirl(from, angle = pull.x / 40.0, radius = 70.0)
-                    else -> Stylus(path, radius = 16.0)
-                }
+            val step = when (tool) {
+                // press, and pull outwards for a bigger drop
+                "drop" -> Drop(from, 12.0 + pull.length(), inks[ink])
+                // pull the comb the way you want the ink to go
+                "comb" -> Comb(pull, spacing = 40.0, through = from)
+                // pull sideways to wind it up
+                "swirl" -> Swirl(from, angle = pull.x / 40.0, radius = 70.0)
+                else -> Stylus(path, radius = 16.0)
+            }
             if (e.phase == LinesDragEvent.Phase.END) {
                 bath.add(step)
                 draw()
