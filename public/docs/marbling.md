@@ -436,8 +436,9 @@ showPlaneGrid(*panels.toTypedArray(), columns = 3, cellWidth = 280, cellHeight =
 
 ## For a pen plotter
 
-No stroke can make two outlines cross, so there are no hidden lines to remove before you plot a
-sheet. `outlines()` gives each edge as a pen stroke in its ink's colour, cut off at the edge of the
+No stroke can make two outlines cross, so a sheet made only of drops has no hidden lines to remove
+before you plot it. A word or shape laid on with `ink` covers what is under it, and the pen would draw those
+covered edges too. `outlines()` gives each edge as a pen stroke in its ink's colour, cut off at the edge of the
 paper. `plotterSvg` from [Knight tours and uncrossed paths](knight_tour_workshop.md#a-plotter-sheet)
 writes them as an SVG:
 

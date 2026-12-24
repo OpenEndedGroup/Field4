@@ -217,7 +217,8 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
     }
 
     /**
-     * Every outline as a pen stroke in its ink's colour, cut off at the edge of the sheet. No two cross.
+     * Every outline as a pen stroke in its ink's colour, cut off at the edge of the sheet. On a sheet made only
+     * of drops no two cross; a shape laid on with [ink] covers what is under it, and those covered edges are drawn too.
      *
      * @param thickness the pen's width.
      * @param tolerance how far an outline may stray from the true curve.
