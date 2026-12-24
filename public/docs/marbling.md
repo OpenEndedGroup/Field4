@@ -193,12 +193,12 @@ right corner of its panel:
 ```diffstatic {data-lang=kotlin}
 import afield.geometry.marbling.*
 
-val inks = [hexColor("#16324f"), hexColor("#c8402f"), hexColor("#e9b63a"), hexColor("#2f7f78"), hexColor("#f6efdf")]
+val inks = [hexColor("#c8402f"), hexColor("#e9b63a"), hexColor("#2f7f78"), hexColor("#16324f"), hexColor("#f6efdf")]
 var ink = 0
 var tool = "drop"
 
 val bath = marbling(560, 400, paper = hexColor("#f6efdf")) {
-    sprinkle(150, radius = 26, colors = inks, seed = 3)
+    sprinkle(220, radius = 19, colors = inks, seed = 3)
 }
 
 // draw what is on the bath, and what the hand is doing now, if anything
@@ -240,24 +240,21 @@ fun touch(e: LinesDragEvent) {
 }
 
 controlGroup("tools") {
-    keys("drop", "comb", "swirl", "stick", "undo") { key, down ->
-        when {
-            !down -> {}
-            key < 4 -> tool = ["drop", "comb", "swirl", "stick"][key]
-            else -> {
-                bath.steps.removeLastOrNull()
-                draw()
-            }
+    keys("drop", "comb", "swirl", "stick") { key, down -> if (down) tool = ["drop", "comb", "swirl", "stick"][key] }
+    keys("red", "gold", "teal", "undo") { key, down ->
+        if (down && key < 3) ink = key
+        if (down && key == 3) {
+            bath.steps.removeLastOrNull()
+            draw()
         }
     }
-    keys("navy", "red", "gold", "teal") { key, down -> if (down) ink = key }
 }
 draw()
 displayOpen("tools")
 displayOpen("bath")
 ```
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="marbling_by_hand" video="assets/marbling/by_hand.mp4" fps="15" transcript="../../dev_docs/agents/transcripts/docs_capture/marbling_by_hand.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="marbling-by-hand" alt="A marbled sheet below two rows of buttons. A red drop grows under the pointer and pushes its neighbours aside; a comb is pulled down through the whole sheet and drags every colour into peaks; a swirl winds up; a stick is drawn through in a curve"}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="660x760" capture-box="marbling_by_hand" video="assets/marbling/by_hand.mp4" fps="15" transcript="../../dev_docs/agents/transcripts/docs_capture/marbling_by_hand.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="marbling-by-hand" alt="A marbled sheet below two rows of buttons. The sheet's panel is dragged bigger, then a red drop grows under the pointer and pushes its neighbours aside; a comb is pulled down through the whole sheet and drags every colour into peaks; a swirl winds up; a stick is drawn through in a curve"}
 // The page position of a point on the sheet, in the bath's own coordinates.
 fun at(x: Double, y: Double): Pair<Double, Double> {
     val r = ui.eval(
@@ -295,13 +292,14 @@ fun drag(points: List<Pair<Double, Double>>, ms: Long = 45) {
 
 fun line(x0: Double, y0: Double, x1: Double, y1: Double, n: Int) = (0..n).map { x0 + (x1 - x0) * it / n to y0 + (y1 - y0) * it / n }
 
-// Give the sheet some room first, by dragging the corner of its panel.
+// Make the sheet bigger first, by dragging the bottom right corner of its panel.
 val corner = ui.eval(
     "const r = document.querySelector('.nested-svg-stage').closest('.disclosure-content').getBoundingClientRect(); return [r.right, r.bottom, r.left, r.top].join(',')",
 ).toString().trim('"').split(',').map { it.toDouble() }
-ui.moveMouse(corner[0] - 5, corner[1] - 5, 5)
+ui.moveMouse(corner[0] - 5, corner[1] - 5, 10)
+ui.pause(250)
 ui.mouseDown()
-ui.moveMouse(corner[2] + 610, corner[3] + 440, 12)
+ui.moveMouse(corner[2] + 610, corner[3] + 445, 20)
 ui.mouseUp()
 ui.pause(900)
 key("red")

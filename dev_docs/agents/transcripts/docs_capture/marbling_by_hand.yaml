@@ -5,20 +5,20 @@ operations:
     box: marbling_by_hand
     name: marbling_by_hand
     frame:
-      x: 40.0
-      y: 40.0
+      x: 20.0
+      y: 14.0
       w: 620.0
-      h: 60.0
+      h: 40.0
     properties:
       code: |
         import afield.geometry.marbling.*
 
-        val inks = [hexColor("#16324f"), hexColor("#c8402f"), hexColor("#e9b63a"), hexColor("#2f7f78"), hexColor("#f6efdf")]
+        val inks = [hexColor("#c8402f"), hexColor("#e9b63a"), hexColor("#2f7f78"), hexColor("#16324f"), hexColor("#f6efdf")]
         var ink = 0
         var tool = "drop"
 
         val bath = marbling(560, 400, paper = hexColor("#f6efdf")) {
-            sprinkle(150, radius = 26, colors = inks, seed = 3)
+            sprinkle(220, radius = 19, colors = inks, seed = 3)
         }
 
         // draw what is on the bath, and what the hand is doing now, if anything
@@ -60,17 +60,14 @@ operations:
         }
 
         controlGroup("tools") {
-            keys("drop", "comb", "swirl", "stick", "undo") { key, down ->
-                when {
-                    !down -> {}
-                    key < 4 -> tool = ["drop", "comb", "swirl", "stick"][key]
-                    else -> {
-                        bath.steps.removeLastOrNull()
-                        draw()
-                    }
+            keys("drop", "comb", "swirl", "stick") { key, down -> if (down) tool = ["drop", "comb", "swirl", "stick"][key] }
+            keys("red", "gold", "teal", "undo") { key, down ->
+                if (down && key < 3) ink = key
+                if (down && key == 3) {
+                    bath.steps.removeLastOrNull()
+                    draw()
                 }
             }
-            keys("navy", "red", "gold", "teal") { key, down -> if (down) ink = key }
         }
         draw()
         displayOpen("tools")
