@@ -41,34 +41,34 @@ operations:
               text("catch!", 510, 40, size = 36)
 
               // two marks on one rope, over a peg
-              val peg = pin(ellipse(990, 150, 70, 70, fill = "#868e96"))
+              val peg = pin(ellipse(965, 130, 120, 120, fill = "#868e96"))
               val heavy = rect(900, 300, 110, 80, label = "heavy", fill = "#c2255c")
               val light = rect(1070, 440, 50, 34, fill = "#d0bfff")
-              arrow(heavy, light, name = "pulley", via = [vec(955, 200), vec(1025, 130), vec(1095, 200)])
+              arrow(heavy, light, name = "pulley", via = [vec(955, 180), vec(1025, 115), vec(1095, 180)])
 
               // a lamp on a stroke of the pen
               pin(rect(1190, 90, 160, 20, fill = "#868e96"))
-              ellipse(1130, 330, 90, 60, label = "lamp", fill = "#ffd8a8")
+              ellipse(1130, 330, 90, 60, label = "lamp", fill = "#f08c00")
               stroke((0..30).map { k -> vec(1270 - 95 * k / 30.0, 112 + 224 * k / 30.0 + 60 * sin(k * PI / 30)) }, name = "cord")
           }
   - create:
       box: drawing_ropes_pull
       name: pull
-      frame: { x: 40, y: 260, w: 180, h: 50 }
+      frame: { x: 40, y: 700, w: 180, h: 50 }
       properties:
         code: |
           val hammock = ArrayList<Double>()
-          val pulley = ArrayList<Double>()
+          val cord = ArrayList<Double>()
 
           // The last ten seconds of both, in newtons.
           loop {
               hammock += notation.tension(notation.named("hammock")!!)
-              pulley += notation.tension(notation.named("pulley")!!)
+              cord += notation.tension(notation.named("cord")!!)
               if (hammock.size > 600) {
                   hammock.removeFirst()
-                  pulley.removeFirst()
+                  cord.removeFirst()
               }
-              showSignals("hammock" to hammock, "pulley" to pulley)
+              showSignals("hammock" to hammock, "cord" to cord, yTitle = "newtons", width = 700, height = 260)
           }
   - execute: { box: drawing_ropes_drawing, property: code }
   - await: {}

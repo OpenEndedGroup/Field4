@@ -453,7 +453,7 @@ class DrawingPhysics(
         // its limit. One between two that stand still has only its own strength to catch things with.
         val tied = listOf(a, b).filter { it.moves }.maxOfOrNull { it.item!!.body.mass.mass }
         val heaviest = items.values.filter { !it.isStill }.maxOfOrNull { it.body.mass.mass } ?: 0.0
-        val mass = max(if (tied != null) tied / 40 else heaviest / 10, 0.002).toFloat()
+        val mass = max(if (tied != null) tied / 60 else heaviest / 15, 0.002).toFloat()
 
         // Its own weight stretches it by about this much, whatever it weighs. Made that much shorter, it is as
         // long as it was drawn once it hangs, and has no loose segments when it is pulled straight.
@@ -472,7 +472,7 @@ class DrawingPhysics(
             item === a.item || item === b.item || nodes.any { item.body.contains(it) }
         }
         val radius = min(strand.spacing / 2, 0.03f)
-        bridge.nominate(strand, BulletSpec(radius, friction = 0.4, bullet = false, group = this, passes = under.map { it.handle }.toSet()))
+        bridge.nominate(strand, BulletSpec(radius, friction = 0.1, bullet = false, group = this, passes = under.map { it.handle }.toSet()))
         val knotA = if (a.moves) bridge.attach(strand[0], a.item!!.handle) else null
         val knotB = if (b.moves) bridge.attach(strand[nodes.size - 1], b.item!!.handle) else null
         ropes[id] = Rope(id, strand, a, b, isStroke, knotA, knotB, bridge.keepLength(strand, max(length * S, 0.001)))
@@ -523,7 +523,7 @@ class DrawingPhysics(
         const val STEP = 1.0 / 240
 
         /** Drawing units between a rope's nodes, and between the points it is written with. */
-        private const val NODE = 10.0
+        private const val NODE = 15.0
         const val ROPE_POINT = 25.0
 
         /** A rope this close to a straight line, in drawing units, is written as one. */
