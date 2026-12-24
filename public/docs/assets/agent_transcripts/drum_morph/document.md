@@ -180,7 +180,7 @@ lines(out, w = 600.0, h = 520.0, fitToSize = true)
 <!-- field-box id="dm_rhythm" index="2" -->
 
 ```edn [field-box id="dm_rhythm" role="properties"]
-{"id" "dm_rhythm" "index" 2 "name" "5 - a rhythm on a changing drum" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 - a rhythm on a changing drum" "_tombstone" false "frame" #afield/rect [3360.0 60.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dm_rhythm_code_.kt" "lines" 122 "characters" 5192 "sha256" "1d0ea448b22be30267317516808d4b3eb223c0d43b04c8cc73565bca4e115d52"}]}
+{"id" "dm_rhythm" "index" 2 "name" "5 - a rhythm on a changing drum" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 - a rhythm on a changing drum" "_tombstone" false "frame" #afield/rect [3360.0 60.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dm_rhythm_code_.kt" "lines" 122 "characters" 5202 "sha256" "124cb498d9e28d3194e0ac80d68c6786f694f2d45a0117c2b1bda685a6c868c0"}]}
 ```
 
 ```kotlin [field-property box="dm_rhythm" name="code" path="dm_rhythm_code_.kt"]
@@ -220,7 +220,7 @@ fun picture(t: Double) {
 
     // A ribbon per mode: up is pitch, wide is loud.
     val out = ArrayList<FLine>()
-    for (k in 0 until 9) {
+    for (k in 0 until family.size) {
         out +=
             fline {
                 past.forEachIndexed { i, m ->
@@ -233,7 +233,7 @@ fun picture(t: Double) {
             }
                 .apply {
                     filled = true
-                    color = hsl(k / 14.0, 0.7, 0.6)
+                    color = hsl(k / 22.0, 0.7, 0.6)
                 }
     }
     // Under the ribbons, the words the two patterns said: a dot per strike, an outline per shape.

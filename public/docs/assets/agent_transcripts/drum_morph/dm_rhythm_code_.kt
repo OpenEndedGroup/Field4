@@ -34,7 +34,7 @@ fun picture(t: Double) {
 
     // A ribbon per mode: up is pitch, wide is loud.
     val out = ArrayList<FLine>()
-    for (k in 0 until 9) {
+    for (k in 0 until family.size) {
         out +=
             fline {
                 past.forEachIndexed { i, m ->
@@ -47,7 +47,7 @@ fun picture(t: Double) {
             }
                 .apply {
                     filled = true
-                    color = hsl(k / 14.0, 0.7, 0.6)
+                    color = hsl(k / 22.0, 0.7, 0.6)
                 }
     }
     // Under the ribbons, the words the two patterns said: a dot per strike, an outline per shape.

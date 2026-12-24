@@ -637,7 +637,7 @@ drum:
 ```
 
 Launch the box and the last three seconds stream away from the drum. Each ribbon is a mode: its height
-is its pitch and its width is how loudly it rings. The dots underneath are the strikes, coloured like the
+is its pitch, its width is how loudly it rings, and it keeps its colour when it crosses another. The dots underneath are the strikes, coloured like the
 rings on the head, and the outlines are the shapes. Pull **bend** down to 0 to hold the drum round.
 [`patOverline`](visualizers.md#patterns-played-out-in-their-own-text) marks each word in the code
 as it plays.
