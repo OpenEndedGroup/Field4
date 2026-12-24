@@ -1629,7 +1629,8 @@ val camera = Camera(renderer).also {
     it.target.set(-0.3f, 1.5f, -1f)
     it.p.fov = 0.85
 }
-val tracer = PathTracingRenderer(renderer, scene, PathTraceEnvironment.constant(0f), 960, 600, camera, name = "film-compare")
+val tracer =
+    PathTracingRenderer(renderer, scene, PathTraceEnvironment.constant(0f), 960, 600, camera, name = "film-compare")
 tracer.maxBounces = 3
 tracer.showEnvironment = false
 tracer.background = Vector4f(0f, 0f, 0f, 1f)
@@ -1677,7 +1678,8 @@ val camera = Camera(renderer).also {
     it.target.set(-0.3f, 1.5f, -1f)
     it.p.fov = 0.85
 }
-val tracer = PathTracingRenderer(renderer, scene, PathTraceEnvironment.constant(0f), 960, 600, camera, name = "film-compare")
+val tracer =
+    PathTracingRenderer(renderer, scene, PathTraceEnvironment.constant(0f), 960, 600, camera, name = "film-compare")
 tracer.maxBounces = 3
 tracer.showEnvironment = false
 tracer.background = Vector4f(0f, 0f, 0f, 1f)

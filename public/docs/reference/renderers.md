@@ -1861,6 +1861,8 @@ the old picture.
 
 `src/jvmMain/kotlin/afield/graphics/scene/fabricated/PathTraceScreen.kt` — [read the source](source/jvmMain/afield/graphics/scene/fabricated/PathTraceScreen/)
 
+**Used in:** [Progressive path tracing](../path_tracing.md)
+
 ### Top-level functions { #pathtracescreen-kt-functions }
 
 | Declaration | Summary |
