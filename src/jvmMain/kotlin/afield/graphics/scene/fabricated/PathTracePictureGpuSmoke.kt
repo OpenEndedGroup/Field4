@@ -30,12 +30,18 @@ import kotlinx.coroutines.delay
  *
  * Error at equal samples is then reported for several pictures. How much the leaves help is a
  * property of the picture: a flat one gains nothing. The footage is a frame of the hand-tinted
- * *Annabelle Serpentine Dance* that ships with fieldcv, and two synthetic pictures bracket it.
+ * *Annabelle Serpentine Dance* that ships with fieldcv and the title card of *Ballet mécanique*, and
+ * two synthetic pictures bracket them.
  */
 object PathTracePictureGpuSmoke {
     private const val FILM = "python/fieldcv/samples/annabelle_serpentine_dance.mp4"
 
-    private fun frame(at: Double) = videoFrames(loaderFile(FILM).path, width = 480, start = at, duration = 0.2).first()
+    private const val TITLES = "python/fieldcv/samples/ballet_mecanique_swing.mp4"
+
+    private fun frame(at: Double, film: String = FILM) = videoFrames(loaderFile(film).path, width = 480, start = at, duration = 0.2).first()
+
+    /** The opening title of *Ballet mécanique*: thin white handwriting on black. */
+    private fun title() = frame(1.0, TITLES)
 
     /** Nine tenths of a percent of the picture lit. */
     private fun spot() = Img(480, 360, 1, FloatArray(480 * 360) { if (it % 480 in 340..379 && it / 480 in 60..99) 1f else 0f })
@@ -134,7 +140,7 @@ object PathTracePictureGpuSmoke {
 
     /** Variance left in the picture by each way of cutting it, without a GPU: the paper's rule beside this one's. */
     fun rules() {
-        for ((name, picture) in listOf("dance 2 s" to frame(2.0), "dance 6 s" to frame(6.0), "dance 12 s" to frame(12.0), "spot" to spot())) {
+        for ((name, picture) in listOf("dance 2 s" to frame(2.0), "dance 6 s" to frame(6.0), "dance 12 s" to frame(12.0), "title card" to title(), "spot" to spot())) {
             val rgba = room(picture).second.picture.texture.pixels
             fun variance(budget: Int, rule: EmissionLeaves.Rule) =
                 EmissionLeaves.build(480, 360, rgba, budget = budget, rule = rule).relativeVariance
@@ -211,7 +217,8 @@ object PathTracePictureGpuSmoke {
             agreement(renderer, backend, "dance", room(frame(6.0)).first)
             agreement(renderer, backend, "mirrored panels", mirrored(frame(2.0)))
             live(renderer, backend)
-            val ratios = listOf("dance 2 s" to frame(2.0), "dance 6 s" to frame(6.0), "dance 12 s" to frame(12.0), "spot" to spot(), "flat" to flat())
+            val ratios = listOf("dance 2 s" to frame(2.0), "dance 6 s" to frame(6.0), "dance 12 s" to frame(12.0), "title card" to title(),
+                "spot" to spot(), "flat" to flat())
                 .associate { (name, picture) -> room(picture, if (name == "spot") 100f else 10f).let { (scene, screen) -> name to error(renderer, backend, name, scene, screen.leaves) } }
             check(ratios.getValue("spot") > 3.0) { "A small bright region should gain a lot: $ratios" }
             check(ratios.getValue("dance 6 s") > 1.0 && ratios.getValue("flat") > 0.9) { "$ratios" }

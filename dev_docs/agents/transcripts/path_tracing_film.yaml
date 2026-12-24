@@ -1,0 +1,156 @@
+name: path_tracing_film
+description: |
+  **A dark room lit by nothing but a film.** Five rabbits watch the hand-tinted Annabelle Serpentine
+  Dance, and the colour of the room follows her dress. The path tracer cuts each picture into a few
+  thousand pieces and aims its light samples at the bright ones.
+docs:
+  - page: path_tracing.md#light-a-scene-with-a-film
+    why: "Explains the screen, the pieces drawn over it, and how the light keeps up with the picture."
+operations:
+  - create:
+      box: film_renderer
+      name: renderer
+      frame: { x: 40.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+
+          Options.enableHDR = false
+          once.renderer {
+              window = Window("Field · a room lit by a film", false, Rect(0.0, 0.0, 960.0, 600.0))
+              Renderer(window)
+          }
+          start(renderer::run)
+  - create:
+      box: film_room
+      name: a dark room with a screen in it
+      frame: { x: 240.0, y: 170.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.geometry.mesh.decimate
+          import afield.graphics.scene.meshFromAnyFile
+          import afield.graphics.scene.fabricated.*
+          import afield.graphics.vulkan.util.Camera
+          import afield.math.linalg.Matrix4f
+
+          prop<PathTracingRenderer>(tracer)
+          prop<PathTraceScreen>(screen)
+
+          val scene = PathTraceScene()
+
+          // Colours are linear RGB; plastic ends with roughness.
+          val ground = scene.material(PathTraceMaterial.plastic(0.10f, 0.10f, 0.11f, 0.18f))
+          val plaster = scene.material(PathTraceMaterial.diffuse(0.75f, 0.73f, 0.70f))
+          val porcelain = scene.material(PathTraceMaterial.plastic(0.82f, 0.80f, 0.78f, 0.35f))
+          val gold = scene.material(PathTraceMaterial.metal(0.95f, 0.70f, 0.32f, 0.30f))
+
+          // The room: floor, back wall, left wall. The open sides are black.
+          scene.quad(Vector3f(-4.2f, 0f, -3f), Vector3f(-4.2f, 0f, 7f), Vector3f(8f, 0f, 7f), Vector3f(8f, 0f, -3f), ground)
+          scene.quad(Vector3f(-4.2f, 0f, -3f), Vector3f(8f, 0f, -3f), Vector3f(8f, 6f, -3f), Vector3f(-4.2f, 6f, -3f), plaster)
+          scene.quad(Vector3f(-4.2f, 0f, 7f), Vector3f(-4.2f, 0f, -3f), Vector3f(-4.2f, 6f, -3f), Vector3f(-4.2f, 6f, 7f), plaster)
+
+          // The screen is the only light. Every picture shown on it has to be 400 by 252.
+          screen = scene.screen(
+              bottomLeft = Vector3f(-3.2f, 0.6f, -2.9f),
+              bottomRight = Vector3f(3.2f, 0.6f, -2.9f),
+              topRight = Vector3f(3.2f, 4.632f, -2.9f),
+              topLeft = Vector3f(-3.2f, 4.632f, -2.9f),
+              width = 400,
+              height = 252,
+              brightness = 6f,
+          )
+
+          // The audience: one laser scan, cut down to a few thousand triangles, in two rows facing the screen.
+          val rabbit = meshFromAnyFile("public/docs/assets/spectral_geometry/bun_zipper.ply").decimate(4000)
+          fun sit(x: Float, z: Float, size: Float, turn: Float, material: Int) {
+              val place = Matrix4f().translate(x, -0.033f * size, z).rotateY(turn - PI.toFloat() / 2).scale(size)
+              scene.importTriMesh(rabbit, material, place)
+          }
+          sit(-2.3f, -0.6f, 7.5f, 0.10f, porcelain)
+          sit(-0.4f, -0.9f, 8.5f, -0.05f, porcelain)
+          sit(1.7f, -0.5f, 7.5f, -0.20f, gold)
+          sit(-1.3f, 1.3f, 9.0f, 0.12f, porcelain)
+          sit(1.0f, 1.4f, 7.5f, -0.10f, porcelain)
+
+          val camera = Camera(renderer).also {
+              it.at.set(4.9f, 1.7f, 3.6f)
+              it.target.set(-0.9f, 1.55f, -1.4f)
+              it.p.fov = 0.95
+          }
+          tracer = PathTracingRenderer(renderer, scene, PathTraceEnvironment.constant(0f), 800, 500, camera, name = "film-room")
+          tracer.maxBounces = 3
+          tracer.samplesPerFrame = 2
+
+          // Blend the light over this many samples when the picture changes. Zero shows each picture's light alone.
+          tracer.lightHistory = 16
+
+          // Radiance of the lines drawn around the pieces of the picture; zero hides them.
+          tracer.leafOverlay = 0.6f
+
+          tracer.exposure = 1.4f
+          tracer.showEnvironment = false
+          tracer.background = Vector4f(0f, 0f, 0f, 1f)
+          tracer.install()
+          tracer.blitToScreen()
+          println("${tracer.triangleCount} triangles, one light")
+  - create:
+      box: film_projector
+      name: run the film
+      frame: { x: 440.0, y: 300.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.media.video.videoFrames
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.withContext
+
+          // Annabelle Whitford's serpentine dance, filmed for Edison in 1895 and tinted by hand.
+          val film = "python/fieldcv/samples/annabelle_serpentine_dance.mp4"
+          val picturesPerSecond = 10.0
+          val projector = screen
+
+          start {
+              // Decoding and cutting up the picture happen on a worker; the tracer takes the newest one each frame.
+              withContext(Dispatchers.Default) {
+                  while (true) {
+                      for (picture in videoFrames(film, width = 480, fps = picturesPerSecond)) {
+                          // Keep the dancer and the dark behind her, not the bright stage under her feet.
+                          projector.show(picture.crop(40, 12, 400, 252))
+                          delay((1000 / picturesPerSecond).toLong())
+                      }
+                  }
+              }
+          }
+  - create:
+      box: film_leaves
+      name: where the light samples go
+      frame: { x: 780.0, y: 300.0, w: 340.0, h: 100.0 }
+      properties:
+        code: |
+          // The picture showing at this moment, with an edge drawn wherever two pixels belong to different pieces.
+          val picture = screen.picture
+          val leaves = picture.leaves
+          val scale = 3
+          val large = picture.image.resize(400 * scale, 252 * scale)
+          fun leafAt(x: Int, y: Int) = leaves.leafAt((x + 0.5f) / large.width, (y + 0.5f) / large.height)
+          val cut = large.mapIndexed { x, y, _, value ->
+              val here = leafAt(x, y)
+              val edge = here != leafAt(minOf(x + 1, large.width - 1), y) || here != leafAt(x, minOf(y + 1, large.height - 1))
+              if (edge) 0.45f + 0.55f * value else value
+          }
+          display("leaves", cut)
+          println("${leaves.count} pieces")
+  - connect: { parent: film_renderer, child: film_room }
+  - connect: { parent: film_room, child: film_projector }
+  - connect: { parent: film_room, child: film_leaves }
+  - launch: { box: film_renderer, property: code, strand: renderer }
+  - await: { wait: pending }
+  - wait: { frames: 3 }
+  - launch: { box: film_room, property: code }
+  - await: { wait: pending }
+  - launch: { box: film_projector, property: code }
+  - wait: { frames: 30 }
+  - launch: { box: film_leaves, property: code }
+  - await: { wait: 20.0 }

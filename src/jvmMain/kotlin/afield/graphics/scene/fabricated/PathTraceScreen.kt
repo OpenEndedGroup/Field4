@@ -28,14 +28,19 @@ class PathTraceScreen internal constructor(
     /** Leaves the picture is cut into at most. */
     val leafBudget: Int,
 ) {
-    internal class Picture(val texture: PathTraceTexture, val version: Int)
+    /** One picture as it was shown, with the pieces it was cut into. */
+    class Picture internal constructor(val image: Img, internal val texture: PathTraceTexture, internal val version: Int) {
+        /** The quadtree cut from [image], which light samples are drawn from. */
+        val leaves: EmissionLeaves get() = texture.leaves
+    }
 
+    /** What is showing now. Black until the first [show]. */
     @Volatile
-    internal var picture = Picture(texture(FloatArray(width * height * 4)), 0)
+    var picture = Picture(Img(width, height, 1, FloatArray(width * height)), texture(FloatArray(width * height * 4)), 0)
         private set
 
-    /** The quadtree cut from the picture showing now. */
-    val leaves: EmissionLeaves get() = picture.texture.leaves
+    /** The pieces of the picture showing now. */
+    val leaves: EmissionLeaves get() = picture.leaves
 
     /** Milliseconds the last [show] took, from pixels to finished sampling table. */
     @Volatile
@@ -72,7 +77,7 @@ class PathTraceScreen internal constructor(
         if (rgba.contentEquals(picture.texture.pixels)) return
         val next = texture(rgba)
         next.leaves
-        synchronized(this) { picture = Picture(next, picture.version + 1) }
+        synchronized(this) { picture = Picture(image, next, picture.version + 1) }
         prepareMillis = (System.nanoTime() - start) / 1e6
     }
 
