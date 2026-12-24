@@ -302,7 +302,7 @@ window of its own and borrows its parent's.
 Two calls turn an expression into GLSL:
 
 ```diffstatic {data-lang=kotlin}
-val emitted = scene.toGlsl() // GlslSolid(sdSolid, 174 statements, stepScale 0.4, 2 notes)
+val emitted = scene.toGlsl() // GlslSolid(sdSolid, 174 statements, stepScale 0.756, 2 note(s))
 println(scene.toRaymarchFragment()) // sphere tracing, a normal, two lights, ready to paste
 ```
 
@@ -349,10 +349,51 @@ The emitted code is straight-line, single-assignment and entirely scalar — no 
 swizzles, no loops. GPU drivers re-vectorise it anyway, and code that plain is easy to parse back,
 which is how the emitter is tested.
 
-Read `GlslSolid.stepScale` before you trace with it. Sphere tracing is only safe where the field is a
-lower bound on the true distance, and several nodes break that: `Intersect` and `Difference` are
-pointwise maxima, and a twisted `Extrude` shears space. The emitter reports `1.0`, `0.7` or `0.4` with
-the offending node named; multiply your march step by it.
+### How far a ray may step {#how-far-a-ray-may-step}
+
+Sphere tracing moves a ray forward by the field's value, over and over, until the value is near zero. That
+is safe as long as the value is never more than the distance to the surface. The field does not have to be an
+exact distance for that. It only has to climb no faster than 1, because a field that reads
+0.5 then cannot reach zero in less than 0.5.
+
+Every primitive has a slope of at most 1, and booleans keep it: `min` and `max` take their slope from
+whichever child they pick. Outside the rim of a cut the field reads less than the distance, so a ray
+takes an extra step or two there and passes nothing. Smooth blends, `rounded`, `shelled`, folds and
+scales keep it too. Three things do not:
+
+- A twisted or tapered `Extrude` is steeper than 1 by an amount that depends on the twist per unit of height
+  and on how far the profile reaches from the axis.
+- A `Gyroid` has a slope of up to √3 times its `scale`.
+- A `Repeat` jumps at its cell walls unless its child is symmetric about the middle of the cell. Then
+  the copy next door can be nearer than the field says.
+
+`slope()` reads a bound off the expression and says which nodes are to blame, and `toGlsl()` carries it.
+Multiply the field by `stepScale` when you march it in a shader of your own:
+
+```diffstatic {data-lang=kotlin}
+val post = Profile.rect(2.0, 0.6).extruded(2.0, twistDegrees = 90.0)
+println(post.slope().bound) // 1.272
+println(post.toGlsl().stepScale) // 0.786, which is 1 / 1.272
+println(post.slope().reasons) // Extrude(twistDegrees=90.0, scaleTop=1.0): slope at most 1.27, ...
+```
+
+One number has to suit the steepest part of the whole solid, so a small twisted part would slow every
+ray. `toGlslStep()` emits a second function that uses each part's own slope instead, and
+`toStepField()` is the same function on the CPU. `toRaymarchFragment()` marches by it already. If you use it yourself, let
+the field decide what is a hit and the step function decide how far to move, since the step can be
+small beside a repeat's cell wall as well as at the surface.
+
+A ray also gives up after `maxSteps`, 128 unless you say otherwise. A hard twist or a fine gyroid needs short steps, so a
+few rays that graze it can run out before they arrive. If you see pinholes along its edges, raise `maxSteps`.
+
+Here is a drilled plate with a ribbon twisted one and a half turns, one ray per pixel, coloured by the number of steps
+from purple (few) to yellow (80 or more). A ray takes 9.4 steps on average. The menu switches to one scale for the
+whole solid (25.4 steps), to 0.4 of the field (19.7) and to the whole field (7.3), which is too far: white marks the
+6,622 rays that go straight through the ribbon.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/march_steps.png" wait="8.0" capture="box" open-outputs="true" padding="20" embed=true hidden=true name="solidsl-gallery-march-steps" macro-file="../../dev_docs/agents/transcripts/solidsl_gallery.yaml" capture-box="step_counts" alt="A map of steps per ray for a plate with a round hole and a tall ribbon twisted one and a half turns. Most of it is dark purple. The ribbon and the rim of the plate have a blue-green glow, and the ribbon's left edges are thin yellow lines. Above it are a menu for the step rule and a slider for the twist"}
+// dev_docs/agents/transcripts/solidsl_gallery.yaml, box "how far a ray may step"
+```
 
 ## A rough surface {#a-rough-surface}
 
@@ -463,12 +504,12 @@ that a bump throws on its neighbour. Sharing the surface between pixels as well 
 [ReCache-GPIS](https://arxiv.org/abs/2612.25430) (Jose Aguerre, 2026), and it leaves every
 pixel's average unbiased.
 
-The march cannot step over a surface. The noise is sampled on a grid and interpolated, so over each block of
+No step goes past a surface. The noise is sampled on a grid and interpolated, so over each block of
 8 × 8 × 8 cells its range and its steepest slope are known exactly, and every step is short enough for both.
-The other half of that promise is the solid's own slope, which `lipschitz()` reads off the expression. It
-returns `null` for a twisted or tapered `Extrude` and for `Repeat`. Those still draw, with the step
-scale from [the previous section](#the-same-source-as-a-shader) in its place, but a thin feature
-can be missed.
+The other half of that promise is the solid's own slope, from
+[`slope()`](#how-far-a-ray-may-step). It has no proof for a `Repeat` of something that is not symmetric about its
+cell, or for a twisted profile that was scaled by different amounts in x and y. `RoughSolid.isBounded` is
+false for those. They still draw, with a cautious guess in its place, but a thin feature can be missed.
 
 Some things are approximate, or left out:
 
@@ -648,12 +689,12 @@ as `toField3()` (worst difference 0.0), and shaderc compiles every level.
 
 The distance stays a lower bound. A fold is a 1-Lipschitz map: it never moves two points further
 apart. So a child field that never over-estimates gives a folded field that never does either. A
-repeat is safe while the child stays inside its cell, and `fieldNotes()` reports a child that reaches
-past it. This was measured directly too. From about 3,400 points outside Menger level 3, and 4,000
+repeat is safe when its child is symmetric about the middle of the cell, as every cross in the sponge
+is. `fieldNotes()` reports a child that is not, or that reaches past its cell. This was measured directly too. From about 3,400 points outside Menger level 3, and 4,000
 outside Sierpinski level 4, 60 probes each were sent into the ball the field claims is empty. None
 found the inside (the naive field decides inside), and the field's slope never exceeded 1. These
 are bounds, not exact distances: the cuts are `Difference`s and the tetrahedron is an intersection
-of planes, so the emitter's step scale is 0.7.
+of planes. A bound is all a ray needs, so the emitter's step scale is 1.
 
 Raymarch both solids on the GPU through `toRaymarchFragment()`. Here is the Menger sponge
 at level 3:
@@ -810,7 +851,7 @@ Which nodes are *good* to fit is the inverse of which nodes lower exactly:
 
 The two nodes the exact kernel refuses outright are the two the gradient handles best, so if a shape
 is going to be fitted, write it with `smoothUnion` and `smoothDifference`. `gradientNotes()` says
-which of these apply to your own expression, beside `fieldNotes()` and `allRefusals()`.
+which of these apply to your own expression, beside `fieldNotes()`, `slope()` and `allRefusals()`.
 
 ### Where the gradient has a kink
 
@@ -1620,10 +1661,10 @@ what a torus is.
 
 <iframe
   style="width:100%;height:520px;border:1px solid #2a3038;border-radius:8px"
-  src="offline.html?file=assets/solidsl_gallery/metadata.edn"
+  src="offline.html?file=assets/agent_transcripts/solidsl_gallery/metadata.edn"
   loading="lazy"></iframe>
 
-The [`solidsl_gallery`](agent_transcripts.md#solidsl_gallery) starting point has five boxes. Open it and run them:
+The [`solidsl_gallery`](agent_transcripts.md#solidsl_gallery) starting point has six boxes. Open it and run them:
 
 **One shape, two evaluations** puts one part through both lowerings and shows the meshes side by side.
 Change `boreRadius` or drop `quality` to 24 and watch the agreement degrade to the faceting floor.
@@ -1649,7 +1690,10 @@ isolines and prints its size beside the naive union's; the slider moves it betwe
 [two 3D fractals](#folds-and-repeats-in-3d) with its isolines and prints their node counts and GLSL
 sizes; the slider moves both between levels 0 and 5.
 
-All five need nothing but Field; the second needs no Manifold at all. The first and third print a
+**How far a ray may step** counts the sphere tracer's steps and marks the rays that pass a surface, with a
+menu for the [step rule](#how-far-a-ray-may-step) and a slider for the twist.
+
+All six need nothing but Field; the second needs no Manifold at all. The first and third print a
 clear "install Manifold" message and fall back to the field lowering when it is absent.
 
 For fitting there is a second starting point, [`solidsl_inverse`](agent_transcripts.md#solidsl_inverse),

@@ -58,8 +58,9 @@ of 8³ cells:
 
 `L` is `SolidExpr.lipschitz()`. min, max and polynomial smooth min/max all have gradients that are
 convex combinations of their children's, so a tree of exact primitives has L = 1. A gyroid's
-squared gradient is at most 3·scale². Twist, taper and `Repeat` return null and the tracer falls back to
-`1 / stepScale`, which is a habit, not a proof.
+squared gradient is at most 3·scale². Twist, taper and a `Repeat` of something symmetric about its cell have proved
+bounds too since 2026-12-24 ([`SOLIDSL_MARCH.md`](SOLIDSL_MARCH.md)). What is left without one gets
+`SolidSlope.bound`, a labelled guess.
 
 The march steps by `max((mean + lo) / L, f / (L + G))`, cut at the tile's wall, where f is the whole
 field and G the tile's slope bound. It reports a hit at `f < h/100`.
