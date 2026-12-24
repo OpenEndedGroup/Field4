@@ -383,6 +383,9 @@ ray. `toGlslStep()` emits a second function that uses each part's own slope inst
 the field decide what is a hit and the step function decide how far to move, since the step can be
 small beside a repeat's cell wall as well as at the surface.
 
+A ray also gives up after `maxSteps`, 128 unless you say otherwise. A hard twist or a fine gyroid needs short steps, so a
+few rays that graze it can run out before they arrive. If you see pinholes along its edges, raise `maxSteps`.
+
 Here is a drilled plate with a ribbon twisted one and a half turns, one ray per pixel, coloured by the number of steps
 from purple (few) to yellow (80 or more). The menu switches to a single scale, to 0.4 of the field and to the whole
 field. White marks the rays that then go past the ribbon:
@@ -500,7 +503,7 @@ that a bump throws on its neighbour. Sharing the surface between pixels as well 
 [ReCache-GPIS](https://arxiv.org/abs/2612.25430) (Jose Aguerre, 2026), and it leaves every
 pixel's average unbiased.
 
-The march cannot step over a surface. The noise is sampled on a grid and interpolated, so over each block of
+No step goes past a surface. The noise is sampled on a grid and interpolated, so over each block of
 8 × 8 × 8 cells its range and its steepest slope are known exactly, and every step is short enough for both.
 The other half of that promise is the solid's own slope, from
 [`slope()`](#how-far-a-ray-may-step). It has no proof for a `Repeat` of something that is not symmetric about its
