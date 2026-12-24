@@ -442,7 +442,7 @@ println(scene.toRaymarchFragment())
 <!-- field-box id="step_counts" index="5" -->
 
 ```edn [field-box id="step_counts" role="properties"]
-{"id" "step_counts" "index" 5 "name" "Solid notation — how far a ray may step" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Solid notation — how far a ray may step" "_tombstone" false "frame" #afield/rect [3860.0 80.0 380.0 50.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "step_counts_code_.kt" "lines" 63 "characters" 2676 "sha256" "31ec8759d6ac7a7997944e8cbf886b6f928a0a91f1a90178aa5df364e4c1f275"}]}
+{"id" "step_counts" "index" 5 "name" "Solid notation — how far a ray may step" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Solid notation — how far a ray may step" "_tombstone" false "frame" #afield/rect [3860.0 80.0 380.0 50.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "step_counts_code_.kt" "lines" 67 "characters" 2828 "sha256" "c127092215d27952941f55f2dae305fda18072f13a469a67b84dd32ebed1410f"}]}
 ```
 
 ```kotlin [field-property box="step_counts" name="code" path="step_counts_code_.kt"]
@@ -468,8 +468,10 @@ fun part(twist: Double): SolidExpr {
 val rules = ["each part's own slope", "one scale, from the steepest part", "0.4 of the field", "the whole field"]
 var twist = 540.0
 var rule = 0
+var ready = false
 
 fun show() {
+    if (!ready) return
     val solid = part(twist)
     val field = solid.toField3()
     fun scaled(by: Double) = Field3 { x, y, z -> field.at(x, y, z) * by }
@@ -498,7 +500,7 @@ fun show() {
     )
 }
 
-show()
+// when the box is run again each control hands back the value it was left at, so draw after them
 controlGroup("March") {
     menu("step", rules) { index, _ ->
         rule = index
@@ -509,5 +511,7 @@ controlGroup("March") {
         show()
     }
 }
+ready = true
+show()
 ```
 

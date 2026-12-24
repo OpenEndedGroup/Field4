@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-24T12:04:44.286Z",
+  "capturedAt": "2026-12-24T12:54:07.926Z",
   "documentName": "solidsl_gallery",
   "outputs": [
     {
@@ -89,16 +89,6 @@
     },
     {
       "uid": "step_counts",
-      "channel": "steps",
-      "open": true,
-      "warnings": [],
-      "kinds": [],
-      "width": 492,
-      "height": 368,
-      "path": "outputs/7.html"
-    },
-    {
-      "uid": "step_counts",
       "channel": "March",
       "open": true,
       "warnings": [],
@@ -107,6 +97,16 @@
       ],
       "width": 536,
       "height": 97,
+      "path": "outputs/7.html"
+    },
+    {
+      "uid": "step_counts",
+      "channel": "steps",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 492,
+      "height": 368,
       "path": "outputs/8.html"
     }
   ]
