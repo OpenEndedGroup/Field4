@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-261 source file(s), 843 public symbol(s), 382 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+262 source file(s), 845 public symbol(s), 383 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -1976,6 +1976,20 @@ The three lifetimes behind the live-frame crash in `dev_docs/renderer_teardown_o
 | Declaration | Summary |
 | --- | --- |
 | <a id="liveprofilingswitchsmoke-kt--liveprofilingswitchsmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/LiveProfilingSwitchSmoke/#L31) |  |
+
+## MojoVulkanShareSmoke.kt { #mojovulkansharesmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/MojoVulkanShareSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/MojoVulkanShareSmoke/)
+
+### MojoVulkanShareSmoke { #mojovulkansharesmoke-kt-mojovulkansharesmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">MojoVulkanShareSmoke</span></code>](source/jvmMain/afield/examples/four/MojoVulkanShareSmoke/#L40)
+
+A [`MojoBuffer`](languages.md#mojohost-kt-mojobuffer) handed straight to a compute shader, which needs no Mojo installed. Every frame the CPU fills the buffer with that frame's number while the frame before may still be running; the shader reads all of it several times over and counts, in a second shared buffer, every value that is not the number it was sent with. It does so again after a resize, and with the copy a device that cannot import memory gets.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mojovulkansharesmoke-kt--mojovulkansharesmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/MojoVulkanShareSmoke/#L64) |  |
 
 ## NanoOutputBoundsSmokeTest.kt { #nanooutputboundssmoketest-kt }
 

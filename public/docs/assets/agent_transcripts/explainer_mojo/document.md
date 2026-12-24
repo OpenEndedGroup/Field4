@@ -427,7 +427,7 @@ start(renderer::run)
 <!-- field-box id="em_cloud" index="10" -->
 
 ```edn [field-box id="em_cloud" role="properties"]
-{"id" "em_cloud" "index" 10 "name" "cloud" "parents" ["root" "em_window"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "em_window"} "name" "cloud" "_tombstone" false "frame" #afield/rect [1100.0 1000.0 150.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "em_cloud_code_.kt" "lines" 31 "characters" 624 "sha256" "ffa7f12f7dc0899ab4cb8c904ade9dc4ff89de4206834e0b56a7d8e7394acafa"} {"name" "vertex" "language" "glsl" "path" "em_cloud_vertex_.glsl" "lines" 24 "characters" 635 "sha256" "0835a60e6aa7dbb305f1214a169e720fec1a08707aa53de89518154e1558ad41"} {"name" "fragment" "language" "glsl" "path" "em_cloud_fragment_.glsl" "lines" 7 "characters" 134 "sha256" "32660032d38f593abcba1464927507fa2ec731d2fc6e788f8235bc2c75ca8bbb"}]}
+{"id" "em_cloud" "index" 10 "name" "cloud" "parents" ["root" "em_window"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "em_window"} "name" "cloud" "_tombstone" false "frame" #afield/rect [1100.0 1000.0 150.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "em_cloud_code_.kt" "lines" 23 "characters" 480 "sha256" "40102941e3022b0a2a80ccd190f2eda27be65e1dd3853bb6bca6c4676c7a1b59"} {"name" "vertex" "language" "glsl" "path" "em_cloud_vertex_.glsl" "lines" 24 "characters" 635 "sha256" "0835a60e6aa7dbb305f1214a169e720fec1a08707aa53de89518154e1558ad41"} {"name" "fragment" "language" "glsl" "path" "em_cloud_fragment_.glsl" "lines" 7 "characters" 134 "sha256" "32660032d38f593abcba1464927507fa2ec731d2fc6e788f8235bc2c75ca8bbb"}]}
 ```
 
 ```kotlin [field-property box="em_cloud" name="code" path="em_cloud_code_.kt"]
@@ -447,21 +447,13 @@ val m = Mesh()
 module += m named "cloud"
 renderer += module
 
-val positions = defaultBuffer {
-    perFrame = true
-    size = count.vec4s
-}.buffer
-
 var turn = 0.0
-m.positions = { positions }
+m.positions = { cloud }
 m.turn = { turn }
 m.aspect = { window.width / window.height.toDouble() }
 m.resize(count)
 
-loop {
-    turn += 0.004
-    positions.write { put(cloud.asFloatBuffer()) }
-}
+loop { turn += 0.004 }
 ```
 
 ```glsl [field-property box="em_cloud" name="vertex" path="em_cloud_vertex_.glsl"]
