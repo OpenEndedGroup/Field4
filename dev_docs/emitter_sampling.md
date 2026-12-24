@@ -169,6 +169,118 @@ The "lit pixel" population is luminance between 0.004 and 6 with alpha 1: it exc
 the black background, which carries no signal, and the directly visible lamps, which
 are exact in both configurations and would dilute the comparison.
 
+## Glowing pictures: sampling by what they show
+
+`textureEmitterSampling` (2026-12-24) replaces the per-triangle entry for a glowing picture on a panel
+with a quadtree cut from the picture. The method is LeafAlias (Aguerre,
+<https://arxiv.org/abs/2612.25379>). Code: `EmissionLeaves.kt` (quadtree and tables, CPU),
+`PathTraceScene.Packed` (panels), `PathTraceScreen.kt` (live pictures), `trace.comp` (`samplePanel`,
+`panelDensity`, `emitterPdf`). Checks: `EmissionLeavesTest`, `PathTracePictureGpuSmoke`.
+
+**Panels.** Triangles of one material whose emission UVs map one-to-one onto the picture, after folding
+whole-tile offsets and mirrors, become one entry in the emitter table. A sample picks the panel, then
+a leaf, then a uniform point in the leaf, then the triangle that shows it. The pdf of a BSDF hit walks
+back: hit UV, map cell, leaf, leaf density, picture area per world area, `dist² / cos`. A material stays with
+the triangle sampler when its UVs overlap or repeat, when a group has more than 64 triangles, when a
+panel covers less than half its picture, or when it has more than 256 candidate triangles.
+
+**Three departures from the paper.**
+
+1. *No density floor.* The image is filtered by the `[1,6,1]/8` footprint of bilinear interpolation before
+   it is measured, so a leaf has zero probability only where the interpolated picture is black, to
+   within single-precision rounding. A point the tables round to zero has pdf 0 in both arms and is found by BSDF
+   sampling at full weight, so it costs noise and not bias.
+2. *Root-mean-square weights.* The point inside a leaf is uniform, and the leaf weight that minimises
+   variance is then the RMS of luminance, not the mean.
+3. *An ordered table by default.* See below.
+
+Relative variance left in the picture by one sample (`E[L²/p] / E[L]² - 1`, no geometry, exact on the
+CPU), at each leaf budget, with the paper's weights and then RMS weights:
+
+| Picture, 480 × 360 | Uniform | 64 | 250 | 1,000 | 4,000 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dance, 2 s | 1.810 | 0.749 / 0.454 | 0.309 / 0.217 | 0.127 / 0.069 | 0.031 / 0.018 |
+| Dance, 6 s | 1.912 | 0.826 / 0.518 | 0.388 / 0.254 | 0.147 / 0.087 | 0.036 / 0.022 |
+| Dance, 12 s | 1.927 | 0.660 / 0.414 | 0.310 / 0.196 | 0.135 / 0.068 | 0.026 / 0.017 |
+| Title card | 7.550 | 5.979 / 4.950 | 4.322 / 2.928 | 2.718 / 1.477 | 1.044 / 0.539 |
+| Small spot | 105.2 | 0.351 / 0.306 | 0.077 / 0.037 | 0.059 / 0.037 | 0.059 / 0.037 |
+
+### Why the ordered table is the default and the alias table is not
+
+The alias table picks a leaf in constant time, but it scatters neighbouring random numbers over the
+picture. The tracer's selection variate is a Sobol dimension, and the scatter throws away its even
+spacing. The ordered table keeps leaves in Z-order and binary-searches a cumulative sum, so evenly spaced
+variates stay evenly spaced over the picture. RMSE at equal samples, against 32,768 samples, over the lit
+pixels of 96 × 72, three bounces, M1 Max, compute BVH:
+
+| Picture | Lit pixels | Samples | By triangle | Alias | Ordered | Triangle / ordered |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dance, 2 s | 4,244 | 4 | 0.10815 | 0.05944 | 0.05696 | 1.90 |
+| | | 64 | 0.01728 | 0.01198 | 0.00939 | 1.84 |
+| Dance, 6 s | 4,332 | 4 | 0.09553 | 0.04796 | 0.04551 | 2.10 |
+| | | 64 | 0.01597 | 0.01054 | 0.00852 | 1.88 |
+| Dance, 12 s | 4,213 | 4 | 0.09855 | 0.05292 | 0.05070 | 1.94 |
+| | | 64 | 0.01620 | 0.01022 | 0.00896 | 1.81 |
+| Title card | 3,562 | 4 | 0.02841 | 0.01200 | 0.01137 | 2.50 |
+| | | 64 | 0.00633 | 0.00300 | 0.00273 | 2.32 |
+| Small spot | 3,493 | 4 | 0.21338 | 0.00795 | 0.00840 | 25.4 |
+| | | 64 | 0.04113 | 0.00276 | 0.00289 | 14.2 |
+| Flat | 3,815 | 4 | 0.22225 | 0.20961 | 0.20961 | 1.06 |
+| | | 64 | 0.03650 | 0.03729 | 0.03729 | 0.98 |
+
+At 64 samples ordered is 9% to 22% below alias on the film frames and the title card, and 5% above it on the
+spot. The search costs nothing that can be measured: 17.10 ms a sample
+against 17.05 for alias, inside the spread of either (table below). `leafTable = EmissionLeaves.Table.ALIAS` still selects the paper's.
+
+**Do not turn the ratio into samples by squaring it.** With Sobol points the triangle sampler's error on the 6 s
+frame falls 6.0-fold from 4 to 64 samples, faster than the 4-fold of independent samples, so an error ratio of
+1.88 is worth about 2.7 times the samples and not 3.5.
+
+Fewer leaves give less: the 6 s frame at 64 samples is 0.01221 with 64 leaves, 0.00952 with 1,000 and 0.00852
+with 4,000. The residual variance falls 24-fold over that range and the error by a third, because what is left is
+visibility, the cosine and the BSDF, which no table over the picture knows about.
+
+**A flat picture is a trap.** With a full budget of leaves a flat picture was 16% *worse* than the triangle sampler:
+4,000 equal leaves gain nothing and spend the evenness of the sample. The cut now stops once the
+residual relative variance is under 1% (`ENOUGH`), which leaves a flat picture as one leaf. It is
+then within 2% of the triangle sampler at 64 samples, still on the wrong side of it.
+
+### What it costs
+
+M1 Max, compute BVH, 640 × 360, three bounces, the 6 s frame, median and range of five interleaved runs of 1,600
+samples, with other jobs on the machine:
+
+| Light samples | ms per sample | Range |
+| --- | ---: | ---: |
+| None (BSDF only) | 9.31 | 9.17 to 9.54 |
+| By triangle | 16.62 | 16.37 to 16.88 |
+| By leaf, alias table | 17.05 | 16.65 to 17.20 |
+| By leaf, ordered table | 17.10 | 16.79 to 17.46 |
+
+Almost all of the cost is the shadow ray, which the triangle sampler also pays. On the CPU, `show` takes a median 5.8 ms for a
+480 × 360 film picture over 90 frames, 20.8 ms at worst after 30 warm-up frames. That fits inside a 24-a-second film on a worker
+thread, so there is no compute pass for it.
+
+### It converges to the same image
+
+Relative luminance difference on the same scenes, whole image and worst tile. Leaves, alias and triangles
+use equal `maxBounces`; BSDF sampling alone runs one bounce deeper (trap 2).
+
+| Scene | Lit pixels | Compared with | Samples | Whole image | Worst tile |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Dance | 4,334 | triangles | 16,384 | 0.00011 | 0.00695 |
+| Dance | 4,334 | alias against triangles | 16,384 | 0.00017 | 0.00838 |
+| Dance | 4,334 | BSDF sampling alone | 2,048 | 0.00163 | 0.05624 |
+| Dance | 4,334 | BSDF sampling alone | 32,768 | 0.00010 | 0.01381 |
+| Mirrored panels | 3,660 | triangles | 16,384 | 0.00001 | 0.00127 |
+| Mirrored panels | 3,660 | alias against triangles | 16,384 | 0.00003 | 0.00102 |
+| Mirrored panels | 3,660 | BSDF sampling alone | 2,048 | 0.00008 | 0.01467 |
+| Mirrored panels | 3,660 | BSDF sampling alone | 32,768 | 0.00008 | 0.00317 |
+
+"Mirrored panels" has one panel with negative UVs under mirrored repeat and one hung upside down, which is
+where a wrong UV Jacobian or a wrong leaf lookup would show. Playing seven pictures into a running tracer and then converging ends within 0.00001 (worst tile 0.00091, 4,212 pixels)
+from a tracer built with the last picture.
+
 ## Two harness facts
 
 **Equal sample budgets have to be made, not assumed.** `awaitSamples` polls, and the

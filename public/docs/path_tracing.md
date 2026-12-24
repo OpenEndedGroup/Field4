@@ -1690,13 +1690,25 @@ frames {
 }
 ```
 
-@@TABLE@@
+How much it helps depends on the picture. This is the error left at 64 samples per pixel, in one small room lit by
+each picture in turn:
 
-@@COST@@
+| Picture | Aimed at triangles | Aimed at the picture | Error divided by |
+| --- | ---: | ---: | ---: |
+| Serpentine dance, one frame | 0.0160 | 0.0085 | 1.9 |
+| Handwritten title card | 0.0063 | 0.0027 | 2.3 |
+| One small bright spot | 0.0411 | 0.0029 | 14 |
+| Even white | 0.0365 | 0.0373 | 1.0 |
 
-Some pictures cannot be cut up this way: one that repeats across the surface or is mapped so that two places
-show the same part of it, one on a mesh of more than 64 triangles, and one whose triangles cover less than
-half of it. Those lamps are sampled by triangle, as before, and the image converges to the same result.
+An evenly lit picture gains nothing. A film frame gets roughly half the error, which would otherwise take between
+two and three times the samples.
+
+On an Apple M1 Max at 640 × 360 and three bounces, a sample takes 17.1 ms aimed at the picture and 16.6 ms aimed
+at triangles. Cutting up a 480 × 360 picture takes about 6 ms, on the thread that calls `show`.
+
+Some panels cannot be cut up this way: a triangle that shows more than one copy of the picture, a panel
+built from more than 64 triangles, and one that shows less than half of its picture. Those are sampled by
+triangle, as before, and the image converges to the same result.
 
 ??? aside "How the clip and the numbers were made"
     The clip is `dev_docs/agents/transcripts/docs_capture/path_tracing_film_save.yaml`. It holds each
@@ -1704,7 +1716,9 @@ half of it. Those lamps are sampled by triangle, as before, and the image conver
     presented window, and plays the results back at the film's own speed, 12 pictures a second. The
     live picture under it is a single frame of the starting point as it runs.
 
-    @@ASIDE@@
+    The errors are RMSE against a 32,768-sample render, over the lit pixels of a 96 × 72 image (3,493
+    to 4,332 of them), three bounces, on an Apple M1 Max. The times are medians of
+    five runs, and of 90 film frames, on a machine with other work on it. `PathTracePictureGpuSmoke` prints them all.
 
     The film is *Annabelle Serpentine Dance*, by W. K. L. Dickson and William Heise for Edison, 1895, tinted by
     hand, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Serpentine_Dance_(1895)_-_yt.webm).
