@@ -20,7 +20,7 @@ operations:
 
           Options.enableHDR = false
           once.renderer {
-              window = Window("Field · a room lit by a film", false, Rect(0.0, 0.0, 960.0, 600.0))
+              window = Window("Field · a room lit by a film", false, Rect(0.0, 0.0, 640.0, 400.0))
               Renderer(window)
           }
           start(renderer::run)
