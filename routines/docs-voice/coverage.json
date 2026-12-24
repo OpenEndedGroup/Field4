@@ -10,5 +10,51 @@
     "public/docs/generated/**"
   ],
   "code": false,
-  "files": {}
+  "files": {
+    "public/docs/agent_transcripts.md": {
+      "blob": "ff566d049c411888cea20cdd1f96c5cafc1a6eff",
+      "reviewed": "2026-12-24",
+      "edited": true
+    },
+    "public/docs/chains.md": {
+      "blob": "7ec63835159a48010161b8252bf38034683dd2f0",
+      "reviewed": "2026-12-24",
+      "edited": false
+    },
+    "public/docs/changelog.md": {
+      "blob": "9d7edf90e8cd54596c2bd1aff379c375719941cd",
+      "reviewed": "2026-12-24",
+      "edited": false
+    },
+    "public/docs/drawing_and_notation.md": {
+      "blob": "293da7e9e79de2be23ccc92b79e0d4ffb247f8bb",
+      "reviewed": "2026-12-24",
+      "edited": false
+    },
+    "public/docs/mojo.md": {
+      "blob": "5e89c4874b2b0d70f69c7a5c3b02da55fb3ab9b1",
+      "reviewed": "2026-12-24",
+      "edited": true
+    },
+    "public/docs/pusht_planning.md": {
+      "blob": "279a138e4f044330366fcf8ca31707f4be98d2fb",
+      "reviewed": "2026-12-24",
+      "edited": false
+    },
+    "public/docs/solid_notation.md": {
+      "blob": "b84d1f848f0d44dcd48ab4e5e877f69acd487827",
+      "reviewed": "2026-12-24",
+      "edited": false
+    },
+    "public/docs/stipple_transport.md": {
+      "blob": "6de6db470e6d91a79490f486d8354cacb322d668",
+      "reviewed": "2026-12-24",
+      "edited": true
+    },
+    "public/docs/tetgen.md": {
+      "blob": "6975b5bc5ebc439e35a28600280fce4f2df1a90d",
+      "reviewed": "2026-12-24",
+      "edited": false
+    }
+  }
 }

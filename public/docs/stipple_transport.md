@@ -164,8 +164,7 @@ counts, so use `stipple(count)` for that.
 ### Dots inside a drawn shape
 
 `PlanePoints` also takes a closed `FLine` in place of the rectangle. Holes stay empty, by the line's
-own fill rule, and the outline acts as a wall. The points then have the even spacing of the
-rectangle up to every edge:
+own fill rule, and the outline acts as a wall. The points keep their even spacing all the way to each edge:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/stipple_transport/drawn_shape.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
 :::static

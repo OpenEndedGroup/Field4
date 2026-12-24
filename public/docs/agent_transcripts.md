@@ -998,10 +998,9 @@ sphere and the floor, and both ends of that sentence are asserted by
 **Ropes and cloth that catch things, hold things up and tear.** Three boxes on
 [`SimdVerletDyn4jBridge`](physics.md#ropes-and-cloth-that-push-back), each a `loop { }`. Crates and
 balls fall into a rope hammock, which sags to fit them. A plank hangs from two ropes while heavier and
-heavier crates are set down on it, with what the knots carry and the true weight in the caption, until a rope
-breaks. A sheet
-held at both sides bounces a light ball, then a heavy one goes through it; a slider sets how
-heavy.
+heavier crates are set down on it until a rope breaks. The caption shows what the knots carry and
+the true weight. A sheet held at both sides bounces a light ball, then a heavy one goes through it;
+a slider sets its weight.
 
 <video controls muted loop playsinline preload="metadata" src="assets/physics/rope_hammock.mp4" width="1534" height="1236" style="max-width:100%;height:auto;aspect-ratio:1534/1236" aria-label="An orange rope hung slack between two points. Coloured outlined crates and balls fall into it one after another, the rope kinking and swaying at each landing, until nine of them lie heaped in a hammock pulled down to fit them."></video>
 
