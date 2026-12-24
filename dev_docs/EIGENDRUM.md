@@ -33,8 +33,7 @@ Timings: square/disk ≈0.13–0.17 s, Kac pair (two drums) 0.55 s.
 
 ## Known gaps
 - Degenerate pairs come back as arbitrary mixtures (rotated pictures).
-- Live engine: sound is a rendered buffer shown as a WAV player, not a `FieldAudioEngine` voice;
-  `ResonatorBank` (analysis bank) was not reused — it is a tracking analyser, not a modal voice.
+- `ResonatorBank` (analysis bank) was not reused — it is a tracking analyser, not a modal voice.
 - Drawing-layer path (`notation.strokes`) ran only on its fallback in the demo; no real stroke
   was drawn during verification.
 

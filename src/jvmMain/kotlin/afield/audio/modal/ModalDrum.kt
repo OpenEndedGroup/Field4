@@ -11,6 +11,7 @@ package afield.audio.modal
 
 import afield.audio.synth.Signal
 import afield.audio.synth.SynthContext
+import java.util.PriorityQueue
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
@@ -19,6 +20,7 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToLong
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -59,10 +61,13 @@ class ModalDrum @JvmOverloads constructor(
         val pose = modes as? DrumPose
     }
 
-    private class Hit(val amplitudes: DoubleArray, val bank: Bank)
+    private class Hit(val amplitudes: DoubleArray, val bank: Bank, val frame: Long)
 
     private val pending = AtomicReference(bankOf(modes))
     private val strikes = ConcurrentLinkedQueue<Hit>()
+
+    /** Strikes the audio thread has taken but not reached yet, soonest first. */
+    private val waiting = PriorityQueue<Hit>(compareBy { it.frame })
 
     /** The bank the audio thread last played (written by it), which [morph] moves along the list. */
     @Volatile
@@ -98,6 +103,30 @@ class ModalDrum @JvmOverloads constructor(
     var framesRendered: Long = 0L
         private set
 
+    /** Sample rate of the latest block, 0 before the first. */
+    @Volatile
+    private var rate = 0.0
+
+    /**
+     * [framesRendered] minus the frames that wall time alone would count, at the moments the engine is
+     * furthest ahead. It asks for blocks in bursts and is sometimes late, so strikes timed from
+     * [framesRendered] by itself would be uneven. It is never early, which makes the most ahead it gets a
+     * steady reference.
+     */
+    @Volatile
+    private var lead = 0.0
+
+    /** Set while [record] is rendering, when wall time says nothing about where the sound has got to. */
+    @Volatile
+    private var recording = false
+
+    /** The frame [seconds] from now, or 0, which is always past, for no wait at all. */
+    private fun frameIn(seconds: Double): Long = when {
+        seconds <= 0 || rate == 0.0 && !recording -> 0
+        recording -> framesRendered + (seconds * rate).roundToLong()
+        else -> ((System.nanoTime() * 1e-9 + seconds) * rate + lead).roundToLong()
+    }
+
     /** Peak absolute output of the most recent block (written by the audio thread). */
     @Volatile
     var lastBlockPeak: Float = 0f
@@ -119,21 +148,28 @@ class ModalDrum @JvmOverloads constructor(
 
     private fun playing(): Bank = (if (morphBanks.size > 1) bank else null) ?: pending.get()
 
-    /** Strike the drum at (x, y) with a mallet of [radius]; applied at the start of the next block. */
+    /**
+     * Strike the drum at (x, y) with a mallet of [radius]. It lands at the start of the next block, or
+     * [after] seconds from now on the exact sample, which is how a pattern keeps time:
+     *
+     *     pat("a b [a a] b").respondAhead(ahead = 0.05) { event ->
+     *         drum.strike(0.3, 0.2, after = event.start - now)
+     *     }
+     */
     @JvmOverloads
-    fun strike(x: Double, y: Double, radius: Double = 0.03, velocity: Double = 1.0) {
+    fun strike(x: Double, y: Double, radius: Double = 0.03, velocity: Double = 1.0, after: Double = 0.0) {
         // strikeShape divides out the mallet's own mass, so aᵢ ≈ φᵢ(x, y) whatever the radius
         val b = playing()
         val a = b.modes.strikeShape(x, y, radius)
         for (i in a.indices) a[i] *= velocity
-        strikes.add(Hit(a, b))
+        strikes.add(Hit(a, b, frameIn(after)))
     }
 
     /** Set mode [mode] alone ringing with [amplitude], added to whatever rings already. */
     @JvmOverloads
     fun ring(mode: Int, amplitude: Double = 1.0) {
         val b = playing()
-        strikes.add(Hit(DoubleArray(b.ratio.size).also { it[mode] = amplitude }, b))
+        strikes.add(Hit(DoubleArray(b.ratio.size).also { it[mode] = amplitude }, b, 0))
     }
 
     /**
@@ -147,8 +183,8 @@ class ModalDrum @JvmOverloads constructor(
 
     /**
      * Play this drum for [seconds] straight into an array, as fast as it computes, calling [before] with
-     * the time at the start of every block: strike, ring and retune there. For a drum that no audio
-     * engine is playing.
+     * the time at the start of every block: strike, ring and retune there. A strike's `after` counts from
+     * that time. For a drum that no audio engine is playing.
      */
     @JvmOverloads
     fun record(seconds: Double, sampleRate: Int = 44100, before: (Double) -> Unit = {}): FloatArray {
@@ -156,11 +192,17 @@ class ModalDrum @JvmOverloads constructor(
         val context = SynthContext(sampleRate.toFloat(), size)
         val block = FloatArray(size)
         val out = FloatArray((seconds * sampleRate / size).toInt() * size)
-        for (start in out.indices step size) {
-            before(start.toDouble() / sampleRate)
-            render(block, size, context)
-            context.cycleId++
-            block.copyInto(out, start)
+        rate = sampleRate.toDouble()
+        recording = true
+        try {
+            for (start in out.indices step size) {
+                before(start.toDouble() / sampleRate)
+                render(block, size, context)
+                context.cycleId++
+                block.copyInto(out, start)
+            }
+        } finally {
+            recording = false
         }
         return out
     }
@@ -217,6 +259,12 @@ class ModalDrum @JvmOverloads constructor(
 
     override fun generate(output: FloatArray, numFrames: Int, ctx: SynthContext) {
         val sr = ctx.sampleRate.toDouble()
+        if (!recording) {
+            val now = framesRendered - System.nanoTime() * 1e-9 * sr
+            // Sink slowly, to follow a sound card that runs slow or a gap in the sound. After a pause, start again.
+            lead = if (rate != sr || now < lead - 0.3 * sr) now else max(now, lead + 0.002 * (now - lead))
+        }
+        rate = sr
         var next = pending.get()
         var ratio = next.ratio
         var hear = next.hear
@@ -244,11 +292,7 @@ class ModalDrum @JvmOverloads constructor(
             val part = if (morphBanks.size > 1) 1.0 else min(1.0, numFrames / max(rampLeft, 1.0))
             turnTo(if (part >= 1.0) turn else between(turnNow, turn, part) ?: turn)
         }
-        while (true) {
-            val hit = strikes.poll() ?: break
-            val a = if (related(hit.bank, next)) carry(hit.amplitudes, hit.bank.pose!!.turn, turnNow) else hit.amplitudes
-            for (k in 0 until min(a.size, re.size)) re[k] += a[k]
-        }
+        while (true) waiting.add(strikes.poll() ?: break)
         val auto = next.pose?.let { p -> next.auto?.let { carry(it, p.turn, turnNow) } } ?: next.auto
         val n = min(re.size, ratio.size)
         val cr = DoubleArray(n); val ci = DoubleArray(n); val gains = DoubleArray(n)
@@ -259,7 +303,14 @@ class ModalDrum @JvmOverloads constructor(
         var peak = 0f
         var begin = 0
         while (begin < numFrames) {
-            val end = min(numFrames, begin + segment)
+            // Everything due by now lands, and the segment stops where the next strike does.
+            while (waiting.isNotEmpty() && waiting.peek().frame <= framesRendered + begin) {
+                val hit = waiting.poll()
+                val a = if (related(hit.bank, next)) carry(hit.amplitudes, hit.bank.pose!!.turn, turnNow) else hit.amplitudes
+                for (k in 0 until min(a.size, re.size)) re[k] += a[k]
+            }
+            val until = waiting.peek()?.let { it.frame - framesRendered } ?: Long.MAX_VALUE
+            val end = min(min(numFrames, begin + segment).toLong(), until).toInt()
             val step = if (next.pose == null || rampLeft <= end - begin) 1.0 else (end - begin) / rampLeft
             rampLeft = max(0.0, rampLeft - (end - begin))
             for (k in 0 until n) {

@@ -34,8 +34,9 @@ expect:
  * The column that decides whether two paths can be used together is [SoundPath.onSeam]. Everything
  * realtime meets at one signature, [StereoRenderable.render], which `AudioPatchSpec.Renderer`
  * repeats character for character. Two paths that both implement it compose for free; a path that
- * does not implement it composes with nothing. [SonicPi] is the only one outside it, for a reason no
- * wrapper reaches: it is a different process, and no sample ever enters this one. What the seam buys
+ * does not implement it composes with nothing. Among the sources, `grains` and `speech` are outside it
+ * because they fill a whole buffer in one call, and [SonicPi] for a reason no wrapper reaches: it is a
+ * different process, and no sample ever enters this one. What the seam buys
  * is clear in two earlier arrivals. Behind [FaustVoiceBank] are an event scheduler, a voice
  * allocator and N WebAssembly instances in one GraalVM context, and reaching the speakers, the
  * visualisers, the Link output and the box lifecycle cost it the five lines of [FaustPolyNode].
@@ -338,13 +339,14 @@ object SoundPathMap {
 
         SoundPath(
             id = "modal-drum",
-            role = Role.MAKES, timing = Timing.OFFLINE, onSeam = false,
+            role = Role.MAKES, timing = Timing.BOTH, onSeam = true,
             needs = "nothing",
             channels = "mono",
             what = "a drawn shape solved for its vibration modes by finite elements, struck, and " +
-                "summed as one damped sinusoid per mode — modal synthesis straight into a buffer",
-            file = "src/jvmMain/kotlin/afield/audio/modal/Eigendrum.kt",
-            entryPoint = "class DrumModes",
+                "summed as one damped sinusoid per mode. Live through ModalDrum, a Signal whose shape can " +
+                "change while it rings; offline through ModalDrum.record or DrumModes.render",
+            file = "src/jvmMain/kotlin/afield/audio/modal/ModalDrum.kt",
+            entryPoint = "class ModalDrum",
             page = "public/docs/eigendrum.md",
         ),
 
@@ -506,11 +508,11 @@ object SoundPathMap {
     // ── the ratchets: counts, pinned near the measurement ──────────────────────────────────
 
     /**
-     * How many distinct ways there are to make samples. **Ten**, replacing a bolded "two".
+     * How many distinct ways there are to make samples. **Fifteen**, replacing a bolded "two".
      *
-     * The two the page used to name are `pat-stand-in` and `dirt-samples`; the other eight are the
+     * The two the page used to name are `pat-stand-in` and `dirt-samples`; the next eight were the
      * `Signal` graph, Faust as an effect, Faust as a polyphonic instrument, a Pure Data patch, the
-     * dough wasm engine, [patSpatial], Sonic Pi and Csound. Four of the ten are pattern voices, which is the number
+     * dough wasm engine, [patSpatial], Sonic Pi and Csound. Four of the fifteen are pattern voices, which is the number
      * `sound.md` counts; this one counts routes, so it is always the larger.
      *
      * It went from seven to eight on 2026-09-16, and that arrival is the failure this file's
@@ -543,7 +545,7 @@ object SoundPathMap {
     const val INPUT_COUNT = 4
 
     /**
-     * How many declared paths meet `AudioPatchSpec.Renderer.render`. Thirteen of nineteen.
+     * How many declared paths meet `AudioPatchSpec.Renderer.render`: sixteen of the twenty-four in [PATHS].
      *
      * A floor here is the assertion that matters most: the seam is the reason Faust cost no new
      * plumbing, and if a later change adds a path *beside* it rather than *on* it, this number
@@ -564,8 +566,11 @@ object SoundPathMap {
      * Thirteen with Csound's StereoNode, which pulls libcsound's performance from the audio thread.
      * Fourteen with `fm1-sim`, whose FM1SimNode pulls the simulator a block at a time.
      * Fifteen with `norns`, whose NornsSound is registered with the engine through audio(...).
+     * Sixteen with `modal-drum`, which had been on it all along: [afield.audio.modal.ModalDrum] is a
+     * [Signal], and the row had described only the buffer that `DrumModes.render` fills. No marker sees
+     * a mono [Signal], so nothing reported it.
      */
-    const val SEAM_COUNT = 15
+    const val SEAM_COUNT = 16
 
     // ── derivation from the code ───────────────────────────────────────────────────────────
 

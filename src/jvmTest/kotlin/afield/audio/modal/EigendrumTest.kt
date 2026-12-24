@@ -2,6 +2,7 @@ package afield.audio.modal
 
 import kotlin.math.PI
 import kotlin.math.abs
+import afield.audio.synth.pat
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -84,5 +85,37 @@ class EigendrumTest {
         val after = peakOf(8)
         println("peak after retune $after")
         assertTrue(after > 0.001f && after < struck * 1.5f, "retune keeps the ring without a jump")
+    }
+
+    /**
+     * A strike with `after` lands on its own sample, wherever the blocks fall, so a rhythm keeps time to
+     * the sample: here, the onsets of a pattern played into [ModalDrum.record].
+     */
+    @Test
+    fun strikesAfterLandOnTheSampleAPatternAsksFor() {
+        val square = drumMesh(doubleArrayOf(0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0), 0.08).modes(6)
+        val sr = 44_100
+        val cps = 2.3
+        val onsets = pat("a b [a a a] b").eventSequence().map { it.arc.start.toDouble() / cps }.takeWhile { it < 0.8 }.toList()
+        assertTrue(onsets.size >= 9, "$onsets")
+
+        fun play(times: List<Double>): FloatArray {
+            val drum = ModalDrum(square, fundamental = 150.0)
+            var next = 0
+            return drum.record(1.0, sr) { t ->
+                while (next < times.size && times[next] < t + 0.05) drum.strike(0.3, 0.2, after = times[next++] - t)
+            }
+        }
+        // Each strike alone: silence up to its sample, and sound from the next one.
+        val alone = onsets.map { play(listOf(it)) }
+        for ((onset, sound) in onsets.zip(alone)) {
+            val first = sound.indexOfFirst { it != 0f }
+            assertTrue(abs(first - onset * sr) <= 1.0, "a strike at ${onset * sr} is first heard at $first")
+        }
+        // All of them together are the sum: none is lost, doubled or moved.
+        val together = play(onsets)
+        val worst = together.indices.maxOf { i -> abs(together[i] - alone.sumOf { it[i].toDouble() }) }
+        println("${onsets.size} strikes on their samples, the rhythm is their sum to $worst")
+        assertTrue(worst < 1e-5)
     }
 }

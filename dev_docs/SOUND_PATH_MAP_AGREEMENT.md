@@ -9,11 +9,14 @@ Owners: `SoundPathMap` (`src/jvmMain/kotlin/afield/audio/synth/SoundPathMap.kt`)
 
 ## The five things the map guard asserts
 
-1. **The counts.** `SOURCE_COUNT = 8`, `SINK_COUNT = 5`, `INPUT_COUNT = 4`, `SEAM_COUNT = 11`,
+1. **The counts.** `SOURCE_COUNT = 15`, `SINK_COUNT = 5`, `INPUT_COUNT = 4`, `SEAM_COUNT = 16`,
    each re-derived by grouping `PATHS` rather than recounted by hand. A path added *beside* the
    seam instead of *on* it grows `PATHS` while leaving `SEAM_COUNT` alone, and the failure message
    says so rather than inviting an edit to the constant. `SOURCE_COUNT` went from 7 to 8 on
-   2026-09-16 with `pat-spatial`.
+   2026-09-16 with `pat-spatial`. `SEAM_COUNT` went from 15 to 16 on 2026-12-24 with no new path:
+   `modal-drum` was listed as offline and off the seam although `ModalDrum`, a `Signal`, had been a
+   live voice since 2026-11-07. A mono `Signal` carries none of the markers, so a wrong `timing` or
+   `onSeam` on such a row is found only by reading.
 2. **Undeclared paths, derived from marker literals.** Five literals in the tree can only mean a
    new way in or out of the process: `alcOpenDevice(`, `alcCaptureOpenDevice(`,
    `fun renderWav(name: String, outPath: String)`, `WavFloatArrayWriter.encode` and

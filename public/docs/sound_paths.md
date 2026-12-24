@@ -20,6 +20,8 @@ then follow the links for the details.
   [Faust](faust.md).
 * **"I want the rhythm to come from *somewhere* — a direction, a distance."** → `pat-spatial`,
   through headphones. [A pattern in space](pat_spatial.md).
+* **"I want a drum of my own shape, one I can bend while it rings."** → `modal-drum`, struck from the
+  mouse, a loop or a pattern. [Eigendrum](eigendrum.md#a-rhythm-on-a-changing-drum).
 * **"I want a whole groovebox, sequencer and all."** → `fm1-sim`. [FM-1 simulator](fm1.md).
 * **"I want to livecode it in ORCA's grid."** → `orca()` in a box, whose notes arrive in your
   Kotlin for whichever synth you choose. [ORCA](orca.md).
@@ -50,7 +52,7 @@ then follow the links for the details.
 | `dough-engine` | the whole dough/Strudel engine as a wasm module, with its own 128-frame block loop. `class DoughEngine` in `src/jvmMain/kotlin/afield/audio/synth/Dough.kt`, wrapped onto the shared `render` call by `DoughAudioSink` | the dough wasm build | both | **yes**, through `parkDough` | — |
 | `pat-spatial` | a pattern **placed in space**: one dough engine per `spat` tag, its output taken as mono and aimed by Steam Audio's HRTF. `fun patSpatial` in `src/jvmMain/kotlin/afield/audio/synth/PatSpatial.kt` | dough, plus an uncommitted `libphonon` — `./gradlew fetchSteamAudioNatives` | both | **yes** | [A pattern in space](pat_spatial.md), [Steam Audio scenes](steam_audio_scene.md) |
 | `sonic-pi` | a Ruby program handed to Sonic Pi's own scsynth over OSC. `class SonicPi` in `src/jvmMain/kotlin/afield/audio/synth/SonicPi.kt` | a local Sonic Pi v5 | realtime only | no | [Sonic Pi](sonic_pi.md) |
-| `modal-drum` | a drawn shape heard as a drum: its vibration modes solved by finite elements, struck, and summed as one damped sinusoid per mode. `class DrumModes` in `src/jvmMain/kotlin/afield/audio/modal/Eigendrum.kt` | nothing | offline only | no | [Eigendrum](eigendrum.md) |
+| `modal-drum` | a drawn shape heard as a drum: its vibration modes solved by finite elements, struck, and summed as one damped sinusoid per mode. The shape can change while it rings. `class ModalDrum` in `src/jvmMain/kotlin/afield/audio/modal/ModalDrum.kt` | nothing | both | **yes** | [Eigendrum](eigendrum.md) |
 | `grains` | a list of grains — onset, length, pitch, gain, pan — each a windowed burst of a three-harmonic sine, or of a recording when you give it one, summed into a buffer. `fun renderGrains` in `src/jvmMain/kotlin/afield/simulation/agents/alife_grains.kt` | nothing | offline only | no | [ALife examples](alife_examples.md) |
 | `speech` | English text spoken by the tiny-voca model, a learned source-filter vocoder, into a 24 kHz buffer with the start and end of every word and phone. `fun speak` in `src/jvmMain/kotlin/afield/audio/synth/Speech.kt` | the tiny-voca model, fetched on first use | offline only | no | [Spectral examples](spectral_examples.md#speech-a-box-that-talks) |
 | `norns` | a norns script's sound from a [Lua box](lua.md#a-norns-host): a small polyphonic engine voice plus softcut buffers, driven by the script's engine, softcut and audio commands. `class NornsSound` in `src/jvmMain/kotlin/afield/lang/lua/NornsHost.kt` | nothing | both | **yes** | [Lua](lua.md#a-norns-host) |
@@ -154,10 +156,10 @@ and N WebAssembly instances in one GraalVM context, none of which the engine has
 Because both share `render`, both get the speakers, the engine's visualisers, the Link output and
 the box lifecycle with no adapter.
 
-Of the fifteen paths that make samples, four do not share `render`. No wrapper can bring `sonic-pi`
-onto it: it is a different process, and no sample ever enters this one. `modal-drum` renders a
-whole strike into a buffer at once, `grains` a whole grain set, and `speech` a whole utterance; you
-hear any of them as a WAV file or as a player in the box's output. A `Speech` reaches `render` only
+Of the fifteen paths that make samples, three do not share `render`. No wrapper can bring `sonic-pi`
+onto it: it is a different process, and no sample ever enters this one. `grains` renders a whole
+grain set into a buffer at once and `speech` a whole utterance; you
+hear either as a WAV file or as a player in the box's output. A `Speech` reaches `render` only
 by way of `said.signal()`, which plays its finished buffer through `signal-graph`.
 
 `dough-engine` reaches `render` through a wrapper: `class DoughAudioSink` is a `StereoNode` in the
