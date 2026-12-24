@@ -461,7 +461,7 @@ something it can make. The signal or control twin comes first (`osc~` for `osc`,
     `PdTest`, and the demo document is built from `dev_docs/agents/transcripts/pure_data_demo.yaml`.
 
 See also: [Faust](faust.md), [Sonic Pi](sonic_pi.md), and
-[Making a Sound, Every Path There Is](sound_paths.md) for where Pd sits among Field's other ways of
+[How to make sound in Field](sound_paths.md) for where Pd sits among Field's other ways of
 making a sound.
 
 ## API reference

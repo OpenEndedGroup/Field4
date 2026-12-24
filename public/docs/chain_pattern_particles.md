@@ -7,7 +7,7 @@ four band-pass filters turn the samples into four numbers, and the renderer hand
 shader that moves 24,000 particles.
 
 Everything realtime in Field's audio meets at one signature, `render(outL, outR, numFrames, ctx)`
-(see [Making a sound, every path there is](sound_paths.md)). A pattern is *queried* over a span of
+(see [How to make sound in Field](sound_paths.md)). A pattern is *queried* over a span of
 time instead, so `patSynth` is what connects the two.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_pattern_particles/rings.png" capture="native-window" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="particles drawn in four rings" embed=true hidden=true timeout="240" name="chain-pattern-rings" alt="Four concentric rings of particles on black, coloured blue, orange, green and amber from the centre out. The blue innermost ring has bloomed into a thick disc while the other three are thin, because the kick band was loud in the frame that was captured" macro-file="../../dev_docs/agents/transcripts/pattern_particles.yaml" capture-box="pp_draw"}
@@ -190,9 +190,9 @@ float radius = base * (1.0 + 0.55 * energy) + thickness * (seed.y - 0.5) * 2.0;
 ## Where each piece is documented
 
 * [Patterns & Rhythm](pattern_language.md) for the event model, the mini-notation and the operators.
-* [Making a Sound, Every Path There Is](sound_paths.md) for the other ways to make sound in
+* [How to make sound in Field](sound_paths.md) for the other ways to make sound in
   Field.
-* [DoughDSP Sound Examples](dough_dsp_sound.md) for the filters, envelopes and oscillators a voice
+* [DoughDSP: hear the primitives](dough_dsp_sound.md) for the filters, envelopes and oscillators a voice
   is built from, and [Synthesis](reference/synthesis.md) plus [Patterns](reference/patterns.md) for
   the declarations.
 * [Field 4 Graphics](afield_four_graphics.md) for compute modules, buffers and push constants,

@@ -14,7 +14,7 @@ then follow the links for the details.
 * **"I want it to sound like actual drums."** → `dirt-samples`, if you have the Tidal quark, or
   after `./gradlew fetchDocsDirtSamples` for the few folders these docs use. [Sound](sound.md).
 * **"I want to build a synth out of parts."** → `signal-graph`. Oscillators, filters, envelopes,
-  Kotlin operators. [DoughDSP Sound Examples](dough_dsp_sound.md).
+  Kotlin operators. [DoughDSP: hear the primitives](dough_dsp_sound.md).
 * **"I want to write the DSP itself, properly."** → `faust`. [Faust](faust.md).
 * **"I want a pattern to play that DSP as an instrument, in chords."** → `faust-poly`.
   [Faust](faust.md).

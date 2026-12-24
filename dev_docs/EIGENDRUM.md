@@ -202,3 +202,20 @@ reduced pitch against a full solve on the same mesh, cents:
 - `crossings` needs mirror-symmetric shapes; without symmetry, crossings are isolated points.
 - Guard modes sound too, at pitches less accurate than the rest. Silencing them would click whenever a
   mode crossed into the set.
+
+## A pattern plays the drum (2026-12-24)
+
+Page section "A rhythm on a changing drum"; box 5 of `drum_morph.yaml`; clips `pattern-round` and
+`pattern-bend` in `EigendrumDocs`; test `EigendrumTest.strikesAfterLandOnTheSampleAPatternAsksFor`.
+
+- `ModalDrum` is a `Signal`, so `audio(drum, gain = 1f)` plays it and any DSP that takes a source wraps
+  it (`PlateReverb(source = drum)`). `SoundPathMap` had listed it as offline only.
+- `strike(..., after = seconds)` puts the strike on its own sample. A pattern callback passes
+  `event.start - now` under `respondAhead`. The render loop cuts its 32-sample segments at each due strike.
+- The engine pulls blocks in bursts, so `framesRendered` read from another thread is ragged. `lead` is the
+  furthest-ahead point the rendered frames have reached against the wall clock, drifting back slowly.
+  Read every 5 ms for 3 s on a loaded machine: `framesRendered` spread 11.17 ms (sd; range 58), `lead`
+  1.31 ms (range 9.5). Under `record`, `after` counts from the callback's time and is exact.
+- `respondAhead` needs an `ahead` longer than the runloop's worst gap, or strikes land late together.
+  The box uses 0.1 s.
+- The box solves a 9 × 9 family rather than 13 × 13, which took 24 s on the loaded machine.

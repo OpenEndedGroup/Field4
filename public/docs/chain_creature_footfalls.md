@@ -257,4 +257,4 @@ floor, and the measured mask is the one to trust.
 * [Patterns & Rhythm](pattern_language.md) for the mini-notation `patCondense` writes.
 * [A Cellular Automaton You Can Hear](chain_ca_sound.md), the same route from a different rhythm
   source.
-* [Making a Sound, Every Path There Is](sound_paths.md) for the other ways a box makes sound.
+* [How to make sound in Field](sound_paths.md) for the other ways a box makes sound.

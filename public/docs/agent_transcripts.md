@@ -1453,7 +1453,7 @@ that outlines each stroke you draw. From
 ### sound_render_path
 
 **One beat, three ways of sounding it.** The companion to the real-drums section of
-[Sound: the Pattern → Audio Path](sound.md). Box 0 draws the beat as a piano roll. Box 1 plays it
+[Sound: from a pattern to something you can hear](sound.md). Box 0 draws the beat as a piano roll. Box 1 plays it
 through the synth stand-in and box 2 through the Dirt samples: play them back to back. Box 3 shows
 the per-event fallback, where a sample name the library does not have is voiced by the synth and
 mixed in with the rest. Box 4 reports where Field looked for the sample library and what it found.

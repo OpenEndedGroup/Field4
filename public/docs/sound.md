@@ -193,7 +193,7 @@ synth voice (no Dirt-Samples found; set FIELD_DIRT_SAMPLES to use real samples)
 ## See also
 
 * [Patterns & Rhythm](pattern_language.md) — writing patterns, with Dirt-Samples drums on its cards.
-* [DoughDSP Sound Examples](dough_dsp_sound.md) — effects on real signals.
+* [DoughDSP: hear the primitives](dough_dsp_sound.md) — effects on real signals.
 * [Faust](faust.md#what-it-sounds-like-at-eight-voices-and-at-one) — a pattern playing a Faust instrument.
 * [FM-1 simulator](fm1.md) — a pattern playing one track of a groovebox, beside its own DX7, 303 and 808 tracks.
 * [Eigendrum](eigendrum.md) — a drum made from any shape you draw, struck by a pattern, a pad or the mouse.

@@ -295,4 +295,4 @@ block again.
 * [DoughDSP: hear the primitives](dough_dsp_sound.md) for the signal graph and `Param`, and
   [Render Field music, then analyse it](audio_render_analysis.md) for the same render-then-analyse
   loop through the Field Audio service, whose pYIN and Basic Pitch this page does not use.
-* [Making a Sound, Every Path There Is](sound_paths.md) for rendering sound offline.
+* [How to make sound in Field](sound_paths.md) for rendering sound offline.
