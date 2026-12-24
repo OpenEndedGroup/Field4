@@ -1178,7 +1178,7 @@ private fun inferDimension(points: List<Vec3>): Int {
  * Octave `k` is `sin(2ᵏπt)` and `cos(2ᵏπt)`: a half-cycle over the trajectory at `k = 0`, doubling
  * from there. See [FlowMatchOptions.timeFeatures] for why raw `t` alone is usually not enough.
  */
-private fun encodeTime(input: DoubleArray, dimension: Int, t: Double, timeFeatures: Int) {
+internal fun encodeTime(input: DoubleArray, dimension: Int, t: Double, timeFeatures: Int) {
     input[dimension] = t
     for (k in 0 until timeFeatures) {
         val omega = PI * (1 shl k)
