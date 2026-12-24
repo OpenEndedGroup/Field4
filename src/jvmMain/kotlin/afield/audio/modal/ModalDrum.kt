@@ -295,7 +295,7 @@ class ModalDrum @JvmOverloads constructor(
         while (true) waiting.add(strikes.poll() ?: break)
         val auto = next.pose?.let { p -> next.auto?.let { carry(it, p.turn, turnNow) } } ?: next.auto
         val n = min(re.size, ratio.size)
-        val cr = DoubleArray(n); val ci = DoubleArray(n); val gains = DoubleArray(n)
+        val cr = DoubleArray(n); val ci = DoubleArray(n); val gains = DoubleArray(n); val rise = DoubleArray(n)
         val autoPeriod = if (every > 0) (every * sr).toLong() else 0L
         // A pose is reached by a ramp in short segments, so neither pitch nor loudness steps. Other
         // modes are taken at once.
@@ -315,8 +315,9 @@ class ModalDrum @JvmOverloads constructor(
             rampLeft = max(0.0, rampLeft - (end - begin))
             for (k in 0 until n) {
                 ratioNow[k] += (ratio[k] - ratioNow[k]) * step
-                hearNow[k] += (hear[k] - hearNow[k]) * step
                 gains[k] = hearNow[k]
+                hearNow[k] += (hear[k] - hearNow[k]) * step
+                rise[k] = (hearNow[k] - gains[k]) / (end - begin)
                 val q = ratioNow[k]
                 val f = fundamental * q
                 val sigma = alpha + beta * q * q
@@ -334,6 +335,7 @@ class ModalDrum @JvmOverloads constructor(
                     val nr = re[k] * cr[k] - im[k] * ci[k]
                     val ni = re[k] * ci[k] + im[k] * cr[k]
                     re[k] = nr; im[k] = ni
+                    gains[k] += rise[k]
                     s += ni * gains[k]
                 }
                 val v = (s * gain).toFloat()

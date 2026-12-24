@@ -616,7 +616,7 @@ import afield.audio.modal.*
 val drum = ModalDrum(polarDrumMesh(0.06) { t -> 1 + 0.3 * cos(5 * t) }.modes(16), fundamental = 110.0)
 pat("c e [e e] c").respondAhead(ahead = 0.1, cps = 0.5) { event ->
     drum.strike(if (event.value == "c") 0.0 else 0.6, 0.1, after = event.start - now)
-} + audio(drum, gain = 1f)
+} + audio(drum, gain = 0.8f)
 ```
 
 A second pattern can bend the drum meanwhile. Its words name shapes: `"round oval <pick bean>"` asks
@@ -762,7 +762,7 @@ beat.respondAhead(ahead = 0.1, cps = cps) { event ->
             picture(t)
         }
     } +
-    audio(drum, gain = 1f)
+    audio(drum, gain = 0.8f)
 ```
 
 Now change the words. `"c*8"` strikes one place, so everything you hear changing is the drum.

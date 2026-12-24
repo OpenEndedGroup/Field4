@@ -389,4 +389,4 @@ operations:
                     picture(t)
                 }
             } +
-            audio(drum, gain = 1f)
+            audio(drum, gain = 0.8f)

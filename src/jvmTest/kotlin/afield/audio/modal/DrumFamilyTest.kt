@@ -178,6 +178,23 @@ class DrumFamilyTest {
         assertTrue(swept < 1.5 * still && leap < 3 * still)
     }
 
+    /** Chasing a far shape, retuned every block, leaves no steps: fourth differences see one of a few thousandths of the sound. */
+    @Test
+    fun aQuickBendAddsNoSteps() {
+        fun roughest(a: FloatArray) = (BLOCK * 4 until a.size - 4).maxOf {
+            abs(a[it] - 4.0 * a[it + 1] + 6.0 * a[it + 2] - 4.0 * a[it + 3] + a[it + 4])
+        }
+        val poses = ArrayList(listOf(square.at(-0.25, 0.25)))
+        repeat(60) { val p = poses.last(); poses += square.follow(p, p.u + 0.11 * (0.25 - p.u), p.v + 0.11 * (-0.25 - p.v)) }
+        val (still, bent) = listOf(poses.map { poses[0] }, poses).map { shapes ->
+            val drum = ModalDrum(shapes[0], fundamental = 98.0, glide = 0.03)
+            drum.strike(0.35, 0.2, 0.05)
+            roughest(sweep(drum, shapes))
+        }
+        println("roughest: still $still, bent $bent")
+        assertTrue(bent < 3 * still)
+    }
+
     /** Every crossing curve of a symmetric family passes through shapes whose full solve has the pair at one pitch. */
     @Test
     fun crossingCurvesAreWherePairsMeet() {
