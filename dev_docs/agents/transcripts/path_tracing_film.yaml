@@ -111,7 +111,7 @@ operations:
           val picturesPerSecond = 10.0
           val projector = screen
 
-          start {
+          frames {
               // Decoding and cutting up the picture happen on a worker; the tracer takes the newest one each frame.
               withContext(Dispatchers.Default) {
                   while (true) {
