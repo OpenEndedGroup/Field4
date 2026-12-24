@@ -6194,6 +6194,8 @@ is cut into so that light samples go to its bright parts. The same pieces are ou
 room; set `tracer.leafOverlay = 0f` to hide them. [Light a scene with a film](path_tracing.md#light-a-scene-with-a-film)
 explains each step.
 
+![One live frame of the room: the dancer on the screen divided by fine lines, the rabbits and wall lit by her, with a light grain over the wall and floor](assets/path_tracing/film_live.png)
+
 [Open →](offline.html?file=assets/agent_transcripts/path_tracing_film/metadata.edn)
 
 ### path_tracing_emitters
