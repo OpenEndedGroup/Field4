@@ -2,6 +2,7 @@ package afield.audio.modal
 
 import kotlin.math.PI
 import kotlin.math.abs
+import afield.audio.synth.SynthContext
 import afield.audio.synth.pat
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -117,5 +118,77 @@ class EigendrumTest {
         val worst = together.indices.maxOf { i -> abs(together[i] - alone.sumOf { it[i].toDouble() }) }
         println("${onsets.size} strikes on their samples, the rhythm is their sum to $worst")
         assertTrue(worst < 1e-5)
+    }
+
+    /** A live engine with its clock in our hands: it asks for blocks six at a time, then waits for them to play. */
+    private class Engine(val drum: ModalDrum) {
+        val sr = 48_000
+        var time = 1000.0
+        val heard = ArrayList<Float>()
+        private val context = SynthContext(sr.toFloat(), 512)
+
+        init {
+            drum.clock = { time }
+        }
+
+        fun run(seconds: Double) {
+            val end = time + seconds
+            while (time < end) {
+                repeat(6) {
+                    val block = FloatArray(512)
+                    drum.render(block, 512, context)
+                    context.cycleId++
+                    heard.addAll(block.asList())
+                }
+                time += 6 * 512.0 / sr
+            }
+        }
+
+        /** Strike [after] from now and play on: how many samples off the engine's own steady delay it lands. */
+        fun late(after: Double): Double {
+            val from = heard.size
+            // The sixth block of a burst is the furthest ahead of the clock the engine gets.
+            val steady = drum.framesRendered + 5 * 512 - time * sr
+            val asked = time * sr
+            drum.strike(0.3, 0.2, after = after)
+            val offset = drum.framesRendered - from
+            run(after + 0.8)
+            val landed = (from until heard.size).first { heard[it] != 0f }
+            return landed + offset - (asked + after * sr + steady)
+        }
+    }
+
+    private fun shortDrum() =
+        ModalDrum(drumMesh(doubleArrayOf(0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0), 0.1).modes(6), fundamental = 150.0, alpha = 400.0)
+
+    /** Live strikes keep a steady delay however raggedly blocks are asked for, and again soon after a dropout. */
+    @Test
+    fun liveStrikesRecoverFromADropout() {
+        val engine = Engine(shortDrum())
+        engine.run(1.0)
+        val before = listOf(0.1, 0.1234, 0.2).map { engine.late(it) }
+        engine.time += 0.2
+        engine.run(0.4)
+        val after = listOf(0.1, 0.1234).map { engine.late(it) }
+        println("samples late: steady $before, after a dropout $after")
+        assertTrue((before + after).all { abs(it) <= 1 }, "$before, then $after")
+    }
+
+    /** `after` is kept when the engine has not started: on a new drum, after a recording, and into one. */
+    @Test
+    fun strikesTimedBeforeTheFirstBlockKeepTheirWait() {
+        fun wait(sound: List<Float>, sr: Int) = sound.indexOfFirst { it != 0f }.toDouble() / sr
+        val fresh = Engine(shortDrum())
+        fresh.drum.strike(0.3, 0.2, after = 0.1)
+        fresh.run(0.5)
+        val recorded = Engine(shortDrum())
+        recorded.drum.record(0.1)
+        recorded.drum.strike(0.3, 0.2, after = 0.1)
+        recorded.run(0.5)
+        val into = Engine(shortDrum()).drum
+        into.strike(0.3, 0.2, after = 0.1)
+        val waits = listOf(wait(fresh.heard, 48_000), wait(recorded.heard, 48_000), wait(into.record(0.5).asList(), 44_100))
+        println("asked for 0.1 s, waited $waits")
+        assertTrue(waits.all { abs(it - 0.1) < 0.001 }, "$waits")
     }
 }

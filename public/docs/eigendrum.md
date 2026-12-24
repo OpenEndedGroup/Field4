@@ -680,7 +680,7 @@ fun picture(t: Double) {
 
     // A ribbon per mode: up is pitch, wide is loud.
     val out = ArrayList<FLine>()
-    for (k in 0 until 9) {
+    for (k in 0 until family.size) {
         out +=
             fline {
                 past.forEachIndexed { i, m ->
@@ -693,7 +693,7 @@ fun picture(t: Double) {
             }
                 .apply {
                     filled = true
-                    color = hsl(k / 14.0, 0.7, 0.6)
+                    color = hsl(k / 22.0, 0.7, 0.6)
                 }
     }
     // Under the ribbons, the words the two patterns said: a dot per strike, an outline per shape.
@@ -770,7 +770,7 @@ Now change the words. `"c*8"` strikes one place, so everything you hear changing
 it. To add a word, give it a place or a shape in the two maps.
 
 The slider is in a `controlGroup`, so the **Group** tab of
-[Field on your phone](mobile_controllers.md#the-controller-tabs) has it too.
+[Field from your phone](mobile_controllers.md#the-controller-tabs) has it too.
 
 A MIDI keyboard or a DAW can join in over the network. Put this import at the top of the box and the
 rest just before `beat.respondAhead`. Each octave then runs from the centre of the head at C to its

@@ -2,8 +2,10 @@ package afield.audio.modal
 
 import afield.audio.synth.SynthContext
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -192,6 +194,25 @@ class DrumFamilyTest {
         val (rough, peak) = roughest(sound) to sound.maxOf { abs(it) }
         println("roughest $rough of a peak of $peak")
         assertTrue(rough < 0.002 * peak)
+    }
+
+    /** Long steps, as a slow frame rate takes them, keep the labels short steps give the lowest modes. */
+    @Test
+    fun longStepsDoNotSwapModes() {
+        val goals = listOf(0.3 to 0.0, 0.0 to 0.3, 0.0 to 0.0, 0.3 to 0.0, -0.25 to 0.25)
+        fun ends(dt: Double): List<List<Int>> {
+            var pose = square.at(0.0, 0.0)
+            return goals.map { (u, v) ->
+                repeat((0.66 / dt).roundToInt()) {
+                    val ease = 1 - exp(-10 * dt)
+                    pose = square.follow(pose, pose.u + ease * (u - pose.u), pose.v + ease * (v - pose.v))
+                }
+                pose.byPitch().take(6)
+            }
+        }
+        val (short, long) = ends(0.0055) to ends(0.066)
+        println("lowest modes after each bend: short steps $short, long steps $long")
+        assertEquals(short, long)
     }
 
     /** Every crossing curve of a symmetric family passes through shapes whose full solve has the pair at one pitch. */
