@@ -1,6 +1,8 @@
 package afield.tools.codeuse
 
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.openapi.util.TextRange
+import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtProperty
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -1041,7 +1043,58 @@ class AaCompleter(
         }
     }
 
-    /** Build the synthetic file for a request. See [AaLoweredFile]; the KDoc on [complete] documents the params. */
+    private val propertyMacros = setOf(
+        "prop", "propUp", "propDown", "propUpDown",
+        "rootProp", "rootPropUp", "rootPropDown", "rootPropUpDown",
+    )
+
+    private data class EditorSource(val text: String, val base: Int, val origins: Map<TextRange, Int> = emptyMap())
+
+    // Model macro_prop without publishing properties or registering reactive runs. Leave
+    // each name in place, and map the copied type and default back to their source spans.
+    private fun editorProperties(file: KtFile, lowered: AaLoweredFile): EditorSource {
+        val base = lowered.snippetRange.first
+        val text = StringBuilder(lowered.text)
+        val locals = StringBuilder()
+        val origins = mutableMapOf<TextRange, Int>()
+        val names = mutableSetOf<String>()
+        fun copy(element: org.jetbrains.kotlin.psi.KtElement) {
+            val start = base + locals.length
+            locals.append(element.text)
+            origins[TextRange(start, base + locals.length)] = element.textRange.startOffset - base
+        }
+        for (call in PsiTreeUtil.findChildrenOfType(file, KtCallExpression::class.java)) {
+            val range = call.textRange
+            if (range.startOffset !in lowered.snippetRange || range.endOffset > lowered.snippetRange.last + 1) continue
+            val macro = call.calleeExpression?.text ?: continue
+            if (macro !in propertyMacros || call.lambdaArguments.isNotEmpty()) continue
+            if ((call.parent as? KtQualifiedExpression)?.selectorExpression == call) continue
+            val type = call.typeArguments.singleOrNull()?.typeReference ?: continue
+            if (call.valueArguments.size !in 1..2) continue
+            val name = call.valueArguments.first().getArgumentExpression() as? KtNameReferenceExpression ?: continue
+            if (names.add(name.text)) {
+                locals.append("var ").append(name.text).append(": ")
+                copy(type)
+                locals.append(" = ")
+                val default = call.valueArguments.getOrNull(1)?.getArgumentExpression()
+                if (default == null) locals.append("TODO()") else copy(default)
+                locals.append('\n')
+                // A root property can also be accessed explicitly as root.name.
+                if (macro.startsWith("rootProp") && file.declarations.filterIsInstance<KtProperty>().none {
+                        it.name == name.getReferencedName() && it.receiverTypeReference != null
+                    }) {
+                    text.append("\nvar afield.document.graph.Box.${name.text}: ${type.text} get() = TODO()\n    set(value) {}\n")
+                }
+            }
+            val keep = name.textRange
+            for (i in range.startOffset until range.endOffset) {
+                if (i !in keep.startOffset until keep.endOffset && text[i] != '\n') text[i] = ' '
+            }
+        }
+        if (names.isEmpty()) return EditorSource(lowered.text, base)
+        return EditorSource(text.insert(base, locals).toString(), base + locals.length, origins)
+    }
+
     // Keep offsets in Monaco's UTF-16 units. Imports are blanked in place and the added
     // newline keeps trailing comments from swallowing the synthetic closing braces.
     @OptIn(KaExperimentalApi::class)
@@ -1049,16 +1102,19 @@ class AaCompleter(
         val code = req.snippet + "\n"
         val lowered = lower(code, code.length, req.preamble, req.declarations, req.implicitReceivers,
             req.imports, req.replImports, editing = true)
-        val base = lowered.snippetRange.first
-        val end = base + req.snippet.length
-        val file = KtPsiFactory.contextual(contextFile, markGenerated = false, eventSystemEnabled = false)
-            .createFile("FieldEditor.kt", lowered.text)
-        val syntax = PsiTreeUtil.findChildrenOfType(file, com.intellij.psi.PsiErrorElement::class.java)
-            .filter { it.textOffset >= base }
-            .map { EditorError((it.textOffset - base).coerceAtMost(req.snippet.length),
-                (it.textRange.endOffset - base).coerceAtMost(req.snippet.length), it.errorDescription) }
+        val factory = KtPsiFactory.contextual(contextFile, markGenerated = false, eventSystemEnabled = false)
+        val original = factory.createFile("FieldEditor.kt", lowered.text)
+        val originalBase = lowered.snippetRange.first
+        val syntax = PsiTreeUtil.findChildrenOfType(original, com.intellij.psi.PsiErrorElement::class.java)
+            .filter { it.textOffset >= originalBase }
+            .map { EditorError((it.textOffset - originalBase).coerceAtMost(req.snippet.length),
+                (it.textRange.endOffset - originalBase).coerceAtMost(req.snippet.length), it.errorDescription) }
         // Avoid a cascade of resolution errors while a statement is incomplete.
         if (syntax.isNotEmpty()) return syntax.distinct().take(50)
+        val (text, base, origins) = if ("prop" in code || "rootProp" in code) editorProperties(original, lowered)
+            else EditorSource(lowered.text, lowered.snippetRange.first)
+        val end = base + req.snippet.length
+        val file = if (text === lowered.text) original else factory.createFile("FieldEditor.kt", text)
         return withAnalysis(file) {
             file.collectDiagnostics(KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
                 .asSequence().filter { it.severity == KaSeverity.ERROR }
@@ -1069,9 +1125,14 @@ class AaCompleter(
                     // K2 positions an initializer mismatch on the equals sign.
                     val initializer = if (d.factoryName == "INITIALIZER_TYPE_MISMATCH")
                         PsiTreeUtil.getParentOfType(d.psi, KtProperty::class.java, false)?.initializer else null
-                    val range = initializer?.textRange ?: d.textRanges.firstOrNull() ?: d.psi.textRange
-                    if (range.startOffset !in base until end || range.endOffset > end) null
-                    else EditorError(range.startOffset - base, range.endOffset - base, d.defaultMessage.take(600))
+                    val assigned = if (d.factoryName == "ASSIGNMENT_TYPE_MISMATCH")
+                        PsiTreeUtil.getParentOfType(d.psi, KtBinaryExpression::class.java, false)?.right else null
+                    val range = (initializer ?: assigned)?.textRange ?: d.textRanges.firstOrNull() ?: d.psi.textRange
+                    val offset = if (range.startOffset in base until end && range.endOffset <= end) base else {
+                        val origin = origins.entries.firstOrNull { it.key.contains(range) } ?: return@mapNotNull null
+                        origin.key.startOffset - origin.value
+                    }
+                    EditorError(range.startOffset - offset, range.endOffset - offset, d.defaultMessage.take(600))
                 }.distinct().take(50).toList()
         }
     }
@@ -1080,6 +1141,7 @@ class AaCompleter(
     private val localWrapperErrors = setOf("WRONG_MODIFIER_TARGET", "LOCAL_OBJECT_NOT_ALLOWED",
         "LOCAL_INTERFACE_NOT_ALLOWED", "NESTED_CLASS_NOT_ALLOWED", "NOT_YET_SUPPORTED_IN_INLINE")
 
+    /** Build the synthetic file for a request. See [AaLoweredFile]; the KDoc on [complete] documents the params. */
     internal fun lower(
         snippet: String,
         cursor: Int,
@@ -1408,7 +1470,7 @@ class AaCompleter(
         val stubs = mutableListOf<String>()
         val seen = HashSet<String>()
         // `(val|var) [Recv.]name [: Type] [by Delegate<Type>() | = … | get() …]`
-        val prop = Regex("""^\s*(?:@\w+\s+)*(?:val|var)\s+(?:[\w.]+\.)?(\w+)\s*(?::\s*([\w.<>?,\s]+?)\s*)?(?:\bby\s+[\w.]+\s*<\s*([\w.<>?,\s]+?)\s*>|=|\bget\b|$)""")
+        val prop = Regex("""^\s*(?:@\w+\s+)*(val|var)\s+(?:[\w.]+\.)?(\w+)\s*(?::\s*([\w.<>?,\s]+?)\s*)?(?:\bby\s+[\w.]+\s*<\s*([\w.<>?,\s]+?)\s*>|=|\bget\b|$)""")
         val fn = Regex("""^\s*(?:@\w+\s+)*(?:suspend\s+|inline\s+|operator\s+)*fun\s+(?:<[^>]*>\s+)?(?:[\w.]+\.)?(\w+)\s*\(([^)]*)\)\s*(?::\s*([\w.<>?,\s]+?)\s*)?(?:=|\{|$)""")
         preamble.trimIndent().lineSequence().filter { it.isNotBlank() }.forEach { rawLine ->
             runCatching {
@@ -1428,9 +1490,9 @@ class AaCompleter(
                     }
                     else -> {
                         val m = prop.find(line) ?: return@runCatching
-                        val name = m.groupValues[1]
-                        val type = m.groupValues[2].trim().ifEmpty { m.groupValues[3].trim() }.ifEmpty { "Any?" }
-                        if (seen.add("prop:$name")) stubs += "val $name: $type = TODO()"
+                        val (keyword, name, explicitType, delegatedType) = m.destructured
+                        val type = explicitType.trim().ifEmpty { delegatedType.trim() }.ifEmpty { "Any?" }
+                        if (seen.add("prop:$name")) stubs += "$keyword $name: $type = TODO()"
                     }
                 }
             }
