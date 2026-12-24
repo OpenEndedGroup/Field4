@@ -173,24 +173,47 @@ applying it twice is harmless — and the drawing follows the box.
 ## 4b. Gravity — `notation.gravity()`
 
 `DrawingGravity.kt`. `DrawingPhysics` is pure: it reads a `NotationScene` plus the frames of boxes the
-scene's arrows are anchored to, builds a dyn4j `World` (100 drawing units per metre, gravity +y), and
+scene's arrows are anchored to, builds a `Dyn4jScene` for the marks and a `SimdVerletDyn4jBridge` for the ropes
+(100 drawing units per metre, gravity +y, origin at the drawing's centre because particles are float32), and
 `applyTo(scene)` writes `x`, `y`, `angle` back (bound text is carried by its container's displacement
-and rotation; rope arrows are rewritten as two points). `DrawingGravity` drives it from a box's
-returned `loop {}`; `Notation.freeze/restore/pin` act on the session's current one. Coverage:
+and rotation). `sync(scene)` drops what was deleted and adds what was drawn. `DrawingGravity` drives it from a
+box's returned `loop {}`; `Notation.freeze/restore/pin/tension` act on the session's current one. Coverage:
 `DrawingGravityTest`.
 
-- Uses dyn4j's `World` directly, not `Dyn4jScene`: ropes need `DistanceJoint`s with local anchors, which
-  `Dyn4jScene`'s handle surface does not expose.
 - Element pose = displacement of the element's *bounding-box centre* (tracked as a body-local point,
   since that is what Excalidraw rotates about), not of the body's centre of mass.
-- Ropes are `DistanceJoint` with only the upper limit enabled (slack allowed). Excalidraw binds an
-  arrow a gap short of the target's bounding box, which is empty space beside a diamond or ellipse,
-  so each bound end is moved onto the body before the joint is made.
+- A rope is a `Strand` along the drawn path, tied at both ends, with `keepLength` so that a load cannot stretch it.
+  Its rest length is a little short, to cancel its stretch under its own weight. An arrow bound to something, and
+  an open pen stroke whose two ends lie on different marks, are ropes.
+- A rope collides with every mark except the ones it is tied to and the ones it was drawn across; ropes ignore
+  each other. Two marks joined by a rope collide (they used to pass through one another).
+- Written back as two points when it is within 0.75 units of straight, else as a smooth arrow with a point about
+  every 25 units; a pen stroke keeps all its nodes. Excalidraw binds an arrow a gap short of the target's bounding
+  box, which is empty space beside a diamond or ellipse, so each bound end is moved onto the body first.
+  `NotationAnchors` leaves ropes alone while they fall (`falling`), and otherwise aims a bent arrow at its bends.
+- A rope's nodes are heavy (1/60 of the mark it holds, or 1/15 of the heaviest mark for a rope between two fixed ones).
+  Lighter does not work at this step: between posts, 1/60 stretched the demo's hammock 16% and 1/150 40%; over a peg,
+  1/200 let the peg through and the marks fell off. It is only their inertia that is needed, so as soon as a rope carries
+  something (its limit pulls, or a mark pushes on it) `lighten` takes its weight away over a twentieth of a second. An
+  empty rope keeps its weight, and so sags at the usual speed. `tension` leaves out whatever weight is left: an empty
+  hammock reads 0, a loaded one its load, and `breakAt` goes by that.
+- Steps are 1/240 s (1/120 with no ropes); Verlet needs them equal, so time left over is carried. Linear damping
+  is 0.2 a second (it was 0.05): enough that a hung drawing comes to rest.
+- Once nothing has moved a quarter of a unit in a second, `isSettled` stops the stepping and the writes until the
+  scene is changed by someone else.
+- Cost of a step, CPU per 60 Hz frame while falling: 1.7 ms for 80 loose marks, 20 hung ones and 20 ropes
+  (0.7 ms when ropes were joints). Three quarters of it is dyn4j.
 - Rate: a root-property write reaches clients on the server's 500 ms resync sweep, so each write
   calls `doResync()` itself (in a headless page: 6 scene updates in 3 s before, 72 after). Each write
   ships the whole scene JSON; `every =` thins writes; the default is 1 + marks/150.
-- Boxes hang with fixed rotation (a `frame` has no angle); the box running `gravity()` is pinned.
-  Their arrows are redrawn by `NotationAnchors` reacting to the frame change, not by the physics.
+- Boxes hang with fixed rotation (a `frame` has no angle); the box running `gravity()` does not fall.
+- A box dragged by hand goes where the hand puts it, whether the drawing is moving or has settled, and so does the box
+  running `gravity()`. `DrawingGravity.run` sees a frame that is not the one it last wrote and calls `moveBox`, which
+  wakes the drawing and holds the box for 0.2 s, longer than the gap between two moves of a drag. Then it falls or swings
+  from there, even if the mouse button is still down: the server is not told of a release. Taken further than its
+  arrow reaches, it comes back within reach when let go (or the arrow snaps, with `breakAt`). Stop still puts it back
+  where it was before the fall. Marks are different: one moved by hand goes back to where the physics has it.
+- The arrows between boxes are ropes like any others, so while it runs the physics draws them, not `NotationAnchors`.
 
 ## Consistency
 

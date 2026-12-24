@@ -728,6 +728,17 @@ headless, since the drawing is data on the server and needs no window. See
 
 [Open →](offline.html?file=assets/agent_transcripts/drawing_notation/metadata.edn)
 
+### drawing_ropes
+
+A drawing whose arrows are ropes. A slack arrow between two posts catches the shapes that fall into it, a heavy
+mark pulls a light one up over a peg, and a lamp swings on a stroke of the pen. Run `drawing`, press ++alt+d++ to
+see the marks, then run `fall`; `pull` plots how hard two of the ropes are pulling.
+[Arrows as ropes](drawing_and_notation.md#arrows-as-ropes) explains it.
+
+<video controls muted loop playsinline preload="metadata" src="assets/drawing_and_notation/ropes.mp4" width="2800" height="1400" style="max-width:100%;height:auto;aspect-ratio:2800/1400" aria-label="A hand-drawn scene falls under gravity: a crate, a ball, a diamond and the word 'catch!' drop into a slack arrow strung between two posts, which sags to hold them; a heavy red block sinks to the floor and draws a small purple one up to a round peg; and an orange lamp swings on a pen stroke below a beam."></video>
+
+[Open →](offline.html?file=assets/agent_transcripts/drawing_ropes/metadata.edn)
+
 ### offline_viewer_demo
 
 Three boxes show a small flock, an SVG chart, and the drawing layer around them. Each box has notes;

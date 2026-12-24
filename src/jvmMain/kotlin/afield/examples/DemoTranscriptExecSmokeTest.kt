@@ -254,6 +254,8 @@ object DemoTranscriptExecSmokeTest {
         // Ropes and cloth against rigid bodies: three `loop { }` boxes, particles and dyn4j on the CPU
         // plus showPlane, the same no-Window argument once more.
         "fabric_and_rigid_bodies",
+        // A drawing whose arrows are ropes: one box draws, the falling and plotting loops are not launched.
+        "drawing_ropes",
         // CosseratRod: two `loop { }` boxes on CPU physics plus showPlane, the same no-Window
         // argument as the slinky; sliders and a button registered on the way in.
         "cosserat_rod_contact",

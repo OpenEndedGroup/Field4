@@ -232,33 +232,76 @@ Launch `fall` and the drawing comes down:
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x700" video="assets/drawing_and_notation/gravity.mp4" fps="7" hide-toasts=true transcript="assets/transcripts/notation_gravity_setup.yaml" padding="0" wait="0" timeout="180" embed=true hidden=true name="notation-gravity" alt="A hand-drawn diagram over the canvas falls under gravity: the four-step flowchart swings down from its nail on a chain of arrows, the purple blocks and orange balls tumble onto the hatched floor and pile up, the word 'notes' and the red loop drop among them, and the weight box swings on its arrow beneath the fall box."}
 /*
 The boxes come from the setup transcript, and the diagram is already drawn. Switch the drawing
-layer on, as Alt-D does, then select `fall` and run it, as Alt-Up does, and watch.
+layer on and off, as Alt-D does, then launch `fall` and watch.
 */
 ui.eval("window.toggleDrawingLayer(); return window.drawingLayerState()")
 ui.waitForSelector("#field-drawing-layer .excalidraw", 15000.0)
 ui.pause(1500)
 ui.eval("window.toggleDrawingLayer(); return window.drawingLayerState()")
 ui.pause(500)
-ui.click("notation_gravity_fall")
-ui.pause(300)
-ui.eval("window.globalEditor.focus(); return 1")
-ui.press("Alt+ArrowUp")
-ui.pause(200)
-ui.eval("window.hideMonaco(); return true")
-ui.pause(6000)
+thisBox.named("fall")!!.begin() // from here, so that no editor opens over the picture
+ui.pause(6500)
 ```
 
 Try drawing and deleting marks while the box runs. How a mark behaves depends on what you drew.
 
-- A shape, a piece of text or a closed pen stroke is a solid of that outline; an open stroke or line is a chain of thin bars.
+- A shape, a piece of text or a closed pen stroke is a solid of that outline; an open stroke or line is a chain of thin bars. A pen stroke drawn from one mark to another is a rope between them.
 - Text inside a shape, or on an arrow, rides along with it.
-- An arrow bound to a shape at either end is a rope from that point. An end bound to nothing is a nail where it was drawn, so `arrow(vec(820, 40), idea)` hangs `idea` from that point. Delete an arrow while the drawing falls and whatever it held drops.
-- An arrow between two boxes, `arrow(from = a, to = b)` or one drawn by hand from box to box, hangs the boxes themselves: their frames move. The box running `gravity()` stays where it is.
+- An arrow bound to a shape at either end is a [rope](#arrows-as-ropes) from that point, as long as you drew it. An end bound to nothing is a nail where it was drawn, so `arrow(vec(820, 40), idea)` hangs `idea` from that point. Delete an arrow while the drawing falls and whatever it held drops.
+- An arrow between two boxes, `arrow(from = a, to = b)` or one drawn by hand from box to box, hangs the boxes themselves: their frames move. The box running `gravity()` does not fall. Drag either box and it goes with your hand; when you stop, it swings from there.
 - A mark you lock in the drawing layer's toolbar, one pinned from code with `notation.pin(mark)`, or one named or labelled `floor` or `ground` stays put, and things land on it and hang from it. With none of those, an invisible floor sits a little below the lowest mark.
+- A mark you draw while the box runs falls too, half a second after you finish it.
+
+Marks collide with each other, including two that share a rope. Moving marks lose a little speed to the air, so a swing dies down and the pile comes to rest.
 
 Stopping the box puts the whole drawing, and any box it moved, back where it was. To keep the settled pile, call `notation.freeze()` while the box is still running. You can do this from another box or by running that line as a fragment in the same box. `notation.restore()` puts everything back without stopping the box.
 
-`gravity()` takes `gravity` (in m/s², at 100 canvas units to the metre; try 2.0 for the Moon), `floor` (the y of the invisible floor), `bounce` (0 is dead, 1 is a superball), `friction`, `boxes = false` to leave boxes alone, and `restoreOnStop = false` to leave the drawing where it lands when the box stops. Every frame sends the whole drawing to each window, so a drawing of more than 150 marks is written every second frame (more than 300, every third, and so on); `every = n` sets that yourself. The bodies are dyn4j's, stepped once a frame on the main loop.
+`gravity()` takes `gravity` (in m/s², at 100 canvas units to the metre; try 2.0 for the Moon), `floor` (the y of the invisible floor), `bounce` (0 is dead, 1 is a superball), `friction`, `boxes = false` to leave boxes alone, and `restoreOnStop = false` to leave the drawing where it lands when the box stops. `breakAt` makes the ropes [breakable](#arrows-as-ropes). While things move, every frame sends the whole drawing to each window, so a drawing of more than 150 marks is written every second frame (more than 300, every third, and so on); `every = n` sets that yourself. Once everything has been still for a second, nothing is sent until the drawing changes.
+
+### Arrows as ropes
+
+An arrow hangs along the line you drew. Draw a straight one between two posts and it is taut; draw a curved one and it has that much slack to sag with. From code, `via` gives the points an arrow bends through on its way:
+
+```diffstatic {data-lang=kotlin}
+notation {
+    val left = pin(rect(320, 230, 26, 80))
+    val right = pin(rect(800, 230, 26, 80))
+    arrow(left, right, name = "hammock", via = [vec(420, 400), vec(573, 440), vec(726, 400)])
+    rect(500, 120, 130, 70, label = "crate")
+}
+```
+
+`pin` holds the two posts where they are drawn. When the crate falls it lands in the arrow, and the arrow takes its shape from what is lying in it. A rope can also run over things. Below, an arrow joins a heavy mark to a light one over a round peg, and the heavy one pulls the light one up. The lamp hangs from a stroke of the pen:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x700" video="assets/drawing_and_notation/ropes.mp4" fps="7" hide-toasts=true transcript="../../dev_docs/agents/transcripts/drawing_ropes.yaml" padding="0" wait="0" timeout="180" embed=true hidden=true name="notation-ropes" alt="A hand-drawn scene falls under gravity: a crate, a ball, a diamond and the word 'catch!' drop into a slack arrow strung between two posts, which sags to hold them; a heavy red block sinks to the floor and draws a small purple one up to a round peg; and an orange lamp swings on a pen stroke below a beam."}
+/*
+The boxes and the drawing come from the setup transcript. Switch the drawing layer on, as Alt-D
+does, then launch `fall` and watch.
+*/
+ui.eval("window.toggleDrawingLayer(); return window.drawingLayerState()")
+ui.waitForSelector("#field-drawing-layer .excalidraw", 15000.0)
+ui.pause(1500)
+ui.eval("window.toggleDrawingLayer(); return window.drawingLayerState()")
+ui.pause(500)
+thisBox.named("fall")!!.begin() // from here, so that no editor opens over the picture
+ui.pause(8500)
+```
+
+Ropes pass through each other, through the marks they are tied to, and through any mark they were drawn across. They rest on everything else.
+
+While the drawing falls, `notation.tension(mark)` says how hard a rope is pulling, in newtons. The rope's own weight is left out, so an empty one reads 0:
+
+```diffstatic {data-lang=kotlin}
+notation.tension(notation.named("hammock")!!)
+```
+
+A mark weighs what its area says it does: a square 100 units on a side pulls with 9.8 newtons when it hangs still. Give `gravity` a `breakAt` and a rope that pulls harder than that snaps, dropping what it held:
+
+```diffstatic {data-lang=kotlin}
+notation.gravity(breakAt = 20).run()
+```
+
+The drawing above is the [drawing_ropes](agent_transcripts.md#drawing_ropes) starting point. It has a box called `pull` that plots the tension in two of its ropes as they catch and swing.
 
 To drop shapes your code makes, rather than marks in the drawing, see [Rigid bodies in the plane](physics.md#rigid-bodies-in-the-plane).
 
@@ -389,6 +432,9 @@ Open [drawing_notation](agent_transcripts.md#drawing_notation) from the welcome 
 | `notation.near(point, r)`, `.inside(rect)` | marks by position |
 | `notation { … }`, `notation("key") { … }` | draw marks this box owns |
 | `frame(name, x, y, w, h) { … }`, `group { … }` | marks that belong to a frame, marks grouped together; `mark.frame`, `mark.groups`, `notation.inside(frame)`, `notation.grouped(m)` read them |
+| `arrow(a, b, via = […])` | an arrow that bends through the points given |
+| `notation.gravity().run()`, `.freeze()`, `.restore()` | let the drawing fall, keep it where it fell, put it back |
+| `notation.tension(m)`, `notation.pin(m)` | how hard a rope pulls, in newtons; hold a mark still while the drawing falls (`pin(m)` inside `notation { … }`) |
 | `notation.edit(m) { … }`, `.delete(m)`, `.anchor(m, box)` (or `m.anchorTo(box)`), `.clear()` | change marks; the editor sets `stroke`, `fill`, `fillStyle`, `strokeStyle`, `dashed`, `roughness`, `opacity`, `text`, position and size |
 | `mark.points`, `mark.pressures`, `mark.pressuresAlong(n)` | a stroke's points and its pen pressure, per point or evenly spaced; [painted](chain_drawn_paint.md) |
 | `notation.onStroke`, `.onArrow`, `.onText`, `.onChange` | react to what people draw |
@@ -404,9 +450,11 @@ The drawing is one scene per document, kept in the document's root box. When cod
 
 Next on the Tour, [The Documentation Browser](completion_doc_browser.md) shows how to find out what calls like these do without leaving the editor.
 
-## See also
+## Where to go next
 
 To use canvas strokes as program inputs, see [A Drawn Score, Heard](chain_drawn_score.md)
 for a score or [Drawn Strokes Become Paint](chain_drawn_paint.md) for pressure-sensitive brushes.
+
+To hang and break ropes your code makes, see [Ropes and cloth that push back](physics.md#ropes-and-cloth-that-push-back).
 
 Use [Drawing on iPad](drawing_on.md) to bring pen input from a tablet into a Field document.
