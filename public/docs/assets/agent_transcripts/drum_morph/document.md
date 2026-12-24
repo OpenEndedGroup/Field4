@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. 1 - a drum you bend while it rings
@@ -175,12 +175,145 @@ for ((row, k) in [5, 6].withIndex()) for (i in 0..4) {
 lines(out, w = 600.0, h = 520.0, fitToSize = true)
 ```
 
-## 3. 3 - slowly or quickly past a near miss
+## 3. 5 - a rhythm on a changing drum
 
-<!-- field-box id="dm_near_miss" index="2" -->
+<!-- field-box id="dm_rhythm" index="2" -->
+
+```edn [field-box id="dm_rhythm" role="properties"]
+{"id" "dm_rhythm" "index" 2 "name" "5 - a rhythm on a changing drum" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 - a rhythm on a changing drum" "_tombstone" false "frame" #afield/rect [3360.0 60.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dm_rhythm_code_.kt" "lines" 122 "characters" 5192 "sha256" "1d0ea448b22be30267317516808d4b3eb223c0d43b04c8cc73565bca4e115d52"}]}
+```
+
+```kotlin [field-property box="dm_rhythm" name="code" path="dm_rhythm_code_.kt"]
+import afield.audio.modal.*
+
+// Two patterns play one drum. The first says where to strike it, the second what shape to bend it into.
+// Launch the box, then change a word in either and launch it again.
+val beat = pat("c e [m m] e c [e m] s <e*3 m>")
+val bend = pat("round oval <pick bean>")
+val cps = 0.5
+
+// The words the patterns use: places on the head, and shapes r = 1 + u cos 2θ + v cos 3θ.
+val places = mapOf("c" to (0.0 to 0.0), "m" to (0.35 to 0.2), "e" to (0.6 to 0.1), "s" to (-0.1 to 0.55))
+val shapes = mapOf("round" to (0.0 to 0.0), "oval" to (0.3 to 0.0), "pick" to (0.0 to 0.3), "bean" to (-0.25 to 0.25))
+
+val family = DrumFamily(-0.3..0.3, -0.3..0.3, uSamples = 9, vSamples = 9) { u, v -> PolarShape.of(u, v) }
+var pose = family.at(0.0, 0.0)
+val drum = ModalDrum(pose, fundamental = 98.0, alpha = 1.2, beta = 0.25, glide = 0.03)
+
+// At 0 the drum stays round.
+var amount = 1.0
+controlGroup("controls") {
+    slider("bend", 0.0, 1.0, initialValue = 1.0) { amount = it }
+}
+
+// The picture: the head now, and to its left the last three seconds of every mode.
+class Moment(val at: Double, val pitch: DoubleArray, val level: DoubleArray)
+val past = ArrayDeque<Moment>()
+val marks = ArrayDeque<Pair<Double, String>>()
+fun colorOf(place: String) = hsl(places.keys.indexOf(place) / 4.0 + 0.1, 0.8, 0.65)
+
+fun picture(t: Double) {
+    val now = drum.ringing ?: return
+    while (past.isNotEmpty() && past.first().at < t - 3) past.removeFirst()
+    while (marks.isNotEmpty() && marks.first().first < t - 3) marks.removeFirst()
+    fun across(at: Double) = -1.6 + 1.6 * (at - t)
+
+    // A ribbon per mode: up is pitch, wide is loud.
+    val out = ArrayList<FLine>()
+    for (k in 0 until 9) {
+        out +=
+            fline {
+                past.forEachIndexed { i, m ->
+                    val y = 2.4 - 1.5 * m.pitch[k] - 0.09 * m.level[k].coerceAtMost(1.5) - 0.004
+                    if (i == 0) moveTo(across(m.at), y) else lineTo(across(m.at), y)
+                }
+                past.reversed().forEach { m ->
+                    lineTo(across(m.at), 2.4 - 1.5 * m.pitch[k] + 0.09 * m.level[k].coerceAtMost(1.5) + 0.004)
+                }
+            }
+                .apply {
+                    filled = true
+                    color = hsl(k / 14.0, 0.7, 0.6)
+                }
+    }
+    // Under the ribbons, the words the two patterns said: a dot per strike, an outline per shape.
+    for ((at, word) in marks) {
+        if (at > t) continue
+        val shape = shapes[word]
+        out +=
+            if (shape == null) {
+                fline { circle(across(at), 1.2 + 0.12 * places.keys.indexOf(word), 0.05) }
+                    .apply {
+                        filled = true
+                        color = colorOf(word)
+                    }
+            } else {
+                PolarShape.of(amount * shape.first, amount * shape.second).outline(48).apply {
+                    transform { v -> v.mul(0.17f).add(across(at).toFloat(), 1.85f, 0f) }
+                    color = vec(0.8, 0.8, 0.8, 1.0)
+                }
+            }
+    }
+
+    // The head, slowed 150 times, and the places the rhythm can strike.
+    val modes = (now.modes as DrumPose).modes
+    val swing = now.modes.ratios().mapIndexed { k, f -> now.levels[k] * sin(2 * PI * 98 * f * now.frame / 48000 / 150) }
+    val height = DoubleArray(modes.mesh.nodeCount) { n -> swing.indices.sumOf { swing[it] * modes.shapes[it][n] } }
+    out += modes.mesh.displacementMesh(height, levels = 10, peak = 1.5)
+    for ((name, p) in places) {
+        val hit = marks.any { (at, word) -> word == name && t - at in 0.0..0.12 }
+        out +=
+            fline { circle(p.first, p.second, if (hit) 0.13 else 0.05) }
+                .apply {
+                    filled = hit
+                    color = colorOf(name)
+                    thickness = 2.0
+                }
+    }
+    lines(out, channel = "drum", w = 620.0, h = 330.0, framing = LinesFraming.Fixed(-6.5, -2.2, 8.0, 4.2))
+}
+
+var target = 0.0 to 0.0
+var last = AnimationClock.nowSeconds()
+var nextPicture = last
+
+beat.respondAhead(ahead = 0.1, cps = cps) { event ->
+    val (x, y) = places[event.value] ?: return@respondAhead
+    drum.strike(x, y, 0.05, after = event.start - now)
+    marks.addLast(AnimationClock.nowSeconds() + event.start - now to event.value)
+    __m("beat").patOverline(event)
+} +
+    bend.respond(cps = cps) { event ->
+        target = shapes[event.value] ?: target
+        marks.addLast(AnimationClock.nowSeconds() to event.value)
+        __m("bend").patOverline(event, color = "#fa0")
+    } +
+    loop {
+        // Ease toward the shape the pattern asked for, however fast the loop runs.
+        val t = AnimationClock.nowSeconds()
+        val ease = 1 - exp(-10 * (t - last))
+        last = t
+        pose = family.follow(
+            pose,
+            pose.u + ease * (amount * target.first - pose.u),
+            pose.v + ease * (amount * target.second - pose.v),
+        )
+        drum.retune(pose)
+        drum.ringing?.let { past.addLast(Moment(t, it.modes.ratios(), it.levels)) }
+        if (t >= nextPicture) {
+            nextPicture = t + 0.04
+            picture(t)
+        }
+    } +
+    audio(drum, gain = 0.8f)
+```
+
+## 4. 3 - slowly or quickly past a near miss
+
+<!-- field-box id="dm_near_miss" index="3" -->
 
 ```edn [field-box id="dm_near_miss" role="properties"]
-{"id" "dm_near_miss" "index" 2 "name" "3 - slowly or quickly past a near miss" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - slowly or quickly past a near miss" "_tombstone" false "frame" #afield/rect [1960.0 60.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dm_near_miss_code_.kt" "lines" 51 "characters" 2232 "sha256" "8dffc6e428843d88908e5cee76891586a7fbccec4b1ad6a71de1b81e0ab1f87b"}]}
+{"id" "dm_near_miss" "index" 3 "name" "3 - slowly or quickly past a near miss" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - slowly or quickly past a near miss" "_tombstone" false "frame" #afield/rect [1960.0 60.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dm_near_miss_code_.kt" "lines" 51 "characters" 2232 "sha256" "8dffc6e428843d88908e5cee76891586a7fbccec4b1ad6a71de1b81e0ab1f87b"}]}
 ```
 
 ```kotlin [field-property box="dm_near_miss" name="code" path="dm_near_miss_code_.kt"]
@@ -237,12 +370,12 @@ for ((panel, sweep) in [2.0, 0.02].withIndex()) {
 lines(out, w = 600.0, h = 280.0, fitToSize = true)
 ```
 
-## 4. 4 - from one drawing to another
+## 5. 4 - from one drawing to another
 
-<!-- field-box id="dm_drawn" index="3" -->
+<!-- field-box id="dm_drawn" index="4" -->
 
 ```edn [field-box id="dm_drawn" role="properties"]
-{"id" "dm_drawn" "index" 3 "name" "4 - from one drawing to another" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 - from one drawing to another" "_tombstone" false "frame" #afield/rect [2660.0 60.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dm_drawn_code_.kt" "lines" 20 "characters" 1093 "sha256" "aad024a0d4e5369cddbd39738090709ca734f2bc0aac2f2a33b10c37e7b238f0"}]}
+{"id" "dm_drawn" "index" 4 "name" "4 - from one drawing to another" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 - from one drawing to another" "_tombstone" false "frame" #afield/rect [2660.0 60.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dm_drawn_code_.kt" "lines" 20 "characters" 1093 "sha256" "aad024a0d4e5369cddbd39738090709ca734f2bc0aac2f2a33b10c37e7b238f0"}]}
 ```
 
 ```kotlin [field-property box="dm_drawn" name="code" path="dm_drawn_code_.kt"]
