@@ -5,7 +5,9 @@ package afield.lang.solidsl.study
 import afield.lang.solidsl.SolidExpr
 import afield.lang.solidsl.bounds
 import afield.lang.solidsl.toGlsl
+import afield.lang.solidsl.toGlslStep
 import afield.lang.solidsl.toLevelSetField
+import afield.lang.solidsl.toStepField
 import afield.lang.stacksl.cpu.CpuRaster
 import java.util.stream.IntStream
 import kotlin.math.cos
@@ -113,6 +115,7 @@ object SolidStudyShader {
      */
     fun fragment(scene: SolidScene, maxSteps: Int = 160): String {
         val g = scene.solid.toGlsl("sdSolid")
+        val step = scene.solid.toGlslStep("sdSolidStep")
         val (centre, radius) = frame(scene.solid)
         fun channel(shift: Int) = srgbToLinear(((scene.background shr shift) and 0xff) / 255.0)
         return """
@@ -124,7 +127,7 @@ object SolidStudyShader {
             |
             |const vec3 CENTRE = vec3(${f(centre[0])}, ${f(centre[1])}, ${f(centre[2])});
             |const float RADIUS = ${f(radius)};
-            |const float STEP_SCALE = ${f(g.stepScale)};
+            |${if (step.isUniform) "const float STEP_SCALE = ${f(g.stepScale)};" else step.glsl.trimEnd().replace("\n", "\n|")}
             |
             |vec3 eyeOf() {
             |    float yaw = pc.view.x, pitch = pc.view.y;
@@ -139,8 +142,7 @@ object SolidStudyShader {
             |}
             |
             |// The solid, cut open when a section is asked for: everything beyond the plane, on the camera's side, goes.
-            |float sdScene(vec3 p) {
-            |    float d = sdSolid(p);
+            |float cutOpen(float d, vec3 p) {
             |    int axis = int(pc.frame.z + 0.5);
             |    if (axis > 0) {
             |        vec3 q = p - CENTRE;
@@ -149,6 +151,11 @@ object SolidStudyShader {
             |    }
             |    return d;
             |}
+            |
+            |float sdScene(vec3 p) { return cutOpen(sdSolid(p), p); }
+            |
+            |// How far a ray may move from p without crossing the surface.
+            |float clearOf(vec3 p) { return cutOpen(${if (step.isUniform) "sdSolid(p) * STEP_SCALE" else "sdSolidStep(p)"}, p); }
             |
             |vec3 sdNormal(vec3 p) {
             |    float h = RADIUS * 2e-4;
@@ -161,7 +168,7 @@ object SolidStudyShader {
             |    float res = 1.0;
             |    float t = RADIUS * 0.01;
             |    for (int i = 0; i < 48; ++i) {
-            |        float h = sdScene(ro + l * t) * STEP_SCALE;
+            |        float h = clearOf(ro + l * t);
             |        res = min(res, 10.0 * h / t);
             |        if (res < 0.002 || t > RADIUS * 3.0) break;
             |        t += clamp(h, RADIUS * 0.004, RADIUS * 0.2);
@@ -196,9 +203,12 @@ object SolidStudyShader {
             |    float t = max(0.0, length(eye - CENTRE) - RADIUS * 1.05);
             |    bool hit = false;
             |    for (int i = 0; i < $maxSteps; ++i) {
-            |        float d = sdScene(eye + rd * t);
-            |        if (abs(d) < RADIUS * 2e-4 * (1.0 + t / RADIUS)) { hit = true; break; }
-            |        t += max(d * STEP_SCALE, RADIUS * 1e-4);
+            |        vec3 p = eye + rd * t;
+            |        float clear = clearOf(p);
+            |        float near = RADIUS * 2e-4 * (1.0 + t / RADIUS);
+            |        // The clearance can also be small beside a repeat's cell wall, so the field has the last word.
+            |        if (abs(clear) < near && abs(sdScene(p)) < near) { hit = true; break; }
+            |        t += max(clear, RADIUS * 1e-4);
             |        if (t > far) break;
             |    }
             |    vec3 bg = vec3(${f(channel(16))}, ${f(channel(8))}, ${f(channel(0))});
@@ -225,21 +235,19 @@ object SolidCpuTracer {
     /** [scene] at [width] by [height] from [view], as linear colour, rows top to bottom. */
     fun render(scene: SolidScene, width: Int, height: Int, view: SolidView): CpuRaster {
         val field = scene.solid.toLevelSetField()
-        val step = scene.solid.toGlsl().stepScale
+        val step = scene.solid.toStepField()
         val (c, radius) = SolidStudyShader.frame(scene.solid)
         val axis = when (view.section) { "x" -> 0; "y" -> 1; "z" -> 2; else -> -1 }
         val yaw = Math.toRadians(view.yawDegrees); val pitch = Math.toRadians(view.pitchDegrees)
         val eye = doubleArrayOf(c[0] + radius * view.distance * sin(yaw) * cos(pitch),
             c[1] - radius * view.distance * cos(yaw) * cos(pitch), c[2] + radius * view.distance * sin(pitch))
         val side = if (axis < 0 || eye[axis] - c[axis] >= 0) 1.0 else -1.0
-        fun sd(x: Double, y: Double, z: Double): Double {
-            var d = -field.at(x, y, z)
-            if (axis >= 0) {
-                val s = (if (axis == 0) x else if (axis == 1) y else z) - c[axis]
-                d = max(d, (s - view.sectionOffset) * side)
-            }
-            return d
+        fun cutOpen(d: Double, x: Double, y: Double, z: Double): Double {
+            if (axis < 0) return d
+            val s = (if (axis == 0) x else if (axis == 1) y else z) - c[axis]
+            return max(d, (s - view.sectionOffset) * side)
         }
+        fun sd(x: Double, y: Double, z: Double) = cutOpen(-field.at(x, y, z), x, y, z)
         val fw = norm(doubleArrayOf(c[0] - eye[0], c[1] - eye[1], c[2] - eye[2]))
         var right = norm(cross(fw, doubleArrayOf(0.0, 0.0, 1.0)))
         if (kotlin.math.abs(fw[2]) > 0.999) right = doubleArrayOf(1.0, 0.0, 0.0)
@@ -257,9 +265,11 @@ object SolidCpuTracer {
                 var t = max(0.0, radius * view.distance - radius * 1.05)
                 var hit = false
                 for (i in 0 until 160) {
-                    val d = sd(eye[0] + rd[0] * t, eye[1] + rd[1] * t, eye[2] + rd[2] * t)
-                    if (kotlin.math.abs(d) < radius * 5e-4 * (1 + t / radius)) { hit = true; break }
-                    t += max(d * step, radius * 1e-4)
+                    val x = eye[0] + rd[0] * t; val y = eye[1] + rd[1] * t; val z = eye[2] + rd[2] * t
+                    val clear = cutOpen(step.at(x, y, z), x, y, z)
+                    val near = radius * 5e-4 * (1 + t / radius)
+                    if (kotlin.math.abs(clear) < near && kotlin.math.abs(sd(x, y, z)) < near) { hit = true; break }
+                    t += max(clear, radius * 1e-4)
                     if (t > far) break
                 }
                 val base = (py * width + px) * 4

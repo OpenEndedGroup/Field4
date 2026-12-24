@@ -228,9 +228,11 @@ sealed interface SolidExpr {
      *
      * The field evaluates the child once, in the nearest cell's frame:
      * `q = p - s clamp(round(p / s), -n, n)`. That is the distance to the *nearest cell's* copy,
-     * which is the distance to the nearest copy only while the child stays inside its own cell;
-     * a child that reaches into the next cell can be over-estimated near the cell wall, and
-     * [fieldNotes] says so. An unbounded repeat has no bounds and no exact form.
+     * which is the distance to the nearest copy when the child stays inside its own cell and is its own
+     * mirror image about the cell's middle. A child that is not symmetric can be nearer in the next cell
+     * than the field says, and one that reaches past its cell is cut off at the wall; [fieldNotes] says
+     * so, and [toStepField] keeps a ray from passing the copy next door. An unbounded repeat has no bounds
+     * and no exact form.
      */
     data class Repeat(
         val child: SolidExpr,

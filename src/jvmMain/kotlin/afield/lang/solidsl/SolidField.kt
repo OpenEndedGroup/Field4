@@ -27,10 +27,10 @@ import kotlin.math.sqrt
  *
  * Unlike [exactSolid], this lowering always succeeds. Every node in the algebra has a field form —
  * that is where the algebra came from. What it does *not* always have is an **exact** distance
- * function, and the difference matters to a ray marcher (which steps by the field's value and
- * overshoots if the value is an overestimate) even though it does not matter to a marching cubes
- * (which only reads signs). [fieldNotes] enumerates the places where the field is sign-correct but
- * not metric-correct, so the gap is a fact rather than a surprise.
+ * function, and that matters to anything that reads the value as a distance (an offset, a shell, a fit)
+ * even though it does not matter to a marching cubes (which only reads signs). [fieldNotes] enumerates
+ * the places where the field is sign-correct but not metric-correct, so the gap is a fact rather than a
+ * surprise. A ray marcher asks for less than an exact distance; what it needs is [slope].
  *
  * # It is thread-safe, where the `sdf…` family is not
  *
@@ -100,8 +100,8 @@ fun SolidExpr.march(
  * function**, in the order they appear.
  *
  * Marching cubes only reads signs, so none of these affect [march] beyond the accuracy of its linear
- * crossing interpolation. A ray marcher steps by the field's value, so a note here is a place where a
- * [toGlsl] preview needs a step multiplier below 1. Empty is the good case and is common.
+ * crossing interpolation. Nor does a note mean that a ray has to be marched more slowly: most of these fields
+ * read less than the distance, which is safe. [slope] says how fast a field can be marched.
  */
 fun SolidExpr.fieldNotes(): List<String> {
     val out = mutableListOf<String>()
@@ -112,8 +112,8 @@ fun SolidExpr.fieldNotes(): List<String> {
                 out += "Gyroid is a trigonometric field, not a distance function; its gradient is not unit length"
             is SolidExpr.Extrude -> {
                 visitProfile(e.profile, out)
-                if (e.twistDegrees != 0.0) out += "Extrude(twistDegrees=${e.twistDegrees}) shears space, so the field over-estimates distance near the axis"
-                if (e.scaleTop != 1.0) out += "Extrude(scaleTop=${e.scaleTop}) tapers space, so the field is only sign-correct"
+                if (e.twistDegrees != 0.0) out += "Extrude(twistDegrees=${e.twistDegrees}) shears space, so away from the surface the field can read more or less than the distance"
+                if (e.scaleTop != 1.0) out += "Extrude(scaleTop=${e.scaleTop}) tapers space, so away from the surface the field can read more or less than the distance"
             }
             is SolidExpr.Revolve -> {
                 visitProfile(e.profile, out)
@@ -128,7 +128,8 @@ fun SolidExpr.fieldNotes(): List<String> {
                 val spill = b == null || listOf(
                     Triple(e.x, b.min.x, b.max.x), Triple(e.y, b.min.y, b.max.y), Triple(e.z, b.min.z, b.max.z),
                 ).any { (s, lo, hi) -> s != 0.0 && (-lo > abs(s) / 2 || hi > abs(s) / 2) }
-                if (spill) out += "Repeat(${e.x}, ${e.y}, ${e.z}): the child reaches past its cell, so near a cell wall the nearest cell's copy may not be the nearest copy and the field can over-estimate"
+                if (spill) out += "Repeat(${e.x}, ${e.y}, ${e.z}): the child reaches past its cell, and each cell only sees its own copy, so what is past the wall can be missing"
+                if (!e.isMirrored()) out += "Repeat(${e.x}, ${e.y}, ${e.z}): the child is not symmetric about its cell, so the field jumps at the walls and can read more than the distance to the next copy"
                 visit(e.child)
             }
             is SolidExpr.Scale -> {
@@ -139,16 +140,19 @@ fun SolidExpr.fieldNotes(): List<String> {
             is SolidExpr.Shell -> visit(e.child)
             is SolidExpr.Union -> e.children.forEach(::visit)
             is SolidExpr.Intersect -> {
-                out += "Intersect is a pointwise max, which over-estimates the distance outside a concave corner"
+                out += "Intersect is a pointwise max, which reads less than the distance outside an edge or a corner, never more"
                 e.children.forEach(::visit)
             }
             is SolidExpr.Difference -> {
-                if (e.children.size > 1) out += "Difference is a pointwise max, which over-estimates the distance outside the cut"
+                if (e.children.size > 1) out += "Difference is a pointwise max, which reads less than the distance outside the rim of a cut, never more"
                 e.children.forEach(::visit)
             }
-            is SolidExpr.SmoothUnion -> { visit(e.a); visit(e.b) }
+            is SolidExpr.SmoothUnion -> {
+                out += "SmoothUnion is built on a smooth min, which reads less than the distance near the blend, never more"
+                visit(e.a); visit(e.b)
+            }
             is SolidExpr.SmoothDifference -> {
-                out += "SmoothDifference is built on a smooth max, which over-estimates outside the cut"
+                out += "SmoothDifference is built on a smooth max, which reads less than the distance near the blend, never more"
                 visit(e.a); visit(e.b)
             }
         }
@@ -178,7 +182,8 @@ private fun visitProfile(p: Profile, out: MutableList<String>) {
             val b = p.child.bounds()
             val spill = b == null || listOf(Triple(p.x, b.minX, b.maxX), Triple(p.y, b.minY, b.maxY))
                 .any { (s, lo, hi) -> s != 0.0 && (-lo > abs(s) / 2 || hi > abs(s) / 2) }
-            if (spill) out += "Profile.Repeat(${p.x}, ${p.y}): the child reaches past its cell, so the field can over-estimate near a cell wall"
+            if (spill) out += "Profile.Repeat(${p.x}, ${p.y}): the child reaches past its cell, and each cell only sees its own copy, so what is past the wall can be missing"
+            if (!p.isMirrored()) out += "Profile.Repeat(${p.x}, ${p.y}): the child is not symmetric about its cell, so the field jumps at the walls and can read more than the distance to the next copy"
             visitProfile(p.child, out)
         }
         is Profile.Scale -> {
@@ -187,72 +192,28 @@ private fun visitProfile(p: Profile, out: MutableList<String>) {
         }
         is Profile.Union -> p.children.forEach { visitProfile(it, out) }
         is Profile.Intersect -> {
-            out += "Profile.Intersect is a pointwise max, exact inside and an over-estimate outside"
+            out += "Profile.Intersect is a pointwise max, exact inside and less than the distance outside a corner"
             p.children.forEach { visitProfile(it, out) }
         }
         is Profile.Difference -> {
-            if (p.children.size > 1) out += "Profile.Difference is a pointwise max, exact inside and an over-estimate outside"
+            if (p.children.size > 1) out += "Profile.Difference is a pointwise max, exact inside and less than the distance outside the rim of a cut"
             p.children.forEach { visitProfile(it, out) }
         }
-    }
-}
-
-/**
- * A number no difference quotient of this shape's field exceeds, read off the tree, or null when none
- * can be proved.
- *
- * With `L` in hand a marcher standing where the field reads `d > 0` can move `d / L` in any direction
- * without crossing the surface. Primitives, booleans, blends, offsets, shells and scales all give 1:
- * a pointwise `min` or `max` changes no slope, and the smooth blends are weighted averages of their
- * children's gradients. A `Gyroid` gives `√3 · scale`. A twisted or tapered `Extrude` steepens
- * without limit away from its axis, and a `Repeat` can jump at a cell wall, so both give null.
- */
-fun SolidExpr.lipschitz(): Double? {
-    fun all(children: List<SolidExpr>): Double? =
-        children.map { it.lipschitz() ?: return null }.maxOrNull() ?: 0.0
-    return when (this) {
-        is SolidExpr.Sphere, is SolidExpr.Cuboid, is SolidExpr.Cylinder -> 1.0
-        SolidExpr.Empty -> 0.0
-        is SolidExpr.Gyroid -> sqrt(3.0) * abs(scale)
-        is SolidExpr.Extrude -> if (twistDegrees != 0.0 || scaleTop != 1.0) null else profileLipschitz(profile)?.let { max(it, 1.0) }
-        is SolidExpr.Revolve -> profileLipschitz(profile)?.let { max(it, 1.0) }
-        is SolidExpr.Translate -> child.lipschitz()
-        is SolidExpr.Rotate -> child.lipschitz()
-        is SolidExpr.Mirror -> child.lipschitz()
-        is SolidExpr.Fold -> child.lipschitz()
-        is SolidExpr.Repeat -> null
-        is SolidExpr.Scale -> child.lipschitz()
-        is SolidExpr.Round -> child.lipschitz()
-        is SolidExpr.Shell -> child.lipschitz()
-        is SolidExpr.Union -> all(children)
-        is SolidExpr.Intersect -> all(children)
-        is SolidExpr.Difference -> all(children)
-        is SolidExpr.SmoothUnion -> all(listOf(a, b))
-        is SolidExpr.SmoothDifference -> all(listOf(a, b))
-    }
-}
-
-private fun profileLipschitz(p: Profile): Double? {
-    fun all(children: List<Profile>): Double? =
-        children.map { profileLipschitz(it) ?: return null }.maxOrNull() ?: 0.0
-    return when (p) {
-        is Profile.Circle, is Profile.Rect, is Profile.Polygon -> 1.0
-        Profile.Empty -> 0.0
-        is Profile.Offset -> profileLipschitz(p.child)
-        is Profile.Translate -> profileLipschitz(p.child)
-        is Profile.Rotate -> profileLipschitz(p.child)
-        is Profile.Fold -> profileLipschitz(p.child)
-        is Profile.Repeat -> null
-        is Profile.Scale -> profileLipschitz(p.child)
-        is Profile.Union -> all(p.children)
-        is Profile.Intersect -> all(p.children)
-        is Profile.Difference -> all(p.children)
     }
 }
 
 // ==============================================================================================
 // The lowering itself
 // ==============================================================================================
+
+/**
+ * The scale of an extrusion's profile at the fraction [u] of its height. A pyramid's would reach 0 at
+ * its tip and turn the field there, and everywhere above it, into NaN, so it stops just short.
+ */
+private fun taperAt(top: Double, u: Double): Double = (1.0 + (top - 1.0) * u).let { if (top >= 0.0) max(it, SMALLEST_TAPER) else it }
+
+/** See [taperAt]: the GLSL and gradient lowerings use the same number. */
+internal const val SMALLEST_TAPER = 1e-6
 
 /** How far outside everything [SolidExpr.Empty] reads. Finite, so a `min` with it never yields NaN. */
 private const val FAR = 1e18
@@ -285,7 +246,7 @@ fun SolidExpr.toField3(): Field3 = when (this) {
         val taper = scaleTop
         Field3 { px, py, pz ->
             val u = (pz / h).coerceIn(0.0, 1.0)
-            val s = 1.0 + (taper - 1.0) * u
+            val s = taperAt(taper, u)
             // Undo the sweep: the profile at height u has been turned by `twist * u` and scaled by
             // `s`, so the point is turned back and divided before the profile is asked about it.
             val a = -twist * u
@@ -339,60 +300,12 @@ fun SolidExpr.toField3(): Field3 = when (this) {
 
     SolidExpr.Empty -> Field3 { _, _, _ -> FAR }
 
-    is SolidExpr.Translate -> {
-        val f = child.toField3(); val tx = x; val ty = y; val tz = z
-        Field3 { px, py, pz -> f.at(px - tx, py - ty, pz - tz) }
-    }
-
-    is SolidExpr.Rotate -> {
-        val f = child.toField3()
-        // Evaluating the child at R⁻¹p rotates the *shape* by R. For a rotation the inverse is the
-        // transpose, and `eulerMatrix` is the single place the X-then-Y-then-Z order is written down.
-        val m = transpose3(eulerMatrix(x, y, z))
-        Field3 { px, py, pz ->
-            f.at(
-                m[0] * px + m[1] * py + m[2] * pz,
-                m[3] * px + m[4] * py + m[5] * pz,
-                m[6] * px + m[7] * py + m[8] * pz,
-            )
-        }
-    }
-
-    is SolidExpr.Scale -> {
-        val f = child.toField3()
-        require(abs(x) > 1e-12 && abs(y) > 1e-12 && abs(z) > 1e-12) { "a scale factor must not be zero, got ($x, $y, $z)" }
-        val sx = x; val sy = y; val sz = z
-        // The smallest axis, so the result is a conservative *under*-estimate of distance and a ray
-        // marcher using it cannot overshoot. Exact when the scale is uniform.
-        val k = min(abs(sx), min(abs(sy), abs(sz)))
-        Field3 { px, py, pz -> f.at(px / sx, py / sy, pz / sz) * k }
-    }
-
-    is SolidExpr.Mirror -> {
-        val f = child.toField3()
-        val (nx, ny, nz) = normalize3(x, y, z)
-        // A reflection is its own inverse, so the same expression serves both directions.
-        Field3 { px, py, pz ->
-            val d = 2.0 * (px * nx + py * ny + pz * nz)
-            f.at(px - d * nx, py - d * ny, pz - d * nz)
-        }
-    }
-
-    is SolidExpr.Fold -> {
-        val f = child.toField3()
-        val (nx, ny, nz) = normalize3(x, y, z)
-        val o = offset
-        Field3 { px, py, pz ->
-            val k = 2.0 * max(px * nx + py * ny + pz * nz - o, 0.0)
-            f.at(px - k * nx, py - k * ny, pz - k * nz)
-        }
-    }
-
-    is SolidExpr.Repeat -> {
-        val f = child.toField3()
-        val sx = x; val sy = y; val sz = z; val nx = countX; val ny = countY; val nz = countZ
-        Field3 { px, py, pz -> f.at(repeatCell(px, sx, nx), repeatCell(py, sy, ny), repeatCell(pz, sz, nz)) }
-    }
+    is SolidExpr.Translate -> moveField(this, child.toField3())
+    is SolidExpr.Rotate -> moveField(this, child.toField3())
+    is SolidExpr.Scale -> moveField(this, child.toField3())
+    is SolidExpr.Mirror -> moveField(this, child.toField3())
+    is SolidExpr.Fold -> moveField(this, child.toField3())
+    is SolidExpr.Repeat -> moveField(this, child.toField3())
 
     is SolidExpr.Round -> {
         val f = child.toField3(); val r = radius
@@ -443,6 +356,65 @@ fun SolidExpr.toField3(): Field3 = when (this) {
         val fa = a.toField3(); val fb = b.toField3(); val kk = max(k, 1e-9)
         Field3 { px, py, pz -> smoothMax(fa.at(px, py, pz), -fb.at(px, py, pz), kk) }
     }
+}
+
+/**
+ * What a transform [e] does to its child's field [f]: the point is moved before [f] is asked, and a scale
+ * multiplies the answer. The same rule serves the field and [toStepField], since a clear distance moves with the shape.
+ */
+internal fun moveField(e: SolidExpr, f: Field3): Field3 = when (e) {
+
+    is SolidExpr.Translate -> {
+        val tx = e.x; val ty = e.y; val tz = e.z
+        Field3 { px, py, pz -> f.at(px - tx, py - ty, pz - tz) }
+    }
+
+    is SolidExpr.Rotate -> {
+        // Evaluating the child at R⁻¹p rotates the *shape* by R. For a rotation the inverse is the
+        // transpose, and `eulerMatrix` is the single place the X-then-Y-then-Z order is written down.
+        val m = transpose3(eulerMatrix(e.x, e.y, e.z))
+        Field3 { px, py, pz ->
+            f.at(
+                m[0] * px + m[1] * py + m[2] * pz,
+                m[3] * px + m[4] * py + m[5] * pz,
+                m[6] * px + m[7] * py + m[8] * pz,
+            )
+        }
+    }
+
+    is SolidExpr.Scale -> {
+        require(abs(e.x) > 1e-12 && abs(e.y) > 1e-12 && abs(e.z) > 1e-12) { "a scale factor must not be zero, got (${e.x}, ${e.y}, ${e.z})" }
+        val sx = e.x; val sy = e.y; val sz = e.z
+        // The smallest axis, so the result is a conservative *under*-estimate of distance and a ray
+        // marcher using it cannot overshoot. Exact when the scale is uniform.
+        val k = min(abs(sx), min(abs(sy), abs(sz)))
+        Field3 { px, py, pz -> f.at(px / sx, py / sy, pz / sz) * k }
+    }
+
+    is SolidExpr.Mirror -> {
+        val (nx, ny, nz) = normalize3(e.x, e.y, e.z)
+        // A reflection is its own inverse, so the same expression serves both directions.
+        Field3 { px, py, pz ->
+            val d = 2.0 * (px * nx + py * ny + pz * nz)
+            f.at(px - d * nx, py - d * ny, pz - d * nz)
+        }
+    }
+
+    is SolidExpr.Fold -> {
+        val (nx, ny, nz) = normalize3(e.x, e.y, e.z)
+        val o = e.offset
+        Field3 { px, py, pz ->
+            val k = 2.0 * max(px * nx + py * ny + pz * nz - o, 0.0)
+            f.at(px - k * nx, py - k * ny, pz - k * nz)
+        }
+    }
+
+    is SolidExpr.Repeat -> {
+        val sx = e.x; val sy = e.y; val sz = e.z; val nx = e.countX; val ny = e.countY; val nz = e.countZ
+        Field3 { px, py, pz -> f.at(repeatCell(px, sx, nx), repeatCell(py, sy, ny), repeatCell(pz, sz, nz)) }
+    }
+
+    else -> error("${e::class.simpleName} is not a transform")
 }
 
 /** This region as a [Field2], negative inside. */

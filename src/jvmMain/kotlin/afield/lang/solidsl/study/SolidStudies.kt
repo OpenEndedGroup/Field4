@@ -254,7 +254,7 @@ class SolidStudy internal constructor(val box: Box) : LiveStudy {
         return StudyReport(r.id, linkedMapOf("revision" to r.id,
             "bounds" to b?.let { mapOf("min" to listOf(it.min.x, it.min.y, it.min.z), "max" to listOf(it.max.x, it.max.y, it.max.z)) },
             "nodes" to nodes(e), "simplifiedNodes" to nodes(simple),
-            "glslStatements" to glsl.statementCount, "stepScale" to glsl.stepScale, "fieldNotes" to e.fieldNotes(),
+            "glslStatements" to glsl.statementCount, "stepScale" to glsl.stepScale, "stepScaleProved" to glsl.slope.isProved, "steepParts" to glsl.slope.reasons, "fieldNotes" to e.fieldNotes(),
             "ownShading" to scene.shade.isNotBlank(), "exact" to exactResult,
             "tree" to e.toString().take(1500)))
     }
