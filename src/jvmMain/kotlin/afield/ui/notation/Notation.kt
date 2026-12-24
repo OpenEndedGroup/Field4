@@ -685,40 +685,43 @@ class NotationBuilder internal constructor(private val owner: Box, private val k
         return add(e)
     }
 
-    /** An arrow between two points. */
-    fun arrow(from: Vec2, to: Vec2, label: String? = null, name: String? = null): MarkRef =
-        arrowElement(from, to, label, name) { it }
+    /** An arrow between two points, curving through the points of [via] if there are any. */
+    fun arrow(from: Vec2, to: Vec2, label: String? = null, name: String? = null, via: List<Vec2> = emptyList()): MarkRef =
+        arrowElement(from, to, label, name, via) { it }
 
     /**
      * An arrow from one box to another. Its ends sit on the boxes' edges and follow the boxes as
-     * they move.
+     * they move. With [via] it curves through those points on the way.
      */
-    fun arrow(from: Box, to: Box, label: String? = null, name: String? = null): MarkRef {
-        val (s, e) = NotationAnchors.edgePoints(from.frame, to.frame)
-        return arrowElement(s, e, label, name) {
+    fun arrow(from: Box, to: Box, label: String? = null, name: String? = null, via: List<Vec2> = emptyList()): MarkRef {
+        val s = NotationAnchors.edgeToward(from.frame, via.firstOrNull() ?: to.frame.center())
+        val e = NotationAnchors.edgeToward(to.frame, via.lastOrNull() ?: from.frame.center())
+        return arrowElement(s, e, label, name, via) {
             it.withCustom("fieldStart", edgeAnchor(from)).withCustom("fieldEnd", edgeAnchor(to))
         }
     }
 
-    fun arrow(from: Box, to: Vec2, label: String? = null, name: String? = null): MarkRef {
-        val s = NotationAnchors.edgeToward(from.frame, to.x.toDouble(), to.y.toDouble())
-        return arrowElement(s, to, label, name) { it.withCustom("fieldStart", edgeAnchor(from)) }
+    fun arrow(from: Box, to: Vec2, label: String? = null, name: String? = null, via: List<Vec2> = emptyList()): MarkRef {
+        val s = NotationAnchors.edgeToward(from.frame, via.firstOrNull() ?: to)
+        return arrowElement(s, to, label, name, via) { it.withCustom("fieldStart", edgeAnchor(from)) }
     }
 
-    fun arrow(from: Vec2, to: Box, label: String? = null, name: String? = null): MarkRef {
-        val e = NotationAnchors.edgeToward(to.frame, from.x.toDouble(), from.y.toDouble())
-        return arrowElement(from, e, label, name) { it.withCustom("fieldEnd", edgeAnchor(to)) }
+    fun arrow(from: Vec2, to: Box, label: String? = null, name: String? = null, via: List<Vec2> = emptyList()): MarkRef {
+        val e = NotationAnchors.edgeToward(to.frame, via.lastOrNull() ?: from)
+        return arrowElement(from, e, label, name, via) { it.withCustom("fieldEnd", edgeAnchor(to)) }
     }
 
     /**
      * An arrow bound, the way Excalidraw binds them, to two marks: dragging either mark by hand
-     * keeps the arrow attached.
+     * keeps the arrow attached. With [via] it curves through those points on the way, which is how
+     * to draw a slack rope for `notation.gravity()`.
      */
-    fun arrow(from: MarkHandle, to: MarkHandle, label: String? = null, name: String? = null): MarkRef {
+    fun arrow(from: MarkHandle, to: MarkHandle, label: String? = null, name: String? = null, via: List<Vec2> = emptyList()): MarkRef {
         val a = boundsOf(from.id) ?: error("no mark ${from.id}")
         val b = boundsOf(to.id) ?: error("no mark ${to.id}")
-        val (s, e) = NotationAnchors.edgePoints(a, b)
-        val ref = arrowElement(s, e, label, name) {
+        val s = NotationAnchors.edgeToward(a, via.firstOrNull() ?: b.center())
+        val e = NotationAnchors.edgeToward(b, via.lastOrNull() ?: a.center())
+        val ref = arrowElement(s, e, label, name, via) {
             it.with(
                 "startBinding" to binding(from.id),
                 "endBinding" to binding(to.id),
@@ -733,19 +736,19 @@ class NotationBuilder internal constructor(private val owner: Box, private val k
      * An arrow from a point to a mark, bound to the mark at its end; under [Notation.gravity] the mark
      * hangs from [from] like a picture from a nail.
      */
-    fun arrow(from: Vec2, to: MarkHandle, label: String? = null, name: String? = null): MarkRef {
+    fun arrow(from: Vec2, to: MarkHandle, label: String? = null, name: String? = null, via: List<Vec2> = emptyList()): MarkRef {
         val b = boundsOf(to.id) ?: error("no mark ${to.id}")
-        val e = NotationAnchors.edgeToward(b, from.x.toDouble(), from.y.toDouble())
-        val ref = arrowElement(from, e, label, name) { it.with("endBinding" to binding(to.id)) }
+        val e = NotationAnchors.edgeToward(b, via.lastOrNull() ?: from)
+        val ref = arrowElement(from, e, label, name, via) { it.with("endBinding" to binding(to.id)) }
         bindTo(to.id, ref.id)
         return ref
     }
 
     /** An arrow from a mark, bound to it at its start, to a point. */
-    fun arrow(from: MarkHandle, to: Vec2, label: String? = null, name: String? = null): MarkRef {
+    fun arrow(from: MarkHandle, to: Vec2, label: String? = null, name: String? = null, via: List<Vec2> = emptyList()): MarkRef {
         val a = boundsOf(from.id) ?: error("no mark ${from.id}")
-        val s = NotationAnchors.edgeToward(a, to.x.toDouble(), to.y.toDouble())
-        val ref = arrowElement(s, to, label, name) { it.with("startBinding" to binding(from.id)) }
+        val s = NotationAnchors.edgeToward(a, via.firstOrNull() ?: to)
+        val ref = arrowElement(s, to, label, name, via) { it.with("startBinding" to binding(from.id)) }
         bindTo(from.id, ref.id)
         return ref
     }
@@ -790,10 +793,10 @@ class NotationBuilder internal constructor(private val owner: Box, private val k
         bindTo(containerId, tid, type = "text")
     }
 
-    private fun arrowElement(from: Vec2, to: Vec2, label: String?, name: String?, decorate: (JsonObject) -> JsonObject): MarkRef {
+    private fun arrowElement(from: Vec2, to: Vec2, label: String?, name: String?, via: List<Vec2>, decorate: (JsonObject) -> JsonObject): MarkRef {
         val id = nextId(name)
-        val e = decorate(linear("arrow", id, listOf(from, to), name, stroke)
-            .with("startArrowhead" to JsonNull, "endArrowhead" to JsonPrimitive("arrow")))
+        val e = decorate(linear("arrow", id, listOf(from) + via + to, name, stroke)
+            .with("startArrowhead" to JsonNull, "endArrowhead" to JsonPrimitive("arrow"), "roundness" to if (via.isEmpty()) JsonNull else CURVED_ARROW))
         val ref = add(e)
         if (label != null) addLabel(ref.id, label, e.worldBounds())
         return ref

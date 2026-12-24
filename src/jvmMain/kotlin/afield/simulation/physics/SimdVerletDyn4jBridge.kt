@@ -191,8 +191,11 @@ class SimdVerletDyn4jBridge(
          * below the weight, and a rope being squashed reads as a pull does. For a steady reading, damp
          * the rope and the body and average over a fraction of a second.
          */
-        val tension: Double
-            get() = if (bridge.lastDt > 0.0 && isTied) joint.getReactionForce(1.0 / bridge.lastDt).magnitude else 0.0
+        val tension: Double get() = force.magnitude
+
+        /** [tension] with its direction: the force on the body, which for [keepLength] is the one at the rope's last node. */
+        internal val force: DynVec2
+            get() = if (bridge.lastDt > 0.0 && isTied) joint.getReactionForce(1.0 / bridge.lastDt) else DynVec2()
 
         /** Lets go. The body and the particle carry on with the velocities they have. */
         fun untie() = bridge.untie(this)
@@ -335,13 +338,13 @@ class SimdVerletDyn4jBridge(
      * Each end must be pinned, or tied to a body with [attach], first. Untying either end lets go, and so
      * does a break anywhere in the rope.
      *
-     * @param stretch how much longer than at rest the rope can get, as a fraction. With none at all the
-     *   rope's own weight would leave its lowest segments pushed together, and they would buckle.
+     * @param length how far apart the ends can get. The default is a little over the rope's own length at
+     *   rest: with nothing to spare, the rope's weight would push its lowest segments together and buckle them.
      * @return a knot whose [Knot.tension] is what the joint carries, over and above the rope's own
      *   segments. `null` if both ends are fixed to the same thing, or to things that cannot move.
      * @throws IllegalArgumentException if an end is neither pinned nor tied.
      */
-    fun keepLength(rope: Strand, stretch: Double = 0.02): Knot? {
+    fun keepLength(rope: Strand, length: Double = rope.restLength() * 1.02): Knot? {
         require(rope.sim === sim) { "this strand belongs to another simulation" }
         val ends = listOf(0, rope.count - 1).map { node ->
             val index = rope[node]
@@ -355,7 +358,6 @@ class SimdVerletDyn4jBridge(
         val b = fixedTo(ends[1])
         if ((a == null || a.mass.isInfinite) && (b == null || b.mass.isInfinite) || a === b) return null
         val nodes = listOf(0, rope.count - 1).mapIndexed { k, node -> ends[k].first ?: standInFor(rope[node], defaultSpec) }
-        val length = rope.restLength() * (1 + stretch)
         val joint = DistanceJoint(a ?: nodes[0].body, b ?: nodes[1].body, ends[0].third, ends[1].third)
         joint.restDistance = length
         joint.setLimits(0.0, length)

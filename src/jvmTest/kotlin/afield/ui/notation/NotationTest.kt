@@ -26,6 +26,7 @@ import afield.ui.output.update
 import afield.geometry.path.FLine
 import afield.math.linalg.vec
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -395,5 +396,28 @@ class NotationTest {
         assertEquals("dotted", (e.json["strokeStyle"] as JsonPrimitive).content)
         assertEquals("zigzag", (e.json["fillStyle"] as JsonPrimitive).content)
         assertEquals(2.0, (e.json["roughness"] as JsonPrimitive).content.toDouble())
+    }
+
+    @Test
+    fun anArrowCanCurveThroughPointsOnItsWay() {
+        a.notation {
+            val left = rect(0, 0, 100, 40)
+            val right = rect(400, 0, 100, 40)
+            arrow(left, right, name = "slack", via = listOf(vec(150, 200), vec(350, 200)))
+            arrow(left, right, name = "straight")
+            arrow(from = a, to = b, name = "boxes", via = listOf(vec(300, 400)))
+        }
+        val scene = NotationStore.scene(session)
+        fun named(name: String) = scene.live.single { it.custom("fieldName")?.stringOrNull() == name }
+        val slack = named("slack").worldPoints()
+        assertEquals(4, slack.size)
+        assertEquals(vec(150, 200), slack[1])
+        // it leaves the left mark on the side that faces the first bend
+        assertTrue(slack[0].y > 40f, "starts at ${slack[0]}")
+        assertEquals("2", named("slack").obj("roundness")!!["type"].toString())
+        assertEquals(2, named("straight").worldPoints().size)
+        assertEquals(JsonNull, named("straight")["roundness"])
+        assertEquals(3, named("boxes").worldPoints().size)
+        assertTrue(named("boxes").worldPoints().last().y > 160f)
     }
 }

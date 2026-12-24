@@ -27,6 +27,7 @@ import afield.simulation.physics.SimdVerletDyn4jBridge
 import afield.simulation.physics.Strand
 import afield.simulation.physics.addStrand
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.dyn4j.dynamics.Body
@@ -40,24 +41,31 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * The drawing under gravity: [DrawingPhysics] turns a [NotationScene] into dyn4j rigid bodies and
- * joints and writes their poses back into the scene, and [Notation.gravity] runs one on the runloop so
+ * The drawing under gravity: [DrawingPhysics] turns a [NotationScene] into rigid bodies and ropes and
+ * writes where they have got to back into the scene, and [Notation.gravity] runs one on the runloop so
  * the drawing layer visibly falls, swings and settles.
  *
  * What becomes what:
  *
  *  - a rectangle, ellipse, diamond, image or free text is a solid body of that outline;
- *  - a stroke or line is a polygon when its ends meet, otherwise a chain of thin bars;
+ *  - a stroke or line is solid when its ends meet, otherwise a chain of thin bars;
  *  - text bound inside a shape (or on an arrow) rides along with it and is never a body itself;
  *  - an arrow bound to a shape at either end is a rope from that point; an end bound to nothing is a nail
  *    where it was drawn, so an arrow from empty canvas to a shape hangs the shape there;
+ *  - an open pen stroke or line whose ends are on two different shapes is a rope between them;
  *  - an arrow whose end is anchored to a Field box (`notation { arrow(from = boxA, to = boxB) }`, or an
  *    arrow drawn onto a box) makes that box a body too, and its `frame` is moved — boxes hang from boxes;
  *  - a mark that is locked in Excalidraw, pinned with [Notation.pin], or labelled "floor" or "ground"
  *    is static: things land on it and hang from it.
  *
- * Deleting an arrow while the drawing runs removes its rope, so whatever it held drops. Coordinates are
- * the drawing's own (y down, so gravity is +y); dyn4j works in metres, here 100 drawing units each.
+ * The bodies are a [Dyn4jScene]'s and each rope is a [Strand], joined by a [SimdVerletDyn4jBridge]. A rope
+ * is as long as it was drawn, bends included. It sags when it is slack, and catches or runs over any mark it
+ * meets. It passes through other ropes, through the marks it is tied to, and through any mark it was
+ * drawn across.
+ *
+ * Deleting an arrow while the drawing runs removes its rope, so whatever it held drops, and a mark drawn
+ * while it runs joins in. Coordinates are the drawing's own (y down, so gravity is +y); the physics works in
+ * metres, 100 drawing units each, measured from the middle of the drawing.
  */
 
 /** Settings for [DrawingPhysics]; see [Notation.gravity] for what each does. */
@@ -70,6 +78,8 @@ data class DrawingGravityOptions(
     val friction: Double = 0.6,
     /** Field boxes that stay put even when an arrow is anchored to them. */
     val pinnedBoxes: Set<String> = emptySet(),
+    /** The tension, in newtons, at which a rope snaps. */
+    val breakAt: Double = Double.POSITIVE_INFINITY,
 )
 
 /**
@@ -92,18 +102,43 @@ class DrawingPhysics(
         val isStill: Boolean get() = body.mass.isInfinite
         val angle0: Double = origin?.finite("angle") ?: 0.0
         val turned: Double get() = body.transform.rotationAngle
-        fun now(drawn: Vec2): Vec2 = if (isStill) drawn else drawing(body.transform.getTransformed(metres(drawn)))
-        fun centreNow(): Vec2 = now(centre)
+        fun centreNow(): Vec2 = if (isStill) centre else drawing(body.getWorldPoint(metres(centre)))
     }
 
-    /** An arrow's end: the mark it is on, if any, and where it was drawn. */
-    private class End(val item: Item?, val drawn: Vec2) {
+    /** A rope's end: the mark it is on, if any, and where it was drawn. */
+    private inner class End(val item: Item?, val drawn: Vec2) {
         val moves: Boolean get() = item?.isStill == false
-        fun now(): Vec2 = item?.now(drawn) ?: drawn
+        private val local = item?.body?.getLocalPoint(metres(drawn))
+        fun now(): Vec2 = if (moves) drawing(item!!.body.getWorldPoint(local)) else drawn
     }
 
-    /** One arrow as a rope. [limit] keeps its ends within its length, so no load stretches it. */
-    private class Rope(val arrowId: String, val strand: Strand, val a: End, val b: End, val knots: List<SimdVerletDyn4jBridge.Knot>, val limit: SimdVerletDyn4jBridge.Knot?)
+    /** One arrow or stroke as a rope. [limit] keeps its ends within its length, so no load stretches it. */
+    private class Rope(
+        val id: String, val strand: Strand, val a: End, val b: End, val isStroke: Boolean,
+        val knotA: SimdVerletDyn4jBridge.Knot?, val knotB: SimdVerletDyn4jBridge.Knot?, val limit: SimdVerletDyn4jBridge.Knot?,
+    ) {
+        /** The pull it carries, averaged over the last tenth of a second or so. */
+        var pull = 0.0
+
+        /** The end that let go when it snapped. */
+        var loose: End? = null
+    }
+
+    /** A text that goes where the mark or rope [container] goes, from where it was on it at first. */
+    private inner class Rider(val container: String, text: JsonObject) {
+        val w = text.finite("width") ?: 0.0
+        val h = text.finite("height") ?: 0.0
+        private val item = items[container]
+        private val local = item?.body?.getLocalPoint(metres(centre(text)))
+        private val angle = (text.finite("angle") ?: 0.0) - (item?.turned ?: 0.0)
+
+        /** Its centre and its angle now, or null if it stays where it is. */
+        fun now(): Pair<Vec2, Double>? {
+            ropes[container]?.let { return pathOf(it).resampleByLength(3)[1] to 0.0 }
+            if (item == null || item.isStill) return null
+            return drawing(item.body.getWorldPoint(local)) to angle + item.turned
+        }
+    }
 
     /** The point the simulation calls zero. Particles are 32-bit, so it has to be near the drawing. */
     private val origin: Vec2 = scene.live.map { centre(it) }.let { c ->
@@ -117,34 +152,48 @@ class DrawingPhysics(
     private val bridge = SimdVerletDyn4jBridge(sim, bodies2D)
     private val items = LinkedHashMap<String, Item>()
     private val ropes = LinkedHashMap<String, Rope>()
-    private val riders = LinkedHashMap<String, String>() // text id → container id
+    private val riders = LinkedHashMap<String, Rider>()
     private val original = HashMap<String, JsonObject>()
     private var behind = 0.0
+    private var time = 0.0
+
+    /** Marks drawn since the start that are not in it yet: the version last seen, and when it was first seen. */
+    private val waiting = HashMap<String, Pair<Long, Double>>()
 
     /** Ids of the elements that became bodies. */
     val bodies: Set<String> get() = items.values.filter { !it.isBox }.map { it.id }.toSet()
     /** Ids of the boxes that became bodies. */
     val boxBodies: Set<String> get() = items.values.filter { it.isBox }.map { it.id }.toSet()
-    /** Ids of the arrows that are ropes. */
+    /** Ids of the arrows and strokes that are ropes. */
     val ropeIds: Set<String> get() = ropes.keys
     /** Ids of the marks that stand still. */
     val staticIds: Set<String> get() = items.values.filter { it.isStill }.map { it.id }.toSet()
 
     init {
         val live = scene.live
-        live.forEach { original[it.string("id") ?: ""] = it }
-        val (arrows, marks) = live.partition { isRope(it) }
-        marks.forEach(::addMark)
-        if (options.boxes) {
-            for (bid in arrows.flatMap { listOf(boxEnd(it, "fieldStart"), boxEnd(it, "fieldEnd")) }.filterNotNull().toSet()) {
-                items["box:$bid"] = boxBody(bid, boxFrames[bid] ?: continue)
-            }
-        }
-        arrows.forEach(::addRope)
+        add(live) { boxFrames[it] }
         floorY(live)?.let { y ->
             val at = metres(vec(origin.x, y))
             bodies2D.addBody(DynBodyDef(DynBodyKind.STATIC, DynShapeDef.Box(1000.0, 1.0), at.x, at.y + 0.5, friction = options.friction))
         }
+    }
+
+    /** Puts [marks] into the world: the solid ones first, for the ropes to be tied to. */
+    private fun add(marks: List<JsonObject>, frameOf: (String) -> Rect?) {
+        marks.forEach { original[it.string("id") ?: return@forEach] = it }
+        val (texts, others) = marks.partition { MarkType.of(it.string("type")) == MarkType.TEXT && it.string("containerId") != null }
+        val (arrows, rest) = others.partition { isBoundArrow(it) }
+        val (open, solid) = rest.partition { MarkType.of(it.string("type")).let { k -> k == MarkType.STROKE || k == MarkType.LINE } && !closes(it) }
+        solid.forEach(::addMark)
+        val (ties, bars) = open.partition { isTie(it) }
+        bars.forEach(::addMark)
+        if (options.boxes) {
+            for (bid in arrows.flatMap { listOf(boxEnd(it, "fieldStart"), boxEnd(it, "fieldEnd")) }.filterNotNull().toSet()) {
+                if ("box:$bid" !in items) items["box:$bid"] = boxBody(bid, frameOf(bid) ?: continue)
+            }
+        }
+        (arrows + ties).forEach(::addRope)
+        for (t in texts) riders[t.string("id") ?: continue] = Rider(t.string("containerId")!!, t)
     }
 
     /** Advances the world by [dt] seconds. The steps are all [STEP] long, so what is left over waits for the next call. */
@@ -153,24 +202,80 @@ class DrawingPhysics(
         while (behind > STEP - 1e-9) {
             bridge.step(STEP.toFloat(), damping = 0.995f, gravity = options.gravity.toFloat(), iterations = 1)
             behind -= STEP
+            time += STEP
+            for (rope in ropes.values) {
+                rope.pull += (tensionOf(rope) - rope.pull) * STEP / 0.1
+                if (rope.pull > options.breakAt && rope.loose == null) snap(rope)
+            }
         }
     }
 
-    /** Forgets every body and rope whose element is gone from [scene]: deleting an arrow drops what it held. */
-    fun sync(scene: NotationScene) {
+    /**
+     * What the rope pulls on the things it holds with. Its own weight makes that more at the top than at the
+     * bottom, so this is the end that carries less.
+     */
+    private fun tensionOf(rope: Rope): Double {
+        if (rope.loose != null) return 0.0
+        val s = rope.strand
+        // What the segment next to a nail pulls with, for an end that has no knot to ask.
+        fun segment(n: Int): Double {
+            val p = s.position(n); val q = s.position(n + 1)
+            return s.stiffness * (hypot((q.x - p.x).toDouble(), (q.y - p.y).toDouble()) - s.constraints.r0[s[n]])
+        }
+        val limit = rope.limit?.force ?: Vector2()
+        val a = rope.knotA?.force?.difference(limit)?.magnitude ?: (limit.magnitude + segment(0))
+        val b = rope.knotB?.force?.sum(limit)?.magnitude ?: (limit.magnitude + segment(s.count - 2))
+        return max(0.0, min(a, b))
+    }
+
+    /** The rope lets go of what it holds up, and hangs from its other end. */
+    private fun snap(rope: Rope) {
+        val end = if (rope.b.moves || !rope.a.moves) rope.b else rope.a
+        rope.limit?.untie()
+        (if (end === rope.b) rope.knotB else rope.knotA)?.untie()
+        rope.strand.pin(if (end === rope.b) rope.strand.count - 1 else 0, false)
+        rope.loose = end
+    }
+
+    /**
+     * What rope [id] pulls with, in newtons, averaged over about the last tenth of a second. A square metre of
+     * mark (100 by 100 drawing units) has a mass of 1, so it hangs with 9.8. Zero for a slack or broken rope;
+     * null for a mark that is not a rope.
+     */
+    fun tension(id: String): Double? = ropes[id]?.pull
+
+    /**
+     * Brings the world up to date with marks deleted from [scene] and drawn in it. Deleting an arrow drops what
+     * it held. A new mark joins once it has been left alone for half a second, so not while it is being drawn.
+     *
+     * @param frameOf the frame of a Field box, for a new arrow anchored to one.
+     */
+    fun sync(scene: NotationScene, frameOf: (String) -> Rect? = { null }) {
         fun gone(id: String) = scene[id]?.isDeletedElement() != false
         ropes.keys.filter(::gone).forEach(::dropRope)
         for (item in items.values.filter { !it.isBox && gone(it.id) }) {
             items.remove(item.id)
-            ropes.values.filter { it.a.item === item || it.b.item === item }.forEach { dropRope(it.arrowId) }
+            ropes.values.filter { it.a.item === item || it.b.item === item }.forEach { dropRope(it.id) }
             bodies2D.removeBody(item.handle)
         }
+        original.keys.filter(::gone).forEach { original.remove(it) } // so that an undone deletion joins afresh
+        val ready = scene.live.filter { e ->
+            val id = e.string("id") ?: return@filter false
+            if (id in original) return@filter false
+            val version = e.long("version") ?: 0
+            val seen = waiting[id]?.takeIf { it.first == version } ?: (version to time).also { waiting[id] = it }
+            time - seen.second >= 0.5
+        }
+        if (ready.isEmpty()) return
+        ready.forEach { waiting.remove(it.string("id")) }
+        add(ready, frameOf)
     }
 
     private fun dropRope(id: String) {
         val rope = ropes.remove(id) ?: return
         rope.limit?.untie()
-        rope.knots.forEach { it.untie() }
+        rope.knotA?.untie()
+        rope.knotB?.untie()
         for (node in 0 until rope.strand.count) {
             bridge.unnominate(rope.strand[node])
             rope.strand.pin(node)
@@ -185,19 +290,24 @@ class DrawingPhysics(
         return Triple(c.x.toDouble(), c.y.toDouble(), it.angle0 + it.turned)
     }
 
-    /** Rope [arrowId]'s two ends now, in drawing units. */
-    fun ropeEnds(arrowId: String): Pair<Vec2, Vec2>? = ropes[arrowId]?.let { it.a.now() to it.b.now() }
+    /** Rope [id]'s two ends now, in drawing units. */
+    fun ropeEnds(id: String): Pair<Vec2, Vec2>? = ropePath(id)?.let { it.first() to it.last() }
 
-    /** The way rope [arrowId] runs now, in drawing units: two points when it is straight, else a point every [ROPE_POINT] or so. */
-    fun ropePath(arrowId: String): List<Vec2>? = ropes[arrowId]?.let(::pathOf)
+    /** The way rope [id] runs now, in drawing units: two points when it is straight, else a point every [ROPE_POINT] or so. */
+    fun ropePath(id: String): List<Vec2>? = ropes[id]?.let(::pathOf)
 
     private fun pathOf(rope: Rope): List<Vec2> {
-        val a = rope.a.now()
-        val b = rope.b.now()
         val strand = rope.strand
         val path = List(strand.count) { n ->
-            if (n == 0) a else if (n == strand.count - 1) b else strand.position(n).let { drawing(Vector2(it.x.toDouble(), it.y.toDouble())) }
+            when {
+                n == 0 && rope.loose !== rope.a -> rope.a.now()
+                n == strand.count - 1 && rope.loose !== rope.b -> rope.b.now()
+                else -> strand.position(n).let { drawing(Vector2(it.x.toDouble(), it.y.toDouble())) }
+            }
         }
+        if (rope.isStroke) return path // the pen's own smoothing works on closely spaced points
+        val a = path.first()
+        val b = path.last()
         val sx = (b.x - a.x).toDouble(); val sy = (b.y - a.y).toDouble()
         val span = hypot(sx, sy)
         val straight = path.all { p ->
@@ -231,27 +341,21 @@ class DrawingPhysics(
             )
         }
         for (rope in ropes.values) {
-            val e = live(rope.arrowId) ?: continue
+            val e = live(rope.id) ?: continue
             val path = pathOf(rope)
             var drawn = e.withWorldPoints(path).with("angle" to JsonPrimitive(0.0))
-            // Excalidraw runs a smooth curve through the points of an arrow that has a roundness.
-            if (path.size > 2) drawn = drawn.with("roundness" to CURVED)
+            if (path.size > 2 && !rope.isStroke) drawn = drawn.with("roundness" to CURVED_ARROW)
             if (e.bool("elbowed") == true) drawn = drawn.with("elbowed" to JsonPrimitive(false))
+            val pressures = original[rope.id]?.get("pressures")?.asArray()
+            if (!pressures.isNullOrEmpty()) drawn = drawn.with("pressures" to JsonArray(path.indices.map { pressures[it * (pressures.size - 1) / (path.size - 1)] }))
+            // Excalidraw would pull the end of a bound arrow back to its mark.
+            if (rope.loose != null) drawn = drawn.with((if (rope.loose === rope.b) "endBinding" else "startBinding") to JsonNull)
             out += drawn
         }
-        for ((textId, containerId) in riders) {
+        for ((textId, rider) in riders) {
             val t = live(textId) ?: continue
-            val t0 = original[textId] ?: continue
-            val rope = ropes[containerId]
-            val item = items[containerId]
-            val at = when {
-                rope != null -> pathOf(rope).resampleByLength(3)[1]
-                item == null || item.isStill -> continue
-                else -> item.now(centre(t0))
-            }
-            val angle = if (rope != null) 0.0 else (t0.finite("angle") ?: 0.0) + item!!.turned
-            val w = t0.finite("width") ?: 0.0; val h = t0.finite("height") ?: 0.0
-            out += t.with("x" to JsonPrimitive(at.x - w / 2), "y" to JsonPrimitive(at.y - h / 2), "angle" to JsonPrimitive(angle))
+            val (at, angle) = rider.now() ?: continue
+            out += t.with("x" to JsonPrimitive(at.x - rider.w / 2), "y" to JsonPrimitive(at.y - rider.h / 2), "angle" to JsonPrimitive(angle))
         }
         return scene.withElements(out)
     }
@@ -283,8 +387,6 @@ class DrawingPhysics(
     private fun addMark(e: JsonObject) {
         val id = e.string("id") ?: return
         val kind = MarkType.of(e.string("type"))
-        val container = e.string("containerId")
-        if (kind == MarkType.TEXT && container != null) { riders[id] = container; return }
         if (kind == MarkType.FRAME || kind == MarkType.OTHER) return
         val b = e.worldBounds()
         if (max(b.w, b.h) < 1 || !kind.isLinear && min(b.w, b.h) < 1) return
@@ -297,15 +399,30 @@ class DrawingPhysics(
             line, if (isStatic(e)) DynBodyKind.STATIC else DynBodyKind.DYNAMIC, options.friction, options.bounce,
             thickness = max((e.finite("strokeWidth") ?: 2.0) * 2, 6.0) * S,
         )
-        val closes = outline.closed || kind != MarkType.ARROW && meets(outline.paths.first(), max(b.w, b.h) / 8)
         // A scribble that goes out and straight back closes around nothing.
-        val handle = if (!closes) body(shape) else try { body(shape.copy().close()) } catch (_: IllegalArgumentException) { body(shape) }
+        val handle = if (!closes(e)) body(shape) else try { body(shape.copy().close()) } catch (_: IllegalArgumentException) { body(shape) }
         items[id] = Item(id, handle, centre(e), e, null).also { it.body.linearDamping = 0.2; it.body.angularDamping = 0.2 }
     }
 
-    /** Whether a stroke's ends come back together, so that it is the outline of something. */
-    private fun meets(p: List<Vec2>, within: Double) =
-        p.size >= 4 && hypot((p.last().x - p.first().x).toDouble(), (p.last().y - p.first().y).toDouble()) < within
+    /** Whether a mark is the outline of something: a shape, or a stroke whose ends come back together. */
+    private fun closes(e: JsonObject): Boolean {
+        val kind = MarkType.of(e.string("type"))
+        if (!kind.isLinear || kind == MarkType.ARROW) return !kind.isLinear
+        val b = e.worldBounds()
+        val p = e.worldPoints()
+        return p.size >= 4 && hypot((p.last().x - p.first().x).toDouble(), (p.last().y - p.first().y).toDouble()) < max(b.w, b.h) / 8
+    }
+
+    /** Whether an open stroke or line runs from one solid mark to another. */
+    private fun isTie(e: JsonObject): Boolean {
+        val p = MarkGeometry.of(e).paths.first()
+        if (p.size < 2) return false
+        val a = under(p.first())
+        return a != null && under(p.last()).let { it != null && it !== a }
+    }
+
+    /** The solid mark at [p], or within a pen's slip of it. */
+    private fun under(p: Vec2): Item? = items.values.lastOrNull { !it.isBox && closes(it.origin!!) && onto(it.body, p, 8.0) != null }
 
     private fun boxBody(bid: String, f: Rect): Item {
         val c = vec(f.x + f.w / 2, f.y + f.h / 2)
@@ -322,8 +439,9 @@ class DrawingPhysics(
         val id = e.string("id") ?: return
         val outline = MarkGeometry.of(e).paths.first()
         if (outline.size < 2) return
-        val a = end(e, "startBinding", "fieldStart", outline.first())
-        val b = end(e, "endBinding", "fieldEnd", outline.last())
+        val isStroke = MarkType.of(e.string("type")) != MarkType.ARROW
+        val a = end(e, "startBinding", "fieldStart", outline.first(), isStroke)
+        val b = end(e, "endBinding", "fieldEnd", outline.last(), isStroke)
         if (a.item == null && b.item == null) return
         val bends = listOf(a.drawn) + outline.drop(1).dropLast(1) + b.drawn
         val curved = bends.size > 2 && e.obj("roundness") != null
@@ -335,14 +453,18 @@ class DrawingPhysics(
         // its limit. One between two that stand still has only its own strength to catch things with.
         val tied = listOf(a, b).filter { it.moves }.maxOfOrNull { it.item!!.body.mass.mass }
         val heaviest = items.values.filter { !it.isStill }.maxOfOrNull { it.body.mass.mass } ?: 0.0
-        val mass = max(if (tied != null) tied / 40 else heaviest / 10, 0.01).toFloat()
+        val mass = max(if (tied != null) tied / 40 else heaviest / 10, 0.002).toFloat()
+
+        // Its own weight stretches it by about this much, whatever it weighs. Made that much shorter, it is as
+        // long as it was drawn once it hangs, and has no loose segments when it is pulled straight.
+        val segment = length * S / (nodes.size - 1)
+        val give = (nodes.size * abs(options.gravity) * STEP * STEP / segment).coerceAtMost(0.08)
         val strand = sim.addStrand(
             count = nodes.size,
-            spacing = max(length * S / (nodes.size - 1), 0.001).toFloat(),
+            spacing = max(segment * (1 - give), 0.001).toFloat(),
             stiffness = (0.5 * mass / (STEP * STEP)).toFloat(),
             mass = mass,
             position = { n -> vec(nodes[n].x, nodes[n].y, 0.0) },
-            restLengthFromLayout = length > 2,
             pinned = { n -> n == 0 && !a.moves || n == nodes.size - 1 && !b.moves },
         )
         // A rope collides with everything but other ropes, what it is tied to, and what it was drawn across.
@@ -351,32 +473,33 @@ class DrawingPhysics(
         }
         val radius = min(strand.spacing / 2, 0.03f)
         bridge.nominate(strand, BulletSpec(radius, friction = 0.4, bullet = false, group = this, passes = under.map { it.handle }.toSet()))
-        val knots = listOfNotNull(
-            if (a.moves) bridge.attach(strand[0], a.item!!.handle) else null,
-            if (b.moves) bridge.attach(strand[nodes.size - 1], b.item!!.handle) else null,
-        )
-        ropes[id] = Rope(id, strand, a, b, knots, bridge.keepLength(strand))
+        val knotA = if (a.moves) bridge.attach(strand[0], a.item!!.handle) else null
+        val knotB = if (b.moves) bridge.attach(strand[nodes.size - 1], b.item!!.handle) else null
+        ropes[id] = Rope(id, strand, a, b, isStroke, knotA, knotB, bridge.keepLength(strand, max(length * S, 0.001)))
     }
 
     /**
      * Excalidraw binds an arrow a gap short of the shape's box, which for a diamond or an ellipse is in
      * thin air. The rope starts on the shape itself, so that it pulls on what it is drawn to.
      */
-    private fun end(a: JsonObject, binding: String, boxKey: String, p: Vec2): End {
-        val item = a.obj(binding)?.string("elementId")?.let { items[it] }
-            ?: return End(boxEnd(a, boxKey)?.let { items["box:$it"] }, p)
-        return End(item, onto(item.body, p))
+    private fun end(e: JsonObject, binding: String, boxKey: String, p: Vec2, isStroke: Boolean): End {
+        val item = (if (isStroke) under(p) else e.obj(binding)?.string("elementId")?.let { items[it] })
+            ?: return End(boxEnd(e, boxKey)?.let { items["box:$it"] }, p)
+        return End(item, onto(item.body, p) ?: p)
     }
 
-    /** The first point of [body] on the way from [p] to its centre ([p] itself when it is already on it). */
-    private fun onto(body: Body, p: Vec2): Vec2 {
+    /** The first point of [body] on the way from [p] to its centre, if that is no more than [within] away. */
+    private fun onto(body: Body, p: Vec2, within: Double = Double.POSITIVE_INFINITY): Vec2? {
         val from = metres(p)
-        val c = body.worldCenter
-        for (k in 0..40) {
-            val q = Vector2(from.x + (c.x - from.x) * k / 40, from.y + (c.y - from.y) * k / 40)
-            if (body.contains(q)) return if (k == 0) p else drawing(q)
+        if (body.contains(from)) return p
+        val way = body.worldCenter.difference(from)
+        val steps = 80
+        for (k in 1..steps) {
+            if (way.magnitude * k / steps > within * S) return null
+            val q = Vector2(from.x + way.x * k / steps, from.y + way.y * k / steps)
+            if (body.contains(q)) return drawing(q)
         }
-        return p
+        return null
     }
 
     private fun floorY(live: List<JsonObject>): Double? {
@@ -386,7 +509,7 @@ class DrawingPhysics(
         return (bottoms.maxOrNull() ?: return null) + 40.0
     }
 
-    private fun isRope(e: JsonObject): Boolean = MarkType.of(e.string("type")) == MarkType.ARROW &&
+    private fun isBoundArrow(e: JsonObject): Boolean = MarkType.of(e.string("type")) == MarkType.ARROW &&
         (e.obj("startBinding")?.string("elementId") != null || e.obj("endBinding")?.string("elementId") != null ||
             (options.boxes && (boxEnd(e, "fieldStart") != null || boxEnd(e, "fieldEnd") != null)))
 
@@ -405,8 +528,7 @@ class DrawingPhysics(
 
         /** A rope this close to a straight line, in drawing units, is written as one. */
         private const val STRAIGHT = 0.75
-        private val CURVED = JsonObject(mapOf("type" to JsonPrimitive(2)))
-        private val POSE_KEYS = setOf("x", "y", "angle", "points", "width", "height", "roundness", "elbowed")
+        private val POSE_KEYS = setOf("x", "y", "angle", "points", "width", "height", "roundness", "elbowed", "pressures", "startBinding", "endBinding")
 
         internal fun centre(e: JsonObject): Vec2 {
             val b = e.worldBounds()
@@ -438,7 +560,7 @@ class DrawingGravity internal constructor(
         return loop {
             if (!running) { frame(); return@loop }
             val now = System.nanoTime()
-            physics.sync(NotationStore.scene(info))
+            physics.sync(NotationStore.scene(info)) { info.boxes[it]?.frame }
             physics.step((now - last) / 1e9)
             last = now
             if (n++ % every == 0) write()
@@ -451,6 +573,7 @@ class DrawingGravity internal constructor(
         frozen = true
         running = false
         write()
+        NotationAnchors.falling.remove(info)
     }
 
     /** Stops the fall and puts every mark and box back where it was. */
@@ -459,15 +582,19 @@ class DrawingGravity internal constructor(
         frozen = false
         NotationStore.update(info) { physics.restore(it) }
         for ((id, f) in physics.originalBoxFrames()) info.boxes[id]?.frame = f
+        NotationAnchors.falling.remove(info)
         doResync()
     }
 
     internal fun finish() {
         if (frozen || !running && !restoreOnStop) return
-        if (restoreOnStop) restore() else running = false
+        if (restoreOnStop) return restore()
+        running = false
+        NotationAnchors.falling.remove(info)
     }
 
     private fun write() {
+        NotationAnchors.falling[info] = physics.ropeIds.toSet()
         NotationStore.update(info) { physics.applyTo(it) }
         for ((id, f) in physics.boxFrames()) {
             val b = info.boxes[id] ?: continue
@@ -500,6 +627,8 @@ private val runningGravity = ConcurrentHashMap<SessionInformation, DrawingGravit
  * @param boxes whether arrows anchored to Field boxes hang those boxes too (the box running this stays put).
  * @param bounce restitution, 0 (dead) to 1 (superball).
  * @param friction surface friction.
+ * @param breakAt the tension at which a rope snaps, in newtons, as [Notation.tension] reads it; null for ropes
+ *   that never do. A mark 100 units square hangs with 9.8.
  * @param every write the drawing every this many frames. Each write sends the whole drawing to every
  *   window, so 0 (the default) picks one from the drawing's size: every frame up to 150 marks, every
  *   second frame up to 300, and so on.
@@ -512,12 +641,13 @@ fun Notation.gravity(
     friction: Double = 0.6,
     restoreOnStop: Boolean = true,
     every: Int = 0,
+    breakAt: Number? = null,
 ): DrawingGravity {
     val i = info ?: error("notation.gravity() needs a box in a document")
     runningGravity.remove(i)?.let { if (it.running) it.restore() }
     val scene = NotationStore.scene(i)
     val frames = i.boxes.values.associate { it.id to it.frame }
-    val options = DrawingGravityOptions(gravity, floor?.toDouble(), true, boxes, bounce, friction, setOf(box.id))
+    val options = DrawingGravityOptions(gravity, floor?.toDouble(), true, boxes, bounce, friction, setOf(box.id), breakAt?.toDouble() ?: Double.POSITIVE_INFINITY)
     val stride = if (every > 0) every else 1 + scene.live.size / 150
     val g = DrawingGravity(i, DrawingPhysics(scene, frames, options), restoreOnStop, stride)
     runningGravity[i] = g
@@ -534,6 +664,13 @@ fun Notation.freeze() {
 fun Notation.restore() {
     info?.let { runningGravity[it]?.restore() }
 }
+
+/**
+ * What the rope [mark] pulls with while the drawing falls, in newtons, averaged over about a tenth of a second.
+ * A mark 100 units square has a mass of 1, so it hangs with 9.8. Zero when nothing is falling, and for a slack
+ * rope or a mark that is not one.
+ */
+fun Notation.tension(mark: MarkHandle): Double = info?.let { runningGravity[it] }?.takeIf { it.running }?.physics?.tension(mark.id) ?: 0.0
 
 /** Makes [mark] static under [gravity]: things land on it and hang from it. */
 fun Notation.pin(mark: MarkHandle, pinned: Boolean = true) {
