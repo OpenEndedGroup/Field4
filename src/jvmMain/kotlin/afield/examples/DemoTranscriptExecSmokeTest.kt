@@ -325,6 +325,8 @@ object DemoTranscriptExecSmokeTest {
         // Engraved atlas plates (afield.geometry.terrain) as CPU FLines; the Corsica boxes fetch two
         // Terrain Tiles PNGs once and read ~/.afield/cache/terrarium after that.
         "engraved_atlas",
+        // Marbled sheets (afield.geometry.marbling) as CPU FLines and pixels; reads one committed photo.
+        "marbling",
         // Shaded relief of Corsica (Relief.kt): CPU shadows and AO into a PNG output; same tiles cache.
         "shaded_relief",
         "hello_display",

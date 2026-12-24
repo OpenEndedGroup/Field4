@@ -2751,6 +2751,10 @@ val resampled = simplified.byArcLengthParameterizing(spacing = 12f).apply {
 lines(raw, simplified, resampled, w = 420.0, h = 260.0, fitToSize = true)
 ```
 
+Both of these move or thin the points of one line. When a transform bends straight stretches into
+curves, as combing marbled ink does, [`line.marbled(...)`](marbling.md#how-it-works) adds points where
+the result bends.
+
 ### Noise utilities (make it organic)
 
 These reconstruct a new polyline by sampling your curve, perturbing the samples, and stitching them back together. `byOrientedGaussianNoising` and `byPerlinNoising` try to push mostly along the curve’s normal, which often looks more hand-drawn.
@@ -5323,6 +5327,7 @@ Open questions and next builds:
 - **Several threads.** One string per colour, each fitted to its own channel of an image or its own
   shape, wound over the same pins.
 
+- [Marbling with lines](marbling.md) combs and swirls filled FLines as if they were ink on water.
 - [Charts as FLines](chart.md) puts data on axes as editable geometry.
 - [Typography as geometry](typography_examples.md) starts with the outlines of letters.
 - [Points into structure](spatial_geometry_examples.md) draws regions and contours from point sets.

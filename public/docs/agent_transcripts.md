@@ -297,6 +297,18 @@ read them from `~/.afield/cache/terrarium/` afterwards.
 [Open ↗](offline.html?file=assets/agent_transcripts/engraved_atlas/metadata.edn) ·
 [Walkthrough and parameters](engraved_atlas.md)
 
+### marbling
+
+**Marbled paper as FLines.** Eleven CPU-only boxes: a combed shawl; a drop, a tine, a comb and a swirl
+each acting on the same eight circles; one sheet step by step; stone, bouquet and suminagashi; a bath you
+drop ink into, comb and swirl by dragging; a word used as ink; Vermeer's *Girl with a Pearl Earring*
+combed; one sheet at three magnifications; and the outlines as strokes for a pen plotter.
+
+![A combed and swirled marbled sheet in magenta, orange, ochre, cream and dark green](assets/marbling/shawl.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/marbling/metadata.edn) ·
+[Walkthrough](marbling.md)
+
 ### implicit_cloth_solvers
 
 **One implicit cloth step, two solvers.** `drape` runs two falling sheets live, one solved by
