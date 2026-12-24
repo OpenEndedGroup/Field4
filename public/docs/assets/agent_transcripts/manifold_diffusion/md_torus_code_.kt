@@ -178,11 +178,11 @@ markdown(
     """
     ~~~
     held-out geodesic energy · 300 target draws · lower is better
-    splitting SDE (8 refinements)  ${"%.5f".format(learnedDistance)}
-    splitting ODE (8 refinements)  ${"%.5f".format(odeDistance)}
-    exact uniform baseline          ${"%.5f".format(uniformDistance)}
-    independent exact-target pair   ${"%.5f".format(finiteFloor)}
-    denoising loss ${"%.4f".format(model.loss(200))}
+    splitting SDE (8 refinements)  ${learnedDistance.f5}
+    splitting ODE (8 refinements)  ${odeDistance.f5}
+    exact uniform baseline          ${uniformDistance.f5}
+    independent exact-target pair   ${finiteFloor.f5}
+    denoising loss ${model.loss(200).f4}
     parameters ${model.parameterCount}
     ~~~""".trimIndent(),
 )

@@ -19,7 +19,7 @@ The short form of a model is:
 val sphere = SphereManifold()
 val target = SphereMixtureTarget(
     sphere,
-    listOf(SphereMode(doubleArrayOf(0.0, 0.0, 1.0), concentration = 4.0)),
+    [SphereMode(doubleArrayOf(0.0, 0.0, 1.0), concentration = 4.0)],
 )
 val model = manifoldDiffusion(sphere, target.samples(600, seed = 70))
 val samples = model.sample(500, seed = 74) // every point has norm one
@@ -369,17 +369,17 @@ markdown(
     """
     ~~~
     held-out geodesic energy · 260 target draws · lower is better
-    splitting SDE (8 refinements)  ${"%.5f".format(learnedDistance)}
-    splitting ODE (8 refinements)  ${"%.5f".format(odeDistance)}
-    exact uniform baseline          ${"%.5f".format(uniformDistance)}
-    projected Euclidean flow        ${"%.5f".format(flatDistance)}
-    independent exact-target pair   ${"%.5f".format(finiteFloor)}
+    splitting SDE (8 refinements)  ${learnedDistance.f5}
+    splitting ODE (8 refinements)  ${odeDistance.f5}
+    exact uniform baseline          ${uniformDistance.f5}
+    projected Euclidean flow        ${flatDistance.f5}
+    independent exact-target pair   ${finiteFloor.f5}
 
-    mean z: target ${"%.4f".format(targetMeanZ)}
-    generated ${"%.4f".format(generatedMeanZ)}
-    maximum flat radial residual ${"%.2f".format(100 * flatResidual)}%
+    mean z: target ${targetMeanZ.f4}
+    generated ${generatedMeanZ.f4}
+    maximum flat radial residual ${(100 * flatResidual).f2}%
     manifold residual 0
-    denoising loss ${"%.4f".format(model.loss(200))}
+    denoising loss ${model.loss(200).f4}
     parameters ${model.parameterCount}
     ~~~""".trimIndent(),
 )
@@ -570,11 +570,11 @@ markdown(
     """
     ~~~
     held-out geodesic energy · 300 target draws · lower is better
-    splitting SDE (8 refinements)  ${"%.5f".format(learnedDistance)}
-    splitting ODE (8 refinements)  ${"%.5f".format(odeDistance)}
-    exact uniform baseline          ${"%.5f".format(uniformDistance)}
-    independent exact-target pair   ${"%.5f".format(finiteFloor)}
-    denoising loss ${"%.4f".format(model.loss(200))}
+    splitting SDE (8 refinements)  ${learnedDistance.f5}
+    splitting ODE (8 refinements)  ${odeDistance.f5}
+    exact uniform baseline          ${uniformDistance.f5}
+    independent exact-target pair   ${finiteFloor.f5}
+    denoising loss ${model.loss(200).f4}
     parameters ${model.parameterCount}
     ~~~""".trimIndent(),
 )

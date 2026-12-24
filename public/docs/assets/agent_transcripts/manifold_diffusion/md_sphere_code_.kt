@@ -151,17 +151,17 @@ markdown(
     """
     ~~~
     held-out geodesic energy · 260 target draws · lower is better
-    splitting SDE (8 refinements)  ${"%.5f".format(learnedDistance)}
-    splitting ODE (8 refinements)  ${"%.5f".format(odeDistance)}
-    exact uniform baseline          ${"%.5f".format(uniformDistance)}
-    projected Euclidean flow        ${"%.5f".format(flatDistance)}
-    independent exact-target pair   ${"%.5f".format(finiteFloor)}
+    splitting SDE (8 refinements)  ${learnedDistance.f5}
+    splitting ODE (8 refinements)  ${odeDistance.f5}
+    exact uniform baseline          ${uniformDistance.f5}
+    projected Euclidean flow        ${flatDistance.f5}
+    independent exact-target pair   ${finiteFloor.f5}
 
-    mean z: target ${"%.4f".format(targetMeanZ)}
-    generated ${"%.4f".format(generatedMeanZ)}
-    maximum flat radial residual ${"%.2f".format(100 * flatResidual)}%
+    mean z: target ${targetMeanZ.f4}
+    generated ${generatedMeanZ.f4}
+    maximum flat radial residual ${(100 * flatResidual).f2}%
     manifold residual 0
-    denoising loss ${"%.4f".format(model.loss(200))}
+    denoising loss ${model.loss(200).f4}
     parameters ${model.parameterCount}
     ~~~""".trimIndent(),
 )

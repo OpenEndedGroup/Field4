@@ -4138,17 +4138,17 @@
     },
     "assets/agent_transcripts/manifold_diffusion/metadata.edn": {
       "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
-      "capturedAt": "2026-12-24T20:35:44.912Z",
+      "capturedAt": "2026-12-24T21:20:17.545Z",
       "channels": 7,
       "file": "assets/web_publications/manifold_diffusion/document/metadata.edn",
       "files": {
-        "assets/web_publications/manifold_diffusion/document/metadata.edn": "278921a87c01d8014ea3b7df649acec2d784acbb7adba9a0e8ea4223bb2fbc30",
-        "assets/web_publications/manifold_diffusion/document/outputs.json": "ea44ddeb0cd281c001c78d3b0a85fe4d5d9cd40d3da377cebef040ba93226d19",
-        "assets/web_publications/manifold_diffusion/outputs/0.html": "d6fd70dd6e1636010efa290e20ccf12c4a79ba5f075e4ca7edd0d2c5f269dcdc",
+        "assets/web_publications/manifold_diffusion/document/metadata.edn": "93e22178e920e5b738fc2f98936e34e01fae119293fd60fcb2a947a975a30f20",
+        "assets/web_publications/manifold_diffusion/document/outputs.json": "4d3495b82e8389b460eeb238b4f4fa22555eb7dbc6cd3a139ba7cf12d91ec2cd",
+        "assets/web_publications/manifold_diffusion/outputs/0.html": "f8f596961cddbb5a4ba5f0dd2412fa1349fd06515d6cb58dbd37dcc0e1983e72",
         "assets/web_publications/manifold_diffusion/outputs/1.html": "87513df9dd97e291eafd3196faad3eb9f3b189b202e35a593dfa3786aa457e56",
-        "assets/web_publications/manifold_diffusion/outputs/2.html": "6015adca7100cdda86b5c4560aea680f4783d5576467c2a2f207a16705c32623",
+        "assets/web_publications/manifold_diffusion/outputs/2.html": "47c8362c9766e9c509e885f782a78d8378013134b91faf6a725d9ae29b9fbf04",
         "assets/web_publications/manifold_diffusion/outputs/3.html": "640372d477ca29b9291e79cce7b8d06c400d9fd80bfa8952bb1c622a8cbf8621",
-        "assets/web_publications/manifold_diffusion/outputs/4.html": "914cf17e1cac0c8278c83ef3661210200a16c99e0cae44698976c5f2806678c8",
+        "assets/web_publications/manifold_diffusion/outputs/4.html": "87c081cdadb400d7c01655a7a9460d01095680f7d2d948e60030dc30964c9bb9",
         "assets/web_publications/manifold_diffusion/outputs/5.html": "41f8984434cf3509cd58d2904f6e8dc6eed0893ea8eed8a64b59eca86684db51",
         "assets/web_publications/manifold_diffusion/outputs/6.html": "e3c79421ae1512c0fb8872c7d31c837a9f1aaf8180399baf3991748d3b9391c0"
       },
@@ -4158,12 +4158,12 @@
       ],
       "outputs": "assets/web_publications/manifold_diffusion/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/manifold_diffusion.yaml": "831374520c924cf9069d2eddfbc0f0641e05dde510326e89af25e7b6c7b9dbac",
+        "dev_docs/agents/transcripts/manifold_diffusion.yaml": "aa2027774ecd27f54338f6740cefe65d668222e8db45d3711aaac804b89e3113",
         "public/docs/assets/agent_transcripts/manifold_diffusion/guides/manifold_diffusion.md": "32495923db75dac07c2545e0652275e11d8decb599fb0147aa625c9753d5e80c",
         "public/docs/assets/agent_transcripts/manifold_diffusion/md_forward_code_.kt": "1a94d50b9acab4027da064cad0d2eda9c9c169678a341a199bc6775556fd79ee",
-        "public/docs/assets/agent_transcripts/manifold_diffusion/md_sphere_code_.kt": "de9c2de9cc8a34429c1eb8c01ba7b1012b60b2faa8187d1654e2c5dc965bea41",
-        "public/docs/assets/agent_transcripts/manifold_diffusion/md_torus_code_.kt": "6f993c83d546ce60a895a25bb0e198eac23c15d44b0a509434333c36cc6ad4be",
-        "public/docs/assets/agent_transcripts/manifold_diffusion/metadata.edn": "6ccffc85e4b4df997c0278cb28306386be3c06a25a425d9d37c0400f61167b3a"
+        "public/docs/assets/agent_transcripts/manifold_diffusion/md_sphere_code_.kt": "68bc09a2e7d3b081cfad6992ed437bcbb5549950155b2ebdd422210f00c1c269",
+        "public/docs/assets/agent_transcripts/manifold_diffusion/md_torus_code_.kt": "5940b7d5d7808654ff1c5d7db6ab8e82c0737b399b7fc609aac42dad4c1964c9",
+        "public/docs/assets/agent_transcripts/manifold_diffusion/metadata.edn": "832276749be19ab06d2aeac328535f81ed509ce7ef424cd89222fa911964478c"
       }
     },
     "assets/agent_transcripts/manifold_solids/metadata.edn": {

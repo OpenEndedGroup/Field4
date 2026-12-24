@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="md_sphere" index="0" -->
 
 ```edn [field-box id="md_sphere" role="properties"]
-{"id" "md_sphere" "index" 0 "name" "2 · Sphere reverse diffusion vs flat flow" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 · Sphere reverse diffusion vs flat flow" "_tombstone" false "frame" #afield/rect [510.0 50.0 430.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "md_sphere_code_.kt" "lines" 170 "characters" 4715 "sha256" "de9c2de9cc8a34429c1eb8c01ba7b1012b60b2faa8187d1654e2c5dc965bea41"}]}
+{"id" "md_sphere" "index" 0 "name" "2 · Sphere reverse diffusion vs flat flow" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 · Sphere reverse diffusion vs flat flow" "_tombstone" false "frame" #afield/rect [510.0 50.0 430.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "md_sphere_code_.kt" "lines" 170 "characters" 4609 "sha256" "68bc09a2e7d3b081cfad6992ed437bcbb5549950155b2ebdd422210f00c1c269"}]}
 ```
 
 ```kotlin [field-property box="md_sphere" name="code" path="md_sphere_code_.kt"]
@@ -168,17 +168,17 @@ markdown(
     """
     ~~~
     held-out geodesic energy · 260 target draws · lower is better
-    splitting SDE (8 refinements)  ${"%.5f".format(learnedDistance)}
-    splitting ODE (8 refinements)  ${"%.5f".format(odeDistance)}
-    exact uniform baseline          ${"%.5f".format(uniformDistance)}
-    projected Euclidean flow        ${"%.5f".format(flatDistance)}
-    independent exact-target pair   ${"%.5f".format(finiteFloor)}
+    splitting SDE (8 refinements)  ${learnedDistance.f5}
+    splitting ODE (8 refinements)  ${odeDistance.f5}
+    exact uniform baseline          ${uniformDistance.f5}
+    projected Euclidean flow        ${flatDistance.f5}
+    independent exact-target pair   ${finiteFloor.f5}
 
-    mean z: target ${"%.4f".format(targetMeanZ)}
-    generated ${"%.4f".format(generatedMeanZ)}
-    maximum flat radial residual ${"%.2f".format(100 * flatResidual)}%
+    mean z: target ${targetMeanZ.f4}
+    generated ${generatedMeanZ.f4}
+    maximum flat radial residual ${(100 * flatResidual).f2}%
     manifold residual 0
-    denoising loss ${"%.4f".format(model.loss(200))}
+    denoising loss ${model.loss(200).f4}
     parameters ${model.parameterCount}
     ~~~""".trimIndent(),
 )
@@ -379,7 +379,7 @@ println(
 <!-- field-box id="md_torus" index="2" -->
 
 ```edn [field-box id="md_torus" role="properties"]
-{"id" "md_torus" "index" 2 "name" "3 · Torus samples against an exact density" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 · Torus samples against an exact density" "_tombstone" false "frame" #afield/rect [50.0 250.0 430.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "md_torus_code_.kt" "lines" 191 "characters" 4803 "sha256" "6f993c83d546ce60a895a25bb0e198eac23c15d44b0a509434333c36cc6ad4be"}]}
+{"id" "md_torus" "index" 2 "name" "3 · Torus samples against an exact density" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 · Torus samples against an exact density" "_tombstone" false "frame" #afield/rect [50.0 250.0 430.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "md_torus_code_.kt" "lines" 191 "characters" 4743 "sha256" "5940b7d5d7808654ff1c5d7db6ab8e82c0737b399b7fc609aac42dad4c1964c9"}]}
 ```
 
 ```kotlin [field-property box="md_torus" name="code" path="md_torus_code_.kt"]
@@ -563,11 +563,11 @@ markdown(
     """
     ~~~
     held-out geodesic energy · 300 target draws · lower is better
-    splitting SDE (8 refinements)  ${"%.5f".format(learnedDistance)}
-    splitting ODE (8 refinements)  ${"%.5f".format(odeDistance)}
-    exact uniform baseline          ${"%.5f".format(uniformDistance)}
-    independent exact-target pair   ${"%.5f".format(finiteFloor)}
-    denoising loss ${"%.4f".format(model.loss(200))}
+    splitting SDE (8 refinements)  ${learnedDistance.f5}
+    splitting ODE (8 refinements)  ${odeDistance.f5}
+    exact uniform baseline          ${uniformDistance.f5}
+    independent exact-target pair   ${finiteFloor.f5}
+    denoising loss ${model.loss(200).f4}
     parameters ${model.parameterCount}
     ~~~""".trimIndent(),
 )
