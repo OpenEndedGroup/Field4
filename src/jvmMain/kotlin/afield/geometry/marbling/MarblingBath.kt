@@ -28,6 +28,7 @@ import afield.graphics.render.rect
 import afield.graphics.render.stroked
 import afield.graphics.render.thickness
 import afield.math.linalg.Vec2
+import afield.math.linalg.Vec3
 import afield.math.linalg.Vec4
 import afield.math.linalg.vec
 import afield.media.image.Img
@@ -199,8 +200,7 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
     }
 
     /**
-     * The sheet as filled lines, the paper first and the latest ink last. Ink that has left the sheet
-     * altogether is left out.
+     * The sheet as filled lines, the paper first and the latest ink last, cut off at its edges.
      *
      * @param tolerance how far an outline may stray from the true curve. Smaller is smoother close up and
      *   makes more points; there is no resolution to run out of.
@@ -208,7 +208,7 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
      */
     fun lines(tolerance: Double = 0.08, maxPieces: Int = 6000): List<FLine> {
         val background = FLine().rect(sheet).also { it.color = paper }
-        return (listOf(background) + layers(tolerance, maxPieces)).onEach {
+        return (listOf(background) + layers(tolerance, maxPieces).map { trimmed(it) }.filter { it.nodes.size > 2 }).onEach {
             it.filled = true
             it.stroked = false
         }
@@ -226,6 +226,73 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
             it.stroked = true
             it.thickness = thickness
         }
+
+    /**
+     * A filled line cut to the sheet. What lies outside is flattened onto the nearest edge, which leaves the
+     * fill inside exactly as it was; pieces wholly inside stay cubics.
+     */
+    private fun trimmed(line: FLine): FLine {
+        fun inside(p: Vec3) = p.x >= 0 && p.y >= 0 && p.x <= width && p.y <= height
+        val b = line.fast2DBounds()
+        if (b.x >= 0.0 && b.y >= 0.0 && b.x + b.w <= width && b.y + b.h <= height) return line
+        val out = FLine()
+        fun go(x: Double, y: Double, start: Boolean = false) {
+            val q = vec(x.coerceIn(0.0, width), y.coerceIn(0.0, height), 0.0)
+            if (start) {
+                out.moveTo(q)
+                return
+            }
+            val last = out.nodes.last()
+            val p = out.endPointOf(out.nodes.size - 1)
+            if (last is FLine.LineTo) {
+                // wandering up and down one edge encloses nothing, so only where it ends matters
+                val o = out.endPointOf(out.nodes.size - 2)
+                val w = width.toFloat()
+                val h = height.toFloat()
+                if ((q.x == p.x && p.x == o.x && (q.x == 0f || q.x == w)) || (q.y == p.y && p.y == o.y && (q.y == 0f || q.y == h))) {
+                    last.to = q
+                    return
+                }
+            }
+            if (last is FLine.Close || p.distance(q) > 1e-6f) out.lineTo(q)
+        }
+        fun straight(ax: Double, ay: Double, bx: Double, by: Double) {
+            // between the lines through the sheet's edges, moving to the nearest edge keeps a straight line straight
+            val cuts = doubleArrayOf(-ax / (bx - ax), (width - ax) / (bx - ax), -ay / (by - ay), (height - ay) / (by - ay))
+            cuts.sort()
+            for (t in cuts) if (t > 0.0 && t < 1.0) go(ax + (bx - ax) * t, ay + (by - ay) * t)
+            go(bx, by)
+        }
+        for (i in line.nodes.indices) {
+            val node = line.nodes[i]
+            if (node is FLine.MoveTo) {
+                go(node.to.x.toDouble(), node.to.y.toDouble(), start = true)
+                continue
+            }
+            val a = line.endPointOf(i - 1)
+            val c = line.endPointOf(i)
+            if (node is FLine.CubicTo) {
+                if (inside(a) && inside(c) && inside(node.c1) && inside(node.c2)) {
+                    out.cubicTo(node.c1, node.c2, c)
+                    continue
+                }
+                var x = a.x.toDouble()
+                var y = a.y.toDouble()
+                for (k in 1..8) {
+                    val t = k / 8.0
+                    val u = 1 - t
+                    val nx = u * u * u * a.x + 3 * u * u * t * node.c1.x + 3 * u * t * t * node.c2.x + t * t * t * c.x
+                    val ny = u * u * u * a.y + 3 * u * u * t * node.c1.y + 3 * u * t * t * node.c2.y + t * t * t * c.y
+                    straight(x, y, nx, ny)
+                    x = nx
+                    y = ny
+                }
+            } else straight(a.x.toDouble(), a.y.toDouble(), c.x.toDouble(), c.y.toDouble())
+            if (node is FLine.Close) out.close()
+        }
+        out.properties.putAll(line.properties)
+        return out
+    }
 
     /** The stretches of a closed line inside the sheet, as open strokes where the edge cuts them. */
     private fun clipToSheet(line: FLine): List<FLine> {

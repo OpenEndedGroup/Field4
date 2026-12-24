@@ -204,7 +204,7 @@ class MarblingTest {
         }
         val pens = bath.outlines()
         assertTrue(pens.size > 40)
-        for (l in pens) l.fast2DBounds().let {
+        for (l in pens + bath.lines()) l.fast2DBounds().let {
             assertTrue(it.x > -0.01 && it.y > -0.01 && it.x + it.w < 200.01 && it.y + it.h < 120.01, "$it")
         }
     }
@@ -213,6 +213,7 @@ class MarblingTest {
     fun pixelsAndLinesAgree() {
         val bath = marbling(200, 200) {
             sprinkle(40, radius = 16, colors = listOf(red, blue), seed = 4)
+            drop(195, 5, 30, red) // over a corner
             comb(vec(0, 40), spacing = 25)
             ink(FLine().circle(100, 100, 20), vec(0.0, 1.0, 0.0, 1.0))
             swirl(100, 100, 1.5, 60)
