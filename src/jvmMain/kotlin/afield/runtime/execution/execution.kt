@@ -194,6 +194,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -1566,6 +1567,21 @@ fun configureOutputProxies(box: Box, reply: (Message) -> Unit, originSession: We
 
 @Suppress("UnstableApiUsage")
 class KotlinExecution : BoxExecution {
+    private var lastRun: Job? = null
+
+    /**
+     * Runs [block] on the Runloop after every earlier call for this box has ended. A run leaves the Runloop
+     * while it compiles, so without this the second of two quick runs could compile first: a line run just
+     * after the one above it did not see its values, and one run just after the whole box ran in the old engine.
+     */
+    internal fun inOrder(block: suspend CoroutineScope.() -> Unit): Job = synchronized(this) {
+        val previous = lastRun
+        inMain {
+            previous?.join()
+            block()
+        }.also { lastRun = it }
+    }
+
     companion object {
         private const val PENDING_LAUNCH_MODE = "launching"
         private const val ACTIVE_LAUNCH_MODE = "launch"
@@ -2496,7 +2512,7 @@ class KotlinExecution : BoxExecution {
 
         inside._currentlyExecutingFragment = true
         send(Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
-        inMain {
+        inOrder {
             executeInBox(
                 inside,
                 code,
@@ -2544,13 +2560,18 @@ class KotlinExecution : BoxExecution {
     }
 
     override fun executeAll(inside: Box, execute: Execute, reply: ((Message) -> Unit)) {
+        startExecuteAll(inside, execute, reply)
+    }
+
+    /** [executeAll], returning the run so that what is run next can wait for it. */
+    internal fun startExecuteAll(inside: Box, execute: Execute, reply: (Message) -> Unit): Job {
         val originSession = thisSession.get()
 
         val code = execute.code.trimEnd()
 
         val wm = ++inside.fragmentGeneration
         send(Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
-        inMain {
+        return inMain {
             inside.resetStdlibRandom()
             // Running the whole box is a new run: what the previous whole-box run registered and this
             // one does not register again is released once this one has executed. See RunScope.

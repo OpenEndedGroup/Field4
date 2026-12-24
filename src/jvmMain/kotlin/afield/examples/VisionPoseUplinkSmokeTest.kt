@@ -142,11 +142,11 @@ object VisionPoseUplinkSmokeTest {
             "a repeated frameIndex must count as a regression, got ${VisionPoseStream.regressedCount}"
         }
 
-        // Latest-wins has to survive out-of-order arrival, because it happens: Field's /ws reader
-        // launches a coroutine per raw message, so two poses decode concurrently and finish in
-        // either order. Measured at 25 in 968 against the simulator. An older pose applied over a
-        // newer one is the "world swims when I turn my head" failure — invisible in a screenshot and
-        // not what anyone would look for in the renderer.
+        // Latest-wins has to survive out-of-order arrival. Field's /ws reader used to start a coroutine
+        // per raw message, and 25 poses in 968 from the simulator finished behind a newer one; it now
+        // takes one socket's poses in order (MessageOrder.rawPlace), but a head that reconnects has two
+        // sockets for a moment. An older pose applied over a newer one is the "world swims when I turn
+        // my head" failure — invisible in a screenshot and not what anyone would look for in the renderer.
         require(handler(poseJson(frameIndex = 1)) == Handled.yes) { "a late pose is still understood" }
         require(VisionPoseStream.latest?.frameIndex == 2L) {
             "a late pose overwrote a newer one: latest is ${VisionPoseStream.latest?.frameIndex}"

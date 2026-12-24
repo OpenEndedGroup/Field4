@@ -74,6 +74,15 @@
         const leftToRight = bubbles().slice().sort((x, y) => parseFloat(x.style.left) - parseFloat(y.style.left)).map(node => node.cat);
         check(leftToRight.join() === 'a,e,d,c', 'The most recently posted or updated toast sits leftmost');
         clear();
+        w.notify('<b class="notify-ongoing">Stalled</b>', 'stall-1');
+        for (const name of ['a', 'b', 'c', 'd', 'e', 'f']) w.notify(name, name);
+        await sleep(300);
+        check(category('stall-1').length === 1 && bubbles().length === 5, 'A toast for something still going on is not pushed out');
+        w.notify('Finished', 'stall-1');
+        for (const name of ['g', 'h', 'i', 'j']) w.notify(name, name);
+        await sleep(300);
+        check(category('stall-1').length === 0 && bubbles().length === 4, 'Once it is over it leaves as the others do');
+        clear();
         w.notify('Anonymous one');
         w.notify('Anonymous two');
         check(bubbles().length === 2, 'Uncategorized notifications remain independent');

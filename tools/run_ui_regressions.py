@@ -5031,6 +5031,20 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
             screenshot=shell_join(["screenshot-window", "{screenshot}", "--timeout", pw_timeout]),
         ),
         UiRegression(
+            id="ws-stall",
+            description="An action that blocks its handler is reported in one toast; a connect, a delete and a stop sent after it go through, and the toast says when it is over.",
+            commands=[
+                "viewport 1100x700",
+                *[f"new-box --name {name} --x {x} --y {y} --w 160 --h 60" for name, x, y in
+                    [("Sketch", 80, 80), ("One", 320, 80), ("Two", 320, 260), ("Gone", 560, 80), ("Looper", 560, 260)]],
+                shell_join(["run", "Sketch", "--file", str(TOOLS_ROOT / "ui_regressions/ws-stall.kt")]),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/ws-stall.js"), "--timeout", pw_timeout]),
+                shell_join(["screenshot-window", str(BUILD_ROOT / "scratch" / "ws-stall-running.png"), "--include-notifications", "--timeout", pw_timeout]),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/ws-stall-over.js"), "--timeout", pw_timeout]),
+            ],
+            screenshot=shell_join(["screenshot-window", "{screenshot}", "--include-notifications", "--timeout", pw_timeout]),
+        ),
+        UiRegression(
             id="regular-connections",
             description="Ordinary box connections retain curved routing while their minimum radius eases down near neighbouring boxes, without oversized loops.",
             commands=[

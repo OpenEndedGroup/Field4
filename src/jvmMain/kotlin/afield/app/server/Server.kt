@@ -3967,12 +3967,9 @@ class Server {
                 val hover = Json.decodeFromJsonElement<FLineHoverEvent>(message.payload!!)
                 val callback = afield.ui.output.getFLineHoverCallback(hover.callbackId)
                 if (callback != null) {
-                    GlobalScope.launch {
-                        try {
-                            callback(afield.graphics.render.FLineHover(hover.entered, hover.key, hover.label, hover.lineIndex))
-                        } catch (e: Exception) {
-                            lprintln("error,fline", "Error in FLine hover callback: ${e.message}")
-                        }
+                    // In order, off this socket: leaving one mark and entering the next arrive together.
+                    deliverControlCallback(hover.callbackId, edge = true) {
+                        callback(afield.graphics.render.FLineHover(hover.entered, hover.key, hover.label, hover.lineIndex))
                     }
                 }
                 Handled.yes
@@ -4055,13 +4052,11 @@ class Server {
                     return@mutableSetOf Handled.yes
                 }
 
-                GlobalScope.launch {
-                    try {
-                        session.addLine(update)
-                    } catch (e: Exception) {
-                        lprintln("error,fline", "Error adding FLine to edit session: ${e.message}")
-                        e.printStackTrace()
-                    }
+                try {
+                    session.addLine(update)
+                } catch (e: Exception) {
+                    lprintln("error,fline", "Error adding FLine to edit session: ${e.message}")
+                    e.printStackTrace()
                 }
 
                 Handled.yes
@@ -4075,13 +4070,11 @@ class Server {
                     return@mutableSetOf Handled.yes
                 }
 
-                GlobalScope.launch {
-                    try {
-                        session.beginLine(update)
-                    } catch (e: Exception) {
-                        lprintln("error,fline", "Error beginning live FLine stroke: ${e.message}")
-                        e.printStackTrace()
-                    }
+                try {
+                    session.beginLine(update)
+                } catch (e: Exception) {
+                    lprintln("error,fline", "Error beginning live FLine stroke: ${e.message}")
+                    e.printStackTrace()
                 }
 
                 Handled.yes
@@ -4095,13 +4088,11 @@ class Server {
                     return@mutableSetOf Handled.yes
                 }
 
-                GlobalScope.launch {
-                    try {
-                        session.appendLine(update)
-                    } catch (e: Exception) {
-                        lprintln("error,fline", "Error appending live FLine stroke: ${e.message}")
-                        e.printStackTrace()
-                    }
+                try {
+                    session.appendLine(update)
+                } catch (e: Exception) {
+                    lprintln("error,fline", "Error appending live FLine stroke: ${e.message}")
+                    e.printStackTrace()
                 }
 
                 Handled.yes
@@ -4115,13 +4106,11 @@ class Server {
                     return@mutableSetOf Handled.yes
                 }
 
-                GlobalScope.launch {
-                    try {
-                        session.endLine(update)
-                    } catch (e: Exception) {
-                        lprintln("error,fline", "Error ending live FLine stroke: ${e.message}")
-                        e.printStackTrace()
-                    }
+                try {
+                    session.endLine(update)
+                } catch (e: Exception) {
+                    lprintln("error,fline", "Error ending live FLine stroke: ${e.message}")
+                    e.printStackTrace()
                 }
 
                 Handled.yes
@@ -4135,13 +4124,11 @@ class Server {
                     return@mutableSetOf Handled.yes
                 }
 
-                GlobalScope.launch {
-                    try {
-                        session.clear()
-                    } catch (e: Exception) {
-                        lprintln("error,fline", "Error clearing FLine edit session: ${e.message}")
-                        e.printStackTrace()
-                    }
+                try {
+                    session.clear()
+                } catch (e: Exception) {
+                    lprintln("error,fline", "Error clearing FLine edit session: ${e.message}")
+                    e.printStackTrace()
                 }
 
                 Handled.yes
@@ -5892,11 +5879,11 @@ class Server {
                             thisSession.set(ts)
                             // The headless capture browser is automation, not a person watching.
                             if ("HeadlessChrome" in call.request.headers[HttpHeaders.UserAgent].orEmpty()) automationSockets.add(ts)
-                            // Preserve slider/button arrival order without blocking socket reception.
-                            val orderedControls = kotlinx.coroutines.channels.Channel<suspend CoroutineScope.() -> Unit>(
-                                kotlinx.coroutines.channels.Channel.UNLIMITED)
-                            val controlConsumer = launch { for (dispatch in orderedControls) dispatch() }
-                            val edits = EditLanes()
+                            // Runs in arrival order what has to be; see MessageOrder. Everything else starts at once.
+                            val lanes = EditLanes(
+                                warn = { lprintln("warning,server", "/ws: $it") },
+                                stall = { _send(ts, Message("notify").payload(stallNotice(it))) },
+                            )
                             try {
                                 for (frame in incoming) {
                                     if (frame is Frame.Text) {
@@ -5916,7 +5903,7 @@ class Server {
                                         }
 
                                         if (message == null) {
-                                            launch {
+                                            val dispatch: suspend CoroutineScope.(LaneTurn) -> Unit = {
                                                 thisSession.set(ts)
                                                 thisSessionInfo.set(sessions.get(ts))
                                                 try {
@@ -5929,13 +5916,14 @@ class Server {
                                                     t.printStackTrace()
                                                 }
                                             }
+                                            val place = rawPlace(text)
+                                            dispatchInOrder(lanes, place, LaneMessage("a frame of ${place?.lanes?.first()}"), dispatch)
                                         } else {
-                                            val dispatch: suspend CoroutineScope.() -> Unit = {
+                                            val dispatch: suspend CoroutineScope.(LaneTurn) -> Unit = { turn ->
                                                 thisSession.set(ts)
                                                 thisSessionInfo.set(sessions.get(ts))
-                                                val savedScope = this.coroutineContext
                                                 try {
-                                                    val r = handle(message) { message2 ->
+                                                    val reply = { message2: Message ->
                                                         val message3 =
                                                             message.replyTo?.let { message2.toName(it) } ?: message2
                                                         val m = Json.encodeToString(message3)
@@ -5943,26 +5931,22 @@ class Server {
                                                         // but still applies output back pressure when the browser falls behind.
                                                         sendWithOutputBackPressure(ts, message3, m)
                                                     }
+                                                    val (left, withdrawn) = partFor(turn, message)
+                                                    withdrawn.forEach { launchWithdrawn(it, reply) }
+                                                    // Whoever asked has the answer from the first time.
+                                                    if (left != null) handle(left, if (turn.only == null) reply else { _ -> })
                                                 } catch (t: Throwable) {
                                                     t.printStackTrace()
                                                 }
                                             }
-                                            val edit = (message.payload as? JsonObject)?.takeIf { message.name == "set-string" }
-                                            // A review decision must see any text draft flushed before it on this socket.
-                                            val textEdit = edit?.get("property") == JsonPrimitive("contents")
-                                            val editedBox = (edit?.get("uid") as? JsonPrimitive)?.content
-                                            if (textEdit || message.name in ORDERED_CONTROL_MESSAGES)
-                                                orderedControls.send(dispatch)
-                                            else if (editedBox != null) edits.submit(editedBox, dispatch)
-                                            else launch(block = dispatch)
+                                            val what = LaneMessage(described(message)) { describedPlainly(message, sessions[ts]?.boxes.orEmpty()) }
+                                            dispatchInOrder(lanes, messagePlace(message), what, dispatch)
                                         }
                                     }
                                 }
                             } finally {
                                 // Before the document is detached: the last edits sent ahead of a reload still count.
-                                edits.finish()
-                                orderedControls.cancel()
-                                controlConsumer.cancel()
+                                lanes.finish()
                                 LiveOutputIframeBridge.gone(ts)
                                 detachDocumentSession(ts)
                                 backdoorSocketClosed(ts)
@@ -6921,19 +6905,6 @@ internal fun Application.installFieldApiSameSiteGuard() {
         finish()
     }
 }
-
-/**
- * Messages the `/ws` socket handles one at a time in arrival order. Every control's `*-update` is
- * here, not only the slider's: a vec2 or colour drag sends a burst, and dispatching each in its own
- * coroutine let them reach the callback (and the stored value other pages echo) out of order, so a
- * drag could end on an earlier value than the one the performer let go at.
- */
-internal val ORDERED_CONTROL_MESSAGES = setOf(
-    "slider-update", "button-update", "output-request",
-    "vec2-update", "checkbox-update", "string-update", "color-update", "array-update",
-    // A drag's press, moves and release; its handler only queues them (LinesHandles.kt), so it never holds the line.
-    "lines-drag", "text-frame-review",
-)
 
 /** What `POST /api/open-external` reads: a web address, or an absolute path with an optional `:line[:column]`. */
 @Serializable

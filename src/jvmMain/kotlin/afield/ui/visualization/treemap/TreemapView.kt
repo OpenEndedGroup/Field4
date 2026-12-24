@@ -37,8 +37,6 @@ import afield.runtime.lifecycle.installHandlers
 import io.ktor.websocket.Frame
 import io.ktor.websocket.WebSocketSession
 import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -283,8 +281,9 @@ fun installTreemapHandler() {
         }
         val view = treemapViews[uid] ?: return@add Handled.no
         val map = view.treemap ?: return@add Handled.yes
-        // Off the websocket's read loop: a user callback must never stall it, or throw into it.
-        GlobalScope.launch {
+        // Off the websocket, one at a time and in order: a slow callback must not run beside the next one, and of
+        // the hovers and views that arrive meanwhile only the newest is worth running.
+        afield.ui.output.deliverControlCallback("treemap:$uid", edge = type != "hover" && type != "view", kind = type) {
             runCatching { map.receiveFromViewer(view, type, payload) }
                 .onFailure { afield.app.diagnostics.logging.lprintln("error,treemap", "treemap '$uid' $type: ${it.message}") }
         }
