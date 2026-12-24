@@ -9157,6 +9157,19 @@
         "public/docs/assets/agent_transcripts/drawing_notation/metadata.edn": "e4232d70fbfc87180673145182a88ba2c1ca2c8904336105973364e0704f154a"
       }
     },
+    "assets/agent_transcripts/drawing_ropes/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "channels": 0,
+      "reason": "No output-area channels; the code remains available.",
+      "sources": {
+        "dev_docs/agents/transcripts/drawing_ropes.yaml": "2b9abf3b1481bf2bc9b9af2cbc85e5a594199bc2c1d5e65d66f64392a0ab638d",
+        "public/docs/assets/agent_transcripts/drawing_ropes/drawing_ropes_drawing_code_.kt": "1a7d5697ab882325bc40e296e45d3350d1e9abd2c0e365ad7e1056a9aa0ed5f3",
+        "public/docs/assets/agent_transcripts/drawing_ropes/drawing_ropes_fall_code_.kt": "e8df505eec4f4aac6665a159c285d559631bb8ac06df0e256b4f47933e3b02fe",
+        "public/docs/assets/agent_transcripts/drawing_ropes/drawing_ropes_pull_code_.kt": "dd80688ef72efe637dd18a3f2c7736e1bb94c4d3a3fb5517799d8dabcb60ba56",
+        "public/docs/assets/agent_transcripts/drawing_ropes/guides/drawing_and_notation.md": "34c146aaf4877c28435a837c39ab19517e13f6f2236423eb876349cfcbb52e53",
+        "public/docs/assets/agent_transcripts/drawing_ropes/metadata.edn": "a332e1972ec860a2b4f331522ee0d7405bb90d5ce488795abd78dc56d865385e"
+      }
+    },
     "assets/agent_transcripts/evolving_water_bugs/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "channels": 0,
