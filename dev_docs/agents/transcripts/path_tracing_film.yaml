@@ -80,9 +80,9 @@ operations:
               it.target.set(-0.9f, 1.55f, -1.4f)
               it.p.fov = 0.95
           }
-          tracer = PathTracingRenderer(renderer, scene, PathTraceEnvironment.constant(0f), 800, 500, camera, name = "film-room")
+          tracer = PathTracingRenderer(renderer, scene, PathTraceEnvironment.constant(0f), 640, 400, camera, name = "film-room")
           tracer.maxBounces = 3
-          tracer.samplesPerFrame = 2
+          tracer.samplesPerFrame = 1
 
           // Blend the light over this many samples when the picture changes. Zero shows each picture's light alone.
           tracer.lightHistory = 16
