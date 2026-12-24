@@ -416,7 +416,7 @@ operations:
               slider("level", min = 0.0, max = 5.0, initialValue = 3.0) { show(it.toInt().coerceIn(0, 5)) }
           }
   - create:
-      box: "march_steps"
+      box: "step_counts"
       name: "Solid notation — how far a ray may step"
       frame: { x: 3860.0, y: 80.0, w: 380.0, h: 50.0 }
       properties:
@@ -490,5 +490,5 @@ operations:
   - launch: { box: glsl_backend, property: code }
   - launch: { box: koch_folds, property: code }
   - launch: { box: space_folds, property: code }
-  - launch: { box: march_steps, property: code }
+  - launch: { box: step_counts, property: code }
   - await: { wait: pending }
