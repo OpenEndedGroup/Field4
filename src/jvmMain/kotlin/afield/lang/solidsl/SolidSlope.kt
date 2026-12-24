@@ -39,7 +39,8 @@ import kotlin.math.sqrt
  *
  * When `f` is an exact distance, `q - f g` is the nearest point `c` of the outline and `g` has length 1.
  * The two terms are `-σ g·c` and `s ω g × c`: the parts of `c` along and across `g`. Together they are at
- * most `|c| √(σ² + s²ω²)`, however far away `q` is. A twist is steep in proportion to the outline's
+ * most `|c| √(σ² + s²ω²)`, however far away `q` is. Bounds on the two parts taken one at a time may come from
+ * different points of the outline, so those have to be added: `σ |g·c| + s |ω| |g × c|`. A twist is steep in proportion to the outline's
  * reach, not to the distance from the axis. [arm] follows that reach through the profile's nodes.
  *
  * A profile scaled by different amounts in x and y is the exception: `g × q` then does grow with
@@ -151,11 +152,14 @@ private fun short(v: Double) = "%.3g".format(v)
  * leaves [both] without one as well.
  */
 internal class Arm(val along: Double, val across: Double?, val both: Double) {
-    /** The steepest a sweep gets along the axis, tapering by [taper] and turning by [twist] a unit of height. Null without a bound. */
+    /**
+     * The steepest a sweep gets along the axis, tapering by [taper] and turning by [twist] a unit of height. Null without a bound.
+     * [along] and [across] may be reached at different points, so their terms add; only [both] is about one point.
+     */
     fun climb(taper: Double, twist: Double): Double? = when {
         twist == 0.0 -> taper * along
         across == null -> null
-        else -> min(hypot(taper * along, twist * across), both * hypot(taper, twist))
+        else -> min(taper * along + twist * across, both * hypot(taper, twist))
     }
 }
 

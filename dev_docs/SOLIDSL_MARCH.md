@@ -2,7 +2,7 @@
 
 User page: `public/docs/solid_notation.md#how-far-a-ray-may-step`. Code: `SolidSlope.kt` (the bound and the step function),
 `SolidGlsl.kt` (`toGlslStep`), `study/SolidScene.kt` (the window's march, and `SolidCpuTracer.march`, which counts steps).
-Tests: `SolidSLSlopeTest`, `SolidStudyTest`.
+Tests: `SolidSLSlopeTest`, `SolidSLRandomSlopeTest`, `SolidStudyTest`.
 
 ## What was wrong
 
@@ -20,8 +20,12 @@ Until 2026-12-24 the step scale was 1, 0.7 or 0.4, chosen by matching words in `
   factor, which pays back what dividing the point costs). `Gyroid` √3·scale.
 - Twist `ω` and taper `σ` per unit height, `s = 1 + σz`, profile field `f` with gradient `g` at the profile point `q`: the slope along z is
   `σ(f − g·q) + sω(g × q)`. For an exact profile, `q − f g` is the nearest outline point `c`, so the terms are `−σ g·c` and `sω g × c`,
-  bounded by the outline's reach at any distance. The earlier KDoc said a twist steepens without limit away from the axis; that is
+  bounded by the outline's reach at any distance. For one point `c` the two are at most `|c|·√(σ² + s²ω²)`. `Profile.arm()` also has
+  separate bounds `along ≥ |g·c|` and `across ≥ |g × c|`, which different points may reach, so those terms add:
+  `climb = min(σ·along + s|ω|·across, both·√(σ² + s²ω²))`, and the slope is at most `√(1 + climb²)`. The earlier KDoc said a twist steepens without limit away from the axis; that is
   only true when the profile has a non-uniform scale in it. `Profile.arm()` carries the bound through the profile's nodes.
+- The steps also lean on `bounds()`: the cylinder round a sweep, and the gap to the next copy in a repeat. Offsetting a field that reads less than
+  the distance covers more than the bounds grown by the offset, so `bounds()` grows them by the ratio (`growth()` in `SolidExpr.kt`).
 - Non-uniformly scaled profile, twisted: bounded within twice the solid's radius. Beyond that the step function uses the distance to its cylinder.
 - `Repeat`: keeps the child's slope when the child is its own mirror image about the cell's middle (`mirrorCentre` proves it from the tree and
   may fail to). Being inside the cell is neither needed nor enough. Otherwise the slope is a labelled guess (2.5 times the child's), and the
@@ -35,6 +39,28 @@ A `smoothUnion`, `smoothDifference`, `rounded` or `shelled` round a steep part f
 **Slopes** (`SolidSLSlopeTest`, 120,000 pairs of points each, 35 solids; for extrusions a third of the pairs lie near the walls where the rules change): none above its bound;
 the steepest seen is within 5% of the bound on all but one, a twisted profile repeat at 90%. Control: a bound with 15% less climb is exceeded on
 all six twists and tapers tried.
+
+These solids were chosen by hand and their only tapered twist is a star, where `both` gives the smaller number. The first version had
+`√((σ·along)² + (sω·across)²)` in place of the sum, which is wrong, and nothing here showed it. Against the steepest slope found:
+
+| profile, height 1 | twist, top scale | first bound | bound now | seen |
+| --- | --- | --- | --- | --- |
+| square 1 | 90°, 3 | 2.924 | 3.755 | 3.502 |
+| square 2 | 45°, 2 | 2.338 | 2.817 | 2.758 |
+| square 1 | 60°, 0 | 1.332 | 1.431 | 1.431 |
+| 1 × 0.4 | 90°, 3 | 2.777 | 2.933 | 2.933 |
+
+**Random expressions** (`SolidSLRandomSlopeTest`, fixed seeds, every kind of node):
+
+- 19,077 sweeps, twisted and tapered at once, moved off the axis and unevenly scaled: none steeper than its bound, the median within 2.5% of it.
+  The control is the first version's rule: 6,220 of them exceed it, by up to 26%. For 1,100 of them the bound only holds within twice the
+  solid's radius, and was checked there.
+- 12,000 trees up to three operations deep: none of the 9,389 with a proved slope is steeper than it. Of 3,792,732 points in the 9,827 with proved
+  steps, 0 have the surface inside the step (412,538 have it inside the field's own value), and 0 of 174,990 rays step past a surface. The GLSL
+  step function agrees with the Kotlin one on all of them.
+- The random trees also found two faults in `bounds()`, both fixed. An unbounded solid with something cut from it was reported as empty, so a repeat of one
+  had a wrong gap to its neighbour. And an offset of an unevenly scaled shape reached outside its bounds (2 trees in 12,000).
+- One run of 96,000 other trees, not in the suite: 0 of 30,478,870 points and 0 of 1,405,499 rays.
 
 **Hits.** GPU, single precision, 640 × 480 rays, view 35°/24°. The reference is a march at a quarter of the proved scale or 0.05 that stops only
 where the field is below 0. *Before* is the old shader's rule. A miss is no hit, or one more than 0.004 radii behind the reference.
