@@ -115,7 +115,7 @@ class EmissionLeaves private constructor(
             val columns = (width + block - 1) / block
             val rows = (height + block - 1) / block
 
-            val light = filtered(width, height, rgba, wrapU, wrapV, nearest)
+            val (light, square) = filtered(width, height, rgba, wrapU, wrapV, nearest)
             // Summed-area tables over blocks, of luminance and of its square: any rectangle in O(1).
             val stride = columns + 1
             val first = DoubleArray(stride * (rows + 1))
@@ -124,9 +124,8 @@ class EmissionLeaves private constructor(
                 val rowFirst = DoubleArray(columns)
                 val rowSecond = DoubleArray(columns)
                 for (y in by * block until min(height, (by + 1) * block)) for (x in 0 until width) {
-                    val l = light[y * width + x].toDouble()
-                    rowFirst[x / block] += l
-                    rowSecond[x / block] += l * l
+                    rowFirst[x / block] += light[y * width + x].toDouble()
+                    rowSecond[x / block] += square[y * width + x].toDouble()
                 }
                 var a = 0.0
                 var b = 0.0
@@ -148,7 +147,7 @@ class EmissionLeaves private constructor(
                 val squares = sum(second, x0, y0, x1, y1)
                 val rmsWeight = max(sum, sqrt(squares * area))
                 val weight = if (rule == Rule.RMS) rmsWeight else sum
-                // How much better the image could be sampled if this block were cut to single texels.
+                // How far this block is from the weight a perfect sampler would give it.
                 val gain = if (rule == Rule.RMS) rmsWeight - sum else max(0.0, squares - sum * sum / area)
                 val splits get() = (x1 - x0 > 1 || y1 - y0 > 1) && gain > 1e-9 * total
             }
@@ -231,28 +230,46 @@ class EmissionLeaves private constructor(
             return FloatArray(n) { probability[it].toFloat() }
         }
 
-        /** Luminance averaged over each texel's own cell of the interpolated image: [1, 6, 1] / 8 on each axis. */
-        private fun filtered(width: Int, height: Int, rgba: FloatArray, wrapU: Int, wrapV: Int, nearest: Boolean): FloatArray {
+        /**
+         * The mean luminance, and the mean of its square, over each texel's own cell of the interpolated
+         * image. Both are exact integrals. The mean is the filter [1, 6, 1] / 8 on each axis. Between a
+         * texel c and its neighbour n the square integrates to (n + 2c)^2 / 24 + c^2 / 8 over the half
+         * cell on that side, and the same rule applied to columns of that gives the second axis.
+         */
+        private fun filtered(width: Int, height: Int, rgba: FloatArray, wrapU: Int, wrapV: Int, nearest: Boolean): Pair<FloatArray, FloatArray> {
             val raw = FloatArray(width * height) {
                 0.2126f * rgba[4 * it] + 0.7152f * rgba[4 * it + 1] + 0.0722f * rgba[4 * it + 2]
             }
-            if (nearest) return raw
+            if (nearest) return raw to FloatArray(raw.size) { raw[it] * raw[it] }
             // Clamp and mirrored repeat both blend an edge texel with itself; plain repeat with the far edge.
             fun neighbour(i: Int, size: Int, wrap: Int) = if (wrap == 0) Math.floorMod(i, size) else i.coerceIn(0, size - 1)
+            val left = IntArray(width) { neighbour(it - 1, width, wrapU) }
+            val right = IntArray(width) { neighbour(it + 1, width, wrapU) }
             val across = FloatArray(raw.size)
-            for (y in 0 until height) {
-                val row = y * width
-                for (x in 0 until width) across[row + x] = 0.75f * raw[row + x] +
-                    0.125f * (raw[row + neighbour(x - 1, width, wrapU)] + raw[row + neighbour(x + 1, width, wrapU)])
+            val before = FloatArray(raw.size)
+            val after = FloatArray(raw.size)
+            for (row in 0 until raw.size step width) for (x in 0 until width) {
+                val c = raw[row + x]; val l = raw[row + left[x]]; val r = raw[row + right[x]]
+                across[row + x] = 0.75f * c + 0.125f * (l + r)
+                before[row + x] = l + 2 * c
+                after[row + x] = r + 2 * c
             }
-            val out = FloatArray(raw.size)
+            val mean = FloatArray(raw.size)
+            val square = FloatArray(raw.size)
             for (y in 0 until height) {
                 val row = y * width
                 val above = neighbour(y - 1, height, wrapV) * width
                 val below = neighbour(y + 1, height, wrapV) * width
-                for (x in 0 until width) out[row + x] = 0.75f * across[row + x] + 0.125f * (across[above + x] + across[below + x])
+                for (x in 0 until width) {
+                    mean[row + x] = 0.75f * across[row + x] + 0.125f * (across[above + x] + across[below + x])
+                    fun down(f: FloatArray): Float {
+                        val c = f[row + x]; val a = f[above + x] + 2 * c; val b = f[below + x] + 2 * c
+                        return (a * a + b * b) / 24 + c * c / 4
+                    }
+                    square[row + x] = down(raw) / 4 + (down(before) + down(after)) / 24
+                }
             }
-            return out
+            return mean to square
         }
 
         /** The low sixteen bits of [v], each moved to an even position. */
