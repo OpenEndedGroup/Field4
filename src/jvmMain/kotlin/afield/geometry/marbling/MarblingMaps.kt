@@ -403,8 +403,8 @@ data class Stylus(val path: List<Vec2>, val radius: Double = 14.0, val drag: Dou
                 val t = (s + 0.5) / steps
                 val x = a.x + dx * t
                 val y = a.y + dy * t
-                val left = Swirl(vec(x - dy / length * aside, y + dx / length * aside), -angle, radius)
-                val right = Swirl(vec(x + dy / length * aside, y - dx / length * aside), angle, radius)
+                val left = Swirl(vec(x - dy / length * aside, y + dx / length * aside), angle, radius)
+                val right = Swirl(vec(x + dy / length * aside, y - dx / length * aside), -angle, radius)
                 // alternate which goes first, so neither side is favoured
                 if (out.size % 4 == 0) { out += left; out += right } else { out += right; out += left }
             }
@@ -462,8 +462,8 @@ internal fun trace(
                 val speed = max(hypot(mid.dx, mid.dy), 1e-12)
                 val across = abs(ex * mid.dy - ey * mid.dx) / speed
                 val along = abs(ex * mid.dx + ey * mid.dy) / speed
-                // and never step over a whole tine without looking
-                max((across + 0.1 * along) / tolerance, h * max(mid.rate, max(a.rate, b.rate)) / 1.3)
+                // Doubled, because the middle is not always the worst place. And never step over a tine without looking.
+                max((2 * across + 0.1 * along) / tolerance, h * max(mid.rate, max(a.rate, b.rate)) / 1.3)
             }
         }
     }
