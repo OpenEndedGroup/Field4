@@ -22,6 +22,7 @@ import unittest
 from unittest import mock
 from pathlib import Path
 
+import loc_history
 from loc_history import (COUNTED_EXT, DOCUMENT_MARKER, EXT_LANG, GENERATED_DIRS,
                          GENERATED_PAGE, LANGS, OURS_DIRS, SUBMODULES, VENDORED_DIRS,
                          VENDORED_NAMES, _git, classify, docs_lines, language, nav_pages)
@@ -307,6 +308,71 @@ class SubmoduleCheckoutContractTest(unittest.TestCase):
         self.assertEqual(result.skipped, [])
         self.assertEqual(len(result.failures), 1)
         self.assertIn("partially populated", result.failures[0][1])
+
+
+class SubmoduleRepoTest(unittest.TestCase):
+    """A worktree without the submodule checked out must still count it."""
+
+    PATH = "services/example"
+
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name).resolve()
+        self.main, self.worktree = root / "main", root / "worktree"
+        self.git("init", "-q", str(self.main))
+        self.commit(self.main, "field.py", "1\n")
+        self.git("-C", str(self.main), "worktree", "add", "-q", "--detach", str(self.worktree))
+        self.checkout = self.worktree / self.PATH
+        self.checkout.mkdir(parents=True)
+        for patch in (mock.patch.object(loc_history, "REPO_ROOT", self.worktree),
+                      mock.patch.dict(SUBMODULES, {self.PATH: self.checkout}, clear=True)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def git(self, *args: str) -> str:
+        return subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
+             "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false", *args],
+            capture_output=True, check=True, text=True).stdout.strip()
+
+    def commit(self, repo: Path, name: str, text: str) -> str:
+        (repo / name).write_text(text, encoding="utf-8")
+        self.git("-C", str(repo), "add", name)
+        self.git("-C", str(repo), "commit", "-qm", name)
+        return self.git("-C", str(repo), "rev-parse", "HEAD")
+
+    def shared_store(self) -> tuple[Path, str]:
+        """The main clone's submodule store, with its own checkout gone."""
+        store, source = self.main / ".git/modules" / self.PATH, self.main / self.PATH
+        store.parent.mkdir(parents=True)
+        self.git("init", "-q", f"--separate-git-dir={store}", str(source))
+        self.git("-C", str(store), "config", "core.worktree", str(source))
+        sha = self.commit(source, "jobs.py", "1\n2\n3\n")
+        for entry in source.iterdir():
+            entry.unlink()
+        source.rmdir()
+        return store, sha
+
+    def test_empty_checkout_reads_the_shared_store(self) -> None:
+        store, sha = self.shared_store()
+        trees = {"x": ([], {self.PATH: sha}, frozenset())}
+        repo, blobs, _ = loc_history._load_submodule_trees(trees)[(self.PATH, sha)]
+        self.assertEqual(repo, store)
+        self.assertEqual([path for path, _ in blobs], [f"{self.PATH}/jobs.py"])
+        counts = loc_history._line_counts(repo, {blob for _, blob in blobs})
+        self.assertEqual(list(counts.values()), [3])
+
+    def test_checkout_missing_the_pin_falls_back_to_the_store(self) -> None:
+        store, sha = self.shared_store()
+        self.git("init", "-q", str(self.checkout))
+        own = self.commit(self.checkout, "new.py", "1\n")
+        self.assertEqual(loc_history._submodule_repo(self.PATH, own), self.checkout)
+        self.assertEqual(loc_history._submodule_repo(self.PATH, sha), store)
+
+    def test_a_pin_held_nowhere_is_none_even_if_field4_has_it(self) -> None:
+        head = self.git("-C", str(self.main), "rev-parse", "HEAD")
+        self.assertIsNone(loc_history._submodule_repo(self.PATH, head))
 
 
 class LanguageSetTest(unittest.TestCase):

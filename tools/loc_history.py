@@ -41,6 +41,9 @@ each one was worth tens of thousands of lines when it was missing:
   audio service appears on the day Field4 started pointing at it (4 Aug 2026) and moves when
   the pin moves, which is what "how big is the project" means. Walking the submodule's own
   history instead would draw code that Field4 had not yet adopted.
+* **A worktree need not check the submodule out.** `git worktree add` leaves it empty, so a pin
+  the checkout cannot supply is read from the clone's shared `.git/modules/` store. See
+  `_submodule_repo`.
 
 **Docs are a separate measure, in prose lines.** `docs` counts the `.md` pages the site's
 contents (`nav:` in `public/zensical.yml`, `public/mkdocs.yml` before 18 Jul 2026) links to,
@@ -97,8 +100,9 @@ EXT_LANG = {
 
 COUNTED_EXT = re.compile(r"\.(" + "|".join(EXT_LANG) + r")$", re.IGNORECASE)
 
-# Submodule path in Field4 -> where its checkout lives. Counted through the gitlink; see the
-# module docstring. A pin we cannot resolve locally is skipped with a warning, not a crash.
+# Submodule path in Field4 -> where its checkout lives, if it has one. Counted through the
+# gitlink; see the module docstring. A pin we cannot resolve locally is skipped with a
+# warning, not a crash.
 SUBMODULES = {"services/field-audio-ai": REPO_ROOT / "services/field-audio-ai"}
 
 # Ours although they sit inside a vendored tree. Prefix match, checked before the vendored rules.
@@ -153,6 +157,22 @@ def _git(repo: Path, *args: str) -> str:
         ["git", "-C", str(repo), *args], capture_output=True, check=True
     )
     return out.stdout.decode(errors="replace")
+
+
+def _submodule_repo(path: str, sha: str) -> Path | None:
+    """A local repo holding `sha` of the submodule at `path`, or None.
+
+    The checkout first, then the store every worktree of this clone shares. The `.git` test
+    matters: in an empty submodule folder git walks up and answers for Field4 itself.
+    """
+    common = _git(REPO_ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+    checkout, store = SUBMODULES[path], Path(common) / "modules" / path
+    for repo, marker in ((checkout, ".git"), (store, "HEAD")):
+        if (repo / marker).exists() and subprocess.run(
+                ["git", "-C", str(repo), "cat-file", "-e", f"{sha}^{{commit}}"],
+                capture_output=True).returncode == 0:
+            return repo
+    return None
 
 
 def classify(path: str, documents: frozenset[str] = frozenset()) -> str:
@@ -227,23 +247,18 @@ def _load_trees(commits, jobs: int) -> dict[str, tuple[list, dict, frozenset]]:
     return trees
 
 
-def _load_submodule_trees(trees) -> dict[tuple[str, str], tuple[list, frozenset]]:
-    """Every distinct (submodule path, pinned sha) seen in history -> (blobs, documents)."""
+def _load_submodule_trees(trees) -> dict[tuple[str, str], tuple[Path, list, frozenset]]:
+    """Every distinct (submodule path, pinned sha) in history -> (repo, blobs, documents)."""
     wanted = {(path, sha) for _, pins, _ in trees.values() for path, sha in pins.items()}
     out = {}
     for path, sha in sorted(wanted):
-        repo = SUBMODULES[path]
-        if not (repo / ".git").exists():
-            print(f"  skipping {path}: no checkout at {repo}", file=sys.stderr)
-            continue
-        probe = subprocess.run(["git", "-C", str(repo), "cat-file", "-e", f"{sha}^{{commit}}"],
-                               capture_output=True)
-        if probe.returncode != 0:
-            print(f"  skipping {path}@{sha[:9]}: not present locally "
-                  f"(run `git submodule update`)", file=sys.stderr)
+        repo = _submodule_repo(path, sha)
+        if repo is None:
+            print(f"  skipping {path}@{sha[:9]}: not present locally, so the count runs low "
+                  f"(run `git submodule update --init {path}`)", file=sys.stderr)
             continue
         blobs, _, documents = _read_tree(repo, sha, prefix=f"{path}/")
-        out[(path, sha)] = (blobs, documents)
+        out[(path, sha)] = (repo, blobs, documents)
     if out:
         print(f"read {len(out)} submodule pin(s)", file=sys.stderr)
     return out
@@ -366,9 +381,9 @@ def build_series(jobs: int) -> list[dict]:
 
     main_lines = _line_counts(REPO_ROOT, {b for s, _ in commits for _, b in trees[s][0]})
     sub_lines = {}
-    for (path, _sha), (blobs, _) in sub_trees.items():
+    for (path, _sha), (repo, blobs, _) in sub_trees.items():
         sub_lines.setdefault(path, {}).update(
-            _line_counts(SUBMODULES[path], {b for _, b in blobs})
+            _line_counts(repo, {b for _, b in blobs})
         )
     print(f"measuring {len(main_lines) + sum(len(v) for v in sub_lines.values())} "
           f"unique blobs", file=sys.stderr)
@@ -385,7 +400,7 @@ def build_series(jobs: int) -> list[dict]:
                 examples_seen.add(blob)
             totals[f"{kind}.{language(path)}"] += main_lines[blob]
         for sub_path, pin in pins.items():
-            sub_blobs, sub_documents = sub_trees.get((sub_path, pin), ((), frozenset()))
+            _, sub_blobs, sub_documents = sub_trees.get((sub_path, pin), (None, (), frozenset()))
             for path, blob in sub_blobs:
                 kind = classify(path, sub_documents)
                 totals[f"{kind}.{language(path)}"] += sub_lines[sub_path][blob]
@@ -445,9 +460,11 @@ def report_by_file() -> int:
             buckets[f"{classify(path, documents)}.{language(path)}"].append((n, path))
 
     absorb(REPO_ROOT, "")
-    for sub_path, repo in SUBMODULES.items():
-        if (repo / ".git").exists():
-            absorb(repo, f"{sub_path}/")
+    for (_path, _sha), (repo, blobs, documents) in _load_submodule_trees(
+            {"HEAD": _read_tree(REPO_ROOT, "HEAD")}).items():
+        counts = _line_counts(repo, {blob for _, blob in blobs})
+        for path, blob in blobs:
+            buckets[f"{classify(path, documents)}.{language(path)}"].append((counts[blob], path))
 
     for key in sorted(buckets):
         rows = sorted(buckets[key], reverse=True)
