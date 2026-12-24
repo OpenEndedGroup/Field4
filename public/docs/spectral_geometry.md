@@ -1232,3 +1232,4 @@ buffer evaluator for larger spectra or live coefficient animation.
 
 - [Teichmüller maps](explainer_teichmuller.md): the cotangent Laplacian of a planar mesh as the
   linear Beltrami solver with μ = 0, and the maps of least distortion built on it.
+- [Eigendrum](eigendrum.md): the modes of a flat shape held still at its rim, played as a drum.

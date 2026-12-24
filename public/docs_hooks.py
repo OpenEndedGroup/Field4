@@ -839,6 +839,7 @@ class RunnerOptions:
     graphics_context: bool
     force: bool
     restart_target: bool  # restart the captured launch at frame zero; disable for ambient/multi-box drivers
+    real_time: bool  # film at the speed it plays, for a box a pattern or the audio engine drives
     video: str | None  # path to .mp4 output; when set, records video instead of screenshot
     duration: float  # video duration in seconds (default 5.0)
     fps: int  # video frame rate (default 30)
@@ -3868,6 +3869,7 @@ def parse_runner_options(*, runner_name: str, open_line: str, page_path: Path, l
             first_attr(attrs, "restart-target", "restart_target", "restartTarget"),
             default=True,
         ),
+        real_time=parse_bool(first_attr(attrs, "real-time", "real_time", "realTime"), default=False),
         video=video,
         duration=parse_float(first_attr(attrs, "duration"), default=5.0),
         fps=int(parse_float(first_attr(attrs, "fps"), default=30.0)),
@@ -4672,6 +4674,8 @@ def options_digest_payload(options: RunnerOptions) -> dict[str, Any]:
         payload["scale"] = box_still_scale(options)
     if options.fresh_document:
         payload["freshDocument"] = True
+    if options.real_time:
+        payload["realTime"] = True
     if options.wait_output:
         payload.update({
             "waitOutput": True,
@@ -5969,6 +5973,18 @@ def runner_subprocess_timeout(*, options: RunnerOptions, is_video: bool) -> floa
     return budget
 
 
+def video_clock_flags(options: RunnerOptions) -> list[str]:
+    """How a `record-*` command keeps time.
+
+    Frame-synchronous recording steps `AnimationClock` once per movie frame, however long a frame takes
+    to paint. A pattern and the audio engine keep real time, so under it a box they drive plays too fast
+    in the film. `real-time=true` films such a box as it runs.
+    """
+    if options.real_time:
+        return []
+    return ["--frame-synchronous"] + (["--restart-target"] if options.restart_target else [])
+
+
 def video_capture_timeout(options: RunnerOptions) -> float:
     expected_frames = max(1, math.ceil(options.duration * max(options.fps, 1)))
     frame_budget = VIDEO_CAPTURE_SETUP_HEADROOM_SEC + expected_frames * VIDEO_CAPTURE_PER_FRAME_BUDGET_SEC
@@ -6517,11 +6533,9 @@ def build_backdoor_command(
                 "--padding", str(options.padding),
                 "--duration", str(options.duration),
                 "--fps", str(options.fps),
-                "--frame-synchronous",
                 "--timeout", str(capture_timeout),
             ]
-            if options.restart_target:
-                parts.append("--restart-target")
+            parts.extend(video_clock_flags(options))
             backdoor_commands.append(shlex.join(parts))
         elif capture_mode == "editor":
             target_uid = default_target_uid
@@ -6533,11 +6547,9 @@ def build_backdoor_command(
                 "--padding", str(options.padding),
                 "--duration", str(options.duration),
                 "--fps", str(options.fps),
-                "--frame-synchronous",
                 "--timeout", str(capture_timeout),
             ]
-            if options.restart_target:
-                parts.append("--restart-target")
+            parts.extend(video_clock_flags(options))
             if options.open_outputs:
                 parts.append("--open-outputs")
             parts.extend(["--expect-outputs", options.expect_outputs])
@@ -6550,11 +6562,9 @@ def build_backdoor_command(
                 "--property", options.property_name,
                 "--duration", str(options.duration),
                 "--fps", str(options.fps),
-                "--frame-synchronous",
                 "--timeout", str(capture_timeout),
             ]
-            if options.restart_target:
-                parts.append("--restart-target")
+            parts.extend(video_clock_flags(options))
             if options.open_outputs:
                 parts.append("--open-outputs")
             parts.extend(["--expect-outputs", options.expect_outputs])

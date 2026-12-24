@@ -487,8 +487,10 @@ morphing from the bare drum to the harmonic one. Pure CPU.
 
 **Bend a drum while it rings.** The playable part of [Eigendrum](eigendrum.md#bend-it-while-it-rings):
 drag on a pad to change a drum's shape, click the head to strike it, and watch the modes slide past
-each other in pitch. Three more boxes follow a mode through a crossing and check it against full
-solves, take a mode slowly and quickly past a near miss, and morph between your last two drawings. Pure CPU.
+each other in pitch. The next three follow a mode through a crossing and check it against full
+solves, take a mode slowly and quickly past a near miss, and morph between your last two drawings. In the
+last one a [rhythm](eigendrum.md#a-rhythm-on-a-changing-drum) written in words strikes the drum while a
+second pattern bends it. Pure CPU.
 
 ![Lines of pitch against shape, an orange one and a blue one crossing among grey ones, above two rows of drums coloured by the crossing modes](assets/eigendrum/crossing.png)
 
@@ -1461,7 +1463,7 @@ that outlines each stroke you draw. From
 ### sound_render_path
 
 **One beat, three ways of sounding it.** The companion to the real-drums section of
-[Sound: the Pattern → Audio Path](sound.md). Box 0 draws the beat as a piano roll. Box 1 plays it
+[Sound: from a pattern to something you can hear](sound.md). Box 0 draws the beat as a piano roll. Box 1 plays it
 through the synth stand-in and box 2 through the Dirt samples: play them back to back. Box 3 shows
 the per-event fallback, where a sample name the library does not have is voiced by the synth and
 mixed in with the rest. Box 4 reports where Field looked for the sample library and what it found.

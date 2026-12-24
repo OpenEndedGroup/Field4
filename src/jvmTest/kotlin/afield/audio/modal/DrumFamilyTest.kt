@@ -2,8 +2,10 @@ package afield.audio.modal
 
 import afield.audio.synth.SynthContext
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -176,6 +178,41 @@ class DrumFamilyTest {
         val leap = sharpest(sweep(leaping, List(20) { square.at(-0.25, -0.2) } + square.at(0.25, 0.25), tail = 40))
         println("sharpest bend: still $still, morphing $swept, one leap $leap")
         assertTrue(swept < 1.5 * still && leap < 3 * still)
+    }
+
+    /** Chasing a far shape, retuned every block, leaves no steps. Fourth differences ignore the ringing and show a step six times over. */
+    @Test
+    fun aQuickBendAddsNoSteps() {
+        fun roughest(a: FloatArray) = (BLOCK * 4 until a.size - 4).maxOf {
+            abs(a[it] - 4.0 * a[it + 1] + 6.0 * a[it + 2] - 4.0 * a[it + 3] + a[it + 4])
+        }
+        val poses = ArrayList(listOf(square.at(-0.25, 0.25)))
+        repeat(60) { val p = poses.last(); poses += square.follow(p, p.u + 0.11 * (0.25 - p.u), p.v + 0.11 * (-0.25 - p.v)) }
+        val drum = ModalDrum(poses[0], fundamental = 98.0, glide = 0.03)
+        drum.strike(0.35, 0.2, 0.05)
+        val sound = sweep(drum, poses)
+        val (rough, peak) = roughest(sound) to sound.maxOf { abs(it) }
+        println("roughest $rough of a peak of $peak")
+        assertTrue(rough < 0.002 * peak)
+    }
+
+    /** Long steps, as a slow frame rate takes them, keep the labels short steps give the lowest modes. */
+    @Test
+    fun longStepsDoNotSwapModes() {
+        val goals = listOf(0.3 to 0.0, 0.0 to 0.3, 0.0 to 0.0, 0.3 to 0.0, -0.25 to 0.25)
+        fun ends(dt: Double): List<List<Int>> {
+            var pose = square.at(0.0, 0.0)
+            return goals.map { (u, v) ->
+                repeat((0.66 / dt).roundToInt()) {
+                    val ease = 1 - exp(-10 * dt)
+                    pose = square.follow(pose, pose.u + ease * (u - pose.u), pose.v + ease * (v - pose.v))
+                }
+                pose.byPitch().take(6)
+            }
+        }
+        val (short, long) = ends(0.0055) to ends(0.066)
+        println("lowest modes after each bend: short steps $short, long steps $long")
+        assertEquals(short, long)
     }
 
     /** Every crossing curve of a symmetric family passes through shapes whose full solve has the pair at one pitch. */

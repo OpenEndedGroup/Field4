@@ -541,7 +541,7 @@ modified version of the firmware, under the same licences.
 
 ## Where to go next
 
-* [Sound paths](sound_paths.md): every way Field makes sound, and which of them play together.
+* [How to make sound in Field](sound_paths.md): every way Field makes sound, and which of them play together.
 * [Faust](faust.md): the same WebAssembly hosting, for DSP you write yourself.
 * [Sound](sound.md): Field's patterns, which `fm1.play` plays.
 * [Drawing and notation](drawing_and_notation.md): the drawn scores `toPattern()` reads.

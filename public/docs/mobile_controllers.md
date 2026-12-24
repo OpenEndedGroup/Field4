@@ -559,6 +559,8 @@ Landscape works, but the controller is laid out for portrait, and it stays usabl
   `controlGroup(...)` that **Group** redraws at thumb size.
 - [One value shared by a local, a control and a key](keyframer_examples.md#one-value-shared-by-a-local-a-control-and-a-key)
   — declare a control through a `KeyframeScope`, and a key you recall moves the phone's slider too.
+- [A rhythm on a changing drum](eigendrum.md#a-rhythm-on-a-changing-drum) — a drum playing a pattern, with one
+  slider on the **Group** tab for how far the drum bends.
 - [OSC and TUIO](osc.md) — send values from a dedicated control-surface app instead.
 - Next on the Tour, [Automating Field](automating_field.md) shows how a script or an agent can work
   with a document through the same kinds of operations.

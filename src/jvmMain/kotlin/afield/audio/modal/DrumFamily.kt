@@ -138,11 +138,19 @@ class DrumFamily @JvmOverloads constructor(
      *
      * Two modes of the same symmetry do not cross: they approach, exchange shapes and part. No
      * labelling is right for both pitch and shape there. A long step past such a place keeps the shape
-     * and a series of short ones keeps the pitch curve.
+     * and a series of short ones keeps the pitch curve. A step so long that some mode here is not
+     * clearly any one of the old ones is taken in halves, so a slow frame rate does not swap modes.
      */
     fun follow(previous: DrumPose, u: Double, v: Double = vRange.start): DrumPose {
         require(previous.family === this) { "the previous pose belongs to another family" }
-        return solve(u, v, previous)
+        return follow(previous, u.coerceIn(uRange), v.coerceIn(vRange), HALVINGS)
+    }
+
+    private fun follow(previous: DrumPose, u: Double, v: Double, halvings: Int): DrumPose {
+        val pose = solve(u, v, previous)
+        if (halvings == 0 || (0 until count).all { abs(pose.overlap(it, previous, it)) > SURE }) return pose
+        val half = follow(previous, (previous.u + u) / 2, (previous.v + v) / 2, halvings - 1)
+        return follow(half, u, v, halvings - 1)
     }
 
     /** [steps] poses evenly along the line from (u0, v0) to (u1, v1), each following the one before. */
@@ -315,6 +323,12 @@ private const val SETTLE = 40
 
 /** Two modes closer in λ than this (relative) are treated as sharing a pitch. */
 private const val SAME_PITCH = 1e-3
+
+/** A mode is matched for sure when it overlaps its old self by more than this. */
+private const val SURE = 0.8
+
+/** How often [DrumFamily.follow] may halve a step to be sure. */
+private const val HALVINGS = 5
 
 /**
  * Reorder and sign the modes ([lambda] ascending, rows of [turn]) to match the rows of [previous].

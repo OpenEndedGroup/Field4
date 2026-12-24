@@ -70,7 +70,7 @@ class DocsAudioProvenanceGuardTest {
             Origin.STEAM_AUDIO_HRTF to 3,
             Origin.STEAM_AUDIO_DIRECT to 2,
             Origin.SONIC_PI to 1,
-            Origin.MODAL_SYNTHESIS to 34,
+            Origin.MODAL_SYNTHESIS to 36,
             Origin.ADDITIVE_GRAINS to 3,
             Origin.NEURAL_SPEECH to 4,
             Origin.WAVEFORM_MORPH to 45,
@@ -440,7 +440,8 @@ class DocsAudioProvenanceGuardTest {
          *
          * `eigendrum.md` added five more (2026-12-23), [Origin.MODAL_SYNTHESIS]: a mode through a crossing by
          * rank and by shape, a near miss taken slowly and quickly, and a drum struck as it changes shape.
+         * Two more (2026-12-24): one pattern on a round drum, and on a drum a second pattern bends.
          */
-        const val EXPECTED_FENCE_COUNT = 225
+        const val EXPECTED_FENCE_COUNT = 227
     }
 }
