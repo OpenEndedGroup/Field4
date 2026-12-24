@@ -642,7 +642,7 @@ rings on the head, and the outlines are the shapes. Pull **bend** down to 0 to h
 [`patOverline`](visualizers.md#patterns-played-out-in-their-own-text) marks each word in the code
 as it plays.
 
-```diffstatic_runner {data-lang=kotlin video="assets/eigendrum/rhythm.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" timeout="240" w="620" embed=true name="eigendrum-rhythm" alt="Coloured ribbons, one per mode, stream left from a drum head that keeps changing shape. They swell at each strike and slide up and down together as the head bends from round to oval to three-cornered. Under them run rows of coloured dots, one per strike, and small outlines of the shapes; on the head a ring fills in where each strike lands"}
+```diffstatic_runner {data-lang=kotlin video="assets/eigendrum/rhythm.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" real-time=true timeout="240" w="620" embed=true name="eigendrum-rhythm" alt="Coloured ribbons, one per mode, stream left from a drum head that keeps changing shape. They swell at each strike and slide up and down together as the head bends from round to oval to three-cornered. Under them run rows of coloured dots, one per strike, and small outlines of the shapes; on the head a ring fills in where each strike lands"}
 :::static
 import afield.audio.modal.*
 

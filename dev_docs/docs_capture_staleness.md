@@ -50,7 +50,9 @@ such fallback is recorded as `unknown-failed`, and the audit exits non-zero.
 
 ### Video timing
 
-Docs video fences use frame-synchronous recording. The recorder relaunches the target after its
+A fence driven by a pattern or live audio carries `real-time=true`, because those keep real time and
+would play too fast in the film; its frames depend on host load. Every other docs video fence uses
+frame-synchronous recording. The recorder relaunches the target after its
 runloop hook is installed, waits for preparation output to cross a browser paint acknowledgement,
 clears marker/output state at the first active boundary, and waits for the clear to paint. It
 disables caret/CSS animation and the decorative WebGL background, stores exactly one browser paint
