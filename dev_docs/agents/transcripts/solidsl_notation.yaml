@@ -139,7 +139,7 @@ operations:
           println("---- the expression, as a distance function ----")
           println("function         ${emitted.functionName}")
           println("statements       ${emitted.statementCount}")
-          println("step scale       ${"%.3f".format(emitted.stepScale)}")
+          println("step scale       ${emitted.stepScale.f3}")
           emitted.slope.reasons.forEach { println("  because $it") }
           if (emitted.notes.isEmpty()) {
               println("notes            (none — the field is an exact distance)")

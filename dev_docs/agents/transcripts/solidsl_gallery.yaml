@@ -449,13 +449,12 @@ operations:
               val solid = part(twist)
               val field = solid.toField3()
               fun scaled(by: Double) = Field3 { x, y, z -> field.at(x, y, z) * by }
-              val step =
-                  when (rule) {
-                      0 -> solid.toStepField()
-                      1 -> scaled(solid.slope().stepScale)
-                      2 -> scaled(0.4)
-                      else -> field
-                  }
+              val step = when (rule) {
+                  0 -> solid.toStepField()
+                  1 -> scaled(solid.slope().stepScale)
+                  2 -> scaled(0.4)
+                  else -> field
+              }
               // the truth to compare with: a twentieth of the field at a time, until the ray is inside
               val careful = SolidCpuTracer.march(solid, width, height, view, scaled(0.05), maxSteps = 20_000, near = 0.0)
               val march = SolidCpuTracer.march(solid, width, height, view, step)
@@ -477,8 +476,14 @@ operations:
 
           show()
           controlGroup("March") {
-              menu("step", rules) { index, _ -> rule = index; show() }
-              slider("twist", min = 0.0, max = 900.0, initialValue = 540.0) { twist = it; show() }
+              menu("step", rules) { index, _ ->
+                  rule = index
+                  show()
+              }
+              slider("twist", min = 0.0, max = 900.0, initialValue = 540.0) {
+                  twist = it
+                  show()
+              }
           }
   - launch: { box: refusals, property: code }
   - launch: { box: cross_check, property: code }
