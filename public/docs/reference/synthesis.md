@@ -5548,7 +5548,7 @@ launch/stop manage registration automatically.
 
 `src/jvmMain/kotlin/afield/audio/synth/synth.kt` — [read the source](source/jvmMain/afield/audio/synth/synth/)
 
-**Used in:** [Sound](../explainer_sound.md), [Pure Data](../pure_data.md), [How to make sound in Field](../sound_paths.md)
+**Used in:** [Sound](../explainer_sound.md), [DoughDSP: hear the primitives](../dough_dsp_sound.md), [Pure Data](../pure_data.md)
 
 ### Top-level functions { #synth-kt-functions }
 

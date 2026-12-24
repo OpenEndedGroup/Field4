@@ -381,7 +381,11 @@ operations:
                 val t = AnimationClock.nowSeconds()
                 val ease = 1 - exp(-10 * (t - last))
                 last = t
-                pose = family.follow(pose, pose.u + ease * (amount * target.first - pose.u), pose.v + ease * (amount * target.second - pose.v))
+                pose = family.follow(
+                    pose,
+                    pose.u + ease * (amount * target.first - pose.u),
+                    pose.v + ease * (amount * target.second - pose.v),
+                )
                 drum.retune(pose)
                 drum.ringing?.let { past.addLast(Moment(t, it.modes.ratios(), it.levels)) }
                 if (t >= nextPicture) {
