@@ -1,6 +1,5 @@
 package afield.graphics.render
 
-import afield.app.diagnostics.LatencySpans
 import afield.graphics.scene.main
 
 import afield.graphics.shader.Introspection
@@ -16,7 +15,6 @@ import afield.graphics.vulkan.device.*
 import afield.graphics.vulkan.device.DescriptorSetLayout.SimpleDescriptorSetLayout
 import afield.graphics.vulkan.util.AutoDisposer
 import afield.graphics.vulkan.util.FIELD_PROBE_BUFFER_NAME
-import afield.graphics.vulkan.util.vkCheck
 import afield.app.diagnostics.logging.lprintln
 import afield.math.linalg.f
 import afield.math.linalg.Rectanglef
@@ -480,180 +478,20 @@ class MeshModule(val parameters: Parameters) : Renderable {
                 if (!found) return@forEach
             }
             MemoryStack.stackPush().use { stack ->
-                val shaderStages = VkPipelineShaderStageCreateInfo.calloc(3, stack)
-
-                shaderStages[0].sType(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO)
-                    .stage(VK_SHADER_STAGE_TASK_BIT_EXT)
-                    .pName(stack.UTF8("main"))
-                    .module(tsm)
-
-                shaderStages[1].sType(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO)
-                    .stage(VK_SHADER_STAGE_MESH_BIT_EXT)
-                    .pName(stack.UTF8("main"))
-                    .module(msm)
-
-                shaderStages[2].sType(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO)
-                    .stage(VK_SHADER_STAGE_FRAGMENT_BIT)
-                    .pName(stack.UTF8("main"))
-                    .module(fsm)
-
-                val dynamicViewportCount = parameters.viewportCount.coerceAtLeast(1)
-                val vp = VkPipelineViewportStateCreateInfo.calloc(stack)
-                    .sType(VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO)
-                    .viewportCount(dynamicViewportCount)
-                    .scissorCount(dynamicViewportCount)
-                vp.attachSwizzles(parameters, stack)
-
-                val rs = VkPipelineRasterizationStateCreateInfo.calloc(stack)
-                    .sType(VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO)
-                    .polygonMode(parameters.fillMode)
-                    .cullMode(VK_CULL_MODE_NONE)
-                    .frontFace(VK_FRONT_FACE_CLOCKWISE)
-                    .lineWidth(1.0f)
-
-                val ms = VkPipelineMultisampleStateCreateInfo.calloc(stack)
-                    .sType(VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO)
-                    .rasterizationSamples(VK_SAMPLE_COUNT_1_BIT)
-
-                var ds: VkPipelineDepthStencilStateCreateInfo? = null
-                if (parameters.depth > 0) {
-                    ds = VkPipelineDepthStencilStateCreateInfo.calloc(stack)
-                        .sType(VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO)
-                        .depthTestEnable(true)
-                        .depthWriteEnable(parameters.depthWrite)
-                        .depthCompareOp(parameters.depthCompareOp)
-                        .depthBoundsTestEnable(false)
-                        .stencilTestEnable(false)
-                }
-
-                val colorFormats = if (parameters.colorFormats.isNotEmpty()) parameters.colorFormats
-                else List(parameters.color) { parameters.imageFormat }
-                require(colorFormats.isNotEmpty()) { "Must specify at least one color attachment" }
-                val colorCount = colorFormats.size
-
-                val blendAtt = VkPipelineColorBlendAttachmentState.calloc(colorCount, stack)
-                for (i in 0 until colorCount) {
-                    val attachmentBlend = parameters.blend &&
-                            parameters.renderer.formatSupportsColorAttachmentBlend(colorFormats[i])
-                    blendAtt[i]
-                        .colorWriteMask(
-                            (if (parameters.colorMask[0]) VK_COLOR_COMPONENT_R_BIT else 0) or
-                                    (if (parameters.colorMask[1]) VK_COLOR_COMPONENT_G_BIT else 0) or
-                                    (if (parameters.colorMask[2]) VK_COLOR_COMPONENT_B_BIT else 0) or
-                                    (if (parameters.colorMask[3]) VK_COLOR_COMPONENT_A_BIT else 0)
-                        )
-                        .blendEnable(attachmentBlend)
-                        .srcColorBlendFactor(parameters.srcColor)
-                        .dstColorBlendFactor(parameters.dstColor)
-                        .colorBlendOp(parameters.colorBlendOp)
-                        .srcAlphaBlendFactor(parameters.srcAlpha)
-                        // (3) BUGFIX: use dstAlpha, not dstColor
-                        .dstAlphaBlendFactor(parameters.dstAlpha)
-                        .alphaBlendOp(parameters.alphaBlendOp)
-                }
-                val cb = VkPipelineColorBlendStateCreateInfo.calloc(stack)
-                    .sType(VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO)
-                    .pAttachments(blendAtt)
-
-                val dynList = mutableListOf(
-                    VK_DYNAMIC_STATE_VIEWPORT,
-                    VK_DYNAMIC_STATE_SCISSOR,
-                    VK_DYNAMIC_STATE_DEPTH_TEST_ENABLE
+                val stages = shaderStages(
+                    stack,
+                    VK_SHADER_STAGE_TASK_BIT_EXT to tsm,
+                    VK_SHADER_STAGE_MESH_BIT_EXT to msm,
+                    VK_SHADER_STAGE_FRAGMENT_BIT to fsm
                 )
-                if (parameters.renderer.device.supportsExtendedDynamicState) {
-                    dynList += listOf(
-//                        VK_DYNAMIC_STATE_PRIMITIVE_TOPOLOGY, // not allowed for meshShaders
-                        VK_DYNAMIC_STATE_CULL_MODE,
-                        VK_DYNAMIC_STATE_FRONT_FACE
+                pipeline = createGraphicsPipeline(stack, parameters, stages, vertexInput = null) {
+                    pipelineLayout = createModulePipelineLayout(
+                        stack, parameters, layouts,
+                        VK_SHADER_STAGE_TASK_BIT_EXT or VK_SHADER_STAGE_MESH_BIT_EXT or VK_SHADER_STAGE_FRAGMENT_BIT,
+                        pushConstantSize
                     )
+                    pipelineLayout
                 }
-                if (parameters.renderer.device.supportsExtendedDynamicState3) {
-                    dynList += EXTExtendedDynamicState3.VK_DYNAMIC_STATE_DEPTH_CLAMP_ENABLE_EXT
-                }
-                val dynStates = stack.ints(*dynList.toIntArray())
-
-                val dyn = VkPipelineDynamicStateCreateInfo.calloc(stack)
-                    .sType(VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO)
-                    .pDynamicStates(dynStates)
-
-                var vpcr: VkPushConstantRange.Buffer? = null
-                if (pushConstantSize > 0) {
-                    vpcr = VkPushConstantRange.calloc(1, stack)
-                        .stageFlags(VK_SHADER_STAGE_TASK_BIT_EXT or VK_SHADER_STAGE_MESH_BIT_EXT or VK_SHADER_STAGE_FRAGMENT_BIT)
-                        .offset(0)
-                        .size(pushConstantSize)
-                }
-
-                // ---- Pipeline layout includes every shader-declared set, starting at 0
-                val highestSet = layouts.keys.maxOrNull() ?: -1
-
-                val ppLayout = if (highestSet >= 0) stack.callocLong(highestSet + 1) else null
-                if (highestSet >= 0) {
-                    ppLayout?.let { buf ->
-                        for (s in 0..highestSet) {
-                            val layout = layouts[s]
-                                ?: throw IllegalArgumentException(
-                                    "Pipeline layout is missing descriptor set $s. Make your module sets contiguous starting at set=0."
-                                )
-                            buf.put(s, layout.vkDescriptorLayout)
-                        }
-                    }
-                }
-
-                val pli = VkPipelineLayoutCreateInfo.calloc(stack)
-                    .sType(VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO)
-                ppLayout?.let { pli.pSetLayouts(it) }
-                vpcr?.let { pli.pPushConstantRanges(it) }
-
-                val lp = stack.mallocLong(1)
-                vkCheck(
-                    vkCreatePipelineLayout(parameters.renderer.device.vkDevice, pli, null, lp),
-                    "Failed to create pipeline layout"
-                )
-                pipelineLayout = lp[0]
-                parameters.renderer.device.nameObject(
-                    pipelineLayout, VK10.VK_OBJECT_TYPE_PIPELINE_LAYOUT, "${parameters.name} PipelineLayout"
-                )
-
-                val renderInfo = VkPipelineRenderingCreateInfoKHR.calloc(1, stack)
-                    .sType(KHRDynamicRendering.VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR)
-
-                val colorAttachmentFormats = stack.callocInt(colorCount)
-                colorFormats.forEach { colorAttachmentFormats.put(it) }
-                colorAttachmentFormats.flip()
-
-                renderInfo
-                    .colorAttachmentCount(colorCount)
-                    .pColorAttachmentFormats(colorAttachmentFormats)
-                    .depthAttachmentFormat(parameters.pipelineDepthFormat)
-                    .stencilAttachmentFormat(0)
-                    .viewMask(parameters.viewMask)
-
-                val gp = VkGraphicsPipelineCreateInfo.calloc(1, stack)
-                    .sType(VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO)
-                    .pStages(shaderStages)
-                    .pViewportState(vp)
-                    .pRasterizationState(rs)
-                    .pMultisampleState(ms)
-                    .pColorBlendState(cb)
-                    .pDynamicState(dyn)
-                    .layout(pipelineLayout)
-                    .renderPass(0)
-                    .pNext(renderInfo.address())
-
-                ds?.let { gp.pDepthStencilState(it) }
-
-                LatencySpans.time("pipeline.create", detail = "graphics") {
-                    vkCheck(
-                        vkCreateGraphicsPipelines(
-                            parameters.renderer.device.vkDevice,
-                            parameters.renderer.pipelineCache.vkPipelineCache,
-                            gp, null, lp
-                        ),
-                        "Error creating graphics pipeline"
-                    )
-                }
-                this.pipeline = lp[0]
                 pipelineDisposeToken.updateCleanup(snapshotPipelineCleanup())
                 parameters.renderer.device.nameObject(
                     pipeline, VK10.VK_OBJECT_TYPE_PIPELINE, "${parameters.name} Pipeline"
