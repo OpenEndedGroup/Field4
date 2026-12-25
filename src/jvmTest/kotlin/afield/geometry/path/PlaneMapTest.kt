@@ -21,6 +21,7 @@ import afield.media.image.sampleBilinear
 import afield.media.image.sampleNearest
 import afield.media.image.through
 import afield.media.image.warpPerspective
+import afield.ui.notation.StrokeVerbs
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -272,6 +273,7 @@ class PlaneMapTest {
         val small = line(vec(50, 50), vec(90, 80))
         val together = listOf(big, small).through(map = ripple)
         assertTrue(together[1].nodes.size < small.through(map = ripple).nodes.size, "a small part needs no more care than the page it is on")
+        assertEquals(small.through(map = ripple).nodes.size, StrokeVerbs().warp(small, ripple).nodes.size, "a stroke's warp is the same thing")
         // a window asks for more care inside it
         val close = big.through(within = Rect(90.0, 60.0, 2.0, 2.0), map = ripple)
         assertTrue(close.nodes.size > together[0].nodes.size)
