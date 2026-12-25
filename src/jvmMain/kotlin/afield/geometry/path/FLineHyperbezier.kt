@@ -5,6 +5,7 @@ import afield.lang.remotejs.JsFun
 
 import afield.math.linalg.Vec2
 import afield.math.linalg.Vec3
+import afield.math.linalg.cross3
 import afield.math.linalg.vec
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -159,13 +160,13 @@ fun fitHyperbezierCubics(
     // The plane holding the chord and the average arm. Fall back through the individual arms, then
     // to any plane containing the chord, so a straight polygon still resolves to something sane.
     val u = chordVec.scale3(1.0 / chordLen)
-    var normal = u.cross3(arm0.plus3(arm1))
-    if (normal.length3() < 1e-12) normal = u.cross3(arm0)
-    if (normal.length3() < 1e-12) normal = u.cross3(arm1)
-    if (normal.length3() < 1e-12) normal = u.cross3(if (abs(u[2]) < 0.9) d3(0.0, 0.0, 1.0) else d3(0.0, 1.0, 0.0))
+    var normal = cross3(u, arm0.plus3(arm1))
+    if (normal.length3() < 1e-12) normal = cross3(u, arm0)
+    if (normal.length3() < 1e-12) normal = cross3(u, arm1)
+    if (normal.length3() < 1e-12) normal = cross3(u, if (abs(u[2]) < 0.9) d3(0.0, 0.0, 1.0) else d3(0.0, 1.0, 0.0))
     if (normal.length3() < 1e-12) return fallback
     val n = normal.scale3(1.0 / normal.length3())
-    val v = n.cross3(u)
+    val v = cross3(n, u)
 
     // In-plane arms drive the solve; the out-of-plane part is carried by the input cubic's own
     // profile along the normal, and is identically zero for a planar polygon.
@@ -736,11 +737,5 @@ private fun DoubleArray.madd3(dir: DoubleArray, s: Double) =
     d3(this[0] + dir[0] * s, this[1] + dir[1] * s, this[2] + dir[2] * s)
 
 private fun DoubleArray.dot3(o: DoubleArray) = this[0] * o[0] + this[1] * o[1] + this[2] * o[2]
-
-private fun DoubleArray.cross3(o: DoubleArray) = d3(
-    this[1] * o[2] - this[2] * o[1],
-    this[2] * o[0] - this[0] * o[2],
-    this[0] * o[1] - this[1] * o[0],
-)
 
 private fun DoubleArray.length3() = sqrt(this.dot3(this))

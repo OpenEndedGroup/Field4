@@ -1,5 +1,6 @@
 package afield.geometry.kinematics
 
+import afield.math.linalg.cross3
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -84,9 +85,9 @@ internal class SurfaceStepClearance(positions: DoubleArray, private val indices:
             val changeB = difference(delta, indices[start + 2], indices[start])
             // The normal is quadratic in time: n(t) = n0 + t·m + t²·k. Its component along n0
             // must keep a tenth of |n0|², so the triangle can never pass through zero area.
-            val n0 = cross(first, second)
-            val m = cross(first, changeB).also { val other = cross(changeA, second); for (i in 0..2) it[i] += other[i] }
-            val k = cross(changeA, changeB)
+            val n0 = cross3(first, second)
+            val m = cross3(first, changeB).also { val other = cross3(changeA, second); for (i in 0..2) it[i] += other[i] }
+            val k = cross3(changeA, changeB)
             val quadratic = k[0] * n0[0] + k[1] * n0[1] + k[2] * n0[2]
             val linear = m[0] * n0[0] + m[1] * n0[1] + m[2] * n0[2]
             val constant = 0.9 * (n0[0] * n0[0] + n0[1] * n0[1] + n0[2] * n0[2])
@@ -176,10 +177,5 @@ internal class SurfaceStepClearance(positions: DoubleArray, private val indices:
     private fun difference(values: DoubleArray, a: Int, b: Int) =
         DoubleArray(3) { axis -> values[a * 3 + axis] - values[b * 3 + axis] }
 
-    private fun cross(a: DoubleArray, b: DoubleArray) = doubleArrayOf(
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    )
 
 }

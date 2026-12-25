@@ -9,6 +9,7 @@
 package afield.geometry.path
 
 import afield.lang.remotejs.JsFun
+import afield.math.linalg.cross3
 import afield.ui.visualization.lines
 
 import afield.ui.visualization.l
@@ -72,8 +73,8 @@ fun FLine.wiggledBy(
     if (chordFrame) {
         ax = scale(chord, 1 / chordLen)
         val z = if (abs(ax[2]) < 0.9) doubleArrayOf(0.0, 0.0, 1.0) else doubleArrayOf(0.0, 1.0, 0.0)
-        ay = normalize(cross(z, ax))
-        az = cross(ax, ay)
+        ay = normalize(cross3(z, ax))
+        az = cross3(ax, ay)
     } else {
         ax = doubleArrayOf(1.0, 0.0, 0.0); ay = doubleArrayOf(0.0, 1.0, 0.0); az = doubleArrayOf(0.0, 0.0, 1.0)
     }
@@ -152,7 +153,7 @@ class SweptFrames internal constructor(
         var nor = lerp(normals[lo], normals[hi], t)
         nor = normalize(sub(nor, scale(tan, dot(nor, tan))))
         val p2 = if (s == c) p else add(p, scale(tan, (s - c) * length))
-        return SweptFrame(p2, tan, nor, cross(tan, nor))
+        return SweptFrame(p2, tan, nor, cross3(tan, nor))
     }
 }
 
@@ -198,7 +199,7 @@ fun FLine.sweptFrames(samples: Int = 400, up: Vec3? = Vec3(0f, 0f, 1f)): SweptFr
         r = sub(r, scale(tangents[i], dot(r, tangents[i])))
         u[i] = if (len(r) < 1e-12) anyPerpendicular(tangents[i]) else normalize(r)
     }
-    val w = Array(n) { cross(tangents[it], u[it]!!) }
+    val w = Array(n) { cross3(tangents[it], u[it]!!) }
 
     // Closed: spread the holonomy so the last frame meets the first.
     val twist = DoubleArray(n)
@@ -219,7 +220,7 @@ fun FLine.sweptFrames(samples: Int = 400, up: Vec3? = Vec3(0f, 0f, 1f)): SweptFr
         val k = scale(sub(tangents[i + 1], tangents[i - 1]), 1 / (2 * ds)) // curvature vector
         val weight = ds * (1.0 - 0.5 * s[i])
         val ui = rotated(i, 0.0)
-        val wi = cross(tangents[i], ui)
+        val wi = cross3(tangents[i], ui)
         ca += weight * dot(k, ui); cb += weight * dot(k, wi); mag += weight * len(k)
     }
     val strength = if (mag > 1e-12) sqrt(ca * ca + cb * cb) / mag else 0.0
@@ -232,7 +233,7 @@ fun FLine.sweptFrames(samples: Int = 400, up: Vec3? = Vec3(0f, 0f, 1f)): SweptFr
         if (len(upPerp) > 1e-9) {
             val lean = UP_LEAN * (1 - strength)
             val u0 = rotated(0, 0.0)
-            val w0 = cross(tangents[0], u0)
+            val w0 = cross3(tangents[0], u0)
             val l = len(upPerp)
             bx += lean * dot(upPerp, u0) / l; by += lean * dot(upPerp, w0) / l
         }
@@ -240,7 +241,7 @@ fun FLine.sweptFrames(samples: Int = 400, up: Vec3? = Vec3(0f, 0f, 1f)): SweptFr
     val theta = if (bx * bx + by * by > 1e-24) atan2(by, bx) else 0.0
 
     val normals = Array(n) { rotated(it, theta) }
-    val binormals = Array(n) { cross(tangents[it], normals[it]) }
+    val binormals = Array(n) { cross3(tangents[it], normals[it]) }
     return SweptFrames(p.toTypedArray(), tangents, normals, binormals, s, false, strength, totalLength(p))
 }
 
@@ -277,14 +278,13 @@ private fun arcFractions(p: List<D3>): DoubleArray {
 
 private fun anyPerpendicular(t: D3): D3 {
     val h = if (abs(t[0]) < 0.9) doubleArrayOf(1.0, 0.0, 0.0) else doubleArrayOf(0.0, 1.0, 0.0)
-    return normalize(cross(h, t))
+    return normalize(cross3(h, t))
 }
 
 private fun add(a: D3, b: D3) = doubleArrayOf(a[0] + b[0], a[1] + b[1], a[2] + b[2])
 private fun sub(a: D3, b: D3) = doubleArrayOf(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 private fun scale(a: D3, k: Double) = doubleArrayOf(a[0] * k, a[1] * k, a[2] * k)
 private fun dot(a: D3, b: D3) = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-private fun cross(a: D3, b: D3) = doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 private fun len(a: D3) = sqrt(dot(a, a))
 private fun normalize(a: D3): D3 { val l = len(a); return if (l > 0) scale(a, 1 / l) else a }
 private fun lerp(a: D3, b: D3, t: Double) = doubleArrayOf(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
