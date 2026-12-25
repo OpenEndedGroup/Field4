@@ -6875,17 +6875,23 @@ Runs without a camera or a model installation. See [living motion trees](motion_
 
 Compare a dancer with two trees built from the same pose. Stop on a turn to see how damping and rigidity change the timing of the second generation. See [CMU · how rigid is a branch?](motion_recordings.md#compare-two-trees).
 
+![The same turn in the original dance, a damped tree and a rigid tree](assets/motion_recordings/tree-rigidity.jpg)
+
 [Open →](offline.html?file=assets/agent_transcripts/motion_tree_rigidity/metadata.edn)
 
 ### motion_tree_hands
 
 Enlarge the span of each hand around its moving wrist. Draw the six junctions as blue beads and the branches as solid rods. Orbit the drawing to see where the hands cross. See [CMU · between two hands](motion_recordings.md#between-two-hands).
 
+![Six blue junctions between the enlarged hands of the dancer](assets/motion_recordings/tree-hands.jpg)
+
 [Open →](offline.html?file=assets/agent_transcripts/motion_tree_hands/metadata.edn)
 
 ### motion_tree_stairs
 
 Scrub through a stair climb from Ballet Mécanique. Find a missing wrist, follow its predicted position and watch two generations of branches disappear and grow back. The pose data comes with Field. See [Ballet Mécanique · missing poses](motion_recordings.md#when-the-body-disappears).
+
+![Detected points on the stair climb beside the first tree and its tree of junctions](assets/motion_recordings/tree-stairs.jpg)
 
 [Open →](offline.html?file=assets/agent_transcripts/motion_tree_stairs/metadata.edn)
 
