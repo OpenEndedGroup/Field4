@@ -112,7 +112,7 @@ the longest string in the dictionary that matches the pixels ahead, and writes t
 new entry: the string it just wrote, plus the pixel that comes next. So every entry is one pixel longer
 than something it already knew.
 
-Here is a single lantern, 32 pixels across in eight colours, part of the way through. Each white dash is one
+Here is a small picture of one lantern, 32 pixels across in eight colours, part of the way through. Each white dash is one
 code and the pixels it paints. The strips on the right are the dictionary, oldest first. The newest code is blue, and
 pink marks the place where its string was first seen:
 
