@@ -443,22 +443,22 @@ The root and partial +50 stay fixed while the interior peaks move:
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/sineloom/measured_spectrum.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
 :::static
 val samples = SineLoomDocs.renderSamples("morph")
-val n = 65_536
+val n = 32_768
 fun measured(start: Int) = fft(
     DoubleArray(n) { samples[start + it].toDouble() },
     WindowType.HANN,
     48_000.0,
 ).magnitudeOneSided()
 val early = measured(12_000)
-val late = measured(6 * 48_000)
+val late = measured(7 * 48_000)
 val reference = maxOf(early.max(), late.max())
 fun integerHzDb(magnitude: DoubleArray) = (0..850).map { hz ->
     val bin = (hz * n / 48_000.0).roundToInt()
     20 * log10((magnitude[bin] / reference).coerceAtLeast(1e-4))
 }
 showSignals(
-    "geometric: first 1.37 s" to integerHzDb(early),
-    "arithmetic: last 1.37 s" to integerHzDb(late),
+    "geometric: held window" to integerHzDb(early),
+    "arithmetic: held window" to integerHzDb(late),
     channel = "main",
     xTitle = "frequency (Hz)",
     yTitle = "magnitude (dB)",

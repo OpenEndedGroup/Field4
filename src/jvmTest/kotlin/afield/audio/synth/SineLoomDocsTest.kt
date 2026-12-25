@@ -38,8 +38,8 @@ class SineLoomDocsTest {
 
     // Both windows lie wholly inside a held-spacing section. The measured peak moves from
     // geometric partial +1 to arithmetic partial +1; the root and partial +50 do not move.
-    val early = decoded.copyOfRange(12_000, 12_000 + 65_536)
-    val late = decoded.copyOfRange(6 * 48_000, 6 * 48_000 + 65_536)
+    val early = decoded.copyOfRange(12_000, 12_000 + 32_768)
+    val late = decoded.copyOfRange(7 * 48_000, 7 * 48_000 + 32_768)
     val root = 110.0
     val spread = 1.04
     val geometric = SineLoomLaw.frequencies(root, spread, 0.0)

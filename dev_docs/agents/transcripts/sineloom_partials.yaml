@@ -219,14 +219,14 @@ operations:
           // Measure the producer's actual eight-second render. These are
           // FFT peaks, not frequencies drawn as a pretend spectrum.
           val samples = SineLoomDocs.renderSamples("morph")
-          val n = 65_536
+          val n = 32_768
           fun measured(start: Int) = fft(
               DoubleArray(n) { samples[start + it].toDouble() },
               WindowType.HANN,
               48_000.0
           )
           val early = measured(12_000)
-          val late = measured(6 * 48_000)
+          val late = measured(7 * 48_000)
           val earlyM = early.magnitudeOneSided()
           val lateM = late.magnitudeOneSided()
           val reference = maxOf(earlyM.max(), lateM.max())
@@ -290,8 +290,8 @@ operations:
                   "$hz", x(hz.toDouble()), bottom + 12, anchor = "middle"
               )
           }
-          lines += label("geometric: first 1.37 s", left + 12, 24, blue)
-          lines += label("arithmetic: last 1.37 s", left + 220, 24, orange)
+          lines += label("geometric: held window", left + 12, 24, blue)
+          lines += label("arithmetic: held window", left + 220, 24, orange)
           lines += label(
               "frequency (Hz)", (left + right) / 2, bottom + 38,
               anchor = "middle"
@@ -299,7 +299,7 @@ operations:
           showPlane(
               lines,
               title = "SineLoom: measured spectra of the playable morph",
-              caption = "65,536-sample Hann FFTs; " +
+              caption = "32,768-sample Hann FFTs; " +
                   "fixed endpoints, moving interior partials.",
               width = 720,
               height = 430,

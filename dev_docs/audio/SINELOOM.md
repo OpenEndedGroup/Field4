@@ -55,7 +55,7 @@ uv run --project . --group backdoor python tools/field_backdoor.py --json \
 
 `SineLoomDocsTest` renders the scene twice, requires exact float-sample equality, and compares the
 committed WAV byte-for-byte with the normalized writer output. It decodes that WAV and measures
-65,536-sample Hann FFT windows wholly inside the early and late holds. The assertions cover finite
+32,768-sample Hann FFT windows wholly inside the early and late holds. The assertions cover finite
 samples, the unmoving root and partial +50, and partial +1 moving from `110 * 1.04` Hz to
 `110 + (110 * 1.04^50 - 110) / 50` Hz. `DocsAudioProvenanceGuardTest` classifies the producer as
 `DOUGH_DSP`; the executable fence and family counts, rather than prose totals, are authoritative.
