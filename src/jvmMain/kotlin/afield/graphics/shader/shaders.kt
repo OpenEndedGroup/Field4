@@ -65,6 +65,7 @@ import afield.geometry.mesh.summary
 import afield.graphics.color.rgba
 import afield.graphics.interaction.pointer
 import afield.graphics.render.label
+import afield.graphics.vulkan.buffers.BufferParameters
 import afield.graphics.vulkan.buffers.add
 import afield.io.osc.main
 import afield.lang.stacksl.StackAutoNumbers
@@ -2658,43 +2659,31 @@ internal fun shaderIncludeResolverFor(inside: Box, defaultProperty: String): Sha
 }
 
 private fun attachFieldProbe(box: Box, parameters: Parameters) {
-    val resolver = parameters.ssboResolver
-    parameters.ssboResolver = { requested ->
-        afield.graphics.closures.closuresBufferFor(box, requested.name, parameters.renderer) ?: resolver(requested)
-    }
+    box._fieldProbe?.let { parameters.fieldProbe = it }
+    box._fieldStatsBinding?.let { parameters.fieldStats = it }
+    box._invocationState?.let { parameters.invocationState = it }
+    parameters.ssboResolver = boxBufferResolver(box, parameters.ssboResolver) { parameters.renderer }
+}
 
-    box._fieldProbe?.let { probe ->
-        parameters.fieldProbe = probe
-
-        val previousResolver = parameters.ssboResolver
-        parameters.ssboResolver = { requested ->
-            if (requested.name == FIELD_PROBE_BUFFER_NAME) {
-                probe.bufferParameters(parameters.renderer)
-            } else {
-                previousResolver(requested)
-            }
-        }
-    }
-
-    box._fieldStatsBinding?.let { binding ->
-        parameters.fieldStats = binding
-        val previousResolver = parameters.ssboResolver
-        parameters.ssboResolver = { requested ->
-            when (requested.name) {
-                in FIELD_STATS_BUFFER_NAMES -> binding.stats.bufferFor(requested.name, parameters.renderer)
-                else -> previousResolver(requested)
-            }
-        }
-    }
-
-    box._invocationState?.let { state ->
-        parameters.invocationState = state
-        val previousResolver = parameters.ssboResolver
-        parameters.ssboResolver = { requested ->
-            when (requested.name) {
-                in INVOCATION_STATE_BUFFER_NAMES -> state.bufferFor(requested.name, parameters.renderer)
-                else -> previousResolver(requested)
-            }
+/**
+ * [current] with [box]'s own storage buffers in front: its probe, statistics, invocation state and scenes
+ * of closures. One layer for all four, and a reload replaces it, so lookups stay as short as they began.
+ */
+internal fun boxBufferResolver(
+    box: Box,
+    current: (BufferParameters) -> BufferParameters?,
+    renderer: () -> Renderer,
+): (BufferParameters) -> BufferParameters? {
+    val probe = box._fieldProbe
+    val stats = box._fieldStatsBinding
+    val state = box._invocationState
+    return boxWrap(current) { original, requested ->
+        val name = requested.name
+        when {
+            state != null && name in INVOCATION_STATE_BUFFER_NAMES -> state.bufferFor(name, renderer())
+            stats != null && name in FIELD_STATS_BUFFER_NAMES -> stats.stats.bufferFor(name, renderer())
+            probe != null && name == FIELD_PROBE_BUFFER_NAME -> probe.bufferParameters(renderer())
+            else -> afield.graphics.closures.closuresBufferFor(box, name, renderer) ?: original(requested)
         }
     }
 }

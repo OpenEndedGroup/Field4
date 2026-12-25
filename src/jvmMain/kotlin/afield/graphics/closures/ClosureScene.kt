@@ -399,6 +399,6 @@ internal fun closuresIncludeSource(inside: Box, name: String): String {
 }
 
 /** The buffer called [name] in a shader of [inside], when it belongs to a scene's include. */
-internal fun closuresBufferFor(inside: Box, name: String, renderer: Renderer): BufferParameters? =
+internal fun closuresBufferFor(inside: Box, name: String, renderer: () -> Renderer): BufferParameters? =
     if (!name.startsWith(ClosureScene.bufferName(""))) null
-    else ClosureScene.find(inside, name.removePrefix(ClosureScene.bufferName("")))?.bufferFor(renderer)
+    else ClosureScene.find(inside, name.removePrefix(ClosureScene.bufferName("")))?.bufferFor(renderer())

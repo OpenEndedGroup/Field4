@@ -226,7 +226,7 @@ nothing.
 
 A 3D scene works the same way with a `GVec3`. Make it with `closures3DHere("table")`. Its closures can be
 written by hand, and `draw` also takes a [SolidSL](solid_notation.md) solid, whose sizes, positions and angles
-become the numbers. This is one of the pears in the still life:
+become the numbers. Here one function makes six pears, each with its own belly, lean and colour:
 
 ```diffstatic {data-lang=kotlin}
 fun pear(belly: Double, neck: Double, lean: Double, turn: Double, at: Vec3): SolidExpr {
@@ -236,18 +236,37 @@ fun pear(belly: Double, neck: Double, lean: Double, turn: Double, at: Vec3): Sol
 }
 
 drawInto(table) {
-    val rock = 3 * sin(renderer.frameCounter / 50.0)
-    draw(pear(0.29, 0.14, 8 + rock, 20.0, vec(-1.12, 0.1, 0.29)), flat(vec(0.42, 0.45, 0.05)))
+    for (i in 0 until 6) {
+        val belly = 0.22 + 0.03 * ((i * 2) % 5)
+        val lean = [6.0, -14.0, 10.0, -8.0, 16.0, 80.0][i] + 3 * sin(renderer.frameCounter / 50.0 + i)
+        val x = -2.05 + 0.76 * i
+        val ripe = i / 5.0
+        draw(
+            pear(belly, 0.13, lean, 12.0 * i - 50, vec(x, 0.25 * (i % 2), belly)),
+            { p ->
+                val blush = smoothstep(-0.3, 0.3, p.x - x + p.z - 0.3) * ripe
+                mix(vec(0.36, 0.44, 0.04), vec(0.70, 0.09, 0.03), blush)
+            },
+        )
+    }
 }
 ```
 
+```diffstatic_runner {data-lang=kotlin screenshot="assets/closures_on_the_gpu/pears.png" capture="native-window" wait="6" native-wait-frames="60" trim-native=true embed=true hidden=true timeout="240" duration="0" name="closures-pears" alt="Six pears in a row on a brown table, from green on the left to orange-red on the right, some plump and some slim, five standing at different angles and the last lying on its side" macro-file="../../dev_docs/agents/transcripts/docs_capture/closures_pears.yaml" capture-box="pears_view"}
+// Built and launched from dev_docs/agents/transcripts/docs_capture/closures_pears.yaml: the box above, and a shader
+// that lights them.
+```
+
+All six share one shape in the shader. They rock as you watch, because `lean` reads the frame count.
+
 `flat(colour)` is a closure that ignores the point. `toGlsl()` writes a solid's numbers into the shader's
-text, so moving the pear would compile it again; `solid.toRecord()` gives the record a scene uses instead. The
+text, so moving a pear would compile it again; `solid.toRecord()` gives the record a scene uses instead. The
 bounding ball and [how far a ray may step](solid_notation.md#how-far-a-ray-may-step) come from the solid too.
 
 The include's `table_nearest(p, which)` is the distance to the whole list, which is what a ray marcher needs.
-`table_along(from, ray, margin, found)` first picks out the drawings a ray can meet, up to 32, and
-`table_nearest(p, found, count, which)` then looks at only those. The still life's shader uses all three.
+`table_along(from, ray, margin, found)` first picks out the drawings a ray can meet, and
+`table_nearest(p, found, count, which)` then looks at only those. `found` holds 32; any more on the
+same ray are not drawn. The still life's shader uses all three.
 
 Two scenes in one shader need different bindings: give the second `binding = 55`.
 

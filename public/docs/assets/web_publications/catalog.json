@@ -1179,13 +1179,13 @@
     },
     "assets/agent_transcripts/closures_still_life/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-25T14:06:30.154Z",
+      "capturedAt": "2026-12-25T16:00:02.426Z",
       "channels": 1,
       "file": "assets/web_publications/closures_still_life/document/metadata.edn",
       "files": {
         "assets/web_publications/closures_still_life/document/metadata.edn": "fec3d8222b9e30e88a39311405ec312a88c385647369b920148d3724472f1e50",
-        "assets/web_publications/closures_still_life/document/outputs.json": "b778cb18c4236a644a26309b34fe8311f80401e45c27924434958faa57802dc9",
-        "assets/web_publications/closures_still_life/outputs/0.html": "dc32087fce5034b46002a9ae6805a07dff26b32908115c8e09b1e20dd15a96ca"
+        "assets/web_publications/closures_still_life/document/outputs.json": "3e6611e9ba8103153a7ee53d25c39190000e1e3c0da3baf44d31f59ea2050b83",
+        "assets/web_publications/closures_still_life/outputs/0.html": "7383b07da09f6fb7912e2d9701e7f103c01c373dc1c58a7a56d1409f30ab2a62"
       },
       "kinds": [
         "native-image"
@@ -1209,7 +1209,7 @@
         "public/docs/assets/agent_transcripts/closures_still_life/closures_table_code_.kt": "b911387b9500fc041b46dc3c1f63d768543ad5e6a5e8a4ba8ef4abafc46cd752",
         "public/docs/assets/agent_transcripts/closures_still_life/guides/closures_on_the_gpu.md": "9948b0abe9b8d38bb5d430f4ac654b4c615a97b9544f76ed5989f2aa71e688d7",
         "public/docs/assets/agent_transcripts/closures_still_life/metadata.edn": "b5e6cf0420a7c6b2eef186aef4a415ed5b8ad1a666a986e8016b4f8e54c8dfd7",
-        "public/docs/assets/closures_on_the_gpu/still-life.png": "b8dd7571a9e38961f89fe05f67b9623311eb549565c22b6f8441769e3ab009a8",
+        "public/docs/assets/closures_on_the_gpu/still-life.png": "27b4b668e24f695214b3cc898ff1ca8f830559363bb95db90e369a2ccc36dab7",
         "public/docs/closures_on_the_gpu.md#capture-box=closures_room": "30bcb4aa886734f286e4973d8a8f1142e4c456bfc1dae00186ba2f96400f874c"
       },
       "supplementalSources": [
