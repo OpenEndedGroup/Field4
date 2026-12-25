@@ -91,7 +91,12 @@ class SlugBuffer(private val renderer: Renderer, path: SlugPath) : HasBuffer, Au
 object SlugShaders {
     val vertex: String get() = source("vertex")
     val fragment: String get() = source("fragment")
-    private fun source(stage: String): String = requireNotNull(
-        SlugShaders::class.java.getResource("/afield/slug/$stage.glsl")
-    ).readText()
+    private fun source(stage: String): String = withCoverage(resource(stage))
+
+    /** [shader] with the coverage functions of `slug/coverage.glsl` in place of its `// SLUG_COVERAGE` line. */
+    internal fun withCoverage(shader: String): String =
+        shader.replace("// SLUG_COVERAGE\n", resource("coverage").substringAfter("\n\n"))
+
+    private fun resource(name: String): String =
+        requireNotNull(SlugShaders::class.java.getResource("/afield/slug/$name.glsl")).readText()
 }
