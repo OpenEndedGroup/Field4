@@ -2607,6 +2607,8 @@ private fun builtInShaderInclude(inside: Box, includePath: String, kind: ShaderK
             afield.math.distribution.distIncludeSource(inside, includePath.removePrefix("dist/"))
         else if (includePath.startsWith("gp/") && !shaderIncludeRoots.containsKey("gp"))
             afield.math.distribution.gpIncludeSource(inside, includePath.removePrefix("gp/"))
+        else if (includePath.startsWith("closures/") && !shaderIncludeRoots.containsKey("closures"))
+            afield.graphics.closures.closuresIncludeSource(inside, includePath.removePrefix("closures/"))
         else if (includePath.startsWith("cloud/") && !shaderIncludeRoots.containsKey("cloud"))
             afield.graphics.volume.cloudIncludeSource(inside, includePath.removePrefix("cloud/"))
         else if (includePath.removeSuffix(".glsl") == afield.graphics.render.TriangleCoverage.INCLUDE_PATH.removeSuffix(".glsl") &&
@@ -2656,6 +2658,11 @@ internal fun shaderIncludeResolverFor(inside: Box, defaultProperty: String): Sha
 }
 
 private fun attachFieldProbe(box: Box, parameters: Parameters) {
+    val resolver = parameters.ssboResolver
+    parameters.ssboResolver = { requested ->
+        afield.graphics.closures.closuresBufferFor(box, requested.name, parameters.renderer) ?: resolver(requested)
+    }
+
     box._fieldProbe?.let { probe ->
         parameters.fieldProbe = probe
 
@@ -3072,6 +3079,15 @@ fun Box.updateShaderSource(property: String, source: String) {
         else -> ShaderReloadType.RAY_TRACING
     }
     requestStackAutoShaderUpdate(this, type)
+}
+
+/**
+ * Queue the same background update for a box whose shader text is unchanged but whose includes are not.
+ * A box with no module yet is left alone: its first build will read the new text.
+ */
+internal fun requestShaderUpdate(box: Box) {
+    if (box._shader != null) requestStackAutoShaderUpdate(box, ShaderReloadType.GRAPHICS)
+    if (box._computeShader != null) requestStackAutoShaderUpdate(box, ShaderReloadType.COMPUTE)
 }
 
 private fun requestStackAutoShaderUpdate(box: Box, type: ShaderReloadType) {
