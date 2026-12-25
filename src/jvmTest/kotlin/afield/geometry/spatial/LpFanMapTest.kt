@@ -108,6 +108,10 @@ class LpFanMapTest {
         assertEquals(2, warped.nodes.count { it is FLine.MoveTo }, "subpaths stay separate")
         assertTrue(warped.nodes.size > pattern.nodes.size, "points go in where the image bends")
         assertTrue(warped.nodes.all { pentagon.containsStrictly(it.to.x.toDouble(), it.to.y.toDouble()) }, "every warped point inside")
+        // and between them the cubics may leave it by no more than the tolerance, a 4000th of its size, doubled
+        warped.uniform_linearize(40) { p, _ ->
+            for (i in 0 until pentagon.edgeCount) assertTrue(pentagon.slack(i, p.x.toDouble(), p.y.toDouble()) > -2 * 5.5 / 4000, "$p is outside")
+        }
         val end = map.at(4.0, -3.0)
         val last = warped.nodes.last().to
         assertTrue(hypot(last.x - end.x, last.y - end.y) < 1e-5, "the warp ends where the map sends the end point")

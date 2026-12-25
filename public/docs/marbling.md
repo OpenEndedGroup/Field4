@@ -480,7 +480,7 @@ fun draw(tilt: Double) {
     val far = 230 * tilt
     val table = findHomography(
         [vec(0, 0), vec(600, 0), vec(600, 440), vec(0, 440)],
-        [vec(20 + far, 20 + far * 0.5), vec(700 - far, 20 + far * 0.5), vec(700, 460), vec(20, 460)],
+        [vec(20 + far, 20 + far * 0.35), vec(700 - far, 20 + far * 0.35), vec(700, 460), vec(20, 460)],
     )
     showPlane(
         (planks + paper).through(table),
