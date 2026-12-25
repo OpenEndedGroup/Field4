@@ -98,7 +98,10 @@ print(gif)
 A film on disk works the same way. With ffmpeg installed, `videoFrames` reads one as a sequence of `Img`s:
 
 ```diffstatic {data-lang=kotlin}
-videoFrames("walk.mp4", width = 320, fps = 12.0, duration = 4.0).toList().toGif(fps = 12.0, tolerance = 0.02).save("walk.gif")
+videoFrames("walk.mp4", width = 320, fps = 12.0, duration = 4.0)
+    .toList()
+    .toGif(fps = 12.0, tolerance = 0.02)
+    .save("walk.gif")
 ```
 
 ## A picture becomes a list of strings
