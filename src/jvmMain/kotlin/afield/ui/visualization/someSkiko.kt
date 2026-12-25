@@ -109,11 +109,14 @@ fun linesToHTML(
     fitToSize: Boolean = false,
 ): String = linesToHTML(lines, w, h, fitToSize, frame = null)
 
-/** [linesToHTML] framed on [frame] (source coordinates) rather than on these lines' own bounds. */
+/**
+ * [linesToHTML] framed on [frame] (source coordinates) rather than on these lines' own bounds. [fixed]
+ * says the frame came from [LinesFraming.fixed]; see [skiaLinesOutput].
+ */
 internal fun linesToHTML(
     lines: List<FLine>, w: Double, h: Double, fitToSize: Boolean, frame: afield.app.protocol.Rect?,
     callbackKey: String? = null, dragId: String? = null, handles: String? = null,
-    transition: Double = 0.0, viewId: String? = null,
+    transition: Double = 0.0, viewId: String? = null, fixed: Boolean = false,
 ): String {
     val renderable = lines.renderableLines()
     val fit = computeFitTransform(renderable, w, h, fitToSize, frame)
@@ -125,9 +128,28 @@ internal fun linesToHTML(
             dragId, handles, transition, viewId
         )
     } else {
-        val scaled = renderable.map { it.applyFit(fit) }
-        wrapLinesOutput(drawToSVG(scaled, w, h), frame?.let { framedBounds(it, fit, w, h) } ?: renderedSvgBoundsFor(scaled, w, h), dragId, handles, transition, viewId)
+        skiaLinesOutput(renderable.map { it.applyFit(fit) }, w, h, fit, frame, fixed, dragId, handles, transition, viewId)
     }
+}
+
+/**
+ * [scaled] through Skia's SVG canvas, wrapped with the bounds the viewer fits.
+ *
+ * [drawToSVG] moves an axis with no given size so that this display's content starts at zero. Under a
+ * [fixed] frame that would slide the drawing against the frame as its content changes, so there the
+ * frame's own size stands in for the missing one and the lines stay in their own coordinates.
+ */
+private fun skiaLinesOutput(
+    scaled: List<FLine>, w: Double, h: Double, fit: FitTransform?, frame: afield.app.protocol.Rect?, fixed: Boolean,
+    dragId: String? = null, handles: String? = null, transition: Double = 0.0, viewId: String? = null,
+): String {
+    val drawnW = if (fixed && frame != null && w <= 0.0) frame.w else w
+    val drawnH = if (fixed && frame != null && h <= 0.0) frame.h else h
+    return wrapLinesOutput(
+        drawToSVG(scaled, drawnW, drawnH),
+        frame?.let { framedBounds(it, fit, drawnW, drawnH) } ?: renderedSvgBoundsFor(scaled, drawnW, drawnH),
+        dragId, handles, transition, viewId
+    )
 }
 
 /**
@@ -182,7 +204,8 @@ fun Box.lines(
         dragId = onDrag?.let { registerLinesDrag(this, channel, fit, it, handles) },
         handles = if (onDrag != null) linesHandlesAttribute(handles, fit) else null,
         transition = transition,
-        viewId = onView?.let { registerLinesView(this, channel, fit, it) }))
+        viewId = onView?.let { registerLinesView(this, channel, fit, it) },
+        fixed = framing is LinesFraming.Fixed))
     return null
 }
 
@@ -238,7 +261,8 @@ fun Box.lines(
         dragId = onDrag?.let { registerLinesDrag(this, channel, fit, it, handles) },
         handles = if (onDrag != null) linesHandlesAttribute(handles, fit) else null,
         transition = transition,
-        viewId = onView?.let { registerLinesView(this, channel, fit, it) }))
+        viewId = onView?.let { registerLinesView(this, channel, fit, it) },
+        fixed = framing is LinesFraming.Fixed))
     return null
 }
 
@@ -286,8 +310,7 @@ fun Box.lines(
                 display(channelName, wrapLinesOutput(buildInteractiveSVG(pairs, w, h, fit, "$id/$channelName"),
                     frame?.let { framedBounds(it, fit, w, h, keepOrigin = true) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull()))
             } else {
-                val scaled = lines.map { it.applyFit(fit) }
-                display(channelName, wrapLinesOutput(drawToSVG(scaled, w, h), frame?.let { framedBounds(it, fit, w, h) } ?: renderedSvgBoundsFor(scaled, w, h)))
+                display(channelName, skiaLinesOutput(lines.map { it.applyFit(fit) }, w, h, fit, frame, framing is LinesFraming.Fixed))
             }
         }
     } else {
@@ -302,8 +325,7 @@ fun Box.lines(
             display(channel, wrapLinesOutput(buildInteractiveSVG(pairs, w, h, fit, "$id/$channel"),
                 frame?.let { framedBounds(it, fit, w, h, keepOrigin = true) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull()))
         } else {
-            val scaled = allLines.map { it.applyFit(fit) }
-            display(channel, wrapLinesOutput(drawToSVG(scaled, w, h), frame?.let { framedBounds(it, fit, w, h) } ?: renderedSvgBoundsFor(scaled, w, h)))
+            display(channel, skiaLinesOutput(allLines.map { it.applyFit(fit) }, w, h, fit, frame, framing is LinesFraming.Fixed))
         }
     }
     return states
