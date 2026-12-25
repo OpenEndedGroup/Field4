@@ -240,7 +240,9 @@ operations:
           import afield.lang.solidsl.*
 
           fun orange(x: Double, y: Double, z: Double, size: Double) =
-              smoothDifference(sphere(size), sphere(size * 0.16).at(0, 0, size * 1.08), size * 0.12).turned(20, 15 * x, 0).at(x, y, z)
+              smoothDifference(sphere(size), sphere(size * 0.16).at(0, 0, size * 1.08), size * 0.12)
+                  .turned(20, 15 * x, 0)
+                  .at(x, y, z)
 
           drawInto(table) {
               val bowl = sphere(0.62).shelled(0.025) - cuboid(2, 2, 1).at(0, 0, 0.55)
@@ -250,7 +252,10 @@ operations:
               val places = [vec(-0.27, 0.22, 0.60), vec(0.25, 0.18, 0.62), vec(0.02, 0.58, 0.63), vec(-0.02, 0.28, 0.93)]
               places.forEachIndexed { i, at ->
                   val skin = vec(0.95, 0.24 + 0.05 * (i % 3), 0.015)
-                  draw(orange(at.x.d, at.y.d, at.z.d, 0.24 + 0.01 * i), { p -> skin * (0.94 + 0.06 * sin(p.x * 83) * sin(p.y * 91) * sin(p.z * 87)) })
+                  draw(
+                      orange(at.x.d, at.y.d, at.z.d, 0.24 + 0.01 * i),
+                      { p -> skin * (0.94 + 0.06 * sin(p.x * 83) * sin(p.y * 91) * sin(p.z * 87)) },
+                  )
               }
           }
   - connect:
@@ -284,9 +289,15 @@ operations:
           drawInto(table) {
               val rock = 3 * sin(renderer.frameCounter / 50.0)
               val standing = vec(-1.12, 0.1, 0.29)
-              draw(pear(0.29, 0.14, 8 + rock, 20.0, standing), ripe(vec(0.42, 0.45, 0.05), vec(0.60, 0.16, 0.04), standing, vec(0.6, -0.6, 0.2)))
+              draw(
+                  pear(0.29, 0.14, 8 + rock, 20.0, standing),
+                  ripe(vec(0.42, 0.45, 0.05), vec(0.60, 0.16, 0.04), standing, vec(0.6, -0.6, 0.2)),
+              )
               val lying = vec(-0.66, -0.42, 0.25)
-              draw(pear(0.25, 0.12, 74 + rock, -35.0, lying), ripe(vec(0.36, 0.42, 0.04), vec(0.62, 0.30, 0.03), lying, vec(0.5, -0.5, 0.5)))
+              draw(
+                  pear(0.25, 0.12, 74 + rock, -35.0, lying),
+                  ripe(vec(0.36, 0.42, 0.04), vec(0.62, 0.30, 0.03), lying, vec(0.5, -0.5, 0.5)),
+              )
           }
   - connect:
       parent: closures_table
@@ -316,7 +327,10 @@ operations:
               val sway = 0.012 * sin(seconds * 7) + 0.008 * sin(seconds * 11.3)
               val tall = 0.17 + 0.012 * sin(seconds * 9)
               val flame = smoothUnion(sphere(0.042), cone(tall, 0.036).at(0, 0, tall / 2), 0.03).turned(0, sway * 300, 0)
-              draw(flame.at(here.x, here.y, 1.25), { p -> mix(vec(9.0, 5.0, 1.4), vec(6.0, 1.6, 0.2), smoothstep(1.24, 1.42, p.z)) })
+              draw(
+                  flame.at(here.x, here.y, 1.25),
+                  { p -> mix(vec(9.0, 5.0, 1.4), vec(6.0, 1.6, 0.2), smoothstep(1.24, 1.42, p.z)) },
+              )
           }
   - connect:
       parent: closures_table
@@ -365,7 +379,7 @@ operations:
           layout(location = 0) in vec2 uv;
           layout(location = 0) out vec4 color;
 
-          const float WALL = 1.6;                  // the wall is the plane y = WALL
+          const float WALL = 1.6; // the wall is the plane y = WALL
           const vec3 PICTURE = vec3(0.0, WALL, 2.1); // the painting's middle, 2 across
           const vec3 WINDOW = vec3(-0.62, -0.52, 0.72); // towards the light
 
@@ -384,7 +398,7 @@ operations:
           vec3 normalAt(int i, vec3 p) {
               vec2 k = vec2(1.0, -1.0) * 6e-4;
               return normalize(k.xyy * table_shape(i, p + k.xyy) + k.yyx * table_shape(i, p + k.yyx) +
-                               k.yxy * table_shape(i, p + k.yxy) + k.xxx * table_shape(i, p + k.xxx));
+              k.yxy * table_shape(i, p + k.yxy) + k.xxx * table_shape(i, p + k.xxx));
           }
 
           float lit(vec3 from, vec3 towards, float limit) {
@@ -433,7 +447,10 @@ operations:
               bool hit = false;
               for (int n = 0; n < 140 && t < wall; n++) {
                   float d = table_nearest(eye + ray * t, found, count, which);
-                  if (d < 0.0006 * t) { hit = true; break; }
+                  if (d < 0.0006 * t) {
+                      hit = true;
+                      break;
+                  }
                   t += d;
               }
               if (!hit) t = wall;

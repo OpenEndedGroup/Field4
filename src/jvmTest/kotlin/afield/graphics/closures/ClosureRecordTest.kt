@@ -32,6 +32,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -198,6 +199,30 @@ class ClosureRecordTest {
         val before = scene.pack()
         broken = true
         assertTrue(before.contentEquals(scene.pack()))
+    }
+
+    @Test
+    fun `boxes draw into the scene of a box above them, in order, while they are connected`() {
+        val owner = Box("closures-owner")
+        val front = Box("closures-front")
+        val back = Box("closures-back")
+        owner.connect(front)
+        owner.connect(back)
+        val scene = owner.closures2DHere("garden")
+        assertSame(scene, owner.closures2DHere("garden"), "running the box again keeps the scene")
+        front.drawInto(scene, order = 2) { draw(circle(vec(0.0, 0.0), 0.3), shades[0], opacity = 0.75) }
+        back.drawInto(scene, order = 1) { draw(petal(0.5, 0.8, 0.2), shades[0], opacity = 0.25) }
+        fun opacities() = scene.pack().let { k -> List(k[0].toInt()) { k[1 + it * ClosureScene.HEADER + 4] } }
+        assertEquals(listOf(0.25f, 0.75f), opacities())
+        owner.disconnect(back)
+        assertEquals(listOf(0.75f), opacities())
+        owner.connect(back)
+        assertEquals(listOf(0.25f, 0.75f), opacities())
+        assertEquals(scene.glsl(), closuresIncludeSource(front, "garden"), "a box beneath finds the scene by name")
+
+        val table = owner.closures3DHere("table", binding = 55)
+        front.drawInto(table) { draw(sphere(0.5), flat(vec(1.0, 1.0, 1.0))) }
+        assertEquals(1f, table.pack()[0])
     }
 
     @Test

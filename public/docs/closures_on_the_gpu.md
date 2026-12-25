@@ -69,7 +69,11 @@ drawInto(meadow) {
             val tip = Vec3(palette[i % palette.size]) * (0.25 + 0.75 * near).f * (1.25 - 0.4 * ring).f
             draw(petal(head, angle, long, long * slim), petalColour(head, long, tip), within = ball(head, long))
         }
-        draw({ p -> length(p - head) - size * 0.13 }, flat(vec(1.0, 0.75, 0.15) * near), within = ball(head, size * 0.13))
+        draw(
+            { p -> length(p - head) - size * 0.13 },
+            flat(vec(1.0, 0.75, 0.15) * near),
+            within = ball(head, size * 0.13),
+        )
     }
 }
 ```
@@ -81,7 +85,7 @@ Each owns its own part, `order` says which goes on top, and disconnecting a box 
 The last box holds the shader. `#include "closures/meadow"` defines `meadow_count()`, `meadow_shape(i, p)`,
 `meadow_shade(i, p)` and a few more, and binds the buffer:
 
-```glsl
+```diffstatic {data-lang=glsl}
 #version 450
 #include "closures/meadow"
 
@@ -94,9 +98,9 @@ void main() {
     vec3 c = mix(vec3(0.004, 0.012, 0.03), vec3(0.10, 0.05, 0.13), smoothstep(-0.6, 1.1, p.y));
 
     for (int i = 0; i < meadow_count(); i++) {
-        if (meadow_ball(i, p) > 0.05) continue;                  // nowhere near this one
+        if (meadow_ball(i, p) > 0.05) continue; // nowhere near this one
         float d = meadow_shape(i, p);
-        c *= 1.0 - 0.4 * exp(-60.0 * max(d, 0.0));               // a soft shadow around it
+        c *= 1.0 - 0.4 * exp(-60.0 * max(d, 0.0)); // a soft shadow around it
         c = mix(c, meadow_shade(i, p), smoothstep(1.0, -1.0, d * size.y / 2.0));
     }
     color = vec4(1.0 - exp(-1.4 * c), 1.0);
@@ -155,10 +159,13 @@ val records = [
 ]
 check(records.all { it.shape == records[0].shape })
 
-val rows = records[0].values.indices.joinToString("\n") { n ->
-    "| `k[$n]` | " + records.joinToString(" | ") { it.values[n].f3 } + " |"
-}
-markdown("~~~glsl\n${records[0].shape.trimIndent()}\n~~~\n\n| | petal 1 | petal 2 | petal 3 |\n| --- | --- | --- | --- |\n$rows")
+val rows =
+    records[0].values.indices.joinToString("\n") { n ->
+        "| `k[$n]` | " + records.joinToString(" | ") { it.values[n].f3 } + " |"
+    }
+markdown(
+    "~~~glsl\n${records[0].shape.trimIndent()}\n~~~\n\n| | petal 1 | petal 2 | petal 3 |\n| --- | --- | --- | --- |\n$rows",
+)
 ```
 
 The lambda's code is called once, in Kotlin. Its `p` records what is done to it, and each number it meets
