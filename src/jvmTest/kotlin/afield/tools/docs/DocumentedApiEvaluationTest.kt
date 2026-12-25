@@ -187,6 +187,11 @@ class DocumentedApiEvaluationTest {
      * and "no cheap evaluator exists" are different sentences.
      */
     private val COMPILE_ONLY_REMAINDER: Map<String, String> = mapOf(
+        // Both implicit painting starters seed their shader includes with RectSL's generated GLSL.
+        // The docs runner dispatches the compute shader for the movie and stills on chain_implicit_painting.md.
+        "rectslRect" to "implicit_trails and implicit_painting: signed distance to a rotated bar, evaluated on the Vulkan device",
+        "rectslShape0" to "implicit_trails and implicit_painting: the first bar in the generated compute shader, evaluated on the Vulkan device",
+        "rectslTrack0" to "implicit_trails and implicit_painting: rotation of the middle bar, evaluated on the Vulkan device",
         // alife_examples.md "Many rules on the GPU" (2026-12-14): both need a running Field, which the
         // jvm-main smoke alife.reaction-diffusion-gpu.smoke does not have; the demo transcript is COMPILE_ONLY
         // because it opens a Window. Both were run by hand in the gpu_reaction_diffusion document.
