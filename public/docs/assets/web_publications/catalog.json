@@ -1,57 +1,9 @@
 {
   "deferred": {
-    "assets/agent_transcripts/solidsl_gallery/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-25"
-    },
-    "assets/agent_transcripts/solidsl_inverse/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-25"
-    },
-    "assets/agent_transcripts/solidsl_notation/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-25"
-    },
     "assets/agent_transcripts/solidsl_structure_search/metadata.edn": {
-      "attempts": 0,
+      "attempts": 1,
       "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-25"
-    },
-    "assets/agent_transcripts/support_free_printing/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-25"
-    },
-    "assets/agent_transcripts/three_handles/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-25"
-    },
-    "assets/agent_transcripts/three_inspector_wall/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-25"
-    },
-    "assets/agent_transcripts/typography_worked_example/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-25"
-    },
-    "assets/three_output_gallery/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "error": "{\"success\": false, \"message\": \"Ran macro 'solidsl_structure_search': applied=4 skipped=3 errors=1. Execution failed: Box interrupted: Runloop stalled 30234 ms in '2 - Fitness by generation, bracket and plate' (curves) (watchdog; cpu 20911 ms of 30234 ms wall (69%), load 29.7 on 10 cores); set watchdog = &lt;seconds&gt; in the box to allow longer, or 0 for never\", \"name\": \"solidsl_structure_search\", \"operationCount\": 4, \"direction\": \"do\", \"applied\": 4, \"skipped\": 3, \"errors\": [\"curves/code:30 [0b",
       "since": "2026-12-25"
     }
   },
@@ -7050,20 +7002,20 @@
       }
     },
     "assets/agent_transcripts/solidsl_gallery/metadata.edn": {
-      "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
-      "capturedAt": "2026-12-24T12:54:07.926Z",
+      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
+      "capturedAt": "2026-12-25T16:56:21.949Z",
       "channels": 9,
       "file": "assets/web_publications/solidsl_gallery/document/metadata.edn",
       "files": {
-        "assets/web_publications/solidsl_gallery/document/metadata.edn": "e4d8d5d4de6633523f9afb02cb02d4e3bb5b13d6b2b9fb3b4dd0d113bc37205a",
-        "assets/web_publications/solidsl_gallery/document/outputs.json": "eb63e8c9dce37a3556f0e31c61d192335899eff11d9d14175a0bdc529269cd63",
+        "assets/web_publications/solidsl_gallery/document/metadata.edn": "2532eba776c362ffe256bb81d98827c83bf7e2325013daeff56d69a1cfd32e8e",
+        "assets/web_publications/solidsl_gallery/document/outputs.json": "5976e3c95800767d80f969fe5dd51afd70cdffe556923857cb6215d5465c5d3a",
         "assets/web_publications/solidsl_gallery/outputs/0.html": "33a11725749e56d0c82748bacd85d740615a773d7f830aeb0f67f044df600913",
         "assets/web_publications/solidsl_gallery/outputs/1.html": "1c6490df82cecf389a06de5ad239543c7ac3f2c17188467418bb8357817fd3ab",
-        "assets/web_publications/solidsl_gallery/outputs/2.html": "b23e4a813a2516d572de9fe18ab74e5251c3864ba9fc9eab8df2f797a790cdb1",
+        "assets/web_publications/solidsl_gallery/outputs/2.html": "9bc9ba3318cd7a04a532c26dbbaef973084b075c02c3ffded6d5904c384ae1e3",
         "assets/web_publications/solidsl_gallery/outputs/3.html": "187fcf9bd296e0dc02997efe81c10e01279367b3c7bef49dfead9983815973ab",
         "assets/web_publications/solidsl_gallery/outputs/4.html": "2e849305f48efb3ec9c2b9065cfa9370259cebdd21d65fbfc951fbd65ce378bc",
-        "assets/web_publications/solidsl_gallery/outputs/5.html": "db5912fb71ae46209cd1b0424ed5b277339b72ebd6a0aa532ba164a8d317cf0d",
-        "assets/web_publications/solidsl_gallery/outputs/6.html": "6062f55342bcbe7521b9823d0a7bb07f0c935328b457157858f2b9ea070c7b04",
+        "assets/web_publications/solidsl_gallery/outputs/5.html": "966c7e9427ae7aaf7bdbb2bf8575d2eb4b2ade067892a6cc26e0dde1ff430a2e",
+        "assets/web_publications/solidsl_gallery/outputs/6.html": "2e90be76bda239259c66c0c4f4299e5d81f5d20883fc7d6e82a2d37f68928d82",
         "assets/web_publications/solidsl_gallery/outputs/7.html": "4fe1be486c7e1e59c5dc708ae94bb78c985f501724d6498bb1d1f53841984244",
         "assets/web_publications/solidsl_gallery/outputs/8.html": "80e58cdf9ce5c8fedfdf4681d85ed847e80f4b2c0b7f5f07feb53855bd012fbe"
       },
@@ -7085,17 +7037,17 @@
       }
     },
     "assets/agent_transcripts/solidsl_inverse/metadata.edn": {
-      "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
-      "capturedAt": "2026-12-15T13:42:48.221Z",
+      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
+      "capturedAt": "2026-12-25T16:56:34.489Z",
       "channels": 4,
       "file": "assets/web_publications/solidsl_inverse/document/metadata.edn",
       "files": {
-        "assets/web_publications/solidsl_inverse/document/metadata.edn": "5fd7be47cfad386a78f9a44f4c56cab4f678be6516afd986773db9827e2b930c",
-        "assets/web_publications/solidsl_inverse/document/outputs.json": "da3d80b6cc000b66f89e6544f08ba6764ad84c267e67d148976a8a89a72b940d",
-        "assets/web_publications/solidsl_inverse/outputs/0.html": "d5c8370a7e79ee83e4480f1582627c2296169eb55ee262481c9047c829e2c853",
-        "assets/web_publications/solidsl_inverse/outputs/1.html": "ca6ed302e988902d1467bc05545793218b066cbb8e3aad3ac818547d49b00cf8",
-        "assets/web_publications/solidsl_inverse/outputs/2.html": "488065c79fdde9370e26566b1d6c811736a240167381beb17ce57bd9c529d8dc",
-        "assets/web_publications/solidsl_inverse/outputs/3.html": "f75527dc5215edcf8948c8d6e115e88b0c4f54d7eb9ec0c71f49796f90860278"
+        "assets/web_publications/solidsl_inverse/document/metadata.edn": "ad819a90ba1c3cb9ff02f109866dec331a397cebac69fb8e941950d325af6db7",
+        "assets/web_publications/solidsl_inverse/document/outputs.json": "6a1ba190f235ade89a1e88ae9c8730c1ea12587dd42e15a49431276fec144960",
+        "assets/web_publications/solidsl_inverse/outputs/0.html": "dc91214d9612ce7ad5d41a8c32d493f8b30767fc5a00061dd5ce238b52d8c204",
+        "assets/web_publications/solidsl_inverse/outputs/1.html": "6caf230dc2fcd2b0d2317f9f5d72e8e008aee5b1beaa526a5b7a49ebb0141329",
+        "assets/web_publications/solidsl_inverse/outputs/2.html": "f72ff74e8e5620695f001399569680cd8787c6946054682a39d56dce1a78a471",
+        "assets/web_publications/solidsl_inverse/outputs/3.html": "5b4f1614383bc7be934421caee019cd54f192fd493b8cd3c7132667fe50446a3"
       },
       "kinds": [
         "plotly",
@@ -7112,14 +7064,14 @@
       }
     },
     "assets/agent_transcripts/solidsl_notation/metadata.edn": {
-      "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
-      "capturedAt": "2026-12-24T09:13:13.832Z",
+      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
+      "capturedAt": "2026-12-25T16:56:42.834Z",
       "channels": 1,
       "file": "assets/web_publications/solidsl_notation/document/metadata.edn",
       "files": {
         "assets/web_publications/solidsl_notation/document/metadata.edn": "8dc9413f5a2fede3f322d70ef44889368b99645db31ca8fd26aa74728ebecbb4",
-        "assets/web_publications/solidsl_notation/document/outputs.json": "0570c38b3466b7d8c71b60b5f552173222125a49ad9babeae523cfec6063ee14",
-        "assets/web_publications/solidsl_notation/outputs/0.html": "5045151856acb773b895ac9ae43ffef9f51a96674d0ac1c25c4052efa67983a7"
+        "assets/web_publications/solidsl_notation/document/outputs.json": "eed90e7d0cb7179cf960b01b176bee7746139693a9b94c1a5379f6057c2e74e0",
+        "assets/web_publications/solidsl_notation/outputs/0.html": "a372076afeb48b4cfb9c7f57e655c61b689e4dda2ef4e13669c22d34fbc30c0f"
       },
       "kinds": [
         "three"
@@ -8021,17 +7973,17 @@
       }
     },
     "assets/agent_transcripts/support_free_printing/metadata.edn": {
-      "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
-      "capturedAt": "2026-12-15T13:44:29.217Z",
+      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
+      "capturedAt": "2026-12-25T16:58:06.874Z",
       "channels": 4,
       "file": "assets/web_publications/support_free_printing/document/metadata.edn",
       "files": {
-        "assets/web_publications/support_free_printing/document/metadata.edn": "3e1770a199f930bc2e4e09294daceb5e3132648f8bf1e39f33526e287746853a",
-        "assets/web_publications/support_free_printing/document/outputs.json": "affcaff6d6187896c65f74c0f2828fa45e0ad7eb1e53e29e1c9a170de2e00eff",
-        "assets/web_publications/support_free_printing/outputs/0.html": "ca386fd8298d21f6dbaa4b0cd18f1dac08c42182c689c2219ac6104cb8d87e0d",
-        "assets/web_publications/support_free_printing/outputs/1.html": "222b08e134eba3f6e575d7160d6b50f9ad97cec31d8c6b26b6233f16d09c3fa3",
-        "assets/web_publications/support_free_printing/outputs/2.html": "4257bfbff87e35563bc88c5899843db9fbe0a77c1922c809403fd17a13966cf0",
-        "assets/web_publications/support_free_printing/outputs/3.html": "fbb35b5330dc3f1e1a0730f367f89e6c8030be9052d7980777243bf05a290d2b"
+        "assets/web_publications/support_free_printing/document/metadata.edn": "8f0d52e195f9f5ca1b30c7972cc4b25904e5da9f50bb1162738edfa655245363",
+        "assets/web_publications/support_free_printing/document/outputs.json": "90a51e7dc4e61ea4a0ef7f7c4675c2c28a42ae8d4340f84a5bd38656140b2e64",
+        "assets/web_publications/support_free_printing/outputs/0.html": "3c3ebc61519cbd027d2497837b4dbd72327d8e37bee091e8bf26905bc1bc3768",
+        "assets/web_publications/support_free_printing/outputs/1.html": "59347fe8262d35be8dbd76d24843f8e130bfe25d0fb9e504a4a19edc0ab4bfec",
+        "assets/web_publications/support_free_printing/outputs/2.html": "2bda3206809381b32c6f400ef444a9b7f866d251c6cf54753549d4fd41f8f586",
+        "assets/web_publications/support_free_printing/outputs/3.html": "66d3f66703442159e52b5c388052dea716708390a1a3261e7e9e9500e6ae6e1e"
       },
       "kinds": [
         "svg",
@@ -8080,15 +8032,15 @@
       }
     },
     "assets/agent_transcripts/three_handles/metadata.edn": {
-      "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
-      "capturedAt": "2026-12-15T13:48:57.279Z",
+      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
+      "capturedAt": "2026-12-25T16:58:15.968Z",
       "channels": 2,
       "file": "assets/web_publications/three_handles/document/metadata.edn",
       "files": {
-        "assets/web_publications/three_handles/document/metadata.edn": "f5b565c0eaab5c330ae4fffc1cc53ba96f972d153b1fed0cdac79351e64cc622",
-        "assets/web_publications/three_handles/document/outputs.json": "a983d515320bff368f844ba56cc95211d6826aa36b728568a0aa2c1362f89026",
-        "assets/web_publications/three_handles/outputs/0.html": "afe57dce11436cd1762acab558bbeb6fe937506b4b7ea0e4134aaf4b915800d5",
-        "assets/web_publications/three_handles/outputs/1.html": "39159f893900d0363c50c70cf59a48a9ab44b317d3ae203ab690914da71d4855"
+        "assets/web_publications/three_handles/document/metadata.edn": "ba51587de8936b321b215efef90b8a73d2c38e0e4b38dfbe5b49cee219024c73",
+        "assets/web_publications/three_handles/document/outputs.json": "5754356afa2f020c918b9ebc41d34f35d3194de222e1c0c442e4fd39a7058a4e",
+        "assets/web_publications/three_handles/outputs/0.html": "e3a87c2821fabd150a80db11d457058e8fbaeee1eb7b65d2c77204c9e17c9206",
+        "assets/web_publications/three_handles/outputs/1.html": "d7a55160b350c325361856103719e2bf7a92b107bf16b7d9e94a486405c40e68"
       },
       "kinds": [
         "three"
@@ -8103,14 +8055,14 @@
       }
     },
     "assets/agent_transcripts/three_inspector_wall/metadata.edn": {
-      "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
-      "capturedAt": "2026-12-15T13:49:04.324Z",
+      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
+      "capturedAt": "2026-12-25T16:58:22.096Z",
       "channels": 1,
       "file": "assets/web_publications/three_inspector_wall/document/metadata.edn",
       "files": {
-        "assets/web_publications/three_inspector_wall/document/metadata.edn": "394331ff9334ca19abb11f235bb542f2db73abd7d702a3cc0a2b7274106e1dbf",
-        "assets/web_publications/three_inspector_wall/document/outputs.json": "5b18e75fba6595a9095293a53c0d1c97561f316092148e968ca50e318cee5ad7",
-        "assets/web_publications/three_inspector_wall/outputs/0.html": "5e0e484428779bed4e948f809a61a656717a1cfcc3c589d4270d2e8640c040b5"
+        "assets/web_publications/three_inspector_wall/document/metadata.edn": "8d0ecfcd3815a7ec48624984560d847887eb37b8adb381a259f2970e51a47226",
+        "assets/web_publications/three_inspector_wall/document/outputs.json": "5dbac05eab1ebbfbf1dfd6903749f21781911b1140a0614367ca3239485b26b7",
+        "assets/web_publications/three_inspector_wall/outputs/0.html": "2df1144ffb1b2b812cda8f3bb742d205e66c10cb18edc202caa866e498fbbd52"
       },
       "kinds": [
         "three"
@@ -8185,24 +8137,24 @@
       }
     },
     "assets/agent_transcripts/typography_worked_example/metadata.edn": {
-      "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
-      "capturedAt": "2026-12-15T13:49:52.866Z",
+      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
+      "capturedAt": "2026-12-25T16:59:21.815Z",
       "channels": 12,
       "file": "assets/web_publications/typography_worked_example/document/metadata.edn",
       "files": {
-        "assets/web_publications/typography_worked_example/document/metadata.edn": "9b7c6ea2754c71574ed5e52f0182e55be94e246f31489b92aef0bf19d6af1cce",
-        "assets/web_publications/typography_worked_example/document/outputs.json": "a85300c727b34f1b51c2f170931ffbb8fadcf796cc34db6ba4cb1816aa8e480c",
+        "assets/web_publications/typography_worked_example/document/metadata.edn": "0bebf10722f99aed4013e7f6f5caed2ff64157a8cbf326c1149cefe896a5581f",
+        "assets/web_publications/typography_worked_example/document/outputs.json": "ada588741dae6a64e88839d5822e8bf081e771d253538b1f3620e3647d2502b2",
         "assets/web_publications/typography_worked_example/outputs/0.html": "1e7658752824c071603992a0d37076561f92404fbaba96f702e4e641f7e74407",
         "assets/web_publications/typography_worked_example/outputs/1.html": "340c55f8cd5f0da226deba5aba28078ccf0972f9f81d48a7d071cbdc1f3d9126",
         "assets/web_publications/typography_worked_example/outputs/10.html": "b0b118665451a4c537ba33ea790aa3b6172759c2b9c47434210634cf6a8552dc",
         "assets/web_publications/typography_worked_example/outputs/11.html": "d850a93679051fdcdcd593250aa03e39de8faa708c50e5e0c7cc241ed0879a5b",
         "assets/web_publications/typography_worked_example/outputs/2.html": "b3f3f7bf8bc64380a953513e059700dcbced22613d849fbb9b2ff3d043ed0adb",
-        "assets/web_publications/typography_worked_example/outputs/3.html": "b548e78b95b37db1e7d8e4033f07663ec560f3b1f89f39362ee1edbcb701b104",
+        "assets/web_publications/typography_worked_example/outputs/3.html": "20a3134736f96237a84fa9e6b14377c0b1806f45b33b334fe005053762eb08d9",
         "assets/web_publications/typography_worked_example/outputs/4.html": "d8c91ef71b95b8e09d438edbab50fe0246f5ace877bdd5868849af466ea05d1c",
         "assets/web_publications/typography_worked_example/outputs/5.html": "534800b99a56a2e0c7797ab1ec3834158dea672c271f52c75a7ef291194f0d5c",
         "assets/web_publications/typography_worked_example/outputs/6.html": "5ac54352964de942426278746e90c25a20ec716ad5435823c3978c2c19d3c22c",
-        "assets/web_publications/typography_worked_example/outputs/7.html": "7c49058d540279e644e35d3d532dfbc0e5cefc0203b4e25da97052079540fad1",
-        "assets/web_publications/typography_worked_example/outputs/8.html": "807a7095ec8c0c4b9bf745d88ed3ec64e2edaf6c59ab57cad17a54d0701f9d67",
+        "assets/web_publications/typography_worked_example/outputs/7.html": "1d45df315f65d46712ad92d65e35c25aa54a30df82095c5d7b76db8fc72c9028",
+        "assets/web_publications/typography_worked_example/outputs/8.html": "ba516e727ead39797c3edf29625663436205b975742bd938b8d6ed1cb075a399",
         "assets/web_publications/typography_worked_example/outputs/9.html": "e8e86381957051e2b2ea687cf49070bfed6eb548b6393800c72092a735d5d20c"
       },
       "kinds": [
@@ -9189,21 +9141,21 @@
       }
     },
     "assets/three_output_gallery/metadata.edn": {
-      "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
-      "capturedAt": "2026-12-15T13:49:38.496Z",
+      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
+      "capturedAt": "2026-12-25T16:59:04.540Z",
       "channels": 8,
       "file": "assets/web_publications/three_output_gallery/document/metadata.edn",
       "files": {
-        "assets/web_publications/three_output_gallery/document/metadata.edn": "2baae2a9eed6c47ab3dc1ac76898f4681dc7609631f95112a00a07ba1530a09f",
-        "assets/web_publications/three_output_gallery/document/outputs.json": "ee12851e6281e589effb9d362947babfe9d01d0f8aaa69e1247186322c4b0ae6",
-        "assets/web_publications/three_output_gallery/outputs/0.html": "3af7efba3f4fb91a16b4676602c6c885e499af4fd90436388858d1d2542faeed",
-        "assets/web_publications/three_output_gallery/outputs/1.html": "88b171735d908301eb50024f66046f3e7886c41dacd7e7bb4dcb1053ca84b049",
-        "assets/web_publications/three_output_gallery/outputs/2.html": "778ca3b640ff67b7171a84efff8a04ad9addbeb684c2549a9505d313e003b020",
-        "assets/web_publications/three_output_gallery/outputs/3.html": "e8ca3a1fd5df756927732b61170b783aabd3e1996413bf89dd86261c8f92900b",
+        "assets/web_publications/three_output_gallery/document/metadata.edn": "3daf1485914c704268fef9a244e5bf721fc957123b169df3ef13c9cf59e2e0e7",
+        "assets/web_publications/three_output_gallery/document/outputs.json": "29aa9c15d46dc190c12bc10debc7fc4a88e7ad42eac2c6582e9fb754bd0ff27a",
+        "assets/web_publications/three_output_gallery/outputs/0.html": "d1490b8c2099e23b4d79285a2914d697502726fcf4b1702011308fdf6afe061b",
+        "assets/web_publications/three_output_gallery/outputs/1.html": "241c918adff1f266ac7ed655d1fb15ea579469e397dab7de996289788c68ee5e",
+        "assets/web_publications/three_output_gallery/outputs/2.html": "8a24a6f8a216c1133c427973064edecb49efa22c6cb5a9d6917a201fb23f5546",
+        "assets/web_publications/three_output_gallery/outputs/3.html": "8a3e1342d0b30a166ae90bd9614058a1baeae2ed8fa136ddecdbd8b2b7c97eaf",
         "assets/web_publications/three_output_gallery/outputs/4.html": "ea86b001d901d8e46db55c5590c1358bd687f37986991b979dd1a79057dbeb9a",
-        "assets/web_publications/three_output_gallery/outputs/5.html": "420d88847b3bc37829973ea4de62f61e21cbb3dcefa04b68f4cc9798538e4092",
+        "assets/web_publications/three_output_gallery/outputs/5.html": "41ddbea08896e4c1591753dc60323d326073f9b5c81117940fc0d7ab66266bb9",
         "assets/web_publications/three_output_gallery/outputs/6.html": "af7ba2fd7ab1a744387d0bb251075976f6f6bca709eb177f24e40caa3eace84b",
-        "assets/web_publications/three_output_gallery/outputs/7.html": "f0508e2a1b85bba3e4e0724bd938be6ddfed09cac085d837c51aca7d4c778961"
+        "assets/web_publications/three_output_gallery/outputs/7.html": "311a783e1dc65c25f0bfc2c4873f5904456d1134cb3353876d99b9eeaf6d31db"
       },
       "kinds": [
         "three"
