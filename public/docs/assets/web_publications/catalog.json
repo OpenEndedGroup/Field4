@@ -6134,6 +6134,43 @@
         "public/docs/assets/agent_transcripts/planar_queries/planar-orientation_code_.kt": "bc9ed9da2a41c447d7d62c16c12137325ec58ac7fb5cced51b639f440a3e1921"
       }
     },
+    "assets/agent_transcripts/plane_maps/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-25T13:30:32.788Z",
+      "channels": 10,
+      "file": "assets/web_publications/plane_maps/document/metadata.edn",
+      "files": {
+        "assets/web_publications/plane_maps/document/metadata.edn": "80999b616117c054518faa2e65b07c5b3beaf8b510eae9018edb93f2ea6586fd",
+        "assets/web_publications/plane_maps/document/outputs.json": "09cffc0919c823188e0dbaed47af1456c6148cc53b0c17d505e948e01d558985",
+        "assets/web_publications/plane_maps/outputs/0.html": "62b742363cf1bc2ef2dfef49d39b91e83f1a342be32c1ec88fe9774f3264e1d1",
+        "assets/web_publications/plane_maps/outputs/1.html": "5dbd19c99dc5874f93c5fd229b7abf57f1af794a829ed7224187007d86b11c49",
+        "assets/web_publications/plane_maps/outputs/2.html": "9b12ae9580e7c37491d2a8eaff05f6bfe54134eabf9bc7442c991c6ab90a1b46",
+        "assets/web_publications/plane_maps/outputs/3.html": "6df160133674de03eba7a372a95112c2ed82ca0472dca0610e412158c4f712dd",
+        "assets/web_publications/plane_maps/outputs/4.html": "5b794feae5cd24363fcb354054e8c549fb9d75f3c68e8fe35bd26c6a133d20ff",
+        "assets/web_publications/plane_maps/outputs/5.html": "e7fdba72279245487462edc1cd2af3413c286dcf90e6dc895c7a23a3f54baaba",
+        "assets/web_publications/plane_maps/outputs/6.html": "a1215b52ba95c06e56dcf87ab37d1a874762440e2b2975d89973062706fc89e4",
+        "assets/web_publications/plane_maps/outputs/7.html": "4f4b7556fe818dd95af92d4d9925c25af2d2e3f12b4156da2336d9e943c2099b",
+        "assets/web_publications/plane_maps/outputs/8.html": "e248a62120c363fceee766ef6525ef2c4bd6a11d3ed33cd18f9665f9ed8a7066",
+        "assets/web_publications/plane_maps/outputs/9.html": "16d42fd20d5826ad485965a48fcd58fe9a60ed4fd3abffd81aff86ed0f82598a"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/plane_maps/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/plane_maps.yaml": "694e605e88e671ca6b4b22e14842ea93ebe83839099776d0b13883ba2358bae7",
+        "public/docs/assets/agent_transcripts/plane_maps/49d8abb3-a3a2-5609-a3c6-2d217d98c11a_code_.kt": "60b103822ee36323ff55548ff27ebdb1a0b259921c99361cbb126723e3ec9d3c",
+        "public/docs/assets/agent_transcripts/plane_maps/72b1ddd8-7c26-50c9-b47e-c6ba7d352929_code_.kt": "1c863ae5f318ac27fa0a2e489213cb6026a05a3581b9af27317e7e8a0a0d4a89",
+        "public/docs/assets/agent_transcripts/plane_maps/7421baeb-ad7b-5944-9d1c-f3261797cb37_code_.kt": "599834d351e6a7c12b3ec04f46c9d7cb90badd4bcdc007b059b860e626880a5c",
+        "public/docs/assets/agent_transcripts/plane_maps/9189e563-eb38-5821-bd76-4ca96c4634a9_code_.kt": "1eff76c996047a7594f912a80783ab2fdcc7204129bfbfaae4a190b52da59d61",
+        "public/docs/assets/agent_transcripts/plane_maps/b6c9e649-8c2f-570d-8d35-59c64c7555f5_code_.kt": "32d85ab86f809b80d4d75e19d65131f0610444cac0c261c00239314235c7b2b8",
+        "public/docs/assets/agent_transcripts/plane_maps/d18b8901-e506-53e7-b004-df55b7f65e3c_code_.kt": "98db89861d00e7808ab5066c2b95da827e517d356aebe9fa0fee48008f618fe7",
+        "public/docs/assets/agent_transcripts/plane_maps/guides/fline_examples.md": "37d16ac849cd571c84284fc5c286060a8d28f8cd53cf5b1b110c387723064792",
+        "public/docs/assets/agent_transcripts/plane_maps/guides/imaging_examples.md": "c1b9362fe6b2e0131d199ff53ab7725df52c9e0f9a5077a975279abef4a125bf",
+        "public/docs/assets/agent_transcripts/plane_maps/guides/marbling.md": "f3cdfc52937c43efd6826cafcb6b809ad595119a9582a0fe931d45938420f8de",
+        "public/docs/assets/agent_transcripts/plane_maps/metadata.edn": "481fc424d9828623662e878195c5739be62d2b072842a58c0cc2bb6e820ede6f"
+      }
+    },
     "assets/agent_transcripts/point_matching/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:22:01.714Z",

@@ -309,6 +309,19 @@ combed; one sheet at three magnifications; and the outlines as strokes for a pen
 [Open ↗](offline.html?file=assets/agent_transcripts/marbling/metadata.edn) ·
 [Walkthrough](marbling.md)
 
+### plane_maps
+
+**Lines and pictures through maps of the plane.** Six CPU-only boxes: a line and a circle bent by a function; one grid
+through seven one-line formulas; wallpaper pouring out of a spiral, with a slider for the number of arms; a marbled
+sheet on a wooden table that tilts; Vermeer's *Girl with a Pearl Earring* inside herself for ever; and a marbled word
+for a pen plotter, hiding the lines it covers.
+
+![One square grid and what seven formulas do to it](assets/plane_maps/formulas.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/plane_maps/metadata.edn) ·
+Walkthroughs: [bending a line](fline_examples.md#bending-a-line-through), [a sheet on a table](marbling.md#a-sheet-on-a-table),
+[pictures](imaging_examples.md#pictures-through-any-map)
+
 ### implicit_cloth_solvers
 
 **One implicit cloth step, two solvers.** `drape` runs two falling sheets live, one solved by

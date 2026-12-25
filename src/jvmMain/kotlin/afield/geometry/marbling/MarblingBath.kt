@@ -13,7 +13,7 @@
  *
  * Two facts make this work. Later ink pushes earlier ink aside, so painting the drops in the order they
  * fell shows the bath as it is. And a map that is continuous both ways never makes two outlines cross, so
- * [MarblingBath.outlines] needs no hidden lines removed before it goes to a plotter.
+ * for a plotter [MarblingBath.outlines] only has to remove what a shape laid on with [MarblingBath.ink] covers.
  *
  * Tests: `MarblingTest`.
  */
@@ -22,6 +22,9 @@ package afield.geometry.marbling
 
 import afield.app.protocol.Rect
 import afield.geometry.path.FLine
+import afield.geometry.path.MapPoint
+import afield.geometry.path.PlaneCurve
+import afield.geometry.path.tracedLoop
 import afield.graphics.render.color
 import afield.graphics.render.filled
 import afield.graphics.render.rect
@@ -32,6 +35,7 @@ import afield.math.linalg.Vec3
 import afield.math.linalg.Vec4
 import afield.math.linalg.vec
 import afield.media.image.Img
+import afield.media.image.averagedPixels
 import afield.media.image.sampleBilinear
 import java.util.stream.IntStream
 import kotlin.math.PI
@@ -51,8 +55,8 @@ import kotlin.random.asJavaRandom
  * @property color its colour.
  */
 data class InkShape(val line: FLine, override val color: Vec4) : MarblingMap, Ink {
-    override fun push(p: InkPoint) {}
-    override fun pull(p: InkPoint): Boolean = true
+    override fun push(p: MapPoint) {}
+    override fun pull(p: MapPoint): Boolean = true
 }
 
 /** Start a [MarblingBath] of [width] by [height] and run [block] on it. */
@@ -177,14 +181,14 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
             val r = step.radius
             val cx = step.center.x.toDouble()
             val cy = step.center.y.toDouble()
-            val circle = InkCurve { t, p ->
+            val circle = PlaneCurve { t, p ->
                 val a = 2 * PI * t
                 p.x = cx + r * cos(a)
                 p.y = cy + r * sin(a)
                 p.dx = -2 * PI * r * sin(a)
                 p.dy = 2 * PI * r * cos(a)
             }
-            FLine().appendTraced(trace(circle, all, index + 1, tolerance, maxPieces, 6, within), true).close()
+            tracedLoop(circle, MarblingSequence(all.subList(index + 1, all.size)), tolerance, maxPieces, 6, within)
         } else (step as InkShape).line.marbled(all.subList(index + 1, all.size), tolerance, maxPieces)
         line.color = (step as Ink).color
         return line
@@ -217,20 +221,28 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
     }
 
     /**
-     * Every outline as a pen stroke in its ink's colour, cut off at the edge of the sheet. On a sheet made only
-     * of drops no two cross; a shape laid on with [ink] covers what is under it, and those covered edges are drawn too.
+     * Every outline as a pen stroke in its ink's colour, cut off at the edge of the sheet. No two cross: drops push
+     * each other aside, and what a shape laid on with [ink] covers is left out.
      *
      * @param thickness the pen's width.
      * @param tolerance how far an outline may stray from the true curve.
      */
-    fun outlines(thickness: Double = 0.7, tolerance: Double = 0.08): List<FLine> =
-        layers(tolerance, 6000).flatMap { line ->
-            line.pieces().flatMap { clipToSheet(it) }.onEach { it.properties.putAll(line.properties) }
+    fun outlines(thickness: Double = 0.7, tolerance: Double = 0.08): List<FLine> {
+        val all = steps.toList()
+        val inks = all.indices.filter { all[it] is Ink }
+        val drawn = IntStream.range(0, inks.size).parallel().mapToObj { layer(inks[it], all, tolerance, 6000, sheet) }.toList()
+        // a shape hides what went down before it; a drop hides nothing, having pushed it aside
+        val covers = inks.indices.filter { all[inks[it]] is InkShape }.map { it to Inside(drawn[it]) }
+        return drawn.indices.flatMap { i ->
+            var strokes = drawn[i].pieces()
+            for ((k, cover) in covers) if (k > i) strokes = strokes.flatMap { cover.uncovered(it) }
+            strokes.flatMap { clipToSheet(it) }.onEach { it.properties.putAll(drawn[i].properties) }
         }.onEach {
             it.filled = false
             it.stroked = true
             it.thickness = thickness
         }
+    }
 
     /**
      * A filled line cut to the sheet. What lies outside is flattened onto the nearest edge, which leaves the
@@ -306,6 +318,7 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
     private fun clipToSheet(line: FLine): List<FLine> {
         val b = line.fast2DBounds()
         if (b.x >= 0.0 && b.y >= 0.0 && b.x + b.w <= width && b.y + b.h <= height) return listOf(line)
+        if (b.x > width || b.y > height || b.x + b.w < 0.0 || b.y + b.h < 0.0) return emptyList()
         val out = ArrayList<FLine>()
         var pen: FLine? = null
         var at = vec(0.0, 0.0)
@@ -350,46 +363,29 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
         val pixelHeight = (pixelWidth * height / width).toInt().coerceAtLeast(1)
         val all = steps.toTypedArray()
         val shapes = all.map { (it as? InkShape)?.let { s -> Inside(s.line) } }
-        val out = FloatArray(pixelWidth * pixelHeight * 3)
         val scale = width / pixelWidth
-        IntStream.range(0, pixelHeight).parallel().forEach { j ->
-            val p = InkPoint()
-            for (i in 0 until pixelWidth) {
-                var r = 0f
-                var g = 0f
-                var b = 0f
-                for (s in 0 until samples * samples) {
-                    p.x = (i + (s % samples + 0.5) / samples) * scale
-                    p.y = (j + (s / samples + 0.5) / samples) * scale
-                    var ink: Vec4? = null
-                    for (k in all.indices.reversed()) {
-                        val step = all[k]
-                        if (shapes[k]?.contains(p.x, p.y) == true || !step.pull(p)) {
-                            ink = (step as? Ink)?.color ?: paper
-                            break
-                        }
-                    }
-                    if (ink == null && photo != null) {
-                        val x = p.x / width * photo.width - 0.5
-                        val y = p.y / height * photo.height - 0.5
-                        r += photo.sampleBilinear(x, y, 0)
-                        g += photo.sampleBilinear(x, y, 1)
-                        b += photo.sampleBilinear(x, y, 2)
-                    } else {
-                        val c = ink ?: paper
-                        r += c.x
-                        g += c.y
-                        b += c.z
-                    }
+        return averagedPixels(pixelWidth, pixelHeight, 3, samples) { px, py, p, sum ->
+            p.x = px * scale
+            p.y = py * scale
+            var ink: Vec4? = null
+            for (k in all.indices.reversed()) {
+                val step = all[k]
+                if (shapes[k]?.contains(p.x, p.y) == true || !step.pull(p)) {
+                    ink = (step as? Ink)?.color ?: paper
+                    break
                 }
-                val n = (samples * samples).toFloat()
-                val o = (j * pixelWidth + i) * 3
-                out[o] = r / n
-                out[o + 1] = g / n
-                out[o + 2] = b / n
+            }
+            if (ink == null && photo != null) {
+                val x = p.x / width * photo.width - 0.5
+                val y = p.y / height * photo.height - 0.5
+                for (c in 0..2) sum[c] += photo.sampleBilinear(x, y, c)
+            } else {
+                val c = ink ?: paper
+                sum[0] += c.x
+                sum[1] += c.y
+                sum[2] += c.z
             }
         }
-        return Img(pixelWidth, pixelHeight, 3, out)
     }
 }
 
@@ -420,10 +416,96 @@ private class Inside(line: FLine) {
         edge(px, py, sx, sy)
     }
 
+    /** The edges that reach into each of a stack of horizontal strips, so a question only looks at those beside it. */
+    private val strips = Array((edges.size / 8).coerceIn(1, 2000)) { ArrayList<DoubleArray>() }.also { strips ->
+        for (e in edges) for (k in strip(minOf(e[1], e[3]), strips.size)..strip(maxOf(e[1], e[3]), strips.size)) strips[k] += e
+    }
+
+    private fun strip(y: Double, count: Int) = ((y - bounds.y) / bounds.h * count).toInt().coerceIn(0, count - 1)
+
     fun contains(x: Double, y: Double): Boolean {
         if (x < bounds.x || y < bounds.y || x > bounds.x + bounds.w || y > bounds.y + bounds.h) return false
         var inside = false
-        for (e in edges) if ((e[1] > y) != (e[3] > y) && x < e[0] + (y - e[1]) / (e[3] - e[1]) * (e[2] - e[0])) inside = !inside
+        for (e in strips[strip(y, strips.size)]) if ((e[1] > y) != (e[3] > y) && x < e[0] + (y - e[1]) / (e[3] - e[1]) * (e[2] - e[0])) inside = !inside
         return inside
+    }
+
+    /** Where the straight piece from ([ax], [ay]) to ([bx], [by]) crosses the outline, as fractions of it. */
+    private fun crossings(ax: Double, ay: Double, bx: Double, by: Double, found: (Double) -> Unit) {
+        if (maxOf(ax, bx) < bounds.x || maxOf(ay, by) < bounds.y || minOf(ax, bx) > bounds.x + bounds.w || minOf(ay, by) > bounds.y + bounds.h) return
+        for (k in strip(minOf(ay, by), strips.size)..strip(maxOf(ay, by), strips.size)) for (e in strips[k]) {
+            val ex = e[2] - e[0]
+            val ey = e[3] - e[1]
+            val across = (bx - ax) * ey - (by - ay) * ex
+            if (across == 0.0) continue
+            val t = ((e[0] - ax) * ey - (e[1] - ay) * ex) / across
+            val u = ((e[0] - ax) * (by - ay) - (e[1] - ay) * (bx - ax)) / across
+            if (t in 0.0..1.0 && u in 0.0..1.0) found(t)
+        }
+    }
+
+    /** The stretches of [line] outside this shape, their cubics cut where the outline crosses them. */
+    fun uncovered(line: FLine): List<FLine> {
+        val b = line.fast2DBounds()
+        if (b.x > bounds.x + bounds.w || b.y > bounds.y + bounds.h || b.x + b.w < bounds.x || b.y + b.h < bounds.y) return listOf(line)
+        val out = ArrayList<FLine>()
+        var pen: FLine? = null
+        var whole = true
+        for (i in line.nodes.indices) {
+            val node = line.nodes[i]
+            if (node is FLine.MoveTo) continue
+            val a = line.endPointOf(i - 1)
+            val d = line.endPointOf(i)
+            if (node is FLine.Close && a.x == d.x && a.y == d.y) continue
+            val cubic = node as? FLine.CubicTo
+            fun part(t: Double) = vec(a.x + (d.x - a.x) * t, a.y + (d.y - a.y) * t, 0.0)
+            val p = if (cubic != null) arrayOf(a, cubic.c1, cubic.c2, d) else arrayOf(a, part(1 / 3.0), part(2 / 3.0), d)
+            fun at(t: Double, axis: (Vec3) -> Float): Double {
+                val s = 1 - t
+                return s * s * s * axis(p[0]) + 3 * s * s * t * axis(p[1]) + 3 * s * t * t * axis(p[2]) + t * t * t * axis(p[3])
+            }
+            val cuts = arrayListOf(0.0, 1.0)
+            val steps = if (cubic != null) 16 else 1
+            for (k in 0 until steps) {
+                val t0 = k / steps.toDouble()
+                val t1 = (k + 1) / steps.toDouble()
+                crossings(at(t0) { it.x }, at(t0) { it.y }, at(t1) { it.x }, at(t1) { it.y }) { cuts += t0 + (t1 - t0) * it }
+            }
+            cuts.sort()
+            for (k in 1 until cuts.size) {
+                val t0 = cuts[k - 1]
+                val t1 = cuts[k]
+                if (t1 - t0 < 1e-9) continue
+                val mid = (t0 + t1) / 2
+                if (contains(at(mid) { it.x }, at(mid) { it.y })) {
+                    pen = null
+                    whole = false
+                    continue
+                }
+                if (pen == null) pen = FLine().moveTo(at(t0) { it.x }, at(t0) { it.y }).also { out += it }
+                // the piece from t0 to t1 of a cubic, by blossoming
+                fun blossom(u: Double, v: Double, w: Double, axis: (Vec3) -> Float): Double {
+                    fun mix(a: Double, b: Double, t: Double) = a + (b - a) * t
+                    val q = DoubleArray(4) { axis(p[it]).toDouble() }
+                    val x = mix(q[0], q[1], u)
+                    val y = mix(q[1], q[2], u)
+                    val z = mix(q[2], q[3], u)
+                    return mix(mix(x, y, v), mix(y, z, v), w)
+                }
+                if (cubic == null) pen.lineTo(at(t1) { it.x }, at(t1) { it.y }) else pen.cubicTo(
+                    blossom(t0, t0, t1) { it.x }, blossom(t0, t0, t1) { it.y }, 0.0,
+                    blossom(t0, t1, t1) { it.x }, blossom(t0, t1, t1) { it.y }, 0.0, at(t1) { it.x }, at(t1) { it.y }, 0.0,
+                )
+            }
+        }
+        if (whole) return listOf(line)
+        // a closed line cut somewhere else runs on through its own start
+        val first = out.firstOrNull()
+        val start = line.endPointOf(0)
+        if (out.size > 1 && pen != null && line.nodes.last() is FLine.Close && first!!.endPointOf(0).let { it.x == start.x && it.y == start.y }) {
+            pen.nodes += first.nodes.drop(1)
+            out.removeAt(0)
+        }
+        return out
     }
 }

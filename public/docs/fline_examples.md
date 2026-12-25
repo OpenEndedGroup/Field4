@@ -2222,6 +2222,163 @@ lines(
 )
 ```
 
+### Bending a line: `through(...)`
+
+`transform { }` moves the points a line is made of. If your function turns straight lines into curves, that is
+not enough: a long straight segment has only two points, so it stays straight. `through` moves the whole curve and puts in new
+points where it bends. Here the same function is given to both:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/plane_maps/bend.png" alt="Two panels. On the left a straight white line crosses a lopsided white oval with corners in it. On the right the same line and circle in orange, both rippling smoothly all the way along" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" embed=true name="plane-maps-bend"}
+// one long straight line and one circle, bent by the same function
+val source = [
+    fline {
+        moveTo(20, 40)
+        lineTo(300, 180)
+    },
+    fline { circle(160, 110, 80) },
+]
+
+fun draw(size: Double) {
+    val bend = { p: Vec2 -> vec(p.x + size * sin(p.y / 9.0), p.y + size * sin(p.x / 14.0)) }
+    val stored = source.map { it.transform { p -> bend(vec(p.x, p.y)).v3 } }
+    val carried = source.through(map = bend)
+    for (line in carried) line.color = vec(1.0, 0.7, 0.35, 1.0)
+    showPlaneGrid(
+        "transform { }\n${stored.sumOf { it.nodes.size }} nodes" to stored,
+        "through { }\n${carried.sumOf { it.nodes.size }} nodes" to carried,
+        columns = 2,
+        cellWidth = 380,
+        cellHeight = 270,
+        window = Rect(0.0, 0.0, 320.0, 220.0),
+    )
+}
+
+controlGroup("bend") { slider("size", min = 0.0, max = 20.0, initialValue = 10.0) { draw(it) } }
+draw(10.0)
+```
+
+`through` takes a function from point to point, or a `PlaneMap`, which is a function you can keep and
+combine. `planeMap { p -> … }` makes one from a point, and `complexMap { z -> … }` from a complex number `x + iy`. The second is
+the short way to write a surprising number of maps. This is one grid and seven one-line formulas:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/plane_maps/formulas.png" alt="Eight panels of blue and orange grid lines: a plain square grid, then the same grid as crossing parabolas, as a four-petalled flower of circles, as a three-lobed one, as a polar fan, as a scalloped comb, as ellipses crossed by hyperbolas, and as a folded sheet around two eyes" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" embed=true scale="1.2" name="plane-maps-formulas"}
+// a grid of squares around 0, and what each formula does to it
+val grid =
+    (-10..10).flatMap { k ->
+        val at = k / 5.0 + 0.0001 // just off the axes, where some of these jump
+        val shade = if (k % 5 == 0) vec(1.0, 0.7, 0.35, 1.0) else vec(0.55, 0.8, 1.0, 0.7)
+        [
+            fline {
+                moveTo(at, -2)
+                lineTo(at, 2)
+                color = shade
+            },
+            fline {
+                moveTo(-2, at)
+                lineTo(2, at)
+                color = shade
+            },
+        ]
+    }
+val view = Rect(-3.0, -3.0, 6.0, 6.0)
+fun after(f: (Complexd) -> Complexd) = grid.through(complexMap(map = f), within = view)
+
+showPlaneGrid(
+    "z" to grid,
+    "z * z" to after { z -> z * z },
+    "1 / z" to after { z -> 1 / z },
+    "(z - 1) / (z + 1)" to after { z -> (z - 1) / (z + 1) },
+    "z.exp()" to after { z -> z.exp() },
+    "z.ln()" to after { z -> z.ln() },
+    "z.sin()" to after { z -> z.sin() },
+    "z + 1 / z" to after { z -> z + 1 / z },
+    columns = 4,
+    cellWidth = 210,
+    cellHeight = 210,
+    padding = 0.0,
+    window = view,
+    yUp = true,
+)
+```
+
+`1 / z` sends points near 0 off to infinity, and `z.ln()` jumps along the negative half of the axis. `through` breaks the
+line at places like these instead of drawing across them.
+
+An exponential turns "along" into "outwards" and "up" into "round", so a flat repeating pattern becomes one that shrinks into the middle
+for ever. Multiply by a tilted number first and it spirals. Sliding the wallpaper along makes it pour outwards:
+
+```diffstatic_runner {data-lang=kotlin video="assets/plane_maps/spiral.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" timeout="300" embed=true name="plane-maps-spiral" alt="Round drops in yellow, orange, cream, blue and green on dark blue, in spiral arms that start as specks in the middle and grow steadily as they stream outwards past the edges"}
+// one drop in a unit square, repeated over a flat wallpaper
+val inks = [hexColor("#f2b134"), hexColor("#e4572e"), hexColor("#f6efdf"), hexColor("#2e86ab"), hexColor("#76b39d")]
+val wallpaper =
+    (-22..5).flatMap { i ->
+        (0 until 14).map { j ->
+            fline {
+                moveTo(i + 0.06, j + 0.5)
+                cubicTo(i + 0.2, j - 0.15, i + 0.98, j + 0.0, i + 0.98, j + 0.45)
+                cubicTo(i + 0.98, j + 0.95, i + 0.4, j + 1.1, i + 0.06, j + 0.5)
+                close()
+                filled = true
+                stroked = false
+                color = inks[(i + 2 * j).mod(5)]
+            }
+        }
+    }
+
+var arms = 5
+controlGroup("spiral") { slider("arms", min = -7.0, max = 7.0, step = 1.0, initialValue = 5.0) { arms = it.toInt() } }
+
+val view = Rect(-1.0, -0.75, 2.0, 1.5)
+val paper = fline {
+    rect(view)
+    filled = true
+    stroked = false
+    color = hexColor("#14213d")
+}
+
+loop {
+    // 14 drops up and `arms` along make one whole turn, so the wallpaper meets itself all the way in
+    val turn = Complexd(0.0, 2 * PI) / Complexd(arms, 14.0)
+    // five drops along, the colours repeat: slide that far and start again
+    val slide = (AnimationClock.nowSeconds() * 0.8) % 5.0
+    val roll = complexMap { z -> ((z + slide) * turn).exp() }
+    showPlane(
+        [paper] + wallpaper.through(roll, within = view),
+        window = view,
+        width = 720,
+        height = 540,
+        padding = 0.0,
+        interactive = false,
+    )
+}
+```
+
+`first then second` joins two maps into one, whatever kinds they are. Several parts of Field are plane maps already:
+
+- the drops, combs and swirls of [marbling](marbling.md#a-sheet-on-a-table);
+- `Affine2D` and `Homography` from [the imaging page](imaging_examples.md#geometry-affine-and-projective-warps),
+  which put a flat drawing into perspective;
+- the [fan of central paths](lp_curves.md#the-fan-as-a-map) in a polygon.
+
+A map given its `inverse` as well can carry [pictures](imaging_examples.md#pictures-through-any-map).
+
+<div class="field-reference" data-code-lang="kotlin" markdown>
+
+| Operation | Behavior |
+| --- | --- |
+| `fun FLine.through(map: PlaneMap, tolerance: Double? = null, within: Rect? = null, maxPieces: Int = 6000): FLine` | Carries the line through `map` as cubics that stay within `tolerance` of the true curve, by default a 4000th of the result's size. `within` names the part you will look at, and the rest is worked out less finely. |
+| `fun FLine.through(tolerance: Double? = null, within: Rect? = null, map: (Vec2) -> Vec2): FLine` | The same for a plain function. |
+| `fun List<FLine>.through(...)` | Carries a whole drawing, with one tolerance for all of it. |
+| `fun planeMap(inverse: ((Vec2) -> Vec2)? = null, map: (Vec2) -> Vec2): PlaneMap` | Makes a map from a function of a point. |
+| `fun complexMap(inverse: ((Complexd) -> Complexd)? = null, map: (Complexd) -> Complexd): PlaneMap` | Makes a map from a function of `x + iy`. |
+| `infix fun PlaneMap.then(next: PlaneMap): PlaneMap` | This map, then `next`. |
+| `fun PlaneMap.reversed(): PlaneMap` | The map that undoes this one. |
+
+</div>
+
+Z, colours and other attributes come through unchanged; a node's own attributes go to every point made from it. The
+[plane_maps starting point](agent_transcripts.md#plane_maps) has these boxes to change.
+
 ### 3D transforms and projections
 
 <div class="field-reference" data-code-lang="kotlin" markdown>

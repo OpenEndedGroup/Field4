@@ -2,6 +2,7 @@ package afield.geometry.marbling
 
 import afield.app.protocol.Rect
 import afield.geometry.path.FLine
+import afield.geometry.path.MapPoint
 import afield.geometry.path.polylineFrom
 import afield.graphics.render.circle
 import afield.graphics.render.color
@@ -81,8 +82,8 @@ class MarblingTest {
         for ((name, map) in maps) repeat(2000) {
             val x = random.nextDouble() * 200
             val y = random.nextDouble() * 200
-            val a = InkPoint(x, y, 1.0, 0.0).also { map.push(it) }
-            val b = InkPoint(x, y, 0.0, 1.0).also { map.push(it) }
+            val a = MapPoint(x, y, 1.0, 0.0).also { map.push(it) }
+            val b = MapPoint(x, y, 0.0, 1.0).also { map.push(it) }
             assertEquals(1.0, a.dx * b.dy - a.dy * b.dx, 1e-6, "$name at ($x, $y)")
         }
     }
@@ -95,9 +96,9 @@ class MarblingTest {
             val x = random.nextDouble() * 200
             val y = random.nextDouble() * 200
             val a = random.nextDouble() * 2 * PI
-            val t = InkPoint(x, y, cos(a), sin(a)).also { map.push(it) }
-            val p = InkPoint(x + h * cos(a), y + h * sin(a)).also { map.push(it) }
-            val q = InkPoint(x - h * cos(a), y - h * sin(a)).also { map.push(it) }
+            val t = MapPoint(x, y, cos(a), sin(a)).also { map.push(it) }
+            val p = MapPoint(x + h * cos(a), y + h * sin(a)).also { map.push(it) }
+            val q = MapPoint(x - h * cos(a), y - h * sin(a)).also { map.push(it) }
             assertEquals((p.x - q.x) / (2 * h), t.dx, 1e-3 * (1 + abs(t.dx)), "$name dx")
             assertEquals((p.y - q.y) / (2 * h), t.dy, 1e-3 * (1 + abs(t.dy)), "$name dy")
         }
@@ -120,7 +121,7 @@ class MarblingTest {
         val own = DoubleArray(drops.size)
         val step = 0.5
         for (i in 0 until 1200) for (j in 0 until 1200) {
-            val p = InkPoint(-100 + (i + 0.5) * step, -100 + (j + 0.5) * step)
+            val p = MapPoint(-100 + (i + 0.5) * step, -100 + (j + 0.5) * step)
             val hit = bath.steps.indices.reversed().firstOrNull { !bath.steps[it].pull(p) } ?: continue
             own[bath.steps.take(hit).count { it is Drop }] += step * step
         }
@@ -215,6 +216,31 @@ class MarblingTest {
         for (l in pens + bath.lines()) l.fast2DBounds().let {
             assertTrue(it.x > -0.01 && it.y > -0.01 && it.x + it.w < 200.01 && it.y + it.h < 120.01, "$it")
         }
+    }
+
+    @Test
+    fun aShapeHidesTheOutlinesItCovers() {
+        val bath = marbling(200, 200) {
+            sprinkle(60, radius = 14, colors = listOf(red), seed = 4)
+            ink(FLine().circle(100, 100, 45), blue)
+            drop(100, 100, 12, red) // lands on the shape, so it shows
+            comb(vec(0, 20), spacing = 30)
+        }
+        val shape = bath.lines(tolerance = 0.02).last { it.color == blue }.let { flat(it, 24) }
+        // points a little inside the shape's edge and clear of the drop that fell on it
+        val last = bath.lines(tolerance = 0.02).last().let { flat(it, 24) }
+        fun hidden(line: FLine) = flat(line, 6).count { p ->
+            inside(p, shape) && !inside(p, last) && (shape + last).minOf { it.distance(p) } > 0.6
+        }
+        val pens = bath.outlines()
+        assertEquals(0, pens.sumOf { hidden(it) }, "a covered edge is drawn")
+        // the same count does find them in the layers as they were painted
+        assertTrue(bath.lines().drop(1).sumOf { hidden(it) } > 100)
+        assertTrue(pens.count { it.color == blue } == 1 && pens.last().color == red, "the shape and the drop on it are whole")
+        // what is outside the shape is all still there
+        fun length(lines: List<FLine>) = lines.sumOf { l -> flat(l, 24).zipWithNext { a, b -> if (inside(a, shape)) 0.0 else a.distance(b).toDouble() }.sum() }
+        val without = marbling(200, 200) { steps += bath.steps.filter { it !is InkShape } }
+        assertEquals(length(without.outlines()), length(pens.filter { it.color == red }), 12.0)
     }
 
     @Test
