@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-25T14:06:30.154Z",
+  "documentName": "closures_still_life",
+  "outputs": [
+    {
+      "uid": "closures_room",
+      "channel": "Vulkan window · still image",
+      "open": true,
+      "path": "outputs/0.html",
+      "width": 2400,
+      "height": 1500,
+      "kinds": [
+        "native-image"
+      ],
+      "warnings": []
+    }
+  ]
+}
