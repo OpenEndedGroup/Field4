@@ -83,7 +83,10 @@ class ClosureRecordTest {
             val mid = (from + to) / 2
             return "if (at < $mid) { ${look(from, mid)} } else { ${look(mid, to)} }"
         }
-        val text = scene.glsl()
+        // The interpreter has no arrays, so the two functions that take a list of found drawings, which come
+        // last, are left out here. They choose which closures to call; shaderc compiles them below.
+        val whole = scene.glsl()
+        val text = whole.substringBefore("int ${scene.name}_along(").also { check(it.length < whole.length) } + "#endif\n"
         val buffer = text.lines().single { it.startsWith("layout(std430") }
         val read = text.lines().single { it.startsWith("float ${scene.name}_k(") }
         return text.replace(buffer, "").replace(read, "float ${scene.name}_k(int at) { ${look(0, packed.size)} }")
