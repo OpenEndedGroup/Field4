@@ -30,7 +30,8 @@ display("main", "<svg>" + points.joinToString("") { "<line …/>" } + "</svg>")
 `Point` class.
 
 **In a loop, fix the frame.** `lines` fits the first drawing of a run and keeps that view, so later
-movement can leave it. Pass `framing = LinesFraming.fixed(x, y, w, h)`.
+movement can leave it. Pass `w`, `h` and `framing = LinesFraming.fixed(0.0, 0.0, w, h)` together; without
+`w` and `h` the drawing still shifts.
 
 **Exceptions.** SVG and HTML are right when the DOM is the point: CSS animation, an embed, an existing
 SVG file. Plots of values use [show-signals].

@@ -18,7 +18,7 @@ controlGroup {
 loop {
     val a = AnimationClock.nowSeconds()
     val hand = fline { moveTo(100, 100); lineTo(100 + reach * cos(a), 100 + reach * sin(a)) }
-    lines(hand, framing = LinesFraming.fixed(0.0, 0.0, 200.0, 200.0))
+    lines(hand, w = 200.0, h = 200.0, framing = LinesFraming.fixed(0.0, 0.0, 200.0, 200.0))
 }
 ```
 
