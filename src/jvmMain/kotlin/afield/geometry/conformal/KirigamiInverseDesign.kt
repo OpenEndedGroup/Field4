@@ -2,6 +2,7 @@
 
 package afield.geometry.conformal
 
+import afield.data.collections.DisjointSets
 import afield.math.autodiff.*
 import afield.math.optimization.LeastSquaresOptions
 import afield.math.optimization.leastSquaresAD
@@ -80,22 +81,18 @@ class KirigamiInverseDesign(val n: Int = 8, val minOpening: Double = 0.15, val m
     private val rightEdges: List<Pair<Int, Int>>
 
     init {
-        val parent = IntArray(4 * n * n) { it }
-        fun root(a: Int): Int = if (parent[a] == a) a else root(parent[a]).also { parent[a] = it }
-        fun join(a: Int, b: Int) {
-            parent[root(a)] = root(b)
-        }
+        val sets = DisjointSets(4 * n * n)
         // Choi's square unit cell: at node (a, b) the meeting corners pair left-right when a + b is even.
         for (a in 1 until n) for (b in 0..n) for (j in listOf(b - 1, b)) {
             if (j < 0 || j >= n || (a + b) % 2 != 0) continue
-            join(4 * tile(a - 1, j) + cornerNodes(a - 1, j).indexOf(a to b), 4 * tile(a, j) + cornerNodes(a, j).indexOf(a to b))
+            sets.union(4 * tile(a - 1, j) + cornerNodes(a - 1, j).indexOf(a to b), 4 * tile(a, j) + cornerNodes(a, j).indexOf(a to b))
         }
         for (a in 0..n) for (b in 1 until n) for (i in listOf(a - 1, a)) {
             if (i < 0 || i >= n || (a + b) % 2 != 1) continue
-            join(4 * tile(i, b - 1) + cornerNodes(i, b - 1).indexOf(a to b), 4 * tile(i, b) + cornerNodes(i, b).indexOf(a to b))
+            sets.union(4 * tile(i, b - 1) + cornerNodes(i, b - 1).indexOf(a to b), 4 * tile(i, b) + cornerNodes(i, b).indexOf(a to b))
         }
-        val ids = (0 until 4 * n * n).map { root(it) }.distinct().withIndex().associate { (k, r) -> r to k }
-        point = IntArray(4 * n * n) { ids.getValue(root(it)) }
+        val ids = (0 until 4 * n * n).map { sets.find(it) }.distinct().withIndex().associate { (k, r) -> r to k }
+        point = IntArray(4 * n * n) { ids.getValue(sets.find(it)) }
         pointCount = ids.size
         tiles = (0 until n * n).map { k -> IntArray(4) { point[4 * k + it] } }
 

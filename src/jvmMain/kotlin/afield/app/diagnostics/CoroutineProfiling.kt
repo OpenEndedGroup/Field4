@@ -10,6 +10,7 @@ package afield.app.diagnostics
  */
 
 import afield.app.server.flag
+import afield.data.formats.sha256Hex
 import afield.data.table.div
 import afield.data.table.minus
 import afield.data.table.plus
@@ -48,7 +49,6 @@ import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.Job
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
-import java.security.MessageDigest
 import java.util.IdentityHashMap
 import java.util.UUID
 import kotlin.coroutines.AbstractCoroutineContextElement
@@ -66,7 +66,7 @@ class ProfileOrigin(val box: Box, val strand: String = "code") : AbstractCorouti
 
         /** The SHA-256 prefix a lane's revision is. */
         fun fingerprint(source: String): String =
-            MessageDigest.getInstance("SHA-256").digest(source.toByteArray()).take(6).joinToString("") { "%02x".format(it) }
+            sha256Hex(source).take(12)
     }
     val document: String = box.profilingDocument()
     private val launch = launched[box.id + "\u0000" + strand]

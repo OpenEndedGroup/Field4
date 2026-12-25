@@ -2,6 +2,7 @@
 
 package afield.simulation.agents
 
+import afield.data.collections.DisjointSets
 import afield.media.image.Img
 import afield.study.search.Evaluation
 import afield.study.search.GenomeOps
@@ -649,14 +650,7 @@ class FlowLeniaWorld(
      * matter, joined across the seams of the torus. Bodies under [minMass] are left out.
      */
     fun bodies(threshold: Double = 0.05, minMass: Double = 0.5): List<FlowLeniaBody> {
-        val parent = IntArray(n) { it }
-        fun find(a: Int): Int {
-            var r = a
-            while (parent[r] != r) r = parent[r]
-            var c = a
-            while (parent[c] != r) { val nx = parent[c]; parent[c] = r; c = nx }
-            return r
-        }
+        val sets = DisjointSets(n)
         for (y in 0 until height) for (x in 0 until width) {
             val c = y * width + x
             if (matter[c] <= threshold) continue
@@ -664,8 +658,7 @@ class FlowLeniaWorld(
             for (q in 0 until 4) {
                 val o = Math.floorMod(y + HALF_DY[q], height) * width + Math.floorMod(x + HALF_DX[q], width)
                 if (matter[o] > threshold) {
-                    val a = find(c); val b = find(o)
-                    if (a != b) parent[a] = b
+                    sets.union(c, o)
                 }
             }
         }
@@ -680,7 +673,7 @@ class FlowLeniaWorld(
         for (c in 0 until n) {
             val m = matter[c]
             if (m <= threshold) continue
-            val a = accs.getOrPut(find(c)) { Acc() }
+            val a = accs.getOrPut(sets.find(c)) { Acc() }
             val x = c % width + 0.5; val y = c / width + 0.5
             a.mass += m; a.cells++
             a.sx += m * kotlin.math.sin(x * tx); a.cx += m * kotlin.math.cos(x * tx)

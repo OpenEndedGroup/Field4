@@ -3,6 +3,7 @@ package afield.tools.automation
 import afield.app.diagnostics.named
 import afield.app.protocol.Completion
 import afield.app.protocol.handlers
+import afield.data.formats.sha256Hex
 import afield.data.table.div
 import afield.data.table.minus
 import afield.data.table.plus
@@ -683,9 +684,8 @@ object OperationTranscript {
         if (macro.operations.isEmpty()) {
             return MacroRunResult(false, "Macro '$cleanName' has no operations.", cleanName, "do", normalizedTargets, 0, 0)
         }
-        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(content.toByteArray())
         val key = MacroRunKey(
-            file = "inline:" + digest.joinToString("") { "%02x".format(it) },
+            file = "inline:" + sha256Hex(content),
             targets = normalizedTargets,
             direction = "do",
             strict = false,

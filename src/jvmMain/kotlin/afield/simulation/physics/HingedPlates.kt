@@ -2,6 +2,7 @@
 
 package afield.simulation.physics
 
+import afield.math.linalg.cross3
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -138,7 +139,7 @@ class HingedPlates(centres: List<DoubleArray>) {
     ): Hinge {
         val e2 = normalised(along)
         val e3 = normalised(normal)
-        var e1 = cross(e2, e3)
+        var e1 = cross3(e2, e3)
         val ab = DoubleArray(3) { position[3 * b + it] - position[3 * a + it] }
         if (dot(e1, ab) < 0) e1 = DoubleArray(3) { -e1[it] }
         val ra = rotation.copyOfRange(9 * a, 9 * a + 9)
@@ -320,8 +321,6 @@ class HingedPlates(centres: List<DoubleArray>) {
     companion object {
         private fun dot(a: DoubleArray, b: DoubleArray) = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
-        private fun cross(a: DoubleArray, b: DoubleArray) =
-            doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
         private fun normalised(a: DoubleArray): DoubleArray {
             val l = sqrt(dot(a, a))

@@ -2,6 +2,7 @@
 
 package afield.geometry.mesh
 
+import afield.data.collections.DisjointSets
 import afield.data.collections.get
 import afield.data.collections.invoke
 import afield.data.collections.times
@@ -266,17 +267,15 @@ class MeshTopology(val mesh: TriMesh) {
 
     /** Connected components as vertex-index lists, joined through shared triangles. */
     val components: List<List<Int>> by lazy {
-        val parent = IntArray(mesh.vertexCount) { it }
-        fun find(a: Int): Int { var r = a; while (parent[r] != r) { parent[r] = parent[parent[r]]; r = parent[r] }; return r }
-        fun union(a: Int, b: Int) { val ra = find(a); val rb = find(b); if (ra != rb) parent[ra] = rb }
+        val sets = DisjointSets(mesh.vertexCount)
         for (t in 0 until mesh.triangleCount) {
-            union(mesh.ia(t), mesh.ib(t)); union(mesh.ib(t), mesh.ic(t))
+            sets.union(mesh.ia(t), mesh.ib(t)); sets.union(mesh.ib(t), mesh.ic(t))
         }
         val groups = LinkedHashMap<Int, MutableList<Int>>()
         // Only vertices a triangle actually uses; a stray unreferenced vertex is not a component.
         for (v in 0 until mesh.vertexCount) {
             if (vertexTriangles[v].isEmpty()) continue
-            groups.getOrPut(find(v)) { mutableListOf() }.add(v)
+            groups.getOrPut(sets.find(v)) { mutableListOf() }.add(v)
         }
         groups.values.toList()
     }

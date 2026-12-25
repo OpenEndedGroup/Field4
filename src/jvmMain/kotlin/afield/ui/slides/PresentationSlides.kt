@@ -1,5 +1,6 @@
 package afield.ui.slides
 
+import afield.data.formats.sha256Hex
 import afield.runtime.completion.CompletesPath
 import afield.app.protocol.AudienceContent
 import afield.app.server.ReadOnlyDocuments
@@ -10,7 +11,6 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import afield.ui.escapeHtml
 
 /**
@@ -85,12 +85,11 @@ class PresentationSlideFiles(private val documentDirectory: File) {
     companion object {
         private val writeLock = Any()
         private val decoder = Json
-        private fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         internal fun readFile(file: File): Snapshot {
             require(file.isFile && file.length() <= 2_000_000) { "Slide file is missing or exceeds 2 MB: ${file.name}" }
             val bytes = file.readBytes()
             require(bytes.size <= 2_000_000) { "Slide file exceeds 2 MB" }
-            return Snapshot(hash(bytes), decoder.decodeFromString<PresentationSlides>(bytes.toString(Charsets.UTF_8)).validated())
+            return Snapshot(sha256Hex(bytes), decoder.decodeFromString<PresentationSlides>(bytes.toString(Charsets.UTF_8)).validated())
         }
     }
 

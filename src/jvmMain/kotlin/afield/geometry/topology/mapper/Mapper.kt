@@ -1,5 +1,6 @@
 package afield.geometry.topology.mapper
 
+import afield.data.collections.DisjointSets
 import afield.geometry.network.Channel
 import afield.geometry.network.GeometryCurve
 import afield.geometry.network.GeometryNetwork
@@ -67,10 +68,9 @@ class MapperGraph internal constructor(
 
     /** The graph's connected components, as lists of node ids. */
     fun components(): List<List<Int>> {
-        val parent = IntArray(nodes.size) { it }
-        fun find(x: Int): Int { var r = x; while (parent[r] != r) r = parent[r]; return r }
-        edges.forEach { parent[find(it.a)] = find(it.b) }
-        return nodes.indices.groupBy { find(it) }.values.toList()
+        val sets = DisjointSets(nodes.size)
+        edges.forEach { sets.union(it.a, it.b) }
+        return nodes.indices.groupBy { sets.find(it) }.values.toList()
     }
 
     /**
@@ -270,8 +270,7 @@ object Mapper {
     /** Connected components of the [eps]-neighbourhood graph on [subset]. */
     private fun singleLinkage(p: DoubleArray, dim: Int, subset: IntArray, eps: Double): List<IntArray> {
         val m = subset.size
-        val parent = IntArray(m) { it }
-        fun find(x: Int): Int { var r = x; while (parent[r] != r) r = parent[r]; var y = x; while (parent[y] != r) { val z = parent[y]; parent[y] = r; y = z }; return r }
+        val sets = DisjointSets(m)
         val e2 = eps * eps
         // sort along the first coordinate so each point only looks ahead within eps
         val order = (0 until m).sortedBy { p[subset[it] * dim] }
@@ -280,10 +279,10 @@ object Mapper {
             var b = a + 1
             while (b < order.size && p[subset[order[b]] * dim] - xi <= eps) {
                 val j = order[b]
-                if (dist2(p, dim, subset[i], subset[j]) <= e2) parent[find(i)] = find(j)
+                if (dist2(p, dim, subset[i], subset[j]) <= e2) sets.union(i, j)
                 b++
             }
         }
-        return (0 until m).groupBy { find(it) }.values.map { g -> IntArray(g.size) { subset[g[it]] } }
+        return (0 until m).groupBy { sets.find(it) }.values.map { g -> IntArray(g.size) { subset[g[it]] } }
     }
 }

@@ -7,6 +7,7 @@ import afield.ai.conversation.*
 import afield.ai.diagnostics.*
 import afield.ai.models.*
 import afield.ai.tools.*
+import afield.data.formats.sha256Hex
 import afield.runtime.languages.*
 import afield.graphics.three.ThreeReviewInbox
 import afield.ui.visualization.GeometryFinding
@@ -15,7 +16,6 @@ import afield.graphics.three.threeViewsOwnedBy
 import com.fasterxml.jackson.annotation.JsonClassDescription
 import com.fasterxml.jackson.annotation.JsonIgnore
 import kotlinx.serialization.json.*
-import java.security.MessageDigest
 import java.util.Base64
 
 /**
@@ -313,7 +313,7 @@ internal class GeometryReviewTools(
             else for (kind in listOf("context", "crop")) {
                 val hash = (evidence[kind] as? JsonObject)?.get("sha256")?.jsonPrimitive?.contentOrNull
                 val bytes = hash?.let { view.reviewInbox.image(it) }
-                if (bytes == null || sha256(bytes) != hash) warnings += "The saved $kind image is missing or differs from its recorded hash."
+                if (bytes == null || sha256Hex(bytes) != hash) warnings += "The saved $kind image is missing or differs from its recorded hash."
                 else images += ToolImage("data:image/png;base64," + Base64.getEncoder().encodeToString(bytes),
                     "Saved $kind image for note ${request.noteId}, view ${request.viewId}, annotated geometry ${note["artifactDigest"]?.jsonPrimitive?.contentOrNull}. Historical evidence; current geometry is ${snapshot["revision"]?.jsonPrimitive?.contentOrNull}.")
             }
@@ -432,8 +432,6 @@ internal class GeometryReviewTools(
     private fun findNote(snapshot: JsonObject, id: String): JsonObject = snapshot.getValue("notes").jsonArray
         .map { it.jsonObject }.firstOrNull { it["id"]?.jsonPrimitive?.contentOrNull == id }
         ?: error("No note '$id' in this view. ReadGeometryReviewsRequest lists available notes.")
-
-    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 }
 
 /** Keep kotlinx JSON out of Jackson's reflection path and preserve JSON null/number semantics. */

@@ -1,6 +1,7 @@
 package afield.graphics.texture.mega
 
 import afield.app.diagnostics.logging.lprintln
+import afield.data.formats.sha256Hex
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -8,7 +9,6 @@ import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
-import java.security.MessageDigest
 import kotlin.io.path.extension
 
 /**
@@ -223,8 +223,7 @@ class MegaTextureCatalog private constructor(
         }
 
         internal fun shortHash(text: String): String {
-            val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
-            return digest.take(10).joinToString("") { "%02x".format(it) }
+            return sha256Hex(text).take(20)
         }
     }
 }

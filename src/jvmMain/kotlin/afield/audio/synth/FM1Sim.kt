@@ -1,6 +1,7 @@
 @file:afield.runtime.completion.CompletionCategory("Synthesis")
 package afield.audio.synth
 
+import afield.data.formats.sha256Hex
 import afield.media.image.util.PngEncoder
 import org.graalvm.polyglot.Context
 import org.graalvm.polyglot.HostAccess
@@ -277,15 +278,12 @@ class FM1Sim private constructor(wasm: ByteArray) : Closeable {
     private val fileBuffer: Long get() = module.fileBuffer
 
     /** SHA-256 of the firmware module running now, lowercase hex. */
-    val firmwareSha256: String get() = sha256(module.wasm)
+    val firmwareSha256: String get() = sha256Hex(module.wasm)
 
     /** Whether the firmware running now is the one shipped with Field. */
     val builtInFirmware: Boolean get() = module.wasm.contentEquals(builtIn)
 
     private val builtIn: ByteArray by lazy { loadWasm() }
-
-    private fun sha256(b: ByteArray): String =
-        java.security.MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 
     private val scratch = ByteArray(BLOCK * 2 * 4)
     private val scratchFloats = java.nio.ByteBuffer.wrap(scratch)
