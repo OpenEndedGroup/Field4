@@ -7,12 +7,14 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.sqrt
 import kotlin.system.measureNanoTime
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class SineLoomDocsTest {
   @Test
@@ -20,7 +22,7 @@ class SineLoomDocsTest {
     val first: FloatArray
     val elapsed = measureNanoTime { first = SineLoomDocs.renderSamples("morph") }
     val second = SineLoomDocs.renderSamples("morph")
-    assertArrayEquals(first, second)
+    assertContentEquals(first, second)
     assertTrue(first.all { it.isFinite() })
     assertEquals(SineLoomDocs.SR * SineLoomDocs.MORPH_SECONDS.toInt(), first.size)
     println(
@@ -31,7 +33,7 @@ class SineLoomDocsTest {
     val artifact = File("public/docs/assets/sineloom/morph.wav")
     assertTrue(artifact.isFile, "generate the committed artifact with SineLoomDocs.main")
     val expected = WavFloatArrayWriter.encodeMono16(first, SineLoomDocs.SR, normalizePeak = 0.72f)
-    assertArrayEquals(expected, artifact.readBytes(), "committed WAV must match its producer")
+    assertContentEquals(expected, artifact.readBytes(), "committed WAV must match its producer")
     val decoded = decodeMono16(artifact.readBytes())
     assertTrue(decoded.all { it.isFinite() })
     assertTrue(decoded.maxOf { abs(it) } > 0.7f)
@@ -77,9 +79,12 @@ private fun peakNear(samples: FloatArray, targetHz: Double): Double {
           SineLoomDocs.SR.toDouble(),
       )
   val magnitudes = spectrum.magnitudeOneSided()
-  val from = ((targetHz - 4.0) * samples.size / SineLoomDocs.SR).toInt().coerceAtLeast(1)
+  val from =
+      ceil((targetHz - 3.0) * samples.size / SineLoomDocs.SR).toInt().coerceAtLeast(1)
   val to =
-      ((targetHz + 4.0) * samples.size / SineLoomDocs.SR).toInt().coerceAtMost(magnitudes.lastIndex)
+      floor((targetHz + 3.0) * samples.size / SineLoomDocs.SR)
+          .toInt()
+          .coerceAtMost(magnitudes.lastIndex)
   val bin = (from..to).maxByOrNull { magnitudes[it] }!!
   assertTrue(magnitudes[bin] > 0.0)
   return spectrum.binFrequency(bin)

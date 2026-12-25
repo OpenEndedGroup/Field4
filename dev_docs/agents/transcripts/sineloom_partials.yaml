@@ -81,7 +81,7 @@ operations:
               val legendX = left + 12 + styles.indexOfFirst {
                   it.third == name
               } * 112
-              lines += label(name, legendX, 24, color)
+              lines += label(name, legendX, 24.0, color)
           }
           lines += label(
               "signed partial", (left + right) / 2, bottom + 38,
@@ -129,7 +129,6 @@ operations:
               morphControl.smoothed(0.04f),
               rollOffControl.smoothed(0.04f)
           )
-          audio(loom * 0.4f, gain = 0.4f)
 
           val left = 68.0
           val right = 695.0
@@ -209,7 +208,7 @@ operations:
                       window = Rect(0.0, 0.0, 720.0, 430.0)
                   )
               }
-          }
+          } + audio(loom * 0.4f, gain = 0.4f)
   - create:
       box: sineloom_measured_spectrum
       name: "3 - SineLoom measured morph spectrum"
@@ -290,8 +289,12 @@ operations:
                   "$hz", x(hz.toDouble()), bottom + 12, anchor = "middle"
               )
           }
-          lines += label("geometric: held window", left + 12, 24, blue)
-          lines += label("arithmetic: held window", left + 220, 24, orange)
+          lines += label(
+              "geometric: held window", left + 12, 24.0, blue
+          )
+          lines += label(
+              "arithmetic: held window", left + 220, 24.0, orange
+          )
           lines += label(
               "frequency (Hz)", (left + right) / 2, bottom + 38,
               anchor = "middle"
@@ -308,7 +311,7 @@ operations:
           )
   - execute: {box: sineloom_law, property: code}
   - await: {}
-  - execute: {box: sineloom_live, property: code}
+  - launch: {box: sineloom_live, property: code}
   - await: {}
   - execute: {box: sineloom_measured_spectrum, property: code}
   - await: {}
