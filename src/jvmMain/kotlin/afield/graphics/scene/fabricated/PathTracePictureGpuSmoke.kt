@@ -10,12 +10,14 @@ import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.converge
 import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.luminance
 import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.rmse
 import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.show
+import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.writePng
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.util.Camera
 import afield.math.linalg.Vector3f
 import afield.media.image.Img
 import afield.media.video.videoFrames
 import kotlinx.coroutines.delay
+import java.io.File
 
 
 /**
@@ -103,7 +105,12 @@ object PathTracePictureGpuSmoke {
         luminance(reference.pixels, it) in 0.002..3.0 && reference.pixels[it * 4 + 3] == 1f
     }
 
-    private suspend fun agreement(renderer: Renderer, backend: PathTracingRenderer.Backend, name: String, scene: PathTraceScene) {
+    /** The two scenes the samplers are compared in, by name. */
+    internal val agreementScenes: Map<String, () -> PathTraceScene> = mapOf(
+        "dance" to { room(frame(6.0)).first }, "mirrored panels" to { mirrored(frame(2.0)) })
+
+    internal suspend fun agreement(renderer: Renderer, backend: PathTracingRenderer.Backend, name: String) {
+        val scene = agreementScenes.getValue(name)()
         val leaves = shot(renderer, backend, scene, Sampler.LEAVES, 16384, 64)
         val triangles = shot(renderer, backend, scene, Sampler.TRIANGLES, 16384, 64)
         val pixels = lit(leaves)
@@ -207,15 +214,38 @@ object PathTracePictureGpuSmoke {
         println("CPU time to prepare a 480x360 picture, over ${times.size} film frames: median ${show(times.sorted()[times.size / 2])} ms, worst after warm-up ${show(times.drop(30).max())} ms")
     }
 
-    /** Every check, on each backend the device has. Call from a suspend body beneath a live renderer. */
-    suspend fun run(renderer: Renderer) {
+    /** The rooms at a size someone can read: four samples by leaf, four by triangle, and the converged image. */
+    private suspend fun captures(renderer: Renderer, backend: PathTracingRenderer.Backend, out: File) {
+        val width = 480; val height = 360
+        suspend fun save(name: String, scene: PathTraceScene, sampler: Sampler, target: Int, perFrame: Int) {
+            val tracer = PathTracingRenderer(renderer, scene, PathTraceEnvironment.constant(0f), width, height, camera(renderer), backend, name = "picture-capture")
+            tracer.use {
+                tracer.maxBounces = 3; tracer.samplesPerFrame = perFrame
+                tracer.use(sampler)
+                tracer.install(); awaitSamples(tracer, target)
+                tracer.paused = true
+                writePng(tracer.readLinear(), width, height, 1f, File(out, "$name.png"))
+            }
+        }
+        for ((name, scene) in agreementScenes.mapKeys { it.key.substringBefore(' ') } + ("spot" to { room(spot(), 100f).first })) {
+            save("${name}_leaves_4spp", scene(), Sampler.LEAVES, 4, 1)
+            save("${name}_triangles_4spp", scene(), Sampler.TRIANGLES, 4, 1)
+            save("${name}_reference", scene(), Sampler.LEAVES, 2048, 64)
+        }
+        println("PASS picture captures at ${width}x$height in ${out.absolutePath}")
+    }
+
+    /**
+     * Every check, on each backend the device has, with pictures of the rooms under [outputDirectory].
+     * Call from a suspend body beneath a live renderer, or through [RayTracingGpuAudit]'s `--stage=pictures`.
+     */
+    suspend fun run(renderer: Renderer, outputDirectory: String) {
         rules()
         val backends = listOf(PathTracingRenderer.Backend.COMPUTE_BVH) +
             if (renderer.device.supportsRayQuery) listOf(PathTracingRenderer.Backend.RAY_QUERY) else emptyList()
         for (backend in backends) {
             println("== picture backend $backend")
-            agreement(renderer, backend, "dance", room(frame(6.0)).first)
-            agreement(renderer, backend, "mirrored panels", mirrored(frame(2.0)))
+            for (name in agreementScenes.keys) agreement(renderer, backend, name)
             live(renderer, backend)
             val ratios = listOf("dance 2 s" to frame(2.0), "dance 6 s" to frame(6.0), "dance 12 s" to frame(12.0), "title card" to title(),
                 "spot" to spot(), "flat" to flat())
@@ -226,6 +256,7 @@ object PathTracePictureGpuSmoke {
                 error(renderer, backend, "dance 6 s cut to $budget", scene, screen.leaves)
             }
             cost(renderer, backend)
+            captures(renderer, backend, File(outputDirectory, backend.name.lowercase()))
         }
         println("PASS path-traced picture GPU smoke on ${backends.joinToString()}")
     }

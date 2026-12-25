@@ -1,6 +1,22 @@
 package afield.graphics.render.neural
 
-/** CPU contracts and normal renderer startup with the optional backend explicitly disabled. */
+/*
+FIELD_TEST
+id: four.open-dlss-nr.controls
+runner: jvm-main
+entrypoint: afield.graphics.render.neural.OpenDlssNrSmokeTest
+tags: [smoke, four, neural, cpu]
+timeoutSec: 60
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "PASS NR controls"
+*/
+/**
+ * CPU contracts, and with `--disabled-renderer` normal renderer startup with the optional backend explicitly
+ * disabled. The second half is for Linux on NVIDIA, where `tools/opendlssnr/verify.py` runs it: elsewhere the
+ * backend is refused for the platform before the switch is read.
+ */
 object OpenDlssNrSmokeTest {
     @JvmStatic fun main(args: Array<String>) {
         for(value in listOf(-65504f,-10f,0f,1f,30f,65504f)) {

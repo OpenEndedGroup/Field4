@@ -189,11 +189,11 @@ end_header
         print("Test 1: ASCII Triangle Mesh... ")
         try {
             val model = PlySupport.loadPly(File(testDir, "test_ascii_triangle.ply").absolutePath)
-            assert(model.buffers.vertexCount == 4) { "Expected 4 vertices" }
-            assert(model.buffers.indexCount == 6) { "Expected 6 indices" }
-            assert(model.buffers.hasColors) { "Expected colors" }
-            assert(model.buffers.hasNormals) { "Expected normals" }
-            assert(!model.buffers.isPointCloud) { "Should not be point cloud" }
+            check(model.buffers.vertexCount == 4) { "Expected 4 vertices" }
+            check(model.buffers.indexCount == 6) { "Expected 6 indices" }
+            check(model.buffers.hasColors) { "Expected colors" }
+            check(model.buffers.hasNormals) { "Expected normals" }
+            check(!model.buffers.isPointCloud) { "Should not be point cloud" }
             println("✓ PASS")
         } catch (e: AssertionError) {
             println("✗ FAIL: ${e.message}")
@@ -208,10 +208,10 @@ end_header
         print("Test 2: ASCII Point Cloud... ")
         try {
             val model = PlySupport.loadPly(File(testDir, "test_ascii_pointcloud.ply").absolutePath)
-            assert(model.buffers.vertexCount == 8) { "Expected 8 vertices" }
-            assert(model.buffers.isPointCloud) { "Should be point cloud" }
-            assert(model.buffers.hasColors) { "Expected colors" }
-            assert(model.buffers.hasNormals) { "Expected normals" }
+            check(model.buffers.vertexCount == 8) { "Expected 8 vertices" }
+            check(model.buffers.isPointCloud) { "Should be point cloud" }
+            check(model.buffers.hasColors) { "Expected colors" }
+            check(model.buffers.hasNormals) { "Expected normals" }
             println("✓ PASS")
         } catch (e: AssertionError) {
             println("✗ FAIL: ${e.message}")
@@ -226,10 +226,10 @@ end_header
         print("Test 3: Minimal PLY (no colors/normals)... ")
         try {
             val model = PlySupport.loadPly(File(testDir, "test_minimal.ply").absolutePath)
-            assert(model.buffers.vertexCount == 3) { "Expected 3 vertices" }
-            assert(model.buffers.indexCount == 3) { "Expected 3 indices" }
-            assert(!model.buffers.hasColors) { "Should not have colors" }
-            assert(!model.buffers.hasNormals) { "Should not have normals" }
+            check(model.buffers.vertexCount == 3) { "Expected 3 vertices" }
+            check(model.buffers.indexCount == 3) { "Expected 3 indices" }
+            check(!model.buffers.hasColors) { "Should not have colors" }
+            check(!model.buffers.hasNormals) { "Should not have normals" }
             println("✓ PASS")
         } catch (e: AssertionError) {
             println("✗ FAIL: ${e.message}")
@@ -244,9 +244,9 @@ end_header
         print("Test 4: Binary Little-Endian... ")
         try {
             val model = PlySupport.loadPly(File(testDir, "test_binary_le.ply").absolutePath)
-            assert(model.buffers.vertexCount == 3) { "Expected 3 vertices" }
-            assert(model.buffers.indexCount == 3) { "Expected 3 indices" }
-            assert(model.buffers.hasColors) { "Expected colors" }
+            check(model.buffers.vertexCount == 3) { "Expected 3 vertices" }
+            check(model.buffers.indexCount == 3) { "Expected 3 indices" }
+            check(model.buffers.hasColors) { "Expected colors" }
             println("✓ PASS")
         } catch (e: AssertionError) {
             println("✗ FAIL: ${e.message}")
@@ -261,9 +261,9 @@ end_header
         print("Test 5: Binary Big-Endian... ")
         try {
             val model = PlySupport.loadPly(File(testDir, "test_binary_be.ply").absolutePath)
-            assert(model.buffers.vertexCount == 3) { "Expected 3 vertices" }
-            assert(model.buffers.indexCount == 3) { "Expected 3 indices" }
-            assert(model.buffers.hasColors) { "Expected colors" }
+            check(model.buffers.vertexCount == 3) { "Expected 3 vertices" }
+            check(model.buffers.indexCount == 3) { "Expected 3 indices" }
+            check(model.buffers.hasColors) { "Expected colors" }
             println("✓ PASS")
         } catch (e: AssertionError) {
             println("✗ FAIL: ${e.message}")
@@ -285,7 +285,7 @@ end_header
             val x = vd.float
             val y = vd.float
             val z = vd.float
-            assert(x == 0f && y == 0f && z == 0f) { "First vertex position incorrect: ($x, $y, $z)" }
+            check(x == 0f && y == 0f && z == 0f) { "First vertex position incorrect: ($x, $y, $z)" }
             
             // Skip normal (3 floats) and color (4 floats)
             vd.position(vd.position() + 7 * 4)
@@ -294,7 +294,7 @@ end_header
             val x2 = vd.float
             val y2 = vd.float
             val z2 = vd.float
-            assert(x2 == 1f && y2 == 0f && z2 == 0f) { "Second vertex position incorrect: ($x2, $y2, $z2)" }
+            check(x2 == 1f && y2 == 0f && z2 == 0f) { "Second vertex position incorrect: ($x2, $y2, $z2)" }
             
             println("✓ PASS")
         } catch (e: AssertionError) {

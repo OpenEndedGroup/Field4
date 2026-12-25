@@ -29,6 +29,18 @@ import afield.geometry.polytope.relaxWithCeres
 import kotlin.math.abs
 import kotlin.math.sqrt
 
+/*
+FIELD_TEST
+id: ceres.expression-variables.smoke
+runner: jvm-main
+entrypoint: afield.examples.ceres.CeresExpressionVariablesSmokeKt
+tags: [smoke, ceres, native, optional]
+timeoutSec: 180
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "PLANAR_HESSE re-derived as a Kotlin expression matches the opcode"
+*/
 /**
  * Free variables in the residual expression VM, checked four ways.
  *

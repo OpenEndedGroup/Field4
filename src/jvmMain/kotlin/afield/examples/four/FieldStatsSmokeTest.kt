@@ -13,6 +13,21 @@ import afield.graphics.shader.preprocess
 import afield.graphics.shader.useFieldStats
 import kotlin.math.abs
 
+/*
+FIELD_TEST
+id: four.field-stats.smoke
+runner: jvm-main
+entrypoint: afield.examples.four.FieldStatsSmokeTest
+requiresDisplay: true
+tags: [smoke, four, gpu, compute, probe]
+timeoutSec: 120
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "FieldStatsSmokeTest ok"
+  stdoutNotContains: ["VUID-"]
+  stderrNotContains: ["VUID-"]
+*/
 class FieldStatsSmokeTest {
     companion object {
         @JvmStatic

@@ -138,37 +138,7 @@ object PathTraceGpuSmoke {
                 }
                 println("PASS GPU $backend: BVH traversal, triangle/material layout, HDR emission and image orientation")
             }
-            // A white rough dielectric in a constant environment exercises BRDF/PDF/MIS code,
-            // unlike the exact miss and emissive tests above. Spatial noise must fall with accumulation.
-            val whiteScene = PathTraceScene().apply {
-                val white = material(PathTraceMaterial.plastic(1f,1f,1f,0.4f))
-                quad(Vector3f(-20f,-20f,0f),Vector3f(20f,-20f,0f),Vector3f(20f,20f,0f),Vector3f(-20f,20f,0f),white)
-            }
-            PathTracingRenderer(renderer,whiteScene,PathTraceEnvironment.constant(),64,48,camera,backend).use { tracer ->
-                tracer.indirectClamp=0.001f // All lighting on this isolated surface is direct.
-                tracer.maxBounces=2; tracer.install(); awaitSamples(tracer,8); tracer.paused=true
-                fun centralMoments(pixels: FloatArray): Pair<Double,Double> {
-                    check(pixels.all { it.isFinite() && it >= 0f })
-                    val values=(12 until 36).flatMap { y -> (16 until 48).map { x -> pixels[(y*64+x)*4].toDouble() } }
-                    val mean=values.average()
-                    return mean to values.sumOf { (it-mean)*(it-mean) }/values.size
-                }
-                val initial=centralMoments(tracer.readLinear())
-                tracer.samplesPerFrame=16; tracer.paused=false; awaitSamples(tracer,1024); tracer.paused=true
-                val converged=centralMoments(tracer.readLinear())
-                check(converged.first in 0.9..1.05) { "White-furnace energy out of range: $converged" }
-                check(converged.second < initial.second*0.25) { "Accumulation did not reduce variance: $initial -> $converged" }
-                tracer.showEnvironment = false
-                tracer.background = afield.math.linalg.Vector4f(0f)
-                tracer.paused = false
-                awaitReset(tracer, tracer.samples)
-                awaitSamples(tracer, 1024)
-                tracer.paused = true
-                val hidden = centralMoments(tracer.readLinear())
-                check(abs(hidden.first-converged.first)<0.01) { "Hiding background changed surface lighting: $converged -> $hidden" }
-                check(tracer.readLinear().filterIndexed { index, _ -> index % 4 == 3 }.all { it == 1f })
-                println("PASS GPU $backend: white-furnace mean=${converged.first}, variance ${initial.second} -> ${converged.second}")
-            }
+            whiteFurnace(renderer,backend)
         }
         val replacementScene = PathTraceScene().apply {
             val m = material(PathTraceMaterial())
@@ -197,6 +167,42 @@ object PathTraceGpuSmoke {
             println("PASS GPU backend agreement")
         } else println("Ray-query device execution unavailable; shader compilation is checked separately")
         println("PASS path-tracing GPU smoke")
+    }
+
+    /** A white rough dielectric under a constant environment: energy, and variance falling with samples. */
+    internal suspend fun whiteFurnace(renderer: Renderer, backend: PathTracingRenderer.Backend) {
+        val camera = Camera(renderer).also { it.at.set(0f,0f,3f); it.target.set(0f,0f,0f) }
+        // A white rough dielectric in a constant environment exercises BRDF/PDF/MIS code,
+        // unlike the exact miss and emissive tests above. Spatial noise must fall with accumulation.
+        val whiteScene = PathTraceScene().apply {
+            val white = material(PathTraceMaterial.plastic(1f,1f,1f,0.4f))
+            quad(Vector3f(-20f,-20f,0f),Vector3f(20f,-20f,0f),Vector3f(20f,20f,0f),Vector3f(-20f,20f,0f),white)
+        }
+        PathTracingRenderer(renderer,whiteScene,PathTraceEnvironment.constant(),64,48,camera,backend).use { tracer ->
+            tracer.indirectClamp=0.001f // All lighting on this isolated surface is direct.
+            tracer.maxBounces=2; tracer.injectFault(); tracer.install(); awaitSamples(tracer,8); tracer.paused=true
+            fun centralMoments(pixels: FloatArray): Pair<Double,Double> {
+                check(pixels.all { it.isFinite() && it >= 0f })
+                val values=(12 until 36).flatMap { y -> (16 until 48).map { x -> pixels[(y*64+x)*4].toDouble() } }
+                val mean=values.average()
+                return mean to values.sumOf { (it-mean)*(it-mean) }/values.size
+            }
+            val initial=centralMoments(tracer.readLinear())
+            tracer.samplesPerFrame=16; tracer.paused=false; awaitSamples(tracer,1024); tracer.paused=true
+            val converged=centralMoments(tracer.readLinear())
+            check(converged.first in 0.9..1.05) { "White-furnace energy out of range: $converged" }
+            check(converged.second < initial.second*0.25) { "Accumulation did not reduce variance: $initial -> $converged" }
+            tracer.showEnvironment = false
+            tracer.background = afield.math.linalg.Vector4f(0f)
+            tracer.paused = false
+            awaitReset(tracer, tracer.samples)
+            awaitSamples(tracer, 1024)
+            tracer.paused = true
+            val hidden = centralMoments(tracer.readLinear())
+            check(abs(hidden.first-converged.first)<0.01) { "Hiding background changed surface lighting: $converged -> $hidden" }
+            check(tracer.readLinear().filterIndexed { index, _ -> index % 4 == 3 }.all { it == 1f })
+            println("PASS GPU $backend: white-furnace mean=${converged.first}, variance ${initial.second} -> ${converged.second}")
+        }
     }
 
     private suspend fun runTransparency(renderer: Renderer, backend: PathTracingRenderer.Backend) {

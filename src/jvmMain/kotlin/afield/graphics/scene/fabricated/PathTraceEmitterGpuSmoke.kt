@@ -166,6 +166,7 @@ object PathTraceEmitterGpuSmoke {
             tracer.pixelJitter = jitter
             tracer.samplesPerFrame = perFrame
             tracer.configure()
+            tracer.injectFault()
             tracer.install()
             awaitSamples(tracer, target)
             tracer.paused = true
@@ -234,7 +235,7 @@ object PathTraceEmitterGpuSmoke {
     internal fun show(v: Double) = "%.5f".format(v)
 
     /** Exposure plus the same Reinhard curve the tracer's own presentation pass uses, then sRGB. */
-    private fun writePng(pixels: FloatArray, width: Int, height: Int, exposure: Float, file: File) {
+    internal fun writePng(pixels: FloatArray, width: Int, height: Int, exposure: Float, file: File) {
         saveHdrPng(file, pixels, width, height, exposure, divideByAlpha = true)
         check(file.length() > 512) { "Wrote a suspiciously small PNG: ${file.absolutePath} (${file.length()} bytes)" }
     }
@@ -281,7 +282,7 @@ object PathTraceEmitterGpuSmoke {
      * by a constant shows as a flat offset; a Jacobian off by cos or by distance squared shows as a
      * gradient across the sphere, which is why the tiles are asserted and not just the mean.
      */
-    private suspend fun enclosureAgainstEnvironment(renderer: Renderer, backend: PathTracingRenderer.Backend) {
+    internal suspend fun enclosureAgainstEnvironment(renderer: Renderer, backend: PathTracingRenderer.Backend) {
         val emissive = converge(renderer, backend, enclosure(List(6) { Vector3f(1f, 1f, 1f) }),
             PathTraceEnvironment.constant(0f), furnaceCamera(renderer), true, 1, ENCLOSURE_SAMPLES, 64)
         check(emissive.emitters == 12) { "Expected twelve emissive cube triangles, got ${emissive.emitters}" }
@@ -317,7 +318,7 @@ object PathTraceEmitterGpuSmoke {
      * Uniform near-field radiance means the off run converges too, so this resolves a fraction of a
      * percent rather than a few percent.
      */
-    private suspend fun enclosureComposition(renderer: Renderer, backend: PathTracingRenderer.Backend) {
+    internal suspend fun enclosureComposition(renderer: Renderer, backend: PathTracingRenderer.Backend) {
         val radiances = listOf(Vector3f(0.9f,0.35f,0.2f), Vector3f(1.4f,1.4f,1.3f), Vector3f(0.2f,0.4f,1.1f),
             Vector3f(0.5f,0.9f,0.35f), Vector3f(1.1f,0.9f,0.3f), Vector3f(0.3f,0.8f,0.9f))
         suspend fun shot(emitters: Boolean, target: Int, bounces: Int) =
@@ -358,18 +359,23 @@ object PathTraceEmitterGpuSmoke {
         println("PASS path-tracing emitter GPU smoke on ${backends.joinToString()}")
     }
 
-    private suspend fun runBackend(renderer: Renderer, backend: PathTracingRenderer.Backend, out: File) {
-        inertWithoutEmitters(renderer, backend)
-        enclosureAgainstEnvironment(renderer, backend)
-        enclosureComposition(renderer, backend)
+    private suspend fun lamp(renderer: Renderer, backend: PathTracingRenderer.Backend, emitters: Boolean,
+                             target: Int, perFrame: Int, bounces: Int = 3) =
+        converge(renderer, backend, lampBox(), PathTraceEnvironment.constant(0f), lampCamera(renderer),
+            emitters, bounces, target, perFrame).also {
+            check(it.emitters == 4) { "Expected four emissive lamp triangles, got ${it.emitters}" }
+        }
 
-        // The lamp box. Two reference budgets, because its own off-reference is the noisiest thing
-        // in this file and a fixed tolerance on that number would be a tolerance on noise.
-        suspend fun lamp(emitters: Boolean, target: Int, perFrame: Int, jitter: Float = 0f, bounces: Int = 3) =
-            converge(renderer, backend, lampBox(), PathTraceEnvironment.constant(0f), lampCamera(renderer),
-                emitters, bounces, target, perFrame, jitter).also {
-                check(it.emitters == 4) { "Expected four emissive lamp triangles, got ${it.emitters}" }
-            }
+    /** The lamp box converged both ways, and the lit pixels the two are compared over. */
+    internal class LampReferences(val on: Shot, val off: Shot, val pixels: List<Int>)
+
+    /**
+     * The lamp box at two reference budgets, because its own off-reference is the noisiest thing in
+     * this file and a fixed tolerance on that number would be a tolerance on noise.
+     */
+    internal suspend fun lampBias(renderer: Renderer, backend: PathTracingRenderer.Backend): LampReferences {
+        suspend fun lamp(emitters: Boolean, target: Int, perFrame: Int, bounces: Int = 3) =
+            lamp(renderer, backend, emitters, target, perFrame, bounces)
         val referenceOn = lamp(true, LAMP_REFERENCE, 64)
         // Four bounces against on's three: the same matched transport depth as the enclosure above.
         val referenceOff = lamp(false, LAMP_REFERENCE, 64, bounces = 4)
@@ -396,9 +402,19 @@ object PathTraceEmitterGpuSmoke {
         check(high.global < 0.004) { "Whole-image residual ${high.global} at ${referenceOff.samples} samples" }
         println("PASS lamp-box residual is reference noise, not bias: ${pixels.size} lit pixels of " +
             "${WIDTH}x$HEIGHT, ${LAMP_LOW_REFERENCE} -> ${LAMP_REFERENCE} samples shrank it ${show(decay)}x")
+        return LampReferences(referenceOn, referenceOff, pixels)
+    }
+
+    private suspend fun runBackend(renderer: Renderer, backend: PathTracingRenderer.Backend, out: File) {
+        inertWithoutEmitters(renderer, backend)
+        enclosureAgainstEnvironment(renderer, backend)
+        enclosureComposition(renderer, backend)
+        val references = lampBias(renderer, backend)
+        val referenceOn = references.on; val referenceOff = references.off; val pixels = references.pixels
 
         // Variance, against the better-converged reference now that the two are known to agree.
-        val (measuredOn, measuredOff) = matched({ lamp(true, it, 1) }, { lamp(false, it, 1) }, MEASURED_SAMPLES)
+        val (measuredOn, measuredOff) = matched({ lamp(renderer, backend, true, it, 1) },
+            { lamp(renderer, backend, false, it, 1) }, MEASURED_SAMPLES)
         val errorOn = rmse(measuredOn.pixels, referenceOn.pixels, pixels)
         val errorOff = rmse(measuredOff.pixels, referenceOn.pixels, pixels)
         val ratio = errorOff/errorOn
