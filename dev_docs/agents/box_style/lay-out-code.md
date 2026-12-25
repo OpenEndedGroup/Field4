@@ -13,8 +13,8 @@ val turns = 5
 val growth = 2.5
 
 // An Archimedean spiral: the radius grows evenly with angle, so the arms stay the same distance apart.
-val spiral = 400 { i ->
-    val a = i / 400.0 * turns * 2 * PI
+val spiral = 200 { i ->
+    val a = i / 200.0 * turns * 2 * PI
     vec(growth * a * cos(a), growth * a * sin(a))
 }
 
@@ -23,7 +23,7 @@ lines(fline {
     spiral.forEach { lineTo(it.x, it.y) }
     stroked = false
     pointed = true
-    pointSize = 1.5
+    pointSize = 0.4
 })
 ```
 Not:
