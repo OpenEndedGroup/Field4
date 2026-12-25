@@ -1,12 +1,4 @@
 {
-  "deferred": {
-    "assets/agent_transcripts/solidsl_structure_search/metadata.edn": {
-      "attempts": 1,
-      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
-      "error": "{\"success\": false, \"message\": \"Ran macro 'solidsl_structure_search': applied=4 skipped=3 errors=1. Execution failed: Box interrupted: Runloop stalled 30234 ms in '2 - Fitness by generation, bracket and plate' (curves) (watchdog; cpu 20911 ms of 30234 ms wall (69%), load 29.7 on 10 cores); set watchdog = &lt;seconds&gt; in the box to allow longer, or 0 for never\", \"name\": \"solidsl_structure_search\", \"operationCount\": 4, \"direction\": \"do\", \"applied\": 4, \"skipped\": 3, \"errors\": [\"curves/code:30 [0b",
-      "since": "2026-12-25"
-    }
-  },
   "documents": {
     "assets/agent_transcripts/a_pen_that_sees/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
@@ -7086,17 +7078,16 @@
       }
     },
     "assets/agent_transcripts/solidsl_structure_search/metadata.edn": {
-      "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
-      "capturedAt": "2026-12-15T13:44:14.871Z",
-      "channels": 4,
+      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
+      "capturedAt": "2026-12-25T17:04:03.223Z",
+      "channels": 3,
       "file": "assets/web_publications/solidsl_structure_search/document/metadata.edn",
       "files": {
-        "assets/web_publications/solidsl_structure_search/document/metadata.edn": "038de2d62181277bf58436f23690b3307ac193686e52de43f2514158eb26d5d9",
-        "assets/web_publications/solidsl_structure_search/document/outputs.json": "2bdae8535c66a8c1b5e400958951a1aec36eba0b03403374da4bf928669ed88b",
+        "assets/web_publications/solidsl_structure_search/document/metadata.edn": "662548b73c5371ab6f2d68069b654af04f9a9a89fee37c22262cc16fa4f05fcd",
+        "assets/web_publications/solidsl_structure_search/document/outputs.json": "8402c7c156d6627d3ad8740e3854538373c19294ba71831979d19c630cdb2605",
         "assets/web_publications/solidsl_structure_search/outputs/0.html": "9a54ad0d4d1e80dbe5e10f5789ec404a43edbb46990602bef512193103463ced",
-        "assets/web_publications/solidsl_structure_search/outputs/1.html": "6243079539509f3db6fdc8261eb492a22066423b10f85583446fce5a35c8b19d",
-        "assets/web_publications/solidsl_structure_search/outputs/2.html": "a4789a0c1bb021b4e61963645441a7ccbe783ca6b42a7fe70131763e79eb0fa9",
-        "assets/web_publications/solidsl_structure_search/outputs/3.html": "290a5137bc89f24335a9a98cbd21e2d2be759e3781b42c7682ea84757a948123"
+        "assets/web_publications/solidsl_structure_search/outputs/1.html": "dcc83ec7fe12b19e541713cda4abb0655462fc189568b075c6b11693a3133d33",
+        "assets/web_publications/solidsl_structure_search/outputs/2.html": "d70f501978d1d926a4efe49d371c167b3475640a445fd280a27490e9a6e9d387"
       },
       "kinds": [
         "svg",
