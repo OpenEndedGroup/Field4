@@ -13,6 +13,21 @@ import afield.graphics.vulkan.util.Window
 import afield.graphics.shader._fieldProbe
 import afield.graphics.shader.preprocess
 
+/*
+FIELD_TEST
+id: four.field-probe.smoke
+runner: jvm-main
+entrypoint: afield.examples.four.FieldProbeSmokeTest
+requiresDisplay: true
+tags: [smoke, four, gpu, compute, probe]
+timeoutSec: 120
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "FieldProbeSmokeTest ok"
+  stdoutNotContains: ["VUID-"]
+  stderrNotContains: ["VUID-"]
+*/
 class FieldProbeSmokeTest {
     companion object {
         @JvmStatic

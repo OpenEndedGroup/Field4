@@ -4,6 +4,7 @@ import afield.document.graph.Box
 import afield.document.context.ContextResolution
 import afield.ui.output.HasOutput
 import afield.document.properties.PropertyDependencies
+import afield.runtime.lifecycle.AnimationClock
 import afield.runtime.lifecycle.ReactiveRuns
 import afield.runtime.completion.KotlinSourceIndex
 import afield.geometry.path.FLine
@@ -779,10 +780,10 @@ object FieldMLRuntimePrelude {
      * box is stopped.
      */
     private fun frameSequence(function: FieldMLValue, durationSeconds: Double?): Sequence<Long> {
-        val start = System.nanoTime()
+        val start = AnimationClock.nowSeconds()
         var frame = 0L
         return generateSequence {
-            val elapsed = (System.nanoTime() - start) / 1_000_000_000.0
+            val elapsed = AnimationClock.nowSeconds() - start
             if (durationSeconds != null && elapsed > durationSeconds) return@generateSequence null
             applyFieldMLFunction(function, FieldMLValue.FloatValue(elapsed))
             frame += 1

@@ -13,6 +13,18 @@ import afield.math.linalg.Vector3f
 import kotlin.math.abs
 import kotlin.math.sqrt
 
+/*
+FIELD_TEST
+id: ceres.interaction-examples.smoke
+runner: jvm-main
+entrypoint: afield.examples.ceres.CeresInteractionExamplesKt
+tags: [smoke, ceres, native, optional]
+timeoutSec: 120
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "ok interaction examples"
+*/
 private val backend = FfmCeresBackend()
 
 fun main() {

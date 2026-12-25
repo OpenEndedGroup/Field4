@@ -1721,7 +1721,7 @@ triangle, as before, and the image converges to the same result.
 
     The errors are RMSE against a 32,768-sample render, over the lit pixels of a 96 × 72 image (3,493
     to 4,332 of them), three bounces, on an Apple M1 Max. The times are medians of
-    five runs, and of 90 film frames, on a machine with other work on it. `PathTracePictureGpuSmoke` prints them all.
+    five runs, and of 90 film frames, on a machine with other work on it. `RayTracingGpuAudit --stage=picture-sweep` prints them all.
     `EmissionLeavesTest` checks that every point brighter than a billionth of the picture's mean can be
     chosen. It first asked for every point brighter than zero, and rounding in the tables loses points
     around 1e-21; those are still found by chance bounces, at full weight.
