@@ -979,270 +979,15 @@ class FLinesAndJavaShapes {
         }
 
 
-        fun findYZeroRoots(): List<Float> {
-            val subdiv = 20
+        fun findYZeroRoots(): List<Float> = cubicZeroRoots(a.y, b.y, c.y, d.y, derivative = false)
 
-            val dd: MutableList<Float> = ArrayList()
+        fun findXZeroRoots(): List<Float> = cubicZeroRoots(a.x, b.x, c.x, d.x, derivative = false)
 
-            for (i in 0 until subdiv) {
-                val alphaStart = (i - 0.75f) / subdiv
-                val alphaEnd = (i + 0.75f) / subdiv
-                val yStart: Float = evaluateCubicFrame(a.y, b.y, c.y, d.y, alphaStart).x
-                val yEnd: Float = evaluateCubicFrame(a.y, b.y, c.y, d.y, alphaEnd).x
-                if (sign(yStart) != sign(yEnd)) {
-                    val t = findYZeroRoot_bracketed(alphaStart, alphaEnd)
-                    if (t != null) dd.add(t)
-                }
-            }
+        fun findDYZeroRoots(): List<Float> = cubicZeroRoots(a.y, b.y, c.y, d.y, derivative = true)
 
-            for (i in dd.indices) {
-                var j = i + 1
-                while (j < dd.size) {
-                    if (abs(dd[i] - dd[j]) < 1e-6) {
-                        dd.removeAt(j)
-                        j--
-                    }
-                    j++
-                }
-            }
+        fun findDXZeroRoots(): List<Float> = cubicZeroRoots(a.x, b.x, c.x, d.x, derivative = true)
 
-            // filter dd for repeated roots
-            return dd
-        }
-
-        private fun findYZeroRoot_bracketed(yStart: Float, yEnd: Float): Float? {
-            var t = (yStart + yEnd) / 2
-
-            for (i in 0..9) {
-                val D: Vec2 = evaluateCubicFrame(a.y, b.y, c.y, d.y, t)
-                val dt: Float = D.x / D.y
-                t = t - dt
-                if (abs(dt) < 1e-5) {
-                    return t
-                }
-            }
-
-            if (t >= yStart && t <= yEnd && evaluateCubicFrame(
-                    a.y, b.y, c.y, d.y, t
-                ).x < 1e-6
-            ) {
-                return t
-            }
-
-            return null
-        }
-
-        fun findXZeroRoots(): List<Float> {
-            val subdiv = 20
-
-            val dd: MutableList<Float> = ArrayList()
-
-            for (i in 0 until subdiv) {
-                val alphaStart = (i - 0.75f) / subdiv
-                val alphaEnd = (i + 0.75f) / subdiv
-                val yStart: Float = evaluateCubicFrame(a.x, b.x, c.x, d.x, alphaStart).x
-                val yEnd: Float = evaluateCubicFrame(a.x, b.x, c.x, d.x, alphaEnd).x
-                if (sign(yStart) != sign(yEnd)) {
-                    val t = findXZeroRoot_bracketed(alphaStart, alphaEnd)
-                    if (t != null) dd.add(t)
-                }
-            }
-
-            for (i in dd.indices) {
-                var j = i + 1
-                while (j < dd.size) {
-                    if (abs(dd[i] - dd[j]) < 1e-6) {
-                        dd.removeAt(j)
-                        j--
-                    }
-                    j++
-                }
-            }
-
-            return dd
-        }
-
-        private fun findXZeroRoot_bracketed(yStart: Float, yEnd: Float): Float? {
-            var t = (yStart + yEnd) / 2
-
-            for (i in 0..9) {
-                val D: Vec2 = evaluateCubicFrame(a.x, b.x, c.x, d.x, t)
-                val dt: Float = D.x / D.y
-                t = t - dt
-                if (abs(dt) < 1e-5) {
-                    return t
-                }
-            }
-
-            if (t >= yStart && t <= yEnd && evaluateCubicFrame(
-                    a.x, b.x, c.x, d.x, t
-                ).x < 1e-6
-            ) {
-                return t
-            }
-
-            return null
-        }
-
-        fun findDYZeroRoots(): List<Float> {
-            val subdiv = 20
-
-            val dd: MutableList<Float> = ArrayList()
-
-            for (i in 0 until subdiv) {
-                val alphaStart = (i - 0.75f) / subdiv
-                val alphaEnd = (i + 0.75f) / subdiv
-                val yStart: Float = evaluateCubicFrame(a.y, b.y, c.y, d.y, alphaStart).y
-                val yEnd: Float = evaluateCubicFrame(a.y, b.y, c.y, d.y, alphaEnd).y
-                if (sign(yStart) != sign(yEnd)) {
-                    val t = findDYZeroRoot_bracketed(alphaStart, alphaEnd)
-                    if (t != null) dd.add(t)
-                }
-            }
-
-            for (i in dd.indices) {
-                var j = i + 1
-                while (j < dd.size) {
-                    if (abs(dd[i] - dd[j]) < 1e-6) {
-                        dd.removeAt(j)
-                        j--
-                    }
-                    j++
-                }
-            }
-
-            // filter dd for repeated roots
-            return dd
-        }
-
-        private fun findDYZeroRoot_bracketed(yStart: Float, yEnd: Float): Float? {
-            var t = (yStart + yEnd) / 2
-
-            for (i in 0..9) {
-                val D: Vec2 = evaluateDCubicFrame(a.y, b.y, c.y, d.y, t)
-                val dt: Float = D.x / D.y
-                t = t - dt
-                if (abs(dt) < 1e-5) {
-                    return t
-                }
-            }
-
-            if (t >= yStart && t <= yEnd && evaluateDCubicFrame(
-                    a.y, b.y, c.y, d.y, t
-                ).x < 1e-6
-            ) {
-                return t
-            }
-
-            return null
-        }
-
-        fun findDXZeroRoots(): List<Float> {
-            val subdiv = 20
-
-            val dd: MutableList<Float> = ArrayList()
-
-            for (i in 0 until subdiv) {
-                val alphaStart = (i - 0.75f) / subdiv
-                val alphaEnd = (i + 0.75f) / subdiv
-                val yStart: Float = evaluateCubicFrame(a.x, b.x, c.x, d.x, alphaStart).y
-                val yEnd: Float = evaluateCubicFrame(a.x, b.x, c.x, d.x, alphaEnd).y
-                if (sign(yStart) != sign(yEnd)) {
-                    val t = findDXZeroRoot_bracketed(alphaStart, alphaEnd)
-                    if (t != null) dd.add(t)
-                }
-            }
-
-            for (i in dd.indices) {
-                var j = i + 1
-                while (j < dd.size) {
-                    if (abs(dd[i] - dd[j]) < 1e-6) {
-                        dd.removeAt(j)
-                        j--
-                    }
-                    j++
-                }
-            }
-
-            // filter dd for repeated roots
-            return dd
-        }
-
-        private fun findDXZeroRoot_bracketed(yStart: Float, yEnd: Float): Float? {
-            var t = (yStart + yEnd) / 2
-
-            for (i in 0..9) {
-                val D: Vec2 = evaluateDCubicFrame(a.x, b.x, c.x, d.x, t)
-                val dt: Float = D.x / D.y
-                t = t - dt
-                if (abs(dt) < 1e-5) {
-                    return t
-                }
-            }
-
-            if (t >= yStart && t <= yEnd && evaluateDCubicFrame(
-                    a.x, b.x, c.x, d.x, t
-                ).x < 1e-6
-            ) {
-                return t
-            }
-
-            return null
-        }
-
-
-        fun findDZZeroRoots(): List<Float> {
-            val subdiv = 20
-
-            val dd: MutableList<Float> = ArrayList()
-
-            for (i in 0 until subdiv) {
-                val alphaStart = (i - 0.75f) / subdiv
-                val alphaEnd = (i + 0.75f) / subdiv
-                val yStart: Float = evaluateCubicFrame(a.z, b.z, c.z, d.z, alphaStart).y
-                val yEnd: Float = evaluateCubicFrame(a.z, b.z, c.z, d.z, alphaEnd).y
-                if (sign(yStart) != sign(yEnd)) {
-                    val t = findDZZeroRoot_bracketed(alphaStart, alphaEnd)
-                    if (t != null) dd.add(t)
-                }
-            }
-
-            for (i in dd.indices) {
-                var j = i + 1
-                while (j < dd.size) {
-                    if (abs(dd[i] - dd[j]) < 1e-6) {
-                        dd.removeAt(j)
-                        j--
-                    }
-                    j++
-                }
-            }
-
-            // filter dd for repeated roots
-            return dd
-        }
-
-        private fun findDZZeroRoot_bracketed(yStart: Float, yEnd: Float): Float? {
-            var t = (yStart + yEnd) / 2
-
-            for (i in 0..9) {
-                val D: Vec2 = evaluateDCubicFrame(a.z, b.z, c.z, d.z, t)
-                val dt: Float = D.x / D.y
-                t = t - dt
-                if (abs(dt) < 1e-5) {
-                    return t
-                }
-            }
-
-            if (t >= yStart && t <= yEnd && evaluateDCubicFrame(
-                    a.z, b.z, c.z, d.z, t
-                ).x < 1e-6
-            ) {
-                return t
-            }
-
-            return null
-        }
+        fun findDZZeroRoots(): List<Float> = cubicZeroRoots(a.z, b.z, c.z, d.z, derivative = true)
 
         fun osculating(alpha: Float): Vec3 {
             return D(alpha).cross(DD(alpha), Vec3())
@@ -1586,217 +1331,13 @@ class FLinesAndJavaShapes {
         }
 
 
-        fun findYZeroRoots(): List<Float> {
-            val subdiv = 20
+        fun findYZeroRoots(): List<Float> = cubicZeroRoots(a.y, b.y, c.y, d.y, derivative = false)
 
-            val dd: MutableList<Float> = ArrayList()
+        fun findXZeroRoots(): List<Float> = cubicZeroRoots(a.x, b.x, c.x, d.x, derivative = false)
 
-            for (i in 0 until subdiv) {
-                val alphaStart = (i - 0.75f) / subdiv
-                val alphaEnd = (i + 0.75f) / subdiv
-                val yStart: Float = evaluateCubicFrame(a.y, b.y, c.y, d.y, alphaStart).x
-                val yEnd: Float = evaluateCubicFrame(a.y, b.y, c.y, d.y, alphaEnd).x
-                if (sign(yStart) != sign(yEnd)) {
-                    val t = findYZeroRoot_bracketed(alphaStart, alphaEnd)
-                    if (t != null) dd.add(t)
-                }
-            }
+        fun findDYZeroRoots(): List<Float> = cubicZeroRoots(a.y, b.y, c.y, d.y, derivative = true)
 
-            for (i in dd.indices) {
-                var j = i + 1
-                while (j < dd.size) {
-                    if (abs(dd[i] - dd[j]) < 1e-6) {
-                        dd.removeAt(j)
-                        j--
-                    }
-                    j++
-                }
-            }
-
-            // filter dd for repeated roots
-            return dd
-        }
-
-        private fun findYZeroRoot_bracketed(yStart: Float, yEnd: Float): Float? {
-            var t = (yStart + yEnd) / 2
-
-            for (i in 0..9) {
-                val D: Vec2 = evaluateCubicFrame(a.y, b.y, c.y, d.y, t)
-                val dt: Float = D.x / D.y
-                t = t - dt
-                if (abs(dt) < 1e-5) {
-                    return t
-                }
-            }
-
-            if (t >= yStart && t <= yEnd && evaluateCubicFrame(
-                    a.y, b.y, c.y, d.y, t
-                ).x < 1e-6
-            ) {
-                return t
-            }
-
-            return null
-        }
-
-        fun findXZeroRoots(): List<Float> {
-            val subdiv = 20
-
-            val dd: MutableList<Float> = ArrayList()
-
-            for (i in 0 until subdiv) {
-                val alphaStart = (i - 0.75f) / subdiv
-                val alphaEnd = (i + 0.75f) / subdiv
-                val yStart: Float = evaluateCubicFrame(a.x, b.x, c.x, d.x, alphaStart).x
-                val yEnd: Float = evaluateCubicFrame(a.x, b.x, c.x, d.x, alphaEnd).x
-                if (sign(yStart) != sign(yEnd)) {
-                    val t = findXZeroRoot_bracketed(alphaStart, alphaEnd)
-                    if (t != null) dd.add(t)
-                }
-            }
-
-            for (i in dd.indices) {
-                var j = i + 1
-                while (j < dd.size) {
-                    if (abs(dd[i] - dd[j]) < 1e-6) {
-                        dd.removeAt(j)
-                        j--
-                    }
-                    j++
-                }
-            }
-
-            // filter dd for repeated roots
-            return dd
-        }
-
-        private fun findXZeroRoot_bracketed(yStart: Float, yEnd: Float): Float? {
-            var t = (yStart + yEnd) / 2
-
-            for (i in 0..9) {
-                val D: Vec2 = evaluateCubicFrame(a.x, b.x, c.x, d.x, t)
-                val dt: Float = D.x / D.y
-                t = t - dt
-                if (abs(dt) < 1e-5) {
-                    return t
-                }
-            }
-
-            if (t >= yStart && t <= yEnd && evaluateCubicFrame(
-                    a.x, b.x, c.x, d.x, t
-                ).x < 1e-6
-            ) {
-                return t
-            }
-
-            return null
-        }
-
-        fun findDYZeroRoots(): List<Float> {
-            val subdiv = 20
-
-            val dd: MutableList<Float> = ArrayList()
-
-            for (i in 0 until subdiv) {
-                val alphaStart = (i - 0.75f) / subdiv
-                val alphaEnd = (i + 0.75f) / subdiv
-                val yStart: Float = evaluateCubicFrame(a.y, b.y, c.y, d.y, alphaStart).y
-                val yEnd: Float = evaluateCubicFrame(a.y, b.y, c.y, d.y, alphaEnd).y
-                if (sign(yStart) != sign(yEnd)) {
-                    val t = findDYZeroRoot_bracketed(alphaStart, alphaEnd)
-                    if (t != null) dd.add(t)
-                }
-            }
-
-            for (i in dd.indices) {
-                var j = i + 1
-                while (j < dd.size) {
-                    if (abs(dd[i] - dd[j]) < 1e-6) {
-                        dd.removeAt(j)
-                        j--
-                    }
-                    j++
-                }
-            }
-
-            // filter dd for repeated roots
-            return dd
-        }
-
-        private fun findDYZeroRoot_bracketed(yStart: Float, yEnd: Float): Float? {
-            var t = (yStart + yEnd) / 2
-
-            for (i in 0..9) {
-                val D: Vec2 = evaluateDCubicFrame(a.y, b.y, c.y, d.y, t)
-                val dt: Float = D.x / D.y
-                t = t - dt
-                if (abs(dt) < 1e-5) {
-                    return t
-                }
-            }
-
-            if (t >= yStart && t <= yEnd && evaluateDCubicFrame(
-                    a.y, b.y, c.y, d.y, t
-                ).x < 1e-6
-            ) {
-                return t
-            }
-
-            return null
-        }
-
-        fun findDXZeroRoots(): List<Float> {
-            val subdiv = 20
-
-            val dd: MutableList<Float> = ArrayList()
-
-            for (i in 0 until subdiv) {
-                val alphaStart = (i - 0.75f) / subdiv
-                val alphaEnd = (i + 0.75f) / subdiv
-                val yStart: Float = evaluateCubicFrame(a.x, b.x, c.x, d.x, alphaStart).y
-                val yEnd: Float = evaluateCubicFrame(a.x, b.x, c.x, d.x, alphaEnd).y
-                if (sign(yStart) != sign(yEnd)) {
-                    val t = findDXZeroRoot_bracketed(alphaStart, alphaEnd)
-                    if (t != null) dd.add(t)
-                }
-            }
-
-            for (i in dd.indices) {
-                var j = i + 1
-                while (j < dd.size) {
-                    if (abs(dd[i] - dd[j]) < 1e-6) {
-                        dd.removeAt(j)
-                        j--
-                    }
-                    j++
-                }
-            }
-
-            // filter dd for repeated roots
-            return dd
-        }
-
-        private fun findDXZeroRoot_bracketed(yStart: Float, yEnd: Float): Float? {
-            var t = (yStart + yEnd) / 2
-
-            for (i in 0..9) {
-                val D: Vec2 = evaluateDCubicFrame(a.x, b.x, c.x, d.x, t)
-                val dt: Float = D.x / D.y
-                t = t - dt
-                if (abs(dt) < 1e-5) {
-                    return t
-                }
-            }
-
-            if (t >= yStart && t <= yEnd && evaluateDCubicFrame(
-                    a.x, b.x, c.x, d.x, t
-                ).x < 1e-6
-            ) {
-                return t
-            }
-
-            return null
-        }
+        fun findDXZeroRoots(): List<Float> = cubicZeroRoots(a.x, b.x, c.x, d.x, derivative = true)
 
         fun closestToPoint(v: Vec2): Float {
             // right now we split this segment into two pieces to reduce the changes of getting stuck in a local minimum.
@@ -1927,6 +1468,66 @@ class FLinesAndJavaShapes {
         }
 
 
+
+        /**
+         * The parameters where one coordinate of a cubic, with control values [a] to [d], is zero, or with
+         * [derivative] where that coordinate's derivative is. Sign changes over 20 overlapping brackets,
+         * which reach just outside 0..1, are each polished by [polishCubicRoot].
+         */
+        private fun cubicZeroRoots(a: Float, b: Float, c: Float, d: Float, derivative: Boolean): List<Float> {
+            val subdiv = 20
+
+            val dd: MutableList<Float> = ArrayList()
+
+            for (i in 0 until subdiv) {
+                val alphaStart = (i - 0.75f) / subdiv
+                val alphaEnd = (i + 0.75f) / subdiv
+                val yStart: Float = evaluateCubicFrame(a, b, c, d, alphaStart).let { if (derivative) it.y else it.x }
+                val yEnd: Float = evaluateCubicFrame(a, b, c, d, alphaEnd).let { if (derivative) it.y else it.x }
+                if (sign(yStart) != sign(yEnd)) {
+                    val t = polishCubicRoot(a, b, c, d, derivative, alphaStart, alphaEnd)
+                    if (t != null) dd.add(t)
+                }
+            }
+
+            // filter dd for repeated roots
+            for (i in dd.indices) {
+                var j = i + 1
+                while (j < dd.size) {
+                    if (abs(dd[i] - dd[j]) < 1e-6) {
+                        dd.removeAt(j)
+                        j--
+                    }
+                    j++
+                }
+            }
+
+            return dd
+        }
+
+        /** Newton's method from the middle of the bracket [start]..[end], or null when it finds no root. */
+        private fun polishCubicRoot(
+            a: Float, b: Float, c: Float, d: Float, derivative: Boolean, start: Float, end: Float
+        ): Float? {
+            var t = (start + end) / 2
+
+            for (i in 0..9) {
+                val frame: Vec2 = if (derivative) evaluateDCubicFrame(a, b, c, d, t) else evaluateCubicFrame(a, b, c, d, t)
+                val dt: Float = frame.x / frame.y
+                t = t - dt
+                if (abs(dt) < 1e-5) {
+                    return t
+                }
+            }
+
+            if (t >= start && t <= end &&
+                (if (derivative) evaluateDCubicFrame(a, b, c, d, t) else evaluateCubicFrame(a, b, c, d, t)).x < 1e-6
+            ) {
+                return t
+            }
+
+            return null
+        }
 
         /**
          * returns both the evaluation (x) and it's derivative (y)
