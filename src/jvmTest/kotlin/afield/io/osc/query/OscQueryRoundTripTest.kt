@@ -259,9 +259,13 @@ class OscQueryRoundTripTest {
     fun `an advertised server can be discovered over DNS-SD`() {
         val advertised = OscQueryServer("Field discovery ${System.nanoTime()}", httpPort = 0, oscPort = 0, advertise = true)
         try {
-            val found = (0 until 3).asSequence()
-                .map { OscQueryRemote.discover(1500).firstOrNull { it.instance == advertised.name } }
-                .firstOrNull { it != null }
+            val found = try {
+                (0 until 3).asSequence()
+                    .map { OscQueryRemote.discover(1500).firstOrNull { it.instance == advertised.name } }
+                    .firstOrNull { it != null }
+            } catch (e: java.net.NoRouteToHostException) {
+                null // macOS refuses the multicast send outright for a process without Local Network access
+            }
             if (found == null) {
                 // Multicast can be unavailable (no interface, sandbox); the codec test above still pins the wire format.
                 println("DNS-SD: no multicast route here; discovery not exercised")

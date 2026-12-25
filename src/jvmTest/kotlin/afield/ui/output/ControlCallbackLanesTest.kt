@@ -1,6 +1,8 @@
 package afield.ui.output
 
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.*
 
@@ -11,7 +13,21 @@ class ControlCallbackLanesTest {
         assertTrue(done(), "timed out")
     }
 
-    @Test fun aFastDragOnASlowRedrawSkipsValuesAndEndsOnTheLast() {
+    /** The first callback is held until every later value is in, so what gets skipped does not depend on the machine's load. */
+    @Test fun valuesThatArriveDuringACallbackAreSkippedForTheNewest() {
+        val lane = "lane-${System.nanoTime()}"
+        val calls = Collections.synchronizedList(mutableListOf<Int>())
+        val running = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        ControlCallbackLanes.submit(lane, "amount") { running.countDown(); release.await(10, TimeUnit.SECONDS); calls += 1 }
+        assertTrue(running.await(10, TimeUnit.SECONDS), "the first callback starts")
+        for (v in 2..100) ControlCallbackLanes.submit(lane, "amount") { calls += v }
+        release.countDown()
+        waitUntil { calls.lastOrNull() == 100 }
+        assertEquals(listOf(1, 100), calls.toList(), "only the running value and the newest one run")
+    }
+
+    @Test fun aFastDragOnASlowRedrawKeepsOrderAndEndsOnTheLast() {
         val lane = "lane-${System.nanoTime()}"
         val calls = Collections.synchronizedList(mutableListOf<Int>())
         val started = System.nanoTime()
@@ -24,7 +40,6 @@ class ControlCallbackLanesTest {
         val lastSent = System.nanoTime()
         waitUntil { calls.lastOrNull() == 100 }
         val lag = (System.nanoTime() - lastSent) / 1e6
-        assertTrue(calls.size < 70, "superseded values are skipped: ${calls.size} calls for 100 updates")
         assertEquals(calls.sorted(), calls, "values run in the order they were set")
         assertEquals(100, calls.last(), "the last value of the drag always runs")
         assertTrue(lag < 200, "the final redraw follows the last update promptly: ${lag.toInt()} ms (whole drag ${((lastSent - started) / 1e6).toInt()} ms)")

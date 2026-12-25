@@ -24,7 +24,7 @@ import kotlin.system.exitProcess
  *
  * [COMPILE_ONLY_HERE] names the EXECUTE transcripts this guard compiles instead of running: ones
  * whose boxes are independent (no box reads a value another box defines when evaluated) and whose
- * run is long enough to trip the Runloop watchdog on a loaded machine. The smoke test still
+ * run is long enough to trip the Runloop watchdog on a loaded machine, or rebuilds this checkout. The smoke test still
  * executes them.
  */
 object BoxCodeCompileGuard {
@@ -42,6 +42,13 @@ object BoxCodeCompileGuard {
         // the smoke sweep); on 2026-11-27 at load ~135 morpho_search_adder held the Runloop 30.0 s
         // and the watchdog interrupted it, the only red in a whole-tree run of this guard.
         "morpho_circuit_search" to "independent boxes; morpho_search_adder held the Runloop 30 s at load ~135",
+        // Five boxes that each build their own functions; on 2026-12-24 at load 27 `workbench` used
+        // 17.8 s of CPU in 30 s of wall time and the watchdog interrupted it.
+        "certified_envelope" to "independent boxes; workbench holds the Runloop 18 s of CPU, 30 s at load 27",
+        // `sweep` runs tools/rank_weight_lab.py, which starts a Gradle build of this checkout when
+        // build/completion-corpus/rank-spec.json is missing. That build deleted the classes this guard
+        // was compiling against, and every later transcript failed (2026-12-24, 22,977 problems).
+        "completion_rank_at_scale" to "independent boxes; sweep can start a Gradle build of this checkout",
     )
 
     // These transcripts also have independent boxes. Execute them here when their
