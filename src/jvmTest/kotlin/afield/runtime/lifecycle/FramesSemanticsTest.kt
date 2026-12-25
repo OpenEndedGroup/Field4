@@ -508,8 +508,9 @@ class FramesSemanticsTest {
         assertEquals((1..10).toList(), passesPerMovieFrame(50, 20, 10))
         assertEquals([1, 1, 2, 2, 3, 3, 4, 4], passesPerMovieFrame(100, 20, 8))
         assertEquals([1, 3, 5, 7, 9], passesPerMovieFrame(25, 20, 5))
-        // 30 ms does not divide a 50 ms frame; over 3 s it still makes 100 passes.
-        assertEquals(100, passesPerMovieFrame(30, 20, 60).last(), "rounding to movie frames must not add up")
+        // 30 ms does not divide a 50 ms frame. Movie frame i starts at 50 i ms, by when the passes due at 0, 30,
+        // 60 ... ms have run: 99 of them by the sixtieth frame, at 2950 ms, and never one more or fewer on the way.
+        assertEquals((0 until 60).map { 50 * it / 30 + 1 }, passesPerMovieFrame(30, 20, 60), "rounding to movie frames must not add up")
     }
 
     /**
