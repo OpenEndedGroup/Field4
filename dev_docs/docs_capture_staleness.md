@@ -83,7 +83,7 @@ is requested explicitly.
 #### Clips to refilm (measured 2026-12-25)
 
 The boxes and the recorder were corrected on 2026-12-25; **these 28 clips were not refilmed**, because
-another recapture held the machine's load slots all night. Until they are, the page shows the old speed.
+another recapture held the machine's load slots while this was done. Until they are, the page shows the old speed.
 The ratio is film speed over true speed, measured on the committed clip: 1.74 plays 1.74 times too fast.
 
 | Clip | Clock it was filmed on | At true speed | In the clip | Ratio |
