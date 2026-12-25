@@ -2359,13 +2359,13 @@ One mono view. Construct/edit/evaluate/close on the render thread, outside a ren
 
 ### NeuralToolsFallbackSmoke { #neuraltoolsfallbacksmoke-kt-neuraltoolsfallbacksmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">NeuralToolsFallbackSmoke</span></code>](source/jvmMain/afield/media/reconstruction/NeuralToolsFallbackSmoke/#L11)
+[<code class="highlight"><span class="k">object</span> <span class="nc">NeuralToolsFallbackSmoke</span></code>](source/jvmMain/afield/media/reconstruction/NeuralToolsFallbackSmoke/#L27)
 
 Exercises the same renderer with every newly optional native/hardware feature disabled.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="neuraltoolsfallbacksmoke-kt--neuraltoolsfallbacksmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/media/reconstruction/NeuralToolsFallbackSmoke/#L12) |  |
+| <a id="neuraltoolsfallbacksmoke-kt--neuraltoolsfallbacksmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/media/reconstruction/NeuralToolsFallbackSmoke/#L28) |  |
 
 ## NgxSupport.kt { #ngxsupport-kt }
 
@@ -2557,13 +2557,13 @@ Compare real NGX history fed pixel motion with the same motion encoded as Field 
 
 ### ReconstructionSmoke { #reconstructionsmoke-kt-reconstructionsmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">ReconstructionSmoke</span></code>](source/jvmMain/afield/media/reconstruction/ReconstructionSmoke/#L16)
+[<code class="highlight"><span class="k">object</span> <span class="nc">ReconstructionSmoke</span></code>](source/jvmMain/afield/media/reconstruction/ReconstructionSmoke/#L32)
 
 Actual NGX evaluation with RT disabled. --clip records consecutive scene frames, not wall time. --fallback verifies ordinary rendering with FIELD_NGX_DISABLE=1, without initializing NGX.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="reconstructionsmoke-kt--reconstructionsmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/media/reconstruction/ReconstructionSmoke/#L17) |  |
+| <a id="reconstructionsmoke-kt--reconstructionsmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/media/reconstruction/ReconstructionSmoke/#L33) |  |
 
 ## WaylandReconstructionSmoke.kt { #waylandreconstructionsmoke-kt }
 
