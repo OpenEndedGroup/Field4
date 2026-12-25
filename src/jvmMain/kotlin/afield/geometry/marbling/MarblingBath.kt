@@ -22,6 +22,9 @@ package afield.geometry.marbling
 
 import afield.app.protocol.Rect
 import afield.geometry.path.FLine
+import afield.geometry.path.MapPoint
+import afield.geometry.path.PlaneCurve
+import afield.geometry.path.tracedLoop
 import afield.graphics.render.color
 import afield.graphics.render.filled
 import afield.graphics.render.rect
@@ -32,6 +35,7 @@ import afield.math.linalg.Vec3
 import afield.math.linalg.Vec4
 import afield.math.linalg.vec
 import afield.media.image.Img
+import afield.media.image.averagedPixels
 import afield.media.image.sampleBilinear
 import java.util.stream.IntStream
 import kotlin.math.PI
@@ -51,8 +55,8 @@ import kotlin.random.asJavaRandom
  * @property color its colour.
  */
 data class InkShape(val line: FLine, override val color: Vec4) : MarblingMap, Ink {
-    override fun push(p: InkPoint) {}
-    override fun pull(p: InkPoint): Boolean = true
+    override fun push(p: MapPoint) {}
+    override fun pull(p: MapPoint): Boolean = true
 }
 
 /** Start a [MarblingBath] of [width] by [height] and run [block] on it. */
@@ -177,14 +181,14 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
             val r = step.radius
             val cx = step.center.x.toDouble()
             val cy = step.center.y.toDouble()
-            val circle = InkCurve { t, p ->
+            val circle = PlaneCurve { t, p ->
                 val a = 2 * PI * t
                 p.x = cx + r * cos(a)
                 p.y = cy + r * sin(a)
                 p.dx = -2 * PI * r * sin(a)
                 p.dy = 2 * PI * r * cos(a)
             }
-            FLine().appendTraced(trace(circle, all, index + 1, tolerance, maxPieces, 6, within), true).close()
+            tracedLoop(circle, MarblingSequence(all.subList(index + 1, all.size)), tolerance, maxPieces, 6, within)
         } else (step as InkShape).line.marbled(all.subList(index + 1, all.size), tolerance, maxPieces)
         line.color = (step as Ink).color
         return line
@@ -350,46 +354,29 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
         val pixelHeight = (pixelWidth * height / width).toInt().coerceAtLeast(1)
         val all = steps.toTypedArray()
         val shapes = all.map { (it as? InkShape)?.let { s -> Inside(s.line) } }
-        val out = FloatArray(pixelWidth * pixelHeight * 3)
         val scale = width / pixelWidth
-        IntStream.range(0, pixelHeight).parallel().forEach { j ->
-            val p = InkPoint()
-            for (i in 0 until pixelWidth) {
-                var r = 0f
-                var g = 0f
-                var b = 0f
-                for (s in 0 until samples * samples) {
-                    p.x = (i + (s % samples + 0.5) / samples) * scale
-                    p.y = (j + (s / samples + 0.5) / samples) * scale
-                    var ink: Vec4? = null
-                    for (k in all.indices.reversed()) {
-                        val step = all[k]
-                        if (shapes[k]?.contains(p.x, p.y) == true || !step.pull(p)) {
-                            ink = (step as? Ink)?.color ?: paper
-                            break
-                        }
-                    }
-                    if (ink == null && photo != null) {
-                        val x = p.x / width * photo.width - 0.5
-                        val y = p.y / height * photo.height - 0.5
-                        r += photo.sampleBilinear(x, y, 0)
-                        g += photo.sampleBilinear(x, y, 1)
-                        b += photo.sampleBilinear(x, y, 2)
-                    } else {
-                        val c = ink ?: paper
-                        r += c.x
-                        g += c.y
-                        b += c.z
-                    }
+        return averagedPixels(pixelWidth, pixelHeight, 3, samples) { px, py, p, sum ->
+            p.x = px * scale
+            p.y = py * scale
+            var ink: Vec4? = null
+            for (k in all.indices.reversed()) {
+                val step = all[k]
+                if (shapes[k]?.contains(p.x, p.y) == true || !step.pull(p)) {
+                    ink = (step as? Ink)?.color ?: paper
+                    break
                 }
-                val n = (samples * samples).toFloat()
-                val o = (j * pixelWidth + i) * 3
-                out[o] = r / n
-                out[o + 1] = g / n
-                out[o + 2] = b / n
+            }
+            if (ink == null && photo != null) {
+                val x = p.x / width * photo.width - 0.5
+                val y = p.y / height * photo.height - 0.5
+                for (c in 0..2) sum[c] += photo.sampleBilinear(x, y, c)
+            } else {
+                val c = ink ?: paper
+                sum[0] += c.x
+                sum[1] += c.y
+                sum[2] += c.z
             }
         }
-        return Img(pixelWidth, pixelHeight, 3, out)
     }
 }
 

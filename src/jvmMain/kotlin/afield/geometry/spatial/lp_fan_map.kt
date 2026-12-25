@@ -3,15 +3,21 @@
 package afield.geometry.spatial
 
 import afield.geometry.path.FLine
+import afield.geometry.path.MapPoint
+import afield.geometry.path.PlaneMap
+import afield.geometry.path.through
 import afield.graphics.render.color
 import afield.graphics.render.thickness
 import afield.math.linalg.Vec2
 import afield.math.linalg.Vec4
 import afield.math.linalg.vec
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.ln
+import kotlin.math.max
 import kotlin.math.sin
 
 /**
@@ -91,13 +97,13 @@ class LpFanPoint(
  *
  * Uses: [grid] for the curvilinear coordinate lines (θ lines are central paths, μ lines closed
  * rings round the centre), [warp] to carry any [FLine] drawn in the parameter plane into the
- * polygon, and [at] for particles moved along `∂x/∂log μ` or shaded by [LpFanPoint.jacobianDeterminant].
+ * polygon ([through] and `then` work on it too, as on any [PlaneMap]), and [at] for particles moved along `∂x/∂log μ` or shaded by [LpFanPoint.jacobianDeterminant].
  */
 class LpFanMap(
     /** The polygon the map lands in. */
     val polygon: LpPolygon,
     weights: DoubleArray? = null,
-) {
+) : PlaneMap {
     /** Each edge's barrier weight, as for [centralPath]. */
     val weights: DoubleArray = polygon.checkedWeights(weights)
 
@@ -176,60 +182,51 @@ class LpFanMap(
         return LpFanGrid(angle, level, rows)
     }
 
+    /** Move a point of the (θ, log μ) plane into the polygon, its derivative through the exact Jacobian. */
+    override fun push(p: MapPoint) {
+        val q = at(p.x, p.y)
+        val dx = p.dx
+        p.dx = q.dxdTheta.x * dx + q.dxdLogMu.x * p.dy
+        p.dy = q.dxdTheta.y * dx + q.dxdLogMu.y * p.dy
+        p.x = q.x
+        p.y = q.y
+    }
+
+    /**
+     * The (θ, log μ) of a point of the polygon, in closed form: they are the polar coordinates of the barrier's gradient
+     * there. θ comes back in `0..2π`. False outside the polygon.
+     */
+    override fun pull(p: MapPoint): Boolean {
+        if (!polygon.containsStrictly(p.x, p.y)) return false
+        var gx = 0.0
+        var gy = 0.0
+        for (i in 0 until polygon.edgeCount) {
+            val s = weights[i] / polygon.slack(i, p.x, p.y)
+            gx += s * polygon.normalX[i]
+            gy += s * polygon.normalY[i]
+        }
+        val turn = atan2(gy, gx)
+        p.x = if (turn < 0.0) turn + 2.0 * PI else turn
+        p.y = -ln(hypot(gx, gy))
+        return p.y.isFinite()
+    }
+
     /**
      * Carry [line], drawn in the parameter plane with x as θ (radians) and y as `log μ`, into the
-     * polygon. Each segment is cut into [stepsPerSegment] pieces before mapping (cubic segments
-     * are evaluated along their curve), since a straight segment in the parameter plane is a curve
-     * in the polygon; subpaths stay separate. Newton for each point starts from the last. Colour
-     * and thickness are copied from [line].
+     * polygon, as smooth cubics with more of them where the image bends. This is [through] with a tolerance
+     * suited to the polygon.
+     *
+     * @param tolerance how far the result may stray from the true curve. By default a 4000th of the polygon's size.
      */
-    fun warp(line: FLine, stepsPerSegment: Int = 16): FLine {
-        require(stepsPerSegment >= 1) { "LpFanMap.warp needs at least one step per segment, got $stepsPerSegment" }
-        val out = FLine()
-        var last: LpFanPoint? = null
-        var cursorX = 0.0
-        var cursorY = 0.0
-        var subpathX = 0.0
-        var subpathY = 0.0
-        fun emit(u: Double, v: Double, move: Boolean) {
-            val p = last?.let { at(u, v, it) } ?: at(u, v)
-            last = p
-            if (move) out.moveTo(p.x, p.y) else out.lineTo(p.x, p.y)
-        }
-        fun segment(x1: Double, y1: Double) {
-            for (k in 1..stepsPerSegment) {
-                val t = k.toDouble() / stepsPerSegment
-                emit(cursorX + (x1 - cursorX) * t, cursorY + (y1 - cursorY) * t, false)
-            }
-            cursorX = x1
-            cursorY = y1
-        }
-        for (node in line.nodes) {
-            when (node) {
-                is FLine.MoveTo -> {
-                    cursorX = node.to.x.toDouble(); cursorY = node.to.y.toDouble()
-                    subpathX = cursorX; subpathY = cursorY
-                    emit(cursorX, cursorY, true)
-                }
-                is FLine.LineTo -> segment(node.to.x.toDouble(), node.to.y.toDouble())
-                is FLine.CubicTo -> {
-                    val ax = cursorX; val ay = cursorY
-                    for (k in 1..stepsPerSegment) {
-                        val t = k.toDouble() / stepsPerSegment
-                        val s = 1.0 - t
-                        val u = s * s * s * ax + 3 * s * s * t * node.c1.x + 3 * s * t * t * node.c2.x + t * t * t * node.to.x
-                        val v = s * s * s * ay + 3 * s * s * t * node.c1.y + 3 * s * t * t * node.c2.y + t * t * t * node.to.y
-                        emit(u, v, false)
-                    }
-                    cursorX = node.to.x.toDouble(); cursorY = node.to.y.toDouble()
-                }
-                is FLine.Close -> segment(subpathX, subpathY)
-            }
-        }
-        out.color = Vec4(line.color)
-        out.thickness = line.thickness ?: 1.0
-        return out
-    }
+    fun warp(line: FLine, tolerance: Double = size / 4000): FLine = line.through(this, tolerance)
+
+    /** Pieces are now put in where they are needed, so [stepsPerSegment] does nothing. */
+    @Deprecated("warp adds points where the image bends; pass a tolerance instead", ReplaceWith("warp(line)"))
+    fun warp(line: FLine, @Suppress("UNUSED_PARAMETER") stepsPerSegment: Int): FLine = warp(line)
+
+    private val size = max(
+        polygon.vertices.maxOf { it.x } - polygon.vertices.minOf { it.x }, polygon.vertices.maxOf { it.y } - polygon.vertices.minOf { it.y },
+    ).toDouble()
 }
 
 /**

@@ -2,6 +2,7 @@ package afield.geometry.marbling
 
 import afield.app.protocol.Rect
 import afield.geometry.path.FLine
+import afield.geometry.path.MapPoint
 import afield.geometry.path.polylineFrom
 import afield.graphics.render.circle
 import afield.graphics.render.color
@@ -81,8 +82,8 @@ class MarblingTest {
         for ((name, map) in maps) repeat(2000) {
             val x = random.nextDouble() * 200
             val y = random.nextDouble() * 200
-            val a = InkPoint(x, y, 1.0, 0.0).also { map.push(it) }
-            val b = InkPoint(x, y, 0.0, 1.0).also { map.push(it) }
+            val a = MapPoint(x, y, 1.0, 0.0).also { map.push(it) }
+            val b = MapPoint(x, y, 0.0, 1.0).also { map.push(it) }
             assertEquals(1.0, a.dx * b.dy - a.dy * b.dx, 1e-6, "$name at ($x, $y)")
         }
     }
@@ -95,9 +96,9 @@ class MarblingTest {
             val x = random.nextDouble() * 200
             val y = random.nextDouble() * 200
             val a = random.nextDouble() * 2 * PI
-            val t = InkPoint(x, y, cos(a), sin(a)).also { map.push(it) }
-            val p = InkPoint(x + h * cos(a), y + h * sin(a)).also { map.push(it) }
-            val q = InkPoint(x - h * cos(a), y - h * sin(a)).also { map.push(it) }
+            val t = MapPoint(x, y, cos(a), sin(a)).also { map.push(it) }
+            val p = MapPoint(x + h * cos(a), y + h * sin(a)).also { map.push(it) }
+            val q = MapPoint(x - h * cos(a), y - h * sin(a)).also { map.push(it) }
             assertEquals((p.x - q.x) / (2 * h), t.dx, 1e-3 * (1 + abs(t.dx)), "$name dx")
             assertEquals((p.y - q.y) / (2 * h), t.dy, 1e-3 * (1 + abs(t.dy)), "$name dy")
         }
@@ -120,7 +121,7 @@ class MarblingTest {
         val own = DoubleArray(drops.size)
         val step = 0.5
         for (i in 0 until 1200) for (j in 0 until 1200) {
-            val p = InkPoint(-100 + (i + 0.5) * step, -100 + (j + 0.5) * step)
+            val p = MapPoint(-100 + (i + 0.5) * step, -100 + (j + 0.5) * step)
             val hit = bath.steps.indices.reversed().firstOrNull { !bath.steps[it].pull(p) } ?: continue
             own[bath.steps.take(hit).count { it is Drop }] += step * step
         }

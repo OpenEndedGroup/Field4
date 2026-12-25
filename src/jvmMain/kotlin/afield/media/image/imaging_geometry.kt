@@ -12,6 +12,10 @@ import afield.document.workspace.file
 import afield.geometry.mesh.gradient
 import afield.geometry.mesh.scaled
 import afield.geometry.mesh.translated
+import afield.app.protocol.Rect
+import afield.geometry.path.Bending
+import afield.geometry.path.MapPoint
+import afield.geometry.path.PlaneMap
 import afield.graphics.render.label
 import afield.graphics.render.rangeTo
 import afield.graphics.text.layout
@@ -64,6 +68,7 @@ import afield.simulation.agents.step
 import afield.simulation.automata.step
 import afield.ui.output.h
 import afield.ui.output.ss
+import java.util.stream.IntStream
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -100,7 +105,7 @@ import kotlin.random.Random
  * A 2-D affine transform, `[a c e; b d f; 0 0 1]` — the same six-number layout as
  * `java.awt.geom.AffineTransform` and SVG's `matrix(a, b, c, d, e, f)`.
  *
- * Maps `(x, y) -> (a*x + c*y + e, b*x + d*y + f)`.
+ * Maps `(x, y) -> (a*x + c*y + e, b*x + d*y + f)`. It is a [PlaneMap], so it carries lines as well: `transform(line)`.
  */
 data class Affine2D(
     /** Output x per unit of input x: the horizontal scale, where there is no rotation or shear. */
@@ -115,7 +120,31 @@ data class Affine2D(
     val e: Double,
     /** Translation along y, added after the linear part. */
     val f: Double
-) {
+) : PlaneMap {
+    override val bending: Bending get() = Bending.AFFINE
+
+    override fun push(p: MapPoint) {
+        val x = p.x
+        val dx = p.dx
+        p.x = a * x + c * p.y + e
+        p.y = b * x + d * p.y + f
+        p.dx = a * dx + c * p.dy
+        p.dy = b * dx + d * p.dy
+    }
+
+    override fun pull(p: MapPoint): Boolean {
+        val det = determinant()
+        if (det == 0.0) return false
+        val x = p.x - e
+        val y = p.y - f
+        p.x = (d * x - c * y) / det
+        p.y = (a * y - b * x) / det
+        return true
+    }
+
+    /** The same as [inverse]. */
+    override fun reversed(): Affine2D = inverse()
+
     /** Apply to a point. */
     fun apply(x: Double, y: Double): Pair<Double, Double> = (a * x + c * y + e) to (b * x + d * y + f)
 
@@ -201,12 +230,46 @@ data class Affine2D(
  *
  * Homographies are defined only up to scale; [normalized] divides by `m8` (or by the Frobenius norm
  * if `m8` is ~0) so two equal transforms compare equal numerically.
+ *
+ * It is a [PlaneMap], so it carries lines as well as points and pictures: `homography(line)`. Straight lines stay straight,
+ * and a line that crosses the horizon, where `m6 x + m7 y + m8` is zero, is cut there into two.
  */
 class Homography(
     /** The nine coefficients, row-major; exactly nine, or the constructor throws. */
     val m: DoubleArray
-) {
+) : PlaneMap {
     init { require(m.size == 9) { "a homography needs 9 coefficients, got ${m.size}" } }
+
+    override val bending: Bending get() = Bending.PROJECTIVE
+
+    override fun push(p: MapPoint) {
+        val w = m[6] * p.x + m[7] * p.y + m[8]
+        val iw = 1.0 / w
+        val x = (m[0] * p.x + m[1] * p.y + m[2]) * iw
+        val y = (m[3] * p.x + m[4] * p.y + m[5]) * iw
+        val dw = m[6] * p.dx + m[7] * p.dy
+        val tilt = hypot(m[6], m[7])
+        if (tilt > 0.0) p.detail(Double.POSITIVE_INFINITY, abs(w) / tilt)
+        p.sheet = 2 * p.sheet + (if (w < 0.0) 1 else 0)
+        val dx = (m[0] * p.dx + m[1] * p.dy - x * dw) * iw
+        p.dy = (m[3] * p.dx + m[4] * p.dy - y * dw) * iw
+        p.dx = dx
+        p.x = x
+        p.y = y
+    }
+
+    override fun pull(p: MapPoint): Boolean {
+        // the adjugate, which is the inverse up to scale
+        val x = (m[4] * m[8] - m[5] * m[7]) * p.x + (m[2] * m[7] - m[1] * m[8]) * p.y + (m[1] * m[5] - m[2] * m[4])
+        val y = (m[5] * m[6] - m[3] * m[8]) * p.x + (m[0] * m[8] - m[2] * m[6]) * p.y + (m[2] * m[3] - m[0] * m[5])
+        val w = (m[3] * m[7] - m[4] * m[6]) * p.x + (m[1] * m[6] - m[0] * m[7]) * p.y + (m[0] * m[4] - m[1] * m[3])
+        p.x = x / w
+        p.y = y / w
+        return p.x.isFinite() && p.y.isFinite()
+    }
+
+    /** The same as [inverse]. */
+    override fun reversed(): Homography = inverse()
 
     /** Map a point; returns `(x', y')` after the perspective divide. */
     fun apply(x: Double, y: Double): Pair<Double, Double> {
@@ -542,15 +605,77 @@ fun Img.warpPerspective(
 ): Img {
     require(outWidth >= 1 && outHeight >= 1) { "warp target must be >= 1x1, got ${outWidth}x$outHeight" }
     val inv = h.inverse()
-    val out = FloatArray(outWidth * outHeight * channels)
-    var i = 0
-    for (y in 0 until outHeight) for (x in 0 until outWidth) {
-        val (sx, sy) = inv.apply(x.toDouble(), y.toDouble())
-        for (c in 0 until channels) {
-            out[i++] = if (bilinear) sampleBilinear(sx, sy, c, border) else sampleNearest(sx, sy, c, border)
+    return averagedPixels(outWidth, outHeight, channels, 1) { x, y, p, sum ->
+        p.x = x - 0.5
+        p.y = y - 0.5
+        inv.push(p)
+        addSample(p.x, p.y, bilinear, border, sum)
+    }
+}
+
+private fun Img.addSample(x: Double, y: Double, bilinear: Boolean, border: Border, sum: FloatArray) {
+    for (c in 0 until channels) sum[c] += if (bilinear) sampleBilinear(x, y, c, border) else sampleNearest(x, y, c, border)
+}
+
+/**
+ * A picture made by asking for the colour at `samples * samples` places in each pixel and averaging them.
+ *
+ * [at] is handed a place, `0..width` by `0..height` with pixel centres on the halves, a point to work with, and the sum to
+ * add its colour to. Rows run in parallel, each with its own point and sum.
+ */
+internal inline fun averagedPixels(
+    width: Int, height: Int, channels: Int, samples: Int, crossinline at: (x: Double, y: Double, p: MapPoint, sum: FloatArray) -> Unit,
+): Img {
+    val out = FloatArray(width * height * channels)
+    val n = (samples * samples).toFloat()
+    IntStream.range(0, height).parallel().forEach { j ->
+        val p = MapPoint()
+        val sum = FloatArray(channels)
+        for (i in 0 until width) {
+            sum.fill(0f)
+            for (s in 0 until samples * samples) at(i + (s % samples + 0.5) / samples, j + (s / samples + 0.5) / samples, p, sum)
+            val o = (j * width + i) * channels
+            for (c in 0 until channels) out[o + c] = sum[c] / n
         }
     }
-    return Img(outWidth, outHeight, channels, out)
+    return Img(width, height, channels, out)
+}
+
+/**
+ * This picture carried through any [map] that runs backwards: each output pixel is pulled back to where it came from.
+ *
+ * With no rectangles given, the plane is measured in this picture's own pixels, as [warpPerspective] measures it, and
+ * the result shows the part of it the picture started on. For a map written for numbers near 1, say where on the plane the
+ * picture lies and which part of the result to look at:
+ *
+ * ```kotlin
+ * val square = complexMap(inverse = { it.sqrt() }) { it * it }
+ * val unit = Rect(-1.0, -1.0, 2.0, 2.0)
+ * photo.through(square, lies = unit, window = unit)
+ * ```
+ *
+ * @param lies the rectangle of the plane the picture covers before the map.
+ * @param window the rectangle of the plane to show afterwards.
+ * @param outWidth how many pixels across.
+ * @param outHeight how many pixels down. By default pixels come out square.
+ * @param samples each pixel averages `samples * samples` places, which keeps shrunken parts smooth.
+ * @param bilinear blend between source pixels (`false` = nearest).
+ * @param border what lies beyond the edge of the picture. `Border.WRAP` tiles the plane with it. Where the map finds nothing the
+ *   result is 0.
+ */
+fun Img.through(
+    map: PlaneMap, lies: Rect = Rect(-0.5, -0.5, width.toDouble(), height.toDouble()), window: Rect = lies,
+    outWidth: Int = width, outHeight: Int = Math.round(outWidth * window.h / window.w).toInt().coerceAtLeast(1),
+    samples: Int = 2, bilinear: Boolean = true, border: Border = Border.ZERO,
+): Img {
+    require(samples >= 1) { "samples must be at least 1, got $samples" }
+    return averagedPixels(outWidth, outHeight, channels, samples) { x, y, p, sum ->
+        p.x = window.x + x * window.w / outWidth
+        p.y = window.y + y * window.h / outHeight
+        if (map.pull(p)) addSample(
+            (p.x - lies.x) / lies.w * width - 0.5, (p.y - lies.y) / lies.h * height - 0.5, bilinear, border, sum,
+        )
+    }
 }
 
 /**
