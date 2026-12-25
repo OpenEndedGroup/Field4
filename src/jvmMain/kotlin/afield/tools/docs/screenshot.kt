@@ -2709,6 +2709,7 @@ private suspend fun recordFrameSynchronousToMp4(
     var resetAtFirstBoundary = false
     var gateHasOpened = false
     var visibleOutputSeen = visibleOutputUid == null
+    var ticksHeld = 0
     val hookName = "docs-video-${UUID.randomUUID()}"
     val readyDeadline = AtomicReference(Long.MAX_VALUE)
     // A single sample at the deadline says what the state ended up as, not what it passed through --
@@ -2767,6 +2768,16 @@ private suspend fun recordFrameSynchronousToMp4(
                         resetAtFirstBoundary = true
                         yield(Unit)
                         continue
+                    }
+                    // The target's first pass comes a tick or two after it counts as running. Hold the
+                    // movie and its clock until there is something to see, or every film opens, and
+                    // shows as its poster, an empty panel.
+                    if (visibleOutputUid != null && frames.isEmpty() && ticksHeld < MAX_TICKS_BEFORE_FIRST_OUTPUT) {
+                        ticksHeld++
+                        if (!runBlocking(playwrightDispatcher) { firstOutputShown(info, page, visibleOutputUid) }) {
+                            yield(Unit)
+                            continue
+                        }
                     }
                     val frame = runBlocking(playwrightDispatcher) {
                         // `send(set-output)` is asynchronous. Without this barrier, frame N can
@@ -2852,6 +2863,37 @@ private suspend fun recordFrameSynchronousToMp4(
 }
 
 private const val EDITOR_VIDEO_BOTTOM_PAD = 24.0
+
+/** How many runloop ticks a movie waits for its target's first output before filming without it. */
+private const val MAX_TICKS_BEFORE_FIRST_OUTPUT = 10
+
+/**
+ * True once box [uid] shows output. A 3D panel counts when its scene has arrived, not while it says
+ * "waiting for data": the page gets a moment to load it here, and the server answers it between ticks.
+ */
+private suspend fun firstOutputShown(info: SessionInformation, page: Page, uid: String): Boolean {
+    withTimeout(10_000) {
+        while (!info.outputsDelivered()) delay(1)
+    }
+    if (!visibleVideoOutputReady(page, uid)) return false
+    val waiting = page.evaluate(
+        """async uid => {
+            const box = Array.from(document.getElementsByClassName('box')).find(candidate => candidate.uid === uid);
+            const waiting = () => Array.from(box ? box.querySelectorAll('.outputArea iframe') : []).some(frame => {
+                try {
+                    if (new URL(frame.src, location.href).pathname !== '/threejs') return false;
+                    const meta = frame.contentDocument && frame.contentDocument.getElementById('meta');
+                    return !meta || meta.textContent.startsWith('waiting for data');
+                } catch (e) { return false; }
+            });
+            const deadline = performance.now() + 250;
+            while (waiting() && performance.now() < deadline) await new Promise(resolve => setTimeout(resolve, 20));
+            return waiting();
+        }""".trimIndent(),
+        uid
+    )
+    return waiting != true
+}
 
 /**
  * The bottom of what the visible Monaco editor is showing, in page CSS px: the larger of its
