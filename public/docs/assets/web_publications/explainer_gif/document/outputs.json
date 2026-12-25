@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-25T13:59:58.632Z",
+  "documentName": "explainer_gif",
+  "outputs": [
+    {
+      "uid": "gif_dictionary",
+      "channel": "picture",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "gif_dictionary",
+      "channel": "readout",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 463,
+      "height": 45,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "gif_dictionary",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "gif_price",
+      "channel": "picture",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 672,
+      "height": 802,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "gif_price",
+      "channel": "readout",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 424,
+      "height": 40,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "gif_price",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "gif_cost",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 672,
+      "height": 802,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "gif_prices",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 1297,
+      "path": "outputs/7.html"
+    },
+    {
+      "uid": "gif_strings",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 672,
+      "height": 802,
+      "path": "outputs/8.html"
+    },
+    {
+      "uid": "gif_chart",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/9.html"
+    },
+    {
+      "uid": "gif_marbling",
+      "channel": "film",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 332,
+      "height": 208,
+      "path": "outputs/10.html"
+    },
+    {
+      "uid": "gif_film",
+      "channel": "film",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 682,
+      "height": 230,
+      "path": "outputs/11.html"
+    },
+    {
+      "uid": "gif_written",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 566,
+      "path": "outputs/12.html"
+    }
+  ]
+}

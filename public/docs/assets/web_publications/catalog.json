@@ -1958,6 +1958,47 @@
         "public/docs/assets/afield_four_graphics/exact-coverage-gpu.png"
       ]
     },
+    "assets/agent_transcripts/explainer_gif/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-25T13:59:58.632Z",
+      "channels": 13,
+      "file": "assets/web_publications/explainer_gif/document/metadata.edn",
+      "files": {
+        "assets/web_publications/explainer_gif/document/metadata.edn": "90385620f5c88512ef12105100654171f1c85d4fe308a6e0f7565b377d032bda",
+        "assets/web_publications/explainer_gif/document/outputs.json": "0fb69e3e310532cd1b73586e0859fda2e3523123398d10b16915b0621699ccef",
+        "assets/web_publications/explainer_gif/outputs/0.html": "b4ccde6a147c01b28e8fbf48d0cdbd51b879f813e07f1072e08d26cef5cc9eca",
+        "assets/web_publications/explainer_gif/outputs/1.html": "69e9cda2a548c5e10a313fb983400ee4185e8e69dd2c864e288c03f5f991fce0",
+        "assets/web_publications/explainer_gif/outputs/10.html": "b10eeb6a4ac37ce3da27b7f5ac30fb9fa7641eac4d0fbb415af7e728be4acb2c",
+        "assets/web_publications/explainer_gif/outputs/11.html": "a8f73265444e786cd9cd21fc465701854f83c6b2f228aa30dfd3478bcd952cb4",
+        "assets/web_publications/explainer_gif/outputs/12.html": "0f3dc39d478667c462932cd18d180bbbe109e202d55d5e3b22f5670dae2086b5",
+        "assets/web_publications/explainer_gif/outputs/2.html": "c8bb4b2853ac65e247610416a0c438c2a6eb720bbedb4c7b1f85ff3becd00c0a",
+        "assets/web_publications/explainer_gif/outputs/3.html": "36607d22aed465e064d48664fbf4619dec68b52d5ab9fa7c2f826a4684a63ab3",
+        "assets/web_publications/explainer_gif/outputs/4.html": "d543278ffc00640797f009c06471674dd9a761d3acda9575c39920d219eb8fb2",
+        "assets/web_publications/explainer_gif/outputs/5.html": "53ab47710129926a2cde5975c06c4fd3396652de94adb8c7adbe544b5fd9ac5a",
+        "assets/web_publications/explainer_gif/outputs/6.html": "01912479253b5b10ef63ac9018084409fa40d6e4facd9e9b5e921d003167f248",
+        "assets/web_publications/explainer_gif/outputs/7.html": "b4a8d467eddb44450ac7a1c3301619655995cf32ad41f11117221ee94e2cae17",
+        "assets/web_publications/explainer_gif/outputs/8.html": "00394b4dda189f52c5bf1d0bdab211166d3fc2f40f4cfad3f08e1647e89406a7",
+        "assets/web_publications/explainer_gif/outputs/9.html": "057076483c5ab3d51293e28eebfd5f09a877246729c32dc5b54f639501254853"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/explainer_gif/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/explainer_gif.yaml": "869be153397b1481b54ab199686023c84ab033291b5fbfe9795df1b4478a283d",
+        "public/docs/assets/agent_transcripts/explainer_gif/gif_chart_code_.kt": "aac211b1cf206131cd47dbf69c88ef8dc1499ad40fd1fff9fdaffe27d99918ee",
+        "public/docs/assets/agent_transcripts/explainer_gif/gif_cost_code_.kt": "3febcbbaeb372eca7b04c17908e24a3da7450a949b26e1fcc8b1b4cf27384703",
+        "public/docs/assets/agent_transcripts/explainer_gif/gif_dictionary_code_.kt": "4573bdca733fa3c8598f282eac10c92aee3433944bff603c3cb413be41382225",
+        "public/docs/assets/agent_transcripts/explainer_gif/gif_film_code_.kt": "a4e9b7805dc907808332f2a7497436d0c69204be5f8b946567aa699c5d5d84eb",
+        "public/docs/assets/agent_transcripts/explainer_gif/gif_marbling_code_.kt": "2654f5b9721ab9c94261614837a950833b7255ff57a48f59e38e3f5f87705ee0",
+        "public/docs/assets/agent_transcripts/explainer_gif/gif_price_code_.kt": "ce34826c1927464c73ca0334e2859dc26208b8e9f310389110a2263b5b72b5ad",
+        "public/docs/assets/agent_transcripts/explainer_gif/gif_prices_code_.kt": "91b367b158e752fc302dc6f86ab8a233356cc3b1ba6d305a9472cf89c19e9647",
+        "public/docs/assets/agent_transcripts/explainer_gif/gif_strings_code_.kt": "b4ad020f5c1c1456771136314c74c683b5cc8c79ef4497a63419c9937e8082ec",
+        "public/docs/assets/agent_transcripts/explainer_gif/gif_written_code_.kt": "b147d3eb869cdd81a04dbacea0cc6a7080460b78d6430edb2ed553c02a0cd819",
+        "public/docs/assets/agent_transcripts/explainer_gif/guides/explainer_gif.md": "10f649953dc58888c72014c541f04aaa2216e962e6a4d1c80fae8faa5bbec91c",
+        "public/docs/assets/agent_transcripts/explainer_gif/metadata.edn": "b1d20a967fc7601016029b018fe0549dd6e81f04de87b52946c687100031469d"
+      }
+    },
     "assets/agent_transcripts/fabric_and_rigid_bodies/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-23T20:39:54.499Z",
