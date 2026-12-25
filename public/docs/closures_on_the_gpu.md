@@ -4,7 +4,7 @@ This still life is a list of Kotlin lambdas. Each petal, orange and pear is a pa
 and one for its colour, and the shader calls them at every pixel. Change a number in a lambda, run its box
 again, and the picture changes on the next frame, with nothing recompiled.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/closures_on_the_gpu/still-life.png" capture="native-window" wait="6" native-wait-frames="60" trim-native=true embed=true hidden=true timeout="240" duration="0" name="closures-still-life" alt="A painterly still life: a framed picture of a red dahlia with dark leaves hangs on a grey-green wall above a table with a blue-striped cloth, which holds two pears, a dark blue bowl of oranges and a lit red candle with a twisted stem" macro-file="../../dev_docs/agents/transcripts/closures_still_life.yaml" capture-box="closures_room"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/closures_on_the_gpu/still-life.png" capture="native-window" wait="6" native-wait-frames="60" trim-native=true embed=true hidden=true timeout="240" duration="0" name="closures-still-life" alt="A painterly still life: a framed picture of a pink dahlia with green leaves hangs on a grey-green wall above a table with a blue-striped cloth, which holds two pears, a teal bowl of oranges and a lit red candle with a twisted stem" macro-file="../../dev_docs/agents/transcripts/closures_still_life.yaml" capture-box="closures_room"}
 // Built and launched from dev_docs/agents/transcripts/closures_still_life.yaml.
 // The boxes "petals", "heart", "leaves", "cloth", "bowl of fruit", "pears" and "candle" hold the closures.
 ```

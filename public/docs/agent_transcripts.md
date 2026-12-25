@@ -5254,7 +5254,7 @@ from a buffer. Two boxes hold the scenes, small boxes beneath them add the dahli
 and the candle, and "room" draws both and prints how often it has been compiled. Change the number of petals or the lean of a
 pear and run that box. Needs a GPU. The companion page is [Closures on the GPU](closures_on_the_gpu.md).
 
-![A framed picture of a red dahlia above a table with a striped cloth, two pears, a bowl of oranges and a lit twisted candle](assets/closures_on_the_gpu/still-life.png)
+![A framed picture of a pink dahlia above a table with a striped cloth, two pears, a bowl of oranges and a lit twisted candle](assets/closures_on_the_gpu/still-life.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/closures_still_life/metadata.edn)
 
