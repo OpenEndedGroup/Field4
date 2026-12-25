@@ -101,6 +101,24 @@ class LinesFramingTest {
         }
     }
 
+    @Test fun aHeldFrameHoldsTheDrawingStillWithoutAWidthOrHeight() {
+        fun hand(angle: Double) = fline { moveTo(100.0, 100.0); lineTo(100 + 60 * kotlin.math.cos(angle), 100 + 60 * kotlin.math.sin(angle)) }
+        // The hand starts flat, so the held frame has no height, or on a slant, so it has both.
+        for (start in listOf(0.0, 4.0)) for ((animation, framing) in listOf(true to LinesFraming.Auto, false to LinesFraming.Hold)) {
+            val b = box()
+            animating(animation) {
+                b.lines(hand(start), framing = framing)
+                val (x, y) = drawnStart()
+                for (angle in listOf(1.0, 2.5, 4.0, 5.5)) {
+                    b.lines(hand(angle), framing = framing)
+                    val (nextX, nextY) = drawnStart()
+                    assertEquals(x, nextX, 1e-3, "$framing from $start, angle $angle")
+                    assertEquals(y, nextY, 1e-3, "$framing from $start, angle $angle")
+                }
+            }
+        }
+    }
+
     @Test fun aHeldFramingAlsoHoldsAFitToSizeScale() {
         val b = box()
         animating(true) {
