@@ -7,6 +7,7 @@ import afield.app.protocol.AgentDocumentSnapshot
 import afield.app.protocol.Metadata
 import afield.app.server.Server
 import afield.app.server.documents
+import afield.data.formats.sha256Hex
 import afield.data.table.div
 import afield.data.table.minus
 import afield.data.table.rem
@@ -85,7 +86,6 @@ import java.io.FileNotFoundException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 import kotlin.uuid.ExperimentalUuidApi
@@ -1112,18 +1112,6 @@ class SavingContext {
     private fun lineCount(text: String): Int {
         if (text.isEmpty()) return 0
         return text.count { it == '\n' } + if (text.endsWith("\n")) 0 else 1
-    }
-
-    private fun sha256Hex(text: String): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
-        val hex = "0123456789abcdef"
-        val out = StringBuilder(digest.size * 2)
-        digest.forEach { byte ->
-            val value = byte.toInt() and 0xff
-            out.append(hex[value ushr 4])
-            out.append(hex[value and 0x0f])
-        }
-        return out.toString()
     }
 
     private fun markdownInline(value: String): String {

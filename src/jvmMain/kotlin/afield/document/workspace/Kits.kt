@@ -5,6 +5,7 @@ package afield.document.workspace
 import afield.data.collections.invoke
 import afield.data.collections.s
 import afield.data.collections.times
+import afield.data.formats.sha256Hex
 import afield.data.graph.rules
 import afield.document.graph.minusAssign
 import afield.document.graph.named
@@ -181,8 +182,7 @@ object Kits {
     }
 
     /** SHA-256 of a file's bytes, the hash a kit records for it. */
-    fun fileHash(file: File): String = java.security.MessageDigest.getInstance("SHA-256").digest(file.readBytes())
-        .joinToString("") { "%02x".format(it) }
+    fun fileHash(file: File): String = sha256Hex(file.readBytes())
 }
 
 /** One property a kit installs on a role's box: the kit [file] it comes from, that file's hash, and whether it is a [frozen] copy. */

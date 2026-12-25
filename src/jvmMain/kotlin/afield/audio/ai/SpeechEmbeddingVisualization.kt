@@ -2,9 +2,9 @@
 
 package afield.audio.ai
 
+import afield.data.formats.sha256Hex
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.security.MessageDigest
 
 /**
  * Phase portrait renderers for speech and spectral embedding spaces, synchronized with a shared audio cursor.
@@ -169,10 +169,7 @@ private fun speechEmbeddingDashboardShell(panels: List<String>, width: Int): Str
 """.trimIndent()
 
 private fun speechSyncGroup(ids: List<String>): String {
-    val digest = MessageDigest.getInstance("SHA-256")
-        .digest(ids.joinToString("|").toByteArray())
-        .take(8)
-        .joinToString("") { "%02x".format(it) }
+    val digest = sha256Hex(ids.joinToString("|")).take(16)
     return "field-speech-$digest"
 }
 

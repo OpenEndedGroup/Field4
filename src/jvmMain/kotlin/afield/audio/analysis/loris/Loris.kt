@@ -3,6 +3,7 @@
 package afield.audio.analysis.loris
 
 import afield.audio.engine.WavFloatArrayLoader
+import afield.data.formats.sha256Hex
 import afield.runtime.NativeArea
 import afield.runtime.NativeCapability
 import java.io.*
@@ -316,7 +317,7 @@ class LorisClient(val cacheDirectory: Path = Path.of("build/field-loris/cache"),
             DataOutputStream(Files.newOutputStream(input).buffered()).use { out ->
                 out.writeBytes("FLORIS01"); write(out)
             }
-            val exeHash = digest(executable)
+            val exeHash = Files.newInputStream(executable).use(::sha256Hex)
             val hash = MessageDigest.getInstance("SHA-256")
             // A shared library rebuild changes the computation even if the launcher is unchanged.
             val libraries = Files.walk(executable.parent, 5).use { paths -> paths.filter {
@@ -324,7 +325,7 @@ class LorisClient(val cacheDirectory: Path = Path.of("build/field-loris/cache"),
                     n.contains("loris", ignoreCase = true) && (n.contains(".so") || n.endsWith(".dylib") || n.endsWith(".dll"))
                 }
             }.sorted().toList() }
-            val libraryHash = libraries.joinToString(":") { digest(it) }
+            val libraryHash = libraries.joinToString(":") { Files.newInputStream(it).use(::sha256Hex) }
             hash.update(("field-loris-v2:$exeHash:$libraryHash:${LorisNative.REVISION}").toByteArray())
             Files.newInputStream(input).use { stream ->
                 val buffer = ByteArray(65536)
@@ -370,13 +371,4 @@ class LorisClient(val cacheDirectory: Path = Path.of("build/field-loris/cache"),
         require(input.read() == -1) { "Trailing Loris result data" }
         LorisModel(rate.toInt(), frames, partials) to audio
     }
-}
-
-private fun digest(path: Path): String {
-    val md = MessageDigest.getInstance("SHA-256")
-    Files.newInputStream(path).use { stream ->
-        val b = ByteArray(65536)
-        while (true) { val n = stream.read(b); if (n < 0) break; md.update(b, 0, n) }
-    }
-    return md.digest().joinToString("") { "%02x".format(it) }
 }

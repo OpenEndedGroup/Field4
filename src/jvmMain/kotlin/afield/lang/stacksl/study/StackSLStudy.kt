@@ -1,5 +1,6 @@
 package afield.lang.stacksl.study
 
+import afield.data.formats.sha256Hex
 import afield.study.evidence.StudyEvidence
 import afield.study.search.StudyVariants
 import afield.study.search.StudyCompare
@@ -22,7 +23,6 @@ import afield.graphics.shader.stackAutoShaderReport
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.util.Base64
 import java.util.concurrent.CancellationException
 import java.util.concurrent.TimeUnit
@@ -791,7 +791,7 @@ class StackSLStudy(
         Files.write(temp, bytes)
         Files.move(temp, file.toPath(), StandardCopyOption.REPLACE_EXISTING)
         return StudyReport(r.id, linkedMapOf("message" to "Exported", "path" to file.absolutePath, "size" to dim, "seconds" to seconds,
-            "bytes" to bytes.size, "sha256" to sha(bytes)))
+            "bytes" to bytes.size, "sha256" to sha256Hex(bytes)))
     }
 
     /** Where ffmpeg is, or null. */
@@ -828,8 +828,6 @@ class StackSLStudy(
                 "fps" to fps, "start" to start, "seconds" to seconds, "bytes" to file.length()))
         } finally { folder.deleteRecursively() }
     }
-
-    private fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     /** A cached PNG of a revision at [size] — what the human view shows for history and the evidence still. */
     fun previewPng(id: String = "current", size: Int = 192, seconds: Double = StackSLStudyShader.REFERENCE_TIME, parallel: Boolean = true): ByteArray {

@@ -2,13 +2,13 @@
 
 package afield.audio.ai
 
+import afield.data.formats.sha256Hex
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import java.nio.file.Files
 import java.nio.file.Path
-import java.security.MessageDigest
 
 /**
  * Request builder for source-conditioned Stable Audio 3 generation, with LoRAs named by digest.
@@ -104,19 +104,10 @@ data class UnderfitLoraCheckpoint(
             val checkpoint = file.toAbsolutePath().normalize()
             require(Files.isRegularFile(checkpoint)) { "Underfit checkpoint does not exist: $checkpoint" }
             require(checkpoint.startsWith(root)) { "Underfit checkpoint must be inside $root" }
-            val digest = MessageDigest.getInstance("SHA-256")
-            Files.newInputStream(checkpoint).use { input ->
-                val buffer = ByteArray(1024 * 1024)
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    digest.update(buffer, 0, count)
-                }
-            }
             val relative = root.relativize(checkpoint).toString().replace('\\', '/')
             return UnderfitLoraCheckpoint(
                 workerPath = relative,
-                sha256 = digest.digest().joinToString("") { "%02x".format(it) },
+                sha256 = Files.newInputStream(checkpoint).use(::sha256Hex),
                 strength = strength,
                 intervalMin = intervalMin,
                 intervalMax = intervalMax,
