@@ -29,7 +29,7 @@ vec2 velocity(vec2 p) {
     vec2 e = vec2(0.008, 0);
     float t = pc.phase;
     vec2 g = vec2(scene(p + e.xy, t) - scene(p - e.xy, t),
-                  scene(p + e.yx, t) - scene(p - e.yx, t)) / (2.0 * e.x);
+    scene(p + e.yx, t) - scene(p - e.yx, t)) / (2.0 * e.x);
     vec2 n = g / max(length(g), 0.12);
     // Pull from either side toward the zero contour. Rotate the normal for circulation.
     return -pc.across * tanh(2.0 * scene(p, t)) * n + pc.along * vec2(-n.y, n.x);

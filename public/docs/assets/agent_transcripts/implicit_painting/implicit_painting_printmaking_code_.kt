@@ -1,7 +1,6 @@
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ensureActive
-import afield.graphics.paint.*
+import kotlinx.coroutines.withContext
 
 // Launch once per impression. Freeze the same velocity grid the filter follows.
 val fieldSample = FloatArray(128 * 64 * 4)

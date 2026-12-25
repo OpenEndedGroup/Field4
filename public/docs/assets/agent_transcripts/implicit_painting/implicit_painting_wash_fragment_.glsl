@@ -23,7 +23,7 @@ vec2 direction(vec2 p) {
     int i = int(q.x) + 128 * int(q.y);
     vec2 f = fract(q);
     vec2 d = mix(mix(pc.wind.v[i].xy, pc.wind.v[i+1].xy, f.x),
-                 mix(pc.wind.v[i+128].xy, pc.wind.v[i+129].xy, f.x), f.y);
+    mix(pc.wind.v[i+128].xy, pc.wind.v[i+129].xy, f.x), f.y);
     return d / max(0.04, length(d)) / vec2(9,6);
 }
 

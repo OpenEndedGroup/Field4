@@ -3,7 +3,8 @@ import afield.lang.rectsl.RectSLGlsl
 import afield.lang.rectsl.RectSLSdfOptions
 
 // Edit the three bars and relaunch. The compute shader imports scene(p,t).
-val score = """
+val score =
+    """
 #rectsl
 ->wall 9 6 abstract
 ->duration 12

@@ -39,7 +39,7 @@ the origin: positive outside, negative inside, gradient of unit length
 everywhere outside.
 
 ```edn [field-box id="implicit_painting_coastlines" role="properties"]
-{"id" "implicit_painting_coastlines" "index" 1 "name" "coastlines" "parents" ["root"] "children" ["implicit_painting_currents"] "properties" {"children" #{#afield/box "implicit_painting_currents"} "parents" #{#afield/box "root"} "name" "coastlines" "_tombstone" false "frame" #afield/rect [320.0 45.0 210.0 68.0]} "blockProperties" [{"name" "coast" "language" "text" "lines" 78 "characters" 2517 "sha256" "c02423a76ce4efec921be3781b94352e69842928605fcf17bb6a75abfc922894"} {"name" "code" "language" "kotlin" "path" "implicit_painting_coastlines_code_.kt" "lines" 17 "characters" 602 "sha256" "567f572170266c645cc2ec486014b3e868223b1557496b47c68f55f92e81b2fd"}]}
+{"id" "implicit_painting_coastlines" "index" 1 "name" "coastlines" "parents" ["root"] "children" ["implicit_painting_currents"] "properties" {"children" #{#afield/box "implicit_painting_currents"} "parents" #{#afield/box "root"} "name" "coastlines" "_tombstone" false "frame" #afield/rect [320.0 45.0 210.0 68.0]} "blockProperties" [{"name" "coast" "language" "text" "lines" 78 "characters" 2517 "sha256" "c02423a76ce4efec921be3781b94352e69842928605fcf17bb6a75abfc922894"} {"name" "code" "language" "kotlin" "path" "implicit_painting_coastlines_code_.kt" "lines" 18 "characters" 606 "sha256" "8986d8fccbc51e2df6f7adfa7319af642c24ca6ae28097fd0c3457aa39a84d26"}]}
 ```
 
 ```text [field-property box="implicit_painting_coastlines" name="coast"]
@@ -129,7 +129,8 @@ import afield.lang.rectsl.RectSLGlsl
 import afield.lang.rectsl.RectSLSdfOptions
 
 // Edit the three bars and relaunch. The compute shader imports scene(p,t).
-val score = """
+val score =
+    """
 #rectsl
 ->wall 9 6 abstract
 ->duration 12
@@ -148,7 +149,7 @@ prop<String>(coast) = RectSLGlsl.emitSdf(program, "scene", RectSLSdfOptions(0.95
 <!-- field-box id="implicit_painting_currents" index="2" -->
 
 ```edn [field-box id="implicit_painting_currents" role="properties"]
-{"id" "implicit_painting_currents" "index" 2 "name" "currents" "parents" ["root" "implicit_painting_press" "implicit_painting_coastlines"] "children" ["implicit_painting_deposits" "implicit_painting_printmaking"] "properties" {"children" #{#afield/box "implicit_painting_deposits" #afield/box "implicit_painting_printmaking"} "parents" #{#afield/box "root" #afield/box "implicit_painting_press" #afield/box "implicit_painting_coastlines"} "name" "currents" "_tombstone" false "frame" #afield/rect [180.0 170.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_currents_code_.kt" "lines" 34 "characters" 1025 "sha256" "119e2eb52f8e94d7ddf92d03ca01c9a03de13750a71e606ea1bdb9c814e03cbc"} {"name" "compute" "language" "glsl" "path" "implicit_painting_currents_compute_.glsl" "lines" 58 "characters" 1894 "sha256" "3570e436a7c6bf0bfd5bfb4c611116f6388fde43c700a43af192a92e35e5f8bf"}]}
+{"id" "implicit_painting_currents" "index" 2 "name" "currents" "parents" ["root" "implicit_painting_press" "implicit_painting_coastlines"] "children" ["implicit_painting_deposits" "implicit_painting_printmaking"] "properties" {"children" #{#afield/box "implicit_painting_deposits" #afield/box "implicit_painting_printmaking"} "parents" #{#afield/box "root" #afield/box "implicit_painting_press" #afield/box "implicit_painting_coastlines"} "name" "currents" "_tombstone" false "frame" #afield/rect [180.0 170.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_currents_code_.kt" "lines" 34 "characters" 1025 "sha256" "119e2eb52f8e94d7ddf92d03ca01c9a03de13750a71e606ea1bdb9c814e03cbc"} {"name" "compute" "language" "glsl" "path" "implicit_painting_currents_compute_.glsl" "lines" 58 "characters" 1880 "sha256" "d58fc06f7b11e42b5ed18533fad7195809c326ccfa85e28a0c357ed8e846fa1e"}]}
 ```
 
 ```kotlin [field-property box="implicit_painting_currents" name="code" path="implicit_painting_currents_code_.kt"]
@@ -220,7 +221,7 @@ vec2 velocity(vec2 p) {
     vec2 e = vec2(0.008, 0);
     float t = pc.phase;
     vec2 g = vec2(scene(p + e.xy, t) - scene(p - e.xy, t),
-                  scene(p + e.yx, t) - scene(p - e.yx, t)) / (2.0 * e.x);
+    scene(p + e.yx, t) - scene(p - e.yx, t)) / (2.0 * e.x);
     vec2 n = g / max(length(g), 0.12);
     // Pull from either side toward the zero contour. Rotate the normal for circulation.
     return -pc.across * tanh(2.0 * scene(p, t)) * n + pc.along * vec2(-n.y, n.x);
@@ -254,7 +255,7 @@ void main() {
 <!-- field-box id="implicit_painting_deposits" index="3" -->
 
 ```edn [field-box id="implicit_painting_deposits" role="properties"]
-{"id" "implicit_painting_deposits" "index" 3 "name" "deposits" "parents" ["root" "implicit_painting_currents"] "children" ["implicit_painting_wash"] "properties" {"children" #{#afield/box "implicit_painting_wash"} "parents" #{#afield/box "root" #afield/box "implicit_painting_currents"} "name" "deposits" "_tombstone" false "frame" #afield/rect [45.0 310.0 210.0 68.0]} "blockProperties" [{"name" "paints" "language" "text" "lines" 3 "characters" 314 "sha256" "a4d1a0c6cbaed0838d54ed03e9a9d8b63e7fb2a0850fabb89cf91cd347a87b5e"} {"name" "code" "language" "kotlin" "path" "implicit_painting_deposits_code_.kt" "lines" 36 "characters" 1071 "sha256" "33035cfa33a84d52b91f02040cb1cdcf6976ba89af8bf979c1a2c25695adfb10"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_deposits_vertex_.glsl" "lines" 29 "characters" 1137 "sha256" "6576046f09081b9221a28ad720181576e77194d16d24f50e7e36b96f25d65eb6"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_deposits_fragment_.glsl" "lines" 9 "characters" 311 "sha256" "c91e80e50fa8664051d547d8fa7e2b32de9a095fa6922d76e3fca1d4caa7bf39"}]}
+{"id" "implicit_painting_deposits" "index" 3 "name" "deposits" "parents" ["root" "implicit_painting_currents"] "children" ["implicit_painting_wash"] "properties" {"children" #{#afield/box "implicit_painting_wash"} "parents" #{#afield/box "root" #afield/box "implicit_painting_currents"} "name" "deposits" "_tombstone" false "frame" #afield/rect [45.0 310.0 210.0 68.0]} "blockProperties" [{"name" "paints" "language" "text" "lines" 3 "characters" 314 "sha256" "a4d1a0c6cbaed0838d54ed03e9a9d8b63e7fb2a0850fabb89cf91cd347a87b5e"} {"name" "code" "language" "kotlin" "path" "implicit_painting_deposits_code_.kt" "lines" 35 "characters" 992 "sha256" "babdbfb5fb296d6844b455260e33103147120fee4b57a8c1abec34fde5411e22"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_deposits_vertex_.glsl" "lines" 29 "characters" 1137 "sha256" "6576046f09081b9221a28ad720181576e77194d16d24f50e7e36b96f25d65eb6"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_deposits_fragment_.glsl" "lines" 9 "characters" 300 "sha256" "6ec789074add93662e9d565164b8a6d13745a487151bc41e3e1a93b940f6a004"}]}
 ```
 
 ```text [field-property box="implicit_painting_deposits" name="paints"]
@@ -265,8 +266,6 @@ const vec4 rose = vec4(0.04365753009915352,4.192869663238525,0.5634731650352478,
 
 ```kotlin [field-property box="implicit_painting_deposits" name="code" path="implicit_painting_deposits_code_.kt"]
 import org.lwjgl.vulkan.VK10.*
-import afield.graphics.paint.Watercolors
-import afield.graphics.paint.WaterPigment
 
 // One channel per pigment. Overlapping ribbons add their loads.
 prop<RenderToTexture>(loads) = RenderToTexture {
@@ -295,7 +294,8 @@ ribbons.aspectRatio = { 1.5f }
 ribbons.set(nStrokes * 24 * 6, 0) {}
 
 fun optics(p: WaterPigment) = "vec4(" + p.k.joinToString(",") + "," + p.s + ")"
-prop<String>(paints) = """
+prop<String>(paints) =
+    """
 const vec4 blue = ${optics(Watercolors.phthaloBlue)};
 const vec4 gold = ${optics(Watercolors.cadmiumYellow)};
 const vec4 rose = ${optics(Watercolors.quinacridoneRose)};
@@ -341,7 +341,7 @@ layout(location = 0) out vec4 loadOut;
 void main() {
     float a = (1.0 - smoothstep(0.12, 1.0, abs(brush.x))) * brush.y;
     vec3 dye = brush.z < -0.25 ? vec3(1,0,0) :
-               brush.z < 0.53 ? vec3(0,1,0) : vec3(0,0,1);
+    brush.z < 0.53 ? vec3(0,1,0) : vec3(0,0,1);
     loadOut = vec4(a * dye, 1);
 }
 ```
@@ -357,7 +357,7 @@ From `code`
 Follow the flow both ways, averaging quantities before resolving the wash.
 
 ```edn [field-box id="implicit_painting_wash" role="properties"]
-{"id" "implicit_painting_wash" "index" 4 "name" "wash" "parents" ["root" "implicit_painting_deposits"] "children" ["implicit_painting_compare"] "properties" {"children" #{#afield/box "implicit_painting_compare"} "parents" #{#afield/box "root" #afield/box "implicit_painting_deposits"} "name" "wash" "_tombstone" false "frame" #afield/rect [45.0 445.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_wash_code_.kt" "lines" 31 "characters" 1060 "sha256" "72adcdfd9af41c434c17a2b668a8b104fe6fc33f7bc19f066c43c5e11e48705d"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_wash_vertex_.glsl" "lines" 6 "characters" 171 "sha256" "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_wash_fragment_.glsl" "lines" 76 "characters" 2785 "sha256" "af7d0c5f273bb1012410a385bb92ff4ca9a5ce3833867c3720ab57d096b3088b"}]}
+{"id" "implicit_painting_wash" "index" 4 "name" "wash" "parents" ["root" "implicit_painting_deposits"] "children" ["implicit_painting_compare"] "properties" {"children" #{#afield/box "implicit_painting_compare"} "parents" #{#afield/box "root" #afield/box "implicit_painting_deposits"} "name" "wash" "_tombstone" false "frame" #afield/rect [45.0 445.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_wash_code_.kt" "lines" 31 "characters" 1060 "sha256" "72adcdfd9af41c434c17a2b668a8b104fe6fc33f7bc19f066c43c5e11e48705d"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_wash_vertex_.glsl" "lines" 6 "characters" 171 "sha256" "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_wash_fragment_.glsl" "lines" 76 "characters" 2772 "sha256" "beb6a30094b99295555ad18e0a92a9613b08daf9764f21c621cf99117e91f829"}]}
 ```
 
 ```kotlin [field-property box="implicit_painting_wash" name="code" path="implicit_painting_wash_code_.kt"]
@@ -429,7 +429,7 @@ vec2 direction(vec2 p) {
     int i = int(q.x) + 128 * int(q.y);
     vec2 f = fract(q);
     vec2 d = mix(mix(pc.wind.v[i].xy, pc.wind.v[i+1].xy, f.x),
-                 mix(pc.wind.v[i+128].xy, pc.wind.v[i+129].xy, f.x), f.y);
+    mix(pc.wind.v[i+128].xy, pc.wind.v[i+129].xy, f.x), f.y);
     return d / max(0.04, length(d)) / vec2(9,6);
 }
 
@@ -506,14 +506,13 @@ splitView[0] = !splitView[0]
 <!-- field-box id="implicit_painting_printmaking" index="6" -->
 
 ```edn [field-box id="implicit_painting_printmaking" role="properties"]
-{"id" "implicit_painting_printmaking" "index" 6 "name" "printmaking" "parents" ["root" "implicit_painting_currents"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "implicit_painting_currents"} "name" "printmaking" "_tombstone" false "frame" #afield/rect [340.0 310.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_printmaking_code_.kt" "lines" 75 "characters" 2878 "sha256" "c2d1eaf4dbb139e3e497eb8b8ef0e9defc315724d443d47905e773655a4b47d8"}]}
+{"id" "implicit_painting_printmaking" "index" 6 "name" "printmaking" "parents" ["root" "implicit_painting_currents"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "implicit_painting_currents"} "name" "printmaking" "_tombstone" false "frame" #afield/rect [340.0 310.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_printmaking_code_.kt" "lines" 74 "characters" 2847 "sha256" "c497182d04e882e963c18ea9db3f0471e8f44e642c7bdb0098157b4ce44fb9e6"}]}
 ```
 
 ```kotlin [field-property box="implicit_painting_printmaking" name="code" path="implicit_painting_printmaking_code_.kt"]
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ensureActive
-import afield.graphics.paint.*
+import kotlinx.coroutines.withContext
 
 // Launch once per impression. Freeze the same velocity grid the filter follows.
 val fieldSample = FloatArray(128 * 64 * 4)

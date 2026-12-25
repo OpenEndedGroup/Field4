@@ -20,7 +20,7 @@ the origin: positive outside, negative inside, gradient of unit length
 everywhere outside.
 
 ```edn [field-box id="implicit_trails_coastlines" role="properties"]
-{"id" "implicit_trails_coastlines" "index" 0 "name" "coastlines" "parents" ["root"] "children" ["implicit_trails_currents"] "properties" {"children" #{#afield/box "implicit_trails_currents"} "parents" #{#afield/box "root"} "name" "coastlines" "_tombstone" false "frame" #afield/rect [320.0 45.0 210.0 68.0]} "blockProperties" [{"name" "coast" "language" "text" "lines" 78 "characters" 2517 "sha256" "c02423a76ce4efec921be3781b94352e69842928605fcf17bb6a75abfc922894"} {"name" "code" "language" "kotlin" "path" "implicit_trails_coastlines_code_.kt" "lines" 17 "characters" 602 "sha256" "567f572170266c645cc2ec486014b3e868223b1557496b47c68f55f92e81b2fd"}]}
+{"id" "implicit_trails_coastlines" "index" 0 "name" "coastlines" "parents" ["root"] "children" ["implicit_trails_currents"] "properties" {"children" #{#afield/box "implicit_trails_currents"} "parents" #{#afield/box "root"} "name" "coastlines" "_tombstone" false "frame" #afield/rect [320.0 45.0 210.0 68.0]} "blockProperties" [{"name" "coast" "language" "text" "lines" 78 "characters" 2517 "sha256" "c02423a76ce4efec921be3781b94352e69842928605fcf17bb6a75abfc922894"} {"name" "code" "language" "kotlin" "path" "implicit_trails_coastlines_code_.kt" "lines" 18 "characters" 606 "sha256" "8986d8fccbc51e2df6f7adfa7319af642c24ca6ae28097fd0c3457aa39a84d26"}]}
 ```
 
 ```text [field-property box="implicit_trails_coastlines" name="coast"]
@@ -110,7 +110,8 @@ import afield.lang.rectsl.RectSLGlsl
 import afield.lang.rectsl.RectSLSdfOptions
 
 // Edit the three bars and relaunch. The compute shader imports scene(p,t).
-val score = """
+val score =
+    """
 #rectsl
 ->wall 9 6 abstract
 ->duration 12
@@ -148,7 +149,7 @@ start(renderer::run)
 <!-- field-box id="implicit_trails_currents" index="2" -->
 
 ```edn [field-box id="implicit_trails_currents" role="properties"]
-{"id" "implicit_trails_currents" "index" 2 "name" "currents" "parents" ["root" "implicit_trails_press" "implicit_trails_coastlines"] "children" ["implicit_trails_ink"] "properties" {"children" #{#afield/box "implicit_trails_ink"} "parents" #{#afield/box "root" #afield/box "implicit_trails_press" #afield/box "implicit_trails_coastlines"} "name" "currents" "_tombstone" false "frame" #afield/rect [180.0 170.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_trails_currents_code_.kt" "lines" 32 "characters" 926 "sha256" "69441100fed5ac6a48018e441c45eadd48d457d6fec38b33d9ad4032dca25963"} {"name" "compute" "language" "glsl" "path" "implicit_trails_currents_compute_.glsl" "lines" 54 "characters" 1673 "sha256" "b319d95ba9fdb24294bf24dae02435084f68c2d91cd4c3df82ef04a4855a61e7"}]}
+{"id" "implicit_trails_currents" "index" 2 "name" "currents" "parents" ["root" "implicit_trails_press" "implicit_trails_coastlines"] "children" ["implicit_trails_ink"] "properties" {"children" #{#afield/box "implicit_trails_ink"} "parents" #{#afield/box "root" #afield/box "implicit_trails_press" #afield/box "implicit_trails_coastlines"} "name" "currents" "_tombstone" false "frame" #afield/rect [180.0 170.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_trails_currents_code_.kt" "lines" 32 "characters" 926 "sha256" "69441100fed5ac6a48018e441c45eadd48d457d6fec38b33d9ad4032dca25963"} {"name" "compute" "language" "glsl" "path" "implicit_trails_currents_compute_.glsl" "lines" 54 "characters" 1659 "sha256" "ac5b4877aeb29cbe27781494b25560b7b512212817d1245adc1f1e8164b8638a"}]}
 ```
 
 ```kotlin [field-property box="implicit_trails_currents" name="code" path="implicit_trails_currents_code_.kt"]
@@ -217,7 +218,7 @@ vec2 velocity(vec2 p) {
     vec2 e = vec2(0.008, 0);
     float t = pc.phase;
     vec2 g = vec2(scene(p + e.xy, t) - scene(p - e.xy, t),
-                  scene(p + e.yx, t) - scene(p - e.yx, t)) / (2.0 * e.x);
+    scene(p + e.yx, t) - scene(p - e.yx, t)) / (2.0 * e.x);
     vec2 n = g / max(length(g), 0.12);
     // Pull from either side toward the zero contour. Rotate the normal for circulation.
     return -pc.across * tanh(2.0 * scene(p, t)) * n + pc.along * vec2(-n.y, n.x);

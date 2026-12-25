@@ -1,6 +1,4 @@
 import org.lwjgl.vulkan.VK10.*
-import afield.graphics.paint.Watercolors
-import afield.graphics.paint.WaterPigment
 
 // One channel per pigment. Overlapping ribbons add their loads.
 prop<RenderToTexture>(loads) = RenderToTexture {
@@ -29,7 +27,8 @@ ribbons.aspectRatio = { 1.5f }
 ribbons.set(nStrokes * 24 * 6, 0) {}
 
 fun optics(p: WaterPigment) = "vec4(" + p.k.joinToString(",") + "," + p.s + ")"
-prop<String>(paints) = """
+prop<String>(paints) =
+    """
 const vec4 blue = ${optics(Watercolors.phthaloBlue)};
 const vec4 gold = ${optics(Watercolors.cadmiumYellow)};
 const vec4 rose = ${optics(Watercolors.quinacridoneRose)};
