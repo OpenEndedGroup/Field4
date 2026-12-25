@@ -876,13 +876,21 @@ if (typeof IntersectionObserver === 'function') new IntersectionObserver(entries
     const next = entries[entries.length - 1].isIntersecting;
     if (next !== onScreen) { onScreen = next; contextOnScreenChanged(); requestRender(); }
 }).observe(container);
-const turntable = createTurntable({key: `${urlParams.get('uid') || ''} ${Math.random().toString(36).slice(2)}`,
+// Milliseconds for the camera's own motion. While a docs video is filmed frame by frame the recorder sets
+// `fieldMovieMs` in the page and steps it with AnimationClock, so a slow capture does not speed the turn up.
+function movieNow() {
+    let movie = null;
+    try { movie = window.parent.fieldMovieMs; } catch (e) { /* another origin embeds this view */ }
+    return Number.isFinite(movie) ? movie : performance.now();
+}
+const turntable = createTurntable({now: movieNow, key: `${urlParams.get('uid') || ''} ${Math.random().toString(36).slice(2)}`,
     visible: () => onScreen, wake: ms => setTimeout(requestRender, ms)});
 // A box can ask for a looping presentation move (`shot(…)`): the camera dollies while the model explodes
 // and goes see-through, on the wall clock, held by the same interactions as the turntable. `shotDistance`
 // is this frame's dolly, read by the panel cameras; `shotAppliedDistance` is what the single camera has.
 const shot = createShot({now: () => filmClockMs ?? Date.now(), wake: ms => setTimeout(requestRender, ms)});
 const cameraFollow = createCameraFollow({
+    now: movieNow,
     readTarget: () => controls.target.toArray(), visible: () => onScreen && document.visibilityState !== 'hidden', up: () => camera.up.toArray(),
     translate: delta => { const d = new THREE.Vector3(...delta); camera.position.add(d); controls.target.add(d); }
 });

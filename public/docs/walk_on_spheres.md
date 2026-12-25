@@ -77,7 +77,7 @@ val random = Random(11)
 val done = ArrayList<WosTrace>()
 var current = wos.trace(startX, startY, random)
 var step = 0
-var lastStep = System.nanoTime()
+var nextStep = AnimationClock.nowSeconds()
 
 fun dot(x: Double, y: Double, r: Double, c: Vec4) = ring(at(x, y).x.d, at(x, y).y.d, r).also {
     it.color = c
@@ -87,10 +87,8 @@ fun dot(x: Double, y: Double, r: Double, c: Vec4) = ring(at(x, y).x.d, at(x, y).
 // The first three walks go one jump at a time; then whole walks arrive quickly and the running mean
 // settles. After 200 walks it starts again from none.
 loop {
-    val slow = done.size < 3
-    val now = System.nanoTime()
-    if (now - lastStep > (if (slow) 0.4e9 else 0.04e9)) {
-        lastStep = now
+    while (AnimationClock.nowSeconds() >= nextStep) {
+        nextStep += if (done.size < 3) 0.4 else 0.04
         if (step <= current.steps.size) step++
         else {
             done += current
@@ -394,7 +392,7 @@ val palette = [vec(1.0, 0.85, 0.3, 0.9), vec(0.4, 0.9, 0.6, 0.9), vec(0.9, 0.5, 
 val random = Random(4)
 var paths = coupled.trace(xs, ys, random)
 var round = 0
-var last = System.nanoTime()
+var last = AnimationClock.nowSeconds()
 
 // which walk walker i rides on: follow its merges to the one that is still going
 fun root(i: Int): Int {
@@ -407,8 +405,8 @@ fun root(i: Int): Int {
 // the dot at the head of each walk still going grows with the number of walkers riding on it.
 loop {
     val rounds = paths.maxOf { it.xs.size }
-    if (System.nanoTime() - last > 0.35e9) {
-        last = System.nanoTime()
+    if (AnimationClock.nowSeconds() - last > 0.35) {
+        last = AnimationClock.nowSeconds()
         round++
         if (round > rounds + 6) {
             paths = coupled.trace(xs, ys, random)

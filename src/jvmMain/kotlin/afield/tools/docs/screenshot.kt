@@ -95,6 +95,7 @@ import com.microsoft.playwright.options.ScreenshotType
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -1922,7 +1923,7 @@ suspend fun captureWindowVideo(info: SessionInformation, request: AgentWindowVid
                 )
             )
         } else {
-            require(!request.restartTarget) { "restartTarget requires frameSynchronous capture" }
+            if (request.restartTarget) restartForRealTimeCapture(info, page, request.uid, request.property)
             recordScreencastToMp4(
                 page = page,
                 outputPath = outputPath,
@@ -2012,7 +2013,7 @@ suspend fun captureBoxVideo(info: SessionInformation, request: AgentBoxVideo): A
                 )
             )
         } else {
-            require(!request.restartTarget) { "restartTarget requires frameSynchronous capture" }
+            if (request.restartTarget) restartForRealTimeCapture(info, page, request.uid, request.property)
             recordScreencastToMp4(
                 page = page,
                 outputPath = outputPath,
@@ -2608,10 +2609,43 @@ internal fun restoreCaretBlinkAfterCapture(page: Page) {
     runCatching { page.evaluate("() => window.afieldRestoreCaptureCursorBlinking && window.afieldRestoreCaptureCursorBlinking()") }
 }
 
+/** Relaunch the target of a real-time capture and return at its first active frame, as [videoCapturePreparation] does. */
+private suspend fun restartForRealTimeCapture(info: SessionInformation, page: Page, uid: String?, property: String) {
+    val gate = videoCapturePreparation(info, page, uid, property, restartTarget = true)()
+    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60)
+    while (!gate.ready()) {
+        check(System.nanoTime() < deadline) {
+            "Timed out waiting for relaunched video target to reach its first active frame ${gate.describe()}"
+        }
+        delay(5)
+    }
+    gate.resetAtFirstBoundary()
+}
+
+/** One picture of a real-time recording, and the [System.nanoTime] it was asked for. */
+internal class TimedFrame(val nanos: Long, val jpeg: ByteArray)
+
 /**
- * Fixed-duration recorder: poll [page].screenshot() at [fps] for [durationSec]
- * and encode. Used by the standalone window/box video capture commands, which
- * record ambient animation with no interleaved input.
+ * [count] movie frames at [fps], each the picture taken nearest its moment, counted from [startNanos].
+ *
+ * A screenshot can take longer than a movie frame. Writing the pictures out one per movie frame then
+ * plays them too fast: `rhythm.mp4`, recorded in real time, ran 1.5 times too fast that way. Here a
+ * slow moment repeats a picture instead, and the film keeps the speed the page ran at.
+ */
+internal fun framesAtPlaybackRate(taken: List<TimedFrame>, startNanos: Long, fps: Int, count: Int): List<ByteArray> {
+    if (taken.isEmpty()) return emptyList()
+    var i = 0
+    return (0 until count).map { k ->
+        val at = startNanos + (k * 1_000_000_000.0 / fps).toLong()
+        while (i + 1 < taken.size && kotlin.math.abs(taken[i + 1].nanos - at) <= kotlin.math.abs(taken[i].nanos - at)) i++
+        taken[i].jpeg
+    }
+}
+
+/**
+ * Fixed-duration recorder: poll [page].screenshot() at up to [fps] for [durationSec] of real time
+ * and encode it at the speed it ran ([framesAtPlaybackRate]). Used by the standalone window/box video
+ * capture commands, which record ambient animation with no interleaved input.
  */
 private fun recordScreencastToMp4(
     page: Page,
@@ -2620,29 +2654,28 @@ private fun recordScreencastToMp4(
     durationSec: Double,
     fps: Int,
 ): ScreencastResult {
-    val frames = mutableListOf<ByteArray>()
+    val taken = mutableListOf<TimedFrame>()
     val safeFps = fps.coerceAtLeast(1)
     val targetFrames = videoFrameCount(durationSec, safeFps)
-    val frameIntervalNs = (1_000_000_000.0 / safeFps.toDouble()).toLong().coerceAtLeast(1L)
-
-    repeat(targetFrames) { index ->
-        val frameStart = System.nanoTime()
-        val screenshotOptions = Page.ScreenshotOptions().setType(ScreenshotType.JPEG).setQuality(90)
-        if (clip != null) {
-            screenshotOptions.setClip(Clip(clip.x, clip.y, clip.w, clip.h))
-        }
-        frames.add(page.screenshot(screenshotOptions))
-
-        val elapsedNs = System.nanoTime() - frameStart
-        val sleepNs = frameIntervalNs - elapsedNs
-        if (sleepNs > 0 && index < targetFrames - 1) {
-            Thread.sleep(sleepNs / 1_000_000L, (sleepNs % 1_000_000L).toInt())
-        }
+    val screenshotOptions = Page.ScreenshotOptions().setType(ScreenshotType.JPEG).setQuality(90)
+    if (clip != null) {
+        screenshotOptions.setClip(Clip(clip.x, clip.y, clip.w, clip.h))
     }
 
-    lprintln("info,video", "Captured ${frames.size} sampled frames in ${durationSec}s")
-    encodeJpegFramesToMp4(frames, outputPath, fps)
-    return ScreencastResult(frameCount = frames.size)
+    val start = System.nanoTime()
+    var next = 0
+    while (next < targetFrames) {
+        val due = start + (next * 1_000_000_000.0 / safeFps).toLong()
+        val wait = due - System.nanoTime()
+        if (wait > 0) Thread.sleep(wait / 1_000_000L, (wait % 1_000_000L).toInt())
+        val at = System.nanoTime()
+        taken += TimedFrame(at, page.screenshot(screenshotOptions))
+        next = maxOf(next + 1, ((System.nanoTime() - start) * safeFps / 1_000_000_000.0).toInt())
+    }
+
+    lprintln("info,video", "Captured ${taken.size} pictures in ${durationSec}s for a movie of $targetFrames frames")
+    encodeJpegFramesToMp4(framesAtPlaybackRate(taken, start, safeFps, targetFrames), outputPath, fps)
+    return ScreencastResult(frameCount = targetFrames)
 }
 
 /**
@@ -2705,6 +2738,7 @@ private suspend fun recordFrameSynchronousToMp4(
                         '.monaco-editor textarea { caret-color: transparent !important; }';
                     document.head.appendChild(style);
                 }
+                window.fieldMovieStart = window.fieldMovieMs = performance.now();
             }""".trimIndent()
         )
     }
@@ -2746,6 +2780,8 @@ private suspend fun recordFrameSynchronousToMp4(
                         if (visibleOutputUid != null && visibleVideoOutputReady(page, visibleOutputUid)) {
                             visibleOutputSeen = true
                         }
+                        // The 3D viewer turns and follows by this clock while it is set.
+                        page.evaluate("ms => { window.fieldMovieMs = window.fieldMovieStart + ms }", frames.size * 1000.0 / safeFps)
                         // Let websocket output and layout reach a painted browser frame while
                         // Field itself remains parked at this exact runloop boundary.
                         awaitPaintedFrames(page, "docs video: painting frame ${frames.size + 1} of $targetFrames")
@@ -2796,6 +2832,7 @@ private suspend fun recordFrameSynchronousToMp4(
     } finally {
         Runloop.runLoop.postRun.remove(hookName)
         AnimationClock.endFrameIndexed(clockToken)
+        withContext(NonCancellable + playwrightDispatcher) { runCatching { page.evaluate("() => { window.fieldMovieMs = null }") } }
     }
 
     lprintln("info,video", "Captured ${frames.size} frame-synchronous frames")
@@ -2869,7 +2906,7 @@ class DocsUiRecorder(
      */
     private val clipAtEnd: (() -> Rect?)? = null,
 ) {
-    private val frames = java.util.concurrent.ConcurrentLinkedQueue<ByteArray>()
+    private val frames = java.util.concurrent.ConcurrentLinkedQueue<TimedFrame>()
     @Volatile private var running = false
     private var job: Job? = null
 
@@ -2885,7 +2922,7 @@ class DocsUiRecorder(
         job = playwrightScope.launch {
             while (running) {
                 val t0 = System.nanoTime()
-                runCatching { frames.add(page.screenshot(options)) }
+                runCatching { frames.add(TimedFrame(t0, page.screenshot(options))) }
                     .onFailure { lprintln("warning,video", "frame grab failed: ${it.message}") }
                 val elapsedMs = (System.nanoTime() - t0) / 1_000_000L
                 val sleepMs = frameIntervalMs - elapsedMs
@@ -2894,7 +2931,7 @@ class DocsUiRecorder(
         }
     }
 
-    @Volatile private var scriptStartFrame: Int = -1
+    @Volatile private var scriptStartNanos: Long? = null
 
     /**
      * The drive script has begun to run. Recording starts before the fragment is compiled, so
@@ -2902,17 +2939,26 @@ class DocsUiRecorder(
      * survival-guide intro); [stopAndEncode] keeps only half a second of it as a lead-in.
      */
     fun markScriptStart() {
-        if (scriptStartFrame < 0) scriptStartFrame = frames.size
+        if (scriptStartNanos == null) scriptStartNanos = System.nanoTime()
     }
 
-    /** Stop the loop, encode collected frames to [outputPath], return frame count. */
+    /**
+     * Stop the loop, encode the collected frames to [outputPath] at the speed the page ran
+     * ([framesAtPlaybackRate]), return the movie's frame count.
+     */
     suspend fun stopAndEncode(outputPath: Path): Int {
         running = false
         job?.join()
+        val stopped = System.nanoTime()
         val all = frames.toList()
-        val leadIn = (fps.coerceAtLeast(1) / 2).coerceAtLeast(1)
-        val kept = if (scriptStartFrame > leadIn) all.drop(scriptStartFrame - leadIn) else all
-        val captured = clipAtEnd?.let { measure -> cropFramesTo(kept, measure) } ?: kept
+        val first = all.firstOrNull()?.nanos ?: stopped
+        val from = maxOf(first, (scriptStartNanos ?: first) - 500_000_000L)
+        val kept = all.dropWhile { it.nanos < from }
+        val pictures = kept.map { it.jpeg }
+        val cropped = clipAtEnd?.let { measure -> cropFramesTo(pictures, measure) } ?: pictures
+        val safeFps = fps.coerceAtLeast(1)
+        val count = if (kept.isEmpty()) 0 else videoFrameCount((stopped - from) / 1e9, safeFps)
+        val captured = framesAtPlaybackRate(kept.zip(cropped) { frame, jpeg -> TimedFrame(frame.nanos, jpeg) }, from, safeFps, count)
         outputPath.parent?.let { Files.createDirectories(it) }
         encodeJpegFramesToMp4(captured, outputPath, fps)
         return captured.size

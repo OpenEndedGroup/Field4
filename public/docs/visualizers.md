@@ -2437,9 +2437,9 @@ controlGroup("sequencer") {
 }
 
 // Eight steps a second, read off the clock every frame.
-val start = System.nanoTime()
+val start = AnimationClock.nowSeconds()
 loop {
-    val step = ((System.nanoTime() - start) / 125_000_000L).toInt()
+    val step = ((AnimationClock.nowSeconds() - start) * 8).toInt()
     steps.playhead(step % 16)
     grid.playhead(step % 16)
     range.playhead(20.0 + (step % 64) / 63.0 * 1980.0)
@@ -2491,9 +2491,9 @@ controlGroup("dial", columns = 3) {
     }
 }
 
-val start = System.nanoTime()
+val start = AnimationClock.nowSeconds()
 loop {
-    val step = ((System.nanoTime() - start) / 125_000_000L).toInt()
+    val step = ((AnimationClock.nowSeconds() - start) * 8).toInt()
     steps.playhead(step % 16)
     grid.playhead(step % 16)
     range.playhead(20.0 + (step % 64) / 63.0 * 1980.0)
@@ -2538,9 +2538,9 @@ controlGroup("gesture") {
     pad = gesture("move", initialTake = eight) { p = it }
 }
 
-val start = System.nanoTime()
+val start = AnimationClock.nowSeconds()
 loop {
-    val t = (System.nanoTime() - start) / 1e9
+    val t = AnimationClock.nowSeconds() - start
     pad.at(t)?.let { p = it }
     pad.playhead(t)
 }

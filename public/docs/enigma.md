@@ -53,13 +53,13 @@ var machine = Enigma.Machine(["I", "II", "III"], positions = "ADU")
 var press = machine.press(message[0])
 var typed = 1
 var cipher = "" + press.lamp
-var start = System.nanoTime()
+var start = AnimationClock.nowSeconds()
 var drawn = -1
 
 // Each key takes 1.4 s: the current travels one hop every 0.08 s, then the lamp stays lit.
 // After the last letter the machine is reset to ADU and starts again.
 loop {
-    val t = (System.nanoTime() - start) / 1.0e9
+    val t = AnimationClock.nowSeconds() - start
     if (t > 1.4) {
         if (typed == message.length) {
             machine = Enigma.Machine(["I", "II", "III"], positions = "ADU")
@@ -69,7 +69,7 @@ loop {
         press = machine.press(message[typed])
         typed++
         cipher += press.lamp
-        start = System.nanoTime()
+        start = AnimationClock.nowSeconds()
         drawn = -1
     }
     val shown = minOf(9, (t / 0.08).toInt() + 1)

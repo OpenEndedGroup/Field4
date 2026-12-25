@@ -479,7 +479,7 @@ its nests.
 
 Field draws each message on the canvas as it goes: an orange arc from the sender to the box that handled it, a purple branch to the box it was addressed to when an ancestor answered for it, and a green arc back to the sender for each reply.
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" video="assets/messagePassing.mp4" transcript="../../dev_docs/agents/transcripts/actor_relay.yaml" capture-box="actor_relay_ring" restart-target="true" duration="4" fps="20" padding="8" wait="0" timeout="180" embed=true hidden=true name="actor-relay-message-passing" alt="Ring draws an orange dot for each hop across five lanes. The chart fills from top to bottom. In the census below, each of the five relays held the token twice."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" video="assets/messagePassing.mp4" transcript="../../dev_docs/agents/transcripts/actor_relay.yaml" capture-box="actor_relay_ring" restart-target="true" duration="4" real-time=true fps="20" padding="8" wait="0" timeout="180" embed=true hidden=true name="actor-relay-message-passing" alt="Ring draws an orange dot for each hop across five lanes. The chart fills from top to bottom. In the census below, each of the five relays held the token twice."}
 // Restart Ring after the transcript has registered the five relay handlers.
 ```
 

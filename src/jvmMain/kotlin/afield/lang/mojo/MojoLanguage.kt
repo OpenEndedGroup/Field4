@@ -37,6 +37,7 @@ import afield.runtime.execution.ExecutionTrace
 import afield.runtime.execution.configureOutputProxies
 import afield.runtime.execution.dispatchExecutionOutput
 import afield.runtime.isMainLanguage
+import afield.runtime.lifecycle.AnimationClock
 import afield.runtime.lifecycle.BoxRunScopes
 import afield.runtime.lifecycle.RunScope
 import afield.runtime.lifecycle.Runloop
@@ -214,10 +215,11 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
             // and only then can this build go.
             MojoCompiler.retain(lib)
             val loop = inMain {
-                var last = System.nanoTime()
+                var last = AnimationClock.nowSeconds()
                 while (inside.runGeneration[strand] == generation) {
-                    val now = System.nanoTime()
-                    val dt = (now - last) / 1e9
+                    val now = AnimationClock.nowSeconds()
+                    // Never negative: a video capture's clock starts from zero.
+                    val dt = maxOf(0.0, now - last)
                     last = now
                     val status = RunScope.withCurrent(scope) {
                         MojoHost.withBox(inside, this@MojoExecution) { lib.update.invokeExact(MojoHost.table, dt) as Long }

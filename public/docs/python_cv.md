@@ -23,7 +23,7 @@ A `Pipeline` takes a source of frames and any number of detectors. `show()` draw
 detector found into the box's output, and `start()` runs the pipeline on a thread of its own, so the
 cell returns at once and the box stays responsive while frames go by.
 
-```diffstatic_runner {data-lang=python video="assets/python_cv/first_look.mp4" capture="box" restart-target="false" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="preview" duration="6" fps="15" timeout="300" w="900" requires="jep,python:cv2,python:mediapipe" embed=true name="python-cv-first-look" alt="Katherine Murphy on a garden swing in Ballet Mécanique, black and white, with a pink body skeleton across her shoulders and arms, yellow hand landmarks on the hand gripping the rope, and a cyan outline of her face, all following her as she swings."}
+```diffstatic_runner {data-lang=python video="assets/python_cv/first_look.mp4" capture="box" restart-target="false" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="preview" duration="6" real-time=true fps="15" timeout="300" w="900" requires="jep,python:cv2,python:mediapipe" embed=true name="python-cv-first-look" alt="Katherine Murphy on a garden swing in Ballet Mécanique, black and white, with a pink body skeleton across her shoulders and arms, yellow hand landmarks on the hand gripping the rope, and a cyan outline of her face, all following her as she swings."}
 :::static
 import fieldcv as cv4
 
@@ -86,7 +86,7 @@ faster than the default and a little less steady.
 Kiki de Montparnasse in the last reel of *Ballet Mécanique*. The face mesh holds through the
 superimpositions and loses her only where the frame does.
 
-```diffstatic_runner {data-lang=python video="assets/python_cv/kiki_face.mp4" capture="box" restart-target="false" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="preview" duration="8" fps="15" timeout="300" w="900" requires="jep,python:cv2,python:mediapipe" embed=true name="python-cv-kiki-face" alt="Kiki de Montparnasse in Ballet Mécanique, her face multiplied in overlapping exposures and then in profile, with a cyan face-mesh outline of eyes, brows, lips and jaw tracking whichever face the detector holds."}
+```diffstatic_runner {data-lang=python video="assets/python_cv/kiki_face.mp4" capture="box" restart-target="false" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="preview" duration="8" real-time=true fps="15" timeout="300" w="900" requires="jep,python:cv2,python:mediapipe" embed=true name="python-cv-kiki-face" alt="Kiki de Montparnasse in Ballet Mécanique, her face multiplied in overlapping exposures and then in profile, with a cyan face-mesh outline of eyes, brows, lips and jaw tracking whichever face the detector holds."}
 :::static
 import fieldcv as cv4
 
@@ -100,7 +100,7 @@ its way back again, so a point that slides off an edge is dropped rather than sm
 measures motion at every pixel; its drawing is an arrow every sixteen pixels, and `Flow.hsv(flow)`
 is the usual full picture, hue for direction and brightness for speed.
 
-```diffstatic_runner {data-lang=python video="assets/python_cv/machines_motion.mp4" capture="box" restart-target="false" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="preview" duration="5" fps="12" timeout="300" w="900" requires="jep,python:cv2" embed=true name="python-cv-machines-motion" alt="Rotating gears and discs from Ballet Mécanique overlaid with magenta optical-flow arrows circling the turning parts and short green point tracks curving with them."}
+```diffstatic_runner {data-lang=python video="assets/python_cv/machines_motion.mp4" capture="box" restart-target="false" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="preview" duration="5" real-time=true fps="12" timeout="300" w="900" requires="jep,python:cv2" embed=true name="python-cv-machines-motion" alt="Rotating gears and discs from Ballet Mécanique overlaid with magenta optical-flow arrows circling the turning parts and short green point tracks curving with them."}
 :::static
 import fieldcv as cv4
 
@@ -113,7 +113,7 @@ p = cv4.Pipeline(cv4.sample("machines"), cv4.Flow(), cv4.Tracks(length=12)).show
 `contours=True` it also traces the outline of each region, as normalized polylines. In Annabelle
 Whitford's Serpentine Dance the outline is the skirt, and pose runs alongside it on the same frames.
 
-```diffstatic_runner {data-lang=python video="assets/python_cv/serpentine.mp4" capture="box" restart-target="false" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="preview" duration="8" fps="15" timeout="300" w="900" requires="jep,python:cv2,python:mediapipe" embed=true name="python-cv-serpentine" alt="The hand-tinted Serpentine Dance of 1895, the dancer's billowing skirt traced with an orange outline from background subtraction and a pink pose skeleton inside it, the background outside the dancer dimmed."}
+```diffstatic_runner {data-lang=python video="assets/python_cv/serpentine.mp4" capture="box" restart-target="false" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="preview" duration="8" real-time=true fps="15" timeout="300" w="900" requires="jep,python:cv2,python:mediapipe" embed=true name="python-cv-serpentine" alt="The hand-tinted Serpentine Dance of 1895, the dancer's billowing skirt traced with an orange outline from background subtraction and a pink pose skeleton inside it, the background outside the dancer dimmed."}
 :::static
 import fieldcv as cv4
 
@@ -132,7 +132,7 @@ pipeline's thread, and anything numpy and OpenCV can do happens there. This one 
 fades a little every frame and draws the dancer's skeleton onto it, so Muybridge's plate becomes
 something like the chronophotographs it was made beside:
 
-```diffstatic_runner {data-lang=python video="assets/python_cv/muybridge_trails.mp4" capture="box" restart-target="false" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="trails" duration="8" fps="15" timeout="300" w="700" requires="jep,python:cv2,python:mediapipe" embed=true name="python-cv-muybridge-trails" alt="Muybridge's woman dancing, from plate 187 of Animal Locomotion, beside a black canvas where her pink skeleton is drawn over and over as the plate's frames loop, each pose fading as the next arrives."}
+```diffstatic_runner {data-lang=python video="assets/python_cv/muybridge_trails.mp4" capture="box" restart-target="false" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="trails" duration="8" real-time=true fps="15" timeout="300" w="700" requires="jep,python:cv2,python:mediapipe" embed=true name="python-cv-muybridge-trails" alt="Muybridge's woman dancing, from plate 187 of Animal Locomotion, beside a black canvas where her pink skeleton is drawn over and over as the plate's frames loop, each pose fading as the next arrives."}
 :::static
 import cv2, numpy as np
 import fieldcv as cv4
