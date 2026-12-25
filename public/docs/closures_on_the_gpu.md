@@ -156,7 +156,7 @@ val records = [
 check(records.all { it.shape == records[0].shape })
 
 val rows = records[0].values.indices.joinToString("\n") { n ->
-    "| `k[$n]` | " + records.joinToString(" | ") { "%.3f".format(it.values[n]) } + " |"
+    "| `k[$n]` | " + records.joinToString(" | ") { it.values[n].f3 } + " |"
 }
 markdown("~~~glsl\n${records[0].shape.trimIndent()}\n~~~\n\n| | petal 1 | petal 2 | petal 3 |\n| --- | --- | --- | --- |\n$rows")
 ```

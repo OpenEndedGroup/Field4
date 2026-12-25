@@ -497,8 +497,8 @@ operations:
 
           | | k[0] | k[1] | k[2] |
           | --- | --- | --- | --- |
-          | first disc | ${a.values.joinToString(" | ") { "%.2f".format(it) }} |
-          | second disc | ${b.values.joinToString(" | ") { "%.2f".format(it) }} |
+          | first disc | ${a.values.joinToString(" | ") { it.f2 }} |
+          | second disc | ${b.values.joinToString(" | ") { it.f2 }} |
           """,
           )
   - connect:
