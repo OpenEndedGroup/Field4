@@ -184,7 +184,7 @@ operations:
               markdown(
                   "readout",
                   "Code **$count** of ${codes.size}: number ${now.code}, written in ${now.bits} bits, paints **${now.length}** " +
-                      "pixel${if (now.length == 1) "" else "s"}. So far: $done pixels in ${codes.take(count).sumOf { it.bits }} bits.",
+                      "pixel${if (now.length == 1) "" else "s"}. So far: $done of ${picture.indices.size} pixels in ${codes.take(count).sumOf { it.bits }} bits.",
               )
           }
 
@@ -195,7 +195,7 @@ operations:
   - create:
       box: gif_cost
       name: 4 — one frame, bit by bit
-      frame: { x: 80.0, y: 1080.0, w: 440.0, h: 100.0 }
+      frame: { x: 80.0, y: 1580.0, w: 440.0, h: 100.0 }
       properties:
         code: |
           val w = 320
@@ -245,7 +245,7 @@ operations:
   - create:
       box: gif_written
       name: 5 — only what moves
-      frame: { x: 1150.0, y: 1080.0, w: 440.0, h: 100.0 }
+      frame: { x: 1150.0, y: 1580.0, w: 440.0, h: 100.0 }
       properties:
         code: |
           val w = 320
@@ -299,7 +299,7 @@ operations:
   - create:
       box: gif_price
       name: 6 — a price on a bit
-      frame: { x: 2220.0, y: 1080.0, w: 440.0, h: 100.0 }
+      frame: { x: 2220.0, y: 1580.0, w: 440.0, h: 100.0 }
       properties:
         code: |
           val w = 320
@@ -360,7 +360,7 @@ operations:
   - create:
       box: gif_prices
       name: 7 — four prices, close up
-      frame: { x: 80.0, y: 2080.0, w: 440.0, h: 100.0 }
+      frame: { x: 80.0, y: 3080.0, w: 440.0, h: 100.0 }
       properties:
         code: |
           val w = 320
@@ -412,7 +412,7 @@ operations:
   - create:
       box: gif_strings
       name: 8 — the strings
-      frame: { x: 1150.0, y: 2080.0, w: 440.0, h: 100.0 }
+      frame: { x: 1150.0, y: 3080.0, w: 440.0, h: 100.0 }
       properties:
         code: |
           val w = 320
@@ -465,7 +465,7 @@ operations:
   - create:
       box: gif_chart
       name: 9 — size against quality
-      frame: { x: 2220.0, y: 2080.0, w: 440.0, h: 100.0 }
+      frame: { x: 2220.0, y: 3080.0, w: 440.0, h: 100.0 }
       properties:
         code: |
           val w = 320

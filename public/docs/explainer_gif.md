@@ -208,7 +208,7 @@ fun draw(count: Int) {
     markdown(
         "readout",
         "Code **$count** of ${codes.size}: number ${now.code}, written in ${now.bits} bits, paints **${now.length}** " +
-            "pixel${if (now.length == 1) "" else "s"}. So far: $done pixels in ${codes.take(count).sumOf { it.bits }} bits.",
+            "pixel${if (now.length == 1) "" else "s"}. So far: $done of ${picture.indices.size} pixels in ${codes.take(count).sumOf { it.bits }} bits.",
     )
 }
 
@@ -232,7 +232,7 @@ on each. `gif.bits(i)` shares out every code among its pixels and gives you the 
 
 Here is a single frame in 64 colours. It has no earlier frame to lean on, so everything has to be paid for:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_gif/heat.png" capture="box" open-outputs="true" wait-output=true wait="3" padding="12" timeout="240" embed=true name="explainer-gif-heat" alt="Above, lanterns against a dusk sky. Below, the same picture as bits: purple and red over most of the sky with black bands through it, orange and yellow around the lanterns, and two thin bright lines straight across"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_gif/heat.png" capture="box" open-outputs="true" wait-output=true wait="3" padding="12" timeout="240" embed=true name="explainer-gif-heat" alt="Above, lanterns against a dusk sky. Below, the same picture as bits: purple over most of the sky with black bands through it, orange and yellow around the lanterns, and three thin bright lines straight across"}
 :::fold the lanterns, 320 × 180
 val w = 320
 val h = 180
@@ -284,13 +284,13 @@ print(stream)
 The numbers under the box add up. The bits of all the pixels, with the few that paint nothing, make exactly the
 image data in the file.
 
-The dark patches in the sky are places where one palette colour covers a wide area. Around them the sky is purple and red, although
+The dark patches in the sky are places where one palette colour covers a wide area. Elsewhere the sky is purple, although
 it looks just as plain. There the colour falls between two palette entries, and the encoder has mixed the two
 in a fine pattern: that is dithering. Your eye averages the pattern away, but LZW has to spell it out, and a pattern that never quite repeats
 makes short strings.
 
-The bright line across the middle is something else. A GIF's dictionary holds 4096 strings and then it is full. The
-encoder can go on using it, or write a code that empties it and begin again. Along that line it has just begun
+The thin bright lines straight across are something else. A GIF's dictionary holds 4096 strings and then it is full. The
+encoder can go on using it, or write a code that empties it and begin again. At each line it has just begun
 again, and for a few hundred pixels it knows nothing.
 
 ## Only paint what moves
