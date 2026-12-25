@@ -156,7 +156,7 @@ class GifTest {
     fun awkwardSizesComeBackExactly() {
         for ((w, h) in listOf(1 to 1, 1 to 7, 7 to 1, 2 to 2, 3 to 5, 17 to 31, 255 to 1, 257 to 3, 641 to 2)) for (colors in listOf(2, 3, 4, 5, 200)) {
             val picture = noise(w, h, colors, w * 31 + h + colors)
-            val gif = picture.toGif()
+            val gif = picture.toGif(bitPrice = 0.0)
             assertContentEquals(picture.packed(), check(gif, 10.0).single(), "$w x $h, $colors colours")
         }
     }
@@ -170,7 +170,7 @@ class GifTest {
             val s = lzw(indices, 2)
             assertEquals(s.data.size * 8, s.codes.sumOf { it.bits } + s.controlBits)
             val picture = Img.generateRGB(n, 1) { x, _ -> Triple(indices[x] / 3f, 0f, 0f) }
-            assertContentEquals(picture.packed(), decode(picture.toGif().bytes, n, 1).pictures.single(), "$n pixels")
+            assertContentEquals(picture.packed(), decode(picture.toGif(bitPrice = 0.0).bytes, n, 1).pictures.single(), "$n pixels")
         }
     }
 
@@ -181,12 +181,12 @@ class GifTest {
         val picture = Img.generateRGB(300, 300) { x, y ->
             if (y < 150) Triple(noisy.at(x, y, 0), noisy.at(x, y, 1), noisy.at(x, y, 2)) else Triple(noisy.at(y % 3, 0, 0), noisy.at(y % 3, 0, 1), noisy.at(y % 3, 0, 2))
         }
-        val gif = picture.toGif()
+        val gif = picture.toGif(bitPrice = 0.0)
         assertEquals(256, gif.frames[0].palette.size)
         assertEquals(12, gif.frames[0].stream.codes.maxOf { it.bits })
         assertTrue(gif.frames[0].stream.codes.size > 4096)
         assertContentEquals(picture.packed(), check(gif, 10.0).single())
-        val hard = noise(400, 400, 256, 6).toGif()
+        val hard = noise(400, 400, 256, 6).toGif(bitPrice = 0.0)
         assertTrue(hard.frames[0].stream.clears.size > 1 || hard.frames[0].stream.codes.size > 4096)
         check(hard, 10.0)
     }
@@ -194,7 +194,7 @@ class GifTest {
     @Test
     fun twoColoursMoving() {
         val frames = List(7) { k -> Img.generate(40, 30) { x, y -> if ((x + k) / 5 % 2 == y / 7 % 2) 1f else 0f } }
-        val gif = frames.toGif(fps = 12.0)
+        val gif = frames.toGif(fps = 12.0, bitPrice = 0.0)
         check(gif, 12.0).forEachIndexed { i, seen -> assertContentEquals(frames[i].packed(), seen, "frame $i") }
         assertEquals(listOf(8, 9, 8, 8, 9, 8, 8), gif.frames.map { it.centiseconds })
         val two = frames.take(1).toGif(fps = 12.0, colors = 2)
@@ -206,13 +206,13 @@ class GifTest {
     fun onlyWhatMovedIsWritten() {
         val back = noise(64, 48, 60, 9)
         val frames = List(5) { k -> back.mapIndexed { x, y, _, v -> if (x in 10 + 6 * k until 20 + 6 * k && y in 12 until 22) 1f else v } }
-        val gif = frames.toGif(fps = 25.0)
+        val gif = frames.toGif(fps = 25.0, bitPrice = 0.0)
         check(gif, 25.0).forEachIndexed { i, seen -> assertContentEquals(frames[i].packed(), seen, "frame $i") }
         val second = gif.frames[1]
         assertEquals(listOf(10, 12, 16, 10), listOf(second.x, second.y, second.width, second.height))
         assertTrue(second.indices.count { it == second.transparent } >= 40, "the overlap is left alone")
         // Nothing moved: one see-through pixel.
-        val held = listOf(back, back).toGif(fps = 10.0)
+        val held = listOf(back, back).toGif(fps = 10.0, bitPrice = 0.0)
         assertEquals(1, held.frames[1].indices.size)
         assertContentEquals(back.packed(), check(held, 10.0)[1])
     }
@@ -252,6 +252,21 @@ class GifTest {
     }
 
     @Test
+    fun whatStandsStillIsLeftAlone() {
+        val sky = wave(120, 80, 0.0)
+        val frames = List(4) { k -> sky.mapIndexed { x, y, _, v -> if (x in 20 + 9 * k until 34 + 9 * k && y in 30 until 44) 1f - v else v } }
+        for (price in listOf(0.0, 1.0, 10.0)) {
+            val gif = frames.toGif(fps = 10.0, colors = 40, bitPrice = price)
+            check(gif, 10.0)
+            for (i in 1 until frames.size) for (p in 0 until 120 * 80) {
+                if (p % 120 < 20 || p / 120 !in 30 until 44) {
+                    assertEquals(gif.frames[i - 1].shown[p], gif.frames[i].shown[p], "frame $i repainted pixel $p at price $price")
+                }
+            }
+        }
+    }
+
+    @Test
     fun aCutBringsANewPalette() {
         val red = List(3) { k -> Img.generateRGB(50, 40) { x, y -> Triple(1f, x / 200f, (y + k) / 200f) } }
         val blue = List(3) { k -> Img.generateRGB(50, 40) { x, y -> Triple(x / 200f, 0.1f, 0.4f + (y + k) / 200f) } }
@@ -268,7 +283,7 @@ class GifTest {
         // A picture whose colours all fit is exact at price 0, and dithering a flat grey keeps its average.
         val grey = Img.filled(64, 64, 3, 0.43f)
         val two = Img.generateRGB(64, 64) { x, _ -> if (x < 2) Triple(0f, 0f, 0f) else if (x > 61) Triple(1f, 1f, 1f) else Triple(0.43f, 0.43f, 0.43f) }
-        assertContentEquals(grey.packed(), check(grey.toGif(colors = 2), 10.0).single())
+        assertContentEquals(grey.packed(), check(grey.toGif(colors = 2, bitPrice = 0.0), 10.0).single())
         val dithered = two.toGif(colors = 2, bitPrice = 1.0)
         assertEquals(2, dithered.frames[0].palette.size)
         check(dithered, 10.0)

@@ -25,7 +25,7 @@ import kotlin.math.sqrt
  * Animated GIFs from [Img]s, and an account of where their bytes went.
  *
  * ```
- * val gif = frames.toGif(fps = 20.0, colors = 64, bitPrice = 1.0)
+ * val gif = frames.toGif(fps = 20.0, colors = 64)
  * gif.save("lanterns.gif")
  * display(gif.bytes)                    // it plays in the box's output
  * showImg(gif.bits(3).colormap("magma"))   // what each pixel of frame 3 cost
@@ -34,8 +34,8 @@ import kotlin.math.sqrt
  * A GIF frame is a rectangle of palette indices compressed with LZW (`gif_lzw.kt`). The encoder does four
  * things to make that small:
  *
- * - **A palette for each scene**, chosen with k-means in OKLab. Frames whose colours already fit are kept
- *   exactly. The first scene's palette is the file's global one; later scenes carry their own.
+ * - **A palette for each scene**, chosen with k-means in OKLab. A scene with few enough colours
+ *   keeps exactly those. The first scene's palette is the file's global one; later scenes carry their own.
  * - **Only the rectangle that changed** is written, and inside it a pixel that has not changed is written
  *   as *transparent*, which leaves what is on the screen alone.
  * - **Error diffusion** (Floyd and Steinberg's) hides the steps between palette colours.
@@ -145,7 +145,7 @@ class Gif internal constructor(
 }
 
 /** This one picture as a still [Gif]. See the version for a list of frames. */
-fun Img.toGif(colors: Int = 256, bitPrice: Double = 0.0, dither: Double = 1.0): Gif =
+fun Img.toGif(colors: Int = 256, bitPrice: Double = 1.0, dither: Double = 0.8): Gif =
     listOf(this).toGif(fps = 10.0, colors = colors, bitPrice = bitPrice, dither = dither, loops = null)
 
 /**
@@ -154,12 +154,13 @@ fun Img.toGif(colors: Int = 256, bitPrice: Double = 0.0, dither: Double = 1.0): 
  *
  * @param fps frames per second, at most 50. GIF counts in hundredths of a second, so at 12 fps some frames
  *   stay up for 8 hundredths and some for 9, and the whole keeps time.
- * @param colors the most colours one scene may use, 2 to 256. If the scene has no more than this, its colours are kept
- *   exactly.
+ * @param colors the most colours one scene may use, 2 to 256. If the scene has no more than this, the palette is
+ *   exactly its colours, and with [bitPrice] 0 the GIF is an exact copy.
  * @param bitPrice how much colour error is worth making to save a bit, often written λ. 0 picks every pixel's
- *   colour by error alone; around 1 the difference is hard to see; from about 10 pictures turn into brushwork.
+ *   colour by error alone; at 1 the difference is hard to see; from about 10 pictures turn into brushwork.
  *   (The unit of error is a step of 0.01 in OKLab, squared.)
- * @param dither how much of each pixel's colour error is passed on to its neighbours, 0 to 1. 0 leaves flat bands.
+ * @param dither how much of each pixel's colour error is passed on to its neighbours, 0 to 1. 0 leaves flat bands;
+ *   1 is full error diffusion, which is noisier.
  * @param tolerance a pixel that has moved less than this since it was last painted, as a distance in OKLab, counts as
  *   unchanged. 0 repaints anything that differs at all; about 0.02 suits filmed material with grain.
  * @param loops how many times to play, 0 for ever, null to play once and stop
@@ -167,8 +168,8 @@ fun Img.toGif(colors: Int = 256, bitPrice: Double = 0.0, dither: Double = 1.0): 
 fun List<Img>.toGif(
     fps: Double,
     colors: Int = 256,
-    bitPrice: Double = 0.0,
-    dither: Double = 1.0,
+    bitPrice: Double = 1.0,
+    dither: Double = 0.8,
     tolerance: Double = 0.0,
     loops: Int? = 0
 ): Gif {
@@ -446,9 +447,9 @@ private class GifEncoder(
                 }
             }
             coder.put(node, at, length)
-            // What a pixel has cost lately, over the last few thousand of them.
-            val weight = min(1.0, length / 2000.0)
-            rate += (coder.codeBits.toDouble() / length - rate) * weight
+            // What a pixel has cost lately. The ones that stand still would only dilute it.
+            val painted = (at until at + length).count { chosen[it] != transparent }
+            if (painted > 0) rate += (coder.codeBits.toDouble() / painted - rate) * min(1.0, painted / WINDOW)
             at += length
         }
         return chosen to coder.finish()
@@ -493,9 +494,10 @@ private class GifEncoder(
 
         /** Squared error of showing [index] at pixel [i], against [target]. */
         fun error(i: Int, index: Int): Float {
+            // What stands still is left alone. Repainting it would shimmer, and long runs of "leave it" are the cheapest strings of all.
+            if (still) return if (index == transparent) 0f else IMPOSSIBLE
             if (index != transparent) return palette.distance(index, target[0], target[1], target[2])
             val p = place(i)
-            if (still) return 0f
             if (seeThrough || paintedRgb[p] < 0) return IMPOSSIBLE
             val l = screenLab[p * 3] - target[0]
             val a = screenLab[p * 3 + 1] - target[1]
@@ -689,10 +691,11 @@ private class GifEncoder(
         /** Mean change between frames, in hundredths of OKLab, that counts as a cut to a new scene. */
         const val CUT = 12.0
         const val SAMPLES = 30_000L
-        const val MOST_ERROR = 12f
+        const val MOST_ERROR = 5f
         const val IMPOSSIBLE = 1e9f
         const val BEAM = 8
         /** How far below the best a string may fall and still be followed, in pixels' worth of saving. */
+        const val WINDOW = 2000.0
         const val SLACK = 3f
     }
 }

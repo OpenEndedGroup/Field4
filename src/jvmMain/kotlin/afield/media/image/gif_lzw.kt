@@ -253,7 +253,7 @@ class LzwCoder(val minCodeSize: Int) {
 
     private companion object {
         const val MAX_CODES = 4096
-        const val STRETCH_BITS = 6000
+        const val STRETCH_BITS = 1500
         const val STALE = 1.05
     }
 }
