@@ -10104,7 +10104,7 @@ Dumped for all 31 committed gallery programs (1472 lines of emitted GLSL), the e
 is: scalar/vector/matrix declarations, `=`/`+=`/`-=`/`*=`/`/=`, `if`, `for (int i = …; …; i++)`,
 `return`, function definitions, and about 30 builtins. **No ternary, no `while`, no `switch`,
 no structs, no arrays, no bit operators.** This parser covers a little more than that (ternary,
-`while`, `do`, `break`/`continue`, interface blocks) so the first shader that reaches slightly
+`while`, `do`, `break`/`continue`, interface blocks, a `switch` whose cases all return) so the first shader that reaches slightly
 further does not fail; anything genuinely outside throws [`GlslUnsupported`](languages.md#glslvalue-kt-glslunsupported) with the token
 quoted rather than guessing.
 
@@ -11331,7 +11331,7 @@ A number a person typed, located to its digits so it can be rewritten without ch
 
 [<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">StackSLSpan</span><span class="p">(</span><span class="k">val</span> <span class="n">column</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">length</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/lang/stacksl/study/StackSLStudyShader/#L414)
 
-A run of digits within a source line: 1-based [`column`](languages.md#stackslstudyshader-kt--stackslknob--column) and [`length`](graphics.md#flinemeasure-kt--length) in characters.
+A run of digits within a source line: 1-based [`column`](languages.md#stackslstudyshader-kt--stackslknob--column) and `length` in characters.
 
 ### StackSLColourKnobs { #stackslstudyshader-kt-stackslcolourknobs }
 
