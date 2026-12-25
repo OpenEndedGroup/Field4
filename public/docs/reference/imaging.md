@@ -1765,7 +1765,7 @@ family is that it works headless in a box with nothing installed.
 
 `src/jvmMain/kotlin/afield/media/image/imaging_geometry.kt` — [read the source](source/jvmMain/afield/media/image/imaging_geometry/)
 
-**Used in:** [Imaging and computer vision](../imaging_examples.md), [Visualizers, Displays, and Little Instruments](../visualizers.md), [FLine examples (Field graphics)](../fline_examples.md)
+**Used in:** [Imaging and computer vision](../imaging_examples.md), [FLine examples (Field graphics)](../fline_examples.md), [Marbling with lines](../marbling.md)
 
 ### Top-level functions { #imaging-geometry-kt-functions }
 
