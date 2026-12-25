@@ -1,6 +1,9 @@
 val w = 320
 val h = 180
-val cloud = smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b -> a + 0.4f * b - 0.7f }
+val cloud =
+    smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b ->
+        a + 0.4f * b - 0.7f
+    }
 
 fun mixed(a: Vec3, b: Vec3, t: Double) = a * (1 - t) + b * t
 
@@ -9,7 +12,9 @@ fun lanterns(time: Double) =
     Img.generateRGB(w, h) { x, y ->
         val high = (1.05 - y / 170.0 + 0.9 * cloud.at(x, y)).coerceIn(0.0, 1.0)
         val sun = exp(-hypot(x - 96.0, 1.4 * (y - 118.0)) / 46)
-        var c = mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) + vec(0.42, 0.24, 0.10) * sun
+        var c =
+            mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) +
+                vec(0.42, 0.24, 0.10) * sun
         for (lane in 0 until 5) for (k in 0 until 3) {
             // In a loop each lantern climbs to where the one above it began, swaying as it goes.
             val size = 0.62 + 0.23 * (lane * 2 % 5)
@@ -37,7 +42,8 @@ showImgGrid(
             // The same corner of the picture and of its bits, close up.
             [
                 "bit price ${price.f0}" to gif.frame(0).crop(130, 90, 120, 80).upscaleNearest(4),
-                "${gif.bytes.size} bytes" to gif.bits(0).crop(130, 90, 120, 80).colormap("inferno", 0f, 9f).upscaleNearest(4),
+                "${gif.bytes.size} bytes" to
+                    gif.bits(0).crop(130, 90, 120, 80).colormap("inferno", 0f, 9f).upscaleNearest(4),
             ]
         }
         .toTypedArray(),

@@ -1,6 +1,9 @@
 val w = 320
 val h = 180
-val cloud = smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b -> a + 0.4f * b - 0.7f }
+val cloud =
+    smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b ->
+        a + 0.4f * b - 0.7f
+    }
 
 fun mixed(a: Vec3, b: Vec3, t: Double) = a * (1 - t) + b * t
 
@@ -9,7 +12,9 @@ fun lanterns(time: Double) =
     Img.generateRGB(w, h) { x, y ->
         val high = (1.05 - y / 170.0 + 0.9 * cloud.at(x, y)).coerceIn(0.0, 1.0)
         val sun = exp(-hypot(x - 96.0, 1.4 * (y - 118.0)) / 46)
-        var c = mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) + vec(0.42, 0.24, 0.10) * sun
+        var c =
+            mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) +
+                vec(0.42, 0.24, 0.10) * sun
         for (lane in 0 until 5) for (k in 0 until 3) {
             // In a loop each lantern climbs to where the one above it began, swaying as it goes.
             val size = 0.62 + 0.23 * (lane * 2 % 5)
@@ -35,7 +40,8 @@ val picture = small.frames[0]
 val codes = picture.stream.codes
 val firstEntry = 8 + 2 // three-bit pixels take codes 0 to 7, then come "clear" and "end"
 
-fun colour(rgb: Int, alpha: Double = 1.0) = vec((rgb shr 16) / 255.0, ((rgb shr 8) and 255) / 255.0, (rgb and 255) / 255.0, alpha)
+fun colour(rgb: Int, alpha: Double = 1.0) =
+    vec((rgb shr 16) / 255.0, ((rgb shr 8) and 255) / 255.0, (rgb and 255) / 255.0, alpha)
 
 fun square(x: Double, y: Double, side: Double, paint: Vec4) = fline {
     rect(x, y, side, side)
@@ -60,7 +66,13 @@ fun draw(count: Int) {
     val drawn = mutableListOf<FLine>()
     val done = codes[count - 1].start + codes[count - 1].length
     picture.indices.forEachIndexed { p, index ->
-        drawn += square(p % picture.width * 14.0, p / picture.width * 14.0, 13.4, colour(picture.palette[index], if (p < done) 1.0 else 0.22))
+        drawn +=
+            square(
+                p % picture.width * 14.0,
+                p / picture.width * 14.0,
+                13.4,
+                colour(picture.palette[index], if (p < done) 1.0 else 0.22),
+            )
     }
     // Every code so far, and the string each one added: its own pixels and the next.
     codes.take(count).forEachIndexed { k, code ->

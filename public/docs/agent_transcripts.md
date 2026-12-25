@@ -2117,6 +2117,19 @@ See [JPEG XL art](jxl_art.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/jxl_art/metadata.edn)
 
+### explainer_gif
+
+**Where the bytes of a GIF go, as nine boxes.** Paper lanterns rise through a dusk sky, and each box
+asks something different of the GIF Field makes from them: `gif_film` plays it beside the bits each pixel
+cost, `gif_dictionary` steps through one lantern code by code, `gif_price` has a slider that trades colour
+error for bits, and `gif_chart` measures the trade. `gif_strings`, `gif_written`, `gif_cost` and `gif_prices` are stills
+of what the compressor sees, and `gif_marbling` is a second film to start from. No renderer needed. The
+page is [Where the bytes of a GIF go](explainer_gif.md).
+
+![Paper lanterns beside the same film as bits for each pixel](assets/explainer_gif/hero.gif)
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_gif/metadata.edn)
+
 ### imaging_visualizers_demo
 
 Ten boxes with no `showImg`, no `display()` and no `println` in any of
@@ -4136,19 +4149,6 @@ Vulkan. Needs Mojo 1.3 (`./gradlew prepareMojo`). Run `deck` in Field's Electron
 ![The slide “Half a million points”: prose on the left, and on the right a glowing tangle of loops above a drag slider.](assets/explainer_mojo/slides/attractor.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_mojo/metadata.edn)
-
-### explainer_gif
-
-**Where the bytes of a GIF go, as nine boxes.** Paper lanterns rise through a dusk sky, and each box
-asks something different of the GIF Field makes from them: `gif_film` plays it beside the bits each pixel
-cost, `gif_dictionary` steps through one lantern code by code, `gif_price` has a slider that trades colour
-error for bits, and `gif_chart` measures the trade. `gif_strings`, `gif_written`, `gif_cost` and `gif_prices` are stills
-of what the compressor sees, and `gif_marbling` is a second film to start from. No renderer needed. The
-page is [Where the bytes of a GIF go](explainer_gif.md).
-
-![Paper lanterns beside the same film as bits for each pixel](assets/explainer_gif/hero.gif)
-
-[Open →](offline.html?file=assets/agent_transcripts/explainer_gif/metadata.edn)
 
 ### audio_ai_underfit_mancini
 

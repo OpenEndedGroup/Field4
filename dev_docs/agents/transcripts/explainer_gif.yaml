@@ -26,7 +26,10 @@ operations:
         code: |
           val w = 320
           val h = 180
-          val cloud = smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b -> a + 0.4f * b - 0.7f }
+          val cloud =
+              smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b ->
+                  a + 0.4f * b - 0.7f
+              }
 
           fun mixed(a: Vec3, b: Vec3, t: Double) = a * (1 - t) + b * t
 
@@ -35,7 +38,9 @@ operations:
               Img.generateRGB(w, h) { x, y ->
                   val high = (1.05 - y / 170.0 + 0.9 * cloud.at(x, y)).coerceIn(0.0, 1.0)
                   val sun = exp(-hypot(x - 96.0, 1.4 * (y - 118.0)) / 46)
-                  var c = mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) + vec(0.42, 0.24, 0.10) * sun
+                  var c =
+                      mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) +
+                          vec(0.42, 0.24, 0.10) * sun
                   for (lane in 0 until 5) for (k in 0 until 3) {
                       // In a loop each lantern climbs to where the one above it began, swaying as it goes.
                       val size = 0.62 + 0.23 * (lane * 2 % 5)
@@ -75,16 +80,14 @@ operations:
           import afield.geometry.marbling.*
 
           // Drops of ink on a bath, and one swirl that winds up and unwinds.
-          val frames =
-              30 { i ->
-                  marbling(320, 200, paper = hexColor("#f6ecd9")) {
-                          sprinkle(40, radius = 18, colors = [hexColor("#12372f")], seed = 1)
-                          sprinkle(50, radius = 16, colors = [hexColor("#d6402b")], seed = 2)
-                          sprinkle(50, radius = 12, colors = [hexColor("#e9cf4a"), hexColor("#f6ecd9")], seed = 3)
-                          swirl(160, 100, angle = 5 * sin(2 * PI * i / 30), radius = 60)
-                      }
-                      .raster(320)
-              }
+          val frames = 30 { i ->
+              marbling(320, 200, paper = hexColor("#f6ecd9")) {
+                  sprinkle(40, radius = 18, colors = [hexColor("#12372f")], seed = 1)
+                  sprinkle(50, radius = 16, colors = [hexColor("#d6402b")], seed = 2)
+                  sprinkle(50, radius = 12, colors = [hexColor("#e9cf4a"), hexColor("#f6ecd9")], seed = 3)
+                  swirl(160, 100, angle = 5 * sin(2 * PI * i / 30), radius = 60)
+              }.raster(320)
+          }
           val gif = frames.toGif(fps = 15.0, colors = 32)
           gif.save("/tmp/docs-marbling.gif")
           display("film", gif.bytes)
@@ -97,7 +100,10 @@ operations:
         code: |
           val w = 320
           val h = 180
-          val cloud = smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b -> a + 0.4f * b - 0.7f }
+          val cloud =
+              smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b ->
+                  a + 0.4f * b - 0.7f
+              }
 
           fun mixed(a: Vec3, b: Vec3, t: Double) = a * (1 - t) + b * t
 
@@ -106,7 +112,9 @@ operations:
               Img.generateRGB(w, h) { x, y ->
                   val high = (1.05 - y / 170.0 + 0.9 * cloud.at(x, y)).coerceIn(0.0, 1.0)
                   val sun = exp(-hypot(x - 96.0, 1.4 * (y - 118.0)) / 46)
-                  var c = mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) + vec(0.42, 0.24, 0.10) * sun
+                  var c =
+                      mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) +
+                          vec(0.42, 0.24, 0.10) * sun
                   for (lane in 0 until 5) for (k in 0 until 3) {
                       // In a loop each lantern climbs to where the one above it began, swaying as it goes.
                       val size = 0.62 + 0.23 * (lane * 2 % 5)
@@ -132,7 +140,8 @@ operations:
           val codes = picture.stream.codes
           val firstEntry = 8 + 2 // three-bit pixels take codes 0 to 7, then come "clear" and "end"
 
-          fun colour(rgb: Int, alpha: Double = 1.0) = vec((rgb shr 16) / 255.0, ((rgb shr 8) and 255) / 255.0, (rgb and 255) / 255.0, alpha)
+          fun colour(rgb: Int, alpha: Double = 1.0) =
+              vec((rgb shr 16) / 255.0, ((rgb shr 8) and 255) / 255.0, (rgb and 255) / 255.0, alpha)
 
           fun square(x: Double, y: Double, side: Double, paint: Vec4) = fline {
               rect(x, y, side, side)
@@ -157,7 +166,13 @@ operations:
               val drawn = mutableListOf<FLine>()
               val done = codes[count - 1].start + codes[count - 1].length
               picture.indices.forEachIndexed { p, index ->
-                  drawn += square(p % picture.width * 14.0, p / picture.width * 14.0, 13.4, colour(picture.palette[index], if (p < done) 1.0 else 0.22))
+                  drawn +=
+                      square(
+                          p % picture.width * 14.0,
+                          p / picture.width * 14.0,
+                          13.4,
+                          colour(picture.palette[index], if (p < done) 1.0 else 0.22),
+                      )
               }
               // Every code so far, and the string each one added: its own pixels and the next.
               codes.take(count).forEachIndexed { k, code ->
@@ -200,7 +215,10 @@ operations:
         code: |
           val w = 320
           val h = 180
-          val cloud = smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b -> a + 0.4f * b - 0.7f }
+          val cloud =
+              smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b ->
+                  a + 0.4f * b - 0.7f
+              }
 
           fun mixed(a: Vec3, b: Vec3, t: Double) = a * (1 - t) + b * t
 
@@ -209,7 +227,9 @@ operations:
               Img.generateRGB(w, h) { x, y ->
                   val high = (1.05 - y / 170.0 + 0.9 * cloud.at(x, y)).coerceIn(0.0, 1.0)
                   val sun = exp(-hypot(x - 96.0, 1.4 * (y - 118.0)) / 46)
-                  var c = mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) + vec(0.42, 0.24, 0.10) * sun
+                  var c =
+                      mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) +
+                          vec(0.42, 0.24, 0.10) * sun
                   for (lane in 0 until 5) for (k in 0 until 3) {
                       // In a loop each lantern climbs to where the one above it began, swaying as it goes.
                       val size = 0.62 + 0.23 * (lane * 2 % 5)
@@ -240,7 +260,9 @@ operations:
               cellSide = 640,
           )
           val painted = plain.bits(0).sum()
-          print("${painted.f0} bits paint pixels, ${stream.controlBits} do not: ${((painted + stream.controlBits) / 8).f0} bytes of image data, and there are ${stream.data.size}")
+          print(
+              "${painted.f0} bits paint pixels, ${stream.controlBits} do not: ${((painted + stream.controlBits) / 8).f0} bytes of image data, and there are ${stream.data.size}",
+          )
           print(stream)
   - create:
       box: gif_written
@@ -250,7 +272,10 @@ operations:
         code: |
           val w = 320
           val h = 180
-          val cloud = smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b -> a + 0.4f * b - 0.7f }
+          val cloud =
+              smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b ->
+                  a + 0.4f * b - 0.7f
+              }
 
           fun mixed(a: Vec3, b: Vec3, t: Double) = a * (1 - t) + b * t
 
@@ -259,7 +284,9 @@ operations:
               Img.generateRGB(w, h) { x, y ->
                   val high = (1.05 - y / 170.0 + 0.9 * cloud.at(x, y)).coerceIn(0.0, 1.0)
                   val sun = exp(-hypot(x - 96.0, 1.4 * (y - 118.0)) / 46)
-                  var c = mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) + vec(0.42, 0.24, 0.10) * sun
+                  var c =
+                      mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) +
+                          vec(0.42, 0.24, 0.10) * sun
                   for (lane in 0 until 5) for (k in 0 until 3) {
                       // In a loop each lantern climbs to where the one above it began, swaying as it goes.
                       val size = 0.62 + 0.23 * (lane * 2 % 5)
@@ -285,14 +312,18 @@ operations:
           fun written(index: Int): Img {
               val f = gif.frames[index]
               return Img.generateRGB(w, h) { x, y ->
-                  val i = if (x in f.x until f.x + f.width && y in f.y until f.y + f.height) f.indices[(y - f.y) * f.width + x - f.x] else f.transparent
+                  val i =
+                      if (x in f.x until f.x + f.width && y in f.y until f.y + f.height) f.indices[(y - f.y) * f.width + x - f.x]
+                      else f.transparent
                   val rgb = if (i == f.transparent) 0 else f.palette[i]
                   Triple((rgb shr 16) / 255f, ((rgb shr 8) and 255) / 255f, (rgb and 255) / 255f)
               }
           }
 
           showImgGrid(
-              *[0, 1, 2, 3].map { "frame ${it + 1}: ${gif.bytesOfFrame(it)} bytes" to written(it).upscaleNearest(2) }.toTypedArray(),
+              *[0, 1, 2, 3]
+                  .map { "frame ${it + 1}: ${gif.bytesOfFrame(it)} bytes" to written(it).upscaleNearest(2) }
+                  .toTypedArray(),
               columns = 2,
               cellSide = 480,
           )
@@ -304,7 +335,10 @@ operations:
         code: |
           val w = 320
           val h = 180
-          val cloud = smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b -> a + 0.4f * b - 0.7f }
+          val cloud =
+              smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b ->
+                  a + 0.4f * b - 0.7f
+              }
 
           fun mixed(a: Vec3, b: Vec3, t: Double) = a * (1 - t) + b * t
 
@@ -313,7 +347,9 @@ operations:
               Img.generateRGB(w, h) { x, y ->
                   val high = (1.05 - y / 170.0 + 0.9 * cloud.at(x, y)).coerceIn(0.0, 1.0)
                   val sun = exp(-hypot(x - 96.0, 1.4 * (y - 118.0)) / 46)
-                  var c = mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) + vec(0.42, 0.24, 0.10) * sun
+                  var c =
+                      mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) +
+                          vec(0.42, 0.24, 0.10) * sun
                   for (lane in 0 until 5) for (k in 0 until 3) {
                       // In a loop each lantern climbs to where the one above it began, swaying as it goes.
                       val size = 0.62 + 0.23 * (lane * 2 % 5)
@@ -365,7 +401,10 @@ operations:
         code: |
           val w = 320
           val h = 180
-          val cloud = smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b -> a + 0.4f * b - 0.7f }
+          val cloud =
+              smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b ->
+                  a + 0.4f * b - 0.7f
+              }
 
           fun mixed(a: Vec3, b: Vec3, t: Double) = a * (1 - t) + b * t
 
@@ -374,7 +413,9 @@ operations:
               Img.generateRGB(w, h) { x, y ->
                   val high = (1.05 - y / 170.0 + 0.9 * cloud.at(x, y)).coerceIn(0.0, 1.0)
                   val sun = exp(-hypot(x - 96.0, 1.4 * (y - 118.0)) / 46)
-                  var c = mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) + vec(0.42, 0.24, 0.10) * sun
+                  var c =
+                      mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) +
+                          vec(0.42, 0.24, 0.10) * sun
                   for (lane in 0 until 5) for (k in 0 until 3) {
                       // In a loop each lantern climbs to where the one above it began, swaying as it goes.
                       val size = 0.62 + 0.23 * (lane * 2 % 5)
@@ -402,7 +443,8 @@ operations:
                       // The same corner of the picture and of its bits, close up.
                       [
                           "bit price ${price.f0}" to gif.frame(0).crop(130, 90, 120, 80).upscaleNearest(4),
-                          "${gif.bytes.size} bytes" to gif.bits(0).crop(130, 90, 120, 80).colormap("inferno", 0f, 9f).upscaleNearest(4),
+                          "${gif.bytes.size} bytes" to
+                              gif.bits(0).crop(130, 90, 120, 80).colormap("inferno", 0f, 9f).upscaleNearest(4),
                       ]
                   }
                   .toTypedArray(),
@@ -417,7 +459,10 @@ operations:
         code: |
           val w = 320
           val h = 180
-          val cloud = smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b -> a + 0.4f * b - 0.7f }
+          val cloud =
+              smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b ->
+                  a + 0.4f * b - 0.7f
+              }
 
           fun mixed(a: Vec3, b: Vec3, t: Double) = a * (1 - t) + b * t
 
@@ -426,7 +471,9 @@ operations:
               Img.generateRGB(w, h) { x, y ->
                   val high = (1.05 - y / 170.0 + 0.9 * cloud.at(x, y)).coerceIn(0.0, 1.0)
                   val sun = exp(-hypot(x - 96.0, 1.4 * (y - 118.0)) / 46)
-                  var c = mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) + vec(0.42, 0.24, 0.10) * sun
+                  var c =
+                      mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) +
+                          vec(0.42, 0.24, 0.10) * sun
                   for (lane in 0 until 5) for (k in 0 until 3) {
                       // In a loop each lantern climbs to where the one above it began, swaying as it goes.
                       val size = 0.62 + 0.23 * (lane * 2 % 5)
@@ -453,11 +500,12 @@ operations:
               val gif = still.toGif(colors = 64, bitPrice = bitPrice)
               val codes = gif.frames[0].stream.codes
               val code = gif.codeOfPixel(0)
-              val picture = Img.generateRGB(w, h) { x, y ->
-                  val k = code[y * w + x]
-                  val c = okhsl(k * 0.61803 % 1.0, 0.85, (0.12 + 0.13 * log2(codes[k].length.toDouble())).coerceAtMost(0.85))
-                  Triple(c.x, c.y, c.z)
-              }
+              val picture =
+                  Img.generateRGB(w, h) { x, y ->
+                      val k = code[y * w + x]
+                      val c = okhsl(k * 0.61803 % 1.0, 0.85, (0.12 + 0.13 * log2(codes[k].length.toDouble())).coerceAtMost(0.85))
+                      Triple(c.x, c.y, c.z)
+                  }
               return "bit price ${bitPrice.f0}: ${codes.size} strings" to picture.upscaleNearest(2)
           }
 
@@ -470,7 +518,10 @@ operations:
         code: |
           val w = 320
           val h = 180
-          val cloud = smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b -> a + 0.4f * b - 0.7f }
+          val cloud =
+              smoothNoiseImg(w, h, cells = 4, seed = 3).zip(smoothNoiseImg(w, h, cells = 11, seed = 8)) { a, b ->
+                  a + 0.4f * b - 0.7f
+              }
 
           fun mixed(a: Vec3, b: Vec3, t: Double) = a * (1 - t) + b * t
 
@@ -479,7 +530,9 @@ operations:
               Img.generateRGB(w, h) { x, y ->
                   val high = (1.05 - y / 170.0 + 0.9 * cloud.at(x, y)).coerceIn(0.0, 1.0)
                   val sun = exp(-hypot(x - 96.0, 1.4 * (y - 118.0)) / 46)
-                  var c = mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) + vec(0.42, 0.24, 0.10) * sun
+                  var c =
+                      mixed(vec(0.62, 0.31, 0.36), vec(0.07, 0.08, 0.23), high * high * (3 - 2 * high)) +
+                          vec(0.42, 0.24, 0.10) * sun
                   for (lane in 0 until 5) for (k in 0 until 3) {
                       // In a loop each lantern climbs to where the one above it began, swaying as it goes.
                       val size = 0.62 + 0.23 * (lane * 2 % 5)
@@ -517,7 +570,7 @@ operations:
                   .line("fewer colours, price 0", fewer.map { it.first }, fewer.map { it.second })
                   .points("fewer colours, price 0", fewer.map { it.first }, fewer.map { it.second })
                   .line("255 colours, price 0 to 60", dearer.map { it.first }, dearer.map { it.second })
-                  .points("255 colours, price 0 to 60", dearer.map { it.first }, dearer.map { it.second })
+                  .points("255 colours, price 0 to 60", dearer.map { it.first }, dearer.map { it.second }),
           )
           print("fewer colours: " + fewer.joinToString { "${it.first.f1} kB ${it.second.f1} dB" })
           print("a dearer bit: " + dearer.joinToString { "${it.first.f1} kB ${it.second.f1} dB" })
