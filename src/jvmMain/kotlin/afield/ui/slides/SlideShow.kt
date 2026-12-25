@@ -53,6 +53,7 @@ import org.intellij.markdown.flavours.commonmark.CommonMarkFlavourDescriptor
 import org.intellij.markdown.html.HtmlGenerator
 import org.intellij.markdown.parser.MarkdownParser
 import java.util.UUID
+import afield.ui.escapeHtml
 
 /**
  * SlideShow - A DSL for creating guided tours through Field documents
@@ -893,14 +894,7 @@ fun Box.withChat(id: String? = null) {
     }
 
     val containerId = "shared-chat-${UUID.randomUUID()}"
-    fun escapeAttr(value: String): String {
-        return value
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-    }
-    val escapedChatId = escapeAttr(chatId)
+    val escapedChatId = escapeHtml(chatId)
 
     // Display chat in the "chat" channel using the same UI as slideshow notes.
     this.display("chat", """
@@ -930,17 +924,6 @@ fun Box.withChat(id: String? = null) {
     """.trimIndent())
 }
 
-private fun escapeSlideTemplateValue(text: String): String = buildString(text.length) {
-    for (c in text) when (c) {
-        '&' -> append("&amp;")
-        '<' -> append("&lt;")
-        '>' -> append("&gt;")
-        '"' -> append("&quot;")
-        '\'' -> append("&#39;")
-        else -> append(c)
-    }
-}
-
 /**
  * Fills `{{name}}` in note HTML from [box]: its properties, then its script variables, then the
  * global `knownValues` / `templates`. Property and variable values are data, so they are
@@ -948,9 +931,9 @@ private fun escapeSlideTemplateValue(text: String): String = buildString(text.le
  * note); `knownValues` and `templates` entries are registered by code and inserted as HTML.
  */
 internal fun slideTemplateValues(box: Box, html: String): String = replaceTemplate(html) { placeholder, _ ->
-    box.properties[placeholder]?.let { return@replaceTemplate escapeSlideTemplateValue(it.toString()) }
+    box.properties[placeholder]?.let { return@replaceTemplate escapeHtml(it.toString()) }
     try {
-        box.ki.context.vars[placeholder]?.value?.let { return@replaceTemplate escapeSlideTemplateValue(it.toString()) }
+        box.ki.context.vars[placeholder]?.value?.let { return@replaceTemplate escapeHtml(it.toString()) }
     } catch (e: Exception) {
         // no scripting context yet
     }

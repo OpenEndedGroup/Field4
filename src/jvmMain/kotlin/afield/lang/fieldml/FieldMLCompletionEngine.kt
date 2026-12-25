@@ -36,6 +36,7 @@ import afield.lang.fieldml.type.walkTyped
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import afield.ui.escapeHtml
 
 /**
  * Completion and hover for a FieldML box: what the editor offers under the caret, and what the
@@ -1315,13 +1316,6 @@ object FieldMLCompletionEngine {
             append("</div>")
         }
     }
-
-    private fun escapeHtml(text: String): String =
-        text
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
 
     private data class RankedMetadata(val rank: Int, val metadata: Metadata) {
         val text: String get() = metadata.text

@@ -41,6 +41,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import afield.ui.escapeHtml
 
 /**
  * Draws a Petri net as an `FLine` picture, and lets you click it to add tokens and fire transitions.
@@ -1221,7 +1222,7 @@ fun PetriDrawing.toSvg(w: Double = 900.0, h: Double = 560.0, labels: Boolean = t
 /** A dark card summarising the frame: the marking, what is ready, what is sounding, and the period. */
 fun PetriDrawing.summaryHtml(title: String = "Petri net", live: Boolean = false): String {
     fun chip(text: String, tint: String) =
-        """<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:9px;background:$tint;color:#eee;font-size:11px">${escape(text)}</span>"""
+        """<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:9px;background:$tint;color:#eee;font-size:11px">${escapeHtml(text)}</span>"""
 
     val places = net.places.joinToString("") { place ->
         val count = marking.count(place.name)
@@ -1250,25 +1251,19 @@ fun PetriDrawing.summaryHtml(title: String = "Petri net", live: Boolean = false)
     return """
         <div style="font-family:Iosevka Web, IBM Plex Mono, monospace;background:#0a0a0a;color:#d8d8d8;border:1px solid #2c2c2c;padding:10px 12px;max-width:900px">
           <div style="display:flex;justify-content:space-between;align-items:baseline">
-            <strong style="font-size:13px">${escape(title)}</strong>
-            <span style="color:#8a8a8a;font-size:11px">${if (live) "live · click to inject or fire" else "at ${escape(at.toString())} cycles"}</span>
+            <strong style="font-size:13px">${escapeHtml(title)}</strong>
+            <span style="color:#8a8a8a;font-size:11px">${if (live) "live · click to inject or fire" else "at ${escapeHtml(at.toString())} cycles"}</span>
           </div>
           <div style="margin-top:7px;color:#8a8a8a;font-size:11px">places</div>
           <div>$places</div>
           <div style="margin-top:6px;color:#8a8a8a;font-size:11px">transitions — orange is sounding, blue is ready, grey cannot go</div>
           <div>$ready</div>
           <div style="margin-top:7px;color:#6e6e6e;font-size:11px">
-            ${net.places.size} places · ${net.transitions.size} transitions · ${escape(net.timing.name.lowercase(Locale.US))} at grid ${escape(net.grid.toString())}
+            ${net.places.size} places · ${net.transitions.size} transitions · ${escapeHtml(net.timing.name.lowercase(Locale.US))} at grid ${escapeHtml(net.grid.toString())}
           </div>
         </div>
     """.trimIndent()
 }
-
-private fun escape(text: String): String = text
-    .replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
-    .replace("\"", "&quot;")
 
 /** An ASCII picture of the marking, for a terminal, a log, or a smoke test. */
 fun PetriMarking.asciiRow(net: PetriNet): String = net.placeNames.joinToString(" ") { place ->
@@ -1815,7 +1810,7 @@ fun PetriStateGraph.summaryHtml(
     maxNodes: Int = PETRI_STATE_DRAW_LIMIT,
 ): String {
     fun chip(text: String, tint: String) =
-        """<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:9px;background:$tint;color:#eee;font-size:11px">${escape(text)}</span>"""
+        """<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:9px;background:$tint;color:#eee;font-size:11px">${escapeHtml(text)}</span>"""
 
     val verdicts = buildList {
         add(
@@ -1838,8 +1833,8 @@ fun PetriStateGraph.summaryHtml(
     val counterexample = highlight?.let { trace ->
         """
         <div style="margin-top:8px;color:#8a8a8a;font-size:11px">shortest counterexample — ${trace.length} firings</div>
-        <div style="color:#e2a06a;font-size:12px;word-break:break-word">${escape(trace.toString())}</div>
-        <div style="color:#8a8a8a;font-size:11px;margin-top:3px">ends at ${escape(trace.end.toString())}</div>
+        <div style="color:#e2a06a;font-size:12px;word-break:break-word">${escapeHtml(trace.toString())}</div>
+        <div style="color:#8a8a8a;font-size:11px;margin-top:3px">ends at ${escapeHtml(trace.end.toString())}</div>
         """.trimIndent()
     } ?: ""
 

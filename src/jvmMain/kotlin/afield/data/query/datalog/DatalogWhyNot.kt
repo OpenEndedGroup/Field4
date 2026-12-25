@@ -1,6 +1,7 @@
 package afield.data.query.datalog
 
 import afield.ui.visualization.ToHTML
+import afield.ui.escapeHtml
 
 /**
  * The why-not layer: `Datalog.whyNot` walks a failing conjunction literal by literal and names the
@@ -102,7 +103,7 @@ class DlWhyNot(
      */
     override fun toHTML(): String = buildString {
         append("<div style=\"font:12px/1.5 'Iosevka Web',monospace;color:$DL_VALUE_COLOUR\">")
-        append("<div style='color:$DL_KEY_COLOUR;margin-bottom:5px'>whynot " + escapeDlHtml(goal) + "</div>")
+        append("<div style='color:$DL_KEY_COLOUR;margin-bottom:5px'>whynot " + escapeHtml(goal) + "</div>")
         appendNode(this@DlWhyNot, 0)
         append("</div>")
     }
@@ -115,20 +116,20 @@ class DlWhyNot(
         }
         heading?.let {
             append("<div style='padding-left:" + (depth * 18) + "px;color:$DL_MUTED_COLOUR'>")
-            append(escapeDlHtml(it)).append("</div>")
+            append(escapeHtml(it)).append("</div>")
         }
         val culprit = node.culprit
         node.steps.forEach { step ->
             val colour = if (step === culprit) DL_FAIL_COLOUR else DL_VALUE_COLOUR
             append("<div style='padding-left:" + ((depth + 1) * 18) + "px'>")
-            append("<span style='color:$colour'>" + escapeDlHtml(step.literal) + "</span>")
-            append("<span style='color:$DL_MUTED_COLOUR'>&nbsp;&nbsp;" + escapeDlHtml(step.describe()) + "</span>")
+            append("<span style='color:$colour'>" + escapeHtml(step.literal) + "</span>")
+            append("<span style='color:$DL_MUTED_COLOUR'>&nbsp;&nbsp;" + escapeHtml(step.describe()) + "</span>")
             append("</div>")
         }
         if (node.witness.isNotEmpty()) {
             append("<div style='padding-left:" + ((depth + 1) * 18) + "px;color:$DL_MUTED_COLOUR'>")
             append("a binding that got this far: ")
-            append(escapeDlHtml(node.witness.entries.joinToString(", ") { "${it.key} = ${dlFormat(it.value)}" }))
+            append(escapeHtml(node.witness.entries.joinToString(", ") { "${it.key} = ${dlFormat(it.value)}" }))
             append("</div>")
         }
         node.attempts.forEach { appendNode(it, depth + 1) }

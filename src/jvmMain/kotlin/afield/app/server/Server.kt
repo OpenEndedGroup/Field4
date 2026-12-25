@@ -392,6 +392,7 @@ import kotlin.concurrent.thread
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import afield.ui.escapeHtmlText
 
 /**
  * The Field server: the Ktor HTTPS and WebSocket application that holds open documents, runs box
@@ -3065,11 +3066,8 @@ class Server {
                     )
                 }
 
-                fun macroNotifyText(text: String): String =
-                    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
                 if (command == "run" || command == "undo") {
-                    notify("${if (command == "undo") "Undoing" else "Running"} macro '${macroNotifyText(request.name)}'...", "macro")
+                    notify("${if (command == "undo") "Undoing" else "Running"} macro '${escapeHtmlText(request.name)}'...", "macro")
                     GlobalScope.launch(Dispatchers.IO) {
                         thisSession.set(session)
                         thisSessionInfo.set(sessionInfo)

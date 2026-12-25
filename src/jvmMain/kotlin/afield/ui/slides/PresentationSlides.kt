@@ -11,6 +11,7 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import afield.ui.escapeHtml
 
 /**
  * The on-disk format for a talk's editable slides, and the two `slides(...)` builders that read a
@@ -126,7 +127,7 @@ fun SlideShowBuilder.slides(@CompletesPath("*.md") path: String) = slides(path.f
 fun SlideShowBuilder.slides(file: File) {
     val deck = PresentationSlideFiles.readFile(file).deck
     fun body(markdown: String, css: String): AudienceContent {
-        val style = if (css.isEmpty()) "" else "<link rel=\"stylesheet\" data-field-presentation-style href=\"${css.replace("&", "&amp;").replace("\"", "&quot;")}\">"
+        val style = if (css.isEmpty()) "" else "<link rel=\"stylesheet\" data-field-presentation-style href=\"${escapeHtml(css)}\">"
         return AudienceContent(html = style + SlideMarkdown.render(markdown))
     }
     fun view(current: PresentationSlides, value: PresentationSlide, cueIndex: Int): AudienceContent {

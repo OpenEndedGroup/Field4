@@ -43,6 +43,7 @@ import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import afield.ui.visualization.Table
 import afield.ui.visualization.CellRole
+import afield.ui.escapeHtml
 
 /**
  * Inline value printers for the Vulkan graphics types, so a renderer, buffer or texture shows as a
@@ -59,8 +60,6 @@ import afield.ui.visualization.CellRole
 private const val H2_FRAMEBUFFERGROUP_MAX_FLOATS = 65_536
 
 // ── tiny helpers ──────────────────────────────────────────────────────
-
-private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 private fun formatBytes(bytes: Long): String = when {
     bytes < 0 -> "?"
@@ -220,13 +219,13 @@ private const val CLR_ORANGE = "#fc8"
 private fun span(color: String, text: String) = "<span style='color:$color'>$text</span>"
 private fun cls(name: String) = span(CLR_CLASS, name)
 private fun num(v: Any) = span(CLR_NUM, "$v")
-private fun str(v: String) = span(CLR_STR, "\"${esc(v)}\"")
+private fun str(v: String) = span(CLR_STR, "\"${escapeHtml(v)}\"")
 private fun bool(v: Boolean) = span(CLR_BOOL, "$v")
 private fun dim(v: String) = span(CLR_DIM, v)
 private fun punct(v: String) = span(CLR_PUNCT, v)
 
 /** User-typed name (uniform, buffer, box, mesh slot) — single-quoted, green */
-private fun name(v: String) = span(CLR_STR, "'${esc(v)}'")
+private fun name(v: String) = span(CLR_STR, "'${escapeHtml(v)}'")
 
 /** Format a vec3 compactly */
 private fun vec3(v: afield.math.linalg.Vector3f) = "${span(CLR_NUM, "%.2f".format(v.x))}, ${span(CLR_NUM, "%.2f".format(v.y))}, ${span(CLR_NUM, "%.2f".format(v.z))}"

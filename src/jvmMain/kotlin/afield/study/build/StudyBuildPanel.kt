@@ -58,6 +58,7 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import afield.ui.escapeHtml
 
 /**
  * The build card a box shows for one study build runner: every stage, with its buttons, progress and
@@ -136,7 +137,7 @@ internal class StudyBuildPanel(private val binding: BoxStudyBuildBinding, privat
             findings = if (Runloop.isMainThread) read() else runBlocking { withContext(Runloop.runLoop.main) { read() } }
             studyBuildCardHtml(prefix, binding.name, shown, findings, error, exclusive = binding.builds.exclusive, button = ::button)
         }
-        catch (e: Exception) { "<div class=\"study-build-error\" style=\"color:#ff6969;user-select:text\">${studyBuildEscape(e.message ?: "Build runner unavailable")}</div>" }
+        catch (e: Exception) { "<div class=\"study-build-error\" style=\"color:#ff6969;user-select:text\">${escapeHtml(e.message ?: "Build runner unavailable")}</div>" }
         if (html != lastHtml && !closed) { lastHtml = html; BoxStudies.show(binding.owner, channel, html) }
     }
 
@@ -187,7 +188,7 @@ internal fun studyBuildCardHtml(prefix: String, runner: String, stages: List<Stu
 .$prefix .field-button{display:inline-flex;margin:0;padding:0;background:none;border:0}
 .$prefix button.field-button-hit{font:inherit;text-transform:none;letter-spacing:normal;padding:8px 14px;border:0;border-radius:9px;outline:none;box-shadow:none;background:#262626;color:#ddd;cursor:pointer;user-select:none}
 .$prefix button.important{background:#55d4f2;color:#000}.$prefix button:focus-visible{outline:none;box-shadow:none}.$prefix button:hover{filter:brightness(1.12)}
-</style><div class="$prefix" data-study-builds="${studyBuildEscape(runner)}" data-afield-intrinsic-width="640">$cards${error?.let { "<p class=\"study-build-error\">${studyBuildEscape(it)}</p>" }.orEmpty()}</div>
+</style><div class="$prefix" data-study-builds="${escapeHtml(runner)}" data-afield-intrinsic-width="640">$cards${error?.let { "<p class=\"study-build-error\">${escapeHtml(it)}</p>" }.orEmpty()}</div>
 """.trimIndent()
 }
 
@@ -234,10 +235,10 @@ internal fun studyBuildStageHtml(state: StudyStageState, stages: List<StudyStage
     }
     val advice = failure?.suggestions?.joinToString(" ").orEmpty()
     val request = latest?.request?.takeIf { it.isNotEmpty() }?.let { asked ->
-        "<p class=\"study-build-muted\">Request: ${studyBuildEscape(asked.entries.joinToString { (key, value) -> "$key = $value" })}</p>"
+        "<p class=\"study-build-muted\">Request: ${escapeHtml(asked.entries.joinToString { (key, value) -> "$key = $value" })}</p>"
     }.orEmpty() + latest?.resumedFrom.orEmpty().joinToString("") { resumed ->
         val files = resumed.files.map { it.path }.let { if (it.size > 3) it.take(3) + "${it.size - 3} more" else it }
-        "<p class=\"study-build-muted\">Continued from attempt ${studyBuildEscape(resumed.jobId.take(8))}: ${studyBuildEscape(files.joinToString())}</p>"
+        "<p class=\"study-build-muted\">Continued from attempt ${escapeHtml(resumed.jobId.take(8))}: ${escapeHtml(files.joinToString())}</p>"
     }
     val geometry = failure?.let(::studyBuildGeometryViewHtml).orEmpty()
     val action = when {
@@ -246,8 +247,8 @@ internal fun studyBuildStageHtml(state: StudyStageState, stages: List<StudyStage
         else -> ""
     }
     val turn = if (!running && state.fingerprint != null && busyWith != null)
-        "<p class=\"study-build-muted\">One build at a time: this can start when ${studyBuildEscape(busyWith)} finishes.</p>" else ""
-    val progress = if (running) """<progress max="1" value="${latest!!.progress}" aria-label="${studyBuildEscape(state.label)} progress"></progress><p class="study-build-elapsed">${studyBuildElapsedText(latest)}</p>""" else ""
+        "<p class=\"study-build-muted\">One build at a time: this can start when ${escapeHtml(busyWith)} finishes.</p>" else ""
+    val progress = if (running) """<progress max="1" value="${latest!!.progress}" aria-label="${escapeHtml(state.label)} progress"></progress><p class="study-build-elapsed">${studyBuildElapsedText(latest)}</p>""" else ""
     val prior = if (failure != null && state.current != null) "<p>Previous checked result is still current.</p>" else ""
     // A failed attempt's notes sit with its failure; the current result's, if any, follow under their own heading.
     val failureNotes = if (failure != null) studyBuildResultNotesHtml(state.failureNotes) else ""
@@ -256,7 +257,7 @@ internal fun studyBuildStageHtml(state: StudyStageState, stages: List<StudyStage
     val reviewLinks = studyBuildFindingsHtml(state, findings)
     val hasReview = !earlier && findings.any { it.runId == latest?.id }
     val diagnostic = latest?.takeIf { it.problem != null }?.let { studyBuildDiagnosticHtml(it, hasReview, currentInputs = !earlier) }.orEmpty()
-    return """<section data-stage="${state.id}"><div class="study-build-title"><span>${studyBuildEscape(state.label)}</span><span class="study-build-state">$label</span>$action</div>$progress<p class="${if (failure != null) "study-build-error" else ""}">${studyBuildEscape(message)}</p>$request$turn${if (advice.isNotEmpty()) "<p class=\"study-build-error\">${studyBuildEscape(advice)}</p>" else ""}$geometry$failureNotes$prior$resultNotes$reviewLinks$diagnostic</section>"""
+    return """<section data-stage="${state.id}"><div class="study-build-title"><span>${escapeHtml(state.label)}</span><span class="study-build-state">$label</span>$action</div>$progress<p class="${if (failure != null) "study-build-error" else ""}">${escapeHtml(message)}</p>$request$turn${if (advice.isNotEmpty()) "<p class=\"study-build-error\">${escapeHtml(advice)}</p>" else ""}$geometry$failureNotes$prior$resultNotes$reviewLinks$diagnostic</section>"""
 }
 
 /**
@@ -284,8 +285,8 @@ internal fun studyBuildFindingsHtml(state: StudyStageState, findings: List<Study
             }
             val notes = listOfNotNull("resolved".takeIf { resolved },
                 if (!finding.live) "run the review source to open" else "earlier geometry".takeIf { finding.geometryStale == true })
-            val labelText = studyBuildEscape((listOf("$kind · ${finding.text}") + notes).joinToString(" · "))
-            if (finding.live) "<a class=\"$tone\" href=\"#box:${studyBuildEscape(finding.outputBox)}\" data-box-uid=\"${studyBuildEscape(finding.outputBox)}\" data-review-view=\"${studyBuildEscape(finding.viewId)}\" data-review-note=\"${studyBuildEscape(finding.noteId)}\">$labelText</a>"
+            val labelText = escapeHtml((listOf("$kind · ${finding.text}") + notes).joinToString(" · "))
+            if (finding.live) "<a class=\"$tone\" href=\"#box:${escapeHtml(finding.outputBox)}\" data-box-uid=\"${escapeHtml(finding.outputBox)}\" data-review-view=\"${escapeHtml(finding.viewId)}\" data-review-note=\"${escapeHtml(finding.noteId)}\">$labelText</a>"
             else "<p class=\"study-build-state $tone\">$labelText</p>"
         } + "</div>"
 }
@@ -306,7 +307,7 @@ internal fun studyBuildResultNotesHtml(notes: List<StudyBuildNotice>, previous: 
     val heading = if (previous) "<p>Previous current result</p>" else ""
     return "<div class=\"study-build-result-notes\">$heading" + notes.joinToString("") {
         val kind = when (it.kind) { StudyBuildNoticeKind.INFO -> ""; StudyBuildNoticeKind.WARNING -> "Needs review: "; StudyBuildNoticeKind.ERROR -> "Needs correction: " }
-        "<p${if (it.kind == StudyBuildNoticeKind.ERROR) " class=\"study-build-error\"" else ""}>${studyBuildEscape(kind + it.message)}</p>"
+        "<p${if (it.kind == StudyBuildNoticeKind.ERROR) " class=\"study-build-error\"" else ""}>${escapeHtml(kind + it.message)}</p>"
     } + "</div>"
 }
 
@@ -331,9 +332,9 @@ internal fun studyBuildGeometryView(problem: StudyBuildProblem): StudyBuildGeome
  */
 internal fun studyBuildGeometryViewHtml(problem: StudyBuildProblem): String {
     val view = studyBuildGeometryView(problem) ?: return ""
-    val uid = studyBuildEscape(view.box)
-    val viewAttribute = view.viewId?.let { " data-review-view=\"${studyBuildEscape(it)}\"" }.orEmpty()
-    val caption = view.caption?.let { " · ${studyBuildEscape(it)}" }.orEmpty()
+    val uid = escapeHtml(view.box)
+    val viewAttribute = view.viewId?.let { " data-review-view=\"${escapeHtml(it)}\"" }.orEmpty()
+    val caption = view.caption?.let { " · ${escapeHtml(it)}" }.orEmpty()
     return "<p class=\"study-build-geometry-view\"><a href=\"#box:$uid\" data-box-uid=\"$uid\" data-box-reveal=\"output\"$viewAttribute>Show where it fails…</a>$caption</p>"
 }
 
@@ -355,7 +356,5 @@ internal fun studyBuildDiagnosticHtml(job: StudyBuildRecord, hasReview: Boolean,
     }
     val (kind, summary) = if (currentInputs) "study-build-diagnostic" to "Inspect failure details"
         else "study-build-diagnostic study-build-diagnostic-earlier" to "Inspect the earlier attempt's failure"
-    return """<details class="$kind" data-build-attempt="${studyBuildEscape(job.id)}"><summary>$summary</summary><p>${studyBuildEscape(location)}</p><pre>${studyBuildEscape(details)}</pre></details>"""
+    return """<details class="$kind" data-build-attempt="${escapeHtml(job.id)}"><summary>$summary</summary><p>${escapeHtml(location)}</p><pre>${escapeHtml(details)}</pre></details>"""
 }
-
-private fun studyBuildEscape(text: String): String = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

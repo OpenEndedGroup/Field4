@@ -2,21 +2,13 @@ package afield.ai.conversation
 
 import afield.ui.visualization.sparkline
 import afield.app.protocol.send
+import afield.ui.escapeHtml
 
 /*
  * The AI4 chat panel's markup, as HTML. Shared so a page served by the JVM shows a transcript exactly as the panel
  * does (`/ai-tool-use-improvement.html` through `ai-chat-view.html`); the panel reaches it through the @JsExport
  * wrappers in jsMain (OutputAreas2Utils.kt), and both style it with field.css.
  */
-
-private fun escapeHtml(text: String): String {
-    return text
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&#39;")
-}
 
 private val bulletMarker = Regex("^[-*]\\s+")
 private val numberMarker = Regex("^\\d+[.)]\\s+")

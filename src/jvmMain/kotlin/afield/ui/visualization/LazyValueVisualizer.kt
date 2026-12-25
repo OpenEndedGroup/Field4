@@ -48,6 +48,7 @@ import java.nio.IntBuffer
 import java.util.LinkedHashMap
 import java.util.UUID
 import kotlin.math.abs
+import afield.ui.escapeHtml
 
 /**
  * The lazy half of value display: rather than inline a large structure, show one summary line plus
@@ -259,7 +260,7 @@ object LazyValueVisualizer {
             append(outputAreaLinkHtml(columnsPath, "columns", "#777", ownerUid, titleForViews))
             append("</div>")
             append("<iframe data-afield-autosize='off' src='")
-            append(escapeHtmlAttr(embeddedPath))
+            append(escapeHtml(embeddedPath))
             append("' loading='lazy' style='position:static;display:block;width:100%;height:${H2_IFRAME_HEIGHT_PX}px;flex:1 1 auto;min-height:0;border:1px solid #333;border-radius:4px;background:#000;'></iframe>")
             append("</div>")
         }
@@ -291,14 +292,14 @@ object LazyValueVisualizer {
         viewTitle: String
     ): String = buildString {
         append("<a href='")
-        append(escapeHtmlAttr(path))
+        append(escapeHtml(path))
         if (!ownerUid.isNullOrBlank()) {
             append("' data-afield-view-src='")
-            append(escapeHtmlAttr(path))
+            append(escapeHtml(path))
             append("' data-afield-box-uid='")
-            append(escapeHtmlAttr(ownerUid))
+            append(escapeHtml(ownerUid))
             append("' data-afield-view-title='")
-            append(escapeHtmlAttr("$viewTitle — $label"))
+            append(escapeHtml("$viewTitle — $label"))
             append("' onclick='window.afieldOpenLazyValueInOutputArea && window.afieldOpenLazyValueInOutputArea(this); return false;'")
             append(" style='color:$colour;text-decoration:none;cursor:pointer;'>")
         } else {
@@ -452,7 +453,7 @@ internal fun lazyInlineExpanderHtml(
     return buildString {
         append("<span class='afield-lazy-inline'>")
         append("<a href='#' class='afield-lazy-inline-link' data-afield-lazy-src='")
-        append(escapeHtmlAttr(expandPath))
+        append(escapeHtml(expandPath))
         append("' onclick='window.afieldExpandLazyValue && window.afieldExpandLazyValue(this); return false;'")
         append(" style='color:#aaa;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px;cursor:pointer;'>")
         append(escapeHtml(label))
@@ -461,11 +462,11 @@ internal fun lazyInlineExpanderHtml(
             append("<span style='color:#666;'> </span>")
             append("<a href='#' class='afield-lazy-inline-link afield-lazy-inline-side-link'")
             append(" data-afield-view-src='")
-            append(escapeHtmlAttr(outputAreaPath))
+            append(escapeHtml(outputAreaPath))
             append("' data-afield-box-uid='")
-            append(escapeHtmlAttr(ownerUid))
+            append(escapeHtml(ownerUid))
             append("' data-afield-view-title='")
-            append(escapeHtmlAttr(outputAreaTitle))
+            append(escapeHtml(outputAreaTitle))
             append("' onclick='window.afieldOpenLazyValueInOutputArea && window.afieldOpenLazyValueInOutputArea(this); return false;'")
             append(" style='color:#777;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px;cursor:pointer;'>")
             append("columns")
@@ -1003,17 +1004,6 @@ private class IntBufferRowsBrowsable(
         )
     }
 }
-
-private fun escapeHtml(text: String): String {
-    return text
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&#39;")
-}
-
-private fun escapeHtmlAttr(text: String): String = escapeHtml(text)
 
 /**
  * The box-facing entry point: `someBigThing.h2` is the explorable rendering, where `.h` is the inline one.

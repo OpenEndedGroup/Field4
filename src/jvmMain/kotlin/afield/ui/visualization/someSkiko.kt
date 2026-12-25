@@ -75,6 +75,7 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.math.max
 import kotlin.math.min
+import afield.ui.escapeHtml
 
 /**
  * Drawing [FLine]s into a box's output as SVG: [Box.lines] and [Box.l] display them, [linesToHTML]
@@ -368,11 +369,10 @@ private fun wrapLinesOutput(
     val boundsAttrs = bounds?.let {
         """ data-afield-bounds-x="${jsonN(it.x)}" data-afield-bounds-y="${jsonN(it.y)}" data-afield-bounds-w="${jsonN(it.w)}" data-afield-bounds-h="${jsonN(it.h)}""""
     } ?: ""
-    fun attr(v: String) = v.replace("&", "&amp;").replace("\"", "&quot;")
-    val dragAttr = dragId?.let { """ data-afield-drag="${attr(it)}"""" } ?: ""
-    val handlesAttr = handles?.let { """ data-afield-handles="${attr(it)}"""" } ?: ""
+    val dragAttr = dragId?.let { """ data-afield-drag="${escapeHtml(it)}"""" } ?: ""
+    val handlesAttr = handles?.let { """ data-afield-handles="${escapeHtml(it)}"""" } ?: ""
     val transitionAttr = if (transition > 0.0 && transition.isFinite()) """ data-afield-transition="${jsonN(transition)}"""" else ""
-    val viewAttr = viewId?.let { """ data-afield-view="${attr(it)}"""" } ?: ""
+    val viewAttr = viewId?.let { """ data-afield-view="${escapeHtml(it)}"""" } ?: ""
     return """<div class="afield-lines-output" data-afield-lines-output="true"$boundsAttrs$dragAttr$handlesAttr$transitionAttr$viewAttr$sizeAttrs>$svg</div>"""
 }
 
@@ -796,13 +796,13 @@ internal fun buildInteractiveSVG(pairs: List<Pair<FLine, FLine>>, w: Double, h: 
 
         if (hasGroup) {
             sb.append("<g")
-            if (key != null) sb.append(""" data-fline-key="${svgAttr(key)}"""")
+            if (key != null) sb.append(""" data-fline-key="${escapeHtml(key)}"""")
             if (callbackId != null) {
                 sb.append(""" data-fline-callback-id="$callbackId"""")
                 val detail = original.pickDetail != false
                 if (detail) sb.append(""" data-fline-vertices='${flineVertexData(original)}'""")
                 sb.append(""" data-fline-index="$lineIndex"""")
-                original.label?.let { sb.append(""" data-fline-label="${svgAttr(it)}"""") }
+                original.label?.let { sb.append(""" data-fline-label="${escapeHtml(it)}"""") }
                 if (detail) {
                     sb.append(""" data-fline-elements='${flineTopologyJson(original)}'""")
                     sb.append(""" data-fline-pick='${flinePickData(original, fit)}'""")
@@ -816,7 +816,7 @@ internal fun buildInteractiveSVG(pairs: List<Pair<FLine, FLine>>, w: Double, h: 
                 sb.append(""" data-fline-hover-id="$hoverId"""")
                 if (callbackId == null) {
                     sb.append(""" data-fline-index="$lineIndex"""")
-                    original.label?.let { sb.append(""" data-fline-label="${svgAttr(it)}"""") }
+                    original.label?.let { sb.append(""" data-fline-label="${escapeHtml(it)}"""") }
                 }
             }
             if (hoverColor != null) sb.append(""" data-hover-color="${vec4ToSvgColor(hoverColor)}"""")
@@ -825,7 +825,7 @@ internal fun buildInteractiveSVG(pairs: List<Pair<FLine, FLine>>, w: Double, h: 
                 sb.append(""" onmouseout="window.__flineHoverOut&&window.__flineHoverOut(this,event)"""")
             }
             sb.append(">")
-            if (tooltip != null) sb.append("<title>").append(svgText(tooltip)).append("</title>")
+            if (tooltip != null) sb.append("<title>").append(escapeHtml(tooltip)).append("</title>")
         }
 
         renderFLineToSVG(scaled, sb)
@@ -837,9 +837,6 @@ internal fun buildInteractiveSVG(pairs: List<Pair<FLine, FLine>>, w: Double, h: 
     sb.append("</g></svg>")
     return sb.toString()
 }
-
-/** Escape text content for an SVG element. */
-private fun svgText(value: String): String = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 /**
  * Append [caption] as an SVG `<text>`, placed through [fit] like its line. It is `pointer-events="none"`, so a
@@ -858,7 +855,7 @@ private fun renderCaptionToSVG(caption: LineCaption, line: FLine, fit: FitTransf
     sb.append(""" font-family="var(--field-font, 'Iosevka Web', Iosevka, monospace)"""")
     if (caption.bold) sb.append(""" font-weight="600"""")
     if (caption.opacity < 1.0) sb.append(""" opacity="${jsonN(caption.opacity.coerceIn(0.0, 1.0))}"""")
-    sb.append(">").append(svgText(caption.text)).append("</text>")
+    sb.append(">").append(escapeHtml(caption.text)).append("</text>")
 }
 
 /** Build compact endpoint metadata for SVG click picking: [x, y, z, originalNodeIndex]. */
@@ -882,13 +879,6 @@ private fun jsonN(v: Number): String {
 }
 
 private fun jsonPoint(p: Vec3): String = "[${jsonN(p.x)},${jsonN(p.y)},${jsonN(p.z)}]"
-
-/** Escape a string for use inside a double-quoted SVG/HTML attribute. */
-private fun svgAttr(value: String): String = value
-    .replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
-    .replace("\"", "&quot;")
 
 /**
  * The line's topology, for a browser that has to name the element a click landed on.

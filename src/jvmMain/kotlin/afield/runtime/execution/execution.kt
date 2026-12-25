@@ -220,6 +220,7 @@ import kotlin.reflect.jvm.javaField
 import kotlin.script.experimental.api.ResultValue
 import kotlin.script.experimental.api.ScriptDiagnostic
 import kotlin.script.experimental.api.SourceCodeCompletionVariant
+import afield.ui.escapeHtml
 
 /** Adds the "Reset Kotlin Environment for Box" action to a new root: it stops the boxes it is run on and gives each a fresh Kotlin engine. */
 @RunsAt(newRoot)
@@ -329,14 +330,14 @@ private fun typeAnnotationHtml(box: Box, type: String?): String {
     snippetClassPrefixRegex.findAll(simplified).forEach { match ->
         val canonical = canonicalSessionBoxId(match.groupValues[1])
         val target = boxes.firstOrNull { canonicalSessionBoxId(it.id) == canonical } ?: return@forEach
-        out.append(escapeNotifyHtml(simplified.substring(cursor, match.range.first)))
+        out.append(escapeHtml(simplified.substring(cursor, match.range.first)))
         val label = target.name.ifBlank { "box ${target.id.take(8)}" }
-        out.append("<a class='output_type_box' href='#box:${escapeNotifyHtml(target.id)}' data-box-uid='${escapeNotifyHtml(target.id)}'>")
-            .append(escapeNotifyHtml(label))
+        out.append("<a class='output_type_box' href='#box:${escapeHtml(target.id)}' data-box-uid='${escapeHtml(target.id)}'>")
+            .append(escapeHtml(label))
             .append("</a> / ")
         cursor = match.range.last + 1
     }
-    out.append(escapeNotifyHtml(simplified.substring(cursor)))
+    out.append(escapeHtml(simplified.substring(cursor)))
     return out.toString()
 }
 
@@ -426,15 +427,6 @@ private fun callableBeforeArgumentCursor(code: String, position: Int): String? {
     return code.substring(cursor, end)
 }
 
-private fun escapeNotifyHtml(text: String): String {
-    return text
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&#39;")
-}
-
 private val generatedBoxIdRegex = Regex(
     pattern = """\b(B?[0-9a-f]{8}(?:[_-][0-9a-f]{4}){3}[_-][0-9a-f]{12})(?:__\d+)?\b""",
     options = setOf(RegexOption.IGNORE_CASE)
@@ -498,7 +490,7 @@ private fun resolveGeneratedBoxSummary(box: Box, rawContainer: String): Containe
             )
             return ContainerSummary(
                 text = label,
-                html = "<i>${escapeNotifyHtml(label)}</i>"
+                html = "<i>${escapeHtml(label)}</i>"
             )
         }
     }
@@ -515,7 +507,7 @@ private fun resolveGeneratedBoxSummary(box: Box, rawContainer: String): Containe
             )
             return ContainerSummary(
                 text = label,
-                html = "<i>${escapeNotifyHtml(label)}</i>"
+                html = "<i>${escapeHtml(label)}</i>"
             )
         }
     }
@@ -542,7 +534,7 @@ private fun prettifyContainerSummary(box: Box, rawContainer: String): ContainerS
     lprintln("debug,symbol-context", "prettifyContainerSummary fallback raw='$rawContainer' -> text='$text'")
     return ContainerSummary(
         text = text,
-        html = escapeNotifyHtml(text)
+        html = escapeHtml(text)
     )
 }
 
@@ -581,7 +573,7 @@ private fun renderVariablePlainValue(value: Any?): String {
         append("<div class='afield-symbol-context-plain-value' style='margin-top:6px; color:#bbb;'>")
         append("<span style='color:#777;'>value </span>")
         append("<code>")
-        append(escapeNotifyHtml(clipped))
+        append(escapeHtml(clipped))
         append("</code>")
         append("</div>")
     }
@@ -635,8 +627,8 @@ private fun dotMemberRuntimeValueHtml(box: Box, allCode: String, memberStart: In
     }
     val read = readBackingFieldValue(receiverValue, member) ?: return ""
     val declaration = "$member: ${shortenType(read.second)}"
-    val declHtml = "<code>${escapeNotifyHtml(declaration)}</code>" +
-        " <span style='color:#777;'>on <code>${escapeNotifyHtml(recvName)}</code></span>"
+    val declHtml = "<code>${escapeHtml(declaration)}</code>" +
+        " <span style='color:#777;'>on <code>${escapeHtml(recvName)}</code></span>"
     val disclosure = renderVariableValueDisclosure(read.first)
     // Match the `m` rendering: complex values collapse into a <details> disclosure; simple values (Number,
     // String, …) show inline as a plain value.
@@ -772,7 +764,7 @@ internal fun aiGeneratedAtticBadge(box: Box, symbolName: String): String {
     return buildString {
         append("<div style='color:#b0b0ff; cursor:pointer; margin-top:2px;' ")
         append("onclick=\"if(window.switchToProperty) window.switchToProperty('")
-        append(escapeNotifyHtml(box.id))
+        append(escapeHtml(box.id))
         append("','attic')\">")
         append("\uD83E\uDD16 ai-generated — <u>view in attic</u>")
         append("</div>")
@@ -827,7 +819,7 @@ private val signatureModifierWords = setOf(
  * With [nameFirst] false the whole string is a type (the badge's `: Type` suffix).
  */
 internal fun highlightKotlinSignatureHtml(signature: String, nameFirst: Boolean = true): String {
-    fun span(style: String, text: String) = "<span style='$style'>${escapeNotifyHtml(text)}</span>"
+    fun span(style: String, text: String) = "<span style='$style'>${escapeHtml(text)}</span>"
     val out = StringBuilder()
     var depth = 0
     var nameSeen = !nameFirst
@@ -850,7 +842,7 @@ internal fun highlightKotlinSignatureHtml(signature: String, nameFirst: Boolean 
                         depth > 0 && followedByColon && (lastSignificant == '(' || lastSignificant == ',') ->
                             span("color:#9fc4e0; font-style:italic;", word)
                         word[0].isUpperCase() -> span("color:#d9b97a;", word)
-                        else -> escapeNotifyHtml(word)
+                        else -> escapeHtml(word)
                     }
                 )
                 lastSignificant = 'a'
@@ -860,7 +852,7 @@ internal fun highlightKotlinSignatureHtml(signature: String, nameFirst: Boolean 
             c == '(' -> depth++
             c == ')' -> depth = (depth - 1).coerceAtLeast(0)
         }
-        if (c.isLetterOrDigit() || c == ' ') out.append(escapeNotifyHtml(c.toString()))
+        if (c.isLetterOrDigit() || c == ' ') out.append(escapeHtml(c.toString()))
         else out.append(span("color:#777;", c.toString()))
         if (c != ' ') lastSignificant = c
         i++
@@ -1295,32 +1287,32 @@ private fun renderInheritedDeclarationHover(box: Box, symbol: String, hover: Inh
     }
     val container = ContainerSummary(
         text = boxContextLabel(box, locationBox),
-        html = "<i>${escapeNotifyHtml(boxContextLabel(box, locationBox))}</i>"
+        html = "<i>${escapeHtml(boxContextLabel(box, locationBox))}</i>"
     )
     return buildString {
         append("<div style='display:inline-block; max-width: 620px;'>")
         append("<div style='color:#ddd; overflow-wrap:anywhere;'><code>")
-        append(escapeNotifyHtml(declaration))
+        append(escapeHtml(declaration))
         append("</code></div>")
         append(renderVariableLocationSection(label = locationLabel, container = container, value = found?.value))
         if (found != null) {
             val slot = if (found.matchKind == ContextResolution.MatchKind.VARIABLE) "variable" else "property"
             append("<div style='color:#777;'>")
-            append(escapeNotifyHtml("$slot '${found.matchedName ?: symbol}' via ${hover.delegate}"))
+            append(escapeHtml("$slot '${found.matchedName ?: symbol}' via ${hover.delegate}"))
             if (found.path.size > 2) {
-                append(escapeNotifyHtml(", path " + found.path.joinToString(" → ") { boxContextLabel(box, it) }))
+                append(escapeHtml(", path " + found.path.joinToString(" → ") { boxContextLabel(box, it) }))
             }
             append("</div>")
             if (found.ambiguous) {
                 val others = found.competing.joinToString(", ") { boxContextLabel(box, it.supplier) }
                 append("<div style='color:#e0b050;'>")
-                append(escapeNotifyHtml("ambiguous: $others also supplies '$symbol' at the same distance, with a different value; this one is first in parents order"))
+                append(escapeHtml("ambiguous: $others also supplies '$symbol' at the same distance, with a different value; this one is first in parents order"))
                 append("</div>")
             }
             val hidden = found.shadowed.filter { it.supplier.id != found.supplier.id }.distinctBy { it.supplier.id }
             if (hidden.isNotEmpty()) {
                 append("<div style='color:#777;'>")
-                append(escapeNotifyHtml("shadows " + hidden.joinToString(", ") { boxContextLabel(box, it.supplier) }))
+                append(escapeHtml("shadows " + hidden.joinToString(", ") { boxContextLabel(box, it.supplier) }))
                 append("</div>")
             }
         }
@@ -1334,7 +1326,7 @@ private fun fallbackRuntimeSymbolContext(box: Box, symbol: String): SymbolContex
         val html = buildString {
             append("<div style='display:inline-block; max-width: 620px;'>")
             append("<div style='color:#ddd; overflow-wrap:anywhere;'><code>")
-            append(escapeNotifyHtml(info.toString(true)))
+            append(escapeHtml(info.toString(true)))
             append("</code></div>")
             append("<div style='color:#777;'>defined in ")
             append(location.html)
@@ -4122,11 +4114,11 @@ fun improveMessage(
     // Note: "Did you mean" / "add import" suggestions are no longer appended here as inert text.
     // They are surfaced as structured, actionable rows via immediateSuggestionsFor() and
     // symbolSuggestionsFor() (Apply / Ask AI4 buttons in the error output area). The numeric-mismatch hint stays as explanatory context.
-    numericMismatchHint(errorMessage)?.let { hints += escapeNotifyHtml(it) }
-    languageRootHint(b)?.let { hints += escapeNotifyHtml(it) }
-    stackAutoSlotOnMeshHint(errorMessage, runCatching { afield.lang.stacksl.study.EmbeddedStackSL.slots(b) }.getOrDefault(emptySet()))?.let { hints += escapeNotifyHtml(it) }
+    numericMismatchHint(errorMessage)?.let { hints += escapeHtml(it) }
+    languageRootHint(b)?.let { hints += escapeHtml(it) }
+    stackAutoSlotOnMeshHint(errorMessage, runCatching { afield.lang.stacksl.study.EmbeddedStackSL.slots(b) }.getOrDefault(emptySet()))?.let { hints += escapeHtml(it) }
 
-    val escapedMessage = escapeNotifyHtml(errorMessage)
+    val escapedMessage = escapeHtml(errorMessage)
     if (hints.isEmpty()) return escapedMessage
     return appendErrorHints(escapedMessage, hints)
 }
@@ -4369,7 +4361,7 @@ private fun unresolvedReferenceHint(suggestions: List<ErrorMessageSuggestion>): 
     }
 
 private fun renderErrorSuggestionName(name: String): String =
-    "<code style='font-weight:700;font-style:normal;color:#f2f2f2;'>`${escapeNotifyHtml(name)}`</code>"
+    "<code style='font-weight:700;font-style:normal;color:#f2f2f2;'>`${escapeHtml(name)}`</code>"
 
 private fun highlightErrorSuggestionDetail(detail: String): String {
     val keywords = setOf("private", "protected", "internal", "public", "import", "fun", "val", "var", "for", "keyword")
@@ -4384,9 +4376,9 @@ private fun highlightErrorSuggestionDetail(detail: String): String {
     return buildString {
         var cursor = 0
         token.findAll(detail).forEach { match ->
-            append(escapeNotifyHtml(detail.substring(cursor, match.range.first)))
+            append(escapeHtml(detail.substring(cursor, match.range.first)))
             val value = match.value
-            val escaped = escapeNotifyHtml(value)
+            val escaped = escapeHtml(value)
             when {
                 value in keywords -> append("<span style='color:#f2cf66;font-weight:700;font-style:normal;'>$escaped</span>")
                 value in types -> append("<span style='color:#8ec8ff;font-weight:700;font-style:normal;'>$escaped</span>")
@@ -4394,7 +4386,7 @@ private fun highlightErrorSuggestionDetail(detail: String): String {
             }
             cursor = match.range.last + 1
         }
-        append(escapeNotifyHtml(detail.substring(cursor)))
+        append(escapeHtml(detail.substring(cursor)))
     }
 }
 

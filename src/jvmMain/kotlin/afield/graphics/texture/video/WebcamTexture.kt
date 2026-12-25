@@ -37,6 +37,7 @@ import org.lwjgl.vulkan.VkBufferImageCopy
 import org.lwjgl.vulkan.VkExtent3D
 import org.lwjgl.vulkan.VkImageSubresourceLayers
 import org.lwjgl.vulkan.VkOffset3D
+import afield.ui.escapeHtml
 
 /**
  * Webcam-backed RGBA texture for Vulkan sampling.
@@ -215,7 +216,6 @@ class WebcamTexture(
         override fun heading(): String = "WebcamTexture"
         override fun dir(): Map<String, Any?>? = null
         override fun html(): String {
-            fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             val snapshot = synchronized(stateLock) {
                 mapOf(
                     "device" to deviceIndex.toString(),
@@ -236,7 +236,7 @@ class WebcamTexture(
                     <div style="text-align:right;color:#8a8a8a;font-size:12px;">captured</div><div>${snapshot["captured"]}</div>
                     <div style="text-align:right;color:#8a8a8a;font-size:12px;">uploaded</div><div>${snapshot["uploaded"]}</div>
                     <div style="text-align:right;color:#8a8a8a;font-size:12px;">dropped</div><div>${snapshot["dropped"]}</div>
-                    <div style="text-align:right;color:#8a8a8a;font-size:12px;">error</div><div style="white-space:pre-wrap;">${esc(snapshot["error"] ?: "")}</div>
+                    <div style="text-align:right;color:#8a8a8a;font-size:12px;">error</div><div style="white-space:pre-wrap;">${escapeHtml(snapshot["error"] ?: "")}</div>
                   </div>
                 </div>
             """.trimIndent()

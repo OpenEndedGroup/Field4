@@ -66,6 +66,7 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
+import afield.ui.escapeHtml
 
 /**
  * Grouped controls whose value is more than one number: multisliders, matrices, range sliders,
@@ -157,9 +158,6 @@ private fun decodeValues(text: String?, size: Int): List<Double>? {
     val values = text.split(',').map { it.trim().toDoubleOrNull() ?: return null }
     return values.takeIf { it.size == size }
 }
-
-private fun escapeHtml(text: String) =
-    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
 private fun quantize(value: Double, min: Double, max: Double, step: Double): Double {
     val lo = minOf(min, max)

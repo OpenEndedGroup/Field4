@@ -34,6 +34,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.LockSupport
 import kotlin.concurrent.thread
+import afield.ui.escapeHtml
 
 /**
  * VideoTexture manages video playback with P010 format support.
@@ -96,8 +97,7 @@ class VideoTexture(
         override fun heading(): String = "VideoTexture"
         override fun dir(): Map<String, Any?>? = null
         override fun html(): String {
-            fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-            val video = esc(currentVideoPath ?: "(none)")
+            val video = escapeHtml(currentVideoPath ?: "(none)")
             val ts = "%.2fs".format(currentTimestamp)
             val size = if (videoWidth > 0) "${videoWidth}x${videoHeight}" else "(unloaded)"
             val slotVal = currentSlot.get().toString()

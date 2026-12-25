@@ -15,6 +15,7 @@ import afield.graphics.vulkan.util.Window
 import java.lang.reflect.Field
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import afield.ui.escapeHtml
 
 private val rendererAdaptersRegistered = AtomicBoolean(false)
 private val cpuLastPushMs = AtomicLong(0)
@@ -801,9 +802,6 @@ internal fun stagesSummary(p: Parameters): String =
 private fun hex(v: Long): String = "0x" + v.toString(16)
 
 private fun fmt(v: Double): String = String.format("%.2f", v)
-
-private fun escapeHtml(s: String): String =
-    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 private fun <T> readField(target: Any, name: String): T? {
     return runCatching {

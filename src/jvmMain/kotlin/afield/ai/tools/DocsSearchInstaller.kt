@@ -50,6 +50,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
 import java.util.concurrent.ConcurrentHashMap
+import afield.ui.escapeHtml
 
 /**
  * The server side of the documentation search box: the `docs_search_input` Field message handler.
@@ -288,11 +289,3 @@ private fun formatCodeBlock(code: String, language: String): String {
 /**
  * Escape HTML special characters
  */
-private fun escapeHtml(text: String): String {
-    return text
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&#39;")
-}

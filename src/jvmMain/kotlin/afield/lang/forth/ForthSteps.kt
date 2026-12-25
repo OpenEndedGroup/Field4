@@ -18,6 +18,7 @@ import afield.audio.synth.patMidiToHz
 import afield.audio.synth.patRenderStereoDirt
 import afield.ui.visualization.AudioVisualizer
 import kotlin.math.floor
+import afield.ui.escapeHtml
 
 /*
  * ForthField's step sequencer: a grid of steps, each step a short ForthField program.
@@ -370,7 +371,7 @@ internal fun installStepWords(forth: ForthInterpreter) = with(forth) {
         val events = runSteps(seq, n)
         // A panel of its own rather than inline print output, so the log sits beside the player.
         val log = events.joinToString("\n") { forthStepLogLine(it) }
-        onDisplay("steps", "<pre style='margin:0'>" + log.replace("&", "&amp;").replace("<", "&lt;") + "</pre>")
+        onDisplay("steps", "<pre style='margin:0'>" + escapeHtml(log) + "</pre>")
     }
     defineWord("render-steps", "( seq n -- ) Render the first n steps through the pattern voice to an audio player") {
         val n = popInt(); val seq = popSeq()

@@ -25,6 +25,7 @@ import java.nio.file.Path
 import java.nio.file.PathMatcher
 import java.nio.file.Paths
 import java.util.UUID
+import afield.ui.escapeHtml
 
 /**
  * Which file names a [fileChooser] offers: one or more globs, matched against the name alone and
@@ -410,9 +411,6 @@ internal fun Box.fileChooserRoot(directory: String): Path {
     }.toAbsolutePath().normalize()
 }
 
-private fun escapeAttribute(text: String) =
-    text.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
-
 internal fun buildFileChooserHtml(controlId: String, label: String, value: String, spec: FileChooserSpec): String {
     val placeholder = when {
         spec.chooseDirectory -> "a directory"
@@ -420,11 +418,11 @@ internal fun buildFileChooserHtml(controlId: String, label: String, value: Strin
         else -> spec.mask.pattern
     }
     return """
-        <div class="field-control field-text field-file" data-control-id="$controlId" data-root="${escapeAttribute(spec.display(spec.root).ifEmpty { spec.root.toString() })}" data-mask="${escapeAttribute(spec.mask.pattern)}">
-            <label class="field-label" for="$controlId" style="flex:0 0 auto;">${escapeAttribute(label)}</label>
+        <div class="field-control field-text field-file" data-control-id="$controlId" data-root="${escapeHtml(spec.display(spec.root).ifEmpty { spec.root.toString() })}" data-mask="${escapeHtml(spec.mask.pattern)}">
+            <label class="field-label" for="$controlId" style="flex:0 0 auto;">${escapeHtml(label)}</label>
             <div class="field-file-field">
-                <input type="text" class="field-text-input field-file-input" id="$controlId" value="${escapeAttribute(value)}" placeholder="${escapeAttribute(placeholder)}" spellcheck="false" autocomplete="off" autocapitalize="off" role="combobox" aria-autocomplete="list" aria-expanded="false" />
-                <button type="button" class="field-file-browse" tabindex="-1" aria-label="Browse ${escapeAttribute(spec.display(spec.root).ifEmpty { "the folder" })}" title="Browse">&#x25BE;</button>
+                <input type="text" class="field-text-input field-file-input" id="$controlId" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" spellcheck="false" autocomplete="off" autocapitalize="off" role="combobox" aria-autocomplete="list" aria-expanded="false" />
+                <button type="button" class="field-file-browse" tabindex="-1" aria-label="Browse ${escapeHtml(spec.display(spec.root).ifEmpty { "the folder" })}" title="Browse">&#x25BE;</button>
             </div>
         </div>
     """.trimIndent()

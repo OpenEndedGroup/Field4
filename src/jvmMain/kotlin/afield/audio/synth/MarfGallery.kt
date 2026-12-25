@@ -6,6 +6,7 @@ import afield.math.linalg.Vector3f
 import java.io.File
 import java.util.Base64
 import java.util.Locale
+import afield.ui.escapeHtmlText
 
 /*
 FIELD_TEST
@@ -874,6 +875,7 @@ object MarfGallery {
 
     private fun round3(v: Double) = Math.round(v * 1000.0) / 1000.0
 
+    // Apostrophes stay raw: the committed figures are these bytes.
     private fun text(
         x: Number,
         y: Number,
@@ -884,13 +886,10 @@ object MarfGallery {
         anchor: String = "start"
     ): String =
         """<text x="${fmt(x.toDouble())}" y="${fmt(y.toDouble())}" fill="$fill" font-size="$size" """ +
-            """font-weight="$weight" text-anchor="$anchor">${escape(content)}</text>"""
+            """font-weight="$weight" text-anchor="$anchor">${escapeHtmlText(content).replace("\"", "&quot;")}</text>"""
 
     private fun fmt(v: Double): String {
         if (v == Math.rint(v) && Math.abs(v) < 1e9) return v.toLong().toString()
         return String.format(Locale.US, "%.2f", v)
     }
-
-    private fun escape(s: String) =
-        s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 }

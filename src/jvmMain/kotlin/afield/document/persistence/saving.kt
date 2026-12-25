@@ -90,6 +90,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import afield.ui.escapeHtml
 
 /**
  * Reads and writes a document as `metadata.edn` plus sidecar files, and keeps backups of what it replaces.
@@ -895,7 +896,7 @@ class SavingContext {
 
         out.append("## ").append(index + 1).append(". ")
         out.append(markdownInline(name ?: transfer.id)).append("\n\n")
-        out.append("<!-- field-box id=\"").append(htmlAttribute(transfer.id)).append("\" index=\"")
+        out.append("<!-- field-box id=\"").append(escapeHtml(transfer.id)).append("\" index=\"")
             .append(index).append("\" -->\n\n")
 
         if (narratives.isNotEmpty()) {
@@ -1128,14 +1129,6 @@ class SavingContext {
 
     private fun markdownInline(value: String): String {
         return value.replace(Regex("""[\r\n]+"""), " ").trim()
-    }
-
-    private fun htmlAttribute(value: String): String {
-        return value
-            .replace("&", "&amp;")
-            .replace("\"", "&quot;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
     }
 
     private fun fenceInfoValue(value: String): String {
