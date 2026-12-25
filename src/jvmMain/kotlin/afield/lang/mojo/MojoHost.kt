@@ -11,6 +11,7 @@ import afield.math.linalg.vec
 import afield.ui.output.controlGroup
 import afield.ui.visualization.lines
 import afield.ui.visualization.linesAtSize
+import afield.runtime.lifecycle.AnimationClock
 import afield.runtime.lifecycle.Runloop
 import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
@@ -200,7 +201,7 @@ object MojoHost {
 
     private val arena = Arena.global()
     private val linker = Linker.nativeLinker()
-    private val started = System.nanoTime()
+    private val started = AnimationClock.nowSeconds()
 
     private const val SLOTS = 11
 
@@ -271,7 +272,7 @@ object MojoHost {
     fun hostFrame(): Long = Runloop.runLoop.frame
 
     @JvmStatic
-    fun hostNow(): Double = (System.nanoTime() - started) / 1e9
+    fun hostNow(): Double = AnimationClock.nowSeconds().let { if (AnimationClock.isFrameIndexed()) it else it - started }
 
     @JvmStatic
     fun hostGetNumber(name: Long, nameLength: Long, default: Double): Double = guarded(default) { box ->

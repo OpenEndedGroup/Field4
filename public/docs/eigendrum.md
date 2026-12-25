@@ -386,7 +386,7 @@ all the while. The shape wanders until you drag; **wander** sets it going again.
 `family.follow(pose, u, v)` finds the new drum and keeps its modes in the order of the old one.
 `drum.retune(pose)` hands it to the voice, which ramps to it over `glide` seconds.
 
-```diffstatic_runner {data-lang=kotlin video="assets/eigendrum/play.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" timeout="240" w="620" embed=true name="eigendrum-play" alt="A square pad covered in coloured curves with a white dot moving across it; below, a drum head changing shape as orange and blue patches swing on it, beside a row of coloured bars that slide sideways past one another and jump at each strike"}
+```diffstatic_runner {data-lang=kotlin video="assets/eigendrum/play.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" real-time=true fps="20" timeout="240" w="620" embed=true name="eigendrum-play" alt="A square pad covered in coloured curves with a white dot moving across it; below, a drum head changing shape as orange and blue patches swing on it, beside a row of coloured bars that slide sideways past one another and jump at each strike"}
 :::static
 import afield.audio.modal.*
 
