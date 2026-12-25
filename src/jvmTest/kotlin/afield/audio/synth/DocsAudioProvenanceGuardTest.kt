@@ -63,7 +63,7 @@ class DocsAudioProvenanceGuardTest {
             Origin.STAND_IN_SYNTH to 32,
             Origin.DIRT_SAMPLES to 44,
             Origin.MIXED_SAMPLES_AND_STAND_IN to 1,
-            Origin.DOUGH_DSP to 39,
+            Origin.DOUGH_DSP to 40,
             Origin.FAUST to 6,
             Origin.FM1_SIM to 9,
             Origin.DOUGH_WASM to 2,
@@ -440,7 +440,10 @@ class DocsAudioProvenanceGuardTest {
          *
          * `eigendrum.md` added five more (2026-12-23), [Origin.MODAL_SYNTHESIS]: a mode through a crossing by
          * rank and by shape, a near miss taken slowly and quickly, and a drum struck as it changes shape.
+         *
+         * `spectral_examples.md` added one (2026-12-25), [Origin.DOUGH_DSP]: [SineLoomDocs] renders
+         * the 101-phase bank while its endpoint-preserving spacing law moves from geometric to arithmetic.
          */
-        const val EXPECTED_FENCE_COUNT = 225
+        const val EXPECTED_FENCE_COUNT = 226
     }
 }

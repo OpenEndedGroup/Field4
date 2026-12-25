@@ -369,6 +369,110 @@ window. Because the bank is recursive and per-sample it also runs live as a stre
 retunes towards the instantaneous frequency whenever its local power clears a dynamic threshold,
 falling back to its natural frequency when the partial goes away.
 
+## SineLoom: 101 continuous partial spacings
+
+A resonator bank listens at chosen frequencies. **SineLoom** turns the same choice around: it is a
+source of 101 independent sine voices at signed partials −50…50 around a tuned root. Its spacing
+can move continuously between geometric and arithmetic without resetting any oscillator. The design
+follows the prose [sineLOOM description](https://llllllll.co/t/sineloom/76030); it is a Kotlin
+`Signal`, not a transcription of hardware source.
+
+Partial zero is always the root. At `morph = 0`, partial *k* has frequency `root · spread^k`. At
+`morph = 1`, spacing is arithmetic, with the step chosen so partial +50 keeps the highest frequency
+it had in the geometric bank. Between those endpoints, each frequency is interpolated, not each
+oscillator's phase:
+
+```diffstatic {data-lang=kotlin}
+val geometric = root * spread.pow(k)
+val arithmetic = root + k * (root * spread.pow(50) - root) / 50
+val hz = (1 - morph) * geometric + morph * arithmetic
+```
+
+Arithmetic partials that would fall to zero Hz or below are silent. Every voice keeps its own
+continuous phase accumulator even when deselected, so root, spacing and selection changes alter
+phase velocity rather than starting the bank again. `SineLoomLaw` is the one analytic law used by
+the audio renderer, its snapshots and the figures:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/sineloom/law.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
+:::static
+val root = 110.0
+val spread = 1.04
+showSignals(
+    "geometric" to SineLoomLaw.frequencies(root, spread, 0.0).toList(),
+    "halfway" to SineLoomLaw.frequencies(root, spread, 0.5).toList(),
+    "arithmetic" to SineLoomLaw.frequencies(root, spread, 1.0).toList(),
+    channel = "main",
+    x = (-50..50).map { it.toDouble() },
+    xTitle = "signed partial (zero is the root)",
+    yTitle = "frequency (Hz)",
+)
+```
+
+![Three partial-spacing curves on a signed-partial axis. Geometric spacing is compressed below the root and expands above it; arithmetic spacing is linear and clips its non-positive lower voices to zero; the halfway curve lies between them. All three meet at the root and the highest partial](assets/sineloom/law.png)
+
+The instrument is always running. Gating and filtering remain ordinary `Signal` composition, not
+special modes inside the bank. Select `0..50` for single-sided operation, or provide 101 gain
+multipliers and 101 initial phase offsets when the default roll-off is not the one you want:
+
+```diffstatic {data-lang=kotlin}
+val root = Param(110f)
+val spread = Param(1.04f)
+val morph = Param(0f)
+val loom = SineLoom(root, spread, morph, rollOff = Param(0.08f))
+val upperOnly = SineLoom(activePartials = 0..50)
+val gated = loom * adsr(a = 0.02f, r = 0.2f)
+val filtered = loom / Korg35(cutoff = 1200.p, resonance = 0.2.p)
+```
+
+Per-partial default gain is `gainMultiplier / (1 + abs(partial) * rollOff)`. The sum is normalized
+by the selected positive-frequency voices **before** a smooth Nyquist fade from 85% to 98% of
+Nyquist. A voice crossing that fade therefore disappears instead of being normalized back up.
+
+The playable clip is an eight-second deterministic render: geometric spacing holds for two seconds,
+morphs smoothly to arithmetic over five, then holds. The only gate is another `Signal` multiplied
+by the bank.
+
+```diffstatic_runner {data-lang=kotlin audio="assets/sineloom/morph.wav" audio-spec="morph" audio-renderer="afield.audio.synth.SineLoomDocs" embed=true hidden=true name="sineloom-morph-audio"}
+// Offline-rendered by SineLoomDocs.renderWav("morph").
+```
+
+These are Hann-windowed FFTs of the producer's actual samples, with one trace from each held-spacing
+section. The traces use the same magnitude reference and the nearest FFT bin at each integer hertz.
+The root and partial +50 stay fixed while the interior peaks move:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/sineloom/measured_spectrum.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
+:::static
+val samples = SineLoomDocs.renderSamples("morph")
+val n = 65_536
+fun measured(start: Int) = fft(
+    DoubleArray(n) { samples[start + it].toDouble() },
+    WindowType.HANN,
+    48_000.0,
+).magnitudeOneSided()
+val early = measured(12_000)
+val late = measured(6 * 48_000)
+val reference = maxOf(early.max(), late.max())
+fun integerHzDb(magnitude: DoubleArray) = (0..850).map { hz ->
+    val bin = (hz * n / 48_000.0).roundToInt()
+    20 * log10((magnitude[bin] / reference).coerceAtLeast(1e-4))
+}
+showSignals(
+    "geometric: first 1.37 s" to integerHzDb(early),
+    "arithmetic: last 1.37 s" to integerHzDb(late),
+    channel = "main",
+    xTitle = "frequency (Hz)",
+    yTitle = "magnitude (dB)",
+)
+```
+
+![Two measured spectra from the playable SineLoom morph. The geometric and arithmetic traces share fixed peaks at the root and highest partial, while their interior peaks occupy different frequencies](assets/sineloom/measured_spectrum.png)
+
+For a live instrument, open
+[`sineloom_partials`](agent_transcripts.md#sineloom_partials). Its first box draws the law as FLines,
+its second plays the bank with smoothed sliders, and its third draws the measured spectra. The live
+FLine stems and their gains all come from one `SineLoomSnapshot`, published after a real render.
+The display loop only reads that snapshot; it never advances or samples the audio graph.
+
 ## Streaming features that compose with the filter chain
 
 The spectral features also come as `FloatFilter`s, so they slot straight into the same `then`
@@ -1429,6 +1533,9 @@ The /iː/ of "speak" has its first peak low, near 350 Hz, and the open vowels of
   filterbank at frequencies you choose, `trackingResonate(...)` / `TrackingResonatorBank` for
   resonators that lock onto and follow moving partials, with `resonatorAlphaHeuristics(...)` for
   per-frequency time constants.
+- **SineLoom** — `SineLoom` / `SineLoomLaw` for 101 continuous sine phases with signed partials,
+  endpoint-preserving geometric-to-arithmetic spacing, per-partial gains and offsets, single-sided
+  selection, normalization and Nyquist fade; `SineLoomSnapshot` publishes the rendered law and gains.
 - **Linear prediction** — `Lpc.analyze(...)` / `Lpc.levinsonDurbin(...)` to an `LpcFit` (predictor,
   reflection coefficients, envelope), `Lpc.residual` / `Lpc.synthesize`, `Lpc.quantizeReflection`;
   the audio-rate `LpcWhiten` and `LpcVocoder`; and `FLine.lpc(...)` for strokes.
@@ -1440,6 +1547,9 @@ and each box computes and draws its own figure with no other setup.
 
 Then edit the signal, or swap `WindowType.HANN` for `HAMMING` / `BLACKMAN`, and re-run a box to
 watch its figure change.
+
+Open [`sineloom_partials`](agent_transcripts.md#sineloom_partials) for the live 101-voice instrument
+and its FLine law, gain and measured-spectrum figures. Stop its audio box before re-running it.
 
 *The public declarations used on this page are listed, with their KDoc, in the codebase reference: [`timeseries.kt`](reference/math.md#timeseries-kt) for the time-domain filters and detectors, [`spectral.kt`](reference/math.md#spectral-kt) for the frequency-domain half. Start from [what's already in the box](reference/index.md).*
 
@@ -1453,6 +1563,7 @@ and [Continuing a gesture](temporal_memory.md).
 - Filter implementations: [`Korg35`](reference/synthesis.md#filters-kt-korg35), [`TptOnePole`](reference/synthesis.md#filters-kt-tptonepole), [`TiltEQ`](reference/synthesis.md#filters-kt-tilteq), [`AdaaShaper`](reference/synthesis.md#filters-kt-adaashaper), [`ZdfLadder`](reference/synthesis.md#filters-kt-zdfladder), [`ZdfSvf`](reference/synthesis.md#filters-kt-zdfsvf), [`Smoother`](reference/synthesis.md#filters-kt-smoother).
 - Prediction and resynthesis: [`Lpc`](reference/audio.md#lpc-kt-lpc), [`Lpc.analyze`](reference/audio.md#lpc-kt--lpc--analyze), [`LpcVocoder`](reference/audio.md#lpc-kt-lpcvocoder).
 
+- Partial banks: [`SineLoom`](reference/synthesis.md#sineloom-kt-sineloom), [`SineLoomLaw`](reference/synthesis.md#sineloom-kt-sineloomlaw).
 - Signal and filter implementations: [`SineOsc`](reference/synthesis.md#oscillators-kt-sineosc), [`Waveshaper`](reference/synthesis.md#effects-kt-waveshaper), [`Waveshaper.tanh`](reference/synthesis.md#effects-kt--waveshaper-companion--tanh), [`SamplesSignal`](reference/synthesis.md#subharmonic-kt-samplessignal).
 
 - Speech, samples and resynthesis: [`Speech`](reference/synthesis.md#speech-kt-speech), [`speak`](reference/synthesis.md#speech-kt--speak), [`Speech.resampled`](reference/synthesis.md#speech-kt--speech--resampled), [`Speech.pattern`](reference/synthesis.md#speech-kt--speech--pattern), [`Speech.sungOn`](reference/synthesis.md#speech-kt--speech--sungon), [`DirtRender`](reference/audio.md#dirtrender-kt-dirtrender), [`DirtRender.requirePinnedLibrary`](reference/audio.md#dirtrender-kt--dirtrender--requirepinnedlibrary).

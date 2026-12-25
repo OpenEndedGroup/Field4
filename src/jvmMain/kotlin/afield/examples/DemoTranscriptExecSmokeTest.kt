@@ -888,6 +888,9 @@ object DemoTranscriptExecSmokeTest {
         "evieve_filters",
         // ZdfLadder/ZdfSvf/AdaaShaper with sliders; every box opens the audio device
         "nonlinear_filters",
+        // The law and measured-spectrum boxes are pure computation; the live box opens audio.
+        // SineLoomTest and SineLoomDocsTest cover the bank and its deterministic artifact.
+        "sineloom_partials",
         // Requires a connected OpenXR runtime and real tracking; geometry math is covered by BodyGeometryTest.
         "body_one",
         "text_one_vr",

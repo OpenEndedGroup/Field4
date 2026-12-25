@@ -202,6 +202,8 @@ object DocsAudioProvenance {
         "afield.audio.synth.TptFilterDocs" to Origin.DOUGH_DSP,
         // A synthesized formant voice and its LPC envelope driving pulses, noise and saws. See spectral_examples.md.
         "afield.audio.synth.LpcDocs" to Origin.DOUGH_DSP,
+        // The 101-phase SineLoom, with a smooth spacing morph and an ordinary Signal gate.
+        "afield.audio.synth.SineLoomDocs" to Origin.DOUGH_DSP,
         "afield.examples.audio.WaveformMorphStudies" to Origin.WAVEFORM_MORPH,
         // Both of its figures are one Faust program rendered offline, so the family is the same at
         // eight voices and at one — the difference between them is voice allocation, not origin.

@@ -207,15 +207,15 @@ class SineLoomTest {
     fun bank() = SineLoom(root = Param(73.42f), spread = Param(1.037f), morph = Param(0.37f))
     val a = bank()
     val b = bank()
-    var elapsed = 0L
-    val renders =
+    val first: FloatArray
+    val elapsed =
         measureTimeMillis {
-              renderSignalsOffline(1.0, a, b, sampleRate = 48_000, block = 256)
-            }
-            .also { elapsed = it }
-    assertContentEquals(renders[0], renders[1])
-    assertTrue(renders[0].all { it.isFinite() && abs(it) <= 1.0f })
-    assertTrue(renders[0].any { abs(it) > 0.01f })
+          first = renderSignalsOffline(1.0, a, sampleRate = 48_000, block = 256)[0]
+        }
+    val second = renderSignalsOffline(1.0, b, sampleRate = 48_000, block = 256)[0]
+    assertContentEquals(first, second)
+    assertTrue(first.all { it.isFinite() && abs(it) <= 1.0f })
+    assertTrue(first.any { abs(it) > 0.01f })
     // A generous regression ceiling, not a timing-sensitive microbenchmark. The measured cost is
     // printed so the offline artifact check can report the actual real-time factor.
     assertTrue(elapsed < 10_000, "one second of 101 voices took ${elapsed}ms")

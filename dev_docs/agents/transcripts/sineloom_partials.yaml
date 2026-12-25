@@ -100,7 +100,7 @@ operations:
   - create:
       box: sineloom_live
       name: "2 - SineLoom live phases and gains"
-      frame: {x: 60.0, y: 260.0, w: 760.0, h: 180.0}
+      frame: {x: 860.0, y: 60.0, w: 760.0, h: 180.0}
       properties:
         code: |
           // Sliders own the raw Params. Smoothed copies change phase
@@ -213,7 +213,7 @@ operations:
   - create:
       box: sineloom_measured_spectrum
       name: "3 - SineLoom measured morph spectrum"
-      frame: {x: 60.0, y: 510.0, w: 760.0, h: 150.0}
+      frame: {x: 1660.0, y: 60.0, w: 760.0, h: 150.0}
       properties:
         code: |
           // Measure the producer's actual eight-second render. These are

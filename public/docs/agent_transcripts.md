@@ -3865,6 +3865,18 @@ the audio device; stop one before running the next.
 
 [Open →](offline.html?file=assets/agent_transcripts/nonlinear_filters/metadata.edn)
 
+### sineloom_partials
+
+[SineLoom: 101 continuous partial spacings](spectral_examples.md#sineloom-101-continuous-partial-spacings):
+geometric and arithmetic spacing as one continuously morphable source. Box 1 draws the shared law at
+three shapes. Box 2 plays the bank with smoothed root, ratio, morph and roll-off sliders, and draws
+frequencies and gains from its latest audio-published snapshot; it needs the audio device. Box 3
+renders the deterministic morph offline and plots early and late measured spectra.
+
+![Three partial-spacing curves meeting at the root and highest partial, with geometric spacing below the halfway curve and arithmetic spacing above it on the upper side](assets/sineloom/law.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/sineloom_partials/metadata.edn)
+
 ### datalog_rhythm_drawn
 
 [Rules that listen to the drawing](datalog.md#rules-that-listen-to-the-drawing): Datalog rhythm
