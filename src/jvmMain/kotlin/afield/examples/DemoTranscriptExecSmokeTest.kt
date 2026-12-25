@@ -909,6 +909,10 @@ object DemoTranscriptExecSmokeTest {
         "audio_curve_explorer",
         // Interactive playback loops and optional ARDY/CLoSD workers; portable APIs have JVM tests.
         "motion_recording_probe",
+        "motion_tree",
+        "motion_tree_rigidity",
+        "motion_tree_hands",
+        "motion_tree_stairs",
         "motion_closd_recording",
         "motion_resistance_replay",
         "motion_tether_score",

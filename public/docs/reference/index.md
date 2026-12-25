@@ -744,7 +744,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**48077 public symbols across 2133 source files**, 29355 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**48129 public symbols across 2135 source files**, 29376 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -775,7 +775,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Workspace](workspace.md) | 273 | 3793 | 1642 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 114 | 2495 | 942 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 39 | 981 | 593 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
-| [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
+| [Animation](animation.md) | 12 | 238 | 64 (26%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
 | [Output](output.md) | 1 | 25 | 25 (100%) |  |
 
@@ -1915,6 +1915,8 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>mocap/<wbr></small> [MotionRecording.kt](animation.md#motionrecording-kt) | Animation | 11 | 2 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>mocap/<wbr></small> [MotionScoreSmoke.kt](animation.md#motionscoresmoke-kt) | Animation | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>mocap/<wbr></small> [MotionSession.kt](animation.md#motionsession-kt) | Animation | 31 | 7 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>mocap/<wbr></small> [MotionTree.kt](animation.md#motiontree-kt) | Animation | 15 | 6 |  | [Generative Mocap — ARDY and CLoSD](../motion_recordings.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>mocap/<wbr></small> [MotionTreeFrame.kt](animation.md#motiontreeframe-kt) | Animation | 37 | 15 |  | [Generative Mocap — ARDY and CLoSD](../motion_recordings.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>mocap/<wbr></small> [MotionView.kt](animation.md#motionview-kt) | Animation | 2 | 2 |  | [Generative Mocap — ARDY and CLoSD](../motion_recordings.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>util/<wbr></small> [MouseEvents.kt](graphics.md#mouseevents-kt) | Graphics | 26 | 15 | Mouse input from a Vulkan renderer's window, delivered to named callbacks. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>motion/<wbr></small> [movement.kt](simulation.md#movement-kt) | Simulation | 42 | 32 | Springs, dampers, and a steerable character built out of four of them. | [Springs, dampers, and a character with mass](../movement_examples.md) |
