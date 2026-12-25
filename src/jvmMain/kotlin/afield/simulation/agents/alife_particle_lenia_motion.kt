@@ -2,6 +2,7 @@
 
 package afield.simulation.agents
 
+import afield.data.collections.DisjointSets
 import afield.media.image.Img
 
 import kotlin.math.abs
@@ -186,19 +187,14 @@ fun ParticleLenia.measure(steps: Int, every: Int = 50): ParticleLeniaWindow {
  */
 fun ParticleLenia.groups(link: Double = params.muK + params.sigmaK): Int {
     val n = count
-    val parent = IntArray(n) { it }
-    fun find(a: Int): Int {
-        var x = a
-        while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x] }
-        return x
-    }
+    val sets = DisjointSets(n)
     val l2 = link * link
     for (i in 0 until n) for (j in i + 1 until n) {
         val dx = positions[2 * i] - positions[2 * j]
         val dy = positions[2 * i + 1] - positions[2 * j + 1]
-        if (dx * dx + dy * dy < l2) parent[find(i)] = find(j)
+        if (dx * dx + dy * dy < l2) sets.union(i, j)
     }
-    return (0 until n).count { find(it) == it }
+    return (0 until n).count { sets.find(it) == it }
 }
 
 /**
