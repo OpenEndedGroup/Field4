@@ -5378,7 +5378,7 @@ band, the data outside it recolours, the footnote says how many points broke it,
 
 `src/jvmMain/kotlin/afield/ui/visualization/charts.kt` — [read the source](source/jvmMain/afield/ui/visualization/charts/)
 
-**Used in:** [Charts as FLines](../chart.md), [Field 4 Graphics](../afield_four_graphics.md), [Functions to FLine examples (Field graphics)](../functions_examples.md)
+**Used in:** [Charts as FLines](../chart.md), [Field 4 Graphics](../afield_four_graphics.md), [Where the bytes of a GIF go](../explainer_gif.md)
 
 ### Top-level functions { #charts-kt-functions }
 
