@@ -3,7 +3,6 @@ package afield.lang.mojo
 import afield.app.protocol.Completion
 import afield.app.protocol.CompletionRequest
 import afield.app.protocol.Execute
-import afield.app.protocol.ExecuteSymbol
 import afield.app.protocol.IsRunning
 import afield.app.protocol.Message
 import afield.app.protocol.Handled
@@ -17,7 +16,6 @@ import afield.app.protocol.MojoHoverResponse
 import afield.app.protocol.MojoPositionRequest
 import afield.app.protocol.MojoSignature
 import afield.app.protocol.MojoSignatureResponse
-import afield.app.protocol.Output
 import afield.app.protocol.payload
 import afield.app.protocol.SymbolContextRequest
 import afield.app.protocol.SymbolContextResponse
@@ -33,9 +31,10 @@ import afield.runtime.MainLanguageRuntime
 import afield.runtime.TopologyWatcher
 import afield.runtime.applyRuntimeToggle
 import afield.runtime.execution.BoxExecution
+import afield.runtime.execution.advanceRunGenerations
+import afield.runtime.execution.clearErrorStatus
 import afield.runtime.execution.ExecutionTrace
 import afield.runtime.execution.configureOutputProxies
-import afield.runtime.execution.dispatchExecutionOutput
 import afield.runtime.isMainLanguage
 import afield.runtime.lifecycle.AnimationClock
 import afield.runtime.lifecycle.BoxRunScopes
@@ -112,11 +111,6 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
 
     override fun executeFragment(inside: Box, execute: Execute, reply: (Message) -> Unit) =
         runMojo(inside, execute, execute.code, "fragment", reply, fragment = true, launch = false, strand = execute.strand)
-
-    override fun executeSymbol(inside: Box, executeSymbol: ExecuteSymbol, reply: (Message) -> Unit) {
-        executeFragment(inside, Execute(uid = executeSymbol.uid, type = "fragment", line = executeSymbol.line,
-            code = executeSymbol.symbol, singleLine = true), reply)
-    }
 
     private fun runMojo(
         inside: Box, execute: Execute, code: String, mode: String, reply: (Message) -> Unit,
@@ -288,11 +282,7 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
         }
     }
 
-    override fun stop(inside: Box) {
-        inside.runGeneration.keys.toList().forEach { strand ->
-            inside.runGeneration[strand] = (inside.runGeneration[strand] ?: 0) + 1
-        }
-    }
+    override fun stop(inside: Box) = inside.advanceRunGenerations()
 
     override fun complete(inside: Box, completionRequest: CompletionRequest, reply: (Message) -> Unit) {
         val code = completionRequest.allCode
@@ -326,12 +316,6 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
             ?: return SymbolContextResponse()
         val escaped = signature.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         return SymbolContextResponse(symbol = signature, html = "<span style='font-family: var(--mono, monospace)'>$escaped</span>")
-    }
-
-    private fun clearErrorStatus(inside: Box, reply: (Message) -> Unit, originSession: io.ktor.websocket.WebSocketSession?) {
-        dispatchExecutionOutput(inside, reply,
-            Output(uid = inside.id, line = -1, kind = "err", property = "code", html = "", frame = Runloop.runLoop.frame.toInt()),
-            originSession = originSession)
     }
 
     private fun status(text: String) =
