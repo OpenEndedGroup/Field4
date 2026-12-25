@@ -461,7 +461,7 @@ val planks =
             color = [hexColor("#6b4226"), hexColor("#7d5030"), hexColor("#74492b")][(k * 7) % 3]
         }
         // the grain is straight lines pulled round a knot
-        val knot = Swirl(vec(k * 60 + 30, (k * 137) % 440), angle = 1.4, radius = 26.0)
+        val knot = Swirl(vec(k * 60 + 30, 60 + (k * 137) % 320), angle = 1.4, radius = 26.0)
         [wood] +
             (1..7).map { g ->
                 knot(
@@ -499,10 +499,9 @@ draw(0.6)
 
 ## For a pen plotter
 
-No stroke can make two outlines cross, so a sheet made only of drops has no hidden lines to remove
-before you plot it. A word or shape laid on with `ink` covers what is under it, and the pen would draw those
-covered edges too. `outlines()` gives each edge as a pen stroke in its ink's colour, cut off at the edge of the
-paper. `plotterSvg` from [Knight tours and uncrossed paths](knight_tour_workshop.md#a-plotter-sheet)
+No stroke can make two outlines cross, and `outlines()` leaves out whatever a word or shape laid on with `ink`
+covers, so nothing is drawn twice. It gives each edge as a pen stroke in its ink's colour, cut off at the edge of
+the paper. `plotterSvg` from [Knight tours and uncrossed paths](knight_tour_workshop.md#a-plotter-sheet)
 writes them as an SVG:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/marbling/plotter.png" alt="Thin red and blue contour lines on white paper: two nests of rings pulled into long ripples, one wound round the other in a hook, no two lines touching" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" embed=true name="marbling-plotter"}
@@ -529,6 +528,29 @@ val white = fline {
     color = bath.paper
 }
 showPlane([white] + pens, window = bath.sheet, width = 760, height = 537, padding = 0.0)
+```
+
+Here a word laid over rings of ink hides the rings it covers, and only its own edge is drawn:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/marbling/plotter_word.png" alt="Thin dark blue contour lines rippling across white paper and stopping at the edges of the word ebru, whose blackletter outline is drawn once in red" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" embed=true name="marbling-plotter-word"}
+import afield.geometry.marbling.*
+import afield.graphics.text.*
+
+// a word laid over rings of ink, then combed
+val word = layoutText("ebru", typeface("Serif", 150.0)).toFLine()
+val b = word.fast2DBounds()
+val bath = marbling(297, 150, paper = hexColor("#ffffff")) {
+    rings(150, 75, count = 34, radius = 190, colors = [hexColor("#16324f")])
+    ink(word + vec(148 - b.x - b.w / 2, 75 - b.y - b.h / 2), hexColor("#c8402f"))
+    comb(vec(0, 14), spacing = 26)
+}
+val white = fline {
+    rect(bath.sheet)
+    filled = true
+    stroked = false
+    color = bath.paper
+}
+showPlane([white] + bath.outlines(thickness = 0.8), window = bath.sheet, width = 760, height = 384, padding = 0.0)
 ```
 
 ## How it works

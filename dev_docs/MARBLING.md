@@ -22,3 +22,5 @@ The user page is [`marbling.md`](../public/docs/marbling.md). This note is for w
   that is smooth between tines, and because it is scaled so that ink midway between tines does not move.
 - **Browsers draw very thin slivers with few coverage samples**, so a fine nonpareil as SVG speckles slightly at
   1×. `raster(samples = 3)` averages properly; the page uses it for the shawl and the bouquet.
+- **`outlines()` hides only behind `InkShape`s.** Drops push each other aside, so they cover nothing. Each earlier outline is cut where a later
+  shape's flattened edge crosses it and the pieces inside are dropped; the rest stay cubics.

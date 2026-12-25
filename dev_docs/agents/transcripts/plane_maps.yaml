@@ -168,7 +168,7 @@ operations:
                     color = [hexColor("#6b4226"), hexColor("#7d5030"), hexColor("#74492b")][(k * 7) % 3]
                 }
                 // the grain is straight lines pulled round a knot
-                val knot = Swirl(vec(k * 60 + 30, (k * 137) % 440), angle = 1.4, radius = 26.0)
+                val knot = Swirl(vec(k * 60 + 30, 60 + (k * 137) % 320), angle = 1.4, radius = 26.0)
                 [wood] +
                     (1..7).map { g ->
                         knot(
@@ -240,6 +240,34 @@ operations:
             )
             showImg(picture, maxSide = 560)
         }
+- create:
+    box: b6c9e649-8c2f-570d-8d35-59c64c7555f5
+    name: a word that hides what it covers
+    frame:
+      x: 2060.0
+      y: 1060.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+        import afield.graphics.text.*
+
+        // a word laid over rings of ink, then combed
+        val word = layoutText("ebru", typeface("Serif", 150.0)).toFLine()
+        val b = word.fast2DBounds()
+        val bath = marbling(297, 150, paper = hexColor("#ffffff")) {
+            rings(150, 75, count = 34, radius = 190, colors = [hexColor("#16324f")])
+            ink(word + vec(148 - b.x - b.w / 2, 75 - b.y - b.h / 2), hexColor("#c8402f"))
+            comb(vec(0, 14), spacing = 26)
+        }
+        val white = fline {
+            rect(bath.sheet)
+            filled = true
+            stroked = false
+            color = bath.paper
+        }
+        showPlane([white] + bath.outlines(thickness = 0.8), window = bath.sheet, width = 760, height = 384, padding = 0.0)
 - execute:
     box: 72b1ddd8-7c26-50c9-b47e-c6ba7d352929
     property: code
@@ -255,10 +283,13 @@ operations:
 - launch:
     box: 49d8abb3-a3a2-5609-a3c6-2d217d98c11a
     property: code
+- execute:
+    box: b6c9e649-8c2f-570d-8d35-59c64c7555f5
+    property: code
 - await:
     wait: pending
 description: 'One smooth map of the plane, for lines and for pictures: a bent line, seven one-line formulas, wallpaper pouring
-  out of a spiral, a marbled sheet in perspective, and a painting inside itself.'
+  out of a spiral, a marbled sheet in perspective, a painting inside itself, and a word drawn for a pen plotter.'
 docs:
 - page: fline_examples.md
   why: What through does to a line, and maps written as one-line formulas.

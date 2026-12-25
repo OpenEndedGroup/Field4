@@ -219,6 +219,31 @@ class MarblingTest {
     }
 
     @Test
+    fun aShapeHidesTheOutlinesItCovers() {
+        val bath = marbling(200, 200) {
+            sprinkle(60, radius = 14, colors = listOf(red), seed = 4)
+            ink(FLine().circle(100, 100, 45), blue)
+            drop(100, 100, 12, red) // lands on the shape, so it shows
+            comb(vec(0, 20), spacing = 30)
+        }
+        val shape = bath.lines(tolerance = 0.02).last { it.color == blue }.let { flat(it, 24) }
+        // points a little inside the shape's edge and clear of the drop that fell on it
+        val last = bath.lines(tolerance = 0.02).last().let { flat(it, 24) }
+        fun hidden(line: FLine) = flat(line, 6).count { p ->
+            inside(p, shape) && !inside(p, last) && (shape + last).minOf { it.distance(p) } > 0.6
+        }
+        val pens = bath.outlines()
+        assertEquals(0, pens.sumOf { hidden(it) }, "a covered edge is drawn")
+        // the same count does find them in the layers as they were painted
+        assertTrue(bath.lines().drop(1).sumOf { hidden(it) } > 100)
+        assertTrue(pens.count { it.color == blue } == 1 && pens.last().color == red, "the shape and the drop on it are whole")
+        // what is outside the shape is all still there
+        fun length(lines: List<FLine>) = lines.sumOf { l -> flat(l, 24).zipWithNext { a, b -> if (inside(a, shape)) 0.0 else a.distance(b).toDouble() }.sum() }
+        val without = marbling(200, 200) { steps += bath.steps.filter { it !is InkShape } }
+        assertEquals(length(without.outlines()), length(pens.filter { it.color == red }), 12.0)
+    }
+
+    @Test
     fun pixelsAndLinesAgree() {
         val bath = marbling(200, 200) {
             sprinkle(40, radius = 16, colors = listOf(red, blue), seed = 4)
