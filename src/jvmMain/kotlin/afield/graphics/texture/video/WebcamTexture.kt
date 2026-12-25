@@ -7,7 +7,6 @@
 
 package afield.graphics.texture.video
 
-import afield.graphics.vulkan.device.vkLayout
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.Target
 import afield.graphics.vulkan.buffers.VulkanBuffer
@@ -15,6 +14,7 @@ import afield.graphics.vulkan.device.CommandBuffer
 import afield.graphics.vulkan.device.Fence
 import afield.document.context.fromContext
 import afield.graphics.texture.recordUploadBarrier
+import afield.graphics.texture.recordUploadCopy
 import afield.graphics.texture.HasImageView
 import afield.graphics.texture.Image
 import afield.graphics.texture.ImageView
@@ -33,10 +33,6 @@ import org.bytedeco.opencv.opencv_core.Mat
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil
 import org.lwjgl.vulkan.VK10
-import org.lwjgl.vulkan.VkBufferImageCopy
-import org.lwjgl.vulkan.VkExtent3D
-import org.lwjgl.vulkan.VkImageSubresourceLayers
-import org.lwjgl.vulkan.VkOffset3D
 
 /**
  * Webcam-backed RGBA texture for Vulkan sampling.
@@ -503,7 +499,7 @@ private class WebcamRgbaTexture(
     private fun recordUpload(cmd: CommandBuffer) {
         MemoryStack.stackPush().use { stack ->
             recordImageTransition(stack, cmd, currentLayout, VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
-            recordCopyBuffer(stack, cmd)
+            recordUploadCopy(stack, cmd, stagingBuffer, image, width, height)
             recordImageTransition(
                 stack,
                 cmd,
@@ -512,31 +508,6 @@ private class WebcamRgbaTexture(
             )
         }
         currentLayout = VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-    }
-
-    private fun recordCopyBuffer(stack: MemoryStack, cmd: CommandBuffer) {
-        val region = VkBufferImageCopy.calloc(1, stack)
-            .bufferOffset(0)
-            .bufferRowLength(0)
-            .bufferImageHeight(0)
-            .imageSubresource { it: VkImageSubresourceLayers ->
-                it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
-                    .mipLevel(0)
-                    .baseArrayLayer(0)
-                    .layerCount(1)
-            }
-            .imageOffset { it: VkOffset3D -> it.x(0).y(0).z(0) }
-            .imageExtent { it: VkExtent3D ->
-                it.width(width).height(height).depth(1)
-            }
-
-        VK10.vkCmdCopyBufferToImage(
-            cmd.vkCommandBuffer,
-            stagingBuffer.buffer,
-            image.vkImage,
-            vkLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL),
-            region
-        )
     }
 
     private fun recordImageTransition(stack: MemoryStack, cmd: CommandBuffer, oldLayout: Int, newLayout: Int) =

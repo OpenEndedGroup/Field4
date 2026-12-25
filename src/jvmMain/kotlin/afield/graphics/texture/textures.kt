@@ -91,6 +91,24 @@ internal fun recordUploadBarrier(
     VK10.vkCmdPipelineBarrier(cmd.vkCommandBuffer, masks.srcStage, masks.dstStage, 0, null, null, barrier)
 }
 
+/**
+ * Records the copy of [source], tightly packed, into the whole of mip level 0 of [image], which
+ * must already be in the transfer-destination layout.
+ */
+internal fun recordUploadCopy(
+    stack: MemoryStack, cmd: CommandBuffer, source: VulkanBuffer, image: Image, width: Int, height: Int,
+) {
+    val region = VkBufferImageCopy.calloc(1, stack).bufferOffset(0).bufferRowLength(0).bufferImageHeight(0)
+        .imageSubresource { it: VkImageSubresourceLayers ->
+            it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT).mipLevel(0).baseArrayLayer(0).layerCount(1)
+        }.imageOffset { it: VkOffset3D -> it.x(0).y(0).z(0) }.imageExtent { it: VkExtent3D ->
+            it.width(width).height(height).depth(1)
+        }
+    VK10.vkCmdCopyBufferToImage(
+        cmd.vkCommandBuffer, source.buffer, image.vkImage, vkLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL), region
+    )
+}
+
 open class LoadedTexture protected constructor(
     private val sourceName: String,
     /** The renderer whose device holds the image and whose command pool records the upload. */
@@ -774,7 +792,7 @@ open class StreamingTexture(
 
         MemoryStack.stackPush().use { stack ->
             recordImageTransition(stack, cmd, currentLayout, VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
-            recordCopyBuffer(stack, cmd, stgBuffer!!)
+            recordUploadCopy(stack, cmd, stgBuffer!!, image, width, height)
             recordImageTransition(
                 stack,
                 cmd,
@@ -819,23 +837,6 @@ open class StreamingTexture(
         dst.position(0)
         dst.put(srcDup)
         stgBuffer!!.unmap(0, expectedBytes.toLong())
-    }
-
-    private fun recordCopyBuffer(stack: MemoryStack, cmd: CommandBuffer, bufferData: VulkanBuffer) {
-        val region = VkBufferImageCopy.calloc(1, stack).bufferOffset(0).bufferRowLength(0).bufferImageHeight(0)
-            .imageSubresource { it: VkImageSubresourceLayers ->
-                it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT).mipLevel(0).baseArrayLayer(0).layerCount(1)
-            }.imageOffset { it: VkOffset3D -> it.x(0).y(0).z(0) }.imageExtent { it: VkExtent3D ->
-                it.width(this.width).height(this.height).depth(1)
-            }
-
-        VK10.vkCmdCopyBufferToImage(
-            cmd.vkCommandBuffer,
-            bufferData.buffer,
-            image.vkImage,
-            vkLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL),
-            region
-        )
     }
 
     private fun recordImageTransition(stack: MemoryStack, cmd: CommandBuffer, oldLayout: Int, newLayout: Int) =
@@ -937,7 +938,7 @@ class MappedMonochromeTexture(
 
         MemoryStack.stackPush().use { stack ->
             recordImageTransition(stack, cmd, currentLayout, VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, targetMipLevels)
-            recordCopyBuffer(stack, cmd, stgBuffer!!)
+            recordUploadCopy(stack, cmd, stgBuffer!!, image, width, height)
 
             if (generateMipmaps && targetMipLevels > 1) {
                 generateMipChain(stack, cmd)
@@ -990,23 +991,6 @@ class MappedMonochromeTexture(
         expectedBytes(header, mapped.capacity(), headerOffset)
 
     private fun readHeader(): Header = readHeader(mapped, headerOffset, headerByteOrder)
-
-    private fun recordCopyBuffer(stack: MemoryStack, cmd: CommandBuffer, bufferData: VulkanBuffer) {
-        val region = VkBufferImageCopy.calloc(1, stack).bufferOffset(0).bufferRowLength(0).bufferImageHeight(0)
-            .imageSubresource { it: VkImageSubresourceLayers ->
-                it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT).mipLevel(0).baseArrayLayer(0).layerCount(1)
-            }.imageOffset { it: VkOffset3D -> it.x(0).y(0).z(0) }.imageExtent { it: VkExtent3D ->
-                it.width(this.width).height(this.height).depth(1)
-            }
-
-        VK10.vkCmdCopyBufferToImage(
-            cmd.vkCommandBuffer,
-            bufferData.buffer,
-            image.vkImage,
-            vkLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL),
-            region
-        )
-    }
 
     private fun recordImageTransition(stack: MemoryStack, cmd: CommandBuffer, oldLayout: Int, newLayout: Int, levels: Int = targetMipLevels) =
         recordUploadBarrier(stack, cmd, image, oldLayout, newLayout, levels = levels)

@@ -15,6 +15,7 @@ import afield.graphics.vulkan.buffers.VulkanBuffer
 import afield.graphics.vulkan.device.CommandBuffer
 import afield.document.context.fromContext
 import afield.graphics.texture.recordUploadBarrier
+import afield.graphics.texture.recordUploadCopy
 import afield.graphics.texture.HasImageView
 import afield.graphics.texture.HasImageViewArray
 import afield.graphics.texture.Image
@@ -1017,7 +1018,7 @@ private class VideoPlaneTexture(
             recordImageTransition(stack, cmd, currentLayout, VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
 
             // Copy buffer to image
-            recordCopyBuffer(stack, cmd)
+            recordUploadCopy(stack, cmd, stagingBuffer, image, width, height)
 
             // Transition to shader read
             recordImageTransition(
@@ -1029,31 +1030,6 @@ private class VideoPlaneTexture(
         }
 
         currentLayout = VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-    }
-
-    private fun recordCopyBuffer(stack: MemoryStack, cmd: CommandBuffer) {
-        val region = VkBufferImageCopy.calloc(1, stack)
-            .bufferOffset(0)
-            .bufferRowLength(0)
-            .bufferImageHeight(0)
-            .imageSubresource { it: VkImageSubresourceLayers ->
-                it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
-                    .mipLevel(0)
-                    .baseArrayLayer(0)
-                    .layerCount(1)
-            }
-            .imageOffset { it: VkOffset3D -> it.x(0).y(0).z(0) }
-            .imageExtent { it: VkExtent3D ->
-                it.width(width).height(height).depth(1)
-            }
-
-        VK10.vkCmdCopyBufferToImage(
-            cmd.vkCommandBuffer,
-            stagingBuffer.buffer,
-            image.vkImage,
-            vkLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL),
-            region
-        )
     }
 
     private fun recordImageTransition(stack: MemoryStack, cmd: CommandBuffer, oldLayout: Int, newLayout: Int) =
