@@ -13,6 +13,11 @@ import kotlin.math.*
 import kotlin.system.exitProcess
 
 object LearnedShaderSmoke {
+    /** Whether the arithmetic shader of the optional `./gradlew buildLearnedShaders` is in this checkout; says so when it is not. */
+    internal fun arithmeticBuilt(): Boolean = File("build/lighting/learned-shader/learned-scalar.spv").isFile.also {
+        if(!it)println("SKIPPED learned shader: ./gradlew buildLearnedShaders has not been run in this checkout")
+    }
+
     @JvmStatic fun main(args: Array<String>) {
         Options.enableVR=false;Options.enableHDR=false;Options.enableRayTracing=false;Options.doVulkanSDK()
         val dir=File("build/neural-tools/learned").also { it.mkdirs() }

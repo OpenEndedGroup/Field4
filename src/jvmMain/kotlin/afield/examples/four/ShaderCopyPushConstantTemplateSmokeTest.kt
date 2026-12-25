@@ -11,6 +11,18 @@ import afield.graphics.shader.mesh
 import afield.graphics.shader.task
 import afield.graphics.shader.vertex
 
+/*
+FIELD_TEST
+id: four.shader-copy-pc.smoke
+runner: jvm-main
+entrypoint: afield.examples.four.ShaderCopyPushConstantTemplateSmokeTest
+tags: [smoke, four, shaders]
+timeoutSec: 120
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "ShaderCopyPushConstantTemplateSmokeTest ok"
+*/
 class ShaderCopyPushConstantTemplateSmokeTest {
     companion object {
         @JvmStatic

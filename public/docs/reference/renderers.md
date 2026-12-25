@@ -14,7 +14,7 @@ Underneath all three sits `FabricateScene`, a Three.js-shaped scene graph that o
 
 Two constraints apply to the renderers themselves. A renderer is constructed, installed and closed on Field's render thread, like any other Field 4 module — installing under a name already in use retires the previous occupant, so there is no coroutine lifetime bookkeeping to do. And a device is required: nothing here that draws does so into an `FLine`, or in a headless test, the way the `Math` page's contents do. For the same ground with pictures, see [The Fabricate renderer](../fabricate_renderer.md), [Path tracing](../path_tracing.md) and [Field 4 graphics](../afield_four_graphics.md).
 
-54 source file(s), 1004 public symbol(s), 602 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+55 source file(s), 1005 public symbol(s), 603 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -551,13 +551,13 @@ The ordered, name-keyed map both of this package's pass collections are built on
 
 ### FabricatePassGraphTestMain { #fabricatepassgraphtestmain-kt-fabricatepassgraphtestmain }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">FabricatePassGraphTestMain</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricatePassGraphTestMain/#L7)
+[<code class="highlight"><span class="k">object</span> <span class="nc">FabricatePassGraphTestMain</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricatePassGraphTestMain/#L19)
 
 Tiny JVM smoke test for the pure ordered-pass data structure behind FabricateFrameGraph. Run with the backdoor's run-jvm-main or any JVM launcher that includes jvmMain classes.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="fabricatepassgraphtestmain-kt--fabricatepassgraphtestmain--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricatePassGraphTestMain/#L9) |  |
+| <a id="fabricatepassgraphtestmain-kt--fabricatepassgraphtestmain--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricatePassGraphTestMain/#L21) |  |
 
 ## FabricatePassLibrary.kt { #fabricatepasslibrary-kt }
 
@@ -831,13 +831,13 @@ Builds deterministic opaque/masked/transparent queues from a FabricateScene.
 
 ### FabricateRenderPlanTestMain { #fabricaterenderplantestmain-kt-fabricaterenderplantestmain }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">FabricateRenderPlanTestMain</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricateRenderPlanTestMain/#L7)
+[<code class="highlight"><span class="k">object</span> <span class="nc">FabricateRenderPlanTestMain</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricateRenderPlanTestMain/#L19)
 
 Pure JVM smoke test for material records and opaque/masked/transparent queue planning.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="fabricaterenderplantestmain-kt--fabricaterenderplantestmain--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricateRenderPlanTestMain/#L9) |  |
+| <a id="fabricaterenderplantestmain-kt--fabricaterenderplantestmain--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricateRenderPlanTestMain/#L21) |  |
 
 ## FabricateScene.kt { #fabricatescene-kt }
 
@@ -1100,13 +1100,13 @@ A light source. Directional lights model the sun (parallel rays, no falloff); po
 
 ### FabricateSceneGraphTestMain { #fabricatescenegraphtestmain-kt-fabricatescenegraphtestmain }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">FabricateSceneGraphTestMain</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricateSceneGraphTestMain/#L6)
+[<code class="highlight"><span class="k">object</span> <span class="nc">FabricateSceneGraphTestMain</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricateSceneGraphTestMain/#L18)
 
 Pure JVM smoke test for hierarchical transform composition.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="fabricatescenegraphtestmain-kt--fabricatescenegraphtestmain--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricateSceneGraphTestMain/#L8) |  |
+| <a id="fabricatescenegraphtestmain-kt--fabricatescenegraphtestmain--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricateSceneGraphTestMain/#L20) |  |
 
 ## FabricateSceneTestMain.kt { #fabricatescenetestmain-kt }
 
@@ -1114,13 +1114,13 @@ Pure JVM smoke test for hierarchical transform composition.
 
 ### FabricateSceneTestMain { #fabricatescenetestmain-kt-fabricatescenetestmain }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">FabricateSceneTestMain</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricateSceneTestMain/#L12)
+[<code class="highlight"><span class="k">object</span> <span class="nc">FabricateSceneTestMain</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricateSceneTestMain/#L24)
 
 JVM smoke test for Fabricate's pure scene graph: transform hierarchy, animation playback, and opaque/transparent draw ordering. This intentionally avoids a Vulkan device.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="fabricatescenetestmain-kt--fabricatescenetestmain--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricateSceneTestMain/#L14) |  |
+| <a id="fabricatescenetestmain-kt--fabricatescenetestmain--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/FabricateSceneTestMain/#L26) |  |
 
 ## FabricateShaderBoxes.kt { #fabricateshaderboxes-kt }
 
@@ -1309,7 +1309,7 @@ Four arms measured at 96x72 on each enabled backend, then three figures at 480x3
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="pathtraceemittergpusmoke-kt--pathtraceemittergpusmoke--run"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">run</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">outputDirectory</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceEmitterGpuSmoke/#L351) | Drives every check and writes the before/after captures under `outputDirectory`. Call from a suspend body in a box below a live renderer, as with the other path-trace smokes. |
+| <a id="pathtraceemittergpusmoke-kt--pathtraceemittergpusmoke--run"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">run</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">outputDirectory</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceEmitterGpuSmoke/#L352) | Drives every check and writes the before/after captures under `outputDirectory`. Call from a suspend body in a box below a live renderer, as with the other path-trace smokes. |
 
 ## PathTraceFrameOutput.kt { #pathtraceframeoutput-kt }
 
@@ -1487,20 +1487,20 @@ Real GPU readback assertions. Run from a Field box below a live renderer; no pla
 | --- | --- |
 | <a id="pathtracegpusmoke-kt--pathtracegpusmoke--runseams"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">runSeams</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceGpuSmoke/#L32) | A closed quad must have no pinholes along either diagonal, from either side. The camera-centred rays land exactly on shared edges where u/v rounding used to miss both triangles on NVIDIA. Black misses make this visible without temporal reuse. |
 | <a id="pathtracegpusmoke-kt--pathtracegpusmoke--run"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">run</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceGpuSmoke/#L61) |  |
-| <a id="pathtracegpusmoke-kt--pathtracegpusmoke--runcamera"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">runCamera</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceGpuSmoke/#L288) | Thin-lens focus, coverage, jitter, and automatic reset checks on real GPU pixels. |
-| <a id="pathtracegpusmoke-kt--pathtracegpusmoke--awaitsamples"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">awaitSamples</span><span class="p">(</span><span class="n">tracer</span><span class="p">:</span> <span class="nc">PathTracingRenderer</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceGpuSmoke/#L366) |  |
+| <a id="pathtracegpusmoke-kt--pathtracegpusmoke--runcamera"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">runCamera</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceGpuSmoke/#L319) | Thin-lens focus, coverage, jitter, and automatic reset checks on real GPU pixels. |
+| <a id="pathtracegpusmoke-kt--pathtracegpusmoke--awaitsamples"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">awaitSamples</span><span class="p">(</span><span class="n">tracer</span><span class="p">:</span> <span class="nc">PathTracingRenderer</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceGpuSmoke/#L397) |  |
 
 ### PathTraceDemo { #pathtracegpusmoke-kt-pathtracedemo }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">PathTraceDemo</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceGpuSmoke/#L375)
+[<code class="highlight"><span class="k">object</span> <span class="nc">PathTraceDemo</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceGpuSmoke/#L406)
 
 Small reusable material study; the environment file is optional, with a constant white map as fallback.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="pathtracegpusmoke-kt--pathtracedemo--install"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">install</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">environmentPath</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">640</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">360</span><span class="p">)</span><span class="p">:</span> <span class="nc">PathTracingRenderer</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceGpuSmoke/#L376) |  |
-| [<code class="highlight"><span class="k">fun</span> <span class="nf">install</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">environmentPath</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">640</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">360</span><span class="p">,</span> <span class="n">backend</span><span class="p">:</span> <span class="nc">PathTracingRenderer</span><span class="p">.</span><span class="nc">Backend</span><span class="p">)</span><span class="p">:</span> <span class="nc">PathTracingRenderer</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceGpuSmoke/#L379) |  |
-| [<code class="highlight"><span class="k">fun</span> <span class="nf">install</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">environment</span><span class="p">:</span> <span class="nc">PathTraceEnvironment</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">640</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">360</span><span class="p">,</span> <span class="n">backend</span><span class="p">:</span> <span class="nc">PathTracingRenderer</span><span class="p">.</span><span class="nc">Backend</span> <span class="o">=</span> <span class="nc">PathTracingRenderer</span><span class="p">.</span><span class="nc">Backend</span><span class="p">.</span><span class="nc">AUTO</span><span class="p">)</span><span class="p">:</span> <span class="nc">PathTracingRenderer</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceGpuSmoke/#L386) | The same scene under a given `environment`, such as `PathTraceEnvironment.fromAtmosphere(...)`. |
+| <a id="pathtracegpusmoke-kt--pathtracedemo--install"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">install</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">environmentPath</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">640</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">360</span><span class="p">)</span><span class="p">:</span> <span class="nc">PathTracingRenderer</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceGpuSmoke/#L407) |  |
+| [<code class="highlight"><span class="k">fun</span> <span class="nf">install</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">environmentPath</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">640</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">360</span><span class="p">,</span> <span class="n">backend</span><span class="p">:</span> <span class="nc">PathTracingRenderer</span><span class="p">.</span><span class="nc">Backend</span><span class="p">)</span><span class="p">:</span> <span class="nc">PathTracingRenderer</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceGpuSmoke/#L410) |  |
+| [<code class="highlight"><span class="k">fun</span> <span class="nf">install</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">environment</span><span class="p">:</span> <span class="nc">PathTraceEnvironment</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">640</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">360</span><span class="p">,</span> <span class="n">backend</span><span class="p">:</span> <span class="nc">PathTracingRenderer</span><span class="p">.</span><span class="nc">Backend</span> <span class="o">=</span> <span class="nc">PathTracingRenderer</span><span class="p">.</span><span class="nc">Backend</span><span class="p">.</span><span class="nc">AUTO</span><span class="p">)</span><span class="p">:</span> <span class="nc">PathTracingRenderer</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceGpuSmoke/#L417) | The same scene under a given `environment`, such as `PathTraceEnvironment.fromAtmosphere(...)`. |
 
 ## PathTraceInstrument.kt { #pathtraceinstrument-kt }
 
@@ -1717,16 +1717,16 @@ box's `println` reaches the server log through a buffer a backdoor teardown does
 
 ### PathTraceMediumGpuSmoke { #pathtracemediumgpusmoke-kt-pathtracemediumgpusmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">PathTraceMediumGpuSmoke</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceMediumGpuSmoke/#L89)
+[<code class="highlight"><span class="k">object</span> <span class="nc">PathTraceMediumGpuSmoke</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceMediumGpuSmoke/#L88)
 
-Eight arms measured at 96x72 and two that render figures, all repeated on each backend. A live renderer is required throughout, so this carries no `FIELD_TEST` annotation and is driven from a box instead: `dev_docs/agents/demos/path_tracing_medium/verify.yaml` is the transcript that does it.
+Eight arms measured at 96x72 and two that render figures, all repeated on each backend. Run through [`RayTracingGpuAudit`](renderers.md#raytracinggpuaudit-kt-raytracinggpuaudit)'s `--stage=medium`, or in a live box with `dev_docs/agents/demos/path_tracing_medium/verify.yaml`.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="pathtracemediumgpusmoke-kt--pathtracemediumgpusmoke--godrays"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">godRays</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">PathTraceScene</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceMediumGpuSmoke/#L224) | The demo scene, kept here so its picture is rendered by the same code that measures everything else: a bright strip light with four slats under it, the whole room hazed, viewed down the axis everything is extruded along so the shafts are seen in cross-section. |
-| <a id="pathtracemediumgpusmoke-kt--pathtracemediumgpusmoke--godrayscamera"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">godRaysCamera</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceMediumGpuSmoke/#L248) | Level, and square on to the x-y plane the shafts fan out in, so the slats are seen nearly edge-on and the shafts across rather than down their length. |
-| <a id="pathtracemediumgpusmoke-kt--pathtracemediumgpusmoke--god-rays-bounds"></a>[<code class="highlight"><span class="k">val</span> <span class="nc">GOD&#95;RAYS&#95;BOUNDS</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceMediumGpuSmoke/#L257) | Bounds for [`godRays`](renderers.md#pathtracemediumgpusmoke-kt--pathtracemediumgpusmoke--godrays), in the form `mediumBounds` takes: the floor's full width, the z extent inset a tenth of a unit from the ends the room is extruded to, and a ceiling at 5.2, above the strip light and below the top of the back wall. |
-| <a id="pathtracemediumgpusmoke-kt--pathtracemediumgpusmoke--god-rays-density"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">GOD&#95;RAYS&#95;DENSITY</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceMediumGpuSmoke/#L265) | The demo's extinction, and a figure that wants a medium you can see through rather than the densest one the integrator handles. At 0.30 the haze is about two and a third optical depths along the view and obscures itself, so the wall, the floor and the slats' shadow wedges wash into one grey. |
+| <a id="pathtracemediumgpusmoke-kt--pathtracemediumgpusmoke--godrays"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">godRays</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">PathTraceScene</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceMediumGpuSmoke/#L223) | The demo scene, kept here so its picture is rendered by the same code that measures everything else: a bright strip light with four slats under it, the whole room hazed, viewed down the axis everything is extruded along so the shafts are seen in cross-section. |
+| <a id="pathtracemediumgpusmoke-kt--pathtracemediumgpusmoke--godrayscamera"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">godRaysCamera</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceMediumGpuSmoke/#L247) | Level, and square on to the x-y plane the shafts fan out in, so the slats are seen nearly edge-on and the shafts across rather than down their length. |
+| <a id="pathtracemediumgpusmoke-kt--pathtracemediumgpusmoke--god-rays-bounds"></a>[<code class="highlight"><span class="k">val</span> <span class="nc">GOD&#95;RAYS&#95;BOUNDS</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceMediumGpuSmoke/#L256) | Bounds for [`godRays`](renderers.md#pathtracemediumgpusmoke-kt--pathtracemediumgpusmoke--godrays), in the form `mediumBounds` takes: the floor's full width, the z extent inset a tenth of a unit from the ends the room is extruded to, and a ceiling at 5.2, above the strip light and below the top of the back wall. |
+| <a id="pathtracemediumgpusmoke-kt--pathtracemediumgpusmoke--god-rays-density"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">GOD&#95;RAYS&#95;DENSITY</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceMediumGpuSmoke/#L264) | The demo's extinction, and a figure that wants a medium you can see through rather than the densest one the integrator handles. At 0.30 the haze is about two and a third optical depths along the view and obscures itself, so the wall, the floor and the slats' shadow wedges wash into one grey. |
 | <a id="pathtracemediumgpusmoke-kt--pathtracemediumgpusmoke--run"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">run</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">outputDirectory</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceMediumGpuSmoke/#L1213) | Every arm, on every backend this device exposes. |
 
 ## PathTracePictureGpuSmoke.kt { #pathtracepicturegpusmoke-kt }
@@ -1735,14 +1735,15 @@ Eight arms measured at 96x72 and two that render figures, all repeated on each b
 
 ### PathTracePictureGpuSmoke { #pathtracepicturegpusmoke-kt-pathtracepicturegpusmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">PathTracePictureGpuSmoke</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTracePictureGpuSmoke/#L36)
+[<code class="highlight"><span class="k">object</span> <span class="nc">PathTracePictureGpuSmoke</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTracePictureGpuSmoke/#L38)
 
 Real GPU checks for `PathTracingRenderer.textureEmitterSampling`: a room lit by nothing but a picture, rendered three ways that have to agree.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="pathtracepicturegpusmoke-kt--pathtracepicturegpusmoke--rules"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">rules</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTracePictureGpuSmoke/#L142) | Variance left in the picture by each way of cutting it, without a GPU: the paper's rule beside this one's. |
-| <a id="pathtracepicturegpusmoke-kt--pathtracepicturegpusmoke--run"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">run</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTracePictureGpuSmoke/#L211) | Every check, on each backend the device has. Call from a suspend body beneath a live renderer. |
+| <a id="pathtracepicturegpusmoke-kt--pathtracepicturegpusmoke--rules"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">rules</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTracePictureGpuSmoke/#L151) | Variance left in the picture by each way of cutting it, without a GPU: the paper's rule beside this one's. |
+| <a id="pathtracepicturegpusmoke-kt--pathtracepicturegpusmoke--run"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">run</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTracePictureGpuSmoke/#L247) | The checks that catch a wrong image, on each backend the device has: the samplers agree, and a played film ends where a still one starts. Call from a suspend body beneath a live renderer, or through [`RayTracingGpuAudit`](renderers.md#raytracinggpuaudit-kt-raytracinggpuaudit)'s `--stage=pictures`. |
+| <a id="pathtracepicturegpusmoke-kt--pathtracepicturegpusmoke--sweep"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">sweep</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">outputDirectory</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTracePictureGpuSmoke/#L261) | How much each sampler gains, what it costs, and pictures of the rooms under `outputDirectory`. It takes many minutes and no catalog test runs it: [`RayTracingGpuAudit`](renderers.md#raytracinggpuaudit-kt-raytracinggpuaudit)'s `--stage=picture-sweep` does. |
 
 ## PathTraceScene.kt { #pathtracescene-kt }
 
@@ -1888,6 +1889,18 @@ A picture that lights the scene, made by [`PathTraceScene.screen`](renderers.md#
 | <a id="pathtracescreen-kt--pathtracescreen--leaves"></a>[<code class="highlight"><span class="k">val</span> <span class="n">leaves</span><span class="p">:</span> <span class="nc">EmissionLeaves</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceScreen/#L43) | The pieces of the picture showing now. |
 | <a id="pathtracescreen-kt--pathtracescreen--preparemillis"></a>[<code class="highlight"><span class="k">var</span> <span class="n">prepareMillis</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceScreen/#L47) | Milliseconds the last [`show`](renderers.md#pathtracescreen-kt--pathtracescreen--show) took, from pixels to finished sampling table. |
 | <a id="pathtracescreen-kt--pathtracescreen--show"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">show</span><span class="p">(</span><span class="n">image</span><span class="p">:</span> <span class="nc">Img</span><span class="p">,</span> <span class="n">linear</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">false</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTraceScreen/#L58) | Show `image`, such as a frame of `videoFrames`, on this screen. Values are taken as ordinary sRGB picture values in 0..1; pass `linear = true` for an image that already holds light. Showing the picture that is already up changes nothing, so a paused film goes on converging. |
+
+## PathTraceSensitivity.kt { #pathtracesensitivity-kt }
+
+Puts deliberate errors into the path tracer's densities and records which convergence checks notice.
+
+A convergence check says two estimators agree. That is evidence only if a wrong density would have
+made them disagree by more than the check allows, which is a property of the check and has to be
+measured. Each `IntegratorFault` rewrites `trace.comp` in the tracer a check has just built, through
+[`PathTracingRenderer.reloadIntegrator`](renderers.md#pathtracingrenderer-kt--pathtracingrenderer--reloadintegrator), so the packaged shader never contains one. The result is
+`RayTracingGpuAudit --stage=sensitivity`; the table is in `dev_docs/emitter_sampling.md`.
+
+`src/jvmMain/kotlin/afield/graphics/scene/fabricated/PathTraceSensitivity.kt` — [read the source](source/jvmMain/afield/graphics/scene/fabricated/PathTraceSensitivity/)
 
 ## PathTraceShaderBoxes.kt { #pathtraceshaderboxes-kt }
 
@@ -2222,7 +2235,8 @@ Renders the ray tracing documentation's examples offscreen, or throws if the dev
 The ray-tracing audit: one JVM entrypoint that drives Field's path-tracing and ray-pipeline
 smokes against a real GPU and writes down what it found.
 
-This is the `four.raytracing.gpu-audit` catalog test. There is no document on disk and no Field
+This is two catalog tests: `four.raytracing.gpu-audit` runs the default stages, and
+`four.raytracing.convergence` the three that converge one image several ways and compare. There is no document on disk and no Field
 server: the audit opens a window, builds a [`Renderer`](graphics.md#renderer-kt-renderer), makes a bare `Box` for the smokes to run
 under, and steps the frame loop itself, resuming each check only between complete frames,
 because the renderer records with a `runBlocking` of its own. Every stage writes its verdict and
@@ -2230,8 +2244,11 @@ elapsed time into `report.json` as it finishes, so a run that dies part way thro
 where it got to.
 
 The stages selected by default are `seams`, `base`, `camera`, `temporal`, `fog` and `pipeline`;
-`--all` adds `emitters`, `medium` for participating media, and `benchmark`, and `--stage=NAME`
-runs a single one. A device
+`--all` adds `emitters`, `pictures` for glowing textures sampled by what they show, `medium` for
+participating media, and `benchmark`. `--stage=NAME` runs a single one, and is the only way to run
+`picture-sweep`, which measures the error and cost of each way of sampling a glowing texture, and
+`sensitivity`, which puts a deliberate error into the integrator's densities and reports which of
+the convergence checks notice (`PathTraceSensitivity`). A device
 with no `VK_KHR_ray_tracing_pipeline` records the pipeline stage as SKIPPED and its reason,
 unless `--require-pipeline` says to fail there instead, and `--fallback` turns the optional
 ray-tracing negotiation off so the ordinary compute path is what gets measured.
@@ -2246,14 +2263,14 @@ identical when the transform is put back.
 
 ### RayTracingGpuAudit { #raytracinggpuaudit-kt-raytracinggpuaudit }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">RayTracingGpuAudit</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L75)
+[<code class="highlight"><span class="k">object</span> <span class="nc">RayTracingGpuAudit</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L95)
 
-Runs the existing Field renderer and readback smokes on one thread, without a saved document. Default: seams, base/glTF/glass, camera, temporal, fog, pipeline captures. --all adds emitters, medium and GPU benchmarks. --stage=NAME selects one stage. --require-ray-query and --require-pipeline fail closed on an unsuitable device; otherwise unsupported pipeline captures are explicitly SKIPPED in report.json. --fallback disables optional RT negotiation to exercise ordinary compute rendering.
+Runs the existing Field renderer and readback smokes on one thread, without a saved document. Default: seams, base/glTF/glass, camera, temporal, fog, pipeline captures. --all adds emitters, pictures, medium and GPU benchmarks. --stage=NAME selects one stage; sensitivity and picture-sweep run only this way, and --fault=TEXT and --check=TEXT narrow it. --require-ray-query and --require-pipeline fail closed on an unsuitable device; otherwise unsupported pipeline captures are explicitly SKIPPED in report.json. --fallback disables optional RT negotiation to exercise ordinary compute rendering.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="raytracinggpuaudit-kt--raytracinggpuaudit--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L76) |  |
-| <a id="raytracinggpuaudit-kt--raytracinggpuaudit--capturepipeline"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">capturePipeline</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="k">out</span><span class="p">:</span> <span class="nc">File</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L178) | Fresh files plus assertions on shader output: a screenshot of an empty box cannot pass. |
+| <a id="raytracinggpuaudit-kt--raytracinggpuaudit--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L96) |  |
+| <a id="raytracinggpuaudit-kt--raytracinggpuaudit--capturepipeline"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">capturePipeline</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="k">out</span><span class="p">:</span> <span class="nc">File</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L204) | Fresh files plus assertions on shader output: a screenshot of an empty box cannot pass. |
 
 ## RectSLGalleryHarness.kt { #rectslgalleryharness-kt }
 

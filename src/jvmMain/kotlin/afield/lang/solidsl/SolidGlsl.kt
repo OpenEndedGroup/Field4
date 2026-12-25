@@ -373,7 +373,7 @@ private fun emitSolid(e: SolidExpr, p: GlslPoint, w: GlslWriter): String = when 
 
     is SolidExpr.Union -> foldSolid(e.children, p, w, "min", GLSL_FAR)
 
-    is SolidExpr.Intersect -> foldSolid(e.children, p, w, "max", "-$GLSL_FAR")
+    is SolidExpr.Intersect -> foldSolid(e.children, p, w, "max", GLSL_FAR)
 
     is SolidExpr.Difference -> {
         if (e.children.isEmpty()) w.assign("d", GLSL_FAR) else {
@@ -560,12 +560,20 @@ private fun emitCappedConeZ(p: GlslPoint, h: Double, r1: Double, r2: Double, w: 
 
 private fun emitSmoothMin(a: String, b: String, k: Double, w: GlslWriter): String {
     val h = w.assign("t", "clamp(0.5 + 0.5 * ($b - $a) / ${glslFloat(k)}, 0.0, 1.0)")
-    return w.assign("d", "$b + ($a - $b) * $h - ${glslFloat(k)} * $h * (1.0 - $h)")
+    val blend = w.assign("t", "$b + ($a - $b) * $h - ${glslFloat(k)} * $h * (1.0 - $h)")
+    return pastTheBlend(a, b, h, blend, w)
 }
 
 private fun emitSmoothMax(a: String, b: String, k: Double, w: GlslWriter): String {
     val h = w.assign("t", "clamp(0.5 - 0.5 * ($b - $a) / ${glslFloat(k)}, 0.0, 1.0)")
-    return w.assign("d", "$b + ($a - $b) * $h + ${glslFloat(k)} * $h * (1.0 - $h)")
+    val blend = w.assign("t", "$b + ($a - $b) * $h + ${glslFloat(k)} * $h * (1.0 - $h)")
+    return pastTheBlend(a, b, h, blend, w)
+}
+
+/** [smoothMin]'s rule: where [h] saturates the answer is an operand itself, since `b + (a - b)` loses `a` when `b` is far. */
+private fun pastTheBlend(a: String, b: String, h: String, blend: String, w: GlslWriter): String {
+    val low = w.assign("t", "($h <= 0.0) ? $b : $blend")
+    return w.assign("d", "($h >= 1.0) ? $a : $low")
 }
 
 // ---- 2D ----
@@ -634,7 +642,7 @@ private fun emitProfile(p: Profile, x: String, y: String, w: GlslWriter): String
 
     is Profile.Union -> foldProfile(p.children, x, y, w, "min", GLSL_FAR)
 
-    is Profile.Intersect -> foldProfile(p.children, x, y, w, "max", "-$GLSL_FAR")
+    is Profile.Intersect -> foldProfile(p.children, x, y, w, "max", GLSL_FAR)
 
     is Profile.Difference -> {
         if (p.children.isEmpty()) w.assign("d", GLSL_FAR) else {

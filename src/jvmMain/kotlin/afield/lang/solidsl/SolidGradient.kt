@@ -1240,12 +1240,16 @@ internal fun adPolygon(xs: List<AD>, ys: List<AD>, px: AD, py: AD): AD {
 /** [smoothMin] in [AD] — C¹, and the reason a fitted shape should be written with [smoothUnion]. */
 internal fun adSmoothMin(a: AD, b: AD, k: AD): AD {
     val h = ((b - a) / k * 0.5 + 0.5).clamp(0.0, 1.0)
+    if (h.value >= 1.0) return a
+    if (h.value <= 0.0) return b
     return b + (a - b) * h - k * h * (h * -1.0 + 1.0)
 }
 
 /** [smoothMax] in [AD]. */
 internal fun adSmoothMax(a: AD, b: AD, k: AD): AD {
     val h = ((b - a) / k * -0.5 + 0.5).clamp(0.0, 1.0)
+    if (h.value >= 1.0) return a
+    if (h.value <= 0.0) return b
     return b + (a - b) * h + k * h * (h * -1.0 + 1.0)
 }
 
