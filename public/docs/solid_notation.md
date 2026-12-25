@@ -310,6 +310,10 @@ println(scene.toRaymarchFragment()) // sphere tracing, a normal, two lights, rea
 gradient. `toGlsl()` is the function alone, if you have a pipeline of
 your own to put it in.
 
+Both write the solid's numbers into the shader, so changing one means compiling it again. To move and resize
+solids while a shader runs, draw them into [a scene of closures](closures_on_the_gpu.md#solids), which
+keeps the numbers in a buffer.
+
 The fragment shader reads three push constants: the target's size in pixels, a time that turns the
 camera about the part, and a camera distance in multiples of the part's radius. A box beneath a
 renderer draws it on a fullscreen triangle with `SOLID_RAYMARCH_VERTEX`, the vertex shader that goes

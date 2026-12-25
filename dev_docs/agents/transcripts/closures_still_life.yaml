@@ -327,7 +327,7 @@ operations:
   - create:
       box: closures_room
       name: "room: the shader that draws both"
-      frame: { x: 1240.0, y: 40.0, w: 340.0, h: 110.0 }
+      frame: { x: 1240.0, y: 240.0, w: 340.0, h: 110.0 }
       properties:
         code: |
           /*
@@ -477,7 +477,7 @@ operations:
   - create:
       box: closures_record
       name: "one closure, as a record"
-      frame: { x: 1240.0, y: 200.0, w: 340.0, h: 110.0 }
+      frame: { x: 1240.0, y: 40.0, w: 340.0, h: 110.0 }
       properties:
         code: |
           /* One closure, before and after: the lambda, the shape it traces to, and the numbers it captured. */

@@ -23,7 +23,7 @@ package afield.lang.stacksl.cpu
  * is: scalar/vector/matrix declarations, `=`/`+=`/`-=`/`*=`/`/=`, `if`, `for (int i = …; …; i++)`,
  * `return`, function definitions, and about 30 builtins. **No ternary, no `while`, no `switch`,
  * no structs, no arrays, no bit operators.** This parser covers a little more than that (ternary,
- * `while`, `do`, `break`/`continue`, interface blocks) so the first shader that reaches slightly
+ * `while`, `do`, `break`/`continue`, interface blocks, a `switch` whose cases all return) so the first shader that reaches slightly
  * further does not fail; anything genuinely outside throws [GlslUnsupported] with the token
  * quoted rather than guessing.
  */

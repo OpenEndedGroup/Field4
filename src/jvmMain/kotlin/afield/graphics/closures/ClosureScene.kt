@@ -310,7 +310,8 @@ sealed class ClosureScene<P : GVec<P>>(
         )
     }
 
-    override fun toString() = "ClosureScene($name: $drawings drawings, $tags shapes and shades, $floats floats, $compiles compiles, $writes frames)"
+    override fun toString() =
+        "$name: $drawings drawings, $tags shapes and shades, $floats floats, ${if (compiles == 1) "compiled once" else "compiled $compiles times"}, $writes frames"
 
     internal companion object {
         /** Floats in a drawing's header: tag and place for shape and shade, opacity, step, and its ball. */
