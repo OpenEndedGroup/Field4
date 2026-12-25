@@ -65,6 +65,21 @@ class UiRegression:
     document: str | None = None
 
 
+def wait_for_js(timeout_ms: int, interval_ms: int) -> str:
+    """A page script's ``waitFor(predicate, timeoutMs)``: poll every ``interval_ms`` until the
+    predicate is truthy or ``timeoutMs`` (default ``timeout_ms``) has passed, and return what it
+    says then. The script declares ``delay`` itself."""
+    return f"""const waitFor = async (predicate, timeoutMs = {timeout_ms}) => {{
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {{
+    const value = predicate();
+    if (value) return value;
+    await delay({interval_ms});
+  }}
+  return predicate();
+}};"""
+
+
 STACK_MARKER_SNIPPET = """\
 println(1)
 """
@@ -1052,15 +1067,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 8000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(75);
-  }
-  return predicate();
-};
+""" + wait_for_js(8000, 75) + r"""
 try {
   const boxes = [...document.querySelectorAll(".box")];
   const selected = window.currentSelectedCode && window.currentSelectedCode[0] ? window.currentSelectedCode[0] : null;
@@ -1160,11 +1167,7 @@ VIEWER_PANEL_SIZING_JS = r"""const delay = (ms) => new Promise(r => setTimeout(r
 const errors = [];
 const onError = (e) => errors.push(String(e.error && (e.error.stack || e.error.message) || e.message || e));
 window.addEventListener("error", onError);
-const waitFor = async (p, timeoutMs = 12000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) { const v = p(); if (v) return v; await delay(100); }
-  return p();
-};
+""" + wait_for_js(12000, 100) + r"""
 try {
   const box = [...document.querySelectorAll(".box")]
     .find(c => String(c.textContent || "").includes("ViewerPanelSizingRegression"))
@@ -1208,15 +1211,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 12000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(100);
-  }
-  return predicate();
-};
+""" + wait_for_js(12000, 100) + r"""
 try {
   const box = [...document.querySelectorAll(".box")]
     .find((candidate) => String(candidate.textContent || "").includes("H2PanelSizingRegression"))
@@ -1297,11 +1292,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 12000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) { const value = predicate(); if (value) return value; await delay(100); }
-  return predicate();
-};
+""" + wait_for_js(12000, 100) + r"""
 try {
   const box = [...document.querySelectorAll(".box")]
     .find((candidate) => String(candidate.textContent || "").includes("ValueViewerPanelSizingRegression"))
@@ -1365,15 +1356,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 12000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(100);
-  }
-  return predicate();
-};
+""" + wait_for_js(12000, 100) + r"""
 try {
   const box = [...document.querySelectorAll(".box")]
     .find((candidate) => String(candidate.textContent || "").includes("H2DomainExplorerRegression"))
@@ -1508,15 +1491,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 12000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(100);
-  }
-  return predicate();
-};
+""" + wait_for_js(12000, 100) + r"""
 const chips = (doc) => [...doc.querySelectorAll(".kb-chip .kb-mono")]
   .map((node) => String(node.textContent || "").trim())
   .filter(Boolean)
@@ -1655,15 +1630,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 5000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(50);
-  }
-  return predicate();
-};
+""" + wait_for_js(5000, 50) + r"""
 const toasts = () => [...document.querySelectorAll(".field-toast")]
   .filter((node) => !node.classList.contains("field-toast-exit"));
 const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -1726,15 +1693,7 @@ const paletteVisible = () => {
 };
 const boxUid = (box) => box && (box.uid || box.getAttribute("uid") || box.getAttribute("data-uid") || "");
 const boxes = () => [...document.querySelectorAll(".box")];
-const waitFor = async (predicate, timeoutMs = 3000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(50);
-  }
-  return predicate();
-};
+""" + wait_for_js(3000, 50) + r"""
 
 async function runPaletteCommand(query, options) {
   window.openFieldCommandPalette(options || {});
@@ -1835,15 +1794,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 5000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(75);
-  }
-  return predicate();
-};
+""" + wait_for_js(5000, 75) + r"""
 const normalize = (value) => String(value || "").replace(/\r\n/g, "\n");
 try {
   const ed = window.globalEditor;
@@ -2265,15 +2216,7 @@ try {
 
 CONTROLLERS_MOBILE_WORKSPACE_JS = r"""
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-const waitFor = async (predicate, timeoutMs = 20000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(100);
-  }
-  return predicate();
-};
+""" + wait_for_js(20000, 100) + r"""
 const boxes = [...document.querySelectorAll(".box")];
 const box = (window.selectedList && window.selectedList[0]) || boxes.find(node => String(node.textContent || "").includes("MobileControllerRegression")) || boxes.at(-1);
 const uid = box && (box.uid || box.getAttribute("uid") || box.getAttribute("data-uid") || "");
@@ -2418,15 +2361,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 6000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(75);
-  }
-  return predicate();
-};
+""" + wait_for_js(6000, 75) + r"""
 try {
   const ed = window.globalEditor;
   const boxes = [...document.querySelectorAll(".box")];
@@ -2493,15 +2428,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 3000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(75);
-  }
-  return predicate();
-};
+""" + wait_for_js(3000, 75) + r"""
 try {
   const target =
     [...document.querySelectorAll(".box")].find((candidate) => String(candidate.textContent || "").includes("SelectionSubtitleRegression")) ||
@@ -2575,15 +2502,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 3000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(75);
-  }
-  return predicate();
-};
+""" + wait_for_js(3000, 75) + r"""
 try {
   const target =
     [...document.querySelectorAll(".box")].find((candidate) => String(candidate.textContent || "").includes("LanguageSelectionRegression")) ||
@@ -2626,15 +2545,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 10000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(100);
-  }
-  return predicate();
-};
+""" + wait_for_js(10000, 100) + r"""
 try {
   const boxes = [...document.querySelectorAll(".box")];
   const box = (window.selectedList && window.selectedList[0]) ||
@@ -2753,15 +2664,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 5000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(75);
-  }
-  return predicate();
-};
+""" + wait_for_js(5000, 75) + r"""
 try {
   const iframe = window.getHistoryIframeElement ? window.getHistoryIframeElement() : document.querySelector("#history-iframe");
   const doc = iframe && iframe.contentDocument;
@@ -2799,15 +2702,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 15000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(100);
-  }
-  return predicate();
-};
+""" + wait_for_js(15000, 100) + r"""
 try {
   const filename = window.currentDocumentFilename || "default";
   const context = `ui-regression-shared-history-${Date.now()}`;
@@ -2898,15 +2793,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 12000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(100);
-  }
-  return predicate();
-};
+""" + wait_for_js(12000, 100) + r"""
 const panelVisible = (panel) => panel && panel.classList.contains("is-visible") && getComputedStyle(panel).display !== "none";
 try {
   const boxes = [...document.querySelectorAll(".box")];
@@ -3140,15 +3027,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 12000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(100);
-  }
-  return predicate();
-};
+""" + wait_for_js(12000, 100) + r"""
 try {
   const m = await import("/afield.mjs");
   const liveBoxes = () => [...document.querySelectorAll(".box")].filter((b) => b.uid && b.uid !== "root");
@@ -3257,15 +3136,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 15000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(100);
-  }
-  return predicate();
-};
+""" + wait_for_js(15000, 100) + r"""
 try {
   const ed = window.globalEditor;
   const boxes = [...document.querySelectorAll(".box")];
@@ -3350,15 +3221,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 5000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(75);
-  }
-  return predicate();
-};
+""" + wait_for_js(5000, 75) + r"""
 const paletteVisible = () => {
   const palette = document.querySelector(".afield-palette");
   return palette ? getComputedStyle(palette).display !== "none" : false;
@@ -3467,15 +3330,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 5000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(75);
-  }
-  return predicate();
-};
+""" + wait_for_js(5000, 75) + r"""
 try {
   const ed = window.globalEditor;
   if (!ed) return { ok: false, reason: "globalEditor missing", errors };
@@ -3546,15 +3401,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 3000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(75);
-  }
-  return predicate();
-};
+""" + wait_for_js(3000, 75) + r"""
 try {
   const ed = window.globalEditor;
   await waitFor(() => {
@@ -3580,15 +3427,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 5000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(75);
-  }
-  return predicate();
-};
+""" + wait_for_js(5000, 75) + r"""
 try {
   const ed = window.globalEditor;
   if (!ed || typeof window.openFieldCommandPalette !== "function") return { ok: false, reason: "palette/editor missing", errors };
@@ -3624,15 +3463,7 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const errors = [];
 const onError = (event) => errors.push(String(event.error && (event.error.stack || event.error.message) || event.message || event));
 window.addEventListener("error", onError);
-const waitFor = async (predicate, timeoutMs = 3000) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const value = predicate();
-    if (value) return value;
-    await delay(75);
-  }
-  return predicate();
-};
+""" + wait_for_js(3000, 75) + r"""
 try {
   const ed = window.globalEditor;
   await waitFor(() => window.__uiFocusKeyboardActionRan && ed && ed.hasTextFocus && ed.hasTextFocus(), 3000);
