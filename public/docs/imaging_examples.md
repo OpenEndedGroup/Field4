@@ -20,6 +20,9 @@ webcam or a film, [Computer vision in Python](python_cv.md) runs OpenCV and medi
 To go the other way and make an `Img` from a few dozen bytes, [JPEG XL art](jxl_art.md) decodes
 the decision trees JPEG XL uses to predict pixels.
 
+To turn a list of `Img`s into a small animation, use `toGif`. [Where the bytes of a GIF go](explainer_gif.md)
+shows how it chooses its colours.
+
 ## The value type
 
 An image is a size, a channel count and a flat array of floats:
@@ -703,6 +706,7 @@ Load, construct and save floating-point images.
 | `fun Img.toBufferedImage(): BufferedImage` | Convert to a `BufferedImage` for AWT drawing / `ImageIO`. Samples are clamped to `0..1` and quantised to 8 bits at this point (and only at this point). A 1-channel image becomes gray RGB. [API](reference/imaging.md#imaging-kt). |
 | `fun Img.toPngBytes(): ByteArray` | Encode straight to PNG bytes with **no AWT** (via `PngEncoder`) — the path a box uses to put a picture in its own output, and the path `Img.toHTML` uses for its thumbnail. [API](reference/imaging.md#imaging-kt). |
 | `fun Img.savePng(path: String): File` | Write this image to `path` as a PNG (creating parent directories). Returns the file. [API](reference/imaging.md#imaging-kt). |
+| `fun List<Img>.toGif(fps: Double, …): Gif` | Encode frames as an animated GIF, spending fewer bits where the eye will not miss them. `Gif.save(path)` writes the file. [API](reference/imaging.md#gif-kt). |
 
 </div>
 

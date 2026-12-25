@@ -40,7 +40,6 @@ fun lanterns(time: Double) =
 
 val frames = 30 { lanterns(it / 30.0) }
 val gif = frames.toGif(fps = 12.0, colors = 128)
-gif.save("lanterns.gif")
 
 // The same film twice: as the GIF shows it, and as the bits each pixel took.
 val both =
