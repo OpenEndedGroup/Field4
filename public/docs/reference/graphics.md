@@ -14045,13 +14045,13 @@ A BLAS device address usable in a TLAS instance, including NV cluster BLAS witho
 
 ### AdvancedVulkanFallbackSmoke { #advancedvulkanfallbacksmoke-kt-advancedvulkanfallbacksmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">AdvancedVulkanFallbackSmoke</span></code>](source/jvmMain/afield/graphics/render/AdvancedVulkanFallbackSmoke/#L15)
+[<code class="highlight"><span class="k">object</span> <span class="nc">AdvancedVulkanFallbackSmoke</span></code>](source/jvmMain/afield/graphics/render/AdvancedVulkanFallbackSmoke/#L31)
 
 Force optional feature gates off on a supporting device and exercise ordinary shader inference.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="advancedvulkanfallbacksmoke-kt--advancedvulkanfallbacksmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/render/AdvancedVulkanFallbackSmoke/#L16) |  |
+| <a id="advancedvulkanfallbacksmoke-kt--advancedvulkanfallbacksmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/render/AdvancedVulkanFallbackSmoke/#L32) |  |
 
 ## ClusterGeometry.kt { #clustergeometry-kt }
 
@@ -16374,13 +16374,13 @@ Optional native Vulkan pass, recorded outside render passes on Field's graphics 
 
 ### OpenDlssNrSmokeTest { #opendlssnrsmoketest-kt-opendlssnrsmoketest }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">OpenDlssNrSmokeTest</span></code>](source/jvmMain/afield/graphics/render/neural/OpenDlssNrSmokeTest/#L4)
+[<code class="highlight"><span class="k">object</span> <span class="nc">OpenDlssNrSmokeTest</span></code>](source/jvmMain/afield/graphics/render/neural/OpenDlssNrSmokeTest/#L20)
 
-CPU contracts and normal renderer startup with the optional backend explicitly disabled.
+CPU contracts, and with `--disabled-renderer` normal renderer startup with the optional backend explicitly disabled. The second half is for Linux on NVIDIA, where `tools/opendlssnr/verify.py` runs it: elsewhere the backend is refused for the platform before the switch is read.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="opendlssnrsmoketest-kt--opendlssnrsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/render/neural/OpenDlssNrSmokeTest/#L5) |  |
+| <a id="opendlssnrsmoketest-kt--opendlssnrsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/render/neural/OpenDlssNrSmokeTest/#L21) |  |
 
 ## OpenDlssNrStudy.kt { #opendlssnrstudy-kt }
 
@@ -16866,7 +16866,7 @@ matches on as `four.ply-loader.smoke`.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="plyloaderunittest-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/PlyLoaderUnitTest/#L738) | Runs [`PlyLoaderUnitTest.runTests`](graphics.md#plyloaderunittest-kt--plyloaderunittest--runtests) and exits 0 when every check passed, 1 otherwise. |
+| <a id="plyloaderunittest-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/PlyLoaderUnitTest/#L772) | Runs [`PlyLoaderUnitTest.runTests`](graphics.md#plyloaderunittest-kt--plyloaderunittest--runtests) and exits 0 when every check passed, 1 otherwise. |
 
 ### PlyLoaderUnitTest { #plyloaderunittest-kt-plyloaderunittest }
 
@@ -16877,7 +16877,7 @@ Unit tests for PLY loader that don't require graphics context
 | Declaration | Summary |
 | --- | --- |
 | <a id="plyloaderunittest-kt--plyloaderunittest--createtestfiles"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">createTestFiles</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/PlyLoaderUnitTest/#L53) | Write the small PLY files the checks read, into `ply_test` under the system temporary directory. [`runTests`](graphics.md#plyloaderunittest-kt--plyloaderunittest--runtests) calls this itself; call it directly to leave the files somewhere a viewer can open them. |
-| <a id="plyloaderunittest-kt--plyloaderunittest--runtests"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">runTests</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/graphics/scene/PlyLoaderUnitTest/#L180) | Run every check, printing a pass or fail line for each, and return whether all of them passed. A failing check does not stop the others, so one run reports every problem it finds. |
+| <a id="plyloaderunittest-kt--plyloaderunittest--runtests"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">runTests</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/graphics/scene/PlyLoaderUnitTest/#L198) | Run every check, printing a pass or fail line for each, and return whether all of them passed. A failing check does not stop the others, so one run reports every problem it finds. |
 
 ## RiggedFixture.kt { #riggedfixture-kt }
 
@@ -19377,7 +19377,7 @@ A frozen, user-trained shader function. Weights are owned by this view; replace 
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="learnedshadersmoke-kt--learnedshadersmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/shader/learning/LearnedShaderSmoke/#L16) |  |
+| <a id="learnedshadersmoke-kt--learnedshadersmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/shader/learning/LearnedShaderSmoke/#L21) |  |
 
 ## ShaderLearningChecks.kt { #shaderlearningchecks-kt }
 

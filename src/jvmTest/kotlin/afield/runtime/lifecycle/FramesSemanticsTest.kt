@@ -487,6 +487,32 @@ class FramesSemanticsTest {
         assertEquals("(frames)", frames { }.toString())
     }
 
+    /** While a video capture steps [AnimationClock], `delay` waits on that clock, so the film keeps the body's pace. */
+    @Test
+    fun delayFollowsTheMovieClockDuringAFrameSynchronousCapture() {
+        fun passesPerMovieFrame(ms: Int, fps: Int, frames: Int): List<Int> {
+            val token = AnimationClock.beginFrameIndexed(fps)
+            try {
+                var passes = 0
+                val counts = mutableListOf<Int>()
+                pump(loop { passes++; delay(ms) }, frames) {
+                    counts += passes
+                    AnimationClock.advance(token)
+                }
+                return counts
+            } finally {
+                AnimationClock.endFrameIndexed(token)
+            }
+        }
+        // 50 ms is one frame at 20 fps, 100 ms is two, and 25 ms is half of one.
+        assertEquals((1..10).toList(), passesPerMovieFrame(50, 20, 10))
+        assertEquals([1, 1, 2, 2, 3, 3, 4, 4], passesPerMovieFrame(100, 20, 8))
+        assertEquals([1, 3, 5, 7, 9], passesPerMovieFrame(25, 20, 5))
+        // 30 ms does not divide a 50 ms frame. Movie frame i starts at 50 i ms, by when the passes due at 0, 30,
+        // 60 ... ms have run: 99 of them by the sixtieth frame, at 2950 ms, and never one more or fewer on the way.
+        assertEquals((0 until 60).map { 50 * it / 30 + 1 }, passesPerMovieFrame(30, 20, 60), "rounding to movie frames must not add up")
+    }
+
     /**
      * `delay(ms)` suspends for real milliseconds and *then* advances one frame.
      *

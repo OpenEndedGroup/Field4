@@ -4,7 +4,7 @@
 
 Rasters and computer vision: convolution and the filter family, gradients and edges, corners, blobs and morphology, multiscale pyramids, warps and optical flow. Dependency-free CPU float math built on one value type, `Img`, with the separable-convolution core vectorized to roughly OpenCV's single-threaded speed. Every detector hands back geometry, so results go straight to `lines()`.
 
-63 source file(s), 1104 public symbol(s), 616 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+65 source file(s), 1157 public symbol(s), 644 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -1014,6 +1014,160 @@ How [`BufferCanvas.toHTML`](imaging.md#buffercanvas-kt--buffercanvas--tohtml) ma
 How the bytes of a `ByteBuffer` are read as numbers by [`bufferCanvas`](imaging.md#buffercanvas-kt--buffercanvas).
 
 Constants: `U8`, `I32`, `F32`.
+
+## gif.kt { #gif-kt }
+
+Animated GIFs from [`Img`](imaging.md#imaging-kt-img)s, and an account of where their bytes went.
+
+```diffstatic {data-lang=kotlin}
+val gif = frames.toGif(fps = 20.0, colors = 64)
+gif.save("lanterns.gif")
+display(gif.bytes)                    // it plays in the box's output
+showImg(gif.bits(3).colormap("magma"))   // what each pixel of frame 3 cost
+```
+
+A GIF frame is a rectangle of palette indices compressed with LZW (`gif_lzw.kt`). The encoder does four
+things to make that small:
+
+- **A palette for each scene**, chosen with k-means in OKLab. A scene with few enough colours
+  keeps exactly those. The first scene's palette is the file's global one; later scenes carry their own.
+- **Only the rectangle that changed** is written, and inside it a pixel that has not changed is written
+  as *transparent*, which leaves what is on the screen alone.
+- **Error diffusion** (Floyd and Steinberg's) hides the steps between palette colours.
+- **A price on bits.** Error diffusion makes noise, and noise is what LZW is worst at. With `bitPrice` above 0 the
+  encoder looks through the strings the LZW dictionary holds at that moment and picks the one with the best
+  balance of colour error against bits. The error it makes by settling for a string is diffused onwards
+  like any other, so areas keep their average colour.
+
+The idea of choosing a GIF's pixels by what they will cost the compressor is that of
+[supergif](https://github.com/jordanful/supergif) and, before it, of the `--lossy` option of gifsicle.
+This is a separate implementation, written from the GIF89a specification.
+
+`src/jvmMain/kotlin/afield/media/image/gif.kt` — [read the source](source/jvmMain/afield/media/image/gif/)
+
+### Top-level functions { #gif-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="gif-kt--togif"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Img</span><span class="p">.</span><span class="nf">toGif</span><span class="p">(</span><span class="n">colors</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">256</span><span class="p">,</span> <span class="n">bitPrice</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">dither</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.8</span><span class="p">)</span><span class="p">:</span> <span class="nc">Gif</span></code>](source/jvmMain/afield/media/image/gif/#L148) | This one picture as a still [`Gif`](imaging.md#gif-kt-gif). See the version for a list of frames. |
+| [<code class="highlight"><span class="k">fun</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Img</span><span class="p">&gt;</span><span class="p">.</span><span class="nf">toGif</span><span class="p">(</span><span class="n">fps</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">colors</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">256</span><span class="p">,</span> <span class="n">bitPrice</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">dither</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.8</span><span class="p">,</span> <span class="n">tolerance</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">loops</span><span class="p">:</span> <span class="nc">Int</span><span class="o">?</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span><span class="p">:</span> <span class="nc">Gif</span></code>](source/jvmMain/afield/media/image/gif/#L168) | These pictures as an animated [`Gif`](imaging.md#gif-kt-gif). They must all be the same size. A 1-channel picture is taken as grey; in a 4-channel one, pixels with alpha below ½ are see-through. |
+
+### GifFrame { #gif-kt-gifframe }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">GifFrame</span><span class="p">(</span><span class="k">val</span> <span class="n">x</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">y</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">palette</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">,</span> <span class="k">val</span> <span class="n">transparent</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">indices</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">,</span> <span class="k">val</span> <span class="n">centiseconds</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">stream</span><span class="p">:</span> <span class="nc">LzwStream</span><span class="p">,</span> <span class="k">internal</span> <span class="k">val</span> <span class="n">shown</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">,</span> <span class="k">internal</span> <span class="k">val</span> <span class="n">bytesInFile</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/gif/#L65)
+
+One frame of a [`Gif`](imaging.md#gif-kt-gif), as it is in the file.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="gif-kt--gifframe--x"></a><code class="highlight"><span class="k">val</span> <span class="n">x</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="gif-kt--gifframe--y"></a><code class="highlight"><span class="k">val</span> <span class="n">y</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="gif-kt--gifframe--width"></a><code class="highlight"><span class="k">val</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="gif-kt--gifframe--height"></a><code class="highlight"><span class="k">val</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="gif-kt--gifframe--palette"></a><code class="highlight"><span class="k">val</span> <span class="n">palette</span><span class="p">:</span> <span class="nc">IntArray</span></code> |  |
+| <a id="gif-kt--gifframe--transparent"></a><code class="highlight"><span class="k">val</span> <span class="n">transparent</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="gif-kt--gifframe--indices"></a><code class="highlight"><span class="k">val</span> <span class="n">indices</span><span class="p">:</span> <span class="nc">IntArray</span></code> |  |
+| <a id="gif-kt--gifframe--centiseconds"></a><code class="highlight"><span class="k">val</span> <span class="n">centiseconds</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="gif-kt--gifframe--stream"></a><code class="highlight"><span class="k">val</span> <span class="n">stream</span><span class="p">:</span> <span class="nc">LzwStream</span></code> |  |
+
+### Gif { #gif-kt-gif }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">Gif</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">val</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">frames</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">GifFrame</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">bytes</span><span class="p">:</span> <span class="nc">ByteArray</span><span class="p">)</span> <span class="p">:</span> <span class="nc">ToHTML</span></code>](source/jvmMain/afield/media/image/gif/#L87)
+
+A finished GIF. [`toGif`](imaging.md#gif-kt--togif) makes one.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="gif-kt--gif--width"></a><code class="highlight"><span class="k">val</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="gif-kt--gif--height"></a><code class="highlight"><span class="k">val</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="gif-kt--gif--frames"></a><code class="highlight"><span class="k">val</span> <span class="n">frames</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">GifFrame</span><span class="p">&gt;</span></code> |  |
+| <a id="gif-kt--gif--bytes"></a><code class="highlight"><span class="k">val</span> <span class="n">bytes</span><span class="p">:</span> <span class="nc">ByteArray</span></code> |  |
+| <a id="gif-kt--gif--save"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">save</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">File</span></code>](source/jvmMain/afield/media/image/gif/#L94) | Write the file to `path`, creating parent directories. |
+| <a id="gif-kt--gif--seconds"></a>[<code class="highlight"><span class="k">val</span> <span class="n">seconds</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/media/image/gif/#L100) | Playing time, in seconds. |
+| <a id="gif-kt--gif--frame"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">frame</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Img</span></code>](source/jvmMain/afield/media/image/gif/#L103) | The whole picture on screen during frame `index`: 3 channels, or 4 if the GIF has see-through pixels. |
+| <a id="gif-kt--gif--bits"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">bits</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Img</span></code>](source/jvmMain/afield/media/image/gif/#L119) | How many bits each pixel of frame `index` took: a code's bits, shared evenly among its pixels. Pixels outside the rectangle that was written are 0. The sum of this image and the frame's [`LzwStream.controlBits`](imaging.md#gif-lzw-kt--lzwstream--controlbits) is the size of its image data. |
+| <a id="gif-kt--gif--codeofpixel"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">codeOfPixel</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/media/image/gif/#L128) | For each pixel of the whole picture, the position in frame `index`'s codes of the code that painted it, or -1. |
+| <a id="gif-kt--gif--bytesofframe"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">bytesOfFrame</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/media/image/gif/#L137) | Bytes frame `index` takes in the file: its headers, its palette if it has its own, and its pixels. |
+| <a id="gif-kt--gif--tohtml"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toHTML</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/media/image/gif/#L139) |  |
+| <a id="gif-kt--gif--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/gif/#L143) |  |
+
+## gif_lzw.kt { #gif-lzw-kt }
+
+The compressor inside a GIF: LZW with codes that grow from 3 to 12 bits, as the GIF89a
+specification (CompuServe, 1990) lays it out.
+
+[`lzw`](imaging.md#gif-lzw-kt--lzw) compresses a row of palette indices. The [`LzwStream`](imaging.md#gif-lzw-kt-lzwstream) it returns holds the bytes and also the
+account of them: every [`LzwCode`](imaging.md#gif-lzw-kt-lzwcode), the run of pixels it stands for, and how many bits it took. That
+account is what `Gif.bits` paints, and it adds up exactly:
+
+```diffstatic {data-lang=kotlin}
+val s = lzw(indices, minCodeSize = 2)
+s.codes.sumOf { it.bits } + s.controlBits == s.data.size * 8
+```
+
+The dictionary is a tree. Each entry is a string of pixels that has been written before, one pixel
+longer than the entry it hangs from, so asking "has this string been seen?" is one step down the tree.
+[`LzwCoder`](imaging.md#gif-lzw-kt-lzwcoder) holds that tree together with the bits written so far; the GIF encoder in `gif.kt` also
+reads it, to find out which strings would be cheap before it settles on a pixel's colour.
+
+`src/jvmMain/kotlin/afield/media/image/gif_lzw.kt` — [read the source](source/jvmMain/afield/media/image/gif_lzw/)
+
+### Top-level functions { #gif-lzw-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="gif-lzw-kt--lzw"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">lzw</span><span class="p">(</span><span class="n">indices</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">,</span> <span class="n">minCodeSize</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">LzwStream</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L84) | Compress `indices`, each below `1 shl minCodeSize`, as a GIF frame's image data. |
+
+### LzwCode { #gif-lzw-kt-lzwcode }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">LzwCode</span><span class="p">(</span><span class="k">val</span> <span class="n">start</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">length</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">code</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">bits</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">at</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L35)
+
+One code of an [`LzwStream`](imaging.md#gif-lzw-kt-lzwstream), and the pixels it paints.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="gif-lzw-kt--lzwcode--start"></a><code class="highlight"><span class="k">val</span> <span class="n">start</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="gif-lzw-kt--lzwcode--length"></a><code class="highlight"><span class="k">val</span> <span class="n">length</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="gif-lzw-kt--lzwcode--code"></a><code class="highlight"><span class="k">val</span> <span class="n">code</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="gif-lzw-kt--lzwcode--bits"></a><code class="highlight"><span class="k">val</span> <span class="n">bits</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="gif-lzw-kt--lzwcode--at"></a><code class="highlight"><span class="k">val</span> <span class="n">at</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+
+### LzwStream { #gif-lzw-kt-lzwstream }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">LzwStream</span><span class="p">(</span><span class="k">val</span> <span class="k">data</span><span class="p">:</span> <span class="nc">ByteArray</span><span class="p">,</span> <span class="k">val</span> <span class="n">codes</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">LzwCode</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">controlBits</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">clears</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Int</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L52)
+
+A finished LZW stream and what is in it.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="gif-lzw-kt--lzwstream--data"></a><code class="highlight"><span class="k">val</span> <span class="k">data</span><span class="p">:</span> <span class="nc">ByteArray</span></code> |  |
+| <a id="gif-lzw-kt--lzwstream--codes"></a><code class="highlight"><span class="k">val</span> <span class="n">codes</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">LzwCode</span><span class="p">&gt;</span></code> |  |
+| <a id="gif-lzw-kt--lzwstream--controlbits"></a><code class="highlight"><span class="k">val</span> <span class="n">controlBits</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="gif-lzw-kt--lzwstream--clears"></a><code class="highlight"><span class="k">val</span> <span class="n">clears</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Int</span><span class="p">&gt;</span></code> |  |
+| <a id="gif-lzw-kt--lzwstream--codeofpixel"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">codeOfPixel</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L59) | For each pixel, the position in [`codes`](imaging.md#gif-lzw-kt--lzwstream--codes) of the code that paints it. |
+| <a id="gif-lzw-kt--lzwstream--bitsofpixel"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">bitsOfPixel</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">FloatArray</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L66) | For each pixel, its even share of the code that paints it, in bits. |
+| <a id="gif-lzw-kt--lzwstream--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L72) |  |
+
+### LzwCoder { #gif-lzw-kt-lzwcoder }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">LzwCoder</span><span class="p">(</span><span class="k">val</span> <span class="n">minCodeSize</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L111)
+
+The LZW dictionary and the bits written so far, one code at a time.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="gif-lzw-kt--lzwcoder--roots"></a>[<code class="highlight"><span class="k">val</span> <span class="n">roots</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L117) | How many different pixels there can be. The code after them clears the dictionary; the next ends the data. |
+| <a id="gif-lzw-kt--lzwcoder--root"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">root</span><span class="p">(</span><span class="n">symbol</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L145) | The entry for the single pixel `symbol`. |
+| <a id="gif-lzw-kt--lzwcoder--child"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">child</span><span class="p">(</span><span class="n">node</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">symbol</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L148) | The entry for `node`'s string with `symbol` after it, or -1 when it has not been seen. |
+| <a id="gif-lzw-kt--lzwcoder--childof"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">childOf</span><span class="p">(</span><span class="n">node</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L158) | The first entry one pixel longer than `node`, or -1; [`siblingOf`](imaging.md#gif-lzw-kt--lzwcoder--siblingof) gives the rest. |
+| <a id="gif-lzw-kt--lzwcoder--siblingof"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">siblingOf</span><span class="p">(</span><span class="n">node</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L161) | The next entry that shares `node`'s parent, or -1. |
+| <a id="gif-lzw-kt--lzwcoder--symbolof"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">symbolOf</span><span class="p">(</span><span class="n">node</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L164) | The last pixel of `node`'s string. |
+| <a id="gif-lzw-kt--lzwcoder--lastwritten"></a>[<code class="highlight"><span class="k">val</span> <span class="n">lastWritten</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L167) | The entry most recently written with [`put`](imaging.md#gif-lzw-kt--lzwcoder--put), or -1 straight after a clear. |
+| <a id="gif-lzw-kt--lzwcoder--codebits"></a>[<code class="highlight"><span class="k">val</span> <span class="n">codeBits</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L170) | Bits the next code will take. |
+| <a id="gif-lzw-kt--lzwcoder--clearifstale"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">clearIfStale</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L176) | A full dictionary (4096 entries) learns nothing more. Keep using it while it still fits the picture, and forget it when a stretch costs clearly more per pixel than the best stretch did. |
+| <a id="gif-lzw-kt--lzwcoder--learn"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">learn</span><span class="p">(</span><span class="n">symbol</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L188) | Add the entry "the last string written, then `symbol`", if there is a last string and there is room. |
+| <a id="gif-lzw-kt--lzwcoder--put"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">put</span><span class="p">(</span><span class="n">node</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">start</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L198) | Write the code for `node`, which paints the `length` pixels from `start`. |
+| <a id="gif-lzw-kt--lzwcoder--finish"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">finish</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">LzwStream</span></code>](source/jvmMain/afield/media/image/gif_lzw/#L209) | Write the end code, fill the last byte, and hand over the stream. |
 
 ## imaging.kt { #imaging-kt }
 
@@ -2205,13 +2359,13 @@ One mono view. Construct/edit/evaluate/close on the render thread, outside a ren
 
 ### NeuralToolsFallbackSmoke { #neuraltoolsfallbacksmoke-kt-neuraltoolsfallbacksmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">NeuralToolsFallbackSmoke</span></code>](source/jvmMain/afield/media/reconstruction/NeuralToolsFallbackSmoke/#L11)
+[<code class="highlight"><span class="k">object</span> <span class="nc">NeuralToolsFallbackSmoke</span></code>](source/jvmMain/afield/media/reconstruction/NeuralToolsFallbackSmoke/#L27)
 
 Exercises the same renderer with every newly optional native/hardware feature disabled.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="neuraltoolsfallbacksmoke-kt--neuraltoolsfallbacksmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/media/reconstruction/NeuralToolsFallbackSmoke/#L12) |  |
+| <a id="neuraltoolsfallbacksmoke-kt--neuraltoolsfallbacksmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/media/reconstruction/NeuralToolsFallbackSmoke/#L28) |  |
 
 ## NgxSupport.kt { #ngxsupport-kt }
 
@@ -2403,13 +2557,13 @@ Compare real NGX history fed pixel motion with the same motion encoded as Field 
 
 ### ReconstructionSmoke { #reconstructionsmoke-kt-reconstructionsmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">ReconstructionSmoke</span></code>](source/jvmMain/afield/media/reconstruction/ReconstructionSmoke/#L16)
+[<code class="highlight"><span class="k">object</span> <span class="nc">ReconstructionSmoke</span></code>](source/jvmMain/afield/media/reconstruction/ReconstructionSmoke/#L32)
 
 Actual NGX evaluation with RT disabled. --clip records consecutive scene frames, not wall time. --fallback verifies ordinary rendering with FIELD_NGX_DISABLE=1, without initializing NGX.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="reconstructionsmoke-kt--reconstructionsmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/media/reconstruction/ReconstructionSmoke/#L17) |  |
+| <a id="reconstructionsmoke-kt--reconstructionsmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/media/reconstruction/ReconstructionSmoke/#L33) |  |
 
 ## WaylandReconstructionSmoke.kt { #waylandreconstructionsmoke-kt }
 

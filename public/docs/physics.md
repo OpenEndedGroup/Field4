@@ -1990,7 +1990,7 @@ next step. With a few iterations VBD leaves the step unconverged, its residual s
 its sheet stretches further than Newton's and wrinkles as it swings.
 Newton's residual is around 10⁻⁴ from the first frames:
 
-```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/physics/implicit_cloth_drape.mp4" video-width="640" video-crf="32" duration="10" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="stats" wait="0.5" timeout="300" w="760" h="560" embed=true name="physics-implicit-cloth-drape" alt="Two wireframe sheets, blue for VBD and orange for Newton-CG, released flat from two pinned corners at four iterations per step. Both fall and swing; the blue sheet stretches further and wrinkles while the orange one stays smooth. A line underneath gives each solver's residual and milliseconds per step."}
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/physics/implicit_cloth_drape.mp4" wall-clock="times each solve; the sheets take one step a frame" video-width="640" video-crf="32" duration="10" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="stats" wait="0.5" timeout="300" w="760" h="560" embed=true name="physics-implicit-cloth-drape" alt="Two wireframe sheets, blue for VBD and orange for Newton-CG, released flat from two pinned corners at four iterations per step. Both fall and swing; the blue sheet stretches further and wrinkles while the orange one stays smooth. A line underneath gives each solver's residual and milliseconds per step."}
 import afield.graphics.render.color
 import afield.simulation.physics.*
 
@@ -2100,7 +2100,7 @@ Here a sheet drops onto a ball and a floor and settles. Later in the loop (150 f
 scripted hand lifts one corner and lets go, and the sheet drops again every 420 frames. In Field, drag the drawing to
 pick up the nearest node yourself:
 
-```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/physics/implicit_cloth_collide.mp4" video-width="640" video-crf="32" duration="9" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="stats" wait="0.2" timeout="300" w="760" h="600" embed=true name="physics-implicit-cloth-collide" alt="A blue wireframe sheet in an oblique view falls onto an orange ball above a grey floor, wraps it, and its skirt settles in folds onto the floor without sliding off. A line underneath gives the solve time per step and the contact energy."}
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/physics/implicit_cloth_collide.mp4" wall-clock="times each solve; the sheet takes one step a frame" video-width="640" video-crf="32" duration="9" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="stats" wait="0.2" timeout="300" w="760" h="600" embed=true name="physics-implicit-cloth-collide" alt="A blue wireframe sheet in an oblique view falls onto an orange ball above a grey floor, wraps it, and its skirt settles in folds onto the floor without sliding off. A line underneath gives the solve time per step and the contact energy."}
 import afield.simulation.physics.*
 
 // A 20 x 20 sheet held flat above a ball, stepped by implicit Euler. The ball and the floor are

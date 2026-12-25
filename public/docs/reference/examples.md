@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-262 source file(s), 845 public symbol(s), 383 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+261 source file(s), 844 public symbol(s), 382 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -323,7 +323,7 @@ Verification-integrity harness: executes / compiles the box bodies of *every* sh
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1450) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1451) |  |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -1284,7 +1284,7 @@ Runs `brief.js` for real, in node, against a mocked Monaco.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="briefsolvesmoke-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/brief/BriefSolveSmoke/#L35) | Brief, solved through the real Ceres backend, against answers worked out on paper. |
+| <a id="briefsolvesmoke-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/brief/BriefSolveSmoke/#L47) | Brief, solved through the real Ceres backend, against answers worked out on paper. |
 
 ## CeresArchitecturalDslSmoke.kt { #ceresarchitecturaldslsmoke-kt }
 
@@ -1294,7 +1294,7 @@ Runs `brief.js` for real, in node, against a mocked Monaco.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="ceresarchitecturaldslsmoke-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresArchitecturalDslSmoke/#L14) |  |
+| <a id="ceresarchitecturaldslsmoke-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresArchitecturalDslSmoke/#L26) |  |
 
 ## CeresCanonicalVerification.kt { #cerescanonicalverification-kt }
 
@@ -1304,7 +1304,7 @@ Runs `brief.js` for real, in node, against a mocked Monaco.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="cerescanonicalverification-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresCanonicalVerification/#L58) |  |
+| <a id="cerescanonicalverification-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresCanonicalVerification/#L70) |  |
 
 ## CeresCrossThreadCloseSmoke.kt { #cerescrossthreadclosesmoke-kt }
 
@@ -1314,7 +1314,7 @@ Runs `brief.js` for real, in node, against a mocked Monaco.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="cerescrossthreadclosesmoke-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresCrossThreadCloseSmoke/#L19) | A native session built on one thread and solved and closed on another. |
+| <a id="cerescrossthreadclosesmoke-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresCrossThreadCloseSmoke/#L31) | A native session built on one thread and solved and closed on another. |
 
 ## CeresExpressionCost.kt { #ceresexpressioncost-kt }
 
@@ -1334,7 +1334,7 @@ Runs `brief.js` for real, in node, against a mocked Monaco.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="ceresexpressionsmoke-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresExpressionSmoke/#L61) |  |
+| <a id="ceresexpressionsmoke-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresExpressionSmoke/#L73) |  |
 
 ## CeresExpressionVariablesSmoke.kt { #ceresexpressionvariablessmoke-kt }
 
@@ -1344,7 +1344,7 @@ Runs `brief.js` for real, in node, against a mocked Monaco.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="ceresexpressionvariablessmoke-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresExpressionVariablesSmoke/#L171) |  |
+| <a id="ceresexpressionvariablessmoke-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresExpressionVariablesSmoke/#L183) |  |
 
 ## CeresGeometryPrimitivesSmoke.kt { #ceresgeometryprimitivessmoke-kt }
 
@@ -1354,7 +1354,7 @@ Runs `brief.js` for real, in node, against a mocked Monaco.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="ceresgeometryprimitivessmoke-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresGeometryPrimitivesSmoke/#L13) |  |
+| <a id="ceresgeometryprimitivessmoke-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresGeometryPrimitivesSmoke/#L25) |  |
 
 ## CeresInteractionExamples.kt { #ceresinteractionexamples-kt }
 
@@ -1364,7 +1364,7 @@ Runs `brief.js` for real, in node, against a mocked Monaco.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="ceresinteractionexamples-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresInteractionExamples/#L18) |  |
+| <a id="ceresinteractionexamples-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresInteractionExamples/#L30) |  |
 
 ## CeresPlaneFormulationStudy.kt { #ceresplaneformulationstudy-kt }
 
@@ -1414,7 +1414,7 @@ Runs `brief.js` for real, in node, against a mocked Monaco.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="ceressolveroptionssmoke-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresSolverOptionsSmoke/#L24) | Exercises the solver options, the summary, the selectable loss and the midsphere constraint family, against a problem with a known closed-form answer. |
+| <a id="ceressolveroptionssmoke-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ceres/CeresSolverOptionsSmoke/#L36) | Exercises the solver options, the summary, the selectable loss and the midsphere constraint family, against a problem with a known closed-form answer. |
 
 ## KirigamiPopUp.kt { #kirigamipopup-kt }
 
@@ -1678,11 +1678,11 @@ Holds the two simulation templates to the pixels: a Stam stable fluid and a jump
 
 ### FieldProbeSmokeTest { #fieldprobesmoketest-kt-fieldprobesmoketest }
 
-[<code class="highlight"><span class="k">class</span> <span class="nc">FieldProbeSmokeTest</span></code>](source/jvmMain/afield/examples/four/FieldProbeSmokeTest/#L16)
+[<code class="highlight"><span class="k">class</span> <span class="nc">FieldProbeSmokeTest</span></code>](source/jvmMain/afield/examples/four/FieldProbeSmokeTest/#L31)
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="fieldprobesmoketest-kt--fieldprobesmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/FieldProbeSmokeTest/#L19) |  |
+| <a id="fieldprobesmoketest-kt--fieldprobesmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/FieldProbeSmokeTest/#L34) |  |
 
 ## FieldStatsSmokeTest.kt { #fieldstatssmoketest-kt }
 
@@ -1690,11 +1690,11 @@ Holds the two simulation templates to the pixels: a Stam stable fluid and a jump
 
 ### FieldStatsSmokeTest { #fieldstatssmoketest-kt-fieldstatssmoketest }
 
-[<code class="highlight"><span class="k">class</span> <span class="nc">FieldStatsSmokeTest</span></code>](source/jvmMain/afield/examples/four/FieldStatsSmokeTest/#L16)
+[<code class="highlight"><span class="k">class</span> <span class="nc">FieldStatsSmokeTest</span></code>](source/jvmMain/afield/examples/four/FieldStatsSmokeTest/#L31)
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="fieldstatssmoketest-kt--fieldstatssmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/FieldStatsSmokeTest/#L19) |  |
+| <a id="fieldstatssmoketest-kt--fieldstatssmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/FieldStatsSmokeTest/#L34) |  |
 
 ## GpuChoiceSmoke.kt { #gpuchoicesmoke-kt }
 
@@ -2253,16 +2253,6 @@ Real transfers through every slot of ordinary and cadenced, two-attachment, two-
 | --- | --- |
 | <a id="pingpongrestoresmoke-kt--pingpongrestoresmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/PingPongRestoreSmoke/#L107) |  |
 
-## PlyLoaderTest.kt { #plyloadertest-kt }
-
-`src/jvmMain/kotlin/afield/examples/four/PlyLoaderTest.kt` — [read the source](source/jvmMain/afield/examples/four/PlyLoaderTest/)
-
-### Top-level functions { #plyloadertest-kt-functions }
-
-| Declaration | Summary |
-| --- | --- |
-| <a id="plyloadertest-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/PlyLoaderTest/#L9) | Simple test program to verify PLY loader functionality without requiring full graphics setup |
-
 ## ReactionDiffusionGpuSmoke.kt { #reactiondiffusiongpusmoke-kt }
 
 `src/jvmMain/kotlin/afield/examples/four/ReactionDiffusionGpuSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/ReactionDiffusionGpuSmoke/)
@@ -2367,11 +2357,11 @@ That GPU boids computes the *same force* as a CPU brute force over the same law,
 
 ### ShaderCopyPushConstantTemplateSmokeTest { #shadercopypushconstanttemplatesmoketest-kt-shadercopypushconstanttemplatesmoketest }
 
-[<code class="highlight"><span class="k">class</span> <span class="nc">ShaderCopyPushConstantTemplateSmokeTest</span></code>](source/jvmMain/afield/examples/four/ShaderCopyPushConstantTemplateSmokeTest/#L14)
+[<code class="highlight"><span class="k">class</span> <span class="nc">ShaderCopyPushConstantTemplateSmokeTest</span></code>](source/jvmMain/afield/examples/four/ShaderCopyPushConstantTemplateSmokeTest/#L26)
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="shadercopypushconstanttemplatesmoketest-kt--shadercopypushconstanttemplatesmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderCopyPushConstantTemplateSmokeTest/#L17) |  |
+| <a id="shadercopypushconstanttemplatesmoketest-kt--shadercopypushconstanttemplatesmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderCopyPushConstantTemplateSmokeTest/#L29) |  |
 
 ## ShaderFieldAutoControlSmokeTest.kt { #shaderfieldautocontrolsmoketest-kt }
 
@@ -2379,11 +2369,11 @@ That GPU boids computes the *same force* as a CPU brute force over the same law,
 
 ### ShaderFieldAutoControlSmokeTest { #shaderfieldautocontrolsmoketest-kt-shaderfieldautocontrolsmoketest }
 
-[<code class="highlight"><span class="k">class</span> <span class="nc">ShaderFieldAutoControlSmokeTest</span></code>](source/jvmMain/afield/examples/four/ShaderFieldAutoControlSmokeTest/#L19)
+[<code class="highlight"><span class="k">class</span> <span class="nc">ShaderFieldAutoControlSmokeTest</span></code>](source/jvmMain/afield/examples/four/ShaderFieldAutoControlSmokeTest/#L34)
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="shaderfieldautocontrolsmoketest-kt--shaderfieldautocontrolsmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderFieldAutoControlSmokeTest/#L22) |  |
+| <a id="shaderfieldautocontrolsmoketest-kt--shaderfieldautocontrolsmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderFieldAutoControlSmokeTest/#L37) |  |
 
 ## ShaderFieldQuantileWarpSmokeTest.kt { #shaderfieldquantilewarpsmoketest-kt }
 
@@ -2391,11 +2381,11 @@ That GPU boids computes the *same force* as a CPU brute force over the same law,
 
 ### ShaderFieldQuantileWarpSmokeTest { #shaderfieldquantilewarpsmoketest-kt-shaderfieldquantilewarpsmoketest }
 
-[<code class="highlight"><span class="k">class</span> <span class="nc">ShaderFieldQuantileWarpSmokeTest</span></code>](source/jvmMain/afield/examples/four/ShaderFieldQuantileWarpSmokeTest/#L24)
+[<code class="highlight"><span class="k">class</span> <span class="nc">ShaderFieldQuantileWarpSmokeTest</span></code>](source/jvmMain/afield/examples/four/ShaderFieldQuantileWarpSmokeTest/#L39)
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="shaderfieldquantilewarpsmoketest-kt--shaderfieldquantilewarpsmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderFieldQuantileWarpSmokeTest/#L27) |  |
+| <a id="shaderfieldquantilewarpsmoketest-kt--shaderfieldquantilewarpsmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderFieldQuantileWarpSmokeTest/#L42) |  |
 
 ## ShaderReloadTransactionSmoke.kt { #shaderreloadtransactionsmoke-kt }
 
@@ -2431,11 +2421,11 @@ The reload-transition matrix, on a real device: one box, one graphics module, an
 
 ### ShaderTypedStructurePreambleSmokeTest { #shadertypedstructurepreamblesmoketest-kt-shadertypedstructurepreamblesmoketest }
 
-[<code class="highlight"><span class="k">class</span> <span class="nc">ShaderTypedStructurePreambleSmokeTest</span></code>](source/jvmMain/afield/examples/four/ShaderTypedStructurePreambleSmokeTest/#L12)
+[<code class="highlight"><span class="k">class</span> <span class="nc">ShaderTypedStructurePreambleSmokeTest</span></code>](source/jvmMain/afield/examples/four/ShaderTypedStructurePreambleSmokeTest/#L24)
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="shadertypedstructurepreamblesmoketest-kt--shadertypedstructurepreamblesmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderTypedStructurePreambleSmokeTest/#L15) |  |
+| <a id="shadertypedstructurepreamblesmoketest-kt--shadertypedstructurepreamblesmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderTypedStructurePreambleSmokeTest/#L27) |  |
 
 ## ShaderUpdateTeardownRaceSmoke.kt { #shaderupdateteardownracesmoke-kt }
 

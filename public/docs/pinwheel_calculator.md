@@ -21,9 +21,9 @@ import afield.simulation.machines.*
 
 // One turn takes eight seconds, then the result holds for three.
 val turnSeconds = 8.0
-val start = System.nanoTime()
+val start = AnimationClock.nowSeconds()
 loop {
-    val t = (System.nanoTime() - start) / 1e9 % 11.0
+    val t = (AnimationClock.nowSeconds() - start) % 11.0
     val calc = PinwheelCalculator()
     calc.setAccumulator(9999)
     calc.setInput(1)
@@ -186,9 +186,9 @@ import afield.simulation.machines.*
 val moves = ["turn", "turn", "turn", "shift", "turn", "turn", "shift", "turn"]
 fun seconds(move: String) = if (move == "turn") 1.0 else 0.7
 
-val start = System.nanoTime()
+val start = AnimationClock.nowSeconds()
 loop {
-    var t = (System.nanoTime() - start) / 1e9 % 12.0
+    var t = (AnimationClock.nowSeconds() - start) % 12.0
     val calc = PinwheelCalculator()
     calc.setInput(79)
     var slide = 0.0

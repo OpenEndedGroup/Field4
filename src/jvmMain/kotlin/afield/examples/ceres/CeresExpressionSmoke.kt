@@ -18,6 +18,18 @@ import afield.math.optimization.ceres.sqrt
 import kotlin.math.abs
 import kotlin.math.sqrt as ksqrt
 
+/*
+FIELD_TEST
+id: ceres.expression.smoke
+runner: jvm-main
+entrypoint: afield.examples.ceres.CeresExpressionSmokeKt
+tags: [smoke, ceres, native, optional]
+timeoutSec: 120
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "residuals defined in Kotlin, differentiated by Ceres"
+*/
 /**
  * The residual expression VM, checked three ways.
  *

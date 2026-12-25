@@ -60,6 +60,11 @@ import kotlin.coroutines.*
  * auto-advancing a frame if the body didn't).
  */
 class Frames {
+    private companion object {
+        /** A [delay] noticed later than this after it was due starts afresh: the body did something else between. */
+        const val MAX_FILMED_DELAY_LATENESS = 0.25
+    }
+
     var job: Job? = null
     private var stillborn = false
 
@@ -88,9 +93,34 @@ class Frames {
         }
     }
 
+    /** When the last [delay] of a frame-synchronous capture was due, on [AnimationClock]. */
+    private var filmedDelayDue = Double.NaN
+
+    /**
+     * Wait [ms] milliseconds, then advance one frame.
+     *
+     * Live, that is real time. While a frame-synchronous video capture steps [AnimationClock], it is
+     * that clock's time, so a body paced by `delay` plays in the film at the speed it runs at: a wait
+     * longer than a movie frame spans several, and several shorter waits share one.
+     */
     suspend fun delay(ms: Int) {
-        kotlinx.coroutines.delay(ms.toLong())
-        frame()
+        if (ms <= 0 || !AnimationClock.isFrameIndexed()) {
+            filmedDelayDue = Double.NaN
+            kotlinx.coroutines.delay(ms.toLong())
+            frame()
+            return
+        }
+        // Each wait starts where the last one was due, not at the movie frame it was noticed on, so
+        // the rounding to whole movie frames does not add up.
+        val now = AnimationClock.nowSeconds()
+        val from = if (now - filmedDelayDue in 0.0..MAX_FILMED_DELAY_LATENESS) filmedDelayDue else now
+        filmedDelayDue = from + ms / 1000.0
+        val number = frameNumber
+        while (AnimationClock.isFrameIndexed() && AnimationClock.nowSeconds() < filmedDelayDue - 1e-6) {
+            frameNumber = number
+            frame()
+        }
+        frameNumber = number + 1
     }
 
     @OptIn(ExperimentalStdlibApi::class)

@@ -10,12 +10,14 @@ import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.converge
 import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.luminance
 import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.rmse
 import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.show
+import afield.graphics.scene.fabricated.PathTraceEmitterGpuSmoke.writePng
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.util.Camera
 import afield.math.linalg.Vector3f
 import afield.media.image.Img
 import afield.media.video.videoFrames
 import kotlinx.coroutines.delay
+import java.io.File
 
 
 /**
@@ -103,22 +105,29 @@ object PathTracePictureGpuSmoke {
         luminance(reference.pixels, it) in 0.002..3.0 && reference.pixels[it * 4 + 3] == 1f
     }
 
-    private suspend fun agreement(renderer: Renderer, backend: PathTracingRenderer.Backend, name: String, scene: PathTraceScene) {
+    /** The two scenes the samplers are compared in, by name. */
+    internal val agreementScenes: Map<String, () -> PathTraceScene> = mapOf(
+        "dance" to { room(frame(6.0)).first }, "mirrored panels" to { mirrored(frame(2.0)) })
+
+    internal suspend fun agreement(renderer: Renderer, backend: PathTracingRenderer.Backend, name: String) {
+        val scene = agreementScenes.getValue(name)()
         val leaves = shot(renderer, backend, scene, Sampler.LEAVES, 16384, 64)
         val triangles = shot(renderer, backend, scene, Sampler.TRIANGLES, 16384, 64)
         val pixels = lit(leaves)
         val sharp = agree(leaves.pixels, triangles.pixels, pixels)
         println("$name, leaves against triangles at ${leaves.samples} samples: $sharp")
-        check(sharp.global < 0.002) { "$name: whole-image disagreement ${sharp.global}" }
+        // The whole-image bounds are what notices a wrong density or weight: PathTraceSensitivity measured each at 1%
+        // against 0.0002 or less with no fault. A 1% error in a weight moves the BSDF comparison by 0.00045 or more.
+        check(sharp.global < 0.0005) { "$name: whole-image disagreement ${sharp.global}" }
         check(sharp.worstTileValue < 0.01) { "$name: tile ${sharp.worstTile} disagrees by ${sharp.worstTileValue}" }
         val alias = agree(shot(renderer, backend, scene, Sampler.ALIAS, 16384, 64).pixels, triangles.pixels, pixels)
         println("$name, the alias table against triangles: $alias")
-        check(alias.global < 0.002 && alias.worstTileValue < 0.01) { "$name: the alias table disagrees: $alias" }
+        check(alias.global < 0.0005 && alias.worstTileValue < 0.01) { "$name: the alias table disagrees: $alias" }
         val blunt = agree(leaves.pixels, shot(renderer, backend, scene, Sampler.NONE, 32768, 64).pixels, pixels)
         val blunter = agree(leaves.pixels, shot(renderer, backend, scene, Sampler.NONE, 2048, 64).pixels, pixels)
         println("$name, leaves against BSDF sampling alone at 32768 samples: $blunt")
         println("$name, the same at 2048 samples: $blunter")
-        check(blunt.global < 0.006) { "$name: whole-image disagreement with BSDF sampling ${blunt.global}" }
+        check(blunt.global < 0.0003) { "$name: whole-image disagreement with BSDF sampling ${blunt.global}" }
         check(blunter.median / blunt.median > 2.4) { "$name: the disagreement did not shrink like noise: ${blunter.median} to ${blunt.median}" }
         println("PASS $name: three samplers converge to one image over ${pixels.size} lit pixels")
     }
@@ -207,16 +216,53 @@ object PathTracePictureGpuSmoke {
         println("CPU time to prepare a 480x360 picture, over ${times.size} film frames: median ${show(times.sorted()[times.size / 2])} ms, worst after warm-up ${show(times.drop(30).max())} ms")
     }
 
-    /** Every check, on each backend the device has. Call from a suspend body beneath a live renderer. */
+    /** The rooms at a size someone can read: four samples by leaf, four by triangle, and the converged image. */
+    private suspend fun captures(renderer: Renderer, backend: PathTracingRenderer.Backend, out: File) {
+        val width = 480; val height = 360
+        suspend fun save(name: String, scene: PathTraceScene, sampler: Sampler, target: Int, perFrame: Int) {
+            val tracer = PathTracingRenderer(renderer, scene, PathTraceEnvironment.constant(0f), width, height, camera(renderer), backend, name = "picture-capture")
+            tracer.use {
+                tracer.maxBounces = 3; tracer.samplesPerFrame = perFrame
+                tracer.use(sampler)
+                tracer.install(); awaitSamples(tracer, target)
+                tracer.paused = true
+                writePng(tracer.readLinear(), width, height, 1f, File(out, "$name.png"))
+            }
+        }
+        for ((name, scene) in agreementScenes.mapKeys { it.key.substringBefore(' ') } + ("spot" to { room(spot(), 100f).first })) {
+            save("${name}_leaves_4spp", scene(), Sampler.LEAVES, 4, 1)
+            save("${name}_triangles_4spp", scene(), Sampler.TRIANGLES, 4, 1)
+            save("${name}_reference", scene(), Sampler.LEAVES, 512, 4)
+        }
+        println("PASS picture captures at ${width}x$height in ${out.absolutePath}")
+    }
+
+    private fun backends(renderer: Renderer) = listOf(PathTracingRenderer.Backend.COMPUTE_BVH) +
+        if (renderer.device.supportsRayQuery) listOf(PathTracingRenderer.Backend.RAY_QUERY) else emptyList()
+
+    /**
+     * The checks that catch a wrong image, on each backend the device has: the samplers agree, and a played film ends where a still
+     * one starts. Call from a suspend body beneath a live renderer, or through [RayTracingGpuAudit]'s `--stage=pictures`.
+     */
     suspend fun run(renderer: Renderer) {
-        rules()
-        val backends = listOf(PathTracingRenderer.Backend.COMPUTE_BVH) +
-            if (renderer.device.supportsRayQuery) listOf(PathTracingRenderer.Backend.RAY_QUERY) else emptyList()
+        val backends = backends(renderer)
         for (backend in backends) {
             println("== picture backend $backend")
-            agreement(renderer, backend, "dance", room(frame(6.0)).first)
-            agreement(renderer, backend, "mirrored panels", mirrored(frame(2.0)))
+            for (name in agreementScenes.keys) agreement(renderer, backend, name)
             live(renderer, backend)
+        }
+        println("PASS path-traced picture GPU smoke on ${backends.joinToString()}")
+    }
+
+    /**
+     * How much each sampler gains, what it costs, and pictures of the rooms under [outputDirectory]. It takes many minutes and
+     * no catalog test runs it: [RayTracingGpuAudit]'s `--stage=picture-sweep` does.
+     */
+    suspend fun sweep(renderer: Renderer, outputDirectory: String) {
+        rules()
+        val backends = backends(renderer)
+        for (backend in backends) {
+            println("== picture backend $backend")
             val ratios = listOf("dance 2 s" to frame(2.0), "dance 6 s" to frame(6.0), "dance 12 s" to frame(12.0), "title card" to title(),
                 "spot" to spot(), "flat" to flat())
                 .associate { (name, picture) -> room(picture, if (name == "spot") 100f else 10f).let { (scene, screen) -> name to error(renderer, backend, name, scene, screen.leaves) } }
@@ -226,7 +272,8 @@ object PathTracePictureGpuSmoke {
                 error(renderer, backend, "dance 6 s cut to $budget", scene, screen.leaves)
             }
             cost(renderer, backend)
+            captures(renderer, backend, File(outputDirectory, backend.name.lowercase()))
         }
-        println("PASS path-traced picture GPU smoke on ${backends.joinToString()}")
+        println("PASS path-traced picture sweep on ${backends.joinToString()}")
     }
 }

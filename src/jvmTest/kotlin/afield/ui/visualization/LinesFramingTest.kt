@@ -69,6 +69,38 @@ class LinesFramingTest {
         }
     }
 
+    /** The first point of the drawn path, in the coordinates of the bounds the viewer fits. */
+    private fun drawnStart(): Pair<Double, Double> {
+        val html = shown.last()
+        fun pair(pattern: String) = Regex(pattern).find(html)?.let { it.groupValues[1].toDouble() to it.groupValues[2].toDouble() }
+        val path = assertNotNull(pair("""<path[^>]*\bd="M\s*([0-9.eE+-]+)[ ,]+([0-9.eE+-]+)"""), html)
+        val shift = pair("""translate\(([0-9.eE+-]+)[ ,]+([0-9.eE+-]+)\)""") ?: (0.0 to 0.0)
+        val origin = assertNotNull(pair("""bounds-x="([^"]+)" data-afield-bounds-y="([^"]+)""""), html)
+        return path.first + shift.first - origin.first to path.second + shift.second - origin.second
+    }
+
+    @Test fun aFixedFrameHoldsTheDrawingStillWithoutAWidthOrHeight() {
+        val b = box()
+        // (100, 100) is 120, 130 into the frame; at 2.5 radians and 4 the hand leaves the frame.
+        val frame = LinesFraming.fixed(-20.0, -30.0, 200.0, 200.0)
+        for (length in listOf(60.0, 400.0)) for (angle in listOf(0.0, 1.0, 2.5, 4.0, 5.5)) {
+            val hand = fline { moveTo(100.0, 100.0); lineTo(100 + length * kotlin.math.cos(angle), 100 + length * kotlin.math.sin(angle)) }
+            fun check(what: String) {
+                val (x, y) = drawnStart()
+                assertEquals(120.0, x, 1e-3, "$what, length $length, angle $angle")
+                assertEquals(130.0, y, 1e-3, "$what, length $length, angle $angle")
+                assertEquals(200.0, fittedWidth())
+            }
+            b.lines(hand, framing = frame); check("vararg")
+            val unsized = shown.last()
+            b.lines(hand, w = 200.0, h = 200.0, framing = frame); check("with w and h")
+            assertEquals(shown.last(), unsized, "leaving out w and h means the frame's own size")
+            b.lines(listOf(hand), w = 200.0, framing = frame); check("list, only w")
+            b.lines(mapOf("a" to listOf(hand)), framing = frame); check("map")
+            b.lines(mapOf("a" to listOf(hand)), splitByChannel = true, framing = frame); check("split map")
+        }
+    }
+
     @Test fun aHeldFramingAlsoHoldsAFitToSizeScale() {
         val b = box()
         animating(true) {

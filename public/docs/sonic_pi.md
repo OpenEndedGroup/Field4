@@ -132,7 +132,7 @@ note, whether or not you can hear it: a `play` at `amp: 0` still lights its line
 
 Here a drum loop that triggers every half second runs beside a bass loop that triggers once a second, so the bass lines dim between their notes while the drum lines barely do:
 
-```diffstatic_runner {data-lang=kotlin video="assets/sonic_pi/line_activity.mp4" capture="editor" outputs="inline" execution="launch" wait="3" duration="4" fps="20" timeout="180" embed=true hidden=true name="sonicpi-line-activity" alt="The editor running two Sonic Pi live_loops: the drum loop's lines stay lit, the bass loop's lines light on each note and fade between them"}
+```diffstatic_runner {data-lang=kotlin video="assets/sonic_pi/line_activity.mp4" capture="editor" outputs="inline" execution="launch" wait="3" duration="4" real-time=true fps="20" timeout="180" embed=true hidden=true name="sonicpi-line-activity" alt="The editor running two Sonic Pi live_loops: the drum loop's lines stay lit, the bass loop's lines light on each note and fade between them, and the log of notes printed under the code flashes grey as lines arrive"}
 sonicPi(
     """
 #sonicpi

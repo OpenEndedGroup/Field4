@@ -10,6 +10,18 @@ import afield.math.optimization.ceres.Vec3
 import afield.math.linalg.Vector3f
 import kotlin.math.abs
 
+/*
+FIELD_TEST
+id: brief.solve.smoke
+runner: jvm-main
+entrypoint: afield.examples.brief.BriefSolveSmokeKt
+tags: [smoke, ceres, native, optional, brief]
+timeoutSec: 120
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "a drag is a weighted statement"
+*/
 /**
  * Brief, solved through the real Ceres backend, against answers worked out on paper.
  *
