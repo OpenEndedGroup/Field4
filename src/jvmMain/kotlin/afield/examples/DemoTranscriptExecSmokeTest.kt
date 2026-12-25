@@ -965,6 +965,8 @@ object DemoTranscriptExecSmokeTest {
         // Editable tiled fluid, grain/strokes and motion RTT; live GPU check is separate.
         "flow_grain",
         "aperture_playground",
+        "implicit_trails",
+        "implicit_painting",
         // Persistent optional Kratos worker; exercised separately by the live playground check.
         "kratos_thermal_playground",
         "kratos_flow_playground",

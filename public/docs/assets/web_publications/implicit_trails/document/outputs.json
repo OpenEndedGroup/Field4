@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-25T21:33:09.082Z",
+  "documentName": "implicit_trails",
+  "outputs": [
+    {
+      "uid": "implicit_trails_press",
+      "channel": "Vulkan window · still image",
+      "open": true,
+      "path": "outputs/0.html",
+      "width": 1120,
+      "height": 747,
+      "kinds": [
+        "native-image"
+      ],
+      "warnings": []
+    }
+  ]
+}

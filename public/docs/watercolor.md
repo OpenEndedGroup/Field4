@@ -116,6 +116,9 @@ sheet.dry()
 display("main", sheet.png())
 ```
 
+For a brush that steers itself, try [Painting along a contour](chain_implicit_painting.md#take-a-print).
+The same current guides a broad watercolour brush and a fine one loaded with sumi.
+
 ## Tilting the board
 
 `tilt(degrees, direction)` tilts the sheet, and wet washes run downhill and gather in a bead at
