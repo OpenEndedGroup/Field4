@@ -280,7 +280,8 @@ can run in Field. The fourth takes up Teichmüller maps and the comparison of sh
 work of Gary P. T. Choi and his co-authors. The fifth is a first look at the Mojo language, in six
 small programs. Open a talk to explore its figures, or use the
 [presentation engine](presentation_studio.md#live-figures-beside-prose) to give the talk yourself.
-The slides can move a figure's controls, and the sound examples are ready to play.
+The slides can move a figure's controls, and the sound examples are ready to play. The last, on GIFs,
+is a page to read and play with, and has no slides.
 
 <div class="grid cards" markdown>
 
@@ -308,5 +309,10 @@ The slides can move a figure's controls, and the sound examples are ready to pla
 
     **[Mojo in Six Boxes](explainer_mojo.md).** A loop, a type, a plant, a flock, a reaction and
     half a million points: six short Mojo programs, each asking more of the language than the last.
+
+-   ![Two pictures side by side: paper lanterns against a dusk sky, and the same frame as bits for each pixel, black where the sky stands still and orange around each lantern](assets/explainer_gif/hero.gif)
+
+    **[Where the Bytes of a GIF Go](explainer_gif.md).** What each pixel of a GIF costs, the strings
+    a compressor finds in a picture, and a slider that puts a price on every bit.
 
 </div>
