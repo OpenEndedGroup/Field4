@@ -578,14 +578,23 @@ internal fun sdPolygon(xs: DoubleArray, ys: DoubleArray, px: Double, py: Double)
     return s * sqrt(d)
 }
 
-/** The polynomial smooth minimum — `sdfSmoothUnion`'s, in `Double`. */
+/**
+ * The polynomial smooth minimum — `sdfSmoothUnion`'s, in `Double`.
+ *
+ * Past the end of the blend it is the nearer operand, returned rather than computed: `b + (a - b)` is 0, not
+ * `a`, when `b` is as far away as [SolidExpr.Empty] reads.
+ */
 internal fun smoothMin(a: Double, b: Double, k: Double): Double {
     val h = (0.5 + 0.5 * (b - a) / k).coerceIn(0.0, 1.0)
+    if (h >= 1.0) return a
+    if (h <= 0.0) return b
     return b + (a - b) * h - k * h * (1.0 - h)
 }
 
-/** The polynomial smooth maximum — `sdfSmoothIntersect`'s, in `Double`. */
+/** The polynomial smooth maximum — `sdfSmoothIntersect`'s, in `Double`, with [smoothMin]'s rule past the blend. */
 internal fun smoothMax(a: Double, b: Double, k: Double): Double {
     val h = (0.5 - 0.5 * (b - a) / k).coerceIn(0.0, 1.0)
+    if (h >= 1.0) return a
+    if (h <= 0.0) return b
     return b + (a - b) * h + k * h * (1.0 - h)
 }

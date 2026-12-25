@@ -50,19 +50,99 @@ such fallback is recorded as `unknown-failed`, and the audit exits non-zero.
 
 ### Video timing
 
-A fence driven by a pattern or live audio carries `real-time=true`, because those keep real time and
-would play too fast in the film; its frames depend on host load. Every other docs video fence uses
-frame-synchronous recording. The recorder relaunches the target after its
-runloop hook is installed, waits for preparation output to cross a browser paint acknowledgement,
-clears marker/output state at the first active boundary, and waits for the clear to paint. It
-disables caret/CSS animation and the decorative WebGL background, stores exactly one browser paint
-per completed Field frame, then advances `AnimationClock` by `1 / fps`. A clip contains exactly
-`ceil(duration × fps)` consecutive Field frames; host load changes capture time, not simulation time
-or the sequence of states written to the MP4. The aggregate watchdog budget scales with required
-frame count, while a stuck output drain or individual screenshot remains independently bounded.
-Each ephemeral capture session receives a fresh browser context/page so compositor state cannot leak
-between scratch documents. Ad-hoc backdoor recordings remain real-time unless `--frame-synchronous
---restart-target` is requested explicitly.
+A docs video of a box, the editor or the window is frame-synchronous: the recorder steps
+`AnimationClock` by `1 / fps` once per movie frame, however long the frame takes to paint. A clip
+holds exactly `ceil(duration × fps)` consecutive Field frames, so host load changes how long the
+capture takes and not what is in it. A box that reads any other clock is filmed at the wrong speed.
+
+| What the box follows | How to film it |
+| --- | --- |
+| `AnimationClock`, `Frames.delay`, `three` turntables and `follow` cameras, FieldML `animate`, Mojo's `now()` | As it is |
+| `System.nanoTime()` or `currentTimeMillis()` | Move the box to `AnimationClock` |
+| A pattern, the audio engine, or another program or thread | `real-time=true` |
+| A wall clock that times work and moves nothing | `wall-clock="<the reason>"` |
+
+`tools/check_video_clocks.py` reads each video fence and the box code of its transcript, macro or
+source box, and fails on a wall clock with neither attribute. `tools/test_docs_runner_real_time.py`
+runs it. It reads the code a page names: it cannot see a clock inside a library call it has no
+pattern for, so a new library that keeps its own time needs a line there.
+
+A `real-time=true` recorder takes screenshots as fast as the host allows, stamps each one, and
+gives every movie frame the picture nearest to it in time. Under load the clip is choppier, but its
+speed holds. Record these one at a time, on a quiet machine.
+
+Before the first frame the recorder relaunches the target, waits for preparation output to cross a
+browser paint acknowledgement, and clears marker and output state. It then holds the movie and
+its clock, for at most ten ticks, until the box has output of its own, not the last run's, and any 3D
+viewer has loaded its scene.
+Caret and CSS animation and the decorative WebGL background are off. The watchdog budget scales with
+the required frame count, while a stuck output drain or a single screenshot stays bounded. Each
+capture session has a fresh browser context, so compositor state cannot leak between scratch
+documents. Ad-hoc backdoor recordings remain real-time unless `--frame-synchronous --restart-target`
+is requested explicitly.
+
+#### Clips refilmed on 2026-12-25
+
+All 28 clips below followed a wall clock and were refilmed. The ratio is film speed over true speed, so
+the old `multiply` played 1.9 times too fast.
+
+| Clip | At true speed | Old clip | Old ratio | New clip | New ratio |
+| --- | --- | --- | --- | --- | --- |
+| `walk_on_spheres/coupled-merge` | 0.35 s a round | 0.1 s | 3.5 | 0.35 s | 1.0 |
+| `pinwheel_calculator/multiply` | 12 s cycle | about 6.2 s | 1.9 | one cycle in the 12 s clip | 1.0 |
+| `pinwheel_calculator/ripple` | 11 s cycle | 6.33 s | 1.74 | one cycle in the 11 s clip | 1.0 |
+| `eigendrum/rhythm` | 4 s cycle | 2.65 s | 1.51 | 4.0 s | 1.0 |
+| `gaussian_processes/conformal_alpha_sweep` | 6 s cycle | 4.2 s | 1.43 | turns back at 3.07 s | 1.0 |
+| `gaussian_processes/coherent_in_time` | 4 s cycle | 3.33 s | 1.2 | one cycle in the 4 s clip | 1.0 |
+| `fieldml_examples/animated_rose` | 4.19 s cycle | about 3.5 s | 1.2 | 4.16 s | 1.0 |
+| `visualizers-sequencer-polar` | 2.0 s cycle | 2.0 s | 1.0, by luck | 2.0 s | 1.0 |
+| `orca/duet` | 8 steps/s | 7.69 | 0.96 | 7.95 | 0.99 |
+| `enigma/typing` | 1.4 s a key | 1.56 s | 0.90 | 1.4 s | 1.0 |
+| `visualizers-sequencer` | 2.0 s cycle | 2.35 s | 0.85 | 2.0 s | 1.0 |
+| `keyframe_editor/playback` | 4.0 s cycle | 4.8 s | 0.84 | 4.0 s | 1.0 |
+| `dmx_lighting/animate_wave` | 3.14 s cycle | 3.73 s | 0.84 | 3.13 s | 1.0 |
+| `visualizers-gesture` | 2.0 s cycle | 2.4 s | 0.83 | 2.0 s | 1.0 |
+| `messagePassing` | 0.15 s a hop | about 0.194 s | 0.77 | 0.15 s | 1.0 |
+| `manchester_baby/running` | 20 updates/s | 10 | 0.5 | 20 | 1.0 |
+| `wfc_examples/collapse` | 20 updates/s | about 9.8 | 0.49 | 20 | 1.0 |
+| `walk_on_spheres/one-walk` | 25 walks/s | 10 | 0.4 | 25 | 1.0 |
+| `mojo/orbit` | 1 s/s | not measured | | 1.0 s/s | 1.0 |
+| `lp_curves_3d/turning_fan` | 12 s a turn | not measured | | 11.93 s | 1.0 |
+| `sonic_pi/line_activity` | 2 s for two bass notes | not measured | | 2.0 s | 1.0 |
+
+Two have nothing that repeats to measure: `temporal_memory/dance_film`, which now steps by the film's
+clock, and `eigendrum/play`, filmed in real time.
+
+The five `python_cv/` clips have no true speed. A `Pipeline` over a movie file does not keep that movie's
+rate: it reads the next frame as soon as the detectors finish the last. The films show what the box did
+on a loaded machine: `kiki_face` ran about four times faster than its 25 fps source, an earlier take of
+`machines_motion` at about 0.7 of it, `first_look` at 0.4, `serpentine` at about half, and `muybridge_trails` looped in
+0.87 s instead of 0.75 s. On a quiet machine they would run faster.
+
+The host's load average was high throughout. By clip filmed in real time: `dmx_lighting` 45,
+`eigendrum` 36, `orca` 30, `python_cv` 38 to 42, `sonic_pi` 67, `messagePassing` 23.
+
+An incremental build keeps a clip that is already on disk. To refilm one, delete its `.mp4` under
+`public/docs/assets/`, then build its page. `FIELD_DOCS_SOURCE_REFS=off` keeps edited library sources
+from recapturing anything else:
+
+```bash
+FIELD_DOCS_SOURCE_REFS=off FIELD_DOCS_RUNNER_MODE=incremental uv run --project . --group docs python \
+  tools/build_zensical_docs.py --page enigma.md
+```
+
+The build also refreshes stale `web_publications/`; restore those from git if they are not what you changed.
+
+A box that waits with `if (now - last > 0.35) last = now` loses up to a movie frame each time, so it films
+slow: 0.40 s a round at 10 fps. Add the interval instead: `last += 0.35`.
+
+`physics/cloth_grab.png` was recaptured too. It predated the change to the cloth's curvature force
+(87577992e7): the sheets hang a little differently, and the comparison it makes is the same.
+
+The two clips with a rendered soundtrack are in step: the picture in
+`chain_drawn_score/playheads-timeline.mp4` runs 30 ms behind its sound, and the touch-downs in
+`chain_creature_footfalls/walk.mp4` appear within about one 50 ms movie frame of their hits.
+Both still open on an empty frame, as do 18 of the 20 clips with a `three` panel, until they are refilmed.
 
 ## Cache coverage
 

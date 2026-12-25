@@ -1,5 +1,9 @@
 # Field box-code house style
 
+Writing a box? Start with the [box style guide](box_style/index.md): a short list whose topics open on
+demand (`BoxStyleRequest` in AI4, `field_box_style` over MCP, `python3 tools/box_style.py [topic]` in a
+shell). The page below is the one-piece version, for a prompt that cannot call a tool.
+
 Include this text verbatim in authoring/review prompts, including AI4 prompts. It covers Kotlin/GLSL
 boxes, examples, docs and starting places.
 

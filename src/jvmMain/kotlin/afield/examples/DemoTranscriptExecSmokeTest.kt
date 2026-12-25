@@ -329,6 +329,8 @@ object DemoTranscriptExecSmokeTest {
         "engraved_atlas",
         // Marbled sheets (afield.geometry.marbling) as CPU FLines and pixels; reads one committed photo.
         "marbling",
+        // Lines and pictures carried through maps of the plane (FLine.through); CPU only, reads one committed photo.
+        "plane_maps",
         // Shaded relief of Corsica (Relief.kt): CPU shadows and AO into a PNG output; same tiles cache.
         "shaded_relief",
         "hello_display",
@@ -360,6 +362,7 @@ object DemoTranscriptExecSmokeTest {
         "imaging_cv_examples",
         "content_aware_resize", // Seam carving vs calligraphic cutting on a docs photo; CPU only.
         "imaging_cuttex", // Two CPU boxes fitting 128 cut kernels to a 64x64 card; CPU only.
+        "explainer_gif", // Nine CPU boxes: GIF encoding, its dictionary, its bits per pixel, and a price slider.
         "jxl_art", // Three CPU boxes decoding JPEG XL art trees to Img (gallery, sliders, mutations).
         // Two CPU boxes: one executed stipple(), one launched `loop { }` taking a Lloyd step a frame
         // for 90 real runloop frames. Both draw through stipplesToImg -> showImg (a PNG into display),
@@ -1094,6 +1097,9 @@ object DemoTranscriptExecSmokeTest {
         "rectsl_invocation_state_trails",
         // Two ShaderBoids flocks on their own native Window + Renderer; captured by neural_particles.md.
         "shader_boids_separation",
+        // Two ClosureScenes drawn by one shader in their own native Window + Renderer; captured by
+        // closures_on_the_gpu.md. ClosureRecordTest covers the records and the generated GLSL without a GPU.
+        "closures_still_life",
         // ShaderParticleLenia on its own native Window + Renderer; captured by particle_lenia.md.
         "particle_lenia_gpu",
         // Needs a live Vulkan renderer; the column it opens is captured by visualizers.md (graphics context).

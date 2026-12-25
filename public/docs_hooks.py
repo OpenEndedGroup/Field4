@@ -3719,6 +3719,7 @@ def parse_runner_options(*, runner_name: str, open_line: str, page_path: Path, l
     ).strip()
     if not screenshot and not video and not audio:
         raise RuntimeError(f"{page_path}:{line_number} {runner_name} requires screenshot=\"...\", video=\"...\" and/or audio=\"...\"")
+    real_time = parse_bool(first_attr(attrs, "real-time", "real_time", "realTime"), default=False)
     video_audio_spec = first_attr(attrs, "video-audio-spec", "video_audio_spec", "videoAudioSpec")
     if video_audio_spec is not None:
         video_audio_spec = video_audio_spec.strip()
@@ -3867,9 +3868,9 @@ def parse_runner_options(*, runner_name: str, open_line: str, page_path: Path, l
         force=parse_bool(first_attr(attrs, "force"), default=False),
         restart_target=parse_bool(
             first_attr(attrs, "restart-target", "restart_target", "restartTarget"),
-            default=True,
+            default=not real_time,
         ),
-        real_time=parse_bool(first_attr(attrs, "real-time", "real_time", "realTime"), default=False),
+        real_time=real_time,
         video=video,
         duration=parse_float(first_attr(attrs, "duration"), default=5.0),
         fps=int(parse_float(first_attr(attrs, "fps"), default=30.0)),
@@ -5978,11 +5979,11 @@ def video_clock_flags(options: RunnerOptions) -> list[str]:
 
     Frame-synchronous recording steps `AnimationClock` once per movie frame, however long a frame takes
     to paint. A pattern and the audio engine keep real time, so under it a box they drive plays too fast
-    in the film. `real-time=true` films such a box as it runs.
+    in the film. `real-time=true` films such a box as it runs, already going unless `restart-target=true`
+    asks for its start.
     """
-    if options.real_time:
-        return []
-    return ["--frame-synchronous"] + (["--restart-target"] if options.restart_target else [])
+    flags = [] if options.real_time else ["--frame-synchronous"]
+    return flags + (["--restart-target"] if options.restart_target else [])
 
 
 def video_capture_timeout(options: RunnerOptions) -> float:

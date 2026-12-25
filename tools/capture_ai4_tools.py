@@ -83,6 +83,7 @@ NAMESPACES = {
     "render": "The native render window: capture it, reload its shaders. Also a full-resolution look at part of any picture.",
     "geometry": "Geometry views and review notes (see [Geometry review](geometry_review.md)).",
     "builds": "Long-running study builds (see [Let AI4 wait for long builds](ai4_long_builds.md)).",
+    "style": "How box code is written in Field, a page of rules and a short page for each.",
     "kit": "The document's kit (see [Kits](kits.md)).",
     "presentation": "Slide files and built presentations (see [Presentation studio](presentation_studio.md)).",
     "repo": "Field's own checkout: its files, and named commands run in the foreground or as background jobs.",

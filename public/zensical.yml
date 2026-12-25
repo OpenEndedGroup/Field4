@@ -123,6 +123,7 @@ nav:
       - Lights and Shadows: explainer_lights.md
       - Teichmüller Maps: explainer_teichmuller.md
       - Mojo in Six Boxes: explainer_mojo.md
+      - Where the Bytes of a GIF Go: explainer_gif.md
   - Working in a Document:
     # First in the section: panning, zooming, Cmd Cmd-and-hold between boxes and the nine bookmark
     # slots, i.e. how you get around a document before you do anything in it. It absorbed the old
@@ -476,6 +477,8 @@ nav:
       # dispatch, this teaches what changes when the shader's input is its own last output, and
       # field_probes instruments exactly that kind of scene.
       - GPU State: gpu_state.md
+      # After gpu_state, whose bindings are lambdas too, evaluated on the CPU where these are not.
+      - Closures on the GPU: closures_on_the_gpu.md
       # Linux/NVIDIA only, which the page says in its first paragraph: CUDA kernels on the
       # renderer's own buffers, the particle scene being lesson 3b with CUDA in place of the
       # compute shader.

@@ -25,12 +25,14 @@
 
 package afield.geometry.marbling
 
-import afield.app.protocol.Rect
+import afield.geometry.path.Bending
 import afield.geometry.path.FLine
+import afield.geometry.path.MapPoint
+import afield.geometry.path.PlaneMap
+import afield.geometry.path.through
 import afield.math.linalg.Vec2
 import afield.math.linalg.Vec4
 import afield.math.linalg.vec
-import java.util.PriorityQueue
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -43,47 +45,17 @@ import kotlin.math.sinh
 import kotlin.math.sqrt
 
 /**
- * A point of a curve on its way through a list of maps: where it is, its derivative along the curve,
- * and how finely the curve has to be sampled around it.
- */
-class InkPoint(@JvmField var x: Double = 0.0, @JvmField var y: Double = 0.0, @JvmField var dx: Double = 0.0, @JvmField var dy: Double = 0.0) {
-    /** The largest speed seen so far, in units of the local size of the map being applied. */
-    @JvmField var rate = 0.0
-
-    /** Movements smaller than this do not ask for more samples. */
-    @JvmField var tolerance = 0.05
-
-    /** Note that a map moves ink by about [amount] here and changes over a distance [scale]. */
-    fun detail(amount: Double, scale: Double) {
-        if (abs(amount) <= tolerance) return
-        val r = hypot(dx, dy) / scale
-        if (r > rate) rate = r
-    }
-}
-
-/**
- * An exact, area-preserving, invertible map of the plane.
+ * An exact, area-preserving, invertible [PlaneMap].
  *
- * Every map is area-preserving because ink does not compress: it only moves aside.
+ * Every map is area-preserving because ink does not compress: it only moves aside. The only place [pull] finds
+ * nothing is the inside of a [Drop], which is new ink.
  */
-interface MarblingMap {
-    /** Move [p] and its derivative forwards. */
-    fun push(p: InkPoint)
-
-    /**
-     * Move the position of [p] backwards, ignoring its derivative. Returns false when nothing was here before the
-     * map: the inside of a [Drop] is new ink.
-     */
-    fun pull(p: InkPoint): Boolean
-
-    /** Where [p] goes. */
-    operator fun invoke(p: Vec2): Vec2 = InkPoint(p.x.toDouble(), p.y.toDouble()).let { push(it); vec(it.x, it.y) }
-
-    /** Where the ink now at [p] came from, or null inside a [Drop]. */
-    fun inverse(p: Vec2): Vec2? = InkPoint(p.x.toDouble(), p.y.toDouble()).let { if (pull(it)) vec(it.x, it.y) else null }
+interface MarblingMap : PlaneMap {
+    /** Each of these maps says how finely it has to be sampled, through [MapPoint.detail]. */
+    override val bending: Bending get() = Bending.HINTED
 
     /** The image of a whole line. See [marbled]. */
-    operator fun invoke(line: FLine): FLine = line.marbled(listOf(this))
+    override operator fun invoke(line: FLine): FLine = line.marbled(listOf(this))
 }
 
 /**
@@ -108,7 +80,7 @@ data class Drop(val center: Vec2, val radius: Double, override val color: Vec4 =
     private val cx = center.x.toDouble()
     private val cy = center.y.toDouble()
 
-    override fun push(p: InkPoint) {
+    override fun push(p: MapPoint) {
         val qx = p.x - cx
         val qy = p.y - cy
         val d2 = qx * qx + qy * qy
@@ -128,7 +100,7 @@ data class Drop(val center: Vec2, val radius: Double, override val color: Vec4 =
         p.dy = p.dy * k + qy * dk
     }
 
-    override fun pull(p: InkPoint): Boolean {
+    override fun pull(p: MapPoint): Boolean {
         val qx = p.x - cx
         val qy = p.y - cy
         val d2 = qx * qx + qy * qy
@@ -189,7 +161,7 @@ data class Comb(
         return -length * less * (less + 2.0) * sin(turn * v) * turn / (2.0 * w * w)
     }
 
-    override fun push(p: InkPoint) {
+    override fun push(p: MapPoint) {
         val v = -my * p.x + mx * p.y - origin
         val near = if (spacing == null) v else v - spacing * Math.rint(v / spacing)
         val f = amount(v)
@@ -201,7 +173,7 @@ data class Comb(
         p.dy += my * df
     }
 
-    override fun pull(p: InkPoint): Boolean {
+    override fun pull(p: MapPoint): Boolean {
         val f = amount(-my * p.x + mx * p.y - origin)
         p.x -= mx * f
         p.y -= my * f
@@ -223,9 +195,9 @@ data class Wave(val shift: Vec2, val length: Double, val phase: Double = 0.0) : 
     private val ny = if (size > 0.0) shift.x / size else 1.0
     private val k = 2 * PI / length
 
-    private fun angle(p: InkPoint) = k * (p.x * nx + p.y * ny) + 2 * PI * phase
+    private fun angle(p: MapPoint) = k * (p.x * nx + p.y * ny) + 2 * PI * phase
 
-    override fun push(p: InkPoint) {
+    override fun push(p: MapPoint) {
         val a = angle(p)
         p.detail(size, length / 4)
         val s = sin(a)
@@ -236,7 +208,7 @@ data class Wave(val shift: Vec2, val length: Double, val phase: Double = 0.0) : 
         p.dy += shift.y * ds
     }
 
-    override fun pull(p: InkPoint): Boolean {
+    override fun pull(p: MapPoint): Boolean {
         val s = sin(angle(p))
         p.x -= shift.x * s
         p.y -= shift.y * s
@@ -244,7 +216,7 @@ data class Wave(val shift: Vec2, val length: Double, val phase: Double = 0.0) : 
     }
 
     /** The wave that undoes this one. */
-    fun reversed(): Wave = copy(phase = phase + 0.5)
+    override fun reversed(): Wave = copy(phase = phase + 0.5)
 }
 
 /**
@@ -253,11 +225,11 @@ data class Wave(val shift: Vec2, val length: Double, val phase: Double = 0.0) : 
  * @property maps the maps, first applied first.
  */
 data class MarblingSequence(val maps: List<MarblingMap>) : MarblingMap {
-    override fun push(p: InkPoint) {
-        for (m in maps) m.push(p)
+    override fun push(p: MapPoint) {
+        for (i in maps.indices) maps[i].push(p)
     }
 
-    override fun pull(p: InkPoint): Boolean {
+    override fun pull(p: MapPoint): Boolean {
         for (i in maps.indices.reversed()) if (!maps[i].pull(p)) return false
         return true
     }
@@ -291,7 +263,7 @@ data class Swirl(val center: Vec2, val angle: Double, val radius: Double) : Marb
     private val cy = center.y.toDouble()
     private val inv = 1.0 / (radius * radius)
 
-    private fun turned(p: InkPoint, sign: Double, derivative: Boolean) {
+    private fun turned(p: MapPoint, sign: Double, derivative: Boolean) {
         val qx = p.x - cx
         val qy = p.y - cy
         val e = (qx * qx + qy * qy) * inv
@@ -312,9 +284,9 @@ data class Swirl(val center: Vec2, val angle: Double, val radius: Double) : Marb
         p.y = cy + y
     }
 
-    override fun push(p: InkPoint) = turned(p, 1.0, true)
+    override fun push(p: MapPoint) = turned(p, 1.0, true)
 
-    override fun pull(p: InkPoint): Boolean {
+    override fun pull(p: MapPoint): Boolean {
         turned(p, -1.0, false)
         return true
     }
@@ -332,7 +304,7 @@ data class RingTine(val center: Vec2, val radius: Double, val shift: Double, val
     private val cx = center.x.toDouble()
     private val cy = center.y.toDouble()
 
-    private fun turned(p: InkPoint, sign: Double, derivative: Boolean) {
+    private fun turned(p: MapPoint, sign: Double, derivative: Boolean) {
         val qx = p.x - cx
         val qy = p.y - cy
         val d = hypot(qx, qy)
@@ -354,9 +326,9 @@ data class RingTine(val center: Vec2, val radius: Double, val shift: Double, val
         p.y = cy + y
     }
 
-    override fun push(p: InkPoint) = turned(p, 1.0, true)
+    override fun push(p: MapPoint) = turned(p, 1.0, true)
 
-    override fun pull(p: InkPoint): Boolean {
+    override fun pull(p: MapPoint): Boolean {
         turned(p, -1.0, false)
         return true
     }
@@ -412,93 +384,16 @@ data class Stylus(val path: List<Vec2>, val radius: Double = 14.0, val drag: Dou
         swirls = out
     }
 
-    private fun near(p: InkPoint) = p.x in x0..x1 && p.y in y0..y1
+    private fun near(p: MapPoint) = p.x in x0..x1 && p.y in y0..y1
 
-    override fun push(p: InkPoint) {
+    override fun push(p: MapPoint) {
         if (near(p)) for (s in swirls) s.push(p)
     }
 
-    override fun pull(p: InkPoint): Boolean {
+    override fun pull(p: MapPoint): Boolean {
         if (near(p)) for (i in swirls.indices.reversed()) swirls[i].pull(p)
         return true
     }
-}
-
-/** A curve over `0..1`: writes its position and derivative at `t` into the point it is handed. */
-internal fun interface InkCurve {
-    fun at(t: Double, into: InkPoint)
-}
-
-/**
- * Halve intervals of [curve] until the cubics through `maps[from]` onwards are within [tolerance]; the points in order.
- * Pieces well outside [visible] are left coarse.
- */
-internal fun trace(
-    curve: InkCurve, maps: List<MarblingMap>, from: Int, tolerance: Double, maxPieces: Int, start: Int, visible: Rect? = null,
-): List<Pair<Double, InkPoint>> {
-    fun at(t: Double): InkPoint {
-        val p = InkPoint()
-        p.tolerance = tolerance
-        curve.at(t, p)
-        for (i in from until maps.size) maps[i].push(p)
-        return p
-    }
-
-    class Span(val t0: Double, val t1: Double, val a: InkPoint, val b: InkPoint) {
-        val mid = at((t0 + t1) / 2)
-        val badness: Double
-
-        init {
-            val h = t1 - t0
-            val reach = hypot(mid.x - a.x, mid.y - a.y) + hypot(b.x - mid.x, b.y - mid.y)
-            val handles = h * (hypot(a.dx, a.dy) + hypot(b.dx, b.dy)) / 3
-            fun outside(far: Double) = visible != null && (
-                max(a.x, max(b.x, mid.x)) < visible.x - far || minOf(a.x, b.x, mid.x) > visible.x + visible.w + far ||
-                    max(a.y, max(b.y, mid.y)) < visible.y - far || minOf(a.y, b.y, mid.y) > visible.y + visible.h + far)
-            badness = if ((reach < tolerance && handles < tolerance) || h < 1e-9 || outside(reach + handles)) 0.0 else {
-                // how far the cubic misses the true middle, sideways; sliding along the curve costs little
-                val ex = (a.x + b.x) / 2 + h / 8 * (a.dx - b.dx) - mid.x
-                val ey = (a.y + b.y) / 2 + h / 8 * (a.dy - b.dy) - mid.y
-                val speed = max(hypot(mid.dx, mid.dy), 1e-12)
-                val across = abs(ex * mid.dy - ey * mid.dx) / speed
-                val along = abs(ex * mid.dx + ey * mid.dy) / speed
-                // Doubled, because the middle is not always the worst place. And never step over a tine without looking.
-                max((2 * across + 0.1 * along) / tolerance, h * max(mid.rate, max(a.rate, b.rate)) / 1.3)
-            }
-        }
-    }
-
-    val done = ArrayList<Span>()
-    val queue = PriorityQueue<Span>(compareByDescending { it.badness })
-    fun add(s: Span) {
-        if (s.badness <= 1.0) done += s else queue += s
-    }
-    val seeds = Array(start + 1) { at(it / start.toDouble()) }
-    for (i in 0 until start) add(Span(i / start.toDouble(), (i + 1) / start.toDouble(), seeds[i], seeds[i + 1]))
-    while (queue.isNotEmpty() && done.size + queue.size < maxPieces) {
-        val s = queue.poll()
-        val m = (s.t0 + s.t1) / 2
-        add(Span(s.t0, m, s.a, s.mid))
-        add(Span(m, s.t1, s.mid, s.b))
-    }
-    done += queue
-    done.sortBy { it.t0 }
-    val out = ArrayList<Pair<Double, InkPoint>>(done.size + 1)
-    for (s in done) out += s.t0 to s.a
-    out += done.last().t1 to done.last().b
-    return out
-}
-
-/** Append traced points as cubics; the pen is already at the first of them unless [begin]. */
-internal fun FLine.appendTraced(points: List<Pair<Double, InkPoint>>, begin: Boolean, z: Double = 0.0): FLine {
-    if (begin) moveTo(points[0].second.x, points[0].second.y, z)
-    for (i in 1 until points.size) {
-        val (t0, a) = points[i - 1]
-        val (t1, b) = points[i]
-        val h = (t1 - t0) / 3
-        cubicTo(a.x + a.dx * h, a.y + a.dy * h, z, b.x - b.dx * h, b.y - b.dy * h, z, b.x, b.y, z)
-    }
-    return this
 }
 
 /**
@@ -506,57 +401,12 @@ internal fun FLine.appendTraced(points: List<Pair<Double, InkPoint>>, begin: Boo
  *
  * New points go where the image bends, and none are added where it does not. Each is worked out on
  * the original line and carried through every map, so accuracy does not depend on how many there are.
- * Colours and other attributes of the line are kept; attributes on single nodes are not.
+ * This is [through] with a tolerance suited to a sheet a few hundred units across.
  *
  * @param maps the maps, first applied first.
  * @param tolerance how far, in the line's own units, the result may stray from the true curve.
  * @param maxPieces the most cubics any one segment of this line may become. Past it, the worst places
  *   have been refined first.
  */
-fun FLine.marbled(maps: List<MarblingMap>, tolerance: Double = 0.05, maxPieces: Int = 6000): FLine {
-    require(tolerance > 0.0) { "tolerance must be above 0, got $tolerance" }
-    val out = FLine()
-    var begin = true
-    fun segment(x0: Double, y0: Double, x1: Double, y1: Double, z: Double) {
-        if (x0 == x1 && y0 == y1) return
-        val dx = x1 - x0
-        val dy = y1 - y0
-        out.appendTraced(trace({ t, p -> p.x = x0 + dx * t; p.y = y0 + dy * t; p.dx = dx; p.dy = dy }, maps, 0, tolerance, maxPieces, 1), begin, z)
-        begin = false
-    }
-    for (i in nodes.indices) {
-        val node = nodes[i]
-        if (node is FLine.MoveTo) {
-            begin = true
-            continue
-        }
-        val a = endPointOf(i - 1)
-        val b = endPointOf(i)
-        val ax = a.x.toDouble()
-        val ay = a.y.toDouble()
-        when (node) {
-            is FLine.CubicTo -> {
-                val c = node.c1
-                val d = node.c2
-                val curve = InkCurve { t, p ->
-                    val s = 1 - t
-                    p.x = s * s * s * ax + 3 * s * s * t * c.x + 3 * s * t * t * d.x + t * t * t * b.x
-                    p.y = s * s * s * ay + 3 * s * s * t * c.y + 3 * s * t * t * d.y + t * t * t * b.y
-                    p.dx = 3 * (s * s * (c.x - ax) + 2 * s * t * (d.x - c.x) + t * t * (b.x - d.x))
-                    p.dy = 3 * (s * s * (c.y - ay) + 2 * s * t * (d.y - c.y) + t * t * (b.y - d.y))
-                }
-                out.appendTraced(trace(curve, maps, 0, tolerance, maxPieces, 2), begin, b.z.toDouble())
-                begin = false
-            }
-            else -> {
-                segment(ax, ay, b.x.toDouble(), b.y.toDouble(), b.z.toDouble())
-                if (node is FLine.Close && !begin) {
-                    out.close()
-                    begin = true
-                }
-            }
-        }
-    }
-    out.properties.putAll(properties)
-    return out
-}
+fun FLine.marbled(maps: List<MarblingMap>, tolerance: Double = 0.05, maxPieces: Int = 6000): FLine =
+    through(MarblingSequence(maps), tolerance, maxPieces = maxPieces)

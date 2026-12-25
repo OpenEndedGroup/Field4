@@ -309,6 +309,19 @@ combed; one sheet at three magnifications; and the outlines as strokes for a pen
 [Open ↗](offline.html?file=assets/agent_transcripts/marbling/metadata.edn) ·
 [Walkthrough](marbling.md)
 
+### plane_maps
+
+**Lines and pictures through maps of the plane.** Six CPU-only boxes: a line and a circle bent by a function; one grid
+through seven one-line formulas; wallpaper pouring out of a spiral, with a slider for the number of arms; a marbled
+sheet on a wooden table that tilts; Vermeer's *Girl with a Pearl Earring* inside herself for ever; and a marbled word
+for a pen plotter, hiding the lines it covers.
+
+![One square grid and what seven formulas do to it](assets/plane_maps/formulas.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/plane_maps/metadata.edn) ·
+Walkthroughs: [bending a line](fline_examples.md#bending-a-line-through), [a sheet on a table](marbling.md#a-sheet-on-a-table),
+[pictures](imaging_examples.md#pictures-through-any-map)
+
 ### implicit_cloth_solvers
 
 **One implicit cloth step, two solvers.** `drape` runs two falling sheets live, one solved by
@@ -2116,6 +2129,19 @@ See [JPEG XL art](jxl_art.md).
 ![Nine pieces from the JPEG XL art gallery decoded from their tree sources, in a grid](assets/jxl_art/gallery.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/jxl_art/metadata.edn)
+
+### explainer_gif
+
+**Where the bytes of a GIF go, as nine boxes.** Paper lanterns rise through a dusk sky, and each box
+asks something different of the GIF Field makes from them: `gif_film` plays it beside the bits each pixel
+cost, `gif_dictionary` steps through one lantern code by code, `gif_price` has a slider that trades colour
+error for bits, and `gif_chart` measures the trade. `gif_strings`, `gif_written`, `gif_cost` and `gif_prices` are stills
+of what the compressor sees, and `gif_marbling` is a second film to start from. No renderer needed. The
+page is [Where the bytes of a GIF go](explainer_gif.md).
+
+![Paper lanterns beside the same film as bits for each pixel](assets/explainer_gif/hero.gif)
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_gif/metadata.edn)
 
 ### imaging_visualizers_demo
 
@@ -5245,6 +5271,18 @@ draw box reading the same allocation. The companion page is [GPU State](gpu_stat
 ![40,000 GPU particles held on a noise field, warm where the field is fast and cool where it is slow, with density voids where it diverges](assets/gpu_state/particle-field.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/gpu_state/metadata.edn)
+
+### closures_still_life
+
+**A still life made of Kotlin lambdas, edited without a recompile.** Every petal, pear and orange is a
+shape and a colour written as Kotlin closures; the shader calls them at each pixel and reads the numbers they captured
+from a buffer. Two boxes hold the scenes, small boxes beneath them add the dahlia, its heart and leaves, the cloth, the fruit
+and the candle, and "room" draws both and prints how often it has been compiled. Change the number of petals or the lean of a
+pear and run that box. Needs a GPU. The companion page is [Closures on the GPU](closures_on_the_gpu.md).
+
+![A framed picture of a pink dahlia above a table with a striped cloth, two pears, a bowl of oranges and a lit twisted candle](assets/closures_on_the_gpu/still-life.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/closures_still_life/metadata.edn)
 
 ### keyframe_autosweep
 

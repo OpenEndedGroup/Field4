@@ -333,12 +333,15 @@ val floor = fline {
     color = vec(1, 1, 1, 0.25)
 }
 frames {
-    val period = (1e9 / 30).toLong()
-    var next = System.nanoTime()
+    var next = AnimationClock.nowSeconds()
     while (frame()) {
-        if (System.nanoTime() < next) continue
-        next += period
-        val pose = player.step()
+        if (AnimationClock.nowSeconds() < next) continue
+        var pose = player.step()
+        next += 1.0 / 30
+        while (AnimationClock.nowSeconds() >= next) { // two steps for one picture when pictures are slow
+            pose = player.step()
+            next += 1.0 / 30
+        }
         val take = dance.episodeOf(max(0, player.position))
         val c = colours[take]
         three(name = "dancer", width = 640, height = 480) {

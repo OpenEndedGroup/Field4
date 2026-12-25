@@ -28,6 +28,9 @@ kept apart so `AGENTS.md` fits the 32 KiB Codex loads.
 
 For authoring and review, use the compact, prompt-ready
 [box-code house style](BOX_CODE_HOUSE_STYLE.md).
+A draft successor, [box style](box_style/index.md), is a short page of rules that opens onto one small
+topic page per rule. Read it with `python3 tools/box_style.py [topic...]`, the MCP tool `field_box_style`
+or AI4's `BoxStyleRequest`.
 
 ## I want to…
 

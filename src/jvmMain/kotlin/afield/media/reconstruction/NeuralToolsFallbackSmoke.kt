@@ -3,10 +3,26 @@ package afield.media.reconstruction
 import afield.document.graph.Box
 import afield.graphics.vulkan.Renderer
 import afield.graphics.shader.learning.LearnedShader
+import afield.graphics.shader.learning.LearnedShaderSmoke
 import afield.graphics.vulkan.util.Options
 import afield.graphics.vulkan.util.Window
 import kotlin.system.exitProcess
 
+/*
+FIELD_TEST
+id: four.neural-tools.fallback
+runner: jvm-main
+entrypoint: afield.media.reconstruction.NeuralToolsFallbackSmoke
+requiresDisplay: true
+tags: [smoke, four, gpu, neural, fallback]
+timeoutSec: 180
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "NEURAL TOOLS FALLBACK CHECK DONE"
+  stdoutNotContains: ["VUID-"]
+  stderrNotContains: ["VUID-"]
+*/
 /** Exercises the same renderer with every newly optional native/hardware feature disabled. */
 object NeuralToolsFallbackSmoke {
     @JvmStatic fun main(args: Array<String>) {
@@ -22,7 +38,7 @@ object NeuralToolsFallbackSmoke {
             fun pump(){val end=renderer.frameCounter+8;while(renderer.frameCounter<end){window.pollEvents();renderer.render()}}
             ReconstructionDemo(renderer,null,ReconstructionSize(960,540)).use {demo->pump()
                 check(ReconstructionCapture.read(renderer,demo.output).any { it>.2f })}
-            LearnedShader(renderer,960,540,cooperative=false).use {demo->pump()
+            if(LearnedShaderSmoke.arithmeticBuilt())LearnedShader(renderer,960,540,cooperative=false).use {demo->pump()
                 check(ReconstructionCapture.read(renderer,demo.output).all { it.isFinite() })}
         }} finally {renderer.cleanup();window.cleanup()}
         println("NEURAL TOOLS FALLBACK CHECK DONE");exitProcess(0)

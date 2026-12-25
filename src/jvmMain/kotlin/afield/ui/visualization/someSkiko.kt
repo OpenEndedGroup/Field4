@@ -121,13 +121,33 @@ internal fun linesToHTML(
         val pairs = renderable.map { it to it.applyFit(fit) }
         wrapLinesOutput(
             buildInteractiveSVG(pairs, w, h, fit, callbackKey),
-            frame?.let { framedBounds(it, fit, w, h, keepOrigin = true) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull(),
+            frame?.let { framedBounds(it, fit) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull(),
             dragId, handles, transition, viewId
         )
     } else {
-        val scaled = renderable.map { it.applyFit(fit) }
-        wrapLinesOutput(drawToSVG(scaled, w, h), frame?.let { framedBounds(it, fit, w, h) } ?: renderedSvgBoundsFor(scaled, w, h), dragId, handles, transition, viewId)
+        skiaLinesOutput(renderable.map { it.applyFit(fit) }, w, h, fit, frame, dragId, handles, transition, viewId)
     }
+}
+
+/**
+ * [scaled] through Skia's SVG canvas, wrapped with the bounds the viewer fits.
+ *
+ * [drawToSVG] moves an axis with no given size so that this display's content starts at zero. Under a
+ * held or fixed [frame] that would slide the drawing against the frame as its content changes, so there
+ * the frame's own size stands in for the missing one and the lines stay in their own coordinates. A
+ * frame held from a straight line can have no width or height; that axis still needs a size to stay put.
+ */
+private fun skiaLinesOutput(
+    scaled: List<FLine>, w: Double, h: Double, fit: FitTransform?, frame: afield.app.protocol.Rect?,
+    dragId: String? = null, handles: String? = null, transition: Double = 0.0, viewId: String? = null,
+): String {
+    val drawnW = if (frame != null && w <= 0.0) max(1.0, frame.w) else w
+    val drawnH = if (frame != null && h <= 0.0) max(1.0, frame.h) else h
+    return wrapLinesOutput(
+        drawToSVG(scaled, drawnW, drawnH),
+        frame?.let { framedBounds(it, fit) } ?: renderedSvgBoundsFor(scaled, drawnW, drawnH),
+        dragId, handles, transition, viewId
+    )
 }
 
 /**
@@ -284,10 +304,9 @@ fun Box.lines(
             } else if (hasInteractive) {
                 val pairs = lines.map { it to it.applyFit(fit) }
                 display(channelName, wrapLinesOutput(buildInteractiveSVG(pairs, w, h, fit, "$id/$channelName"),
-                    frame?.let { framedBounds(it, fit, w, h, keepOrigin = true) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull()))
+                    frame?.let { framedBounds(it, fit) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull()))
             } else {
-                val scaled = lines.map { it.applyFit(fit) }
-                display(channelName, wrapLinesOutput(drawToSVG(scaled, w, h), frame?.let { framedBounds(it, fit, w, h) } ?: renderedSvgBoundsFor(scaled, w, h)))
+                display(channelName, skiaLinesOutput(lines.map { it.applyFit(fit) }, w, h, fit, frame))
             }
         }
     } else {
@@ -300,10 +319,9 @@ fun Box.lines(
         } else if (hasInteractive) {
             val pairs = allLines.map { it to it.applyFit(fit) }
             display(channel, wrapLinesOutput(buildInteractiveSVG(pairs, w, h, fit, "$id/$channel"),
-                frame?.let { framedBounds(it, fit, w, h, keepOrigin = true) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull()))
+                frame?.let { framedBounds(it, fit) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull()))
         } else {
-            val scaled = allLines.map { it.applyFit(fit) }
-            display(channel, wrapLinesOutput(drawToSVG(scaled, w, h), frame?.let { framedBounds(it, fit, w, h) } ?: renderedSvgBoundsFor(scaled, w, h)))
+            display(channel, skiaLinesOutput(allLines.map { it.applyFit(fit) }, w, h, fit, frame))
         }
     }
     return states
@@ -394,24 +412,11 @@ private fun renderedSvgBoundsFor(lines: Collection<FLine>, w: Double, h: Double)
     )
 }
 
-/**
- * The bounds a held or fixed [frame] (source coordinates) occupies in the drawn SVG: through [fit]
- * when there is one, and with the same origin rule as [renderedSvgBoundsFor] (an axis drawn at its
- * content's own size starts at zero). [keepOrigin] is the interactive SVG's rule, which never moves
- * its geometry.
- */
-private fun framedBounds(
-    frame: afield.app.protocol.Rect, fit: FitTransform?, w: Double, h: Double, keepOrigin: Boolean = false
-): afield.app.protocol.Rect {
-    val s = fit?.scale?.toDouble() ?: 1.0
-    val x = if (fit == null) frame.x else (frame.x + fit.offsetX) * s
-    val y = if (fit == null) frame.y else (frame.y + fit.offsetY) * s
-    return afield.app.protocol.Rect(
-        if (!keepOrigin && w <= 0.0) 0.0 else x,
-        if (!keepOrigin && h <= 0.0) 0.0 else y,
-        frame.w * s,
-        frame.h * s
-    )
+/** The bounds a held or fixed [frame] (source coordinates) occupies in the drawn SVG: through [fit] when there is one. */
+private fun framedBounds(frame: afield.app.protocol.Rect, fit: FitTransform?): afield.app.protocol.Rect {
+    if (fit == null) return frame
+    val s = fit.scale.toDouble()
+    return afield.app.protocol.Rect((frame.x + fit.offsetX) * s, (frame.y + fit.offsetY) * s, frame.w * s, frame.h * s)
 }
 
 /**

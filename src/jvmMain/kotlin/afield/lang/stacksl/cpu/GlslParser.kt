@@ -23,7 +23,7 @@ package afield.lang.stacksl.cpu
  * is: scalar/vector/matrix declarations, `=`/`+=`/`-=`/`*=`/`/=`, `if`, `for (int i = …; …; i++)`,
  * `return`, function definitions, and about 30 builtins. **No ternary, no `while`, no `switch`,
  * no structs, no arrays, no bit operators.** This parser covers a little more than that (ternary,
- * `while`, `do`, `break`/`continue`, interface blocks) so the first shader that reaches slightly
+ * `while`, `do`, `break`/`continue`, interface blocks, a `switch` whose cases all return) so the first shader that reaches slightly
  * further does not fail; anything genuinely outside throws [GlslUnsupported] with the token
  * quoted rather than guessing.
  */
@@ -419,11 +419,34 @@ private class GlslShaderParser(source: String) {
             "break" -> { next(); expect(";"); return GBreak }
             "continue" -> { next(); expect(";"); return GContinue }
             "discard" -> { next(); expect(";"); return GDiscard }
-            "switch" -> throw GlslUnsupported("GLSL `switch` is not in the StackSL subset")
+            "switch" -> return parseReturningSwitch()
         }
         val s = parseSimpleStatement()
         expect(";")
         return s
+    }
+
+    /**
+     * A `switch` whose cases each `return`, as an `if` chain: the shape `ClosureScene` writes. One that
+     * falls through or breaks throws [GlslUnsupported], and so does a `default` that is not last.
+     */
+    private fun parseReturningSwitch(): GStmt {
+        next(); expect("(")
+        val on = parseExpression()
+        expect(")"); expect("{")
+        val arms = ArrayList<Pair<GExpr?, GStmt>>()
+        while (!at("}")) {
+            if (arms.lastOrNull()?.let { it.first == null } == true) throw GlslUnsupported("a `switch` case after `default`")
+            val label = if (at("default")) { next(); null } else { expect("case"); parseExpression() }
+            expect(":")
+            val body = parseStatement()
+            if (body !is GReturn) throw GlslUnsupported("a `switch` case that does not return")
+            arms += label to body
+        }
+        expect("}")
+        return arms.foldRight(GNoop as GStmt) { (label, body), rest ->
+            if (label == null) body else GIf(GBinary("==", on, label), body, rest)
+        }
     }
 
     /**

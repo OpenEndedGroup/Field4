@@ -161,6 +161,9 @@ file of keys, see [Filming a Timeline](filming_a_timeline.md).
 - The flight only moves the camera. It does not reselect boxes, reopen the editor or open and close
   output panels the way restoring a bookmark does.
 - Only three.js views turn.
+- The film's clock drives the flight, not the boxes it passes. A box that is running keeps real time, so its
+  motion can come out too fast. To film one box's animation at its own speed, record the box
+  ([When the box will be filmed](animation_time_model.md#when-the-box-will-be-filmed)).
 - A live flight runs on the window's own clock, so a busy machine can stutter. A filmed flight
   cannot.
 

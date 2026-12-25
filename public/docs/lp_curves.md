@@ -401,7 +401,9 @@ into the polygon.
 `thetaLines()` are central paths, one per angle, and `muLines()` are closed rings, one per value of
 μ. Each grid point starts Newton from an already solved neighbour, so a grid of a few thousand
 points takes a few milliseconds. `warp(line)` carries an `FLine` drawn in the (θ, log μ) plane,
-x as θ and y as \( \log \mu \), into the polygon. The example draws the grid, then a set of waves and
+x as θ and y as \( \log \mu \), into the polygon, adding points where it bends. The map is a
+[plane map](fline_examples.md#bending-a-line-through), so `line.through(map)` and `then` work with it
+too, and it runs backwards: `map.inverse(point)` gives the (θ, log μ) of a point in the polygon. The example draws the grid, then a set of waves and
 spirals drawn in the parameter plane and warped, and then a regular lattice of dots in (θ, log μ),
 mapped and coloured by the determinant, in six bands of equal count from blue (smallest) to
 yellow (largest).
@@ -435,7 +437,6 @@ val spirals =
                 lineTo(2 * PI * k / 12 + PI, low)
                 color = vec(1.0, 0.7, 0.35, 0.8)
             },
-            stepsPerSegment = 160,
         )
     }
 
@@ -617,9 +618,9 @@ The clip below records the same scene in the Three.js viewer, with half as many 
 seconds after you let go.
 
 ??? aside "How the clip was recorded"
-    The recorder takes one frame per Field frame and waits for each to be painted and saved, while
-    the turntable steps on the browser's own clock, so the clip's speed of turn follows how fast
-    the capture ran rather than the 30° a second you see live. An earlier
+    The recorder takes one frame per Field frame and waits for each to be painted and saved. The
+    turntable follows the film's clock while it records, so the clip turns at the same 30° a second
+    you see live. An earlier
     version of this page drew the turn by projecting the hull into `showPlane`, because the
     recorder waited for a relaunched box to be *running* and a box that only builds a `three { }`
     scene finishes instead; the recorder now accepts a relaunch that ran to completion.
@@ -640,7 +641,7 @@ val dots = fline {
     pointSize = 4.0
     color = vec(1.0, 1.0, 1.0, 0.7)
 }
-three(name = "turning-fan", width = 640, height = 430) {
+three(name = "turning-fan", width = 540, height = 363) {
     mesh(polytope.toMesh(), wireframe = false, opacity = 0.12, cullBackFaces = false)
     lines(polytope.toFLine())
     lines(dots)
@@ -794,7 +795,8 @@ in one box and the turning fan in another.
 | `polygon.centralFan(angles, samples, weights)` | one central path per direction round the circle, `List<LpTrajectory>` |
 | `polygon.fanMap(weights)` | `LpFanMap`, the fan as a map \( x(\theta, \log\mu) \): `at(theta, logMu, near)` gives an `LpFanPoint` with `dxdTheta`, `dxdLogMu` and `jacobianDeterminant` |
 | `fanMap.grid(thetas, logMus, logMuHigh, logMuLow)` | `LpFanGrid`: `thetaLines()` (central paths) and `muLines()` (rings) as `FLine`s |
-| `fanMap.warp(line, stepsPerSegment)` | an `FLine` drawn in the (θ, log μ) plane, carried into the polygon |
+| `fanMap.warp(line, tolerance)` | an `FLine` drawn in the (θ, log μ) plane, carried into the polygon as smooth cubics |
+| `fanMap.inverse(point)` | the (θ, log μ) that lands on a point of the polygon, or null outside it |
 | `polygon.primalDual(direction)` | Mehrotra predictor–corrector iterates, `LpTrajectory` |
 | `polygon.pdhg(direction, iterations, tau, sigma, theta)` | `LpPdhgTrace`: the primal walk and every dual vector |
 | `polygon.ellipsoid(direction, iterations)` | `LpEllipsoidTrace`: centres and `LpEllipse`s |

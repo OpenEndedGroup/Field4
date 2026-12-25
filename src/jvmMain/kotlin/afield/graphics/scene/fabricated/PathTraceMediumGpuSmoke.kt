@@ -81,10 +81,9 @@ import kotlin.math.tan
  */
 
 /**
- * Eight arms measured at 96x72 and two that render figures, all repeated on each backend. A live
- * renderer is required throughout, so this carries no `FIELD_TEST` annotation and is driven from a
- * box instead:
- * `dev_docs/agents/demos/path_tracing_medium/verify.yaml` is the transcript that does it.
+ * Eight arms measured at 96x72 and two that render figures, all repeated on each backend. Run through
+ * [RayTracingGpuAudit]'s `--stage=medium`, or in a live box with
+ * `dev_docs/agents/demos/path_tracing_medium/verify.yaml`.
  */
 object PathTraceMediumGpuSmoke {
     private const val WIDTH = 96
@@ -342,6 +341,7 @@ object PathTraceMediumGpuSmoke {
             // a per-pixel comparison is measuring antialiasing rather than the estimator.
             tracer.pixelJitter = jitter
             tracer.samplesPerFrame = perFrame
+            tracer.injectFault()
             tracer.install()
             awaitSamples(tracer, target)
             tracer.paused = true
@@ -517,7 +517,7 @@ object PathTraceMediumGpuSmoke {
      * over the root of the budget. That is why the whole-image floor is two orders tighter than
      * the per-pixel one, and why both are stated with the population they cover.
      */
-    private suspend fun absorptionAgainstClosedForm(renderer: Renderer) {
+    internal suspend fun absorptionAgainstClosedForm(renderer: Renderer) {
         val rays = Rays(planeCamera(renderer), WIDTH, HEIGHT)
         val slab = 0.5f to 2.0f
         val configurations = listOf(
@@ -614,7 +614,7 @@ object PathTraceMediumGpuSmoke {
      * the twelfth vertex makes that under 1e-4. [furnaceBounceSweep] measures the same deficit
      * deliberately, at a density where it is large, to show it is that and not a leak.
      */
-    private suspend fun scatteringFurnace(renderer: Renderer) {
+    internal suspend fun scatteringFurnace(renderer: Renderer) {
         val bounds = Vector3f(-2f, -2f, -2f) to Vector3f(2f, 2f, 2f)
         for (anisotropy in listOf(-0.6f, -0.3f, 0f, 0.3f, 0.6f, 0.85f)) {
             val shot = converge(renderer, PathTraceScene().negligibleTriangle(),
@@ -761,7 +761,7 @@ object PathTraceMediumGpuSmoke {
      * albedo weight, the phase density, and `mediumTransmittance` on an environment connection
      * whose length `mediumSpan` has to get right from a point *inside* the slab.
      */
-    private suspend fun singleScatteringAgainstQuadrature(renderer: Renderer) {
+    internal suspend fun singleScatteringAgainstQuadrature(renderer: Renderer) {
         val thickness = 1.5
         val rays = Rays(planeCamera(renderer), WIDTH, HEIGHT)
         for ((density, albedo) in listOf(0.8f to 1f, 1.6f to 0.5f)) {
@@ -845,7 +845,7 @@ object PathTraceMediumGpuSmoke {
      * its Jacobian are `sampleEmitter` and `emitterPdf` unchanged from last night's checked
      * surface arm. What is new here is only their composition.
      */
-    private suspend fun emitterConnectionIsInvisible(renderer: Renderer) {
+    internal suspend fun emitterConnectionIsInvisible(renderer: Renderer) {
         val bounds = Vector3f(-2.5f, -2.5f, -2.5f) to Vector3f(2.5f, 2.5f, 2.5f)
         val scattering = Medium(0.15f, Vector3f(1f), 0.35f, bounds)
         // Emissive, and as close to non-reflecting as evaluate() can be asked to be.

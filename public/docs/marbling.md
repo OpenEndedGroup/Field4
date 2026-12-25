@@ -403,8 +403,8 @@ showImgGrid(
 )
 ```
 
-[`warpPerspective`](imaging_examples.md#geometry-affine-and-projective-warps) does the same for a
-flat sheet seen at an angle.
+One map on its own can carry a picture as well:
+[`photo.through(map)`](imaging_examples.md#pictures-through-any-map).
 
 ## Look closer
 
@@ -434,12 +434,74 @@ val panels = views.map { size ->
 showPlaneGrid(*panels.toTypedArray(), columns = 3, cellWidth = 280, cellHeight = 280, padding = 0.0)
 ```
 
+## A sheet on a table
+
+The drops, combs and swirls are [plane maps](fline_examples.md#bending-a-line-through), and so is the
+`Homography` that puts a flat thing into perspective. So the finished sheet can go through one more map,
+still as smooth outlines, and so can anything drawn around it. The knots in this wood are swirls too:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/marbling/table.png" alt="A sheet of marbled paper, combed and swirled in dark blue, red and gold, lying on a table of brown planks seen in perspective, the wood grain bending round knots" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" embed=true name="marbling-table"}
+import afield.geometry.marbling.*
+import afield.media.image.*
+
+// a sheet of marbled paper, and a table top made of planks, both drawn flat
+val sheet = marbling(400, 290, paper = hexColor("#f6ecd9")) {
+    sprinkle(130, radius = 19, colors = [hexColor("#16324f"), hexColor("#c8402f"), hexColor("#e9b63a")], seed = 4)
+    thereAndBack(vec(90, 0), spacing = 44)
+    comb(vec(0, 26), spacing = 14)
+    swirl(200, 145, angle = 2.2, radius = 80)
+}
+val paper = sheet.lines().map { it + vec(100, 75) }
+val planks =
+    (0 until 10).flatMap { k ->
+        val wood = fline {
+            rect(k * 60, 0, 60, 440)
+            filled = true
+            stroked = false
+            color = [hexColor("#6b4226"), hexColor("#7d5030"), hexColor("#74492b")][(k * 7) % 3]
+        }
+        // the grain is straight lines pulled round a knot
+        val knot = Swirl(vec(k * 60 + 30, 60 + (k * 137) % 320), angle = 1.4, radius = 26.0)
+        [wood] +
+            (1..7).map { g ->
+                knot(
+                    fline {
+                        moveTo(k * 60 + g * 7.5, 0)
+                        lineTo(k * 60 + g * 7.5, 440)
+                        color = vec(0.16, 0.08, 0.03, 0.55)
+                        thickness = 0.7
+                    },
+                )
+            }
+    }
+
+fun draw(tilt: Double) {
+    // the four corners of the table top, and where they go on the screen
+    val far = 230 * tilt
+    val table = findHomography(
+        [vec(0, 0), vec(600, 0), vec(600, 440), vec(0, 440)],
+        [vec(20 + far, 20 + far * 0.35), vec(700 - far, 20 + far * 0.35), vec(700, 460), vec(20, 460)],
+    )
+    showPlane(
+        (planks + paper).through(table),
+        window = Rect(0.0, 0.0, 720.0, 480.0),
+        width = 720,
+        height = 480,
+        padding = 0.0,
+    )
+}
+
+controlGroup("table") { slider("tilt", min = 0.0, max = 1.0, initialValue = 0.6) { draw(it) } }
+draw(0.6)
+```
+
+`findHomography` takes four corners and where each should go. To do both at once, `line.through(comb then table)` joins the maps.
+
 ## For a pen plotter
 
-No stroke can make two outlines cross, so a sheet made only of drops has no hidden lines to remove
-before you plot it. A word or shape laid on with `ink` covers what is under it, and the pen would draw those
-covered edges too. `outlines()` gives each edge as a pen stroke in its ink's colour, cut off at the edge of the
-paper. `plotterSvg` from [Knight tours and uncrossed paths](knight_tour_workshop.md#a-plotter-sheet)
+No stroke can make two outlines cross, and `outlines()` leaves out whatever a word or shape laid on with `ink`
+covers, so nothing is drawn twice. It gives each edge as a pen stroke in its ink's colour, cut off at the edge of
+the paper. `plotterSvg` from [Knight tours and uncrossed paths](knight_tour_workshop.md#a-plotter-sheet)
 writes them as an SVG:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/marbling/plotter.png" alt="Thin red and blue contour lines on white paper: two nests of rings pulled into long ripples, one wound round the other in a hook, no two lines touching" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" embed=true name="marbling-plotter"}
@@ -468,6 +530,29 @@ val white = fline {
 showPlane([white] + pens, window = bath.sheet, width = 760, height = 537, padding = 0.0)
 ```
 
+Here a word laid over rings of ink hides the rings it covers, and only its own edge is drawn:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/marbling/plotter_word.png" alt="Thin dark blue contour lines rippling across white paper and stopping at the edges of the word ebru, whose blackletter outline is drawn once in red" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" embed=true name="marbling-plotter-word"}
+import afield.geometry.marbling.*
+import afield.graphics.text.*
+
+// a word laid over rings of ink, then combed
+val word = layoutText("ebru", typeface("Serif", 150.0)).toFLine()
+val b = word.fast2DBounds()
+val bath = marbling(297, 150, paper = hexColor("#ffffff")) {
+    rings(150, 75, count = 34, radius = 190, colors = [hexColor("#16324f")])
+    ink(word + vec(148 - b.x - b.w / 2, 75 - b.y - b.h / 2), hexColor("#c8402f"))
+    comb(vec(0, 14), spacing = 26)
+}
+val white = fline {
+    rect(bath.sheet)
+    filled = true
+    stroked = false
+    color = bath.paper
+}
+showPlane([white] + bath.outlines(thickness = 0.8), window = bath.sheet, width = 760, height = 384, padding = 0.0)
+```
+
 ## How it works
 
 A drop of radius *r* landing at *c* moves a point at distance *d* out to √(*d*² + *r*²). The disc
@@ -488,9 +573,8 @@ Three details are Field's own:
   is what a cubic needs. New points go in only where the result bends, and each is carried from the
   original circle through every stroke, so ten combs are as accurate as one.
 
-The [2D transformations](fline_examples.md#2d-transformations-geometry-aware) on the FLine page move a
-line's existing points, which is enough when straight lines stay straight. Combing bends them, so
-these maps add points as they go.
+The same method works for any function that bends a line, not only these: see
+[Bending a line](fline_examples.md#bending-a-line-through).
 
 ## Where to go next
 
