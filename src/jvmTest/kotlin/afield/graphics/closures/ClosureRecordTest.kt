@@ -206,17 +206,20 @@ class ClosureRecordTest {
         val owner = Box("closures-owner")
         val front = Box("closures-front")
         val back = Box("closures-back")
-        owner.connect(front)
-        owner.connect(back)
+        // The edge sets themselves: Box.connect also wants a live session.
+        fun join(child: Box) { owner.children.add(child); child.parents.add(owner) }
+        fun part(child: Box) { owner.children.remove(child); child.parents.remove(owner) }
+        join(front)
+        join(back)
         val scene = owner.closures2DHere("garden")
         assertSame(scene, owner.closures2DHere("garden"), "running the box again keeps the scene")
         front.drawInto(scene, order = 2) { draw(circle(vec(0.0, 0.0), 0.3), shades[0], opacity = 0.75) }
         back.drawInto(scene, order = 1) { draw(petal(0.5, 0.8, 0.2), shades[0], opacity = 0.25) }
         fun opacities() = scene.pack().let { k -> List(k[0].toInt()) { k[1 + it * ClosureScene.HEADER + 4] } }
         assertEquals(listOf(0.25f, 0.75f), opacities())
-        owner.disconnect(back)
+        part(back)
         assertEquals(listOf(0.75f), opacities())
-        owner.connect(back)
+        join(back)
         assertEquals(listOf(0.25f, 0.75f), opacities())
         assertEquals(scene.glsl(), closuresIncludeSource(front, "garden"), "a box beneath finds the scene by name")
 
