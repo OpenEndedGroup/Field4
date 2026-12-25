@@ -349,12 +349,57 @@ least-squares through more. The points are Hartley-normalised first; without tha
 on pixel-scale coordinates is bad enough to visibly distort the fit.
 `warpQuadToRect(quad, w, h)` wraps it up as the "flatten the photographed page" operation.
 
-For warps that bend, [Marbling with lines](marbling.md#a-picture-in-the-bath) carries each pixel back
-through combs and swirls the same way.
+Both also carry lines: `homography(line)` puts an `FLine` where the picture's pixels go, straight lines staying straight.
 
 ![](assets/imaging_gallery/08-warps.png)
 
 The rectified checkerboard matches the original to a mean absolute error of 0.0036 over the interior.
+
+### Pictures through any map
+
+`photo.through(map)` takes any [plane map](fline_examples.md#bending-a-line-through) that runs backwards, and finds each pixel by
+asking where it came from. Two rectangles say how the picture sits: `lies` is the part of the plane it covers, and `window` the part of
+the result to show.
+
+A tin of Droste cocoa shows a nurse holding a tin of Droste cocoa. Here Vermeer's *Girl with a Pearl Earring* holds
+herself the same way, and M. C. Escher's trick from *Print Gallery* joins the copies: go once round the middle and you arrive one picture
+further in. The map is written backwards, since a picture needs nothing else, and `reversed()` turns it round:
+
+```diffstatic_runner {data-lang=kotlin video="assets/plane_maps/droste.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="7" fps="20" timeout="300" embed=true name="plane-maps-droste" alt="Vermeer's Girl with a Pearl Earring, with a smaller tilted copy of the painting over her cheek, a smaller one in that, and so on into the middle; the picture grows without end, each copy swelling to fill the frame as the next appears"}
+import afield.media.image.*
+
+val girl = javax.imageio.ImageIO.read(java.io.File("public/docs/assets/holder_dither/vermeer_face.jpg")).toImg()
+val square = Rect(-1.0, -1.0, 2.0, 2.0)
+
+// how many copies further in you are after going once round the middle
+var turns = 1.0
+controlGroup("droste") { slider("turns", min = -1.0, max = 1.0, step = 1.0, initialValue = 1.0) { turns = it } }
+
+loop {
+    val lean = Complexd(1.0, turns * ln(0.25) / (2 * PI))
+    val zoom = 0.25.pow((AnimationClock.nowSeconds() * 0.15) % 1.0)
+
+    // where on the painting each place in the result comes from
+    val back = complexMap { z ->
+        val p = (z.ln() * lean).exp() * zoom
+        // every copy is a quarter the size of the last, so step out to the one that covers this place
+        val size = max(abs(p.re), abs(p.im))
+        p / 0.25.pow(floor(ln(size) / ln(0.25)))
+    }
+    val picture = girl.through(
+        back.reversed(),
+        lies = square,
+        window = square,
+        outWidth = 560,
+        outHeight = 560,
+        border = Border.CLAMP,
+    )
+    showImg(picture, maxSide = 560)
+}
+```
+
+Set `turns` to 0 for plain copies inside copies, or to -1 to wind the other way. For combs and swirls, and for ink over a picture, see
+[A picture in the bath](marbling.md#a-picture-in-the-bath).
 
 ## Content-aware resizing — seam carving and calligraphic cutting
 

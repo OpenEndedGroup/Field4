@@ -329,6 +329,8 @@ object DemoTranscriptExecSmokeTest {
         "engraved_atlas",
         // Marbled sheets (afield.geometry.marbling) as CPU FLines and pixels; reads one committed photo.
         "marbling",
+        // Lines and pictures carried through maps of the plane (FLine.through); CPU only, reads one committed photo.
+        "plane_maps",
         // Shaded relief of Corsica (Relief.kt): CPU shadows and AO into a PNG output; same tiles cache.
         "shaded_relief",
         "hello_display",
