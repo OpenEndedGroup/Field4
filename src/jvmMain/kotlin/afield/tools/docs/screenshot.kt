@@ -2107,6 +2107,8 @@ private data class FrameCaptureGate(
     val resetAtFirstBoundary: suspend () -> Unit = {},
     /** What [ready] is actually looking at, sampled for the readiness-timeout message. */
     val describe: () -> String = { "" },
+    /** What the output area held when the preparation run stopped ([outputMarkup]), or null if it was not restarted. */
+    val oldOutput: String? = null,
 )
 
 internal fun videoFrameCount(durationSec: Double, fps: Int): Int =
@@ -2362,6 +2364,12 @@ private fun videoCapturePreparation(
         withTimeout(10_000) {
             while (Runloop.runLoop.frame < stoppedAtTick + 2) delay(1)
         }
+        val oldOutput = withContext(playwrightDispatcher) {
+            withTimeout(30_000) {
+                while (!info.outputsDelivered()) delay(1)
+            }
+            outputMarkup(page, uid)
+        }
         // The preparation run exists only to compile, size the editor/output surface and establish
         // the clip. A real restart must not inherit its marker histories or rendered editor output:
         // __m(...) markers deliberately outlive an ordinary relaunch, which otherwise makes a docs
@@ -2396,6 +2404,7 @@ private fun videoCapturePreparation(
         }
         FrameCaptureGate(
             ready = ready,
+            oldOutput = oldOutput,
             describe = {
                 "epoch=${target.captureLaunchEpoch()} (launched at $launchedAtEpoch) " +
                     "stoppedGeneration=$stoppedGeneration runGeneration=${target.runGeneration} " +
@@ -2615,11 +2624,19 @@ internal fun restoreCaretBlinkAfterCapture(page: Page) {
     runCatching { page.evaluate("() => window.afieldRestoreCaptureCursorBlinking && window.afieldRestoreCaptureCursorBlinking()") }
 }
 
-/** Relaunch the target of a real-time capture and return at its first active frame, as [videoCapturePreparation] does. */
+/**
+ * Relaunch the target of a real-time capture and return as its new run begins. The gate of
+ * [videoCapturePreparation] is too late for this: for a box that only starts a `go { }`, it opens once
+ * that has finished.
+ */
 private suspend fun restartForRealTimeCapture(info: SessionInformation, page: Page, uid: String?, property: String) {
+    val target = uid?.let(info.boxes::get)
+    val oldGeneration = target?.runGeneration?.get("default") ?: -1
     val gate = videoCapturePreparation(info, page, uid, property, restartTarget = true)()
+    fun begun() = target != null && (target.runGeneration["default"] ?: -1) > oldGeneration &&
+        target.currentRunningStates["default"]?.mode != "launching"
     val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60)
-    while (!gate.ready()) {
+    while (!begun() && !gate.ready()) {
         check(System.nanoTime() < deadline) {
             "Timed out waiting for relaunched video target to reach its first active frame ${gate.describe()}"
         }
@@ -2781,7 +2798,7 @@ private suspend fun recordFrameSynchronousToMp4(
                     // shows as its poster, an empty panel.
                     if (visibleOutputUid != null && frames.isEmpty() && ticksHeld < MAX_TICKS_BEFORE_FIRST_OUTPUT) {
                         ticksHeld++
-                        if (!runBlocking(playwrightDispatcher) { firstOutputShown(info, page, visibleOutputUid) }) {
+                        if (!runBlocking(playwrightDispatcher) { firstOutputShown(info, page, visibleOutputUid, currentGate.oldOutput) }) {
                             yield(Unit)
                             continue
                         }
@@ -2874,15 +2891,26 @@ private const val EDITOR_VIDEO_BOTTOM_PAD = 24.0
 /** How many runloop ticks a movie waits for its target's first output before filming without it. */
 private const val MAX_TICKS_BEFORE_FIRST_OUTPUT = 10
 
+/** The markup of box [uid]'s output area, for telling one run's output from the next. */
+private fun outputMarkup(page: Page, uid: String): String = page.evaluate(
+    """uid => {
+        const box = Array.from(document.getElementsByClassName('box')).find(candidate => candidate.uid === uid);
+        return Array.from(box ? box.querySelectorAll('.outputArea .disclosure-content') : []).map(e => e.innerHTML).join('');
+    }""".trimIndent(),
+    uid
+) as String
+
 /**
- * True once box [uid] shows output. A 3D panel counts when its scene has arrived, not while it says
+ * True once box [uid] shows output other than [oldOutput], which the page can put back after a clear.
+ * A box that draws the same thing every run is filmed when the ticks run out. A 3D panel counts when its scene has arrived, not while it says
  * "waiting for data": the page gets a moment to load it here, and the server answers it between ticks.
  */
-private suspend fun firstOutputShown(info: SessionInformation, page: Page, uid: String): Boolean {
+private suspend fun firstOutputShown(info: SessionInformation, page: Page, uid: String, oldOutput: String?): Boolean {
     withTimeout(10_000) {
         while (!info.outputsDelivered()) delay(1)
     }
     if (!visibleVideoOutputReady(page, uid)) return false
+    if (oldOutput != null && outputMarkup(page, uid) == oldOutput) return false
     val waiting = page.evaluate(
         """async uid => {
             const box = Array.from(document.getElementsByClassName('box')).find(candidate => candidate.uid === uid);
