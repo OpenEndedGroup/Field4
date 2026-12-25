@@ -287,6 +287,81 @@ emissive triangle every float has the same bits. With two plain lamps 45,944 flo
 relative and by less than 3.5e-7 for 99% of all floats: the arithmetic for a lone triangle is unchanged, and the shader compiler
 rounds it differently now that a second branch sits beside it.
 
+## Which wrong densities the checks notice
+
+Two estimators that agree are evidence only if a wrong density would have made them disagree by more than the check
+allows. `RayTracingGpuAudit --stage=sensitivity` (`PathTraceSensitivity.kt`) measures that: it rewrites one density in the
+tracer a check has just built, through `reloadIntegrator`, and runs the check. The packaged shader never contains a fault.
+A *density* fault scales the pdf in both places it is used, dividing the direct sample and weighting both strategies. A
+*weight* fault scales it only where a BSDF hit is weighted, so the two weights of a direction no longer sum to one.
+
+Measured 25 December 2026, M1 Max, KosmicKrisp, compute BVH; there are no ray queries on this machine, so that backend is unmeasured.
+"Noticed" means the check failed. Every check passes with no fault. The number is the statistic that failed, or for a miss
+the one that came closest to mattering.
+
+| Check | Fault | 1% | 3% | 10% |
+| --- | --- | --- | --- | --- |
+| Emissive cube against environment, one bounce | emitter density | noticed, 0.0099 | noticed, 0.029 | noticed, 0.091 |
+| | environment density | noticed, 0.010 | noticed, 0.030 | noticed, 0.100 |
+| | emitter weight | **missed** | **missed** | **missed** |
+| Coloured enclosure | emitter density | noticed, 0.00051 | noticed, 0.0014 | noticed, 0.0046 |
+| | emitter weight | noticed, 0.00042 | noticed, 0.0012 | noticed, 0.0038 |
+| Lamp box | emitter density | noticed, 0.0106 | noticed, 0.030 | noticed, noise did not fall |
+| | emitter weight | **missed**, 0.00071 | **missed**, 0.00072 | **missed**, 0.00075 |
+| Glowing pictures: dance | leaf density | noticed, 0.0044 | noticed, 0.013 | noticed, 0.041 |
+| | leaf weight | **missed**, now over the bound, 0.00048 | **missed**, now over the bound, 0.0012 | noticed, 0.0033 |
+| | emitter density | **missed**, now over the bound, 0.0046 | noticed, 0.013 | noticed, 0.0046 |
+| | emitter weight | **missed**, now over the bound, 0.00048 | **missed**, now over the bound, 0.0012 | noticed, 0.0027 |
+| Glowing pictures: mirrored panels | leaf density | noticed, 0.0034 | noticed, 0.010 | noticed, 0.031 |
+| | leaf weight | **missed**, now over the bound, 0.00045 | **missed**, now over the bound, 0.0012 | noticed, 0.0035 |
+| | emitter density | **missed**, now over the bound, 0.0034 | noticed, 0.010 | noticed, 0.0040 |
+| | emitter weight | **missed**, now over the bound, 0.00045 | **missed**, now over the bound, 0.0012 | noticed, 0.0028 |
+| White furnace, mean within 0.9 to 1.05 | environment density | **missed**, 0.9962 | **missed**, 0.9915 | **missed**, 0.9749 |
+| | environment weight | **missed**, 0.9958 | **missed**, 0.9904 | **missed**, 0.9719 |
+| Environment arms (new) | environment density | noticed, 0.0076 | noticed, 0.023 | noticed, 0.074 |
+| | environment weight | noticed, 0.0028 | noticed, 0.0083 | noticed, 0.027 |
+| Medium: absorption | free-flight distance | noticed, 0.0082 | noticed, 0.024 | noticed, 0.079 |
+| Medium: scattering furnace | environment density | noticed, 0.9990 | noticed, 0.9969 | noticed, 0.9901 |
+| | environment weight | noticed, 0.9993 | noticed, 0.9981 | noticed, 0.9938 |
+| | phase weight | noticed, 1.0006 | noticed, 1.0019 | noticed, 1.0060 |
+| | free-flight distance | noticed, 1.0003 | noticed, 1.0010 | noticed, 1.0036 |
+| Medium: single-scattering quadrature | environment density | noticed, 0.0049 | noticed, 0.014 | noticed, 0.045 |
+| | environment weight | **missed** | **missed** | **missed** |
+| | free-flight distance | noticed, 0.0042 | noticed, 0.012 | noticed, 0.039 |
+| Medium: emitter connection | emitter density | noticed, 0.00087 | noticed, 0.0028 | noticed, 0.0095 |
+| | emitter weight | noticed, 0.00061 | noticed, 0.0020 | noticed, 0.0069 |
+| | phase weight | noticed, 0.00083 | noticed, 0.0022 | noticed, 0.0069 |
+| | free-flight distance | noticed, 0.00056 | noticed, 0.0015 | noticed, 0.0049 |
+
+The furnace rows give a mean that should be 1. All others are relative differences over the whole image.
+
+**What was changed because of it.**
+
+- The white furnace could not see a 10% error, because its band has to allow for the energy the GGX lobe loses. The band is
+  unchanged. `PathTraceGpuSmoke.environmentArms`, in the same `base` stage, renders the same surface at one bounce, where the light
+  sample has weight one, and at two, where it shares each direction with the BSDF sample. The means may differ by 0.0005 and
+  differ by 0.000006 with no fault.
+- The glowing-picture bounds were about 20 times the difference they were bounding. Against BSDF sampling the whole-image bound
+  went from 0.006 to 0.0003 (0.00010 and 0.00008 with no fault). Between leaves, alias table and triangles it went from 0.002 to
+  0.0005 (at most 0.00017). The worst-tile bound of 0.01 stays: one dark tile already differs by 0.0084. "Now over the
+  bound" is arithmetic on the statistics that run printed, not a second run with the fault.
+
+**What stays blind, and to what.**
+
+- *Emissive cube* and *quadrature* run at one bounce, where no weight is applied, so neither can see a weight error. That is what makes
+  their densities a clean test. The coloured enclosure and the scattering furnace see the weights.
+- *Lamp box* cannot see a wrong emitter weight at any size tried: the lamps are so small that BSDF sampling hardly ever hits one. It
+  is a test of the density and of noise, and its PASS line should not be read as evidence about double counting.
+- *Leaves against triangles* cannot see most of an emitter density error, since both samplers carry it. The 1% fault moved it by 0.0004.
+  Only the comparison with BSDF sampling holds that down.
+- *White furnace* on its own sees neither fault. It checks gross energy and that noise falls.
+
+The control statistics repeated to all five printed digits between runs on this machine, so the tighter bounds are not a bet on noise here.
+They have not been run on another GPU or through ray queries.
+
+These runs shared the GPU with a docs recapture, so they give no timings. Sharing can also end one: a later run beside the smoke
+catalog died with a Metal command-queue timeout (`VK_ERROR_DEVICE_LOST`).
+
 ## Two harness facts
 
 **Equal sample budgets have to be made, not assumed.** `awaitSamples` polls, and the

@@ -122,6 +122,24 @@ end_header
 3 0 1 2
         """.trimIndent())
         
+        // One quad face, which the loader splits into two triangles
+        File(testDir, "test_quad.ply").writeText("""
+ply
+format ascii 1.0
+element vertex 4
+property float x
+property float y
+property float z
+element face 1
+property list uchar int vertex_indices
+end_header
+0.0 0.0 0.0
+1.0 0.0 0.0
+1.0 1.0 0.0
+0.0 1.0 0.0
+4 0 1 2 3
+        """.trimIndent())
+        
         // Binary little-endian
         createBinaryPly(testDir, "test_binary_le.ply", ByteOrder.LITTLE_ENDIAN)
         
@@ -230,6 +248,22 @@ end_header
             check(model.buffers.indexCount == 3) { "Expected 3 indices" }
             check(!model.buffers.hasColors) { "Should not have colors" }
             check(!model.buffers.hasNormals) { "Should not have normals" }
+            println("✓ PASS")
+        } catch (e: AssertionError) {
+            println("✗ FAIL: ${e.message}")
+            allPassed = false
+        } catch (e: Exception) {
+            println("✗ ERROR: ${e.message}")
+            e.printStackTrace()
+            allPassed = false
+        }
+        
+        // Test 3b: a quad face
+        print("Test 3b: Quad face... ")
+        try {
+            val model = PlySupport.loadPly(File(testDir, "test_quad.ply").absolutePath)
+            check(model.buffers.vertexCount == 4) { "Expected 4 vertices" }
+            check(model.buffers.indexCount == 6) { "A quad should be two triangles" }
             println("✓ PASS")
         } catch (e: AssertionError) {
             println("✗ FAIL: ${e.message}")

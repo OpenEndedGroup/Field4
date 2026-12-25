@@ -85,6 +85,7 @@ internal object PathTraceSensitivity {
         Check("pictures: dance", emitters + leaves) { PathTracePictureGpuSmoke.agreement(it, backend, "dance") },
         Check("pictures: mirrored panels", emitters + leaves) { PathTracePictureGpuSmoke.agreement(it, backend, "mirrored panels") },
         Check("base: white furnace", sky) { PathTraceGpuSmoke.whiteFurnace(it, backend) },
+        Check("base: environment arms", sky) { PathTraceGpuSmoke.environmentArms(it, backend) },
         Check("medium: absorption", listOf("medium distance")) { PathTraceMediumGpuSmoke.absorptionAgainstClosedForm(it) },
         Check("medium: furnace", sky + "phase weight" + "medium distance") { PathTraceMediumGpuSmoke.scatteringFurnace(it) },
         Check("medium: quadrature", sky + "medium distance") { PathTraceMediumGpuSmoke.singleScatteringAgainstQuadrature(it) },

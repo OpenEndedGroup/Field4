@@ -139,6 +139,7 @@ object PathTraceGpuSmoke {
                 println("PASS GPU $backend: BVH traversal, triangle/material layout, HDR emission and image orientation")
             }
             whiteFurnace(renderer,backend)
+            environmentArms(renderer,backend)
         }
         val replacementScene = PathTraceScene().apply {
             val m = material(PathTraceMaterial())
@@ -169,16 +170,40 @@ object PathTraceGpuSmoke {
         println("PASS path-tracing GPU smoke")
     }
 
+    /**
+     * The same white surface at one bounce and at two. At one, the light sample stands alone at weight one; at two
+     * it shares each direction with the BSDF sample. A light density that is wrong anywhere, or two weights that do
+     * not sum to one, move the two means apart. The band [whiteFurnace] allows its mean cannot see a few percent,
+     * because the GGX lobe itself loses some energy.
+     */
+    internal suspend fun environmentArms(renderer: Renderer, backend: PathTracingRenderer.Backend) {
+        val camera = Camera(renderer).also { it.at.set(0f,0f,3f); it.target.set(0f,0f,0f) }
+        val means = listOf(1, 2).map { bounces ->
+            PathTracingRenderer(renderer,whiteSurface(),PathTraceEnvironment.constant(),64,48,camera,backend).use { tracer ->
+                tracer.maxBounces=bounces; tracer.injectFault(); tracer.samplesPerFrame=16
+                tracer.install(); awaitSamples(tracer,8192); tracer.paused=true
+                val pixels=tracer.readLinear()
+                check(pixels.all { it.isFinite() && it >= 0f })
+                pixels.indices.filter { it%4!=3 }.map { pixels[it].toDouble() }.average()
+            }
+        }
+        val difference=abs(means[1]/means[0]-1)
+        println("GPU $backend: environment by light sample ${means[0]}, with the BSDF sample ${means[1]}, relative difference $difference")
+        check(difference < 0.0005) { "The two ways to reach the environment disagree by $difference: $means" }
+        println("PASS GPU $backend: light sampling alone and light with BSDF sampling agree")
+    }
+
+    private fun whiteSurface() = PathTraceScene().apply {
+        val white = material(PathTraceMaterial.plastic(1f,1f,1f,0.4f))
+        quad(Vector3f(-20f,-20f,0f),Vector3f(20f,-20f,0f),Vector3f(20f,20f,0f),Vector3f(-20f,20f,0f),white)
+    }
+
     /** A white rough dielectric under a constant environment: energy, and variance falling with samples. */
     internal suspend fun whiteFurnace(renderer: Renderer, backend: PathTracingRenderer.Backend) {
         val camera = Camera(renderer).also { it.at.set(0f,0f,3f); it.target.set(0f,0f,0f) }
         // A white rough dielectric in a constant environment exercises BRDF/PDF/MIS code,
         // unlike the exact miss and emissive tests above. Spatial noise must fall with accumulation.
-        val whiteScene = PathTraceScene().apply {
-            val white = material(PathTraceMaterial.plastic(1f,1f,1f,0.4f))
-            quad(Vector3f(-20f,-20f,0f),Vector3f(20f,-20f,0f),Vector3f(20f,20f,0f),Vector3f(-20f,20f,0f),white)
-        }
-        PathTracingRenderer(renderer,whiteScene,PathTraceEnvironment.constant(),64,48,camera,backend).use { tracer ->
+        PathTracingRenderer(renderer,whiteSurface(),PathTraceEnvironment.constant(),64,48,camera,backend).use { tracer ->
             tracer.indirectClamp=0.001f // All lighting on this isolated surface is direct.
             tracer.maxBounces=2; tracer.injectFault(); tracer.install(); awaitSamples(tracer,8); tracer.paused=true
             fun centralMoments(pixels: FloatArray): Pair<Double,Double> {

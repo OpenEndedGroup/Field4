@@ -116,16 +116,18 @@ object PathTracePictureGpuSmoke {
         val pixels = lit(leaves)
         val sharp = agree(leaves.pixels, triangles.pixels, pixels)
         println("$name, leaves against triangles at ${leaves.samples} samples: $sharp")
-        check(sharp.global < 0.002) { "$name: whole-image disagreement ${sharp.global}" }
+        // The whole-image bounds are what notices a wrong density or weight: PathTraceSensitivity measured each at 1%
+        // against 0.0002 or less with no fault. A 1% error in a weight moves the BSDF comparison by 0.00045 or more.
+        check(sharp.global < 0.0005) { "$name: whole-image disagreement ${sharp.global}" }
         check(sharp.worstTileValue < 0.01) { "$name: tile ${sharp.worstTile} disagrees by ${sharp.worstTileValue}" }
         val alias = agree(shot(renderer, backend, scene, Sampler.ALIAS, 16384, 64).pixels, triangles.pixels, pixels)
         println("$name, the alias table against triangles: $alias")
-        check(alias.global < 0.002 && alias.worstTileValue < 0.01) { "$name: the alias table disagrees: $alias" }
+        check(alias.global < 0.0005 && alias.worstTileValue < 0.01) { "$name: the alias table disagrees: $alias" }
         val blunt = agree(leaves.pixels, shot(renderer, backend, scene, Sampler.NONE, 32768, 64).pixels, pixels)
         val blunter = agree(leaves.pixels, shot(renderer, backend, scene, Sampler.NONE, 2048, 64).pixels, pixels)
         println("$name, leaves against BSDF sampling alone at 32768 samples: $blunt")
         println("$name, the same at 2048 samples: $blunter")
-        check(blunt.global < 0.006) { "$name: whole-image disagreement with BSDF sampling ${blunt.global}" }
+        check(blunt.global < 0.0003) { "$name: whole-image disagreement with BSDF sampling ${blunt.global}" }
         check(blunter.median / blunt.median > 2.4) { "$name: the disagreement did not shrink like noise: ${blunter.median} to ${blunt.median}" }
         println("PASS $name: three samplers converge to one image over ${pixels.size} lit pixels")
     }
@@ -230,7 +232,7 @@ object PathTracePictureGpuSmoke {
         for ((name, scene) in agreementScenes.mapKeys { it.key.substringBefore(' ') } + ("spot" to { room(spot(), 100f).first })) {
             save("${name}_leaves_4spp", scene(), Sampler.LEAVES, 4, 1)
             save("${name}_triangles_4spp", scene(), Sampler.TRIANGLES, 4, 1)
-            save("${name}_reference", scene(), Sampler.LEAVES, 2048, 64)
+            save("${name}_reference", scene(), Sampler.LEAVES, 512, 4)
         }
         println("PASS picture captures at ${width}x$height in ${out.absolutePath}")
     }
