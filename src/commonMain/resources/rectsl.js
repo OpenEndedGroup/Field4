@@ -13,8 +13,10 @@
   const root = window;
   const extensionId = "rectsl";
   const extensionLabel = "RectSL";
-  const triple = '"""';
-  const headerRe = /^(?:[ \t]*(?:\r?\n|$))*[ \t]*#rectsl\b[^\n]*(?:\r?\n|$)/i;
+  const {
+    contextKey, escapeHtml, languageRegions, monacoApi, publishDiagnostics, pushToken, rangeFromOffsets,
+    refreshOnEdit, registerExtension, setCollection, tokenAt,
+  } = root.FieldEmbeddedRegions;
 
   const stackWords = new Set(["dup", "drop", "swap", "over"]);
   const sceneWords = new Set(["meters", "pixels", "abstract", "contain", "cover", "stretch"]);
@@ -333,61 +335,7 @@
     ["<", [2, 1]], ["lt", [2, 1]], ["<=", [2, 1]], ["lte", [2, 1]], [">", [2, 1]], ["gt", [2, 1]], [">=", [2, 1]], ["gte", [2, 1]], ["=", [2, 1]], ["eq", [2, 1]], ["!=", [2, 1]], ["<>", [2, 1]], ["neq", [2, 1]], ["and", [2, 1]], ["or", [2, 1]], ["not", [1, 1]],
   ]);
 
-  const monacoApi = () => root.globalMonaco || root.monaco;
-
-  const escapeHtml = (value) => String(value == null ? "" : value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-
-  const rangeFromOffsets = (monaco, model, start, end) => {
-    const s = model.getPositionAt(start);
-    const e = model.getPositionAt(Math.max(start, end));
-    return new monaco.Range(s.lineNumber, s.column, e.lineNumber, e.column);
-  };
-
-  const findEmbeddedRegions = (model) => {
-    if (!model || (model.getLanguageId && model.getLanguageId()) !== "kotlin") return [];
-    const source = model.getValue();
-    const regions = [];
-    let cursor = 0;
-    while (cursor < source.length) {
-      const open = source.indexOf(triple, cursor);
-      if (open < 0) break;
-      const contentStart = open + triple.length;
-      const close = source.indexOf(triple, contentStart);
-      if (close < 0) break;
-      const content = source.slice(contentStart, close);
-      const header = headerRe.exec(content);
-      if (header) {
-        const headerStart = contentStart + header[0].search(/#rectsl\b/i);
-        const bodyStart = contentStart + header[0].length;
-        regions.push({
-          source: content.slice(header[0].length),
-          bodyStart,
-          bodyEnd: close,
-          headerStart,
-          headerEnd: headerStart + "#rectsl".length,
-          embedded: true,
-        });
-      }
-      cursor = close + triple.length;
-    }
-    return regions;
-  };
-
-  const sourceScope = (model, offset) => {
-    if (!model) return null;
-    if (model.getLanguageId && model.getLanguageId() === extensionId) {
-      return { source: model.getValue(), bodyStart: 0, bodyEnd: model.getValue().length, offset, embedded: false };
-    }
-    return findEmbeddedRegions(model).find((region) => region.bodyStart <= offset && offset <= region.bodyEnd) || null;
-  };
-
-  const pushToken = (tokens, kind, start, end, source, baseOffset) => {
-    if (end <= start) return;
-    tokens.push({ kind, start: baseOffset + start, end: baseOffset + end, text: source.slice(start, end) });
-  };
+  const { findEmbeddedRegions, regionScopes, sourceScope } = languageRegions(extensionId);
 
   const tokenize = (source, baseOffset = 0) => {
     const tokens = [];
@@ -499,8 +447,6 @@
     return records;
   };
 
-  const tokenAt = (tokens, offset) => tokens.find((token) => token.start <= offset && offset <= token.end);
-
   // Resolve the innermost meaningful token at [offset], descending through quote
   // groups '( ... ). tokenize() keeps a whole quote as one token (for highlighting
   // and flow), but the context badge wants the actual word the cursor sits on, even
@@ -579,31 +525,6 @@
         },
       }));
     return { suggestions };
-  };
-
-  const ensureCollection = (editor, key) => {
-    if (!editor) return null;
-    if (!editor[key]) {
-      editor[key] = editor.createDecorationsCollection ? editor.createDecorationsCollection([]) : { set: () => {} };
-    }
-    return editor[key];
-  };
-
-  const setCollection = (editor, key, decorations) => {
-    const collection = ensureCollection(editor, key);
-    if (collection && typeof collection.set === "function") collection.set(decorations);
-  };
-
-  // The regions RectSL is responsible for in a given model: the whole buffer when the
-  // model IS a standalone "rectsl" document (e.g. a loose .rectsl file), or each embedded
-  // #rectsl region inside a kotlin """...""" string.
-  const regionScopes = (model) => {
-    if (!model) return [];
-    if (model.getLanguageId && model.getLanguageId() === extensionId) {
-      const value = model.getValue();
-      return [{ source: value, bodyStart: 0, bodyEnd: value.length, embedded: false }];
-    }
-    return findEmbeddedRegions(model);
   };
 
   // High-confidence lexical checks that mirror the RectSL tokenizer's own error cases and
@@ -736,33 +657,8 @@
     setCollection(editor, "_rectslFlowDecorations", decorations);
   };
 
-  const updateDiagnostics = (editor) => {
-    const monaco = monacoApi();
-    const model = editor && editor.getModel && editor.getModel();
-    if (!monaco || !monaco.editor || !model) return;
-    const severityFor = (level) => {
-      const S = monaco.MarkerSeverity;
-      if (!S) return level === "error" ? 8 : 4;
-      return level === "error" ? S.Error : S.Warning;
-    };
-    const markers = [];
-    for (const region of regionScopes(model)) {
-      for (const issue of analyzeLexical(region.source)) {
-        const start = model.getPositionAt(region.bodyStart + issue.start);
-        const end = model.getPositionAt(region.bodyStart + issue.end);
-        markers.push({
-          severity: severityFor(issue.severity),
-          message: issue.message,
-          source: extensionLabel,
-          startLineNumber: start.lineNumber,
-          startColumn: start.column,
-          endLineNumber: end.lineNumber,
-          endColumn: end.column,
-        });
-      }
-    }
-    monaco.editor.setModelMarkers(model, "rectsl-diagnostics", markers);
-  };
+  const updateDiagnostics = (editor) =>
+    publishDiagnostics(editor, regionScopes, analyzeLexical, "rectsl-diagnostics", extensionLabel);
 
   const buildContextPayload = (editor, resolveContext, options = {}) => {
     if (!editor || (!options.allowUnfocused && editor.hasTextFocus && !editor.hasTextFocus())) return null;
@@ -775,8 +671,7 @@
     const tokens = tokenize(scope.source, scope.bodyStart).filter((token) => token.kind !== "comment");
     const active = wordTokenAt(tokens, offset);
     if (!active) return null;
-    const resolved = resolveContext ? resolveContext(editor) : null;
-    const contextKey = resolved && resolved.uid && resolved.property ? resolved.uid + "::" + resolved.property : extensionId;
+    const badgeKey = contextKey(editor, resolveContext, extensionId);
 
     // Which word to describe. For a word token, prefer the completion the popup is
     // currently highlighting when the typed text isn't a real word yet — so typing
@@ -805,7 +700,7 @@
       '<span class="afield-stacksl-word"><code>' + escaped + '</code> ' +
       '<span class="afield-stacksl-signature">' + signature + arity + '</span></span>' +
       detail + '</div>';
-    return { key: contextKey + "::" + (model.getVersionId ? model.getVersionId() : 0) + "::" + offset + "::" + word, editor, html, isLiveValue: false };
+    return { key: badgeKey + "::" + (model.getVersionId ? model.getVersionId() : 0) + "::" + offset + "::" + word, editor, html, isLiveValue: false };
   };
 
   const install = (editor, monaco, registry) => {
@@ -825,21 +720,11 @@
         },
       });
     }
-    const schedule = () => setTimeout(() => {
+    refreshOnEdit(editor, monaco, () => {
       updateEmbeddedHighlight(editor);
       updateFlowLens(editor);
       updateDiagnostics(editor);
-    }, 0);
-    if (editor.onDidChangeCursorPosition) editor.onDidChangeCursorPosition(schedule);
-    if (editor.onDidChangeModelContent) editor.onDidChangeModelContent(schedule);
-    if (editor.onDidChangeModel) editor.onDidChangeModel(schedule);
-    // Re-highlight when a model is (re)assigned the rectsl language in place, e.g. a loose
-    // .rectsl file whose language is set after the model already exists.
-    const monacoForEvents = monaco || monacoApi();
-    if (monacoForEvents && monacoForEvents.editor && typeof monacoForEvents.editor.onDidChangeModelLanguage === "function") {
-      monacoForEvents.editor.onDidChangeModelLanguage(schedule);
-    }
-    schedule();
+    }, { cursor: true });
   };
 
   const extension = {
@@ -855,12 +740,7 @@
     provideCompletionItems,
   };
 
-  if (root.FieldLanguageExtensions && typeof root.FieldLanguageExtensions.register === "function") {
-    root.FieldLanguageExtensions.register(extension);
-  } else {
-    root.__fieldLanguageExtensionQueue = root.__fieldLanguageExtensionQueue || [];
-    root.__fieldLanguageExtensionQueue.push(extension);
-  }
+  registerExtension(extension);
   root.__rectslExtensionProof = { registered: true, extension, findEmbeddedRegions, tokenize, analyzeFlow, analyzeLexical };
   };
 
@@ -869,14 +749,7 @@
   // is done by the decoration highlighter above (which already treats a whole "rectsl"
   // model as one scope) — no separate Monarch grammar, so there is a single tokenizer.
   const registerRectSLLanguage = (monaco) => {
-    if (!monaco || !monaco.languages || typeof monaco.languages.register !== "function") return;
-    const languageId = "rectsl";
-    const alreadyRegistered = typeof monaco.languages.getLanguages === "function" &&
-      monaco.languages.getLanguages().some((language) => language && language.id === languageId);
-    if (!alreadyRegistered) {
-      monaco.languages.register({ id: languageId, extensions: [".rectsl"], aliases: ["RectSL", "rectsl", "rectSL"] });
-    }
-    monaco.languages.setLanguageConfiguration(languageId, {
+    window.FieldEmbeddedRegions.registerLanguage(monaco, { id: "rectsl", extensions: [".rectsl"], aliases: ["RectSL", "rectsl", "rectSL"] }, {
       comments: { lineComment: "#" },
       brackets: [["(", ")"]],
       autoClosingPairs: [{ open: "(", close: ")" }, { open: "\"", close: "\"" }],
@@ -885,7 +758,7 @@
   };
 
   if (typeof define === "function" && define.amd) {
-    define("bithero/rectsl", ["require", "vs/editor/editor.api"], function (require, monacoModule) {
+    define("bithero/rectsl", ["require", "vs/editor/editor.api", "bithero/embeddedRegions"], function (require, monacoModule) {
       const monaco = monacoModule && monacoModule.default ? monacoModule.default : monacoModule;
       registerRectSLLanguage(monaco);
       installRectSLExtension();

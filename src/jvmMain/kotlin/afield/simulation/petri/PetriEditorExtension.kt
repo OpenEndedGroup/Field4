@@ -1,5 +1,6 @@
 package afield.simulation.petri
 
+import afield.lang.rectsl.withEmbeddedRegions
 import java.io.File
 
 /**
@@ -21,15 +22,17 @@ object PetriEditorExtension {
      * `bithero/petri` (see bootstrapMonaco.js) and read verbatim here so the node-probe smoke
      * test exercises the exact code that ships. The file self-installs under bare `eval`
      * (no AMD loader) and registers an AMD module when a Monaco loader is present.
+     *
+     * `embeddedRegions.js` comes in front of it.
      */
-    fun javascript(): String {
+    fun javascript(): String = withEmbeddedRegions(run {
         PetriEditorExtension::class.java.getResourceAsStream("/petri.js")?.use { stream ->
-            return stream.readBytes().toString(Charsets.UTF_8)
+            return@run stream.readBytes().toString(Charsets.UTF_8)
         }
         val onDisk = File("./src/commonMain/resources/petri.js")
         require(onDisk.isFile) { "petri.js not found on the classpath or at ${onDisk.absolutePath}" }
-        return onDisk.readText(Charsets.UTF_8)
-    }
+        onDisk.readText(Charsets.UTF_8)
+    })
 
     fun html(): String = """
         <div style="font-family:Iosevka Web, monospace; background:#050505; color:#d8d8d8; border:1px solid #303030; padding:10px; max-width:680px">

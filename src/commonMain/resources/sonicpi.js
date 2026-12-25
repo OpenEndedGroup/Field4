@@ -23,8 +23,10 @@
   const root = window;
   const extensionId = "sonicpi";
   const extensionLabel = "Sonic Pi";
-  const triple = '"""';
-  const headerRe = /^(?:[ \t]*(?:\r?\n|$))*[ \t]*#sonicpi\b[^\n]*(?:\r?\n|$)/i;
+  const {
+    escapeHtml, languageRegions, monacoApi, pushToken, rangeFromOffsets, refreshOnEdit,
+    registerExtension, setCollection,
+  } = root.FieldEmbeddedRegions;
   const VOCABULARY_URL = "/sonicpi-vocabulary.json";
 
   // Ruby's own words. Highlighted as control flow so the Sonic Pi vocabulary stands out against
@@ -61,8 +63,6 @@
     fx: new Map(),
     samples: new Map(),
   };
-
-  const monacoApi = () => root.globalMonaco || root.monaco || (typeof monaco !== "undefined" ? monaco : null);
 
   const indexVocabulary = (data) => {
     if (!data || typeof data !== "object") return;
@@ -126,60 +126,18 @@
   const symbolKnown = (word) =>
     vocabulary.synths.has(word) || vocabulary.fx.has(word) || vocabulary.samples.has(word);
 
-  const rangeFromOffsets = (monaco, model, start, end) => {
-    const s = model.getPositionAt(start);
-    const e = model.getPositionAt(Math.max(start, end));
-    return new monaco.Range(s.lineNumber, s.column, e.lineNumber, e.column);
-  };
-
-  const findEmbeddedRegions = (model) => {
-    if (!model || (model.getLanguageId && model.getLanguageId()) !== "kotlin") return [];
-    const source = model.getValue();
-    const regions = [];
-    let cursor = 0;
-    while (cursor < source.length) {
-      const open = source.indexOf(triple, cursor);
-      if (open < 0) break;
-      const contentStart = open + triple.length;
-      const close = source.indexOf(triple, contentStart);
-      if (close < 0) break;
-      const content = source.slice(contentStart, close);
-      const header = headerRe.exec(content);
-      if (header) {
-        const headerStart = contentStart + header[0].search(/#sonicpi\b/i);
-        regions.push({
-          // The header stays part of the region's source: it is a Ruby comment, Sonic Pi counts it
-          // as line 1, and removing it here would put every subsequent line one out of step with
-          // the line numbers Sonic Pi reports in its errors.
-          source: content,
-          bodyStart: contentStart,
-          bodyEnd: close,
-          headerStart,
-          headerEnd: headerStart + "#sonicpi".length,
-          embedded: true,
-        });
-      }
-      cursor = close + triple.length;
-    }
-    return regions;
-  };
-
-  const regionScopes = (model) => {
-    if (!model) return [];
-    if (model.getLanguageId && model.getLanguageId() === extensionId) {
-      const value = model.getValue();
-      return [{ source: value, bodyStart: 0, bodyEnd: value.length, embedded: false }];
-    }
-    return findEmbeddedRegions(model);
-  };
-
-  const sourceScope = (model, offset) =>
-    regionScopes(model).find((region) => region.bodyStart <= offset && offset <= region.bodyEnd) || null;
-
-  const pushToken = (tokens, kind, start, end, source, baseOffset) => {
-    if (end <= start) return;
-    tokens.push({ kind, start: baseOffset + start, end: baseOffset + end, text: source.slice(start, end) });
-  };
+  // The header stays part of the region's source: it is a Ruby comment, Sonic Pi counts it as
+  // line 1, and removing it here would put every subsequent line one out of step with the line
+  // numbers Sonic Pi reports in its errors.
+  const toRegion = (source, name, hit) => ({
+    source: source.slice(hit.contentStart, hit.close),
+    bodyStart: hit.contentStart,
+    bodyEnd: hit.close,
+    headerStart: hit.markerStart,
+    headerEnd: hit.markerStart + name.length + 1,
+    embedded: true,
+  });
+  const { findEmbeddedRegions, regionScopes, sourceScope } = languageRegions(extensionId, { toRegion });
 
   /**
    * Lexical only, deliberately. This has to colour a half-typed line in a live editor, where a
@@ -298,16 +256,6 @@
     if (full && (info.opts || []).length) parts.push("opts: `" + info.opts.join("` `") + "`");
     if (full && (info.examples || []).length) parts.push("```ruby\n" + info.examples[0] + "\n```");
     return parts.join("\n\n");
-  };
-
-  const ensureCollection = (editor, key) => {
-    if (!editor[key]) editor[key] = editor.createDecorationsCollection ? editor.createDecorationsCollection([]) : null;
-    return editor[key];
-  };
-
-  const setCollection = (editor, key, decorations) => {
-    const collection = ensureCollection(editor, key);
-    if (collection && collection.set) collection.set(decorations);
   };
 
   const updateEmbeddedHighlight = (editor) => {
@@ -464,24 +412,11 @@
     };
   };
 
-  const escapeHtml = (text) =>
-    String(text == null ? "" : text)
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-
   const install = (editor, monaco, registry) => {
     if (!editor || editor._sonicpiExtensionInstalled) return;
     editor._sonicpiExtensionInstalled = true;
-    const schedule = () => setTimeout(() => updateEmbeddedHighlight(editor), 0);
-    if (editor.onDidChangeModelContent) editor.onDidChangeModelContent(schedule);
-    if (editor.onDidChangeModel) editor.onDidChangeModel(schedule);
-    const monacoForEvents = monaco || monacoApi();
-    if (monacoForEvents && monacoForEvents.editor &&
-        typeof monacoForEvents.editor.onDidChangeModelLanguage === "function") {
-      monacoForEvents.editor.onDidChangeModelLanguage(schedule);
-    }
     ensureVocabulary(() => updateEmbeddedHighlight(editor));
-    schedule();
+    refreshOnEdit(editor, monaco, () => updateEmbeddedHighlight(editor));
   };
 
   const extension = {
@@ -495,12 +430,7 @@
     provideCompletionItems,
   };
 
-  if (root.FieldLanguageExtensions && typeof root.FieldLanguageExtensions.register === "function") {
-    root.FieldLanguageExtensions.register(extension);
-  } else {
-    root.__fieldLanguageExtensionQueue = root.__fieldLanguageExtensionQueue || [];
-    root.__fieldLanguageExtensionQueue.push(extension);
-  }
+  registerExtension(extension);
   root.__sonicpiExtensionProof = {
     registered: true,
     extension,
@@ -518,14 +448,7 @@
   // directly. Colour still comes from the decoration highlighter above, so there is one tokenizer
   // rather than a Monarch grammar shadowing it.
   const registerSonicPiLanguage = (monaco) => {
-    if (!monaco || !monaco.languages || typeof monaco.languages.register !== "function") return;
-    const languageId = "sonicpi";
-    const alreadyRegistered = typeof monaco.languages.getLanguages === "function" &&
-      monaco.languages.getLanguages().some((language) => language && language.id === languageId);
-    if (!alreadyRegistered) {
-      monaco.languages.register({ id: languageId, extensions: [".sonicpi"], aliases: ["Sonic Pi", "sonicpi", "sonic-pi"] });
-    }
-    monaco.languages.setLanguageConfiguration(languageId, {
+    window.FieldEmbeddedRegions.registerLanguage(monaco, { id: "sonicpi", extensions: [".sonicpi"], aliases: ["Sonic Pi", "sonicpi", "sonic-pi"] }, {
       comments: { lineComment: "#" },
       brackets: [["(", ")"], ["[", "]"], ["{", "}"]],
       autoClosingPairs: [
@@ -540,7 +463,7 @@
   };
 
   if (typeof define === "function" && define.amd) {
-    define("bithero/sonicpi", ["require", "vs/editor/editor.api"], function (require, monacoModule) {
+    define("bithero/sonicpi", ["require", "vs/editor/editor.api", "bithero/embeddedRegions"], function (require, monacoModule) {
       const monaco = monacoModule && monacoModule.default ? monacoModule.default : monacoModule;
       registerSonicPiLanguage(monaco);
       installSonicPiExtension();
