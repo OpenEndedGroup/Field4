@@ -98,7 +98,7 @@ class ClosureRecordTest {
             List(12) { petal(it * PI / 6, 0.6 + 0.02 * it, 0.3) } +
             List(6) { join(circle(vec(-0.2, 0.1 * it), 0.3), petal(it.toDouble(), 0.8, 0.4), 0.05 + 0.03 * it) } +
             List(5) { flower(3.0 + it, 0.6) } + List(4) { everything(1.2 + 0.3 * it) }
-        val scene = ClosureScene<GVec2>("t", 2, null, 65536, 56)
+        val scene = Closures2D("t", null, binding = 56)
         scene.put(null, 0.0) { closures.forEachIndexed { i, c -> draw(c, shades[i % shades.size], opacity = i / 100.0) } }
         val packed = scene.pack()
         assertEquals(5 + 3, scene.tags, "five shapes and three shades, however many of each")
@@ -137,7 +137,7 @@ class ClosureRecordTest {
 
     @Test
     fun `solids of the same make share a shape, and their records give their distances`() {
-        val scene = ClosureScene<GVec3>("t", 3, null, 65536, 56)
+        val scene = Closures3D("t", null, binding = 56)
         val all = solids(1.0) + solids(0.8) + solids(1.17)
         scene.put(null, 0.0) { all.forEach { draw(it, flat(vec(1.0, 1.0, 1.0))) } }
         val packed = scene.pack()
@@ -159,7 +159,7 @@ class ClosureRecordTest {
     @Test
     fun `moving, adding, dropping and reordering keep the GLSL, a new shape changes it`() {
         var list = listOf(circle(vec(0.1, 0.2), 0.3), petal(0.5, 0.8, 0.2))
-        val scene = ClosureScene<GVec2>("t", 2, null, 65536, 56)
+        val scene = Closures2D("t", null, binding = 56)
         scene.put(null, 0.0) { list.forEach { draw(it, flat(vec(1.0, 0.0, 0.0))) } }
         val first = scene.pack()
         val text = scene.glsl()
@@ -187,7 +187,7 @@ class ClosureRecordTest {
     @Test
     fun `a block that throws keeps the last drawings`() {
         var broken = false
-        val scene = ClosureScene<GVec2>("t", 2, Box("closures-owner"), 65536, 56)
+        val scene = Closures2D("t", Box("closures-owner"), binding = 56)
         scene.put(null, 0.0) {
             draw(circle(vec(0.0, 0.0), 0.3), flat(vec(1.0, 0.0, 0.0)))
             if (broken) error("not today")
@@ -199,9 +199,9 @@ class ClosureRecordTest {
 
     @Test
     fun `shaderc compiles the include`() {
-        val flat = ClosureScene<GVec2>("flat", 2, null, 65536, 56)
+        val flat = Closures2D("flat", null, binding = 56)
         flat.put(null, 0.0) { listOf(circle(vec(0.1, 0.2), 0.3), petal(0.5, 0.8, 0.2), everything(1.3), flower(5.0, 0.4)).forEach { c -> shades.forEach { draw(c, it) } } }
-        val deep = ClosureScene<GVec3>("deep", 3, null, 65536, 55)
+        val deep = Closures3D("deep", null, binding = 55)
         deep.put(null, 0.0) { solids(1.0).forEach { draw(it, flat(vec(1.0, 1.0, 1.0))) } }
         flat.pack(); deep.pack()
         val source = "#version 450\n${flat.glsl()}\n${deep.glsl()}\nlayout(location = 0) out vec4 c;\nvoid main() { int w; float d = deep_nearest(gl_FragCoord.xyz, w); c = vec4(flat_shade(1, gl_FragCoord.xy) * flat_shape(2, gl_FragCoord.xy), d); }\n"

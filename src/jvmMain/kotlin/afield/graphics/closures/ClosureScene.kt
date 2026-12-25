@@ -20,7 +20,7 @@ import kotlin.math.sqrt
  *
  * ```kotlin
  * // in a box beneath the renderer
- * prop<ClosureScene<GVec2>>(garden)
+ * prop<Closures2D>(garden)
  * garden = closures2DHere("garden")
  *
  * // in a box beneath that one
@@ -93,7 +93,7 @@ private class Tags(val returns: String, val otherwise: String) {
  * @property capacity how many floats the buffer holds. A drawing takes [HEADER] and its captured numbers.
  * @property binding the buffer's binding in descriptor set 0. Give a second scene used by the same shader another.
  */
-class ClosureScene<P : GVec<P>> internal constructor(
+sealed class ClosureScene<P : GVec<P>>(
     val name: String,
     internal val dimensions: Int,
     private val owner: Box?,
@@ -306,13 +306,12 @@ class ClosureScene<P : GVec<P>> internal constructor(
         private val byBox = WeakHashMap<Box, MutableMap<String, ClosureScene<*>>>()
 
         @Synchronized
-        fun <P : GVec<P>> here(box: Box, name: String, dimensions: Int, capacity: Int, binding: Int): ClosureScene<P> {
+        fun here(box: Box, name: String, dimensions: Int, capacity: Int, binding: Int): ClosureScene<*> {
             require(Regex("[A-Za-z][A-Za-z0-9_]*").matches(name)) { "'$name' has to work as a GLSL name: a letter, then letters, digits or _" }
             val scenes = byBox.getOrPut(box) { HashMap() }
             val old = scenes[name]
-            @Suppress("UNCHECKED_CAST")
-            if (old != null && old.dimensions == dimensions && old.capacity == capacity && old.binding == binding) return old as ClosureScene<P>
-            return ClosureScene<P>(name, dimensions, box, capacity, binding).also { scenes[name] = it }
+            if (old != null && old.dimensions == dimensions && old.capacity == capacity && old.binding == binding) return old
+            return (if (dimensions == 2) Closures2D(name, box, capacity, binding) else Closures3D(name, box, capacity, binding)).also { scenes[name] = it }
         }
 
         /** The scene called [name] in [inside] or the nearest box above it. */
@@ -329,6 +328,14 @@ class ClosureScene<P : GVec<P>> internal constructor(
     }
 }
 
+/** A scene of closures over a point of the plane. */
+class Closures2D internal constructor(name: String, owner: Box?, capacity: Int = 65536, binding: Int = 56) :
+    ClosureScene<GVec2>(name, 2, owner, capacity, binding)
+
+/** A scene of closures over a point in space. */
+class Closures3D internal constructor(name: String, owner: Box?, capacity: Int = 65536, binding: Int = 56) :
+    ClosureScene<GVec3>(name, 3, owner, capacity, binding)
+
 /**
  * This box's scene of flat closures called [name], made the first time and the same one after that.
  * Shaders in this box and the ones beneath it can `#include "closures/<name>"`, which defines:
@@ -339,12 +346,12 @@ class ClosureScene<P : GVec<P>> internal constructor(
  * - `float <name>_ball(int i, vec2 p)`: how far `p` is outside its ball; hugely negative with no ball.
  * - `float <name>_nearest(vec2 p, out int which)`: the least distance to any of them, and which it was.
  */
-fun Box.closures2DHere(name: String, capacity: Int = 65536, binding: Int = 56): ClosureScene<GVec2> =
-    ClosureScene.here(this, name, 2, capacity, binding)
+fun Box.closures2DHere(name: String, capacity: Int = 65536, binding: Int = 56): Closures2D =
+    ClosureScene.here(this, name, 2, capacity, binding) as Closures2D
 
 /** [closures2DHere] for closures over a point in space: the include's functions take a `vec3 p`. */
-fun Box.closures3DHere(name: String, capacity: Int = 65536, binding: Int = 56): ClosureScene<GVec3> =
-    ClosureScene.here(this, name, 3, capacity, binding)
+fun Box.closures3DHere(name: String, capacity: Int = 65536, binding: Int = 56): Closures3D =
+    ClosureScene.here(this, name, 3, capacity, binding) as Closures3D
 
 /**
  * Add this box's drawings to [scene]. [block] runs again before every frame, so a value it reads can
