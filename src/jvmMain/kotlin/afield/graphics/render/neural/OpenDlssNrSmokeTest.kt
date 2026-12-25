@@ -6,11 +6,11 @@ id: four.open-dlss-nr.controls
 runner: jvm-main
 entrypoint: afield.graphics.render.neural.OpenDlssNrSmokeTest
 tags: [smoke, four, neural, cpu]
+requiresDisplay: true
 timeoutSec: 60
 expect:
   exitCode: 0
-  stdoutContains:
-    - "PASS NR controls"
+  stdoutContains: ["PASS NR controls"]
 */
 /**
  * CPU contracts, and with `--disabled-renderer` normal renderer startup with the optional backend explicitly
