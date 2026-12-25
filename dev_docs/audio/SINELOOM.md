@@ -59,6 +59,9 @@ committed WAV byte-for-byte with the normalized writer output. It decodes that W
 samples, the unmoving root and partial +50, and partial +1 moving from `110 * 1.04` Hz to
 `110 + (110 * 1.04^50 - 110) / 50` Hz. `DocsAudioProvenanceGuardTest` classifies the producer as
 `DOUGH_DSP`; the executable fence and family counts, rather than prose totals, are authoritative.
+On the 2026-12-25 development run, the isolated first eight-second float render took 2.20 seconds.
+That timing excludes the second determinism render, WAV encoding and spectrum analysis; it is a
+cost measurement, not a real-time device-latency claim.
 
 ## Demo and figures
 
