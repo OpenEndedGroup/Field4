@@ -2,7 +2,7 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # Animation
 
-10 source file(s), 186 public symbol(s), 43 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+12 source file(s), 238 public symbol(s), 64 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -465,6 +465,151 @@ One small optional motion facade. No inference or simulator work runs on Field's
 | <a id="motionsession-kt--motionsession--close"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">close</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionSession/#L225) | Nonblocking on Field's runloop; the backend must make its close unblock pending I/O. |
 | <a id="motionsession-kt--motionsession-companion--replay"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">replay</span><span class="p">(</span><span class="n">clip</span><span class="p">:</span> <span class="nc">MotionClip</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionSession/#L241) |  |
 | [<code class="highlight"><span class="k">fun</span> <span class="nf">replay</span><span class="p">(</span><span class="n">recording</span><span class="p">:</span> <span class="nc">MotionRecording</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionSession/#L243) | Replay poses and actual intervention/reset events from a portable recording. |
+
+## MotionTree.kt { #motiontree-kt }
+
+`src/jvmMain/kotlin/afield/animation/mocap/MotionTree.kt` — [read the source](source/jvmMain/afield/animation/mocap/MotionTree/)
+
+**Used in:** [Generative Mocap — ARDY and CLoSD](../motion_recordings.md)
+
+### MotionTreeConfig { #motiontree-kt-motiontreeconfig }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">MotionTreeConfig</span><span class="p">(</span><span class="k">val</span> <span class="n">grace</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="p">.</span><span class="mi">1</span><span class="p">,</span> <span class="k">val</span> <span class="n">fade</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="p">.</span><span class="mi">5</span><span class="p">,</span> <span class="k">val</span> <span class="n">attack</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="p">.</span><span class="mi">1</span><span class="p">,</span> <span class="k">val</span> <span class="n">response</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="p">.</span><span class="mi">08</span><span class="p">,</span> <span class="k">val</span> <span class="n">mutationPeriod</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="p">.</span><span class="mi">1</span><span class="p">,</span> <span class="k">val</span> <span class="n">gain</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="p">.</span><span class="mi">03</span><span class="p">,</span> <span class="k">val</span> <span class="n">collapseTime</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="p">.</span><span class="mi">15</span><span class="p">,</span> <span class="k">val</span> <span class="n">vestigeLifetime</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">3.0</span><span class="p">,</span> <span class="k">val</span> <span class="n">epsilon</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mi">1e</span><span class="p">-</span><span class="mi">6</span><span class="p">,</span> <span class="k">val</span> <span class="n">rigidity</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionTree/#L9)
+
+Durations in seconds, fractional length gain for a swap, epsilon in world units.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="motiontree-kt--motiontreeconfig--grace"></a><code class="highlight"><span class="k">val</span> <span class="n">grace</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="motiontree-kt--motiontreeconfig--fade"></a><code class="highlight"><span class="k">val</span> <span class="n">fade</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="motiontree-kt--motiontreeconfig--attack"></a><code class="highlight"><span class="k">val</span> <span class="n">attack</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="motiontree-kt--motiontreeconfig--response"></a><code class="highlight"><span class="k">val</span> <span class="n">response</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="motiontree-kt--motiontreeconfig--mutationperiod"></a><code class="highlight"><span class="k">val</span> <span class="n">mutationPeriod</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="motiontree-kt--motiontreeconfig--gain"></a><code class="highlight"><span class="k">val</span> <span class="n">gain</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="motiontree-kt--motiontreeconfig--collapsetime"></a><code class="highlight"><span class="k">val</span> <span class="n">collapseTime</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="motiontree-kt--motiontreeconfig--vestigelifetime"></a><code class="highlight"><span class="k">val</span> <span class="n">vestigeLifetime</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="motiontree-kt--motiontreeconfig--epsilon"></a><code class="highlight"><span class="k">val</span> <span class="n">epsilon</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="motiontree-kt--motiontreeconfig--rigidity"></a><code class="highlight"><span class="k">val</span> <span class="n">rigidity</span><span class="p">:</span> <span class="nc">Double</span></code> | One carries junctions with the leaves and resists stretching. Zero gives the original damped solver. |
+
+### MotionTreeEvent { #motiontree-kt-motiontreeevent }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">MotionTreeEvent</span><span class="p">(</span><span class="k">val</span> <span class="n">kind</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">ids</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Long</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionTree/#L60)
+
+Per-update event with tree-local IDs. A bud names the new junction and its leaf. Contract and reconnect name the two surviving junctions. Arrival and departure name the leaf, vestige and expired the detached junction.
+
+### MotionTree { #motiontree-kt-motiontree }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">MotionTree</span><span class="p">&lt;</span><span class="nc">K</span> <span class="p">:</span> <span class="nc">Any</span><span class="p">&gt;</span><span class="p">(</span><span class="k">var</span> <span class="n">config</span><span class="p">:</span> <span class="nc">MotionTreeConfig</span> <span class="o">=</span> <span class="nc">MotionTreeConfig</span><span class="p">(</span><span class="p">)</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionTree/#L67)
+
+A persistent, single-owner living Steiner network. Keep one per stream. Keys identify observations, including across short gaps. The first frame's iteration order seeds the tree. Change config between updates to keep history.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="motiontree-kt--motiontree--reset"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">reset</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionTree/#L162) | Clear history on a seek or a change of performer. IDs are never recycled. |
+| <a id="motiontree-kt--motiontree--update"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">update</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">,</span> <span class="nc">Vec3</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">dt</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">MotionTreeFrame</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">&gt;</span></code>](source/jvmMain/afield/animation/mocap/MotionTree/#L426) | Advance once per source frame, passing only observed keys. dt is in seconds. |
+
+## MotionTreeFrame.kt { #motiontreeframe-kt }
+
+`src/jvmMain/kotlin/afield/animation/mocap/MotionTreeFrame.kt` — [read the source](source/jvmMain/afield/animation/mocap/MotionTreeFrame/)
+
+**Used in:** [Generative Mocap — ARDY and CLoSD](../motion_recordings.md)
+
+### Top-level functions { #motiontreeframe-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="motiontreeframe-kt--trackedpoints"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">MotionPose</span><span class="p">.</span><span class="nf">trackedPoints</span><span class="p">(</span><span class="n">skeleton</span><span class="p">:</span> <span class="nc">MotionSkeleton</span><span class="p">)</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">Vec3</span><span class="p">&gt;</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L11) | Stable keys for a full pose. Filter by name to choose the leaves. |
+| [<code class="highlight"><span class="k">fun</span> <span class="nc">Bvh</span><span class="p">.</span><span class="nf">trackedPoints</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">scale</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">center</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">false</span><span class="p">)</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">Vec3</span><span class="p">&gt;</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L21) | World positions keyed by BVH joint name, including end sites. Set `center` to follow the root horizontally while keeping the dancer's turns and vertical motion. `scale` converts file units to drawing units. Filter keys before passing a subset to a motion tree. |
+| [<code class="highlight"><span class="k">fun</span> <span class="nc">ParticleFrame</span><span class="p">.</span><span class="nf">trackedPoints</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">Long</span><span class="p">,</span> <span class="nc">Vec3</span><span class="p">&gt;</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L41) | Pixel coordinates, Y down. Select a sparse subset before growing a tree. |
+| <a id="motiontreeframe-kt--update"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">MotionTree</span><span class="p">&lt;</span><span class="nc">Long</span><span class="p">&gt;</span><span class="p">.</span><span class="nf">update</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="nc">MotionTreeFrame</span><span class="p">&lt;</span><span class="o">&#42;</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">dt</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">MotionTreeFrame</span><span class="p">&lt;</span><span class="nc">Long</span><span class="p">&gt;</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L72) | Track another tree's active junctions. Only the source tree waits for missing observations. |
+
+### MotionTreePoint { #motiontreeframe-kt-motiontreepoint }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">MotionTreePoint</span><span class="p">(</span><span class="k">val</span> <span class="n">id</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="k">val</span> <span class="n">position</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">,</span> <span class="k">val</span> <span class="n">velocity</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">,</span> <span class="k">val</span> <span class="n">age</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">presence</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">vestigial</span><span class="p">:</span> <span class="nc">Boolean</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L49)
+
+Age in seconds, velocity in world units per second, presence from zero to one. A leaf reports its filtered observation velocity. A junction reports its actual displacement rate.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="motiontreeframe-kt--motiontreepoint--id"></a><code class="highlight"><span class="k">val</span> <span class="n">id</span><span class="p">:</span> <span class="nc">Long</span></code> |  |
+| <a id="motiontreeframe-kt--motiontreepoint--position"></a><code class="highlight"><span class="k">val</span> <span class="n">position</span><span class="p">:</span> <span class="nc">Vec3</span></code> |  |
+| <a id="motiontreeframe-kt--motiontreepoint--velocity"></a><code class="highlight"><span class="k">val</span> <span class="n">velocity</span><span class="p">:</span> <span class="nc">Vec3</span></code> |  |
+| <a id="motiontreeframe-kt--motiontreepoint--age"></a><code class="highlight"><span class="k">val</span> <span class="n">age</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="motiontreeframe-kt--motiontreepoint--presence"></a><code class="highlight"><span class="k">val</span> <span class="n">presence</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="motiontreeframe-kt--motiontreepoint--vestigial"></a><code class="highlight"><span class="k">val</span> <span class="n">vestigial</span><span class="p">:</span> <span class="nc">Boolean</span></code> |  |
+
+### MotionBranch { #motiontreeframe-kt-motionbranch }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">MotionBranch</span><span class="p">(</span><span class="k">val</span> <span class="n">a</span><span class="p">:</span> <span class="nc">MotionTreePoint</span><span class="p">,</span> <span class="k">val</span> <span class="n">b</span><span class="p">:</span> <span class="nc">MotionTreePoint</span><span class="p">,</span> <span class="k">val</span> <span class="n">tension</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L59)
+
+Undirected edge. Tension follows the weaker endpoint as a leaf arrives or fades.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="motiontreeframe-kt--motionbranch--at"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">at</span><span class="p">(</span><span class="n">fraction</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">Vec3</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L60) |  |
+
+### MotionTreeHit { #motiontreeframe-kt-motiontreehit }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">MotionTreeHit</span><span class="p">(</span><span class="k">val</span> <span class="n">branch</span><span class="p">:</span> <span class="nc">MotionBranch</span><span class="p">,</span> <span class="k">val</span> <span class="n">fraction</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">position</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">,</span> <span class="k">val</span> <span class="n">distance</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L64)
+
+A point along a branch, with fraction zero at a and one at b.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="motiontreeframe-kt--motiontreehit--branch"></a><code class="highlight"><span class="k">val</span> <span class="n">branch</span><span class="p">:</span> <span class="nc">MotionBranch</span></code> |  |
+| <a id="motiontreeframe-kt--motiontreehit--fraction"></a><code class="highlight"><span class="k">val</span> <span class="n">fraction</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="motiontreeframe-kt--motiontreehit--position"></a><code class="highlight"><span class="k">val</span> <span class="n">position</span><span class="p">:</span> <span class="nc">Vec3</span></code> |  |
+| <a id="motiontreeframe-kt--motiontreehit--distance"></a><code class="highlight"><span class="k">val</span> <span class="n">distance</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+
+### MotionTreeFrame { #motiontreeframe-kt-motiontreeframe }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">MotionTreeFrame</span><span class="p">&lt;</span><span class="nc">K</span> <span class="p">:</span> <span class="nc">Any</span><span class="p">&gt;</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">val</span> <span class="n">terminalIds</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">,</span> <span class="nc">Long</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">vertices</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">Long</span><span class="p">,</span> <span class="nc">MotionTreePoint</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">edges</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MotionBranch</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">ghosts</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MotionTreePoint</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">events</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MotionTreeEvent</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L76)
+
+Detached snapshot. Treat vectors as read-only within the frame. IDs belong to one tree.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="motiontreeframe-kt--motiontreeframe--terminalids"></a><code class="highlight"><span class="k">val</span> <span class="n">terminalIds</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">,</span> <span class="nc">Long</span><span class="p">&gt;</span></code> |  |
+| <a id="motiontreeframe-kt--motiontreeframe--vertices"></a><code class="highlight"><span class="k">val</span> <span class="n">vertices</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">Long</span><span class="p">,</span> <span class="nc">MotionTreePoint</span><span class="p">&gt;</span></code> |  |
+| <a id="motiontreeframe-kt--motiontreeframe--edges"></a><code class="highlight"><span class="k">val</span> <span class="n">edges</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MotionBranch</span><span class="p">&gt;</span></code> |  |
+| <a id="motiontreeframe-kt--motiontreeframe--ghosts"></a><code class="highlight"><span class="k">val</span> <span class="n">ghosts</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MotionTreePoint</span><span class="p">&gt;</span></code> |  |
+| <a id="motiontreeframe-kt--motiontreeframe--events"></a><code class="highlight"><span class="k">val</span> <span class="n">events</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MotionTreeEvent</span><span class="p">&gt;</span></code> |  |
+| <a id="motiontreeframe-kt--motiontreeframe--junctions"></a>[<code class="highlight"><span class="k">val</span> <span class="n">junctions</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MotionTreePoint</span><span class="p">&gt;</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L84) |  |
+| <a id="motiontreeframe-kt--motiontreeframe--trackedpoints"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">trackedPoints</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">Long</span><span class="p">,</span> <span class="nc">Vec3</span><span class="p">&gt;</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L88) | Active junction positions keyed by ID. Pass the frame itself to a downstream tree. |
+| <a id="motiontreeframe-kt--motiontreeframe--branches"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">branches</span><span class="p">(</span><span class="n">grow</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">false</span><span class="p">)</span><span class="p">:</span> <span class="nc">FLine</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L91) | Draw in world coordinates. With grow, shorten weak branches towards the stronger end. |
+| <a id="motiontreeframe-kt--motiontreeframe--marks"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">marks</span><span class="p">(</span><span class="n">radius</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">points</span><span class="p">:</span> <span class="nc">Iterable</span><span class="p">&lt;</span><span class="nc">MotionTreePoint</span><span class="p">&gt;</span> <span class="o">=</span> <span class="n">junctions</span><span class="p">)</span><span class="p">:</span> <span class="nc">FLine</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L105) | Axis crosses in world units, shrinking as a vestige fades. |
+| <a id="motiontreeframe-kt--motiontreeframe--closestbranch"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">closestBranch</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">,</span> <span class="n">minTension</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">MotionTreeHit</span><span class="o">?</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L118) | Nearest point on the full segments, including coincident ends. Empty for a singleton. |
+
+### MotionTreeTrails { #motiontreeframe-kt-motiontreetrails }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">MotionTreeTrails</span><span class="p">(</span><span class="k">val</span> <span class="n">frames</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">30</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L138)
+
+Fixed-length junction traces. A retired track shrinks from its tail until empty.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="motiontreeframe-kt--motiontreetrails--reset"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">reset</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L145) |  |
+| <a id="motiontreeframe-kt--motiontreetrails--update"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">update</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="nc">MotionTreeFrame</span><span class="p">&lt;</span><span class="o">&#42;</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">includeGhosts</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">false</span><span class="p">)</span><span class="p">:</span> <span class="nc">FLine</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L147) |  |
+
+### MotionContact { #motiontreeframe-kt-motioncontact }
+
+[<code class="highlight"><span class="k">enum</span> <span class="k">class</span> <span class="nc">MotionContact</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L163)
+
+Target state after a sample. ENTER and EXIT last one update each.
+
+Constants: `ENTER`, `HOLD`, `EXIT`, `OUTSIDE`.
+
+### MotionTreeTarget { #motiontreeframe-kt-motiontreetarget }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">MotionTreeTarget</span><span class="p">(</span><span class="k">val</span> <span class="n">radius</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">releaseRadius</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="n">radius</span> <span class="o">&#42;</span> <span class="mf">1.15</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L171)
+
+One spherical target per instance. Release beyond the outer radius to avoid boundary chatter.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="motiontreeframe-kt--motiontreetarget--touching"></a>[<code class="highlight"><span class="k">var</span> <span class="n">touching</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L176) |  |
+| <a id="motiontreeframe-kt--motiontreetarget--reset"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">reset</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L179) |  |
+| <a id="motiontreeframe-kt--motiontreetarget--update"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">update</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="nc">MotionTreeFrame</span><span class="p">&lt;</span><span class="o">&#42;</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">center</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">,</span> <span class="n">minTension</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">MotionContact</span></code>](source/jvmMain/afield/animation/mocap/MotionTreeFrame/#L183) |  |
 
 ## MotionView.kt { #motionview-kt }
 

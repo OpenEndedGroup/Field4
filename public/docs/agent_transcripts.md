@@ -6863,6 +6863,32 @@ See [motion recordings](motion_recordings.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/motion_recording_probe/metadata.edn)
 
+### motion_tree
+
+Drag a target into a moving tree, then hide the branches and draw just the paths of its
+junctions. Follow six CMU dances, isolate the hands, or try a somersault and a moving cloud.
+Runs without a camera or a model installation. See [living motion trees](motion_recordings.md#living-motion-trees).
+
+[Open →](offline.html?file=assets/agent_transcripts/motion_tree/metadata.edn)
+
+### motion_tree_rigidity
+
+Compare a dancer with two trees built from the same pose. Stop on a turn to see how damping and rigidity change the timing of the second generation. See [CMU · how rigid is a branch?](motion_recordings.md#compare-two-trees).
+
+[Open →](offline.html?file=assets/agent_transcripts/motion_tree_rigidity/metadata.edn)
+
+### motion_tree_hands
+
+Enlarge the span of each hand around its moving wrist. Draw the six junctions as blue beads and the branches as solid rods. Orbit the drawing to see where the hands cross. See [CMU · between two hands](motion_recordings.md#between-two-hands).
+
+[Open →](offline.html?file=assets/agent_transcripts/motion_tree_hands/metadata.edn)
+
+### motion_tree_stairs
+
+Scrub through a stair climb from Ballet Mécanique. Find a missing wrist, follow its predicted position and watch two generations of branches disappear and grow back. The pose data comes with Field. See [Ballet Mécanique · missing poses](motion_recordings.md#when-the-body-disappears).
+
+[Open →](offline.html?file=assets/agent_transcripts/motion_tree_stairs/metadata.edn)
+
 ### motion_closd_recording
 
 Replay a real CLoSD foot-tether/release performance, scrub its recorded time and orbit the executed

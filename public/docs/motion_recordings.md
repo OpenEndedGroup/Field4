@@ -8,7 +8,8 @@ body. Two separately installed tools do the work:
 - **CLoSD**: you type a phrase and a simulated body with mass and joints tries to perform it, so
   it can be pushed, held back, or fall over.
 
-Recordings play in Field without installing either one.
+Recordings play in Field without installing either one. Try [living motion trees](#living-motion-trees)
+to turn a recorded dance into a drawing or a game.
 
 Start with [resistance and release](agent_transcripts.md#motion_resistance_replay): open the
 starting point and run the box. White bones are the body as it actually moved; cyan bones are the
@@ -44,6 +45,199 @@ Recordings use metres, seconds and Field's Y-up coordinates. `clip()` loads ever
 recording, `MotionRecording.frames()` reads poses one at a time instead.
 `snapshot.frame.executed.bones(clip.skeleton)` returns an ordinary FLine, so you can draw the body
 with your own renderer and camera.
+
+## Living motion trees
+
+Open [Catch a branch](agent_transcripts.md#motion_tree) and drag the amber dot into a
+moving branch. The ring turns green and you score a point. Move clear before trying again.
+The target is a sphere. If a branch seems to pass right through it, orbit the view to
+see how far apart they are in depth.
+
+Open **controls** and switch on **Source**. The grey lines show the dancer’s skeleton.
+The pale blue lines join the same points by a different route. Each tracked point is a
+**leaf**. At each white cross, three branches meet at a **Steiner point**, a junction
+Field can move to shorten the network. Follow a wrist past the hip. A branch can leave
+one neighbour and join another, even though the dancer’s bones stay connected as before.
+
+Turn on **IDs** and **Trails**. Two junctions can come together, exchange branches and
+separate again. Each keeps its number and continues its own stroke. To draw with just
+those strokes, turn off **Source**, **Branches**, **Junctions**, **IDs**, **Ghosts** and **Catch**.
+
+**Take** starts at 0 and cycles through six modern dances from the CMU Graphics Lab Motion
+Capture Database. Choose 1–6 to loop a single take (05_02, 05_07, 05_09, 05_12, 05_14 or
+05_18). The tree starts fresh at each cut. Choose 7 for a somersault or 8 for a cloud of
+24 points. The recordings come with Field. You can run all four tree examples
+without a camera or a motion generator.
+
+The [dance data](https://github.com/OpenEndedGroup/Field4/blob/main/public/docs/assets/temporal_memory/cmu_05/README.md) comes from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+
+### Compare two trees
+
+What happens if you throw away the dancer and keep only the junctions? Turn on **Second tree**. Field takes the positions of those white crosses as the leaves of a new tree.
+The new drawing can still tell you which foot the dancer is standing on.
+
+Open [How rigid is a branch?](agent_transcripts.md#motion_tree_rigidity) and stop on the
+turn around five seconds. Drag **Frame** to pause and choose **Play from here** to continue.
+Both drawings use the second generation. Look at where the outstretched arm ends relative
+to the faint skeleton behind it.
+
+<video controls playsinline preload="metadata" style="max-width:100%;height:auto" aria-label="CMU dancer on the left, damped tree in amber in the middle and rigid tree in blue on the right" poster="../assets/motion_recordings/tree-rigidity.jpg" src="assets/motion_recordings/tree-rigidity.mp4"></video>
+
+On the left is the original dancer. In the middle, the amber junctions ease towards each
+new pose. Build a second tree this way and the delay adds up. On the right, the blue
+junctions move with the leaves in the same frame. Branches pivot and resist stretching,
+but their lengths can still change as the hands pull apart or the tree reconnects.
+Try moving **Rigidity** in Catch a branch from 0 (amber) to 1 (blue, the default).
+
+### Between two hands
+
+Open [Between two hands](agent_transcripts.md#motion_tree_hands). The amber points on
+each side are a wrist, an index joint, the end of the index finger and the end of the
+thumb. The recording gives us the ends of those bones, so we can use them even though
+it doesn’t track each finger independently. Eight leaves give us six blue junctions.
+
+<video controls playsinline preload="metadata" style="max-width:100%;height:auto" aria-label="Pale rods join the moving hands of the dancer, with amber tips and blue junctions" poster="../assets/motion_recordings/tree-hands.jpg" src="assets/motion_recordings/tree-hands.mp4"></video>
+
+The wrists follow the dance. The box enlarges the other points around each wrist by a
+factor of six before growing the tree. Change `span` to `1f` and run the box to see the
+original proportions. To draw the six paths at that scale, return to Catch a branch,
+choose take 1 and turn on **CMU hands only** and **Trails**.
+
+### When the body disappears
+
+Open [Missing poses](agent_transcripts.md#motion_tree_stairs). The woman climbing the
+stairs in [*Ballet Mécanique*](https://www.youtube.com/watch?v=tOvnQ9Vqptw) repeatedly
+walks out of frame. The detector loses individual points and sometimes the entire body.
+The legs under the skirt are particularly uncertain. These are estimates in the image
+plane, so you can see a knee jump even when the film moves smoothly.
+
+<video controls playsinline preload="metadata" style="max-width:100%;height:auto" aria-label="Stair climb with detected points, the first tree with amber predictions and the second tree. Orange intervals mark frames without a detected pose." poster="../assets/motion_recordings/tree-stairs.jpg" src="assets/motion_recordings/tree-stairs.mp4"></video>
+
+The film shows the points the detector supplied. In the middle, amber rings mark
+positions the tree predicts from the last movement. The drawing on the right follows
+only the junctions. Orange intervals below the film mark complete gaps. Use **Frame**
+in the starting place to compare three moments at 16 frames per second.
+
+| Frame | What to look for |
+| --- | --- |
+| 108 | The detector misses one pose. The wrist keeps its ID when it returns. |
+| 142 | Six poses have gone missing. The shrinking amber crosses in the box show how much influence the predicted leaves still have. |
+| 184–185 | Both trees have emptied. A new pose arrives and the branches grow back with fresh IDs. |
+
+For a gap you can control, turn on **Dropouts** in Catch a branch. It hides each point
+for one second at a time. Under **timing**, raise **Grace** to keep a missing leaf at
+full strength for longer. **Fade** sets how long it takes to lose its influence after
+that. When a junction retires, **Ghosts** shows its last movement as a shrinking red
+cross. A ghost has no branches and cannot score.
+
+The stair climb uses [recorded landmarks](assets/motion_recordings/stairs.txt).
+Each line holds one frame of `id,x,y` triples in pixels from the top left. A dash means
+no observations. See the [point selection and visibility threshold](assets/motion_recordings/stairs-source.md)
+to reproduce the gaps. To record another film, see [A Tracked Body, Measured and Heard](chain_tracked_body.md)
+for the same detector on the garden swing.
+
+### Grow a tree from your own points
+
+Keep one [MotionTree](reference/animation.md#motiontree-kt) per performer. Pass `update`
+a map from stable keys to `Vec3` positions and the elapsed time in seconds, up to one
+second. Use the same key for the same wrist every time. Omit missing keys and pass an
+empty map on a frame with no detections. Skipping the call would stop the tree’s clock.
+
+This box draws the dancer, a whole-body tree and the hand trails side by side. It samples
+every fourth frame of a 120 Hz recording. The scale of .056 fits these takes to the drawing.
+Centering removes horizontal travel while preserving the height and turns. Some joints
+rotate in place at their parent's position, so we leave those duplicates out of the tree.
+
+```diffstatic {data-lang=kotlin}
+import afield.animation.mocap.*
+import afield.io.mocap.Bvh
+
+val dance = Bvh.read("public/docs/assets/temporal_memory/cmu_05/05_02.bvh.gz")
+val leaves = dance.joints.filter { j -> j.parent < 0 || j.offset.any { it != 0.0 } }.map { it.name }.toSet()
+val bodyTree = MotionTree<String>(MotionTreeConfig(attack = .035))
+val handTree = MotionTree<String>(MotionTreeConfig(attack = .025, response = .055))
+val traces = MotionTreeTrails(30)
+
+frames {
+    for (i in dance.restPoseFrames until dance.frameCount step 4) {
+        val pose = dance.trackedPoints(i, scale = .056, center = true)
+        val points = pose.filterKeys { it in leaves }
+        val dt = 4 * dance.frameTime
+        val tree = bodyTree.update(points, dt)
+        val hands = handTree.update(points.filterKeys { "Hand" in it || "Thumb" in it }, dt)
+        val ink = traces.update(hands)
+        val dancer = fline {
+            for ((a, b) in dance.bones) {
+                moveTo(pose.getValue(dance.joints[a].name))
+                lineTo(pose.getValue(dance.joints[b].name))
+            }
+        }
+
+        three(width = 1050, height = 440) {
+            helpers(false)
+            camera(yaw = 0.0, pitch = 0.0, distance = 2.7)
+            fitTo(vec(-2.85, -.12, -.5), vec(2.85, 2.1, .5))
+            lines(
+                (dancer + vec(-1.9, 0, 0)).apply {
+                    color = vec(.94, .94, .94, 1)
+                    thickness = 2.0
+                },
+            )
+            lines(
+                tree.branches().apply {
+                    color = vec(.57, .76, .87, 1)
+                    thickness = 2.0
+                },
+            )
+            lines(
+                tree.marks(.022).apply {
+                    color = vec(1, 1, 1, 1)
+                    thickness = 3.0
+                },
+            )
+            lines(
+                (ink + vec(1.9, 0, 0)).apply {
+                    color = vec(1, .75, .4, 1)
+                    thickness = 3.0
+                },
+            )
+            lines(
+                (hands.marks(.018) + vec(1.9, 0, 0)).apply {
+                    color = vec(1, .9, .7, 1)
+                    thickness = 3.0
+                },
+            )
+            title("CMU " + dance.name + "    /    dancer     ·     living tree     ·     hand trails")
+        }
+        displayOpen("main")
+        delay(32)
+    }
+}
+```
+
+[Sequence memory](temporal_memory.md) uses the same six takes to improvise a dance.
+For a [motion recording](#open-a-recording), use `sample.executed.trackedPoints(clip.skeleton)`.
+For a live [OpenXR body](body_tracking.md), pass `body.joints` to a tree keyed by `BodyJoint`.
+For tracked video, `ParticleFrame.trackedPoints()` gives pixel positions with Y down and Z zero.
+Pick a few dozen stable IDs first.
+
+- For a second generation, create `val inner = MotionTree<Long>()` once and call `inner.update(frame, dt)`.
+  The first tree bridges gaps in the recording. When it retires a junction, the second tree lets go on the same frame.
+- `frame.terminalIds` maps your keys to tree IDs. Use `frame.vertices[id]` to look up a point.
+  Each tree numbers its own points, so keep the generation with the ID when mixing trees.
+- `frame.junctions` and `frame.ghosts` give you positions, velocities, ages and presence.
+  Use presence as opacity. `frame.branches(grow = true)` draws shorter branches as leaves fade.
+- `frame.closestBranch(p)` gives the closest point and its fraction along a branch.
+  A `MotionTreeTarget` remembers contact across frames. Count `MotionContact.ENTER` to score.
+  In Catch a branch, `target.update(frame, center, .4)` ignores a branch once its tension falls
+  below .4. It checks each sampled pose, so a fast movement can skip right through a small target.
+- Set `tree.config = tree.config.copy(response = .2)` for slower junctions. At full rigidity, `attack`
+  controls how quickly leaves gain influence. At lower rigidity it also smooths their motion. Raise `gain` to demand a larger saving in
+  branch length before swapping. A swap brings two junctions together before reconnecting
+  them. Their speed can change abruptly.
+- Call `reset()` on the trees, trails and targets when you seek or change performer.
+  Keep the returned frame for drawing. Reading it again leaves the simulation alone.
 
 ## Run a live body
 

@@ -157,6 +157,9 @@ Three measures describe a performance without plotting it:
 
 ## Several demonstrations: a dancer's memory
 
+To draw with the hands or follow a turn through two generations of branches, try
+[living motion trees](motion_recordings.md#living-motion-trees) with these same recordings.
+
 Separate recordings stay separate, and the improviser moves between them only where one take
 resembles another. The memory below is six takes of modern dance from the CMU motion capture
 database: one dancer, about a minute in all, with arabesques, pirouettes, jumps and arm phrases in
