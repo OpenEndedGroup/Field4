@@ -36,6 +36,6 @@ Each `[name]` opens a topic: the reason, an example and the exceptions.
 - Don't name a helper `frame`, `delay`, `wait` or `end`; inside a loop those are Field's.
 
 **Kotlin**
-- Lists are `[1, 2, 3]`, or `16 { i -> … }` to build one. For an array, declare the type:
-  `val xs: DoubleArray = [0.5, 0.3]`.
+- Lists are `[1, 2, 3]`, or `16 { i -> … }` to build one; join them as `[a] + others`. For an array or a
+  list you add to, declare the type: `val xs: DoubleArray = [0.5, 0.3]`, `val path: MutableList<Double> = [x]`.
 - `sin`, `cos` and `PI` are in scope unqualified. Don't name a local after one you call.
