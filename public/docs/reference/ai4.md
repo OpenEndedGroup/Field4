@@ -12,7 +12,7 @@ AI4 is the agent that lives inside Field: the chat panel on every box, the docum
 
 Start from [AI features](../aiFeatures.md) and [AI4's built-in tools](../ai4_tools.md), which show these at work. The other user pages: [Let AI4 wait for long builds](../ai4_long_builds.md), [Experimenting with AI4](../ai4_experiments.md), [Let AI4 drive a live webpage](../ai4_live_iframe.md), [AI4 Paints](../ai4_painting.md) and [Reading saved AI4 chats](../ai4_chat_archive.md). Model training, ONNX inference and semantic retrieval are under [Machine learning](machine-learning.md).
 
-113 source file(s), 2492 public symbol(s), 939 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+114 source file(s), 2495 public symbol(s), 942 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -4533,6 +4533,33 @@ Document-scoped registry of box-authored tools. A tool registered by any box in 
 | [<code class="highlight"><span class="k">fun</span> <span class="nf">clearBox</span><span class="p">(</span><span class="n">box</span><span class="p">:</span> <span class="nc">Box</span><span class="p">)</span></code>](source/jvmMain/afield/ai/tools/BoxAiTools/#L574) | Drop tools owned by `box` across whatever document it belongs to. |
 | <a id="boxaitools-kt--documenttoolregistry--remove"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">remove</span><span class="p">(</span><span class="n">documentKey</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/ai/tools/BoxAiTools/#L578) |  |
 | <a id="boxaitools-kt--documenttoolregistry--cleardocument"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">clearDocument</span><span class="p">(</span><span class="n">documentKey</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/ai/tools/BoxAiTools/#L582) |  |
+
+## BoxStyle.kt { #boxstyle-kt }
+
+How box code is written in Field, read one topic at a time: a root page of one-line rules, and a short
+page per rule with the reason, an example and the exceptions.
+
+The pages are `dev_docs/agents/box_style` in the checkout Field runs from, read on every call so an edit
+is live at once. `tools/box_style.py` and the MCP tool `field_box_style` serve the same pages by the same
+rules; `tools/test_box_style.py` and `BoxStyleTest` hold the two together.
+
+`src/jvmMain/kotlin/afield/ai/tools/BoxStyle.kt` — [read the source](source/jvmMain/afield/ai/tools/BoxStyle/)
+
+### BoxStyleRequest { #boxstyle-kt-boxstylerequest }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">BoxStyleRequest</span><span class="p">(</span><span class="p">@</span><span class="nc">JsonPropertyDescription</span><span class="p">(</span><span class="s">&quot;Topic ids from the root page, or checkBoxIdioms rule names; empty for the root page.&quot;</span><span class="p">)</span> <span class="k">val</span> <span class="n">topics</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span> <span class="o">=</span> <span class="nf">emptyList</span><span class="p">(</span><span class="p">)</span><span class="p">)</span></code>](source/jvmMain/afield/ai/tools/BoxStyle/#L21)
+
+How box code is written in Field, read one topic at a time: a root page of one-line rules, and a short page per rule with the reason, an example and the exceptions.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="boxstyle-kt--boxstylerequest--topics"></a><code class="highlight"><span class="k">val</span> <span class="n">topics</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span></code> | Topic ids, or `checkBoxIdioms` rule names; empty for the root page. |
+
+### BoxStyleResult { #boxstyle-kt-boxstyleresult }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">BoxStyleResult</span><span class="p">(</span><span class="k">val</span> <span class="n">success</span><span class="p">:</span> <span class="nc">Boolean</span><span class="p">,</span> <span class="k">val</span> <span class="n">message</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">text</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">)</span></code>](source/jvmMain/afield/ai/tools/BoxStyle/#L28)
+
+The pages asked for, as Markdown in `text`, or why there are none in `message`.
 
 ## DatalogSessionTools.kt { #datalogsessiontools-kt }
 

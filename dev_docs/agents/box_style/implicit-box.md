@@ -1,6 +1,6 @@
 ---
 id: implicit-box
-checks: [box-context-lookup]
+checks: [box-context-lookup, box-alias]
 see: [share-a-value]
 ---
 # The box is already the receiver

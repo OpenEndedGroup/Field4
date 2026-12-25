@@ -817,7 +817,7 @@ A few tools appear only in a particular kind of chat, such as one about a RectSL
 pages cover them.
 
 <!-- ai4-tools-reference:begin -->
-111 tools in 22 namespaces.
+112 tools in 23 namespaces.
 
 ### `graph`
 
@@ -1037,6 +1037,14 @@ Long-running study builds (see [Let AI4 wait for long builds](ai4_long_builds.md
 | [`PruneStudyBuildsRequest` \*](#tool-prunestudybuildsrequest) | Delete build attempts this document no longer needs, across all of its build runners, to free disk space. | filesystem read, filesystem write, mutate document, read document |
 | [`StartStudyBuildRequest`](#tool-startstudybuildrequest) | Start one derived stage from its current frozen inputs. | control runtime, execute code, filesystem write, mutate document |
 | [`WaitStudyBuildRequest` \*](#tool-waitstudybuildrequest) | Wait up to 900 seconds for an existing build job to finish, streaming real progress into chat without additional model turns. | filesystem read, read document |
+
+### `style`
+
+How box code is written in Field, a page of rules and a short page for each.
+
+| Tool | What it does | Effects |
+| --- | --- | --- |
+| [`BoxStyleRequest`](#tool-boxstylerequest) | Read how box code is written in Field. | filesystem read |
 
 ### `kit`
 
@@ -2298,6 +2306,18 @@ Wait up to 900 seconds for an existing build job to finish, streaming real progr
 | `jobId` (required) | string | — |
 | `waitSeconds` | number | — |
 | `afterUpdated` | string | — |
+
+### `style` tools
+
+#### `BoxStyleRequest` { #tool-boxstylerequest }
+
+*Effects: filesystem read. Schema sent with every request.*
+
+Read how box code is written in Field. Call it with no topics before writing or reviewing box code: you get about 550 tokens, one line per rule, each naming a topic. Pass topics to get the reason, an example, the exceptions and docs links; ask for several at once. A note on code you wrote names its topic too. Returns the pages as Markdown. An unknown topic fails with success=false and lists the topics. e.g. topics = \[`plain-vars`, `share-a-value`\].
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `topics` | list of string | Topic ids from the root page, or checkBoxIdioms rule names; empty for the root page. |
 
 ### `kit` tools
 

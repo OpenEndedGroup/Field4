@@ -1,7 +1,7 @@
 ---
 id: share-a-value
 checks: []
-see: [renderer-in-scope, plain-vars, shaders-in-properties]
+see: [share-a-class, renderer-in-scope, plain-vars]
 ---
 # Share a value between boxes with `prop`
 
@@ -29,10 +29,9 @@ val petals = (getPropertyRaw("petals") as? Int) ?: 0
 - **`propDown<Int>(petals) = 5`** reruns every box that read the value when it changes. Don't use it
   for a value that changes every frame.
 - **Build an expensive object once** with `once.name { … }` after declaring `prop<T>(name)`.
-- **Your own classes** go in a shared Kotlin declarations box, so every box sees the same type.
+- **Several values that travel together** make a small class: [share-a-class].
 
 **Exceptions.** `fromContext<T>()` is for library code, which has no declared name to read.
 
 **Docs:** [a parent publishes, a child reads](../../../public/docs/tour_connecting_boxes.md#a-parent-publishes-a-child-reads) ·
-[share a type](../../../public/docs/tour_connecting_boxes.md#share-a-type-between-boxes) ·
 [properties that rerun boxes](../../../public/docs/reactive_properties.md#a-change-reruns-the-boxes-that-read-it)

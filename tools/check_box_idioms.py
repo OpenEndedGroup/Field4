@@ -107,6 +107,9 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import box_style  # noqa: E402
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 CORPUS_ROOTS = (
@@ -976,12 +979,17 @@ def main(argv: list[str] | None = None) -> int:
     remaining = [f for f in remaining if f.blocking]
     for f in notes:
         print(f"{f.path}:{f.line}: note [{f.rule}] {f.message}")
+    pages = box_style.load()
+    explained = sorted({t for f in notes + remaining if (t := box_style.topic_for_rule(f.rule, pages))})
     if args.fix:
         fixed = len(findings) - len(remaining)
         if fixed:
             print(f"check_box_idioms: fixed {fixed} finding(s); now run ./gradlew checkBoxCodeCompiles")
     for f in remaining:
         print(f"{f.path}:{f.line}: [{f.rule}] {f.message}")
+    if explained:
+        # Once, not on every line: a file with twenty findings has two or three reasons.
+        print("check_box_idioms: why, with examples: python3 tools/box_style.py " + " ".join(explained))
     if remaining:
         hint = " (re-run with --fix)" if any(f.fixable for f in remaining) else ""
         print(f"check_box_idioms: {len(remaining)} finding(s) in {len({f.path for f in remaining})} file(s){hint}",

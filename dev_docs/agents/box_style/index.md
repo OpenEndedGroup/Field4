@@ -1,11 +1,22 @@
+---
+checks: [frames-name-shadow, math-name-shadow, qualified-math, list-literal, array-literal]
+---
 # Box style
 
-Box code is edited live and read by people learning Field. Write the shortest thing that works, put
-the values someone will want to change at the top, then run it and look at the output.
+Someone will open this box, change it and run it again. Show how it works, and make it easy to turn into
+something else: small, but never a black box. Then run it and look at the output.
 Each `[name]` opens a topic: the reason, an example and the exceptions.
+
+**Open code**
+- Put the workings in the box: values to play with at the top, named steps, no demo helper that hides
+  the idea. [white-box]
+- Let code fail. No `?: throw`, no guards: Field shows the error on its line. [let-it-fail]
+- In longer code, start a section with a blank line and a one-line comment, then run **Format**.
+  [lay-out-code]
 
 **Values and boxes**
 - Share a value with `prop<Int>(count) = 5`; boxes beneath read `count`. [share-a-value]
+- When several values travel together, share a small `data class`. [share-a-class]
 - The box is already the receiver: write `display(…)`, not `box.display(…)`. [implicit-box]
 - Plain `var`s for state and controls; no atomics or locks. [plain-vars]
 
@@ -16,7 +27,8 @@ Each `[name]` opens a topic: the reason, an example and the exceptions.
 
 **Graphics**
 - `renderer` and `window` are in scope beneath a renderer box; never look them up. [renderer-in-scope]
-- GLSL lives in the box's shader properties, and `moduleHere()` builds from them. [shaders-in-properties]
+- GLSL lives in the box's shader properties, and `moduleHere()` builds from them.
+  Give every push constant an end-of-line `//` comment. [shaders-in-properties]
 
 **Animation**
 - End the box with `loop { }`: it must be the last expression, and the box must be launched.

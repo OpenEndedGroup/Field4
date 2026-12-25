@@ -25,6 +25,7 @@ internal fun registerBuiltInAgentTools(tools: ToolRegistry) {
         registerMemoryTools(tools)
         registerPresentationTools(tools)
         registerTutorialCodeTools(tools)
+        registerBoxStyleTools(tools)
         registerDocumentSourceTools(tools)
         registerStateTools(tools)
         registerDatalogSessionTools(tools)

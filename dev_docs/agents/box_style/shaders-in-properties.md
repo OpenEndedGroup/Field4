@@ -13,7 +13,9 @@ a Kotlin string loses both the editor and the reload.
 // the box's `vertex` property
 #version 450
 layout(location = 0) in vec3 pos;
-layout(push_constant) uniform Push { float turn; } pc;
+layout(push_constant) uniform Push {
+    float turn; // radians, anticlockwise
+} pc;
 
 void main() {
     float c = cos(pc.turn), s = sin(pc.turn);
@@ -46,8 +48,10 @@ m.set(3, 1) {
 `Int` lambda is fine for a `uint`. Don't call `push.bindPushConstant`. For a full-screen pass, use
 `fullscreenTriangle(module)`.
 
-Compute shaders use `computeModuleHere()`; task and mesh shaders use `meshModuleHere()`. Comment each
-shader input with its units and coordinate space.
+Compute shaders use `computeModuleHere()`; task and mesh shaders use `meshModuleHere()`. 
+
+**Comment every push constant** at the end of its line: its units, range or coordinate space. That block
+is the shader's control panel, and `float k;` tells the next person nothing about what to try.
 
 Before writing more than this, find the nearest worked lesson and adapt it:
 [lesson index](../../../public/docs/assets/canonical_graphics/LESSONS.md).

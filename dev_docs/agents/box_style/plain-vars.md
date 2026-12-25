@@ -1,6 +1,6 @@
 ---
 id: plain-vars
-checks: [frames-name-shadow]
+checks: []
 see: [share-a-value, show-signals]
 ---
 # Hold state in plain `var`s

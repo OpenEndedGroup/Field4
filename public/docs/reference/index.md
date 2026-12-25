@@ -743,7 +743,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**47851 public symbols across 2126 source files**, 29251 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**47854 public symbols across 2127 source files**, 29254 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -772,7 +772,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 147 | 3614 | 1870 (51%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 273 | 3793 | 1641 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
-| [AI4](ai4.md) | 113 | 2492 | 939 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
+| [AI4](ai4.md) | 114 | 2495 | 942 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 39 | 981 | 593 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
@@ -967,6 +967,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>tools/<wbr>docs/<wbr></small> [BoxOutputChannelGuard.kt](workspace.md#boxoutputchannelguard-kt) | Workspace · internal | 6 | 3 | Catches the figure that is written and then immediately erased. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>diagnostics/<wbr></small> [BoxOutputLog.kt](workspace.md#boxoutputlog-kt) | Workspace | 14 | 7 | A bounded server-side record of each box's printed text, errors, `display(...)` channels and execution verdicts, readable without a websocket. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>study/<wbr>build/<wbr></small> [BoxStudyBuilds.kt](workspace.md#boxstudybuilds-kt) | Workspace | 2 | 2 | The box surface for study builds: `Box.studyBuilds` attaches a named `StudyBuilds` runner to a box, and `Box.showStudyBuilds` shows its stage buttons, progress and diagnostics in an output channel. | [Let AI4 Wait for Long Builds](../ai4_long_builds.md), [Studies](../studies.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr></small> [BoxStyle.kt](ai4.md#boxstyle-kt) | AI4 | 3 | 3 | How box code is written in Field, read one topic at a time: a root page of one-line rules, and a short page per rule with the reason, an example and the exceptions. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>rhino/<wbr></small> [BrepTessellator.kt](graphics.md#breptessellator-kt) | Graphics | 27 | 13 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>brief/<wbr></small> [Brief.kt](solvers.md#brief-kt) | Solvers | 63 | 63 | Brief is a text notation for weighted geometric constraints: points, lines, planes and panels, and the relations they should satisfy, each with a strength. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>brief/<wbr></small> [BriefEditorExtension.kt](solvers.md#briefeditorextension-kt) | Solvers | 5 | 5 | The Brief editor extension's JavaScript, read from the same resource the browser loads. |  |
