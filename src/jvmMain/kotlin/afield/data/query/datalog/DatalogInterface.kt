@@ -28,6 +28,7 @@ import afield.runtime.registerMainLanguageRuntime
 import afield.app.protocol.send
 import afield.document.properties.Delegation
 import afield.app.server.thisSession
+import afield.ui.escapeHtmlText
 
 /**
  * Datalog as a box language: the [DatalogExecution] that runs fragments inside a box, and the
@@ -176,7 +177,7 @@ class DatalogExecution(val inside: Box) : BoxExecution {
      */
     private fun escape(text: String): String =
         "<pre style=\"margin:0; white-space:pre-wrap\">" +
-            text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") +
+            escapeHtmlText(text) +
             "</pre>"
 
     // ── the REPL ────────────────────────────────────────────────────────────────────────────────

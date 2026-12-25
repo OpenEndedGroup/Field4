@@ -25,6 +25,7 @@ import afield.runtime.lifecycle.early
 import afield.runtime.lifecycle.inMain
 import afield.runtime.lifecycle.plugins
 import afield.runtime.registerMainLanguageRuntime
+import afield.ui.escapeHtmlText
 import afield.ui.visualization.lines
 
 /**
@@ -104,7 +105,7 @@ class PostScriptExecution(val inside: Box) : BoxExecution {
 /** The `ok` marker: the stack a clean run left, bottom first, the top in bold. HTML. */
 internal fun okHtml(stack: List<String>): String {
     if (stack.isEmpty()) return "ok"
-    fun esc(t: String) = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    fun esc(t: String) = escapeHtmlText(t)
     val shown = stack.takeLast(8).map { esc(if (it.length > 60) it.take(57) + "…" else it) }
     val body = shown.mapIndexed { i, v -> if (i == shown.lastIndex) "<b>$v</b>" else v }.joinToString(" ")
     return "<span class=\"afield-postscript-ok\">ok · &lt;${stack.size}&gt; " + (if (stack.size > shown.size) "… " else "") + body + "</span>"

@@ -45,6 +45,7 @@ import afield.runtime.lifecycle.early
 import afield.runtime.lifecycle.inMain
 import afield.runtime.lifecycle.plugins
 import afield.runtime.registerMainLanguageRuntime
+import afield.ui.escapeHtmlText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -314,12 +315,12 @@ class MojoExecution(val inside: Box) : BoxExecution, MojoHost.Hooks {
         val signature = markdown.substringAfter("```mojo\n", "").substringBefore('\n').trim()
             .removePrefix("(function) ").removePrefix("(variable) ").takeIf { it.isNotEmpty() }
             ?: return SymbolContextResponse()
-        val escaped = signature.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        val escaped = escapeHtmlText(signature)
         return SymbolContextResponse(symbol = signature, html = "<span style='font-family: var(--mono, monospace)'>$escaped</span>")
     }
 
     private fun status(text: String) =
-        "<span style='font-family: var(--mono, monospace); opacity: 0.7'>${text.replace("&", "&amp;").replace("<", "&lt;")}</span>"
+        "<span style='font-family: var(--mono, monospace); opacity: 0.7'>${escapeHtmlText(text)}</span>"
 }
 
 var Box.isMojoRoot by Delegation<Boolean?>()

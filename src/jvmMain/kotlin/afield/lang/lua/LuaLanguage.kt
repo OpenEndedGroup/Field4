@@ -22,6 +22,7 @@ import afield.runtime.execution.configureOutputProxies
 import afield.runtime.execution.dispatchExecutionOutput
 import afield.runtime.lifecycle.early
 import afield.geometry.path.FLine
+import afield.ui.escapeHtmlText
 import afield.ui.visualization.lines
 import afield.audio.engine.WavFloatArrayWriter
 import afield.audio.synth.FieldAudioEngine
@@ -288,7 +289,7 @@ class LuaExecution(val inside: Box) : BoxExecution {
 }
 
 private fun escape(text: String) = "<pre style=\"margin:0; white-space:pre-wrap\">" +
-    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</pre>"
+    escapeHtmlText(text) + "</pre>"
 
 /** A value as a fragment's result shows it: integral numbers without a decimal point. */
 internal fun showValue(v: Any?): String = when (v) {

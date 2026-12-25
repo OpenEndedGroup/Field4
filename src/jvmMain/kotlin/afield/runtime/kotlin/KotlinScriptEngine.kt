@@ -22,6 +22,7 @@ import afield.ui.notation.with
 import afield.ui.output.history
 import afield.ui.visualization.table
 import afield.ui.visualization.typed
+import afield.ui.escapeHtml
 
 import afield.app.server.currentFieldPreferences
 import afield.audio.synth.*
@@ -504,25 +505,25 @@ class KotlinFunctionInfo(val function: KFunction<*>, val line: Any) : Comparable
         return buildString {
             append("<div style='display:inline-block; max-width: 620px;'>")
             append("<div><span style='color:#f6c;'>fun</span> <span style='color:#fff;font-style:italic;'>")
-            append(kotlinInfoEscapeHtml(name))
+            append(escapeHtml(name))
             append("</span></div>")
 
             append("<div style='color:#aaa; overflow-wrap:anywhere;'>")
-            append(kotlinInfoEscapeHtml(signature))
+            append(escapeHtml(signature))
             append("</div>")
 
             append("<div style='color:#999;'>returns <span style='color:#8cf;'>")
-            append(kotlinInfoEscapeHtml(returnType))
+            append(escapeHtml(returnType))
             append("</span></div>")
 
             extensionReceiver?.let {
                 append("<div style='color:#999;'>extension receiver <span style='color:#8cf;'>")
-                append(kotlinInfoEscapeHtml(shortenType(it.type.toString())))
+                append(escapeHtml(shortenType(it.type.toString())))
                 append("</span></div>")
             }
             instanceReceiver?.let {
                 append("<div style='color:#999;'>instance receiver <span style='color:#8cf;'>")
-                append(kotlinInfoEscapeHtml(shortenType(it.type.toString())))
+                append(escapeHtml(shortenType(it.type.toString())))
                 append("</span></div>")
             }
 
@@ -532,7 +533,7 @@ class KotlinFunctionInfo(val function: KFunction<*>, val line: Any) : Comparable
                 append(")</div>")
                 valueParams.forEach { parameter ->
                     append("<div style='margin-left:12px; color:#bbb; overflow-wrap:anywhere;'>• ")
-                    append(kotlinInfoEscapeHtml(parameterLabel(parameter)))
+                    append(escapeHtml(parameterLabel(parameter)))
                     append("</div>")
                 }
             } else {
@@ -540,7 +541,7 @@ class KotlinFunctionInfo(val function: KFunction<*>, val line: Any) : Comparable
             }
 
             append("<div style='color:#777; overflow-wrap:anywhere;'>defined in ")
-            append(kotlinInfoEscapeHtml(scriptClass))
+            append(escapeHtml(scriptClass))
             append("</div>")
             append("</div>")
         }
@@ -595,14 +596,14 @@ class KotlinVariableInfo(val value: Any?, val descriptor: KProperty<*>, val line
     private fun valuePreview(): String {
         return when (value) {
             null -> "<span style='color:#888;'>null</span>"
-            is Number -> "<span style='color:#8cf;'>${kotlinInfoEscapeHtml(value.toString())}</span>"
-            is Boolean -> "<span style='color:#f88;'>${kotlinInfoEscapeHtml(value.toString())}</span>"
-            is Char -> "<span style='color:#8f8;'>'${kotlinInfoEscapeHtml(value.toString())}'</span>"
-            is String -> "<span style='color:#8f8;'>${kotlinInfoEscapeHtml(kotlinInfoClip(value))}</span>"
+            is Number -> "<span style='color:#8cf;'>${escapeHtml(value.toString())}</span>"
+            is Boolean -> "<span style='color:#f88;'>${escapeHtml(value.toString())}</span>"
+            is Char -> "<span style='color:#8f8;'>'${escapeHtml(value.toString())}'</span>"
+            is String -> "<span style='color:#8f8;'>${escapeHtml(kotlinInfoClip(value))}</span>"
             else -> {
                 val runtime = shortenType(kotlinInfoTypeName(value))
                 val text = kotlinInfoClip(value.toString())
-                "<span style='color:#bbb;'>${kotlinInfoEscapeHtml(runtime)}</span> <span style='color:#777;'>= ${kotlinInfoEscapeHtml(text)}</span>"
+                "<span style='color:#bbb;'>${escapeHtml(runtime)}</span> <span style='color:#777;'>= ${escapeHtml(text)}</span>"
             }
         }
     }
@@ -619,19 +620,19 @@ class KotlinVariableInfo(val value: Any?, val descriptor: KProperty<*>, val line
             append("<div><span style='color:#f6c;'>")
             append(kind)
             append("</span> <span style='color:#fff;font-style:italic;'>")
-            append(kotlinInfoEscapeHtml(name))
+            append(escapeHtml(name))
             append("</span></div>")
 
             append("<div style='color:#aaa; overflow-wrap:anywhere;'>")
-            append(kotlinInfoEscapeHtml(declaration))
+            append(escapeHtml(declaration))
             append("</div>")
 
             append("<div style='color:#999;'>declared type <span style='color:#8cf;'>")
-            append(kotlinInfoEscapeHtml(declaredType))
+            append(escapeHtml(declaredType))
             append("</span></div>")
 
             append("<div style='color:#999;'>runtime type <span style='color:#8cf;'>")
-            append(kotlinInfoEscapeHtml(runtimeType))
+            append(escapeHtml(runtimeType))
             append("</div>")
 
             append("<div style='margin-top:2px; color:#999;'>value ")
@@ -639,7 +640,7 @@ class KotlinVariableInfo(val value: Any?, val descriptor: KProperty<*>, val line
             append("</div>")
 
             append("<div style='color:#777; overflow-wrap:anywhere;'>defined in ")
-            append(kotlinInfoEscapeHtml(scriptClass))
+            append(escapeHtml(scriptClass))
             append("</div>")
             append("</div>")
         }
@@ -744,14 +745,6 @@ fun getCompletionResult(
 // ---------------------------------------------------------------------------
 // Internal HTML helpers shared by both implementations
 // ---------------------------------------------------------------------------
-
-internal fun kotlinInfoEscapeHtml(text: String): String {
-    return text.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&#39;")
-}
 
 internal fun kotlinInfoClip(text: String, maxChars: Int = 220): String {
     if (text.length <= maxChars) return text

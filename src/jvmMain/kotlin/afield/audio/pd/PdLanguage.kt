@@ -30,6 +30,7 @@ import afield.runtime.isMainLanguage
 import afield.runtime.registerMainLanguageRuntime
 import afield.app.protocol.send
 import afield.document.properties.Delegation
+import afield.ui.escapeHtmlText
 import afield.ui.output.LineNotes
 import afield.app.server.thisSession
 import kotlinx.coroutines.yield
@@ -171,7 +172,7 @@ class PdExecution(val inside: Box) : BoxExecution {
             dispatchExecutionOutput(
                 inside, trace.reply,
                 Output(uid = inside.id, line = execute.line + lines.size, kind = "ok",
-                    html = "sent " + sent.joinToString("; ").replace("<", "&lt;"), frame = Runloop.runLoop.frame.toInt()),
+                    html = "sent " + escapeHtmlText(sent.joinToString("; ")), frame = Runloop.runLoop.frame.toInt()),
                 originSession = originSession,
             )
             trace.finish(true)

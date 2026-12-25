@@ -35,6 +35,7 @@ import afield.runtime.isMainLanguage
 import afield.runtime.registerMainLanguageRuntime
 import afield.app.protocol.send
 import afield.document.properties.Delegation
+import afield.ui.escapeHtmlText
 import afield.ui.output.LineNotes
 import afield.app.server.thisSession
 import kotlinx.coroutines.yield
@@ -227,7 +228,7 @@ class CsoundExecution(val inside: Box) : BoxExecution {
 
     private fun ok(inside: Box, reply: (Message) -> Unit, originSession: io.ktor.websocket.WebSocketSession?, line: Int, text: String) {
         dispatchExecutionOutput(inside, reply,
-            Output(uid = inside.id, line = line, kind = "ok", html = text.replace("&", "&amp;").replace("<", "&lt;"),
+            Output(uid = inside.id, line = line, kind = "ok", html = escapeHtmlText(text),
                 frame = Runloop.runLoop.frame.toInt()),
             originSession = originSession)
     }
