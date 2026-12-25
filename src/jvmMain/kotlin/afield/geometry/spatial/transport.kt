@@ -57,7 +57,7 @@ fun assignment(from: List<Vec2>, to: List<Vec2>): IntArray {
 
 /**
  * The Hungarian method for square cost matrices, `O(n³)`. [assignment] is the public way in; this
- * object is the one implementation that flow matching, the FLine trajectory matcher and the BSP-OT
+ * object is the one implementation that flow matching, the FLine matchers and the BSP-OT
  * tests share.
  */
 object HungarianAssignment {
