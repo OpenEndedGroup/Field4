@@ -285,6 +285,26 @@ sealed class ClosureScene<P : GVec<P>>(
             |    }
             |    return best;
             |}
+            |int ${name}_along($vec from, $vec ray, float margin, out int found[$FOUND]) {
+            |    int n = 0;
+            |    for (int i = 0; i < ${name}_count() && n < $FOUND; i++) {
+            |        float r = ${name}_head(i, 9);
+            |        $vec c = $vec($centre) - from;
+            |        if (r < 0.0 || length(c - ray * max(dot(c, ray), 0.0)) < r + margin) found[n++] = i;
+            |    }
+            |    return n;
+            |}
+            |float ${name}_nearest($vec p, int found[$FOUND], int count, out int which) {
+            |    float best = 1.0E18;
+            |    which = -1;
+            |    for (int j = 0; j < count; j++) {
+            |        int i = found[j];
+            |        if (${name}_ball(i, p) > best) continue;
+            |        float d = ${name}_shape(i, p) * ${name}_head(i, 5);
+            |        if (d < best) { best = d; which = i; }
+            |    }
+            |    return best;
+            |}
             |#endif
             |""".trimMargin(),
         )
@@ -298,6 +318,9 @@ sealed class ClosureScene<P : GVec<P>>(
 
         /** With more shapes than this, a compile leaves out the ones nothing draws. */
         const val KEEP = 64
+
+        /** The most drawings `<name>_along` keeps. */
+        const val FOUND = 32
         private val PLACE = Regex("""\bk\[(\d+)]""")
         private const val PREFIX = "closures_"
 
@@ -345,6 +368,9 @@ class Closures3D internal constructor(name: String, owner: Box?, capacity: Int =
  * - `float <name>_opacity(int i)`: the number given with it.
  * - `float <name>_ball(int i, vec2 p)`: how far `p` is outside its ball; hugely negative with no ball.
  * - `float <name>_nearest(vec2 p, out int which)`: the least distance to any of them, and which it was.
+ * - `int <name>_along(vec2 from, vec2 ray, float margin, out int found[32])`: how many drawings have a ball
+ *   within `margin` of the ray (its direction a unit vector), and which. Those without a ball always count.
+ * - `float <name>_nearest(vec2 p, int found[32], int count, out int which)`: the least distance to those.
  */
 fun Box.closures2DHere(name: String, capacity: Int = 65536, binding: Int = 56): Closures2D =
     ClosureScene.here(this, name, 2, capacity, binding) as Closures2D
