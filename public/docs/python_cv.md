@@ -42,6 +42,10 @@ cv4.sample("kiki")                       # one of the clips on this page
 Stopping the box stops the pipeline, and running the cell again replaces it rather than starting a
 second one.
 
+A movie file plays as fast as the detectors can keep up, not at the speed it was shot: the pipeline
+reads the next frame as soon as it has finished with the last. The clips on this page therefore run
+faster or slower than the films they come from, and yours will too.
+
 ## What a detector returns
 
 Every detector returns a dictionary of results, including numpy arrays. Image positions are
