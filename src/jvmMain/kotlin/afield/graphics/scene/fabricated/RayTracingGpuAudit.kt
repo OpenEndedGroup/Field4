@@ -71,6 +71,7 @@ expect:
  * The stages selected by default are `seams`, `base`, `camera`, `temporal`, `fog` and `pipeline`;
  * `--all` adds `emitters`, `pictures` for glowing textures sampled by what they show, `medium` for
  * participating media, and `benchmark`. `--stage=NAME` runs a single one, and is the only way to run
+ * `picture-sweep`, which measures the error and cost of each way of sampling a glowing texture, and
  * `sensitivity`, which puts a deliberate error into the integrator's densities and reports which of
  * the convergence checks notice ([PathTraceSensitivity]). A device
  * with no `VK_KHR_ray_tracing_pipeline` records the pipeline stage as SKIPPED and its reason,
@@ -87,7 +88,7 @@ expect:
 /** Runs the existing Field renderer and readback smokes on one thread, without a saved document.
  * Default: seams, base/glTF/glass, camera, temporal, fog, pipeline captures.
  * --all adds emitters, pictures, medium and GPU benchmarks.
- * --stage=NAME selects one stage; sensitivity runs only this way, and --fault=TEXT and --check=TEXT narrow it. --require-ray-query and --require-pipeline fail closed on an
+ * --stage=NAME selects one stage; sensitivity and picture-sweep run only this way, and --fault=TEXT and --check=TEXT narrow it. --require-ray-query and --require-pipeline fail closed on an
  * unsuitable device; otherwise unsupported pipeline captures are explicitly SKIPPED in report.json.
  * --fallback disables optional RT negotiation to exercise ordinary compute rendering.
  */
@@ -95,7 +96,7 @@ object RayTracingGpuAudit {
     @JvmStatic fun main(args: Array<String>) {
         val stages = linkedSetOf("seams", "base", "camera", "temporal", "fog", "pipeline")
         val extended = setOf("emitters", "pictures", "medium", "benchmark")
-        val byName = setOf("sensitivity")
+        val byName = setOf("sensitivity", "picture-sweep")
         require(args.all { it in setOf("--all", "--fallback", "--require-ray-query", "--require-pipeline") ||
             listOf("--stage=", "--output=", "--fault=", "--check=").any(it::startsWith) }) { "Unknown audit argument" }
         val selected = args.filter { it.startsWith("--stage=") }.map { it.substringAfter('=') }
@@ -149,7 +150,8 @@ object RayTracingGpuAudit {
                                         "temporal" -> PathTraceTemporalGpuSmoke.run(renderer)
                                         "fog" -> PathTraceTemporalGpuSmoke.runFog(renderer)
                                         "emitters" -> PathTraceEmitterGpuSmoke.run(renderer, File(out, "emitters").path)
-                                        "pictures" -> PathTracePictureGpuSmoke.run(renderer, File(out, "pictures").path)
+                                        "pictures" -> PathTracePictureGpuSmoke.run(renderer)
+                                        "picture-sweep" -> PathTracePictureGpuSmoke.sweep(renderer, File(out, "pictures").path)
                                         "sensitivity" -> result.put("measurements",
                                             PathTraceSensitivity.run(renderer, File(out, "sensitivity"), named("fault"), named("check")))
                                         "medium" -> PathTraceMediumGpuSmoke.run(renderer, File(out, "medium").path)

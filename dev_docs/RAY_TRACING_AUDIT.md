@@ -13,7 +13,7 @@ features. No driver or system-package changes are required.
 | Ray-tracing pipeline | `modules/RayTracingModule.kt`, `fabricated/RayTracingDocsHarness.kt` | Raygen-only image writes, triangle BLAS/TLAS, barycentrics, shader tiles, procedural sphere intersection, SBT selection, recursive reflections |
 | Live ray pipeline | `LiveMirrorBallsScene` | Instance movement/restoration, animation, replacement, resolution and delayed resource retirement |
 | Emissive geometry | `PathTraceEmitterGpuSmoke` | Independent enclosure reference, MIS composition, lamp bias/noise checks, equal-budget RMSE on both backends |
-| Glowing pictures | `PathTracePictureGpuSmoke` | Leaf, alias-table and triangle sampling converge to one image, a played film ends where a still one starts, equal-budget RMSE |
+| Glowing pictures | `PathTracePictureGpuSmoke` | Leaf, alias-table and triangle sampling converge to one image, a played film ends where a still one starts; equal-budget RMSE by name only (`--stage=picture-sweep`) |
 | Participating medium | `PathTraceMediumGpuSmoke` | Absorption, energy, quadrature, finite light connections, fog and shafts on both backends |
 | Scene producers | Canonical path-tracing transcripts | Materials, lens, glTF, glass, procedural meshes and live integrator reload |
 | Raster-primary direct lighting / RTXDI | `four/lighting`, `FabricateDirectLighting` | Separate [lighting results](lighting/results/README.md); independent of the path-tracer changes |
@@ -103,6 +103,9 @@ core/pipeline audit is the `four.raytracing.gpu-audit` catalog test. A second ca
 several ways and compare, which take minutes each. Until December 2026 no scheduled run selected them. Select stages with repeatable
 `--arg=--stage=seams`, `base`, `camera`, `temporal`, `fog`, `pipeline`, `emitters`, `pictures`, `medium`, or
 `benchmark`.
+
+`--arg=--stage=picture-sweep` measures the error and cost of each way of sampling a glowing texture and saves pictures of the
+rooms. Nothing schedules it: run it after changing how a picture is cut into leaves.
 
 `--arg=--stage=sensitivity` puts wrong densities into the integrator and records which convergence checks
 notice. Nothing schedules it; run it after changing a density, a weight, or a tolerance in one of those checks. Narrow it with

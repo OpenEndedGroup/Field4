@@ -237,18 +237,32 @@ object PathTracePictureGpuSmoke {
         println("PASS picture captures at ${width}x$height in ${out.absolutePath}")
     }
 
+    private fun backends(renderer: Renderer) = listOf(PathTracingRenderer.Backend.COMPUTE_BVH) +
+        if (renderer.device.supportsRayQuery) listOf(PathTracingRenderer.Backend.RAY_QUERY) else emptyList()
+
     /**
-     * Every check, on each backend the device has, with pictures of the rooms under [outputDirectory].
-     * Call from a suspend body beneath a live renderer, or through [RayTracingGpuAudit]'s `--stage=pictures`.
+     * The checks that catch a wrong image, on each backend the device has: the samplers agree, and a played film ends where a still
+     * one starts. Call from a suspend body beneath a live renderer, or through [RayTracingGpuAudit]'s `--stage=pictures`.
      */
-    suspend fun run(renderer: Renderer, outputDirectory: String) {
-        rules()
-        val backends = listOf(PathTracingRenderer.Backend.COMPUTE_BVH) +
-            if (renderer.device.supportsRayQuery) listOf(PathTracingRenderer.Backend.RAY_QUERY) else emptyList()
+    suspend fun run(renderer: Renderer) {
+        val backends = backends(renderer)
         for (backend in backends) {
             println("== picture backend $backend")
             for (name in agreementScenes.keys) agreement(renderer, backend, name)
             live(renderer, backend)
+        }
+        println("PASS path-traced picture GPU smoke on ${backends.joinToString()}")
+    }
+
+    /**
+     * How much each sampler gains, what it costs, and pictures of the rooms under [outputDirectory]. It takes many minutes and
+     * no catalog test runs it: [RayTracingGpuAudit]'s `--stage=picture-sweep` does.
+     */
+    suspend fun sweep(renderer: Renderer, outputDirectory: String) {
+        rules()
+        val backends = backends(renderer)
+        for (backend in backends) {
+            println("== picture backend $backend")
             val ratios = listOf("dance 2 s" to frame(2.0), "dance 6 s" to frame(6.0), "dance 12 s" to frame(12.0), "title card" to title(),
                 "spot" to spot(), "flat" to flat())
                 .associate { (name, picture) -> room(picture, if (name == "spot") 100f else 10f).let { (scene, screen) -> name to error(renderer, backend, name, scene, screen.leaves) } }
@@ -260,6 +274,6 @@ object PathTracePictureGpuSmoke {
             cost(renderer, backend)
             captures(renderer, backend, File(outputDirectory, backend.name.lowercase()))
         }
-        println("PASS path-traced picture GPU smoke on ${backends.joinToString()}")
+        println("PASS path-traced picture sweep on ${backends.joinToString()}")
     }
 }

@@ -743,7 +743,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**47850 public symbols across 2126 source files**, 29250 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**47851 public symbols across 2126 source files**, 29251 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -757,7 +757,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Math](math.md) | 67 | 2814 | 2167 (77%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 30 | 1441 | 702 (48%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
 | [Graphics](graphics.md) | 527 | 12611 | 8241 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
-| [Renderers](renderers.md) | 55 | 1004 | 602 (59%) | Turning a scene into pixels on a Vulkan device. |
+| [Renderers](renderers.md) | 55 | 1005 | 603 (60%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
 | [Simulation](simulation.md) | 75 | 2460 | 1575 (64%) | Making a shape behave. |
@@ -2079,7 +2079,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>fabricated/<wbr></small> [PathTraceGpuSmoke.kt](renderers.md#pathtracegpusmoke-kt) | Renderers · internal | 9 | 5 | GPU smoke tests and a demo entry point for `PathTracingRenderer`. | [Progressive path tracing](../path_tracing.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>fabricated/<wbr></small> [PathTraceInstrument.kt](renderers.md#pathtraceinstrument-kt) | Renderers | 53 | 23 | The path tracer's instrument: what it is doing, why it restarted, and how fast it is converging. | [Progressive path tracing](../path_tracing.md) |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>fabricated/<wbr></small> [PathTraceMediumGpuSmoke.kt](renderers.md#pathtracemediumgpusmoke-kt) | Renderers · internal | 6 | 6 | Real GPU checks for the path tracer's participating medium: `PathTracingRenderer.mediumDensity` and everything that is sampled along a ray rather than at a surface. |  |
-| <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>fabricated/<wbr></small> [PathTracePictureGpuSmoke.kt](renderers.md#pathtracepicturegpusmoke-kt) | Renderers · internal | 3 | 3 |  |  |
+| <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>fabricated/<wbr></small> [PathTracePictureGpuSmoke.kt](renderers.md#pathtracepicturegpusmoke-kt) | Renderers · internal | 4 | 4 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>fabricated/<wbr></small> [PathTraceScene.kt](renderers.md#pathtracescene-kt) | Renderers | 40 | 19 | What the path tracer traces: triangles, materials, textures and an environment map, all as plain Kotlin with no device attached. | [Folding Hinged Cubes](../hinged_cubes.md), [Progressive path tracing](../path_tracing.md), [Spectral Geometry](../spectral_geometry.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>fabricated/<wbr></small> [PathTraceScreen.kt](renderers.md#pathtracescreen-kt) | Renderers | 13 | 13 | Light that comes from a moving picture: a screen in a path-traced scene whose image can be replaced on every frame, and which the tracer samples as a lamp according to what it shows. | [Progressive path tracing](../path_tracing.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>fabricated/<wbr></small> [PathTraceSensitivity.kt](renderers.md#pathtracesensitivity-kt) | Renderers | 0 | 0 | Puts deliberate errors into the path tracer's densities and records which convergence checks notice. |  |

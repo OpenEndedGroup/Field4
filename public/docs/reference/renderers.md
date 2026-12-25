@@ -14,7 +14,7 @@ Underneath all three sits `FabricateScene`, a Three.js-shaped scene graph that o
 
 Two constraints apply to the renderers themselves. A renderer is constructed, installed and closed on Field's render thread, like any other Field 4 module — installing under a name already in use retires the previous occupant, so there is no coroutine lifetime bookkeeping to do. And a device is required: nothing here that draws does so into an `FLine`, or in a headless test, the way the `Math` page's contents do. For the same ground with pictures, see [The Fabricate renderer](../fabricate_renderer.md), [Path tracing](../path_tracing.md) and [Field 4 graphics](../afield_four_graphics.md).
 
-55 source file(s), 1004 public symbol(s), 602 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+55 source file(s), 1005 public symbol(s), 603 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -1742,7 +1742,8 @@ Real GPU checks for `PathTracingRenderer.textureEmitterSampling`: a room lit by 
 | Declaration | Summary |
 | --- | --- |
 | <a id="pathtracepicturegpusmoke-kt--pathtracepicturegpusmoke--rules"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">rules</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTracePictureGpuSmoke/#L151) | Variance left in the picture by each way of cutting it, without a GPU: the paper's rule beside this one's. |
-| <a id="pathtracepicturegpusmoke-kt--pathtracepicturegpusmoke--run"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">run</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">outputDirectory</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTracePictureGpuSmoke/#L244) | Every check, on each backend the device has, with pictures of the rooms under `outputDirectory`. Call from a suspend body beneath a live renderer, or through [`RayTracingGpuAudit`](renderers.md#raytracinggpuaudit-kt-raytracinggpuaudit)'s `--stage=pictures`. |
+| <a id="pathtracepicturegpusmoke-kt--pathtracepicturegpusmoke--run"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">run</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTracePictureGpuSmoke/#L247) | The checks that catch a wrong image, on each backend the device has: the samplers agree, and a played film ends where a still one starts. Call from a suspend body beneath a live renderer, or through [`RayTracingGpuAudit`](renderers.md#raytracinggpuaudit-kt-raytracinggpuaudit)'s `--stage=pictures`. |
+| <a id="pathtracepicturegpusmoke-kt--pathtracepicturegpusmoke--sweep"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">sweep</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">outputDirectory</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/PathTracePictureGpuSmoke/#L261) | How much each sampler gains, what it costs, and pictures of the rooms under `outputDirectory`. It takes many minutes and no catalog test runs it: [`RayTracingGpuAudit`](renderers.md#raytracinggpuaudit-kt-raytracinggpuaudit)'s `--stage=picture-sweep` does. |
 
 ## PathTraceScene.kt { #pathtracescene-kt }
 
@@ -2245,6 +2246,7 @@ where it got to.
 The stages selected by default are `seams`, `base`, `camera`, `temporal`, `fog` and `pipeline`;
 `--all` adds `emitters`, `pictures` for glowing textures sampled by what they show, `medium` for
 participating media, and `benchmark`. `--stage=NAME` runs a single one, and is the only way to run
+`picture-sweep`, which measures the error and cost of each way of sampling a glowing texture, and
 `sensitivity`, which puts a deliberate error into the integrator's densities and reports which of
 the convergence checks notice (`PathTraceSensitivity`). A device
 with no `VK_KHR_ray_tracing_pipeline` records the pipeline stage as SKIPPED and its reason,
@@ -2261,14 +2263,14 @@ identical when the transform is put back.
 
 ### RayTracingGpuAudit { #raytracinggpuaudit-kt-raytracinggpuaudit }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">RayTracingGpuAudit</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L94)
+[<code class="highlight"><span class="k">object</span> <span class="nc">RayTracingGpuAudit</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L95)
 
-Runs the existing Field renderer and readback smokes on one thread, without a saved document. Default: seams, base/glTF/glass, camera, temporal, fog, pipeline captures. --all adds emitters, pictures, medium and GPU benchmarks. --stage=NAME selects one stage; sensitivity runs only this way, and --fault=TEXT and --check=TEXT narrow it. --require-ray-query and --require-pipeline fail closed on an unsuitable device; otherwise unsupported pipeline captures are explicitly SKIPPED in report.json. --fallback disables optional RT negotiation to exercise ordinary compute rendering.
+Runs the existing Field renderer and readback smokes on one thread, without a saved document. Default: seams, base/glTF/glass, camera, temporal, fog, pipeline captures. --all adds emitters, pictures, medium and GPU benchmarks. --stage=NAME selects one stage; sensitivity and picture-sweep run only this way, and --fault=TEXT and --check=TEXT narrow it. --require-ray-query and --require-pipeline fail closed on an unsuitable device; otherwise unsupported pipeline captures are explicitly SKIPPED in report.json. --fallback disables optional RT negotiation to exercise ordinary compute rendering.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="raytracinggpuaudit-kt--raytracinggpuaudit--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L95) |  |
-| <a id="raytracinggpuaudit-kt--raytracinggpuaudit--capturepipeline"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">capturePipeline</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="k">out</span><span class="p">:</span> <span class="nc">File</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L202) | Fresh files plus assertions on shader output: a screenshot of an empty box cannot pass. |
+| <a id="raytracinggpuaudit-kt--raytracinggpuaudit--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L96) |  |
+| <a id="raytracinggpuaudit-kt--raytracinggpuaudit--capturepipeline"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">capturePipeline</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="k">out</span><span class="p">:</span> <span class="nc">File</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L204) | Fresh files plus assertions on shader output: a screenshot of an empty box cannot pass. |
 
 ## RectSLGalleryHarness.kt { #rectslgalleryharness-kt }
 
