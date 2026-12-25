@@ -313,9 +313,9 @@ the one that came closest to mattering.
 | | emitter density | **missed**, now over the bound, 0.0046 | noticed, 0.013 | noticed, 0.0046 |
 | | emitter weight | **missed**, now over the bound, 0.00048 | **missed**, now over the bound, 0.0012 | noticed, 0.0027 |
 | Glowing pictures: mirrored panels | leaf density | noticed, 0.0034 | noticed, 0.010 | noticed, 0.031 |
-| | leaf weight | **missed**, now over the bound, 0.00045 | **missed**, now over the bound, 0.0012 | noticed, 0.0035 |
-| | emitter density | **missed**, now over the bound, 0.0034 | noticed, 0.010 | noticed, 0.0040 |
-| | emitter weight | **missed**, now over the bound, 0.00045 | **missed**, now over the bound, 0.0012 | noticed, 0.0028 |
+| | leaf weight | **missed**, noticed since, 0.00045 | **missed**, now over the bound, 0.0012 | noticed, 0.0035 |
+| | emitter density | **missed**, noticed since, 0.0035 | noticed, 0.010 | noticed, 0.0040 |
+| | emitter weight | **missed**, noticed since, 0.00045 | **missed**, now over the bound, 0.0012 | noticed, 0.0028 |
 | White furnace, mean within 0.9 to 1.05 | environment density | **missed**, 0.9962 | **missed**, 0.9915 | **missed**, 0.9749 |
 | | environment weight | **missed**, 0.9958 | **missed**, 0.9904 | **missed**, 0.9719 |
 | Environment arms (new) | environment density | noticed, 0.0076 | noticed, 0.023 | noticed, 0.074 |
@@ -343,8 +343,9 @@ The furnace rows give a mean that should be 1. All others are relative differenc
   differ by 0.000006 with no fault.
 - The glowing-picture bounds were about 20 times the difference they were bounding. Against BSDF sampling the whole-image bound
   went from 0.006 to 0.0003 (0.00010 and 0.00008 with no fault). Between leaves, alias table and triangles it went from 0.002 to
-  0.0005 (at most 0.00017). The worst-tile bound of 0.01 stays: one dark tile already differs by 0.0084. "Now over the
-  bound" is arithmetic on the statistics that run printed, not a second run with the fault.
+  0.0005 (at most 0.00017). The worst-tile bound of 0.01 stays: one dark tile already differs by 0.0084. "Noticed
+  since" was run again with the fault against the new bounds: the mirrored panels at 1% fail on all four faults and pass with none.
+  "Now over the bound" (the dance, and 3%) is arithmetic on the statistics the first run printed.
 
 **What stays blind, and to what.**
 
