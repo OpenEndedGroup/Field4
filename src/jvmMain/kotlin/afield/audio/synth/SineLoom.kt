@@ -176,6 +176,7 @@ class SineLoom(
 
     val invSr = ctx.inverseSampleRate.toDouble()
     val nyquist = ctx.nyquist.toDouble()
+    val selection = activePartials
     var lastRoot = 0.0
     var lastSpread = 1.0
     var lastMorph = 0.0
@@ -199,7 +200,7 @@ class SineLoom(
               SineLoomLaw.frequency(partial, rootHz, ratio, shape, upperRatio)
             } else 0.0
         frequencyScratch[voice] = hz
-        val selected = partial in activePartials && hz > 0.0
+        val selected = partial in selection && hz > 0.0
         val baseGain =
             if (selected) gainMultipliers[voice] / (1.0 + abs(partial) * falloff) else 0.0
         normalization += abs(baseGain)
