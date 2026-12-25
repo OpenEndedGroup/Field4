@@ -45,6 +45,52 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+/** The stages and accesses either side of an upload barrier; see [uploadBarrierMasks]. */
+internal data class UploadBarrierMasks(val srcStage: Int, val srcAccess: Int, val dstStage: Int, val dstAccess: Int)
+
+/**
+ * What an uploaded texture's transition from [oldLayout] to [newLayout] waits for and makes visible.
+ * A sampled texture may be read by any stage, vertex and compute as well as fragment, so its reads
+ * are held to all commands.
+ */
+internal fun uploadBarrierMasks(oldLayout: Int, newLayout: Int): UploadBarrierMasks {
+    fun unsupported(): Nothing = throw IllegalStateException("Unsupported image layout transition: $oldLayout -> $newLayout")
+    val (srcStage, srcAccess) = when (oldLayout) {
+        VK10.VK_IMAGE_LAYOUT_UNDEFINED -> VK10.VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT to 0
+        VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL -> VK10.VK_PIPELINE_STAGE_ALL_COMMANDS_BIT to VK10.VK_ACCESS_SHADER_READ_BIT
+        VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL -> VK10.VK_PIPELINE_STAGE_TRANSFER_BIT to VK10.VK_ACCESS_TRANSFER_WRITE_BIT
+        VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL -> VK10.VK_PIPELINE_STAGE_TRANSFER_BIT to VK10.VK_ACCESS_TRANSFER_READ_BIT
+        else -> unsupported()
+    }
+    val (dstStage, dstAccess) = when (newLayout) {
+        VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL -> VK10.VK_PIPELINE_STAGE_ALL_COMMANDS_BIT to VK10.VK_ACCESS_SHADER_READ_BIT
+        VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL -> VK10.VK_PIPELINE_STAGE_TRANSFER_BIT to VK10.VK_ACCESS_TRANSFER_WRITE_BIT
+        VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL -> VK10.VK_PIPELINE_STAGE_TRANSFER_BIT to VK10.VK_ACCESS_TRANSFER_READ_BIT
+        else -> unsupported()
+    }
+    return UploadBarrierMasks(srcStage, srcAccess, dstStage, dstAccess)
+}
+
+/**
+ * Records the layout transition of [levels] mip levels of [image], from [baseLevel], for every texture
+ * that is filled from a staging buffer. It goes into [cmd] at once: `image_layout_transition` may hold
+ * a barrier back for its batch, and the copy or blit that follows here needs it in place.
+ */
+internal fun recordUploadBarrier(
+    stack: MemoryStack, cmd: CommandBuffer, image: Image, oldLayout: Int, newLayout: Int, baseLevel: Int = 0, levels: Int = 1,
+) {
+    val masks = uploadBarrierMasks(oldLayout, newLayout)
+    val barrier = VkImageMemoryBarrier.calloc(1, stack).sType(VK10.VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER)
+        .oldLayout(vkLayout(oldLayout)).newLayout(vkLayout(newLayout)).srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+        .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED).image(image.vkImage)
+        .subresourceRange { it: VkImageSubresourceRange ->
+            it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT).baseMipLevel(baseLevel).levelCount(levels).baseArrayLayer(0)
+                .layerCount(1)
+        }
+        .srcAccessMask(masks.srcAccess).dstAccessMask(masks.dstAccess)
+    VK10.vkCmdPipelineBarrier(cmd.vkCommandBuffer, masks.srcStage, masks.dstStage, 0, null, null, barrier)
+}
+
 open class LoadedTexture protected constructor(
     private val sourceName: String,
     /** The renderer whose device holds the image and whose command pool records the upload. */
@@ -587,37 +633,7 @@ open class LoadedTexture protected constructor(
     }
 
     private fun recordImageTransition(stack: MemoryStack, cmd: CommandBuffer, oldLayout: Int, newLayout: Int) {
-        val barrier = VkImageMemoryBarrier.calloc(1, stack).sType(VK10.VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER)
-            .oldLayout(vkLayout(oldLayout)).newLayout(vkLayout(newLayout)).srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-            .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED).image(image.vkImage)
-            .subresourceRange { it: VkImageSubresourceRange ->
-                it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT).baseMipLevel(0).levelCount(mipLevels).baseArrayLayer(0)
-                    .layerCount(1)
-            }
-
-        val srcStage: Int
-        val srcAccessMask: Int
-        val dstAccessMask: Int
-        val dstStage: Int
-
-        if (oldLayout == VK10.VK_IMAGE_LAYOUT_UNDEFINED && newLayout == VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL) {
-            srcStage = VK10.VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT
-            srcAccessMask = 0
-            dstStage = VK10.VK_PIPELINE_STAGE_TRANSFER_BIT
-            dstAccessMask = VK10.VK_ACCESS_TRANSFER_WRITE_BIT
-        } else if (oldLayout == VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL && newLayout == VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) {
-            srcStage = VK10.VK_PIPELINE_STAGE_TRANSFER_BIT
-            srcAccessMask = VK10.VK_ACCESS_TRANSFER_WRITE_BIT
-            dstStage = VK10.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT or VK10.VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT
-            dstAccessMask = VK10.VK_ACCESS_SHADER_READ_BIT
-        } else {
-            throw RuntimeException("Unsupported layout transition")
-        }
-
-        barrier.srcAccessMask(srcAccessMask)
-        barrier.dstAccessMask(dstAccessMask)
-
-        VK10.vkCmdPipelineBarrier(cmd.vkCommandBuffer, srcStage, dstStage, 0, null, null, barrier)
+        recordUploadBarrier(stack, cmd, image, oldLayout, newLayout, levels = mipLevels)
         image.setLayoutFor(cmd.vkCommandBuffer.address(),newLayout)
     }
 
@@ -626,34 +642,7 @@ open class LoadedTexture protected constructor(
         var mipHeight = height
 
         for (level in 1 until mipLevels) {
-            run {
-                val barrier = VkImageMemoryBarrier.calloc(1, stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER)
-                    .oldLayout(vkLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL))
-                    .newLayout(vkLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL))
-                    .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-                    .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-                    .image(image.vkImage)
-                    .subresourceRange { it: VkImageSubresourceRange ->
-                        it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
-                            .baseMipLevel(level - 1)
-                            .levelCount(1)
-                            .baseArrayLayer(0)
-                            .layerCount(1)
-                    }
-                    .srcAccessMask(VK10.VK_ACCESS_TRANSFER_WRITE_BIT)
-                    .dstAccessMask(VK10.VK_ACCESS_TRANSFER_READ_BIT)
-
-                VK10.vkCmdPipelineBarrier(
-                    cmd.vkCommandBuffer,
-                    VK10.VK_PIPELINE_STAGE_TRANSFER_BIT,
-                    VK10.VK_PIPELINE_STAGE_TRANSFER_BIT,
-                    0,
-                    null,
-                    null,
-                    barrier
-                )
-            }
+            recordUploadBarrier(stack, cmd, image, VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, baseLevel = level - 1)
 
             val srcWidth = mipWidth.coerceAtLeast(1)
             val srcHeight = mipHeight.coerceAtLeast(1)
@@ -688,64 +677,10 @@ open class LoadedTexture protected constructor(
                 mipFilter
             )
 
-            run {
-                val barrier = VkImageMemoryBarrier.calloc(1, stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER)
-                    .oldLayout(vkLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL))
-                    .newLayout(vkLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL))
-                    .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-                    .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-                    .image(image.vkImage)
-                    .subresourceRange { it: VkImageSubresourceRange ->
-                        it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
-                            .baseMipLevel(level - 1)
-                            .levelCount(1)
-                            .baseArrayLayer(0)
-                            .layerCount(1)
-                    }
-                    .srcAccessMask(VK10.VK_ACCESS_TRANSFER_READ_BIT)
-                    .dstAccessMask(VK10.VK_ACCESS_SHADER_READ_BIT)
-
-                VK10.vkCmdPipelineBarrier(
-                    cmd.vkCommandBuffer,
-                    VK10.VK_PIPELINE_STAGE_TRANSFER_BIT,
-                    VK10.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                    0,
-                    null,
-                    null,
-                    barrier
-                )
-            }
+            recordUploadBarrier(stack, cmd, image, VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, baseLevel = level - 1)
         }
 
-        run {
-            val barrier = VkImageMemoryBarrier.calloc(1, stack)
-                .sType(VK10.VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER)
-                .oldLayout(vkLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL))
-                .newLayout(vkLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL))
-                .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-                .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-                .image(image.vkImage)
-                .subresourceRange { it: VkImageSubresourceRange ->
-                    it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
-                        .baseMipLevel(mipLevels - 1)
-                        .levelCount(1)
-                        .baseArrayLayer(0)
-                        .layerCount(1)
-                }
-                .srcAccessMask(VK10.VK_ACCESS_TRANSFER_WRITE_BIT)
-                .dstAccessMask(VK10.VK_ACCESS_SHADER_READ_BIT)
-
-            VK10.vkCmdPipelineBarrier(
-                cmd.vkCommandBuffer,
-                VK10.VK_PIPELINE_STAGE_TRANSFER_BIT,
-                VK10.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                0,
-                null,
-                null,
-                barrier
-            )
-        }
+        recordUploadBarrier(stack, cmd, image, VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, baseLevel = mipLevels - 1)
     }
 
     override fun prepareSampledImagesFor(command: CommandBuffer) {
@@ -903,44 +838,8 @@ open class StreamingTexture(
         )
     }
 
-    private fun recordImageTransition(stack: MemoryStack, cmd: CommandBuffer, oldLayout: Int, newLayout: Int) {
-        val barrier = VkImageMemoryBarrier.calloc(1, stack).sType(VK10.VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER)
-            .oldLayout(vkLayout(oldLayout)).newLayout(vkLayout(newLayout)).srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-            .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED).image(image.vkImage)
-            .subresourceRange { it: VkImageSubresourceRange ->
-                it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT).baseMipLevel(0).levelCount(1).baseArrayLayer(0)
-                    .layerCount(1)
-            }
-
-        val srcStage: Int
-        val srcAccessMask: Int
-        val dstAccessMask: Int
-        val dstStage: Int
-
-        if (oldLayout == VK10.VK_IMAGE_LAYOUT_UNDEFINED && newLayout == VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL) {
-            srcStage = VK10.VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT
-            srcAccessMask = 0
-            dstStage = VK10.VK_PIPELINE_STAGE_TRANSFER_BIT
-            dstAccessMask = VK10.VK_ACCESS_TRANSFER_WRITE_BIT
-        } else if (oldLayout == VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL && newLayout == VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL) {
-            srcStage = VK10.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT
-            srcAccessMask = VK10.VK_ACCESS_SHADER_READ_BIT
-            dstStage = VK10.VK_PIPELINE_STAGE_TRANSFER_BIT
-            dstAccessMask = VK10.VK_ACCESS_TRANSFER_WRITE_BIT
-        } else if (oldLayout == VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL && newLayout == VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) {
-            srcStage = VK10.VK_PIPELINE_STAGE_TRANSFER_BIT
-            srcAccessMask = VK10.VK_ACCESS_TRANSFER_WRITE_BIT
-            dstStage = VK10.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT
-            dstAccessMask = VK10.VK_ACCESS_SHADER_READ_BIT
-        } else {
-            throw RuntimeException("Unsupported layout transition: $oldLayout -> $newLayout")
-        }
-
-        barrier.srcAccessMask(srcAccessMask)
-        barrier.dstAccessMask(dstAccessMask)
-
-        VK10.vkCmdPipelineBarrier(cmd.vkCommandBuffer, srcStage, dstStage, 0, null, null, barrier)
-    }
+    private fun recordImageTransition(stack: MemoryStack, cmd: CommandBuffer, oldLayout: Int, newLayout: Int) =
+        recordUploadBarrier(stack, cmd, image, oldLayout, newLayout)
 
     companion object {
         private fun initialSlice(src: ByteBuffer, width: Int, height: Int, format: Int): ByteBuffer {
@@ -1109,44 +1008,8 @@ class MappedMonochromeTexture(
         )
     }
 
-    private fun recordImageTransition(stack: MemoryStack, cmd: CommandBuffer, oldLayout: Int, newLayout: Int, levels: Int = targetMipLevels) {
-        val barrier = VkImageMemoryBarrier.calloc(1, stack).sType(VK10.VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER)
-            .oldLayout(vkLayout(oldLayout)).newLayout(vkLayout(newLayout)).srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-            .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED).image(image.vkImage)
-            .subresourceRange { it: VkImageSubresourceRange ->
-                it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT).baseMipLevel(0).levelCount(levels).baseArrayLayer(0)
-                    .layerCount(1)
-            }
-
-        val srcStage: Int
-        val srcAccessMask: Int
-        val dstAccessMask: Int
-        val dstStage: Int
-
-        if (oldLayout == VK10.VK_IMAGE_LAYOUT_UNDEFINED && newLayout == VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL) {
-            srcStage = VK10.VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT
-            srcAccessMask = 0
-            dstStage = VK10.VK_PIPELINE_STAGE_TRANSFER_BIT
-            dstAccessMask = VK10.VK_ACCESS_TRANSFER_WRITE_BIT
-        } else if (oldLayout == VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL && newLayout == VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL) {
-            srcStage = VK10.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT
-            srcAccessMask = VK10.VK_ACCESS_SHADER_READ_BIT
-            dstStage = VK10.VK_PIPELINE_STAGE_TRANSFER_BIT
-            dstAccessMask = VK10.VK_ACCESS_TRANSFER_WRITE_BIT
-        } else if (oldLayout == VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL && newLayout == VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) {
-            srcStage = VK10.VK_PIPELINE_STAGE_TRANSFER_BIT
-            srcAccessMask = VK10.VK_ACCESS_TRANSFER_WRITE_BIT
-            dstStage = VK10.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT
-            dstAccessMask = VK10.VK_ACCESS_SHADER_READ_BIT
-        } else {
-            throw RuntimeException("Unsupported layout transition: $oldLayout -> $newLayout")
-        }
-
-        barrier.srcAccessMask(srcAccessMask)
-        barrier.dstAccessMask(dstAccessMask)
-
-        VK10.vkCmdPipelineBarrier(cmd.vkCommandBuffer, srcStage, dstStage, 0, null, null, barrier)
-    }
+    private fun recordImageTransition(stack: MemoryStack, cmd: CommandBuffer, oldLayout: Int, newLayout: Int, levels: Int = targetMipLevels) =
+        recordUploadBarrier(stack, cmd, image, oldLayout, newLayout, levels = levels)
 
     private fun generateMipChain(stack: MemoryStack, cmd: CommandBuffer) {
         var mipWidth = width
@@ -1154,34 +1017,7 @@ class MappedMonochromeTexture(
 
         for (level in 1 until targetMipLevels) {
             // Transition level-1 to TRANSFER_SRC_OPTIMAL
-            run {
-                val barrier = VkImageMemoryBarrier.calloc(1, stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER)
-                    .oldLayout(vkLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL))
-                    .newLayout(vkLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL))
-                    .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-                    .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-                    .image(image.vkImage)
-                    .subresourceRange { it: VkImageSubresourceRange ->
-                        it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
-                            .baseMipLevel(level - 1)
-                            .levelCount(1)
-                            .baseArrayLayer(0)
-                            .layerCount(1)
-                    }
-                    .srcAccessMask(VK10.VK_ACCESS_TRANSFER_WRITE_BIT)
-                    .dstAccessMask(VK10.VK_ACCESS_TRANSFER_READ_BIT)
-
-                VK10.vkCmdPipelineBarrier(
-                    cmd.vkCommandBuffer,
-                    VK10.VK_PIPELINE_STAGE_TRANSFER_BIT,
-                    VK10.VK_PIPELINE_STAGE_TRANSFER_BIT,
-                    0,
-                    null,
-                    null,
-                    barrier
-                )
-            }
+            recordUploadBarrier(stack, cmd, image, VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, baseLevel = level - 1)
 
             val srcWidth = mipWidth.coerceAtLeast(1)
             val srcHeight = mipHeight.coerceAtLeast(1)
@@ -1215,65 +1051,11 @@ class MappedMonochromeTexture(
             )
 
             // Transition level-1 to SHADER_READ_ONLY_OPTIMAL after blit
-            run {
-                val barrier = VkImageMemoryBarrier.calloc(1, stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER)
-                    .oldLayout(vkLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL))
-                    .newLayout(vkLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL))
-                    .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-                    .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-                    .image(image.vkImage)
-                    .subresourceRange { it: VkImageSubresourceRange ->
-                        it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
-                            .baseMipLevel(level - 1)
-                            .levelCount(1)
-                            .baseArrayLayer(0)
-                            .layerCount(1)
-                    }
-                    .srcAccessMask(VK10.VK_ACCESS_TRANSFER_READ_BIT)
-                    .dstAccessMask(VK10.VK_ACCESS_SHADER_READ_BIT)
-
-                VK10.vkCmdPipelineBarrier(
-                    cmd.vkCommandBuffer,
-                    VK10.VK_PIPELINE_STAGE_TRANSFER_BIT,
-                    VK10.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                    0,
-                    null,
-                    null,
-                    barrier
-                )
-            }
+            recordUploadBarrier(stack, cmd, image, VK10.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, baseLevel = level - 1)
         }
 
         // Transition last mip level to SHADER_READ_ONLY_OPTIMAL
-        run {
-            val barrier = VkImageMemoryBarrier.calloc(1, stack)
-                .sType(VK10.VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER)
-                .oldLayout(vkLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL))
-                .newLayout(vkLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL))
-                .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-                .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-                .image(image.vkImage)
-                .subresourceRange { it: VkImageSubresourceRange ->
-                    it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
-                        .baseMipLevel(targetMipLevels - 1)
-                        .levelCount(1)
-                        .baseArrayLayer(0)
-                        .layerCount(1)
-                }
-                .srcAccessMask(VK10.VK_ACCESS_TRANSFER_WRITE_BIT)
-                .dstAccessMask(VK10.VK_ACCESS_SHADER_READ_BIT)
-
-            VK10.vkCmdPipelineBarrier(
-                cmd.vkCommandBuffer,
-                VK10.VK_PIPELINE_STAGE_TRANSFER_BIT,
-                VK10.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                0,
-                null,
-                null,
-                barrier
-            )
-        }
+        recordUploadBarrier(stack, cmd, image, VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, baseLevel = targetMipLevels - 1)
 
         currentLayout = VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
     }

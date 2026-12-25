@@ -1062,6 +1062,9 @@ class KotlinInterface(
                     val exportTargets = exportTargetsForProperty(field, descriptor)
                     if (exportTargets.isNotEmpty()) {
                         processExportedProperty(descriptor.name, descriptor, value, o, exportTargets)
+                    } else {
+                        // redeclared without the annotation: no longer this box's export
+                        context.exportedVariables -= descriptor.name
                     }
                 }
             }
@@ -1084,6 +1087,8 @@ class KotlinInterface(
                 val exportTargets = exportTargetsForProperty(null, descriptor)
                 if (exportTargets.isNotEmpty()) {
                     processExportedProperty(name, descriptor, value, o, exportTargets)
+                } else {
+                    context.exportedVariables -= name
                 }
             }
         }

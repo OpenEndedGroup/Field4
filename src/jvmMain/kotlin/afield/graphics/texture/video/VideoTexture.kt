@@ -14,6 +14,7 @@ import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.buffers.VulkanBuffer
 import afield.graphics.vulkan.device.CommandBuffer
 import afield.document.context.fromContext
+import afield.graphics.texture.recordUploadBarrier
 import afield.graphics.texture.HasImageView
 import afield.graphics.texture.HasImageViewArray
 import afield.graphics.texture.Image
@@ -1055,60 +1056,8 @@ private class VideoPlaneTexture(
         )
     }
 
-    private fun recordImageTransition(
-        stack: MemoryStack,
-        cmd: CommandBuffer,
-        oldLayout: Int,
-        newLayout: Int
-    ) {
-        val barrier = VkImageMemoryBarrier.calloc(1, stack)
-            .sType(VK10.VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER)
-            .oldLayout(vkLayout(oldLayout))
-            .newLayout(vkLayout(newLayout))
-            .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-            .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
-            .image(image.vkImage)
-            .subresourceRange { it: VkImageSubresourceRange ->
-                it.aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
-                    .baseMipLevel(0)
-                    .levelCount(1)
-                    .baseArrayLayer(0)
-                    .layerCount(1)
-            }
-
-        val srcStage: Int
-        val srcAccessMask: Int
-        val dstAccessMask: Int
-        val dstStage: Int
-
-        when {
-            oldLayout == VK10.VK_IMAGE_LAYOUT_UNDEFINED && newLayout == VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL -> {
-                srcStage = VK10.VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT
-                srcAccessMask = 0
-                dstStage = VK10.VK_PIPELINE_STAGE_TRANSFER_BIT
-                dstAccessMask = VK10.VK_ACCESS_TRANSFER_WRITE_BIT
-            }
-            oldLayout == VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL && newLayout == VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL -> {
-                // Video can drive vertex projection and compute forces as well as fragment colour.
-                srcStage = VK10.VK_PIPELINE_STAGE_ALL_COMMANDS_BIT
-                srcAccessMask = VK10.VK_ACCESS_SHADER_READ_BIT
-                dstStage = VK10.VK_PIPELINE_STAGE_TRANSFER_BIT
-                dstAccessMask = VK10.VK_ACCESS_TRANSFER_WRITE_BIT
-            }
-            oldLayout == VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL && newLayout == VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL -> {
-                srcStage = VK10.VK_PIPELINE_STAGE_TRANSFER_BIT
-                srcAccessMask = VK10.VK_ACCESS_TRANSFER_WRITE_BIT
-                dstStage = VK10.VK_PIPELINE_STAGE_ALL_COMMANDS_BIT
-                dstAccessMask = VK10.VK_ACCESS_SHADER_READ_BIT
-            }
-            else -> throw RuntimeException("Unsupported layout transition: $oldLayout -> $newLayout")
-        }
-
-        barrier.srcAccessMask(srcAccessMask)
-        barrier.dstAccessMask(dstAccessMask)
-
-        VK10.vkCmdPipelineBarrier(cmd.vkCommandBuffer, srcStage, dstStage, 0, null, null, barrier)
-    }
+    private fun recordImageTransition(stack: MemoryStack, cmd: CommandBuffer, oldLayout: Int, newLayout: Int) =
+        recordUploadBarrier(stack, cmd, image, oldLayout, newLayout)
 
     fun cleanup() {
         imageView.cleanup()
