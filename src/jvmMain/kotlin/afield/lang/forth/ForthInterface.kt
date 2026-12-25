@@ -333,9 +333,7 @@ class ForthExecution(val inside: Box) : BoxExecution {
         forth.strands.clear()
         // A grid played with `tick-steps` holds a bank on the audio engine; stopping the box releases it.
         forth.steps.close()
-        inside.runGeneration.keys.toList().forEach { strand ->
-            inside.runGeneration[strand] = (inside.runGeneration[strand] ?: 0) + 1
-        }
+        inside.advanceRunGenerations()
     }
 
     /**
@@ -374,24 +372,6 @@ class ForthExecution(val inside: Box) : BoxExecution {
                 )
             )
         }
-    }
-
-    /**
-     * Run one named word, as though its name had been typed and evaluated on its own line.
-     *
-     * The editor sends this when a word in the source is run by itself. The symbol text is
-     * evaluated rather than looked up, so it takes the same path as any other fragment and reports
-     * the same way.
-     */
-    override fun executeSymbol(inside: Box, executeSymbol: ExecuteSymbol, reply: (Message) -> Unit) {
-        val exec = Execute(
-            uid = executeSymbol.uid,
-            type = "fragment",
-            line = executeSymbol.line,
-            code = executeSymbol.symbol,
-            singleLine = true
-        )
-        executeFragment(inside, exec, reply)
     }
 
     /** `forth`, the name this execution reports itself under. */

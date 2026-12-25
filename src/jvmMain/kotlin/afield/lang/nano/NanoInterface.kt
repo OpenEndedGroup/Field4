@@ -122,22 +122,6 @@ class NanoExecution(val inside: Box) : BoxExecution {
         }
     }
 
-    private fun clearErrorStatus(reply: (Message) -> Unit, originSession: WebSocketSession?) {
-        dispatchExecutionOutput(
-            inside,
-            reply,
-            Output(
-                uid = inside.id,
-                line = -1,
-                kind = "err",
-                property = "code",
-                html = "",
-                frame = Runloop.runLoop.frame.toInt()
-            ),
-            originSession = originSession
-        )
-    }
-
     // ── BoxExecution ──────────────────────────────────────────────────────────
 
     override fun executeFragment(inside: Box, execute: Execute, reply: (Message) -> Unit) {
@@ -203,7 +187,7 @@ class NanoExecution(val inside: Box) : BoxExecution {
             result as NanoAssembler.AssemblyDebugResult.Ok
             val assembly = result.info
             val program = assembly.bytes
-            clearErrorStatus(reply, originSession)
+            clearErrorStatus(inside, reply, originSession)
             clearStepDecoration()
 
             val generation = inside.runGeneration.getOrPut(strand) { -1 } + 1
@@ -285,9 +269,7 @@ class NanoExecution(val inside: Box) : BoxExecution {
 
     override fun stop(inside: Box) {
         vm.halted = true
-        inside.runGeneration.keys.toList().forEach { strand ->
-            inside.runGeneration[strand] = (inside.runGeneration[strand] ?: 0) + 1
-        }
+        inside.advanceRunGenerations()
     }
 
     override fun complete(inside: Box, completionRequest: CompletionRequest, reply: (Message) -> Unit) {
@@ -355,18 +337,6 @@ class NanoExecution(val inside: Box) : BoxExecution {
         }
     }
 
-    override fun executeSymbol(inside: Box, executeSymbol: ExecuteSymbol, reply: (Message) -> Unit) {
-        // For Nano, find the label and run the program up to that label
-        val exec = Execute(
-            uid = executeSymbol.uid,
-            type = "fragment",
-            line = executeSymbol.line,
-            code = executeSymbol.symbol,
-            singleLine = true
-        )
-        executeFragment(inside, exec, reply)
-    }
-
     override val languageName: String get() = "nano"
 
     // ── Internal: assemble + run ──────────────────────────────────────────────
@@ -389,7 +359,7 @@ class NanoExecution(val inside: Box) : BoxExecution {
                 }
             }
             is NanoAssembler.AssemblyDebugResult.Ok -> {
-                clearErrorStatus(reply, originSession)
+                clearErrorStatus(inside, reply, originSession)
                 val assembly = result.info
                 val program = assembly.bytes
                 val freshVm = NanoVM(maxSteps = maxSteps)

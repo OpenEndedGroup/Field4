@@ -267,7 +267,14 @@ interface BoxExecution {
         launchAll(inside, execute, code, strand, reply)
     }
 
-    fun executeSymbol(inside: Box, executeSymbol: ExecuteSymbol, reply: ((Message) -> Unit))
+    /**
+     * Run the symbol the editor asked about. By default its text runs as a one-line fragment; engines
+     * that must call it, or do something else with it, override.
+     */
+    fun executeSymbol(inside: Box, executeSymbol: ExecuteSymbol, reply: ((Message) -> Unit)) {
+        executeFragment(inside, Execute(uid = executeSymbol.uid, type = "fragment", line = executeSymbol.line,
+            code = executeSymbol.symbol, singleLine = true), reply)
+    }
 
     fun stop(inside: Box)
 
@@ -276,6 +283,24 @@ interface BoxExecution {
     fun describeSymbolContext(inside: Box, request: SymbolContextRequest): SymbolContextResponse = SymbolContextResponse()
 
     val languageName: String
+}
+
+/**
+ * Moves every strand in [Box.runGeneration] on by one, which tells each loop still watching the old
+ * number to end. The part of [BoxExecution.stop] that engines with launch loops of their own share.
+ */
+internal fun Box.advanceRunGenerations() {
+    runGeneration.keys.toList().forEach { strand -> runGeneration[strand] = (runGeneration[strand] ?: 0) + 1 }
+}
+
+/**
+ * Clears the error markers on [inside]'s `code` (an `err` output on line -1). Dispatched on the
+ * calling thread, so call it where the run should be seen to start clean.
+ */
+internal fun clearErrorStatus(inside: Box, reply: (Message) -> Unit, originSession: WebSocketSession?) {
+    dispatchExecutionOutput(inside, reply,
+        Output(uid = inside.id, line = -1, kind = "err", property = "code", html = "", frame = Runloop.runLoop.frame.toInt()),
+        originSession = originSession)
 }
 
 private fun escapeForHtml(text: String?): String {
