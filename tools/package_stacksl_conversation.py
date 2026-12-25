@@ -20,10 +20,7 @@ Use: uv run --project . --group docs python tools/package_stacksl_conversation.p
 
 from __future__ import annotations
 
-import argparse
-import json
 from pathlib import Path
-import re
 
 import conversation_demo as demo
 
@@ -41,7 +38,8 @@ TOOLS_SOURCE = ROOT / "src/jvmMain/kotlin/afield/lang/stacksl/study/StackSLStudy
 TOOL_EXAMPLE = ROOT / "src/jvmMain/kotlin/afield/examples/stacksl/StackSLDocumentToolSmoke.kt"
 # Screenshots of Field itself, taken by tools/capture_stacksl_conversation.py rather than built here.
 CAPTURED = ("card.png", "saved-chat.png", "stage.png")
-IMAGE_REF = re.compile(r"\]\((images/[0-9a-f]{20}\.(?:png|jpg))\)")
+
+BACK_LABEL = "Talking a shader into existence"
 
 EXAMPLES = {
     "ink": {
@@ -84,18 +82,7 @@ def example_folder(name: str) -> Path:
 
 
 def turn_text(name: str, turn: str) -> str:
-    """The recorded turn as Field rendered it, checked against the chat Field saved."""
-    folder = example_folder(name)
-    text = (folder / "conversations" / (turn + ".md")).read_text()
-    assert text.startswith(f"# {turn}\n\n<<you>>\n"), f"{name}/{turn}: not a recorded turn"
-    body = text.split("\n\n", 1)[1]
-    record = json.loads((folder / "conversations" / (turn + ".json")).read_text())
-    assert record["status"] == "completed", f"{name}/{turn}: the recorded turn did not complete"
-    prompt = body.split("<<you>>", 1)[1].split("<<", 1)[0].strip()
-    assert prompt == record["prompt"].strip(), f"{name}/{turn}: transcript prompt differs from the record"
-    assert body.strip() in demo.externalize_images((folder / CHAT_FILE).read_text(), None), \
-        f"{name}/{turn}: transcript is not in the chat history Field saved"
-    return text
+    return demo.recorded_turn(example_folder(name), turn, CHAT_FILE, f"{name}/{turn}")
 
 
 def describe_action(action: dict) -> str:
@@ -116,40 +103,16 @@ def describe_action(action: dict) -> str:
     raise ValueError(f"Unknown person-side action {kind}")
 
 
-def actions_between(name: str) -> dict[str, list[dict]]:
-    """Attach each person-side action to the turn it follows: 02a-adopt follows 02-structure."""
-    turns = list(EXAMPLES[name]["turns"])
-    placed: dict[str, list[dict]] = {t: [] for t in turns}
-    for path in sorted((example_folder(name) / "conversations").glob("*.human.json")):
-        action = json.loads(path.read_text())
-        owner = [t for t in turns if t[:2] == action["label"][:2]]
-        assert owner, f"{name}: {action['label']} follows no recorded turn"
-        placed[owner[0]].append(action)
-    return placed
-
-
-def person_block(actions: list[dict], heading: str) -> str:
-    if not actions:
-        return ""
-    items = "".join("<li>" + re.sub(r"^<p>|</p>$", "", demo.prose(describe_action(a)).strip()) + "</li>" for a in actions)
-    return demo.section("person", heading, f"<ul>{items}</ul>")
-
-
 def reader(name: str, turn: str) -> bytes:
     example = EXAMPLES[name]
     turns = list(example["turns"])
-    position = turns.index(turn)
-    placed = actions_between(name)
-    sections = ""
-    if position:
-        sections += person_block(placed[turns[position - 1]], "The person, in Field, before this turn")
-    sections += demo.render_turn(turn_text(name, turn).split("\n\n", 1)[1])
-    if position + 1 == len(turns):
-        sections += person_block(placed[turn], "The person, in Field, after this turn")
+    placed = demo.numbered_actions(example_folder(name), turns, name)
     return demo.transcript_page(
-        title=f"{example['turns'][turn]} · {example['title']}", eyebrow=f"Field · AI4 / {example['title']} / turn {position + 1:02}",
-        titles=example["turns"], current=turn, sections=sections,
-        back_href="../../../stacksl_conversation/", back_label="Talking a shader into existence", css_href="../conversation.css")
+        title=f"{example['turns'][turn]} · {example['title']}",
+        eyebrow=f"Field · AI4 / {example['title']} / turn {turns.index(turn) + 1:02}",
+        titles=example["turns"], current=turn,
+        sections=demo.turn_sections(turns, turn, turn_text(name, turn), placed, describe_action),
+        back_href="../../../stacksl_conversation/", back_label=BACK_LABEL, css_href="../conversation.css")
 
 
 def assets() -> dict[str, bytes]:
@@ -163,13 +126,8 @@ def assets() -> dict[str, bytes]:
         folder = example_folder(name)
         images = demo.chat_images((folder / CHAT_FILE).read_text())
         for turn in example["turns"]:
-            text = turn_text(name, turn)
-            result[f"{name}/{turn}.txt"] = text.encode()
-            result[f"{name}/{turn}.html"] = reader(name, turn)
-            for path in IMAGE_REF.findall(text):
-                image = path.removeprefix("images/")
-                assert image in images, f"{name}/{turn}: {image} is not in the saved chat"
-                result[f"{name}/{path}"] = images[image]
+            result.update(demo.turn_assets(name, turn, turn_text(name, turn), reader(name, turn), images,
+                                           f"{name}/{turn}"))
         result[f"{name}/final.stacksl"] = (folder / PROGRAM_FILE).read_bytes()
         for relative in example["files"]:
             result[f"{name}/{Path(relative).name}"] = (folder / relative).read_bytes()
@@ -177,9 +135,7 @@ def assets() -> dict[str, bytes]:
 
 
 def revision(name: str, prefix: str) -> str:
-    matches = sorted((example_folder(name) / STUDY).glob(prefix + "-*.stacksl"))
-    assert len(matches) == 1, f"{name}: expected one revision {prefix}, found {len(matches)}"
-    return matches[0].read_text()
+    return demo.saved_revision(example_folder(name) / STUDY, prefix, ".stacksl", name)
 
 
 def excerpt(source: str, start: str, end: str | None = None) -> str:
@@ -189,16 +145,15 @@ def excerpt(source: str, start: str, end: str | None = None) -> str:
 
 
 def fence(source: str) -> str:
-    return "```diffstatic {data-lang=stacksl}\n" + source.rstrip() + "\n```"
+    return demo.diffstatic_fence("stacksl", source.rstrip())
 
 
 def edit(before: str, after: str) -> str:
-    return "```diff {data-lang=stacksl}\n:::before\n" + before.rstrip() + "\n:::after\n" + after.rstrip() + "\n```"
+    return demo.diff_fence("stacksl", before.rstrip(), after.rstrip())
 
 
 def folded(title: str, source: str) -> str:
-    body = "\n".join(("    " + line) if line else "" for line in fence(source).splitlines())
-    return f'??? example "{title}"\n\n{body}'
+    return demo.folded_example(title, fence(source))
 
 
 def source_blocks() -> dict[str, str]:
@@ -216,7 +171,7 @@ def source_blocks() -> dict[str, str]:
     example = TOOL_EXAMPLE.read_text().split("// example:start\n", 1)[1].split("// example:end", 1)[0]
     return {
         "starter": fence((DEMOS / STARTER / PROGRAM_FILE).read_text()),
-        "colour-tool": "```diffstatic {data-lang=kotlin}\n" + example.rstrip() + "\n```",
+        "colour-tool": demo.diffstatic_fence("kotlin", example.rstrip()),
         "ink-water": edit(excerpt(ink_before, "# Fine pale threads"), excerpt(ink_after, "# Fine pale threads")),
         "tiles-recolour": edit(excerpt(tiles_before, *palette), excerpt(tiles_after, *palette)),
         "aurora-slower": edit(rates(aurora_before), rates(aurora_after)),
@@ -227,12 +182,8 @@ def source_blocks() -> dict[str, str]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--check", action="store_true", help="Verify without writing")
-    args = parser.parse_args()
-    demo.sync_blocks(PAGE, "stacksl-study-source", source_blocks(), args.check)
-    demo.settle_assets(OUTPUT, assets(), args.check, "StackSL conversation", CAPTURED,
-                       "tools/capture_stacksl_conversation.py", gitignore=f"!{STARTER}.zip\n")
+    demo.packager_main(__doc__, PAGE, "stacksl-study-source", source_blocks, OUTPUT, assets, "StackSL conversation",
+                       CAPTURED, "tools/capture_stacksl_conversation.py", STARTER)
 
 
 if __name__ == "__main__":
