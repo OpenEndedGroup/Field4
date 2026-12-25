@@ -11,6 +11,18 @@ import afield.math.optimization.ceres.geometryModel
 import kotlin.math.abs
 import afield.math.linalg.Vector3f
 
+/*
+FIELD_TEST
+id: ceres.architectural-dsl.smoke
+runner: jvm-main
+entrypoint: afield.examples.ceres.CeresArchitecturalDslSmokeKt
+tags: [smoke, ceres, native, optional]
+timeoutSec: 120
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "ok EqualDistance refuses a repeated point"
+*/
 fun main() {
     lateinit var liftedCorner: PointRef
     lateinit var vectorCorner: PointRef

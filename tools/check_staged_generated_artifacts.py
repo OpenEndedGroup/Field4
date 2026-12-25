@@ -413,12 +413,29 @@ def _python_tool_input(path: str) -> bool:
         or _under(path, "tools/refactor-engine")
         or path in {"build.gradle.kts", "pyproject.toml", "uv.lock"}
         or _jvm_test_source(path)
+        or _smoke_source(path)
     )
 
 
 def _jvm_test_source(path: str) -> bool:
     # check_native_gated_tests.py scans these; no landing runs jvmTest, so its suite is the gate.
     return (_under(path, "src/jvmTest/kotlin") or _under(path, "src/jvmFastTest/kotlin")) and path.endswith(".kt")
+
+
+def _smoke_source(path: str) -> bool:
+    # check_smokes_run.py follows calls between these from the FIELD_TEST catalog. A smoke that stops
+    # being called loses its caller in a file of any name, so a file counts by what it contains.
+    if path == "dev_docs/testing/smokes_not_in_catalog.json":
+        return True
+    if not (_under(path, "src/jvmMain/kotlin") and path.endswith(".kt")):
+        return False
+    if re.search(r"Smoke|Test|Audit", Path(path).name):
+        return True
+    try:
+        text = (Path(__file__).resolve().parents[1] / path).read_text(errors="replace")
+    except OSError:
+        return False
+    return "FIELD_TEST" in text or "Smoke" in text
 
 
 # The corpus inputs of `_python_tool_input` that are not Python code, each with the strings that
@@ -435,6 +452,7 @@ _PYTHON_CORPUS_SCOPES: tuple[tuple[PathPredicate, tuple[str, ...]], ...] = (
      or path in {"tools/completion-corpus/scraped.tsv", "tools/completion-corpus/name-fixtures.tsv"},
      ("completion-corpus", "scrape_completion_corpus")),
     (_jvm_test_source, ("check_native_gated_tests",)),
+    (_smoke_source, ("check_smokes_run",)),
 )
 
 

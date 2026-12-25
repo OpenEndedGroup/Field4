@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "entrypoint": "afield.examples.video.ParticleTrackerSmoke.main",
+      "kind": "input",
+      "reason": "Needs CUDA, the optional particle-tracker environment and a video of your own.",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.examples.video.ParticleTrackerSmoke --arg VIDEO --arg OUTPUT_DIRECTORY'"
+    },
+    {
+      "entrypoint": "afield.geometry.solid.solidcraft.SolidCraftBuilderSmokeTest.main",
+      "kind": "native",
+      "reason": "Needs the SolidCraft bridge. SolidCraftSmokeTest calls it.",
+      "run": "./gradlew smokeSolidCraft"
+    },
+    {
+      "entrypoint": "afield.geometry.solid.solidcraft.SolidCraftSmokeTest.main",
+      "kind": "native",
+      "reason": "Needs the SolidCraft bridge, which its Gradle task builds from Rust source fetched over the network.",
+      "run": "./gradlew smokeSolidCraft"
+    },
+    {
+      "entrypoint": "afield.graphics.render.ClusterGeometrySmoke.main",
+      "kind": "hardware",
+      "reason": "Needs VK_NV_cluster_acceleration_structure, an NVIDIA RTX extension.",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.graphics.render.ClusterGeometrySmoke'"
+    },
+    {
+      "entrypoint": "afield.graphics.render.lighting.DirectLightingQualitySmoke.main",
+      "kind": "hardware",
+      "reason": "Needs ray queries and the pinned RTXDI shaders (tools/lighting/build_rtxdi.py --prepare); measured on Linux with NVIDIA. tools/lighting/capture_docs.py also runs it.",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.graphics.render.lighting.DirectLightingQualitySmoke --arg=--clip --timeout 840'"
+    },
+    {
+      "entrypoint": "afield.graphics.render.lighting.RtxdiLightingSmoke.main",
+      "kind": "hardware",
+      "reason": "Needs ray queries and the pinned RTXDI shaders (tools/lighting/build_rtxdi.py --prepare).",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.graphics.render.lighting.RtxdiLightingSmoke --timeout 540'"
+    },
+    {
+      "entrypoint": "afield.graphics.render.neural.OpenDlssNrGpuSmoke.main",
+      "kind": "hardware",
+      "reason": "The OpenDLSS-NR adapter is Linux x86_64 on NVIDIA only, and the check compares its output with a standalone render.",
+      "run": "python3 tools/opendlssnr/verify.py"
+    },
+    {
+      "entrypoint": "afield.graphics.render.neural.OpenDlssNrTemporalSmoke.main",
+      "kind": "hardware",
+      "reason": "The OpenDLSS-NR adapter is Linux x86_64 on NVIDIA only. Reached through OpenDlssNrGpuSmoke --temporal.",
+      "run": "python3 tools/opendlssnr/verify.py --temporal"
+    },
+    {
+      "entrypoint": "afield.graphics.scene.fabricated.RayTracingGpuAudit#benchmark",
+      "kind": "measurement",
+      "reason": "Times GPU dispatches and asserts only that the timer works. Its numbers mean something on an otherwise idle machine.",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.graphics.scene.fabricated.RayTracingGpuAudit --arg=--stage=benchmark --timeout 900'"
+    },
+    {
+      "entrypoint": "afield.graphics.scene.fabricated.RayTracingGpuAudit#sensitivity",
+      "kind": "measurement",
+      "reason": "Puts wrong densities into the integrator to see which convergence checks notice. Run it after changing one of those checks; it repeats each of them several times.",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.graphics.scene.fabricated.RayTracingGpuAudit --arg=--stage=sensitivity --timeout 7200'"
+    },
+    {
+      "entrypoint": "afield.graphics.shader.learning.GpuShaderTrainingSmoke.main",
+      "kind": "hardware",
+      "reason": "Needs cooperative-vector training (VK_NV_cooperative_vector).",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.graphics.shader.learning.GpuShaderTrainingSmoke'"
+    },
+    {
+      "entrypoint": "afield.graphics.shader.learning.LearnedShaderSmoke.main",
+      "kind": "native",
+      "reason": "Needs ./gradlew buildLearnedShaders, which fetches the Slang compiler and the RTXNS submodule; its second half also needs NVIDIA cooperative vectors.",
+      "run": "./gradlew buildLearnedShaders && uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.graphics.shader.learning.LearnedShaderSmoke --timeout 240'"
+    },
+    {
+      "entrypoint": "afield.media.reconstruction.PathTracedReconstructionSmoke.main",
+      "kind": "hardware",
+      "reason": "Needs NVIDIA NGX (DLSS Ray Reconstruction) and ray queries.",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.media.reconstruction.PathTracedReconstructionSmoke'"
+    },
+    {
+      "entrypoint": "afield.media.reconstruction.RayReconstructionSmoke.main",
+      "kind": "hardware",
+      "reason": "Needs NVIDIA NGX (DLSS Ray Reconstruction) and the pinned RTXDI shaders.",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.media.reconstruction.RayReconstructionSmoke --timeout 360'"
+    },
+    {
+      "entrypoint": "afield.media.reconstruction.ReconstructionMotionGpuSmoke.main",
+      "kind": "hardware",
+      "reason": "Needs the Linux NVIDIA NGX adapter.",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.media.reconstruction.ReconstructionMotionGpuSmoke'"
+    },
+    {
+      "entrypoint": "afield.media.reconstruction.WaylandReconstructionSmoke.main",
+      "kind": "hardware",
+      "reason": "Needs a Wayland compositor to minimize the window, and NVIDIA NGX.",
+      "run": "python3 tools/lighting/check_wayland.py"
+    },
+    {
+      "entrypoint": "afield.media.vision.OpticalFlowSmoke.main",
+      "kind": "hardware",
+      "reason": "Needs the optical-flow queue of VK_NV_optical_flow. four.vision.portable-optical-flow covers the portable backend.",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.media.vision.OpticalFlowSmoke --timeout 200'"
+    }
+  ]
+}

@@ -3,6 +3,18 @@ package afield.graphics.scene.fabricated
 import afield.math.linalg.Vector3f
 import afield.math.linalg.Vector4f
 
+/*
+FIELD_TEST
+id: fabricate.render-plan.contracts
+runner: jvm-main
+entrypoint: afield.graphics.scene.fabricated.FabricateRenderPlanTestMain
+tags: [smoke, fabricate, cpu]
+timeoutSec: 60
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "FabricateRenderPlanTestMain ok"
+*/
 /** Pure JVM smoke test for material records and opaque/masked/transparent queue planning. */
 object FabricateRenderPlanTestMain {
     @JvmStatic

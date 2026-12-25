@@ -12,6 +12,18 @@ import afield.math.optimization.ceres.buildCeresProgram
 import kotlin.math.abs
 import kotlin.math.sqrt
 
+/*
+FIELD_TEST
+id: ceres.solver-options.smoke
+runner: jvm-main
+entrypoint: afield.examples.ceres.CeresSolverOptionsSmokeKt
+tags: [smoke, ceres, native, optional]
+timeoutSec: 120
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "ok malformed program refused"
+*/
 /**
  * Exercises the solver options, the summary, the selectable loss and the midsphere constraint
  * family, against a problem with a known closed-form answer.

@@ -7,6 +7,18 @@ import afield.math.optimization.ceres.SolveOptions
 import afield.math.optimization.ceres.geometryModel
 import java.util.concurrent.Executors
 
+/*
+FIELD_TEST
+id: ceres.cross-thread-close.smoke
+runner: jvm-main
+entrypoint: afield.examples.ceres.CeresCrossThreadCloseSmokeKt
+tags: [smoke, ceres, native, optional, threads]
+timeoutSec: 120
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "ok cross-thread close"
+*/
 /**
  * A native session built on one thread and solved and closed on another.
  *
