@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-25T21:33:11.995Z",
+  "documentName": "implicit_painting",
+  "outputs": [
+    {
+      "uid": "implicit_painting_press",
+      "channel": "Vulkan window · still image",
+      "open": true,
+      "path": "outputs/0.html",
+      "width": 1120,
+      "height": 747,
+      "kinds": [
+        "native-image"
+      ],
+      "warnings": []
+    },
+    {
+      "uid": "implicit_painting_press",
+      "channel": "Vulkan window · still image",
+      "open": true,
+      "path": "outputs/1.html",
+      "width": 1120,
+      "height": 747,
+      "kinds": [
+        "native-image"
+      ],
+      "warnings": []
+    }
+  ]
+}

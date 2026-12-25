@@ -5446,6 +5446,28 @@ descent stops at tile the frame](assets/summary_quadtree/point-cut.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/four_morton_quadtree/metadata.edn)
 
+### implicit_trails
+
+How do you get a particle to follow a line it hasn't reached yet? Launch **press**,
+**coastlines**, **currents**, then **ink**. In **currents**, try turning **along** down to
+zero, leaving just the pull towards the edge. The 8,192 trails are drawn with Vulkan.
+[Painting along a contour](chain_implicit_painting.md) takes the field apart.
+
+![Pale particle trails round three rectangular islands](assets/implicit_painting/trails.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/implicit_trails/metadata.edn)
+
+### implicit_painting
+
+Launch **press**, **coastlines**, **currents**, **deposits** and **wash**. Try **compare**
+to see what happens when you mix the colours before or after the light passes through the
+paint. Launch **printmaking** to take a [wet impression](chain_implicit_painting.md#take-a-print)
+with a broad brush and a fine one. Requires Vulkan and [native paint](watercolor.md).
+
+![Three views of one current, from separate marks to mixed pigment](assets/implicit_painting/compare.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/implicit_painting/metadata.edn)
+
 ### aperture_playground
 
 The same multi-resolution idea as `four_pass_chain`, taken apart into eight boxes you
