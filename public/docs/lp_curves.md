@@ -640,7 +640,7 @@ val dots = fline {
     pointSize = 4.0
     color = vec(1.0, 1.0, 1.0, 0.7)
 }
-three(name = "turning-fan", width = 640, height = 430) {
+three(name = "turning-fan", width = 540, height = 363) {
     mesh(polytope.toMesh(), wireframe = false, opacity = 0.12, cullBackFaces = false)
     lines(polytope.toFLine())
     lines(dots)

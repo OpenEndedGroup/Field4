@@ -115,8 +115,8 @@ clock, and `eigendrum/play`, filmed in real time.
 
 The five `python_cv/` clips have no true speed. A `Pipeline` over a movie file does not keep that movie's
 rate: it reads the next frame as soon as the detectors finish the last. The films show what the box did
-on a loaded machine: `kiki_face` ran about four times faster than its 25 fps source, `machines_motion`
-at about 0.7 of it, `first_look` at 0.4, `serpentine` at about half, and `muybridge_trails` looped in
+on a loaded machine: `kiki_face` ran about four times faster than its 25 fps source, an earlier take of
+`machines_motion` at about 0.7 of it, `first_look` at 0.4, `serpentine` at about half, and `muybridge_trails` looped in
 0.87 s instead of 0.75 s. On a quiet machine they would run faster.
 
 The host's load average was high throughout. By clip filmed in real time: `dmx_lighting` 45,

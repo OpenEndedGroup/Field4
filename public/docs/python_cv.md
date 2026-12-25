@@ -104,7 +104,7 @@ its way back again, so a point that slides off an edge is dropped rather than sm
 measures motion at every pixel; its drawing is an arrow every sixteen pixels, and `Flow.hsv(flow)`
 is the usual full picture, hue for direction and brightness for speed.
 
-```diffstatic_runner {data-lang=python video="assets/python_cv/machines_motion.mp4" capture="box" restart-target="false" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="preview" duration="5" real-time=true fps="12" timeout="300" w="900" requires="jep,python:cv2" embed=true name="python-cv-machines-motion" alt="Rotating gears and discs from Ballet Mécanique overlaid with magenta optical-flow arrows circling the turning parts and short green point tracks curving with them."}
+```diffstatic_runner {data-lang=python video="assets/python_cv/machines_motion.mp4" capture="box" restart-target="false" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="preview" duration="3" real-time=true fps="12" timeout="300" w="900" requires="jep,python:cv2" embed=true name="python-cv-machines-motion" alt="Gears and discs from Ballet Mécanique overlaid with a grid of magenta optical-flow arrows pointing the way each part moves, and short green point tracks trailing from the moving edges."}
 :::static
 import fieldcv as cv4
 
