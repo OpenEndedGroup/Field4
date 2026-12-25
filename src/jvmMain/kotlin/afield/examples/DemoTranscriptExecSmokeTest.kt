@@ -1091,6 +1091,9 @@ object DemoTranscriptExecSmokeTest {
         "rectsl_invocation_state_trails",
         // Two ShaderBoids flocks on their own native Window + Renderer; captured by neural_particles.md.
         "shader_boids_separation",
+        // Two ClosureScenes drawn by one shader in their own native Window + Renderer; captured by
+        // closures_on_the_gpu.md. ClosureRecordTest covers the records and the generated GLSL without a GPU.
+        "closures_still_life",
         // ShaderParticleLenia on its own native Window + Renderer; captured by particle_lenia.md.
         "particle_lenia_gpu",
         // Needs a live Vulkan renderer; the column it opens is captured by visualizers.md (graphics context).

@@ -1,0 +1,530 @@
+name: closures_still_life
+description: |
+  **A still life made of Kotlin closures, drawn by a shader that is not recompiled when you change them.**
+  Each petal, pear and orange is a pair of Kotlin lambdas, a shape and a colour. Every frame, the numbers a
+  lambda captured are written to a buffer, and the shader calls the matching function with them. Each small
+  box adds its own part of the picture: change the number of petals in **petals**, the lean of a pear in **pears** or
+  the twist in **candle**, run that box, and only the buffer changes. **room** prints how many times the shader
+  has been compiled.
+docs:
+  - page: closures_on_the_gpu.md
+    why: "Explains how a closure becomes a record, and what does need a compile."
+operations:
+  - create:
+      box: closures_renderer
+      name: "renderer"
+      frame: { x: 40.0, y: 40.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+
+          Options.enableHDR = false
+          Options.profiling = false
+
+          once.renderer {
+              window = Window("Field", initialDimensions = Rect(80.0, 80.0, 1200.0, 750.0))
+              Renderer(window)
+          }
+          start(renderer::run)
+  - launch:
+      box: closures_renderer
+      property: code
+  - wait:
+      frames: 3
+  - create:
+      box: closures_garden
+      name: "the painting: a list of closures"
+      frame: { x: 400.0, y: 40.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /*
+          The painting on the wall. This box holds an empty scene; the boxes beneath it draw into it, and
+          the shader in "room" includes it with #include "closures/garden".
+          */
+          import afield.graphics.closures.*
+
+          prop<Closures2D>(garden)
+          garden = closures2DHere("garden")
+  - connect:
+      parent: closures_renderer
+      child: closures_garden
+  - execute:
+      box: closures_garden
+      property: code
+  - create:
+      box: closures_dahlia
+      name: "petals"
+      frame: { x: 400.0, y: 200.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /*
+          A dahlia. Every petal is the same closure with different numbers in it, so all of them share one
+          function in the shader. Change a number, or add petals, and run the box: nothing is recompiled.
+          */
+          import afield.graphics.closures.*
+
+          // a petal from radius `from` to radius `to`, `width` across: what two overlapping discs have in common
+          fun petal(angle: Double, from: Double, to: Double, width: Double): (GVec2) -> GFloat {
+              val half = (to - from) / 2
+              val bulge = width / 2
+              val radius = (half * half + bulge * bulge) / (2 * bulge)
+              return { p ->
+                  val q = rotate(p, -angle) - vec((from + to) / 2, 0)
+                  max(length(q - vec(0, radius - bulge)), length(q + vec(0, radius - bulge))) - radius
+              }
+          }
+
+          // from `base` near the middle to `tip`, darker along the crease
+          fun blush(angle: Double, from: Double, to: Double, base: Vec3, tip: Vec3): (GVec2) -> GVec3 = { p ->
+              val q = rotate(p, -angle)
+              val along = saturate((q.x - from) / (to - from))
+              mix(base, tip, along * along) * (1 - 0.35 * exp(-abs(q.y) * 90))
+          }
+
+          val golden = PI * (3 - sqrt(5.0))
+          val deep = vec(0.20, 0.004, 0.05)
+          val rose = vec(0.88, 0.10, 0.20)
+          val cream = vec(1.0, 0.62, 0.42)
+
+          drawInto(garden, order = 1) {
+              val seconds = renderer.frameCounter / 60.0
+              val petals = 144
+              // the outermost first, so each petal lies on the one behind it
+              for (i in petals downTo 1) {
+                  val out = sqrt(i / petals.toDouble())
+                  val angle = i * golden + seconds * 0.03
+                  val breath = 1 + 0.05 * sin(seconds * 0.8 - out * 4)
+                  val from = 0.05 * out
+                  val to = (0.12 + 0.60 * out) * breath
+                  val shape = petal(angle, from, to, width = 0.05 + 0.13 * out)
+                  val tip = Vec3(cream).lerp(rose, out.toFloat())
+                  draw(shape, blush(angle, from, to, deep, tip), within = ball(vec(0, 0), to))
+              }
+          }
+  - connect:
+      parent: closures_garden
+      child: closures_dahlia
+  - execute:
+      box: closures_dahlia
+      property: code
+  - create:
+      box: closures_heart
+      name: "heart"
+      frame: { x: 400.0, y: 360.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /* The dahlia's heart: a spiral of small gold discs. A second shape, and a second function. */
+          import afield.graphics.closures.*
+
+          fun disc(centre: Vec2, radius: Double): (GVec2) -> GFloat = { p -> length(p - centre) - radius }
+
+          fun bead(centre: Vec2, radius: Double, colour: Vec3): (GVec2) -> GVec3 = { p ->
+              // lit from the upper left
+              val light = saturate(0.6 + dot(p - centre, vec(-0.5, 0.7)) / radius)
+              colour * (0.25 + 0.9 * light)
+          }
+
+          drawInto(garden, order = 2) {
+              for (i in 0 until 40) {
+                  val angle = i * PI * (3 - sqrt(5.0)) - renderer.frameCounter / 600.0
+                  val centre = vec(cos(angle), sin(angle)) * (0.017 * sqrt(i + 0.5))
+                  val radius = 0.013 - 0.0001 * i
+                  draw(disc(centre, radius), bead(centre, radius, vec(1.0, 0.5, 0.06)), within = ball(centre, radius))
+              }
+          }
+  - connect:
+      parent: closures_garden
+      child: closures_heart
+  - execute:
+      box: closures_heart
+      property: code
+  - create:
+      box: closures_leaves
+      name: "leaves"
+      frame: { x: 400.0, y: 520.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /* Leaves behind the flower: long petals of our own, with veins. */
+          import afield.graphics.closures.*
+
+          fun leaf(angle: Double, length: Double, width: Double): (GVec2) -> GFloat = { p ->
+              val q = rotate(p, -angle)
+              val along = saturate(q.x / length)
+              // half as wide as sin(pi t) says, narrowing to a point; 0.7 keeps the distance an underestimate
+              (abs(q.y) - sin(along * PI) * (width / 2)) * 0.7 + max(q.x - length, 0) + max(-q.x, 0)
+          }
+
+          fun veined(angle: Double, colour: Vec3): (GVec2) -> GVec3 = { p ->
+              val q = rotate(p, -angle)
+              val veins = smoothstep(0.35, 0.5, abs(fract((q.x - abs(q.y) * 1.2) * 14) - 0.5))
+              val spine = exp(-abs(q.y) * 160)
+              colour * (0.75 + 0.35 * veins + 0.9 * spine)
+          }
+
+          drawInto(garden, order = 0) {
+              val seconds = renderer.frameCounter / 60.0
+              for (i in 0 until 9) {
+                  val angle = i * 2 * PI / 9 + 0.2 + 0.03 * sin(seconds + i)
+                  val length = 0.86 + 0.07 * sin(i * 2.4)
+                  val green = vec(0.02, 0.13 + 0.04 * (i % 3), 0.07)
+                  draw(leaf(angle, length, 0.26), veined(angle, green), within = ball(vec(0, 0), length))
+              }
+          }
+  - connect:
+      parent: closures_garden
+      child: closures_leaves
+  - execute:
+      box: closures_leaves
+      property: code
+  - create:
+      box: closures_table
+      name: "the still life: a list of solids"
+      frame: { x: 820.0, y: 40.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /*
+          The table. The same idea in three dimensions: closures of a point in space, or SolidSL solids, whose
+          numbers go into the buffer too. z is up and the table top is at z = 0.
+          */
+          import afield.graphics.closures.*
+
+          prop<Closures3D>(table)
+          // the garden's buffer has binding 56, and "room" reads both
+          table = closures3DHere("table", binding = 55)
+  - connect:
+      parent: closures_renderer
+      child: closures_table
+  - execute:
+      box: closures_table
+      property: code
+  - create:
+      box: closures_cloth
+      name: "cloth"
+      frame: { x: 820.0, y: 200.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /* A striped cloth, and the picture's frame on the wall behind it. */
+          import afield.graphics.closures.*
+          import afield.lang.solidsl.*
+
+          drawInto(table) {
+              val linen = vec(0.66, 0.60, 0.50)
+              val blue = vec(0.04, 0.10, 0.26)
+              draw(
+                  { p -> p.z },
+                  { p ->
+                      val stripe = abs(fract(p.x * 1.6 + 0.25) - 0.5)
+                      mix(linen, blue, smoothstep(0.30, 0.31, stripe) * (1 - smoothstep(0.40, 0.41, stripe)))
+                  },
+              )
+              val frame = cuboid(2.3, 0.1, 2.3).rounded(0.02) - cuboid(2.0, 0.4, 2.0)
+              draw(frame.at(0, 1.55, 2.1), { p -> vec(0.24, 0.12, 0.04) * (0.9 + 0.1 * sin(p.x * 21 + 4 * sin(p.z * 5))) })
+          }
+  - connect:
+      parent: closures_table
+      child: closures_cloth
+  - execute:
+      box: closures_cloth
+      property: code
+  - create:
+      box: closures_fruit
+      name: "bowl of fruit"
+      frame: { x: 820.0, y: 360.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /* A bowl of oranges. Each fruit is the same solid at another size and place. */
+          import afield.graphics.closures.*
+          import afield.lang.solidsl.*
+
+          fun orange(x: Double, y: Double, z: Double, size: Double) =
+              smoothDifference(sphere(size), sphere(size * 0.16).at(0, 0, size * 1.08), size * 0.12)
+                  .turned(20, 15 * x, 0)
+                  .at(x, y, z)
+
+          drawInto(table) {
+              val bowl = sphere(0.62).shelled(0.025) - cuboid(2, 2, 1).at(0, 0, 0.55)
+              val foot = cylinder(0.1, 0.24, 0.20)
+              draw(bowl.at(0, 0.35, 0.68), { p -> mix(vec(0.02, 0.09, 0.16), vec(0.05, 0.32, 0.38), smoothstep(0.1, 0.75, p.z)) })
+              draw(foot.at(0, 0.35, 0.05), flat(vec(0.02, 0.09, 0.16)))
+              val places = [vec(-0.27, 0.22, 0.60), vec(0.25, 0.18, 0.62), vec(0.02, 0.58, 0.63), vec(-0.02, 0.28, 0.93)]
+              places.forEachIndexed { i, at ->
+                  val skin = vec(0.95, 0.24 + 0.05 * (i % 3), 0.015)
+                  draw(
+                      orange(at.x.d, at.y.d, at.z.d, 0.24 + 0.01 * i),
+                      { p -> skin * (0.94 + 0.06 * sin(p.x * 83) * sin(p.y * 91) * sin(p.z * 87)) },
+                  )
+              }
+          }
+  - connect:
+      parent: closures_table
+      child: closures_fruit
+  - execute:
+      box: closures_fruit
+      property: code
+  - create:
+      box: closures_pears
+      name: "pears"
+      frame: { x: 820.0, y: 520.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /* Two pears. `lean` and `belly` are captured numbers: edit one and run the box. */
+          import afield.graphics.closures.*
+          import afield.lang.solidsl.*
+
+          fun pear(belly: Double, neck: Double, lean: Double, turn: Double, at: Vec3): SolidExpr {
+              val body = smoothUnion(sphere(belly), sphere(neck).at(0, 0, belly * 1.35), belly * 0.7)
+              val stem = cylinder(0.2, 0.012, 0.018).turned(0, 14, 0).at(0.01, 0, belly * 1.35 + neck + 0.06)
+              return (body + stem).turned(0, lean, turn).at(at)
+          }
+
+          // green, blushing on the side that faces `sun`
+          fun ripe(green: Vec3, blushed: Vec3, middle: Vec3, sun: Vec3): (GVec3) -> GVec3 = { p ->
+              val speckle = 0.93 + 0.07 * sin(p.x * 97) * sin(p.y * 113) * sin(p.z * 89)
+              mix(green, blushed, smoothstep(-0.05, 0.3, dot(p - middle, sun))) * speckle
+          }
+
+          drawInto(table) {
+              val rock = 3 * sin(renderer.frameCounter / 50.0)
+              val standing = vec(-1.12, 0.1, 0.29)
+              draw(
+                  pear(0.29, 0.14, 8 + rock, 20.0, standing),
+                  ripe(vec(0.42, 0.45, 0.05), vec(0.60, 0.16, 0.04), standing, vec(0.6, -0.6, 0.2)),
+              )
+              val lying = vec(-0.66, -0.42, 0.25)
+              draw(
+                  pear(0.25, 0.12, 74 + rock, -35.0, lying),
+                  ripe(vec(0.36, 0.42, 0.04), vec(0.62, 0.30, 0.03), lying, vec(0.5, -0.5, 0.5)),
+              )
+          }
+  - connect:
+      parent: closures_table
+      child: closures_pears
+  - execute:
+      box: closures_pears
+      property: code
+  - create:
+      box: closures_candle
+      name: "candle"
+      frame: { x: 820.0, y: 680.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /* A twisted candle. The twist is a number in the buffer, so it can turn while you watch. */
+          import afield.graphics.closures.*
+          import afield.lang.solidsl.*
+
+          drawInto(table) {
+              val seconds = renderer.frameCounter / 60.0
+              val here = vec(1.05, 0.15, 0)
+              val twist = 260 + 80 * sin(seconds * 0.5)
+              val stick = Profile.star(6, 0.13, 0.095).offset(0.012).extruded(1.05, twistDegrees = twist)
+              draw(stick.at(here.x, here.y, 0.08), { p -> mix(vec(0.55, 0.03, 0.03), vec(0.85, 0.12, 0.06), p.z) })
+              draw(cylinder(0.08, 0.30, 0.27).rounded(0.015).at(here.x, here.y, 0.055), flat(vec(0.50, 0.33, 0.09)))
+              draw(cylinder(0.12, 0.008).at(here.x, here.y, 1.17), flat(vec(0.02, 0.02, 0.02)))
+              // the flame leans and stretches; a colour above 1 is one the room's light cannot explain
+              val sway = 0.012 * sin(seconds * 7) + 0.008 * sin(seconds * 11.3)
+              val tall = 0.17 + 0.012 * sin(seconds * 9)
+              val flame = smoothUnion(sphere(0.042), cone(tall, 0.036).at(0, 0, tall / 2), 0.03).turned(0, sway * 300, 0)
+              draw(
+                  flame.at(here.x, here.y, 1.25),
+                  { p -> mix(vec(9.0, 5.0, 1.4), vec(6.0, 1.6, 0.2), smoothstep(1.24, 1.42, p.z)) },
+              )
+          }
+  - connect:
+      parent: closures_table
+      child: closures_candle
+  - execute:
+      box: closures_candle
+      property: code
+  - create:
+      box: closures_room
+      name: "room: the shader that draws both"
+      frame: { x: 1240.0, y: 240.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /*
+          The shader that draws the room. It includes both scenes and calls their closures: open its fragment
+          property. The lines printed below say how many times it has been compiled, and how many frames of numbers
+          have gone to the GPU without one.
+          */
+          val module = moduleHere {
+              depthTest = false
+              depthWrite = false
+              blend = false
+          }
+          val picture = fullscreenTriangle(module)
+          module += "picture" to picture
+          renderer += "closures-room" to module
+
+          // twice a second is plenty for reading
+          loop {
+              if (renderer.frameCounter % 30 == 0L) markdown("scenes", "- $garden\n- $table")
+          }
+        vertex: |
+          #version 450
+          // one triangle that covers the window; uv is 0..1 across it, y up
+          layout(location = 0) out vec2 uv;
+          void main() {
+              vec2 p = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
+              uv = p;
+              gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+          }
+        fragment: |
+          #version 450
+          #include "closures/garden"
+          #include "closures/table"
+
+          layout(location = 0) in vec2 uv;
+          layout(location = 0) out vec4 color;
+
+          const float WALL = 1.6; // the wall is the plane y = WALL
+          const vec3 PICTURE = vec3(0.0, WALL, 2.1); // the painting's middle, 2 across
+          const vec3 WINDOW = vec3(-0.62, -0.52, 0.72); // towards the light
+
+          // Every closure in the garden, first to last, each one with a soft shadow on what is under it.
+          vec3 painting(vec2 p, float pixel) {
+              vec3 c = mix(vec3(0.80, 0.70, 0.52), vec3(0.58, 0.52, 0.42), smoothstep(0.2, 1.3, length(p)));
+              for (int i = 0; i < garden_count(); i++) {
+                  if (garden_ball(i, p) > 0.06) continue;
+                  float d = garden_shape(i, p);
+                  c *= 1.0 - 0.45 * exp(-70.0 * max(d, 0.0));
+                  c = mix(c, garden_shade(i, p), smoothstep(pixel, -pixel, d) * garden_opacity(i));
+              }
+              return c;
+          }
+
+          vec3 normalAt(int i, vec3 p) {
+              vec2 k = vec2(1.0, -1.0) * 6e-4;
+              return normalize(k.xyy * table_shape(i, p + k.xyy) + k.yyx * table_shape(i, p + k.yyx) +
+              k.yxy * table_shape(i, p + k.yxy) + k.xxx * table_shape(i, p + k.xxx));
+          }
+
+          float lit(vec3 from, vec3 towards, float limit) {
+              int found[32];
+              int count = table_along(from, towards, 0.1, found);
+              float open = 1.0;
+              float t = 0.015;
+              int i;
+              for (int n = 0; n < 40 && t < limit; n++) {
+                  float d = table_nearest(from + towards * t, found, count, i);
+                  open = min(open, 9.0 * d / t);
+                  if (open < 0.01) return 0.0;
+                  t += clamp(d, 0.012, 0.25);
+              }
+              return clamp(open, 0.0, 1.0);
+          }
+
+          float corners(vec3 p, vec3 n) {
+              int found[32];
+              int count = table_along(p, n, 0.2, found);
+              float o = 0.0, w = 1.0;
+              int i;
+              for (int s = 1; s <= 4; s++) {
+                  float h = 0.05 * float(s);
+                  o += w * (h - table_nearest(p + n * h, found, count, i));
+                  w *= 0.6;
+              }
+              return clamp(1.0 - 2.2 * o, 0.0, 1.0);
+          }
+
+          void main() {
+              vec2 size = 1.0 / fwidth(uv); // the window in pixels
+              vec2 s = (uv * 2.0 - 1.0) * vec2(size.x / size.y, 1.0);
+
+              vec3 eye = vec3(0.55, -5.2, 2.0), at = vec3(0.0, 0.5, 1.45);
+              vec3 forward = normalize(at - eye);
+              vec3 right = normalize(cross(forward, vec3(0.0, 0.0, 1.0)));
+              vec3 ray = normalize(forward * 3.2 + right * s.x + cross(right, forward) * s.y);
+
+              // keep the drawings this ray can meet, then walk to the nearest of them, or to the wall
+              int found[32];
+              int count = table_along(eye, ray, 0.0, found);
+              float wall = (WALL - eye.y) / ray.y;
+              float t = 1.5;
+              int which = -1;
+              bool hit = false;
+              for (int n = 0; n < 140 && t < wall; n++) {
+                  float d = table_nearest(eye + ray * t, found, count, which);
+                  if (d < 0.0006 * t) {
+                      hit = true;
+                      break;
+                  }
+                  t += d;
+              }
+              if (!hit) t = wall;
+              vec3 p = eye + ray * t;
+              vec3 n = hit ? normalAt(which, p) : vec3(0.0, -1.0, 0.0);
+
+              vec3 base;
+              float gloss = 0.0;
+              if (hit) {
+                  base = table_shade(which, p);
+                  gloss = p.z > 0.002 ? 0.35 : 0.0;
+              }
+              else {
+                  vec2 q = p.xz - PICTURE.xz;
+                  base = max(abs(q.x), abs(q.y)) < 1.0 ? painting(q, 1.2 * t / (3.2 * size.y)) : vec3(0.13, 0.20, 0.17);
+              }
+
+              vec3 l = normalize(WINDOW);
+              vec3 candle = vec3(1.05, 0.15, 1.42) - p;
+              float shadow = lit(p + n * 0.004, l, 4.0);
+              float ao = corners(p, n);
+              vec3 light = vec3(1.9, 1.7, 1.4) * max(dot(n, l), 0.0) * shadow;
+              light += vec3(0.16, 0.20, 0.30) * (0.6 + 0.4 * n.z) * ao;
+              light += vec3(0.55, 0.22, 0.05) * max(dot(n, normalize(candle)) * 0.5 + 0.5, 0.0) / (0.35 + 3.0 * dot(candle, candle)) * ao;
+              vec3 c = base * light;
+              c += gloss * shadow * vec3(1.0, 0.92, 0.8) * pow(max(dot(n, normalize(l - ray)), 0.0), 70.0);
+              if (max(base.r, base.g) > 1.5) c = base * 0.35; // the flame gives its own light
+
+              c *= 1.0 - 0.28 * dot(s, s) / 4.0;
+              color = vec4(1.0 - exp(-1.25 * c), 1.0);
+          }
+  - connect:
+      parent: closures_garden
+      child: closures_room
+  - connect:
+      parent: closures_table
+      child: closures_room
+  - launch:
+      box: closures_room
+      property: code
+  - create:
+      box: closures_record
+      name: "one closure, as a record"
+      frame: { x: 1240.0, y: 40.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /* One closure, before and after: the lambda, the shape it traces to, and the numbers it captured. */
+          import afield.graphics.closures.*
+
+          fun disc(centre: Vec2, radius: Double): (GVec2) -> GFloat = { p -> length(p - centre) - radius }
+
+          val a = recordOf(disc(vec(0.2, 0.1), 0.3))
+          val b = recordOf(disc(vec(-0.5, 0.4), 0.05))
+          check(a.shape == b.shape)
+
+          markdown(
+              """
+          ~~~glsl
+          ${a.shape.trimIndent()}
+          ~~~
+
+          | | k[0] | k[1] | k[2] |
+          | --- | --- | --- | --- |
+          | first disc | ${a.values.joinToString(" | ") { it.f2 }} |
+          | second disc | ${b.values.joinToString(" | ") { it.f2 }} |
+          """,
+          )
+  - connect:
+      parent: closures_garden
+      child: closures_record
+  - execute:
+      box: closures_record
+      property: code
+  - await:
+      wait: pending
+  - wait:
+      frames: 60

@@ -5259,6 +5259,18 @@ draw box reading the same allocation. The companion page is [GPU State](gpu_stat
 
 [Open →](offline.html?file=assets/agent_transcripts/gpu_state/metadata.edn)
 
+### closures_still_life
+
+**A still life made of Kotlin lambdas, edited without a recompile.** Every petal, pear and orange is a
+shape and a colour written as Kotlin closures; the shader calls them at each pixel and reads the numbers they captured
+from a buffer. Two boxes hold the scenes, small boxes beneath them add the dahlia, its heart and leaves, the cloth, the fruit
+and the candle, and "room" draws both and prints how often it has been compiled. Change the number of petals or the lean of a
+pear and run that box. Needs a GPU. The companion page is [Closures on the GPU](closures_on_the_gpu.md).
+
+![A framed picture of a pink dahlia above a table with a striped cloth, two pears, a bowl of oranges and a lit twisted candle](assets/closures_on_the_gpu/still-life.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/closures_still_life/metadata.edn)
+
 ### keyframe_autosweep
 
 An overnight explorer of a keyframe space. A renderer, a rig whose live state is ten keyframe lanes,

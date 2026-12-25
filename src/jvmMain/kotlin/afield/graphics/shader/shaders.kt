@@ -65,6 +65,7 @@ import afield.geometry.mesh.summary
 import afield.graphics.color.rgba
 import afield.graphics.interaction.pointer
 import afield.graphics.render.label
+import afield.graphics.vulkan.buffers.BufferParameters
 import afield.graphics.vulkan.buffers.add
 import afield.io.osc.main
 import afield.lang.stacksl.StackAutoNumbers
@@ -2607,6 +2608,8 @@ private fun builtInShaderInclude(inside: Box, includePath: String, kind: ShaderK
             afield.math.distribution.distIncludeSource(inside, includePath.removePrefix("dist/"))
         else if (includePath.startsWith("gp/") && !shaderIncludeRoots.containsKey("gp"))
             afield.math.distribution.gpIncludeSource(inside, includePath.removePrefix("gp/"))
+        else if (includePath.startsWith("closures/") && !shaderIncludeRoots.containsKey("closures"))
+            afield.graphics.closures.closuresIncludeSource(inside, includePath.removePrefix("closures/"))
         else if (includePath.startsWith("cloud/") && !shaderIncludeRoots.containsKey("cloud"))
             afield.graphics.volume.cloudIncludeSource(inside, includePath.removePrefix("cloud/"))
         else if (includePath.removeSuffix(".glsl") == afield.graphics.render.TriangleCoverage.INCLUDE_PATH.removeSuffix(".glsl") &&
@@ -2656,38 +2659,31 @@ internal fun shaderIncludeResolverFor(inside: Box, defaultProperty: String): Sha
 }
 
 private fun attachFieldProbe(box: Box, parameters: Parameters) {
-    box._fieldProbe?.let { probe ->
-        parameters.fieldProbe = probe
+    box._fieldProbe?.let { parameters.fieldProbe = it }
+    box._fieldStatsBinding?.let { parameters.fieldStats = it }
+    box._invocationState?.let { parameters.invocationState = it }
+    parameters.ssboResolver = boxBufferResolver(box, parameters.ssboResolver) { parameters.renderer }
+}
 
-        val previousResolver = parameters.ssboResolver
-        parameters.ssboResolver = { requested ->
-            if (requested.name == FIELD_PROBE_BUFFER_NAME) {
-                probe.bufferParameters(parameters.renderer)
-            } else {
-                previousResolver(requested)
-            }
-        }
-    }
-
-    box._fieldStatsBinding?.let { binding ->
-        parameters.fieldStats = binding
-        val previousResolver = parameters.ssboResolver
-        parameters.ssboResolver = { requested ->
-            when (requested.name) {
-                in FIELD_STATS_BUFFER_NAMES -> binding.stats.bufferFor(requested.name, parameters.renderer)
-                else -> previousResolver(requested)
-            }
-        }
-    }
-
-    box._invocationState?.let { state ->
-        parameters.invocationState = state
-        val previousResolver = parameters.ssboResolver
-        parameters.ssboResolver = { requested ->
-            when (requested.name) {
-                in INVOCATION_STATE_BUFFER_NAMES -> state.bufferFor(requested.name, parameters.renderer)
-                else -> previousResolver(requested)
-            }
+/**
+ * [current] with [box]'s own storage buffers in front: its probe, statistics, invocation state and scenes
+ * of closures. One layer for all four, and a reload replaces it, so lookups stay as short as they began.
+ */
+internal fun boxBufferResolver(
+    box: Box,
+    current: (BufferParameters) -> BufferParameters?,
+    renderer: () -> Renderer,
+): (BufferParameters) -> BufferParameters? {
+    val probe = box._fieldProbe
+    val stats = box._fieldStatsBinding
+    val state = box._invocationState
+    return boxWrap(current) { original, requested ->
+        val name = requested.name
+        when {
+            state != null && name in INVOCATION_STATE_BUFFER_NAMES -> state.bufferFor(name, renderer())
+            stats != null && name in FIELD_STATS_BUFFER_NAMES -> stats.stats.bufferFor(name, renderer())
+            probe != null && name == FIELD_PROBE_BUFFER_NAME -> probe.bufferParameters(renderer())
+            else -> afield.graphics.closures.closuresBufferFor(box, name, renderer) ?: original(requested)
         }
     }
 }
@@ -3072,6 +3068,15 @@ fun Box.updateShaderSource(property: String, source: String) {
         else -> ShaderReloadType.RAY_TRACING
     }
     requestStackAutoShaderUpdate(this, type)
+}
+
+/**
+ * Queue the same background update for a box whose shader text is unchanged but whose includes are not.
+ * A box with no module yet is left alone: its first build will read the new text.
+ */
+internal fun requestShaderUpdate(box: Box) {
+    if (box._shader != null) requestStackAutoShaderUpdate(box, ShaderReloadType.GRAPHICS)
+    if (box._computeShader != null) requestStackAutoShaderUpdate(box, ShaderReloadType.COMPUTE)
 }
 
 private fun requestStackAutoShaderUpdate(box: Box, type: ShaderReloadType) {

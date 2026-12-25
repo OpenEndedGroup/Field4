@@ -5340,7 +5340,7 @@ A row of weights, one per choice, sampled in proportion — the table a [`PatMus
 
 [<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">PatMuseEvent</span><span class="p">(</span><span class="k">val</span> <span class="n">step</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="k">val</span> <span class="n">length</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">degrees</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Int</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">velocity</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/audio/synth/PatMuse/#L83)
 
-One event of a [`PatMuseChannel`](audio.md#patmuse-kt-patmusechannel): [`length`](graphics.md#flinemeasure-kt--length) steps from `step`, sounding scale [`degrees`](patterns.md#tidalpatterns-kt--degrees) (empty for a rest) at [`velocity`](audio.md#patmuse-kt--patmusechannel--velocity).
+One event of a [`PatMuseChannel`](audio.md#patmuse-kt-patmusechannel): `length` steps from `step`, sounding scale [`degrees`](patterns.md#tidalpatterns-kt--degrees) (empty for a rest) at [`velocity`](audio.md#patmuse-kt--patmusechannel--velocity).
 
 | Declaration | Summary |
 | --- | --- |

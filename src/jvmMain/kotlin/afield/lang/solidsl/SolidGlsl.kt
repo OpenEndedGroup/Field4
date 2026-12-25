@@ -250,15 +250,21 @@ fun SolidExpr.toRaymarchFragment(maxSteps: Int = 128, functionName: String = "sd
 // ==============================================================================================
 
 /** The current point in the walk, as three scalar variable names. */
-private data class GlslPoint(val x: String, val y: String, val z: String)
+internal data class GlslPoint(val x: String, val y: String, val z: String)
 
 /**
  * Accumulates the straight-line body.
  *
  * Every value gets a name — no nested expression is ever reused by being written twice — which is
  * what keeps the emitted code linear in the size of the tree and the grammar small enough to parse.
+ *
+ * With a [record], every number the emitter asks for through [lit] goes into it and is written as
+ * `k[n]`, its place there: the text is then the shape alone, and two solids that differ only in their
+ * numbers have the same text. Equal numbers are never merged, since which numbers happen to be equal
+ * would then change the text. Comments are left out, because some quote a number.
+ * `afield.graphics.closures` traces Kotlin closures into the same writer.
  */
-private class GlslWriter {
+internal class GlslWriter(val record: MutableList<Double>? = null) {
     private val sb = StringBuilder()
     private var next = 0
     var count = 0
@@ -268,15 +274,28 @@ private class GlslWriter {
         sb.append(s).append('\n')
     }
 
-    /** `float <prefix><n> = <expr>;`, returning the name. */
-    fun assign(prefix: String, expr: String): String {
+    /** [v] as a literal, or its place in the [record]. */
+    fun lit(v: Double): String {
+        val r = record ?: return glslFloat(v)
+        r += when {
+            v.isNaN() -> 0.0
+            v == Double.POSITIVE_INFINITY -> 1.0E18
+            v == Double.NEGATIVE_INFINITY -> -1.0E18
+            else -> v
+        }
+        return "k[${r.size - 1}]"
+    }
+
+    /** `<type> <prefix><n> = <expr>;`, returning the name. */
+    fun assign(prefix: String, expr: String, type: String = "float"): String {
         val name = "$prefix${next++}"
-        sb.append("    float ").append(name).append(" = ").append(expr).append(";\n")
+        sb.append("    ").append(type).append(' ').append(name).append(" = ").append(expr).append(";\n")
         count++
         return name
     }
 
     fun comment(s: String) {
+        if (record != null) return
         sb.append("    // ").append(s).append('\n')
     }
 
@@ -293,11 +312,11 @@ internal fun glslFloat(v: Double): String = when {
 
 private const val GLSL_FAR = "1.0E18"
 
-private fun emitSolid(e: SolidExpr, p: GlslPoint, w: GlslWriter): String = when (e) {
+internal fun emitSolid(e: SolidExpr, p: GlslPoint, w: GlslWriter): String = when (e) {
 
     is SolidExpr.Sphere -> {
         val r2 = w.assign("t", "${p.x} * ${p.x} + ${p.y} * ${p.y} + ${p.z} * ${p.z}")
-        w.assign("d", "sqrt($r2) - ${glslFloat(e.radius)}")
+        w.assign("d", "sqrt($r2) - ${w.lit(e.radius)}")
     }
 
     is SolidExpr.Cuboid -> emitBox3(p, e.x / 2, e.y / 2, e.z / 2, w)
@@ -313,16 +332,16 @@ private fun emitSolid(e: SolidExpr, p: GlslPoint, w: GlslWriter): String = when 
         // put the profile's distance back into the unscaled frame. Two `assign`s of the same
         // expression would be correct and would also be the kind of thing that drifts.
         val s = if (straight) null else {
-            val u = w.assign("t", "clamp(${p.z} / ${glslFloat(h)}, 0.0, 1.0)")
-            val along = "1.0 + ${glslFloat(e.scaleTop - 1.0)} * $u"
-            w.assign("t", if (e.scaleTop in 0.0..SMALLEST_TAPER) "max($along, ${glslFloat(SMALLEST_TAPER)})" else along) to u
+            val u = w.assign("t", "clamp(${p.z} / ${w.lit(h)}, 0.0, 1.0)")
+            val along = "1.0 + ${w.lit(e.scaleTop - 1.0)} * $u"
+            w.assign("t", if (e.scaleTop in 0.0..SMALLEST_TAPER) "max($along, ${w.lit(SMALLEST_TAPER)})" else along) to u
         }
         val (qx, qy) = if (s == null) {
             p.x to p.y
         } else if (twist == 0.0) {
             w.assign("t", "${p.x} / ${s.first}") to w.assign("t", "${p.y} / ${s.first}")
         } else {
-            val a = w.assign("t", "${glslFloat(-twist)} * ${s.second}")
+            val a = w.assign("t", "${w.lit(-twist)} * ${s.second}")
             val ca = w.assign("t", "cos($a)")
             val sa = w.assign("t", "sin($a)")
             w.assign("t", "($ca * ${p.x} - $sa * ${p.y}) / ${s.first}") to
@@ -330,7 +349,7 @@ private fun emitSolid(e: SolidExpr, p: GlslPoint, w: GlslWriter): String = when 
         }
         val raw = emitProfile(e.profile, qx, qy, w)
         val d2 = if (s == null) raw else w.assign("t", "$raw * ${s.first}")
-        val dz = w.assign("t", "max(-${p.z}, ${p.z} - ${glslFloat(h)})")
+        val dz = w.assign("t", "max(-${p.z}, ${p.z} - ${w.lit(h)})")
         val ox = w.assign("t", "max($d2, 0.0)")
         val oz = w.assign("t", "max($dz, 0.0)")
         w.assign("d", "min(max($d2, $dz), 0.0) + sqrt($ox * $ox + $oz * $oz)")
@@ -344,18 +363,18 @@ private fun emitSolid(e: SolidExpr, p: GlslPoint, w: GlslWriter): String = when 
         if (e.degrees >= 360.0) body else {
             val a = Math.toRadians(e.degrees)
             val d0 = w.assign("t", "-${p.y}")
-            val d1 = w.assign("t", "-(${glslFloat(sin(a))} * ${p.x} - ${glslFloat(cos(a))} * ${p.y})")
+            val d1 = w.assign("t", "-(${w.lit(sin(a))} * ${p.x} - ${w.lit(cos(a))} * ${p.y})")
             val wedge = if (e.degrees > 180.0) w.assign("t", "min($d0, $d1)") else w.assign("t", "max($d0, $d1)")
             w.assign("d", "max($body, $wedge)")
         }
     }
 
     is SolidExpr.Gyroid -> {
-        val s = glslFloat(e.scale)
+        val s = w.lit(e.scale)
         val sx = w.assign("t", "sin(${p.x} * $s)"); val cx = w.assign("t", "cos(${p.x} * $s)")
         val sy = w.assign("t", "sin(${p.y} * $s)"); val cy = w.assign("t", "cos(${p.y} * $s)")
         val sz = w.assign("t", "sin(${p.z} * $s)"); val cz = w.assign("t", "cos(${p.z} * $s)")
-        w.assign("d", "abs($sx * $cy + $sy * $cz + $sz * $cx) - ${glslFloat(e.thickness)}")
+        w.assign("d", "abs($sx * $cy + $sy * $cz + $sz * $cx) - ${w.lit(e.thickness)}")
     }
 
     SolidExpr.Empty -> w.assign("d", GLSL_FAR)
@@ -365,11 +384,11 @@ private fun emitSolid(e: SolidExpr, p: GlslPoint, w: GlslWriter): String = when 
     is SolidExpr.Mirror -> emitSolid(e.child, emitMoved(e, p, w), w)
     is SolidExpr.Fold -> emitSolid(e.child, emitMoved(e, p, w), w)
     is SolidExpr.Repeat -> emitSolid(e.child, emitMoved(e, p, w), w)
-    is SolidExpr.Scale -> w.assign("d", "${emitSolid(e.child, emitMoved(e, p, w), w)} * ${glslFloat(smallestFactor(e))}")
+    is SolidExpr.Scale -> w.assign("d", "${emitSolid(e.child, emitMoved(e, p, w), w)} * ${w.lit(smallestFactor(e))}")
 
-    is SolidExpr.Round -> w.assign("d", "${emitSolid(e.child, p, w)} - ${glslFloat(e.radius)}")
+    is SolidExpr.Round -> w.assign("d", "${emitSolid(e.child, p, w)} - ${w.lit(e.radius)}")
 
-    is SolidExpr.Shell -> w.assign("d", "abs(${emitSolid(e.child, p, w)}) - ${glslFloat(e.thickness)}")
+    is SolidExpr.Shell -> w.assign("d", "abs(${emitSolid(e.child, p, w)}) - ${w.lit(e.thickness)}")
 
     is SolidExpr.Union -> foldSolid(e.children, p, w, "min", GLSL_FAR)
 
@@ -406,9 +425,9 @@ private fun smallestFactor(e: SolidExpr.Scale) = min(abs(e.x), min(abs(e.y), abs
 private fun emitMoved(e: SolidExpr, p: GlslPoint, w: GlslWriter): GlslPoint = when (e) {
 
     is SolidExpr.Translate -> GlslPoint(
-        w.assign("x", "${p.x} - ${glslFloat(e.x)}"),
-        w.assign("y", "${p.y} - ${glslFloat(e.y)}"),
-        w.assign("z", "${p.z} - ${glslFloat(e.z)}"),
+        w.assign("x", "${p.x} - ${w.lit(e.x)}"),
+        w.assign("y", "${p.y} - ${w.lit(e.y)}"),
+        w.assign("z", "${p.z} - ${w.lit(e.z)}"),
     )
 
     is SolidExpr.Rotate -> {
@@ -416,28 +435,28 @@ private fun emitMoved(e: SolidExpr, p: GlslPoint, w: GlslWriter): GlslPoint = wh
         // `eulerMatrix` gives both other lowerings, so the three cannot drift apart on a convention.
         val m = transpose3(eulerMatrix(e.x, e.y, e.z))
         GlslPoint(
-            w.assign("x", "${glslFloat(m[0])} * ${p.x} + ${glslFloat(m[1])} * ${p.y} + ${glslFloat(m[2])} * ${p.z}"),
-            w.assign("y", "${glslFloat(m[3])} * ${p.x} + ${glslFloat(m[4])} * ${p.y} + ${glslFloat(m[5])} * ${p.z}"),
-            w.assign("z", "${glslFloat(m[6])} * ${p.x} + ${glslFloat(m[7])} * ${p.y} + ${glslFloat(m[8])} * ${p.z}"),
+            w.assign("x", "${w.lit(m[0])} * ${p.x} + ${w.lit(m[1])} * ${p.y} + ${w.lit(m[2])} * ${p.z}"),
+            w.assign("y", "${w.lit(m[3])} * ${p.x} + ${w.lit(m[4])} * ${p.y} + ${w.lit(m[5])} * ${p.z}"),
+            w.assign("z", "${w.lit(m[6])} * ${p.x} + ${w.lit(m[7])} * ${p.y} + ${w.lit(m[8])} * ${p.z}"),
         )
     }
 
     is SolidExpr.Scale -> GlslPoint(
-        w.assign("x", "${p.x} / ${glslFloat(e.x)}"),
-        w.assign("y", "${p.y} / ${glslFloat(e.y)}"),
-        w.assign("z", "${p.z} / ${glslFloat(e.z)}"),
+        w.assign("x", "${p.x} / ${w.lit(e.x)}"),
+        w.assign("y", "${p.y} / ${w.lit(e.y)}"),
+        w.assign("z", "${p.z} / ${w.lit(e.z)}"),
     )
 
     is SolidExpr.Mirror -> {
         val (nx, ny, nz) = normalize3(e.x, e.y, e.z)
         val dot = w.assign(
             "t",
-            "2.0 * (${p.x} * ${glslFloat(nx)} + ${p.y} * ${glslFloat(ny)} + ${p.z} * ${glslFloat(nz)})",
+            "2.0 * (${p.x} * ${w.lit(nx)} + ${p.y} * ${w.lit(ny)} + ${p.z} * ${w.lit(nz)})",
         )
         GlslPoint(
-            w.assign("x", "${p.x} - $dot * ${glslFloat(nx)}"),
-            w.assign("y", "${p.y} - $dot * ${glslFloat(ny)}"),
-            w.assign("z", "${p.z} - $dot * ${glslFloat(nz)}"),
+            w.assign("x", "${p.x} - $dot * ${w.lit(nx)}"),
+            w.assign("y", "${p.y} - $dot * ${w.lit(ny)}"),
+            w.assign("z", "${p.z} - $dot * ${w.lit(nz)}"),
         )
     }
 
@@ -445,12 +464,12 @@ private fun emitMoved(e: SolidExpr, p: GlslPoint, w: GlslWriter): GlslPoint = wh
         val (nx, ny, nz) = normalize3(e.x, e.y, e.z)
         val k = w.assign(
             "t",
-            "2.0 * max(${p.x} * ${glslFloat(nx)} + ${p.y} * ${glslFloat(ny)} + ${p.z} * ${glslFloat(nz)} - ${glslFloat(e.offset)}, 0.0)",
+            "2.0 * max(${p.x} * ${w.lit(nx)} + ${p.y} * ${w.lit(ny)} + ${p.z} * ${w.lit(nz)} - ${w.lit(e.offset)}, 0.0)",
         )
         GlslPoint(
-            w.assign("x", "${p.x} - $k * ${glslFloat(nx)}"),
-            w.assign("y", "${p.y} - $k * ${glslFloat(ny)}"),
-            w.assign("z", "${p.z} - $k * ${glslFloat(nz)}"),
+            w.assign("x", "${p.x} - $k * ${w.lit(nx)}"),
+            w.assign("y", "${p.y} - $k * ${w.lit(ny)}"),
+            w.assign("z", "${p.z} - $k * ${w.lit(nz)}"),
         )
     }
 
@@ -466,20 +485,20 @@ private fun emitMoved(e: SolidExpr, p: GlslPoint, w: GlslWriter): GlslPoint = wh
 /** [stepField] in GLSL, in the same grammar as [emitSolid]. */
 private fun emitStep(plan: StepPlan, p: GlslPoint, w: GlslWriter): String = when (plan) {
 
-    is StepPlan.Value -> w.assign("r", "${emitSolid(plan.e, p, w)} * ${glslFloat(if (plan.outside) -plan.scale else plan.scale)}")
+    is StepPlan.Value -> w.assign("r", "${emitSolid(plan.e, p, w)} * ${w.lit(if (plan.outside) -plan.scale else plan.scale)}")
 
     is StepPlan.Bounded -> {
         val f = emitSolid(plan.e, p, w)
-        val out = w.assign("t", "max(sqrt(${p.x} * ${p.x} + ${p.y} * ${p.y}) - ${glslFloat(plan.reach)}, 0.0)")
-        val end = w.assign("t", "max(max(-${p.z}, ${p.z} - ${glslFloat(plan.e.height)}), 0.0)")
+        val out = w.assign("t", "max(sqrt(${p.x} * ${p.x} + ${p.y} * ${p.y}) - ${w.lit(plan.reach)}, 0.0)")
+        val end = w.assign("t", "max(max(-${p.z}, ${p.z} - ${w.lit(plan.e.height)}), 0.0)")
         val clear = w.assign("t", "sqrt($out * $out + $end * $end)")
-        val near = w.assign("r", "max($f * ${glslFloat(plan.scale)}, $clear)")
-        if (plan.nearOnly) w.assign("r", "($clear > ${glslFloat(plan.reach)}) ? $clear : $near") else near
+        val near = w.assign("r", "max($f * ${w.lit(plan.scale)}, $clear)")
+        if (plan.nearOnly) w.assign("r", "($clear > ${w.lit(plan.reach)}) ? $clear : $near") else near
     }
 
     is StepPlan.Moved -> {
         val r = emitStep(plan.child, emitMoved(plan.e, p, w), w)
-        if (plan.e is SolidExpr.Scale) w.assign("r", "$r * ${glslFloat(smallestFactor(plan.e))}") else r
+        if (plan.e is SolidExpr.Scale) w.assign("r", "$r * ${w.lit(smallestFactor(plan.e))}") else r
     }
 
     is StepPlan.NextDoor -> {
@@ -489,8 +508,8 @@ private fun emitStep(plan: StepPlan, p: GlslPoint, w: GlslWriter): String = when
         listOf(q.x, q.y, q.z).foldIndexed(inCell) { i, r, c ->
             val s = spacing[i]
             if (s == 0.0) r else {
-                val above = w.assign("t", "($c > ${glslFloat(s / 2)}) ? $GLSL_FAR : ${glslFloat(s + plan.low[i])} - $c")
-                val below = w.assign("t", "($c < ${glslFloat(-s / 2)}) ? $GLSL_FAR : $c - ${glslFloat(plan.high[i] - s)}")
+                val above = w.assign("t", "($c > ${w.lit(s / 2)}) ? $GLSL_FAR : ${w.lit(s + plan.low[i])} - $c")
+                val below = w.assign("t", "($c < ${w.lit(-s / 2)}) ? $GLSL_FAR : $c - ${w.lit(plan.high[i] - s)}")
                 w.assign("r", "min($r, min($above, $below))")
             }
         }
@@ -520,15 +539,15 @@ private fun foldSolid(
 /** [repeatCell] in GLSL: the coordinate [c] in its nearest cell of spacing [s], at most [n] cells out (`n < 0` unbounded). */
 private fun emitRepeatCell(c: String, s: Double, n: Int, prefix: String, w: GlslWriter): String {
     if (s == 0.0) return c
-    val raw = "floor($c / ${glslFloat(s)} + 0.5)"
-    val k = if (n < 0) w.assign("t", raw) else w.assign("t", "clamp($raw, ${glslFloat(-n.toDouble())}, ${glslFloat(n.toDouble())})")
-    return w.assign(prefix, "$c - ${glslFloat(s)} * $k")
+    val raw = "floor($c / ${w.lit(s)} + 0.5)"
+    val k = if (n < 0) w.assign("t", raw) else w.assign("t", "clamp($raw, ${w.lit(-n.toDouble())}, ${w.lit(n.toDouble())})")
+    return w.assign(prefix, "$c - ${w.lit(s)} * $k")
 }
 
 private fun emitBox3(p: GlslPoint, hx: Double, hy: Double, hz: Double, w: GlslWriter): String {
-    val qx = w.assign("t", "abs(${p.x}) - ${glslFloat(hx)}")
-    val qy = w.assign("t", "abs(${p.y}) - ${glslFloat(hy)}")
-    val qz = w.assign("t", "abs(${p.z}) - ${glslFloat(hz)}")
+    val qx = w.assign("t", "abs(${p.x}) - ${w.lit(hx)}")
+    val qy = w.assign("t", "abs(${p.y}) - ${w.lit(hy)}")
+    val qz = w.assign("t", "abs(${p.z}) - ${w.lit(hz)}")
     val ox = w.assign("t", "max($qx, 0.0)")
     val oy = w.assign("t", "max($qy, 0.0)")
     val oz = w.assign("t", "max($qz, 0.0)")
@@ -542,15 +561,15 @@ private fun emitCappedConeZ(p: GlslPoint, h: Double, r1: Double, r2: Double, w: 
     val k2x = r2 - r1
     val k2y = 2.0 * h
     val k2dot = k2x * k2x + k2y * k2y
-    val cax = w.assign("t", "$qx - min($qx, ($qy < 0.0) ? ${glslFloat(r1)} : ${glslFloat(r2)})")
-    val cay = w.assign("t", "abs($qy) - ${glslFloat(h)}")
+    val cax = w.assign("t", "$qx - min($qx, ($qy < 0.0) ? ${w.lit(r1)} : ${w.lit(r2)})")
+    val cay = w.assign("t", "abs($qy) - ${w.lit(h)}")
     val t = if (k2dot < 1e-30) w.assign("t", "0.0") else w.assign(
         "t",
-        "clamp(((${glslFloat(r2)} - $qx) * ${glslFloat(k2x)} + (${glslFloat(h)} - $qy) * ${glslFloat(k2y)})" +
-            " / ${glslFloat(k2dot)}, 0.0, 1.0)",
+        "clamp(((${w.lit(r2)} - $qx) * ${w.lit(k2x)} + (${w.lit(h)} - $qy) * ${w.lit(k2y)})" +
+            " / ${w.lit(k2dot)}, 0.0, 1.0)",
     )
-    val cbx = w.assign("t", "$qx - ${glslFloat(r2)} + ${glslFloat(k2x)} * $t")
-    val cby = w.assign("t", "$qy - ${glslFloat(h)} + ${glslFloat(k2y)} * $t")
+    val cbx = w.assign("t", "$qx - ${w.lit(r2)} + ${w.lit(k2x)} * $t")
+    val cby = w.assign("t", "$qy - ${w.lit(h)} + ${w.lit(k2y)} * $t")
     val s = w.assign("t", "(($cbx < 0.0) ? 1.0 : 0.0) * (($cay < 0.0) ? 1.0 : 0.0)")
     return w.assign(
         "d",
@@ -559,14 +578,14 @@ private fun emitCappedConeZ(p: GlslPoint, h: Double, r1: Double, r2: Double, w: 
 }
 
 private fun emitSmoothMin(a: String, b: String, k: Double, w: GlslWriter): String {
-    val h = w.assign("t", "clamp(0.5 + 0.5 * ($b - $a) / ${glslFloat(k)}, 0.0, 1.0)")
-    val blend = w.assign("t", "$b + ($a - $b) * $h - ${glslFloat(k)} * $h * (1.0 - $h)")
+    val h = w.assign("t", "clamp(0.5 + 0.5 * ($b - $a) / ${w.lit(k)}, 0.0, 1.0)")
+    val blend = w.assign("t", "$b + ($a - $b) * $h - ${w.lit(k)} * $h * (1.0 - $h)")
     return pastTheBlend(a, b, h, blend, w)
 }
 
 private fun emitSmoothMax(a: String, b: String, k: Double, w: GlslWriter): String {
-    val h = w.assign("t", "clamp(0.5 - 0.5 * ($b - $a) / ${glslFloat(k)}, 0.0, 1.0)")
-    val blend = w.assign("t", "$b + ($a - $b) * $h + ${glslFloat(k)} * $h * (1.0 - $h)")
+    val h = w.assign("t", "clamp(0.5 - 0.5 * ($b - $a) / ${w.lit(k)}, 0.0, 1.0)")
+    val blend = w.assign("t", "$b + ($a - $b) * $h + ${w.lit(k)} * $h * (1.0 - $h)")
     return pastTheBlend(a, b, h, blend, w)
 }
 
@@ -580,11 +599,11 @@ private fun pastTheBlend(a: String, b: String, h: String, blend: String, w: Glsl
 
 private fun emitProfile(p: Profile, x: String, y: String, w: GlslWriter): String = when (p) {
 
-    is Profile.Circle -> w.assign("d", "sqrt($x * $x + $y * $y) - ${glslFloat(p.radius)}")
+    is Profile.Circle -> w.assign("d", "sqrt($x * $x + $y * $y) - ${w.lit(p.radius)}")
 
     is Profile.Rect -> {
-        val qx = w.assign("t", "abs($x) - ${glslFloat(p.x / 2)}")
-        val qy = w.assign("t", "abs($y) - ${glslFloat(p.y / 2)}")
+        val qx = w.assign("t", "abs($x) - ${w.lit(p.x / 2)}")
+        val qy = w.assign("t", "abs($y) - ${w.lit(p.y / 2)}")
         val ox = w.assign("t", "max($qx, 0.0)")
         val oy = w.assign("t", "max($qy, 0.0)")
         w.assign("d", "sqrt($ox * $ox + $oy * $oy) + min(max($qx, $qy), 0.0)")
@@ -592,12 +611,12 @@ private fun emitProfile(p: Profile, x: String, y: String, w: GlslWriter): String
 
     is Profile.Polygon -> emitPolygon(p.points, x, y, w)
 
-    is Profile.Offset -> w.assign("d", "${emitProfile(p.child, x, y, w)} - ${glslFloat(p.delta)}")
+    is Profile.Offset -> w.assign("d", "${emitProfile(p.child, x, y, w)} - ${w.lit(p.delta)}")
 
     is Profile.Translate -> emitProfile(
         p.child,
-        w.assign("u", "$x - ${glslFloat(p.x)}"),
-        w.assign("v", "$y - ${glslFloat(p.y)}"),
+        w.assign("u", "$x - ${w.lit(p.x)}"),
+        w.assign("v", "$y - ${w.lit(p.y)}"),
         w,
     )
 
@@ -605,15 +624,15 @@ private fun emitProfile(p: Profile, x: String, y: String, w: GlslWriter): String
         val a = Math.toRadians(-p.degrees)
         emitProfile(
             p.child,
-            w.assign("u", "${glslFloat(cos(a))} * $x - ${glslFloat(sin(a))} * $y"),
-            w.assign("v", "${glslFloat(sin(a))} * $x + ${glslFloat(cos(a))} * $y"),
+            w.assign("u", "${w.lit(cos(a))} * $x - ${w.lit(sin(a))} * $y"),
+            w.assign("v", "${w.lit(sin(a))} * $x + ${w.lit(cos(a))} * $y"),
             w,
         )
     }
 
     is Profile.Fold -> {
         val a = Math.toRadians(p.degrees)
-        val nx = glslFloat(-sin(a)); val ny = glslFloat(cos(a))
+        val nx = w.lit(-sin(a)); val ny = w.lit(cos(a))
         val k = w.assign("t", "2.0 * max($x * $nx + $y * $ny, 0.0)")
         emitProfile(
             p.child,
@@ -633,11 +652,11 @@ private fun emitProfile(p: Profile, x: String, y: String, w: GlslWriter): String
     is Profile.Scale -> {
         val inner = emitProfile(
             p.child,
-            w.assign("u", "$x / ${glslFloat(p.x)}"),
-            w.assign("v", "$y / ${glslFloat(p.y)}"),
+            w.assign("u", "$x / ${w.lit(p.x)}"),
+            w.assign("v", "$y / ${w.lit(p.y)}"),
             w,
         )
-        w.assign("d", "$inner * ${glslFloat(min(abs(p.x), abs(p.y)))}")
+        w.assign("d", "$inner * ${w.lit(min(abs(p.x), abs(p.y)))}")
     }
 
     is Profile.Union -> foldProfile(p.children, x, y, w, "min", GLSL_FAR)
@@ -691,8 +710,8 @@ private fun emitPolygon(points: List<P2>, x: String, y: String, w: GlslWriter): 
     val n = points.size
     var d2 = w.assign(
         "t",
-        "($x - ${glslFloat(points[0].x)}) * ($x - ${glslFloat(points[0].x)})" +
-            " + ($y - ${glslFloat(points[0].y)}) * ($y - ${glslFloat(points[0].y)})",
+        "($x - ${w.lit(points[0].x)}) * ($x - ${w.lit(points[0].x)})" +
+            " + ($y - ${w.lit(points[0].y)}) * ($y - ${w.lit(points[0].y)})",
     )
     var sign = w.assign("t", "1.0")
     var j = n - 1
@@ -700,16 +719,16 @@ private fun emitPolygon(points: List<P2>, x: String, y: String, w: GlslWriter): 
         val ex = points[j].x - points[i].x
         val ey = points[j].y - points[i].y
         val e2 = ex * ex + ey * ey
-        val wx = w.assign("t", "$x - ${glslFloat(points[i].x)}")
-        val wy = w.assign("t", "$y - ${glslFloat(points[i].y)}")
+        val wx = w.assign("t", "$x - ${w.lit(points[i].x)}")
+        val wy = w.assign("t", "$y - ${w.lit(points[i].y)}")
         val t = if (e2 < 1e-30) w.assign("t", "0.0") else
-            w.assign("t", "clamp(($wx * ${glslFloat(ex)} + $wy * ${glslFloat(ey)}) / ${glslFloat(e2)}, 0.0, 1.0)")
-        val bx = w.assign("t", "$wx - ${glslFloat(ex)} * $t")
-        val by = w.assign("t", "$wy - ${glslFloat(ey)} * $t")
+            w.assign("t", "clamp(($wx * ${w.lit(ex)} + $wy * ${w.lit(ey)}) / ${w.lit(e2)}, 0.0, 1.0)")
+        val bx = w.assign("t", "$wx - ${w.lit(ex)} * $t")
+        val by = w.assign("t", "$wy - ${w.lit(ey)} * $t")
         d2 = w.assign("t", "min($d2, $bx * $bx + $by * $by)")
-        val c1 = w.assign("t", "($y >= ${glslFloat(points[i].y)}) ? 1.0 : 0.0")
-        val c2 = w.assign("t", "($y < ${glslFloat(points[j].y)}) ? 1.0 : 0.0")
-        val c3 = w.assign("t", "(${glslFloat(ex)} * $wy > ${glslFloat(ey)} * $wx) ? 1.0 : 0.0")
+        val c1 = w.assign("t", "($y >= ${w.lit(points[i].y)}) ? 1.0 : 0.0")
+        val c2 = w.assign("t", "($y < ${w.lit(points[j].y)}) ? 1.0 : 0.0")
+        val c3 = w.assign("t", "(${w.lit(ex)} * $wy > ${w.lit(ey)} * $wx) ? 1.0 : 0.0")
         val flip = w.assign("t", "$c1 * $c2 * $c3 + (1.0 - $c1) * (1.0 - $c2) * (1.0 - $c3)")
         sign = w.assign("t", "$sign * (1.0 - 2.0 * $flip)")
         j = i
