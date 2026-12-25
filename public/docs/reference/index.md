@@ -743,7 +743,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**47878 public symbols across 2127 source files**, 29272 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**47878 public symbols across 2127 source files**, 29273 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -771,7 +771,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Audio](audio.md) | 112 | 2850 | 1544 (54%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 147 | 3614 | 1870 (51%) | Field's small languages, from the host side. |
-| [Workspace](workspace.md) | 273 | 3793 | 1641 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
+| [Workspace](workspace.md) | 273 | 3793 | 1642 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 113 | 2492 | 939 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 39 | 981 | 593 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
@@ -2141,7 +2141,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>petri/<wbr></small> [PetriTalaComparison.kt](examples.md#petritalacomparison-kt) | Examples | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>petri/<wbr></small> [PetriVisual.kt](visualization.md#petrivisual-kt) | Visualization | 35 | 30 | Draws a Petri net as an `FLine` picture, and lets you click it to add tokens and fire transitions. | [Petri nets](../petri_nets.md), [Petri notation cheatsheet](../petri_cheatsheet.md), [Audio curves: a sound as a few slow controls](../audio_curves.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>estimation/<wbr></small> [pf.kt](math.md#pf-kt) | Math | 39 | 30 | An unscented Kalman filter, and a particle filter whose particles each carry one. | [State estimation: tracking what you cannot measure](../state_estimation_examples.md) |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>lifecycle/<wbr></small> [Phased.kt](workspace.md#phased-kt) | Workspace | 37 | 17 | Frame-by-frame animation for box code: return a `Frames` and Field runs it once per Runloop frame. | [Frames and the animation loop](../animation_time_model.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>lifecycle/<wbr></small> [Phased.kt](workspace.md#phased-kt) | Workspace | 37 | 18 | Frame-by-frame animation for box code: return a `Frames` and Field runs it once per Runloop frame. | [Frames and the animation loop](../animation_time_model.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>stacksl/<wbr></small> [PhaseNoise.kt](languages.md#phasenoise-kt) | Languages | 15 | 10 | StackSL's phase noise family: `qnoise`, `phnoise`, `phrot` — noise whose *phase* is a control, per frequency. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>waveform/<wbr></small> [PhaseWarp.kt](audio.md#phasewarp-kt) | Audio | 11 | 9 |  | [Elastic waveform morphing](../waveform_morph.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>waveform/<wbr></small> [PhaseWarpSweep.kt](audio.md#phasewarpsweep-kt) | Audio | 4 | 3 |  |  |
