@@ -21,7 +21,7 @@ The value there (red +1, blue -1, grey 0) is what this walk reports. After three
 whole walks arrive quickly, each leaving a faint trail and a coloured dot where it ended, and the
 running mean of what they reported heads towards the solution at the white dot.
 
-```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/walk_on_spheres/one-walk.mp4" duration="16" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="walk" wait="0.5" timeout="300" w="760" h="600" embed=true name="wos-one-walk" alt="a square with a red top edge, blue bottom edge, a red disk and a small blue disk; from a white dot a walk jumps across the largest empty circle again and again in yellow, its circles drawn faintly, until it reaches a wall; after three such walks many walks pile up as faint white trails, and the running mean printed below wanders and settles near 0.1"}
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/walk_on_spheres/one-walk.mp4" duration="16" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="walk" wait="0.5" timeout="300" w="760" h="600" embed=true name="wos-one-walk" alt="a square with a red top edge, blue bottom edge, a red disk and a small blue disk; from a white dot a walk jumps across the largest empty circle again and again in yellow, its circles drawn faintly, until it reaches a wall; after three such walks many walks pile up as faint white trails, and the running mean printed below wanders on either side of zero, beside the 0.118 that 20 000 walks give"}
 import afield.graphics.render.color
 import afield.graphics.render.thickness
 import afield.simulation.pde.*
@@ -405,8 +405,8 @@ fun root(i: Int): Int {
 // the dot at the head of each walk still going grows with the number of walkers riding on it.
 loop {
     val rounds = paths.maxOf { it.xs.size }
-    if (AnimationClock.nowSeconds() - last > 0.35) {
-        last = AnimationClock.nowSeconds()
+    if (AnimationClock.nowSeconds() - last >= 0.35) {
+        last += 0.35
         round++
         if (round > rounds + 6) {
             paths = coupled.trace(xs, ys, random)

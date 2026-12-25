@@ -2356,6 +2356,12 @@ private fun videoCapturePreparation(
         require(code.isNotBlank()) { "Box '$uid' property '$property' is empty" }
 
         target.ke.stop(target)
+        // A stopped loop can still display once, on the tick it notices. Let that pass before the clear,
+        // or the film opens on a picture from the preparation run.
+        val stoppedAtTick = Runloop.runLoop.frame
+        withTimeout(10_000) {
+            while (Runloop.runLoop.frame < stoppedAtTick + 2) delay(1)
+        }
         // The preparation run exists only to compile, size the editor/output surface and establish
         // the clip. A real restart must not inherit its marker histories or rendered editor output:
         // __m(...) markers deliberately outlive an ordinary relaunch, which otherwise makes a docs
@@ -2619,7 +2625,8 @@ private suspend fun restartForRealTimeCapture(info: SessionInformation, page: Pa
         }
         delay(5)
     }
-    gate.resetAtFirstBoundary()
+    // The page was cleared before the relaunch. Clearing it again here would wait for the page to catch
+    // up while the box runs on: under load that missed the whole of a two-second run.
 }
 
 /** One picture of a real-time recording, and the [System.nanoTime] it was asked for. */

@@ -45,7 +45,7 @@ the reflector and back before the lamp lights. Watch the windows above the rotor
 `AEW` to `BFX`, the double step described further down, and every press reroutes the whole tangle,
 so the two `T`s of `WETTER` take entirely different paths:
 
-```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/enigma/typing.mp4" duration="16" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="typing" wait="0.5" timeout="300" w="760" h="640" embed=true name="enigma-typing" alt="The five-column machine drawing animating once a second as WETTERBERICHT is typed from ADU: the window letters above the rotors step, through AEW to BFX on the third press, the faint wiring of each rotor shifts, and an amber path from each key runs to the reflector and back as a cyan path to a different lamp, while the ciphertext grows in the printed output below"}
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/enigma/typing.mp4" duration="16" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="typing" wait="0.5" timeout="300" w="760" h="640" embed=true name="enigma-typing" alt="The five-column machine drawing taking a new key every 1.4 seconds as WETTERBERICHT is typed from ADU: the window letters above the rotors step, through AEW to BFX on the third press, the faint wiring of each rotor shifts, and an amber path from each key runs to the reflector and back as a cyan path to a different lamp, while the ciphertext grows in the printed output below"}
 import afield.lang.emu.*
 
 val message = "WETTERBERICHT"
@@ -59,8 +59,8 @@ var drawn = -1
 // Each key takes 1.4 s: the current travels one hop every 0.08 s, then the lamp stays lit.
 // After the last letter the machine is reset to ADU and starts again.
 loop {
-    val t = AnimationClock.nowSeconds() - start
-    if (t > 1.4) {
+    var t = AnimationClock.nowSeconds() - start
+    if (t >= 1.4) {
         if (typed == message.length) {
             machine = Enigma.Machine(["I", "II", "III"], positions = "ADU")
             typed = 0
@@ -69,7 +69,8 @@ loop {
         press = machine.press(message[typed])
         typed++
         cipher += press.lamp
-        start = AnimationClock.nowSeconds()
+        start += 1.4
+        t -= 1.4
         drawn = -1
     }
     val shown = minOf(9, (t / 0.08).toInt() + 1)

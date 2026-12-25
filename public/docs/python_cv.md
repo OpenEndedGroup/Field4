@@ -23,7 +23,7 @@ A `Pipeline` takes a source of frames and any number of detectors. `show()` draw
 detector found into the box's output, and `start()` runs the pipeline on a thread of its own, so the
 cell returns at once and the box stays responsive while frames go by.
 
-```diffstatic_runner {data-lang=python video="assets/python_cv/first_look.mp4" capture="box" restart-target="false" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="preview" duration="6" real-time=true fps="15" timeout="300" w="900" requires="jep,python:cv2,python:mediapipe" embed=true name="python-cv-first-look" alt="Katherine Murphy on a garden swing in Ballet Mécanique, black and white, with a pink body skeleton across her shoulders and arms, yellow hand landmarks on the hand gripping the rope, and a cyan outline of her face, all following her as she swings."}
+```diffstatic_runner {data-lang=python video="assets/python_cv/first_look.mp4" capture="box" restart-target="false" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="preview" duration="6" real-time=true fps="15" timeout="300" w="900" requires="jep,python:cv2,python:mediapipe" embed=true name="python-cv-first-look" alt="The handwritten title card of Ballet Mécanique, then Katherine Murphy on a garden swing, black and white, with a pink body skeleton across her shoulders and arms, yellow hand landmarks on the hand gripping the rope, and a cyan outline of her face, all following her as she swings."}
 :::static
 import fieldcv as cv4
 
