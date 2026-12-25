@@ -440,7 +440,7 @@ a texture you might choose for its own sake.
 
 Close up, at four prices:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_gif/prices.png" max-width="1600" capture="box" open-outputs="true" wait-output=true wait="3" padding="12" timeout="240" embed=true name="explainer-gif-prices" alt="Four rows, at bit prices 0, 1, 8 and 60: a lantern close up on the left and its bits on the right. The glow is smooth in the first two rows, streaked in the third and coarsely grained in the last, while the bits go from purple and orange to nearly black. Only the lantern's sides stay bright"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_gif/prices.png" scale="2" capture="box" open-outputs="true" wait-output=true wait="3" padding="12" timeout="240" embed=true name="explainer-gif-prices" alt="Four rows, at bit prices 0, 1, 8 and 60: a lantern close up on the left and its bits on the right. The glow is smooth in the first two rows, streaked in the third and coarsely grained in the last, while the bits go from purple and orange to nearly black. Only the lantern's sides stay bright"}
 :::fold the lanterns, 320 × 180
 val w = 320
 val h = 180
