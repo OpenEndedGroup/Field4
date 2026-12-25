@@ -16,8 +16,10 @@ pushes it, and halves intervals until Hermite cubics follow the image. Marbling'
   towards a break leaves a trail of tiny pieces, which are merged again.
 - **Both sides of a homography's horizon are kept.** A homography is only defined up to scale, sign included, so there is no
   "behind the camera", and `warpPerspective` shows both sides as well.
-- **A closed shape cut by a break comes back as open pieces.** Their loose ends are so far away that filling them
-  is right near the middle of the image. A shape that crosses the horizon more than twice can still fill wrongly.
+- **A closed shape cut by a break comes back as open pieces.** At a horizon their loose ends are so far away that filling
+  them is right near the middle of the image, unless the shape crosses the horizon more than twice. At a branch cut the loose
+  ends are close by, and the fill can be wrong everywhere: a disc around 0 through `ln` is one curve from −π to π with both
+  ends at the same x, so its fill has almost no area.
 - **Derivatives of plain functions are central differences**, in doubles for `complexMap` and with a wider step for `planeMap`, whose
   `Vec2`s are floats. Beside a cut one neighbour lands far away, and the difference is then taken on the other side alone.
 - **The default tolerance is a 4000th of the image's size**, measured between the tenth and ninetieth percentiles so that a pole does not

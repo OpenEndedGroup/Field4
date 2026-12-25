@@ -586,7 +586,8 @@ private const val FINE = 4000.0
  * This line carried through [map], as smooth cubics.
  *
  * New points go where the image bends, each worked out on the original line. Where the map jumps, or sends the line off to infinity,
- * the line is broken. A closed shape broken this way comes back as open pieces that still fill correctly near the middle of the image.
+ * the line is broken, and a closed shape comes back as open pieces. Pieces broken at infinity usually still fill correctly near the
+ * middle of the image. Pieces broken at a jump may not: a disc around 0 taken through `ln` becomes one curve with nothing to fill.
  *
  * Heights, colours and other attributes are kept, and each new node takes those of the node it came from.
  *
