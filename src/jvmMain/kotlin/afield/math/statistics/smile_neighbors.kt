@@ -182,10 +182,11 @@ data class VecNeighbor3(
  */
 class Vec2NNIndex internal constructor(
     private val points: List<Vec2>,
-    private val mode: VecNNMode,
-    private val exactIndex: KDTree<Int>?,
-    private val approxIndex: LSH<Int>?
+    mode: VecNNMode,
+    options: VecNNBuildOptions
 ) {
+    private val search = NeighborSearch(Array(points.size) { points[it].toDoubleKey() }, mode, options, "vec2NN")
+
     /**
      * How many points the index holds. This is the length of the snapshot taken at build time, so it
      * never changes, and it is at least 1 because [vec2NN] rejects an empty list.
@@ -205,13 +206,7 @@ class Vec2NNIndex internal constructor(
      */
     fun nearest(query: Vec2): VecNeighbor2 {
         validateQuery(query, "Vec2NNIndex.nearest")
-        val queryKey = query.toDoubleKey()
-        val candidate = when (mode) {
-            VecNNMode.EXACT -> exactIndex?.nearest(queryKey)
-            VecNNMode.APPROXIMATE -> approxIndex?.nearest(queryKey) ?: exactIndex?.nearest(queryKey)
-        }
-        val idx = candidate?.value ?: bruteSortedIndices(query).first()
-        return makeNeighbor(idx, query)
+        return makeNeighbor(search.nearest(query.toDoubleKey()), query)
     }
 
     /**
@@ -229,32 +224,7 @@ class Vec2NNIndex internal constructor(
     fun kNearest(query: Vec2, k: Int): List<VecNeighbor2> {
         validateQuery(query, "Vec2NNIndex.kNearest")
         require(k > 0) { "Vec2NNIndex.kNearest: k must be > 0, found $k" }
-        val kEff = minOf(k, size)
-        val selected = LinkedHashSet<Int>(kEff)
-        val queryKey = query.toDoubleKey()
-
-        when (mode) {
-            VecNNMode.EXACT -> {
-                exactIndex?.search(queryKey, kEff)?.forEach { selected.add(it.value) }
-            }
-
-            VecNNMode.APPROXIMATE -> {
-                approxIndex?.search(queryKey, kEff)?.forEach { selected.add(it.value) }
-            }
-        }
-
-        if (selected.size < kEff) {
-            // A `for`, not a `forEach`: `return@forEach` is a *continue*, so the early exit this looks
-            // like never happened and the whole index was inserted before `take(kEff)` threw it away.
-            // The answer was right either way (a LinkedHashSet keeps the order the first kEff arrived
-            // in); the walk was just O(n) inserts long.
-            for (idx in bruteSortedIndices(query)) {
-                selected.add(idx)
-                if (selected.size >= kEff) break
-            }
-        }
-
-        return selected.take(kEff).map { makeNeighbor(it, query) }
+        return search.kNearest(query.toDoubleKey(), k).map { makeNeighbor(it, query) }
     }
 
     /**
@@ -274,47 +244,11 @@ class Vec2NNIndex internal constructor(
         require(radius.isFinite() && radius >= 0.0) {
             "Vec2NNIndex.withinRadius: radius must be finite and >= 0, found $radius"
         }
-        if (radius == 0.0) {
-            return bruteSortedIndices(query)
-                .asSequence()
-                .map { makeNeighbor(it, query) }
-                .filter { it.distance <= 1e-12 }
-                .toList()
-        }
-        val ids = LinkedHashSet<Int>()
-        val queryKey = query.toDoubleKey()
-
-        when (mode) {
-            VecNNMode.EXACT -> {
-                val neighbors = ArrayList<Neighbor<DoubleArray, Int>>()
-                exactIndex?.search(queryKey, radius, neighbors)
-                neighbors.forEach { ids.add(it.value) }
-            }
-
-            VecNNMode.APPROXIMATE -> {
-                val neighbors = ArrayList<Neighbor<DoubleArray, Int>>()
-                approxIndex?.search(queryKey, radius, neighbors)
-                neighbors.forEach { ids.add(it.value) }
-            }
-        }
-
-        if (ids.isEmpty()) {
-            bruteSortedIndices(query).forEach { idx ->
-                if (distance(points[idx], query) <= radius) ids.add(idx)
-            }
-        }
-
-        return ids
-            .map { makeNeighbor(it, query) }
-            .filter { it.distance <= radius + 1e-12 }
-            .sortedBy { it.distance }
+        return search.withinRadius(query.toDoubleKey(), radius).map { makeNeighbor(it, query) }
     }
 
     private fun makeNeighbor(index: Int, query: Vec2): VecNeighbor2 =
         VecNeighbor2(index = index, point = Vec2(points[index]), distance = distance(points[index], query))
-
-    private fun bruteSortedIndices(query: Vec2): List<Int> =
-        points.indices.sortedBy { idx -> squaredDistance(points[idx], query) }
 }
 
 /**
@@ -330,10 +264,11 @@ class Vec2NNIndex internal constructor(
  */
 class Vec3NNIndex internal constructor(
     private val points: List<Vec3>,
-    private val mode: VecNNMode,
-    private val exactIndex: KDTree<Int>?,
-    private val approxIndex: LSH<Int>?
+    mode: VecNNMode,
+    options: VecNNBuildOptions
 ) {
+    private val search = NeighborSearch(Array(points.size) { points[it].toDoubleKey() }, mode, options, "vec3NN")
+
     /**
      * How many points the index holds. This is the length of the snapshot taken at build time, so it
      * never changes, and it is at least 1 because [vec3NN] rejects an empty list.
@@ -353,13 +288,7 @@ class Vec3NNIndex internal constructor(
      */
     fun nearest(query: Vec3): VecNeighbor3 {
         validateQuery(query, "Vec3NNIndex.nearest")
-        val queryKey = query.toDoubleKey()
-        val candidate = when (mode) {
-            VecNNMode.EXACT -> exactIndex?.nearest(queryKey)
-            VecNNMode.APPROXIMATE -> approxIndex?.nearest(queryKey) ?: exactIndex?.nearest(queryKey)
-        }
-        val idx = candidate?.value ?: bruteSortedIndices(query).first()
-        return makeNeighbor(idx, query)
+        return makeNeighbor(search.nearest(query.toDoubleKey()), query)
     }
 
     /**
@@ -377,32 +306,7 @@ class Vec3NNIndex internal constructor(
     fun kNearest(query: Vec3, k: Int): List<VecNeighbor3> {
         validateQuery(query, "Vec3NNIndex.kNearest")
         require(k > 0) { "Vec3NNIndex.kNearest: k must be > 0, found $k" }
-        val kEff = minOf(k, size)
-        val selected = LinkedHashSet<Int>(kEff)
-        val queryKey = query.toDoubleKey()
-
-        when (mode) {
-            VecNNMode.EXACT -> {
-                exactIndex?.search(queryKey, kEff)?.forEach { selected.add(it.value) }
-            }
-
-            VecNNMode.APPROXIMATE -> {
-                approxIndex?.search(queryKey, kEff)?.forEach { selected.add(it.value) }
-            }
-        }
-
-        if (selected.size < kEff) {
-            // A `for`, not a `forEach`: `return@forEach` is a *continue*, so the early exit this looks
-            // like never happened and the whole index was inserted before `take(kEff)` threw it away.
-            // The answer was right either way (a LinkedHashSet keeps the order the first kEff arrived
-            // in); the walk was just O(n) inserts long.
-            for (idx in bruteSortedIndices(query)) {
-                selected.add(idx)
-                if (selected.size >= kEff) break
-            }
-        }
-
-        return selected.take(kEff).map { makeNeighbor(it, query) }
+        return search.kNearest(query.toDoubleKey(), k).map { makeNeighbor(it, query) }
     }
 
     /**
@@ -422,47 +326,11 @@ class Vec3NNIndex internal constructor(
         require(radius.isFinite() && radius >= 0.0) {
             "Vec3NNIndex.withinRadius: radius must be finite and >= 0, found $radius"
         }
-        if (radius == 0.0) {
-            return bruteSortedIndices(query)
-                .asSequence()
-                .map { makeNeighbor(it, query) }
-                .filter { it.distance <= 1e-12 }
-                .toList()
-        }
-        val ids = LinkedHashSet<Int>()
-        val queryKey = query.toDoubleKey()
-
-        when (mode) {
-            VecNNMode.EXACT -> {
-                val neighbors = ArrayList<Neighbor<DoubleArray, Int>>()
-                exactIndex?.search(queryKey, radius, neighbors)
-                neighbors.forEach { ids.add(it.value) }
-            }
-
-            VecNNMode.APPROXIMATE -> {
-                val neighbors = ArrayList<Neighbor<DoubleArray, Int>>()
-                approxIndex?.search(queryKey, radius, neighbors)
-                neighbors.forEach { ids.add(it.value) }
-            }
-        }
-
-        if (ids.isEmpty()) {
-            bruteSortedIndices(query).forEach { idx ->
-                if (distance(points[idx], query) <= radius) ids.add(idx)
-            }
-        }
-
-        return ids
-            .map { makeNeighbor(it, query) }
-            .filter { it.distance <= radius + 1e-12 }
-            .sortedBy { it.distance }
+        return search.withinRadius(query.toDoubleKey(), radius).map { makeNeighbor(it, query) }
     }
 
     private fun makeNeighbor(index: Int, query: Vec3): VecNeighbor3 =
         VecNeighbor3(index = index, point = Vec3(points[index]), distance = distance(points[index], query))
-
-    private fun bruteSortedIndices(query: Vec3): List<Int> =
-        points.indices.sortedBy { idx -> squaredDistance(points[idx], query) }
 }
 
 /**
@@ -496,12 +364,7 @@ fun vec2NN(
     }
     enforceDuplicatePolicy2(copy, options.allowDuplicatePoints, "vec2NN")
 
-    val keys = Array(copy.size) { i -> copy[i].toDoubleKey() }
-    val ids = Array(copy.size) { i -> i }
-    val exact = KDTree(keys, ids)
-    val approx = if (mode == VecNNMode.APPROXIMATE) buildLshOrNull(keys, ids, options, "vec2NN") else null
-    val effectiveMode = if (mode == VecNNMode.APPROXIMATE && approx == null) VecNNMode.EXACT else mode
-    return Vec2NNIndex(copy, effectiveMode, exact, approx)
+    return Vec2NNIndex(copy, mode, options)
 }
 
 /**
@@ -530,12 +393,67 @@ fun vec3NN(
     }
     enforceDuplicatePolicy3(copy, options.allowDuplicatePoints, "vec3NN")
 
-    val keys = Array(copy.size) { i -> copy[i].toDoubleKey() }
-    val ids = Array(copy.size) { i -> i }
-    val exact = KDTree(keys, ids)
-    val approx = if (mode == VecNNMode.APPROXIMATE) buildLshOrNull(keys, ids, options, "vec3NN") else null
-    val effectiveMode = if (mode == VecNNMode.APPROXIMATE && approx == null) VecNNMode.EXACT else mode
-    return Vec3NNIndex(copy, effectiveMode, exact, approx)
+    return Vec3NNIndex(copy, mode, options)
+}
+
+// Keep the original keys in input order for fallback searches. Smile indexes may
+// return fewer candidates than requested, particularly with sparse LSH buckets.
+private class NeighborSearch(
+    private val keys: Array<DoubleArray>,
+    mode: VecNNMode,
+    options: VecNNBuildOptions,
+    fn: String
+) {
+    private val exact: KDTree<Int>
+    private val approximate: LSH<Int>?
+
+    init {
+        val ids = Array(keys.size) { it }
+        exact = KDTree(keys, ids)
+        approximate = if (mode == VecNNMode.APPROXIMATE) buildLshOrNull(keys, ids, options, fn) else null
+    }
+
+    fun nearest(query: DoubleArray): Int =
+        (approximate?.nearest(query) ?: exact.nearest(query))?.value ?: ordered(query).first()
+
+    fun kNearest(query: DoubleArray, k: Int): List<Int> {
+        val count = minOf(k, keys.size)
+        val selected = LinkedHashSet<Int>(count)
+        val candidates = if (approximate != null) approximate.search(query, count) else exact.search(query, count)
+        candidates?.forEach { selected.add(it.value) }
+        if (selected.size < count) {
+            for (index in ordered(query)) {
+                selected.add(index)
+                if (selected.size >= count) break
+            }
+        }
+        return selected.take(count)
+    }
+
+    fun withinRadius(query: DoubleArray, radius: Double): List<Int> {
+        fun distance(index: Int) = sqrt(squaredDistance(keys[index], query))
+        if (radius == 0.0) return ordered(query).filter { distance(it) <= 1e-12 }
+
+        val neighbors = ArrayList<Neighbor<DoubleArray, Int>>()
+        if (approximate != null) approximate.search(query, radius, neighbors)
+        else exact.search(query, radius, neighbors)
+
+        if (neighbors.isEmpty()) return ordered(query).filter { distance(it) <= radius }
+        return neighbors.mapTo(linkedSetOf()) { it.value }
+            .filter { distance(it) <= radius + 1e-12 }
+            .sortedBy { distance(it) }
+    }
+
+    private fun ordered(query: DoubleArray) = keys.indices.sortedBy { squaredDistance(keys[it], query) }
+
+    private fun squaredDistance(a: DoubleArray, b: DoubleArray): Double {
+        var sum = 0.0
+        for (i in a.indices) {
+            val d = a[i] - b[i]
+            sum += d * d
+        }
+        return sum
+    }
 }
 
 private fun buildLshOrNull(
