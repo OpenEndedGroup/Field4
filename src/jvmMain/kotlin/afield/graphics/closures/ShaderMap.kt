@@ -399,7 +399,7 @@ bool N_step(inout vec2 p/*d*/, inout mat2 d/*.*/, int kind, int o) {
 // where the steps after the group at `at` begin, if p is outside its box, and otherwise the first step inside it
 int N_group(vec2 p, int at/*d*/, mat2 d/*.*/) {
     bool outside = p.x < N_k(at + 2) || p.y < N_k(at + 3) || p.x > N_k(at + 4) || p.y > N_k(at + 5);
-    return outside ? int(N_k(at + 6)) : int(N_k(at + 1));
+    return max(outside ? int(N_k(at + 6)) : int(N_k(at + 1)), at + 7);
 }
 bool N_run(inout vec2 p/*d*/, inout mat2 d/*.*/, int list) {
     int at = int(N_k(list));
@@ -412,7 +412,7 @@ bool N_run(inout vec2 p/*d*/, inout mat2 d/*.*/, int list) {
             continue;
         }
         if (!N_step(p/*d*/, d/*.*/, kind, at + 2)) return false;
-        at = int(N_k(at + 1));
+        at = max(int(N_k(at + 1)), at + 2); // always onwards, so the loop ends whatever the buffer holds
     }
     return true;
 }
@@ -479,7 +479,7 @@ vec4 N_ink(inout vec2 p, inout mat2 d) {
             }
         }
         if (!N_step(p, d, kind, o)) return vec4(ink.rgb, 1.0);
-        at = int(N_k(at + 1));
+        at = max(int(N_k(at + 1)), at + 2); // always onwards, so the loop ends whatever the buffer holds
     }
     return ink;
 }
