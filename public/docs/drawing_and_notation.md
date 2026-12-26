@@ -247,7 +247,7 @@ Try drawing and deleting marks while the box runs. How a mark behaves depends on
 
 - A shape, a piece of text or a closed pen stroke is a solid of that outline; an open stroke or line is a chain of thin bars. A pen stroke drawn from one mark to another is a rope between them.
 - Text inside a shape, or on an arrow, rides along with it.
-- An arrow bound to a shape at either end is a [rope](#arrows-as-ropes) from that point, as long as you drew it. An end bound to nothing is a nail where it was drawn, so `arrow(vec(820, 40), idea)` hangs `idea` from that point. Delete an arrow while the drawing falls and whatever it held drops.
+- An arrow bound to a shape at either end is a [rope](#arrows-as-ropes) from that point, the length of the line you drew. An end bound to nothing is a nail where it was drawn, so `arrow(vec(820, 40), idea)` hangs `idea` from that point. Delete an arrow while the drawing falls and whatever it held drops.
 - An arrow between two boxes, `arrow(from = a, to = b)` or one drawn by hand from box to box, hangs the boxes themselves: their frames move. The box running `gravity()` does not fall. Drag either box and it goes with your hand; when you stop, it swings from there.
 - A mark you lock in the drawing layer's toolbar, one pinned from code with `notation.pin(mark)`, or one named or labelled `floor` or `ground` stays put, and things land on it and hang from it. With none of those, an invisible floor sits a little below the lowest mark.
 - A mark you draw while the box runs falls too, half a second after you finish it.

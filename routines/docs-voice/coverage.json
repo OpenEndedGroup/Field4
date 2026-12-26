@@ -17,9 +17,9 @@
       "edited": true
     },
     "public/docs/chains.md": {
-      "blob": "7ec63835159a48010161b8252bf38034683dd2f0",
-      "reviewed": "2026-12-24",
-      "edited": false
+      "blob": "16bf55ee0be59c56f485b55ddef04773c685e5c0",
+      "reviewed": "2026-12-26",
+      "edited": true
     },
     "public/docs/changelog.md": {
       "blob": "9d7edf90e8cd54596c2bd1aff379c375719941cd",
@@ -27,19 +27,19 @@
       "edited": false
     },
     "public/docs/drawing_and_notation.md": {
-      "blob": "293da7e9e79de2be23ccc92b79e0d4ffb247f8bb",
-      "reviewed": "2026-12-24",
-      "edited": false
+      "blob": "68c401cd37f040c63e58de79be126818c15bebbf",
+      "reviewed": "2026-12-26",
+      "edited": true
     },
     "public/docs/eigendrum.md": {
-      "blob": "d88da2be57ea1e0bc998b5d0521f56bebe1bf87a",
-      "reviewed": "2026-12-24",
-      "edited": true
+      "blob": "ff8e10093ceb53f10bad97fc1f5dffc98e9e2ead",
+      "reviewed": "2026-12-26",
+      "edited": false
     },
     "public/docs/explainer_mojo.md": {
-      "blob": "bacd4e38a93db237cf0094079e4c8f068915e11e",
-      "reviewed": "2026-12-24",
-      "edited": true
+      "blob": "0d4ec1106fa0f49d5f7fb0192ef07380a8c7b5b6",
+      "reviewed": "2026-12-26",
+      "edited": false
     },
     "public/docs/mesh_examples.md": {
       "blob": "cc389da6abd66709cdcac398b84c8d394c0a9d50",
@@ -47,14 +47,14 @@
       "edited": true
     },
     "public/docs/mojo.md": {
-      "blob": "5e89c4874b2b0d70f69c7a5c3b02da55fb3ab9b1",
-      "reviewed": "2026-12-24",
-      "edited": true
+      "blob": "f78dffc79f6bd89e15921b093493b7d48d41b4e8",
+      "reviewed": "2026-12-26",
+      "edited": false
     },
     "public/docs/physics.md": {
-      "blob": "9ba5c749f3bb8321969d7ee9937cdf7196fd1c23",
-      "reviewed": "2026-12-24",
-      "edited": true
+      "blob": "76cb794f5a56b43593bc6d7048dfb1d2b6e29532",
+      "reviewed": "2026-12-26",
+      "edited": false
     },
     "public/docs/pusht_planning.md": {
       "blob": "279a138e4f044330366fcf8ca31707f4be98d2fb",
@@ -62,14 +62,14 @@
       "edited": false
     },
     "public/docs/solid_notation.md": {
-      "blob": "b84d1f848f0d44dcd48ab4e5e877f69acd487827",
-      "reviewed": "2026-12-24",
+      "blob": "e8292f90ca647c67947458c67e2a5ef18f9270a2",
+      "reviewed": "2026-12-26",
       "edited": false
     },
     "public/docs/spectral_geometry.md": {
-      "blob": "8cfd81c9c4b66aadafaa983a7fdf433aa2143c01",
-      "reviewed": "2026-12-24",
-      "edited": true
+      "blob": "64beab2626c8600be7dde32b43b28c383ad4e23b",
+      "reviewed": "2026-12-26",
+      "edited": false
     },
     "public/docs/stipple_transport.md": {
       "blob": "6de6db470e6d91a79490f486d8354cacb322d668",
