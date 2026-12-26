@@ -107,6 +107,13 @@ its bugs are Field's. Upstream files are changed only by these hooks:
 
 - Pigments (`src/field/mod.rs`): `Canvas::wet_parts_at`, the tubes in the wet paint at a place.
 
+- Colours that thin as themselves (`src/mixer/rgb10.rs`): engine 10 paints a colour with at most five
+  pigments that show it in a full coat. Upstream picks them by their coefficients alone, and a near black
+  comes out as red, green and blue pigments that cancel only when thick: its glazes are mauve, and
+  `rgb(0, 0, 0)`'s are pink. `mixer::hold_thin_films(true)` also holds the fit to the colours of thin
+  films, and keeps the best of upstream's fit and two of those. Off by default, and Field's library turns
+  it on (`engine_of` in `../../src/tools.rs`). `fit` is upstream's `encode`, its selection moved to `stand_in`.
+
 - What Field's wrapper uses and upstream has dropped, in `src/field/mod.rs`: `Style::oil_red_ground`,
   `hatch_marks` (over `hatch_marks_graded`) and `mix_ks`.
 

@@ -54,6 +54,9 @@ enum class PaintGround(internal val code: Int) {
  * What the paint of engines 7 to 10 does beyond its engine, each on or off for the life of a canvas
  * (`PaintCanvas(engine = 10, features = ...)`). The defaults are what upstream gives a new painting.
  * [Plain] turns everything off, for comparing one engine with another and nothing else.
+ *
+ * One thing is not a feature, because nobody would turn it off: a paint given as a colour on engine 10
+ * thins to that colour. Upstream's own choice of pigments thins a near black to mauve.
  */
 data class PaintFeatures(
     /** An absorbent ground takes the oil each pigment can spare, rather than the same from all. */

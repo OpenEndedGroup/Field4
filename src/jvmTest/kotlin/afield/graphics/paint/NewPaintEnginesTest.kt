@@ -55,6 +55,21 @@ class NewPaintEnginesTest {
         }
     }
 
+    @Test fun aThinBlackStaysBlackOnEveryEngine() {
+        requirePaintLibrary()
+        // how far the middle greys of a dry, scant stroke lean to magenta, in levels
+        fun cast(engine: Int, black: Vec4): Double = canvas(engine).use { c ->
+            c.brush(BrushKind.HogFlat, 120.0).use { c.stroke(across, it.load(black, hiding = 0.65, amount = 0.2)) }
+            c.render().map { listOf((it shr 16) and 255, (it shr 8) and 255, it and 255) }
+                .filter { (_, g, _) -> g in 60..215 }.also { assertTrue(it.size > 500, "only ${it.size} greys on engine $engine") }
+                .map { (r, g, b) -> (r + b) / 2.0 - g }.average()
+        }
+        for (black in listOf(Vec4(0f, 0f, 0f, 1f), Vec4(0.05f, 0.045f, 0.04f, 1f))) for (e in listOf(5, 10)) {
+            val lean = cast(e, black)
+            assertTrue(abs(lean) < 8.0, "engine $e thins $black with a cast of $lean")
+        }
+    }
+
     private fun reopened(c: PaintCanvas): PaintCanvas {
         val f = File.createTempFile("paint", ".state")
         try { c.saveState(f.path); return PaintCanvas.load(f.path, seed = 3) } finally { f.delete() }

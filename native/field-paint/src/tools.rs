@@ -38,6 +38,9 @@ pub(crate) fn engine_of(engine: i32) -> Result<u32, String> {
 /// new pigment mixer in them: those numbers are the other library's, which paints them as it always did.
 #[cfg(feature = "engine10")]
 pub(crate) fn engine_of(engine: i32) -> Result<u32, String> {
+    // every canvas and every tube mixture comes through here first: engine 10's paints given as
+    // colours should thin as those colours do, where upstream's thin black is mauve
+    paint::mixer::hold_thin_films(true);
     match engine {
         0 => Ok(paint::MEASURED_MIXER),
         e if e >= paint::engine7::ENGINE as i32 && paint::supported_engine(e as u32) => Ok(e as u32),

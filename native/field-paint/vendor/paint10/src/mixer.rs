@@ -189,6 +189,10 @@ pub fn encode_tube10(rgb: &Rgb, hiding: f32) -> ([f32; LATENT_SIZE], f32) {
     (rgb10::encode(*rgb), Model::Ten.scatter_for_hiding(&rgb10::encode(lit), hiding))
 }
 
+/// Field: whether a paint known only by its color keeps that color in thin films too, on engine 10 (`rgb10.rs`).
+/// Off until asked for, which is upstream's fit. For the whole process: ask before mixing anything.
+pub fn hold_thin_films(on: bool) { rgb10::HOLD_THIN.store(on, std::sync::atomic::Ordering::Relaxed); }
+
 pub fn encode_tube9(rgb: &Rgb, hiding: f32) -> [f32; LATENT_SIZE] { proxy::encode(*rgb, hiding) }
 
 pub fn tube_strength9(name: &str) -> Option<f32> {
