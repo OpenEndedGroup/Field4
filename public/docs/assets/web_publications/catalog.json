@@ -208,12 +208,12 @@
     },
     "assets/agent_transcripts/ai4_paint_studio/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-26T22:08:36.971Z",
+      "capturedAt": "2026-12-26T22:24:00.350Z",
       "channels": 1,
       "file": "assets/web_publications/ai4_paint_studio/document/metadata.edn",
       "files": {
         "assets/web_publications/ai4_paint_studio/document/metadata.edn": "984f8da3eed701b4bc98b703d0a6e142fee7e796624d021d3c32b02ef7551965",
-        "assets/web_publications/ai4_paint_studio/document/outputs.json": "aa5f21ddb5090fb7998bcbb79f2559f097ea1390ac490028e16e02b73aabc3f4",
+        "assets/web_publications/ai4_paint_studio/document/outputs.json": "ef0e37bc3b73752ef26f2b888ee3a4a1857823c9afffc31012e2ce6d6a1b36b1",
         "assets/web_publications/ai4_paint_studio/outputs/0.html": "becec292843407ba1f757e0b9d66c91ed514019619b94bf6bac6243c221c0614"
       },
       "kinds": [],
@@ -221,10 +221,10 @@
       "sources": {
         "dev_docs/agents/transcripts/ai4_paint_studio.yaml": "980f00ea2615248ef83bf6869b30cabcb027e589f0d4baf771d35c3e7f1905ae",
         "public/docs/assets/agent_transcripts/ai4_paint_studio/ai4_paint_scribbler_code_.kt": "d48034a70a13c221daf856beb5465ae4596ade51c7d05467f66244ece1e1477a",
-        "public/docs/assets/agent_transcripts/ai4_paint_studio/ai4_paint_studio_code_.kt": "7cf208f0127b584feef7afa59a5354195371e7062a9c77a4f336da11cac8f6cd",
+        "public/docs/assets/agent_transcripts/ai4_paint_studio/ai4_paint_studio_code_.kt": "c666709b6794f353aaea1811a579b510b95e9833c9eda110ef63021fee8141ef",
         "public/docs/assets/agent_transcripts/ai4_paint_studio/guides/ai4_painting.md": "c39f25b3698aa2dc82592d893515a59095097482a5e0df731522decc95aca995",
         "public/docs/assets/agent_transcripts/ai4_paint_studio/guides/paint_canvas.md": "516356771f7c99c5dd94ed8e421cd87f7faab5fe172a87de3813725187d06347",
-        "public/docs/assets/agent_transcripts/ai4_paint_studio/metadata.edn": "836e4f9c0289e69e45e5f136cb00ee4976202c90d3fb3b3ea6dcf220346efdd0"
+        "public/docs/assets/agent_transcripts/ai4_paint_studio/metadata.edn": "5739106afe28a7644122519026e3ec85b56a36cb7ec77cf889cce2a303f91355"
       }
     },
     "assets/agent_transcripts/alife_evolution/metadata.edn": {

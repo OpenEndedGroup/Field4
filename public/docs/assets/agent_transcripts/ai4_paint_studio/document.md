@@ -106,7 +106,7 @@ the easel, the tube paints, the kept tools and the hung paintings.
 Needs the paint library: ./gradlew buildPaintNative.
 
 ```edn [field-box id="ai4_paint_studio" role="properties"]
-{"id" "ai4_paint_studio" "index" 1 "name" "Studio" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Studio" "_tombstone" false "frame" #afield/rect [80.0 80.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ai4_paint_studio_code_.kt" "lines" 993 "characters" 54333 "sha256" "7cf208f0127b584feef7afa59a5354195371e7062a9c77a4f336da11cac8f6cd"}]}
+{"id" "ai4_paint_studio" "index" 1 "name" "Studio" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Studio" "_tombstone" false "frame" #afield/rect [80.0 80.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ai4_paint_studio_code_.kt" "lines" 1046 "characters" 57658 "sha256" "c666709b6794f353aaea1811a579b510b95e9833c9eda110ef63021fee8141ef"}]}
 ```
 
 ```kotlin [field-property box="ai4_paint_studio" name="code" path="ai4_paint_studio_code_.kt"]
@@ -123,10 +123,10 @@ import java.io.File
 import java.util.Base64
 
 // The canvas is kept on the box, not in a script variable, so re-running this box keeps the painting.
-fun fresh(ground: PaintGround = PaintGround.Oil, aspect: Double = 1.25, seed: Long = 7) =
-    PaintCanvas(900, aspect = aspect, ground = ground, seed = seed)
-fun freshPaper(paper: Paper, aspect: Double, seed: Long) =
-    PaintCanvas.paper(900, aspect = aspect, paper = paper, seed = seed)
+fun fresh(ground: PaintGround = PaintGround.Oil, aspect: Double = 1.25, seed: Long = 7, engine: Int? = null) =
+    PaintCanvas(900, aspect = aspect, ground = ground, seed = seed, engine = engine)
+fun freshPaper(paper: Paper, aspect: Double, seed: Long, engine: Int? = null) =
+    PaintCanvas.paper(900, aspect = aspect, paper = paper, seed = seed, engine = engine)
 fun canvas(): PaintCanvas = thisBox.properties.getOrPut("studio.canvas") { fresh() } as PaintCanvas
 fun replace(c: PaintCanvas) {
     thisBox.properties["studio.canvas"] = c
@@ -174,7 +174,7 @@ fun paintOf(spec: String): Paint {
                 tube.name to parts
             }
     require(tubes.isNotEmpty()) { "no colour given" }
-    return Paint(Tubes.mix(tubes), tubes)
+    return Paint(canvas().mix(tubes), tubes)
 }
 
 // A smooth curve through flat [x0, y0, x1, y1, ...] (Catmull-Rom as cubics), closed when asked.
@@ -683,6 +683,8 @@ else
                     }
                     is PaintRag -> c.dampen(t, damp())
                     is Pencil -> t.sharpen()
+                    is PastelStick ->
+                        throw IllegalArgumentException("a pastel is a stick of one colour: draw with paint_pastel")
                     is WaterBrush ->
                         color()?.let { t.load(waterPaintOf(it), fill = amount(), wipe = wipe()) } ?: t.blot(wipe())
                     is DynamicBrush ->
@@ -865,6 +867,47 @@ else
             }
         }
 
+        tool("paint.pastel") {
+            describe(
+                "Draw in pastel, dry pigment that catches in the tooth of paper. It needs a sheet made with paint_fresh and engine=10 " +
+                    "(ground DrawingPaper, ColdPress or Rough). side=true lays the stick flat for broad, grainy tone. Build up in several " +
+                    "light passes, dark to light: the tooth fills. paint_smudge blends it.",
+            )
+            effects(ToolEffect.CONTROL_RUNTIME)
+            val paths by param<List<List<Double>>>("paths, each [x0, y0, x1, y1, ...]")
+            val color by param<String>("#rrggbb or tubes by parts")
+            val kind by
+                param<String>("Soft (thick, rich), Hard (a firm square stick) or Pencil (detail)", default = "Soft")
+            val pressure by param<Double>("0..1", default = 0.3)
+            val side by param<Boolean>("the stick laid flat, dragged broadside", default = false)
+            action {
+                val c = canvas()
+                val k =
+                    PastelKind.entries.firstOrNull { it.name.equals(kind(), ignoreCase = true) }
+                        ?: throw IllegalArgumentException(
+                            "no pastel \"${kind()}\": ${PastelKind.entries.joinToString()}",
+                        )
+                val p = paintOf(color())
+                val stick = p.tubes?.let { c.pastel(it, k) } ?: c.pastel(p.color, k)
+                val laid =
+                    paths().sumOf { c.stroke(through(it), stick, pressure = [pressure()], side = side()).laidMm3 }
+                done("${paths().size} pastel stroke(s), ${laid.f2} mm³ laid")
+            }
+        }
+
+        tool("paint.smudge") {
+            describe(
+                "Rub loose pastel along paths with a fingertip, to blend it and push it into the tooth. Fixed pastel stays put.",
+            )
+            effects(ToolEffect.CONTROL_RUNTIME)
+            val paths by param<List<List<Double>>>("paths, each [x0, y0, x1, y1, ...]")
+            val pressure by param<Double>("0..1", default = 0.2)
+            action {
+                paths().forEach { canvas().smudge(through(it), pressure = pressure()) }
+                done("smudged along ${paths().size} path(s)")
+            }
+        }
+
         tool("paint.stipple") {
             describe("Stipple a region with many small touches: foliage, texture, sparkle on water, distant crowds.")
             effects(ToolEffect.CONTROL_RUNTIME)
@@ -917,22 +960,30 @@ else
             effects(ToolEffect.CONTROL_RUNTIME)
             val ground by param<String>(
                 "Oil (warm primed linen), OilRedGround, Linen (raw), Bare (flat white); or paper for watercolour and ink: " +
-                    "ColdPress, HotPress, Rough, Xuan (rice paper), Blotting",
+                    "ColdPress, HotPress, Rough, Xuan (rice paper), Blotting; or DrawingPaper, for pastel",
                 default = "Oil",
             )
             val aspect by param<Double>("width / height: 1.25 landscape, 0.8 portrait, 1 square", default = 1.25)
+            val engine by param<Int?>(
+                "the paint engine: 5 when left out; 10 mixes measured pigments and takes pastel (always 10 for DrawingPaper). " +
+                    "Brushes kept for one don't work on the other, so changing it starts with no kept tools.",
+                default = null,
+            )
             action {
                 val seed = System.nanoTime() % 100_000
+                val newer = engine() ?: if (ground().equals("DrawingPaper", true)) 10 else null
+                val had = canvas().paintEngine
                 val paper = Paper.entries.firstOrNull { it.name.equals(ground(), true) }
-                if (paper != null) replace(freshPaper(paper, aspect(), seed))
+                if (paper != null) replace(freshPaper(paper, aspect(), seed, newer))
                 else {
                     val g =
                         PaintGround.entries.firstOrNull { it.name.equals(ground(), true) }
                             ?: throw IllegalArgumentException(
                                 "no ground \"${ground()}\": ${PaintGround.entries.joinToString()}, ${Paper.entries.joinToString()}",
                             )
-                    replace(fresh(g, aspect(), seed))
+                    replace(fresh(g, aspect(), seed, newer))
                 }
+                if (canvas().paintEngine != had) thisBox.properties.remove("studio.tools")
                 done("a fresh ${ground()} ${if (paper != null) "sheet" else "canvas"}, ${aspect()}")
             }
         }
@@ -1005,6 +1056,8 @@ else
         |paint_drop, paint_wet and paint_tilt. The water then moves by itself, flowing, sinking in, settling, drying to darker edges
         |and blooming where wet meets damp; time matters (paint_wait seconds), and paint_look map="surface" shows where it is still
         |wet. Watercolours: ${Watercolors.names.joinToString()}. Oil, pencil and the knife still work on paper, over the watercolour.
+        |For pastel, paint_fresh with ground DrawingPaper, then paint_pastel (side=true for broad tone) and paint_smudge; dry a
+        |watercolour painted on ColdPress or Rough with engine=10 and pastel goes over it too.
         |Watercolour strength is µg of pigment per mm³ of water: 0.5 a faint tint, 1-2 pale, 3-5 a middle value, 6-10 strong and
         |dark, 20-80 the paint straight off the pan. Size brushes by the paper's millimetres (the canvas context gives the scale): a
         |real painter's rounds are 3-25 mm, a wash brush 25-50 mm. Paint a subject made of separate things (stones, leaves, boats)
