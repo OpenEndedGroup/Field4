@@ -656,6 +656,7 @@ loop {
         onDrag = ::drag,
     )
     markdown("foot", says)
+    delay(16) // sixty pictures a second is plenty
 }
 ```
 

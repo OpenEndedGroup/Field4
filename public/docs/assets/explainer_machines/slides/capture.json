@@ -1,7 +1,7 @@
 {
  "tool": "tools/presentation/capture-deck.mjs (macOS screencapture -l of this checkout's Electron audience window)",
  "transcript": "dev_docs/agents/transcripts/explainer_machines.yaml",
- "transcriptSha256": "0515aef049401dd7e53715827ed4922b4061b5d9a17ab5e2f7f9d0781e136b4a",
+ "transcriptSha256": "9782ef2da2dd3134464ecfdaf2a5fc488a3ca9bec5c455a0f40aafc47b52be4a",
  "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
  "slides": [
   {
@@ -38,8 +38,8 @@
   {
    "file": "leg.png",
    "capture": "09-leg.png",
-   "captureSha256": "b8047c6ff5525ab3f2a027dc3e467e3673cdc51100540541b2b841163f1fb855",
-   "sha256": "708408dcf30973cf01f4f16a887db7070932f16d2e799566f83457e2602a1be8"
+   "captureSha256": "1fe20b1cf3b329cfaececdfd3939aefaab9f3a7c52e4a4499102f7f1aa50a51a",
+   "sha256": "141b1539e6cbb3160de4525fc099a54a7a2b0395da0b1faf2e6d9c9347ce8e77"
   },
   {
    "file": "walker.png",
@@ -65,5 +65,6 @@
    "captureSha256": "95376f186d0a602ae012500f6d0c5d7cd6bf8a2ae515106a455c71187483c61a",
    "sha256": "bbb2b3a550c355194406d7411dd83e105907c2aa35c29e40d607864c21b369f3"
   }
- ]
+ ],
+ "note": "Every slide but leg.png was captured before the leg box gained its delay(16); nothing else in the transcript changed between them."
 }
