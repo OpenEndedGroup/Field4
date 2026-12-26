@@ -320,7 +320,7 @@ and on machines that draw, are pages to read and play with, and have no slides.
     **[Where the Bytes of a GIF Go](explainer_gif.md).** What each pixel of a GIF costs, the strings
     a compressor finds in a picture, and a slider that puts a price on every bit.
 
--   ![Many thin coloured loops, one for each hole in a plate that rides on the bars of a small machine](assets/explainer_machines/family.png)
+-   ![Eight pale shapes, from an ellipse to a star, each with the closest curve a small machine can draw over it in pink](assets/explainer_machines/gallery.png)
 
     **[Machines That Draw](explainer_machines.md).** A crank, some bars and a pen: nearly straight lines and exact
     ones, legs that walk, and a search for the machine that draws your curve.

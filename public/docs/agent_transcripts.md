@@ -2151,7 +2151,7 @@ pivot and the bars are cut to fit. `mach_family` shows 63 pens on one bar, `mach
 Draw a closed curve in `mach_finder` and a search looks for the machine that draws it. No renderer needed. The page is
 [Machines that draw](explainer_machines.md).
 
-![Many thin coloured loops, one for each hole in a plate that rides on the bars of a small machine](assets/explainer_machines/family.png)
+![Eight pale shapes, from an ellipse to a star, each with the closest curve a small machine can draw over it in pink](assets/explainer_machines/gallery.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_machines/metadata.edn)
 
