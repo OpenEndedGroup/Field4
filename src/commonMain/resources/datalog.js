@@ -560,7 +560,9 @@
   // highlighter above, which already treats a whole datalog model as one scope — no Monarch
   // grammar, so there is a single tokenizer and nothing that can wedge initMonaco.
   const registerDatalogLanguage = (monaco) => {
-    window.FieldEmbeddedRegions.registerLanguage(monaco, { id: "datalog", extensions: [".datalog", ".dl"], aliases: ["Datalog", "datalog"] }, {
+    // Named, not inlined: SmallLanguageAnatomyTest reads each module's language id from this line.
+    const languageId = "datalog";
+    window.FieldEmbeddedRegions.registerLanguage(monaco, { id: languageId, extensions: [".datalog", ".dl"], aliases: ["Datalog", "datalog"] }, {
       comments: { lineComment: "%", blockComment: ["/*", "*/"] },
       brackets: [["(", ")"], ["{", "}"]],
       autoClosingPairs: [
