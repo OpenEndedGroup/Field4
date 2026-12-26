@@ -4,10 +4,7 @@ val sphere = SphereManifold()
 val target = SphereMixtureTarget(
     sphere,
     listOf(
-        SphereMode(
-            doubleArrayOf(0.0, 0.0, 1.0),
-            concentration = 4.0,
-        ),
+        SphereMode(doubleArrayOf(0.0, 0.0, 1.0), 4.0),
     ),
 )
 val training = target.samples(600, 70)
@@ -54,116 +51,36 @@ val flat = flowMatch(
 )
 val flatSamples = flat.sample(450, seed = 77)
 val flatArrays = flatSamples.map {
-    doubleArrayOf(
-        it.x.toDouble(),
-        it.y.toDouble(),
-        it.z.toDouble(),
-    )
+    doubleArrayOf(it.x.toDouble(), it.y.toDouble(), it.z.toDouble())
 }
 val flatResidual = maximumConstraintError(sphere, flatArrays)
 val projectedFlat = flatArrays.take(260).map { sphere.canonical(it) }
 val flatDistance = energy(projectedFlat)
 
-fun cloud(points: List<Vec3>, c: Vec4, size: Double): FLine {
-    val line = FLine()
-    points.forEach { line.moveTo(it) }
-    line.pointed = true
-    line.stroked = false
-    line.pointSize = size
-    line.color = c
-    return line
-}
-
-fun reverseLine(path: List<TangentState>): FLine {
-    val line = FLine()
-    path.forEachIndexed { i, state ->
-        val p = sphere.embed(state.point)
-        if (i == 0) line.moveTo(p) else line.lineTo(p)
-    }
-    line.color = vec(0.44, 0.83, 0.78, 0.16)
-    line.thickness = 0.7
-    return line
-}
-
 val reversePaths = model.reversePaths(28, seed = 90)
-val grey = vec(0.50, 0.52, 0.58, 0.70)
-val cyan = vec(0.44, 0.83, 0.78, 0.95)
-val orange = vec(0.94, 0.55, 0.24, 0.90)
-val camera = ThreeCameraSpec(
-    yawDegrees = 28.0,
-    pitchDegrees = 22.0,
-    upAxis = ThreeUpAxis.Z,
+showSphereReverseComparison(
+    sphere,
+    training,
+    generated,
+    flatSamples,
+    reversePaths,
 )
 
-three(name = "sphere-reverse", width = 1100, height = 500) {
-    background("#080b0c")
-    helpers(false)
-    columns(2)
-    panel(
-        title = "Manifold reverse SDE · grey target, cyan samples",
-        camera = camera,
-    )
-    mesh(
-        icosphereMesh(3, 0.985),
-        wireframe = true,
-        opacity = 0.12,
-        depthWrite = false,
-        panel = 0,
-    )
-    lines(
-        reversePaths.map { reverseLine(it) },
-        id = "sphere-reverse-paths",
-        panel = 0,
-    )
-    lines(
-        listOf(
-            cloud(training.map { sphere.embed(it) }, grey, 4.0),
-            cloud(generated.map { sphere.embed(it) }, cyan, 3.0),
-        ),
-        id = "sphere-reverse-clouds",
-        panel = 0,
-    )
-    panel(
-        title = "Euclidean flow · grey target, orange samples",
-        camera = camera,
-    )
-    mesh(
-        icosphereMesh(3, 0.985),
-        wireframe = true,
-        opacity = 0.12,
-        depthWrite = false,
-        panel = 1,
-    )
-    lines(
-        listOf(
-            cloud(training.map { sphere.embed(it) }, grey, 4.0),
-            cloud(flatSamples, orange, 3.0),
-        ),
-        id = "sphere-flat-clouds",
-        panel = 1,
-    )
-}
-
-val targetMeanZ = training.sumOf { it[2] } / training.size
-val generatedMeanZ = generated.sumOf { it[2] } / generated.size
-markdown(
+val targetZ = training.sumOf { it[2] } / training.size
+val sampleZ = generated.sumOf { it[2] } / generated.size
+manifoldMetrics(
     "metrics",
-    """
-    ~~~
-    held-out geodesic energy · 260 target draws · lower is better
-    splitting SDE (8 refinements)  ${learnedDistance.f5}
-    splitting ODE (8 refinements)  ${odeDistance.f5}
-    exact uniform baseline          ${uniformDistance.f5}
-    projected Euclidean flow        ${flatDistance.f5}
-    independent exact-target pair   ${finiteFloor.f5}
-
-    mean z: target ${targetMeanZ.f4}
-    generated ${generatedMeanZ.f4}
-    maximum flat radial residual ${(100 * flatResidual).f2}%
-    manifold residual 0
-    denoising loss ${model.loss(200).f4}
-    parameters ${model.parameterCount}
-    ~~~""".trimIndent(),
+    "held-out geodesic energy · 260 target draws · lower is better",
+    "splitting SDE (8 refinements)" to learnedDistance.f5,
+    "splitting ODE (8 refinements)" to odeDistance.f5,
+    "exact uniform baseline" to uniformDistance.f5,
+    "projected Euclidean flow" to flatDistance.f5,
+    "independent exact-target pair" to finiteFloor.f5,
+    "mean z: target / generated" to "${targetZ.f4} / ${sampleZ.f4}",
+    "maximum flat radial residual" to "${(100 * flatResidual).f2}%",
+    "manifold residual" to "0",
+    "denoising loss" to model.loss(200).f4,
+    "parameters" to "${model.parameterCount}",
 )
 println(
     "sphere $learnedDistance / $uniformDistance; flat $flatResidual",

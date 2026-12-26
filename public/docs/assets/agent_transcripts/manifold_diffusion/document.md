@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="md_sphere" index="0" -->
 
 ```edn [field-box id="md_sphere" role="properties"]
-{"id" "md_sphere" "index" 0 "name" "2 · Sphere reverse diffusion vs flat flow" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 · Sphere reverse diffusion vs flat flow" "_tombstone" false "frame" #afield/rect [510.0 50.0 430.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "md_sphere_code_.kt" "lines" 170 "characters" 4609 "sha256" "68bc09a2e7d3b081cfad6992ed437bcbb5549950155b2ebdd422210f00c1c269"}]}
+{"id" "md_sphere" "index" 0 "name" "2 · Sphere reverse diffusion vs flat flow" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 · Sphere reverse diffusion vs flat flow" "_tombstone" false "frame" #afield/rect [510.0 50.0 430.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "md_sphere_code_.kt" "lines" 87 "characters" 2651 "sha256" "a43676befb7294c02e7e75c96d484b9ed18b78ed8f8fbf036fd3cb025a30256e"}]}
 ```
 
 ```kotlin [field-property box="md_sphere" name="code" path="md_sphere_code_.kt"]
@@ -21,10 +21,7 @@ val sphere = SphereManifold()
 val target = SphereMixtureTarget(
     sphere,
     listOf(
-        SphereMode(
-            doubleArrayOf(0.0, 0.0, 1.0),
-            concentration = 4.0,
-        ),
+        SphereMode(doubleArrayOf(0.0, 0.0, 1.0), 4.0),
     ),
 )
 val training = target.samples(600, 70)
@@ -71,116 +68,36 @@ val flat = flowMatch(
 )
 val flatSamples = flat.sample(450, seed = 77)
 val flatArrays = flatSamples.map {
-    doubleArrayOf(
-        it.x.toDouble(),
-        it.y.toDouble(),
-        it.z.toDouble(),
-    )
+    doubleArrayOf(it.x.toDouble(), it.y.toDouble(), it.z.toDouble())
 }
 val flatResidual = maximumConstraintError(sphere, flatArrays)
 val projectedFlat = flatArrays.take(260).map { sphere.canonical(it) }
 val flatDistance = energy(projectedFlat)
 
-fun cloud(points: List<Vec3>, c: Vec4, size: Double): FLine {
-    val line = FLine()
-    points.forEach { line.moveTo(it) }
-    line.pointed = true
-    line.stroked = false
-    line.pointSize = size
-    line.color = c
-    return line
-}
-
-fun reverseLine(path: List<TangentState>): FLine {
-    val line = FLine()
-    path.forEachIndexed { i, state ->
-        val p = sphere.embed(state.point)
-        if (i == 0) line.moveTo(p) else line.lineTo(p)
-    }
-    line.color = vec(0.44, 0.83, 0.78, 0.16)
-    line.thickness = 0.7
-    return line
-}
-
 val reversePaths = model.reversePaths(28, seed = 90)
-val grey = vec(0.50, 0.52, 0.58, 0.70)
-val cyan = vec(0.44, 0.83, 0.78, 0.95)
-val orange = vec(0.94, 0.55, 0.24, 0.90)
-val camera = ThreeCameraSpec(
-    yawDegrees = 28.0,
-    pitchDegrees = 22.0,
-    upAxis = ThreeUpAxis.Z,
+showSphereReverseComparison(
+    sphere,
+    training,
+    generated,
+    flatSamples,
+    reversePaths,
 )
 
-three(name = "sphere-reverse", width = 1100, height = 500) {
-    background("#080b0c")
-    helpers(false)
-    columns(2)
-    panel(
-        title = "Manifold reverse SDE · grey target, cyan samples",
-        camera = camera,
-    )
-    mesh(
-        icosphereMesh(3, 0.985),
-        wireframe = true,
-        opacity = 0.12,
-        depthWrite = false,
-        panel = 0,
-    )
-    lines(
-        reversePaths.map { reverseLine(it) },
-        id = "sphere-reverse-paths",
-        panel = 0,
-    )
-    lines(
-        listOf(
-            cloud(training.map { sphere.embed(it) }, grey, 4.0),
-            cloud(generated.map { sphere.embed(it) }, cyan, 3.0),
-        ),
-        id = "sphere-reverse-clouds",
-        panel = 0,
-    )
-    panel(
-        title = "Euclidean flow · grey target, orange samples",
-        camera = camera,
-    )
-    mesh(
-        icosphereMesh(3, 0.985),
-        wireframe = true,
-        opacity = 0.12,
-        depthWrite = false,
-        panel = 1,
-    )
-    lines(
-        listOf(
-            cloud(training.map { sphere.embed(it) }, grey, 4.0),
-            cloud(flatSamples, orange, 3.0),
-        ),
-        id = "sphere-flat-clouds",
-        panel = 1,
-    )
-}
-
-val targetMeanZ = training.sumOf { it[2] } / training.size
-val generatedMeanZ = generated.sumOf { it[2] } / generated.size
-markdown(
+val targetZ = training.sumOf { it[2] } / training.size
+val sampleZ = generated.sumOf { it[2] } / generated.size
+manifoldMetrics(
     "metrics",
-    """
-    ~~~
-    held-out geodesic energy · 260 target draws · lower is better
-    splitting SDE (8 refinements)  ${learnedDistance.f5}
-    splitting ODE (8 refinements)  ${odeDistance.f5}
-    exact uniform baseline          ${uniformDistance.f5}
-    projected Euclidean flow        ${flatDistance.f5}
-    independent exact-target pair   ${finiteFloor.f5}
-
-    mean z: target ${targetMeanZ.f4}
-    generated ${generatedMeanZ.f4}
-    maximum flat radial residual ${(100 * flatResidual).f2}%
-    manifold residual 0
-    denoising loss ${model.loss(200).f4}
-    parameters ${model.parameterCount}
-    ~~~""".trimIndent(),
+    "held-out geodesic energy · 260 target draws · lower is better",
+    "splitting SDE (8 refinements)" to learnedDistance.f5,
+    "splitting ODE (8 refinements)" to odeDistance.f5,
+    "exact uniform baseline" to uniformDistance.f5,
+    "projected Euclidean flow" to flatDistance.f5,
+    "independent exact-target pair" to finiteFloor.f5,
+    "mean z: target / generated" to "${targetZ.f4} / ${sampleZ.f4}",
+    "maximum flat radial residual" to "${(100 * flatResidual).f2}%",
+    "manifold residual" to "0",
+    "denoising loss" to model.loss(200).f4,
+    "parameters" to "${model.parameterCount}",
 )
 println(
     "sphere $learnedDistance / $uniformDistance; flat $flatResidual",
@@ -192,7 +109,7 @@ println(
 <!-- field-box id="md_forward" index="1" -->
 
 ```edn [field-box id="md_forward" role="properties"]
-{"id" "md_forward" "index" 1 "name" "1 · Forward splitting on two manifolds" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 · Forward splitting on two manifolds" "_tombstone" false "frame" #afield/rect [50.0 50.0 430.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "md_forward_code_.kt" "lines" 176 "characters" 4071 "sha256" "994fa1024e86bc67a876a80928db1941c06b695ad7b41d0657a303873f2638b6"}]}
+{"id" "md_forward" "index" 1 "name" "1 · Forward splitting on two manifolds" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 · Forward splitting on two manifolds" "_tombstone" false "frame" #afield/rect [50.0 50.0 430.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "md_forward_code_.kt" "lines" 64 "characters" 1531 "sha256" "5edb4c0936e6dd9b90c641541e88be289028e7e89ca99166690b06505a1a8952"}]}
 ```
 
 ```kotlin [field-property box="md_forward" name="code" path="md_forward_code_.kt"]
@@ -205,31 +122,6 @@ val schedule = SplittingSchedule(
     friction = 0.8,
     noise = 0.65,
 )
-
-fun pathLine(
-    path: List<TangentState>,
-    manifold: SplittingManifold,
-    c: Vec4,
-): FLine {
-    val line = FLine()
-    path.forEachIndexed { i, state ->
-        val p = manifold.embed(state.point)
-        if (i == 0) line.moveTo(p) else line.lineTo(p)
-    }
-    line.color = c
-    line.thickness = 1.4
-    return line
-}
-
-fun cloud(points: List<Vec3>, c: Vec4, size: Double): FLine {
-    val line = FLine()
-    points.forEach { line.moveTo(it) }
-    line.pointed = true
-    line.stroked = false
-    line.pointSize = size
-    line.color = c
-    return line
-}
 
 val sphere = SphereManifold()
 val sphereTarget = SphereMixtureTarget(
@@ -261,98 +153,14 @@ val torusPaths = torusStarts.mapIndexed { i, start ->
     forwardSplit(torus, start, schedule, Random(140L + i))
 }
 
-val violet = vec(0.60, 0.42, 0.85, 0.75)
-val cyan = vec(0.44, 0.83, 0.78, 0.75)
-val trail = vec(0.95, 0.63, 0.20, 0.72)
-val torusToEmbed = floatArrayOf(
-    1f,
-    0f,
-    0f,
-    0f,
-    0f,
-    0f,
-    1f,
-    0f,
-    0f,
-    -1f,
-    0f,
-    0f,
-    0f,
-    0f,
-    0f,
-    1f,
+showForwardSplittingFigure(
+    sphere,
+    sphereStarts,
+    spherePaths,
+    torus,
+    torusStarts,
+    torusPaths,
 )
-
-three(name = "forward-splitting", width = 1100, height = 500) {
-    background("#080b0c")
-    helpers(false)
-    columns(2)
-    panel(
-        title = "Sphere · OU refresh + great-circle transport",
-        camera = ThreeCameraSpec(
-            yawDegrees = 32.0,
-            pitchDegrees = 24.0,
-            upAxis = ThreeUpAxis.Z,
-        ),
-    )
-    mesh(
-        icosphereMesh(3, 0.99),
-        wireframe = true,
-        opacity = 0.07,
-        depthWrite = false,
-        panel = 0,
-    )
-    lines(
-        spherePaths.map { pathLine(it, sphere, trail) },
-        id = "sphere-trails",
-        panel = 0,
-    )
-    lines(
-        listOf(
-            cloud(sphereStarts.map { sphere.embed(it) }, violet, 5.0),
-            cloud(
-                spherePaths.map { sphere.embed(it.last().point) },
-                cyan,
-                3.0,
-            ),
-        ),
-        id = "sphere-endpoints",
-        panel = 0,
-    )
-    panel(
-        title = "Flat torus · OU + wrapped geodesics",
-        camera = ThreeCameraSpec(
-            yawDegrees = 32.0,
-            pitchDegrees = 28.0,
-            upAxis = ThreeUpAxis.Z,
-        ),
-    )
-    mesh(
-        torusMesh(64, 32, 1.0, 0.343),
-        wireframe = true,
-        opacity = 0.07,
-        depthWrite = false,
-        panel = 1,
-        transform = torusToEmbed,
-    )
-    lines(
-        torusPaths.map { pathLine(it, torus, trail) },
-        id = "torus-trails",
-        panel = 1,
-    )
-    lines(
-        listOf(
-            cloud(torusStarts.map { torus.embed(it) }, violet, 5.0),
-            cloud(
-                torusPaths.map { torus.embed(it.last().point) },
-                cyan,
-                3.0,
-            ),
-        ),
-        id = "torus-endpoints",
-        panel = 1,
-    )
-}
 
 val sphereError = spherePaths.maxOf { path ->
     maximumConstraintError(sphere, path.map { it.point })
@@ -360,14 +168,11 @@ val sphereError = spherePaths.maxOf { path ->
 val torusError = torusPaths.maxOf { path ->
     maximumConstraintError(torus, path.map { it.point })
 }
-markdown(
+manifoldMetrics(
     "checks",
-    """
-    ~~~
-    24 paths per manifold · 24 split intervals per path
-    violet: initial target draws · gold: paths · cyan: terminal points
-    maximum terminal residual: sphere $sphereError · torus $torusError
-    ~~~""".trimIndent(),
+    "24 paths per manifold · 24 split intervals per path",
+    "violet target · gold paths · cyan endpoints" to "",
+    "max residual: sphere $sphereError · torus $torusError" to "",
 )
 println(
     "forward: sphere $sphereError · torus $torusError",
@@ -379,7 +184,7 @@ println(
 <!-- field-box id="md_torus" index="2" -->
 
 ```edn [field-box id="md_torus" role="properties"]
-{"id" "md_torus" "index" 2 "name" "3 · Torus samples against an exact density" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 · Torus samples against an exact density" "_tombstone" false "frame" #afield/rect [50.0 250.0 430.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "md_torus_code_.kt" "lines" 192 "characters" 4758 "sha256" "0e7358948bbdf17f59bcef5919cd77b9607b775cbb2c0f4d5a60473d285c4da4"}]}
+{"id" "md_torus" "index" 2 "name" "3 · Torus samples against an exact density" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 · Torus samples against an exact density" "_tombstone" false "frame" #afield/rect [50.0 250.0 430.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "md_torus_code_.kt" "lines" 89 "characters" 2984 "sha256" "c8b23e174eb01ea109b8453c6235f4d306a6d8dafe5fdcba85b5160dfa01477d"}]}
 ```
 
 ```kotlin [field-property box="md_torus" name="code" path="md_torus_code_.kt"]
@@ -392,12 +197,12 @@ val target = TorusMixtureTarget(
         TorusMode(
             doubleArrayOf(-1.2, -0.7),
             doubleArrayOf(0.32, 0.45),
-            weight = 0.65,
+            0.65,
         ),
         TorusMode(
             doubleArrayOf(1.3, 0.9),
             doubleArrayOf(0.40, 0.28),
-            weight = 0.35,
+            0.35,
         ),
     ),
 )
@@ -417,11 +222,7 @@ val model = manifoldDiffusion(
     ),
 )
 val generated = model.sample(500, seed = 84)
-val generatedOde = model.sample(
-    300,
-    sampler = ReverseSampler.ODE,
-    seed = 84,
-)
+val ode = model.sample(300, sampler = ReverseSampler.ODE, seed = 84)
 val heldOut = target.samples(300, 82)
 val exactReference = target.samples(300, 83)
 val uniform = UniformManifoldTarget(torus).samples(300, 85)
@@ -430,150 +231,51 @@ fun energy(points: List<DoubleArray>): Double {
 }
 
 val learnedDistance = energy(generated.take(300))
-val odeDistance = energy(generatedOde)
+val odeDistance = energy(ode)
 val uniformDistance = energy(uniform)
 val finiteFloor = energy(exactReference)
-check(learnedDistance < uniformDistance) {
-    "learned torus model did not beat uniform"
-}
-
-fun cloud(points: List<Vec3>, c: Vec4, size: Double): FLine {
-    val line = FLine()
-    points.forEach { line.moveTo(it) }
-    line.pointed = true
-    line.stroked = false
-    line.pointSize = size
-    line.color = c
-    return line
-}
-
-fun reverseLine(path: List<TangentState>): FLine {
-    val line = FLine()
-    path.forEachIndexed { i, state ->
-        val p = torus.embed(state.point)
-        if (i == 0) line.moveTo(p) else line.lineTo(p)
-    }
-    line.color = vec(0.44, 0.83, 0.78, 0.15)
-    line.thickness = 0.7
-    return line
-}
-
+check(learnedDistance < uniformDistance) { "did not beat uniform" }
 val reversePaths = model.reversePaths(24, seed = 91)
-val torusToEmbed = floatArrayOf(
-    1f,
-    0f,
-    0f,
-    0f,
-    0f,
-    0f,
-    1f,
-    0f,
-    0f,
-    -1f,
-    0f,
-    0f,
-    0f,
-    0f,
-    0f,
-    1f,
-)
-three(name = "torus-reverse", width = 1000, height = 480) {
-    background("#080b0c")
-    helpers(false)
-    hud(false)
-    panel(
-        title = "Two modes · grey target, cyan samples",
-        camera = ThreeCameraSpec(
-            yawDegrees = 30.0,
-            pitchDegrees = 28.0,
-            upAxis = ThreeUpAxis.Z,
-        ),
-    )
-    mesh(
-        torusMesh(64, 32, 1.0, 0.343),
-        wireframe = true,
-        opacity = 0.12,
-        depthWrite = false,
-        transform = torusToEmbed,
-    )
-    lines(
-        reversePaths.map { reverseLine(it) },
-        id = "torus-reverse-paths",
-    )
-    lines(
-        listOf(
-            cloud(
-                training.map { torus.embed(it) },
-                vec(0.50, 0.52, 0.58, 0.65),
-                4.0,
-            ),
-            cloud(
-                generated.map { torus.embed(it) },
-                vec(0.44, 0.83, 0.78, 0.90),
-                3.0,
-            ),
-        ),
-        id = "torus-reverse-clouds",
-    )
-}
+showTorusReverseFigure(torus, training, generated, reversePaths)
 
-// The exact first angular marginal and the generated histogram
-// on the same scale: shape, not only support on the torus.
-val bins = 36
-val binWidth = 2.0 * PI / bins
-val xs = (0 until bins).map { -PI + (it + 0.5) * binWidth }
-val counts = IntArray(bins)
-generated.forEach { point ->
-    val rawSlot = (point[0] + PI) / binWidth
-    val slot = rawSlot.toInt().coerceIn(0, bins - 1)
-    counts[slot]++
-}
-val generatedDensity = counts.map {
-    it / (generated.size * binWidth)
-}
+// Exact u marginal: integrate v; compare on the same wrapped domain.
+val generatedDensity = angularHistogram(generated)
+val xs = generatedDensity.x
 val integration = 96
-val analyticDensity = xs.map { u ->
-    (0 until integration).sumOf { j ->
-        val v = -PI + (j + 0.5) * 2.0 * PI / integration
-        target.density(doubleArrayOf(u, v))
-    } * (2.0 * PI / integration)
-}
+val analyticDensity = DensityCurve(
+    xs,
+    xs.map { u ->
+        (0 until integration).sumOf { j ->
+            val v = -PI + (j + 0.5) * 2.0 * PI / integration
+            target.density(doubleArrayOf(u, v))
+        } * (2.0 * PI / integration)
+    },
+)
+val secondPeak = generatedDensity.peakBetween(0.6, 1.9)
+val exactPeak = analyticDensity.peakBetween(0.6, 1.9)
+val tail = generatedDensity.tailMass(2.4)
+val exactTail = analyticDensity.tailMass(2.4)
+val peakComparison = "${secondPeak.f3} / ${exactPeak.f3}"
+val tailComparison = "${tail.f3} / ${exactTail.f3}"
 val chart = Chart(
     title = "Angular marginal · exact curve and generated histogram",
     xLabel = "u (wrapped radians)",
     yLabel = "density",
-)
-chart.line(
-    "analytic target",
-    xs,
-    analyticDensity,
-    color = vec(0.55, 0.55, 0.62, 1.0),
-    thickness = 2.0,
-)
-chart.points(
-    "generated",
-    xs,
-    generatedDensity,
-    color = vec(0.44, 0.83, 0.78, 1.0),
-    size = 4.0,
-)
+).densityComparison(analyticDensity, generatedDensity)
 showChart(chart, channel = "density")
 
-markdown(
+manifoldMetrics(
     "metrics",
-    """
-    ~~~
-    held-out geodesic energy · 300 target draws · lower is better
-    splitting SDE (8 refinements)  ${learnedDistance.f5}
-    splitting ODE (8 refinements)  ${odeDistance.f5}
-    exact uniform baseline          ${uniformDistance.f5}
-    independent exact-target pair   ${finiteFloor.f5}
-    denoising loss ${model.loss(200).f4}
-    parameters ${model.parameterCount}
-    ~~~""".trimIndent(),
+    "held-out geodesic energy · 300 target draws · lower is better",
+    "splitting SDE (8 refinements)" to learnedDistance.f5,
+    "splitting ODE (8 refinements)" to odeDistance.f5,
+    "exact uniform baseline" to uniformDistance.f5,
+    "independent exact-target pair" to finiteFloor.f5,
+    "second-mode peak: generated / exact" to peakComparison,
+    "tail mass |u| > 2.4: generated / exact" to tailComparison,
+    "denoising loss" to model.loss(200).f4,
+    "parameters" to "${model.parameterCount}",
 )
-println(
-    "torus $learnedDistance / $uniformDistance",
-)
+println("torus $learnedDistance / $uniformDistance")
 ```
 
