@@ -111,38 +111,22 @@ internal class ClosureIndex(private val dimensions: Int, private val balls: Floa
 
     // ---- the squares ----
 
-    /** One size of square: [across] by [down] of them, [width] wide, and where each one's list begins in [entries]. */
-    class Level(val width: Float, val across: Int, val down: Int, val starts: IntArray)
+    /**
+     * One size of square: [across] by [down] of them, [width] wide. [lists] has every square's list, one after
+     * another, and [starts] says where each begins, or [NOTHING] for an empty one. Before a list's first drawing is
+     * -1 - its length, and after its last is [END], so a shader can walk it from either end.
+     */
+    class Level(val width: Float, val across: Int, val down: Int, val starts: IntArray, val lists: IntArray)
 
     var left = 0f
         private set
     var bottom = 0f
         private set
-    val levels = ArrayList<Level>()
-
-    /**
-     * Every list, one after another. Before a list's first drawing is -1 - its length, and after its last is
-     * [END], so a shader can walk it from either end. The first list is empty and the second holds everything.
-     */
-    var entries = IntArray(0)
+    var levels = emptyList<Level>()
         private set
-    private var used = 0
-
-    private fun add(v: Int) {
-        if (used == entries.size) entries = entries.copyOf(max(256, used * 2))
-        entries[used++] = v
-    }
 
     private fun buildSquares() {
-        add(-1)
-        add(END)
-        add(-1 - bounded.size)
-        bounded.forEach { add(it) }
-        add(END)
-        if (bounded.isEmpty()) {
-            entries = entries.copyOf(used)
-            return
-        }
+        if (bounded.isEmpty()) return
         var right = Float.NEGATIVE_INFINITY
         var top = Float.NEGATIVE_INFINITY
         left = Float.POSITIVE_INFINITY
@@ -154,9 +138,9 @@ internal class ClosureIndex(private val dimensions: Int, private val balls: Floa
         }
         val wide = max(right - left, 1e-6f)
         val high = max(top - bottom, 1e-6f)
-        val room = PER_DRAWING * bounded.size.toLong() + 64
+        val room = PER_DRAWING * bounded.size + 64
         var width = max(sqrt(wide.toDouble() * high / (SQUARES * bounded.size)).toFloat(), max(wide, high) / MOST)
-        // Large balls over small squares would make long lists of lists: widen the squares until they fit.
+        // Large balls over small squares would make very long lists: widen the squares until they fit.
         while (true) {
             var n = 0L
             for (i in bounded) {
@@ -166,11 +150,12 @@ internal class ClosureIndex(private val dimensions: Int, private val balls: Floa
             if (n <= room || width >= max(wide, high)) break
             width *= 1.25f
         }
+        val sizes = ArrayList<FloatArray>()
         do {
-            levels += level(width, max(1, ceil(wide / width).toInt()), max(1, ceil(high / width).toInt()))
+            sizes += floatArrayOf(width, max(1f, ceil(wide / width)), max(1f, ceil(high / width)))
             width *= 2
-        } while (levels.last().let { it.across > 2 || it.down > 2 })
-        entries = entries.copyOf(used)
+        } while (sizes.last().let { it[1] > 2 || it[2] > 2 })
+        levels = sizes.parallelStream().map { level(it[0], it[1].toInt(), it[2].toInt()) }.toList()
     }
 
     private inline fun squaresOf(i: Int, width: Float, across: Int, down: Int, f: (Int) -> Unit) {
@@ -192,32 +177,37 @@ internal class ClosureIndex(private val dimensions: Int, private val balls: Floa
         val lengths = IntArray(across * down)
         for (i in bounded) squaresOf(i, width, across, down) { lengths[it]++ }
         val starts = IntArray(lengths.size) { NOTHING }
-        var at = used
+        var at = 0
         for (c in lengths.indices) if (lengths[c] > 0) {
             starts[c] = at + 1
             at += lengths[c] + 2
         }
-        if (at > entries.size) entries = entries.copyOf(max(at, entries.size * 2))
+        val lists = IntArray(at)
         val cursor = starts.copyOf()
-        for (i in bounded) squaresOf(i, width, across, down) { entries[cursor[it]++] = i }
+        for (i in bounded) squaresOf(i, width, across, down) { lists[cursor[it]++] = i }
         for (c in lengths.indices) if (lengths[c] > 0) {
-            entries[starts[c] - 1] = -1 - lengths[c]
-            entries[cursor[c]] = END
+            lists[starts[c] - 1] = -1 - lengths[c]
+            lists[cursor[c]] = END
         }
-        used = at
-        return Level(width, across, down, starts)
+        return Level(width, across, down, starts, lists)
     }
 
     init {
-        buildTree()
-        if (dimensions == 2) buildSquares()
+        if (dimensions == 2 && bounded.size > ClosureScene.shared) {
+            val tree = java.util.concurrent.CompletableFuture.runAsync { buildTree() }
+            buildSquares()
+            tree.join()
+        } else {
+            buildTree()
+            if (dimensions == 2) buildSquares()
+        }
     }
 
     // ---- into the buffer ----
 
     /** How many floats [put] writes. */
-    val size: Int = PLACES + everywhere.size + 2 + leaves.size + nodes.size +
-        levels.sumOf { 4 + it.starts.size } + entries.size
+    val size: Int = PLACES + everywhere.size + 2 + leaves.size + nodes.size + 2 +
+        (if (dimensions == 2) bounded.size + 2 else 0) + levels.sumOf { 4 + it.starts.size + it.lists.size }
 
     /**
      * Write everything to [out] from [at], places first: the lists' absolute positions, so that the
@@ -230,29 +220,33 @@ internal class ClosureIndex(private val dimensions: Int, private val balls: Floa
             for (x in v) out[next++] = x.toFloat()
             return from
         }
-        out[next++] = -1f - everywhere.size
-        out[at] = ints(everywhere).toFloat()
-        out[next++] = END.toFloat()
+        fun list(v: IntArray): Int {
+            out[next++] = -1f - v.size
+            return ints(v).also { out[next++] = END.toFloat() }
+        }
+        val nothing = list(IntArray(0))
+        out[at] = list(everywhere).toFloat()
         out[at + 1] = ints(leaves).toFloat()
         out[at + 2] = next.toFloat()
         nodes.copyInto(out, next)
         next += nodes.size
         out[at + 3] = nodeCount.toFloat()
-        val lists = ints(entries)
-        out[at + 4] = (lists + EVERYTHING).toFloat() // the list of everything
+        out[at + 4] = (if (dimensions == 2) list(bounded) else nothing).toFloat()
         out[at + 5] = left
         out[at + 6] = bottom
         out[at + 7] = levels.size.toFloat()
         out[at + 8] = next.toFloat()
-        var starts = next + 4 * levels.size
+        var rest = next + 4 * levels.size
         for (l in levels) {
             out[next++] = l.width
             out[next++] = l.across.toFloat()
             out[next++] = l.down.toFloat()
-            out[next++] = starts.toFloat()
-            for (s in l.starts) out[starts++] = (lists + s).toFloat()
+            out[next++] = rest.toFloat()
+            val lists = rest + l.starts.size
+            for (s in l.starts) out[rest++] = (if (s == NOTHING) nothing else lists + s).toFloat()
+            for (e in l.lists) out[rest++] = e.toFloat()
         }
-        check(starts == at + size) { "the index said $size floats and wrote ${starts - at}" }
+        check(rest == at + size) { "the index said $size floats and wrote ${rest - at}" }
     }
 
     companion object {
@@ -262,9 +256,8 @@ internal class ClosureIndex(private val dimensions: Int, private val balls: Floa
         /** How far past its edges a square's list looks, in widths of the square. */
         const val REACH = 0.5f
 
-        /** Where the empty list and the list of everything begin in [entries]. */
-        const val NOTHING = 1
-        const val EVERYTHING = 3
+        /** The start of a square's list when it has none. */
+        const val NOTHING = -1
 
         /** What ends a list: larger than any drawing's number, and exact as a float. */
         const val END = 1 shl 24

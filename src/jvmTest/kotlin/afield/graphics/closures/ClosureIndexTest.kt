@@ -33,13 +33,15 @@ class ClosureIndexTest {
         }
     }
 
-    /** The k-th drawing each walk comes to: the interpreter keeps what an `out` was given inside the shader. */
+    /**
+     * The k-th drawing each walk comes to. The interpreter passes every argument by value, so the walks' cursor
+     * is made a global for it, here and in the include's own text; the GPU smoke runs the text as it is.
+     */
     private val walks = listOf("forwards" to ("first" to "next"), "backwards" to ("last" to "previous")).joinToString("") { (name, way) ->
         """
         int $name(vec2 p, float margin, int k) {
-            ivec2 at;
-            int i = t_${way.first}(p, margin, at);
-            for (int n = 0; n < k; n++) i = t_${way.second}(p, margin, at);
+            int i = t_${way.first}(p, margin);
+            for (int n = 0; n < k; n++) i = t_${way.second}(p, margin);
             return i;
         }
         """
@@ -55,7 +57,7 @@ class ClosureIndexTest {
         parseGlslShader(
             text.lines().filterNot { it.startsWith("layout(std430") }.joinToString("\n") {
                 if (it.startsWith("float ${scene.name}_k(")) "float ${scene.name}_k(int at) { ${look(0, packed.size)} }" else it
-            } + walks,
+            }.replace("int t_next(", "ivec2 at = ivec2(0);\nint t_next(").replace(Regex(", (in)?out ivec2 at\\)"), ")").replace(", at)", ")") + walks,
         ).newInvocation()
     }
 
@@ -107,7 +109,7 @@ class ClosureIndexTest {
         val balls = FloatArray(n * 4) { if (it % 4 == 3) 0.02f else if (it % 4 == 2) 0f else random.nextFloat() * 2 }
         val index = ClosureIndex(2, balls)
         val finest = index.levels.first()
-        val listed = finest.starts.sumOf { -1 - index.entries[it - 1] } / finest.starts.size.toDouble()
+        val listed = finest.lists.count { it in 0 until n } / finest.starts.size.toDouble()
         assertTrue(listed < 30, "a square lists $listed of $n drawings")
         assertTrue(index.size < 60 * n, "${index.size} floats for $n drawings")
     }

@@ -31,8 +31,8 @@ import kotlin.system.exitProcess
  *
  * Each scene is drawn into a 1000 × 625 buffer by a compute shader, twice:
  * once by the loop over every drawing that a scene's functions used to be, and once by the functions
- * the include has now. A third and a fourth run count how many balls and how many shapes a pixel looked
- * at, and the pictures are compared.
+ * the include has now. A third and a fourth run count how many balls and boxes a pixel looked at and how
+ * many shapes it called, and the pictures are compared.
  *
  * Run with `run-jvm-main afield.graphics.closures.ClosureSceneBench`; `--arg cpu` leaves the GPU out.
  */
@@ -111,8 +111,8 @@ int balls = 0, shapes = 0;
     }
 
     /** What the include's functions used to be: a look at every drawing. */
-    private fun walked(vec: String, centre: String) = """
-float s_walk_found($vec p, int found[256], int count, out int which) {
+    private fun walked(vec: String, centre: String, room: Int) = """
+float s_walk_found($vec p, int found[$room], int count, out int which) {
     float best = 1.0E18;
     which = -1;
     for (int j = 0; j < count; j++) {
@@ -133,9 +133,9 @@ float s_walk($vec p, out int which) {
     }
     return best;
 }
-int s_walk_along($vec from, $vec ray, float margin, int most, out int found[256]) {
+int s_walk_along($vec from, $vec ray, float margin, out int found[$room]) {
     int n = 0;
-    for (int i = 0; i < s_count() && n < most; i++) {
+    for (int i = 0; i < s_count() && n < $room; i++) {
         float r = s_head(i, 9);
         $vec c = $vec($centre) - from;
         if (r < 0.0 || length(c - ray * max(dot(c, ray), 0.0)) < r + margin) found[n++] = i;
@@ -202,7 +202,7 @@ vec3 picture(vec2 uv) {
         "last, previous, until covered" to PAINT_DOWN,
     )
     private const val ALONG = "int found[s_room]; int count = s_along(eye, ray, 0.0, found);"
-    private fun walking(most: Int) = MARCH.replace("BEFORE", "int found[256]; int count = s_walk_along(eye, ray, 0.0, $most, found);")
+    private fun walking(most: Int) = MARCH.replace("BEFORE", "int found[$most]; int count = s_walk_along(eye, ray, 0.0, found);")
         .replace("NEAREST", "s_walk_found(eye + ray * t, found, count, which)")
     private val ways3 = listOf(
         "every drawing" to MARCH.replace("BEFORE", "").replace("NEAREST", "s_walk(eye + ray * t, which)"),
@@ -217,9 +217,11 @@ vec3 picture(vec2 uv) {
 
     private fun draw(renderer: Renderer, pump: () -> Unit, box: Box, scene: ClosureScene<*>, way: String): Drawn {
         val centre = (0 until scene.dimensions).joinToString(", ") { "s_head(i, ${6 + it})" }
-        val include = closuresIncludeSource(box, "s") + walked("vec${scene.dimensions}", centre)
+        val include = closuresIncludeSource(box, "s") + walked("vec${scene.dimensions}", centre, if ("[256]" in way) 256 else 32)
         val counted = include
             .replace(Regex("""(float s_ball\(int i, vec\d p\) \{)"""), "$1 balls++;")
+            .replace(Regex("""(float s_box\(int at, vec\d p\) \{)"""), "$1 balls++;")
+            .replace(Regex("""(vec\d [bc] = vec\d\([^;]*\) - from;)"""), "$1 balls++;")
             .replace(Regex("""(float s_shape\(int i, vec\d p\) \{)"""), "$1 shapes++;")
         check(counted != include)
         fun main(out: String) = """
@@ -321,18 +323,31 @@ void main() {
         return box to scene
     }
 
-    /** How long a frame takes to pack: the median of 40 after 40 to warm up. */
+    /**
+     * How long a frame takes to pack: with one thread and with several, turn about so that both meet the same
+     * machine, then the index alone and a scene where nothing moved. Medians of 40 after 40 to warm up.
+     */
     private fun packing(case: Case): String {
+        fun median(times: List<Double>) = times.drop(40).sorted()[20]
+        fun time(f: () -> Unit): Double { val from = System.nanoTime(); f(); return (System.nanoTime() - from) / 1e6 }
         val (_, scene) = sceneOf(case)
-        val times = List(80) { val from = System.nanoTime(); scene.pack(); (System.nanoTime() - from) / 1e6 }.drop(40).sorted()
-        val balls = FloatArray(scene.drawings * 4)
+        val shared = ClosureScene.shared
+        val one = ArrayList<Double>()
+        val several = List(80) {
+            ClosureScene.shared = Int.MAX_VALUE
+            one += time { scene.pack() }
+            ClosureScene.shared = shared
+            time { scene.pack() }
+        }
         val packed = scene.pack()
+        val balls = FloatArray(scene.drawings * 4)
         for (i in 0 until scene.drawings) packed.copyInto(balls, i * 4, 1 + i * ClosureScene.HEADER + 6, 1 + i * ClosureScene.HEADER + 10)
-        val index = List(80) { val from = System.nanoTime(); ClosureIndex(case.dimensions, balls); (System.nanoTime() - from) / 1e6 }.drop(40).sorted()
+        val index = List(80) { time { ClosureIndex(case.dimensions, balls) } }
         val (_, still) = sceneOf(case, still = true)
-        still.pack()
-        val again = List(80) { val from = System.nanoTime(); still.pack(); (System.nanoTime() - from) / 1e6 }.drop(40).sorted()
-        return "%-34s %6d drawings %8d floats   pack %6.2f ms (quarter %5.2f), of which index %5.2f; still %5.2f".format(case.name, scene.drawings, scene.floats, times[20], times[10], index[20], again[20])
+        val again = List(80) { time { still.pack() } }
+        return "%-34s %6d drawings %8d floats   one thread %6.2f ms, several %6.2f, of which index %5.2f; still %5.2f".format(
+            case.name, scene.drawings, scene.floats, median(one), median(several), median(index), median(again),
+        )
     }
 
     /** Time every case and print the table. */
@@ -351,11 +366,12 @@ void main() {
             val pump = { window.pollEvents(); renderer.render() }
             for (case in cases) {
                 val (box, scene) = sceneOf(case)
-                val drawn = (if (case.dimensions == 2) ways2 else ways3).map { (way, glsl) -> way to draw(renderer, pump, box, scene, glsl) }
+                val ways = if (case.dimensions == 2) ways2 else ways3
+                val drawn = ways.map { (way, glsl) -> way to draw(renderer, pump, box, scene, glsl) }
                 say("${case.name}: ${scene.drawings} drawings, ${scene.floats} floats")
                 for ((way, d) in drawn) {
                     val (worst, many) = differ(drawn[if ("ray" in way || "along" in way) 1 else 0].second.colours, d.colours)
-                    say("    %-36s %8.2f ms   %9.1f balls %7.1f shapes a pixel   differs by at most %d/255, by more than 1 in %d pixels".format(way, d.ms, d.balls, d.shapes, worst, many))
+                    say("    %-36s %8.2f ms   %9.1f looks %7.1f shapes a pixel   differs by at most %d/255, by more than 1 in %d pixels".format(way, d.ms, d.balls, d.shapes, worst, many))
                 }
                 for ((way, d) in drawn) save("${case.name}-$way".replace(Regex("\\W+"), "-"), d.colours)
             }

@@ -151,6 +151,10 @@ sealed class ClosureScene<P : GVec<P>>(
     @Volatile var writes = 0L
         private set
 
+    /** How many milliseconds of CPU time the last frame's drawings took: running the blocks, taking the closures apart and packing them. */
+    @Volatile var milliseconds = 0.0
+        private set
+
     /** How many different shapes and shades have been seen. */
     val tags: Int get() = synchronized(lock) { shapes.shapes.size + shades.shapes.size }
 
@@ -183,7 +187,7 @@ sealed class ClosureScene<P : GVec<P>>(
             // A string keeps its hash, so looking the shape up later costs one comparison.
             it.shape.shape.hashCode(); it.shade.shape.hashCode()
         }
-        if (drawings.size < SHARED) return drawings.map { one(it) }
+        if (drawings.size < shared) return drawings.map { one(it) }
         val context = Box.context.get()
         return try {
             java.util.Arrays.asList(*arrayOfNulls<Traced>(drawings.size)).also { out ->
@@ -228,8 +232,12 @@ sealed class ClosureScene<P : GVec<P>>(
      * captured numbers. When nothing was drawn again, the last frame's records are the answer.
      */
     private fun packFrame(): Packed {
+        val began = System.nanoTime()
         val lists = traceAll()
-        if (packed.size > 0 && lists.size == packed.from.size && lists.indices.all { lists[it] === packed.from[it] }) return packed
+        if (packed.size > 0 && lists.size == packed.from.size && lists.indices.all { lists[it] === packed.from[it] }) {
+            milliseconds = (System.nanoTime() - began) / 1e6
+            return packed
+        }
         val traced = lists.flatten()
         val balls = FloatArray(traced.size * 4)
         traced.forEachIndexed { i, d ->
@@ -274,6 +282,7 @@ sealed class ClosureScene<P : GVec<P>>(
         packed.size = size
         packed.version++
         packed.from = lists
+        milliseconds = (System.nanoTime() - began) / 1e6
         return packed
     }
 
@@ -375,31 +384,33 @@ sealed class ClosureScene<P : GVec<P>>(
             |    return r < 0.0 ? -1.0E18 : length(p - $vec($centre)) - r;
             |}
             |int ${name}_place(int n) { return int(${name}_k(1 + ${name}_count() * $HEADER + n)); }
-            |void ${name}_try(int i, $vec p, inout float best, inout int which) {
-            |    if (${name}_ball(i, p) > best) return;
+            |float ${name}_best = 0.0;
+            |int ${name}_found = -1;
+            |void ${name}_try(int i, $vec p) {
+            |    if (${name}_ball(i, p) > ${name}_best) return;
             |    float d = ${name}_shape(i, p) * ${name}_head(i, 5);
-            |    if (d < best || (d == best && i < which)) { best = d; which = i; }
+            |    if (d < ${name}_best || (d == ${name}_best && i < ${name}_found)) { ${name}_best = d; ${name}_found = i; }
             |}
             |float ${name}_box(int at, $vec p) {
             |    $vec q = abs(p - $vec(${read(0)})) - $vec(${read(dimensions)});
             |    return length(max(q, 0.0)) + min(${if (dimensions == 2) "max(q.x, q.y)" else "max(q.x, max(q.y, q.z))"}, 0.0);
             |}
-            |int ${name}_recent = -1;
             |float ${name}_nearest($vec p, out int which) {
-            |    float best = 1.0E18;
-            |    which = -1;
-            |    for (int e = ${name}_place(0); ${name}_k(e) < $END; e++) ${name}_try(int(${name}_k(e)), p, best, which);
-            |    if (${name}_recent >= 0) ${name}_try(${name}_recent, p, best, which);
+            |    int recent = ${name}_found;
+            |    ${name}_best = 1.0E18;
+            |    ${name}_found = -1;
+            |    for (int e = ${name}_place(0); ${name}_k(e) < $END; e++) ${name}_try(int(${name}_k(e)), p);
+            |    if (recent >= 0) ${name}_try(recent, p); // a ray's next step is likely to be near the same drawing
             |    int leaves = ${name}_place(1), nodes = ${name}_place(2), count = ${name}_place(3), n = 0;
             |    for (int step = 0; step < count && n < count; step++) {
             |        int at = nodes + n * $NODE;
-            |        if (${name}_box(at, p) > best) { n = int(${name}_k(at + ${NODE - 2})); continue; }
+            |        if (${name}_box(at, p) > ${name}_best) { n = int(${name}_k(at + ${NODE - 2})); continue; }
             |        int leaf = int(${name}_k(at + ${NODE - 1}));
-            |        if (leaf >= 0) for (int j = 0; j < leaf % 8; j++) ${name}_try(int(${name}_k(leaves + leaf / 8 + j)), p, best, which);
+            |        if (leaf >= 0) for (int j = 0; j < leaf % 8; j++) ${name}_try(int(${name}_k(leaves + leaf / 8 + j)), p);
             |        n++;
             |    }
-            |    ${name}_recent = which;
-            |    return best;
+            |    which = ${name}_found;
+            |    return ${name}_best;
             |}
             |""".trimMargin(),
         )
@@ -476,10 +487,11 @@ sealed class ClosureScene<P : GVec<P>>(
             |}
             |float ${name}_nearest($vec p, int found[$along], int count, out int which) {
             |    if (count > $along) return ${name}_nearest(p, which);
-            |    float best = 1.0E18;
-            |    which = -1;
-            |    for (int j = 0; j < count; j++) ${name}_try(found[j], p, best, which);
-            |    return best;
+            |    ${name}_best = 1.0E18;
+            |    ${name}_found = -1;
+            |    for (int j = 0; j < count; j++) ${name}_try(found[j], p);
+            |    which = ${name}_found;
+            |    return ${name}_best;
             |}
             |#endif
             |""".trimMargin(),
@@ -497,7 +509,7 @@ sealed class ClosureScene<P : GVec<P>>(
         const val KEEP = 64
 
         /** With this many drawings or more, a box's closures are taken apart by several threads. */
-        const val SHARED = 512
+        internal var shared = 512
         private val PLACE = Regex("""\bk\[(\d+)]""")
         private const val PREFIX = "closures_"
 

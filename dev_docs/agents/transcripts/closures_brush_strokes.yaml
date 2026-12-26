@@ -1,0 +1,323 @@
+name: closures_brush_strokes
+description: |
+  **A windy evening in seventeen thousand brush strokes, each one a pair of Kotlin closures.** "sky", "hills" and
+  "wheat" each add thousands of strokes to one list: a shape with a direction and a bend, and a colour with bristle
+  marks in it. Every frame Kotlin moves them and the shader paints them, looking only at the few that lie near
+  each pixel. Change the wind in **wheat**, move a star in **sky**, or swap the palette, and run that box: nothing
+  is compiled again.
+docs:
+  - page: closures_on_the_gpu.md
+    why: "Explains how a closure becomes a record, and how a shader finds the few it needs among thousands."
+operations:
+  - create:
+      box: strokes_renderer
+      name: "renderer"
+      frame: { x: 40.0, y: 40.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+
+          Options.enableHDR = false
+          Options.profiling = false
+
+          once.renderer {
+              window = Window("Field", initialDimensions = Rect(80.0, 80.0, 1200.0, 750.0))
+              Renderer(window)
+          }
+          start(renderer::run)
+  - launch:
+      box: strokes_renderer
+      property: code
+  - wait:
+      frames: 3
+  - create:
+      box: strokes_painting
+      name: "the painting: a list of closures"
+      frame: { x: 40.0, y: 200.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /*
+          The canvas. It starts empty; the three boxes beneath it paint on it, and the shader in "canvas" looks at
+          it. x runs from -1.6 to 1.6 and y from -1 to 1.
+          */
+          import afield.graphics.closures.*
+
+          prop<Closures2D>(painting)
+          painting = closures2DHere("painting")
+  - connect:
+      parent: strokes_renderer
+      child: strokes_painting
+  - execute:
+      box: strokes_painting
+      property: code
+  - create:
+      box: strokes_sky
+      name: "sky"
+      frame: { x: 40.0, y: 360.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /*
+          Nine thousand strokes that follow the wind. `lights` are the moon and the stars: the wind circles each of
+          them, and the paint near them is brighter. Add one, or move one, and run the box.
+          */
+          import afield.graphics.closures.*
+
+          // a line `long` by `wide` through `at`, bent like a bow
+          fun stroke(at: Vec2, angle: Double, long: Double, wide: Double, bend: Double): (GVec2) -> GFloat = { p ->
+              val q = rotate(p - at, -angle)
+              length(vec(max(abs(q.x) - long / 2, 0), q.y + bend * q.x * q.x)) - wide / 2
+          }
+
+          // streaks along it where the bristles went, and more light on its upper edge
+          fun bristles(at: Vec2, angle: Double, wide: Double, paint: Vec3, seed: Double): (GVec2) -> GVec3 = { p ->
+              val q = rotate(p - at, -angle)
+              val hairs = sin(q.y * (19 / wide) + seed) * sin(q.y * (11 / wide) + q.x * 9 + seed * 3)
+              paint * (0.95 + 0.17 * hairs + q.y * (0.35 * cos(angle) / wide))
+          }
+
+          class Light(val at: Vec2, val size: Double, val colour: Vec3, val turn: Double)
+          val lights = [
+              Light(vec(1.08, 0.62), 0.22, vec(1.0, 0.55, 0.08), 1.0),
+              Light(vec(-1.22, 0.70), 0.12, vec(0.95, 0.68, 0.20), -1.0),
+              Light(vec(-0.62, 0.34), 0.09, vec(0.90, 0.80, 0.38), 1.0),
+              Light(vec(-0.16, 0.80), 0.09, vec(0.95, 0.66, 0.20), -1.0),
+              Light(vec(0.56, 0.20), 0.08, vec(0.85, 0.82, 0.42), -1.0),
+          ]
+          val swirl = Light(vec(0.22, 0.52), 0.34, vec(0.16, 0.42, 0.55), 1.6)
+
+          // which way the wind goes at `at`
+          fun wind(at: Vec2): Vec2 {
+              var x = 1.0
+              var y = 0.35 * sin(at.x * 2.6 + 0.5)
+              for (l in lights + swirl) {
+                  val dx = at.x.d - l.at.x
+                  val dy = at.y.d - l.at.y
+                  val pull = 5 * l.turn * exp(-(dx * dx + dy * dy) / (l.size * l.size * 1.6))
+                  x -= dy / l.size * pull
+                  y += dx / l.size * pull
+              }
+              return vec(x, y)
+          }
+
+          val midnight = vec(0.006, 0.014, 0.085)
+          val blue = vec(0.014, 0.065, 0.24)
+          val teal = vec(0.07, 0.24, 0.34)
+
+          fun skyColour(at: Vec2, seed: Double): Vec3 {
+              val height = ((at.y + 0.3) / 1.3).coerceIn(0.0, 1.0)
+              var c = Vec3(teal).lerp(blue, (height * 1.7).coerceAtMost(1.0).f).lerp(midnight, (height * height * 0.8).f)
+              c = c.lerp(teal, (0.45 * seed * seed).f)
+              for (l in lights + swirl) {
+                  val d = at.distance(l.at) / l.size
+                  // a bright middle, then rings
+                  val glow = exp(-d * d * 1.6) + 0.45 * exp(-(d - 1.35) * (d - 1.35) * 9)
+                  c = c.lerp(l.colour, (glow * (0.75 + 0.5 * seed)).coerceIn(0.0, 1.0).f)
+              }
+              return c
+          }
+
+          val strokes = 9000
+
+          drawInto(painting, order = 0) {
+              val seconds = renderer.frameCounter / 60.0
+              for (i in 0 until strokes) {
+                  // spread evenly, in no visible order
+                  val home = vec((i * 0.7548777) % 1.0 * 3.5 - 1.75, (i * 0.5698403) % 1.0 * 1.45 - 0.38)
+                  val seed = (i * 0.618034) % 1.0
+                  // each stroke is laid down, drifts with the wind and is painted over
+                  val age = (seconds * 0.10 + seed) % 1.0
+                  val way = wind(home)
+                  val angle = atan2(way.y, way.x).d
+                  val at = home + vec(cos(angle), sin(angle)) * (0.10 * (age - 0.5))
+                  val long = 0.085 + 0.05 * seed
+                  val wide = (0.016 + 0.008 * seed) * sqrt(sin(PI * age))
+                  val ahead = wind(at + vec(cos(angle), sin(angle)) * (long / 2))
+                  val bend = -sin(atan2(ahead.y, ahead.x).d - angle) / long
+                  draw(
+                      stroke(at, angle, long, wide, bend),
+                      bristles(at, angle, wide, skyColour(home, seed), seed * 40),
+                      within = ball(at, long / 2 + wide),
+                  )
+              }
+          }
+  - connect:
+      parent: strokes_painting
+      child: strokes_sky
+  - execute:
+      box: strokes_sky
+      property: code
+  - create:
+      box: strokes_hills
+      name: "hills"
+      frame: { x: 40.0, y: 520.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /*
+          Three ridges, the furthest first. Nothing here moves, so `still = true` draws them once: after that they cost
+          no time on the CPU until the box is run again.
+          */
+          import afield.graphics.closures.*
+
+          fun stroke(at: Vec2, angle: Double, long: Double, wide: Double): (GVec2) -> GFloat = { p ->
+              val q = rotate(p - at, -angle)
+              length(vec(max(abs(q.x) - long / 2, 0), q.y)) - wide / 2
+          }
+          fun bristles(at: Vec2, angle: Double, wide: Double, paint: Vec3, seed: Double): (GVec2) -> GVec3 = { p ->
+              val q = rotate(p - at, -angle)
+              paint * (0.95 + 0.17 * sin(q.y * (19 / wide) + seed) + q.y * (0.35 * cos(angle) / wide))
+          }
+
+          fun ridge(k: Int, x: Double) = 0.02 - 0.11 * k + 0.07 * sin(x * (1.7 + k) + k * 2.1) + 0.03 * sin(x * 5.3 + k)
+          val paints = [vec(0.035, 0.10, 0.20), vec(0.016, 0.06, 0.11), vec(0.010, 0.04, 0.045)]
+
+          drawInto(painting, order = 1, still = true) {
+              for (k in 0 until 3) for (i in 0 until 900) {
+                  val x = (i * 0.618034) % 1.0 * 3.5 - 1.75
+                  val seed = (i * 0.7548777) % 1.0
+                  val at = vec(x, ridge(k, x) - 0.012 - 0.34 * i / 900)
+                  val angle = atan2(ridge(k, x + 0.01) - ridge(k, x - 0.01), 0.02) + 0.3 * (seed - 0.5)
+                  val paint = Vec3(paints[k]) * (0.75 + 0.6 * seed * seed).f
+                  draw(stroke(at, angle, 0.10, 0.02), bristles(at, angle, 0.02, paint, seed * 40), within = ball(at, 0.07))
+              }
+          }
+  - connect:
+      parent: strokes_painting
+      child: strokes_hills
+  - execute:
+      box: strokes_hills
+      property: code
+  - create:
+      box: strokes_wheat
+      name: "wheat"
+      frame: { x: 40.0, y: 680.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /*
+          Six thousand stalks, the far ones first, so that the near ones cover them. `gust` bends them; make it 0.9
+          for a storm. One stalk in sixty is a poppy.
+          */
+          import afield.graphics.closures.*
+
+          val stalks = 6000
+          val gust = 0.45
+          val gold = vec(0.90, 0.52, 0.07)
+          val pale = vec(1.0, 0.80, 0.34)
+          val umber = vec(0.30, 0.13, 0.03)
+          val poppy = vec(0.80, 0.05, 0.02)
+
+          // a blade from `foot`, leaning further the higher it goes and narrowing to a point
+          fun blade(foot: Vec2, tall: Double, wide: Double, lean: Double): (GVec2) -> GFloat = { p ->
+              val q = p - foot
+              val up = clamp(q.y / tall, 0, 1)
+              length(vec(q.x - up * up * (lean * tall), q.y - up * tall)) - (1.05 - up) * (wide / 2)
+          }
+          fun straw(foot: Vec2, tall: Double, wide: Double, lean: Double, base: Vec3, tip: Vec3): (GVec2) -> GVec3 = { p ->
+              val up = clamp((p.y - foot.y) / tall, 0, 1)
+              val across = (p.x - foot.x - up * up * (lean * tall)) / wide
+              mix(base, tip, up) * (0.95 + across * 0.5 + 0.12 * sin(across * 17))
+          }
+
+          drawInto(painting, order = 2) {
+              val seconds = renderer.frameCounter / 60.0
+              for (i in 0 until stalks) {
+                  val near = (i / stalks.toDouble()).pow(1.3) // more of them far away, where they are small
+                  val seed = (i * 0.7548777) % 1.0
+                  val foot = vec((i * 0.618034) % 1.0 * 3.6 - 1.8, -0.24 - 0.98 * near)
+                  val tall = (0.07 + 0.24 * near) * (0.8 + 0.5 * seed)
+                  val wide = 0.007 + 0.017 * near
+                  // the wind crosses the field in waves
+                  val wave = sin(foot.x * 2.4 + foot.y * 5 - seconds * 1.7) + 0.5 * sin(foot.x * 7 - seconds * 2.9 + seed * 2)
+                  val lean = gust * (0.5 + 0.45 * wave) + 0.35 * (seed - 0.5)
+                  val light = 0.35 + 0.5 * near
+                  val tip = Vec3(gold).lerp(pale, ((0.5 + 0.35 * wave) * seed).coerceIn(0.0, 1.0).f)
+                  draw(
+                      blade(foot, tall, wide, lean),
+                      straw(foot, tall, wide, lean, Vec3(umber) * light.f, Vec3(tip) * light.f),
+                      within = ball(foot + vec(lean * tall / 2, tall / 2), tall / 2 * sqrt(1 + lean * lean) + wide),
+                  )
+                  if ((i * 0.4142136) % 1.0 < 1 / 60.0) {
+                      val top = foot + vec(lean * tall, tall)
+                      val round = (0.010 + 0.022 * near) * (0.8 + 0.5 * seed)
+                      draw(
+                          { p -> length((p - top) * vec(1, 1.3)) - round },
+                          { p -> Vec3(poppy) * light.f * (0.25 + 1.1 * smoothstep(0.1, 0.5, length(p - top) / round) + 14 * (p.y - top.y)) },
+                          within = ball(top, round),
+                      )
+                  }
+              }
+          }
+  - connect:
+      parent: strokes_painting
+      child: strokes_wheat
+  - execute:
+      box: strokes_wheat
+      property: code
+  - create:
+      box: strokes_canvas
+      name: "canvas: the shader that paints them"
+      frame: { x: 440.0, y: 40.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          /*
+          Paints the window. Open the fragment property: it asks for the strokes near each pixel, the top one first,
+          and stops when nothing underneath could still be seen.
+          */
+          val module = moduleHere {
+              depthTest = false
+              depthWrite = false
+              blend = false
+          }
+          val sheet = fullscreenTriangle(module)
+          module += "sheet" to sheet
+          renderer += "painting" to module
+
+          loop {
+              if (renderer.frameCounter % 30 == 0L) markdown("scene", "$painting")
+          }
+        vertex: |
+          #version 450
+          // one triangle that covers the window; uv is 0..1 across it, y up
+          layout(location = 0) out vec2 uv;
+          void main() {
+              vec2 p = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
+              uv = p;
+              gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+          }
+        fragment: |
+          #version 450
+          #include "closures/painting"
+
+          layout(location = 0) in vec2 uv;
+          layout(location = 0) out vec4 color;
+
+          void main() {
+              vec2 size = 1.0 / fwidth(uv);
+              vec2 p = (uv * 2.0 - 1.0) * vec2(size.x / size.y, 1.0);
+              float pixel = 2.0 / size.y;
+
+              vec3 c = vec3(0.0);
+              float bare = 1.0; // how much of what is underneath still shows
+              ivec2 at;
+              for (int i = painting_last(p, 0.01, at); i >= 0 && bare > 0.004; i = painting_previous(p, 0.01, at)) {
+                  float d = painting_shape(i, p);
+                  float cover = smoothstep(pixel, -pixel, d);
+                  c += bare * cover * painting_shade(i, p);
+                  // thick paint: its edge shades what it lies on
+                  bare *= (1.0 - cover) * (1.0 - 0.5 * exp(-400.0 * max(d, 0.0)));
+              }
+              c += bare * vec3(0.01, 0.02, 0.06);
+              color = vec4(1.0 - exp(-1.7 * c), 1.0);
+          }
+  - connect:
+      parent: strokes_painting
+      child: strokes_canvas
+  - launch:
+      box: strokes_canvas
+      property: code
+  - await:
+      wait: pending
+  - wait:
+      frames: 60
