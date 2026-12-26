@@ -557,9 +557,9 @@ fun footsteps() {
                 }
         } +
             fline {
-                    moveTo(20, ground + 7)
-                    lineTo(660, ground + 7)
-                }
+                moveTo(20, ground + 7)
+                lineTo(660, ground + 7)
+            }
                 .apply {
                     color = vec(1.0, 1.0, 1.0, 0.4)
                     thickness = 2.0

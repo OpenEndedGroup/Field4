@@ -811,7 +811,7 @@ loop {
 <!-- field-box id="mach_leg" index="8" -->
 
 ```edn [field-box id="mach_leg" role="properties"]
-{"id" "mach_leg" "index" 8 "name" "6 — One of Theo Jansen's legs" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 — One of Theo Jansen's legs" "_tombstone" false "frame" #afield/rect [840.0 840.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_leg_code_.kt" "lines" 104 "characters" 3311 "sha256" "e39c50abc33e8c602b77c07487f023aeb40ccb8f09d70f7717f40cdfc64fa44b"}]}
+{"id" "mach_leg" "index" 8 "name" "6 — One of Theo Jansen's legs" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 — One of Theo Jansen's legs" "_tombstone" false "frame" #afield/rect [840.0 840.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_leg_code_.kt" "lines" 104 "characters" 3299 "sha256" "ff893d87ca419723dbd09e410153e92cf41eecfe9053c18f1c3f00807e1040c4"}]}
 ```
 
 ```kotlin [field-property box="mach_leg" name="code" path="mach_leg_code_.kt"]
@@ -867,9 +867,9 @@ fun footsteps() {
                 }
         } +
             fline {
-                    moveTo(20, ground + 7)
-                    lineTo(660, ground + 7)
-                }
+                moveTo(20, ground + 7)
+                lineTo(660, ground + 7)
+            }
                 .apply {
                     color = vec(1.0, 1.0, 1.0, 0.4)
                     thickness = 2.0
