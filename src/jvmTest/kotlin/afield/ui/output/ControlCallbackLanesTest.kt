@@ -30,19 +30,18 @@ class ControlCallbackLanesTest {
     @Test fun aFastDragOnASlowRedrawKeepsOrderAndEndsOnTheLast() {
         val lane = "lane-${System.nanoTime()}"
         val calls = Collections.synchronizedList(mutableListOf<Int>())
-        val started = System.nanoTime()
         // 100 updates in about a second and a half, to a callback that takes 30 ms: the old path ran
         // all 100, one after another (three seconds), and finished long after the last update.
         for (v in 1..100) {
             ControlCallbackLanes.submit(lane, "amount") { Thread.sleep(30); calls += v }
             Thread.sleep(15)
         }
-        val lastSent = System.nanoTime()
+        val ranBeforeTheEnd = calls.size
         waitUntil { calls.lastOrNull() == 100 }
-        val lag = (System.nanoTime() - lastSent) / 1e6
         assertEquals(calls.sorted(), calls, "values run in the order they were set")
-        assertEquals(100, calls.last(), "the last value of the drag always runs")
-        assertTrue(lag < 200, "the final redraw follows the last update promptly: ${lag.toInt()} ms (whole drag ${((lastSent - started) / 1e6).toInt()} ms)")
+        // Counted rather than timed: a loaded machine stretches every callback, but never adds one.
+        val ranAfter = calls.size - ranBeforeTheEnd
+        assertTrue(ranAfter <= 2, "after the last update only the running callback and the newest value run, not $ranAfter")
     }
 
     @Test fun aBoxsCallbacksNeverOverlapEvenAcrossControls() {
