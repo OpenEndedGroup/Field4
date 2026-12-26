@@ -865,13 +865,14 @@ internal object FLineExact {
 
     /**
      * Remove the inverted loops of an open offset run: wherever the run crosses itself and the part
-     * between the crossing lies nearer the original than |d|, that part is cut out.
+     * between the crossing lies nearer the original than |d|, that part is cut out. Nothing is left of the
+     * inside of a loop tighter than |d|.
      */
     fun removeInvertedLoops(run: List<XBez>, original: List<XBez>, d: Double, tol: Double): List<XBez> {
         var cur = run
         var guard = 0
-        outer@ while (guard++ < 64) {
-            val eps = 1e-9 * (1 + cur.maxOfOrNull { it.scale() }!!)
+        outer@ while (guard++ < 64 && cur.isNotEmpty()) {
+            val eps = 1e-9 * (1 + cur.maxOf { it.scale() })
             for (i in cur.indices) for (j in i + 1 until cur.size) {
                 val a = cur[i]; val b = cur[j]
                 if (a.maxX() < b.minX() || b.maxX() < a.minX() || a.maxY() < b.minY() || b.maxY() < a.minY()) continue

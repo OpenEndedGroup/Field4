@@ -104,6 +104,36 @@ class LineWeaveTest {
         assertEquals(bands.lines.sumOf { kotlin.math.abs(it.area2D()).toDouble() }, kotlin.math.abs(covered).toDouble(), covered * 0.002)
     }
 
+    /**
+     * Bands up to far wider than the drawing's own detail. Every one is drawn, and nearly all stay within half their width of
+     * their line. The few that do not are at bends much tighter than the band, where its inner edge folds over.
+     */
+    @Test
+    fun bandsStayInTheirLane() {
+        val rnd = Random(5)
+        var bands = 0; var strays = 0; var worst = 0.0
+        repeat(60) { k ->
+            val lines = if (k % 2 == 0) listOf(tangle(rnd, 9, 300.0)) else randomDrawing(rnd)
+            val width = rnd.nextDouble(0.5, 40.0)
+            val weave = lines.arrangement().weave(rnd.nextDouble(0.0, 8.0), width = width)
+            for ((i, band) in weave.lines.withIndex()) {
+                assertTrue(band.nodes.size > 3, "drawing $k band $i is empty")
+                val own = lines[weave.sources[i]].exactOpenChains().flatMap { it.first }
+                val far = band.exactOpenChains().flatMap { it.first }.maxOf { b ->
+                    (0..8).maxOf { t ->
+                        val x = b.x(t / 8.0); val y = b.y(t / 8.0)
+                        own.minOf { o -> val u = FLineExact.nearestT(o, x, y); kotlin.math.hypot(o.x(u) - x, o.y(u) - y) }
+                    }
+                }
+                bands++; worst = maxOf(worst, far / width)
+                if (far > width / 2 * 1.02 + 0.01) strays++
+            }
+        }
+        println("BANDS $strays of $bands stray from their lane, at worst %.2f widths from the line".format(worst))
+        assertTrue(strays <= bands / 50, "$strays of $bands")
+        assertTrue(worst < 1.2, "$worst")
+    }
+
     @Test
     fun styleIsKept() {
         val a = segment(-10.0, 0.0, 10.0, 0.0).also { it.properties["thickness"] = 3.0; it.properties["key"] = "a" }

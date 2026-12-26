@@ -3,12 +3,12 @@
  *
  * ```kotlin
  * val tracker = FaceTracker()
- * start(loop {
+ * loop {
  *     val drawing = [knot(time), ring].arrangement()
  *     tracker.follow(drawing)
  *     val colour = tracker.colours(5)
  *     lines(drawing.faces.map { it.outline.apply { filled = true; color = palette[colour[it.index]] } })
- * })
+ * }
  * ```
  *
  * A face's number in [LineArrangement.faces] means nothing from one frame to the next. What lasts is which lines are

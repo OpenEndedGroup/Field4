@@ -176,7 +176,7 @@ private class Weaver(
         val every = (strand.first..strand.last).toList()
         if (cuts.isEmpty()) {
             val whole = FLineExact.rejoin(every.map { drawing.allPieces[it].bez })
-            return listOf(if (width == 0.0) asLine(whole, strand.closed) else if (strand.closed) ring(whole) else band(whole, whole, whole, null, null))
+            return listOf(if (width == 0.0) asLine(whole, strand.closed) else if (strand.closed) ring(whole) else band(whole, side(whole, width / 2, false), side(whole, -width / 2, false), null, null))
         }
         val stopAt = visits.map { it.piece }.toHashSet()
         val out = ArrayList<FLine>()
@@ -193,10 +193,7 @@ private class Weaver(
                 val headless = if (start == null) c else start.cut(c)
                 return if (end == null) headless else back(end.cut(back(headless)))
             }
-            val middle = cut(curve)
-            if (middle.isEmpty()) return
-            if (width == 0.0) out.add(asLine(middle, false))
-            else out.add(band(cut(side(curve, width / 2, false)), middle, cut(side(curve, -width / 2, false)), start, end))
+            out.add(if (width == 0.0) asLine(cut(curve), false) else band(curve, cut(side(curve, width / 2, false)), cut(side(curve, -width / 2, false)), start, end))
         }
         if (!strand.closed) run(null, cuts.first())
         for ((a, b) in cuts.zipWithNext()) run(a, b)
@@ -246,6 +243,23 @@ private class Weaver(
             return ahead && best >= reach
         }
 
+        /** the edge of the gap beside the top line, from (ax, ay) to (bx, by), or null when they are not both on it. */
+        fun along(ax: Double, ay: Double, bx: Double, by: Double): List<XBez>? {
+            val near = reach * 0.02
+            // offsets are to the side of normal2D, which is the other way round from [side]
+            val edge = FLineExact.offsetContour(over, -reach * side, reach * 2e-3, FLineStrokeJoin.ROUND, 4.0, false)
+            fun find(x: Double, y: Double): Pair<Int, Double>? {
+                val i = edge.indices.minBy { val u = FLineExact.nearestT(edge[it], x, y); hypot(edge[it].x(u) - x, edge[it].y(u) - y) }
+                val u = FLineExact.nearestT(edge[i], x, y)
+                return if (hypot(edge[i].x(u) - x, edge[i].y(u) - y) <= near) i to u else null
+            }
+            val a = find(ax, ay) ?: return null
+            val b = find(bx, by) ?: return null
+            return cutOut(edge, a, b).also {
+                it.first().p[0] = ax; it.first().p[1] = ay; it.last().p[6] = bx; it.last().p[7] = by
+            }
+        }
+
         /** [run] from the first point that is clear of the top line, or from [room] along if that comes first. */
         fun cut(run: List<XBez>): List<XBez> {
             var gone = 0.0
@@ -264,30 +278,51 @@ private class Weaver(
                     gone += step; px = b.x(t); py = b.y(t)
                 }
             }
-            return emptyList()
+            return listOf(point(run.last().x3, run.last().y3)) // the inner edge of a tight bend can be shorter than the cut
         }
     }
+
+    private fun point(x: Double, y: Double) = XBez.line(x, y, x, y)
 
     /** the edge of the band round [curve], [d] to one side. */
     private fun side(curve: List<XBez>, d: Double, closed: Boolean): List<XBez> {
         val tolerance = width * 2e-3
         val o = FLineExact.offsetContour(curve, d, tolerance, FLineStrokeJoin.ROUND, 4.0, closed)
-        return if (closed) o else FLineExact.removeInvertedLoops(o, curve, d, tolerance)
+        if (closed) return o
+        return FLineExact.removeInvertedLoops(o, curve, d, tolerance).ifEmpty {
+            // a loop tighter than the band is wide: its inner edge shrinks to a point
+            val x = (o.first().x0 + o.last().x3) / 2; val y = (o.first().y0 + o.last().y3) / 2
+            listOf(point(x, y))
+        }
     }
 
-    /** the closed outline between two edges, whose cut ends bow with the line they go under. */
-    private fun band(left: List<XBez>, middle: List<XBez>, right: List<XBez>, start: Top?, end: Top?): FLine {
-        val a = if (left === middle) side(middle, width / 2, false) else left
-        val b = back(if (right === middle) side(middle, -width / 2, false) else right)
-        if (a.isEmpty() || b.isEmpty()) return FLine()
-        fun cap(from: XBez, to: XBez, x: Double, y: Double, bow: Boolean): XBez {
-            if (!bow) return XBez.line(from.x3, from.y3, to.x0, to.y0)
-            // the parabola through both corners and the cut end of the middle line
-            val cx = 2 * x - (from.x3 + to.x0) / 2; val cy = 2 * y - (from.y3 + to.y0) / 2
-            return XBez(doubleArrayOf(from.x3, from.y3, (from.x3 + 2 * cx) / 3, (from.y3 + 2 * cy) / 3, (to.x0 + 2 * cx) / 3, (to.y0 + 2 * cy) / 3, to.x0, to.y0), false)
+    /** the part of [curve] between its points nearest to (ax, ay) and (bx, by), looking no further than [reach] from its start. */
+    private fun between(curve: List<XBez>, reach: Double, ax: Double, ay: Double, bx: Double, by: Double): List<XBez> {
+        var gone = 0.0
+        val near = curve.takeWhile { (gone < reach).also { _ -> gone += length(it) } }
+        fun find(x: Double, y: Double) = near.indices.map { it to FLineExact.nearestT(near[it], x, y) }
+            .minBy { (i, u) -> hypot(near[i].x(u) - x, near[i].y(u) - y) }
+        return cutOut(near, find(ax, ay), find(bx, by))
+    }
+
+    /** the part of [chain] from one (segment, parameter) to another, which may lie either way along it. */
+    private fun cutOut(chain: List<XBez>, a: Pair<Int, Double>, b: Pair<Int, Double>): List<XBez> {
+        if (a.first > b.first || (a.first == b.first && a.second > b.second)) return back(cutOut(chain, b, a))
+        if (a.first == b.first) return listOf(chain[a.first].sub(a.second, b.second))
+        return listOf(chain[a.first].sub(a.second, 1.0)) + chain.subList(a.first + 1, b.first) + chain[b.first].sub(0.0, b.second)
+    }
+
+    /** the closed outline between two edges of [curve], whose cut ends follow the line they go under. */
+    private fun band(curve: List<XBez>, left: List<XBez>, right: List<XBez>, start: Top?, end: Top?): FLine {
+        fun cap(from: XBez, to: XBez, under: Top?, inwards: () -> List<XBez>): List<XBez> {
+            if (under == null) return listOf(XBez.line(from.x3, from.y3, to.x0, to.y0))
+            under.along(from.x3, from.y3, to.x0, to.y0)?.let { return it }
+            // an edge ran out of room before it was clear of the gap: step across to the line itself and follow that
+            val own = between(inwards(), under.room / ROOM, from.x3, from.y3, to.x0, to.y0)
+            return listOf(XBez.line(from.x3, from.y3, own.first().x0, own.first().y0)) + own + XBez.line(own.last().x3, own.last().y3, to.x0, to.y0)
         }
-        return FLineExact.toFLine(listOf(a + cap(a.last(), b.first(), middle.last().x3, middle.last().y3, end != null) + b +
-            cap(b.last(), a.first(), middle.first().x0, middle.first().y0, start != null)))
+        val b = back(right)
+        return FLineExact.toFLine(listOf(left + cap(left.last(), b.first(), end) { back(curve) } + b + cap(b.last(), left.first(), start) { curve }))
     }
 
     /** a closed line that is never cut: two outlines, the inner one wound the other way. */
