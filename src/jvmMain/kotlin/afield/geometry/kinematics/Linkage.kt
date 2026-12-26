@@ -35,6 +35,7 @@ package afield.geometry.kinematics
 
 import afield.geometry.path.FLine
 import afield.math.linalg.Vec2
+import afield.math.linalg.Vec4
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
@@ -48,6 +49,7 @@ import kotlin.math.sqrt
 
 /** Which of its two places a joint takes, as seen on the page walking from its first pivot to its second. */
 enum class Side { LEFT, RIGHT;
+    /** The side this one is not. */
     val other: Side get() = if (this == LEFT) RIGHT else LEFT
 }
 
@@ -519,4 +521,13 @@ class Pose internal constructor(val machine: Linkage, val angle: Double, interna
                 else -> emptyList()
             }
         }
+
+    /**
+     * This pose as lines to draw, back to front, with bars [width] across.
+     *
+     * Plates come first, then the pens' arms, the bars, the pins, and a dot of [pen] colour at each pen. A null [pen]
+     * leaves the pens and their arms out. [fade] makes the whole machine fainter, for one that stands behind another.
+     */
+    fun drawing(width: Double = 10.0, pen: Vec4? = Vec4(1f, 0.35f, 0.45f, 1f), fade: Double = 1.0): List<FLine> =
+        drawPose(this, width, pen, fade)
 }

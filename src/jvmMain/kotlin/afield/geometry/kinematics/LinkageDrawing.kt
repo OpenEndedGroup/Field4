@@ -53,13 +53,7 @@ fun bar(a: Vec2, b: Vec2, width: Double, color: Vec4): FLine {
 
 private fun disc(at: Vec2, r: Double, color: Vec4) = FLine().circle(at.x, at.y, r).also { it.filled = true; it.color = Vec4(color) }
 
-/**
- * This pose as lines to draw, back to front, with bars [width] across.
- *
- * Plates come first, then the pens' arms, the bars, the pins, and a dot of [pen] colour at each pen. A null [pen]
- * leaves the pens and their arms out. [fade] makes the whole machine fainter, for one that stands behind another.
- */
-fun Pose.drawing(width: Double = 10.0, pen: Vec4? = Vec4(1f, 0.35f, 0.45f, 1f), fade: Double = 1.0): List<FLine> {
+internal fun drawPose(pose: Pose, width: Double, pen: Vec4?, fade: Double): List<FLine> = with(pose) {
     val out = ArrayList<FLine>()
     fun at(i: Int) = Vec2(xy[2 * i].toFloat(), xy[2 * i + 1].toFloat())
     fun faded(c: Vec4, a: Double = 1.0) = Vec4(c.x, c.y, c.z, (c.w * a * fade).toFloat())
@@ -108,5 +102,5 @@ fun Pose.drawing(width: Double = 10.0, pen: Vec4? = Vec4(1f, 0.35f, 0.45f, 1f), 
         out += disc(at(i), width * 0.34, faded(DARK))
         out += disc(at(i), width * 0.2, faded(PALE))
     }
-    return out
+    out
 }
