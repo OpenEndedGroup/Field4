@@ -3393,6 +3393,36 @@ private fun compileStage(
     return CompileResult(if (hadError) null else i, hadError)
 }
 
+/**
+ * [stage] compiled for the declarations a macro makes from it.
+ *
+ * A map's `#include "maps/<name>"` exists once the box that makes the map has run. Until then the shader does not
+ * compile, but what the box's own code can set is written in the shader all the same. So the missing map is replaced
+ * by one with no steps, whose functions have the same signatures, and the shader is read again. The error from the real
+ * compile has been shown by then, and [CompileResult.hadError] stays true, so that nobody clears it.
+ */
+private fun compileForDeclarations(box: Box, stage: PreparedShaderStage): CompileResult {
+    val real = compileStage(box, stage)
+    if (!real.hadError || stage.spirv != null) return real
+    val includes = shaderIncludeResolverFor(box, stage.sourceProperty)
+    var stoodIn = false
+    var failed = false
+    val read = Introspection(
+        stage.glslSource,
+        stage.kind,
+        errorHandler = { _: String, _: Throwable -> failed = true },
+        sourceName = stage.sourceName,
+        includeResolver = ShaderIncludeResolver { request ->
+            val path = request.requestedPath.trim()
+            val missing = if (path.startsWith("maps/") && !shaderIncludeRoots.containsKey("maps"))
+                afield.graphics.closures.missingMapSource(box, path.removePrefix("maps/")) else null
+            if (missing == null) includes.resolve(request)
+            else ShaderIncludeResolution("field/include/$path.glsl", missing).also { stoodIn = true }
+        },
+    )
+    return if (stoodIn && !failed) CompileResult(read, hadError = true) else real
+}
+
 // ---- Preamble assembly: the machinery applyInsertToPreamble uses to merge an Insert's
 // generated lines into a box's preamble in place. (This was a section heading that a later
 // declaration turned into a KDoc block for the regex below; it is a plain comment now.)
@@ -5407,21 +5437,23 @@ fun Box.macro_moduleHereWithDefaultShaders(
             priorStages = mapOf(ShaderKind.VERTEX_SHADER to it)
         )
     }
-    val vi = vertexStage?.let {
+    val vertexRead = vertexStage?.let {
         assignPreparedShaderStage(this, it)
-        compileStage(this, it).introspection
+        compileForDeclarations(this, it)
     }
-    val fi = fragmentStage?.let {
+    val fragmentRead = fragmentStage?.let {
         assignPreparedShaderStage(this, it)
-        compileStage(this, it).introspection
+        compileForDeclarations(this, it)
     }
 
+    val vi = vertexRead?.introspection
+    val fi = fragmentRead?.introspection
     if (vi == null || fi == null) {
         var here = args[0]
         if (args.size == 2) here += args[1]
         return Insert(here = "$resolvesToCall$here")
     } else {
-        clearShaderErrorsForBaseProperties(this, "vertex", "fragment")
+        if (!vertexRead.hadError && !fragmentRead.hadError) clearShaderErrorsForBaseProperties(this, "vertex", "fragment")
         return insertForShader(vi, fi, resolvesToCall, args, this)
     }
 }
@@ -5973,15 +6005,16 @@ void main() {
 
     clearShaderErrorsForBaseProperties(this, "compute")
     val computeStage = prepareShaderStage(this, ShaderKind.COMPUTE_SHADER, "compute")
-    val ci = computeStage?.let {
+    val computeRead = computeStage?.let {
         assignPreparedShaderStage(this, it)
-        compileStage(this, it).introspection
+        compileForDeclarations(this, it)
     }
 
+    val ci = computeRead?.introspection
     if (ci == null) {
         return Insert(here = "$resolvesToCall${args[0]}")
     } else {
-        clearShaderErrorsForBaseProperties(this, "compute")
+        if (!computeRead.hadError) clearShaderErrorsForBaseProperties(this, "compute")
         val insert = buildComputeInsert(ci, this)
         return insert.copy(here = run {
             var here = "$resolvesToCall${args[0]}"
@@ -6133,23 +6166,26 @@ void main()
         null
     }
 
-    val ti = taskStage?.let {
+    val taskRead = taskStage?.let {
         assignPreparedShaderStage(this, it)
-        compileStage(this, it).introspection
+        compileForDeclarations(this, it)
     }
-    val mi = meshStage?.let {
+    val meshRead = meshStage?.let {
         assignPreparedShaderStage(this, it)
-        compileStage(this, it).introspection
+        compileForDeclarations(this, it)
     }
-    val fi = fragmentStage?.let {
+    val fragmentRead = fragmentStage?.let {
         assignPreparedShaderStage(this, it)
-        compileStage(this, it).introspection
+        compileForDeclarations(this, it)
     }
 
+    val ti = taskRead?.introspection
+    val mi = meshRead?.introspection
+    val fi = fragmentRead?.introspection
     if (ti == null || mi == null || fi == null) {
         return Insert(here = "_meshModuleHere${args[0]}")
     } else {
-        clearShaderErrorsForBaseProperties(this, "task", "mesh", "fragment")
+        if (listOf(taskRead, meshRead, fragmentRead).none { it.hadError }) clearShaderErrorsForBaseProperties(this, "task", "mesh", "fragment")
         val insert = buildMeshInsert(ti, mi, fi, this)
         return insert.copy(here = run {
             var here = "_meshModuleHere${args[0]}"
@@ -6246,10 +6282,11 @@ fun Box.macro_rayTracingModuleHere(args: List<String>): Insert {
 
     clearShaderErrorsForBaseProperties(this, "raygen", "miss", "closesthit", "anyhit", "intersection", "callable")
     val stages = prepareRayTracingStages(this)
-    val introspections = stages?.mapNotNull {
+    val read = stages?.map {
         assignPreparedShaderStage(this, it)
-        compileStage(this, it).introspection
+        compileForDeclarations(this, it)
     }
+    val introspections = read?.mapNotNull { it.introspection }
 
     val here = run {
         var h = "_rayTracingModuleHere${args[0]}"
@@ -6257,11 +6294,12 @@ fun Box.macro_rayTracingModuleHere(args: List<String>): Insert {
         h
     }
 
-    if (stages == null || introspections == null || introspections.size != stages.size) {
+    if (read == null || introspections == null || introspections.size != read.size) {
         return Insert(here = here)
     }
 
-    clearShaderErrorsForBaseProperties(this, "raygen", "miss", "closesthit", "anyhit", "intersection", "callable")
+    if (read.none { it.hadError })
+        clearShaderErrorsForBaseProperties(this, "raygen", "miss", "closesthit", "anyhit", "intersection", "callable")
     return buildRayTracingInsert(introspections).copy(here = here)
 }
 

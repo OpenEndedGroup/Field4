@@ -62,6 +62,9 @@ taking one away costs no compile. A new *closure* costs one, because its text is
 - **Lines and pixels agree only if the lines are carried in the same frame.** A render runs before the boxes' own `loop { }`s, so carry them in
   `renderer.geometryProducers`, as "the drawing" in `plane_maps_gpu.yaml` does.
 - **The box that calls `mapHere` has to be above the one with the shader.** A box's shaders compile before its code runs, so with both in one box the first launch fails.
+- **A box can be compiled before its map exists.** `checkBoxCodeCompiles` compiles without running anything, so `maps/<name>` is not there and the shader's
+  push constants, which are where `sheet.view` comes from, would go undeclared. For those declarations only, the shader is read again with a map of no steps
+  in its place (`compileForDeclarations`). The missing map is still reported as an error, and nothing draws with the stand-in.
 - **Left out:** `planeMap { }` and `complexMap { }`, which are Kotlin nobody can look into, and `LpFanMap` forwards, which is a Newton search. Both say so.
 
 ### How far float32 is from double

@@ -15,6 +15,7 @@ import afield.geometry.marbling.Wave
 import afield.geometry.path.Bending
 import afield.geometry.path.MapPoint
 import afield.geometry.path.PlaneMap
+import afield.geometry.path.planeMap
 import afield.geometry.path.PlaneMapSequence
 import afield.geometry.path.Reversed
 import afield.geometry.spatial.LpFanMap
@@ -247,13 +248,14 @@ class ShaderMap internal constructor(
         /** The most floats a map can take: 2 to the 24. */
         private const val LARGEST = 1 shl 24
 
+        val NAME = Regex("[A-Za-z][A-Za-z0-9_]*")
         private val PLACE = Regex("""\bk\[(\d+)]""")
         private val MARKED = Regex("""/\*d\*/.*?/\*\.\*/""", RegexOption.DOT_MATCHES_ALL)
         private val byBox = WeakHashMap<Box, MutableMap<String, ShaderMap>>()
 
         @Synchronized
         fun here(box: Box, name: String, capacity: Int, binding: Int, block: () -> PlaneMap): ShaderMap {
-            require(Regex("[A-Za-z][A-Za-z0-9_]*").matches(name)) { "'$name' has to work as a GLSL name: a letter, then letters, digits or _" }
+            require(NAME.matches(name)) { "'$name' has to work as a GLSL name: a letter, then letters, digits or _" }
             val maps = byBox.getOrPut(box) { HashMap() }
             val old = maps[name]?.takeIf { it.capacity == capacity && it.binding == binding }
             return (old ?: ShaderMap(name, box, capacity, binding, block)).also {
@@ -714,6 +716,13 @@ internal fun mapsIncludeSource(inside: Box, name: String): String {
         "#include \"maps/$key\": there is no map called '$key' in this box or above it. Run mapHere(\"$key\") { … } in a box above first."
     )
     return map.sourceFor(inside)
+}
+
+/** An include with the same functions, for a map called [name] that no box has made yet. Null when there is one, or could never be. */
+internal fun missingMapSource(inside: Box, name: String): String? {
+    val key = name.removeSuffix(".glsl")
+    if (!ShaderMap.NAME.matches(key) || ShaderMap.find(inside, key) != null) return null
+    return ShaderMap(key, null, 4, 57) { planeMap { it } }.glsl()
 }
 
 /** The buffer called [name] in a shader of [inside], when it belongs to a map's include. */
