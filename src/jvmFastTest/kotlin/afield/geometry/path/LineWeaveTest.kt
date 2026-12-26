@@ -1,0 +1,90 @@
+package afield.geometry.path
+
+import afield.geometry.path.LineArrangementTest.Companion.circle
+import afield.geometry.path.LineArrangementTest.Companion.randomDrawing
+import afield.geometry.path.LineArrangementTest.Companion.segment
+import afield.geometry.path.LineArrangementTest.Companion.tangle
+import afield.math.linalg.Vec3
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** [weave]: closed lines always alternate, the gap is as wide as asked, and the awkward cases are reported. */
+class LineWeaveTest {
+    @Test
+    fun closedLinesAlwaysAlternate() {
+        for (seed in 1..200) {
+            val rnd = Random(seed)
+            val drawing = (List(rnd.nextInt(1, 5)) { tangle(rnd, rnd.nextInt(3, 10), 100.0) } + circle(0.0, 0.0, 70.0)).arrangement()
+            val weave = drawing.weave(1.0)
+            assertTrue(weave.alternates, "seed $seed: ${weave.repeats}")
+            assertEquals(drawing.crossings.size, weave.crossings.size)
+            // each crossing cuts one line once
+            val whole = weave.lines.count { l -> l.nodes.last() is FLine.Close }
+            assertEquals(weave.crossings.size, weave.lines.size - whole, "seed $seed")
+        }
+    }
+
+    @Test
+    fun theGapIsMeasuredFromTheLineOnTop() {
+        // a shallow crossing needs a longer cut than a square one to leave the same gap
+        for (angle in listOf(PI / 2, PI / 4, PI / 8)) {
+            val a = segment(-100.0, 0.0, 100.0, 0.0)
+            val b = segment(-100 * cos(angle), -100 * sin(angle), 100 * cos(angle), 100 * sin(angle))
+            val weave = listOf(a, b).arrangement().weave(8.0) { 0 }
+            assertEquals(listOf(0, 1, 1), weave.sources)
+            for (l in weave.lines.drop(1)) {
+                val end = listOf(l.endPointOf(0), l.endPointOf(1)).minBy { it.length() }
+                assertEquals(8f, kotlin.math.abs(end.y), 0.01f, "at $angle")
+            }
+        }
+        // never more than half way to the next crossing, however wide the gap
+        val rows = (0..5).map { segment(-10.0, it * 10.0, 60.0, it * 10.0) } + (0..5).map { segment(it * 10.0, -10.0, it * 10.0, 60.0) }
+        val weave = rows.arrangement().weave(50.0)
+        assertTrue(weave.alternates); assertTrue(weave.lines.all { it.length() > 0.9f })
+    }
+
+    @Test
+    fun whatCannotAlternateIsReported() {
+        // a circle crossed once meets itself: over there, and over there again
+        val poked = listOf(circle(0.0, 0.0, 50.0), segment(0.0, 0.0, 100.0, 0.0)).arrangement().weave(5.0)
+        assertFalse(poked.alternates); assertEquals(1, poked.repeats.size); assertEquals(0, poked.repeats[0].line)
+        // three lines through a point: one over, two cut
+        val star = (0 until 3).map { val a = PI * it / 3; segment(-100 * cos(a), -100 * sin(a), 100 * cos(a), 100 * sin(a)) }.arrangement().weave(5.0)
+        assertEquals(1, star.crossings.size); assertEquals(2, star.crossings[0].under.size); assertEquals(5, star.lines.size)
+        // touching is not crossing
+        val touching = listOf(circle(0.0, 0.0, 50.0), circle(100.0, 0.0, 50.0), segment(0.0, 50.0, 0.0, 100.0)).arrangement().weave(5.0)
+        assertEquals(3, touching.lines.size); assertEquals(0, touching.crossings.size)
+    }
+
+    @Test
+    fun anyDrawingCanBeWoven() {
+        var repeats = 0; var crossings = 0
+        for (seed in 1..200) {
+            val drawing = randomDrawing(Random(seed)).arrangement()
+            val weave = drawing.weave(1.0)
+            repeats += weave.repeats.size; crossings += weave.crossings.size
+            // nothing is drawn that was not there, and the pieces keep to their own line
+            for ((l, s) in weave.lines.zip(weave.sources)) {
+                val m = l.locationAtFraction(0.37f)!!.point
+                assertTrue(drawing.lines[s].nearestLocation(m)!!.point.distance(Vec3(m)) < 0.05f, "seed $seed")
+            }
+            val other = drawing.weave(1.0, mirrored = true)
+            assertEquals(weave.repeats.size, other.repeats.size, "seed $seed: the mirror image is as good")
+        }
+        println("random drawings with loose ends: $repeats repeats over $crossings crossings")
+    }
+
+    @Test
+    fun styleIsKept() {
+        val a = segment(-10.0, 0.0, 10.0, 0.0).also { it.properties["thickness"] = 3.0; it.properties["key"] = "a" }
+        val weave = listOf(a, segment(0.0, -10.0, 0.0, 10.0)).arrangement().weave(1.0) { 1 }
+        assertEquals(2, weave.sources.count { it == 0 })
+        assertTrue(weave.lines.zip(weave.sources).filter { it.second == 0 }.all { it.first.properties["thickness"] == 3.0 && "key" !in it.first.properties })
+    }
+}

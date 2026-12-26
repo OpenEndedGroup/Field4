@@ -287,7 +287,10 @@ internal object FLineExact {
         val fa = a.straight || a.flatness() <= flat; val fb = b.straight || b.flatness() <= flat
         if ((fa && fb) || depth > 50) {
             budget.leaves--
-            val r = segSeg(a.x0, a.y0, a.x3, a.y3, b.x0, b.y0, b.x3, b.y3) ?: return
+            // The chords of two curves can miss each other, or meet past their ends, where the curves do cross. Newton
+            // starts from these and has the last word, so be generous.
+            val slack = if (a.straight && b.straight) 1e-6 else 1.0
+            val r = segSeg(a.x0, a.y0, a.x3, a.y3, b.x0, b.y0, b.x3, b.y3, slack) ?: return
             out.add(doubleArrayOf(a0 + r[0] * (a1 - a0), b0 + r[1] * (b1 - b0)))
             return
         }
@@ -304,15 +307,14 @@ internal object FLineExact {
         }
     }
 
-    /** parameters (s, t) where segment p0p1 meets q0q1, with a little slack at the ends. */
-    private fun segSeg(ax: Double, ay: Double, bx: Double, by: Double, cx: Double, cy: Double, dx: Double, dy: Double): DoubleArray? {
+    /** parameters (s, t) where segment p0p1 meets q0q1, or would if each were longer by [slack] of itself at both ends. */
+    private fun segSeg(ax: Double, ay: Double, bx: Double, by: Double, cx: Double, cy: Double, dx: Double, dy: Double, slack: Double): DoubleArray? {
         val rx = bx - ax; val ry = by - ay; val sx = dx - cx; val sy = dy - cy
         val den = rx * sy - ry * sx
         if (abs(den) < 1e-300) return null
         val qx = cx - ax; val qy = cy - ay
         val s = (qx * sy - qy * sx) / den
         val t = (qx * ry - qy * rx) / den
-        val slack = 1e-6
         if (s < -slack || s > 1 + slack || t < -slack || t > 1 + slack) return null
         return doubleArrayOf(s.coerceIn(0.0, 1.0), t.coerceIn(0.0, 1.0))
     }
@@ -360,9 +362,50 @@ internal object FLineExact {
         rec(a, 0.0, 1.0, b, 0.0, 1.0, flat, 0, raw, Budget(4000))
         for (r in raw) {
             val n = newton(a, b, r[0], r[1])
-            if (n[2] <= eps * 10) res.add(doubleArrayOf(n[0], n[1], 0.5 * (a.x(n[0]) + b.x(n[1])), 0.5 * (a.y(n[0]) + b.y(n[1]))))
+            if (n[2] <= eps) res.add(doubleArrayOf(n[0], n[1], 0.5 * (a.x(n[0]) + b.x(n[1])), 0.5 * (a.y(n[0]) + b.y(n[1]))))
         }
-        return dedupeParams(res)
+        val found = dedupeParams(res)
+        if (a.straight && b.straight || found.isEmpty()) return found
+        return dedupeParams(found + found.flatMap { besideShallow(a, b, it, eps) })
+    }
+
+    /**
+     * Two curves that graze each other cross twice, a little way apart, and subdivision can take the two for
+     * one. From a shallow crossing [hit], walk along [a] both ways, and where it changes sides again within a few steps, that is the other.
+     */
+    private fun besideShallow(a: XBez, b: XBez, hit: DoubleArray, eps: Double): List<DoubleArray> {
+        val ta = a.tangent(hit[0]); val tb = b.tangent(hit[1])
+        if (abs(ta[0] * tb[1] - ta[1] * tb[0]) > 0.05) return emptyList()
+        val out = ArrayList<DoubleArray>(1)
+        /** how far a(t) is to the left of b, or NaN where the nearest point of b is one of its ends. */
+        fun side(t: Double): Double {
+            val x = a.x(t); val y = a.y(t)
+            val u = nearestT(b, x, y)
+            if (u < 1e-9 || u > 1 - 1e-9) return Double.NaN
+            val d = b.tangent(u)
+            return d[0] * (y - b.y(u)) - d[1] * (x - b.x(u))
+        }
+        for (way in intArrayOf(-1, 1)) {
+            var step = 1e-6; var first = 0.0; var near = hit[0]
+            while (step < 0.1) {
+                val t = hit[0] + way * step
+                if (t <= 0 || t >= 1) break
+                val s = side(t)
+                if (s.isNaN() || abs(s) > eps * 1000) break
+                if (abs(s) > eps * 1e-3) {
+                    if (first == 0.0) first = s
+                    else if (s * first < 0) {
+                        var lo = near; var hi = t
+                        repeat(50) { val m = 0.5 * (lo + hi); if (side(m) * first > 0) lo = m else hi = m }
+                        out.add(doubleArrayOf(hi, nearestT(b, a.x(hi), a.y(hi)), a.x(hi), a.y(hi)))
+                        break
+                    }
+                    near = t
+                }
+                step *= 1.6
+            }
+        }
+        return out
     }
 
     private fun dedupeParams(h: List<DoubleArray>): List<DoubleArray> {
@@ -480,6 +523,10 @@ internal object FLineExact {
             return id
         }
 
+        // One point must always get the same vertex, even when a nearer one turns up between asking for each line there.
+        val known = HashMap<Pair<Double, Double>, Int>()
+        fun vertexAt(end: DoubleArray): Int = known.getOrPut(end[1] to end[2]) { vertex(end[1], end[2]) }
+
         val edges = ArrayList<Edge>()
         for (i in segs.indices) {
             val s = segs[i]
@@ -496,7 +543,7 @@ internal object FLineExact {
                 val ex = ts[k + 1][1] - piece.p[6]; val ey = ts[k + 1][2] - piece.p[7]
                 piece.p[6] += ex; piece.p[7] += ey; piece.p[4] += ex; piece.p[5] += ey
                 piece.origin = s; piece.ot0 = ts[k][0]; piece.ot1 = ts[k + 1][0]
-                val v0 = vertex(piece.p[0], piece.p[1]); val v1 = vertex(piece.p[6], piece.p[7])
+                val v0 = vertexAt(ts[k]); val v1 = vertexAt(ts[k + 1])
                 if (v0 == v1 && piece.flatness() < eps * 20) continue
                 edges.add(Edge(piece, v0, v1, src[i]))
             }
