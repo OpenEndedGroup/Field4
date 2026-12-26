@@ -3536,8 +3536,8 @@ that version, or choose **Restore** to put that value back into `sketch` alone. 
 **A performer's control surface.** Two pure-CPU boxes built with
 [`controlGroup`](reference/visualization.md#outputs-kt--controlgroup), using the
 [`ControlGroupBuilder`](reference/visualization.md#outputs-kt-controlgroupbuilder). The first puts a
-[log-law cutoff slider](reference/source/jvmMain/afield/ui/output/outputs/#L2646), an
-[XY pad](reference/source/jvmMain/afield/ui/output/outputs/#L2791), a toggle, a name and a
+[log-law cutoff slider](reference/visualization.md#outputs-kt--controlgroupbuilder--slider), an
+[XY pad](reference/visualization.md#outputs-kt--controlgroupbuilder--vec2control), a toggle, a name and a
 colour beside a live figure drawn from whatever the box last received: click the pad, then use the arrow keys (shift for ten times the step),
 Backspace or a double-click to reset, and shift-drag to ease it into place; click a slider and turn
 the wheel. The second box's slider rebuilds its own group once dragged past 0.5, replacing the DOM
