@@ -178,7 +178,7 @@ class LineArrangement internal constructor(
             if (isOutside || area <= 0.0) Vec2(0f, 0f) else Vec2((mx / area + originX).toFloat(), (my / area + originY).toFloat())
         }
 
-        /** A point well inside the face, away from its edges: somewhere to put a label. */
+        /** The point inside the face with the most room round it, near enough: somewhere to put a label. */
         val inside: Vec2 by lazy(LazyThreadSafetyMode.PUBLICATION) { insidePoint(this) }
 
         override fun toString(): String = if (isOutside) "Face(outside)" else "Face($index, area ${"%.4g".format(area)}, depth $depth)"
@@ -664,27 +664,48 @@ class LineArrangement internal constructor(
         }
     }
 
+    /** the roomiest of a few points across the face, moved to where there is most room round it. */
     private fun insidePoint(f: Face): Vec2 {
         if (f.isOutside) return Vec2(0f, 0f)
         val box = faceBoxes[f.index]
-        var best = f.centroid; var widest = -1.0
-        for (k in listOf(8, 6, 10, 4, 12, 5, 11, 7, 9, 3, 13, 2, 14, 1, 15)) {
-            val y = box[1] + (box[3] - box[1]) * (k / 16.0 + 0.0013)
-            val hits = ArrayList<Pair<Double, Boolean>>()
-            for (h in f.halves) {
-                val divides = faceOfHalf(h xor 1) !== f
-                if (!divides && h and 1 == 1) continue
-                FLineExact.rowCrossings(pieces[h shr 1].bez, y) { hits.add(it to divides) }
+        val round = f.halves.filter { it and 1 == 0 || faceOfHalf(it xor 1) !== f }
+        fun room(x: Double, y: Double, enough: Double = 0.0): Double {
+            var d = Double.MAX_VALUE
+            for (h in round) {
+                val b = pieces[h shr 1].bez
+                if (!b.boxHolds(x, y, d)) continue
+                val u = FLineExact.nearestT(b, x, y); d = min(d, hypot(b.x(u) - x, b.y(u) - y))
+                if (d <= enough) return d
             }
+            return d
+        }
+        fun within(x: Double, y: Double) = goesRound(f.cycles[0], x, y) && f.cycles.drop(1).none { goesRound(it, x, y) }
+        var bx = f.centroid.x.toDouble(); var by = f.centroid.y.toDouble()
+        var best = if (within(bx, by)) room(bx, by) else -1.0
+        for (k in 1..7) {
+            val y = box[1] + (box[3] - box[1]) * (k / 8.0 + 0.0013)
+            val hits = ArrayList<Pair<Double, Boolean>>()
+            for (h in round) FLineExact.rowCrossings(pieces[h shr 1].bez, y) { hits.add(it to (faceOfHalf(h xor 1) !== f)) }
             hits.sortBy { it.first }
-            var within = false
+            var inside = false
             for (i in 0 until hits.size - 1) {
-                if (hits[i].second) within = !within
-                val width = hits[i + 1].first - hits[i].first
-                if (within && width > widest * 1.0001) { widest = width; best = Vec2(((hits[i].first + hits[i + 1].first) / 2).toFloat(), y.toFloat()) }
+                if (hits[i].second) inside = !inside
+                if (!inside || hits[i + 1].first - hits[i].first < 2 * best) continue
+                val x = (hits[i].first + hits[i + 1].first) / 2
+                room(x, y, best).let { if (it > best) { best = it; bx = x; by = y } }
             }
         }
-        return best
+        var step = max(box[2] - box[0], box[3] - box[1]) / 8
+        while (step > best * 0.05 && best > 0) {
+            var moved = false
+            for (k in 0 until 8) {
+                val x = bx + step * kotlin.math.cos(k * Math.PI / 4); val y = by + step * kotlin.math.sin(k * Math.PI / 4)
+                val r = room(x, y, best)
+                if (r > best && within(x, y)) { best = r; bx = x; by = y; moved = true; break }
+            }
+            if (!moved) step /= 2
+        }
+        return Vec2(bx.toFloat(), by.toFloat())
     }
 
     override fun toString(): String =

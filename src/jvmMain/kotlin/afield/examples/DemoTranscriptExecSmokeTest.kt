@@ -737,6 +737,8 @@ object DemoTranscriptExecSmokeTest {
         // fline_examples.md's exact booleans and offsets: Area vs booleanExact, byOffsetting vs
         // byOffsettingExact, side by side through lines(). CPU only.
         "fline_exact_booleans",
+        // fline_examples.md's faces of a drawing: LineArrangement, weave and FaceTracker through lines(). CPU only.
+        "faces_of_a_drawing",
         // The companion to sound.md's real-drums section. showDirtAudio / showPatAudio mix offline
         // into inline players, so no audio device; with no Dirt-Samples on the build machine every
         // token falls back to patVoice, which is box 3's subject anyway.

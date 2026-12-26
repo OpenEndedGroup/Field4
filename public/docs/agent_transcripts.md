@@ -1485,6 +1485,14 @@ that outlines each stroke you draw. From
 
 [Open →](offline.html?file=assets/agent_transcripts/fline_exact_booleans/metadata.edn)
 
+### faces_of_a_drawing
+
+**Every region of a drawing, to colour, weave and follow.** Seven boxes on `arrangement()`, each on its own: a stained-glass landscape, circles coloured by depth and by area, a tangle in two colours, knots woven over and under with sliders for the gap and the width, a moving tangle whose panes keep their colours, a knot whose points you drag, and one line under four fill rules. From [The faces of a drawing](fline_examples.md#the-faces-of-a-drawing).
+
+![A stained-glass landscape: a yellow sun with an orange halo, blue sky divided by its rays, and green hills, with dark leading between the panes](assets/fline_examples/faces_window.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/faces_of_a_drawing/metadata.edn)
+
 ### sound_render_path
 
 **One beat, three ways of sounding it.** The companion to the real-drums section of

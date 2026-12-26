@@ -80,6 +80,30 @@ class LineWeaveTest {
         println("random drawings with loose ends: $repeats repeats over $crossings crossings")
     }
 
+    /** a band's end is as far from the top line at both corners as it is in the middle, whatever the angle. */
+    @Test
+    fun bandsEndAlongTheLineOnTop() {
+        for (angle in listOf(PI / 2, PI / 3, PI / 5)) {
+            val a = segment(-200.0, 0.0, 200.0, 0.0)
+            val b = segment(-200 * cos(angle), -200 * sin(angle), 200 * cos(angle), 200 * sin(angle))
+            val weave = listOf(a, b).arrangement().weave(gap = 4.0, width = 20.0) { 0 }
+            assertEquals(3, weave.lines.size)
+            assertEquals(400f * 20f, kotlin.math.abs(weave.lines[0].area2D()), 0.5f)
+            for (l in weave.lines.drop(1)) {
+                val near = l.nodes.mapNotNull { it.toOrNull }.map { kotlin.math.abs(it.y) }.sorted().take(2)
+                for (y in near) assertEquals(14f, y, 0.02f, "at $angle")
+            }
+        }
+        // a circle that nothing crosses becomes a ring
+        val ring = circle(0.0, 0.0, 50.0).arrangement().weave(1.0, width = 10.0).lines.single()
+        assertEquals((PI * (55 * 55 - 45 * 45)).toFloat(), kotlin.math.abs(ring.area2D()), 3f)
+        // bands of one woven drawing never overlap: their areas add up to the area they cover
+        val knot = tangle(Random(8), 9, 300.0)
+        val bands = knot.arrangement().weave(3.0, width = 8.0)
+        val covered = bands.lines.arrangement().region { f -> f.winding.any { it != 0 } }.area2D()
+        assertEquals(bands.lines.sumOf { kotlin.math.abs(it.area2D()).toDouble() }, kotlin.math.abs(covered).toDouble(), covered * 0.002)
+    }
+
     @Test
     fun styleIsKept() {
         val a = segment(-10.0, 0.0, 10.0, 0.0).also { it.properties["thickness"] = 3.0; it.properties["key"] = "a" }

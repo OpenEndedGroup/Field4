@@ -2,7 +2,7 @@
  * Weaving a drawing: at every crossing one line goes over and the other is cut back to go under.
  *
  * ```kotlin
- * lines(knot.arrangement().weave(gap = 7.0).lines, w = 500.0, h = 500.0, fitToSize = true)
+ * lines(knot.arrangement().weave(gap = 3.0, width = 12.0).lines, w = 500.0, h = 500.0, fitToSize = true)
  * ```
  *
  * [LineArrangement.weave] alternates over and under along every line. Closed lines can always do that, however
@@ -17,14 +17,17 @@
 
 package afield.geometry.path
 
+import afield.graphics.render.filled
+import afield.graphics.render.stroked
 import afield.math.linalg.Vec2
+import kotlin.math.abs
 import kotlin.math.hypot
 
 /** A drawing with its crossings resolved into over and under, made by [LineArrangement.weave]. */
 class LineWeave internal constructor(
     /**
-     * The lines, broken where they go under. Each keeps the colour, thickness and other style of the line it came
-     * from; [sources] says which that was.
+     * The lines, broken where they go under, or closed outlines of bands when a width was asked for. Each keeps the
+     * colour and other style of the line it came from; [sources] says which that was.
      */
     val lines: List<FLine>,
     /** For each of [lines], the index of the input line it is a piece of. */
@@ -63,21 +66,29 @@ class LineWeave internal constructor(
 }
 
 /**
- * Pass these lines over and under each other: at each crossing one is on top, and the rest are cut back until they are
- * [gap] away from it, measured from the middle of the top line. Over and under alternate along each line wherever that
- * is possible; [LineWeave.repeats] lists where it is not.
+ * Pass these lines over and under each other: at each crossing one is on top, and the rest are cut back to leave a
+ * [gap] beside it. Over and under alternate along each line wherever that is possible; [LineWeave.repeats] lists where it is not.
+ *
+ * With a [width], every line becomes a filled band that wide, and the [gap] is the clear space between the edge of the
+ * band on top and the band beneath, whose end is cut to follow it. Without one the pieces are lines, and the gap is measured from the
+ * middle of the top line, so allow for the thickness you draw them with.
  *
  * Where three or more lines meet in one point, one goes over and all the others are cut. Lines that touch without crossing, that end
- * on another line, or that run along each other are left alone. A gap never takes more than half of the way to the next crossing.
+ * on another line, or that run along each other are left alone. A cut never takes more than half of the way to the next crossing.
  *
  * [mirrored] swaps over and under everywhere. [top] decides a crossing yourself: return the position in
  * [LineArrangement.Crossing.passes] of the line to put on top, or `null` to leave it to the alternation.
  */
 @JvmOverloads
-fun LineArrangement.weave(gap: Number, mirrored: Boolean = false, top: (LineArrangement.Crossing) -> Int? = { null }): LineWeave =
-    Weaver(this, gap.toDouble().coerceAtLeast(0.0), mirrored, top).weave()
+fun LineArrangement.weave(gap: Number, width: Number = 0.0, mirrored: Boolean = false, top: (LineArrangement.Crossing) -> Int? = { null }): LineWeave =
+    Weaver(this, gap.toDouble().coerceAtLeast(0.0), width.toDouble().coerceAtLeast(0.0), mirrored, top).weave()
 
-private class Weaver(val drawing: LineArrangement, val gap: Double, val mirrored: Boolean, val choose: (LineArrangement.Crossing) -> Int?) {
+private class Weaver(
+    val drawing: LineArrangement, gap: Double, val width: Double, val mirrored: Boolean, val choose: (LineArrangement.Crossing) -> Int?,
+) {
+    /** how far from the middle of the top line a cut end lies. */
+    val reach = gap + width / 2
+
     /** a line's visit to a crossing: pass number [pass] of crossing [crossing], at the end of piece [piece]. */
     class Stop(val piece: Int, val crossing: Int, val pass: Int)
 
@@ -105,7 +116,8 @@ private class Weaver(val drawing: LineArrangement, val gap: Double, val mirrored
             for (run in runs(strand, visits)) {
                 val style = drawing.lines[strand.line].properties
                 // one key or caption would now be on several lines
-                run.properties.putAll(style.filterKeys { it != "key" && it != "caption" })
+                run.properties.putAll(style.filterKeys { it != "key" && it != "caption" && (width == 0.0 || it != "thickness") })
+                if (width > 0) { run.filled = true; run.stroked = false }
                 pieces.add(run); sources.add(strand.line)
             }
         }
@@ -162,20 +174,29 @@ private class Weaver(val drawing: LineArrangement, val gap: Double, val mirrored
     private fun runs(strand: LineArrangement.Strand, visits: List<Stop>): List<FLine> {
         val cuts = visits.filter { !isOver(it) }
         val every = (strand.first..strand.last).toList()
-        if (cuts.isEmpty()) return listOf(asLine(FLineExact.rejoin(every.map { drawing.allPieces[it].bez }), strand.closed))
+        if (cuts.isEmpty()) {
+            val whole = FLineExact.rejoin(every.map { drawing.allPieces[it].bez })
+            return listOf(if (width == 0.0) asLine(whole, strand.closed) else if (strand.closed) ring(whole) else band(whole, whole, whole, null, null))
+        }
+        val stopAt = visits.map { it.piece }.toHashSet()
         val out = ArrayList<FLine>()
         fun run(from: Stop?, to: Stop?) {
             val ids = ArrayList<Int>()
             var p = if (from == null) strand.first else drawing.pieceAfter(from.piece)
             while (true) { ids.add(p); if (p == (to?.piece ?: strand.last)) break; p = drawing.pieceAfter(p) }
-            val stopAt = visits.map { it.piece }.toHashSet()
-            var curve = joined(ids.map { drawing.allPieces[it].bez })
-            val room = 0.45
-            val startRoom = room * ids.subList(0, ids.indexOfFirst { it in stopAt }.let { if (it < 0) ids.size else it + 1 }).sumOf { length(drawing.allPieces[it].bez) }
-            val endRoom = room * ids.subList(ids.subList(0, ids.size - 1).indexOfLast { it in stopAt } + 1, ids.size).sumOf { length(drawing.allPieces[it].bez) }
-            if (from != null) curve = trimmed(curve, overAt(from), startRoom)
-            if (to != null) curve = trimmed(curve.asReversed().map { it.reversed() }, overAt(to), endRoom).asReversed().map { it.reversed() }
-            if (curve.isNotEmpty()) out.add(asLine(curve, false))
+            val curve = joined(ids.map { drawing.allPieces[it].bez })
+            val startRoom = ROOM * ids.subList(0, ids.indexOfFirst { it in stopAt }.let { if (it < 0) ids.size else it + 1 }).sumOf { length(drawing.allPieces[it].bez) }
+            val endRoom = ROOM * ids.subList(ids.subList(0, ids.size - 1).indexOfLast { it in stopAt } + 1, ids.size).sumOf { length(drawing.allPieces[it].bez) }
+            val start = from?.let { Top(it, curve.first().tangent(0.0), startRoom) }
+            val end = to?.let { Top(it, curve.last().tangent(1.0).let { t -> doubleArrayOf(-t[0], -t[1]) }, endRoom) }
+            fun cut(c: List<XBez>): List<XBez> {
+                val headless = if (start == null) c else start.cut(c)
+                return if (end == null) headless else back(end.cut(back(headless)))
+            }
+            val middle = cut(curve)
+            if (middle.isEmpty()) return
+            if (width == 0.0) out.add(asLine(middle, false))
+            else out.add(band(cut(side(curve, width / 2, false)), middle, cut(side(curve, -width / 2, false)), start, end))
         }
         if (!strand.closed) run(null, cuts.first())
         for ((a, b) in cuts.zipWithNext()) run(a, b)
@@ -194,40 +215,86 @@ private class Weaver(val drawing: LineArrangement, val gap: Double, val mirrored
         return out
     }
 
-    private fun overAt(s: Stop): List<XBez> = crossings[s.crossing].through[upper[s.crossing]].let {
-        listOf(drawing.allPieces[it.piece].bez, drawing.allPieces[it.next].bez)
-    }
+    private fun back(run: List<XBez>): List<XBez> = run.asReversed().map { it.reversed() }
 
     private fun length(b: XBez): Double {
         if (b.straight) return hypot(b.x3 - b.x0, b.y3 - b.y0)
         return (1..16).sumOf { hypot(b.x(it / 16.0) - b.x((it - 1) / 16.0), b.y(it / 16.0) - b.y((it - 1) / 16.0)) }
     }
 
-    /** [run] from the first point that is [gap] away from every one of [over], or [room] along if that comes first. */
-    private fun trimmed(run: List<XBez>, over: List<XBez>, room: Double): List<XBez> {
-        fun clear(b: XBez, t: Double): Boolean {
-            val x = b.x(t); val y = b.y(t)
-            // the crossing itself is on the top line, and is the start of the run
-            if (hypot(x - run[0].x0, y - run[0].y0) < gap) return false
-            return over.all { o -> val u = FLineExact.nearestT(o, x, y); hypot(o.x(u) - x, o.y(u) - y) >= gap }
+    /**
+     * The line on top at the crossing [stop], seen from a run that leaves it towards [away] and goes under. The run may be cut at most
+     * [room] along.
+     */
+    private inner class Top(stop: Stop, away: DoubleArray, val room: Double) {
+        private val over = crossings[stop.crossing].through[upper[stop.crossing]].let {
+            listOf(drawing.allPieces[it.piece].bez, drawing.allPieces[it.next].bez)
         }
-        var gone = 0.0
-        for ((i, b) in run.withIndex()) {
-            val steps = 24
-            var x = b.x0; var y = b.y0
-            for (k in 1..steps) {
-                val t = k.toDouble() / steps
-                val step = hypot(b.x(t) - x, b.y(t) - y)
-                val full = gone + step >= room
-                if (full || clear(b, t)) {
-                    var lo = t - 1.0 / steps; var hi = if (full) lo + (room - gone) / step.coerceAtLeast(1e-300) / steps else t
-                    if (clear(b, hi)) repeat(14) { val m = (lo + hi) / 2; if (clear(b, m)) hi = m else lo = m }
-                    return listOf(b.sub(hi, 1.0)) + run.drop(i + 1)
-                }
-                gone += step; x = b.x(t); y = b.y(t)
+        private val x = over[1].x0
+        private val y = over[1].y0
+        private val side = over[1].tangent(0.0).let { if (it[0] * away[1] - it[1] * away[0] >= 0) 1 else -1 }
+
+        /** whether (px, py) is on the run's side of the top line and far enough from it. */
+        private fun clear(px: Double, py: Double): Boolean {
+            if (hypot(px - x, py - y) < reach) return false // the top line goes through the crossing
+            var best = Double.MAX_VALUE; var ahead = false
+            for (o in over) {
+                val u = FLineExact.nearestT(o, px, py)
+                val dx = px - o.x(u); val dy = py - o.y(u); val d = hypot(dx, dy)
+                if (d < best) { best = d; ahead = o.tangent(u).let { it[0] * dy - it[1] * dx } * side >= 0 }
             }
+            return ahead && best >= reach
         }
-        return emptyList()
+
+        /** [run] from the first point that is clear of the top line, or from [room] along if that comes first. */
+        fun cut(run: List<XBez>): List<XBez> {
+            var gone = 0.0
+            for ((i, b) in run.withIndex()) {
+                val steps = 24
+                var px = b.x0; var py = b.y0
+                for (k in 1..steps) {
+                    val t = k.toDouble() / steps
+                    val step = hypot(b.x(t) - px, b.y(t) - py)
+                    val full = gone + step >= room
+                    if (full || clear(b.x(t), b.y(t))) {
+                        var lo = t - 1.0 / steps; var hi = if (full) lo + (room - gone) / step.coerceAtLeast(1e-300) / steps else t
+                        if (clear(b.x(hi), b.y(hi))) repeat(14) { val m = (lo + hi) / 2; if (clear(b.x(m), b.y(m))) hi = m else lo = m }
+                        return listOf(b.sub(hi, 1.0)) + run.drop(i + 1)
+                    }
+                    gone += step; px = b.x(t); py = b.y(t)
+                }
+            }
+            return emptyList()
+        }
+    }
+
+    /** the edge of the band round [curve], [d] to one side. */
+    private fun side(curve: List<XBez>, d: Double, closed: Boolean): List<XBez> {
+        val tolerance = width * 2e-3
+        val o = FLineExact.offsetContour(curve, d, tolerance, FLineStrokeJoin.ROUND, 4.0, closed)
+        return if (closed) o else FLineExact.removeInvertedLoops(o, curve, d, tolerance)
+    }
+
+    /** the closed outline between two edges, whose cut ends bow with the line they go under. */
+    private fun band(left: List<XBez>, middle: List<XBez>, right: List<XBez>, start: Top?, end: Top?): FLine {
+        val a = if (left === middle) side(middle, width / 2, false) else left
+        val b = back(if (right === middle) side(middle, -width / 2, false) else right)
+        if (a.isEmpty() || b.isEmpty()) return FLine()
+        fun cap(from: XBez, to: XBez, x: Double, y: Double, bow: Boolean): XBez {
+            if (!bow) return XBez.line(from.x3, from.y3, to.x0, to.y0)
+            // the parabola through both corners and the cut end of the middle line
+            val cx = 2 * x - (from.x3 + to.x0) / 2; val cy = 2 * y - (from.y3 + to.y0) / 2
+            return XBez(doubleArrayOf(from.x3, from.y3, (from.x3 + 2 * cx) / 3, (from.y3 + 2 * cy) / 3, (to.x0 + 2 * cx) / 3, (to.y0 + 2 * cy) / 3, to.x0, to.y0), false)
+        }
+        return FLineExact.toFLine(listOf(a + cap(a.last(), b.first(), middle.last().x3, middle.last().y3, end != null) + b +
+            cap(b.last(), a.first(), middle.first().x0, middle.first().y0, start != null)))
+    }
+
+    /** a closed line that is never cut: two outlines, the inner one wound the other way. */
+    private fun ring(curve: List<XBez>): FLine {
+        val edges = listOf(side(curve, width / 2, true), side(curve, -width / 2, true)).filter { it.isNotEmpty() }
+        val outer = edges.maxByOrNull { abs(FLineExact.area(listOf(it))) }
+        return FLineExact.toFLine(edges.map { if (it === outer) it else back(it) })
     }
 
     private fun asLine(run: List<XBez>, closed: Boolean): FLine {
@@ -235,5 +302,10 @@ private class Weaver(val drawing: LineArrangement, val gap: Double, val mirrored
         val f = FLine().moveTo(run[0].x0, run[0].y0)
         for (b in run) if (b.straight) f.lineTo(b.x3, b.y3) else f.cubicTo(b.p[2], b.p[3], b.p[4], b.p[5], b.p[6], b.p[7])
         return f
+    }
+
+    private companion object {
+        /** the most of the way to the next crossing that a cut may take. */
+        const val ROOM = 0.45
     }
 }
