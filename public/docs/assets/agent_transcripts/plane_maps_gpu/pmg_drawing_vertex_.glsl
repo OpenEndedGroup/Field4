@@ -5,7 +5,9 @@ struct FLineVertex {
     vec4 position; // w: thickness in pixels, negative on the first vertex of a line
     vec4 color;
 };
-layout(std430, buffer_reference, buffer_reference_align = 16) readonly buffer FLineVertices { FLineVertex v[]; };
+layout(std430, buffer_reference, buffer_reference_align = 16) readonly buffer FLineVertices {
+    FLineVertex v[];
+};
 layout(push_constant) uniform Push {
     FLineVertices vertices;
     uint count;
@@ -19,7 +21,9 @@ layout(location = 2) flat out vec2 lengthRadius;
 
 const vec2 corners[6] = vec2[6](vec2(0, 0), vec2(1, 0), vec2(1, 1), vec2(0, 0), vec2(1, 1), vec2(0, 1));
 
-vec2 toPixels(vec2 p) { return (p - pc.view.xy) / pc.view.zw * pc.viewport; }
+vec2 toPixels(vec2 p) {
+    return (p - pc.view.xy) / pc.view.zw * pc.viewport;
+}
 
 void main() {
     uint s = uint(gl_VertexIndex) / 6u;

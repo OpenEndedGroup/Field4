@@ -1,10 +1,9 @@
-prop<LoadedTexture>(photo) =
-    LoadedTexture.fromFile(
-        "public/docs/assets/holder_dither/vermeer_face.jpg",
-        renderer,
-        requestedMipLevels = 0, // as many as there are
-        generateMipmaps = true,
-    )
+prop<LoadedTexture>(photo) = LoadedTexture.fromFile(
+    "public/docs/assets/holder_dither/vermeer_face.jpg",
+    renderer,
+    requestedMipLevels = 0, // as many as there are
+    generateMipmaps = true,
+)
 photo.setDefaultSampler()
 photo.transferNow()
 

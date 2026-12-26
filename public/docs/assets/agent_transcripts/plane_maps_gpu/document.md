@@ -158,17 +158,16 @@ loop {
 <!-- field-box id="pmg_painting" index="3" -->
 
 ```edn [field-box id="pmg_painting" role="properties"]
-{"id" "pmg_painting" "index" 3 "name" "the painting" "parents" ["root" "pmg_map"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "pmg_map"} "name" "the painting" "_tombstone" false "frame" #afield/rect [40.0 360.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pmg_painting_code_.kt" "lines" 19 "characters" 489 "sha256" "759b8b8e1dd41cb926bc20954e0628e1a9b08c20a76f0582be237564ff728865"} {"name" "vertex" "language" "glsl" "path" "pmg_painting_vertex_.glsl" "lines" 7 "characters" 242 "sha256" "7d039eb927c1b1b4d915acea23ebeae5e3602304d00f319e6d8b9f5b0b8728ca"} {"name" "fragment" "language" "glsl" "path" "pmg_painting_fragment_.glsl" "lines" 29 "characters" 1171 "sha256" "121f2828dc40fdca344bf81977804d818004ac947bb50f63e0200838bdeeff5b"}]}
+{"id" "pmg_painting" "index" 3 "name" "the painting" "parents" ["root" "pmg_map"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "pmg_map"} "name" "the painting" "_tombstone" false "frame" #afield/rect [40.0 360.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pmg_painting_code_.kt" "lines" 18 "characters" 465 "sha256" "8c95d2202a4fe6a479940aa71b111418e679f0de567cb322c930a3e121e77943"} {"name" "vertex" "language" "glsl" "path" "pmg_painting_vertex_.glsl" "lines" 7 "characters" 242 "sha256" "7d039eb927c1b1b4d915acea23ebeae5e3602304d00f319e6d8b9f5b0b8728ca"} {"name" "fragment" "language" "glsl" "path" "pmg_painting_fragment_.glsl" "lines" 31 "characters" 1175 "sha256" "a9d337bc0bbc393b1cb72276326049922becc4ce9f0c2521ec2b208aa3fbf17b"}]}
 ```
 
 ```kotlin [field-property box="pmg_painting" name="code" path="pmg_painting_code_.kt"]
-prop<LoadedTexture>(photo) =
-    LoadedTexture.fromFile(
-        "public/docs/assets/holder_dither/vermeer_face.jpg",
-        renderer,
-        requestedMipLevels = 0, // as many as there are
-        generateMipmaps = true,
-    )
+prop<LoadedTexture>(photo) = LoadedTexture.fromFile(
+    "public/docs/assets/holder_dither/vermeer_face.jpg",
+    renderer,
+    requestedMipLevels = 0, // as many as there are
+    generateMipmaps = true,
+)
 photo.setDefaultSampler()
 photo.transferNow()
 
@@ -198,7 +197,9 @@ void main() {
 #include "maps/warp"
 
 layout(set = 0, binding = 0) uniform sampler2D photo;
-layout(push_constant) uniform Push { vec4 view; } pc;
+layout(push_constant) uniform Push {
+    vec4 view;
+} pc;
 layout(location = 0) in vec2 uv;
 layout(location = 0) out vec4 color;
 
@@ -230,7 +231,7 @@ void main() {
 <!-- field-box id="pmg_drawing" index="4" -->
 
 ```edn [field-box id="pmg_drawing" role="properties"]
-{"id" "pmg_drawing" "index" 4 "name" "the drawing" "parents" ["root" "pmg_map"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "pmg_map"} "name" "the drawing" "_tombstone" false "frame" #afield/rect [440.0 360.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pmg_drawing_code_.kt" "lines" 37 "characters" 1272 "sha256" "06a50fba5b2d14c79afaf7f4e5beeb3643d4906b85ed4c50612c3ea40a7499bc"} {"name" "vertex" "language" "glsl" "path" "pmg_drawing_vertex_.glsl" "lines" 43 "characters" 1678 "sha256" "cf5594da2a6c660137ccf99436141f9af7032dfd302544fa74856111a1cb50b8"} {"name" "fragment" "language" "glsl" "path" "pmg_drawing_fragment_.glsl" "lines" 12 "characters" 432 "sha256" "3adf7bd02b85d65ad34ceee6fcff730eb583985df3e1cdbcbaa32edfe097d138"}]}
+{"id" "pmg_drawing" "index" 4 "name" "the drawing" "parents" ["root" "pmg_map"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "pmg_map"} "name" "the drawing" "_tombstone" false "frame" #afield/rect [440.0 360.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pmg_drawing_code_.kt" "lines" 37 "characters" 1272 "sha256" "06a50fba5b2d14c79afaf7f4e5beeb3643d4906b85ed4c50612c3ea40a7499bc"} {"name" "vertex" "language" "glsl" "path" "pmg_drawing_vertex_.glsl" "lines" 47 "characters" 1686 "sha256" "8fb286de4782b0db3233fe44e3399e7c9dda561f6e9331ad29e6eca48226a8c0"} {"name" "fragment" "language" "glsl" "path" "pmg_drawing_fragment_.glsl" "lines" 12 "characters" 432 "sha256" "3adf7bd02b85d65ad34ceee6fcff730eb583985df3e1cdbcbaa32edfe097d138"}]}
 ```
 
 ```kotlin [field-property box="pmg_drawing" name="code" path="pmg_drawing_code_.kt"]
@@ -281,7 +282,9 @@ struct FLineVertex {
     vec4 position; // w: thickness in pixels, negative on the first vertex of a line
     vec4 color;
 };
-layout(std430, buffer_reference, buffer_reference_align = 16) readonly buffer FLineVertices { FLineVertex v[]; };
+layout(std430, buffer_reference, buffer_reference_align = 16) readonly buffer FLineVertices {
+    FLineVertex v[];
+};
 layout(push_constant) uniform Push {
     FLineVertices vertices;
     uint count;
@@ -295,7 +298,9 @@ layout(location = 2) flat out vec2 lengthRadius;
 
 const vec2 corners[6] = vec2[6](vec2(0, 0), vec2(1, 0), vec2(1, 1), vec2(0, 0), vec2(1, 1), vec2(0, 1));
 
-vec2 toPixels(vec2 p) { return (p - pc.view.xy) / pc.view.zw * pc.viewport; }
+vec2 toPixels(vec2 p) {
+    return (p - pc.view.xy) / pc.view.zw * pc.viewport;
+}
 
 void main() {
     uint s = uint(gl_VertexIndex) / 6u;

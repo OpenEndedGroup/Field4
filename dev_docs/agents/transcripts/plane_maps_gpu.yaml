@@ -95,13 +95,12 @@ operations:
       frame: { x: 40.0, y: 360.0, w: 340.0, h: 110.0 }
       properties:
         code: |
-          prop<LoadedTexture>(photo) =
-              LoadedTexture.fromFile(
-                  "public/docs/assets/holder_dither/vermeer_face.jpg",
-                  renderer,
-                  requestedMipLevels = 0, // as many as there are
-                  generateMipmaps = true,
-              )
+          prop<LoadedTexture>(photo) = LoadedTexture.fromFile(
+              "public/docs/assets/holder_dither/vermeer_face.jpg",
+              renderer,
+              requestedMipLevels = 0, // as many as there are
+              generateMipmaps = true,
+          )
           photo.setDefaultSampler()
           photo.transferNow()
 
@@ -127,7 +126,9 @@ operations:
           #include "maps/warp"
 
           layout(set = 0, binding = 0) uniform sampler2D photo;
-          layout(push_constant) uniform Push { vec4 view; } pc;
+          layout(push_constant) uniform Push {
+              vec4 view;
+          } pc;
           layout(location = 0) in vec2 uv;
           layout(location = 0) out vec4 color;
 
@@ -204,7 +205,9 @@ operations:
               vec4 position; // w: thickness in pixels, negative on the first vertex of a line
               vec4 color;
           };
-          layout(std430, buffer_reference, buffer_reference_align = 16) readonly buffer FLineVertices { FLineVertex v[]; };
+          layout(std430, buffer_reference, buffer_reference_align = 16) readonly buffer FLineVertices {
+              FLineVertex v[];
+          };
           layout(push_constant) uniform Push {
               FLineVertices vertices;
               uint count;
@@ -218,7 +221,9 @@ operations:
 
           const vec2 corners[6] = vec2[6](vec2(0, 0), vec2(1, 0), vec2(1, 1), vec2(0, 0), vec2(1, 1), vec2(0, 1));
 
-          vec2 toPixels(vec2 p) { return (p - pc.view.xy) / pc.view.zw * pc.viewport; }
+          vec2 toPixels(vec2 p) {
+              return (p - pc.view.xy) / pc.view.zw * pc.viewport;
+          }
 
           void main() {
               uint s = uint(gl_VertexIndex) / 6u;
