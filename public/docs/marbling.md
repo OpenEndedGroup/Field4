@@ -354,7 +354,9 @@ ui.pause(900)
 
 The last stroke in the video is a [`Stylus`](reference/graphics.md#marblingmaps-kt-stylus), which moves
 only the ink near it. It also takes any path you have already drawn: read a stroke off
-[the drawing layer](drawing_and_notation.md#reading-the-drawing) and pass its points.
+[the drawing layer](drawing_and_notation.md#reading-the-drawing) and pass its points. The path can
+also come from someone else's hands: in [A Dancer Combs the Ink](chain_danced_marbling.md) a recorded dancer's
+hands drag the stick and the feet drip the ink.
 
 ## Words and shapes as ink
 
