@@ -58,10 +58,10 @@ fun danced(
 watchdog = 120 // four sheets take a few seconds each, longer on a busy machine
 
 showImgGrid(
-    "a dance across the floor" to danced("05_14", jade).raster(620),
-    "one that stays put" to danced("05_18", rose, drip = 4).raster(620),
-    "a stick as wide as an arm" to danced("05_07", day, stick = 80).raster(620),
-    "clean hands" to danced("05_07", dripping = false).raster(620),
+    "a dance across the floor" to danced("05_14", jade).raster(885),
+    "one that stays put" to danced("05_18", rose, drip = 4).raster(885),
+    "a stick as wide as an arm" to danced("05_07", day, stick = 80).raster(885),
+    "clean hands" to danced("05_07", dripping = false).raster(885),
     columns = 2,
-    cellSide = 620,
+    cellSide = 885,
 )

@@ -58,12 +58,12 @@ fun sheetAt(pose: Int): Img {
         val last = seconds.size * 30
         seconds += between(last - 30, last, 1800, samples = 1, seconds.last())
     }
-    return between(pose / 30 * 30, pose, 900, samples = 2, seconds[pose / 30])
+    return between(pose / 30 * 30, pose, 720, samples = 2, seconds[pose / 30])
 }
 
 // the dancer at one pose, white with a dark edge
 fun dancer(pose: Int, strength: Double): List<FLine> {
-    fun at(name: String) = onPaper(poses[pose].getValue(name)) * (900 / width)
+    fun at(name: String) = onPaper(poses[pose].getValue(name)) * (720 / width)
     fun figure(tint: Vec4, limb: Double, head: Double) = [
         fline {
             for ((a, b) in dance.bones) {
@@ -81,7 +81,7 @@ fun dancer(pose: Int, strength: Double): List<FLine> {
             stroked = false
         },
     ]
-    return figure(vec(0.03, 0.04, 0.08, strength), 14.0, 15.0) + figure(vec(1, 1, 1, strength), 6.5, 11.0)
+    return figure(vec(0.03, 0.04, 0.08, strength), 11.0, 12.0) + figure(vec(1, 1, 1, strength), 5.2, 8.8)
 }
 
 val started = AnimationClock.nowSeconds()

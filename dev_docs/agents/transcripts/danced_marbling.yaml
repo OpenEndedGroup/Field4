@@ -15,6 +15,8 @@ operations:
           import afield.geometry.marbling.*
           import afield.io.mocap.Bvh
 
+          watchdog = 120 // on a busy machine a sheet can pass the usual 30 seconds
+
           // change these: the take, the stick, and the inks
           val take = "05_07"
           val stick = 30
@@ -51,7 +53,7 @@ operations:
                   }
               }
           }
-          showImg(bath.raster(1200, samples = 3), maxSide = 1200)
+          showImg(bath.raster(1800), maxSide = 1800)
   - create:
       box: danced_marbling_controls
       name: "change one thing"
@@ -218,12 +220,12 @@ operations:
                   val last = seconds.size * 30
                   seconds += between(last - 30, last, 1800, samples = 1, seconds.last())
               }
-              return between(pose / 30 * 30, pose, 900, samples = 2, seconds[pose / 30])
+              return between(pose / 30 * 30, pose, 720, samples = 2, seconds[pose / 30])
           }
 
           // the dancer at one pose, white with a dark edge
           fun dancer(pose: Int, strength: Double): List<FLine> {
-              fun at(name: String) = onPaper(poses[pose].getValue(name)) * (900 / width)
+              fun at(name: String) = onPaper(poses[pose].getValue(name)) * (720 / width)
               fun figure(tint: Vec4, limb: Double, head: Double) = [
                   fline {
                       for ((a, b) in dance.bones) {
@@ -241,7 +243,7 @@ operations:
                       stroked = false
                   },
               ]
-              return figure(vec(0.03, 0.04, 0.08, strength), 14.0, 15.0) + figure(vec(1, 1, 1, strength), 6.5, 11.0)
+              return figure(vec(0.03, 0.04, 0.08, strength), 11.0, 12.0) + figure(vec(1, 1, 1, strength), 5.2, 8.8)
           }
 
           val started = AnimationClock.nowSeconds()
@@ -323,12 +325,12 @@ operations:
           watchdog = 120 // four sheets take a few seconds each, longer on a busy machine
 
           showImgGrid(
-              "a dance across the floor" to danced("05_14", jade).raster(620),
-              "one that stays put" to danced("05_18", rose, drip = 4).raster(620),
-              "a stick as wide as an arm" to danced("05_07", day, stick = 80).raster(620),
-              "clean hands" to danced("05_07", dripping = false).raster(620),
+              "a dance across the floor" to danced("05_14", jade).raster(885),
+              "one that stays put" to danced("05_18", rose, drip = 4).raster(885),
+              "a stick as wide as an arm" to danced("05_07", day, stick = 80).raster(885),
+              "clean hands" to danced("05_07", dripping = false).raster(885),
               columns = 2,
-              cellSide = 620,
+              cellSide = 885,
           )
   - create:
       box: danced_marbling_junctions
@@ -340,6 +342,8 @@ operations:
           import afield.geometry.marbling.*
           import afield.io.mocap.Bvh
           import afield.media.image.*
+
+          watchdog = 120 // on a busy machine a sheet can pass the usual 30 seconds
 
           /** Paper, still water, one ink for each foot and one for each hand. */
           class Inks(paper: String, water: String, left: String, right: String, leftHand: String, rightHand: String) {
@@ -400,7 +404,7 @@ operations:
               danced("05_07", day) { pose ->
                   tree.update(pose.filterKeys { it in leaves }, dt = 1 / 30.0).trackedPoints()
               }
-          showImg(sheet.raster(1200, samples = 3), maxSide = 1200)
+          showImg(sheet.raster(1800), maxSide = 1800)
   - create:
       box: danced_marbling_floor
       name: "the floor is the bath"

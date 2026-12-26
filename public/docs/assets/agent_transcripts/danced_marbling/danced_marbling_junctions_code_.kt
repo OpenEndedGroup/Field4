@@ -3,6 +3,8 @@ import afield.geometry.marbling.*
 import afield.io.mocap.Bvh
 import afield.media.image.*
 
+watchdog = 120 // on a busy machine a sheet can pass the usual 30 seconds
+
 /** Paper, still water, one ink for each foot and one for each hand. */
 class Inks(paper: String, water: String, left: String, right: String, leftHand: String, rightHand: String) {
     val paper = hexColor(paper)
@@ -62,4 +64,4 @@ val sheet =
     danced("05_07", day) { pose ->
         tree.update(pose.filterKeys { it in leaves }, dt = 1 / 30.0).trackedPoints()
     }
-showImg(sheet.raster(1200, samples = 3), maxSide = 1200)
+showImg(sheet.raster(1800), maxSide = 1800)

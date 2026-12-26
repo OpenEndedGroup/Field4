@@ -2,6 +2,8 @@ import afield.animation.mocap.*
 import afield.geometry.marbling.*
 import afield.io.mocap.Bvh
 
+watchdog = 120 // on a busy machine a sheet can pass the usual 30 seconds
+
 // change these: the take, the stick, and the inks
 val take = "05_07"
 val stick = 30
@@ -38,4 +40,4 @@ val bath = marbling(width, 660, paper) {
         }
     }
 }
-showImg(bath.raster(1200, samples = 3), maxSide = 1200)
+showImg(bath.raster(1800), maxSide = 1800)

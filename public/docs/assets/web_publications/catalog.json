@@ -1527,6 +1527,35 @@
         "public/docs/cuda.md#capture-box=cuda_flow"
       ]
     },
+    "assets/agent_transcripts/danced_marbling/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-26T10:01:00.312Z",
+      "channels": 4,
+      "file": "assets/web_publications/danced_marbling/document/metadata.edn",
+      "files": {
+        "assets/web_publications/danced_marbling/document/metadata.edn": "7e2d916cfa7ed0bf9dc8e2b99d35995825755cd44342d358b0f92a8e66c49f87",
+        "assets/web_publications/danced_marbling/document/outputs.json": "b57c18328f314dd22a2a16dbc949b40b278a202ef170fc8880560917fedaae59",
+        "assets/web_publications/danced_marbling/outputs/0.html": "945f75234c3157664f94328a2c50e933f9176c81f068c6cdcea4d7aaeba68601",
+        "assets/web_publications/danced_marbling/outputs/1.html": "2c2e59c43e0082d9b913381726840d3a46d4a577c53a1c4ed932c5fda1d2ce53",
+        "assets/web_publications/danced_marbling/outputs/2.html": "d9a68b5c3fcc9471152215b528ec52c3574a356864cdb343e9721a37996a0715",
+        "assets/web_publications/danced_marbling/outputs/3.html": "4ac4e35247b636d71dedae35a3bb5a360c3dafe24f99a8760c727b077265a15e"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/danced_marbling/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/danced_marbling.yaml": "2d70531f259972aa69aa1fe9520e4b318406c9e35f14453520c19d216631e73f",
+        "public/docs/assets/agent_transcripts/danced_marbling/danced_marbling_controls_code_.kt": "dc8b26dc7534a79f8784fcc0bd1b2488a79721480849e7d897f1305a431bdade",
+        "public/docs/assets/agent_transcripts/danced_marbling/danced_marbling_film_code_.kt": "8922ce9d773880f3be1818c4f8bb38029ee0cecec7fd158d57df6845bfefe8e3",
+        "public/docs/assets/agent_transcripts/danced_marbling/danced_marbling_floor_code_.kt": "2fcbe50649e356010ddaba30fc272e0fa1b43630bbe5f0b243de03834ab1b6f7",
+        "public/docs/assets/agent_transcripts/danced_marbling/danced_marbling_grid_code_.kt": "545ce27daa602038efac0db4fc5fc16a2647138b2c2cc808c304f1b76a14bb11",
+        "public/docs/assets/agent_transcripts/danced_marbling/danced_marbling_junctions_code_.kt": "2ed9e597f0ba977a32f4a21d20e9dfedbe833dcfd88515eb8266a426ed811f93",
+        "public/docs/assets/agent_transcripts/danced_marbling/danced_marbling_sheet_code_.kt": "beba8c753df6aa2be99c3e95064cb1117a55413b7292fa75c7c0264915961c26",
+        "public/docs/assets/agent_transcripts/danced_marbling/guides/chain_danced_marbling.md": "5b343bbc07ade19537ec666a8967bf9d8d11a8691d556ad76dec505c537544ce",
+        "public/docs/assets/agent_transcripts/danced_marbling/metadata.edn": "c312a446fec39786c3452edb98132d1db2274f99f983b6f3c403038ff0bcb0eb"
+      }
+    },
     "assets/agent_transcripts/datalog_rhythm_rules/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T22:49:37.219Z",

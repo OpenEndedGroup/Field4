@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="danced_marbling_film" index="0" -->
 
 ```edn [field-box id="danced_marbling_film" role="properties"]
-{"id" "danced_marbling_film" "index" 0 "name" "watch it being made" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "watch it being made" "_tombstone" false "frame" #afield/rect [2660.0 60.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "danced_marbling_film_code_.kt" "lines" 99 "characters" 4404 "sha256" "54e70e90a8cfa17d889102114f2f304be47aa081b3136a7aac9b1ff6fb5b77b7"}]}
+{"id" "danced_marbling_film" "index" 0 "name" "watch it being made" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "watch it being made" "_tombstone" false "frame" #afield/rect [2660.0 60.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "danced_marbling_film_code_.kt" "lines" 99 "characters" 4403 "sha256" "8922ce9d773880f3be1818c4f8bb38029ee0cecec7fd158d57df6845bfefe8e3"}]}
 ```
 
 ```kotlin [field-property box="danced_marbling_film" name="code" path="danced_marbling_film_code_.kt"]
@@ -75,12 +75,12 @@ fun sheetAt(pose: Int): Img {
         val last = seconds.size * 30
         seconds += between(last - 30, last, 1800, samples = 1, seconds.last())
     }
-    return between(pose / 30 * 30, pose, 900, samples = 2, seconds[pose / 30])
+    return between(pose / 30 * 30, pose, 720, samples = 2, seconds[pose / 30])
 }
 
 // the dancer at one pose, white with a dark edge
 fun dancer(pose: Int, strength: Double): List<FLine> {
-    fun at(name: String) = onPaper(poses[pose].getValue(name)) * (900 / width)
+    fun at(name: String) = onPaper(poses[pose].getValue(name)) * (720 / width)
     fun figure(tint: Vec4, limb: Double, head: Double) = [
         fline {
             for ((a, b) in dance.bones) {
@@ -98,7 +98,7 @@ fun dancer(pose: Int, strength: Double): List<FLine> {
             stroked = false
         },
     ]
-    return figure(vec(0.03, 0.04, 0.08, strength), 14.0, 15.0) + figure(vec(1, 1, 1, strength), 6.5, 11.0)
+    return figure(vec(0.03, 0.04, 0.08, strength), 11.0, 12.0) + figure(vec(1, 1, 1, strength), 5.2, 8.8)
 }
 
 val started = AnimationClock.nowSeconds()
@@ -241,13 +241,15 @@ loop {
 <!-- field-box id="danced_marbling_sheet" index="2" -->
 
 ```edn [field-box id="danced_marbling_sheet" role="properties"]
-{"id" "danced_marbling_sheet" "index" 2 "name" "a sheet of the dance" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a sheet of the dance" "_tombstone" false "frame" #afield/rect [60.0 60.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "danced_marbling_sheet_code_.kt" "lines" 41 "characters" 2123 "sha256" "ca19c340131d153b00dc53c7ac107d10e49a3744546ef8c6e97551f78c07a71b"}]}
+{"id" "danced_marbling_sheet" "index" 2 "name" "a sheet of the dance" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a sheet of the dance" "_tombstone" false "frame" #afield/rect [60.0 60.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "danced_marbling_sheet_code_.kt" "lines" 43 "characters" 2185 "sha256" "beba8c753df6aa2be99c3e95064cb1117a55413b7292fa75c7c0264915961c26"}]}
 ```
 
 ```kotlin [field-property box="danced_marbling_sheet" name="code" path="danced_marbling_sheet_code_.kt"]
 import afield.animation.mocap.*
 import afield.geometry.marbling.*
 import afield.io.mocap.Bvh
+
+watchdog = 120 // on a busy machine a sheet can pass the usual 30 seconds
 
 // change these: the take, the stick, and the inks
 val take = "05_07"
@@ -285,7 +287,7 @@ val bath = marbling(width, 660, paper) {
         }
     }
 }
-showImg(bath.raster(1200, samples = 3), maxSide = 1200)
+showImg(bath.raster(1800), maxSide = 1800)
 ```
 
 ## 4. four more sheets
@@ -293,7 +295,7 @@ showImg(bath.raster(1200, samples = 3), maxSide = 1200)
 <!-- field-box id="danced_marbling_grid" index="3" -->
 
 ```edn [field-box id="danced_marbling_grid" role="properties"]
-{"id" "danced_marbling_grid" "index" 3 "name" "four more sheets" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "four more sheets" "_tombstone" false "frame" #afield/rect [60.0 1100.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "danced_marbling_grid_code_.kt" "lines" 67 "characters" 3339 "sha256" "090f9a128be257c45a7734bc9168c034c8b7ec4c42dbc9c17b59a7933e00d372"}]}
+{"id" "danced_marbling_grid" "index" 3 "name" "four more sheets" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "four more sheets" "_tombstone" false "frame" #afield/rect [60.0 1100.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "danced_marbling_grid_code_.kt" "lines" 67 "characters" 3339 "sha256" "545ce27daa602038efac0db4fc5fc16a2647138b2c2cc808c304f1b76a14bb11"}]}
 ```
 
 ```kotlin [field-property box="danced_marbling_grid" name="code" path="danced_marbling_grid_code_.kt"]
@@ -357,12 +359,12 @@ fun danced(
 watchdog = 120 // four sheets take a few seconds each, longer on a busy machine
 
 showImgGrid(
-    "a dance across the floor" to danced("05_14", jade).raster(620),
-    "one that stays put" to danced("05_18", rose, drip = 4).raster(620),
-    "a stick as wide as an arm" to danced("05_07", day, stick = 80).raster(620),
-    "clean hands" to danced("05_07", dripping = false).raster(620),
+    "a dance across the floor" to danced("05_14", jade).raster(885),
+    "one that stays put" to danced("05_18", rose, drip = 4).raster(885),
+    "a stick as wide as an arm" to danced("05_07", day, stick = 80).raster(885),
+    "clean hands" to danced("05_07", dripping = false).raster(885),
     columns = 2,
-    cellSide = 620,
+    cellSide = 885,
 )
 ```
 
@@ -371,7 +373,7 @@ showImgGrid(
 <!-- field-box id="danced_marbling_junctions" index="4" -->
 
 ```edn [field-box id="danced_marbling_junctions" role="properties"]
-{"id" "danced_marbling_junctions" "index" 4 "name" "junctions hold the stick" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "junctions hold the stick" "_tombstone" false "frame" #afield/rect [1460.0 1100.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "danced_marbling_junctions_code_.kt" "lines" 65 "characters" 3342 "sha256" "cd40c9714a0ef39fb97eaa0a4ba528d24861327e42e9ccc7b0a47d825df3f7da"}]}
+{"id" "danced_marbling_junctions" "index" 4 "name" "junctions hold the stick" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "junctions hold the stick" "_tombstone" false "frame" #afield/rect [1460.0 1100.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "danced_marbling_junctions_code_.kt" "lines" 67 "characters" 3404 "sha256" "2ed9e597f0ba977a32f4a21d20e9dfedbe833dcfd88515eb8266a426ed811f93"}]}
 ```
 
 ```kotlin [field-property box="danced_marbling_junctions" name="code" path="danced_marbling_junctions_code_.kt"]
@@ -379,6 +381,8 @@ import afield.animation.mocap.*
 import afield.geometry.marbling.*
 import afield.io.mocap.Bvh
 import afield.media.image.*
+
+watchdog = 120 // on a busy machine a sheet can pass the usual 30 seconds
 
 /** Paper, still water, one ink for each foot and one for each hand. */
 class Inks(paper: String, water: String, left: String, right: String, leftHand: String, rightHand: String) {
@@ -439,7 +443,7 @@ val sheet =
     danced("05_07", day) { pose ->
         tree.update(pose.filterKeys { it in leaves }, dt = 1 / 30.0).trackedPoints()
     }
-showImg(sheet.raster(1200, samples = 3), maxSide = 1200)
+showImg(sheet.raster(1800), maxSide = 1800)
 ```
 
 ## 6. change one thing
