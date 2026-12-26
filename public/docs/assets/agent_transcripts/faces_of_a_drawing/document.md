@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="faces-depth" index="0" -->
 
 ```edn [field-box id="faces-depth" role="properties"]
-{"id" "faces-depth" "index" 0 "name" "2 - Coloured by depth and by area" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - Coloured by depth and by area" "_tombstone" false "frame" #afield/rect [60.0 200.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "faces-depth_code_.kt" "lines" 27 "characters" 947 "sha256" "47e912fc667f35f1cb4a90ca095a7df714a46f5c45056b4273e4f018e087fe25"}]}
+{"id" "faces-depth" "index" 0 "name" "2 - Coloured by depth and by area" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - Coloured by depth and by area" "_tombstone" false "frame" #afield/rect [840.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "faces-depth_code_.kt" "lines" 27 "characters" 947 "sha256" "47e912fc667f35f1cb4a90ca095a7df714a46f5c45056b4273e4f018e087fe25"}]}
 ```
 
 ```kotlin [field-property box="faces-depth" name="code" path="faces-depth_code_.kt"]
@@ -55,7 +55,7 @@ From `code`
 one line with loops that turn both ways
 
 ```edn [field-box id="faces-rules" role="properties"]
-{"id" "faces-rules" "index" 1 "name" "7 - Which side is inside" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 - Which side is inside" "_tombstone" false "frame" #afield/rect [60.0 480.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "faces-rules_code_.kt" "lines" 72 "characters" 2099 "sha256" "74d6cedd2e80ed49ea61d1220ab445886e50f69a19ac968afcf634be440ec2c3"}]}
+{"id" "faces-rules" "index" 1 "name" "7 - Which side is inside" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 - Which side is inside" "_tombstone" false "frame" #afield/rect [1620.0 840.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "faces-rules_code_.kt" "lines" 72 "characters" 2099 "sha256" "74d6cedd2e80ed49ea61d1220ab445886e50f69a19ac968afcf634be440ec2c3"}]}
 ```
 
 ```kotlin [field-property box="faces-rules" name="code" path="faces-rules_code_.kt"]
@@ -211,7 +211,7 @@ From `code`
 a closed line through 26 random points
 
 ```edn [field-box id="faces-two" role="properties"]
-{"id" "faces-two" "index" 3 "name" "3 - One line, two colours" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - One line, two colours" "_tombstone" false "frame" #afield/rect [60.0 340.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "faces-two_code_.kt" "lines" 26 "characters" 792 "sha256" "f739c8aca4b09049e09ef6d5a0c551444cf42baae27f6306654135601b2d91cf"}]}
+{"id" "faces-two" "index" 3 "name" "3 - One line, two colours" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - One line, two colours" "_tombstone" false "frame" #afield/rect [1620.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "faces-two_code_.kt" "lines" 26 "characters" 792 "sha256" "f739c8aca4b09049e09ef6d5a0c551444cf42baae27f6306654135601b2d91cf"}]}
 ```
 
 ```kotlin [field-property box="faces-two" name="code" path="faces-two_code_.kt"]
@@ -248,7 +248,7 @@ lines(
 <!-- field-box id="faces-weave" index="4" -->
 
 ```edn [field-box id="faces-weave" role="properties"]
-{"id" "faces-weave" "index" 4 "name" "4 - Knots" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 - Knots" "_tombstone" false "frame" #afield/rect [560.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "faces-weave_code_.kt" "lines" 34 "characters" 1126 "sha256" "ea912329bf42c99aa07d2ce71e0939bb4183d6bc1e51bfd1bab6e9ce39bfc0cd"}]}
+{"id" "faces-weave" "index" 4 "name" "4 - Knots" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 - Knots" "_tombstone" false "frame" #afield/rect [2400.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "faces-weave_code_.kt" "lines" 34 "characters" 1126 "sha256" "ea912329bf42c99aa07d2ce71e0939bb4183d6bc1e51bfd1bab6e9ce39bfc0cd"}]}
 ```
 
 ```kotlin [field-property box="faces-weave" name="code" path="faces-weave_code_.kt"]
@@ -293,7 +293,7 @@ loop {
 <!-- field-box id="faces-drag" index="5" -->
 
 ```edn [field-box id="faces-drag" role="properties"]
-{"id" "faces-drag" "index" 5 "name" "6 - Drag the knot" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 - Drag the knot" "_tombstone" false "frame" #afield/rect [560.0 340.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "faces-drag_code_.kt" "lines" 45 "characters" 1441 "sha256" "45d1c5788aa0fcd393c4b3da55628d6586769c678b03ed107fe60bb5c1d79919"}]}
+{"id" "faces-drag" "index" 5 "name" "6 - Drag the knot" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 - Drag the knot" "_tombstone" false "frame" #afield/rect [840.0 840.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "faces-drag_code_.kt" "lines" 45 "characters" 1441 "sha256" "45d1c5788aa0fcd393c4b3da55628d6586769c678b03ed107fe60bb5c1d79919"}]}
 ```
 
 ```kotlin [field-property box="faces-drag" name="code" path="faces-drag_code_.kt"]
@@ -349,7 +349,7 @@ draw()
 <!-- field-box id="faces-moving" index="6" -->
 
 ```edn [field-box id="faces-moving" role="properties"]
-{"id" "faces-moving" "index" 6 "name" "5 - Panes that keep their colour" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 - Panes that keep their colour" "_tombstone" false "frame" #afield/rect [560.0 200.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "faces-moving_code_.kt" "lines" 39 "characters" 1178 "sha256" "8d9c6a85f67a2b6413387c4c9715028073074831b1aacf21c2bb7dabcaf859e2"}]}
+{"id" "faces-moving" "index" 6 "name" "5 - Panes that keep their colour" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 - Panes that keep their colour" "_tombstone" false "frame" #afield/rect [60.0 840.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "faces-moving_code_.kt" "lines" 39 "characters" 1178 "sha256" "8d9c6a85f67a2b6413387c4c9715028073074831b1aacf21c2bb7dabcaf859e2"}]}
 ```
 
 ```kotlin [field-property box="faces-moving" name="code" path="faces-moving_code_.kt"]

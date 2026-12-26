@@ -68,7 +68,7 @@ operations:
   - create:
       box: faces-depth
       name: 2 - Coloured by depth and by area
-      frame: { x: 60.0, y: 200.0, w: 420.0, h: 100.0 }
+      frame: { x: 840.0, y: 60.0, w: 420.0, h: 100.0 }
       properties:
         code: |
           val petals = 9 { i ->
@@ -101,7 +101,7 @@ operations:
   - create:
       box: faces-two
       name: 3 - One line, two colours
-      frame: { x: 60.0, y: 340.0, w: 420.0, h: 100.0 }
+      frame: { x: 1620.0, y: 60.0, w: 420.0, h: 100.0 }
       properties:
         code: |
           // a closed line through 26 random points
@@ -133,7 +133,7 @@ operations:
   - create:
       box: faces-weave
       name: 4 - Knots
-      frame: { x: 560.0, y: 60.0, w: 420.0, h: 100.0 }
+      frame: { x: 2400.0, y: 60.0, w: 420.0, h: 100.0 }
       properties:
         code: |
           var gap = 3.0
@@ -173,7 +173,7 @@ operations:
   - create:
       box: faces-moving
       name: 5 - Panes that keep their colour
-      frame: { x: 560.0, y: 200.0, w: 420.0, h: 100.0 }
+      frame: { x: 60.0, y: 840.0, w: 420.0, h: 100.0 }
       properties:
         code: |
           val glass = [
@@ -218,7 +218,7 @@ operations:
   - create:
       box: faces-drag
       name: 6 - Drag the knot
-      frame: { x: 560.0, y: 340.0, w: 420.0, h: 100.0 }
+      frame: { x: 840.0, y: 840.0, w: 420.0, h: 100.0 }
       properties:
         code: |
           val points =
@@ -269,7 +269,7 @@ operations:
   - create:
       box: faces-rules
       name: 7 - Which side is inside
-      frame: { x: 60.0, y: 480.0, w: 420.0, h: 100.0 }
+      frame: { x: 1620.0, y: 840.0, w: 420.0, h: 100.0 }
       properties:
         code: |
           // one line with loops that turn both ways
