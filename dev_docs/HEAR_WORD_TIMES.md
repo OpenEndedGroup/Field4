@@ -92,3 +92,11 @@ reader's 64 kb file without re-encoding (`ffmpeg -c copy`).
 `AudioDecoder` skipped its resampler when a file was already at the asked rate and channel count, although
 an MP3 decodes to planar floats whatever its rate. Mono files at their own rate failed with
 `newLimit > capacity`. It now converts whenever the samples are not already 16-bit interleaved.
+
+## Still to do
+
+`hear_lettering.mp4` was captured with the frame 625 units high, which clips the feet of the last word,
+"Bandersnatch!". The page's code now has 660. The recapture was refused on a battery at 35%. On AC power,
+delete the film and run
+`FIELD_DOCS_RUNNER_MODE=incremental uv run --project . --group docs python tools/build_zensical_docs.py --page spectral_examples.md`,
+then remove this section.

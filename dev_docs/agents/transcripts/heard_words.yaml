@@ -32,7 +32,7 @@ operations:
   - create:
       box: six_readers
       name: 2 - One line, six readers
-      frame: { x: 440.0, y: 60.0, w: 340.0, h: 120.0 }
+      frame: { x: 1120.0, y: 60.0, w: 340.0, h: 120.0 }
       properties:
         code: |
           val face = typeface("Serif", 60.0)
@@ -77,7 +77,7 @@ operations:
   - create:
       box: lettering
       name: 3 - Lettering that follows the player
-      frame: { x: 60.0, y: 230.0, w: 340.0, h: 120.0 }
+      frame: { x: 60.0, y: 660.0, w: 340.0, h: 120.0 }
       properties:
         code: |
           val said = hear("public/docs/assets/spectral_examples/jabberwocky_carroll_cs_64kb.mp3")
@@ -138,7 +138,7 @@ operations:
               }
               return stanza.print.toFLines(filled = true, stroked = false)
           }
-          val frame = LinesFraming.fixed(-30.0, -105.0, 1250.0, 625.0)
+          val frame = LinesFraming.fixed(-30.0, -105.0, 1320.0, 660.0)
 
           var clock = 0.0
           displayAudioSamples(
@@ -148,11 +148,11 @@ operations:
               options = AudioVisualizerOptions(onTime = { clock = it }),
           )
           displayOpen("voice")
-          loop { lines(page(clock), channel = "page", w = 1250.0, h = 625.0, framing = frame) }
+          loop { lines(page(clock), channel = "page", w = 1320.0, h = 660.0, framing = frame) }
   - create:
       box: piano
       name: 4 - A piano follows the reader
-      frame: { x: 440.0, y: 230.0, w: 340.0, h: 120.0 }
+      frame: { x: 1120.0, y: 660.0, w: 340.0, h: 120.0 }
       properties:
         code: |
           val said = hear("public/docs/assets/spectral_examples/jabberwocky_carroll_cs_64kb.mp3")

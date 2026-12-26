@@ -1579,12 +1579,12 @@ fun page(clock: Double): List<FLine> {
     }
     return stanza.print.toFLines(filled = true, stroked = false)
 }
-val frame = LinesFraming.fixed(-30.0, -105.0, 1250.0, 625.0)
+val frame = LinesFraming.fixed(-30.0, -105.0, 1320.0, 660.0)
 
 val began = AnimationClock.nowSeconds()
 animate {
     val clock = said.words[0].start - 0.6 + AnimationClock.nowSeconds() - began
-    lines(page(clock), w = 1250.0, h = 625.0, framing = frame)
+    lines(page(clock), w = 1320.0, h = 660.0, framing = frame)
 }
 ```
 
@@ -1600,7 +1600,7 @@ displayAudioSamples(
     options = AudioVisualizerOptions(onTime = { clock = it }),
 )
 displayOpen("voice")
-loop { lines(page(clock), channel = "page", w = 1250.0, h = 625.0, framing = frame) }
+loop { lines(page(clock), channel = "page", w = 1320.0, h = 660.0, framing = frame) }
 ```
 
 `onTime` is called with the player's time as it plays, and when you drag through it. Drag the corner of the
