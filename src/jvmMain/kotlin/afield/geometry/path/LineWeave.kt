@@ -207,6 +207,8 @@ private class Weaver(val drawing: LineArrangement, val gap: Double, val mirrored
     private fun trimmed(run: List<XBez>, over: List<XBez>, room: Double): List<XBez> {
         fun clear(b: XBez, t: Double): Boolean {
             val x = b.x(t); val y = b.y(t)
+            // the crossing itself is on the top line, and is the start of the run
+            if (hypot(x - run[0].x0, y - run[0].y0) < gap) return false
             return over.all { o -> val u = FLineExact.nearestT(o, x, y); hypot(o.x(u) - x, o.y(u) - y) >= gap }
         }
         var gone = 0.0
@@ -219,7 +221,7 @@ private class Weaver(val drawing: LineArrangement, val gap: Double, val mirrored
                 val full = gone + step >= room
                 if (full || clear(b, t)) {
                     var lo = t - 1.0 / steps; var hi = if (full) lo + (room - gone) / step.coerceAtLeast(1e-300) / steps else t
-                    if (clear(b, hi)) repeat(24) { val m = (lo + hi) / 2; if (clear(b, m)) hi = m else lo = m }
+                    if (clear(b, hi)) repeat(14) { val m = (lo + hi) / 2; if (clear(b, m)) hi = m else lo = m }
                     return listOf(b.sub(hi, 1.0)) + run.drop(i + 1)
                 }
                 gone += step; x = b.x(t); y = b.y(t)
