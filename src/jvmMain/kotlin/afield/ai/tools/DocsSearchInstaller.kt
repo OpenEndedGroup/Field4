@@ -285,7 +285,3 @@ private fun formatCodeBlock(code: String, language: String): String {
         append("</div>")
     }
 }
-
-/**
- * Escape HTML special characters
- */
