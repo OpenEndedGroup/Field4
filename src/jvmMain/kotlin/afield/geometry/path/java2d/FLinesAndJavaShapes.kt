@@ -1505,28 +1505,48 @@ class FLinesAndJavaShapes {
             return dd
         }
 
-        /** Newton's method from the middle of the bracket [start]..[end], or null when it finds no root. */
+        /** Try Newton first. A flat slope or slow convergence falls back to the sign-changing bracket. */
         private fun polishCubicRoot(
             a: Float, b: Float, c: Float, d: Float, derivative: Boolean, start: Float, end: Float
         ): Float? {
+            fun frameAt(t: Float) = if (derivative) evaluateDCubicFrame(a, b, c, d, t)
+                else evaluateCubicFrame(a, b, c, d, t)
+
             var t = (start + end) / 2
-
-            for (i in 0..9) {
-                val frame: Vec2 = if (derivative) evaluateDCubicFrame(a, b, c, d, t) else evaluateCubicFrame(a, b, c, d, t)
-                val dt: Float = frame.x / frame.y
-                t = t - dt
-                if (abs(dt) < 1e-5) {
-                    return t
-                }
+            for (i in 0 until 10) {
+                val frame = frameAt(t)
+                if (frame.x == 0f) return t
+                val dt = frame.x / frame.y
+                t -= dt
+                if (!t.isFinite() || t < start || t > end) break
+                if (abs(dt) < 1e-5) return t
             }
 
-            if (t >= start && t <= end &&
-                (if (derivative) evaluateDCubicFrame(a, b, c, d, t) else evaluateCubicFrame(a, b, c, d, t)).x < 1e-6
-            ) {
-                return t
+            // A negative residual alone says nothing about convergence. Bisect until
+            // the parameter is accurate even for a multiple root or a rescaled curve.
+            // Float cancellation near a triple root can give different zeros in
+            // overlapping brackets. Evaluate the fallback in Double.
+            fun residual(u: Double): Double {
+                val v = 1.0 - u
+                if (derivative) return 3.0 * ((b.toDouble() - a) * v * v +
+                    2.0 * (c.toDouble() - b) * u * v + (d.toDouble() - c) * u * u)
+                return a * v * v * v + 3.0 * b * u * v * v + 3.0 * c * u * u * v + d * u * u * u
             }
-
-            return null
+            var low = start.toDouble()
+            var high = end.toDouble()
+            val left = residual(low)
+            val right = residual(high)
+            if (!left.isFinite() || !right.isFinite()) return null
+            if (left == 0.0) return start
+            if (right == 0.0) return end
+            if (sign(left) == sign(right)) return null
+            repeat(24) {
+                val mid = (low + high) / 2
+                val value = residual(mid)
+                if (value == 0.0) return mid.toFloat()
+                if (sign(value) == sign(left)) low = mid else high = mid
+            }
+            return ((low + high) / 2).toFloat()
         }
 
         /**
@@ -1566,7 +1586,7 @@ class FLinesAndJavaShapes {
             out.x = a * oma3 + 3 * c1 * alphaoma2 + 3 * c2 * alpha2oma + b * alpha3
 
 
-            oma3 = -2 + 2 * alpha
+            oma3 = 6 * (1 - alpha)
             alphaoma2 = 6 * alpha - 4
             alpha2oma = 2 - 6 * alpha
             alpha3 = 6 * alpha

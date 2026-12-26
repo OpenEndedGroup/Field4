@@ -37,4 +37,21 @@ class CubicZeroRootsTest {
         assertRoots(listOf(0.5), flat.findDXZeroRoots())
         assertRoots(emptyList(), flat.findDYZeroRoots())
     }
+
+    @Test
+    fun slowNewtonStepsFindTheSameRootOnBothSidesOfZero() {
+        // (50t - 1)^3 and its negative. Ten Newton steps leave a residual of about ±5e-6.
+        val segment = FLinesAndJavaShapes().CubicSegment2(
+            Vec2(-1f, 1f), Vec2(49f, -49f), Vec2(-2401f, 2401f), Vec2(117649f, -117649f)
+        )
+        assertRoots(listOf(0.02), segment.findXZeroRoots())
+        assertRoots(listOf(0.02), segment.findYZeroRoots())
+    }
+
+    @Test
+    fun scalarSecondDerivativeIsTranslationInvariant() {
+        val frame = FLinesAndJavaShapes.evaluateDCubicFrame(3f, 4f, 4f, 3f, 0.25f)
+        assertEquals(1.5f, frame.x)
+        assertEquals(-6f, frame.y)
+    }
 }
