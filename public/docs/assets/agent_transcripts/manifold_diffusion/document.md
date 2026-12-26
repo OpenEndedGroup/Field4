@@ -192,7 +192,7 @@ println(
 <!-- field-box id="md_forward" index="1" -->
 
 ```edn [field-box id="md_forward" role="properties"]
-{"id" "md_forward" "index" 1 "name" "1 · Forward splitting on two manifolds" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 · Forward splitting on two manifolds" "_tombstone" false "frame" #afield/rect [50.0 50.0 430.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "md_forward_code_.kt" "lines" 176 "characters" 4071 "sha256" "1a94d50b9acab4027da064cad0d2eda9c9c169678a341a199bc6775556fd79ee"}]}
+{"id" "md_forward" "index" 1 "name" "1 · Forward splitting on two manifolds" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 · Forward splitting on two manifolds" "_tombstone" false "frame" #afield/rect [50.0 50.0 430.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "md_forward_code_.kt" "lines" 176 "characters" 4071 "sha256" "994fa1024e86bc67a876a80928db1941c06b695ad7b41d0657a303873f2638b6"}]}
 ```
 
 ```kotlin [field-property box="md_forward" name="code" path="md_forward_code_.kt"]
@@ -217,7 +217,7 @@ fun pathLine(
         if (i == 0) line.moveTo(p) else line.lineTo(p)
     }
     line.color = c
-    line.thickness = 0.8
+    line.thickness = 1.4
     return line
 }
 
@@ -263,7 +263,7 @@ val torusPaths = torusStarts.mapIndexed { i, start ->
 
 val violet = vec(0.60, 0.42, 0.85, 0.75)
 val cyan = vec(0.44, 0.83, 0.78, 0.75)
-val trail = vec(0.62, 0.67, 0.72, 0.32)
+val trail = vec(0.95, 0.63, 0.20, 0.72)
 val torusToEmbed = floatArrayOf(
     1f,
     0f,
@@ -298,7 +298,7 @@ three(name = "forward-splitting", width = 1100, height = 500) {
     mesh(
         icosphereMesh(3, 0.99),
         wireframe = true,
-        opacity = 0.14,
+        opacity = 0.07,
         depthWrite = false,
         panel = 0,
     )
@@ -330,7 +330,7 @@ three(name = "forward-splitting", width = 1100, height = 500) {
     mesh(
         torusMesh(64, 32, 1.0, 0.343),
         wireframe = true,
-        opacity = 0.14,
+        opacity = 0.07,
         depthWrite = false,
         panel = 1,
         transform = torusToEmbed,
@@ -365,7 +365,7 @@ markdown(
     """
     ~~~
     24 paths per manifold · 24 split intervals per path
-    violet: initial target draws · grey: paths · cyan: terminal points
+    violet: initial target draws · gold: paths · cyan: terminal points
     maximum terminal residual: sphere $sphereError · torus $torusError
     ~~~""".trimIndent(),
 )

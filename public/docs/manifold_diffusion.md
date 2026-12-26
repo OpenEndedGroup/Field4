@@ -34,10 +34,11 @@ figure on this page is drawn by that same box code.
 
 Each interval first refreshes velocity while the base point is fixed,
 \(v' = e^{-\gamma h}v + \sigma\sqrt{1-e^{-2\gamma h}}\,\eta\), then follows the exponential map for
-time \(h\), transporting the velocity with it. Violet points are exact target draws, grey threads are
-the boundary states of the split paths, and cyan points are terminal states.
+time \(h\), transporting the velocity with it. Violet points are exact target draws, gold threads are
+the boundary states of the split paths, and cyan points are terminal states. The wireframes are faded
+so the paths remain visible against them.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/manifold_diffusion/forward.png" scale=1 wait="3" capture="box" open-outputs="true" timeout="240" w="1160" padding="18" name="manifold-forward" alt="Two Three.js panels. Violet target points on a sphere and torus spread through grey split trajectories into cyan terminal clouds, with constraint residuals printed below."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/manifold_diffusion/forward.png" scale=1 wait="3" capture="box" open-outputs="true" timeout="240" w="1160" padding="18" name="manifold-forward" alt="Two Three.js panels. Violet target points on a sphere and torus spread through gold split trajectories into cyan terminal clouds over faint wireframes, with constraint residuals printed below."}
 :::static
 import afield.ai.learning.*
 import kotlin.random.Random
@@ -60,7 +61,7 @@ fun pathLine(
         if (i == 0) line.moveTo(p) else line.lineTo(p)
     }
     line.color = c
-    line.thickness = 0.8
+    line.thickness = 1.4
     return line
 }
 
@@ -106,7 +107,7 @@ val torusPaths = torusStarts.mapIndexed { i, start ->
 
 val violet = vec(0.60, 0.42, 0.85, 0.75)
 val cyan = vec(0.44, 0.83, 0.78, 0.75)
-val trail = vec(0.62, 0.67, 0.72, 0.32)
+val trail = vec(0.95, 0.63, 0.20, 0.72)
 val torusToEmbed = floatArrayOf(
     1f, 0f, 0f, 0f,
     0f, 0f, 1f, 0f,
@@ -129,7 +130,7 @@ three(name = "forward-splitting", width = 1100, height = 500) {
     mesh(
         icosphereMesh(3, 0.99),
         wireframe = true,
-        opacity = 0.14,
+        opacity = 0.07,
         depthWrite = false,
         panel = 0,
     )
@@ -161,7 +162,7 @@ three(name = "forward-splitting", width = 1100, height = 500) {
     mesh(
         torusMesh(64, 32, 1.0, 0.343),
         wireframe = true,
-        opacity = 0.14,
+        opacity = 0.07,
         depthWrite = false,
         panel = 1,
         transform = torusToEmbed,
@@ -196,7 +197,7 @@ markdown(
     """
     ~~~
     24 paths per manifold · 24 split intervals per path
-    violet: initial target draws · grey: paths · cyan: terminal points
+    violet: initial target draws · gold: paths · cyan: terminal points
     maximum terminal residual: sphere $sphereError · torus $torusError
     ~~~""".trimIndent(),
 )
@@ -205,7 +206,7 @@ println(
 )
 ```
 
-![Two Three.js panels. Violet target points on a sphere and torus spread through grey split trajectories into cyan terminal clouds, with constraint residuals printed below.](assets/manifold_diffusion/forward.png)
+![Two Three.js panels. Violet target points on a sphere and torus spread through gold split trajectories into cyan terminal clouds over faint wireframes, with constraint residuals printed below.](assets/manifold_diffusion/forward.png)
 
 ## A sphere, against a flat-space model
 
