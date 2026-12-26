@@ -23,12 +23,36 @@ pub extern "C" fn field_paint_free_bytes(p: *mut u8, len: i64) {
     }
 }
 
-fn engine_of(engine: i32) -> Result<u32, String> {
+/// The engine a caller asked for (0: this library's default): an engine this library does not paint
+/// is refused, never replaced by a near one.
+#[cfg(not(feature = "engine10"))]
+pub(crate) fn engine_of(engine: i32) -> Result<u32, String> {
     match engine {
         0 => Ok(paint::ENGINE),
         e if e >= 1 && e as u32 <= paint::ENGINE => Ok(e as u32),
         e => Err(format!("unknown paint engine {e}: this build paints engines 1 to {}", paint::ENGINE)),
     }
+}
+
+/// The engine a caller asked for (0: the newest). The crate still has engines 1 to 5, but with the
+/// new pigment mixer in them: those numbers are the other library's, which paints them as it always did.
+#[cfg(feature = "engine10")]
+pub(crate) fn engine_of(engine: i32) -> Result<u32, String> {
+    match engine {
+        0 => Ok(paint::MEASURED_MIXER),
+        e if e >= paint::engine7::ENGINE as i32 && paint::supported_engine(e as u32) => Ok(e as u32),
+        e => Err(format!("unknown paint engine {e}: this build paints engines 7, 8, 9 and 10")),
+    }
+}
+
+/// `style`, its ground laid by engine `e`.
+#[allow(unused_mut, unused_variables)]
+fn ground_by(mut style: Style, e: u32) -> Style {
+    #[cfg(feature = "engine10")]
+    {
+        style.palette.engine = e;
+    }
+    style
 }
 
 /// `field_paint_canvas_new` with the engine to paint with (`engine` 0: the newest) and two more
@@ -48,8 +72,8 @@ pub extern "C" fn field_paint_canvas_new_v2(
         let mm = if size_mm > 0.0 { size_mm } else { 700.0 };
         let c = match style {
             0 => Canvas::new(w, aspect, [r, g, b]).with_size_mm(mm).with_engine(e),
-            1 => sized(Style::oil()).prepare(w, aspect, seed).with_engine(e),
-            2 => sized(Style::oil_red_ground()).prepare(w, aspect, seed).with_engine(e),
+            1 => ground_by(sized(Style::oil()), e).prepare(w, aspect, seed).with_engine(e),
+            2 => ground_by(sized(Style::oil_red_ground()), e).prepare(w, aspect, seed).with_engine(e),
             3 => Canvas::new(w, aspect, [r, g, b]).with_size_mm(mm).with_linen(paint::Linen::fine(seed)).with_engine(e),
             4 | 5 => {
                 if e < 3 {
@@ -60,6 +84,9 @@ pub extern "C" fn field_paint_canvas_new_v2(
                 c.raw_canvas(fabric, seed);
                 c
             }
+            // a sheet of drawing paper with a tooth to hold pastel, its colour (r, g, b)
+            #[cfg(feature = "engine10")]
+            6 => Canvas::new(w, aspect, [r, g, b]).with_engine(e).with_size_mm(if size_mm > 0.0 { size_mm } else { 420.0 }).with_paper(paint::paper::Paper::drawing(seed)),
             s => return Err(format!("unknown canvas style {s}")),
         };
         Ok(Box::into_raw(Box::new(Studio::new(c))))
@@ -270,23 +297,28 @@ pub extern "C" fn field_paint_brush_load_v2(
     amount: f32, wipe: f32, thinner: f32, turps: f32, oil: f32, side: f32, share: f32, streak: f32, part_seed: u64,
 ) -> i32 {
     guard(-1, || {
-        let h = unsafe { &mut *h };
-        if wipe > 0.0 {
-            h.wipe(within(wipe, 0.0..=1.0, "wipe (the share wiped off)")?);
-        }
         let p = paint_of(r, g, b, hiding, scatter, stiff, drying, thinner, turps, oil)?;
-        // more than a full load overloads the brush, as a dip into a deep pile does
-        let amount = number(amount, "amount")?;
-        let share = if share.is_finite() { within(share, 0.0..=1.0, "the dipped share of the brush")? } else { 1.0 };
-        let side = if side.is_finite() { within(side, -1.0..=1.0, "the dipped side (-1 one edge, 1 the other)")? } else { 0.0 };
-        let streak = if streak.is_finite() { within(streak, 0.0..=1.0, "streak")? } else { 0.0 };
-        if share < 1.0 || side != 0.0 || streak > 0.0 {
-            h.load_part(p, amount, &Part { side, share, streak, seed: part_seed });
-        } else {
-            h.load(p, amount);
-        }
-        Ok(0)
+        dip(unsafe { &mut *h }, p, amount, wipe, side, share, streak, part_seed)
     })
+}
+
+/// Dip `h` in `p`: `field_paint_brush_load_v2`'s dip, whatever the paint was made from.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn dip(h: &mut Held, p: Paint, amount: f32, wipe: f32, side: f32, share: f32, streak: f32, part_seed: u64) -> Result<i32, String> {
+    if wipe > 0.0 {
+        h.wipe(within(wipe, 0.0..=1.0, "wipe (the share wiped off)")?);
+    }
+    // more than a full load overloads the brush, as a dip into a deep pile does
+    let amount = number(amount, "amount")?;
+    let share = if share.is_finite() { within(share, 0.0..=1.0, "the dipped share of the brush")? } else { 1.0 };
+    let side = if side.is_finite() { within(side, -1.0..=1.0, "the dipped side (-1 one edge, 1 the other)")? } else { 0.0 };
+    let streak = if streak.is_finite() { within(streak, 0.0..=1.0, "streak")? } else { 0.0 };
+    if share < 1.0 || side != 0.0 || streak > 0.0 {
+        h.load_part(p, amount, &Part { side, share, streak, seed: part_seed });
+    } else {
+        h.load(p, amount);
+    }
+    Ok(0)
 }
 
 /// Wipe `frac` of the paint (and solvent) out of the brush.
@@ -380,22 +412,26 @@ pub extern "C" fn field_paint_knife_load(
     amount: f32, wipe: i32, thinner: f32, turps: f32, oil: f32,
 ) -> i32 {
     guard(-1, || {
-        let k = unsafe { &mut *k };
-        if wipe != 0 {
-            k.wipe();
-        }
-        // upstream takes at most a full bead per dip (and ignores more): more goes on in full dips
-        let p = paint_of(r, g, b, hiding, scatter, stiff, drying, thinner, turps, oil)?;
-        let mut left = number(amount, "amount")?.max(0.0);
-        if left > 10_000.0 {
-            return Err(format!("{left} full beads is more paint than a canvas holds"));
-        }
-        while left > 0.0 {
-            k.load(p, left.min(1.0));
-            left -= 1.0;
-        }
-        Ok(0)
+        bead(unsafe { &mut *k }, paint_of(r, g, b, hiding, scatter, stiff, drying, thinner, turps, oil)?, amount, wipe != 0)
     })
+}
+
+/// Pick `p` up onto the blade: `field_paint_knife_load`, whatever the paint was made from.
+#[allow(clippy::clone_on_copy)]
+pub(crate) fn bead(k: &mut Knife, p: Paint, amount: f32, wipe: bool) -> Result<i32, String> {
+    if wipe {
+        k.wipe();
+    }
+    // upstream takes at most a full bead per dip (and ignores more): more goes on in full dips
+    let mut left = number(amount, "amount")?.max(0.0);
+    if left > 10_000.0 {
+        return Err(format!("{left} full beads is more paint than a canvas holds"));
+    }
+    while left > 0.0 {
+        k.load(p.clone(), left.min(1.0));
+        left -= 1.0;
+    }
+    Ok(0)
 }
 
 #[unsafe(no_mangle)]
@@ -427,6 +463,11 @@ pub extern "C" fn field_paint_knife_drag(c: *mut Studio, k: *mut Knife, xy: *con
         let angle = if angle.is_finite() { Some(angle) } else { None };
         let lift = within(lift, 0.0..=1.0, "lift (the share of the bead left)")?;
         c.oil(|c| c.knife(unsafe { &mut *k }, &pts, (p0.max(0.0), p1.max(0.0)), angle, lay != 0, lift));
+        // scraping a drawing takes the pastel out of the paper's tooth too, with a painting knife's edge
+        #[cfg(feature = "engine10")]
+        if lay == 0 && c.is_paper() {
+            c.scrape_pastel(unsafe { &*k }.width, 100.0, &pts, (p0.max(0.0), p1.max(0.0)), angle);
+        }
         Ok(0)
     })
 }
@@ -634,6 +675,10 @@ pub extern "C" fn field_paint_rub(c: *mut Studio, xy: *const f32, n: i32, radius
         if !(radius.is_finite() && radius > 0.0 && pressure.is_finite()) {
             return Err("a rub needs a positive radius and a finite pressure".into());
         }
+        // (the newer crate has a `rub` of its own, a finger on pastel)
+        #[cfg(feature = "engine10")]
+        let r = st.canvas.rub_wet(&pts, radius, pressure, seed);
+        #[cfg(not(feature = "engine10"))]
         let r = st.canvas.rub(&pts, radius, pressure, seed);
         unsafe { *out = r.moved_mm3; *out.add(1) = r.lifted_mm3; }
         Ok(0)

@@ -102,6 +102,12 @@ agent paints in [watercolour and ink](watercolor.md): `paint_wash` with a waterc
 moves on its own, so the agent waits for it (`paint_wait` with seconds) and can look at where the
 paper is still wet (`paint_look` with `map="surface"`).
 
+`paint_fresh` with `ground="DrawingPaper"` gives it a sheet for [pastel](paint_canvas.md#pastel) instead:
+`paint_pastel` draws with the edge of a stick or its whole side, and `paint_smudge` blends with a
+fingertip. That sheet uses paint engine 10. Pass `engine=10` with any other ground to paint in
+[measured pigments](paint_canvas.md#pigments-that-stay-in-the-paint). Brushes the agent kept on engine 5
+don't carry over to engine 10, so it starts with fresh ones.
+
 A brush kept with `paint_tool` and `moving=true` is a [brush with moving hairs](paint_gestures.md).
 The agent paints with it through `paint_gesture`, giving the speed, pressure along the stroke, and
 the tilt and roll of the handle, for the marks that depend on the hand.

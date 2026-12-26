@@ -108,6 +108,7 @@ SUBMODULES = {"services/field-audio-ai": REPO_ROOT / "services/field-audio-ai"}
 # Ours although they sit inside a vendored tree. Prefix match, checked before the vendored rules.
 OURS_DIRS = (
     "native/field-paint/vendor/paint/src/field/",   # Field's additions to the forked crate
+    # (vendor/paint10/src/field/ is the same additions carried to a newer upstream: counted once, here)
 )
 # Third-party code that happens to live in the tree. Substring match on the full path.
 VENDORED_DIRS = (
