@@ -177,8 +177,16 @@ best of four runs; the other two columns are one run each:
 - Four colours were enough in 160 of 160 random drawings. `colouring(4)` is a search, so this is evidence and not a promise.
 - Tracking: 1800 frames of smoothly moving tangles, 26 faces a frame on average. Of 36,393 faces that should have
   lasted, none lost its id. 682 were born, and 28 had to change colour with five colours allowed.
-- Weaving random drawings that include loose ends: 647 `repeats` over 5960 crossings. The 40 closed tangles above have 72, where
-  there should be none if every crossing were of two lines; crossings merged within tolerance are the likely reason, not confirmed.
+- Weaving random drawings that include loose ends: 647 `repeats` over 5960 crossings. Closed tangles have repeats only
+  because of near-triple points: ten sets of 40 closed tangles had 23 to 42 crossings where three lines met within
+  tolerance, and about three repeats for each.
+- Bands 0.5 to 40 wide on 60 random drawings: 8 of 1073 bands stray more than half a width from their line, at worst 0.91 widths. All are
+  at bends far tighter than the band. Of twelve tangles with bands 6 wide, overlap was at most 0.5% of the paint in eleven and 2.9% in
+  the twelfth, where the line runs beside itself closer than the band is wide.
+
+The band tests also turned up two faults in `removeInvertedLoops`, which `byOffsettingExact` uses on open lines. It crashed when
+nothing was left of a run, and it judged a loop by one sample point, so a genuine loop passing near another part of the line could be cut
+out whole. It now goes by most of the loop's length.
 
 Limits: z is dropped. A loop tighter than the band is wide has no room for its cut ends, so the bands crowd there.
 The tracker needs the same lines, in the same order and with the same nodes, on every frame.

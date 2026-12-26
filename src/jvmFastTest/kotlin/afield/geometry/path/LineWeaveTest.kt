@@ -97,11 +97,19 @@ class LineWeaveTest {
         // a circle that nothing crosses becomes a ring
         val ring = circle(0.0, 0.0, 50.0).arrangement().weave(1.0, width = 10.0).lines.single()
         assertEquals((PI * (55 * 55 - 45 * 45)).toFloat(), kotlin.math.abs(ring.area2D()), 3f)
-        // bands of one woven drawing never overlap: their areas add up to the area they cover
-        val knot = tangle(Random(8), 9, 300.0)
-        val bands = knot.arrangement().weave(3.0, width = 8.0)
-        val covered = bands.lines.arrangement().region { f -> f.winding.any { it != 0 } }.area2D()
-        assertEquals(bands.lines.sumOf { kotlin.math.abs(it.area2D()).toDouble() }, kotlin.math.abs(covered).toDouble(), covered * 0.002)
+        // Together the bands cover about the line's length times their width. They overlap only where the line runs beside
+        // itself closer than a band is wide (seed 5 does, 3% of it), since there is no room there to stop short.
+        for (seed in 1..12) {
+            val knot = tangle(Random(seed), 9, 300.0)
+            val drawing = knot.arrangement()
+            val bands = drawing.weave(3.0, width = 6.0)
+            val painted = bands.lines.sumOf { kotlin.math.abs(it.area2D()).toDouble() }
+            val covered = kotlin.math.abs(bands.lines.arrangement().region { f -> f.winding.any { it != 0 } }.area2D())
+            // every crossing takes a piece out of one line, longer the shallower they meet
+            val whole = knot.length() * 6.0
+            assertTrue(painted in whole * 0.6..whole * 1.001, "seed $seed: $painted of $whole, ${drawing.crossings.size} crossings")
+            assertEquals(painted, covered.toDouble(), painted * (if (seed == 5) 0.04 else 0.01), "seed $seed")
+        }
     }
 
     /**

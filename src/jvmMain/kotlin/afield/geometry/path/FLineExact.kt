@@ -863,9 +863,11 @@ internal object FLineExact {
         return false
     }
 
+    private val SAMPLES = doubleArrayOf(0.2, 0.5, 0.8)
+
     /**
      * Remove the inverted loops of an open offset run: wherever the run crosses itself and the part
-     * between the crossing lies nearer the original than |d|, that part is cut out. Nothing is left of the
+     * between the crossing lies mostly nearer the original than |d|, that part is cut out. Nothing is left of the
      * inside of a loop tighter than |d|.
      */
     fun removeInvertedLoops(run: List<XBez>, original: List<XBez>, d: Double, tol: Double): List<XBez> {
@@ -878,12 +880,17 @@ internal object FLineExact {
                 if (a.maxX() < b.minX() || b.maxX() < a.minX() || a.maxY() < b.minY() || b.maxY() < a.minY()) continue
                 for (h in intersect(a, b, eps)) {
                     if (j == i + 1 && h[0] > 1 - 1e-7 && h[1] < 1e-7) continue
-                    // the middle of what lies between the crossing
-                    val mid = if (j == i + 1) doubleArrayOf(a.x((h[0] + 1) / 2), a.y((h[0] + 1) / 2))
-                    else cur[(i + j) / 2].let { doubleArrayOf(it.x(0.5), it.y(0.5)) }
-                    var best = Double.MAX_VALUE
-                    for (o in original) { val u = nearestT(o, mid[0], mid[1]); best = min(best, hypot(o.x(u) - mid[0], o.y(u) - mid[1])) }
-                    if (best >= abs(d) - tol) continue
+                    // One point is not enough to judge by: a loop the original has itself may pass close to another part of it.
+                    val between = if (j == i + 1) listOf(a.sub(h[0], 1.0), b.sub(0.0, h[1]))
+                    else listOf(a.sub(h[0], 1.0)) + cur.subList(i + 1, j) + b.sub(0.0, h[1])
+                    var near = 0.0; var total = 0.0
+                    for (s in between) for (u in SAMPLES) {
+                        val x = s.x(u); val y = s.y(u)
+                        val best = original.minOf { o -> val v = nearestT(o, x, y); hypot(o.x(v) - x, o.y(v) - y) }
+                        val length = s.scale()
+                        total += length; if (best < abs(d) - tol) near += length
+                    }
+                    if (near <= total / 2) continue
                     val na = ArrayList<XBez>()
                     for (k in 0 until i) na.add(cur[k])
                     na.add(a.sub(0.0, h[0]).also { it.p[6] = h[2]; it.p[7] = h[3] })
