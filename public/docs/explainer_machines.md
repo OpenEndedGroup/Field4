@@ -391,8 +391,8 @@ P goes round a circle too. As Q's circle swells towards F, P's circle swells muc
 Q comes as close to F as you like, P goes as far away as you like, and the only circle with room for that is a straight line. Take hold of the circle by its centre or its edge to move it yourself.
 
 The reason is a pair of similar triangles. Let R be the point of Q's circle opposite F, and M the point where P's line crosses the line through F and R. Q sees
-the diameter FR at a right angle, so the triangles FQR and FMP have the same angles, and FQ × FP = FR × FM. The right-hand side does not depend on Q. So P is always
-level with M.
+the diameter FR at a right angle, so the triangles FQR and FMP have the same angles, and FQ × FP = FR × FM. The right-hand side does not depend on Q. So M
+stays put, and P is always on the line through M at right angles to FR.
 
 ## Exactly straight
 
