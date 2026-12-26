@@ -295,8 +295,8 @@ class Homography(
         return Homography(o)
     }
 
-    /** Adjugate-based inverse (equivalent up to scale, which is all a homography has). */
-    fun inverse(): Homography {
+    /** The inverse up to scale: the adjugate, which exists even where [inverse] does not. */
+    internal fun adjugate(): DoubleArray {
         val a = m
         val c = DoubleArray(9)
         c[0] = a[4] * a[8] - a[5] * a[7]
@@ -308,6 +308,13 @@ class Homography(
         c[6] = a[3] * a[7] - a[4] * a[6]
         c[7] = a[1] * a[6] - a[0] * a[7]
         c[8] = a[0] * a[4] - a[1] * a[3]
+        return c
+    }
+
+    /** Adjugate-based inverse (equivalent up to scale, which is all a homography has). */
+    fun inverse(): Homography {
+        val a = m
+        val c = adjugate()
         val det = a[0] * c[0] + a[1] * c[3] + a[2] * c[6]
         require(abs(det) > 1e-14) { "homography is singular (det = $det)" }
         return Homography(DoubleArray(9) { c[it] / det }).normalized()

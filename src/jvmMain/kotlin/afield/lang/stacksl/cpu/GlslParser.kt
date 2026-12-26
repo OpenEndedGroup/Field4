@@ -64,12 +64,13 @@ internal object GContinue : GStmt
 internal object GDiscard : GStmt
 internal object GNoop : GStmt
 
-/** One function definition: its return type, parameters (by value) and body. */
+/** One function definition: its return type, parameters, body, and which parameters are handed back ([outs]: `out` and `inout`). */
 internal class GFunction(
     val name: String,
     val returnType: GlslType,
     val params: List<Pair<GlslType, String>>,
-    val body: GBlock
+    val body: GBlock,
+    val outs: List<Int> = emptyList(),
 )
 
 /**
@@ -303,10 +304,11 @@ private class GlslShaderParser(source: String) {
             val name = next().let { if (it.kind != GToken.Kind.IDENT) fail("expected a name, found $it") else it.text }
 
             if (at("(")) {
-                val params = parseParameters()
+                val outs = ArrayList<Int>()
+                val params = parseParameters(outs)
                 if (accept(";")) continue // a prototype; the definition follows
                 val body = parseBlock()
-                val fn = GFunction(name, type ?: GlslType.FLOAT, params, body)
+                val fn = GFunction(name, type ?: GlslType.FLOAT, params, body, outs)
                 functions[name] = fn
                 overloads.getOrPut(name) { ArrayList() } += fn
                 continue
@@ -341,13 +343,13 @@ private class GlslShaderParser(source: String) {
         return sb.toString()
     }
 
-    private fun parseParameters(): List<Pair<GlslType, String>> {
+    private fun parseParameters(outs: MutableList<Int>): List<Pair<GlslType, String>> {
         expect("(")
         val params = ArrayList<Pair<GlslType, String>>()
         if (accept(")")) return params
         if (at("void") && peek(1).text == ")") { next(); next(); return params }
         while (true) {
-            while (peek().text in storageQualifiers) next()
+            while (peek().text in storageQualifiers) if (next().text.endsWith("out")) outs += params.size
             val t = GlslType.byName(next().text) ?: fail("parameter type at ${peek(-1)}")
             val n = next().text
             params += t to n
