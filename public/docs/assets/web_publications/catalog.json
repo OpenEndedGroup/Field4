@@ -1179,13 +1179,13 @@
     },
     "assets/agent_transcripts/closures_brush_strokes/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-26T09:25:51.076Z",
+      "capturedAt": "2026-12-26T09:55:36.340Z",
       "channels": 1,
       "file": "assets/web_publications/closures_brush_strokes/document/metadata.edn",
       "files": {
         "assets/web_publications/closures_brush_strokes/document/metadata.edn": "0e76adbd5cf059a6174439eae4f3c9ac4b11a9f3e3bbc7aa645931a8c30c1c66",
-        "assets/web_publications/closures_brush_strokes/document/outputs.json": "db12737772e5c41f0acebc623ccede05c9382386b3ae929c062a6649eca1fb1f",
-        "assets/web_publications/closures_brush_strokes/outputs/0.html": "b90964c2883f3450e80c8140d1d020e603ed3048598811149d515dd2c9c75f65"
+        "assets/web_publications/closures_brush_strokes/document/outputs.json": "4a311a38e31baf7e0449f03eaa4d3d90748147109318eefd398edc1a7d8786ce",
+        "assets/web_publications/closures_brush_strokes/outputs/0.html": "ca6d0eb42206799873bc9396944a27b5d371c21968afa95739d2bbb316f838f5"
       },
       "kinds": [
         "native-image"
@@ -1203,8 +1203,8 @@
         "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_renderer_code_.kt": "f14d4b2f17c7e685f41e847e627afdd7da54b81b137110e1ca5264ff0ee0ca51",
         "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_sky_code_.kt": "56458b119e550fe2222caedecd5d3987ee79582dbd26c97e4218d89f80ad490a",
         "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_wheat_code_.kt": "4f4018165b907e261f3558b75c93146e81b75b89deabb910b923d344e3286d6c",
-        "public/docs/assets/closures_on_the_gpu/brush-strokes.png": "33425a702dd1db6d9fdec75d5dbc822366e17b950b01ad3cdcd5f5e5db356a7e",
-        "public/docs/closures_on_the_gpu.md#capture-box=strokes_canvas": "a7811cd5262dfb496e4be5c699c2937c2933571c12c9dc5267e29795cc704728"
+        "public/docs/assets/closures_on_the_gpu/brush-strokes.png": "dccab5852204d2dd7a0d237b70f9bb12ef0a8cd92dd6f33aca42d15776b22aca",
+        "public/docs/closures_on_the_gpu.md#capture-box=strokes_canvas": "863920aaa69eb49d18a8ef40578c51e60b8829306ec92b4bfa3f3664a89729e3"
       },
       "supplementalSources": [
         "public/docs/assets/closures_on_the_gpu/brush-strokes.png",

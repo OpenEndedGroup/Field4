@@ -291,7 +291,7 @@ Two scenes in one shader need different bindings: give the second `binding = 55`
 This evening is made of more than seventeen thousand strokes. Each is a shape with its own place, direction and
 bend, and a colour with bristle marks in it. Kotlin moves the sky and the wheat every frame:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/closures_on_the_gpu/brush-strokes.png" capture="native-window" wait="6" native-wait-frames="60" trim-native=true embed=true hidden=true timeout="240" duration="0" name="closures-brush-strokes" alt="A painting made of thousands of separate brush strokes: a deep blue evening sky that swirls around an orange moon, four stars and a pale blue spiral, over dark blue hills and a field of golden wheat with red poppies, bent by the wind" macro-file="../../dev_docs/agents/transcripts/closures_brush_strokes.yaml" capture-box="strokes_canvas"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/closures_on_the_gpu/brush-strokes.png" capture="native-window" wait="6" native-wait-frames="60" trim-native=true embed=true hidden=true timeout="240" duration="0" max-width=1200 name="closures-brush-strokes" alt="A painting made of thousands of separate brush strokes: a deep blue evening sky that swirls around an orange moon, four stars and a pale blue spiral, over dark blue hills and a field of golden wheat with red poppies, bent by the wind" macro-file="../../dev_docs/agents/transcripts/closures_brush_strokes.yaml" capture-box="strokes_canvas"}
 // Built and launched from dev_docs/agents/transcripts/closures_brush_strokes.yaml.
 // The boxes "sky", "hills" and "wheat" hold the closures.
 ```
