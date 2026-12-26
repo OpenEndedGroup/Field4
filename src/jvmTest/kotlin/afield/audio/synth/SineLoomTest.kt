@@ -60,7 +60,7 @@ class SineLoomTest {
   }
 
   @Test
-  fun rootAndSpacingChangesRetainEachIndependentPhase() {
+  fun rootAndSpacingChangesSmoothPhaseVelocityWithoutResettingPhase() {
     val root = Param(110f)
     val spread = Param(1.04f)
     val morph = Param(0f)
@@ -80,6 +80,8 @@ class SineLoomTest {
     val ctx = SynthContext(sr, 128)
     var expectedRootPhase = 0.0
     var expectedUpperPhase = 0.0
+    var expectedRootIncrement = 0.0
+    var expectedUpperIncrement = 0.0
     var sample = 0
 
     for (block in blockSizes.indices) {
@@ -88,6 +90,23 @@ class SineLoomTest {
       morph.base = listOf(0f, 0f, 0f, 0.63f)[block]
       val n = blockSizes[block]
       val out = FloatArray(n)
+      val upper =
+          SineLoomLaw.frequency(
+              1,
+              root.base.toDouble(),
+              spread.base.toDouble(),
+              morph.base.toDouble(),
+          )
+      val targetRootIncrement = tau * root.base / sr
+      val targetUpperIncrement = tau * upper / sr
+      val rootIncrementStep =
+          if (block == 0) 0.0 else (targetRootIncrement - expectedRootIncrement) / n
+      val upperIncrementStep =
+          if (block == 0) 0.0 else (targetUpperIncrement - expectedUpperIncrement) / n
+      if (block == 0) {
+        expectedRootIncrement = targetRootIncrement
+        expectedUpperIncrement = targetUpperIncrement
+      }
       loom.render(out, n, ctx)
       assertContentEquals(
           SineLoomLaw.frequencies(
@@ -101,15 +120,10 @@ class SineLoomTest {
         val expected =
             0.5 * (sin(expectedRootPhase + offsets[50]) + sin(expectedUpperPhase + offsets[51]))
         assertEquals(expected.toFloat(), out[i], 2e-6f, "sample $sample after block $block")
-        expectedRootPhase = (expectedRootPhase + tau * root.base / sr) % tau
-        val upper =
-            SineLoomLaw.frequency(
-                1,
-                root.base.toDouble(),
-                spread.base.toDouble(),
-                morph.base.toDouble(),
-            )
-        expectedUpperPhase = (expectedUpperPhase + tau * upper / sr) % tau
+        expectedRootPhase = (expectedRootPhase + expectedRootIncrement) % tau
+        expectedUpperPhase = (expectedUpperPhase + expectedUpperIncrement) % tau
+        expectedRootIncrement += rootIncrementStep
+        expectedUpperIncrement += upperIncrementStep
         sample++
       }
       ctx.advanceCycle()
@@ -166,6 +180,9 @@ class SineLoomTest {
     reference.render(ignored, ignored.size, SynthContext(sr, ignored.size))
 
     moving.selectPartials(0..1)
+    // Reselection fades in over one block; the following block has the reference gains and phases.
+    moving.render(ignored, ignored.size, SynthContext(sr, ignored.size))
+    reference.render(ignored, ignored.size, SynthContext(sr, ignored.size))
     val actual = FloatArray(96)
     val expected = FloatArray(96)
     moving.render(actual, actual.size, SynthContext(sr, actual.size))
@@ -200,6 +217,14 @@ class SineLoomTest {
     fadedOut.render(out, out.size, SynthContext(sr, out.size))
     assertTrue(out.all { it == 0.0f })
     assertEquals(0, fadedOut.snapshot!!.audibleVoices)
+  }
+
+  @Test
+  fun fixedControlsAreIndependentOfTheRenderBlockSize() {
+    fun bank() = SineLoom(root = Param(73.42f), spread = Param(1.037f), morph = Param(0.37f))
+    val singleSamples = renderSignalsOffline(0.25, bank(), sampleRate = 48_000, block = 1)[0]
+    val blocks = renderSignalsOffline(0.25, bank(), sampleRate = 48_000, block = 256)[0]
+    assertContentEquals(singleSamples, blocks)
   }
 
   @Test

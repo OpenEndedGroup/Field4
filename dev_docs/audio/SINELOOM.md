@@ -42,9 +42,10 @@ The bank has no built-in gate or filter. Compose it with existing operations, fo
 `SineLoomDocs` renders `public/docs/assets/sineloom/morph.wav`: eight seconds at 48 kHz, mono 16-bit
 PCM, peak-normalized to 0.72 only at the WAV writer. Geometric spacing holds for two seconds, moves
 with a smoothstep to arithmetic over five, then holds. An ordinary multiplied `Signal` supplies the
-80 ms entrance and 120 ms exit gate. The offline block size is 256 samples; the scene's `Param`
-suppliers therefore update the morph and gate once per block, while all 101 frequencies and phases
-are evaluated for every sample.
+80 ms entrance and 120 ms exit gate. The offline block size is 256 samples. The bank evaluates its
+frequency and gain law once at each block-end control target, then linearly interpolates phase
+increments, gains and normalization across the block. Phase itself is never reset, and all mutable
+render state remains owned by the audio thread.
 
 Regenerate from a checkout with:
 
@@ -59,9 +60,10 @@ committed WAV byte-for-byte with the normalized writer output. It decodes that W
 samples, the unmoving root and partial +50, and partial +1 moving from `110 * 1.04` Hz to
 `110 + (110 * 1.04^50 - 110) / 50` Hz. `DocsAudioProvenanceGuardTest` classifies the producer as
 `DOUGH_DSP`; the executable fence and family counts, rather than prose totals, are authoritative.
-On the 2026-12-25 development run, the isolated first eight-second float render took 2.20 seconds.
-That timing excludes the second determinism render, WAV encoding and spectrum analysis; it is a
-cost measurement, not a real-time device-latency claim.
+On the 2026-12-26 revision run, the isolated first eight-second float render took 0.42 seconds,
+down from 2.20 seconds before the block-rate law change. That timing excludes the second
+determinism render, WAV encoding and spectrum analysis; it is a cost measurement, not a real-time
+device-latency claim.
 
 ## Demo and figures
 

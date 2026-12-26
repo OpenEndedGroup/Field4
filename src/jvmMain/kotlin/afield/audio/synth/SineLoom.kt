@@ -132,11 +132,18 @@ class SineLoom(
       gainMultipliers?.copyOf() ?: DoubleArray(SineLoomLaw.VOICE_COUNT) { 1.0 }
   private val frequencyScratch = DoubleArray(SineLoomLaw.VOICE_COUNT)
   private val gainScratch = DoubleArray(SineLoomLaw.VOICE_COUNT)
+  private val gains = DoubleArray(SineLoomLaw.VOICE_COUNT)
+  private val gainSteps = DoubleArray(SineLoomLaw.VOICE_COUNT)
+  private val phaseIncrements = DoubleArray(SineLoomLaw.VOICE_COUNT)
+  private val phaseIncrementSteps = DoubleArray(SineLoomLaw.VOICE_COUNT)
 
   private var rootBuf = FloatArray(0)
   private var spreadBuf = FloatArray(0)
   private var morphBuf = FloatArray(0)
   private var rollOffBuf = FloatArray(0)
+  private var normalization = 0.0
+  private var normalizationStep = 0.0
+  private var initialized = false
 
   @Volatile
   var snapshot: SineLoomSnapshot? = null
@@ -177,69 +184,84 @@ class SineLoom(
     val invSr = ctx.inverseSampleRate.toDouble()
     val nyquist = ctx.nyquist.toDouble()
     val selection = activePartials
-    var lastRoot = 0.0
-    var lastSpread = 1.0
-    var lastMorph = 0.0
-    var lastRollOff = 0.0
-    var lastNormalization = 0.0
+    val controlIndex = numFrames - 1
+    val rootHz = rootBuf[controlIndex].toDouble().let { if (it.isFinite() && it > 0.0) it else 0.0 }
+    val ratio =
+        spreadBuf[controlIndex].toDouble().let { if (it.isFinite() && it > 0.0) it else 0.0 }
+    val morphValue = morphBuf[controlIndex].toDouble()
+    val shape = if (morphValue.isFinite()) morphValue.coerceIn(0.0, 1.0) else 0.0
+    val falloff =
+        rollOffBuf[controlIndex].toDouble().let { if (it.isFinite() && it > 0.0) it else 0.0 }
+    val controlsValid = rootHz > 0.0 && ratio > 0.0 && morphValue.isFinite()
+    val upperRatio = if (ratio > 0.0) ratio.pow(SineLoomLaw.HIGHEST_PARTIAL) else 0.0
+    var targetNormalization = 0.0
+
+    // Evaluate the law once at the block's control-rate target. The audio thread owns all of this
+    // state; sample-linear increments and gains make parameter moves continuous without zippering.
+    for (voice in 0 until SineLoomLaw.VOICE_COUNT) {
+      val partial = voice + SineLoomLaw.LOWEST_PARTIAL
+      val hz =
+          if (controlsValid) {
+            SineLoomLaw.frequency(partial, rootHz, ratio, shape, upperRatio)
+          } else 0.0
+      frequencyScratch[voice] = hz
+      val selected = partial in selection && hz > 0.0
+      val baseGain =
+          if (selected) gainMultipliers[voice] / (1.0 + abs(partial) * falloff) else 0.0
+      targetNormalization += abs(baseGain)
+      val targetGain = baseGain * nyquistGain(hz, nyquist)
+      gainScratch[voice] = targetGain
+      val targetIncrement = 2.0 * PI * hz * invSr
+      if (initialized) {
+        phaseIncrementSteps[voice] = (targetIncrement - phaseIncrements[voice]) / numFrames
+        gainSteps[voice] = (targetGain - gains[voice]) / numFrames
+      } else {
+        phaseIncrements[voice] = targetIncrement
+        phaseIncrementSteps[voice] = 0.0
+        gains[voice] = targetGain
+        gainSteps[voice] = 0.0
+      }
+    }
+    if (initialized) {
+      normalizationStep = (targetNormalization - normalization) / numFrames
+    } else {
+      normalization = targetNormalization
+      normalizationStep = 0.0
+    }
+    initialized = true
 
     for (i in 0 until numFrames) {
-      val rootHz = rootBuf[i].toDouble().let { if (it.isFinite() && it > 0.0) it else 0.0 }
-      val ratio = spreadBuf[i].toDouble().let { if (it.isFinite() && it > 0.0) it else 0.0 }
-      val morphValue = morphBuf[i].toDouble()
-      val shape = if (morphValue.isFinite()) morphValue.coerceIn(0.0, 1.0) else 0.0
-      val falloff = rollOffBuf[i].toDouble().let { if (it.isFinite() && it > 0.0) it else 0.0 }
-      val controlsValid = rootHz > 0.0 && ratio > 0.0 && morphValue.isFinite()
-      val upperRatio = if (ratio > 0.0) ratio.pow(SineLoomLaw.HIGHEST_PARTIAL) else 0.0
-      var normalization = 0.0
-
-      for (voice in 0 until SineLoomLaw.VOICE_COUNT) {
-        val partial = voice + SineLoomLaw.LOWEST_PARTIAL
-        val hz =
-            if (controlsValid) {
-              SineLoomLaw.frequency(partial, rootHz, ratio, shape, upperRatio)
-            } else 0.0
-        frequencyScratch[voice] = hz
-        val selected = partial in selection && hz > 0.0
-        val baseGain =
-            if (selected) gainMultipliers[voice] / (1.0 + abs(partial) * falloff) else 0.0
-        normalization += abs(baseGain)
-        gainScratch[voice] = baseGain * nyquistGain(hz, nyquist)
-      }
-
       var sum = 0.0
       for (voice in 0 until SineLoomLaw.VOICE_COUNT) {
         val phase = phases[voice]
-        sum += gainScratch[voice] * sin(phase + phaseOffsets[voice])
-        var advanced = phase + 2.0 * PI * frequencyScratch[voice] * invSr
+        sum += gains[voice] * sin(phase + phaseOffsets[voice])
+        var advanced = phase + phaseIncrements[voice]
         if (advanced >= 2.0 * PI) {
           advanced -= 2.0 * PI
           if (advanced >= 2.0 * PI) advanced %= 2.0 * PI
         }
         phases[voice] = advanced
+        phaseIncrements[voice] += phaseIncrementSteps[voice]
+        gains[voice] += gainSteps[voice]
       }
       output[i] = if (normalization > 0.0) (sum / normalization).toFloat() else 0.0f
-      lastRoot = rootHz
-      lastSpread = ratio
-      lastMorph = shape
-      lastRollOff = falloff
-      lastNormalization = normalization
+      normalization += normalizationStep
     }
 
     snapshot =
         SineLoomSnapshot(
             cycle = ctx.cycleId,
             sampleRate = ctx.sampleRate.toDouble(),
-            root = lastRoot,
-            spread = lastSpread,
-            morph = lastMorph,
-            rollOff = lastRollOff,
+            root = rootHz,
+            spread = ratio,
+            morph = shape,
+            rollOff = falloff,
             frequencies = frequencyScratch.copyOf(),
             gains =
                 DoubleArray(SineLoomLaw.VOICE_COUNT) {
-                  if (lastNormalization > 0.0) gainScratch[it] / lastNormalization else 0.0
+                  if (targetNormalization > 0.0) gainScratch[it] / targetNormalization else 0.0
                 },
-            normalization = lastNormalization,
+            normalization = targetNormalization,
         )
   }
 }
