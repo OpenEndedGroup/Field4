@@ -27,7 +27,7 @@ Implementation: [whisper_worker.py](whisper_worker.py), launched by
 `hear("poem.mp3")` in a box uses a second worker, [word_worker.py](word_worker.py), which runs Cohere
 Transcribe 2 Nano (Apache-2.0) and says when each word was spoken. Install its packages with
 `uv sync --inexact --group hear`; the 912 MB of weights download on the first use. It runs on CUDA, on
-Apple silicon and, slowly, on a CPU. `FIELD_VOICE_PYTHON` selects its interpreter too. The two workers
+Apple silicon or on a CPU. `FIELD_VOICE_PYTHON` selects its interpreter too. The two workers
 are separate processes and neither loads the other's model.
 
 How to use it: [A recording's words](../../public/docs/spectral_examples.md#a-recordings-words). How it
