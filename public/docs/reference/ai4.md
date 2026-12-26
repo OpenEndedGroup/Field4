@@ -12,7 +12,7 @@ AI4 is the agent that lives inside Field: the chat panel on every box, the docum
 
 Start from [AI features](../aiFeatures.md) and [AI4's built-in tools](../ai4_tools.md), which show these at work. The other user pages: [Let AI4 wait for long builds](../ai4_long_builds.md), [Experimenting with AI4](../ai4_experiments.md), [Let AI4 drive a live webpage](../ai4_live_iframe.md), [AI4 Paints](../ai4_painting.md) and [Reading saved AI4 chats](../ai4_chat_archive.md). Model training, ONNX inference and semantic retrieval are under [Machine learning](machine-learning.md).
 
-114 source file(s), 2495 public symbol(s), 942 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+115 source file(s), 2495 public symbol(s), 942 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -3904,6 +3904,10 @@ The OpenAI implementation of [`LlmBridge`](ai4.md#llmbridge-kt-llmbridge): Field
 | <a id="openaiidecodexbridge-kt--openaiidecodexbridge-companion--defaultthreadinstructions"></a>[<code class="highlight"><span class="k">val</span> <span class="n">defaultThreadInstructions</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ai/models/OpenAiIdeCodexBridge/#L2121) |  |
 | <a id="openaiidecodexbridge-kt--openaiidecodexbridge-companion--defaultchatthreadinstructions"></a>[<code class="highlight"><span class="k">val</span> <span class="n">defaultChatThreadInstructions</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ai/models/OpenAiIdeCodexBridge/#L2128) |  |
 
+## PythonWorker.kt { #pythonworker-kt }
+
+`src/jvmMain/kotlin/afield/ai/models/PythonWorker.kt` — [read the source](source/jvmMain/afield/ai/models/PythonWorker/)
+
 ## ScriptedLlmBridge.kt { #scriptedllmbridge-kt }
 
 An [`LlmBridge`](ai4.md#llmbridge-kt-llmbridge) that replays a fixed script of tool calls instead of asking a model.
@@ -4066,13 +4070,13 @@ One clip is transcribed at a time, on a dedicated thread: a second press queues 
 
 ### VoiceTranscriber { #voicetranscriber-kt-voicetranscriber }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">VoiceTranscriber</span></code>](source/jvmMain/afield/ai/models/VoiceTranscriber/#L79)
+[<code class="highlight"><span class="k">object</span> <span class="nc">VoiceTranscriber</span></code>](source/jvmMain/afield/ai/models/VoiceTranscriber/#L71)
 
 The push-to-talk transcriber: owns the Whisper worker process and the thread clips queue on.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="voicetranscriber-kt--voicetranscriber--install"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">install</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/ai/models/VoiceTranscriber/#L102) | Registers the `ai-transcribe` and `ai-transcribe-warm` handlers the browser's recorder calls. |
+| <a id="voicetranscriber-kt--voicetranscriber--install"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">install</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/ai/models/VoiceTranscriber/#L106) | Registers the `ai-transcribe` and `ai-transcribe-warm` handlers the browser's recorder calls. |
 
 ## AgentExtensions.kt { #agentextensions-kt }
 

@@ -16,12 +16,11 @@ operations:
       frame: { x: 60.0, y: 60.0, w: 340.0, h: 120.0 }
       properties:
         code: |
-          val said =
-              hear(
-                  "public/docs/assets/spectral_examples/jabberwocky_readers/cs.mp3",
-                  text = "The jaws that bite, the claws that catch!",
-              )
-          val times = (said.seconds * 100).toInt() { it * 0.01 }
+          val said = hear(
+              "public/docs/assets/spectral_examples/jabberwocky_readers/cs.mp3",
+              text = "The jaws that bite, the claws that catch!",
+          )
+          val times = List((said.seconds * 100).toInt()) { it * 0.01 }
           showSignals(
               "level" to times.map { said.levelAt(it, 0.02) },
               x = times,
@@ -37,17 +36,17 @@ operations:
       properties:
         code: |
           val face = typeface("Serif", 60.0)
-          val across = 300.0 // units per second
+          val across = 400.0 // units per second
 
           /** A reading in type: each letter stands where it was said, lifted by the pitch and sized by the level. */
-          fun setByVoice(said: Speech, baseline: Double): List<FLine> {
+          fun setByVoice(said: Speech, baseline: Double, ink: Vector4f): List<FLine> {
               val middle = said.words.mapNotNull { said.pitchAt((it.start + it.end) / 2) }.average()
               return said.words.flatMap { word ->
                   // Semitones above the reader's middle pitch, averaged over about a syllable of this word.
                   fun melody(t: Double): Double {
                       val near = (-14..14).map { t + it * 0.01 }.filter { it in word.start..word.end }
                       val hz = near.mapNotNull { said.pitchAt(it) }
-                      return if (hz.isEmpty()) 0.0 else (12 * log2(hz.average() / middle)).coerceIn(-7.0, 7.0)
+                      return if (hz.isEmpty()) 0.0 else (12 * log2(hz.average() / middle)).coerceIn(-5.0, 5.0)
                   }
                   val print = layoutText(word.written, face)
                   val room = word.duration * across * 0.9 // the rest is the space after it
@@ -59,21 +58,22 @@ operations:
                       scale = vec(size, size)
                       rotation = -atan((melody(t + 0.05) - melody(t - 0.05)) / 4)
                       offset = vec((t - said.words[0].start) * across - origin.x - glyph.advance / 2, baseline - 9 * melody(t))
+                      color = ink
                   }
                   print.toFLines(filled = true, stroked = false)
               }
           }
 
+          val inks = [vec(0.92, 0.92, 0.88, 1.0), vec(1.0, 0.65, 0.25, 1.0)]
           val readers = ["cs", "gmh", "apc", "add1", "ce", "jcj"]
           val specimens = readers.mapIndexed { row, who ->
-              val said =
-                  hear(
-                      "public/docs/assets/spectral_examples/jabberwocky_readers/$who.mp3",
-                      text = "The jaws that bite, the claws that catch!",
-                  )
-              setByVoice(said, row * 170.0)
+              val said = hear(
+                  "public/docs/assets/spectral_examples/jabberwocky_readers/$who.mp3",
+                  text = "The jaws that bite, the claws that catch!",
+              )
+              setByVoice(said, row * 180.0, inks[row % 2])
           }
-          lines(specimens.flatten(), w = 1100.0, h = 700.0, fitToSize = true)
+          lines(specimens.flatten(), w = 1100.0, h = 550.0, fitToSize = true)
   - create:
       box: lettering
       name: 3 - Lettering that follows the player
@@ -86,7 +86,7 @@ operations:
           val middle = said.words.mapNotNull { said.pitchAt((it.start + it.end) / 2) }.sorted().let { it[it.size / 2] }
           fun melody(t: Double, word: SpokenWord): Double {
               val near = (-14..14).map { t + it * 0.01 }.filter { it in word.start..word.end }.mapNotNull { said.pitchAt(it) }
-              return if (near.isEmpty()) 0.0 else near.map { 12 * log2(it / middle) }.average().coerceIn(-7.0, 7.0)
+              return if (near.isEmpty()) 0.0 else near.map { 12 * log2(it / middle) }.average().coerceIn(-5.0, 5.0)
           }
 
           // One letter: when it is said, and how the voice sets it.
@@ -95,28 +95,29 @@ operations:
 
           val face = typeface("Serif", 64.0)
           val across = 390.0 // units per second
-          val stanzas = said.lines.chunked(4).map { lines ->
-              val text = lines.joinToString("\n") { line -> line.joinToString(" ") { it.written } }
-              val print = layoutText(text, face, lineSpacing = 2.5)
-              val glyphs = print.glyphs.filter { !it.text.isBlank() }.iterator()
-              val letters = lines.flatMap { line ->
-                  line.flatMap { word ->
-                      val mine = List(word.written.length) { glyphs.next() }
-                      val width = mine.sumOf { it.glyph.advance }
-                      val room = word.duration * across * 0.9 // the rest is the space after it
-                      var along = 0.0
-                      mine.map { g ->
-                          val part = (along + g.glyph.advance / 2) / width
-                          along += g.glyph.advance
-                          val t = word.start + word.duration * 0.9 * part
-                          val size = min(0.55 + 1.6 * said.levelAt(t, 0.12), 1.15 * room / width)
-                          val slope = melody(t + 0.05, word) - melody(t - 0.05, word)
-                          Letter(g, t, (t - line[0].start) * across, -11 * melody(t, word), -atan(slope / 4), size)
+          val stanzas =
+              said.lines.chunked(4).map { lines ->
+                  val text = lines.joinToString("\n") { line -> line.joinToString(" ") { it.written } }
+                  val print = layoutText(text, face, lineSpacing = 2.3)
+                  val glyphs = print.glyphs.filter { !it.text.isBlank() }.iterator()
+                  val letters = lines.flatMap { line ->
+                      line.flatMap { word ->
+                          val mine = List(word.written.length) { glyphs.next() }
+                          val width = mine.sumOf { it.glyph.advance }
+                          val room = word.duration * across * 0.9 // the rest is the space after it
+                          var along = 0.0
+                          mine.map { g ->
+                              val part = (along + g.glyph.advance / 2) / width
+                              along += g.glyph.advance
+                              val t = word.start + word.duration * 0.9 * part
+                              val size = min(0.55 + 1.6 * said.levelAt(t, 0.12), 1.15 * room / width)
+                              val slope = melody(t + 0.05, word) - melody(t - 0.05, word)
+                              Letter(g, t, (t - line[0].start) * across, -11 * melody(t, word), -atan(slope / 4), size)
+                          }
                       }
                   }
+                  Stanza(lines[0][0].start, print, letters)
               }
-              Stanza(lines[0][0].start, print, letters)
-          }
 
           val ink = vec(0.92, 0.92, 0.88, 1.0)
           val ember = vec(1.0, 0.6, 0.15, 1.0)
@@ -137,7 +138,7 @@ operations:
               }
               return stanza.print.toFLines(filled = true, stroked = false)
           }
-          val frame = LinesFraming.fixed(-40.0, -100.0, 1240.0, 680.0)
+          val frame = LinesFraming.fixed(-30.0, -105.0, 1250.0, 625.0)
 
           var clock = 0.0
           displayAudioSamples(
@@ -146,7 +147,8 @@ operations:
               channel = "voice",
               options = AudioVisualizerOptions(onTime = { clock = it }),
           )
-          loop { lines(page(clock), channel = "page", w = 1240.0, h = 680.0, framing = frame) }
+          displayOpen("voice")
+          loop { lines(page(clock), channel = "page", w = 1250.0, h = 625.0, framing = frame) }
   - create:
       box: piano
       name: 4 - A piano follows the reader
