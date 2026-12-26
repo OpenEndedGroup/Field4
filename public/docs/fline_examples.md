@@ -5130,13 +5130,14 @@ loop {
     val drawing = line.arrangement()
     tracker.follow(drawing)
     val colour = tracker.colours(glass.size)
-    val panes = drawing.faces.map { face ->
-        face.outline.apply {
-            filled = true
-            stroked = false
-            color = glass[colour[face.index]]
+    val panes =
+        drawing.faces.map { face ->
+            face.outline.apply {
+                filled = true
+                stroked = false
+                color = glass[colour[face.index]]
+            }
         }
-    }
     lines(panes + line, w = 660.0, h = 500.0, framing = LinesFraming.Fixed(-330.0, -250.0, 660.0, 500.0))
 }
 ```

@@ -39,24 +39,29 @@ operations:
           fun glass(face: LineArrangement.Face): Vec4 {
               val p = face.inside
               val below = (0..2).count { k -> p.y > hill(k, p.x.toDouble()) }
-              return if (below > 0) greens[below - 1] else if (face.winding[1] != 0) gold else if (face.winding[2] != 0) ember else sky
+              return if (below > 0) greens[below - 1]
+              else if (face.winding[1] != 0) gold else if (face.winding[2] != 0) ember else sky
           }
 
           val shade = drawing.colouring(4)
-          val panes = drawing.faces.map { face ->
-              face.outline.apply {
-                  filled = true
-                  stroked = false
-                  val light = 0.72 + 0.16 * shade[face.index]
-                  color = glass(face) * vec(light, light, light, 1.0)
+          val panes =
+              drawing.faces.map { face ->
+                  face.outline.apply {
+                      filled = true
+                      stroked = false
+                      val light = 0.72 + 0.16 * shade[face.index]
+                      color = glass(face) * vec(light, light, light, 1.0)
+                  }
               }
-          }
-          val lead = drawing.edges.filter { it.divides }.map { edge ->
-              edge.path.apply {
-                  thickness = 3.5
-                  color = vec(0.05, 0.05, 0.07, 1.0)
-              }
-          }
+          val lead =
+              drawing.edges
+                  .filter { it.divides }
+                  .map { edge ->
+                      edge.path.apply {
+                          thickness = 3.5
+                          color = vec(0.05, 0.05, 0.07, 1.0)
+                      }
+                  }
 
           println(drawing)
           lines(panes + lead, w = 720.0, h = 480.0, fitToSize = true)
@@ -106,16 +111,25 @@ operations:
 
           val drawing = tangle.arrangement()
           val side = drawing.twoColouring()!!
-          val inked = drawing.faces.filter { side[it.index] == 1 }.map { face ->
-              face.outline.apply {
-                  filled = true
-                  stroked = false
-                  color = vec(0.96, 0.80, 0.42, 1.0)
-              }
-          }
+          val inked =
+              drawing.faces
+                  .filter { side[it.index] == 1 }
+                  .map { face ->
+                      face.outline.apply {
+                          filled = true
+                          stroked = false
+                          color = vec(0.96, 0.80, 0.42, 1.0)
+                      }
+                  }
           tangle.thickness = 1.5
           tangle.color = vec(0.96, 0.80, 0.42, 1.0)
-          lines(inked + tangle, w = 720.0, h = 460.0, fitToSize = true, framing = tangle.tightBounds2D().let { LinesFraming.Fixed(it.x - 5, it.y - 5, it.w + 10, it.h + 10) })
+          lines(
+              inked + tangle,
+              w = 720.0,
+              h = 460.0,
+              fitToSize = true,
+              framing = tangle.tightBounds2D().let { LinesFraming.Fixed(it.x - 5, it.y - 5, it.w + 10, it.h + 10) },
+          )
   - create:
       box: faces-weave
       name: 4 - Knots
@@ -130,16 +144,14 @@ operations:
           }
 
           // a line that goes round `turns` times while it swings in and out `lobes` times
-          fun knot(turns: Int, lobes: Int, swing: Double, tint: Vec4) =
-              hobbySplineFrom(
-                      (24 * lobes) { i ->
-                          val t = 2 * PI * i / (24 * lobes)
-                          val r = 100 * (1 + swing * cos(lobes * t))
-                          vec(r * cos(turns * t), r * sin(turns * t))
-                      },
-                      closed = true,
-                  )
-                  .apply { color = tint }
+          fun knot(turns: Int, lobes: Int, swing: Double, tint: Vec4) = hobbySplineFrom(
+              (24 * lobes) { i ->
+                  val t = 2 * PI * i / (24 * lobes)
+                  val r = 100 * (1 + swing * cos(lobes * t))
+                  vec(r * cos(turns * t), r * sin(turns * t))
+              },
+              closed = true,
+          ).apply { color = tint }
 
           val gold = vec(0.93, 0.74, 0.33, 1.0)
           val sea = vec(0.36, 0.70, 0.66, 1.0)
@@ -193,13 +205,14 @@ operations:
               val drawing = line.arrangement()
               tracker.follow(drawing)
               val colour = tracker.colours(glass.size)
-              val panes = drawing.faces.map { face ->
-                  face.outline.apply {
-                      filled = true
-                      stroked = false
-                      color = glass[colour[face.index]]
+              val panes =
+                  drawing.faces.map { face ->
+                      face.outline.apply {
+                          filled = true
+                          stroked = false
+                          color = glass[colour[face.index]]
+                      }
                   }
-              }
               lines(panes + line, w = 660.0, h = 500.0, framing = LinesFraming.Fixed(-330.0, -250.0, 660.0, 500.0))
           }
   - create:
@@ -208,11 +221,13 @@ operations:
       frame: { x: 560.0, y: 340.0, w: 420.0, h: 100.0 }
       properties:
         code: |
-          val points = (10 { i ->
-              val a = 2 * PI * i * 3 / 10
-              val r = if (i % 2 == 0) 170 else 95
-              vec(300 + r * cos(a), 215 + r * sin(a))
-          }).toMutableList()
+          val points =
+              (10 { i ->
+                      val a = 2 * PI * i * 3 / 10
+                      val r = if (i % 2 == 0) 170 else 95
+                      vec(300 + r * cos(a), 215 + r * sin(a))
+                  })
+                  .toMutableList()
           val tracker = FaceTracker()
 
           fun draw() {
@@ -220,14 +235,15 @@ operations:
               val drawing = knot.arrangement()
               val ids = tracker.follow(drawing)
               // a hue for each face's lasting number
-              val panes = drawing.faces.map { face ->
-                  face.outline.apply {
-                      filled = true
-                      stroked = false
-                      val hue = 2 * PI * ids[face.index] * 0.381966
-                      color = vec(0.42 + 0.3 * cos(hue), 0.40 + 0.3 * cos(hue - 2.1), 0.45 + 0.3 * cos(hue + 2.1), 1.0)
+              val panes =
+                  drawing.faces.map { face ->
+                      face.outline.apply {
+                          filled = true
+                          stroked = false
+                          val hue = 2 * PI * ids[face.index] * 0.381966
+                          color = vec(0.42 + 0.3 * cos(hue), 0.40 + 0.3 * cos(hue - 2.1), 0.45 + 0.3 * cos(hue + 2.1), 1.0)
+                      }
                   }
-              }
               val dots = points.map { p ->
                   FLine().circle(p.x, p.y, 5.0).apply {
                       filled = true
@@ -259,8 +275,22 @@ operations:
           // one line with loops that turn both ways
           val scribble = hobbySplineFrom(
               [
-                  vec(150.0, 85.0), vec(85.0, 25.0), vec(20.0, 85.0), vec(80.0, 145.0), vec(130.0, 90.0), vec(85.0, 50.0), vec(45.0, 85.0), vec(85.0, 118.0),
-                  vec(160.0, 75.0), vec(225.0, 25.0), vec(285.0, 85.0), vec(225.0, 145.0), vec(180.0, 90.0), vec(225.0, 55.0), vec(255.0, 85.0), vec(225.0, 115.0),
+                  vec(150.0, 85.0),
+                  vec(85.0, 25.0),
+                  vec(20.0, 85.0),
+                  vec(80.0, 145.0),
+                  vec(130.0, 90.0),
+                  vec(85.0, 50.0),
+                  vec(45.0, 85.0),
+                  vec(85.0, 118.0),
+                  vec(160.0, 75.0),
+                  vec(225.0, 25.0),
+                  vec(285.0, 85.0),
+                  vec(225.0, 145.0),
+                  vec(180.0, 90.0),
+                  vec(225.0, 55.0),
+                  vec(255.0, 85.0),
+                  vec(225.0, 115.0),
               ],
               closed = true,
           )
@@ -277,22 +307,40 @@ operations:
           rules.entries.forEachIndexed { i, (name, inside) ->
               val at = vec(320.0 * (i % 2), 185.0 * (i / 2))
               // the faces the rule picks, joined into one outline
-              out += (drawing.region { inside(it.winding[0]) } + at).apply {
-                  filled = true
-                  stroked = false
-                  color = vec(0.35, 0.68, 0.92, 0.8)
-              }
-              out += (scribble + at).apply {
-                  thickness = 1.5
-                  color = vec(1.0, 1.0, 1.0, 0.9)
-                  caption = LineCaption(name, at.x + 152.0, at.y + 168.0, size = 15.0, color = vec(1.0, 1.0, 1.0, 1.0), anchor = "middle")
-              }
+              out +=
+                  (drawing.region { inside(it.winding[0]) } + at).apply {
+                      filled = true
+                      stroked = false
+                      color = vec(0.35, 0.68, 0.92, 0.8)
+                  }
+              out +=
+                  (scribble + at).apply {
+                      thickness = 1.5
+                      color = vec(1.0, 1.0, 1.0, 0.9)
+                      caption = LineCaption(
+                          name,
+                          at.x + 152.0,
+                          at.y + 168.0,
+                          size = 15.0,
+                          color = vec(1.0, 1.0, 1.0, 1.0),
+                          anchor = "middle",
+                      )
+                  }
               for (face in drawing.faces) {
                   val p = face.inside + at
-                  out += FLine().circle(p.x, p.y, 0.1).apply {
-                      stroked = false
-                      caption = LineCaption("${face.winding[0]}", p.x.toDouble(), p.y.toDouble(), size = 15.0, color = vec(1.0, 0.95, 0.7, 1.0), anchor = "middle", baseline = "middle")
-                  }
+                  out +=
+                      FLine().circle(p.x, p.y, 0.1).apply {
+                          stroked = false
+                          caption = LineCaption(
+                              "${face.winding[0]}",
+                              p.x.toDouble(),
+                              p.y.toDouble(),
+                              size = 15.0,
+                              color = vec(1.0, 0.95, 0.7, 1.0),
+                              anchor = "middle",
+                              baseline = "middle",
+                          )
+                      }
               }
           }
           lines(out, w = 720.0, h = 460.0, framing = LinesFraming.Fixed(0.0, 0.0, 625.0, 390.0))
