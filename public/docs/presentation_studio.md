@@ -538,6 +538,10 @@ side in `div(classes = "columns") { ... }`. Name output channels to show only pa
 one box, and a slider in one moves the other. A figure is found by its box name when the
 Presentation box runs, so a name that matches no box, or several, stops the talk with an error.
 
+To let the audience take an interactive drawing home, use a
+[portable figure](box_output.md#portable-figures) in the box. The same HTML works on the slide,
+in a web page and in a file the reader can open offline.
+
 A `three { ... }` figure can be turned by dragging it on the audience display, as in an output
 panel. When a slider or a cue redraws it, the camera stays where the audience left it.
 

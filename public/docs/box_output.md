@@ -165,6 +165,97 @@ A few channel names belong to Field: `nested` holds a box's nested child boxes (
 functions never remove it; its corner button switches it to [a list](funFeatures.md#the-list-view)), `ai-chat` is the box's AI chat, `layers` is the layers palette, and
 `editor:<property>` is an embedded editor for one property. Pick other names for your own output.
 
+## Portable figures
+
+Try dragging **Depth** all the way to the left. Now add a level at a time. Where does
+the first arc appear? Pick **Helix** and drag on the drawing to turn it.
+
+<iframe title="Curve construction" src="../assets/figures/curve-construction.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:700px;display:block;border:0"></iframe>
+
+[Open the drawing on its own](assets/figures/curve-construction.html). Save that page as HTML
+to keep a working copy. **Save SVG** inside the drawing gives you the lines at the current
+setting, in groups you can edit separately.
+
+To put that same drawing in Field, make a box called `Construction` and run this in it.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.curveConstructionFigure
+import afield.ui.output.showFigure
+
+val drawing = curveConstructionFigure()
+showFigure(drawing)
+```
+
+The box has a panel called `figure`. In a second box, put it beside the text of an
+[explainer slide](presentation_studio.md#live-figures-beside-prose) in Field's Electron app.
+
+```diffstatic {data-lang=kotlin}
+:::static
+presentation(title = "How many curves?") {
+    step("The first cut") {
+        audience {
+            figureBeside("Construction", "figure") {
+                +"## Where would you cut?".md
+                +"Move **Depth** back to zero, then add one level at a time. Watch the turns where the white lines give way to orange arcs.".md
+            }
+        }
+    }
+}.present()
+```
+
+For a standalone file use `drawing.writeHtml(java.io.File("construction.html"))` in
+the first box. Give it a new name, or pass `overwrite = true` to replace a previous export.
+The file contains the whole figure. Each reader gets their own set of controls, starting at
+the initial settings. You can embed it in another page with an ordinary iframe.
+
+### Make your own figure
+
+Here Kotlin computes a list of numbers once. The browser lets you pick one by moving a
+slider. Try changing the expression in the loop and running the box again.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.ui.output.portableFigure
+import afield.ui.output.showFigure
+import kotlinx.serialization.json.*
+
+val readings = buildJsonArray {
+    for (i in 0..100) add(40 * sin(i * 0.1))
+}
+val viewer = """
+    <!doctype html><meta charset="utf-8">
+    <style>
+      body { background:black; color:white; font:18px Iosevka,monospace }
+      input { width:90%; accent-color:white }
+    </style>
+    <label>Sample <input type="range" min="0" value="50"></label>
+    <output></output>
+    <script type="application/json" id="samples">FIELD_DATA</script>
+    <script>
+      const values = JSON.parse(document.querySelector('#samples').textContent)
+      const slider = document.querySelector('input')
+      slider.max = values.length - 1
+      slider.oninput = () => {
+        document.querySelector('output').value = values[slider.value].toFixed(2)
+      }
+      slider.oninput()
+    </script>
+""".trimIndent()
+val meter = portableFigure("Read a sample", viewer, readings)
+showFigure(meter, width = 480, height = 120)
+```
+
+The viewer is a complete HTML document with one `FIELD_DATA` marker in a JSON script.
+`portableFigure` fills it with your data. For a drawing with no separate data, use
+`PortableFigure(title, html)`. Keep the styles, scripts and data inside the document for
+offline use. The panel runs in a sandboxed iframe with scripts and downloads enabled.
+
+What does a reader need to do after you've shut Field down? The curve example stores the
+fits at every depth. Turning the drawing and changing depth need only those fits. Fitting
+a different stroke needs Kotlin again. A slider that calls a box, for instance, belongs
+in a [live figure](presentation_studio.md#live-figures-beside-prose).
+
 ## Publishing a document
 
 Run the boxes whose outputs you want to share, then choose **Publish document for the web (.zip)**

@@ -3861,6 +3861,12 @@ def build_command_parser() -> argparse.ArgumentParser:
     page_eval.add_argument("--value", action="store_true", help="print only the script's value, as one line of JSON")
     page_eval.add_argument("--timeout", type=float)
 
+    figure_export = subparsers.add_parser("export-figure", add_help=False)
+    figure_export.add_argument("uid")
+    figure_export.add_argument("path")
+    figure_export.add_argument("--channel", default="figure")
+    figure_export.add_argument("--overwrite", action="store_true")
+
     publication = subparsers.add_parser("publish-document", add_help=False)
     publication.add_argument("path", help="New .zip file for a static web publication of the current document")
     publication.add_argument("--timeout", type=float, default=180.0)
@@ -5297,6 +5303,15 @@ async def dispatch_command(
             Path(args.save).write_text(json.dumps(data.get("result"), indent=2))
         return command_result(command_line, bool(data.get("ok")), data=data, events=[])
 
+    if args.command == "export-figure":
+        from field_figure import export_figure
+        events = client.collect_output(args.uid, channel=None, kind="display")
+        try:
+            data = export_figure(events, args.channel, args.path, overwrite=args.overwrite)
+        except (ValueError, OSError) as exc:
+            raise BackdoorError(str(exc)) from exc
+        return command_result(command_line, True, data=data, events=[])
+
     if args.command == "publish-document":
         from field_publication import publish_document
         data = await publish_document(client, args.path, timeout=args.timeout)
@@ -5686,7 +5701,7 @@ async def repl(
             return 0
         if line == "help":
             client.logger.log("repl_help")
-            print("Commands: open, status, snapshot, lifecycle-census, why, boxes, sleep, playwright-open, editor-open, inspect-view, review-note, reply-note, page-eval, screenshot-window, screenshot-editor, screenshot-box, native-screenshot, record-native, wait-native-renderer, viewport, canvas-flight, film-page, record-window, record-editor, record-box, new-box, delete-box, connect, disconnect, set, macro, transcript, run, launch, launch-batch, continue, wait-running, action, stop, wait-file, output, wait-output, agent-task, ai-chat, raw-send, run-jvm-main, exit")
+            print("Commands: open, status, snapshot, lifecycle-census, why, boxes, sleep, playwright-open, editor-open, inspect-view, review-note, reply-note, page-eval, screenshot-window, screenshot-editor, screenshot-box, native-screenshot, record-native, wait-native-renderer, viewport, canvas-flight, film-page, record-window, record-editor, record-box, new-box, delete-box, connect, disconnect, set, macro, transcript, run, launch, launch-batch, continue, wait-running, action, stop, wait-file, output, wait-output, export-figure, agent-task, ai-chat, raw-send, run-jvm-main, exit")
             continue
         try:
             parsed = parse_command(line)

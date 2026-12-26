@@ -6931,7 +6931,8 @@ body.mode-editor-only .field-toast {
     position: fixed;
     inset: 0;
     z-index: 2147483600;
-    overflow: hidden;
+    /* A focused control must not scroll the unscaled box sideways inside its fitted slot. */
+    overflow: clip;
     background: var(--field-figure-bg, #000);
     display: flex;
     align-items: center;
@@ -7002,6 +7003,14 @@ body.mode-editor-only .field-toast {
     max-width: none !important;
     font-size: 15px;
     line-height: 1.45;
+}
+/* The slide already scales its figure to fit. Let a portable document lay out at its
+   requested height instead of the canvas panel's viewport cap, then scale it once. */
+#field-figure-host .disclosure-content:has(> iframe[data-field-figure]) {
+    height: auto !important;
+}
+#field-figure-host .disclosure-content > iframe[data-field-figure] {
+    height: attr(data-afield-intrinsic-height px, 100%) !important;
 }
 /* Text panels grow to their text; drawings and iframes keep the size their panel was given. */
 #field-figure-host .field-figure-box .disclosure-content:not(:has(.afield-lines-output-shell)):not(:has(iframe)):not(:has(.control-group)) {
