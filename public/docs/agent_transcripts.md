@@ -1409,6 +1409,18 @@ of each word's stressed vowel.
 
 [Open →](offline.html?file=assets/agent_transcripts/speech/metadata.edn)
 
+### heard_words
+
+**Type set by a voice.** [A recording's words](spectral_examples.md#a-recordings-words) as four boxes.
+Box 1 plots a line of "Jabberwocky" as it was read, with a mark at every word. Box 2 sets that line in
+type for six readers, wide where a word was slow, large where it was loud and high where the pitch rose.
+Box 3 plays the whole poem while its letters fly to where the voice puts them; drag through the player to
+scrub them. Box 4 has a piano play the pitch of each word along with the voice.
+
+![One line of Jabberwocky set six times, in white and orange by turns: letters swell on jaws and claws, sink and tilt as the pitch falls, and the last two readers spread the line far wider than the first two](assets/spectral_examples/hear_six_readers.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/heard_words/metadata.edn)
+
 ### drawing_on
 
 [Drawing on iPad](drawing_on.md): an editable plan and a native Pencil/voice capture head. Run the
@@ -1496,6 +1508,14 @@ that outlines each stroke you draw. From
 ```
 
 [Open →](offline.html?file=assets/agent_transcripts/fline_exact_booleans/metadata.edn)
+
+### faces_of_a_drawing
+
+**Every region of a drawing, to colour, weave and follow.** Seven boxes on `arrangement()`, each on its own: a stained-glass landscape, circles coloured by depth and by area, a tangle in two colours, knots woven over and under with sliders for the gap and the width, a moving tangle whose panes keep their colours, a knot whose points you drag, and one line under four fill rules. From [The faces of a drawing](fline_examples.md#the-faces-of-a-drawing).
+
+![A stained-glass landscape: a yellow sun with an orange halo, blue sky divided by its rays, and green hills, with dark leading between the panes](assets/fline_examples/faces_window.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/faces_of_a_drawing/metadata.edn)
 
 ### sound_render_path
 
@@ -3516,8 +3536,8 @@ that version, or choose **Restore** to put that value back into `sketch` alone. 
 **A performer's control surface.** Two pure-CPU boxes built with
 [`controlGroup`](reference/visualization.md#outputs-kt--controlgroup), using the
 [`ControlGroupBuilder`](reference/visualization.md#outputs-kt-controlgroupbuilder). The first puts a
-[log-law cutoff slider](reference/source/jvmMain/afield/ui/output/outputs/#L2646), an
-[XY pad](reference/source/jvmMain/afield/ui/output/outputs/#L2791), a toggle, a name and a
+[log-law cutoff slider](reference/visualization.md#outputs-kt--controlgroupbuilder--slider), an
+[XY pad](reference/visualization.md#outputs-kt--controlgroupbuilder--vec2control), a toggle, a name and a
 colour beside a live figure drawn from whatever the box last received: click the pad, then use the arrow keys (shift for ten times the step),
 Backspace or a double-click to reset, and shift-drag to ease it into place; click a slider and turn
 the wheel. The second box's slider rebuilds its own group once dragged past 0.5, replacing the DOM
@@ -4970,6 +4990,16 @@ here are captures of that window, taken by the docs capture pipeline from these 
 (`capture="native-window"`). Where an entry
 carries none, there is no such capture: run the scene yourself and grab its window with a follow-on
 `native-screenshot` backdoor command (with `--with-playwright`).
+
+### plane_maps_gpu
+
+**One map for lines and for pixels, while it moves.** Vermeer's *Girl with a Pearl Earring* lies in a marbling bath. A fragment
+shader combs and swirls the painting, and lines traced from it go through the same map and stay on its edges. Drag in the
+window to pull a stick through the paint, and right-click to drop ink. Three more boxes put a hand-coloured film of 1896 inside itself for
+ever: run "the film", "inside itself" and "the screens". Needs a GPU.
+
+[Open ↗](offline.html?file=assets/agent_transcripts/plane_maps_gpu/metadata.edn) ·
+Walkthrough: [the same map in a shader](imaging_examples.md#the-same-map-in-a-shader)
 
 ### keyframe_shader_mix
 

@@ -109,10 +109,8 @@ The rounded rect's -15 case is the only one where the sampled polyline was close
 
 ## Known limits
 
-- A single cubic that loops back across itself (a self-loop inside one segment) is not cut against
-  itself. Neither operand-level self-crossings nor the classification need that for ordinary
-  shapes, but a figure-eight drawn as one cubic would be filled wrong and then caught by the area
-  check, so it falls back.
+- A single cubic that loops back across itself is cut at its own crossing (`selfCrossing`, closed form)
+  since 2026-12-26. Before that it fell back through the area check.
 - Curves that coincide only partly and are not split at the same parameters are handled by the
   end-point projections. A coincidence that starts and ends strictly inside both curves (neither
   curve's end on the other) is not detected and falls back through the area check.
@@ -123,3 +121,72 @@ The rounded rect's -15 case is the only one where the sampled polyline was close
 - Nothing is default yet. Making `exact = true` the default for the booleans would be safe by the
   numbers above, since the fallback is the old path, but it would change the segment structure of
   existing documents' results. That is Marc's call.
+
+## Faces of a drawing (2026-12-26)
+
+`Collection<FLine>.arrangement()` (`LineArrangement.kt`) is built on the cutting stage above, pulled out of
+`resolve` as `FLineExact.cutAll`. `LineWeave.kt` and `FaceTracker.kt` sit on top of it. User docs: "The faces of a
+drawing" in `public/docs/fline_examples.md`. Demo: `dev_docs/agents/transcripts/faces_of_a_drawing.yaml`. Tests,
+which print the numbers below: `LineArrangementTest`, `LineWeaveTest`, `FaceTrackerTest` in `src/jvmFastTest`.
+
+How it works:
+
+1. `cutAll` cuts every segment at every crossing. Pairs come from a sweep over bounding boxes.
+2. Coincident pieces become one, which remembers every input that runs along it.
+3. Half-edges are put in order round each vertex, and each walk takes the next one round. Walks with positive area bound
+   faces. Each connected part has one walk with negative area (or none, for a lone open line), which is a hole in
+   the smallest face that holds it, or part of the outside.
+4. Windings and depths spread inwards from the outside by crossing edges. `isConsistent` is V − E + F = 2 in every
+   connected part (its outer walk counted as a face), and every way into a face giving the same winding.
+
+What went wrong on the way, in case one of them comes back:
+
+- **Tangents do not order edges at a vertex.** Touching circles leave it in the same direction. Pieces never cross, so the
+  order in which they first leave a small circle round the vertex is right; `aroundVertices` uses that.
+- **One crossing must be one vertex.** Vertices merge within a tolerance, and next to a third line the two lines of one
+  crossing could be given different ones, because a nearer vertex had turned up in between. `vertexAt` remembers the answer for
+  each exact coordinate.
+- **Grazing curves cross twice.** Subdivision to chords found one of the two, or neither near a curve's end. `besideShallow`
+  walks along from a shallow crossing to look for the second one, chords are extended by their own length before being
+  intersected, and a Newton result must now land within `eps`, not `10 eps`. A face structure notices one missed crossing at
+  once; the booleans hid them behind the area check.
+- **Alternation is a parity problem.** `weave` sets one bit per crossing and spreads it breadth first. For closed lines in
+  general position there is always a solution. Loose ends and points where three or more lines meet can rule it out, and
+  then local flips cut down the number of `repeats`. It is a heuristic and does not promise the fewest.
+- **Faces are followed by what borders them.** `FaceTracker` compares stretches of (line, side, node parameter), never
+  positions. The triangle that turns inside out as three lines pass through a point has another winding afterwards, so
+  it counts as a death and a birth.
+
+Measured 2026-12-26, on an Apple laptop that was running other builds, in ms. The arrangement is the
+best of four runs; the other two columns are one run each:
+
+| drawing | faces | crossings | arrangement | colouring(4) | weave, no width |
+| --- | --- | --- | --- | --- | --- |
+| one closed curve, 24 nodes | 49 | 48 | 0.9 | 0.7 | 8.9 |
+| 60 circles | 442 | 440 | 8.3 | 0.4 | 20 |
+| 300 circles | 2030 | 2026 | 42 | 1.4 | 85 |
+| 120 chords and a rim | 2313 | 2423 | 9.6 | 1.4 | 25 |
+| 400 chords and a rim | 27997 | 28345 | 199 | 28 | 141 |
+| 40 closed tangles of 12 nodes | 24028 | 24001 | 416 | 17 | 210 |
+| 2000 separate dots | 2000 | 0 | 57 | 0.6 | 6.2 |
+
+- Euler and winding checks held on 400 random drawings and 400 more on a coarse grid, where shared ends, triple points and
+  overlapping edges are common.
+- `region` agreed with `booleanExact` in area and segment count on all 318 of 320 random booleans that `booleanExact`
+  itself did exactly; the other two fell back to Area and were not compared.
+- Four colours were enough in 160 of 160 random drawings. `colouring(4)` is a search, so this is evidence and not a promise.
+- Tracking: 1800 frames of smoothly moving tangles, 26 faces a frame on average. Of 36,393 faces that should have
+  lasted, none lost its id. 682 were born, and 28 had to change colour with five colours allowed.
+- Weaving random drawings that include loose ends: 647 `repeats` over 5960 crossings. Closed tangles have repeats only
+  because of near-triple points: ten sets of 40 closed tangles had 23 to 42 crossings where three lines met within
+  tolerance, and about three repeats for each.
+- Bands 0.5 to 40 wide on 60 random drawings: 8 of 1073 bands stray more than half a width from their line, at worst 0.91 widths. All are
+  at bends far tighter than the band. Of twelve tangles with bands 6 wide, overlap was at most 0.5% of the paint in eleven and 2.9% in
+  the twelfth, where the line runs beside itself closer than the band is wide.
+
+The band tests also turned up two faults in `removeInvertedLoops`, which `byOffsettingExact` uses on open lines. It crashed when
+nothing was left of a run, and it judged a loop by one sample point, so a genuine loop passing near another part of the line could be cut
+out whole. It now goes by most of the loop's length.
+
+Limits: z is dropped. A loop tighter than the band is wide has no room for its cut ends, so the bands crowd there.
+The tracker needs the same lines, in the same order and with the same nodes, on every frame.

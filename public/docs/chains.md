@@ -291,8 +291,8 @@ can run in Field. The fourth takes up Teichmüller maps and the comparison of sh
 work of Gary P. T. Choi and his co-authors. The fifth is a first look at the Mojo language, in six
 small programs. Open a talk to explore its figures, or use the
 [presentation engine](presentation_studio.md#live-figures-beside-prose) to give the talk yourself.
-The slides can move a figure's controls, and the sound examples are ready to play. The last, on GIFs,
-is a page to read and play with, and has no slides.
+The slides can move a figure's controls, and the sound examples are ready to play. The GIF explainer
+is a page to read and play with.
 
 <div class="grid cards" markdown>
 

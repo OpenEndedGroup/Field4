@@ -624,6 +624,8 @@ object DemoTranscriptExecSmokeTest {
         // Speech (2026-11-19): tiny-voca speak(), word timing, a word pattern, a live sung Signal and
         // LPC analysis. CPU ONNX; fetches ~27 MB on first run.
         "speech",
+        // Reads committed recordings and their saved word times: no speech model.
+        "heard_words",
         // Buffer paint (2026-11-19): a Gray-Scott frames { } loop edited through a BufferCanvas over its
         // own FloatArray, and a delay line pasted and motion-blurred in place. Pure CPU, no Window.
         "buffer_paint",
@@ -737,6 +739,8 @@ object DemoTranscriptExecSmokeTest {
         // fline_examples.md's exact booleans and offsets: Area vs booleanExact, byOffsetting vs
         // byOffsettingExact, side by side through lines(). CPU only.
         "fline_exact_booleans",
+        // fline_examples.md's faces of a drawing: LineArrangement, weave and FaceTracker through lines(). CPU only.
+        "faces_of_a_drawing",
         // The companion to sound.md's real-drums section. showDirtAudio / showPatAudio mix offline
         // into inline players, so no audio device; with no Dirt-Samples on the build machine every
         // token falls back to patVoice, which is box 3's subject anyway.
@@ -1099,6 +1103,9 @@ object DemoTranscriptExecSmokeTest {
         "rectsl_invocation_state_trails",
         // Two ShaderBoids flocks on their own native Window + Renderer; captured by neural_particles.md.
         "shader_boids_separation",
+        // Plane maps in fragment shaders on its own native Window + Renderer, with a committed photo and film; captured by
+        // imaging_examples.md. ShaderMapTest covers the records and the generated GLSL without a GPU.
+        "plane_maps_gpu",
         // Two ClosureScenes drawn by one shader in their own native Window + Renderer; captured by
         // closures_on_the_gpu.md. ClosureRecordTest covers the records and the generated GLSL without a GPU.
         "closures_still_life",

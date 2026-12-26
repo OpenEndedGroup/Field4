@@ -4303,6 +4303,77 @@ lines(frames, w = 720.0, h = 300.0, fitToSize = true)
 
 This is the same morph with `spatialSpinAngle = 1f` in the interpolator config, and both rows go through a perspective projection. The top row is the plain morph, for comparison. In the bottom row the first and last frames still match the source and target, and the spin turns the line away from the camera only in the middle of the morph.
 
+### A tree of lines, arcs and quadratics
+
+How much of a drawing can you throw away and still recognize it? Start with the whole stroke as one curve. Pick a point to cut it in two, fit both halves and keep the original fit as well. Now you can change your mind about how much detail you want, even partway along a stroke.
+
+Here’s the same grey line four times. The orange line is a cut through the tree at depths 0, 2, 4 and 6. The white dots mark the ends of the pieces. Try changing the tolerance from 1.5 to 6.0. Watch where the dots disappear first.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.*
+
+val stroke = (0..360).map { i ->
+    val t = i / 360.0
+    val y = 32 * Math.sin(10 * t) + 12 * Math.sin(27 * t) + 2 * Math.sin(91 * t)
+    vec(i, y, 0)
+}
+val tree = stroke.fitCurveTree(CurveFit(tolerance = 1.5))
+val rows = (0..3).flatMap { row ->
+    val cut = tree.cut(depth = 2 * row)
+    val shift = vec(0, 104 * row)
+    val original = fline {
+        moveTo(stroke.first())
+        stroke.drop(1).forEach { lineTo(it) }
+        color = vec(0.55, 0.55, 0.55, 0.85)
+        thickness = 1.5
+    }
+    val fit = cut.curve.toFLine().apply {
+        thickness = 2.0
+        color = vec(1, 0.65, 0.2, 1)
+    }
+    val joins = fline {
+        cut.curve.knots.forEach { moveTo(cut.curve.at(it)) }
+        pointed = true
+        pointSize = 1.2
+        color = vec(1, 1, 1, 1)
+    }
+    [original + shift, fit + shift, joins + shift]
+}
+lines(rows, w = 480.0, h = 520.0, fitToSize = true)
+```
+
+`tree.cut()` goes all the way down. For a drawing that gets more precise as you move across it, try `tree.cut { it.depth >= 2 && it.range.last < 180 }`. The predicate says “keep this piece”. Each node remembers its inclusive range in the original list, its fitted `piece`, its errors and its two children, if it split. Adjacent ranges share one vertex.
+
+Pass a list of `Vec3`s to `fitCurveTree`, a list of `Vec2`s to `fitCurveTree2D`, or call `fitCurveTree` directly on a single-contour `FLine`. An open polyline keeps its vertices. Other FLines are sampled first, so the ranges then refer to samples. A stroke that comes back to its start has a quadratic at the root even if you turn off quadratics. Its first and last ends stay independent.
+
+#### Editing a join
+
+You can also build the curve by hand. Here the arc starts at the end of the straight line. Move its middle point out of the plane by changing its z coordinate, or set the width to zero to put a corner back in.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.*
+
+val a = vec(0, 80, 0)
+val b = vec(120, 80, 0)
+val arc = CurvePiece.Arc(b, vec(200, 0, 0), vec(280, 80, 0))
+val curve = BlendedCurve([CurvePiece.Line(a, b), arc]).withWidth(0, 48.0)
+lines(curve.toFLine())
+```
+
+The middle point sets the height and plane of the bow. Any displacement along the chord drops out. Pull it further than half the chord length for an arc of more than 180 degrees. A `CurvePiece.Quadratic` takes a Bézier control point there instead. Use `curve.replace(1, newPiece)` to swap the arc for another piece with matching ends.
+
+`curve.at(s)` measures from the beginning in drawing units. Lines and arcs use their exact lengths. Quadratics invert a table of 128 chord lengths. Around a join each piece continues along its tangent into its neighbour. Two radial weights, centred at opposite ends of that interval, mix the positions. The default is Wendland’s compact kernel. Try `CurveKernel.CUBIC` for a broader transition. The width reaches that far **each side** and can use up to half of the shorter piece.
+
+Changing a width leaves the distances in `curve.knots` fixed. Speed can change inside the blend. For even travel along the resulting drawing, use [the FLine distance tools](#measuring-along-a-line) on `curve.toFLine()`.
+
+#### What counts as a good fit?
+
+The fitter compares points the same fraction of the way along each span by distance. That keeps a stroke that doubles back in order. It tries a straight line first, estimates a circle through the endpoints, then adjusts a quadratic control point by least squares and checks the result in distance coordinates. A split competes with two others, near the halfway mark, the sharpest turn and the largest error. The worst remaining span gets the next split.
+
+`cut.maxError` checks vertices, quarter points of each edge and extra samples inside the blends. A blend that spoils a fit gets narrower. `cut.rmsError` weights the edge samples by length. These are sampled errors. Check `cut.meetsTolerance` if you limit `maxPieces` or `maxDepth`, or take a coarse cut.
+
 ### Circle fitting + subdivision
 
 <div class="field-reference" data-code-lang="kotlin" markdown>
@@ -4944,6 +5015,277 @@ The star's offsets have 20 and 15 segments here, against 501 each from `byOffset
 
 ??? aside "How these numbers were measured"
     `FLineExactBooleanTest` builds a corpus of circles, overlapping rounded rectangles, a ring with a bar, a blob, and the hard cases (tangent circles, a shared edge, a shape with itself, nested circles), plus 60 seeded random blob pairs, under all four operations. For each result it measures how far points on the result's own segments stray from the nearest input curve (Area and exact both stay within about 1e-8 of the size, which is float storage), and the Hausdorff distance to the operation applied to polygons flattened to 1e-5 of the size. Exact answers came back for all 240 random cases, with 2141 segments against Area's 3020. The first plan assumed Area flattened its output to polylines; the measurements showed it does not, and that its only cost is the extra splits. The working notes are in `dev_docs/fline_exact_booleans.md`.
+
+### The faces of a drawing
+
+`arrangement()` takes any lines, closed or open, crossing each other or crossing themselves, and finds every region they enclose. Each region is a face. Its `outline` is an `FLine` made of pieces of the curves you drew, so you can fill it, move it or cut it out of paper.
+
+This window is a rectangle, two circles, sixteen straight rays and three wavy lines. The rays and the hills run past the frame, and that does no harm, since they enclose nothing out there. What a face is made of depends on where it is: `winding` says which of the closed lines go round it. The shade comes from `colouring(4)`, which gives every face a number from 0 to 3 so that no two faces sharing an edge have the same one.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/faces_window.png" embed=true alt="A stained-glass landscape with dark leading: a yellow sun with an orange halo cut into wedges, blue sky divided by its rays, and three rows of green hills, each pane a different shade from its neighbours"}
+:::static
+// a sun with rays, over three hills, in a frame
+val frame = fline { rect(0.0, 0.0, 640.0, 420.0) }
+val sun = FLine().circle(430.0, 150.0, 48.0)
+val halo = FLine().circle(430.0, 150.0, 105.0)
+val rays = 16 { i ->
+    val a = 2 * PI * (i + 0.3) / 16
+    fline {
+        moveTo(430 + 48 * cos(a), 150 + 48 * sin(a))
+        lineTo(430 + 800 * cos(a), 150 + 800 * sin(a))
+    }
+}
+fun hill(k: Int, x: Double) = 250 + 55 * k + (42 - 8 * k) * sin(x / (120 - 22 * k) + 2.1 * k)
+val hills = 3 { k -> hobbySplineFrom(23 { i -> vec(30.0 * i - 10, hill(k, 30.0 * i - 10)) }) }
+
+val drawing = ([frame, sun, halo] + rays + hills).arrangement()
+
+// where a face is picks its glass, and colouring picks one of four shades, so neighbours always differ
+val sky = vec(0.13, 0.33, 0.68, 1.0)
+val gold = vec(0.98, 0.70, 0.16, 1.0)
+val ember = vec(0.86, 0.30, 0.14, 1.0)
+val greens = [vec(0.36, 0.60, 0.42, 1.0), vec(0.13, 0.46, 0.38, 1.0), vec(0.10, 0.26, 0.30, 1.0)]
+fun glass(face: LineArrangement.Face): Vec4 {
+    val p = face.inside
+    val below = (0..2).count { k -> p.y > hill(k, p.x.toDouble()) }
+    return if (below > 0) greens[below - 1] else if (face.winding[1] != 0) gold else if (face.winding[2] != 0) ember else sky
+}
+
+val shade = drawing.colouring(4)
+val panes = drawing.faces.map { face ->
+    face.outline.apply {
+        filled = true
+        stroked = false
+        val light = 0.72 + 0.16 * shade[face.index]
+        color = glass(face) * vec(light, light, light, 1.0)
+    }
+}
+val lead = drawing.edges.filter { it.divides }.map { edge ->
+    edge.path.apply {
+        thickness = 3.5
+        color = vec(0.05, 0.05, 0.07, 1.0)
+    }
+}
+
+println(drawing)
+lines(panes + lead, w = 720.0, h = 480.0, fitToSize = true)
+```
+
+Besides `outline`, a face has its `area`, `centroid`, `neighbours` and `edges`, a point well `inside` it for a label, and its `depth`: how many lines you have to cross to get there from outside. Any of these can choose the colour. Nine overlapping circles, by depth on the left and by area on the right:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/faces_depth.png" embed=true alt="Two rosettes of nine overlapping circles. Left, coloured by depth: dark blue petals at the rim turning red and then pale yellow at the centre. Right, coloured by area: purple and red large faces, bright small ones round a dark blue middle"}
+:::static
+val petals = 9 { i ->
+    val a = 2 * PI * i / 9
+    FLine().circle(80 * cos(a), 80 * sin(a), 120.0)
+}
+val drawing = petals.arrangement()
+
+val night = vec(0.05, 0.08, 0.25, 1.0)
+val dawn = vec(1.0, 0.82, 0.45, 1.0)
+val rust = vec(0.85, 0.25, 0.15, 1.0)
+fun ramp(t: Double) = if (t < 0.5) night * (1 - 2 * t) + rust * (2 * t) else rust * (2 - 2 * t) + dawn * (2 * t - 1)
+
+fun paint(value: (LineArrangement.Face) -> Double): List<FLine> {
+    val low = drawing.faces.minOf(value)
+    val high = drawing.faces.maxOf(value)
+    return drawing.faces.map { face ->
+        face.outline.copy {
+            filled = true
+            thickness = 1.0
+            color = ramp((value(face) - low) / (high - low))
+        }
+    }
+}
+
+// depth: how many edges you cross to get in from the outside
+val byDepth = paint { it.depth.toDouble() }
+val byArea = paint { -ln(it.area) }
+lines(byDepth + (byArea + vec(430.0, 0.0)), w = 860.0, h = 420.0, fitToSize = true)
+```
+
+Draw a closed line, however tangled, and two colours are enough. `twoColouring()` gives each face 0 or 1, with the faces next to the outside all 1. It returns `null` when a drawing needs more, which only happens where an odd number of edges meet at a point, as where one line stops at another.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/faces_two_colours.png" embed=true alt="A tangled closed curve filled in yellow and black, the colours swapping at every crossing"}
+:::static
+// a closed line through 26 random points
+val random = java.util.Random(11)
+val points = 26 { vec(random.nextDouble(620.0), random.nextDouble(380.0)) }
+val tangle = hobbySplineFrom(points, closed = true)
+
+val drawing = tangle.arrangement()
+val side = drawing.twoColouring()!!
+val inked = drawing.faces.filter { side[it.index] == 1 }.map { face ->
+    face.outline.apply {
+        filled = true
+        stroked = false
+        color = vec(0.96, 0.80, 0.42, 1.0)
+    }
+}
+tangle.thickness = 1.5
+tangle.color = vec(0.96, 0.80, 0.42, 1.0)
+lines(inked + tangle, w = 720.0, h = 460.0, fitToSize = true, framing = tangle.tightBounds2D().let { LinesFraming.Fixed(it.x - 5, it.y - 5, it.w + 10, it.h + 10) })
+```
+
+#### Weaving
+
+`weave(gap, width)` passes the lines over and under each other. Give it a width and each line comes back as filled bands, with the ends of the lower band cut to follow the upper one and `gap` left clear between them. Leave the width out and you get the lines themselves, broken where they go under.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/faces_weave.png" embed=true alt="Three knots of flat bands on black: a red trefoil, a green eight-lobed knot, and a yellow and a green five-lobed knot woven through each other"}
+:::static
+val gap = 3.0
+val width = 13.0
+
+// a line that goes round `turns` times while it swings in and out `lobes` times
+fun knot(turns: Int, lobes: Int, swing: Double, tint: Vec4) =
+    hobbySplineFrom(
+            (24 * lobes) { i ->
+                val t = 2 * PI * i / (24 * lobes)
+                val r = 100 * (1 + swing * cos(lobes * t))
+                vec(r * cos(turns * t), r * sin(turns * t))
+            },
+            closed = true,
+        )
+        .apply { color = tint }
+
+val gold = vec(0.93, 0.74, 0.33, 1.0)
+val sea = vec(0.36, 0.70, 0.66, 1.0)
+val clay = vec(0.86, 0.42, 0.32, 1.0)
+val knots = [
+    [knot(2, 3, 0.5, clay)],
+    [knot(3, 8, 0.38, sea)],
+    [knot(2, 5, 0.42, gold), knot(2, 5, 0.42, sea).rot(PI / 5, vec(0.0, 0.0))],
+]
+
+lines(
+    knots.flatMapIndexed { i, knot -> knot.arrangement().weave(gap, width).lines + vec(325.0 * i, 0.0) },
+    w = 980.0,
+    h = 330.0,
+    framing = LinesFraming.Fixed(-165.0, -165.0, 980.0, 330.0),
+)
+```
+
+Over and under take turns along every line. When all the lines are closed that is always possible, no matter how many there are. A line with loose ends can make it impossible. Run a line from the middle of a circle to the outside, and the circle meets just one crossing: it goes over there, and the next crossing it comes to is the same one. `weave` then alternates where it can and lists the rest in `repeats`. When three or more lines cross at one point, one goes over and the others are all cut. To decide a crossing yourself, pass `top`, a function from the crossing to the position in its `passes` of the line you want on top.
+
+#### Moving drawings
+
+If you find the faces again on every frame, their numbers come out differently each time and the colours flicker. A `FaceTracker` recognizes them. It goes by which stretches of which lines run round a face, not by where the face is, so you can drag a drawing right across the canvas in one step and every face is still itself. `follow` returns a lasting number for each face, and `colours(n)` keeps each face's colour for as long as the face lives.
+
+```diffstatic_runner {data-lang=kotlin video="assets/fline_examples/faces_moving.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="30" timeout="240" w="760" embed=true name="fline-faces-moving" alt="A closed curve with eleven lobes drifts and tangles. Its faces, in six colours of glass with dark leading, stretch and slide while keeping their colours; small new ones open where lines cross and others close up"}
+val glass = [
+    vec(0.80, 0.12, 0.16, 1.0),
+    vec(0.10, 0.27, 0.62, 1.0),
+    vec(0.95, 0.70, 0.18, 1.0),
+    vec(0.09, 0.50, 0.42, 1.0),
+    vec(0.45, 0.18, 0.52, 1.0),
+    vec(0.93, 0.90, 0.80, 1.0),
+]
+
+// eleven points on a star, each going round its own small circle
+val random = java.util.Random(4)
+val phases = 11 { random.nextDouble(2 * PI) }
+fun tangle(t: Double) = cubicSplineFrom(
+    11 { i ->
+        val a = 2 * PI * i * 4 / 11
+        vec(240 * cos(a) + 55 * cos(t + phases[i]), 170 * sin(a) + 55 * sin(t + phases[i]))
+    },
+    closed = true,
+)
+
+val tracker = FaceTracker()
+loop {
+    val line = tangle(AnimationClock.nowSeconds() * 0.6).apply {
+        thickness = 4.0
+        color = vec(0.05, 0.05, 0.07, 1.0)
+    }
+    val drawing = line.arrangement()
+    tracker.follow(drawing)
+    val colour = tracker.colours(glass.size)
+    val panes =
+        drawing.faces.map { face ->
+            face.outline.apply {
+                filled = true
+                stroked = false
+                color = glass[colour[face.index]]
+            }
+        }
+    lines(panes + line, w = 660.0, h = 500.0, framing = LinesFraming.Fixed(-330.0, -250.0, 660.0, 500.0))
+}
+```
+
+When a line cuts a face in two, the part with more of the old border keeps the number and the other part is new. When two faces join, the one that brought more of the border carries on. Where three lines pass through one point, the small triangle between them closes and another opens on the far side, which counts as a new face. Sometimes two faces of one colour come to share an edge, and then the smaller one has to change; `recoloured` lists these. The more colours you allow, the less often it happens. The lines have to be the same ones, in the same order and with the same nodes, from frame to frame.
+
+#### Which side is inside
+
+`region { }` joins all the faces you pick into one outline, with no edges left between them. With `winding` it works as a fill rule, and you can write whichever one you like. This line loops twice one way and twice the other, and the numbers are its winding in each face.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/faces_rules.png" embed=true alt="The same figure-of-eight line with a double loop at each end, four times, with winding numbers 2 and 1 on the right and -2 and -1 on the left. Non-zero fills everything, even-odd leaves the inner loops empty, positive fills the right half and negative the left"}
+:::static
+// one line with loops that turn both ways
+val scribble = hobbySplineFrom(
+    [
+        vec(150.0, 85.0), vec(85.0, 25.0), vec(20.0, 85.0), vec(80.0, 145.0), vec(130.0, 90.0), vec(85.0, 50.0), vec(45.0, 85.0), vec(85.0, 118.0),
+        vec(160.0, 75.0), vec(225.0, 25.0), vec(285.0, 85.0), vec(225.0, 145.0), vec(180.0, 90.0), vec(225.0, 55.0), vec(255.0, 85.0), vec(225.0, 115.0),
+    ],
+    closed = true,
+)
+val drawing = scribble.arrangement()
+
+val rules: Map<String, (Int) -> Boolean> = mapOf(
+    "non-zero" to { it != 0 },
+    "even-odd" to { it % 2 != 0 },
+    "positive" to { it > 0 },
+    "negative" to { it < 0 },
+)
+
+val out: MutableList<FLine> = []
+rules.entries.forEachIndexed { i, (name, inside) ->
+    val at = vec(320.0 * (i % 2), 185.0 * (i / 2))
+    // the faces the rule picks, joined into one outline
+    out += (drawing.region { inside(it.winding[0]) } + at).apply {
+        filled = true
+        stroked = false
+        color = vec(0.35, 0.68, 0.92, 0.8)
+    }
+    out += (scribble + at).apply {
+        thickness = 1.5
+        color = vec(1.0, 1.0, 1.0, 0.9)
+        caption = LineCaption(name, at.x + 152.0, at.y + 168.0, size = 15.0, color = vec(1.0, 1.0, 1.0, 1.0), anchor = "middle")
+    }
+    for (face in drawing.faces) {
+        val p = face.inside + at
+        out += FLine().circle(p.x, p.y, 0.1).apply {
+            stroked = false
+            caption = LineCaption("${face.winding[0]}", p.x.toDouble(), p.y.toDouble(), size = 15.0, color = vec(1.0, 0.95, 0.7, 1.0), anchor = "middle", baseline = "middle")
+        }
+    }
+}
+lines(out, w = 720.0, h = 460.0, framing = LinesFraming.Fixed(0.0, 0.0, 625.0, 390.0))
+```
+
+It is also a boolean of any number of shapes at once: `region { f -> f.winding.count { it != 0 } == 2 }` is where exactly two of them overlap.
+
+<div class="field-reference" data-code-lang="kotlin" markdown>
+
+| Operation | Behavior |
+| --- | --- |
+| `fun Collection<FLine>.arrangement(): LineArrangement` | Finds the `faces`, `edges`, `vertices` and `crossings` of these lines drawn over each other. `FLine.arrangement()` does the same for one line. |
+| `LineArrangement.Face` | `outline`, `area`, `centroid`, `inside`, `depth`, `winding` (one number per line), `neighbours`, `edges`. |
+| `LineArrangement.Edge` | `path`, the faces to its `left` and `right`, and its `sources`: which line it is a piece of, and from which node parameter to which. |
+| `fun LineArrangement.faceAt(point: Vec2): Face` | The face under a point, or `outside`. |
+| `fun LineArrangement.region(keep: (Face) -> Boolean): FLine` | The faces that `keep` picks, joined into one outline. |
+| `fun LineArrangement.twoColouring(): IntArray?` | 0 or 1 for each face, neighbours always differing, or `null` where two colours cannot do it. |
+| `fun LineArrangement.colouring(colours: Int = 4): IntArray` | A number for each face, neighbours always differing, with the colours used about equally often. |
+| `fun LineArrangement.weave(gap: Number, width: Number = 0.0, mirrored: Boolean = false, top: (Crossing) -> Int?): LineWeave` | The `lines` passed over and under each other, as lines or as bands. `mirrored` swaps over and under. |
+| `FaceTracker` | `follow(drawing)` gives each face a number that lasts from frame to frame, and `colours(n)` a colour that does. |
+
+</div>
+
+Everything is worked out in the xy plane. A few hundred lines take a few hundredths of a second: 300 circles, which make about 2,000 faces, took 40 ms on a laptop, and 120 chords across a disc, about 2,300 faces, took 11 ms. Lines may touch, share edges or cross many at a point. If a drawing is too finely tangled for the arithmetic, `isConsistent` is false.
+
+The method is to cut the lines at their crossings and then walk round each region, always taking the next edge clockwise. Lior Sinai explains it, for straight edges, in [Segments to paths](https://liorsinai.github.io/mathematics/2026/11/28/graph-computation.html), the last of his notes on polygon clipping.
+
+Open the [faces_of_a_drawing starting point](agent_transcripts.md#faces_of_a_drawing) to change these pictures. It also has a knot whose points you can drag. From there, try filling a [string-art](#string-art-stringart) pattern or the lines of a [de Bruijn tiling](debruijn_tilings.md), or run the finished glass [through a plane map](#bending-a-line-through) to bend it.
 
 ## Queries and analysis
 

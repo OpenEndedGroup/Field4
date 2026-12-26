@@ -390,9 +390,9 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
 }
 
 /** Even-odd containment in a line's filled shape, holes and all. */
-private class Inside(line: FLine) {
-    private val edges = ArrayList<DoubleArray>()
-    private val bounds = line.fast2DBounds()
+internal class Inside(line: FLine) {
+    internal val edges = ArrayList<DoubleArray>()
+    internal val bounds = line.fast2DBounds()
 
     init {
         var sx = 0.0

@@ -90,6 +90,9 @@ internal class XBez(@JvmField val p: DoubleArray, @JvmField val straight: Boolea
     fun minX() = min(min(p[0], p[2]), min(p[4], p[6])); fun maxX() = max(max(p[0], p[2]), max(p[4], p[6]))
     fun minY() = min(min(p[1], p[3]), min(p[5], p[7])); fun maxY() = max(max(p[1], p[3]), max(p[5], p[7]))
 
+    /** whether (x, y) is within [pad] of the box round the control points, which holds the whole curve. */
+    fun boxHolds(x: Double, y: Double, pad: Double) = x >= minX() - pad && x <= maxX() + pad && y >= minY() - pad && y <= maxY() + pad
+
     /** max distance of the handles from the chord. */
     fun flatness(): Double {
         val cx = p[6] - p[0]; val cy = p[7] - p[1]; val l = hypot(cx, cy)
@@ -154,7 +157,7 @@ internal object FLineExact {
         return w
     }
 
-    private fun windingOf(b: XBez, px: Double, py: Double): Int {
+    fun windingOf(b: XBez, px: Double, py: Double): Int {
         if (py < b.minY() || py > b.maxY()) return 0
         if (b.maxX() < px) return 0
         val p = b.p
@@ -168,6 +171,23 @@ internal object FLineExact {
         var w = 0
         for (k in 0 until ts.size - 1) w += crossMono(b, ts[k], ts[k + 1], b.y(ts[k]), b.y(ts[k + 1]), px, py)
         return w
+    }
+
+    /** the x of every point where [b] goes through height [y], an end counted once for the two pieces that share it. */
+    fun rowCrossings(b: XBez, y: Double, found: (Double) -> Unit) {
+        if (y < b.minY() || y > b.maxY()) return
+        val p = b.p
+        val ts = arrayListOf(0.0)
+        if (!b.straight) quadRoots(p[3] - p[1] - 2 * (p[5] - p[3]) + p[7] - p[5], 2 * (p[5] - 2 * p[3] + p[1]), p[3] - p[1])
+            .filterTo(ts) { it > 1e-12 && it < 1 - 1e-12 }
+        ts.add(1.0); ts.sort()
+        for (k in 0 until ts.size - 1) {
+            var lo = ts[k]; var hi = ts[k + 1]
+            val rising = b.y(lo) <= y && y < b.y(hi)
+            if (!rising && !(b.y(hi) <= y && y < b.y(lo))) continue
+            repeat(52) { val m = 0.5 * (lo + hi); if ((b.y(m) < y) == rising) lo = m else hi = m }
+            found(b.x(0.5 * (lo + hi)))
+        }
     }
 
     private fun crossMono(b: XBez, s0: Double, s1: Double, ya: Double, yb: Double, px: Double, py: Double): Int {
@@ -267,7 +287,10 @@ internal object FLineExact {
         val fa = a.straight || a.flatness() <= flat; val fb = b.straight || b.flatness() <= flat
         if ((fa && fb) || depth > 50) {
             budget.leaves--
-            val r = segSeg(a.x0, a.y0, a.x3, a.y3, b.x0, b.y0, b.x3, b.y3) ?: return
+            // The chords of two curves can miss each other, or meet past their ends, where the curves do cross. Newton
+            // starts from these and has the last word, so be generous.
+            val slack = if (a.straight && b.straight) 1e-6 else 1.0
+            val r = segSeg(a.x0, a.y0, a.x3, a.y3, b.x0, b.y0, b.x3, b.y3, slack) ?: return
             out.add(doubleArrayOf(a0 + r[0] * (a1 - a0), b0 + r[1] * (b1 - b0)))
             return
         }
@@ -284,15 +307,14 @@ internal object FLineExact {
         }
     }
 
-    /** parameters (s, t) where segment p0p1 meets q0q1, with a little slack at the ends. */
-    private fun segSeg(ax: Double, ay: Double, bx: Double, by: Double, cx: Double, cy: Double, dx: Double, dy: Double): DoubleArray? {
+    /** parameters (s, t) where segment p0p1 meets q0q1, or would if each were longer by [slack] of itself at both ends. */
+    private fun segSeg(ax: Double, ay: Double, bx: Double, by: Double, cx: Double, cy: Double, dx: Double, dy: Double, slack: Double): DoubleArray? {
         val rx = bx - ax; val ry = by - ay; val sx = dx - cx; val sy = dy - cy
         val den = rx * sy - ry * sx
         if (abs(den) < 1e-300) return null
         val qx = cx - ax; val qy = cy - ay
         val s = (qx * sy - qy * sx) / den
         val t = (qx * ry - qy * rx) / den
-        val slack = 1e-6
         if (s < -slack || s > 1 + slack || t < -slack || t > 1 + slack) return null
         return doubleArrayOf(s.coerceIn(0.0, 1.0), t.coerceIn(0.0, 1.0))
     }
@@ -315,10 +337,12 @@ internal object FLineExact {
         // endpoint projections: coincident edges and T-junctions
         val endHits = ArrayList<DoubleArray>()
         for ((tA, px, py) in listOf(Triple(0.0, a.x0, a.y0), Triple(1.0, a.x3, a.y3))) {
+            if (!b.boxHolds(px, py, eps)) continue
             val u = nearestT(b, px, py)
             if (hypot(b.x(u) - px, b.y(u) - py) <= eps) endHits.add(doubleArrayOf(tA, u, px, py))
         }
         for ((tB, px, py) in listOf(Triple(0.0, b.x0, b.y0), Triple(1.0, b.x3, b.y3))) {
+            if (!a.boxHolds(px, py, eps)) continue
             val t = nearestT(a, px, py)
             if (hypot(a.x(t) - px, a.y(t) - py) <= eps) endHits.add(doubleArrayOf(t, tB, px, py))
         }
@@ -338,9 +362,50 @@ internal object FLineExact {
         rec(a, 0.0, 1.0, b, 0.0, 1.0, flat, 0, raw, Budget(4000))
         for (r in raw) {
             val n = newton(a, b, r[0], r[1])
-            if (n[2] <= eps * 10) res.add(doubleArrayOf(n[0], n[1], 0.5 * (a.x(n[0]) + b.x(n[1])), 0.5 * (a.y(n[0]) + b.y(n[1]))))
+            if (n[2] <= eps) res.add(doubleArrayOf(n[0], n[1], 0.5 * (a.x(n[0]) + b.x(n[1])), 0.5 * (a.y(n[0]) + b.y(n[1]))))
         }
-        return dedupeParams(res)
+        val found = dedupeParams(res)
+        if (a.straight && b.straight || found.isEmpty()) return found
+        return dedupeParams(found + found.flatMap { besideShallow(a, b, it, eps) })
+    }
+
+    /**
+     * Two curves that graze each other cross twice, a little way apart, and subdivision can take the two for
+     * one. From a shallow crossing [hit], walk along [a] both ways, and where it changes sides again within a few steps, that is the other.
+     */
+    private fun besideShallow(a: XBez, b: XBez, hit: DoubleArray, eps: Double): List<DoubleArray> {
+        val ta = a.tangent(hit[0]); val tb = b.tangent(hit[1])
+        if (abs(ta[0] * tb[1] - ta[1] * tb[0]) > 0.05) return emptyList()
+        val out = ArrayList<DoubleArray>(1)
+        /** how far a(t) is to the left of b, or NaN where the nearest point of b is one of its ends. */
+        fun side(t: Double): Double {
+            val x = a.x(t); val y = a.y(t)
+            val u = nearestT(b, x, y)
+            if (u < 1e-9 || u > 1 - 1e-9) return Double.NaN
+            val d = b.tangent(u)
+            return d[0] * (y - b.y(u)) - d[1] * (x - b.x(u))
+        }
+        for (way in intArrayOf(-1, 1)) {
+            var step = 1e-6; var first = 0.0; var near = hit[0]
+            while (step < 0.1) {
+                val t = hit[0] + way * step
+                if (t <= 0 || t >= 1) break
+                val s = side(t)
+                if (s.isNaN() || abs(s) > eps * 1000) break
+                if (abs(s) > eps * 1e-3) {
+                    if (first == 0.0) first = s
+                    else if (s * first < 0) {
+                        var lo = near; var hi = t
+                        repeat(50) { val m = 0.5 * (lo + hi); if (side(m) * first > 0) lo = m else hi = m }
+                        out.add(doubleArrayOf(hi, nearestT(b, a.x(hi), a.y(hi)), a.x(hi), a.y(hi)))
+                        break
+                    }
+                    near = t
+                }
+                step *= 1.6
+            }
+        }
+        return out
     }
 
     private fun dedupeParams(h: List<DoubleArray>): List<DoubleArray> {
@@ -356,24 +421,82 @@ internal object FLineExact {
     class Failure(msg: String) : Exception(msg)
 
     /**
-     * Cut every segment of the given operands against every other, keep the pieces across which
-     * [inside] changes, and chain them into closed contours (result on the left of travel).
-     * [inside] receives the winding number of each operand at a sample point.
+     * Segments cut at every crossing: [edges] meet only at the shared vertices ([vx], [vy]), and each
+     * one's `src` is the number its segment was given. [eps] is the tolerance they were cut at.
      */
-    fun resolve(operands: List<List<List<XBez>>>, inside: (IntArray) -> Boolean): List<List<XBez>> {
-        val segs = ArrayList<XBez>(); val srcOf = ArrayList<Int>()
-        for ((k, op) in operands.withIndex()) for (c in op) for (b in c) { segs.add(b); srcOf.add(k) }
-        if (segs.isEmpty()) return emptyList()
+    class Cut(val edges: List<Edge>, val vx: List<Double>, val vy: List<Double>, val eps: Double)
+
+    /** the larger side of the box round [segs]. */
+    fun extentOf(segs: List<XBez>): Double {
         var minX = Double.MAX_VALUE; var minY = Double.MAX_VALUE; var maxX = -Double.MAX_VALUE; var maxY = -Double.MAX_VALUE
         for (s in segs) { minX = min(minX, s.minX()); maxX = max(maxX, s.maxX()); minY = min(minY, s.minY()); maxY = max(maxY, s.maxY()) }
-        val scale = max(maxX - minX, maxY - minY).coerceAtLeast(1e-9)
-        val eps = scale * 2e-7
+        return max(maxX - minX, maxY - minY).coerceAtLeast(1e-9)
+    }
 
+    /**
+     * The two parameters at which a cubic passes through the same point, or `null` when it has no loop
+     * between 0 and 1. With `B(t) = a t³ + b t² + c t + d`, dividing `B(s) = B(t)` by `s - t` leaves
+     * `a (p² - q) + b p + c = 0` in `p = s + t`, `q = s t`: two equations, linear once `q` is eliminated.
+     */
+    fun selfCrossing(z: XBez): DoubleArray? {
+        if (z.straight) return null
+        val p = z.p
+        val ax = p[6] - p[0] + 3 * (p[2] - p[4]); val ay = p[7] - p[1] + 3 * (p[3] - p[5])
+        val bx = 3 * (p[0] - 2 * p[2] + p[4]); val by = 3 * (p[1] - 2 * p[3] + p[5])
+        val cx = 3 * (p[2] - p[0]); val cy = 3 * (p[3] - p[1])
+        val aa = ax * ax + ay * ay
+        val ab = ax * by - ay * bx
+        if (aa == 0.0 || abs(ab) < 1e-12 * aa) return null
+        val sum = -(ax * cy - ay * cx) / ab
+        val product = sum * sum + ((ax * bx + ay * by) * sum + ax * cx + ay * cy) / aa
+        val disc = sum * sum - 4 * product
+        if (disc <= 1e-12) return null
+        val r = sqrt(disc)
+        val s = (sum - r) / 2; val t = (sum + r) / 2
+        return if (s < -1e-9 || t > 1 + 1e-9) null else doubleArrayOf(s.coerceAtLeast(0.0), t.coerceAtMost(1.0))
+    }
+
+    /** the pairs of [segs] whose boxes come within [eps], as `i shl 32 or j` with `i < j`, in order. */
+    private fun closePairs(segs: List<XBez>, eps: Double): LongArray {
+        val n = segs.size
+        val x0 = DoubleArray(n) { segs[it].minX() }; val x1 = DoubleArray(n) { segs[it].maxX() }
+        val y0 = DoubleArray(n) { segs[it].minY() }; val y1 = DoubleArray(n) { segs[it].maxY() }
+        val order = (0 until n).sortedBy { x0[it] }
+        val active = IntArray(n); var live = 0
+        var out = LongArray(4 * n + 16); var m = 0
+        for (i in order) {
+            var keep = 0
+            for (k in 0 until live) {
+                val j = active[k]
+                if (x1[j] + eps < x0[i]) continue // the sweep has passed it
+                active[keep++] = j
+                if (y1[i] + eps < y0[j] || y1[j] + eps < y0[i]) continue
+                if (m == out.size) out = out.copyOf(2 * m)
+                out[m++] = min(i, j).toLong() shl 32 or max(i, j).toLong()
+            }
+            active[keep++] = i; live = keep
+        }
+        return out.copyOf(m).also { it.sort() }
+    }
+
+    /**
+     * Cut every one of [segs] against every other (and a cubic that loops against itself), merging
+     * the ends that meet within tolerance. The edge from `segs[i]` carries `src[i]`; edges come in
+     * the order of [segs], and along each one in order of parameter.
+     */
+    fun cutAll(segs: List<XBez>, src: IntArray, eps: Double): Cut {
         // parameters at which each segment must be cut, with the point to snap to
-        val cuts = Array(segs.size) { ArrayList<DoubleArray>() } // (t, x, y)
-        for (i in segs.indices) for (j in i + 1 until segs.size) {
+        val cuts = Array(segs.size) { ArrayList<DoubleArray>(4) } // (t, x, y)
+        for (i in segs.indices) selfCrossing(segs[i])?.let { (s, t) ->
+            val a = segs[i]
+            // a loop closing at an end of the cubic is cut only at its other pass
+            val x = a.x(if (t >= 1) 1.0 else s); val y = a.y(if (t >= 1) 1.0 else s)
+            if (s > 1e-7) cuts[i].add(doubleArrayOf(s, x, y))
+            if (t < 1 - 1e-7) cuts[i].add(doubleArrayOf(t, x, y))
+        }
+        for (pair in closePairs(segs, eps)) {
+            val i = (pair ushr 32).toInt(); val j = pair.toInt()
             val a = segs[i]; val b = segs[j]
-            if (a.maxX() + eps < b.minX() || b.maxX() + eps < a.minX() || a.maxY() + eps < b.minY() || b.maxY() + eps < a.minY()) continue
             for (h in intersect(a, b, eps)) {
                 val endA = h[0] < 1e-7 || h[0] > 1 - 1e-7
                 val endB = h[1] < 1e-7 || h[1] > 1 - 1e-7
@@ -400,6 +523,10 @@ internal object FLineExact {
             return id
         }
 
+        // One point must always get the same vertex, even when a nearer one turns up between asking for each line there.
+        val known = HashMap<Pair<Double, Double>, Int>()
+        fun vertexAt(end: DoubleArray): Int = known.getOrPut(end[1] to end[2]) { vertex(end[1], end[2]) }
+
         val edges = ArrayList<Edge>()
         for (i in segs.indices) {
             val s = segs[i]
@@ -416,14 +543,29 @@ internal object FLineExact {
                 val ex = ts[k + 1][1] - piece.p[6]; val ey = ts[k + 1][2] - piece.p[7]
                 piece.p[6] += ex; piece.p[7] += ey; piece.p[4] += ex; piece.p[5] += ey
                 piece.origin = s; piece.ot0 = ts[k][0]; piece.ot1 = ts[k + 1][0]
-                val v0 = vertex(piece.p[0], piece.p[1]); val v1 = vertex(piece.p[6], piece.p[7])
+                val v0 = vertexAt(ts[k]); val v1 = vertexAt(ts[k + 1])
                 if (v0 == v1 && piece.flatness() < eps * 20) continue
-                edges.add(Edge(piece, v0, v1, srcOf[i]))
+                edges.add(Edge(piece, v0, v1, src[i]))
             }
         }
         for (e in edges) { // exact shared coordinates
             e.bez.p[0] = vx[e.v0]; e.bez.p[1] = vy[e.v0]; e.bez.p[6] = vx[e.v1]; e.bez.p[7] = vy[e.v1]
         }
+        return Cut(edges, vx, vy, eps)
+    }
+
+    /**
+     * Cut every segment of the given operands against every other, keep the pieces across which
+     * [inside] changes, and chain them into closed contours (result on the left of travel).
+     * [inside] receives the winding number of each operand at a sample point.
+     */
+    fun resolve(operands: List<List<List<XBez>>>, inside: (IntArray) -> Boolean): List<List<XBez>> {
+        val segs = ArrayList<XBez>(); val srcOf = ArrayList<Int>()
+        for ((k, op) in operands.withIndex()) for (c in op) for (b in c) { segs.add(b); srcOf.add(k) }
+        if (segs.isEmpty()) return emptyList()
+        val scale = extentOf(segs)
+        val cut = cutAll(segs, srcOf.toIntArray(), scale * 2e-7)
+        val edges = cut.edges; val vx = cut.vx; val vy = cut.vy; val eps = cut.eps
 
         // classify
         val kept = ArrayList<Edge>()
@@ -480,7 +622,7 @@ internal object FLineExact {
     }
 
     /** consecutive pieces cut from one operand segment, contiguous and same way round, become one piece again. */
-    private fun rejoin(loop: List<XBez>): List<XBez> {
+    fun rejoin(loop: List<XBez>): List<XBez> {
         fun joins(a: XBez, b: XBez) = a.origin != null && a.origin === b.origin && a.ot1 == b.ot0 &&
             (a.ot1 - a.ot0) * (b.ot1 - b.ot0) > 0
         fun merge(a: XBez, b: XBez): XBez {
@@ -721,26 +863,34 @@ internal object FLineExact {
         return false
     }
 
+    private val SAMPLES = doubleArrayOf(0.2, 0.5, 0.8)
+
     /**
      * Remove the inverted loops of an open offset run: wherever the run crosses itself and the part
-     * between the crossing lies nearer the original than |d|, that part is cut out.
+     * between the crossing lies mostly nearer the original than |d|, that part is cut out. Nothing is left of the
+     * inside of a loop tighter than |d|.
      */
     fun removeInvertedLoops(run: List<XBez>, original: List<XBez>, d: Double, tol: Double): List<XBez> {
         var cur = run
         var guard = 0
-        outer@ while (guard++ < 64) {
-            val eps = 1e-9 * (1 + cur.maxOfOrNull { it.scale() }!!)
+        outer@ while (guard++ < 64 && cur.isNotEmpty()) {
+            val eps = 1e-9 * (1 + cur.maxOf { it.scale() })
             for (i in cur.indices) for (j in i + 1 until cur.size) {
                 val a = cur[i]; val b = cur[j]
                 if (a.maxX() < b.minX() || b.maxX() < a.minX() || a.maxY() < b.minY() || b.maxY() < a.minY()) continue
                 for (h in intersect(a, b, eps)) {
                     if (j == i + 1 && h[0] > 1 - 1e-7 && h[1] < 1e-7) continue
-                    // the middle of what lies between the crossing
-                    val mid = if (j == i + 1) doubleArrayOf(a.x((h[0] + 1) / 2), a.y((h[0] + 1) / 2))
-                    else cur[(i + j) / 2].let { doubleArrayOf(it.x(0.5), it.y(0.5)) }
-                    var best = Double.MAX_VALUE
-                    for (o in original) { val u = nearestT(o, mid[0], mid[1]); best = min(best, hypot(o.x(u) - mid[0], o.y(u) - mid[1])) }
-                    if (best >= abs(d) - tol) continue
+                    // One point is not enough to judge by: a loop the original has itself may pass close to another part of it.
+                    val between = if (j == i + 1) listOf(a.sub(h[0], 1.0), b.sub(0.0, h[1]))
+                    else listOf(a.sub(h[0], 1.0)) + cur.subList(i + 1, j) + b.sub(0.0, h[1])
+                    var near = 0.0; var total = 0.0
+                    for (s in between) for (u in SAMPLES) {
+                        val x = s.x(u); val y = s.y(u)
+                        val best = original.minOf { o -> val v = nearestT(o, x, y); hypot(o.x(v) - x, o.y(v) - y) }
+                        val length = s.scale()
+                        total += length; if (best < abs(d) - tol) near += length
+                    }
+                    if (near <= total / 2) continue
                     val na = ArrayList<XBez>()
                     for (k in 0 until i) na.add(cur[k])
                     na.add(a.sub(0.0, h[0]).also { it.p[6] = h[2]; it.p[7] = h[3] })

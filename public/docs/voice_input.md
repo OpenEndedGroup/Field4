@@ -131,6 +131,9 @@ download.
 To use a different Whisper model, set `FIELD_VOICE_MODEL` before starting Field: a Hugging Face
 repository for `mlx-whisper`, or a model name for `faster-whisper` (for example `medium.en`).
 
+To use a recording's words in a box, each with the time it was said, see
+[A recording's words](spectral_examples.md#a-recordings-words).
+
 ??? aside "Where the numbers on this page come from"
     The transcripts and timings were measured on 2026-10-04 by speaking the sentence with macOS
     `say`, converting it to 16 kHz float32 with `afconvert`, and sending it through
