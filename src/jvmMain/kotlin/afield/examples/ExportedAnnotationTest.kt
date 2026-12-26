@@ -32,6 +32,7 @@ object ExportedAnnotationTest {
             testTypeSimplification()
             testExportedValAndVar()
             testReplaceExistingDeclarationOnTypeChange()
+            testRedeclaringWithoutTheAnnotationStopsTheExport()
             println("✅ @exported annotation tests passed")
             true
         } catch (t: Throwable) {
@@ -44,6 +45,17 @@ object ExportedAnnotationTest {
     @JvmStatic
     fun main(args: Array<String>) {
         check(runTests()) { "@exported annotation tests failed" }
+    }
+
+    private fun testRedeclaringWithoutTheAnnotationStopsTheExport() {
+        println("  Testing that redeclaring without @exported stops the export...")
+        val box = Box("test_export_redeclared")
+        val ki = KotlinInterface(filePrefix = "testRedeclared")
+        ki.associatedBox = box
+        // As an earlier `@exported val level` would have left it.
+        ki.context.exportedVariables += "level"
+        ki.execAndWait("val level = 2")
+        require("level" !in ki.context.exportedVariables) { "a plain redeclaration must end the export" }
     }
 
     private fun testBasicExport() {

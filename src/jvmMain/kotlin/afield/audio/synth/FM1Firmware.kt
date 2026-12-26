@@ -1,6 +1,7 @@
 @file:afield.runtime.completion.CompletionCategory("Synthesis")
 package afield.audio.synth
 
+import afield.data.formats.sha256Hex
 import java.io.File
 import java.net.URI
 import java.net.http.HttpClient
@@ -8,7 +9,6 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
@@ -103,7 +103,7 @@ object FM1Firmware {
             ?: error("FM1Firmware: no WASI SDK $SDK_VERSION for ${platform()}; set FM1_WASI_SDK to one you have")
         toolchains.mkdirs()
         val archive = File(toolchains, "$name.tar.gz")
-        if (!archive.isFile || sha256(archive) != sha) {
+        if (!archive.isFile || archive.inputStream().use(::sha256Hex) != sha) {
             val url = "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-${SDK_VERSION.substringBefore('.')}/$name.tar.gz"
             println("FM1Firmware: downloading WASI SDK $SDK_VERSION for ${platform()} (about 115 MB) from $url")
             val part = File(toolchains, "$name.tar.gz.part")
@@ -113,7 +113,7 @@ object FM1Firmware {
                 HttpResponse.BodyHandlers.ofFile(part.toPath())
             )
             check(response.statusCode() in 200..299) { "FM1Firmware: HTTP ${response.statusCode()} fetching $url" }
-            val actual = sha256(part)
+            val actual = part.inputStream().use(::sha256Hex)
             check(actual == sha) { part.delete(); "FM1Firmware: $url has SHA-256 $actual, expected $sha" }
             Files.move(part.toPath(), archive.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         }
@@ -205,12 +205,6 @@ object FM1Firmware {
         val output = p.inputStream.bufferedReader().readText()
         check(p.waitFor(10, TimeUnit.MINUTES)) { p.destroyForcibly(); "FM1Firmware: ${command.first()} did not finish" }
         return p.exitValue() to output
-    }
-
-    private fun sha256(file: File): String {
-        val d = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { s -> val buf = ByteArray(1 shl 16); while (true) { val n = s.read(buf); if (n < 0) break; d.update(buf, 0, n) } }
-        return d.digest().joinToString("") { "%02x".format(it) }
     }
 }
 

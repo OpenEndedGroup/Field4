@@ -1413,6 +1413,233 @@ The /iː/ of "speak" has its first peak low, near 350 Hz, and the open vowels of
     dictionary's first reading, and only plain numbers, ordinals and clock times are read out;
     money, dates and units are not.
 
+## A recording's words
+
+`hear("...")` gives a recording what `speak` gives a sentence. It returns the same `Speech`: the audio,
+the words with their start and end times, `pattern()` and `signal()`. Anything above that a synthesized
+voice drives, a real one can.
+
+```diffstatic {data-lang=kotlin}
+val said = hear("/Users/me/Desktop/memo.m4a")
+said.words.forEach { println("%5.2f s  %s".format(it.start, it.text)) }
+```
+
+The recording is transcribed on your own machine by
+[Cohere Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) (Apache-2.0).
+Its Python packages are optional. Install them from the Field checkout with
+`uv sync --inexact --group hear`. The first call downloads the model, 912 MB.
+
+`hear` reads any format FFmpeg does. `language` is one of `ar de el en es fr it ja ko nl pl pt vi zh`,
+English unless you say otherwise.
+
+### A text you already have
+
+For a poem, a script or a lyric you know the words and only need their times. Pass them as `text`, and
+nothing is transcribed, so invented words and names come back spelled as you wrote them. Here is a line of
+Lewis Carroll's "Jabberwocky" read by Cori Samuel, with the level of her voice and a mark at the start of
+each word:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spectral_examples/hear_words.png" embed=true wait="3.0" capture="box" open-outputs="true" padding="12" timeout="180" name="hear-words" alt="a cyan level curve of the spoken line, highest on jaws, with a dashed yellow mark where each of its eight words starts, each just before the level rises"}
+val said = hear(
+    "public/docs/assets/spectral_examples/jabberwocky_readers/cs.mp3",
+    text = "The jaws that bite, the claws that catch!",
+)
+val times = List((said.seconds * 100).toInt()) { it * 0.01 }
+showSignals(
+    "level" to times.map { said.levelAt(it, 0.02) },
+    x = times,
+    marks = said.words.map { it.text to it.start },
+    channel = "main",
+    xTitle = "seconds",
+)
+said.words.forEach { println("%-6s %.2f to %.2f s".format(it.text, it.start, it.end)) }
+```
+
+The text should cover everything said between its first word and its last. A title read out before it, or
+a credit after it, is skipped. Line breaks are kept: `said.lines` is a list of the words of each line.
+
+`keep = true` saves the times beside the recording, as `memo.words.json` for `memo.m4a`. While that file
+matches the recording and the text, `hear` reads it and doesn't run the model, so a document with its
+recordings opens anywhere. You can also correct a time in it by hand. The recordings on this page come
+with theirs.
+
+### Type set by a voice
+
+`said.levelAt(t)` is how loud the voice is at `t` seconds, from 0 to 1, and `said.pitchAt(t)` its pitch in
+hertz, or null where there is none. With the word times, that is enough to set type. In this box a word
+is as wide as it took to say, its letters grow with the level, and the line they stand on rises and falls
+with the pitch. It sets the same line as six people read it:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spectral_examples/hear_six_readers.png" embed=true wait="3.0" capture="box" open-outputs="true" padding="12" timeout="240" name="hear-six-readers" alt="the line set six times, in white and orange by turns; letters swell on jaws and claws, sink and tilt as the pitch falls, and the last two readers spread the line far wider than the first two"}
+val face = typeface("Serif", 60.0)
+val across = 400.0 // units per second
+
+/** A reading in type: each letter stands where it was said, lifted by the pitch and sized by the level. */
+fun setByVoice(said: Speech, baseline: Double, ink: Vector4f): List<FLine> {
+    val middle = said.words.mapNotNull { said.pitchAt((it.start + it.end) / 2) }.average()
+    return said.words.flatMap { word ->
+        // Semitones above the reader's middle pitch, averaged over about a syllable of this word.
+        fun melody(t: Double): Double {
+            val near = (-14..14).map { t + it * 0.01 }.filter { it in word.start..word.end }
+            val hz = near.mapNotNull { said.pitchAt(it) }
+            return if (hz.isEmpty()) 0.0 else (12 * log2(hz.average() / middle)).coerceIn(-5.0, 5.0)
+        }
+        val print = layoutText(word.written, face)
+        val room = word.duration * across * 0.9 // the rest is the space after it
+        print.eachGlyph {
+            val part = (origin.x + glyph.advance / 2) / print.advanceWidth
+            val t = word.start + word.duration * 0.9 * part
+            val size = min(0.55 + 1.6 * said.levelAt(t, 0.12), 1.15 * room / print.advanceWidth)
+            pivot = vec(glyph.advance / 2, 0.0)
+            scale = vec(size, size)
+            rotation = -atan((melody(t + 0.05) - melody(t - 0.05)) / 4)
+            offset = vec((t - said.words[0].start) * across - origin.x - glyph.advance / 2, baseline - 9 * melody(t))
+            color = ink
+        }
+        print.toFLines(filled = true, stroked = false)
+    }
+}
+
+val inks = [vec(0.92, 0.92, 0.88, 1.0), vec(1.0, 0.65, 0.25, 1.0)]
+val readers = ["cs", "gmh", "apc", "add1", "ce", "jcj"]
+val specimens = readers.mapIndexed { row, who ->
+    val said = hear(
+        "public/docs/assets/spectral_examples/jabberwocky_readers/$who.mp3",
+        text = "The jaws that bite, the claws that catch!",
+    )
+    setByVoice(said, row * 180.0, inks[row % 2])
+}
+lines(specimens.flatten(), w = 1100.0, h = 550.0, fitToSize = true)
+```
+
+From the top: Cori Samuel, Glenn Hallstrom, Annie Coleman, Alan Davis Drake, Catherine Eastman and Julian
+Jameson.
+
+### Lettering that keeps up
+
+Now the letters move as they're spoken. The stanza is printed faintly, and each letter leaves its place in
+the print when the voice reaches it, glows, and settles where the voice puts it:
+
+```diffstatic_runner {data-lang=kotlin video="assets/spectral_examples/hear_lettering.mp4" video-audio-spec="reading" audio-renderer="afield.audio.synth.HearSoundDocs" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="19.5" fps="20" timeout="400" w="1000" embed=true name="hear-lettering" alt="two stanzas of the poem in faint grey print; as each word is read its letters glow orange, leave the print, and settle in white, spaced, sized, lifted and tilted by the voice"}
+val said = hear("public/docs/assets/spectral_examples/jabberwocky_carroll_cs_64kb.mp3")
+
+// The melody of the voice: semitones above its middle pitch, averaged over about a syllable of a word.
+val middle = said.words.mapNotNull { said.pitchAt((it.start + it.end) / 2) }.sorted().let { it[it.size / 2] }
+fun melody(t: Double, word: SpokenWord): Double {
+    val near = (-14..14).map { t + it * 0.01 }.filter { it in word.start..word.end }.mapNotNull { said.pitchAt(it) }
+    return if (near.isEmpty()) 0.0 else near.map { 12 * log2(it / middle) }.average().coerceIn(-5.0, 5.0)
+}
+
+// One letter: when it is said, and how the voice sets it.
+class Letter(val glyph: PlacedGlyph, val at: Double, val x: Double, val y: Double, val turn: Double, val size: Double)
+class Stanza(val from: Double, val print: TextLayout, val letters: List<Letter>)
+
+val face = typeface("Serif", 64.0)
+val across = 390.0 // units per second
+val stanzas =
+    said.lines.chunked(4).map { lines ->
+        val text = lines.joinToString("\n") { line -> line.joinToString(" ") { it.written } }
+        val print = layoutText(text, face, lineSpacing = 2.3)
+        val glyphs = print.glyphs.filter { !it.text.isBlank() }.iterator()
+        val letters = lines.flatMap { line ->
+            line.flatMap { word ->
+                val mine = List(word.written.length) { glyphs.next() }
+                val width = mine.sumOf { it.glyph.advance }
+                val room = word.duration * across * 0.9 // the rest is the space after it
+                var along = 0.0
+                mine.map { g ->
+                    val part = (along + g.glyph.advance / 2) / width
+                    along += g.glyph.advance
+                    val t = word.start + word.duration * 0.9 * part
+                    val size = min(0.55 + 1.6 * said.levelAt(t, 0.12), 1.15 * room / width)
+                    val slope = melody(t + 0.05, word) - melody(t - 0.05, word)
+                    Letter(g, t, (t - line[0].start) * across, -11 * melody(t, word), -atan(slope / 4), size)
+                }
+            }
+        }
+        Stanza(lines[0][0].start, print, letters)
+    }
+
+val ink = vec(0.92, 0.92, 0.88, 1.0)
+val ember = vec(1.0, 0.6, 0.15, 1.0)
+
+/** The stanza being said at [clock]: printed faintly, each letter flying to its place as it is spoken. */
+fun page(clock: Double): List<FLine> {
+    val stanza = stanzas.lastOrNull { it.from - 0.6 <= clock } ?: stanzas[0]
+    for (l in stanza.letters) with(l.glyph) {
+        val since = clock - l.at
+        val k = ((since + 0.1) / 0.35).coerceIn(0.0, 1.0).smoothstep()
+        val hot = if (since < -0.1) 0.0 else exp(-3 * max(0.0, since))
+        val swell = (1 - k) + k * l.size * (1 + 0.5 * hot)
+        pivot = vec(glyph.advance / 2, 0.0)
+        scale = vec(swell, swell)
+        rotation = k * l.turn
+        offset = vec(k * (l.x - origin.x - glyph.advance / 2), k * l.y)
+        color = (ink * (1 - hot) + ember * hot) * vec(1, 1, 1, 0.2 + 0.8 * k)
+    }
+    return stanza.print.toFLines(filled = true, stroked = false)
+}
+val frame = LinesFraming.fixed(-30.0, -105.0, 1320.0, 660.0)
+
+val began = AnimationClock.nowSeconds()
+animate {
+    val clock = said.words[0].start - 0.6 + AnimationClock.nowSeconds() - began
+    lines(page(clock), w = 1320.0, h = 660.0, framing = frame)
+}
+```
+
+`page(clock)` draws the poem at any moment, so it can follow a player as easily as a clock. Replace the
+lines after `val frame` with these, and the lettering plays, pauses and scrubs with the sound:
+
+```diffstatic {data-lang=kotlin}
+var clock = 0.0
+displayAudioSamples(
+    said.samples,
+    said.sampleRate,
+    channel = "voice",
+    options = AudioVisualizerOptions(onTime = { clock = it }),
+)
+displayOpen("voice")
+loop { lines(page(clock), channel = "page", w = 1320.0, h = 660.0, framing = frame) }
+```
+
+`onTime` is called with the player's time as it plays, and when you drag through it. Drag the corner of the
+`page` panel to make the lettering larger. Try a different rule in
+`page`: scatter the letters when a line ends, or bend the baseline of the whole stanza.
+
+### A piano that follows the reader
+
+`said.pattern { ... }` works as it does for `speak`. Here the value of each word is the middle pitch of the
+voice while it was said, as a note number, and a piano plays the result along with the second stanza:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spectral_examples/hear_piano.png" embed=true wait="3.0" capture="box" open-outputs="true" padding="12" timeout="240" name="hear-piano" alt="an audio player labelled a voice and its piano, over the waveform of the stanza"}
+val said = hear("public/docs/assets/spectral_examples/jabberwocky_carroll_cs_64kb.mp3")
+val verse = said.clip(said.lines[4][0].start - 0.2, said.lines[7].last().end + 1.2)
+val tune = verse.pattern { word ->
+    // The middle pitch of the word as a note number, or a rest when it has none.
+    val hz = (0..20).mapNotNull { verse.pitchAt(word.start + word.duration * it / 20) }.sorted()
+    if (hz.isEmpty()) "~" else patHzToMidi(hz[hz.size / 2]).roundToInt().toString()
+}
+val piano = pianoRender(verse.seconds) { play(tune, cps = 1 / verse.seconds, startFrame = 0) }.mono
+val voice = verse.resampled(44_100)
+val mix = (voice.size) { voice[it] + piano.getOrElse(it) { 0f } }.toFloatArray()
+displayAudioSamples(mix, 44_100, label = "a voice and its piano")
+```
+
+```diffstatic_runner {data-lang=kotlin audio="assets/spectral_examples/hear-piano.wav" audio-spec="piano" audio-renderer="afield.audio.synth.HearSoundDocs" embed=true hidden=true name="hear-piano-audio"}
+// Offline-rendered by HearSoundDocs.renderWav("piano").
+```
+
+!!! note
+    Word starts are usually within a few hundredths of a second of the voice. `phones` is empty for a
+    recording, because only whole words are timed. If a text doesn't match the recording, `hear` says so
+    and gives no times.
+
+The readings are from [LibriVox's collection of "Jabberwocky"](https://archive.org/details/jabberwocky_librivox),
+in the public domain. To go on from here, [Typography as geometry](typography_examples.md) has more to do with
+letters, [Audio curves](audio_curves.md) shows other drawings that follow a player, and
+[`heard_words`](agent_transcripts.md#heard_words) is a document of these boxes.
+
 ## What else is in the family
 
 - **FFT** — `fft(...)` / `ifft(...)` over `DoubleArray`, `FloatArray`, or `List<Float>`; forward and

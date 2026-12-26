@@ -34,6 +34,7 @@
 
 package afield.data.graph
 
+import afield.data.collections.RankedDisjointSets
 import afield.data.collections.get
 import afield.data.collections.s
 import afield.data.collections.times
@@ -2154,40 +2155,6 @@ private fun validatePoints3D(points: List<Vec3>, fn: String) {
 }
 
 /**
- * Union-Find (Disjoint Set Union) data structure for Kruskal's algorithm.
- */
-private class UnionFind(size: Int) {
-    private val parent = IntArray(size) { it }
-    private val rank = IntArray(size) { 0 }
-
-    fun find(x: Int): Int {
-        if (parent[x] != x) {
-            parent[x] = find(parent[x]) // Path compression
-        }
-        return parent[x]
-    }
-
-    fun union(x: Int, y: Int): Boolean {
-        val rootX = find(x)
-        val rootY = find(y)
-
-        if (rootX == rootY) return false
-
-        // Union by rank
-        when {
-            rank[rootX] < rank[rootY] -> parent[rootX] = rootY
-            rank[rootX] > rank[rootY] -> parent[rootY] = rootX
-            else -> {
-                parent[rootY] = rootX
-                rank[rootX]++
-            }
-        }
-
-        return true
-    }
-}
-
-/**
  * The minimum spanning forest of [pointCount] points joined by weighted [edges], by Kruskal's
  * algorithm: the lightest edges that join every connected group without a cycle. The weights are
  * yours to choose, so a caller can make some edges cheaper than their length, to keep edges it
@@ -2200,7 +2167,7 @@ private fun kruskalSpanningForest(pointCount: Int, edges: List<GraphEdge>): List
     if (pointCount <= 1 || edges.isEmpty()) return emptyList()
 
     val sortedEdges = edges.sortedBy { it.weight }
-    val uf = UnionFind(pointCount)
+    val uf = RankedDisjointSets(pointCount)
     val treeEdges = mutableListOf<GraphEdge>()
 
     for (edge in sortedEdges) {

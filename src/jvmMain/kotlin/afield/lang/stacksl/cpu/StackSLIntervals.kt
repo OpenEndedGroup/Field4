@@ -9,6 +9,7 @@ package afield.lang.stacksl.cpu
  */
 
 import afield.media.image.util.PngEncoder
+import afield.ui.escapeHtml
 
 /**
  * A certified bound on the colour of every pixel in a rectangle of a fragment shader's output.
@@ -216,10 +217,10 @@ class StackSLTilePicture(
         val renderPng = PngEncoder.encode(upscale(render.toSrgbArgb(), dim, scale), dim * scale, dim * scale)
         val pct = 100.0 * provenByRegion / (dim * dim)
         val caption = buildString {
-            append("<code>${program.replace("&", "&amp;").replace("<", "&lt;")}</code> · ")
+            append("<code>${escapeHtml(program)}</code> · ")
             append("${tiles.size} tiles; ${"%.1f".format(pct)}% of pixels proven by a tile larger than one pixel; ")
             append("$enclosures interval runs for ${dim * dim} pixels (${millis} ms) · tolerance ${"%.4f".format(tolerance)}")
-            refusal?.let { append("<br/>refused: ${it.replace("<", "&lt;")}") }
+            refusal?.let { append("<br/>refused: ${escapeHtml(it)}") }
         }
         return "<div style='font-family:var(--field-font-code, var(--field-font, monospace));font-size:12px;color:#9aa4ae'>" +
             "<div style='display:flex;gap:12px'>${img(renderPng)}${img(StackSLIntervals.tilePng(tiles, dim, scale))}</div>" +

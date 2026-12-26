@@ -53,6 +53,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import afield.ui.escapeHtml
 
 /**
  * Script access to the iframe inside a box's output area as the Electron tab shows it:
@@ -174,21 +175,21 @@ internal fun webAddress(text: String): String {
  */
 internal fun webPanel(url: String, width: Int, height: Int, profile: File? = null, boxId: String = "",
                       name: String = webPageName(boxId)): String {
-    val attribute = escapeAttribute(url)
+    val attribute = escapeHtml(url)
     val page = if (profile == null) {
         """<iframe class="field-web-page" name="$name" data-field-live-name="$name" src="$attribute" data-afield-autosize="off" """ +
             """style="width:${width}px;height:${height}px"></iframe>"""
     } else {
-        val partition = escapeAttribute(WEB_PROFILE_PARTITION + URLEncoder.encode(profile.absolutePath, Charsets.UTF_8))
+        val partition = escapeHtml(WEB_PROFILE_PARTITION + URLEncoder.encode(profile.absolutePath, Charsets.UTF_8))
         """<webview class="field-web-page" data-field-live-name="$name" src="$attribute" partition="$partition" """ +
-            """data-field-web-profile="${escapeAttribute(profile.name)}" style="width:${width}px;height:${height}px"></webview>"""
+            """data-field-web-profile="${escapeHtml(profile.name)}" style="width:${width}px;height:${height}px"></webview>"""
     }
     return """<div class="field-web" data-afield-auto-size-mode="fixed" data-afield-intrinsic-width="$width" data-afield-intrinsic-height="${height + WEB_BAR_HEIGHT}">""" +
         """<div class="field-web-bar" style="height:${WEB_BAR_HEIGHT}px">""" +
         """<button type="button" data-field-web="back" title="Back" disabled>&#8249;</button>""" +
         """<button type="button" data-field-web="forward" title="Forward" disabled>&#8250;</button>""" +
         """<input class="field-web-url" type="text" spellcheck="false" autocomplete="off" value="$attribute" aria-label="Address">""" +
-        (if (profile == null) "" else """<span class="field-web-profile" title="${escapeAttribute(profile.path)}">${escapeAttribute(profile.name)}</span>""") +
+        (if (profile == null) "" else """<span class="field-web-profile" title="${escapeHtml(profile.path)}">${escapeHtml(profile.name)}</span>""") +
         """</div>""" + page + """</div>"""
 }
 
@@ -207,9 +208,6 @@ internal const val WEB_PROFILE_PARTITION = "field-path:"
 
 /** The bar's height in CSS pixels, including padding and border. */
 private const val WEB_BAR_HEIGHT = 33
-
-private fun escapeAttribute(text: String) =
-    text.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")
 
 /** The running [watchIframe] for each box and name, so a box run again replaces its watch. */
 private val iframeWatches = ConcurrentHashMap<Pair<String, String>, Job>()

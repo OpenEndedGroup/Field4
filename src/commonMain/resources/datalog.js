@@ -18,8 +18,10 @@
   const root = window;
   const extensionId = "datalog";
   const extensionLabel = "Datalog";
-  const triple = '"""';
-  const headerRe = /^(?:[ \t]*(?:\r?\n|$))*[ \t]*#datalog\b[^\n]*(?:\r?\n|$)/i;
+  const {
+    contextKey, escapeHtml, languageRegions, monacoApi, publishDiagnostics, rangeFromOffsets,
+    refreshOnEdit, registerExtension, setCollection, tokenAt,
+  } = root.FieldEmbeddedRegions;
 
   // Kept in step with afield.data.query.datalog.DatalogParser by DatalogEditorExtensionWorkout: the editor
   // is JavaScript in a browser and the parser is Kotlin on a server, so the lists cannot be
@@ -96,79 +98,7 @@
   const wordOperators = new Set(["mod", "div"]);
   const constantWords = new Set(["true", "false", "null"]);
 
-  const monacoApi = () => root.globalMonaco || root.monaco;
-
-  const escapeHtml = (value) => String(value == null ? "" : value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-
-  const rangeFromOffsets = (monaco, model, start, end) => {
-    const s = model.getPositionAt(start);
-    const e = model.getPositionAt(Math.max(start, end));
-    return new monaco.Range(s.lineNumber, s.column, e.lineNumber, e.column);
-  };
-
-  // A model is "ours" when it IS a Datalog document. The comparison is case-insensitive because
-  // a box's `code_language` is the language's display label ("Datalog"), while a loose .datalog
-  // file gets the registered id ("datalog"), and both have to highlight.
-  const isDatalogModel = (model) =>
-    !!model && typeof model.getLanguageId === "function" &&
-    String(model.getLanguageId() || "").toLowerCase() === extensionId;
-
-  const isKotlinModel = (model) =>
-    !!model && typeof model.getLanguageId === "function" &&
-    String(model.getLanguageId() || "").toLowerCase() === "kotlin";
-
-  const findEmbeddedRegions = (model) => {
-    if (!isKotlinModel(model)) return [];
-    const source = model.getValue();
-    const regions = [];
-    let cursor = 0;
-    while (cursor < source.length) {
-      const open = source.indexOf(triple, cursor);
-      if (open < 0) break;
-      const contentStart = open + triple.length;
-      const close = source.indexOf(triple, contentStart);
-      if (close < 0) break;
-      const content = source.slice(contentStart, close);
-      const header = headerRe.exec(content);
-      if (header) {
-        const headerStart = contentStart + header[0].search(/#datalog\b/i);
-        const bodyStart = contentStart + header[0].length;
-        regions.push({
-          source: content.slice(header[0].length),
-          bodyStart,
-          bodyEnd: close,
-          headerStart,
-          headerEnd: headerStart + "#datalog".length,
-          embedded: true,
-        });
-      }
-      cursor = close + triple.length;
-    }
-    return regions;
-  };
-
-  // Everything this extension is responsible for in a model: the whole buffer for a Datalog
-  // document, or each embedded #datalog region inside a Kotlin """...""" string.
-  const regionScopes = (model) => {
-    if (!model) return [];
-    if (isDatalogModel(model)) {
-      const value = model.getValue();
-      return [{ source: value, bodyStart: 0, bodyEnd: value.length, embedded: false }];
-    }
-    return findEmbeddedRegions(model);
-  };
-
-  const sourceScope = (model, offset) => {
-    if (!model) return null;
-    if (isDatalogModel(model)) {
-      const value = model.getValue();
-      return { source: value, bodyStart: 0, bodyEnd: value.length, offset, embedded: false };
-    }
-    return findEmbeddedRegions(model).find((region) => region.bodyStart <= offset && offset <= region.bodyEnd) || null;
-  };
+  const { findEmbeddedRegions, regionScopes, sourceScope } = languageRegions(extensionId, { ignoreCase: true });
 
   const isIdentStart = (ch) => /[A-Za-z_]/.test(ch);
   const isIdentPart = (ch) => /[A-Za-z0-9_]/.test(ch);
@@ -437,19 +367,6 @@
     return issues;
   };
 
-  const ensureCollection = (editor, key) => {
-    if (!editor) return null;
-    if (!editor[key]) {
-      editor[key] = editor.createDecorationsCollection ? editor.createDecorationsCollection([]) : { set: () => {} };
-    }
-    return editor[key];
-  };
-
-  const setCollection = (editor, key, decorations) => {
-    const collection = ensureCollection(editor, key);
-    if (collection && typeof collection.set === "function") collection.set(decorations);
-  };
-
   const updateEmbeddedHighlight = (editor) => {
     const monaco = monacoApi();
     const model = editor && editor.getModel && editor.getModel();
@@ -474,36 +391,8 @@
     setCollection(editor, "_datalogHighlightDecorations", decorations);
   };
 
-  const updateDiagnostics = (editor) => {
-    const monaco = monacoApi();
-    const model = editor && editor.getModel && editor.getModel();
-    if (!monaco || !monaco.editor || !model) return;
-    const severityFor = (level) => {
-      const S = monaco.MarkerSeverity;
-      if (!S) return level === "error" ? 8 : 4;
-      return level === "error" ? S.Error : S.Warning;
-    };
-    const markers = [];
-    for (const region of regionScopes(model)) {
-      for (const issue of analyzeLexical(region.source)) {
-        const start = model.getPositionAt(region.bodyStart + issue.start);
-        const end = model.getPositionAt(region.bodyStart + issue.end);
-        markers.push({
-          severity: severityFor(issue.severity),
-          message: issue.message,
-          source: extensionLabel,
-          startLineNumber: start.lineNumber,
-          startColumn: start.column,
-          endLineNumber: end.lineNumber,
-          endColumn: end.column,
-        });
-      }
-    }
-    monaco.editor.setModelMarkers(model, "datalog-diagnostics", markers);
-  };
-
-  const tokenAt = (tokens, offset) =>
-    tokens.find((token) => token.start <= offset && offset <= token.end) || null;
+  const updateDiagnostics = (editor) =>
+    publishDiagnostics(editor, regionScopes, analyzeLexical, "datalog-diagnostics", extensionLabel);
 
   const buildContextPayload = (editor, resolveContext, options = {}) => {
     if (!editor || (!options.allowUnfocused && editor.hasTextFocus && !editor.hasTextFocus())) return null;
@@ -515,8 +404,7 @@
     if (!scope) return null;
     const analysis = analyzeProgram(scope.source, scope.bodyStart);
     const active = tokenAt(analysis.tokens.filter((token) => token.kind !== "comment"), offset);
-    const resolved = resolveContext ? resolveContext(editor) : null;
-    const contextKey = resolved && resolved.uid && resolved.property ? resolved.uid + "::" + resolved.property : extensionId;
+    const badgeKey = contextKey(editor, resolveContext, extensionId);
 
     let detail = "";
     let word = "";
@@ -560,7 +448,7 @@
       (detail ? ' · <span class="afield-stacksl-muted">' + escapeHtml(detail) + '</span>' : '') +
       '</div>';
     return {
-      key: contextKey + "::" + (model.getVersionId ? model.getVersionId() : 0) + "::" + offset + "::" + word,
+      key: badgeKey + "::" + (model.getVersionId ? model.getVersionId() : 0) + "::" + offset + "::" + word,
       editor,
       html,
       isLiveValue: false,
@@ -637,20 +525,10 @@
   const install = (editor, monaco, registry) => {
     if (!editor || editor._datalogExtensionInstalled) return;
     editor._datalogExtensionInstalled = true;
-    const schedule = () => setTimeout(() => {
+    refreshOnEdit(editor, monaco, () => {
       updateEmbeddedHighlight(editor);
       updateDiagnostics(editor);
-    }, 0);
-    if (editor.onDidChangeCursorPosition) editor.onDidChangeCursorPosition(schedule);
-    if (editor.onDidChangeModelContent) editor.onDidChangeModelContent(schedule);
-    if (editor.onDidChangeModel) editor.onDidChangeModel(schedule);
-    // Re-highlight when a model is assigned the datalog language in place — which is exactly what
-    // happens when a box becomes a Datalog box while its editor is already open.
-    const monacoForEvents = monaco || monacoApi();
-    if (monacoForEvents && monacoForEvents.editor && typeof monacoForEvents.editor.onDidChangeModelLanguage === "function") {
-      monacoForEvents.editor.onDidChangeModelLanguage(schedule);
-    }
-    schedule();
+    }, { cursor: true });
   };
 
   const extension = {
@@ -665,12 +543,7 @@
     provideCompletionItems,
   };
 
-  if (root.FieldLanguageExtensions && typeof root.FieldLanguageExtensions.register === "function") {
-    root.FieldLanguageExtensions.register(extension);
-  } else {
-    root.__fieldLanguageExtensionQueue = root.__fieldLanguageExtensionQueue || [];
-    root.__fieldLanguageExtensionQueue.push(extension);
-  }
+  registerExtension(extension);
   root.__datalogExtensionProof = {
     registered: true,
     extension,
@@ -687,14 +560,9 @@
   // highlighter above, which already treats a whole datalog model as one scope — no Monarch
   // grammar, so there is a single tokenizer and nothing that can wedge initMonaco.
   const registerDatalogLanguage = (monaco) => {
-    if (!monaco || !monaco.languages || typeof monaco.languages.register !== "function") return;
+    // Named, not inlined: SmallLanguageAnatomyTest reads each module's language id from this line.
     const languageId = "datalog";
-    const alreadyRegistered = typeof monaco.languages.getLanguages === "function" &&
-      monaco.languages.getLanguages().some((language) => language && language.id === languageId);
-    if (!alreadyRegistered) {
-      monaco.languages.register({ id: languageId, extensions: [".datalog", ".dl"], aliases: ["Datalog", "datalog"] });
-    }
-    monaco.languages.setLanguageConfiguration(languageId, {
+    window.FieldEmbeddedRegions.registerLanguage(monaco, { id: languageId, extensions: [".datalog", ".dl"], aliases: ["Datalog", "datalog"] }, {
       comments: { lineComment: "%", blockComment: ["/*", "*/"] },
       brackets: [["(", ")"], ["{", "}"]],
       autoClosingPairs: [
@@ -711,7 +579,7 @@
   };
 
   if (typeof define === "function" && define.amd) {
-    define("bithero/datalog", ["require", "vs/editor/editor.api"], function (require, monacoModule) {
+    define("bithero/datalog", ["require", "vs/editor/editor.api", "bithero/embeddedRegions"], function (require, monacoModule) {
       const monaco = monacoModule && monacoModule.default ? monacoModule.default : monacoModule;
       registerDatalogLanguage(monaco);
       installDatalogExtension();

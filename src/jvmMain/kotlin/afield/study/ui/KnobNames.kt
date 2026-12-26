@@ -5,6 +5,7 @@ package afield.study.ui
 import afield.data.collections.invoke
 import afield.data.collections.s
 import afield.data.collections.times
+import afield.data.formats.sha256Hex
 import afield.document.graph.minusAssign
 import afield.document.graph.plusAssign
 import afield.document.properties.compareTo
@@ -47,7 +48,6 @@ import afield.ai.models.createLlmBridge
 import afield.app.diagnostics.logging.lprintln
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import java.io.File
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
@@ -85,9 +85,7 @@ internal object KnobNames {
 
     /** What the program's knobs are named by: its text with the numbers blanked, the language and the operands. */
     fun shape(language: String, source: String, knobs: List<StudyKnob>): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        digest.update("$language\n${number.replace(source, "#")}\n${knobs.joinToString("\n") { it.operand }}".toByteArray())
-        return digest.digest().take(12).joinToString("") { "%02x".format(it) }
+        return sha256Hex("$language\n${number.replace(source, "#")}\n${knobs.joinToString("\n") { it.operand }}").take(24)
     }
 
     /**

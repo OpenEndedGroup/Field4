@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-26T10:01:00.312Z",
+  "documentName": "danced_marbling",
+  "outputs": [
+    {
+      "uid": "danced_marbling_film",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 732,
+      "height": 374,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "danced_marbling_sheet",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 467,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "danced_marbling_controls",
+      "channel": "another sheet",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 320,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "danced_marbling_controls",
+      "channel": "sheet",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 712,
+      "height": 362,
+      "path": "outputs/3.html"
+    }
+  ]
+}

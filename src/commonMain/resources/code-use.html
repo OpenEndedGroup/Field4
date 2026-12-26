@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-field-theme-filter>
+<html lang="en" data-field-theme-filter data-field-library-only>
 <head>
     <script src="/theme.js"></script>
     <meta charset="UTF-8">
@@ -43,6 +43,8 @@
         .chat-turn:first-child { border-top: 0; }
         .chat-role { color: var(--soft); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
         .chat-text { line-height: 1.5; overflow-wrap: anywhere; }
+        #chat-pending .chat-text { opacity: 0.5; }
+        .chat-text.chat-error { color: var(--field-red, #f88); white-space: pre-wrap; }
         .chat-text pre, .chat-text code { white-space: pre-wrap; }
         .chat-markdown table { width: auto; min-width: 0; margin: 6px 0; }
         .chat-markdown th { position: static; background: none; }
@@ -487,7 +489,7 @@
         if (empty) empty.remove();
     }
 
-    function appendChatTurn(role, html, options = {}) {
+    function appendChatTurn(role, text, options = {}) {
         ensureChatPlaceholder();
         const log = document.getElementById("chat-log");
         const turn = document.createElement("div");
@@ -500,13 +502,12 @@
 
         const body = document.createElement("div");
         body.className = "chat-text";
-        if (options.markdown && window.renderCodeUseMarkdown && !/^\s*</.test(html || "")) {
+        if (options.markdown && window.renderCodeUseMarkdown) {
             body.classList.add("chat-markdown");
-            window.renderCodeUseMarkdown(body, html || "");
-        } else if (options.rawHtml) {
-            body.innerHTML = html || "";
+            window.renderCodeUseMarkdown(body, text || "");
         } else {
-            body.textContent = html || "";
+            if (options.failed) body.classList.add("chat-error");
+            body.textContent = text || "";
         }
 
         turn.append(label, body);
@@ -574,10 +575,10 @@
             if (payload.phase === 1) {
                 let pending = document.getElementById("chat-pending");
                 if (!pending) {
-                    appendChatTurn("AI4", payload.value || "Thinking...", { rawHtml: true, id: "chat-pending" });
+                    appendChatTurn("AI4", payload.value || "Thinking...", { id: "chat-pending" });
                 } else {
                     const body = pending.querySelector(".chat-text");
-                    if (body) body.innerHTML = payload.value || "Thinking...";
+                    if (body) body.textContent = payload.value || "Thinking...";
                 }
                 setChatStatus("thinking");
                 return;
@@ -585,7 +586,7 @@
             if (payload.phase === 20 || payload.value) {
                 const pending = document.getElementById("chat-pending");
                 if (pending) pending.remove();
-                appendChatTurn("AI4", payload.value || "", { rawHtml: true, markdown: true });
+                appendChatTurn("AI4", payload.value || "", { markdown: !payload.failed, failed: payload.failed });
                 chatState.pendingCallback = "";
                 document.getElementById("chat-send").disabled = false;
                 setChatStatus(chatState.connected ? "connected" : "disconnected", !chatState.connected);
@@ -684,7 +685,8 @@
             input.focus();
         });
     });
-    connectChat();
+    // Let the Markdown module initialize before the socket delivers the saved conversation.
+    document.addEventListener("DOMContentLoaded", connectChat, { once: true });
     load();
 </script>
 </body>

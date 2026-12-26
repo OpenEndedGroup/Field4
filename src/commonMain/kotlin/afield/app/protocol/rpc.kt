@@ -268,7 +268,12 @@ data class AiChatScreenshotResponse(
 )
 
 @Serializable
-data class Chat_input(val value: String, val phase: Int, val images: List<String> = emptyList())
+data class Chat_input(
+    val value: String,
+    val phase: Int,
+    val images: List<String> = emptyList(),
+    val failed: Boolean = false
+)
 
 @Serializable
 data class DocsSearch_input(val value: String, val phase: Int)

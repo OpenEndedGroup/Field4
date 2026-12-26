@@ -35,6 +35,7 @@ import afield.graphics.render.color
 import afield.graphics.render.thickness
 import afield.math.linalg.Vec4
 import afield.geometry.mesh.uvSphereMesh
+import afield.math.linalg.cross3
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.asin
@@ -247,12 +248,12 @@ class SensorCamera(
     // Looking straight up or down there is no horizon to level against: the top of the picture then
     // points along +z (looking down) or -z (looking up), as if the camera had tipped forward from level.
     private val level = if (abs(forward[1]) > 0.9999) {
-        normalize(cross(forward, doubleArrayOf(0.0, 0.0, if (forward[1] < 0) 1.0 else -1.0)))
-    } else normalize(cross(forward, doubleArrayOf(0.0, 1.0, 0.0)))
-    private val levelUp = cross(level, forward)
+        normalize(cross3(forward, doubleArrayOf(0.0, 0.0, if (forward[1] < 0) 1.0 else -1.0)))
+    } else normalize(cross3(forward, doubleArrayOf(0.0, 1.0, 0.0)))
+    private val levelUp = cross3(level, forward)
     private val rollRadians = rollDegrees * PI / 180
     private val right = DoubleArray(3) { level[it] * cos(rollRadians) + levelUp[it] * sin(rollRadians) }
-    private val up = cross(right, forward)
+    private val up = cross3(right, forward)
 
     /**
      * The full-frame equivalent focal length in millimetres: the focal length that gives the same
@@ -793,5 +794,3 @@ private fun normalize(x: Double, y: Double, z: Double): DoubleArray {
 
 private fun normalize(v: DoubleArray): DoubleArray = normalize(v[0], v[1], v[2])
 
-private fun cross(a: DoubleArray, b: DoubleArray): DoubleArray =
-    doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])

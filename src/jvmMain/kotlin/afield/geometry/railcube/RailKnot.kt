@@ -1,5 +1,6 @@
 package afield.geometry.railcube
 
+import afield.math.linalg.cross3
 import java.math.BigInteger
 import kotlin.math.PI
 import kotlin.math.abs
@@ -117,7 +118,7 @@ object RailKnot {
     private fun project(points: List<DoubleArray>, view: DoubleArray): List<Crossing>? {
         val w = view
         val ref = if (abs(w[2]) < 0.8) doubleArrayOf(0.0, 0.0, 1.0) else doubleArrayOf(1.0, 0.0, 0.0)
-        val u = normalise(cross(w, ref)); val v = cross(w, u)
+        val u = normalise(cross3(w, ref)); val v = cross3(w, u)
         val n = points.size
         val px = DoubleArray(n); val py = DoubleArray(n); val pz = DoubleArray(n)
         for (k in 0 until n) {
@@ -153,8 +154,6 @@ object RailKnot {
     }
 
     private fun dot(a: DoubleArray, b: DoubleArray) = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-    private fun cross(a: DoubleArray, b: DoubleArray) =
-        doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
     private fun normalise(a: DoubleArray): DoubleArray { val l = sqrt(dot(a, a)); return doubleArrayOf(a[0] / l, a[1] / l, a[2] / l) }
 
     /**

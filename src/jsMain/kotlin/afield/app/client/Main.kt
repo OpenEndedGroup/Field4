@@ -6035,6 +6035,8 @@ private fun captureCanvasHistoryNow(versionIndex: Int) {
 
 @OptIn(DelicateCoroutinesApi::class)
 suspend fun main() {
+    // Standalone tool pages can import the Markdown renderer without starting the canvas client.
+    if (document.documentElement?.hasAttribute("data-field-library-only") == true) return
     launchNumber++
     println(" -- welcome to Main.kt --")
     // Before anything registers an action or a global key listener, so they all resolve their

@@ -4,7 +4,7 @@ import afield.ai.diagnostics.log
 
 import afield.ai.tools.ToolExecutionContext
 import afield.ai.tools.ToolRegistry
-import java.security.MessageDigest
+import afield.data.formats.sha256Hex
 
 /**
  * The parts an AI4 turn's prompt is built from, tagged with how long each is kept and whether it changes between turns.
@@ -146,8 +146,7 @@ object ContextPipeline {
         }
 }
 
-internal fun sha256(text: String): String =
-    MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+internal fun sha256(text: String): String = sha256Hex(text)
 
 /**
  * Where a fragment ends up, given where the bridge put it ([ContextReport.placement]). The fragment classes

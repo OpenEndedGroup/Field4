@@ -17,6 +17,7 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
+import {pause, until, connect, sockets} from './cdp.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const [endpoint, documentPath, outputArg] = process.argv.slice(2);
@@ -51,34 +52,6 @@ const windowId = title => {
   return row[0];
 };
 
-const sockets = [];
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function until(read, predicate, label, ms = 30000) {
-  const deadline = Date.now() + ms;
-  while (Date.now() < deadline) { const value = await read(); if (predicate(value)) return value; await pause(100); }
-  throw Error(`Timed out: ${label}`);
-}
-async function connect(target) {
-  const socket = new WebSocket(target.webSocketDebuggerUrl); sockets.push(socket);
-  await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, {once: true}); socket.addEventListener('error', reject, {once: true}); });
-  let sequence = 0;
-  const pending = new Map();
-  socket.addEventListener('message', event => {
-    const message = JSON.parse(event.data); const request = pending.get(message.id); if (!request) return;
-    pending.delete(message.id); clearTimeout(request.timer);
-    if (message.error) request.reject(Error(message.error.message)); else request.resolve(message.result);
-  });
-  const call = (method, params = {}) => new Promise((resolve, reject) => {
-    const id = ++sequence;
-    const timer = setTimeout(() => { pending.delete(id); reject(Error(`CDP timeout: ${method}`)); }, 30000);
-    pending.set(id, {resolve, reject, timer}); socket.send(JSON.stringify({id, method, params}));
-  });
-  return {call, evaluate: async expression => {
-    const response = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
-    if (response.exceptionDetails) throw Error(response.exceptionDetails.exception?.description || response.exceptionDetails.text);
-    return response.result.value;
-  }};
-}
 const targets = async () => (await fetch(`${endpoint}/json/list`)).json();
 const pictures = [];
 

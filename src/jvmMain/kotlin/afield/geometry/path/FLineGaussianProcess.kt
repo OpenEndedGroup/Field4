@@ -299,4 +299,3 @@ private fun coordinates(p: Vec3, dimensions: Int) =
 private fun norm(v: DoubleArray): Double = sqrt(v.sumOf { it * it })
 private fun gpDotOf(a: DoubleArray, b: DoubleArray): Double { var s = 0.0; for (i in a.indices) s += a[i] * b[i]; return s }
 private fun quadratic(c: Array<DoubleArray>, d: DoubleArray): Double { var s = 0.0; for (i in d.indices) for (j in d.indices) s += d[i] * c[i][j] * d[j]; return s }
-private fun cross3(a: DoubleArray, b: DoubleArray) = doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])

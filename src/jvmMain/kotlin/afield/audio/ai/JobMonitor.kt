@@ -2,6 +2,8 @@
 
 package afield.audio.ai
 
+import afield.ui.escapeHtml
+
 /**
  * The job monitor: the service's own live view of every durable job, embedded in a box output.
  *
@@ -17,7 +19,7 @@ fun fieldAudioJobMonitor(
     heightPixels: Int = 420,
 ): String {
     require(heightPixels >= 120) { "job monitor height must be at least 120 pixels" }
-    val base = serviceBaseUrl.trimEnd('/').replace("&", "&amp;").replace("\"", "&quot;")
+    val base = escapeHtml(serviceBaseUrl.trimEnd('/'))
     return """
 <iframe
     title="Field Audio jobs"
@@ -75,20 +77,18 @@ private fun fieldAudioJobStatusShell(
         complete -> "#78c58e"
         else -> "#70b9cf"
     }
-    val safeState = state.name.lowercase().replace('_', ' ').jobHtmlEscaped()
-    val safeMessage = message?.jobHtmlEscaped().orEmpty()
+    val safeState = escapeHtml(state.name.lowercase().replace('_', ' '))
+    val safeMessage = message?.let(::escapeHtml).orEmpty()
     val errorDetail = error?.let {
-        "<div style=\"margin-top:7px;color:#efaaaa\"><b>${it.code.jobHtmlEscaped()}</b> · ${it.message.jobHtmlEscaped()}</div>"
+        "<div style=\"margin-top:7px;color:#efaaaa\"><b>${escapeHtml(it.code)}</b> · ${escapeHtml(it.message)}</div>"
     }.orEmpty()
     return """
 <section class="field-audio-job-status" data-afield-intrinsic-width="760"
  style="width:760px;max-width:100%;box-sizing:border-box;padding:11px 13px;background:#151b21;color:#d8e1e8;border:1px solid #31404a;border-radius:7px;font:12px/1.4 system-ui,sans-serif">
   <div style="display:flex;gap:10px;align-items:baseline"><b style="color:$accent">$safeState</b>
-    <code style="color:#9eb0bd">${jobId.jobHtmlEscaped()}</code><span style="margin-left:auto;color:#8195a4">${backend.jobHtmlEscaped()}${if (cacheHit) " · cache" else ""}</span></div>
+    <code style="color:#9eb0bd">${escapeHtml(jobId)}</code><span style="margin-left:auto;color:#8195a4">${escapeHtml(backend)}${if (cacheHit) " · cache" else ""}</span></div>
   <div style="height:4px;background:#26313a;border-radius:3px;margin:8px 0 5px;overflow:hidden"><div style="width:${"%.2f".format(progressPercent)}%;height:100%;background:$accent"></div></div>
   <div style="color:#99aab6">${"%.0f".format(progressPercent)}%${if (safeMessage.isNotBlank()) " · $safeMessage" else ""}</div>$errorDetail
 </section>
 """.trimIndent()
 }
-
-private fun String.jobHtmlEscaped(): String = replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

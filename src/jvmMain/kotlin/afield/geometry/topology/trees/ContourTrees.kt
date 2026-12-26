@@ -1,5 +1,6 @@
 package afield.geometry.topology.trees
 
+import afield.data.collections.DisjointSets
 import afield.geometry.network.Channel
 import afield.geometry.network.GeometryCurve
 import afield.geometry.network.GeometryNetwork
@@ -222,18 +223,13 @@ object ContourTrees {
         return Grid(img.width, img.height, v)
     }
 
-    private class UnionFind(n: Int) {
-        val parent = IntArray(n) { it }
-        fun find(v: Int): Int { var r = v; while (parent[r] != r) r = parent[r]; var x = v; while (parent[x] != r) { val nx = parent[x]; parent[x] = r; x = nx }; return r }
-    }
-
     /**
      * The augmented join tree (ascending) or split tree (descending): for every vertex, the vertices
      * it is joined to below (join) or above (split). Each vertex links to the most recently added
      * vertex of every component it touches.
      */
     private fun augmented(g: Grid, ascending: Boolean): Array<IntArray> {
-        val uf = UnionFind(g.n)
+        val uf = DisjointSets(g.n)
         val head = IntArray(g.n) { -1 }
         val seen = BooleanArray(g.n)
         val down = Array(g.n) { IntArray(0) }
@@ -243,7 +239,7 @@ object ContourTrees {
             g.forNeighbours(v) { u -> if (seen[u]) { val r = uf.find(u); if (r !in roots) roots.add(r) } }
             down[v] = IntArray(roots.size) { head[roots[it]] }
             seen[v] = true
-            roots.forEach { uf.parent[it] = v }
+            roots.forEach { uf.union(it, v) }
             head[v] = v
         }
         return down

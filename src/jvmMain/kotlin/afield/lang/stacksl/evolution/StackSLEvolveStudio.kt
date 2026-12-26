@@ -64,6 +64,7 @@ import afield.ai.tools.agentExtension
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import afield.ui.escapeHtml
 
 /**
  * The AI4 chat surface for a [StackSLEvolution]: [stackSLEvolveStudio] registers the `evolve_*`
@@ -97,7 +98,7 @@ fun Box.stackSLEvolveStudio(evolution: StackSLEvolution, id: String = "evolve") 
         val sheet = synchronized(evolution) { evolution.contactSheet(top = 7, side = 112) }
         BoxStudies.show(box, "evolve",
             "<img style='max-width:100%;image-rendering:pixelated' src='${sheet.toPngDataUrl()}'>" +
-                "<pre style='font-size:11px;white-space:pre-wrap'>${escape(synchronized(evolution) { evolution.summary() })}</pre>")
+                "<pre style='font-size:11px;white-space:pre-wrap'>${escapeHtml(synchronized(evolution) { evolution.summary() })}</pre>")
     }
     suspend fun <T> work(block: () -> T): T = withContext(Dispatchers.Default) { synchronized(evolution) { block() } }
 
@@ -354,7 +355,5 @@ private fun settingsLine(e: StackSLEvolution): String {
     return "Stage ${e.stage.describe()}; ${s.islands} island(s) of ${s.mu}, ${s.lambda} children each per generation, " +
         "programs up to ${s.maxTokens} words; watchmaker every ${s.watchmakerEvery} / on stall ${s.watchmakerOnStall}; fit every ${s.fitEvery}"
 }
-
-private fun escape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 private fun min(a: Int, b: Int) = if (a < b) a else b

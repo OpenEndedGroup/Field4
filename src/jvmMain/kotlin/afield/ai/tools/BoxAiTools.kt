@@ -2,6 +2,7 @@ package afield.ai.tools
 
 import afield.ai.diagnostics.LogDispatcher
 import afield.ai.diagnostics.log
+import afield.data.formats.sha256Hex
 import afield.document.graph.Box
 import afield.runtime.lifecycle.Runloop
 import com.fasterxml.jackson.annotation.JsonIgnore
@@ -17,7 +18,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KProperty
 import kotlin.reflect.KType
@@ -330,8 +330,7 @@ data class BoxToolImages(
 internal fun boxToolWireName(name: String): String {
     if (name.matches(Regex("[a-zA-Z0-9_-]{1,64}")) && !name.startsWith("_field_")) return name
     val readable = name.map { if (it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' || it == '-') it else '_' }.joinToString("").take(32)
-    val hash = MessageDigest.getInstance("SHA-256").digest(name.toByteArray(Charsets.UTF_8))
-        .take(12).joinToString("") { "%02x".format(it) }
+    val hash = sha256Hex(name).take(24)
     return "_field_${readable}_$hash"
 }
 

@@ -45,6 +45,7 @@ import afield.document.graph.Box
 import afield.audio.engine.WavFloatArrayWriter
 import afield.ui.output.registerSliderCallback
 import java.util.Base64
+import afield.ui.escapeHtml
 
 /**
  * The recorded-audio waveform player: a zoomable, seekable view of a recording, as one
@@ -176,7 +177,7 @@ object AudioVisualizer {
         require(options.syncOffsetSeconds.isFinite()) { "syncOffsetSeconds must be finite" }
         val duration = source.durationSeconds?.takeIf { it > 0.0 }
         val initialDuration = options.initialDurationSeconds?.takeIf { it > 0.0 }
-        val audio = """<audio controls preload="metadata" src="${source.audioUrl.audioHtmlEscaped()}"""" +
+        val audio = """<audio controls preload="metadata" src="${escapeHtml(source.audioUrl)}"""" +
             """ style="display:${if (options.showNativeControls) "block" else "none"}"></audio>"""
         return TimeViewerShell.render(
             config = mapOf(
@@ -309,19 +310,6 @@ fun Box.displayAudioBytes(
     label = label,
     options = options,
 ).also { display(channel, it) }
-
-private fun String.audioHtmlEscaped(): String = buildString(length) {
-    for (character in this@audioHtmlEscaped) append(
-        when (character) {
-            '&' -> "&amp;"
-            '<' -> "&lt;"
-            '>' -> "&gt;"
-            '"' -> "&quot;"
-            '\'' -> "&#39;"
-            else -> character
-        }
-    )
-}
 
 private fun String.audioUrlSegment(): String =
     java.net.URLEncoder.encode(this, Charsets.UTF_8).replace("+", "%20")

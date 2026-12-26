@@ -1,0 +1,48 @@
+{
+    "text": "The jaws that bite, the claws that catch!",
+    "words": [
+        {
+            "text": "The",
+            "start": 0.35,
+            "end": 0.61
+        },
+        {
+            "text": "jaws",
+            "start": 0.61,
+            "end": 1.36
+        },
+        {
+            "text": "that",
+            "start": 1.36,
+            "end": 1.73
+        },
+        {
+            "text": "bite,",
+            "start": 1.9,
+            "end": 2.45
+        },
+        {
+            "text": "the",
+            "start": 2.89,
+            "end": 3.12
+        },
+        {
+            "text": "claws",
+            "start": 3.12,
+            "end": 4.12
+        },
+        {
+            "text": "that",
+            "start": 4.2,
+            "end": 4.58
+        },
+        {
+            "text": "catch!",
+            "start": 4.64,
+            "end": 5.44
+        }
+    ],
+    "given": "The jaws that bite, the claws that catch!",
+    "recording": "6fe3f9a9484f692cb571c534179c8eed8c6d7417514f94713be9319205735bbf",
+    "model": "cohere-transcribe-2.0-nano (mps)"
+}

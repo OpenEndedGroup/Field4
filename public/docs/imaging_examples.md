@@ -404,6 +404,97 @@ loop {
 Set `turns` to 0 for plain copies inside copies, or to -1 to wind the other way. For combs and swirls, and for ink over a picture, see
 [A picture in the bath](marbling.md#a-picture-in-the-bath).
 
+### The same map in a shader
+
+`photo.through(map)` works out one picture on the CPU. A fragment shader can run the same map for every pixel of every frame, and
+then the picture can be a film, or anything else you have drawn into a texture. Give the map a name in a box:
+
+```diffstatic {data-lang=kotlin}
+import afield.geometry.marbling.*
+import afield.graphics.closures.*
+
+prop<ShaderMap>(warp)
+warp = mapHere("warp") {
+    val seconds = renderer.frameCounter / 60.0
+    val comb = Comb(vec(0, 34 * sin(seconds * 0.8)), spacing = 60.0)
+    val swirl = Swirl(vec(405, 130), angle = 2.5 * sin(seconds * 0.5), radius = 110.0)
+    comb then swirl
+}
+```
+
+The block runs once a frame. A shader in any box beneath this one gets the map from `#include "maps/warp"`:
+
+```diffstatic {data-lang=glsl}
+#version 450
+#include "maps/warp"
+
+layout(set = 0, binding = 0) uniform sampler2D photo;
+layout(push_constant) uniform Push { vec4 view; } pc; // the part of the plane in the window
+layout(location = 0) in vec2 uv;
+layout(location = 0) out vec4 color;
+
+void main() {
+    vec2 p = pc.view.xy + vec2(uv.x, 1.0 - uv.y) * pc.view.zw;
+    mat2 d = mat2(dFdx(p), dFdy(p));
+    if (!warp_pull(p, d)) discard; // nothing comes here
+
+    vec2 size = vec2(textureSize(photo, 0));
+    color = textureGrad(photo, p / size, d[0] / size, d[1] / size);
+}
+```
+
+`warp_pull` runs the map backwards. It changes `p` from a place in the window to the place the paint came from. `d` starts as the
+step from one pixel to the next and ends as the size and slant of that pixel on the painting, which is what `textureGrad` needs to
+stay smooth where the picture is squeezed. Leave `d` out if you have no use for it.
+
+`warp` is still a plane map in Kotlin, so `lines.through(warp)` draws lines in the same place as the pixels. Here they are traced
+from the painting, along its edges and shadows, and both are combed and turned together:
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" video="assets/plane_maps/shader.mp4" wait="4" duration="8" video-width="720" embed=true hidden=true timeout="240" name="plane-maps-shader" alt="Vermeer's Girl with a Pearl Earring with thin gold lines traced round her face, turban and collar. A comb runs up and down through the picture and her turban winds and unwinds; the gold lines stay on the edges they were traced from" macro-file="../../dev_docs/agents/transcripts/plane_maps_gpu.yaml" capture-box="pmg_painting"}
+// Built and launched from dev_docs/agents/transcripts/plane_maps_gpu.yaml.
+```
+
+To try it, open [`plane_maps_gpu`](offline.html?file=assets/agent_transcripts/plane_maps_gpu/metadata.edn), then drag in the window to pull a stick through the paint and
+right-click to drop ink. Each of those is another `then` on the end of the map, and a long drag adds hundreds of steps. The steps are numbers in a
+buffer, so nothing is compiled, whatever you add and however you move it. Printing `warp` says how many there are.
+
+The shader also has `warp_push`, which goes forwards, for moving vertices. `warp_ink` is `warp_pull` for a bath with ink in it: it returns the colour of any
+[drops](marbling.md) on the way, with their edges smoothed.
+
+### Your own formula in a shader
+
+A shader cannot run the Kotlin inside `planeMap { }` or `complexMap { }`. Write `gpuMap { }` and `gpuComplexMap { }` instead, with the same
+formula. They still bend lines, and a shader can run them too. This is Escher's trick again, on a [hand-coloured film of
+1896](https://commons.wikimedia.org/wiki/File:Loie_Fuller_-_Vue_Lumi%C3%A8re_No_76_-_Serpentine_Dance_-_1896.ogv):
+
+```diffstatic {data-lang=kotlin}
+prop<ShaderMap>(spiral)
+spiral = mapHere("spiral") {
+    val step = ln(size)
+    val lean = Complexd(1.0, turns * step / (2 * PI))
+    val zoom = size.pow((renderer.frameCounter / 400.0) % 1.0)
+    // where on the screen each place in the window comes from
+    val back = gpuComplexMap { z ->
+        val p = (z.ln() * lean).exp() * zoom
+        // each screen is `size` times the last, so step out to the one that covers this place
+        val reach = max(abs(p.re) * 0.75, abs(p.im))
+        p / exp(floor(ln(reach) / step) * step)
+    }
+    back.reversed()
+}
+```
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" video="assets/plane_maps/inside.mp4" wait="4" duration="10" video-width="720" embed=true hidden=true timeout="240" name="plane-maps-inside" alt="A dancer whirling long silk sleeves on a wooden stage, on a screen that holds a smaller tilted copy of itself, and so on inwards to the middle. The film runs in every copy while they all grow and turn" macro-file="../../dev_docs/agents/transcripts/docs_capture/plane_maps_inside.yaml" capture-box="pmg_screens"}
+// Built and launched from dev_docs/agents/transcripts/docs_capture/plane_maps_inside.yaml.
+```
+
+`size`, `turns` and `zoom` are read each time the block runs, so they can move freely. Changing the formula itself compiles the shader once.
+The film is drawn into a `RenderToTexture` with mipmaps first, and the slope picks the right one for every copy, however small. The slope is
+the formula's own derivative, so there are no seams where the map jumps from one screen to the next.
+
+Affine maps, homographies, drops, combs, waves, swirls, ring tines and hand-drawn strokes all work in a shader, joined with `then` or turned round with
+`reversed()`. Why each closure costs no compile is in [Closures on the GPU](closures_on_the_gpu.md).
+
 ## Content-aware resizing — seam carving and calligraphic cutting
 
 To make a photo narrower, try taking width out of the sky or a blank wall and keeping the people

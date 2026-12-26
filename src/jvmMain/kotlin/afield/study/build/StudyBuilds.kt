@@ -5,6 +5,7 @@ package afield.study.build
 import afield.app.commands.action
 import afield.data.collections.s
 import afield.data.collections.times
+import afield.data.formats.sha256Hex
 import afield.document.context.why
 import afield.document.graph.minusAssign
 import afield.document.graph.named
@@ -69,7 +70,6 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.FileTime
-import java.security.MessageDigest
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CancellationException
@@ -867,9 +867,7 @@ class StudyBuilds(val directory: File, definitions: List<StudyBuildStage>,
 
     private fun hashFile(file: File): String {
         fileHashes.incrementAndGet()
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input -> val bytes = ByteArray(65536); while (true) { val n = input.read(bytes); if (n < 0) break; digest.update(bytes, 0, n) } }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return file.inputStream().use(::sha256Hex)
     }
 
     companion object {

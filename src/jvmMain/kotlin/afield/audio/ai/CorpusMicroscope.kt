@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
+import afield.ui.escapeHtml
 
 /**
  * The audition surface for a corpus nearest-neighbour query: the query window and every window
@@ -35,9 +36,6 @@ import kotlin.math.min
  * [CorpusSegment] records a previous and a next window. A neighbour that sits at the very
  * beginning or the very end of its recording shows up there.
  */
-
-private fun String.corpusHtml(): String = replace("&", "&amp;")
-    .replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
 private fun corpusNumber(value: Double): String = String.format(Locale.US, "%.3f", value)
 private fun corpusTime(value: Double): String = String.format(Locale.US, "%.2f", value)
@@ -105,7 +103,7 @@ fun corpusMicroscopeHtml(
         125, true,
     )
     val weights = preview.weights.entries.sortedBy { it.key }.joinToString("") { (name, value) ->
-        "<span><b>${name.corpusHtml()}</b> ${corpusNumber(value)}</span>"
+        "<span><b>${escapeHtml(name)}</b> ${corpusNumber(value)}</span>"
     }
     val cards = preview.neighbours.mapIndexed { index, neighbour ->
         val segment = neighbour.segment
@@ -114,7 +112,7 @@ fun corpusMicroscopeHtml(
         val similarity = 100.0 * (1.0 - min(2.0, max(0.0, neighbour.distance)) / 2.0)
         val groupBars = neighbour.groupDistances.entries.sortedBy { it.key }.joinToString("") { (name, distance) ->
             val closeness = 100.0 * (1.0 - min(2.0, max(0.0, distance)) / 2.0)
-            """<span title="distance ${corpusNumber(distance)}"><b>${name.corpusHtml()}</b><i><em style="width:${corpusNumber(closeness)}%"></em></i></span>"""
+            """<span title="distance ${corpusNumber(distance)}"><b>${escapeHtml(name)}</b><i><em style="width:${corpusNumber(closeness)}%"></em></i></span>"""
         }
         val neighbourPlayer = player(
             neighbour.audio, segment.startSeconds, segment.durationSeconds,

@@ -2,6 +2,7 @@ package afield.lang.stacksl.study
 
 import afield.document.graph.Box
 import afield.runtime.execution.BoxExecution
+import afield.runtime.execution.advanceRunGenerations
 import afield.app.protocol.CompletionRequest
 import afield.app.protocol.Execute
 import afield.app.protocol.ExecuteSymbol
@@ -324,7 +325,7 @@ class StackSLExecution(val inside: Box) : BoxExecution {
         start(Execute(executeSymbol.uid, "run", 1, "", false), source(Execute(executeSymbol.uid, "run", 1, "", false)), "default", reply, checkIn = true)
 
     override fun stop(inside: Box) {
-        inside.runGeneration.keys.toList().forEach { inside.runGeneration[it] = (inside.runGeneration[it] ?: 0) + 1 }
+        inside.advanceRunGenerations()
         StackSLPrograms.live(inside).hide()
     }
 

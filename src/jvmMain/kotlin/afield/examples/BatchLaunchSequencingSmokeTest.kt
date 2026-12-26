@@ -4,16 +4,14 @@ import afield.document.graph.Box
 import afield.app.protocol.Execute
 import afield.runtime.execution.KotlinExecution
 import afield.app.protocol.Message
-import afield.document.persistence.SavingContext
-import afield.app.server.SessionInformation
 import afield.document.graph.box
 import afield.document.graph.offline
 import afield.app.server.thisSessionInfo
+import afield.app.server.openScratchSession
+import afield.app.server.startHarnessRunloop
 import kotlinx.serialization.json.Json
 import java.io.File
-import java.nio.file.Files
 import java.util.Collections
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.system.exitProcess
 
 /*
@@ -220,35 +218,8 @@ object BatchLaunchSequencingSmokeTest {
         System.err.println("warning: engines still offline after 180s: ${boxes.filter { it.offline }.map { it.id }}")
     }
 
-    private fun freshSession(name: String): File {
-        thisSessionInfo.remove()
-        val workspace = Files.createTempDirectory("afield-$name").toFile()
-        workspace.deleteOnExit()
-        val document = File(workspace, "doc").also { it.mkdirs() }
-        File(document, SavingContext.METADATA_EDN).writeText("{:version 2 :boxes []}\n")
-        val root = Box("root")
-        val session = SessionInformation(
-            filename = document.absolutePath,
-            documentName = document.name,
-            boxes = ConcurrentHashMap(),
-            root = root,
-            ephemeral = true,
-        )
-        root.inside = session
-        session.boxes[root.id] = root
-        thisSessionInfo.set(session)
-        return document
-    }
+    private fun freshSession(name: String): File = File(openScratchSession("afield-$name").filename)
 
-    private fun startRunloopDaemon() {
-        val t = Thread({ afield.runtime.lifecycle.Runloop.runLoop.start() }, "batch-launch-sequencing-harness-runloop")
-        t.isDaemon = true
-        t.start()
-        val deadline = System.currentTimeMillis() + 30_000
-        while (afield.runtime.lifecycle.Runloop.runLoop.frame < 1L) {
-            check(System.currentTimeMillis() < deadline) { "runloop did not start within 30s" }
-            Thread.sleep(20)
-        }
-        println("BatchLaunchSequencingSmokeTest: runloop up (frame=${afield.runtime.lifecycle.Runloop.runLoop.frame})")
-    }
+    private fun startRunloopDaemon() =
+        startHarnessRunloop("batch-launch-sequencing-harness-runloop", "BatchLaunchSequencingSmokeTest")
 }

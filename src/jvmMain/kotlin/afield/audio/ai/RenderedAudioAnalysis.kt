@@ -29,6 +29,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.sound.sampled.AudioSystem
 import kotlin.math.roundToInt
+import afield.ui.escapeHtml
 
 /**
  * The render-to-analysis pipeline: render Field synthesis to a WAV, upload it once, and fan out durable analysis jobs.
@@ -206,7 +207,7 @@ data class RenderedAudioAnalysis(
         require(analyses.isNotEmpty()) { "rendered analysis has no results to visualize" }
         val label = "${render.generator} · ${render.path.fileName}"
         val provenanceLine = render.provenance.entries.joinToString(" · ") {
-            "${it.key}: ${it.value}".htmlEscaped()
+            escapeHtml("${it.key}: ${it.value}")
         }
         val player = sourceRepresentation.audioVisualizerHtml(
             serviceBaseUrl = serviceBaseUrl,
@@ -639,8 +640,3 @@ private fun awaitStableWav(path: Path, timeoutMillis: Long): Boolean {
     }
     return runCatching { Files.size(path) > 44L }.getOrDefault(false)
 }
-
-private fun String.htmlEscaped(): String = replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
-    .replace("\"", "&quot;")

@@ -10,6 +10,7 @@ import afield.math.linalg.Vec4
 import kotlin.math.*
 import afield.ui.visualization.Table
 import afield.ui.visualization.CellRole
+import afield.ui.escapeHtml
 
 /**
  * ForthField — a compact, extensible Forth used by Field4 for live coding.
@@ -1259,13 +1260,6 @@ class ForthInterpreter {
         targetType.isAssignableFrom(value.javaClass) -> value
         else -> value
     }
-
-    private fun escapeHtml(raw: String): String = raw
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&#39;")
 
     // `depth` is an Int, so Table right-aligns it without being told; the cells are plain text, so
     // Table escapes them and the local escapeHtml is not needed here any more.

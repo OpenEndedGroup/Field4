@@ -1,11 +1,11 @@
 package afield.document.workspace
 
+import afield.data.formats.sha256Hex
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import kotlinx.serialization.Serializable
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.util.Properties
 
 /**
@@ -248,13 +248,10 @@ object KitPackages {
 
     /** The SHA-256 of a file's bytes as 64 hex characters, read in 64 KiB blocks so package size does not matter. */
     fun hash(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input -> val buffer = ByteArray(65536); while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) } }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return file.inputStream().use(::sha256Hex)
     }
 
-    private fun digest(files: Map<String, String>): String = MessageDigest.getInstance("SHA-256")
-        .digest(mapper.writeValueAsBytes(files.toSortedMap())).joinToString("") { "%02x".format(it) }
+    private fun digest(files: Map<String, String>): String = sha256Hex(mapper.writeValueAsBytes(files.toSortedMap()))
 
     private fun inventory(root: File, roots: List<File>): Map<String, String> {
         val paths = sortedMapOf<String, String>()
@@ -297,8 +294,7 @@ object KitPackages {
      * The SHA-256 of a string's bytes as hex. Its one use is the identity of a [WorkspaceProjectScope]'s
      * box, which hashes the project directory's canonical path.
      */
-    fun hashText(text: String): String = MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
-        .joinToString("") { "%02x".format(it) }
+    fun hashText(text: String): String = sha256Hex(text)
 
     /** The registry as `registry.json` has it, one entry per kit id, and empty when nothing is registered. */
     @Synchronized

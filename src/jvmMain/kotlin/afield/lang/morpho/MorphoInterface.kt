@@ -191,15 +191,6 @@ class MorphoExecution(val inside: Box) : BoxExecution {
         )
     }
 
-    private fun clearErrors(execute: Execute, reply: (Message) -> Unit, session: WebSocketSession?) {
-        dispatchExecutionOutput(
-            inside, reply,
-            Output(uid = inside.id, line = -1, kind = "err", property = "code", html = "",
-                frame = Runloop.runLoop.frame.toInt()),
-            originSession = session
-        )
-    }
-
     /**
      * Report a failure on the line that caused it.
      *
@@ -316,7 +307,7 @@ class MorphoExecution(val inside: Box) : BoxExecution {
                         optimize = directive.optimize,
                     ).growFully()
                     inside.morphoCircuit = circuit
-                    clearErrors(execute, trace.reply, originSession)
+                    clearErrorStatus(inside, trace.reply, originSession)
                     report(execute, trace.reply, originSession, describe(circuit))
                     LastRunNotes.record(inside, "code", execute.code, execute.line, lineNotes(execute.code, directive, circuit))
                     ok = true
@@ -372,7 +363,7 @@ class MorphoExecution(val inside: Box) : BoxExecution {
             }
 
             inside.morphoCircuit = circuit
-            clearErrors(execute, trace.reply, originSession)
+            clearErrorStatus(inside, trace.reply, originSession)
 
             strandJobs[strand]?.cancel()
             val generation = inside.runGeneration.getOrPut(strand) { -1 } + 1
@@ -417,9 +408,7 @@ class MorphoExecution(val inside: Box) : BoxExecution {
     override fun stop(inside: Box) {
         strandJobs.values.forEach { it.cancel() }
         strandJobs.clear()
-        inside.runGeneration.keys.toList().forEach { strand ->
-            inside.runGeneration[strand] = (inside.runGeneration[strand] ?: 0) + 1
-        }
+        inside.advanceRunGenerations()
     }
 
     override fun executeSymbol(inside: Box, executeSymbol: ExecuteSymbol, reply: (Message) -> Unit) {

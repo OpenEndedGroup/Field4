@@ -84,6 +84,7 @@ import afield.math.autodiff.min
 import afield.media.image.channel
 import afield.study.ui.numbers
 import afield.document.graph.Box
+import afield.ui.escapeHtml
 
 /**
  * The looking-at-it layer for the `Fn` graph family: sample a graph on one shared time-base, then
@@ -424,7 +425,7 @@ fun Functions.Fn.graphBrowseHtml(
         """{"path":${graphBrowseString(graphBrowsePath(node.path))},"depth":${node.path.size},"role":${graphBrowseNullableString(node.role)},"op":${graphBrowseString(node.op)},"name":${graphBrowseNullableString(node.name)},"domain":${graphBrowseString(node.domain.toString())},"numeric":${node.numeric},"value":${node.value?.takeIf { it.isFinite() }?.toString() ?: "null"},"local":${graphBrowseNumbers(node.local)},"muted":${graphBrowseNumbers(node.muted)},"effect":${graphBrowseNumbers(node.effect)},"sensitivity":$sensitivity}"""
     }
     val frameHeight = heightPx.coerceAtLeast(360)
-    val safeTitle = graphBrowseHtmlAttribute(title.ifBlank { name ?: "Fn graph" })
+    val safeTitle = escapeHtml(title.ifBlank { name ?: "Fn graph" })
     val srcdoc = """
 <!doctype html>
 <html>
@@ -634,7 +635,7 @@ canvas { display:block; width:100%; height:100%; cursor:crosshair; }
 <iframe
     class="field-fn-graph-browser-frame"
     title="$safeTitle"
-    srcdoc="${graphBrowseHtmlAttribute(srcdoc)}"
+    srcdoc="${escapeHtml(srcdoc)}"
     data-afield-intrinsic-width="980"
     data-afield-intrinsic-height="$frameHeight"
     style="border:none;padding:0;margin:0;display:block;width:100%;height:${frameHeight}px;background:#000;"
@@ -716,7 +717,7 @@ fun FnRewriteTrace.rewriteBrowseHtml(
         """{"label":${graphBrowseString(stage.label)},"changed":${stage.changed},"before":${graphBrowseNumbers(stage.before)},"after":${graphBrowseNumbers(stage.after)},"delta":${graphBrowseNumbers(stage.delta)}}"""
     }
     val frameHeight = heightPx.coerceAtLeast(320)
-    val safeTitle = graphBrowseHtmlAttribute(title.ifBlank { "Fn rewrite" })
+    val safeTitle = escapeHtml(title.ifBlank { "Fn rewrite" })
     val srcdoc = """
 <!doctype html>
 <html>
@@ -798,7 +799,7 @@ canvas { display:block; width:100%; height:100%; cursor:crosshair; }
 <iframe
     class="field-fn-graph-browser-frame"
     title="$safeTitle"
-    srcdoc="${graphBrowseHtmlAttribute(srcdoc)}"
+    srcdoc="${escapeHtml(srcdoc)}"
     data-afield-intrinsic-width="980"
     data-afield-intrinsic-height="$frameHeight"
     style="border:none;padding:0;margin:0;display:block;width:100%;height:${frameHeight}px;background:#000;"
@@ -868,18 +869,3 @@ private fun graphBrowseString(value: String): String = buildString {
 }
 
 private fun graphBrowseNullableString(value: String?): String = value?.let(::graphBrowseString) ?: "null"
-
-private fun graphBrowseHtmlAttribute(value: String): String = buildString(value.length) {
-    value.forEach { ch ->
-        append(
-            when (ch) {
-                '&' -> "&amp;"
-                '<' -> "&lt;"
-                '>' -> "&gt;"
-                '"' -> "&quot;"
-                '\'' -> "&#39;"
-                else -> ch
-            }
-        )
-    }
-}

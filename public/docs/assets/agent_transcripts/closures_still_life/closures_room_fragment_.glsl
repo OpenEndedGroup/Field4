@@ -9,11 +9,11 @@ const float WALL = 1.6; // the wall is the plane y = WALL
 const vec3 PICTURE = vec3(0.0, WALL, 2.1); // the painting's middle, 2 across
 const vec3 WINDOW = vec3(-0.62, -0.52, 0.72); // towards the light
 
-// Every closure in the garden, first to last, each one with a soft shadow on what is under it.
+// Every closure of the garden near p, first to last, each one with a soft shadow on what is under it.
 vec3 painting(vec2 p, float pixel) {
     vec3 c = mix(vec3(0.80, 0.70, 0.52), vec3(0.58, 0.52, 0.42), smoothstep(0.2, 1.3, length(p)));
-    for (int i = 0; i < garden_count(); i++) {
-        if (garden_ball(i, p) > 0.06) continue;
+    ivec2 at;
+    for (int i = garden_first(p, 0.06, at); i >= 0; i = garden_next(p, 0.06, at)) {
         float d = garden_shape(i, p);
         c *= 1.0 - 0.45 * exp(-70.0 * max(d, 0.0));
         c = mix(c, garden_shade(i, p), smoothstep(pixel, -pixel, d) * garden_opacity(i));

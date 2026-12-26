@@ -1,6 +1,7 @@
 package afield.runtime.execution
 
 import afield.app.server.flag
+import afield.data.formats.sha256Hex
 import afield.data.table.div
 import afield.data.table.get
 import afield.data.table.minus
@@ -27,7 +28,6 @@ import afield.tools.docs.format
 import afield.ui.output.outputDocument
 import afield.ui.output.templates.filter
 import kotlinx.serialization.json.*
-import java.security.MessageDigest
 
 /**
  * Whether a box run succeeded, decided from what the run emitted rather than from what its engine
@@ -47,8 +47,7 @@ import java.security.MessageDigest
  */
 
 /** Content identity, independent of save time or sidecar location. */
-internal fun sourceRevision(source: String): String = MessageDigest.getInstance("SHA-256")
-    .digest(source.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+internal fun sourceRevision(source: String): String = sha256Hex(source)
 
 /**
  * Verdict for one awaited setup/fragment execution. A running stripe is not a verdict,

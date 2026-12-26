@@ -72,6 +72,7 @@ import kotlin.reflect.KType
 import kotlin.reflect.KTypeProjection
 import kotlin.reflect.full.memberProperties
 import kotlin.reflect.jvm.isAccessible
+import afield.ui.escapeHtml
 
 /**
  * The default value display for Field output areas: a Kotlin value in, a compact HTML fragment out.
@@ -523,7 +524,7 @@ object ValueVisualizer {
 
     private fun formatBox(box: Box): String {
         val displayName = box.name.ifBlank { box.id }
-        val escapedUid = escapeHtmlText(box.id)
+        val escapedUid = escapeHtml(box.id)
         return buildString {
             append("<a href='#box:")
             append(escapedUid)
@@ -534,7 +535,7 @@ object ValueVisualizer {
             append(BOX_SYMBOL)
             append("</span>")
             append("<span style='color:#fff;font-weight:300;font-style:italic;'>")
-            append(escapeHtmlText(displayName))
+            append(escapeHtml(displayName))
             append("</span>")
             append("</a>")
         }
@@ -2607,7 +2608,7 @@ object ValueVisualizer {
 
     private fun rewriteBoxReferencesInText(text: String, escapePlainText: Boolean): String {
         if (text.length < 37 || text.indexOf('_') < 0) {
-            return if (escapePlainText) escapeHtmlText(text) else text
+            return if (escapePlainText) escapeHtml(text) else text
         }
 
         val nameCache = mutableMapOf<String, BoxReference?>()
@@ -2624,18 +2625,18 @@ object ValueVisualizer {
             if (start < cursor) return@forEach
 
             val prefix = text.substring(cursor, start)
-            out.append(if (escapePlainText) escapeHtmlText(prefix) else prefix)
+            out.append(if (escapePlainText) escapeHtml(prefix) else prefix)
             out.append(formatStyledBoxReference(boxRef))
             cursor = endExclusive
             replacedAny = true
         }
 
         if (!replacedAny) {
-            return if (escapePlainText) escapeHtmlText(text) else text
+            return if (escapePlainText) escapeHtml(text) else text
         }
 
         val suffix = text.substring(cursor)
-        out.append(if (escapePlainText) escapeHtmlText(suffix) else suffix)
+        out.append(if (escapePlainText) escapeHtml(suffix) else suffix)
         return out.toString()
     }
 
@@ -2644,7 +2645,7 @@ object ValueVisualizer {
     }
 
     private fun formatStyledBoxReference(boxRef: BoxReference): String {
-        val escapedUid = escapeHtmlText(boxRef.uid)
+        val escapedUid = escapeHtml(boxRef.uid)
         return buildString {
             append("<a href='#box:")
             append(escapedUid)
@@ -2655,18 +2656,10 @@ object ValueVisualizer {
             append(BOX_SYMBOL)
             append("</span>")
             append("<span style='color:#fff;font-weight:300;font-style:italic;'>")
-            append(escapeHtmlText(boxRef.name))
+            append(escapeHtml(boxRef.name))
             append("</span>")
             append("</a>")
         }
-    }
-
-    private fun escapeHtmlText(text: String): String {
-        return text.replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-            .replace("'", "&#39;")
     }
 
     private data class Stats(

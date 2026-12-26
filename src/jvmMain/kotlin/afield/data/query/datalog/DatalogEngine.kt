@@ -2,6 +2,7 @@ package afield.data.query.datalog
 
 import afield.ui.visualization.Table
 import afield.ui.visualization.ToHTML
+import afield.ui.escapeHtml
 
 /**
  * Storage and evaluation: indexed relations, a safety-directed body planner, stratification, and a
@@ -1019,7 +1020,7 @@ class DlDerivation(
      */
     override fun toHTML(): String = buildString {
         append("<div style=\"font:12px/1.5 'Iosevka Web',monospace;color:$DL_VALUE_COLOUR\">")
-        append("<div style='color:$DL_KEY_COLOUR;margin-bottom:5px'>why " + escapeDlHtml(fact) + "</div>")
+        append("<div style='color:$DL_KEY_COLOUR;margin-bottom:5px'>why " + escapeHtml(fact) + "</div>")
         appendNode(this@DlDerivation, 0)
         append("</div>")
     }
@@ -1036,15 +1037,12 @@ class DlDerivation(
         val colour = if (node.kind == DlPremiseKind.AGGREGATE) DL_KEY_COLOUR else DL_VALUE_COLOUR
         append("<div style='padding-left:" + (depth * 18) + "px'>")
         if (depth > 0) append("<span style='color:$DL_MUTED_COLOUR'>$hook</span>")
-        append("<span style='color:$colour'>" + escapeDlHtml(node.fact) + "</span>")
-        append("<span style='color:$DL_MUTED_COLOUR'>&nbsp;&nbsp;[" + escapeDlHtml(node.because()) + "]</span>")
+        append("<span style='color:$colour'>" + escapeHtml(node.fact) + "</span>")
+        append("<span style='color:$DL_MUTED_COLOUR'>&nbsp;&nbsp;[" + escapeHtml(node.because()) + "]</span>")
         append("</div>")
         node.premises.forEach { appendNode(it, depth + 1) }
     }
 }
-
-internal fun escapeDlHtml(text: String): String =
-    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 /**
  * A computed model: every relation, saturated, plus the rules that made it.

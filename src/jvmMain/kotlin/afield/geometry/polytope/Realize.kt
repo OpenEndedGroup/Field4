@@ -110,7 +110,7 @@ data class SpectralRealization(
             laplacian[b][b] += 1.0
         }
 
-        val (values, vectors) = symmetricEigen(laplacian, sweeps)
+        val (values, vectors) = symmetricEigenAscending(laplacian, sweeps)
         // Skip the constant mode(s): a connected polyhedral graph has exactly one zero eigenvalue.
         val tolerance = 1e-8 * (values.lastOrNull()?.let { abs(it) } ?: 1.0).coerceAtLeast(1.0)
         var first = 0
@@ -328,7 +328,7 @@ private fun optimalRotation(from: DoubleArray, to: DoubleArray): Array<DoubleArr
         doubleArrayOf(s[2][0] - s[0][2], s[0][1] + s[1][0], -s[0][0] + s[1][1] - s[2][2], s[1][2] + s[2][1]),
         doubleArrayOf(s[0][1] - s[1][0], s[2][0] + s[0][2], s[1][2] + s[2][1], -s[0][0] - s[1][1] + s[2][2]),
     )
-    val (values, vectors) = symmetricEigen(n, sweeps = 64)
+    val (values, vectors) = symmetricEigenAscending(n, sweeps = 64)
     val best = values.indices.maxBy { values[it] }
     var q0 = vectors[0][best]
     var q1 = vectors[1][best]
@@ -366,7 +366,7 @@ private fun applyRotation(x: DoubleArray, rotation: Array<DoubleArray>) {
  * `smallestEigenvector` returns only one vector, and to keep this package's dependency surface to
  * `Vec3`, `FLine` and the least-squares solver.
  */
-internal fun symmetricEigen(matrix: Array<DoubleArray>, sweeps: Int = 64): Pair<DoubleArray, Array<DoubleArray>> {
+internal fun symmetricEigenAscending(matrix: Array<DoubleArray>, sweeps: Int = 64): Pair<DoubleArray, Array<DoubleArray>> {
     val n = matrix.size
     require(matrix.all { it.size == n }) { "eigendecomposition needs a square matrix" }
     val a = Array(n) { matrix[it].copyOf() }

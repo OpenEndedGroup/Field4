@@ -15,6 +15,7 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import afield.ui.escapeHtml
 
 /**
  * The output card a person uses on a RectSL study: a filmstrip, a scrubbed window, knobs for the
@@ -178,9 +179,7 @@ class RectSLStudyViewer(
 
     private fun png(bytes: ByteArray) = "data:image/png;base64," + Base64.getEncoder().encodeToString(bytes)
 
-    private fun esc(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
-
-    private fun errorCard(e: Throwable) = "<div style='font:13px Iosevka,monospace;color:#e88'>RectSL card: ${esc(e.message ?: e.toString())}</div>"
+    private fun errorCard(e: Throwable) = "<div style='font:13px Iosevka,monospace;color:#e88'>RectSL card: ${escapeHtml(e.message ?: e.toString())}</div>"
 
     /** A slider's range and step for a knob: around its value, in steps of 1, 2 or 5 times a power of ten. */
     private fun range(k: RectSLKnob): Triple<Double, Double, Double> {
@@ -250,9 +249,9 @@ class RectSLStudyViewer(
                 #$id .cell span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
                 #$id .status{margin-top:10px;color:#9c9}
             </style>""")
-            append("<div><b>${esc(r.id)}</b> <span class='muted'>· ${esc(r.description.take(160))}</span></div>")
-            append("<div class='muted'>wall ${RectSLStudy.fmt(c.wallWidth)} × ${RectSLStudy.fmt(c.wallHeight)} ${esc(c.unit)} · ${if (c.animated) "${RectSLStudy.secs(c.duration)} s at ${RectSLStudy.fmt(c.fps)} fps" else "still"} · ${c.rects} rectangles · ${c.knobs.size} knobs · ${esc(study.rasterizer.description)}</div>")
-            c.warnings.forEach { append("<div class='warn'>${esc(it)}</div>") }
+            append("<div><b>${escapeHtml(r.id)}</b> <span class='muted'>· ${escapeHtml(r.description.take(160))}</span></div>")
+            append("<div class='muted'>wall ${RectSLStudy.fmt(c.wallWidth)} × ${RectSLStudy.fmt(c.wallHeight)} ${escapeHtml(c.unit)} · ${if (c.animated) "${RectSLStudy.secs(c.duration)} s at ${RectSLStudy.fmt(c.fps)} fps" else "still"} · ${c.rects} rectangles · ${c.knobs.size} knobs · ${escapeHtml(study.rasterizer.description)}</div>")
+            c.warnings.forEach { append("<div class='warn'>${escapeHtml(it)}</div>") }
             if (dirty) append("<div class='warn'>The editor holds an unchecked edit. <button data-act='checkin'>Check in the editor's scene</button></div>")
             append("<h4>${if (c.animated) "Across the clip" else "The scene"}</h4><div class='film'>")
             filmstrip.forEach { (t, image) -> append("<div>${image?.let { "<img src='$it'>" } ?: "<div style='width:${fw}px;height:${fh}px;border:1px solid #333'></div>"}<div class='muted'>t = ${RectSLStudy.secs(t)} s</div></div>") }
@@ -282,13 +281,13 @@ class RectSLStudyViewer(
                 }
                 val heading = RectSLStudy.comment(lines, line) ?: lines.getOrNull(line - 1)?.substringBefore('#')?.trim().orEmpty()
                 val pinned = if (live.pinnedLine == line) " pinned" else ""
-                append("<div class='kline locate' data-line='$line' title='show line $line in the editor'>line $line · ${esc(heading.take(80))}" +
+                append("<div class='kline locate' data-line='$line' title='show line $line in the editor'>line $line · ${escapeHtml(heading.take(80))}" +
                     (if (windowed) " <button class='pin$pinned' data-pin='$line' title='show the scene as it stands after this line in the window'>window</button>" else "") + "</div>")
                 val colourDone = HashSet<String>()
                 onLine.forEach { k ->
-                    val locate = "class='locate' data-locate='${k.knob}' title='${esc(k.role)} · ${esc(k.context)} — click to select ${esc(k.text)} in the editor'"
+                    val locate = "class='locate' data-locate='${k.knob}' title='${escapeHtml(k.role)} · ${escapeHtml(k.context)} — click to select ${escapeHtml(k.text)} in the editor'"
                     if (k.text.startsWith("0x", ignoreCase = true)) {
-                        append("<div class='field-control kcolour'><span class='field-label'><span $locate>k${k.knob} <span class='purpose'>${esc(names[k.knob] ?: k.role)}</span></span></span>")
+                        append("<div class='field-control kcolour'><span class='field-label'><span $locate>k${k.knob} <span class='purpose'>${escapeHtml(names[k.knob] ?: k.role)}</span></span></span>")
                         append("<input type='color' data-hex='${k.knob}' value='${k.colour ?: "#000000"}'><span class='field-value'>${k.colour}</span></div>")
                     } else {
                         if (k.colour != null && k.role.endsWith("red") && colourDone.add(k.colour)) {
@@ -296,7 +295,7 @@ class RectSLStudyViewer(
                             append("<div class='field-control kcolour'><span class='field-label'>rgb colour</span><input type='color' data-rgb='${parts.joinToString(",")}' value='${k.colour}'><span class='field-value'>${k.colour}</span></div>")
                         }
                         val (lo, hi, step) = range(k)
-                        val label = "<span $locate>k${k.knob} <span class='purpose'>${esc(names[k.knob] ?: k.role)}</span></span>"
+                        val label = "<span $locate>k${k.knob} <span class='purpose'>${escapeHtml(names[k.knob] ?: k.role)}</span></span>"
                         append(afield.ui.output.buildSliderHtml("$id-k${k.knob}", label, minOf(lo, k.value), maxOf(hi, k.value), step, k.value, send = false, extraAttributes = "data-knob='${k.knob}'", ariaLabel = "k${k.knob} ${names[k.knob] ?: k.role}"))
                     }
                     shownCount++
@@ -315,27 +314,27 @@ class RectSLStudyViewer(
                         val (w, h) = RectSLStudyShader.frameSize(d.scene, 160)
                         png(afield.study.evidence.StudyEvidence.presented(study.rasterizer.renderAll(d, w, h, listOf(times.getOrElse(1) { 0.0 })).single()).toPngBytes())
                     }.getOrNull()
-                    append("<div class='cell'>${image?.let { "<img src='$it'>" } ?: ""}<span>${esc(label)}</span><span class='muted' title='${esc(note)}'>${esc(note)}</span><button data-act='adopt' data-label='${esc(label)}'>Adopt</button></div>")
+                    append("<div class='cell'>${image?.let { "<img src='$it'>" } ?: ""}<span>${escapeHtml(label)}</span><span class='muted' title='${escapeHtml(note)}'>${escapeHtml(note)}</span><button data-act='adopt' data-label='${escapeHtml(label)}'>Adopt</button></div>")
                 }
                 append("</div>")
             }
             append("<h4>History</h4><div class='strip'>")
             history.forEach { h ->
                 val image = runCatching { png(study.previewPng(h.id, 160, times.getOrElse(1) { 0.0 })) }.getOrNull()
-                append("<div class='cell'>${image?.let { "<img src='$it'>" } ?: ""}<span>${esc(h.id)}</span><span class='muted' title='${esc(h.description)}'>${esc(h.description)}</span>")
-                if (h.id != r.id) append("<button data-act='restore' data-id='${esc(h.id)}'>Restore</button>") else append("<span class='muted'>current</span>")
+                append("<div class='cell'>${image?.let { "<img src='$it'>" } ?: ""}<span>${escapeHtml(h.id)}</span><span class='muted' title='${escapeHtml(h.description)}'>${escapeHtml(h.description)}</span>")
+                if (h.id != r.id) append("<button data-act='restore' data-id='${escapeHtml(h.id)}'>Restore</button>") else append("<span class='muted'>current</span>")
                 append("</div>")
             }
             append("</div>")
             study.exports().takeIf { it.isNotEmpty() }?.let { jobs ->
                 append("<h4>Exports</h4>")
                 jobs.forEach { j ->
-                    append("<div class='muted'>${esc(j["kind"].toString())} · ${esc(java.io.File(j["path"].toString()).name)} · ${esc(j["status"].toString())} · frames ${esc(j["frames"].toString())}${j["message"]?.let { " · " + esc(it.toString()) } ?: ""}")
-                    if (j["status"] in setOf("queued", "running")) append(" <button data-act='cancel-export' data-id='${esc(j["id"].toString())}'>cancel</button>")
+                    append("<div class='muted'>${escapeHtml(j["kind"].toString())} · ${escapeHtml(java.io.File(j["path"].toString()).name)} · ${escapeHtml(j["status"].toString())} · frames ${escapeHtml(j["frames"].toString())}${j["message"]?.let { " · " + escapeHtml(it.toString()) } ?: ""}")
+                    if (j["status"] in setOf("queued", "running")) append(" <button data-act='cancel-export' data-id='${escapeHtml(j["id"].toString())}'>cancel</button>")
                     append("</div>")
                 }
             }
-            if (status.isNotBlank()) append("<div class='status'>${esc(status)}</div>")
+            if (status.isNotBlank()) append("<div class='status'>${escapeHtml(status)}</div>")
             append("<script>(function(){const C=$config;").append(SCRIPT).append("})();</script>")
             append("</div>")
         }

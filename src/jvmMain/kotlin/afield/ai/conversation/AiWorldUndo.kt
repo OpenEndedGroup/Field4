@@ -1,9 +1,9 @@
 package afield.ai.conversation
 
+import afield.data.formats.sha256Hex
 import afield.document.graph.Box
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import java.security.MessageDigest
 
 /**
  * Which boxes an abandoned turn created can be deleted without taking anyone's later work with them.
@@ -44,8 +44,7 @@ object AiWorldUndo {
             .map { (name, value) -> quote(name) + "=" + canonical(value) }
             .sorted() +
             listOf("children=" + canonical(box.children), "parents=" + canonical(box.parents))
-        return MessageDigest.getInstance("SHA-256").digest(parts.joinToString("\n").toByteArray())
-            .joinToString("") { "%02x".format(it) }.take(16)
+        return sha256Hex(parts.joinToString("\n")).take(16)
     }
 
     private fun quote(text: String): String = kotlinx.serialization.json.JsonPrimitive(text).toString()

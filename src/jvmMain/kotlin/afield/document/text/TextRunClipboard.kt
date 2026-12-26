@@ -1,10 +1,10 @@
 package afield.document.text
 
 import afield.app.protocol.TextRunClipboardEdit
+import afield.data.formats.sha256Hex
 import afield.document.graph.Box
 import afield.tools.automation.OperationTranscript
 import kotlinx.serialization.Serializable
-import java.security.MessageDigest
 
 /** A cut can be claimed once, including after the document has been saved and reopened. */
 @Serializable
@@ -14,9 +14,6 @@ internal data class TextRunCut(
     val start: Int,
     val end: Int,
 )
-
-private fun digest(text: String): String = MessageDigest.getInstance("SHA-256")
-    .digest(text.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
 
 private fun attachedRuns(source: Box): List<Pair<Box, TextRunAnchor>> {
     return (source.getPropertyRaw("children") as? Collection<*>).orEmpty().filterIsInstance<Box>().mapNotNull { child ->
@@ -80,7 +77,7 @@ internal fun applyTextRunClipboardEdit(
             }
             target.setTextRunEditedContents(value, exactDiff)
             if (cuts.isNotEmpty() || sources.isNotEmpty()) {
-                val fingerprint = digest(before.substring(start, end))
+                val fingerprint = sha256Hex(before.substring(start, end))
                 if (sources.isNotEmpty()) {
                     val pending = sources.associate { anchor ->
                         anchor.id to anchor.copy(lost = true, cut = TextRunCut(edit.token, fingerprint, anchor.start - start, anchor.end - start))
@@ -99,7 +96,7 @@ internal fun applyTextRunClipboardEdit(
             val source = boxByUid(edit.sourceUid) ?: return false
             if (source.getPropertyRaw("_tombstone") == true) return false
             val fragment = after.substring(start, start + insertedLength)
-            val fingerprint = digest(fragment)
+            val fingerprint = sha256Hex(fragment)
             fun eligible(anchor: TextRunAnchor): Boolean {
                 val cut = anchor.cut
                 return anchor.lost && cut?.token == edit.token && cut.digest == fingerprint &&

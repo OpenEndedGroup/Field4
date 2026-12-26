@@ -139,6 +139,7 @@ import afield.ui.visualization.facts
 import afield.ui.visualization.Table
 import afield.ui.output.FieldMarkdown
 import afield.ui.visualization.CellRole
+import afield.ui.escapeHtml
 
 /**
  * Snapshot, interpolate and persist the live state of a running sketch. A [KeyframeScope] is a set
@@ -2525,26 +2526,13 @@ private fun kotlinValueLiteral(value: Any?): String =
 val KeyframeScope.Key.h: String
     get() = toHTML()
 
-private fun keyframeEsc(s: String): String = buildString(s.length) {
-    s.forEach {
-        when (it) {
-            '&' -> append("&amp;")
-            '<' -> append("&lt;")
-            '>' -> append("&gt;")
-            '"' -> append("&quot;")
-            '\'' -> append("&#39;")
-            else -> append(it)
-        }
-    }
-}
-
 private fun keyframeSourceBlockHtml(v: SourceBackedBlock<*>): String {
     val boxHtml = sourceBackedBlockBox(v.boxId)?.h
-        ?: "<span style='color:#f88;'>missing box ${keyframeEsc(v.boxId)}</span>"
+        ?: "<span style='color:#f88;'>missing box ${escapeHtml(v.boxId)}</span>"
     return """
     <div style="display:grid;gap:3px;">
       <div><span style="color:#777;">sourceBlock in </span>$boxHtml</div>
-      <pre style="margin:0;padding:4px 6px;border-left:2px solid #555;background:rgba(255,255,255,0.04);white-space:pre-wrap;color:#d4d4d4;">${keyframeEsc(v.source)}</pre>
+      <pre style="margin:0;padding:4px 6px;border-left:2px solid #555;background:rgba(255,255,255,0.04);white-space:pre-wrap;color:#d4d4d4;">${escapeHtml(v.source)}</pre>
     </div>
     """.trimIndent()
 }

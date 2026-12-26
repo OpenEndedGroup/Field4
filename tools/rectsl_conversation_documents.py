@@ -23,6 +23,8 @@ import argparse
 import re
 from pathlib import Path
 
+import conversation_documents as docs
+
 ROOT = Path(__file__).resolve().parents[1]
 DEMOS = ROOT / "dev_docs/agents/demos"
 STARTER = "rectsl_conversation"
@@ -125,10 +127,6 @@ def words_guide() -> str:
     return text + "\n"
 
 
-def edn_string(text: str) -> str:
-    return '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
-
-
 def persistent_properties() -> str:
     # The same list Field writes; taken from the StackSL conversation starter so the two agree.
     source = (DEMOS / "stacksl_conversation/metadata.edn").read_text()
@@ -138,36 +136,7 @@ def persistent_properties() -> str:
 
 
 def metadata(folder: Path) -> str:
-    boxes = []
-    for box in BOXES:
-        def refs(ids):
-            return "#{" + " ".join(f"#afield/box {edn_string(i)}" for i in ids) + "}"
-        properties = [
-            '"children" ' + refs(box["children"]),
-            '"parents" ' + refs(box["parents"]),
-            f'"name" {edn_string(box["name"])}',
-            '"frame" #afield/rect [' + " ".join(repr(v) for v in box["frame"]) + "]",
-        ]
-        for prop, filename in box["files"].items():
-            text = (folder / filename).read_text()
-            properties.append(
-                f'{edn_string(prop)} #afield/file-inline {{"path" {edn_string(filename)} "inline" {edn_string(text)}}}'
-            )
-        for key, value in box["extra"].items():
-            properties.append(f"{edn_string(key)} {edn_string(value)}")
-        properties += ['"preamble" ""', '"attic" ""', f'"autorun" {"true" if box.get("autorun", True) else "false"}', '"nested" #{}']
-        if box["id"] == "rectsl_source" and (folder / CHAT).is_file():
-            # The chat is megabytes of inline images; Field reads a #afield/file reference from the
-            # sidecar on load, so metadata.edn need not carry a second copy of it.
-            properties += ['"ai4_chat_running" false', f'"ai4_chat_history" #afield/file {edn_string(CHAT)}']
-        boxes.append(f'{{"id" {edn_string(box["id"])} "properties" {{{" ".join(properties)}}}}}')
-    children = " ".join(f'#afield/box {edn_string(b["id"])}' for b in BOXES if "root" in b["parents"])
-    boxes.append(
-        '{"id" "root" "properties" {"children" #{' + children + '} "parents" #{#afield/box "metaroot"} '
-        '"name" "root" "nested" #{} "fileManagerAccessHistory" []}}'
-    )
-    # No trailing newline: the bytes must be what Field's EDN codec writes (checkAgentDemos).
-    return '{"version" 2 "boxes" [' + " ".join(boxes) + "] " + persistent_properties()
+    return docs.metadata(folder, BOXES, "rectsl_source", CHAT, persistent_properties())
 
 
 def main() -> None:
@@ -176,18 +145,7 @@ def main() -> None:
     args = parser.parse_args()
     problems = []
 
-    def settle(path: Path, text: str, what: str) -> None:
-        present = path.read_text() if path.is_file() else None
-        if present == text:
-            return
-        if args.check:
-            problems.append(f"{what} differs from what this script writes; rerun without --check")
-        else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text)
-            print(f"wrote {path.relative_to(ROOT)}")
-
-    settle(WORDS, words_guide(), str(WORDS.relative_to(ROOT)))
+    docs.settle(WORDS, words_guide(), str(WORDS.relative_to(ROOT)), args.check, problems)
     shared = {f: (DEMOS / STARTER / f).read_text() for f in SHARED_FILES + SHARED_GUIDES if (DEMOS / STARTER / f).is_file()}
     for name in (STARTER, *EXAMPLES):
         folder = DEMOS / name
@@ -197,8 +155,8 @@ def main() -> None:
             problems.append(f"{name}: missing")
             continue
         for filename, text in shared.items():
-            settle(folder / filename, text, f"{name}/{filename}")
-        settle(folder / "metadata.edn", metadata(folder), f"{name}/metadata.edn")
+            docs.settle(folder / filename, text, f"{name}/{filename}", args.check, problems)
+        docs.settle(folder / "metadata.edn", metadata(folder), f"{name}/metadata.edn", args.check, problems)
     if problems:
         raise SystemExit("\n".join(problems))
     if args.check:

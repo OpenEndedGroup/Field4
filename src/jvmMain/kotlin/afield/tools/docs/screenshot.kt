@@ -731,15 +731,13 @@ private fun prepDeadlinesJs(prepTimeoutMs: Int, kind: String, noUid: String): St
           });
 """
 
-private fun prepWallClockMs(prepTimeoutMs: Int) =
-    prepTimeoutMs + SCREENSHOT_PREP_HARD_MARGIN_MS + SCREENSHOT_PREP_DRIVER_MARGIN_MS
-
-internal fun requestBoxScreenshot(page: Page, req: BoxScreenshotRequest, prepTimeoutMs: Int = SCREENSHOT_PREP_TIMEOUT_MS): BoxScreenshotResponse {
-    val raw = evaluateWithin(
-        page,
-        """
-        async (request) => {
-${prepDeadlinesJs(prepTimeoutMs, "box", "\"\"")}
+/**
+ * The page-side declarations shared by the box and window preparation scripts: finding the box,
+ * judging whether the page and an output are ready, and the two waits for layout and motion to stop.
+ * [prepareHook] is the `window` function the page must offer before it counts as ready. Runs after
+ * [prepDeadlinesJs], whose `deadline` and `sleep` it uses.
+ */
+private fun prepHelpersJs(prepareHook: String): String = """
           const findBox = (uid) => {
             const boxes = Array.from((document.body && document.body.getElementsByClassName("box")) || []);
             return boxes.find((element) => {
@@ -755,7 +753,7 @@ ${prepDeadlinesJs(prepTimeoutMs, "box", "\"\"")}
               window.fieldClientOpen === true &&
               window.fieldBackdoorDisconnectedOverlayActive !== true &&
               window.fieldBackdoorUiReady === true &&
-              typeof window.fieldBackdoorPrepareBoxScreenshot === "function";
+              typeof window.$prepareHook === "function";
           };
           const pageDebug = () => {
             const boxes = Array.from((document.body && document.body.getElementsByClassName("box")) || []);
@@ -971,6 +969,63 @@ ${prepDeadlinesJs(prepTimeoutMs, "box", "\"\"")}
             }
             return !visibleStatusTexts(outputArea).some(blockedStatusText);
           };
+          /** Whether the geometry of box `uid` held still for enough samples, ready and laid out. */
+          const waitForStableOutput = async (uid, readyFn, signatureFn, laidOutFn) => {
+            const stableDeadline = Math.min(deadline, Date.now() + ${SCREENSHOT_STABLE_TIMEOUT_MS});
+            let previousSignature = null;
+            let stableSamples = 0;
+            while (Date.now() < stableDeadline) {
+              if (!pageReady()) {
+                break;
+              }
+              const currentBox = findBox(uid);
+              if (!currentBox) {
+                break;
+              }
+              const signature = signatureFn(currentBox);
+              if (readyFn(currentBox) && laidOutFn(currentBox) && signature !== null && signature === previousSignature) {
+                stableSamples += 1;
+                if (stableSamples >= ${SCREENSHOT_STABLE_SAMPLES}) {
+                  break;
+                }
+              } else {
+                stableSamples = 0;
+              }
+              previousSignature = signature;
+              await sleep(${SCREENSHOT_POLL_INTERVAL_MS});
+            }
+            return stableSamples >= ${SCREENSHOT_STABLE_SAMPLES};
+          };
+          /** Waits (at most 2 s) for the canvas pan and any finite CSS animation to finish. */
+          const waitForCanvasMotion = async () => {
+            // The prep may have started a canvas pan (a requestAnimationFrame loop) or a CSS
+            // transition on the selection; shooting mid-motion gave plausible, wrong figures, and a
+            // second screenshot-box of the same box raced the first one's pan.
+            const motionDeadline = Math.min(deadline, Date.now() + 2000);
+            const finiteRunning = () => typeof document.getAnimations === "function" &&
+              document.getAnimations().some((a) => {
+                if (a.playState !== "running") return false;
+                const end = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming().endTime : Infinity;
+                return Number.isFinite(end);
+              });
+            while (Date.now() < motionDeadline) {
+              const panning = typeof window.fieldCanvasMotionActive === "function" && window.fieldCanvasMotionActive();
+              if (!panning && !finiteRunning()) break;
+              await sleep(${SCREENSHOT_POLL_INTERVAL_MS});
+            }
+          };
+"""
+
+private fun prepWallClockMs(prepTimeoutMs: Int) =
+    prepTimeoutMs + SCREENSHOT_PREP_HARD_MARGIN_MS + SCREENSHOT_PREP_DRIVER_MARGIN_MS
+
+internal fun requestBoxScreenshot(page: Page, req: BoxScreenshotRequest, prepTimeoutMs: Int = SCREENSHOT_PREP_TIMEOUT_MS): BoxScreenshotResponse {
+    val raw = evaluateWithin(
+        page,
+        """
+        async (request) => {
+${prepDeadlinesJs(prepTimeoutMs, "box", "\"\"")}
+${prepHelpersJs("fieldBackdoorPrepareBoxScreenshot")}
           return finishBy(request, async () => {
             while (Date.now() < deadline) {
               if (!pageReady()) {
@@ -1019,30 +1074,7 @@ ${prepDeadlinesJs(prepTimeoutMs, "box", "\"\"")}
                 // Ready is not the same as settled. Wait for the GEOMETRY to stop changing before
                 // anything is measured or shot, so the clip is computed from finished layout rather
                 // than from a container still growing under it.
-                const stableDeadline = Math.min(deadline, Date.now() + ${SCREENSHOT_STABLE_TIMEOUT_MS});
-                let previousSignature = null;
-                let stableSamples = 0;
-                while (Date.now() < stableDeadline) {
-                  if (!pageReady()) {
-                    break;
-                  }
-                  const currentBox = findBox(request.uid);
-                  if (!currentBox) {
-                    break;
-                  }
-                  const signature = signatureFn(currentBox);
-                  if (readyFn(currentBox) && laidOutFn(currentBox) && signature !== null && signature === previousSignature) {
-                    stableSamples += 1;
-                    if (stableSamples >= ${SCREENSHOT_STABLE_SAMPLES}) {
-                      break;
-                    }
-                  } else {
-                    stableSamples = 0;
-                  }
-                  previousSignature = signature;
-                  await sleep(${SCREENSHOT_POLL_INTERVAL_MS});
-                }
-                if (stableSamples < ${SCREENSHOT_STABLE_SAMPLES}) {
+                if (!await waitForStableOutput(request.uid, readyFn, signatureFn, laidOutFn)) {
                   lastMessage = "output has no visible content or its layout did not settle; attach the browser before running the box, or use --no-open-outputs for an intentional handle-only capture";
                   continue;
                 }
@@ -1057,21 +1089,7 @@ ${prepDeadlinesJs(prepTimeoutMs, "box", "\"\"")}
               const prepared = await bounded("window.fieldBackdoorPrepareBoxScreenshot", fn(request));
               const decoded = decode(prepared);
               if (decoded && decoded.success) {
-                // The prep may have started a canvas pan (a requestAnimationFrame loop) or a CSS
-                // transition on the selection; shooting mid-motion gave plausible, wrong figures, and a
-                // second screenshot-box of the same box raced the first one's pan.
-                const motionDeadline = Math.min(deadline, Date.now() + 2000);
-                const finiteRunning = () => typeof document.getAnimations === "function" &&
-                  document.getAnimations().some((a) => {
-                    if (a.playState !== "running") return false;
-                    const end = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming().endTime : Infinity;
-                    return Number.isFinite(end);
-                  });
-                while (Date.now() < motionDeadline) {
-                  const panning = typeof window.fieldCanvasMotionActive === "function" && window.fieldCanvasMotionActive();
-                  if (!panning && !finiteRunning()) break;
-                  await sleep(${SCREENSHOT_POLL_INTERVAL_MS});
-                }
+                await waitForCanvasMotion();
                 await settle(request.openOutputs ? 2 : 1);
                 if (!pageReady()) {
                   lastMessage = "Field page disconnected during screenshot prep";
@@ -1119,234 +1137,7 @@ internal fun requestWindowScreenshot(page: Page, req: WindowScreenshotRequest, p
         """
         async (request) => {
 ${prepDeadlinesJs(prepTimeoutMs, "window", "null")}
-          const findBox = (uid) => {
-            const boxes = Array.from((document.body && document.body.getElementsByClassName("box")) || []);
-            return boxes.find((element) => {
-              const candidate = element.uid || element.getAttribute("uid") || element.getAttribute("data-uid");
-              return candidate === uid;
-            }) || null;
-          };
-          const pageReady = () => {
-            const currentUrl = String(window.location && window.location.href ? window.location.href : "");
-            return !!document.body &&
-              !!document.getElementById("overlaycanvas") &&
-              !currentUrl.startsWith("about:") &&
-              window.fieldClientOpen === true &&
-              window.fieldBackdoorDisconnectedOverlayActive !== true &&
-              window.fieldBackdoorUiReady === true &&
-              typeof window.fieldBackdoorPrepareWindowScreenshot === "function";
-          };
-          const pageDebug = () => {
-            const boxes = Array.from((document.body && document.body.getElementsByClassName("box")) || []);
-            return JSON.stringify({
-              href: String(window.location && window.location.href ? window.location.href : ""),
-              readyState: String(document.readyState || ""),
-              fieldClientOpen: window.fieldClientOpen === true,
-              disconnectedOverlayActive: window.fieldBackdoorDisconnectedOverlayActive === true,
-              uiReady: window.fieldBackdoorUiReady === true,
-              currentDocumentFilename: window.currentDocumentFilename || null,
-              currentDocumentSessionKey: window.currentDocumentSessionKey || null,
-              currentDocumentScratch: window.currentDocumentScratch === true,
-              boxCount: boxes.length,
-              boxes: boxes.slice(0, 8).map((element) => ({
-                uid: element.uid || element.getAttribute("uid") || element.getAttribute("data-uid") || "",
-                className: String(element.className || ""),
-                text: String(element.textContent || "").trim().slice(0, 80)
-              }))
-            });
-          };
-          const decode = (value) => {
-            if (typeof value !== "string") {
-              return null;
-            }
-            try {
-              return JSON.parse(value);
-            } catch (error) {
-              return null;
-            }
-          };
-          const blockedStatusText = (value) => {
-            const text = String(value || "").trim().toLowerCase();
-            if (!text) {
-              return false;
-            }
-            return text.includes("connecting") ||
-              text.includes("loading") ||
-              text.includes("disconnected") ||
-              text.includes("waiting for audio") ||
-              text.includes("waiting for state");
-          };
-          const materialiseDeferredFrame = (iframe) => {
-            // A `loading="lazy"` frame outside the viewport never fetches, and its untouched
-            // about:blank document reports readyState "complete" -- so it reads as READY while
-            // being empty, and the status checks never see the frame's own "connecting..."
-            // because about:blank has no #status element. Promote it and let the browser start.
-            // Everything after this is the existing readiness logic, which is right once reached.
-            if (iframe.getAttribute("loading") === "lazy") {
-              iframe.setAttribute("loading", "eager");
-              try {
-                iframe.scrollIntoView({ block: "center", inline: "nearest" });
-              } catch (error) {
-                /* scrollIntoView options are advisory */
-              }
-              const src = iframe.getAttribute("src");
-              if (src) {
-                iframe.setAttribute("src", src);
-              }
-            }
-          };
-          const iframeNavigated = (iframe) => {
-            const src = iframe.getAttribute("src");
-            if (!src || src === "about:blank") {
-              return true;
-            }
-            try {
-              const doc = iframe.contentDocument;
-              if (!doc) {
-                return true;
-              }
-              const url = String(doc.URL || "");
-              return url !== "" && url !== "about:blank";
-            } catch (error) {
-              return true;
-            }
-          };
-          const iframeBlocker = (iframe) => {
-            try {
-              const doc = iframe.contentDocument;
-              // Chromium gives a cross-origin frame's contentDocument as null rather than throwing
-              // the SecurityError handled below; a same-origin frame always has a document.
-              if (!doc) return null;
-              if (doc.readyState !== "complete") return "iframe document is still loading";
-              // A loaded document can still be waiting for geometry, tool imports or async mount.
-              const viewer = iframe.contentWindow.FieldViewer?.captureStatus?.();
-              if (viewer?.error) return viewer.error;
-              if (viewer && !viewer.ready) return "viewer geometry or tools are still preparing";
-              if (Array.from(doc.querySelectorAll('[aria-busy="true"]')).some(isVisibleNode))
-                return "iframe output is busy";
-              const statusEl = doc.getElementById("status");
-              return blockedStatusText(statusEl && statusEl.textContent) ? statusEl.textContent : null;
-            } catch (error) {
-              // Cross-origin outputs have no inspectable DOM. A failing readiness API on our own
-              // output is different: retain its diagnostic instead of accepting a broken capture.
-              return error.name === "SecurityError" ? null : String(error.message || error);
-            }
-          };
-          const iframeReady = iframe => !iframeBlocker(iframe);
-          /**
-           * A GEOMETRY signature of the laid-out output: sizes only, never pixel content.
-           *
-           * Sizes are what a clip is computed from, so this is exactly the quantity that must stop
-           * changing before a shot is taken. Deliberately blind to pixels, so a widget that animates
-           * inside a fixed-size canvas -- a meter, a scrolling history, a playhead -- reads as stable
-           * and does not stall the capture waiting for motion that never stops.
-           */
-          const contentSignature = (root) => {
-            const outputArea = root.querySelector(".outputArea");
-            if (!outputArea) return null;
-            const parts = [];
-            const push = (el) => {
-              const r = el.getBoundingClientRect();
-              parts.push(Math.round(r.width) + "x" + Math.round(r.height));
-            };
-            push(outputArea);
-            Array.from(outputArea.querySelectorAll(".disclosure, canvas, svg, img, iframe")).forEach(push);
-            parts.push(outputArea.scrollWidth + "/" + outputArea.scrollHeight);
-            return parts.join(",");
-          };
-          /**
-           * The status text a READER can actually see, which is the only kind that should hold a shot.
-           *
-           * Two halves matter equally. The selector must include `[role="status"]` and
-           * `[aria-busy="true"]`, because a widget that announces busy-ness the standard ARIA way was
-           * invisible to a `.status`/`#status` scan -- that is how the recorded-audio capture shipped
-           * as a blur while a "loading waveform" badge sat in the corner of the very same picture. And
-           * the visibility filter is not optional: these badges stay in the DOM with `aria-hidden` set
-           * once they finish, so matching their text alone would block every audio capture forever.
-           */
-          const visibleStatusTexts = (outputArea) => {
-            const selector = 'svg text, .status, #status, [role="status"], [aria-busy="true"]';
-            return Array.from(outputArea.querySelectorAll(selector))
-              .filter(isVisibleNode)
-              .map((node) => String(node.textContent || "").trim())
-              .filter((text) => text.length > 0);
-          };
-          /** Is this node something a reader can actually see right now? */
-          const isVisibleNode = (node) => {
-            if (node.getAttribute && node.getAttribute("aria-hidden") === "true") return false;
-            const rect = node.getBoundingClientRect ? node.getBoundingClientRect() : null;
-            if (rect && rect.width < 1 && rect.height < 1) return false;
-            const view = node.ownerDocument && node.ownerDocument.defaultView;
-            const style = view && view.getComputedStyle ? view.getComputedStyle(node) : null;
-            if (style && (style.display === "none" || style.visibility === "hidden" || style.opacity === "0")) {
-              return false;
-            }
-            return true;
-          };
-          /** Has the output actually been laid out, as opposed to existing at zero size? */
-          const contentLaidOut = (root) => {
-            const outputArea = root.querySelector(".outputArea");
-            if (!outputArea) return false;
-            const areaStyle = getComputedStyle(outputArea);
-            if (areaStyle.display === "none" || areaStyle.visibility === "hidden" || areaStyle.opacity === "0") return false;
-            // The zero-width output shell intentionally overflows; disclosure content owns geometry.
-            const contents = Array.from(outputArea.querySelectorAll(".disclosure-content, .inline-value"));
-            if (!contents.some((content) => {
-              const rect = content.getBoundingClientRect();
-              return isVisibleNode(content) && rect.width > 0 && rect.height > 0 &&
-                (content.childElementCount > 0 || String(content.textContent || "").trim().length > 0);
-            })) return false;
-            const imgs = Array.from(outputArea.querySelectorAll("img"));
-            if (imgs.some((img) => !img.complete || img.naturalWidth === 0)) return false;
-            return true;
-          };
-          /**
-           * The blocking half of [outputsReady], for a capture whose output is not in a panel.
-           *
-           * "There is no output area" and "the output area is not finished" are different facts,
-           * and only the second should hold a shot. An inline capture must still refuse a panel
-           * that is mid-flight -- otherwise declaring `outputs="inline"` would become a way to mute
-           * the half-drawn-waveform catch -- but it must not wait for a panel that will never exist.
-           */
-          const outputsNotBlocked = (root) => {
-            if (!root) return false;
-            const outputArea = root.querySelector(".outputArea");
-            if (!outputArea) return true;
-            const iframes = Array.from(outputArea.querySelectorAll("iframe"));
-            iframes.forEach(materialiseDeferredFrame);
-            if (iframes.some((iframe) => !iframeNavigated(iframe) || !iframeReady(iframe))) return false;
-            if (Array.from(outputArea.querySelectorAll('[aria-busy="true"]')).some(isVisibleNode)) return false;
-            return !visibleStatusTexts(outputArea).some(blockedStatusText);
-          };
-          /** Geometry of the whole box, for captures whose content is the editor rather than a panel. */
-          const boxSignature = (root) => {
-            if (!root) return null;
-            const r = root.getBoundingClientRect();
-            if (r.width <= 0 || r.height <= 0) return null;
-            return Math.round(r.width) + "x" + Math.round(r.height) + "/" + root.scrollWidth + "/" + root.scrollHeight;
-          };
-          const outputsReady = (root) => {
-            if (!root) {
-              return false;
-            }
-            const outputArea = root.querySelector(".outputArea");
-            if (!outputArea) {
-              return false;
-            }
-            const iframes = Array.from(outputArea.querySelectorAll("iframe"));
-            iframes.forEach(materialiseDeferredFrame);
-            if (iframes.some((iframe) => !iframeNavigated(iframe) || !iframeReady(iframe))) {
-              return false;
-            }
-            // An element that declares itself busy blocks on that alone. Text matching cannot
-            // distinguish "has not started loading yet" from "has finished", which is exactly how a
-            // half-drawn waveform got captured: the badge only appears once the fetch begins, so a
-            // check that ran a moment earlier saw nothing to wait for and shot anyway.
-            if (Array.from(outputArea.querySelectorAll('[aria-busy="true"]')).some(isVisibleNode)) {
-              return false;
-            }
-            return !visibleStatusTexts(outputArea).some(blockedStatusText);
-          };
+${prepHelpersJs("fieldBackdoorPrepareWindowScreenshot")}
           if (request.showEditor && !request.uid) {
             return JSON.stringify({
               uid: null,
@@ -1385,30 +1176,7 @@ ${prepDeadlinesJs(prepTimeoutMs, "window", "null")}
                     continue;
                   }
                   // Ready is not settled -- see the box path. Wait for geometry to stop moving.
-                  const stableDeadline = Math.min(deadline, Date.now() + ${SCREENSHOT_STABLE_TIMEOUT_MS});
-                  let previousSignature = null;
-                  let stableSamples = 0;
-                  while (Date.now() < stableDeadline) {
-                    if (!pageReady()) {
-                      break;
-                    }
-                    const currentBox = findBox(request.uid);
-                    if (!currentBox) {
-                      break;
-                    }
-                    const signature = signatureFn(currentBox);
-                    if (readyFn(currentBox) && laidOutFn(currentBox) && signature !== null && signature === previousSignature) {
-                      stableSamples += 1;
-                      if (stableSamples >= ${SCREENSHOT_STABLE_SAMPLES}) {
-                        break;
-                      }
-                    } else {
-                      stableSamples = 0;
-                    }
-                    previousSignature = signature;
-                    await sleep(${SCREENSHOT_POLL_INTERVAL_MS});
-                  }
-                  if (stableSamples < ${SCREENSHOT_STABLE_SAMPLES}) {
+                  if (!await waitForStableOutput(request.uid, readyFn, signatureFn, laidOutFn)) {
                     lastMessage = "output has no visible content or its layout did not settle; attach the browser before running the box, or omit --open-outputs for an editor-only capture";
                     continue;
                   }
@@ -1424,21 +1192,7 @@ ${prepDeadlinesJs(prepTimeoutMs, "window", "null")}
               const prepared = await bounded("window.fieldBackdoorPrepareWindowScreenshot", fn(request));
               const decoded = decode(prepared);
               if (decoded && decoded.success) {
-                // The prep may have started a canvas pan (a requestAnimationFrame loop) or a CSS
-                // transition on the selection; shooting mid-motion gave plausible, wrong figures, and a
-                // second screenshot-box of the same box raced the first one's pan.
-                const motionDeadline = Math.min(deadline, Date.now() + 2000);
-                const finiteRunning = () => typeof document.getAnimations === "function" &&
-                  document.getAnimations().some((a) => {
-                    if (a.playState !== "running") return false;
-                    const end = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming().endTime : Infinity;
-                    return Number.isFinite(end);
-                  });
-                while (Date.now() < motionDeadline) {
-                  const panning = typeof window.fieldCanvasMotionActive === "function" && window.fieldCanvasMotionActive();
-                  if (!panning && !finiteRunning()) break;
-                  await sleep(${SCREENSHOT_POLL_INTERVAL_MS});
-                }
+                await waitForCanvasMotion();
                 await settle(request.openOutputs || request.showEditor ? 3 : 1);
                 if (!pageReady()) {
                   lastMessage = "Field page disconnected during screenshot prep";

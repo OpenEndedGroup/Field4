@@ -92,6 +92,7 @@ import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 import kotlin.math.ceil
 import kotlin.math.max
+import afield.ui.escapeHtml
 
 /**
  * Host-side entry points for StackSL: compiling the stack language to GLSL, and evaluating it on
@@ -721,13 +722,6 @@ private fun vecSummary(value: Vec4?): String {
     if (value == null) return ""
     return "(${formatFloat(value.x)}, ${formatFloat(value.y)}, ${formatFloat(value.z)}, ${formatFloat(value.w)})"
 }
-
-private fun escapeHtml(text: String): String =
-    text.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&#39;")
 
 private const val STACKSL_FUNCTION_NAME = "stacksl_eval"
 private const val STACKSL_INPUT_BUFFER = "StackSLInput"

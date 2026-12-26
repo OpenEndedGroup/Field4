@@ -79,11 +79,12 @@ drawInto(meadow) {
 ```
 
 The block runs again before every frame, which is why the flowers sway. `within` is optional: it gives a disc
-the shape stays inside, so that the shader can skip pixels outside it. Several boxes can draw into one scene.
+the shape stays inside, so that a pixel far away never has to ask. Several boxes can draw into one scene.
 Each owns its own part, `order` says which goes on top, and disconnecting a box takes its part away.
 
-The last box holds the shader. `#include "closures/meadow"` defines `meadow_count()`, `meadow_shape(i, p)`,
-`meadow_shade(i, p)` and a few more, and binds the buffer:
+The last box holds the shader. `#include "closures/meadow"` defines `meadow_shape(i, p)`, `meadow_shade(i, p)`
+and a few more, and binds the buffer. `meadow_first` and `meadow_next` go through the drawings whose disc comes
+within 0.05 of `p`, in the order they were drawn:
 
 ```diffstatic {data-lang=glsl}
 #version 450
@@ -97,8 +98,8 @@ void main() {
     vec2 p = (uv * 2.0 - 1.0) * vec2(size.x / size.y, 1.0);
     vec3 c = mix(vec3(0.004, 0.012, 0.03), vec3(0.10, 0.05, 0.13), smoothstep(-0.6, 1.1, p.y));
 
-    for (int i = 0; i < meadow_count(); i++) {
-        if (meadow_ball(i, p) > 0.05) continue; // nowhere near this one
+    ivec2 at;
+    for (int i = meadow_first(p, 0.05, at); i >= 0; i = meadow_next(p, 0.05, at)) {
         float d = meadow_shape(i, p);
         c *= 1.0 - 0.4 * exp(-60.0 * max(d, 0.0)); // a soft shadow around it
         c = mix(c, meadow_shade(i, p), smoothstep(1.0, -1.0, d * size.y / 2.0));
@@ -263,21 +264,94 @@ All six share one shape in the shader. They rock as you watch, because `lean` re
 text, so moving a pear would compile it again; `solid.toRecord()` gives the record a scene uses instead. The
 bounding ball and [how far a ray may step](solid_notation.md#how-far-a-ray-may-step) come from the solid too.
 
-The include's `table_nearest(p, which)` is the distance to the whole list, which is what a ray marcher needs.
-`table_along(from, ray, margin, found)` first picks out the drawings a ray can meet, and
-`table_nearest(p, found, count, which)` then looks at only those. `found` holds 32; any more on the
-same ray are not drawn. The still life's shader uses all three.
+The include's `table_nearest(p, which)` is the distance to the nearest drawing in the whole list, which is what a
+ray marcher needs. It is quicker to ask once for each ray. `table_along(from, ray, margin, found)` picks out the
+drawings the ray can meet, and `table_nearest(p, found, count, which)` then looks at only those:
+
+```diffstatic {data-lang=glsl}
+int found[table_room];
+int count = table_along(eye, ray, 0.0, found);
+float t = 0.0;
+int which;
+for (int n = 0; n < 140 && t < 20.0; n++) {
+    float d = table_nearest(eye + ray * t, found, count, which);
+    if (d < 0.0006 * t) break;
+    t += d;
+}
+```
+
+`table_room` is 32. A ray that meets more than that is slower but still right, because `count` says so and
+`table_nearest` goes back to the whole list. If many of your rays do, make room for them with
+`closures3DHere("table", along = 64)`.
 
 Two scenes in one shader need different bindings: give the second `binding = 55`.
 
+## Thousands of drawings {#thousands-of-drawings}
+
+This evening is made of more than seventeen thousand strokes. Each is a shape with its own place, direction and
+bend, and a colour with bristle marks in it. Kotlin moves the sky and the wheat every frame:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/closures_on_the_gpu/brush-strokes.png" capture="native-window" wait="6" native-wait-frames="60" trim-native=true embed=true hidden=true timeout="240" duration="0" max-width=1200 name="closures-brush-strokes" alt="A painting made of thousands of separate brush strokes: a deep blue evening sky that swirls around an orange moon, four stars and a pale blue spiral, over dark blue hills and a field of golden wheat with red poppies, bent by the wind" macro-file="../../dev_docs/agents/transcripts/closures_brush_strokes.yaml" capture-box="strokes_canvas"}
+// Built and launched from dev_docs/agents/transcripts/closures_brush_strokes.yaml.
+// The boxes "sky", "hills" and "wheat" hold the closures.
+```
+
+A stroke of the sky is a line with round ends. It is bent by moving each point sideways by the square of how far
+along it is:
+
+```diffstatic {data-lang=kotlin}
+fun stroke(at: Vec2, angle: Double, long: Double, wide: Double, bend: Double): (GVec2) -> GFloat = { p ->
+    val q = rotate(p - at, -angle)
+    length(vec(max(abs(q.x) - long / 2, 0), q.y + bend * q.x * q.x)) - wide / 2
+}
+```
+
+Its box draws nine thousand of them, each `within = ball(at, long / 2 + wide)`. From those discs Field makes an
+index with every frame, and `first`, `next`, `along` and `nearest` read it, so a pixel of this picture looks at
+a hundred or two of the discs and calls a few dozen strokes. The shader has nothing to set up.
+
+Paint covers what is under it, so this shader starts from the top. `painting_last` and `painting_previous` are
+`first` and `next` in the other direction, and the loop ends when nothing underneath could still be seen:
+
+```diffstatic {data-lang=glsl}
+vec3 c = vec3(0.0);
+float bare = 1.0; // how much of what is underneath still shows
+ivec2 at;
+for (int i = painting_last(p, 0.01, at); i >= 0 && bare > 0.004; i = painting_previous(p, 0.01, at)) {
+    float d = painting_shape(i, p);
+    float cover = smoothstep(pixel, -pixel, d);
+    c += bare * cover * painting_shade(i, p);
+    // thick paint: its edge shades what it lies on
+    bare *= (1.0 - cover) * (1.0 - 0.5 * exp(-400.0 * max(d, 0.0)));
+}
+```
+
+The hills do not move. Their box says `drawInto(painting, still = true)`, which runs its block once and keeps
+the result until the box is run again.
+
 ## What it costs
 
-- **Each pixel walks the whole list.** One draw call covers the window, and the shader looks at every closure,
-  if only to skip it. The time grows with the number of drawings times the number of pixels. Hundreds are
-  comfortable. For a thousand, use a smaller window.
-- **Each frame takes every closure apart again**, on the CPU. The meadow's 1,066 pairs take about 2 ms.
+Here is the meadow with more and more plants, each stem with a disc of its own too, painted at 1000 × 625 pixels by
+a laptop:
+
+| Drawings | A pixel looks at | From the bottom | From the top, until covered |
+| --- | --- | --- | --- |
+| 984 | 38 | 1.2 ms | 1.2 ms |
+| 3,977 | 147 | 4.3 ms | 2.4 ms |
+| 15,990 | 575 | 27 ms | 5.6 ms |
+
+- **Fit the discs closely.** A pixel calls every closure whose disc it is in. A drawing with no `within` is
+  looked at by every pixel, which is fine for a background and slow for a thousand stems. A solid brings its own ball.
+- **Drawings that overlap still add up.** Where a hundred petals lie on one another, painting them from the bottom
+  calls all hundred. Start from the top when they are opaque.
+- **Each frame takes every moving closure apart again**, on the CPU, and with many thousands this is the larger
+  part. Put what does not move in a box of its own, with `still = true`. `painting.milliseconds` is what
+  the last frame took. A box that draws 512 or more has its closures taken apart on several threads at once, so
+  let them read the variables around them and not change any: work out a counter or a list before the `draw`.
 - **Every shape makes the shader longer.** Closures that differ in numbers are cheap, and closures that all
   differ in operations are better written as GLSL.
+
+The buffer grows when a scene needs more room.
 
 A binding on a mesh, such as `sim.dt = { 1f / 60f }`, is [also a lambda](gpu_state.md#bindings-are-lambdas),
 but a different idea: Kotlin evaluates it before each dispatch, and the shader sees its answer. A closure in a
@@ -293,6 +367,9 @@ first picture. Good things to change first: `petals` and the petal `width` in "p
 "pears", and the `twist` in "candle". The box called "room" prints both scenes and how often they have been
 compiled.
 
+[`closures_brush_strokes`](agent_transcripts.md#closures_brush_strokes) is the evening above. Change `gust` in
+"wheat", or move one of the `lights` in "sky" and watch the wind go round it.
+
 The method comes from William Candillon's [WebGPU for Two
 Computers](https://wcandillon.dev/articles/webgpu-for-two-computers), which does this in
 WebGPU and explains it well.
@@ -300,5 +377,6 @@ WebGPU and explains it well.
 ## Where to go next
 
 - [Solids, written down](solid_notation.md): the notation for the shapes on the table.
+- [A map in a shader](imaging_examples.md#the-same-map-in-a-shader): closures that say where a picture goes.
 - [GPU State](gpu_state.md): when the shader has to remember something from frame to frame.
 - [Field 4 Graphics](afield_four_graphics.md): modules, meshes and bindings, which the shader boxes here use.

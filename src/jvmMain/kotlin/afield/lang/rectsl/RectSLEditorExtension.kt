@@ -36,20 +36,20 @@ object RectSLEditorExtension {
     const val id: String = "rectsl"
 
     /**
-     * The bytes of `rectsl.js`.
+     * The bytes of `rectsl.js`, with `embeddedRegions.js` in front.
      *
      * Read off the classpath, and from `src/commonMain/resources/rectsl.js` on disk when the
      * classpath has no copy, so this works from a source tree as well as from a jar. It fails rather
      * than returning an empty extension when neither is there.
      */
-    fun javascript(): String {
+    fun javascript(): String = withEmbeddedRegions(run {
         RectSLEditorExtension::class.java.getResourceAsStream("/rectsl.js")?.use { stream ->
-            return stream.readBytes().toString(Charsets.UTF_8)
+            return@run stream.readBytes().toString(Charsets.UTF_8)
         }
         val onDisk = File("./src/commonMain/resources/rectsl.js")
         require(onDisk.isFile) { "rectsl.js not found on the classpath or at ${onDisk.absolutePath}" }
-        return onDisk.readText(Charsets.UTF_8)
-    }
+        onDisk.readText(Charsets.UTF_8)
+    })
 
     /**
      * The extension as a drop-in HTML fragment: a titled line of prose saying what it does, with the
@@ -75,3 +75,14 @@ fun rectSLEditorExtensionJavascript(): String = RectSLEditorExtension.javascript
 
 /** `RectSLEditorExtension.html`, as a top-level function. */
 fun rectSLEditorExtensionHtml(): String = RectSLEditorExtension.html()
+
+/**
+ * [script] with `embeddedRegions.js` in front of it, which the decoration-based editor extensions
+ * need when nothing has loaded their AMD dependency for them: the node probes and the `html()` pages.
+ */
+internal fun withEmbeddedRegions(script: String): String {
+    val resource = RectSLEditorExtension::class.java.getResourceAsStream("/embeddedRegions.js")
+    val shared = resource?.use { it.readBytes().toString(Charsets.UTF_8) }
+        ?: File("./src/commonMain/resources/embeddedRegions.js").readText(Charsets.UTF_8)
+    return shared + "\n" + script
+}

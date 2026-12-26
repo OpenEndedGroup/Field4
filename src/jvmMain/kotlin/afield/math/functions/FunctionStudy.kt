@@ -5,6 +5,7 @@ package afield.math.functions
 import afield.data.collections.get
 import afield.data.collections.invoke
 import afield.data.collections.s
+import afield.data.formats.sha256Hex
 import afield.document.graph.minusAssign
 import afield.document.graph.plusAssign
 import afield.document.properties.saved
@@ -75,7 +76,6 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.util.Base64
 import java.util.concurrent.CancellationException
 import javax.imageio.ImageIO
@@ -305,13 +305,8 @@ class FunctionStudy(
                     }
                 }
                 require(verified == rows)
-                val digest = MessageDigest.getInstance("SHA-256")
-                temp.inputStream().use { input ->
-                    val buffer = ByteArray(8192)
-                    while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) }
-                }
                 mapOf("channel" to r.composition.channelNames[channel], "path" to target.path,
-                    "rows" to verified, "bytes" to temp.length(), "sha256" to digest.digest().joinToString("") { "%02x".format(it) })
+                    "rows" to verified, "bytes" to temp.length(), "sha256" to temp.inputStream().use(::sha256Hex))
             }
             checkCancelled(epoch)
             // Re-check before publication; no overwrite unless the caller requested it.

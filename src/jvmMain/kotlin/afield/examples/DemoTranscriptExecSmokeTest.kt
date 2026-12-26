@@ -3,8 +3,6 @@ package afield.examples
 import afield.document.graph.Box
 import afield.tools.automation.OperationTranscript
 import afield.app.protocol.Rect
-import afield.document.persistence.SavingContext
-import afield.app.server.SessionInformation
 import afield.document.graph.box
 import afield.document.graph.isTrue
 import afield.runtime.macros.checkAtticAndExecute
@@ -14,11 +12,11 @@ import afield.lang.fieldml.installFieldML
 import afield.lang.remotejs.KotlinJsExecution
 import afield.lang.remotejs.kotlinJsTopologyNeedsUpdating
 import afield.app.server.thisSessionInfo
+import afield.app.server.openScratchSession
+import afield.app.server.startHarnessRunloop
 import kotlinx.coroutines.runBlocking
 import org.yaml.snakeyaml.Yaml
 import java.io.File
-import java.nio.file.Files
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.script.experimental.api.ScriptDiagnostic
 import kotlin.system.exitProcess
 
@@ -329,6 +327,8 @@ object DemoTranscriptExecSmokeTest {
         "engraved_atlas",
         // Marbled sheets (afield.geometry.marbling) as CPU FLines and pixels; reads one committed photo.
         "marbling",
+        // The same bath driven by recorded dances (committed BVH takes); CPU only.
+        "danced_marbling",
         // Lines and pictures carried through maps of the plane (FLine.through); CPU only, reads one committed photo.
         "plane_maps",
         // Shaded relief of Corsica (Relief.kt): CPU shadows and AO into a PNG output; same tiles cache.
@@ -625,6 +625,8 @@ object DemoTranscriptExecSmokeTest {
         // Speech (2026-11-19): tiny-voca speak(), word timing, a word pattern, a live sung Signal and
         // LPC analysis. CPU ONNX; fetches ~27 MB on first run.
         "speech",
+        // Reads committed recordings and their saved word times: no speech model.
+        "heard_words",
         // Buffer paint (2026-11-19): a Gray-Scott frames { } loop edited through a BufferCanvas over its
         // own FloatArray, and a delay line pasted and motion-blurred in place. Pure CPU, no Window.
         "buffer_paint",
@@ -738,6 +740,8 @@ object DemoTranscriptExecSmokeTest {
         // fline_examples.md's exact booleans and offsets: Area vs booleanExact, byOffsetting vs
         // byOffsettingExact, side by side through lines(). CPU only.
         "fline_exact_booleans",
+        // fline_examples.md's faces of a drawing: LineArrangement, weave and FaceTracker through lines(). CPU only.
+        "faces_of_a_drawing",
         // The companion to sound.md's real-drums section. showDirtAudio / showPatAudio mix offline
         // into inline players, so no audio device; with no Dirt-Samples on the build machine every
         // token falls back to patVoice, which is box 3's subject anyway.
@@ -1100,9 +1104,15 @@ object DemoTranscriptExecSmokeTest {
         "rectsl_invocation_state_trails",
         // Two ShaderBoids flocks on their own native Window + Renderer; captured by neural_particles.md.
         "shader_boids_separation",
+        // Plane maps in fragment shaders on its own native Window + Renderer, with a committed photo and film; captured by
+        // imaging_examples.md. ShaderMapTest covers the records and the generated GLSL without a GPU.
+        "plane_maps_gpu",
         // Two ClosureScenes drawn by one shader in their own native Window + Renderer; captured by
         // closures_on_the_gpu.md. ClosureRecordTest covers the records and the generated GLSL without a GPU.
         "closures_still_life",
+        // Seventeen thousand closures in one scene, in its own native Window + Renderer; captured by
+        // closures_on_the_gpu.md. four.closures.gpu covers the scene and its index.
+        "closures_brush_strokes",
         // ShaderParticleLenia on its own native Window + Renderer; captured by particle_lenia.md.
         "particle_lenia_gpu",
         // Needs a live Vulkan renderer; the column it opens is captured by visualizers.md (graphics context).
@@ -1820,25 +1830,8 @@ object DemoTranscriptExecSmokeTest {
 
     // ---- shared setup ----
 
-    internal fun freshSession(name: String): File {
-        thisSessionInfo.remove()
-        val workspace = Files.createTempDirectory("afield-demo-exec-$name").toFile()
-        workspace.deleteOnExit()
-        val document = File(workspace, "doc").also { it.mkdirs() }
-        File(document, SavingContext.METADATA_EDN).writeText("{:version 2 :boxes []}\n")
-        val root = Box("root")
-        val session = SessionInformation(
-            filename = document.absolutePath,
-            documentName = document.name,
-            boxes = ConcurrentHashMap(),
-            root = root,
-            ephemeral = true,
-        )
-        root.inside = session
-        session.boxes[root.id] = root
-        thisSessionInfo.set(session)
-        return document
-    }
+    internal fun freshSession(name: String): File =
+        File(openScratchSession("afield-demo-exec-$name").filename)
 
     @Suppress("UNCHECKED_CAST")
     private fun loadOps(yaml: File): List<Map<String, Any?>> {
@@ -1854,15 +1847,7 @@ object DemoTranscriptExecSmokeTest {
     internal fun startRunloopDaemon() {
         // The headless harness skips server startup, where FieldML normally registers its runtime.
         installFieldML()
-        val t = Thread({ afield.runtime.lifecycle.Runloop.runLoop.start() }, "demo-transcript-harness-runloop")
-        t.isDaemon = true
-        t.start()
-        val deadline = System.currentTimeMillis() + 30_000
-        while (afield.runtime.lifecycle.Runloop.runLoop.frame < 1L) {
-            check(System.currentTimeMillis() < deadline) { "runloop did not start within 30s" }
-            Thread.sleep(20)
-        }
-        println("DemoTranscriptExecSmokeTest: runloop up (frame=${afield.runtime.lifecycle.Runloop.runLoop.frame})")
+        startHarnessRunloop("demo-transcript-harness-runloop", "DemoTranscriptExecSmokeTest")
     }
 
     internal fun locateTranscriptsDir(): File {

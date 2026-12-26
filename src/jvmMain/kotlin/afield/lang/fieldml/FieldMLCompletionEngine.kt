@@ -36,6 +36,7 @@ import afield.lang.fieldml.type.walkTyped
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import afield.ui.escapeHtml
 
 /**
  * Completion and hover for a FieldML box: what the editor offers under the caret, and what the
@@ -1192,103 +1193,18 @@ object FieldMLCompletionEngine {
         val match = regex.find(text) ?: return null
         val start = match.value.indexOf("fun ").let { if (it >= 0) match.range.first + it else match.range.first }
         val open = text.indexOf('(', match.range.last - 1)
-        val close = findMatchingParen(text, open) ?: return text.substring(start, match.range.last.coerceAtMost(text.length)).trim()
+        val close = KotlinHostSignature.findMatchingParen(text, open) ?: return text.substring(start, match.range.last.coerceAtMost(text.length)).trim()
         val after = text.indexOfAny(charArrayOf('\n', '{', '='), close + 1).let { if (it < 0) text.length else it }
         return text.substring(start, after).trim()
     }
 
     private fun parseKotlinParameters(signature: String): List<KotlinParameter> {
         val open = signature.indexOf('(')
-        val close = if (open >= 0) findMatchingParen(signature, open) else null
+        val close = if (open >= 0) KotlinHostSignature.findMatchingParen(signature, open) else null
         if (open < 0 || close == null) return emptyList()
-        return splitTopLevel(signature.substring(open + 1, close), ',').mapNotNull { raw ->
-            val cleaned = raw.trim()
-                .replace(Regex("""^@[A-Za-z_][A-Za-z0-9_.]*(\([^)]*\))?\s*"""), "")
-                .removePrefix("vararg ")
-                .trim()
-            val colon = cleaned.indexOf(':')
-            if (colon <= 0) return@mapNotNull null
-            val name = cleaned.substring(0, colon).trim()
-            val afterColon = cleaned.substring(colon + 1).trim()
-            val equals = topLevelIndexOf(afterColon, '=')
-            val type = (if (equals >= 0) afterColon.substring(0, equals) else afterColon).trim()
-            val defaultSource = if (equals >= 0) afterColon.substring(equals + 1).trim() else null
-            KotlinParameter(name, type, defaultSource != null, defaultSource)
+        return KotlinHostSignature.parameters(signature.substring(open + 1, close)).map { param ->
+            KotlinParameter(param.name, param.type, param.defaultSource != null, param.defaultSource)
         }
-    }
-
-    private fun findMatchingParen(text: String, openIndex: Int): Int? {
-        if (openIndex !in text.indices || text[openIndex] != '(') return null
-        var depth = 0
-        var inString = false
-        var escaped = false
-        for (i in openIndex until text.length) {
-            val ch = text[i]
-            if (inString) {
-                escaped = ch == '\\' && !escaped
-                if (ch == '"' && !escaped) inString = false
-                if (ch != '\\') escaped = false
-                continue
-            }
-            when (ch) {
-                '"' -> inString = true
-                '(' -> depth++
-                ')' -> {
-                    depth--
-                    if (depth == 0) return i
-                }
-            }
-        }
-        return null
-    }
-
-    private fun splitTopLevel(text: String, delimiter: Char): List<String> {
-        val parts = mutableListOf<String>()
-        var start = 0
-        var paren = 0
-        var angle = 0
-        var bracket = 0
-        var inString = false
-        for (i in text.indices) {
-            val ch = text[i]
-            if (ch == '"') inString = !inString
-            if (!inString) {
-                when (ch) {
-                    '(' -> paren++
-                    ')' -> if (paren > 0) paren--
-                    '<' -> angle++
-                    '>' -> if (angle > 0) angle--
-                    '[' -> bracket++
-                    ']' -> if (bracket > 0) bracket--
-                    delimiter -> if (paren == 0 && angle == 0 && bracket == 0) {
-                        parts += text.substring(start, i)
-                        start = i + 1
-                    }
-                }
-            }
-        }
-        parts += text.substring(start)
-        return parts
-    }
-
-    private fun topLevelIndexOf(text: String, target: Char): Int {
-        var paren = 0
-        var angle = 0
-        var inString = false
-        for (i in text.indices) {
-            val ch = text[i]
-            if (ch == '"') inString = !inString
-            if (!inString) {
-                when (ch) {
-                    '(' -> paren++
-                    ')' -> if (paren > 0) paren--
-                    '<' -> angle++
-                    '>' -> if (angle > 0) angle--
-                    target -> if (paren == 0 && angle == 0) return i
-                }
-            }
-        }
-        return -1
     }
 
     private fun symbolHtml(
@@ -1315,13 +1231,6 @@ object FieldMLCompletionEngine {
             append("</div>")
         }
     }
-
-    private fun escapeHtml(text: String): String =
-        text
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
 
     private data class RankedMetadata(val rank: Int, val metadata: Metadata) {
         val text: String get() = metadata.text

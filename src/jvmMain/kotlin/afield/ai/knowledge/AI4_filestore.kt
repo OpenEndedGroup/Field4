@@ -4,6 +4,7 @@ package afield.ai.knowledge
 
 import afield.ai.conversation.*
 import afield.ai.models.*
+import afield.data.formats.sha256Hex
 import afield.document.workspace.VirtualTextFile
 import afield.graphics.render.*
 import afield.app.diagnostics.logging.lprintln
@@ -56,9 +57,7 @@ import kotlin.concurrent.write
 /** SHA-256 digests as lowercase hex strings. */
 object Sha256 {
     fun hex(bytes: ByteArray): String {
-        val md = MessageDigest.getInstance("SHA-256")
-        val digest = md.digest(bytes)
-        return digest.joinToString("") { "%02x".format(it) }
+        return sha256Hex(bytes)
     }
 
     fun hexUtf8(s: String): String = hex(s.toByteArray(StandardCharsets.UTF_8))
@@ -479,7 +478,7 @@ class OpenAiKnowledgeStore(
 
     /* ---------------------------- Hashing -------------------------------- */
 
-    fun sha256Hex(bytes: ByteArray): String = sha256(bytes).toHex()
+    fun sha256Hex(bytes: ByteArray): String = afield.data.formats.sha256Hex(bytes)
 
     fun sha256Hex(text: String): String = sha256Hex(text.toByteArray(StandardCharsets.UTF_8))
 
@@ -813,8 +812,6 @@ class OpenAiKnowledgeStore(
         Files.write(tmp, bytes)
         Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
     }
-
-    private fun sha256(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
 
     private fun ByteArray.toHex(): String = joinToString("") { b -> "%02x".format(b) }
 }

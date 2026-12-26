@@ -3,6 +3,7 @@ package afield.tools.automation
 import afield.app.diagnostics.named
 import afield.app.protocol.Completion
 import afield.app.protocol.handlers
+import afield.data.formats.sha256Hex
 import afield.data.table.div
 import afield.data.table.minus
 import afield.data.table.plus
@@ -97,6 +98,7 @@ import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.system.measureTimeMillis
+import afield.ui.escapeHtmlText
 
 /**
  * Records the operations a person or agent performs on a document and replays them as named macros.
@@ -682,9 +684,8 @@ object OperationTranscript {
         if (macro.operations.isEmpty()) {
             return MacroRunResult(false, "Macro '$cleanName' has no operations.", cleanName, "do", normalizedTargets, 0, 0)
         }
-        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(content.toByteArray())
         val key = MacroRunKey(
-            file = "inline:" + digest.joinToString("") { "%02x".format(it) },
+            file = "inline:" + sha256Hex(content),
             targets = normalizedTargets,
             direction = "do",
             strict = false,
@@ -2513,8 +2514,8 @@ object OperationTranscript {
         val strand = execute.strand.ifBlank { "default" }
         val property = execute.property.ifBlank { "code" }
         val label = target.name.ifBlank { target.id.take(8) }
-        val message = "Macro '${escapeNotifyText(macro)}' launch$launchProgress$operationProgress: " +
-            "${escapeNotifyText(label)}.${escapeNotifyText(property)} strand ${escapeNotifyText(strand)}"
+        val message = "Macro '${escapeHtmlText(macro)}' launch$launchProgress$operationProgress: " +
+            "${escapeHtmlText(label)}.${escapeHtmlText(property)} strand ${escapeHtmlText(strand)}"
         val notifyMessage = Message("notify").payload(Notify(message, "macro-launch"))
         val documentPath = documentPathFor(target)
         if (documentPath == null) {
@@ -2528,11 +2529,6 @@ object OperationTranscript {
                 "op=${context.operationIndex}/${context.operationCount} box=${target.id} property=$property strand=$strand"
         )
     }
-
-    private fun escapeNotifyText(text: String): String =
-        text.replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
 
     private fun tombstoneBox(target: Box) {
         if (target.id == "root" || target.id == METAROOT_ID) return

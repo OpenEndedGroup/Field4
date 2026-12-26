@@ -22,6 +22,7 @@ import afield.app.protocol.send
 import afield.app.protocol.sendWithReply
 import kotlinx.browser.document
 import kotlinx.browser.window
+import afield.ui.escapeHtml
 
 private var outputAckSequence = 0
 
@@ -71,15 +72,6 @@ private fun splitDefinedIn(candidate: String): Pair<String, String?> {
 
 private fun normalizeUidForCompare(value: String): String {
     return value.lowercase().filter { it.isLetterOrDigit() }
-}
-
-private fun escapeHtml(text: String): String {
-    return text
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&#39;")
 }
 
 private fun findBoxNameByUid(uid: String): String? {

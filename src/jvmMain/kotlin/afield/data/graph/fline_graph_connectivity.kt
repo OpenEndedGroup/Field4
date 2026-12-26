@@ -2,6 +2,7 @@
 
 package afield.data.graph
 
+import afield.data.collections.RankedDisjointSets
 import afield.geometry.path.pointSegmentDistanceSquared3D
 import afield.data.collections.get
 import afield.data.collections.invoke
@@ -346,7 +347,7 @@ private fun weldFLineGraphVertices(
 ): IntArray {
     if (points.isEmpty()) return IntArray(0)
 
-    val unionFind = GraphWeldUnionFind(points.size)
+    val unionFind = RankedDisjointSets(points.size)
 
     if (epsilon == 0f) {
         val exact = mutableMapOf<ExactVec3Key, Int>()
@@ -405,30 +406,6 @@ private data class ExactVec3Key(val x: Int, val y: Int, val z: Int) {
 
 private fun normalizedFloatBits(value: Float): Int =
     if (value == 0f) 0 else value.toRawBits()
-
-private class GraphWeldUnionFind(size: Int) {
-    private val parent = IntArray(size) { it }
-    private val rank = IntArray(size)
-
-    fun find(value: Int): Int {
-        if (parent[value] != value) parent[value] = find(parent[value])
-        return parent[value]
-    }
-
-    fun union(a: Int, b: Int) {
-        val rootA = find(a)
-        val rootB = find(b)
-        if (rootA == rootB) return
-        when {
-            rank[rootA] < rank[rootB] -> parent[rootA] = rootB
-            rank[rootA] > rank[rootB] -> parent[rootB] = rootA
-            else -> {
-                parent[rootB] = rootA
-                rank[rootA]++
-            }
-        }
-    }
-}
 
 private fun midpoint(a: Vec3, b: Vec3): Vec3 =
     Vec3(

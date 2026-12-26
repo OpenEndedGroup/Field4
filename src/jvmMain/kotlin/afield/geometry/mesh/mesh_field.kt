@@ -100,6 +100,7 @@ import afield.graphics.three.threeGrid
 import afield.graphics.three.threeTurntable
 import java.util.Base64
 import kotlin.math.max
+import afield.ui.escapeHtmlText
 import afield.ui.output.FieldMarkdown
 import afield.ui.visualization.facts
 
@@ -491,7 +492,7 @@ fun TriMesh.toFigureHtml(view: MeshView = MeshView(), caption: String? = null, t
         if (topo.isWatertight) append(" · watertight, volume %.4f".format(signedVolume()))
         else append(" · open (${topo.boundaryLoops.size} boundary loop(s))")
     }
-    fun escape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    fun escape(s: String) = escapeHtmlText(s)
     return buildString {
         append("<figure style='margin:0'>")
         title?.let { append("<div style='color:#e6ecf4;font-weight:600;padding-bottom:4px'>${escape(it)}</div>") }
@@ -933,7 +934,7 @@ fun Box.showMeshDiagnosis(
     val camera = view ?: mesh.defectFacingView(diagnosis, width = 420, height = 340)
     val png = mesh.withDefectColors(diagnosis).renderPng(camera, caption = "", title = null)
     val b64 = Base64.getEncoder().encodeToString(png)
-    fun escape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    fun escape(s: String) = escapeHtmlText(s)
     val badgeColor = { s: MeshDefectSeverity ->
         when (s) {
             MeshDefectSeverity.BLOCKING -> "#ff5555"

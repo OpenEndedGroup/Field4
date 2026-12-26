@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-26T09:55:36.340Z",
+  "documentName": "closures_brush_strokes",
+  "outputs": [
+    {
+      "uid": "strokes_canvas",
+      "channel": "Vulkan window · still image",
+      "open": true,
+      "path": "outputs/0.html",
+      "width": 1200,
+      "height": 750,
+      "kinds": [
+        "native-image"
+      ],
+      "warnings": []
+    }
+  ]
+}

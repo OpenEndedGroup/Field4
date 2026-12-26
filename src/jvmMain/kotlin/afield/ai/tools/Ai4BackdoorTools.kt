@@ -13,8 +13,6 @@ import afield.app.server.home
 import afield.app.server.fileProxyTargetOrNull
 import afield.document.graph.Box
 import afield.app.server.SessionInformation
-import afield.ai.retrieval.SemanticRetrievalQueryRequest
-import afield.ai.retrieval.SemanticRetrievalService
 import afield.tools.automation.OperationTranscript
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -118,53 +116,6 @@ internal object Ai4BackdoorTools {
             macroRunToolResult(docPath, req, targets)
         }
 
-        val semanticRetrievalSearch: (SemanticRetrievalSearchRequest) -> SemanticRetrievalToolResult = { req ->
-            val result = SemanticRetrievalService.query(
-                SemanticRetrievalQueryRequest(
-                    query = req.query,
-                    limit = req.limit,
-                    corpus = req.corpus,
-                    corpora = req.corpora,
-                    pathPrefix = req.pathPrefix,
-                    kinds = req.kinds,
-                    documentName = req.documentName,
-                    boxId = req.boxId,
-                    property = req.property,
-                    includeCapsule = req.includeCapsule,
-                    includeSource = req.includeSource
-                )
-            )
-            SemanticRetrievalToolResult(
-                success = result.success,
-                message = result.message,
-                status = result.status,
-                // Searches leave the embedder description to SemanticRetrievalStatusRequest: it was ~1k chars per call.
-                model = null,
-                availableCorpora = SemanticRetrievalService.availableCorpora,
-                results = result.results
-            )
-        }
-        val semanticRetrievalStatus: () -> SemanticRetrievalToolResult = {
-            val status = SemanticRetrievalService.status()
-            SemanticRetrievalToolResult(
-                success = true,
-                message = status.message,
-                status = status,
-                model = SemanticRetrievalService.modelInfo(),
-                availableCorpora = SemanticRetrievalService.availableCorpora
-            )
-        }
-        val semanticRetrievalRebuild: () -> SemanticRetrievalToolResult = {
-            val result = SemanticRetrievalService.rebuild()
-            SemanticRetrievalToolResult(
-                success = result.success,
-                message = result.message,
-                status = result.status,
-                model = SemanticRetrievalService.modelInfo(),
-                availableCorpora = SemanticRetrievalService.availableCorpora
-            )
-        }
-
         val runtimeTools = Ai4RuntimeToolProviders(sessionInfo, refResolver, boxByIdOrNull)
         return ToolExecutionContext(
             listDefinitions = {
@@ -210,9 +161,9 @@ internal object Ai4BackdoorTools {
             readMacro = readMacro,
             writeMacro = writeMacro,
             runMacro = runMacro,
-            semanticRetrievalSearch = semanticRetrievalSearch,
-            semanticRetrievalStatus = semanticRetrievalStatus,
-            semanticRetrievalRebuild = semanticRetrievalRebuild,
+            semanticRetrievalSearch = SemanticRetrievalToolHandlers::search,
+            semanticRetrievalStatus = SemanticRetrievalToolHandlers::status,
+            semanticRetrievalRebuild = SemanticRetrievalToolHandlers::rebuild,
             agentMemory = agentMemory,
             documentGuides = DocumentGuideTools.forSession(sessionInfo),
             // The person's memory, so MCP clients can read and curate it; AgentTask replaces these per request.

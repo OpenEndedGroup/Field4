@@ -19,6 +19,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import afield.ui.escapeHtml
 
 /**
  * Notes with times on them, and a lazy player for a stream of them. [ScheduledNote] is the event,
@@ -639,7 +640,7 @@ fun NoteWindowSnapshot.pianoRollSvg(
             append('\n')
             val label = if (isNow) "now" else formatRelativeSeconds(rel)
             append(
-                """<text x="${x.f2()}" y="${(y0 + innerH + 10).f2()}" text-anchor="middle" font-family="$fontFamily" font-size="9" fill="$color" opacity="${if (isNow) "0.92" else "0.7"}">${escapeRollXml(label)}</text>"""
+                """<text x="${x.f2()}" y="${(y0 + innerH + 10).f2()}" text-anchor="middle" font-family="$fontFamily" font-size="9" fill="$color" opacity="${if (isNow) "0.92" else "0.7"}">${escapeHtml(label)}</text>"""
             )
             append('\n')
             gridTime += timeStep
@@ -675,7 +676,7 @@ fun NoteWindowSnapshot.pianoRollSvg(
             append('\n')
             if (!note.label.isNullOrBlank() && width >= 28.0) {
                 append(
-                    """<text x="${(x + 4).f2()}" y="${(y + max(9.0, laneHeight * 0.62)).f2()}" font-family="$fontFamily" font-size="8" fill="$background" opacity="0.95">${escapeRollXml(note.label)}</text>"""
+                    """<text x="${(x + 4).f2()}" y="${(y + max(9.0, laneHeight * 0.62)).f2()}" font-family="$fontFamily" font-size="8" fill="$background" opacity="0.95">${escapeHtml(note.label)}</text>"""
                 )
                 append('\n')
             }
@@ -690,7 +691,7 @@ fun NoteWindowSnapshot.pianoRollSvg(
     ).distinct()
         .joinToString("\n") { pitch ->
             val y = yForPitch(pitch.toDouble())
-            """<text x="${(x0 - 4).f2()}" y="${(y + 3).f2()}" text-anchor="end" font-family="$fontFamily" font-size="9" fill="$primaryColor" opacity="0.75">${escapeRollXml(formatPitchName(pitch))}</text>"""
+            """<text x="${(x0 - 4).f2()}" y="${(y + 3).f2()}" text-anchor="end" font-family="$fontFamily" font-size="9" fill="$primaryColor" opacity="0.75">${escapeHtml(formatPitchName(pitch))}</text>"""
         }
 
     val badges = buildRollBadges(
@@ -834,7 +835,7 @@ private fun buildRollBadges(
         val estimatedWidth = badge.text.length * 6.2 + 8.0
         cursor -= estimatedWidth
         if (cursor < widthPx * 0.34) return@forEach
-        parts += """<text x="${cursor.f2()}" y="$y" font-family="$fontFamily" font-size="10" fill="${badge.color}" opacity="0.92">${escapeRollXml(badge.text)}</text>"""
+        parts += """<text x="${cursor.f2()}" y="$y" font-family="$fontFamily" font-size="10" fill="${badge.color}" opacity="0.92">${escapeHtml(badge.text)}</text>"""
         cursor -= 8.0
     }
     return parts.joinToString("\n")
@@ -875,13 +876,6 @@ private fun formatPitchName(pitch: Float): String {
     val octave = (rounded / 12) - 1
     return if (cents == 0) "$name$octave" else "$name$octave${if (cents > 0) "+" else ""}$cents"
 }
-
-private fun escapeRollXml(text: String): String = text
-    .replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
-    .replace("\"", "&quot;")
-    .replace("'", "&#39;")
 
 private fun Double.f2(): String = String.format(Locale.US, "%.2f", this)
 

@@ -2,6 +2,7 @@ package afield.runtime.completion
 
 import afield.app.diagnostics.named
 import afield.app.protocol.Completion
+import afield.data.formats.sha256Hex
 import afield.data.table.div
 import afield.data.table.minus
 import afield.data.table.plus
@@ -42,7 +43,6 @@ import afield.ui.output.templates.filter
 import afield.runtime.macros.gatherPreambleUpwards
 import afield.graphics.shader.normalizePreambleText
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * A reproducible corpus of real boxes for measuring Kotlin completion, harvested with their macros
@@ -126,8 +126,7 @@ object CompletionCorpus {
     /** Languages whose boxes are still Kotlin source. A Kotlin/JS head completes as Kotlin. */
     private val KOTLIN_LANGUAGES = setOf("kotlin", "kotlinjs")
 
-    fun sha256(s: String): String = MessageDigest.getInstance("SHA-256")
-        .digest(s.toByteArray()).joinToString("") { "%02x".format(it) }.take(16)
+    fun sha256(s: String): String = sha256Hex(s).take(16)
 
     /**
      * Parse a `document.md` — the machine-readable mirror Field writes beside `metadata.edn`. Only what

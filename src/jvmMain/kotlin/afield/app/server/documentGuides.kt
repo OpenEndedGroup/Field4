@@ -12,6 +12,7 @@ import afield.app.protocol.*
 import afield.app.server.*
 import afield.app.settings.*
 import afield.audio.synth.*
+import afield.data.formats.sha256Hex
 import afield.data.table.*
 import afield.document.context.*
 import afield.document.graph.*
@@ -47,12 +48,9 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 
 /** One bound for every Markdown the viewer carries, whether it comes from a file or a box property. */
 private const val MAX_BYTES = 1024 * 1024
-
-private fun revision(bytes: ByteArray) = java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
 
 /** The title shown in the viewer's list: the first level-one heading, if the Markdown offers one. */
 private fun headingTitle(lines: Sequence<String>): String? =
@@ -146,7 +144,7 @@ internal class DocumentGuideFiles(root: File) {
         require(file.length() <= MAX_BYTES) { "Guide exceeds the 1 MiB limit" }
         val bytes = file.readBytes()
         require(bytes.size <= MAX_BYTES) { "Guide exceeds the 1 MiB limit" }
-        return DocumentGuideFile(path, bytes.toString(Charsets.UTF_8), revision(bytes))
+        return DocumentGuideFile(path, bytes.toString(Charsets.UTF_8), sha256Hex(bytes))
     }
 
     /**
@@ -180,7 +178,7 @@ internal class DocumentGuideFiles(root: File) {
         } finally {
             Files.deleteIfExists(temporary)
         }
-        DocumentGuideFile(path, contents, revision(bytes))
+        DocumentGuideFile(path, contents, sha256Hex(bytes))
     }
 
     /** The same namespace for discovery, reader and tools; assets use the broader [resolve]. */
@@ -217,7 +215,7 @@ internal class DocumentGuideFiles(root: File) {
             try { Files.createLink(target, temporary) }
             catch (_: java.nio.file.FileAlreadyExistsException) { throw GuideConflict() }
         } finally { Files.deleteIfExists(temporary) }
-        DocumentGuideFile(path, contents, revision(bytes))
+        DocumentGuideFile(path, contents, sha256Hex(bytes))
     }
 
     fun patch(path: String, expected: String, oldText: String, newText: String, readOnly: Boolean): DocumentGuideFile = synchronized(writeLock) {
@@ -272,7 +270,7 @@ internal class DocumentGuideNotes(private val boxes: Collection<Box>) {
         val uid = documentGuideNoteUid(path) ?: error("Expected a box note path")
         val box = boxes.firstOrNull { it.id == uid } ?: error("Box '$uid' is not in this document")
         val notes = text(box) ?: error("Box '${box.name.ifBlank { uid }}' has no notes")
-        return DocumentGuideFile(path, notes, revision(notes.toByteArray(Charsets.UTF_8)), kind = "note", uid = uid)
+        return DocumentGuideFile(path, notes, sha256Hex(notes.toByteArray(Charsets.UTF_8)), kind = "note", uid = uid)
     }
 
     private fun text(box: Box): String? {

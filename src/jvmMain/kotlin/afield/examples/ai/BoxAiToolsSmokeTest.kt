@@ -6,8 +6,6 @@ import afield.runtime.lifecycle.LifecycleLedger
 import afield.runtime.lifecycle.ReleasePolicy
 import afield.runtime.lifecycle.withCurrent
 import afield.tools.automation.OperationTranscript
-import afield.document.persistence.SavingContext
-import afield.app.server.SessionInformation
 import afield.ai.tools.BoxTool
 import afield.ai.tools.DocumentToolRegistry
 import afield.ai.tools.ToolExecutionContext
@@ -17,13 +15,13 @@ import afield.ai.tools.boxToolWireName
 import afield.ai.tools.aiTool
 import afield.ai.tools.aiToolMapper
 import afield.app.server.thisSessionInfo
+import afield.app.server.openScratchSession
+import afield.app.server.startHarnessRunloop
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
-import java.nio.file.Files
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.system.exitProcess
 
 /*
@@ -214,37 +212,10 @@ ${PROVIDER_CODE.trimEnd().prependIndent("          ")}
     private inline fun threw(block: () -> Unit): Boolean =
         try { block(); false } catch (t: Throwable) { true }
 
-    private fun freshSession(name: String): File {
-        thisSessionInfo.remove()
-        val workspace = Files.createTempDirectory("afield-$name").toFile()
-        workspace.deleteOnExit()
-        val document = File(workspace, "doc").also { it.mkdirs() }
-        File(document, SavingContext.METADATA_EDN).writeText("{:version 2 :boxes []}\n")
-        val root = Box("root")
-        val session = SessionInformation(
-            filename = document.absolutePath,
-            documentName = document.name,
-            boxes = ConcurrentHashMap(),
-            root = root,
-            ephemeral = true,
-        )
-        root.inside = session
-        session.boxes[root.id] = root
-        thisSessionInfo.set(session)
-        return document
-    }
+    private fun freshSession(name: String): File = File(openScratchSession("afield-$name").filename)
 
-    private fun startRunloopDaemon() {
-        val t = Thread({ afield.runtime.lifecycle.Runloop.runLoop.start() }, "box-ai-tools-harness-runloop")
-        t.isDaemon = true
-        t.start()
-        val deadline = System.currentTimeMillis() + 30_000
-        while (afield.runtime.lifecycle.Runloop.runLoop.frame < 1L) {
-            check(System.currentTimeMillis() < deadline) { "runloop did not start within 30s" }
-            Thread.sleep(20)
-        }
-        println("BoxAiToolsSmokeTest: runloop up (frame=${afield.runtime.lifecycle.Runloop.runLoop.frame})")
-    }
+    private fun startRunloopDaemon() =
+        startHarnessRunloop("box-ai-tools-harness-runloop", "BoxAiToolsSmokeTest")
 
     private fun stripHtml(html: String): String =
         html.replace(Regex("<[^>]+>"), " ").replace("&lt;", "<").replace("&gt;", ">").trim()

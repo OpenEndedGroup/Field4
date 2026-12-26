@@ -19,6 +19,7 @@ import afield.ai.models.Ai4ModelDefaults
 import afield.ai.models.LlmReasoningEffort
 import afield.ai.models.activeAiProviderRuntimeConfig
 import afield.ai.models.createLlmBridge
+import afield.data.formats.sha256Hex
 import afield.document.graph.Box
 import afield.document.persistence.SavingContext
 import afield.app.server.documents
@@ -32,7 +33,6 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.max
@@ -338,7 +338,7 @@ internal object Ai4AutoBoxNamer {
         }
         val lines = properties.sumOf { lineCount(it.fullContent) }
         val chars = properties.sumOf { it.fullContent.length }
-        return ContentSignature(sha256(fullText), lines, chars)
+        return ContentSignature(sha256Hex(fullText), lines, chars)
     }
 
     private fun significantChange(previous: ContentSignature, current: ContentSignature): Boolean {
@@ -407,10 +407,5 @@ internal object Ai4AutoBoxNamer {
         val normalized = name?.trim().orEmpty()
         return normalized.isBlank() || normalized.equals("untitled", ignoreCase = true) ||
             normalized.equals("unititled", ignoreCase = true)
-    }
-
-    private fun sha256(text: String): String {
-        val bytes = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
-        return bytes.joinToString("") { "%02x".format(it) }
     }
 }

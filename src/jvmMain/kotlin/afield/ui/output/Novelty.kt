@@ -26,6 +26,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
+import afield.ui.escapeHtml
 
 /**
  * The novelty image-corpus explorer (`optional/novelty`) in this box's output area, with its tools in
@@ -80,7 +81,7 @@ fun Box.novelty(
         view?.let { add("view=$it") }
         side?.let { add(if (it.isEmpty()) "side=0" else "side=$it") }
     }.joinToString("&")
-    val src = escapeAttribute("${client.url}/?$query")
+    val src = escapeHtml("${client.url}/?$query")
     display(
         channel,
         """<iframe title="novelty" src="$src" data-afield-intrinsic-width="$width" data-afield-intrinsic-height="$height" """ +
@@ -224,13 +225,10 @@ private fun Box.registerNoveltyTools(client: NoveltyClient, prefix: String, spec
 }
 
 private fun noveltyMissing(url: String, failure: Throwable): String {
-    val why = escapeAttribute(failure.message ?: failure.javaClass.simpleName)
+    val why = escapeHtml(failure.message ?: failure.javaClass.simpleName)
     return """<div style="font:12px/1.5 'Iosevka Field',monospace;color:#ddd;background:#000;padding:10px 12px">""" +
-        """<span style="color:rgb(255,214,120)">novelty</span> · nothing at ${escapeAttribute(url)}""" +
+        """<span style="color:rgb(255,214,120)">novelty</span> · nothing at ${escapeHtml(url)}""" +
         """<div style="color:#777">$why</div></div>"""
 }
 
 private fun JsonArray?.orEmpty(): List<kotlinx.serialization.json.JsonElement> = this ?: emptyList()
-
-private fun escapeAttribute(text: String) =
-    text.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")

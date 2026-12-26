@@ -8,6 +8,7 @@ import ai.onnxruntime.OnnxTensor
 import java.nio.LongBuffer
 import kotlin.math.abs
 import kotlin.math.ln
+import kotlin.math.sqrt
 
 /**
  * Text to speech as a Field signal: [speak] renders an utterance with the
@@ -220,7 +221,9 @@ data class SpokenPhone(val symbol: String, val stress: Int, val start: Double, v
  * @param index position in [Speech.words]
  * @param stressed true when a phone of the word carries primary stress after the sentence rules
  * @param source where the pronunciation came from: `dictionary`, `function`, `exception`, `ending`,
- * `model` (dizione's unknown-word network) or `letters`
+ * `model` (dizione's unknown-word network) or `letters`; `recording` for a word that [hear] timed
+ * @param written the word as the text spells it, with its punctuation; the same as [text] for [speak]
+ * @param line which line of the text it is on, counting from 0 and skipping blank ones; 0 for [speak]
  */
 data class SpokenWord(
     val index: Int,
@@ -229,15 +232,19 @@ data class SpokenWord(
     val end: Double,
     val phones: List<SpokenPhone>,
     val stressed: Boolean,
-    val source: String
+    val source: String,
+    val written: String = text,
+    val line: Int = 0
 ) {
     /** Length in seconds. */
     val duration: Double get() = end - start
 }
 
 /**
- * An utterance: [samples] at [sampleRate] (24 kHz) plus the timing of every word and phone.
+ * An utterance: [samples] at [sampleRate] plus the timing of every word. [speak] makes one from text
+ * (24 kHz, with every phone timed too), and [hear] from a recording.
  *
+ * @param voice the synthesized voice, or the name of the recording
  * @param synthesisSeconds wall-clock time the model took, phonemizer included
  */
 class Speech(
@@ -260,6 +267,61 @@ class Speech(
 
     /** The phone sounding at [t] seconds, or null in a pause. */
     fun phoneAt(t: Double): SpokenPhone? = phones.firstOrNull { t >= it.start && t < it.end }
+
+    /** The words by line of the text, for setting them as they were written. One line for [speak]. */
+    val lines: List<List<SpokenWord>> get() = words.groupBy { it.line }.values.toList()
+
+    /** Root mean square of every 10 ms, and the largest of them. */
+    private val levels: Pair<FloatArray, Float> by lazy {
+        val hop = sampleRate / 100
+        val rms = FloatArray(samples.size / hop + 1) { i ->
+            var sum = 0.0
+            for (k in i * hop until minOf((i + 1) * hop, samples.size)) sum += samples[k] * samples[k]
+            sqrt(sum / hop).toFloat()
+        }
+        rms to rms.max()
+    }
+
+    /** How loud the voice is at [t] seconds, from 0 to 1 for its loudest moment, averaged over [window]. */
+    fun levelAt(t: Double, window: Double = 0.05): Double {
+        val (rms, loudest) = levels
+        if (loudest == 0f) return 0.0
+        val from = ((t - window / 2) * 100).toInt().coerceIn(rms.indices)
+        val to = ((t + window / 2) * 100).toInt().coerceIn(rms.indices)
+        return (from..to).sumOf { rms[it].toDouble() } / (to - from + 1) / loudest
+    }
+
+    /** The voice's fundamental every 10 ms in Hz, 0 where there is none; from [patF0Frames]. */
+    private val pitches: DoubleArray by lazy {
+        val rate = 12_000
+        val out = DoubleArray((seconds * 100).toInt() + 1)
+        for (f in patF0Frames(resampled(rate), rate, minHz = 65.0, maxHz = 500.0, hop = rate / 100))
+            if (f.voiced) out[(f.measuredCenterSample * 100L / rate).toInt().coerceIn(out.indices)] = f.hz
+        // The median of five frames, which drops the odd octave slip.
+        DoubleArray(out.size) { i ->
+            val near = (i - 2..i + 2).mapNotNull { out.getOrNull(it) }.filter { it > 0 }.sorted()
+            if (near.size < 3) 0.0 else near[near.size / 2]
+        }
+    }
+
+    /** The pitch of the voice at [t] seconds in Hz, or null where it has none: a pause, an "s", a whisper. */
+    fun pitchAt(t: Double): Double? = pitches.getOrNull((t * 100).toInt())?.takeIf { it > 0 }
+
+    /** The part from [from] to [to] seconds, with the words that lie in it, on a clock that starts at [from]. */
+    fun clip(from: Double, to: Double = seconds): Speech {
+        require(from < to) { "clip from $from to $to s is empty" }
+        val first = (from * sampleRate).toInt().coerceIn(0, samples.size)
+        val shift = first.toDouble() / sampleRate
+        val kept = words.filter { it.start >= from - 1e-6 && it.end <= to + 1e-6 }
+        val firstLine = kept.firstOrNull()?.line ?: 0
+        val clipped = kept.mapIndexed { i, w ->
+            w.copy(index = i, start = w.start - shift, end = w.end - shift, line = w.line - firstLine,
+                phones = w.phones.map { it.copy(start = it.start - shift, end = it.end - shift, word = i) })
+        }
+        return Speech(kept.joinToString(" ") { it.written }, voice,
+            samples.copyOfRange(first, (to * sampleRate).toInt().coerceIn(first, samples.size)), sampleRate,
+            clipped, clipped.flatMap { it.phones }, synthesisSeconds)
+    }
 
     /** The audio at another rate (linear interpolation), e.g. 48000 for the engine or for analysis. */
     fun resampled(rate: Int): FloatArray {

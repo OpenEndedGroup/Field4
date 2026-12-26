@@ -192,6 +192,7 @@ import java.util.Locale
 import afield.ui.output.md
 import afield.ui.visualization.Table
 import afield.ui.output.FieldMarkdown
+import afield.ui.escapeHtml
 
 /**
  * The bridge between a box's text and a live Vulkan pipeline: shader source lives in box
@@ -679,7 +680,7 @@ data class StackAutoReport(
     override fun toHTML(): String = buildString {
         append("<div style='font-family:ui-monospace,monospace;font-size:11px;line-height:1.45'>")
         append("<div style='opacity:.65;margin-bottom:4px'>stack.auto.")
-        append(escapeHtmlText(name))
+        append(escapeHtml(name))
         append(if (compiled) "</div>" else " &mdash; did not compile</div>")
         for ((label, colour, items) in listOf(
             Triple("error", "#e0553a", errors),
@@ -693,7 +694,7 @@ data class StackAutoReport(
                 append("'>")
                 append(label)
                 append("</span>  ")
-                append(escapeHtmlText(item))
+                append(escapeHtml(item))
                 append("</div>")
             }
         }
@@ -705,9 +706,6 @@ data class StackAutoReport(
     override fun toString(): String =
         if (quiet) "stack.auto.$name: clean" else "stack.auto.$name: " + lines.joinToString("; ")
 }
-
-private fun escapeHtmlText(text: String): String =
-    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 /**
  * The box output channel the live-coding path writes a non-[StackAutoReport.quiet] report to.
@@ -2610,6 +2608,8 @@ private fun builtInShaderInclude(inside: Box, includePath: String, kind: ShaderK
             afield.math.distribution.gpIncludeSource(inside, includePath.removePrefix("gp/"))
         else if (includePath.startsWith("closures/") && !shaderIncludeRoots.containsKey("closures"))
             afield.graphics.closures.closuresIncludeSource(inside, includePath.removePrefix("closures/"))
+        else if (includePath.startsWith("maps/") && !shaderIncludeRoots.containsKey("maps"))
+            afield.graphics.closures.mapsIncludeSource(inside, includePath.removePrefix("maps/"))
         else if (includePath.startsWith("cloud/") && !shaderIncludeRoots.containsKey("cloud"))
             afield.graphics.volume.cloudIncludeSource(inside, includePath.removePrefix("cloud/"))
         else if (includePath.removeSuffix(".glsl") == afield.graphics.render.TriangleCoverage.INCLUDE_PATH.removeSuffix(".glsl") &&
@@ -2683,7 +2683,8 @@ internal fun boxBufferResolver(
             state != null && name in INVOCATION_STATE_BUFFER_NAMES -> state.bufferFor(name, renderer())
             stats != null && name in FIELD_STATS_BUFFER_NAMES -> stats.stats.bufferFor(name, renderer())
             probe != null && name == FIELD_PROBE_BUFFER_NAME -> probe.bufferParameters(renderer())
-            else -> afield.graphics.closures.closuresBufferFor(box, name, renderer) ?: original(requested)
+            else -> afield.graphics.closures.closuresBufferFor(box, name, renderer)
+                ?: afield.graphics.closures.mapsBufferFor(box, name, renderer) ?: original(requested)
         }
     }
 }

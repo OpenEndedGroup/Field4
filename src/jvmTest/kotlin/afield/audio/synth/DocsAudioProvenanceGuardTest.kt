@@ -73,6 +73,7 @@ class DocsAudioProvenanceGuardTest {
             Origin.MODAL_SYNTHESIS to 36,
             Origin.ADDITIVE_GRAINS to 3,
             Origin.NEURAL_SPEECH to 4,
+            Origin.RECORDED_VOICE to 2,
             Origin.WAVEFORM_MORPH to 45,
         )
         assertEquals(
@@ -441,7 +442,10 @@ class DocsAudioProvenanceGuardTest {
          * `eigendrum.md` added five more (2026-12-23), [Origin.MODAL_SYNTHESIS]: a mode through a crossing by
          * rank and by shape, a near miss taken slowly and quickly, and a drum struck as it changes shape.
          * Two more (2026-12-24): one pattern on a round drum, and on a drum a second pattern bends.
+         *
+         * `spectral_examples.md` added two (2026-12-26), [Origin.RECORDED_VOICE]: [HearSoundDocs] plays a
+         * LibriVox reading as the soundtrack of its lettering film, and with a piano on its words.
          */
-        const val EXPECTED_FENCE_COUNT = 227
+        const val EXPECTED_FENCE_COUNT = 229
     }
 }

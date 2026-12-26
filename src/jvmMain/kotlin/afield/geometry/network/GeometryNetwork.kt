@@ -1,5 +1,6 @@
 package afield.geometry.network
 
+import afield.data.collections.DisjointSets
 import afield.geometry.path.FLine
 import afield.geometry.path.catmullRomToBezier
 import afield.math.linalg.Vec3
@@ -198,22 +199,15 @@ class GeometryNetwork(
      * never by proximity.
      */
     fun components(): List<List<Int>> {
-        val parent = IntArray(curves.size) { it }
-        fun find(i: Int): Int {
-            var r = i
-            while (parent[r] != r) r = parent[r]
-            var j = i
-            while (parent[j] != r) { val n = parent[j]; parent[j] = r; j = n }
-            return r
-        }
+        val sets = DisjointSets(curves.size)
         val firstAtNode = HashMap<Int, Int>()
         curves.forEachIndexed { i, c ->
             listOfNotNull(c.startNode, c.endNode).forEach { n ->
                 val other = firstAtNode.putIfAbsent(n, i)
-                if (other != null) parent[find(i)] = find(other)
+                if (other != null) sets.union(i, other)
             }
         }
-        return curves.indices.groupBy { find(it) }.values.map { group -> group.map { curves[it].id } }
+        return curves.indices.groupBy { sets.find(it) }.values.map { group -> group.map { curves[it].id } }
     }
 
     /** A network holding only the curves that satisfy [keep], and the nodes they still name. */

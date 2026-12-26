@@ -64,6 +64,7 @@ import afield.graphics.render.FLineMap
 import java.util.IdentityHashMap
 import kotlin.math.max
 import kotlin.math.min
+import afield.ui.escapeHtml
 
 /**
  * The data model and the copy engine underneath Field's graph-rewritable notion of a function:
@@ -592,20 +593,6 @@ fun Functions.Fn.graphSvg(
     val height = max(160, (all.maxOfOrNull { it.y } ?: 0.0).toInt() + 92)
     val totalWidth = max(width, (all.maxOfOrNull { it.x } ?: 0.0).toInt() + nodeWidth.toInt() + 40)
 
-    fun esc(s: String): String = buildString(s.length) {
-        s.forEach {
-            append(
-                when (it) {
-                    '<' -> "&lt;"
-                    '>' -> "&gt;"
-                    '&' -> "&amp;"
-                    '"' -> "&quot;"
-                    else -> it
-                }
-            )
-        }
-    }
-
     val fieldCyan = "#48c9ff"
     val fieldOrange = "#ffb85a"
 
@@ -635,7 +622,7 @@ fun Functions.Fn.graphSvg(
 
     fun tspan(text: String, fill: String, weight: String = "400", style: String? = null): String {
         val styleAttr = style?.let { """ font-style="$it"""" } ?: ""
-        return """<tspan fill="$fill" font-weight="$weight"$styleAttr>${esc(text)}</tspan>"""
+        return """<tspan fill="$fill" font-weight="$weight"$styleAttr>${escapeHtml(text)}</tspan>"""
     }
 
     fun separatorTspan(): String =
@@ -652,7 +639,7 @@ fun Functions.Fn.graphSvg(
         return if (text == null) {
             """<tspan fill="#9d9d9d">&#8734;</tspan>"""
         } else {
-            """<tspan fill="#9d9d9d">${esc(text)}</tspan>"""
+            """<tspan fill="#9d9d9d">${escapeHtml(text)}</tspan>"""
         }
     }
 
@@ -660,7 +647,7 @@ fun Functions.Fn.graphSvg(
         val node = fn.graphNode()
         if (node.numbers.isEmpty()) return domainMarkup(fn.domain)
         return node.numbers.entries.take(2).joinToString("""<tspan fill="#9d9d9d"> </tspan>""") { entry ->
-            """<tspan fill="#9d9d9d">${esc(entry.key)}=</tspan><tspan fill="$fieldOrange">${esc(prettyNumber(entry.value))}</tspan>"""
+            """<tspan fill="#9d9d9d">${escapeHtml(entry.key)}=</tspan><tspan fill="$fieldOrange">${escapeHtml(prettyNumber(entry.value))}</tspan>"""
         }
     }
 

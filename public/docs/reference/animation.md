@@ -2,7 +2,7 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # Animation
 
-12 source file(s), 238 public symbol(s), 64 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+13 source file(s), 240 public symbol(s), 66 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -281,6 +281,22 @@ A diagnostic two-joint clip, explicitly unrelated to learned motion or simulated
 | --- | --- |
 | <a id="motionexamples-kt--motionexamples--contractclip"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">contractClip</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">MotionClip</span></code>](source/jvmMain/afield/animation/mocap/MotionExamples/#L13) |  |
 | <a id="motionexamples-kt--motionexamples--recordcontractclip"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">recordContractClip</span><span class="p">(</span><span class="n">directory</span><span class="p">:</span> <span class="nc">Path</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionExamples/#L30) |  |
+
+## MotionFootfalls.kt { #motionfootfalls-kt }
+
+`src/jvmMain/kotlin/afield/animation/mocap/MotionFootfalls.kt` — [read the source](source/jvmMain/afield/animation/mocap/MotionFootfalls/)
+
+### Top-level functions { #motionfootfalls-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="motionfootfalls-kt--footfalls"></a>[<code class="highlight"><span class="k">fun</span> <span class="p">&lt;</span><span class="nc">K</span> <span class="p">:</span> <span class="nc">Any</span><span class="p">&gt;</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Map</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">,</span> <span class="nc">Vec3</span><span class="p">&gt;</span><span class="p">&gt;</span><span class="p">.</span><span class="nf">footfalls</span><span class="p">(</span><span class="n">feet</span><span class="p">:</span> <span class="nc">Collection</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">dt</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">near</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span> <span class="n">still</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span> <span class="n">hold</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.1</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MotionFootfall</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">&gt;</span><span class="p">&gt;</span></code>](source/jvmMain/afield/animation/mocap/MotionFootfalls/#L45) | Every landing of `feet` in this list of poses, in the order they happen. Y is up. |
+
+### MotionFootfall { #motionfootfalls-kt-motionfootfall }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nc">MotionFootfall</span><span class="p">&lt;</span><span class="nc">K</span> <span class="p">:</span> <span class="nc">Any</span><span class="p">&gt;</span><span class="p">(</span><span class="k">val</span> <span class="n">foot</span><span class="p">:</span> <span class="nc">K</span><span class="p">,</span> <span class="k">val</span> <span class="n">start</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">end</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">at</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionFootfalls/#L28)
+
+One foot landing and holding still.
 
 ## MotionPlayback.kt { #motionplayback-kt }
 

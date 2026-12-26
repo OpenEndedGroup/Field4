@@ -97,6 +97,7 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 import java.util.*
 import java.util.concurrent.TimeUnit
+import afield.ui.escapeHtml
 
 /**
  * Output areas and controls for box code: [HasOutput] and the `display` channels, progress bars and
@@ -212,20 +213,6 @@ fun Box.displayClear(@CompletesWith(OutputChannels::class) channel: String) {
 @JvmOverloads
 fun Box.displayClearAll(except: List<String> = emptyList()) {
     sendOutputControl("clear-all", except = except)
-}
-
-private fun escapeHtml(text: String): String {
-    return buildString(text.length) {
-        text.forEach {
-            when (it) {
-                '<' -> append("&lt;")
-                '>' -> append("&gt;")
-                '&' -> append("&amp;")
-                '"' -> append("&quot;")
-                else -> append(it)
-            }
-        }
-    }
 }
 
 private fun buildInlineProgressBarHtml(value: Double, details: String? = null): String {
@@ -1177,8 +1164,7 @@ internal fun controlUnitSymbol(unit: Any?): String? = when (unit) {
 /** Markdown source and rendered fragment, escaped for HTML attributes. */
 internal fun controlHoverAttribute(text: String?): String {
     if (text.isNullOrBlank()) return ""
-    fun attribute(value: String) = value.replace("&", "&amp;").replace("\"", "&quot;")
-        .replace("<", "&lt;").replace(">", "&gt;").replace("\n", "&#10;").replace("\r", "&#13;")
+    fun attribute(value: String) = escapeHtml(value).replace("\n", "&#10;").replace("\r", "&#13;")
     return " data-hover-text=\"${attribute(text)}\" data-hover-html=\"${attribute(FieldMarkdown.render(text))}\""
 }
 
@@ -1420,7 +1406,7 @@ internal fun buildSliderHtml(
     } else ""
     val defaultNotch = "<path d=\"M 0 ${centerY + 7} l -3 5 l 6 0 z\" transform=\"translate(${"%.2f".format(java.util.Locale.ROOT, defaultX)} 0)\" data-f=\"$defaultF\" class=\"slider-default\"></path>"
     val ownAttributes = (if (send) "" else " data-send=\"false\"") + (if (overshoot) " data-overshoot=\"true\"" else "") + (if (extraAttributes.isBlank()) "" else " $extraAttributes")
-    val safeUnit = unit?.replace("&", "&amp;")?.replace("\"", "&quot;")?.replace("<", "&lt;")?.replace(">", "&gt;")
+    val safeUnit = unit?.let(::escapeHtml)
     return """
         <div class="field-control field-slider"
              data-slider-id="$sliderId"
@@ -1437,7 +1423,7 @@ internal fun buildSliderHtml(
              data-default="${defaultValue.coerceIn(minOf(min, max), maxOf(min, max))}"
              data-view-width="$viewWidth"
              data-padding="$padding"
-             tabindex="0" role="slider" aria-label="${ariaLabel.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")}"
+             tabindex="0" role="slider" aria-label="${escapeHtml(ariaLabel)}"
              aria-valuemin="${minOf(min, max)}" aria-valuemax="${maxOf(min, max)}" aria-valuenow="$clampedValue"$ownAttributes>
             <span class="field-label"${if (hoverText.isNullOrBlank()) " title=\"${label.replace("\"", "&quot;")}\"" else controlHoverAttribute(hoverText)}>$label</span>
             <svg class="field-slider-visual" viewBox="0 0 $viewWidth $viewHeight" preserveAspectRatio="xMinYMid meet">
@@ -1542,7 +1528,7 @@ private fun buildVec2Html(
              data-y="${initialValue.y}"
              data-default-x="${clamp(defaultValue.x.toDouble(), xRange)}"
              data-default-y="${clamp(defaultValue.y.toDouble(), yRange)}"
-             tabindex="0" role="group" aria-label="${label.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")}"
+             tabindex="0" role="group" aria-label="${escapeHtml(label)}"
              data-step="$step"
              data-decimal-places="$decimalPlaces"
              data-view-size="$viewSize"
@@ -1672,7 +1658,7 @@ internal fun getStringCallback(controlId: String): ((String) -> Unit)? {
 }
 
 private fun buildStringInputHtml(controlId: String, label: String, initialValue: String, hoverText: String? = null, rows: Int = 0): String {
-    val escapedValue = initialValue.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+    val escapedValue = escapeHtml(initialValue)
     val editor = if (rows > 0)
         """<textarea class="field-text-input" id="$controlId" rows="$rows" style="height:auto;resize:vertical;" onchange="handleStringInput(this)">$escapedValue</textarea>"""
     else """<input type="text" class="field-text-input" id="$controlId" value="$escapedValue" onchange="handleStringInput(this)" />"""
@@ -1865,11 +1851,9 @@ internal fun getButtonCallback(controlId: String): ((Boolean) -> Unit)? = button
  * listeners that stop a pointer released elsewhere from leaving the button held down.
  */
 internal fun buildButtonHtml(controlId: String, label: String, hit: String = "hold", hoverText: String? = null): String {
-    fun esc(t: String) = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        .replace("\"", "&quot;")
-    val escaped = esc(label)
+    val escaped = escapeHtml(label)
     val icon = hit == "hold"
-    val hitContent = if (icon) """<svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" /></svg>""" else esc(hit)
+    val hitContent = if (icon) """<svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" /></svg>""" else escapeHtml(hit)
     val accessibleLabel = if (icon) " aria-label=\"${if (escaped.isEmpty()) "Hold" else "Hold $escaped"}\"" else ""
     return """
         <div class="field-control field-button" data-control-id="$controlId">
@@ -1972,7 +1956,7 @@ private fun buildMeterHtml(
     decimalPlaces: Int,
     hoverText: String? = null
 ): String {
-    val escaped = label.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    val escaped = escapeHtml(label)
     val viewWidth = 320
     val viewHeight = 44
     val padding = 14

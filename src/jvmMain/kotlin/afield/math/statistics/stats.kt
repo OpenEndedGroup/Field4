@@ -468,6 +468,52 @@ data class Vec4SummaryStatsBox(
     val droppedByCapacity: Long
 )
 
+// Each buffer owns its window and holds its own monitor while updating or copying it.
+private class SampleWindow<T : Any>(maxSize: Int) {
+    val values = ArrayDeque<T>()
+
+    var maxSize: Int = maxSize.coerceAtLeast(1)
+        set(value) {
+            field = value.coerceAtLeast(1)
+            trimToWindow()
+        }
+
+    var samplesSeen: Long = 0L
+        private set
+
+    var droppedNonFinite: Long = 0L
+        private set
+
+    var droppedByCapacity: Long = 0L
+        private set
+
+    fun clear(resetCounters: Boolean) {
+        values.clear()
+        if (resetCounters) {
+            samplesSeen = 0L
+            droppedNonFinite = 0L
+            droppedByCapacity = 0L
+        }
+    }
+
+    fun add(sample: T?) {
+        samplesSeen++
+        if (sample == null) {
+            droppedNonFinite++
+            return
+        }
+        values.addLast(sample)
+        trimToWindow()
+    }
+
+    private fun trimToWindow() {
+        while (values.size > maxSize) {
+            values.removeFirst()
+            droppedByCapacity++
+        }
+    }
+}
+
 /**
  * Rolling numeric summary + histogram buffer: `add` samples one at a time, ask for a [snapshot], a
  * [histogram], a whole [summaryBox] or a rendered [summaryHtml] whenever you like.
@@ -488,22 +534,16 @@ data class Vec4SummaryStatsBox(
 class SummaryStatsBuffer(
     maxSize: Int = 100
 ) {
-    private val values = ArrayDeque<Double>()
+    private val window = SampleWindow<Double>(maxSize)
+    private val values get() = window.values
 
-    var maxSize: Int = maxSize.coerceAtLeast(1)
-        set(value) {
-            field = value.coerceAtLeast(1)
-            trimToWindow()
-        }
+    var maxSize: Int
+        get() = window.maxSize
+        @Synchronized set(value) { window.maxSize = value }
 
-    var samplesSeen: Long = 0L
-        private set
-
-    var droppedNonFinite: Long = 0L
-        private set
-
-    var droppedByCapacity: Long = 0L
-        private set
+    val samplesSeen: Long get() = window.samplesSeen
+    val droppedNonFinite: Long get() = window.droppedNonFinite
+    val droppedByCapacity: Long get() = window.droppedByCapacity
 
     val size: Int
         @Synchronized
@@ -517,12 +557,7 @@ class SummaryStatsBuffer(
 
     @Synchronized
     fun clear(resetCounters: Boolean = false): SummaryStatsBuffer {
-        values.clear()
-        if (resetCounters) {
-            samplesSeen = 0L
-            droppedNonFinite = 0L
-            droppedByCapacity = 0L
-        }
+        window.clear(resetCounters)
         return this
     }
 
@@ -534,14 +569,7 @@ class SummaryStatsBuffer(
      */
     @Synchronized
     fun add(value: Number?): SummaryStatsBuffer {
-        samplesSeen++
-        val v = value?.toDouble()
-        if (v == null || !v.isFinite()) {
-            droppedNonFinite++
-            return this
-        }
-        values.addLast(v)
-        trimToWindow()
+        window.add(value?.toDouble()?.takeIf { it.isFinite() })
         return this
     }
 
@@ -690,13 +718,6 @@ class SummaryStatsBuffer(
         axisColor = axisColor,
         keyTextOpacity = keyTextOpacity
     )
-
-    private fun trimToWindow() {
-        while (values.size > maxSize) {
-            values.removeFirst()
-            droppedByCapacity++
-        }
-    }
 }
 
 /**
@@ -712,22 +733,16 @@ class SummaryStatsBuffer(
 class Vec2SummaryStatsBuffer(
     maxSize: Int = 100
 ) {
-    private val values = ArrayDeque<Vec2>()
+    private val window = SampleWindow<Vec2>(maxSize)
+    private val values get() = window.values
 
-    var maxSize: Int = maxSize.coerceAtLeast(1)
-        set(value) {
-            field = value.coerceAtLeast(1)
-            trimToWindow()
-        }
+    var maxSize: Int
+        get() = window.maxSize
+        @Synchronized set(value) { window.maxSize = value }
 
-    var samplesSeen: Long = 0L
-        private set
-
-    var droppedNonFinite: Long = 0L
-        private set
-
-    var droppedByCapacity: Long = 0L
-        private set
+    val samplesSeen: Long get() = window.samplesSeen
+    val droppedNonFinite: Long get() = window.droppedNonFinite
+    val droppedByCapacity: Long get() = window.droppedByCapacity
 
     val size: Int
         @Synchronized
@@ -741,25 +756,13 @@ class Vec2SummaryStatsBuffer(
 
     @Synchronized
     fun clear(resetCounters: Boolean = false): Vec2SummaryStatsBuffer {
-        values.clear()
-        if (resetCounters) {
-            samplesSeen = 0L
-            droppedNonFinite = 0L
-            droppedByCapacity = 0L
-        }
+        window.clear(resetCounters)
         return this
     }
 
     @Synchronized
     fun add(value: Vec2?): Vec2SummaryStatsBuffer {
-        samplesSeen++
-        val v = value?.let(::Vec2)
-        if (v == null || !v.isFinite()) {
-            droppedNonFinite++
-            return this
-        }
-        values.addLast(v)
-        trimToWindow()
+        window.add(value?.let(::Vec2)?.takeIf { it.isFinite() })
         return this
     }
 
@@ -803,13 +806,6 @@ class Vec2SummaryStatsBuffer(
         title = title,
         decimals = decimals
     )
-
-    private fun trimToWindow() {
-        while (values.size > maxSize) {
-            values.removeFirst()
-            droppedByCapacity++
-        }
-    }
 }
 
 /**
@@ -819,22 +815,16 @@ class Vec2SummaryStatsBuffer(
 class Vec3SummaryStatsBuffer(
     maxSize: Int = 100
 ) {
-    private val values = ArrayDeque<Vec3>()
+    private val window = SampleWindow<Vec3>(maxSize)
+    private val values get() = window.values
 
-    var maxSize: Int = maxSize.coerceAtLeast(1)
-        set(value) {
-            field = value.coerceAtLeast(1)
-            trimToWindow()
-        }
+    var maxSize: Int
+        get() = window.maxSize
+        @Synchronized set(value) { window.maxSize = value }
 
-    var samplesSeen: Long = 0L
-        private set
-
-    var droppedNonFinite: Long = 0L
-        private set
-
-    var droppedByCapacity: Long = 0L
-        private set
+    val samplesSeen: Long get() = window.samplesSeen
+    val droppedNonFinite: Long get() = window.droppedNonFinite
+    val droppedByCapacity: Long get() = window.droppedByCapacity
 
     val size: Int
         @Synchronized
@@ -848,25 +838,13 @@ class Vec3SummaryStatsBuffer(
 
     @Synchronized
     fun clear(resetCounters: Boolean = false): Vec3SummaryStatsBuffer {
-        values.clear()
-        if (resetCounters) {
-            samplesSeen = 0L
-            droppedNonFinite = 0L
-            droppedByCapacity = 0L
-        }
+        window.clear(resetCounters)
         return this
     }
 
     @Synchronized
     fun add(value: Vec3?): Vec3SummaryStatsBuffer {
-        samplesSeen++
-        val v = value?.let(::Vec3)
-        if (v == null || !v.isFinite()) {
-            droppedNonFinite++
-            return this
-        }
-        values.addLast(v)
-        trimToWindow()
+        window.add(value?.let(::Vec3)?.takeIf { it.isFinite() })
         return this
     }
 
@@ -910,13 +888,6 @@ class Vec3SummaryStatsBuffer(
         title = title,
         decimals = decimals
     )
-
-    private fun trimToWindow() {
-        while (values.size > maxSize) {
-            values.removeFirst()
-            droppedByCapacity++
-        }
-    }
 }
 
 /**
@@ -926,22 +897,16 @@ class Vec3SummaryStatsBuffer(
 class Vec4SummaryStatsBuffer(
     maxSize: Int = 100
 ) {
-    private val values = ArrayDeque<Vec4>()
+    private val window = SampleWindow<Vec4>(maxSize)
+    private val values get() = window.values
 
-    var maxSize: Int = maxSize.coerceAtLeast(1)
-        set(value) {
-            field = value.coerceAtLeast(1)
-            trimToWindow()
-        }
+    var maxSize: Int
+        get() = window.maxSize
+        @Synchronized set(value) { window.maxSize = value }
 
-    var samplesSeen: Long = 0L
-        private set
-
-    var droppedNonFinite: Long = 0L
-        private set
-
-    var droppedByCapacity: Long = 0L
-        private set
+    val samplesSeen: Long get() = window.samplesSeen
+    val droppedNonFinite: Long get() = window.droppedNonFinite
+    val droppedByCapacity: Long get() = window.droppedByCapacity
 
     val size: Int
         @Synchronized
@@ -955,25 +920,13 @@ class Vec4SummaryStatsBuffer(
 
     @Synchronized
     fun clear(resetCounters: Boolean = false): Vec4SummaryStatsBuffer {
-        values.clear()
-        if (resetCounters) {
-            samplesSeen = 0L
-            droppedNonFinite = 0L
-            droppedByCapacity = 0L
-        }
+        window.clear(resetCounters)
         return this
     }
 
     @Synchronized
     fun add(value: Vec4?): Vec4SummaryStatsBuffer {
-        samplesSeen++
-        val v = value?.let(::Vec4)
-        if (v == null || !v.isFinite()) {
-            droppedNonFinite++
-            return this
-        }
-        values.addLast(v)
-        trimToWindow()
+        window.add(value?.let(::Vec4)?.takeIf { it.isFinite() })
         return this
     }
 
@@ -1017,13 +970,6 @@ class Vec4SummaryStatsBuffer(
         title = title,
         decimals = decimals
     )
-
-    private fun trimToWindow() {
-        while (values.size > maxSize) {
-            values.removeFirst()
-            droppedByCapacity++
-        }
-    }
 }
 
 /**

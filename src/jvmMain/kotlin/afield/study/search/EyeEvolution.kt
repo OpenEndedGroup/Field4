@@ -15,6 +15,7 @@ import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.Executors
 import kotlin.random.Random
+import afield.ui.escapeHtml
 
 /**
  * Interactive evolution: a grid of pictures in a box's output panel, where clicking the ones you
@@ -208,46 +209,45 @@ class EyeEvolution<G> internal constructor(
         return buildString {
             append("<div class=\"eye-evolution\" id=\"$id\"><style>")
             append(CSS.replace("#ID", "#$id").replace("COLUMNS", "$columns"))
-            append("</style><div class=\"ee-bar\"><span class=\"ee-title\">").append(escape(title)).append("</span><span class=\"ee-sep\">|</span>")
+            append("</style><div class=\"ee-bar\"><span class=\"ee-title\">").append(escapeHtml(title)).append("</span><span class=\"ee-sep\">|</span>")
             append("<button data-act=\"reroll\">Reroll</button>")
             if (freshParent != null) append("<button data-act=\"fresh\">Fresh Parents</button>")
             append("<button data-act=\"restart\" title=\"back to the parents in the code\">Start over</button>")
             if (settings.isNotEmpty()) append("<span class=\"ee-sep\">|</span>")
             for (s in settings) {
-                append("<label>").append(escape(s.label)).append(' ')
+                append("<label>").append(escapeHtml(s.label)).append(' ')
                 if (s.choices.isNotEmpty()) {
-                    append("<select data-setting=\"${escape(s.name)}\">")
+                    append("<select data-setting=\"${escapeHtml(s.name)}\">")
                     for (c in s.choices) append("<option value=\"$c\"${if (c == s.value) " selected" else ""}>${EyeSetting.format(c)}</option>")
                     append("</select>")
                 } else {
-                    append("<input data-setting=\"${escape(s.name)}\" type=\"number\" min=\"${s.min}\" max=\"${s.max}\" step=\"${s.step}\" value=\"${EyeSetting.format(s.value)}\">")
+                    append("<input data-setting=\"${escapeHtml(s.name)}\" type=\"number\" min=\"${s.min}\" max=\"${s.max}\" step=\"${s.step}\" value=\"${EyeSetting.format(s.value)}\">")
                 }
                 append("</label>")
             }
-            append("<span class=\"ee-status\">").append(escape(status)).append("</span></div><div class=\"ee-grid\">")
+            append("<span class=\"ee-status\">").append(escapeHtml(status)).append("</span></div><div class=\"ee-grid\">")
             shown.forEachIndexed { i, s ->
                 val t = s.tile
                 append("<article class=\"ee-tile${if (t.isParent) " ee-parent" else ""}\" data-index=\"$i\">")
                 append("<div class=\"ee-head\"><span class=\"ee-badge\">${if (t.isParent) "seed" else "mut"}</span>")
-                append("<span class=\"ee-name\">").append(escape("${t.label}  ${t.note}")).append("</span>")
-                append("<span class=\"ee-meta\">").append(escape(meta(t.genome))).append("</span></div>")
+                append("<span class=\"ee-name\">").append(escapeHtml("${t.label}  ${t.note}")).append("</span>")
+                append("<span class=\"ee-meta\">").append(escapeHtml(meta(t.genome))).append("</span></div>")
                 append("<div class=\"ee-pic\">")
-                if (s.src.isNotEmpty()) append("<img src=\"${s.src}\" alt=\"").append(escape(text(t.genome))).append("\">")
+                if (s.src.isNotEmpty()) append("<img src=\"${s.src}\" alt=\"").append(escapeHtml(text(t.genome))).append("\">")
                 append("<span class=\"ee-overlay\">${if (t.isParent) "seed" else if (s.cached) "cached" else "done"}</span></div>")
-                append("<div class=\"ee-code\">").append(escape(clip(text(t.genome).replace('\n', ' '), 108))).append("</div></article>")
+                append("<div class=\"ee-code\">").append(escapeHtml(clip(text(t.genome).replace('\n', ' '), 108))).append("</div></article>")
             }
             append("</div><div class=\"ee-parents\">")
             synchronized(lock) { parents }.forEachIndexed { i, p ->
                 append("<div><span class=\"ee-label\">${if (parents.size == 2) "parent ${"ab"[i]}" else "parent ${i + 1}"}</span><pre>")
-                append(escape(text(p))).append("</pre></div>")
+                append(escapeHtml(text(p))).append("</pre></div>")
             }
-            append("</div><div class=\"ee-log\">").append(escape(log)).append(" · generation $generation</div>")
+            append("</div><div class=\"ee-log\">").append(escapeHtml(log)).append(" · generation $generation</div>")
             append("<script>(function(){const C={id:\"$id\",action:\"$actionId\",pick:$pick};").append(SCRIPT).append("})();</script></div>")
         }
     }
 
     private companion object {
-        fun escape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
         fun clip(s: String, max: Int) = if (s.length <= max) s else s.take(max - 1) + "…"
 
         /** The madp GA page's look: near-black ground, Iosevka, blue parents, amber selection. */

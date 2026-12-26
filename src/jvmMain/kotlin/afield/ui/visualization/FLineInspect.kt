@@ -21,6 +21,7 @@ import afield.graphics.render.label
 import afield.graphics.render.onClick
 import afield.math.linalg.vec
 import java.util.Locale
+import afield.ui.escapeHtml
 
 /**
  * Make a figure answerable: [inspect] draws FLines the way `lines` does and then *names* whatever you
@@ -136,11 +137,6 @@ private fun fmt(value: Number): String {
     return String.format(Locale.US, "%.3f", d).trimEnd('0').trimEnd('.').ifEmpty { "0" }
 }
 
-private fun escape(text: String): String = text
-    .replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
-
 private const val CARD =
     "padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);" +
         "background:rgba(17,20,24,0.9);color:rgba(255,255,255,0.82);font-family:Iosevka,monospace;" +
@@ -164,7 +160,7 @@ private fun hitCardHtml(hit: FLineIntersection, headline: String): String {
     ).joinToString(" · ")
     return """<div style="$CARD">""" +
         """<div style="color:$kindColour;letter-spacing:0.08em;text-transform:uppercase;font-size:10.5px;">${hit.kind.name.lowercase()}</div>""" +
-        """<div style="font-size:13.5px;color:rgba(255,255,255,0.92);">${escape(headline)}</div>""" +
-        """<div style="color:rgba(255,255,255,0.45);font-size:11px;">${escape(detail)}</div>""" +
+        """<div style="font-size:13.5px;color:rgba(255,255,255,0.92);">${escapeHtml(headline)}</div>""" +
+        """<div style="color:rgba(255,255,255,0.45);font-size:11px;">${escapeHtml(detail)}</div>""" +
         "</div>"
 }

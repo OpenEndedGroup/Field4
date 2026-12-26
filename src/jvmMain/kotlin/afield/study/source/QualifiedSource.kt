@@ -94,6 +94,7 @@ import java.util.UUID
 import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import afield.ui.escapeHtml
 
 /**
  * # Qualified sources: changing a rule without breaking what already works
@@ -861,8 +862,8 @@ class QualifiedSource(
     fun refresh() {
         val out = show ?: return
         if (closed) return
-        val card = try { cardHtml() } catch (e: Exception) { "<div style=\"color:#ff6969;user-select:text\">${escape(e.message ?: "Unavailable")}</div>" }
-        val approval = try { approvalHtml() } catch (e: Exception) { "<div style=\"color:#ff6969;user-select:text\">${escape(e.message ?: "Unavailable")}</div>" }
+        val card = try { cardHtml() } catch (e: Exception) { "<div style=\"color:#ff6969;user-select:text\">${escapeHtml(e.message ?: "Unavailable")}</div>" }
+        val approval = try { approvalHtml() } catch (e: Exception) { "<div style=\"color:#ff6969;user-select:text\">${escapeHtml(e.message ?: "Unavailable")}</div>" }
         synchronized(buttons) {
             if (card != lastCard) { lastCard = card; out(name, card) }
             if (approval != lastApproval) { lastApproval = approval; if (approval.isNotEmpty()) out("$name-approval", approval) }
@@ -882,7 +883,7 @@ class QualifiedSource(
                 }
             }
         }
-        return """<span class="field-button" data-control-id="$id"><button id="$id" type="button" class="field-button-hit${if (important) " important" else ""}" aria-pressed="false">${escape(label)}</button></span>"""
+        return """<span class="field-button" data-control-id="$id"><button id="$id" type="button" class="field-button-hit${if (important) " important" else ""}" aria-pressed="false">${escapeHtml(label)}</button></span>"""
     }
 
     /** The control ids of the Approve buttons drawn now, by proposal and fixture. */
@@ -896,9 +897,9 @@ class QualifiedSource(
         val report = job?.let(::reportOf)
         val corpus = corpus()
         val body = StringBuilder()
-        body.append("<div class=\"q-title\"><b>${escape(label)}</b><span class=\"q-muted\">rule ${escape(rule.currentId())} · ${corpus.size} fixtures · must fail: ${escape(control.name)}</span></div>")
+        body.append("<div class=\"q-title\"><b>${escapeHtml(label)}</b><span class=\"q-muted\">rule ${escapeHtml(rule.currentId())} · ${corpus.size} fixtures · must fail: ${escapeHtml(control.name)}</span></div>")
         checksNotice()?.let { notice ->
-            body.append("<p class=\"q-warn\">${escape(notice)}</p>")
+            body.append("<p class=\"q-warn\">${escapeHtml(notice)}</p>")
             body.append("<p>${button("upgrade", "Accept the current checks", true) { upgradeChecks(personName(), "accepted on the card") }}</p>")
         }
         if (rule.liveSource() != source() && checksNotice() == null) body.append("<p class=\"q-muted\">The live rule has edits that no candidate has qualified yet.</p>")
@@ -916,7 +917,7 @@ class QualifiedSource(
                 report != null -> "Held"
                 else -> job.status.name.lowercase().replaceFirstChar { it.uppercase() }
             }
-            body.append("<p><span class=\"q-muted\">Candidate ${escape(c?.id?.take(12) ?: "?")}</span> ${escape(c?.description ?: "")}</p>")
+            body.append("<p><span class=\"q-muted\">Candidate ${escapeHtml(c?.id?.take(12) ?: "?")}</span> ${escapeHtml(c?.description ?: "")}</p>")
             val tone = when {
                 report?.passed == true -> "ok"
                 report != null && job.problem?.code == "replay-changed" -> "warn"
@@ -924,9 +925,9 @@ class QualifiedSource(
                 else -> "run"
             }
             val earlier = if (!current && job.status !in setOf(StudyBuildStatus.QUEUED, StudyBuildStatus.RUNNING)) " · made before the fixtures or checks last changed" else ""
-            body.append("<p class=\"q-status q-$tone\">${escape(status + earlier)}</p>")
+            body.append("<p class=\"q-status q-$tone\">${escapeHtml(status + earlier)}</p>")
             if (job.status in setOf(StudyBuildStatus.QUEUED, StudyBuildStatus.RUNNING))
-                body.append("<progress value=\"${job.progress}\" max=\"1\"></progress><p class=\"q-muted\">${escape(job.message)}</p>")
+                body.append("<progress value=\"${job.progress}\" max=\"1\"></progress><p class=\"q-muted\">${escapeHtml(job.message)}</p>")
             if (report != null) {
                 body.append("<table><colgroup><col style=\"width:24%\"><col style=\"width:24%\"><col style=\"width:52%\"></colgroup>" +
                     "<tr class=\"q-muted\"><td>fixture</td><td>outcome</td><td></td></tr>")
@@ -936,15 +937,15 @@ class QualifiedSource(
                         QualifiedVerdict.CHANGED -> Triple("changed", "warn", changeSummary(r.recorded, r.outcome))
                         QualifiedVerdict.HELD -> Triple("held", "bad", r.problem.orEmpty())
                     }
-                    body.append("<tr><td>${escape(r.fixture)}</td><td class=\"q-$cls\">$word</td><td>${escape(detail.take(300))}</td></tr>")
+                    body.append("<tr><td>${escapeHtml(r.fixture)}</td><td class=\"q-$cls\">$word</td><td>${escapeHtml(detail.take(300))}</td></tr>")
                 }
                 val ctl = report.control
-                body.append("<tr><td>${escape(ctl.name)} <span class=\"q-muted\">(must fail)</span></td><td class=\"q-${if (ctl.passed) "ok" else "bad"}\">${if (ctl.passed) "failed, as it must" else if (ctl.failed) "failed otherwise" else "passed"}</td>" +
-                    "<td>${escape(ctl.problem ?: "the checks are not running")}</td></tr></table>")
-            } else if (job.status !in setOf(StudyBuildStatus.QUEUED, StudyBuildStatus.RUNNING)) body.append("<p class=\"q-bad\">${escape(job.message)}</p>")
+                body.append("<tr><td>${escapeHtml(ctl.name)} <span class=\"q-muted\">(must fail)</span></td><td class=\"q-${if (ctl.passed) "ok" else "bad"}\">${if (ctl.passed) "failed, as it must" else if (ctl.failed) "failed otherwise" else "passed"}</td>" +
+                    "<td>${escapeHtml(ctl.problem ?: "the checks are not running")}</td></tr></table>")
+            } else if (job.status !in setOf(StudyBuildStatus.QUEUED, StudyBuildStatus.RUNNING)) body.append("<p class=\"q-bad\">${escapeHtml(job.message)}</p>")
         }
         if (pendingProposals().isNotEmpty()) body.append("<p class=\"q-warn\">New outcomes are waiting for your approval below.</p>")
-        cardError?.let { body.append("<p class=\"q-bad\">${escape(it)}</p>") }
+        cardError?.let { body.append("<p class=\"q-bad\">${escapeHtml(it)}</p>") }
         return wrap(body.toString())
     }
 
@@ -952,13 +953,13 @@ class QualifiedSource(
         val p = allProposals().lastOrNull() ?: return ""
         val pending = pendingEntries(p).map { it.fixture }.toSet()
         val body = StringBuilder()
-        body.append("<div class=\"q-title\"><b>New outcomes for ${escape(label)}</b><span class=\"q-muted\">candidate ${escape(p.candidate.take(12))} · replay ${escape(p.replay.take(8))}</span></div>")
+        body.append("<div class=\"q-title\"><b>New outcomes for ${escapeHtml(label)}</b><span class=\"q-muted\">candidate ${escapeHtml(p.candidate.take(12))} · replay ${escapeHtml(p.replay.take(8))}</span></div>")
         body.append("<p>Every other fixture kept its outcome and the control failed as it must. Approve a fixture only if its new outcome is right; nothing changes until you do.</p>")
         for (e in p.entries) {
             val approval = approvalOf(p, e.fixture)
-            body.append("<h4>${escape(e.fixture)}${approval?.let { " <span class=\"q-ok\">· approved by ${escape(it.approvedBy)} at ${escape(it.approvedAt.take(19).replace('T', ' '))} UTC</span>" } ?: ""}</h4>")
+            body.append("<h4>${escapeHtml(e.fixture)}${approval?.let { " <span class=\"q-ok\">· approved by ${escapeHtml(it.approvedBy)} at ${escapeHtml(it.approvedAt.take(19).replace('T', ' '))} UTC</span>" } ?: ""}</h4>")
             body.append("<table><colgroup><col style=\"width:22%\"><col style=\"width:39%\"><col style=\"width:39%\"></colgroup><tr class=\"q-muted\"><td>where</td><td>recorded</td><td>proposed</td></tr>")
-            for (c in e.changes) body.append("<tr><td class=\"q-muted\">${escape(c.path.removePrefix("/").ifEmpty { "outcome" })}</td><td class=\"q-bad\">${escape(brief(c.before).take(600))}</td><td class=\"q-ok\">${escape(brief(c.after).take(600))}</td></tr>")
+            for (c in e.changes) body.append("<tr><td class=\"q-muted\">${escapeHtml(c.path.removePrefix("/").ifEmpty { "outcome" })}</td><td class=\"q-bad\">${escapeHtml(brief(c.before).take(600))}</td><td class=\"q-ok\">${escapeHtml(brief(c.after).take(600))}</td></tr>")
             body.append("</table>")
             if (e.truncated) body.append("<p class=\"q-muted\">Only the first $MAX_CHANGES changes are listed; both outcomes are in the proposal.</p>")
             if (e.fixture in pending) body.append("<p>${button("approve ${p.id} ${e.fixture}", "Approve the new outcome of ${e.fixture}", true) {
@@ -981,7 +982,7 @@ class QualifiedSource(
 .$prefix .field-button{display:inline-flex;margin:0;padding:0;background:none;border:0}
 .$prefix button.field-button-hit{font:inherit;text-transform:none;letter-spacing:normal;padding:8px 14px;border:0;border-radius:9px;background:#262626;color:#ddd;cursor:pointer;user-select:none}
 .$prefix button.important{background:#55d4f2;color:#000}.$prefix button:hover{filter:brightness(1.12)}
-</style><div class="$prefix" data-qualified-source="${escape(name)}" data-afield-intrinsic-width="680">$body</div>""".trimIndent()
+</style><div class="$prefix" data-qualified-source="${escapeHtml(name)}" data-afield-intrinsic-width="680">$body</div>""".trimIndent()
 
     private fun changeSummary(before: Any?, after: Any?): String {
         val changes = mutableListOf<QualifiedChange>()
@@ -996,8 +997,6 @@ class QualifiedSource(
         is List<*> -> if (value.size > 12 && value.all { it is Number }) "[${value.size} numbers]" else value.joinToString(", ", "[", "]") { brief(it) }
         else -> value.toString()
     }
-
-    private fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
     override fun close() {
         closed = true

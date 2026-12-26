@@ -1177,22 +1177,56 @@
         "public/docs/assets/agent_transcripts/close_node_demo/metadata.edn": "34a0dc3cadec6ca744352d0ea2ad5dac33be2ea6cae252d24ed43fd9e70daf72"
       }
     },
+    "assets/agent_transcripts/closures_brush_strokes/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-26T09:55:36.340Z",
+      "channels": 1,
+      "file": "assets/web_publications/closures_brush_strokes/document/metadata.edn",
+      "files": {
+        "assets/web_publications/closures_brush_strokes/document/metadata.edn": "0e76adbd5cf059a6174439eae4f3c9ac4b11a9f3e3bbc7aa645931a8c30c1c66",
+        "assets/web_publications/closures_brush_strokes/document/outputs.json": "4a311a38e31baf7e0449f03eaa4d3d90748147109318eefd398edc1a7d8786ce",
+        "assets/web_publications/closures_brush_strokes/outputs/0.html": "ca6d0eb42206799873bc9396944a27b5d371c21968afa95739d2bbb316f838f5"
+      },
+      "kinds": [
+        "native-image"
+      ],
+      "outputs": "assets/web_publications/closures_brush_strokes/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/closures_brush_strokes.yaml": "4abf87fa365f52c021cfeb920703ae4f6aed40820507c2976e99ae4c41742c02",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/guides/closures_on_the_gpu.md": "4ecfa57b4bf37b91b3c0a284487fd49d007e540dcca4c2f49c6c6cf6d6ee8438",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/metadata.edn": "4f532e417c6c0f4fec03070d669b544f2011b7f7359342c15432e867324ce2e8",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_canvas_code_.kt": "241c099ca7989e9ebb17419763a0df4f1d45ef1217f93e8d4b15892972c20eef",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_canvas_fragment_.glsl": "6e4f1d43ed3443b7c52b401b9c5edb4f92b48c3bf2b24e28b0749279407a9526",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_canvas_vertex_.glsl": "15b26b6640f33f072ec45f44dc5c5032497145f00b475e66d80fd5c5fca2edfd",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_hills_code_.kt": "b7e6918a821e51f58d8d4267e3044824aa79d52718878246172196ba2e764acc",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_painting_code_.kt": "d9fdbeec34b9b3d84b2861bfbc2a4859a626440704e17ceacc699ef06c72ce94",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_renderer_code_.kt": "f14d4b2f17c7e685f41e847e627afdd7da54b81b137110e1ca5264ff0ee0ca51",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_sky_code_.kt": "56458b119e550fe2222caedecd5d3987ee79582dbd26c97e4218d89f80ad490a",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_wheat_code_.kt": "4f4018165b907e261f3558b75c93146e81b75b89deabb910b923d344e3286d6c",
+        "public/docs/assets/closures_on_the_gpu/brush-strokes.png": "dccab5852204d2dd7a0d237b70f9bb12ef0a8cd92dd6f33aca42d15776b22aca",
+        "public/docs/closures_on_the_gpu.md#capture-box=strokes_canvas": "863920aaa69eb49d18a8ef40578c51e60b8829306ec92b4bfa3f3664a89729e3"
+      },
+      "supplementalSources": [
+        "public/docs/assets/closures_on_the_gpu/brush-strokes.png",
+        "public/docs/closures_on_the_gpu.md#capture-box=strokes_canvas"
+      ]
+    },
     "assets/agent_transcripts/closures_still_life/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-25T16:00:02.426Z",
+      "capturedAt": "2026-12-26T09:25:48.067Z",
       "channels": 1,
       "file": "assets/web_publications/closures_still_life/document/metadata.edn",
       "files": {
-        "assets/web_publications/closures_still_life/document/metadata.edn": "fec3d8222b9e30e88a39311405ec312a88c385647369b920148d3724472f1e50",
-        "assets/web_publications/closures_still_life/document/outputs.json": "3e6611e9ba8103153a7ee53d25c39190000e1e3c0da3baf44d31f59ea2050b83",
-        "assets/web_publications/closures_still_life/outputs/0.html": "7383b07da09f6fb7912e2d9701e7f103c01c373dc1c58a7a56d1409f30ab2a62"
+        "assets/web_publications/closures_still_life/document/metadata.edn": "5c6f55a380767060f7c893247b1bc1daee693cb03371c213d8d0b3c0d94ca736",
+        "assets/web_publications/closures_still_life/document/outputs.json": "dc4fe40cd0fc2e8070df29482b98a5521a4edd600fa7aaab34cdfd479d1fb753",
+        "assets/web_publications/closures_still_life/outputs/0.html": "f0ca0b78d666b4d89406759b25340b9e882e97c4f6a46841ee96ef7204b0dadf"
       },
       "kinds": [
         "native-image"
       ],
       "outputs": "assets/web_publications/closures_still_life/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/closures_still_life.yaml": "49eaa5e4d9d0ec9bc6c19ea0cf2dbf2f05d2e3c00ef0ac130f0fd805b9a978f4",
+        "dev_docs/agents/transcripts/closures_still_life.yaml": "e3eba71a23256b6598c433f326f86c7ffcb718a977b38d6af46e2572d3ea53ee",
         "public/docs/assets/agent_transcripts/closures_still_life/closures_candle_code_.kt": "3e6c7ef469bbd9988ccefda3815969a662dbb2a999daed32b8640557ae88f1a4",
         "public/docs/assets/agent_transcripts/closures_still_life/closures_cloth_code_.kt": "bc32c0e4e2322bbdcf3646cdf801d771e66a536db263f0286bc292c152da22c6",
         "public/docs/assets/agent_transcripts/closures_still_life/closures_dahlia_code_.kt": "26c89da2b12804ea6f7f760e639f6d47333c6155567454e9a3c6097304c35c15",
@@ -1204,12 +1238,12 @@
         "public/docs/assets/agent_transcripts/closures_still_life/closures_record_code_.kt": "accd59fc5cb4dc8c7ab196efbfeb32df40c9f0401d179a969ae8786a11c52d63",
         "public/docs/assets/agent_transcripts/closures_still_life/closures_renderer_code_.kt": "f14d4b2f17c7e685f41e847e627afdd7da54b81b137110e1ca5264ff0ee0ca51",
         "public/docs/assets/agent_transcripts/closures_still_life/closures_room_code_.kt": "79abb71531ef2f422e048352db76dad67eb48daf11949b2648d5d95a47346ddd",
-        "public/docs/assets/agent_transcripts/closures_still_life/closures_room_fragment_.glsl": "e4dfd8eb83957df30c19dc615970f91b24725b54eda7539cd517a74d3fc6be4f",
+        "public/docs/assets/agent_transcripts/closures_still_life/closures_room_fragment_.glsl": "5363ee9a8540c46ef436849145eda759663cd1ded7ec1c4e52020db1185a1ac3",
         "public/docs/assets/agent_transcripts/closures_still_life/closures_room_vertex_.glsl": "15b26b6640f33f072ec45f44dc5c5032497145f00b475e66d80fd5c5fca2edfd",
         "public/docs/assets/agent_transcripts/closures_still_life/closures_table_code_.kt": "b911387b9500fc041b46dc3c1f63d768543ad5e6a5e8a4ba8ef4abafc46cd752",
         "public/docs/assets/agent_transcripts/closures_still_life/guides/closures_on_the_gpu.md": "9948b0abe9b8d38bb5d430f4ac654b4c615a97b9544f76ed5989f2aa71e688d7",
-        "public/docs/assets/agent_transcripts/closures_still_life/metadata.edn": "b5e6cf0420a7c6b2eef186aef4a415ed5b8ad1a666a986e8016b4f8e54c8dfd7",
-        "public/docs/assets/closures_on_the_gpu/still-life.png": "27b4b668e24f695214b3cc898ff1ca8f830559363bb95db90e369a2ccc36dab7",
+        "public/docs/assets/agent_transcripts/closures_still_life/metadata.edn": "52e4d758f558e67a9cc35c5359a8a43944d815638c166556b909d113348f763e",
+        "public/docs/assets/closures_on_the_gpu/still-life.png": "3f2ea7545951c332741000380f2c1bb189b584bcbff2d9b1ee4ae89ae6ac3697",
         "public/docs/closures_on_the_gpu.md#capture-box=closures_room": "30bcb4aa886734f286e4973d8a8f1142e4c456bfc1dae00186ba2f96400f874c"
       },
       "supplementalSources": [
@@ -1526,6 +1560,35 @@
         "public/docs/assets/cuda/particles.png",
         "public/docs/cuda.md#capture-box=cuda_flow"
       ]
+    },
+    "assets/agent_transcripts/danced_marbling/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-26T10:01:00.312Z",
+      "channels": 4,
+      "file": "assets/web_publications/danced_marbling/document/metadata.edn",
+      "files": {
+        "assets/web_publications/danced_marbling/document/metadata.edn": "7e2d916cfa7ed0bf9dc8e2b99d35995825755cd44342d358b0f92a8e66c49f87",
+        "assets/web_publications/danced_marbling/document/outputs.json": "b57c18328f314dd22a2a16dbc949b40b278a202ef170fc8880560917fedaae59",
+        "assets/web_publications/danced_marbling/outputs/0.html": "945f75234c3157664f94328a2c50e933f9176c81f068c6cdcea4d7aaeba68601",
+        "assets/web_publications/danced_marbling/outputs/1.html": "2c2e59c43e0082d9b913381726840d3a46d4a577c53a1c4ed932c5fda1d2ce53",
+        "assets/web_publications/danced_marbling/outputs/2.html": "d9a68b5c3fcc9471152215b528ec52c3574a356864cdb343e9721a37996a0715",
+        "assets/web_publications/danced_marbling/outputs/3.html": "4ac4e35247b636d71dedae35a3bb5a360c3dafe24f99a8760c727b077265a15e"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/danced_marbling/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/danced_marbling.yaml": "2d70531f259972aa69aa1fe9520e4b318406c9e35f14453520c19d216631e73f",
+        "public/docs/assets/agent_transcripts/danced_marbling/danced_marbling_controls_code_.kt": "dc8b26dc7534a79f8784fcc0bd1b2488a79721480849e7d897f1305a431bdade",
+        "public/docs/assets/agent_transcripts/danced_marbling/danced_marbling_film_code_.kt": "8922ce9d773880f3be1818c4f8bb38029ee0cecec7fd158d57df6845bfefe8e3",
+        "public/docs/assets/agent_transcripts/danced_marbling/danced_marbling_floor_code_.kt": "2fcbe50649e356010ddaba30fc272e0fa1b43630bbe5f0b243de03834ab1b6f7",
+        "public/docs/assets/agent_transcripts/danced_marbling/danced_marbling_grid_code_.kt": "545ce27daa602038efac0db4fc5fc16a2647138b2c2cc808c304f1b76a14bb11",
+        "public/docs/assets/agent_transcripts/danced_marbling/danced_marbling_junctions_code_.kt": "2ed9e597f0ba977a32f4a21d20e9dfedbe833dcfd88515eb8266a426ed811f93",
+        "public/docs/assets/agent_transcripts/danced_marbling/danced_marbling_sheet_code_.kt": "beba8c753df6aa2be99c3e95064cb1117a55413b7292fa75c7c0264915961c26",
+        "public/docs/assets/agent_transcripts/danced_marbling/guides/chain_danced_marbling.md": "5b343bbc07ade19537ec666a8967bf9d8d11a8691d556ad76dec505c537544ce",
+        "public/docs/assets/agent_transcripts/danced_marbling/metadata.edn": "c312a446fec39786c3452edb98132d1db2274f99f983b6f3c403038ff0bcb0eb"
+      }
     },
     "assets/agent_transcripts/datalog_rhythm_rules/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
@@ -2041,52 +2104,53 @@
     },
     "assets/agent_transcripts/explainer_machines/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-26T16:26:11.950Z",
+      "capturedAt": "2026-12-26T19:46:45.986Z",
       "channels": 21,
       "file": "assets/web_publications/explainer_machines/document/metadata.edn",
       "files": {
-        "assets/web_publications/explainer_machines/document/metadata.edn": "956c097bf1616b0179eda1ea0241f246cf652abadbd2429cc2a2abe7fac50515",
-        "assets/web_publications/explainer_machines/document/outputs.json": "5d4cb15a1fc128c578ae3b5e6da9f5b95b5ad0282f163ce4b98c4c2dcdaa843c",
+        "assets/web_publications/explainer_machines/document/metadata.edn": "ced76c530c746cf3c3e044491222bd8a14d26f16df8db17cbe350242aaa47525",
+        "assets/web_publications/explainer_machines/document/outputs.json": "908de5be49af41ca3f0a7f9f72c7364bbbfb4044772bc4e952801777026ff5e2",
         "assets/web_publications/explainer_machines/outputs/0.html": "494ca31f1ded8c5c91403de3c8c7ba39051092bd68d684c777c8b4743caf9069",
-        "assets/web_publications/explainer_machines/outputs/1.html": "55ed74e88e5976786f1802b077c831e53f0fbb6e3dd0c0529da739388b108d1b",
-        "assets/web_publications/explainer_machines/outputs/10.html": "5210b85a05944ea3784096f5518cf7e2df71df0e6544c3010289ddb112d0154d",
-        "assets/web_publications/explainer_machines/outputs/11.html": "72c89f148c2bec9c02644f142e31c83e6c0bf16130c97a8ec06416d79fe6d43f",
+        "assets/web_publications/explainer_machines/outputs/1.html": "a07ef955570d11113149130833e07752f69fb6f26d7c46f4422307dfae4a8d3f",
+        "assets/web_publications/explainer_machines/outputs/10.html": "1a450ca68c03d981e4eb88948acde0ebc661d41e483be7c794742747fc1b91bf",
+        "assets/web_publications/explainer_machines/outputs/11.html": "9636c1b8f6ecf269f27232be1f602593cff9ddc6e96004147e00ffa56ab004cd",
         "assets/web_publications/explainer_machines/outputs/12.html": "5d23415b2ef4bbfe81b87f367e26cb753de8bb612b5ebb6a87a7a2938c7c5135",
-        "assets/web_publications/explainer_machines/outputs/13.html": "0a547bdb112da387f0f10c2e75e2f427d3aad5e205228abe562a14319eb39277",
-        "assets/web_publications/explainer_machines/outputs/14.html": "dfe93fc9b3f0205961882e04d27e3580ed12485f01160089a1f8df1d24b78fcf",
+        "assets/web_publications/explainer_machines/outputs/13.html": "68f4ca22abab3689497be08b507529a7610e857f48b15562f0bda09e7d91485f",
+        "assets/web_publications/explainer_machines/outputs/14.html": "1863783de70a932984b95a5e2706b5dd6a70208a79632c6ced40865a6ea3fea7",
         "assets/web_publications/explainer_machines/outputs/15.html": "505ba72ca8088366b9cc785de80aff68f6b167d13263e30977afa58c57b2ed90",
-        "assets/web_publications/explainer_machines/outputs/16.html": "c594ea2e65049373212ff4be00b09d51acb6d56b37e28cbab959fa0296cf6fee",
-        "assets/web_publications/explainer_machines/outputs/17.html": "7470c5c87479f2857fd6ac09feb1f82208b62b2a281e2de73bbb4f4ab946e037",
+        "assets/web_publications/explainer_machines/outputs/16.html": "93760cf1c65aefeb8fceacab0d14be389721fe1c582145dafc93952433715120",
+        "assets/web_publications/explainer_machines/outputs/17.html": "6af0fd6bbd8020ecf5a2c0c40b5a2c79b844681b4c50acacdb0b80730261bd91",
         "assets/web_publications/explainer_machines/outputs/18.html": "a175197909398dafb12e44010a5ca93ba98331f2f3d3c62a4544edbf7d54ffa1",
-        "assets/web_publications/explainer_machines/outputs/19.html": "d67a0f10d5835e4928e3fb93a9d779599b93fba2e9b844e1e1ae890a1a348198",
-        "assets/web_publications/explainer_machines/outputs/2.html": "6c4dd3f8ae92ae354ddbf0cdfc9633854d61329f3c177967aeb01849a5f27dc8",
+        "assets/web_publications/explainer_machines/outputs/19.html": "cc6cbe1e67d9904d204fce1943d0e412187b13676dbd4773afaf42da7ef6f95c",
+        "assets/web_publications/explainer_machines/outputs/2.html": "f73724296a1ecf976517c7e8bf64c3c83ab31145e0808caadf592cca2b3a2ac3",
         "assets/web_publications/explainer_machines/outputs/20.html": "7898beb451c72f1663ca358a7ae12f91d4f919d918bd905f8f73a5e07865f660",
         "assets/web_publications/explainer_machines/outputs/3.html": "0a4c105aea36dad4fbcca6913655c3fe2e7549315369e079ac8cb2f41b0ad979",
-        "assets/web_publications/explainer_machines/outputs/4.html": "6bcb0fb820fff310ca1531fa3f4478a75da757bbdf377b03cda5860145bced30",
-        "assets/web_publications/explainer_machines/outputs/5.html": "646f186e4c01b56aa8ffd89ccaac1d29fde714b86c90effaf7bba5a644e19414",
-        "assets/web_publications/explainer_machines/outputs/6.html": "c56970ae365d71cb171e2d7331ca5dc5d496a2871a73a001e099c460c4197daa",
-        "assets/web_publications/explainer_machines/outputs/7.html": "9832ade65e95c9aae47237f1be9defb89da7666f5aa5b5f9b6d11b72b330a276",
+        "assets/web_publications/explainer_machines/outputs/4.html": "663a4061509290f6c76250d36cad35e5d21e7c2b29d1376c4a2f03d34a3930a1",
+        "assets/web_publications/explainer_machines/outputs/5.html": "aefe2d943e93bb8a5634bc26fa1e8a85c5b554f3ed698177129c379c4b726628",
+        "assets/web_publications/explainer_machines/outputs/6.html": "a02365bb50c18a9119ff86c96ee6f7c447c01fb725c780c21bd2e8f770601e24",
+        "assets/web_publications/explainer_machines/outputs/7.html": "b50ecfa85958813ec69a32f7c4ad3657fc5220a4f04fbe5ebf57d1c545090799",
         "assets/web_publications/explainer_machines/outputs/8.html": "d6b8c3c95eed78fbcf57a14379f8691a32664bfc2970c0b14efb0d15ed88c091",
-        "assets/web_publications/explainer_machines/outputs/9.html": "f6aaa48c9c81a8456662b8fa8c0fffa6c284642a7543a1a535805cf4e4c2ae4f"
+        "assets/web_publications/explainer_machines/outputs/9.html": "611d30a14032ee6f2016e6d18654eccf0df159e1c4d551a1665d7601d83abdb6"
       },
       "kinds": [
         "svg"
       ],
       "outputs": "assets/web_publications/explainer_machines/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/explainer_machines.yaml": "63ae2221348ace512897c6f43ff7f311abc76a9037e0d57d79369fd857439b21",
+        "dev_docs/agents/transcripts/explainer_machines.yaml": "0515aef049401dd7e53715827ed4922b4061b5d9a17ab5e2f7f9d0781e136b4a",
         "public/docs/assets/agent_transcripts/explainer_machines/guides/explainer_machines.md": "14a50053ffcc8286b71b663c78d8fd98fbe5da3ea94d904748d956b7c01a97a0",
-        "public/docs/assets/agent_transcripts/explainer_machines/mach_family_code_.kt": "bb42cd74a13af53c2deacb15d6e0b18b1341a4519e14dcd72ca7752c9c80d901",
-        "public/docs/assets/agent_transcripts/explainer_machines/mach_finder_code_.kt": "1c4b85e7f81fe2da04d64b29211417d1b7b0713ceef2e138d20e43afeb75c901",
-        "public/docs/assets/agent_transcripts/explainer_machines/mach_four_code_.kt": "57593a3e87ab35a06475dc321c697ab02807f784f1ddd82d271c34401cddc5cb",
-        "public/docs/assets/agent_transcripts/explainer_machines/mach_gallery_code_.kt": "094db3d5967abe98dae1c52461d9ecdadc4f132ef03e55b9b18084e703f6aa06",
-        "public/docs/assets/agent_transcripts/explainer_machines/mach_inversion_code_.kt": "b805ae099131b4284eeb6adf9d0cafae934236d8a4d67af6d74c530adddf43ab",
-        "public/docs/assets/agent_transcripts/explainer_machines/mach_leg_code_.kt": "ff893d87ca419723dbd09e410153e92cf41eecfe9053c18f1c3f00807e1040c4",
-        "public/docs/assets/agent_transcripts/explainer_machines/mach_peaucellier_code_.kt": "040afee592b4d6bad2d3561b8ee3c6f9dc0c480842953b2cf2509adec76f72a0",
-        "public/docs/assets/agent_transcripts/explainer_machines/mach_three_code_.kt": "d408a71da2d7f8652a09759a66ab92156cb3406bc13574ff1362f11854e44d82",
-        "public/docs/assets/agent_transcripts/explainer_machines/mach_walker_code_.kt": "28c1f797050f147d58569340ef784a22bbb50e43554294f0742760f668d67194",
-        "public/docs/assets/agent_transcripts/explainer_machines/mach_watt_code_.kt": "ee2d29edcae1c1c9f03ec52307b78d4f46eea6b0cb99a74151033a4417e69b2a",
-        "public/docs/assets/agent_transcripts/explainer_machines/metadata.edn": "d6ecfa65580ca01d84b02015b10cb16ce889ec2cf5087ac585145e21df42974c"
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_deck_code_.kt": "ae5ede1c6eee2732d473596006c42f2dc31eab049af0754b059648b10ee774cc",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_family_code_.kt": "79c73121f20315238d3e0a65f7d171e6586005bbd26217d3f7fac1a6f916d7cb",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_finder_code_.kt": "f1fde3365a9afe173a222817bd633db014beba53fee265e2014ec0b6fc7dd59f",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_four_code_.kt": "8c0a7d2aa4b6d14d3c32b7ee873f3ab22000cc2461b4db7bea998e232bc91cc0",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_gallery_code_.kt": "c8556211612f2ed1df6ee027a7c1a188fed80a612daf1da82b134fdb0e5fd95f",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_inversion_code_.kt": "6f786a91c7b89dd05284cf37a331472c9d7e3e0f9bb9fcd44da25f89e08475c3",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_leg_code_.kt": "cb9f33af007d964b95b8ac8cbcc597745e4ca028e5adabdf784cf03217614a74",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_peaucellier_code_.kt": "b497571388825f05eb6539290a1a4d8fc15ff22cbf676746e76a2e5ca5c9c18a",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_three_code_.kt": "1fde3e9296d9e71c5673497fd92fbf65c8b9522862b938c010846e3e94dba931",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_walker_code_.kt": "908cf6b76a6bc67802df789c174570d2eb38ca8615263a153f2798256239562e",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_watt_code_.kt": "051802cb5a6e7defc4cf1ace64b479c5f069e7d6775787812e244b492e7ed629",
+        "public/docs/assets/agent_transcripts/explainer_machines/metadata.edn": "006e45ec96058a6602f2f303ad8a4256453d7b3496e9e14b47b9f09fe63a9d53"
       }
     },
     "assets/agent_transcripts/fabric_and_rigid_bodies/metadata.edn": {
@@ -2114,6 +2178,40 @@
         "public/docs/assets/agent_transcripts/fabric_and_rigid_bodies/metadata.edn": "43ed441b29dee090c20a012fd87ba7c8fc5329c44de71cb2259516c443374e12",
         "public/docs/assets/agent_transcripts/fabric_and_rigid_bodies/rope_hammock_code_.kt": "812ae78e8333fd58d240729ae6310fcf490f14558995cad177a81a6410a5ee02",
         "public/docs/assets/agent_transcripts/fabric_and_rigid_bodies/torn_sheet_code_.kt": "fedc0a578a3b2d7e374a85448588e4578cc81723d16787e4256c0819b23559e8"
+      }
+    },
+    "assets/agent_transcripts/faces_of_a_drawing/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-26T16:37:14.583Z",
+      "channels": 8,
+      "file": "assets/web_publications/faces_of_a_drawing/document/metadata.edn",
+      "files": {
+        "assets/web_publications/faces_of_a_drawing/document/metadata.edn": "79277d60b839f5309384f45cb78abc6b6729555391503e40e270ac7ced7aeab9",
+        "assets/web_publications/faces_of_a_drawing/document/outputs.json": "a39ccd786a797adc8ca31050664e1d13135fcd9cc28b0da00d7eb727a3bffea3",
+        "assets/web_publications/faces_of_a_drawing/outputs/0.html": "9f2d838afca64f026d7ec9176fb142f1aee32313920c37f09bea5412a38acff4",
+        "assets/web_publications/faces_of_a_drawing/outputs/1.html": "2fe4f6f3370f2fd8ab80fbc0b32d54c307a8d2d8fbf63c85e2895c910c064e7a",
+        "assets/web_publications/faces_of_a_drawing/outputs/2.html": "403cc0723d275a1bd11c7f53f0d5c5ad5eef553455b858e0660f962adbef3576",
+        "assets/web_publications/faces_of_a_drawing/outputs/3.html": "7480659be32a0fc3cb1291794b07ccbf418885922a2517fff6ceadebcc7cf7d2",
+        "assets/web_publications/faces_of_a_drawing/outputs/4.html": "63f4b1fe46aa3332c7b39465584216e3e8d9c6a74a45d2c8928b76eae81bf82f",
+        "assets/web_publications/faces_of_a_drawing/outputs/5.html": "f090a0174e9b7cdc449b7b7b7a38cec26549cc152c070d79650f039466d5a827",
+        "assets/web_publications/faces_of_a_drawing/outputs/6.html": "03fd998d65561c3fbb479ea7ac11d1db3fb958babdbf67aafc16d9db451393c4",
+        "assets/web_publications/faces_of_a_drawing/outputs/7.html": "780b0f73ce446fe295042da698e8a05d575f5fb9e368bdc2ff0067933dcaa37d"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/faces_of_a_drawing/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/faces_of_a_drawing.yaml": "c135436b724a7c3d43a92002c34193dd9a201882c31bb549132c100d296df34b",
+        "public/docs/assets/agent_transcripts/faces_of_a_drawing/faces-depth_code_.kt": "47e912fc667f35f1cb4a90ca095a7df714a46f5c45056b4273e4f018e087fe25",
+        "public/docs/assets/agent_transcripts/faces_of_a_drawing/faces-drag_code_.kt": "45d1c5788aa0fcd393c4b3da55628d6586769c678b03ed107fe60bb5c1d79919",
+        "public/docs/assets/agent_transcripts/faces_of_a_drawing/faces-moving_code_.kt": "8d9c6a85f67a2b6413387c4c9715028073074831b1aacf21c2bb7dabcaf859e2",
+        "public/docs/assets/agent_transcripts/faces_of_a_drawing/faces-rules_code_.kt": "74d6cedd2e80ed49ea61d1220ab445886e50f69a19ac968afcf634be440ec2c3",
+        "public/docs/assets/agent_transcripts/faces_of_a_drawing/faces-two_code_.kt": "f739c8aca4b09049e09ef6d5a0c551444cf42baae27f6306654135601b2d91cf",
+        "public/docs/assets/agent_transcripts/faces_of_a_drawing/faces-weave_code_.kt": "ea912329bf42c99aa07d2ce71e0939bb4183d6bc1e51bfd1bab6e9ce39bfc0cd",
+        "public/docs/assets/agent_transcripts/faces_of_a_drawing/faces-window_code_.kt": "6c64c361bd929a254bcbb4a321ae6b2ed1fb55192d60a81be2edccd8583added",
+        "public/docs/assets/agent_transcripts/faces_of_a_drawing/guides/fline_examples-the-faces-of-a-drawing.md": "4a19c3f5fe27e5d6b3d26806ab4f5bb8ea2da5ecec2ffa82dbcbc90bbb574059",
+        "public/docs/assets/agent_transcripts/faces_of_a_drawing/metadata.edn": "d5bb2b79c94fa04e93e914650e81ad5a2991545808f0ef16c800c5adcb04f781"
       }
     },
     "assets/agent_transcripts/faust_polyphony/metadata.edn": {
@@ -3212,6 +3310,35 @@
         "public/docs/assets/agent_transcripts/harmonic_drum/hd_syahi_code_.kt": "49af887f9ee1275328bca115a8f73cee9ca1c86f19f0b848dacd4950df6ab506",
         "public/docs/assets/agent_transcripts/harmonic_drum/hd_triad_code_.kt": "e481ea1eafea6791fb2255ce66e559065f8db946e2c5b83fbd22b9202350d6ab",
         "public/docs/assets/agent_transcripts/harmonic_drum/metadata.edn": "8bec9263948cbaa707a1c2a4f0136320ef6a59c73a6ea7d3443da4da8ce71b07"
+      }
+    },
+    "assets/agent_transcripts/heard_words/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-26T16:37:07.131Z",
+      "channels": 5,
+      "file": "assets/web_publications/heard_words/document/metadata.edn",
+      "files": {
+        "assets/web_publications/heard_words/document/metadata.edn": "463c39327a9e1e5ed30ed524c4c5876190b33009b495b1eee396d387bace76a4",
+        "assets/web_publications/heard_words/document/outputs.json": "937498aad5108c577a9747039e1369c520c7af349569de3c4646ab2847ab849b",
+        "assets/web_publications/heard_words/outputs/0.html": "ef8626b0f3eeef712373cce5827a0c0532adc8a80028a7172b719f89ee3bd398",
+        "assets/web_publications/heard_words/outputs/1.html": "c0daf0983f7b02c760fbceddc3451ae62361f227e16b4c076b55cf30f98e7fd8",
+        "assets/web_publications/heard_words/outputs/2.html": "661ae6e64a00b9fb5f5c952ee01a1bc2b146f278c9836bf9edb23c4c3689c6ee",
+        "assets/web_publications/heard_words/outputs/3.html": "97b31c744232474cace11d508319e9c1b417dd970485cd2c4f5bd90416b57465",
+        "assets/web_publications/heard_words/outputs/4.html": "520ae507596ccf8cc8ce06871d422c39f250d1d14a6cec2b2db3fc57c2f8b27a"
+      },
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "outputs": "assets/web_publications/heard_words/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/heard_words.yaml": "3df7f8bdd16db85a8638dd6899c79a943984b85ba72ae65d7baf91059daad91a",
+        "public/docs/assets/agent_transcripts/heard_words/guides/spectral_examples-a-recordings-words.md": "8ac8954bd543016fa879ba9b2f0df40cce08cc496d3b9235c102c60678ee9b44",
+        "public/docs/assets/agent_transcripts/heard_words/lettering_code_.kt": "c8d862daa16276a4a8cd0ce376e38ea1ff01c0fca8f607076586b0e40d25233d",
+        "public/docs/assets/agent_transcripts/heard_words/metadata.edn": "3be91f7484485f5409f8c4ed40c7c38982a895b291c826249da9b19c5f6feb45",
+        "public/docs/assets/agent_transcripts/heard_words/piano_code_.kt": "fa643f567124dbf5b3940eff231d28e0b8ae1c297699140cd6160434ba717e9d",
+        "public/docs/assets/agent_transcripts/heard_words/six_readers_code_.kt": "5c2fa33097d383ea029ba0af40b6409f3ba239222a700e0d279ed4c15bd8280e",
+        "public/docs/assets/agent_transcripts/heard_words/words_code_.kt": "f5a161e5ede307b77582145506768d511984637a3d2be9e159e83ef68c41ebca"
       }
     },
     "assets/agent_transcripts/hello_display/metadata.edn": {
@@ -9256,50 +9383,50 @@
     },
     "assets/fline_examples/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-30T11:14:43.676Z",
+      "capturedAt": "2026-12-26T12:05:44.257Z",
       "channels": 38,
       "file": "assets/web_publications/fline_examples/document/metadata.edn",
       "files": {
-        "assets/web_publications/fline_examples/document/metadata.edn": "2a6ebfb20be287beca9ec9e870a22c55b7220b8f74255bb73a5da7ab9639c41d",
-        "assets/web_publications/fline_examples/document/outputs.json": "574ba0ef20af2a38b8459c437da30b42363adb36370b821f925641bd1c80e1c9",
-        "assets/web_publications/fline_examples/outputs/0.html": "cbba7112cb2c1c2297f10eb4cde2d0cce6ead5bf97d0e9d07c3e3a9a19238aed",
-        "assets/web_publications/fline_examples/outputs/1.html": "6ea09b69363092c0fd45d60184ebd3665a7bf7449b2f604bd53abdba98c01abb",
-        "assets/web_publications/fline_examples/outputs/10.html": "bdb5343e5669880c3dda6f5f4792f3bb440a1df57d8bb6a0efffeee8612f2489",
-        "assets/web_publications/fline_examples/outputs/11.html": "8b6dfe8340a4f2b781740f5387f7a18761c66556aafda4922beaba9ea32abf03",
-        "assets/web_publications/fline_examples/outputs/12.html": "0f7a9f952162ee70c060f22c848d2ae08b22999ad4b1f56d305a1f74432c58db",
-        "assets/web_publications/fline_examples/outputs/13.html": "a07f5c2b3c3acd12cb17250828d899cb30ba5c2ccb1ada3bd71ddd6f61fd4b14",
-        "assets/web_publications/fline_examples/outputs/14.html": "90a00dbb19f9015d8d11e733835e4b7e1836d4a2e00ed96aa8372dd025c697c4",
-        "assets/web_publications/fline_examples/outputs/15.html": "9c7c4197b9f86f2d91d7c720d226108b762fcbb68370756ddaff21c4f02732f7",
-        "assets/web_publications/fline_examples/outputs/16.html": "a7559739d87cff69ef88a581766ac18fdc9377258d6ac215ab38c39e4e04c882",
-        "assets/web_publications/fline_examples/outputs/17.html": "b2ee9f6b026e91df64805e3db4b9bd44535c25e0b5600bc76f5fac528f81cb53",
-        "assets/web_publications/fline_examples/outputs/18.html": "3fa874b1cdf0b7d279594b2b1e43c986290a9816ef74605ede59ee7093692085",
-        "assets/web_publications/fline_examples/outputs/19.html": "c967da51bc5230c6a59e7f7a85b29788cbe97d3bcda55007598039a40253d007",
-        "assets/web_publications/fline_examples/outputs/2.html": "3114866ece098c2b40d1d5fea028651ce8111279475b17e48987fb4daeb3d40e",
-        "assets/web_publications/fline_examples/outputs/20.html": "c9edadbb178b1a369d2f4e86b36b9751e30abb5161345d2df2c61bc30ccf145b",
-        "assets/web_publications/fline_examples/outputs/21.html": "4efe34cbb033e3c7e1c4ddbb414229066f9ac9326b092e0e40a2b423b7fb0c50",
-        "assets/web_publications/fline_examples/outputs/22.html": "255db3315bddd5a39e1201141c4d3d2860974b374edd974f516a8479400960dc",
-        "assets/web_publications/fline_examples/outputs/23.html": "061f56ce151577f089d957cdcc9b440ba50da23d7fc6000407274ae0d8f868fc",
-        "assets/web_publications/fline_examples/outputs/24.html": "6cdcf001c56cbe2a8ab64f8234f3e177692d4280ab21516ad953643ab9d602be",
-        "assets/web_publications/fline_examples/outputs/25.html": "3932a7bd85e69cc74e7fc4353986efcf0f4077147bea5c10815d1fd807968c00",
-        "assets/web_publications/fline_examples/outputs/26.html": "81365a175ebf7af34e89eaa51edd4c230b11fe4805c098817178022b7268d550",
-        "assets/web_publications/fline_examples/outputs/27.html": "65b4d4f2388ca21a8526e22fbdc56418caa3b6d8b25a48398992d02a6e860d19",
-        "assets/web_publications/fline_examples/outputs/28.html": "fef574dc2d184a5de3dc53cfd0df44442f450a6c02122325f5aebbb58f73b71f",
-        "assets/web_publications/fline_examples/outputs/29.html": "1aeca824159db5b864c2c4c478e2739f21dd74b4ed5dea24072bba7ef9f16ce5",
-        "assets/web_publications/fline_examples/outputs/3.html": "79cd8bb02e58e849da29afd2be4d3fb08bf82128f1c1289814910eeab6915f59",
-        "assets/web_publications/fline_examples/outputs/30.html": "b94767615575b88b04bbc0807cbd76b96343951c896c33a5adc41a362b527c3a",
-        "assets/web_publications/fline_examples/outputs/31.html": "5ea512925e0f661193c4dca306887f3ad01d4e912fc30ab59d6130e4492f76b2",
-        "assets/web_publications/fline_examples/outputs/32.html": "4be04c3ec12c9ac7660420f160216b1af4f01ba5f304ed85999f5a81816c9864",
-        "assets/web_publications/fline_examples/outputs/33.html": "0657aedc8df79f689f5a038da582ade6592d228e02729ffbde912f2b7bf952f6",
-        "assets/web_publications/fline_examples/outputs/34.html": "eb395668da6da3a950e15ff5c5abb2860b1065d65ae95c9ca6f26afda25cfd39",
-        "assets/web_publications/fline_examples/outputs/35.html": "461d2bfe79f8dc2c5fd5fa7e1f478064b97d9c9a7f99169edd6cf813bfed29fc",
-        "assets/web_publications/fline_examples/outputs/36.html": "b006205e29dfb31c61943743ac3a6d8fd488068aa94092be303c6eabb818318f",
-        "assets/web_publications/fline_examples/outputs/37.html": "db98786f1aafd1df27d0cd894c29a48d902561ccec5172b0dd803f5bb237d596",
-        "assets/web_publications/fline_examples/outputs/4.html": "8772670656c582939a3aa101a895fe94abf254de0d401defd1e52859afde382f",
-        "assets/web_publications/fline_examples/outputs/5.html": "a2b11b13747ce05aeda733dad61f406bb8502d23839788d00826c266560300c5",
-        "assets/web_publications/fline_examples/outputs/6.html": "5e7fb876a633cc13f62ae590d22ffe85393390ff55ebb1c621ab5ebf6b160044",
-        "assets/web_publications/fline_examples/outputs/7.html": "8cfcdb7081ceca834dc628848cfab7c739b9d4b524f229e652fda8cc6c0e0f03",
-        "assets/web_publications/fline_examples/outputs/8.html": "11866fa41630c8a3450dc91482a4d32a2ff1afafb363d5829bfab7be0f9e4901",
-        "assets/web_publications/fline_examples/outputs/9.html": "4a7d58ff49aa73970c50e1a0abc7f4397f268566467de0c470b1c581fd654864"
+        "assets/web_publications/fline_examples/document/metadata.edn": "a14d395bba32a969d5e2e4c92fce88ae4228196fb03a2c14cb64f0be0ff6c648",
+        "assets/web_publications/fline_examples/document/outputs.json": "9847206471082eb0cc0b0e7f316fcfa38c45c09059eda077af5894158d956047",
+        "assets/web_publications/fline_examples/outputs/0.html": "a3c81aef8f960810f55121e16a92dfef1ca3a3f04c111c1f35f736924e81c6cf",
+        "assets/web_publications/fline_examples/outputs/1.html": "1716d0ae0b8533ea53a993da458c668a26eb77537b65a1184a00a9b330602bf1",
+        "assets/web_publications/fline_examples/outputs/10.html": "01c06774b448c119a73755ff36d94bce65c1e9a975ee5595c10c47728057737e",
+        "assets/web_publications/fline_examples/outputs/11.html": "76e7475381109b0b419e335f0c27697aecc1f7fc9448f11e7b3f727075ee2922",
+        "assets/web_publications/fline_examples/outputs/12.html": "c9425cabb01a6245031579bd4a7f83af9835ef190fd290dfa73d9bf045eaff52",
+        "assets/web_publications/fline_examples/outputs/13.html": "7680e4f45089792ad5125ef7b8cca707455b687f0ddc80b7f81bccfcbbf8e32d",
+        "assets/web_publications/fline_examples/outputs/14.html": "f61fa79eb15777d80ee1281544afbd7b75cda19fb441bf90cf8445f9a0a9fa37",
+        "assets/web_publications/fline_examples/outputs/15.html": "9ef9ed5d84a4db0dc75fea51fa0eabff97c7237eb0bac385fc820bf85178f507",
+        "assets/web_publications/fline_examples/outputs/16.html": "55858a57b540057fcb40df2b84ae719739958462e9c2a78974e56a2aea58dc13",
+        "assets/web_publications/fline_examples/outputs/17.html": "29697825c6e66be77bcfce90476b05fedea0248d06411d57712fbcc7436d9d67",
+        "assets/web_publications/fline_examples/outputs/18.html": "4ce649d0c2e4f0094b0b082f9cc91875037e0bf2911eab5dd06c8945f2ba952c",
+        "assets/web_publications/fline_examples/outputs/19.html": "8edca310fc5200aa773b7056bbbc818f46eb7442533333694ffae18ab24c7e1e",
+        "assets/web_publications/fline_examples/outputs/2.html": "fecf5910657a03e212d8df8685ebf900973c12c7b3b34a197bea1d7aba74d59b",
+        "assets/web_publications/fline_examples/outputs/20.html": "103d8b721c94123d5613bad7cefa9d26e84879ad995f2d8ee3c5a45783d65872",
+        "assets/web_publications/fline_examples/outputs/21.html": "6d4649617f3b7fcd9343d20771786a304baf67986c48ea215da676c3f6007103",
+        "assets/web_publications/fline_examples/outputs/22.html": "75ecaac66d7a37509bde64f526b83857538d71921568c32daa7b0de2e87e3ea2",
+        "assets/web_publications/fline_examples/outputs/23.html": "e6b29a0d8f1f522dfcfe16eea27051ec09eed46a2b115ae884b482fac9d64c3a",
+        "assets/web_publications/fline_examples/outputs/24.html": "386ee1ae1fd4c98fdd81714b6b8d795d9dd9919b23431dc0625e3cc905614b71",
+        "assets/web_publications/fline_examples/outputs/25.html": "43929343b708bafe3006211a96a742ab5af47f0379e222e6731f0fc1a6a559e2",
+        "assets/web_publications/fline_examples/outputs/26.html": "4c63a878f46193883cca6d8bc2e0fc249700515e20cdf264092c106c87710283",
+        "assets/web_publications/fline_examples/outputs/27.html": "3a21afcb9f3aa53dd05791f61b8edb86be0dd4e763027fdeb5b094762aab4693",
+        "assets/web_publications/fline_examples/outputs/28.html": "a2fca0b6c33a00360777cc1b47433c74c5c535269de74b113a61b40f640c70b6",
+        "assets/web_publications/fline_examples/outputs/29.html": "f9af48967327184ad84ef36b7c83b1e0aa9f7821090b74893daa150d71c2a6f5",
+        "assets/web_publications/fline_examples/outputs/3.html": "93af4c2f532f411487d6cc705223d7eb4dcdfba9bdf23eafe3a3c300bdddf789",
+        "assets/web_publications/fline_examples/outputs/30.html": "9afc7f125277c01aae89fbcbb13cc353853585be5afc9ef58ba7c5366211c578",
+        "assets/web_publications/fline_examples/outputs/31.html": "42d749bdbf58da6ce78c53d1d6110b07fd63975325130aeaf3fed93a15f0c623",
+        "assets/web_publications/fline_examples/outputs/32.html": "b5c4ae6958ccb1676f794142869c3040a4ffd53b771b4efdc69735d942d94347",
+        "assets/web_publications/fline_examples/outputs/33.html": "22d3ff636284b27fcf3ba435eb36abd519071937e8cf13a5b71f1d4dedfb1056",
+        "assets/web_publications/fline_examples/outputs/34.html": "aae0825b307519c40c7ee76a2aefd6592da61549253d8dbd81c974bc63d7b29a",
+        "assets/web_publications/fline_examples/outputs/35.html": "d1e7dc622ee85fdce2daf16c7cff29a880dc350929e78790fed59a56894dda71",
+        "assets/web_publications/fline_examples/outputs/36.html": "700a22e0fc8fe8fa642901399c7096f877e422ff639b3e814bbbd157848f1787",
+        "assets/web_publications/fline_examples/outputs/37.html": "bbaf52a77da8d0a33f139b0aff09776b401f8cee2d75621c5bde64e8d31c20ec",
+        "assets/web_publications/fline_examples/outputs/4.html": "5c0b6ad8b474c5a112ce82330f21e7a4e9ab7c28817866bfccff44b3bb2b8dd8",
+        "assets/web_publications/fline_examples/outputs/5.html": "fbd3750d81a7a46954f4ee22e4956fda7317458757e892ef476816e46f3e9b9d",
+        "assets/web_publications/fline_examples/outputs/6.html": "bac22a7bd8b5c1e9a0c0b32456246a48efb4d0141984c35e441e096e1535644a",
+        "assets/web_publications/fline_examples/outputs/7.html": "f4d834d7bc016ba46ebb71c20052056d4b4f676fa388a48da71ae83ba843dfdf",
+        "assets/web_publications/fline_examples/outputs/8.html": "256ebecd7143daad7c81cc0e1fc20cef70e7b31447fe4ea18766eb577beb2024",
+        "assets/web_publications/fline_examples/outputs/9.html": "c6a7011a6961879b06151dc0f9caad92967558f3a9caac8d9a26fb1e1abfb350"
       },
       "kinds": [
         "svg"
@@ -9308,6 +9435,12 @@
       "sources": {
         "public/docs/assets/fline_examples/callbacks_2d.png": "ffdc478683e4a321e22676fb00b954dcd1081a2ae2a2ef89804aa25ef161d4fd",
         "public/docs/assets/fline_examples/callbacks_3d.png": "ce2947b40b27cde5ecc2d11d1a35830d7e4b552ff957a941d46472ddc9f55fd2",
+        "public/docs/assets/fline_examples/faces_depth.png": "f0e2462a69f2e61b35efa690c8cf173a01c99e935ca41feb09d4f71b3abe2544",
+        "public/docs/assets/fline_examples/faces_moving.mp4": "8d44e39420440e29c9a487e24393a65a315c34f8889e47cb3c17f6ad12a77052",
+        "public/docs/assets/fline_examples/faces_rules.png": "1b4680c334a3f7cac9a42d028f7b01f2c9cf9ea42f6e7e366701a67b1521faee",
+        "public/docs/assets/fline_examples/faces_two_colours.png": "99656eb4b4b21305c9b85e8ff3e9f036f22764c48ca336f91d1d88bc5dd3678f",
+        "public/docs/assets/fline_examples/faces_weave.png": "2ec59e8d828aef506aa586bda1586da2e69374d31c615885628f19bbf3870846",
+        "public/docs/assets/fline_examples/faces_window.png": "4d9111f81776c729286b2092851f33551e79d5c943775bcdb36dbccc04b56ac8",
         "public/docs/assets/fline_examples/keyed_morph.png": "43a1a040198e43a85f09f4db6a74a5303443ef029bfe1fb2350c59cc211f1bc1",
         "public/docs/assets/fline_examples/lines_editable.png": "e888914c8148a28a2f6d6ef57345a5f417f63b719c84fa3597a9b2155e8791ff",
         "public/docs/assets/fline_examples/lines_editable2.png": "9aa3f25edf4fdcbb4304f3ea75730efba5c104eccdb7f2c33d862acd90d310bf",

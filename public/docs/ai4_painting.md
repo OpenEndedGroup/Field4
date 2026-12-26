@@ -229,6 +229,26 @@ patches of reflected light, and by the next look it had worked them into the wat
 
 ![eight frames on black showing gpt-6.1-sol painting the harbour: the bare oil ground; violet, apricot and grey-blue laid in as loose patches; continuous body colour in bands; a dark headland on the left and pale patches of reflected light on the water; three hulls with slender masts; darker reflections under the boats and fine rigging; the reflections softened; and the hung painting](assets/ai4_painting/sol_dusk.jpg)
 
+Two more harbours, each begun on a fresh canvas with [the same request](#asking-for-a-painting).
+Astra put the sun in the gap between the boats. Kimi left just a strip of apricot above the water.
+
+![Harbour at dusk by GPT-6.3 Astra and Kimi K3.1 Pro. On the left, two dark boats flank a path of sunlight on pink water. On the right, three boats with pale cabins float in grey-blue water off a single headland.](assets/ai4_painting/astra63_kimi31.jpg)
+
+Watch the headland on the right as `gpt-6.3-astra` paints. It disappears between the end of the
+first row and the start of the second. A batch of [editable strokes](#editing-strokes-by-address)
+replayed over an earlier version of the water,
+before either shore was there. Astra spotted the gap when it looked at the canvas again, painted
+both shores back in and put lights along the water's edge.
+
+![Eight stages of the harbour by GPT-6.3 Astra. Patches of violet and apricot become horizontal bands. Two headlands appear, almost vanish, then return with a low sun between them. Two moored boats sit either side of its reflection.](assets/ai4_painting/astra63_dusk.jpg)
+
+Kimi K3.1 Pro nearly lost its headland too. Look at the left shore as Kimi softens the bands
+of colour in the sky and the water. By the time the bands have gone, you can barely tell the hill
+from its reflection. Kimi took a flat brush, drew the hill in a few long strokes and filled it in.
+It kept the little patches of colour in the sky.
+
+![Eight stages of Kimi's harbour. Patches of mauve and peach cover the brown ground. The hill on the left fades into the water, then a dark stroke traces its outline. Three boats appear, followed by short strokes of reflected light beneath them.](assets/ai4_painting/kimi31_dusk.jpg)
+
 These commands work in the Studio's chat:
 
 - `/canvas` shows the canvas in the chat.
@@ -341,7 +361,7 @@ document saves itself, such as a design. [Agent extensions](aiFeatures.md#more-t
 has the rest of what `agentExtension` can add.
 
 ??? aside "How these figures were made"
-    The Astra figures are from one live run on 2026-10-03, OpenAI `gpt-6-astra`, and the Sol figures
+    The original `gpt-6-astra` figures are from one live run on 2026-10-03 and the Sol figures
     from a second, later that day, `gpt-6.1-sol`, given only the dusk request in a fresh Studio. In the
     first run the three requests were sent as
     real panel turns (`agent-task --chat-box Studio` in `tools/field_backdoor.py`) and the rewind and
@@ -352,6 +372,12 @@ has the rest of what `agentExtension` can add.
     them, since that needs a model. Hanging the canvas after the rewind and after the switch back
     gave PNGs byte-identical to the hung dusk and night paintings, which is how the restores were
     checked.
+
+    On 2026-12-26 we gave `gpt-6.3-astra` and `kimi-k31-pro` the same dusk request, each in a fresh
+    Studio. The Kimi endpoint returned several errors along the way. We asked it to continue on the
+    same canvas, including after reopening the saved conversation. The last look before closing
+    and the first after reopening were identical, down to the last byte of the PNG. The sheets show
+    selected looks in order and the painting each model hung.
 
 ??? aside "How the kept-tools figure was made"
     One live run on 2026-10-08, OpenAI `gpt-6.1-sol`, in a fresh Studio: the three requests were sent

@@ -66,134 +66,113 @@ object WavFloatArrayLoader {
         val file = loaderFile(path)
         require(file.exists()) { "WAV file not found: $path" }
         val bytes = file.readBytes()
-        val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-
-        fun readFourCC(): String {
-            val id = ByteArray(4)
-            buf.get(id)
-            return String(id, Charsets.US_ASCII)
+        val wav = WavPcm.read(bytes, path)
+        val floatSamples = FloatArray(wav.frameCount) {
+            val left = wav.nextSample()
+            if (wav.channels == 2) wav.nextSample() // skip right channel
+            left
         }
+        return WavFloatData(floatSamples, wav.sampleRate)
+    }
+}
 
-        fun skipChunkPadding(size: Int) {
-            if (size % 2 == 1 && buf.remaining() > 0) {
-                buf.position(buf.position() + 1)
-            }
+/**
+ * A WAV file's format and its samples, read in file order by [nextSample]. Every WAV loader in Field
+ * reads through this, so they all accept the same files: PCM of 8, 16, 24 or 32 bits and IEEE float of
+ * 32 or 64, mono or stereo, with a plain or an extensible header.
+ */
+internal class WavPcm private constructor(
+    /** 1 for integer PCM, 3 for IEEE float. */
+    val audioFormat: Int,
+    val channels: Int,
+    val sampleRate: Int,
+    val bitsPerSample: Int,
+    /** The data chunk alone, little-endian, at its first sample. */
+    val data: ByteBuffer,
+) {
+    val frameCount: Int = data.remaining() / (channels * (bitsPerSample / 8))
+
+    /** The next sample, scaled to -1..1; stereo files alternate left and right. */
+    fun nextSample(): Float = when (bitsPerSample) {
+        8 -> ((data.get().toInt() and 0xFF) - 128) / 128.0f
+        16 -> data.short / 32768.0f
+        24 -> {
+            val low = (data.get().toInt() and 0xFF) or ((data.get().toInt() and 0xFF) shl 8)
+            (low or (data.get().toInt() shl 16)) / 8388608.0f
         }
+        32 -> if (audioFormat == FLOAT) data.float else data.int / 2147483648.0f
+        else -> data.double.toFloat()
+    }
 
-        val riff = readFourCC()
-        require(riff == "RIFF") { "Invalid WAV (missing RIFF header): $path" }
-        buf.int // file size
-        val wave = readFourCC()
-        require(wave == "WAVE") { "Invalid WAV (missing WAVE header): $path" }
+    companion object {
+        private const val PCM = 1
+        private const val FLOAT = 3
+        private const val EXTENSIBLE = 0xFFFE
 
-        var fmtFound = false
-        var dataFound = false
+        /** Parses the whole file in [bytes]; [path] is only for the error messages. */
+        fun read(bytes: ByteArray, path: String): WavPcm {
+            val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
 
-        var audioFormat = 0
-        var channels = 0
-        var sampleRate = 0
-        var bitsPerSample = 0
-
-        var dataOffset = 0
-        var dataSize = 0
-
-        while (buf.remaining() >= 8) {
-            val chunkId = readFourCC()
-            val chunkSize = buf.int
-            val chunkStart = buf.position()
-
-            when (chunkId) {
-                "fmt " -> {
-                    audioFormat = buf.short.toInt() and 0xFFFF
-                    channels = buf.short.toInt() and 0xFFFF
-                    sampleRate = buf.int
-                    buf.int // byteRate
-                    buf.short // blockAlign
-                    bitsPerSample = buf.short.toInt() and 0xFFFF
-                    fmtFound = true
-                }
-                "data" -> {
-                    dataOffset = chunkStart
-                    dataSize = chunkSize
-                    dataFound = true
-                }
+            fun readFourCC(): String {
+                val id = ByteArray(4)
+                buf.get(id)
+                return String(id, Charsets.US_ASCII)
             }
 
-            buf.position(chunkStart + chunkSize)
-            skipChunkPadding(chunkSize)
-            if (fmtFound && dataFound) break
+            require(readFourCC() == "RIFF") { "Invalid WAV (missing RIFF header): $path" }
+            buf.int // file size
+            require(readFourCC() == "WAVE") { "Invalid WAV (missing WAVE header): $path" }
+
+            var fmtFound = false
+            var dataFound = false
+            var audioFormat = 0
+            var channels = 0
+            var sampleRate = 0
+            var bitsPerSample = 0
+            var dataOffset = 0
+            var dataSize = 0
+
+            while (buf.remaining() >= 8) {
+                val chunkId = readFourCC()
+                val chunkSize = buf.int
+                val chunkStart = buf.position()
+
+                when (chunkId) {
+                    "fmt " -> {
+                        audioFormat = buf.short.toInt() and 0xFFFF
+                        channels = buf.short.toInt() and 0xFFFF
+                        sampleRate = buf.int
+                        buf.int // byteRate
+                        buf.short // blockAlign
+                        bitsPerSample = buf.short.toInt() and 0xFFFF
+                        // An extensible header, usual for 24-bit files, keeps the real format in its subformat.
+                        if (audioFormat == EXTENSIBLE && chunkSize >= 26) audioFormat = buf.getShort(chunkStart + 24).toInt() and 0xFFFF
+                        fmtFound = true
+                    }
+                    "data" -> {
+                        dataOffset = chunkStart
+                        dataSize = chunkSize
+                        dataFound = true
+                    }
+                }
+
+                if (fmtFound && dataFound) break
+                buf.position(chunkStart + chunkSize)
+                if (chunkSize % 2 == 1 && buf.remaining() > 0) buf.position(buf.position() + 1)
+            }
+
+            require(fmtFound) { "Invalid WAV (missing fmt chunk): $path" }
+            require(dataFound) { "Invalid WAV (missing data chunk): $path" }
+            require(audioFormat == PCM || audioFormat == FLOAT) { "Unsupported WAV format (only PCM and IEEE Float supported): $path" }
+            require(bitsPerSample in if (audioFormat == PCM) listOf(8, 16, 24, 32) else listOf(32, 64)) {
+                "Unsupported WAV bit depth: $bitsPerSample (format $audioFormat): $path"
+            }
+            require(channels == 1 || channels == 2) { "Unsupported WAV channels: $channels" }
+            require(dataSize >= 0 && dataSize <= bytes.size - dataOffset) {
+                "Invalid WAV data chunk bounds: offset=$dataOffset size=$dataSize total=${bytes.size}"
+            }
+            val data = ByteBuffer.wrap(bytes, dataOffset, dataSize).slice().order(ByteOrder.LITTLE_ENDIAN)
+            return WavPcm(audioFormat, channels, sampleRate, bitsPerSample, data)
         }
-
-        require(fmtFound) { "Invalid WAV (missing fmt chunk): $path" }
-        require(dataFound) { "Invalid WAV (missing data chunk): $path" }
-        require(audioFormat == 1 || audioFormat == 3) { "Unsupported WAV format (only PCM and IEEE Float supported): $path" }
-        require(bitsPerSample == 8 || bitsPerSample == 16 || bitsPerSample == 24 || bitsPerSample == 32 || bitsPerSample == 64) { "Unsupported WAV bit depth: $bitsPerSample" }
-        require(channels == 1 || channels == 2) { "Unsupported WAV channels: $channels" }
-
-        require(dataOffset >= 0 && dataSize >= 0 && dataOffset + dataSize <= bytes.size) {
-            "Invalid WAV data chunk bounds: offset=$dataOffset size=$dataSize total=${bytes.size}"
-        }
-        
-        val raw = bytes.copyOfRange(dataOffset, dataOffset + dataSize)
-        val bytesPerSample = bitsPerSample / 8
-        val frameSize = channels * bytesPerSample
-        val frameCount = raw.size / frameSize
-        
-        val floatSamples = FloatArray(frameCount)
-        val rawBuf = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
-
-        fun readPcm24(): Int {
-            val b0 = rawBuf.get().toInt() and 0xFF
-            val b1 = rawBuf.get().toInt() and 0xFF
-            val b2 = rawBuf.get().toInt() and 0xFF
-            val value = b0 or (b1 shl 8) or (b2 shl 16)
-            return if ((value and 0x800000) != 0) value or -0x1000000 else value
-        }
-        
-        if (audioFormat == 3 && bitsPerSample == 32) {
-            for (i in 0 until frameCount) {
-                val left = rawBuf.float
-                if (channels == 2) {
-                    rawBuf.float // skip right channel
-                }
-                floatSamples[i] = left
-            }
-        } else if (audioFormat == 3 && bitsPerSample == 64) {
-            for (i in 0 until frameCount) {
-                val left = rawBuf.double.toFloat()
-                if (channels == 2) {
-                    rawBuf.double // skip right channel
-                }
-                floatSamples[i] = left
-            }
-        } else if (audioFormat == 1 && bitsPerSample == 16) {
-            for (i in 0 until frameCount) {
-                val left = rawBuf.short.toInt()
-                if (channels == 2) {
-                    rawBuf.short // skip right channel
-                }
-                floatSamples[i] = left / 32768.0f
-            }
-        } else if (audioFormat == 1 && bitsPerSample == 24) {
-            for (i in 0 until frameCount) {
-                val left = readPcm24()
-                if (channels == 2) {
-                    readPcm24() // skip right channel
-                }
-                floatSamples[i] = left / 8388608.0f
-            }
-        } else if (audioFormat == 1 && bitsPerSample == 8) {
-            for (i in 0 until frameCount) {
-                val left = (rawBuf.get().toInt() and 0xFF) - 128
-                if (channels == 2) {
-                    rawBuf.get() // skip right channel
-                }
-                floatSamples[i] = left / 128.0f
-            }
-        } else {
-            throw IllegalArgumentException("Unsupported combination of format=$audioFormat and bitsPerSample=$bitsPerSample")
-        }
-        
-        return WavFloatData(floatSamples, sampleRate)
     }
 }

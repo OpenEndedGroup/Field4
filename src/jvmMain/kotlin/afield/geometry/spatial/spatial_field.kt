@@ -100,6 +100,7 @@ import afield.app.protocol.Rect
 import afield.geometry.path.FLine
 import afield.ui.visualization.drawToSVG
 import afield.geometry.path.polylineFrom
+import afield.ui.escapeHtml
 
 /**
  * The bridges out of Field's plane-geometry results and into the things Field already draws.
@@ -487,7 +488,7 @@ fun planeFigureHtml(
     // column entirely. Pinned, the column's max-content is exactly the picture plus this card's
     // padding, whatever the caption says, and a long caption wraps onto another line instead.
     val titleHtml = title?.let {
-        "<div style=\"${planeFigureTitleStyle(width)}\">${escapePlaneHtml(it)}</div>"
+        "<div style=\"${planeFigureTitleStyle(width)}\">${escapeHtml(it)}</div>"
     } ?: ""
     // The caption goes *above* the picture, which looks like a subtitle and is deliberate: a docs
     // `capture="box"` screenshot crops to the output area's measured height, and that measurement
@@ -495,7 +496,7 @@ fun planeFigureHtml(
     // bottom row of a grid arrived sliced in half every time; above it, the only thing a short crop
     // can eat is the empty margin `fitInto` already leaves around the geometry.
     val captionHtml = caption?.let {
-        "<div style=\"${planeFigureCaptionStyle(width)}\">${escapePlaneHtml(it)}</div>"
+        "<div style=\"${planeFigureCaptionStyle(width)}\">${escapeHtml(it)}</div>"
     } ?: ""
     return "<div style=\"$PLANE_FIGURE_CARD_STYLE\">$titleHtml$captionHtml" +
         // overflow:hidden matters: `fitInto` keeps the geometry inside the frame, but a caller who
@@ -606,12 +607,6 @@ fun Box.showPlaneGrid(
     display(channel, html)
 }
 
-private fun escapePlaneHtml(text: String): String = text
-    .replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
-    .replace("\"", "&quot;")
-
 // ==============================================================================================
 // The card's own look, in one place
 //
@@ -677,11 +672,11 @@ private fun interactivePlaneFigureHtml(
         append(" data-afield-figure-width=\"$width\" data-afield-figure-height=\"$height\"")
         append(" data-afield-figure-card-style=\"$PLANE_FIGURE_CARD_STYLE\"")
         if (title != null) {
-            append(" data-afield-figure-title=\"${escapePlaneHtml(title)}\"")
+            append(" data-afield-figure-title=\"${escapeHtml(title)}\"")
             append(" data-afield-figure-title-style=\"${planeFigureTitleStyle(width)}\"")
         }
         if (caption != null) {
-            append(" data-afield-figure-caption=\"${escapePlaneHtml(caption)}\"")
+            append(" data-afield-figure-caption=\"${escapeHtml(caption)}\"")
             append(" data-afield-figure-caption-style=\"${planeFigureCaptionStyle(width)}\"")
         }
     }

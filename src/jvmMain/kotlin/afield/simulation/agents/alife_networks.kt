@@ -2,6 +2,7 @@
 
 package afield.simulation.agents
 
+import afield.data.collections.DisjointSets
 import afield.data.graph.PointGraph
 import afield.data.graph.vec2DelaunayGraph
 import afield.data.graph.vec2MinimumSpanningTree
@@ -205,7 +206,7 @@ class TransportNetwork(
     val loops: Int get() {
         val used = HashSet<Int>()
         edges.forEach { used += it.a; used += it.b }
-        val uf = UnionFind(nodes.size)
+        val uf = DisjointSets(nodes.size)
         edges.forEach { uf.union(it.a, it.b) }
         val components = used.map { uf.find(it) }.toSet().size
         return edges.size - used.size + components
@@ -261,7 +262,7 @@ class TransportNetwork(
 
     /** How many source pairs are joined with link [skip] removed (-1 removes nothing). */
     private fun connectedPairCount(edges: List<NetworkEdge>, skip: Int): Int {
-        val uf = UnionFind(nodes.size)
+        val uf = DisjointSets(nodes.size)
         edges.forEachIndexed { k, e -> if (k != skip) uf.union(e.a, e.b) }
         val roots = sourceNodes.filter { it >= 0 }.groupingBy { uf.find(it) }.eachCount()
         return roots.values.sumOf { it * (it - 1) / 2 }
@@ -560,7 +561,7 @@ class TransportNetwork(
             val isSource = BooleanArray(pos.size).also { a -> sourceNodes.forEach { if (it >= 0) a[it] = true } }
             // merge junctions joined by a short link (never two sources)
             run {
-                val uf = UnionFind(pos.size)
+                val uf = DisjointSets(pos.size)
                 val hasSource = isSource.copyOf()
                 for (e in edges.sortedBy { it.length }) {
                     if (e.length >= mergeLength || e.a == e.b) continue
@@ -587,7 +588,7 @@ class TransportNetwork(
             }
             // keep only parts that hold a source
             run {
-                val uf = UnionFind(pos.size)
+                val uf = DisjointSets(pos.size)
                 edges.forEach { uf.union(it.a, it.b) }
                 val keep = sourceNodes.filter { it >= 0 }.map { uf.find(it) }.toSet()
                 edges = edges.filter { uf.find(it.a) in keep }.toMutableList()
@@ -656,18 +657,6 @@ class TransportNetwork(
             return p.filterIndexed { k, _ -> keep[k] }
         }
     }
-}
-
-private class UnionFind(n: Int) {
-    private val parent = IntArray(n) { it }
-    fun find(x: Int): Int {
-        var r = x
-        while (parent[r] != r) r = parent[r]
-        var c = x
-        while (parent[c] != r) { val nx = parent[c]; parent[c] = r; c = nx }
-        return r
-    }
-    fun union(a: Int, b: Int) { parent[find(a)] = find(b) }
 }
 
 /**

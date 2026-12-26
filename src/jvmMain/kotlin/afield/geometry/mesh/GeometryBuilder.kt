@@ -4,6 +4,7 @@ package afield.geometry.mesh
 
 import afield.math.linalg.Vec3
 import afield.math.linalg.Vec4
+import afield.math.linalg.cross3
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -379,8 +380,8 @@ class GeometryBuilder(
             val next = samples[(s + 1) % ns]
             val tangent = normalize(next.x - prev.x, next.y - prev.y, next.z - prev.z)
             val up = if (abs(tangent[1]) > 0.92) doubleArrayOf(1.0, 0.0, 0.0) else doubleArrayOf(0.0, 1.0, 0.0)
-            val normal = normalize(cross(up, tangent))
-            val binormal = normalize(cross(tangent, normal))
+            val normal = normalize(cross3(up, tangent))
+            val binormal = normalize(cross3(tangent, normal))
             val c = samples[s]
             List(nq) { side ->
                 val angle = side.toDouble() / nq * TAU
@@ -490,8 +491,6 @@ class GeometryBuilder(
 
     private companion object {
         fun identityMatrix() = doubleArrayOf(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0)
-        fun cross(a: DoubleArray, b: DoubleArray) =
-            doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
         fun normalize(x: Double, y: Double, z: Double) = normalize(doubleArrayOf(x, y, z))
         fun normalize(v: DoubleArray): DoubleArray {
             val l = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])

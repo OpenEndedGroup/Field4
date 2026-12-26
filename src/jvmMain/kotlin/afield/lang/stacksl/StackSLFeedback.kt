@@ -38,6 +38,7 @@ import org.lwjgl.vulkan.VK10.VK_FORMAT_R16G16B16A16_SFLOAT
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R8G8B8A8_UNORM
 import org.lwjgl.vulkan.VK10.VK_SAMPLER_ADDRESS_MODE_REPEAT
 import java.util.WeakHashMap
+import afield.ui.escapeHtml
 
 /** Settings for a [StackSLFeedback]. All but the size can change while it runs. */
 class StackSLFeedbackSettings {
@@ -549,16 +550,16 @@ class StackSLLowering(
         }
         // Fixed width: an output panel sizes itself to its content.
         append("<div style='width:500px;max-width:500px;overflow:hidden;font-family:var(--field-font-code, var(--field-font, monospace));font-size:11px;line-height:1.45;color:#ccc'>")
-        append("<div>$status · ${esc(guidance)}</div>")
-        append("<div style='color:#888'>helpers ${esc(result.analysis.requiredHelpers.sorted().joinToString(", ").ifEmpty { "none" })}")
+        append("<div>$status · ${escapeHtml(guidance)}</div>")
+        append("<div style='color:#888'>helpers ${escapeHtml(result.analysis.requiredHelpers.sorted().joinToString(", ").ifEmpty { "none" })}")
         append(" · wires ${result.analysis.danglingWires.size} · stack $depth/${(depth - 1).coerceAtLeast(0)}</div>")
         result.diagnostics.forEach { d ->
             val colour = if (d.severity == StackSLSeverity.ERROR) "#e96" else "#db6"
             val where = d.location?.let { "${it.line}:${it.column} " } ?: ""
-            val near = d.token?.let { " near '${esc(it)}'" } ?: ""
-            append("<div style='color:$colour'>${d.severity.name.lowercase()} $where${esc(d.message)}$near</div>")
+            val near = d.token?.let { " near '${escapeHtml(it)}'" } ?: ""
+            append("<div style='color:$colour'>${d.severity.name.lowercase()} $where${escapeHtml(d.message)}$near</div>")
         }
-        glslError?.let { append("<div style='color:#e96'>GPU: ${esc(it)}</div>") }
+        glslError?.let { append("<div style='color:#e96'>GPU: ${escapeHtml(it)}</div>") }
         append("<div style='color:#888'>lowered GLSL: ${result.glsl.trimEnd().lines().size} lines, in the <i>glsl</i> panel</div>")
         append("</div>")
     }
@@ -569,9 +570,7 @@ class StackSLLowering(
      * summary it held the summary open at full height.
      */
     val glslHtml: String
-        get() = "<pre style='margin:0;width:500px;height:300px;overflow:auto;white-space:pre;font-size:11px;line-height:1.4;color:#aaa'>${esc(numberedGlsl)}</pre>"
-
-    private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("'", "&#39;")
+        get() = "<pre style='margin:0;width:500px;height:300px;overflow:auto;white-space:pre;font-size:11px;line-height:1.4;color:#aaa'>${escapeHtml(numberedGlsl)}</pre>"
 }
 
 private val SRGB_FORMATS = setOf(

@@ -2,6 +2,7 @@ package afield.lang.nano
 
 import kotlin.math.min
 import kotlin.random.Random
+import afield.ui.escapeHtml
 
 /**
  * Runs a Nano program and hands back its final machine state, either as data or as a self-contained
@@ -445,18 +446,4 @@ private fun buildFlags(z: Boolean, c: Boolean, s: Boolean, o: Boolean): String =
     append(if (c) "C" else ".")
     append(if (s) "S" else ".")
     append(if (o) "O" else ".")
-}
-
-private fun escapeHtml(text: String): String {
-    return buildString(text.length) {
-        text.forEach {
-            when (it) {
-                '<' -> append("&lt;")
-                '>' -> append("&gt;")
-                '&' -> append("&amp;")
-                '"' -> append("&quot;")
-                else -> append(it)
-            }
-        }
-    }
 }

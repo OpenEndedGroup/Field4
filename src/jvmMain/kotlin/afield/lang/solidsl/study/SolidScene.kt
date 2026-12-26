@@ -10,6 +10,7 @@ import afield.lang.solidsl.toGlslStep
 import afield.lang.solidsl.toLevelSetField
 import afield.lang.solidsl.toStepField
 import afield.lang.stacksl.cpu.CpuRaster
+import afield.math.linalg.cross3
 import java.util.stream.IntStream
 import kotlin.math.cos
 import kotlin.math.max
@@ -268,9 +269,9 @@ object SolidCpuTracer {
         }
         fun sd(x: Double, y: Double, z: Double) = cutOpen(-field.at(x, y, z), x, y, z)
         val fw = norm(doubleArrayOf(c[0] - eye[0], c[1] - eye[1], c[2] - eye[2]))
-        var right = norm(cross(fw, doubleArrayOf(0.0, 0.0, 1.0)))
+        var right = norm(cross3(fw, doubleArrayOf(0.0, 0.0, 1.0)))
         if (kotlin.math.abs(fw[2]) > 0.999) right = doubleArrayOf(1.0, 0.0, 0.0)
-        val up = cross(right, fw)
+        val up = cross3(right, fw)
         fun lin(shift: Int) = SolidStudyShader.srgbToLinear(((scene.background shr shift) and 0xff) / 255.0)
         val bg = doubleArrayOf(lin(16), lin(8), lin(0))
         val key = norm(doubleArrayOf(0.5, -0.6, 0.8)); val fillDir = norm(doubleArrayOf(-0.7, 0.4, 0.3))
@@ -321,6 +322,5 @@ object SolidCpuTracer {
     }
 
     private fun dot(a: DoubleArray, b: DoubleArray) = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-    private fun cross(a: DoubleArray, b: DoubleArray) = doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
     private fun norm(a: DoubleArray): DoubleArray { val l = sqrt(dot(a, a)).takeIf { it > 0 } ?: 1.0; return doubleArrayOf(a[0] / l, a[1] / l, a[2] / l) }
 }

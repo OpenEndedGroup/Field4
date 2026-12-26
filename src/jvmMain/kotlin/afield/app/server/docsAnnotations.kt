@@ -41,6 +41,7 @@ import java.nio.file.StandardOpenOption
 import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import afield.ui.escapeHtml
 
 /**
  * Notes written on a documentation page, and the `/field-docs/` mirror those pages are read
@@ -1024,16 +1025,6 @@ private fun isWithinFieldDocs(uri: URI): Boolean =
     "${uri.scheme}://${uri.authority}" == DOCS_ORIGIN && uri.rawPath.orEmpty().startsWith(DOCS_ROOT)
 
 /**
- * Minimal attribute escaping for the injected `<base href>`.
- *
- * Belt and braces, honestly: [URI.create] already rejects a raw `"` or `<`, so no
- * request that reaches here can carry one, and the encoded `%22` form renders as inert
- * text. It costs one function to stop that argument from being load-bearing.
- */
-private fun escapeDocsHtmlAttribute(value: String): String =
-    value.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
-
-/**
  * The annotation panel's bootstrap, plus the `<base href>` that decides where the rest
  * of the page's assets come from.
  *
@@ -1044,7 +1035,7 @@ private fun escapeDocsHtmlAttribute(value: String): String =
  * byte came from there.
  */
 private fun docsAnnotationsSauce(upstream: URI, pageBase: String, source: String): String =
-    """<script>window.__FIELD_DOCS_UPSTREAM__=${Json.encodeToString(upstream.toString())};window.__FIELD_DOCS_PROXY__='$PROXY_ROOT';window.__FIELD_DOCS_SOURCE__=${Json.encodeToString(source)};const fieldDocsAnnotationsScript=document.createElement('script');fieldDocsAnnotationsScript.src=window.location.origin+'/docsAnnotations.js';document.head.appendChild(fieldDocsAnnotationsScript);</script><base href="${escapeDocsHtmlAttribute(pageBase)}">"""
+    """<script>window.__FIELD_DOCS_UPSTREAM__=${Json.encodeToString(upstream.toString())};window.__FIELD_DOCS_PROXY__='$PROXY_ROOT';window.__FIELD_DOCS_SOURCE__=${Json.encodeToString(source)};const fieldDocsAnnotationsScript=document.createElement('script');fieldDocsAnnotationsScript.src=window.location.origin+'/docsAnnotations.js';document.head.appendChild(fieldDocsAnnotationsScript);</script><base href="${escapeHtml(pageBase)}">"""
 
 /** Puts [sauce] immediately after `<head …>`, or at the very top of a page that has no head. */
 private fun withDocsAnnotationsInjected(html: String, sauce: String): String {
@@ -1172,7 +1163,7 @@ private fun localDocsAbsence(root: Path): String = when {
  * were tried, what went wrong with each, and the one command that fixes the common case.
  */
 private fun docsUnavailableHtml(page: URI, upstreamFailure: String, root: Path, localFailure: String): String {
-    val e = ::escapeDocsHtmlAttribute
+    val e = ::escapeHtml
     return """<!doctype html><html><head><meta charset="utf-8"><title>Documentation unavailable</title>
 <style>body{background:#090909;color:#e8e8e8;font:13px/1.6 Iosevka,ui-monospace,monospace;margin:0;padding:40px;max-width:46em}
 h1{font-size:15px;letter-spacing:.06em;font-weight:600;margin:0 0 1.5em}dt{color:#8b8b8b;margin-top:1.2em}dd{margin:.3em 0 0}

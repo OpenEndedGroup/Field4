@@ -1,6 +1,7 @@
 package afield.geometry.solid.solidcraft
 
 import afield.geometry.path.FLine
+import afield.math.linalg.cross3
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -126,13 +127,12 @@ class SolidCraftBuilder internal constructor(private val name: String, private v
         val q = cursor.position()
         val n = normalize(doubleArrayOf(q.x - o[0], q.y - o[1], q.z - o[2]))
         val helper = if (kotlin.math.abs(n[2]) < 0.9) doubleArrayOf(0.0, 0.0, 1.0) else doubleArrayOf(1.0, 0.0, 0.0)
-        val x = normalize(cross(helper, n))
-        val y = cross(n, x)
+        val x = normalize(cross3(helper, n))
+        val y = cross3(n, x)
         return JSONObject().put("type", "placed").put("origin", JSONArray(o.toList()))
             .put("x_dir", JSONArray(x.toList())).put("y_dir", JSONArray(y.toList()))
     }
 
-    private fun cross(a: DoubleArray, b: DoubleArray) = doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
     private fun normalize(v: DoubleArray): DoubleArray = kotlin.math.sqrt(v.sumOf { it * it }).let { l -> DoubleArray(3) { v[it] / l } }
 
     /** Extrudes every closed profile of `sketch` by `distance` along its normal. */

@@ -8,6 +8,7 @@ import afield.graphics.render.thickness
 import afield.math.linalg.Vec2
 import afield.math.linalg.Vec3
 import afield.math.linalg.Vec4
+import afield.math.linalg.cross3
 import afield.math.linalg.vec
 import org.ejml.data.DMatrixRMaj
 import org.ejml.data.DMatrixSparseCSC
@@ -672,7 +673,6 @@ fun TriMesh.windingAngle(
 
     fun p(i: Int) = doubleArrayOf(x(i).toDouble(), y(i).toDouble(), z(i).toDouble())
     fun sub(a: DoubleArray, b: DoubleArray) = doubleArrayOf(a[0] - b[0], a[1] - b[1], a[2] - b[2])
-    fun cross(a: DoubleArray, b: DoubleArray) = doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
     fun dot(a: DoubleArray, b: DoubleArray) = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
     // Which triangles lie on the left of the cut (seen from the surface's normal side) and take the copies.
@@ -684,7 +684,7 @@ fun TriMesh.windingAngle(
         val c = intArrayOf(ia(t), ib(t), ic(t))
         val touching = c.filter { it in onCut }
         if (touching.isEmpty()) continue
-        val normal = cross(sub(p(c[1]), p(c[0])), sub(p(c[2]), p(c[0])))
+        val normal = cross3(sub(p(c[1]), p(c[0])), sub(p(c[2]), p(c[0])))
         val mid = doubleArrayOf((p(c[0])[0] + p(c[1])[0] + p(c[2])[0]) / 3, (p(c[0])[1] + p(c[1])[1] + p(c[2])[1]) / 3, (p(c[0])[2] + p(c[1])[2] + p(c[2])[2]) / 3)
         // Side of the nearest cut segment the triangle's centre is on.
         var best = Double.MAX_VALUE; var side = 0.0
@@ -697,7 +697,7 @@ fun TriMesh.windingAngle(
                 val s = (dot(am, ab) / dot(ab, ab)).coerceIn(0.0, 1.0)
                 val foot = doubleArrayOf(a[0] + s * ab[0], a[1] + s * ab[1], a[2] + s * ab[2])
                 val d = dot(sub(mid, foot), sub(mid, foot))
-                if (d < best) { best = d; side = dot(normal, cross(ab, am)) }
+                if (d < best) { best = d; side = dot(normal, cross3(ab, am)) }
             }
         }
         left[t] = side > 0

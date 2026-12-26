@@ -346,11 +346,11 @@ data class RingTine(val center: Vec2, val radius: Double, val shift: Double, val
  * @property drag how much of the stick's own speed the ink under it picks up, up to 1.
  */
 data class Stylus(val path: List<Vec2>, val radius: Double = 14.0, val drag: Double = 0.6) : MarblingMap {
-    private val swirls: List<Swirl>
-    private val x0: Double
-    private val y0: Double
-    private val x1: Double
-    private val y1: Double
+    internal val swirls: List<Swirl>
+    internal val x0: Double
+    internal val y0: Double
+    internal val x1: Double
+    internal val y1: Double
 
     init {
         require(radius > 0.0) { "a stylus needs a radius above 0, got $radius" }
