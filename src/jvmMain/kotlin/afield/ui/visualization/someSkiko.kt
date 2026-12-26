@@ -113,7 +113,7 @@ fun linesToHTML(
 internal fun linesToHTML(
     lines: List<FLine>, w: Double, h: Double, fitToSize: Boolean, frame: afield.app.protocol.Rect?,
     callbackKey: String? = null, dragId: String? = null, handles: String? = null,
-    transition: Double = 0.0, viewId: String? = null,
+    transition: Double = 0.0, viewId: String? = null, size: Pair<Double, Double>? = null,
 ): String {
     val renderable = lines.renderableLines()
     val fit = computeFitTransform(renderable, w, h, fitToSize, frame)
@@ -122,10 +122,10 @@ internal fun linesToHTML(
         wrapLinesOutput(
             buildInteractiveSVG(pairs, w, h, fit, callbackKey),
             frame?.let { framedBounds(it, fit) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull(),
-            dragId, handles, transition, viewId
+            dragId, handles, transition, viewId, size
         )
     } else {
-        skiaLinesOutput(renderable.map { it.applyFit(fit) }, w, h, fit, frame, dragId, handles, transition, viewId)
+        skiaLinesOutput(renderable.map { it.applyFit(fit) }, w, h, fit, frame, dragId, handles, transition, viewId, size)
     }
 }
 
@@ -140,13 +140,14 @@ internal fun linesToHTML(
 private fun skiaLinesOutput(
     scaled: List<FLine>, w: Double, h: Double, fit: FitTransform?, frame: afield.app.protocol.Rect?,
     dragId: String? = null, handles: String? = null, transition: Double = 0.0, viewId: String? = null,
+    size: Pair<Double, Double>? = null,
 ): String {
     val drawnW = if (frame != null && w <= 0.0) max(1.0, frame.w) else w
     val drawnH = if (frame != null && h <= 0.0) max(1.0, frame.h) else h
     return wrapLinesOutput(
         drawToSVG(scaled, drawnW, drawnH),
         frame?.let { framedBounds(it, fit) } ?: renderedSvgBoundsFor(scaled, drawnW, drawnH),
-        dragId, handles, transition, viewId
+        dragId, handles, transition, viewId, size
     )
 }
 
@@ -170,6 +171,8 @@ private fun skiaLinesOutput(
  *   one, while new keys fade in and missing ones fade out; 0 replaces the drawing at once.
  * @param onView receives the part of the drawing the viewer shows after the user pans or zooms it, in
  *   the lines' own coordinates, so a drawing can add detail where it is being looked at.
+ * @param sizePanel If true, the panel takes the picture's size, [w] by [h] pixels, instead of opening at its
+ *   usual size with the picture fitted inside: for a figure that should fill a presentation slide.
  */
 @JvmOverloads
 fun Box.lines(
@@ -186,6 +189,7 @@ fun Box.lines(
     onDrag: ((LinesDragEvent) -> Unit)? = null,
     transition: Double = 0.0,
     onView: ((LinesViewEvent) -> Unit)? = null,
+    sizePanel: Boolean = false,
     onEditCommitted: ((List<FLine>) -> Unit)? = null,
 ): EditableFLineViewState? {
     val lines = m.asList().renderableLines()
@@ -202,7 +206,8 @@ fun Box.lines(
         dragId = onDrag?.let { registerLinesDrag(this, channel, fit, it, handles) },
         handles = if (onDrag != null) linesHandlesAttribute(handles, fit) else null,
         transition = transition,
-        viewId = onView?.let { registerLinesView(this, channel, fit, it) }))
+        viewId = onView?.let { registerLinesView(this, channel, fit, it) },
+        size = if (sizePanel && w > 0 && h > 0) w to h else null))
     return null
 }
 
@@ -226,6 +231,8 @@ fun Box.lines(
  *   one, while new keys fade in and missing ones fade out; 0 replaces the drawing at once.
  * @param onView receives the part of the drawing the viewer shows after the user pans or zooms it, in
  *   the lines' own coordinates, so a drawing can add detail where it is being looked at.
+ * @param sizePanel If true, the panel takes the picture's size, [w] by [h] pixels, instead of opening at its
+ *   usual size with the picture fitted inside: for a figure that should fill a presentation slide.
  */
 @JvmOverloads
 fun Box.lines(
@@ -242,6 +249,7 @@ fun Box.lines(
     onDrag: ((LinesDragEvent) -> Unit)? = null,
     transition: Double = 0.0,
     onView: ((LinesViewEvent) -> Unit)? = null,
+    sizePanel: Boolean = false,
     onEditCommitted: ((List<FLine>) -> Unit)? = null,
 ): EditableFLineViewState? {
     val lines = m.renderableLines()
@@ -258,7 +266,8 @@ fun Box.lines(
         dragId = onDrag?.let { registerLinesDrag(this, channel, fit, it, handles) },
         handles = if (onDrag != null) linesHandlesAttribute(handles, fit) else null,
         transition = transition,
-        viewId = onView?.let { registerLinesView(this, channel, fit, it) }))
+        viewId = onView?.let { registerLinesView(this, channel, fit, it) },
+        size = if (sizePanel && w > 0 && h > 0) w to h else null))
     return null
 }
 

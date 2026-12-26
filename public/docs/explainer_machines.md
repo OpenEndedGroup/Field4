@@ -1,5 +1,23 @@
 # Machines that draw
 
+<div data-field-transcript-gallery hidden></div>
+
+What can you draw with a few stiff bars, some pins and a crank? This talk goes from a bent loop to a perfectly
+straight line, then to legs that walk, and ends with a search for the machine that draws your own curve.
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_machines/metadata.edn)
+
+Follow the talk figure by figure on this page. Each figure is a box in the document: you'll see its code and what it
+draws, with the slide that uses it in the margin. **Open →** shows the whole document beside the page;
+**Open in Field·4** imports an editable copy. To give the talk, run its `deck` box in Field's desktop app.
+[Live figures beside prose](presentation_studio.md#live-figures-beside-prose) shows how to build a deck like this one.
+
+## A crank and a pen
+
+<figure class="field-margin-figure" markdown>
+![The slide “A crank and a pen”: its prose on the left, and on the right an orange crank, a blue bar and a green bar, with a pen drawing a pink loop.](assets/explainer_machines/slides/crank.png)
+</figure>
+
 Turn a crank and its end goes round in a circle. Join a second bar to it, hold that bar's far end with a
 third, and a pen on the middle bar draws something else. Four pivots and three bars make this:
 
@@ -52,9 +70,10 @@ loop {
     lines(
         [path] + pose.drawing(width = 14.0),
         channel = "machine",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(40.0, 72.0, 550.0, 275.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(100.0, 30.0, 420.0, 360.0),
+        sizePanel = true,
         handles = pose.places.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 14.0) },
         onDrag = ::drag,
     )
@@ -86,6 +105,10 @@ instead of lengths, `joint("B", "A", "C", at = vec(385, 130))`, and its bars are
 dragging in these boxes does: it moves one place and builds the machine again.
 
 ## Every pen at once
+
+<figure class="field-margin-figure" markdown>
+![The slide “Every pen at once”: its prose on the left, and on the right a plate of 63 coloured holes with a thin curve for each.](assets/explainer_machines/slides/family.png)
+</figure>
 
 The pen could have been anywhere on the bar. Here the bar carries a plate with 63 holes in it, and every hole
 draws its own curve:
@@ -163,9 +186,10 @@ loop {
     lines(
         [plate] + paths + pose.drawing(width = 12.0, pen = null) + pins,
         channel = "family",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(-65.0, 62.0, 640.0, 320.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(20.0, 30.0, 455.0, 390.0),
+        sizePanel = true,
         handles = ["O", "A", "B", "C"].map { LinesHandle.xy(it, pose.x(it), pose.y(it), radius = 14.0) },
         onDrag = ::drag,
     )
@@ -180,6 +204,10 @@ change all 63 curves together.
 A machine with its three moving bars joined like this is called a **four-bar linkage**, the fourth bar being the page.
 
 ## Nearly straight
+
+<figure class="field-margin-figure" markdown>
+![The slide “Nearly straight”: its prose on the left, and on the right two long bars joined by a short one, and beside them the wobble in the line they draw, a hundred times wider.](assets/explainer_machines/slides/watt.png)
+</figure>
 
 Is there a hole that draws a straight line? James Watt wanted one for his steam engine, whose piston went straight up and down while the
 beam it pushed swung in an arc. His answer, in 1784, was to pit two arcs against each other. The two long bars
@@ -230,8 +258,7 @@ fun build() {
     }
         .apply {
             color = faint
-            caption =
-                LineCaption("the middle, 100× wider", 545.0, 290.0, anchor = "middle", color = vec(1.0, 1.0, 1.0, 0.7))
+            caption = LineCaption("the middle,", 545.0, 285.0, size = 20.0, anchor = "middle", color = vec(1, 1, 1, 1))
         }
     drawn = [
         eight,
@@ -240,14 +267,18 @@ fun build() {
         magnified().apply {
             color = ink
             thickness = 2.5
+            caption =
+                LineCaption("100× wider", 545.0, 308.0, size = 20.0, anchor = "middle", color = vec(1, 1, 1, 1))
         },
     ]
     says = "Over 120 units the pen strays at most **${stray().maxOf { abs(it.x("P") - 230) }.f3}** from straight."
 }
 
-slider("short bar", 40.0, 220.0, initialValue = short) {
-    short = it
-    build()
+controlGroup {
+    slider("short bar", 40.0, 220.0, initialValue = short) {
+        short = it
+        build()
+    }
 }
 build()
 
@@ -258,8 +289,9 @@ loop {
         drawn + pose.drawing(width = 13.0),
         channel = "machine",
         w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(0.0, 40.0, 640.0, 320.0),
+        h = 480.0,
+        framing = LinesFraming.fixed(0.0, -30.0, 640.0, 480.0),
+        sizePanel = true,
     )
     markdown("line", says)
 }
@@ -271,6 +303,10 @@ stretched a hundred times. Make the short bar longer or shorter with the slider 
 gave the reason in [a lecture on linkages](https://www.gutenberg.org/ebooks/25155) in 1876: "it is impossible to have such a curve partly straight and partly curved".
 
 ## Turning a circle inside out
+
+<figure class="field-margin-figure" markdown>
+![The slide “Why it is a line”: its prose on the left, and on the right a grey circle through the point F, and the straight pink line that P draws.](assets/explainer_machines/slides/why-a-line.png)
+</figure>
 
 An exact straight line took another eighty years, and it came from a piece of geometry. Fix a point F. Send every point Q to a partner P on the same ray from F, chosen so that
 the two distances multiply to a constant: FQ × FP = k. Points close to F go far away, and far ones come close.
@@ -326,7 +362,7 @@ loop {
         .apply {
             filled = true
             color = c
-            caption = LineCaption(name, at.x + 10.0, at.y - 20.0, size = 15.0, color = vec(1, 1, 1, 1))
+            caption = LineCaption(name, at.x + 10.0, at.y - 24.0, size = 18.0, color = vec(1, 1, 1, 1))
         }
     val circle = fline {
         circle(centre.x, centre.y, radius)
@@ -370,9 +406,10 @@ loop {
             ray,
         ] + proof + grips + dots,
         channel = "inversion",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(40.0, 20.0, 680.0, 340.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(85.0, -5.0, 455.0, 390.0),
+        sizePanel = true,
         handles = [
             LinesHandle.xy("size", centre.x.d + radius, centre.y.d, priority = 1, radius = 14.0),
             LinesHandle.xy("centre", centre.x.d, centre.y.d, radius = 16.0),
@@ -395,6 +432,10 @@ the diameter FR at a right angle, so the triangles FQR and FMP have the same ang
 stays put, and P is always on the line through M at right angles to FR.
 
 ## Exactly straight
+
+<figure class="field-margin-figure" markdown>
+![The slide “Exactly straight”: its prose on the left, and on the right a kite of bars holding a rhombus, whose far corner draws an upright pink line.](assets/explainer_machines/slides/peaucellier.png)
+</figure>
 
 So a machine that keeps FQ × FP constant, and takes Q round a circle through F, draws a straight line. Charles-Nicolas Peaucellier, an engineer in the French
 army, found one in 1864:
@@ -475,9 +516,10 @@ loop {
             ray,
         ] + pose.drawing(width = 13.0) + names,
         channel = "machine",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(-125.0, 20.0, 680.0, 340.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(-22.0, -10.0, 455.0, 390.0),
+        sizePanel = true,
         handles = [LinesHandle.xy("C", c.x.d, c.y.d, radius = 18.0)],
         onDrag = ::drag,
     )
@@ -499,6 +541,10 @@ The crank makes Q's circle pass through F, because C is as far from F as it is f
 bends into an arc of a very large circle. Push it back and it snaps straight.
 
 ## A leg
+
+<figure class="field-margin-figure" markdown>
+![The slide “A leg”: its prose on the left, and on the right a leg of eleven bars above the dots its foot leaves.](assets/explainer_machines/slides/leg.png)
+</figure>
 
 Straight is only one thing to want. Theo Jansen builds
 [animals that walk along the beach](https://www.strandbeest.com/) on the wind, and what he wanted was a foot: flat along the ground while
@@ -600,9 +646,10 @@ loop {
     lines(
         steps + pose.drawing(width = 13.0),
         channel = "leg",
-        w = 640.0,
-        h = 400.0,
-        framing = LinesFraming.fixed(20.0, 25.0, 640.0, 400.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(22.0, 5.0, 496.0, 425.0),
+        sizePanel = true,
         handles = pose.places.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 13.0) },
         onDrag = ::drag,
     )
@@ -618,6 +665,10 @@ The eleven lengths in the box and the offsets of the fixed pivot are the ones li
 [planex2d example](https://planex2d.org/docs/examples/jansen-linkage.html).
 
 ## A walker
+
+<figure class="field-margin-figure" markdown>
+![The slide “A walker”: its prose on the left, and on the right three pairs of legs walking along the ground.](assets/explainer_machines/slides/walker.png)
+</figure>
 
 One leg cannot walk, since for part of each turn its foot is in the air. Put a mirror image of it on the other side of the same crank pin, then more pairs on the same axle with
 their crank pins spread round the turn:
@@ -726,8 +777,9 @@ loop {
         [ground, ticks] + marks.filter { it.center().x in 15f..625f } + machine,
         channel = "walker",
         w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(10.0, 50.0, 620.0, 310.0),
+        h = 375.0,
+        framing = LinesFraming.fixed(30.0, 30.0, 580.0, 340.0),
+        sizePanel = true,
     )
 }
 ```
@@ -737,6 +789,10 @@ dips and lurches. With three it glides, because another foot arrives before the 
 nothing here weighs anything, and it cannot trip.
 
 ## Draw, and find the machine
+
+<figure class="field-margin-figure" markdown>
+![The slide “Your curve”: its prose on the left, and on the right a pale curve with the machine that comes closest to drawing it.](assets/explainer_machines/slides/finder.png)
+</figure>
 
 Now the other way round. Draw a closed curve on the page, and a search looks for the machine whose pen draws it:
 
@@ -825,6 +881,7 @@ loop {
         w = 640.0,
         h = 400.0,
         framing = LinesFraming.fixed(0.0, 0.0, 640.0, 400.0),
+        sizePanel = true,
         onDrag = ::drag,
     )
     markdown(
@@ -849,6 +906,10 @@ print("typical miss ${100 * fit.error}% of the curve's size")
 ```
 
 ### What it cannot draw
+
+<figure class="field-margin-figure" markdown>
+![The slide “What it cannot draw”: its prose on the left, and on the right eight pale shapes, each with a pink curve and a percentage.](assets/explainer_machines/slides/gallery.png)
+</figure>
 
 Three bars, two fixed pivots and a pen come to nine numbers. That is enough for many smooth curves and not for most shapes with corners. Here are eight targets, each with the best machine
 the search found:
@@ -884,7 +945,7 @@ loop {
     for ((i, shape) in shapes.withIndex()) {
         val (name, target) = shape
         val best = searches[i].best
-        val to = vec(82 + 159 * (i % 4), 75 + 160 * (i / 4))
+        val to = vec(72 + 140 * (i % 3), 62 + 148 * (i / 3))
         drawn +=
             (target + to).apply {
                 color = vec(1.0, 1.0, 1.0, 0.35)
@@ -897,14 +958,21 @@ loop {
                 caption = LineCaption(
                     "$name  ${(100 * best.error).f1}%",
                     to.x.d,
-                    to.y + 60.0,
-                    size = 13.0,
+                    to.y + 57.0,
+                    size = 16.0,
                     anchor = "middle",
                     color = vec(1, 1, 1, 1),
                 )
             }
     }
-    lines(drawn, channel = "gallery", w = 640.0, h = 320.0, framing = LinesFraming.fixed(0.0, 0.0, 640.0, 320.0))
+    lines(
+        drawn,
+        channel = "gallery",
+        w = 460.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(0.0, 0.0, 425.0, 443.0),
+        sizePanel = true,
+    )
 }
 ```
 
@@ -913,6 +981,10 @@ thousandth, and the drop very nearly, point and all. The figure of eight comes o
 The square and the star get a round compromise: their machines cannot turn a corner at every corner.
 
 ### The same curve, three machines
+
+<figure class="field-margin-figure" markdown>
+![The slide “Three machines, one pen”: its prose on the left, and on the right three small machines, blue, orange and green, holding one pink pen.](assets/explainer_machines/slides/three.png)
+</figure>
 
 Give the search a curve that a four-bar machine drew, and it finds a machine that draws it again, often a different one from the machine you started with. There is always another
 to find. Samuel Roberts and Pafnuty Chebyshev each proved that
@@ -1018,9 +1090,10 @@ loop {
             dots +
             pen,
         channel = "three",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(-40.0, 58.0, 540.0, 270.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(55.0, 45.0, 367.0, 315.0),
+        sizePanel = true,
         handles = ["O", "C", "A", "B", "P"].map { LinesHandle.xy(it, pose.x(it), pose.y(it), radius = 14.0) },
         onDrag = ::drag,
     )

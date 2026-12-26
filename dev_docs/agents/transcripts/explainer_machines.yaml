@@ -72,9 +72,10 @@ operations:
               lines(
                   [path] + pose.drawing(width = 14.0),
                   channel = "machine",
-                  w = 640.0,
-                  h = 320.0,
-                  framing = LinesFraming.fixed(40.0, 72.0, 550.0, 275.0),
+                  w = 560.0,
+                  h = 480.0,
+                  framing = LinesFraming.fixed(100.0, 30.0, 420.0, 360.0),
+                  sizePanel = true,
                   handles = pose.places.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 14.0) },
                   onDrag = ::drag,
               )
@@ -158,9 +159,10 @@ operations:
               lines(
                   [plate] + paths + pose.drawing(width = 12.0, pen = null) + pins,
                   channel = "family",
-                  w = 640.0,
-                  h = 320.0,
-                  framing = LinesFraming.fixed(-65.0, 62.0, 640.0, 320.0),
+                  w = 560.0,
+                  h = 480.0,
+                  framing = LinesFraming.fixed(20.0, 30.0, 455.0, 390.0),
+                  sizePanel = true,
                   handles = ["O", "A", "B", "C"].map { LinesHandle.xy(it, pose.x(it), pose.y(it), radius = 14.0) },
                   onDrag = ::drag,
               )
@@ -215,8 +217,7 @@ operations:
               }
                   .apply {
                       color = faint
-                      caption =
-                          LineCaption("the middle, 100× wider", 545.0, 290.0, anchor = "middle", color = vec(1.0, 1.0, 1.0, 0.7))
+                      caption = LineCaption("the middle,", 545.0, 285.0, size = 20.0, anchor = "middle", color = vec(1, 1, 1, 1))
                   }
               drawn = [
                   eight,
@@ -225,14 +226,18 @@ operations:
                   magnified().apply {
                       color = ink
                       thickness = 2.5
+                      caption =
+                          LineCaption("100× wider", 545.0, 308.0, size = 20.0, anchor = "middle", color = vec(1, 1, 1, 1))
                   },
               ]
               says = "Over 120 units the pen strays at most **${stray().maxOf { abs(it.x("P") - 230) }.f3}** from straight."
           }
 
-          slider("short bar", 40.0, 220.0, initialValue = short) {
-              short = it
-              build()
+          controlGroup {
+              slider("short bar", 40.0, 220.0, initialValue = short) {
+                  short = it
+                  build()
+              }
           }
           displayOpen("controls")
           build()
@@ -244,8 +249,9 @@ operations:
                   drawn + pose.drawing(width = 13.0),
                   channel = "machine",
                   w = 640.0,
-                  h = 320.0,
-                  framing = LinesFraming.fixed(0.0, 40.0, 640.0, 320.0),
+                  h = 480.0,
+                  framing = LinesFraming.fixed(0.0, -30.0, 640.0, 480.0),
+                  sizePanel = true,
               )
               markdown("line", says)
           }
@@ -303,7 +309,7 @@ operations:
                   .apply {
                       filled = true
                       color = c
-                      caption = LineCaption(name, at.x + 10.0, at.y - 20.0, size = 15.0, color = vec(1, 1, 1, 1))
+                      caption = LineCaption(name, at.x + 10.0, at.y - 24.0, size = 18.0, color = vec(1, 1, 1, 1))
                   }
               val circle = fline {
                   circle(centre.x, centre.y, radius)
@@ -347,9 +353,10 @@ operations:
                       ray,
                   ] + proof + grips + dots,
                   channel = "inversion",
-                  w = 640.0,
-                  h = 320.0,
-                  framing = LinesFraming.fixed(40.0, 20.0, 680.0, 340.0),
+                  w = 560.0,
+                  h = 480.0,
+                  framing = LinesFraming.fixed(85.0, -5.0, 455.0, 390.0),
+                  sizePanel = true,
                   handles = [
                       LinesHandle.xy("size", centre.x.d + radius, centre.y.d, priority = 1, radius = 14.0),
                       LinesHandle.xy("centre", centre.x.d, centre.y.d, radius = 16.0),
@@ -443,9 +450,10 @@ operations:
                       ray,
                   ] + pose.drawing(width = 13.0) + names,
                   channel = "machine",
-                  w = 640.0,
-                  h = 320.0,
-                  framing = LinesFraming.fixed(-125.0, 20.0, 680.0, 340.0),
+                  w = 560.0,
+                  h = 480.0,
+                  framing = LinesFraming.fixed(-22.0, -10.0, 455.0, 390.0),
+                  sizePanel = true,
                   handles = [LinesHandle.xy("C", c.x.d, c.y.d, radius = 18.0)],
                   onDrag = ::drag,
               )
@@ -556,9 +564,10 @@ operations:
               lines(
                   steps + pose.drawing(width = 13.0),
                   channel = "leg",
-                  w = 640.0,
-                  h = 400.0,
-                  framing = LinesFraming.fixed(20.0, 25.0, 640.0, 400.0),
+                  w = 560.0,
+                  h = 480.0,
+                  framing = LinesFraming.fixed(22.0, 5.0, 496.0, 425.0),
+                  sizePanel = true,
                   handles = pose.places.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 13.0) },
                   onDrag = ::drag,
               )
@@ -674,8 +683,9 @@ operations:
                   [ground, ticks] + marks.filter { it.center().x in 15f..625f } + machine,
                   channel = "walker",
                   w = 640.0,
-                  h = 320.0,
-                  framing = LinesFraming.fixed(10.0, 50.0, 620.0, 310.0),
+                  h = 375.0,
+                  framing = LinesFraming.fixed(30.0, 30.0, 580.0, 340.0),
+                  sizePanel = true,
               )
           }
   - create:
@@ -769,6 +779,7 @@ operations:
                   w = 640.0,
                   h = 400.0,
                   framing = LinesFraming.fixed(0.0, 0.0, 640.0, 400.0),
+                  sizePanel = true,
                   onDrag = ::drag,
               )
               markdown(
@@ -812,7 +823,7 @@ operations:
               for ((i, shape) in shapes.withIndex()) {
                   val (name, target) = shape
                   val best = searches[i].best
-                  val to = vec(82 + 159 * (i % 4), 75 + 160 * (i / 4))
+                  val to = vec(72 + 140 * (i % 3), 62 + 148 * (i / 3))
                   drawn +=
                       (target + to).apply {
                           color = vec(1.0, 1.0, 1.0, 0.35)
@@ -825,14 +836,21 @@ operations:
                           caption = LineCaption(
                               "$name  ${(100 * best.error).f1}%",
                               to.x.d,
-                              to.y + 60.0,
-                              size = 13.0,
+                              to.y + 57.0,
+                              size = 16.0,
                               anchor = "middle",
                               color = vec(1, 1, 1, 1),
                           )
                       }
               }
-              lines(drawn, channel = "gallery", w = 640.0, h = 320.0, framing = LinesFraming.fixed(0.0, 0.0, 640.0, 320.0))
+              lines(
+                  drawn,
+                  channel = "gallery",
+                  w = 460.0,
+                  h = 480.0,
+                  framing = LinesFraming.fixed(0.0, 0.0, 425.0, 443.0),
+                  sizePanel = true,
+              )
           }
   - create:
       box: mach_three
@@ -939,9 +957,10 @@ operations:
                       dots +
                       pen,
                   channel = "three",
-                  w = 640.0,
-                  h = 320.0,
-                  framing = LinesFraming.fixed(-40.0, 58.0, 540.0, 270.0),
+                  w = 560.0,
+                  h = 480.0,
+                  framing = LinesFraming.fixed(55.0, 45.0, 367.0, 315.0),
+                  sizePanel = true,
                   handles = ["O", "C", "A", "B", "P"].map { LinesHandle.xy(it, pose.x(it), pose.y(it), radius = 14.0) },
                   onDrag = ::drag,
               )
@@ -1015,7 +1034,9 @@ operations:
                                   One machine, 63 curves. Is any of them a straight line?""".md
                           }
                       }
-                      markdownNote("Press on the plate to pick a hole. Drag a pin and all 63 curves change together. [[back]] [[next]]")
+                      markdownNote(
+                          "Press on the plate to pick a hole. Drag a pin and all 63 curves change together. [[back]] [[next]]",
+                      )
                   }
               }
 
@@ -1188,7 +1209,9 @@ operations:
                                   corner at every corner.""".md
                           }
                       }
-                      markdownNote("The matches are worked out as you watch, and settle in about half a minute. [[back]] [[next]]")
+                      markdownNote(
+                          "The matches are worked out as you watch, and settle in about half a minute. [[back]] [[next]]",
+                      )
                   }
                   step("Three machines, one pen", id = "three") {
                       audience {
@@ -1204,7 +1227,9 @@ operations:
                                   share three fixed pins, and they turn together without a fight.""".md
                           }
                       }
-                      markdownNote("Drag the pen, or any pin of the blue machine, and the other two rearrange themselves. [[back]] [[next]]")
+                      markdownNote(
+                          "Drag the pen, or any pin of the blue machine, and the other two rearrange themselves. [[back]] [[next]]",
+                      )
                   }
               }
 

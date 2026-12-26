@@ -2145,10 +2145,11 @@ page is [Where the bytes of a GIF go](explainer_gif.md).
 
 ### explainer_machines
 
-**Machines that draw, as ten boxes of bars and pivots.** In `mach_four` a crank turns and a pen draws; drag any
+**A talk on machines that draw, with ten live figures.** One box, `deck`, is a presentation that goes from a crank and
+a pen to exact straight lines, walking legs and a search for the machine that draws your curve. In `mach_four` a crank turns and a pen draws; drag any
 pivot and the bars are cut to fit. `mach_family` shows 63 pens on one bar, `mach_watt` a nearly straight line, `mach_inversion` and
 `mach_peaucellier` an exact one and why it works. `mach_leg` and `mach_walker` are Theo Jansen's leg alone and walking.
-Draw a closed curve in `mach_finder` and a search looks for the machine that draws it. No renderer needed. The page is
+Draw a closed curve in `mach_finder` and a search looks for the machine that draws it. No renderer needed. Run `deck` in Field's Electron app. The page is
 [Machines that draw](explainer_machines.md).
 
 ![Eight pale shapes, from an ellipse to a star, each with the closest curve a small machine can draw over it in pink](assets/explainer_machines/gallery.png)
