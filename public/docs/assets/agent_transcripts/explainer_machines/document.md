@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="mach_finder" index="0" -->
 
 ```edn [field-box id="mach_finder" role="properties"]
-{"id" "mach_finder" "index" 0 "name" "8 — A machine for a drawn curve" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "8 — A machine for a drawn curve" "_tombstone" false "frame" #afield/rect [2360.0 840.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_finder_code_.kt" "lines" 92 "characters" 3218 "sha256" "1c4b85e7f81fe2da04d64b29211417d1b7b0713ceef2e138d20e43afeb75c901"}]}
+{"id" "mach_finder" "index" 0 "name" "8 — A machine for a drawn curve" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "8 — A machine for a drawn curve" "_tombstone" false "frame" #afield/rect [2360.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_finder_code_.kt" "lines" 92 "characters" 3218 "sha256" "1c4b85e7f81fe2da04d64b29211417d1b7b0713ceef2e138d20e43afeb75c901"}]}
 ```
 
 ```kotlin [field-property box="mach_finder" name="code" path="mach_finder_code_.kt"]
@@ -114,7 +114,7 @@ loop {
 <!-- field-box id="mach_walker" index="1" -->
 
 ```edn [field-box id="mach_walker" role="properties"]
-{"id" "mach_walker" "index" 1 "name" "7 — Six legs on one crank" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 — Six legs on one crank" "_tombstone" false "frame" #afield/rect [1600.0 840.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_walker_code_.kt" "lines" 108 "characters" 3489 "sha256" "28c1f797050f147d58569340ef784a22bbb50e43554294f0742760f668d67194"}]}
+{"id" "mach_walker" "index" 1 "name" "7 — Six legs on one crank" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 — Six legs on one crank" "_tombstone" false "frame" #afield/rect [1600.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_walker_code_.kt" "lines" 108 "characters" 3489 "sha256" "28c1f797050f147d58569340ef784a22bbb50e43554294f0742760f668d67194"}]}
 ```
 
 ```kotlin [field-property box="mach_walker" name="code" path="mach_walker_code_.kt"]
@@ -233,7 +233,7 @@ loop {
 <!-- field-box id="mach_peaucellier" index="2" -->
 
 ```edn [field-box id="mach_peaucellier" role="properties"]
-{"id" "mach_peaucellier" "index" 2 "name" "5 — Peaucellier's exact line" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — Peaucellier's exact line" "_tombstone" false "frame" #afield/rect [80.0 840.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_peaucellier_code_.kt" "lines" 86 "characters" 2512 "sha256" "040afee592b4d6bad2d3561b8ee3c6f9dc0c480842953b2cf2509adec76f72a0"}]}
+{"id" "mach_peaucellier" "index" 2 "name" "5 — Peaucellier's exact line" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — Peaucellier's exact line" "_tombstone" false "frame" #afield/rect [80.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_peaucellier_code_.kt" "lines" 86 "characters" 2512 "sha256" "040afee592b4d6bad2d3561b8ee3c6f9dc0c480842953b2cf2509adec76f72a0"}]}
 ```
 
 ```kotlin [field-property box="mach_peaucellier" name="code" path="mach_peaucellier_code_.kt"]
@@ -538,7 +538,7 @@ loop {
 <!-- field-box id="mach_gallery" index="5" -->
 
 ```edn [field-box id="mach_gallery" role="properties"]
-{"id" "mach_gallery" "index" 5 "name" "9 — Eight curves and the best machine for each" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "9 — Eight curves and the best machine for each" "_tombstone" false "frame" #afield/rect [80.0 1600.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_gallery_code_.kt" "lines" 52 "characters" 2126 "sha256" "094db3d5967abe98dae1c52461d9ecdadc4f132ef03e55b9b18084e703f6aa06"}]}
+{"id" "mach_gallery" "index" 5 "name" "9 — Eight curves and the best machine for each" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "9 — Eight curves and the best machine for each" "_tombstone" false "frame" #afield/rect [80.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_gallery_code_.kt" "lines" 52 "characters" 2126 "sha256" "094db3d5967abe98dae1c52461d9ecdadc4f132ef03e55b9b18084e703f6aa06"}]}
 ```
 
 ```kotlin [field-property box="mach_gallery" name="code" path="mach_gallery_code_.kt"]
@@ -601,7 +601,7 @@ loop {
 <!-- field-box id="mach_three" index="6" -->
 
 ```edn [field-box id="mach_three" role="properties"]
-{"id" "mach_three" "index" 6 "name" "10 — Three machines, one pen" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "10 — Three machines, one pen" "_tombstone" false "frame" #afield/rect [840.0 1600.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_three_code_.kt" "lines" 110 "characters" 3858 "sha256" "d408a71da2d7f8652a09759a66ab92156cb3406bc13574ff1362f11854e44d82"}]}
+{"id" "mach_three" "index" 6 "name" "10 — Three machines, one pen" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "10 — Three machines, one pen" "_tombstone" false "frame" #afield/rect [840.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_three_code_.kt" "lines" 110 "characters" 3858 "sha256" "d408a71da2d7f8652a09759a66ab92156cb3406bc13574ff1362f11854e44d82"}]}
 ```
 
 ```kotlin [field-property box="mach_three" name="code" path="mach_three_code_.kt"]
@@ -811,7 +811,7 @@ loop {
 <!-- field-box id="mach_leg" index="8" -->
 
 ```edn [field-box id="mach_leg" role="properties"]
-{"id" "mach_leg" "index" 8 "name" "6 — One of Theo Jansen's legs" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 — One of Theo Jansen's legs" "_tombstone" false "frame" #afield/rect [840.0 840.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_leg_code_.kt" "lines" 104 "characters" 3299 "sha256" "ff893d87ca419723dbd09e410153e92cf41eecfe9053c18f1c3f00807e1040c4"}]}
+{"id" "mach_leg" "index" 8 "name" "6 — One of Theo Jansen's legs" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 — One of Theo Jansen's legs" "_tombstone" false "frame" #afield/rect [840.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_leg_code_.kt" "lines" 104 "characters" 3299 "sha256" "ff893d87ca419723dbd09e410153e92cf41eecfe9053c18f1c3f00807e1040c4"}]}
 ```
 
 ```kotlin [field-property box="mach_leg" name="code" path="mach_leg_code_.kt"]

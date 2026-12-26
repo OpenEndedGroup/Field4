@@ -364,7 +364,7 @@ operations:
   - create:
       box: mach_peaucellier
       name: "5 — Peaucellier's exact line"
-      frame: { x: 80.0, y: 840.0, w: 440.0, h: 100.0 }
+      frame: { x: 80.0, y: 980.0, w: 440.0, h: 100.0 }
       properties:
         code: |
           import afield.geometry.kinematics.*
@@ -456,7 +456,7 @@ operations:
   - create:
       box: mach_leg
       name: "6 — One of Theo Jansen's legs"
-      frame: { x: 840.0, y: 840.0, w: 440.0, h: 100.0 }
+      frame: { x: 840.0, y: 980.0, w: 440.0, h: 100.0 }
       properties:
         code: |
           import afield.geometry.kinematics.*
@@ -566,7 +566,7 @@ operations:
   - create:
       box: mach_walker
       name: "7 — Six legs on one crank"
-      frame: { x: 1600.0, y: 840.0, w: 440.0, h: 100.0 }
+      frame: { x: 1600.0, y: 980.0, w: 440.0, h: 100.0 }
       properties:
         code: |
           import afield.geometry.kinematics.*
@@ -680,7 +680,7 @@ operations:
   - create:
       box: mach_finder
       name: "8 — A machine for a drawn curve"
-      frame: { x: 2360.0, y: 840.0, w: 440.0, h: 100.0 }
+      frame: { x: 2360.0, y: 980.0, w: 440.0, h: 100.0 }
       properties:
         code: |
           import afield.geometry.kinematics.*
@@ -778,7 +778,7 @@ operations:
   - create:
       box: mach_gallery
       name: "9 — Eight curves and the best machine for each"
-      frame: { x: 80.0, y: 1600.0, w: 440.0, h: 100.0 }
+      frame: { x: 80.0, y: 1880.0, w: 440.0, h: 100.0 }
       properties:
         code: |
           import afield.geometry.kinematics.*
@@ -836,7 +836,7 @@ operations:
   - create:
       box: mach_three
       name: "10 — Three machines, one pen"
-      frame: { x: 840.0, y: 1600.0, w: 440.0, h: 100.0 }
+      frame: { x: 840.0, y: 1880.0, w: 440.0, h: 100.0 }
       properties:
         code: |
           import afield.geometry.kinematics.*

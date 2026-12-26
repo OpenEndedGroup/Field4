@@ -2039,6 +2039,56 @@
         "public/docs/assets/agent_transcripts/explainer_gif/metadata.edn": "b1d20a967fc7601016029b018fe0549dd6e81f04de87b52946c687100031469d"
       }
     },
+    "assets/agent_transcripts/explainer_machines/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-26T16:26:11.950Z",
+      "channels": 21,
+      "file": "assets/web_publications/explainer_machines/document/metadata.edn",
+      "files": {
+        "assets/web_publications/explainer_machines/document/metadata.edn": "956c097bf1616b0179eda1ea0241f246cf652abadbd2429cc2a2abe7fac50515",
+        "assets/web_publications/explainer_machines/document/outputs.json": "5d4cb15a1fc128c578ae3b5e6da9f5b95b5ad0282f163ce4b98c4c2dcdaa843c",
+        "assets/web_publications/explainer_machines/outputs/0.html": "494ca31f1ded8c5c91403de3c8c7ba39051092bd68d684c777c8b4743caf9069",
+        "assets/web_publications/explainer_machines/outputs/1.html": "55ed74e88e5976786f1802b077c831e53f0fbb6e3dd0c0529da739388b108d1b",
+        "assets/web_publications/explainer_machines/outputs/10.html": "5210b85a05944ea3784096f5518cf7e2df71df0e6544c3010289ddb112d0154d",
+        "assets/web_publications/explainer_machines/outputs/11.html": "72c89f148c2bec9c02644f142e31c83e6c0bf16130c97a8ec06416d79fe6d43f",
+        "assets/web_publications/explainer_machines/outputs/12.html": "5d23415b2ef4bbfe81b87f367e26cb753de8bb612b5ebb6a87a7a2938c7c5135",
+        "assets/web_publications/explainer_machines/outputs/13.html": "0a547bdb112da387f0f10c2e75e2f427d3aad5e205228abe562a14319eb39277",
+        "assets/web_publications/explainer_machines/outputs/14.html": "dfe93fc9b3f0205961882e04d27e3580ed12485f01160089a1f8df1d24b78fcf",
+        "assets/web_publications/explainer_machines/outputs/15.html": "505ba72ca8088366b9cc785de80aff68f6b167d13263e30977afa58c57b2ed90",
+        "assets/web_publications/explainer_machines/outputs/16.html": "c594ea2e65049373212ff4be00b09d51acb6d56b37e28cbab959fa0296cf6fee",
+        "assets/web_publications/explainer_machines/outputs/17.html": "7470c5c87479f2857fd6ac09feb1f82208b62b2a281e2de73bbb4f4ab946e037",
+        "assets/web_publications/explainer_machines/outputs/18.html": "a175197909398dafb12e44010a5ca93ba98331f2f3d3c62a4544edbf7d54ffa1",
+        "assets/web_publications/explainer_machines/outputs/19.html": "d67a0f10d5835e4928e3fb93a9d779599b93fba2e9b844e1e1ae890a1a348198",
+        "assets/web_publications/explainer_machines/outputs/2.html": "6c4dd3f8ae92ae354ddbf0cdfc9633854d61329f3c177967aeb01849a5f27dc8",
+        "assets/web_publications/explainer_machines/outputs/20.html": "7898beb451c72f1663ca358a7ae12f91d4f919d918bd905f8f73a5e07865f660",
+        "assets/web_publications/explainer_machines/outputs/3.html": "0a4c105aea36dad4fbcca6913655c3fe2e7549315369e079ac8cb2f41b0ad979",
+        "assets/web_publications/explainer_machines/outputs/4.html": "6bcb0fb820fff310ca1531fa3f4478a75da757bbdf377b03cda5860145bced30",
+        "assets/web_publications/explainer_machines/outputs/5.html": "646f186e4c01b56aa8ffd89ccaac1d29fde714b86c90effaf7bba5a644e19414",
+        "assets/web_publications/explainer_machines/outputs/6.html": "c56970ae365d71cb171e2d7331ca5dc5d496a2871a73a001e099c460c4197daa",
+        "assets/web_publications/explainer_machines/outputs/7.html": "9832ade65e95c9aae47237f1be9defb89da7666f5aa5b5f9b6d11b72b330a276",
+        "assets/web_publications/explainer_machines/outputs/8.html": "d6b8c3c95eed78fbcf57a14379f8691a32664bfc2970c0b14efb0d15ed88c091",
+        "assets/web_publications/explainer_machines/outputs/9.html": "f6aaa48c9c81a8456662b8fa8c0fffa6c284642a7543a1a535805cf4e4c2ae4f"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/explainer_machines/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/explainer_machines.yaml": "63ae2221348ace512897c6f43ff7f311abc76a9037e0d57d79369fd857439b21",
+        "public/docs/assets/agent_transcripts/explainer_machines/guides/explainer_machines.md": "14a50053ffcc8286b71b663c78d8fd98fbe5da3ea94d904748d956b7c01a97a0",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_family_code_.kt": "bb42cd74a13af53c2deacb15d6e0b18b1341a4519e14dcd72ca7752c9c80d901",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_finder_code_.kt": "1c4b85e7f81fe2da04d64b29211417d1b7b0713ceef2e138d20e43afeb75c901",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_four_code_.kt": "57593a3e87ab35a06475dc321c697ab02807f784f1ddd82d271c34401cddc5cb",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_gallery_code_.kt": "094db3d5967abe98dae1c52461d9ecdadc4f132ef03e55b9b18084e703f6aa06",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_inversion_code_.kt": "b805ae099131b4284eeb6adf9d0cafae934236d8a4d67af6d74c530adddf43ab",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_leg_code_.kt": "ff893d87ca419723dbd09e410153e92cf41eecfe9053c18f1c3f00807e1040c4",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_peaucellier_code_.kt": "040afee592b4d6bad2d3561b8ee3c6f9dc0c480842953b2cf2509adec76f72a0",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_three_code_.kt": "d408a71da2d7f8652a09759a66ab92156cb3406bc13574ff1362f11854e44d82",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_walker_code_.kt": "28c1f797050f147d58569340ef784a22bbb50e43554294f0742760f668d67194",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_watt_code_.kt": "ee2d29edcae1c1c9f03ec52307b78d4f46eea6b0cb99a74151033a4417e69b2a",
+        "public/docs/assets/agent_transcripts/explainer_machines/metadata.edn": "d6ecfa65580ca01d84b02015b10cb16ce889ec2cf5087ac585145e21df42974c"
+      }
+    },
     "assets/agent_transcripts/fabric_and_rigid_bodies/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-23T20:39:54.499Z",
