@@ -55,11 +55,8 @@ import afield.ui.output.templates.filter
 import afield.ui.output.update
 import afield.runtime.completion.KotlinSourceIndex
 import afield.app.diagnostics.logging.formatMillis
-import afield.app.diagnostics.logging.lblock
 import afield.app.diagnostics.logging.lprintln
-import afield.runtime.macros.ContainingFunction
 import afield.runtime.macros.Insert
-import afield.runtime.macros.MacroRegistry
 import afield.runtime.macros.PatternRewrite
 import afield.runtime.macros.gatherPreambleUpwards
 import afield.runtime.macros.searchUpwards
@@ -77,19 +74,14 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.jetbrains.kotlin.backend.common.pop
 import org.jetbrains.kotlin.cli.common.CompilerSystemProperties
 import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
 import org.jetbrains.kotlin.com.intellij.lang.Language
 import org.jetbrains.kotlin.com.intellij.openapi.Disposable
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
-import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.com.intellij.psi.PsiFileFactory
-import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.kotlin.psi.*
-import org.jetbrains.kotlin.psi.psiUtil.endOffset
 import org.jetbrains.kotlin.psi.psiUtil.forEachDescendantOfType
-import org.jetbrains.kotlin.psi.psiUtil.startOffset
 import org.jetbrains.kotlin.scripting.compiler.plugin.impl.K2ReplCompiler
 import org.jetbrains.kotlin.scripting.compiler.plugin.impl.K2ReplEvaluator
 import org.jetbrains.kotlin.scripting.compiler.plugin.impl.ScriptDiagnosticsMessageCollector
@@ -3011,106 +3003,7 @@ class KotlinInterface2(
             // `ai("…")` clauses → cached AI generation into the box attic (once per stable key).
             expansion.aiRequests.forEach { box.resolvePatternRewriteAi(it) }
         }
-        var rewritten = expansion.text
-        val needsRerun = false
-        lblock("debug,kotlin", "rewriting AST analysis") {
-            do {
-                val factory = PsiFileFactory.getInstance(psiProject)
-                val lang = Language.findLanguageByID("kotlin")!!
-                val instance = factory.createFileFromText(lang, rewritten)
-
-                val edits = mutableListOf<Pair<Pair<Int, Int>, String>>()
-
-                instance.forEachDescendantOfType<PsiElement> { expression ->
-                    when (expression) {
-                        is KtCallExpression -> {
-                            expression.children.forEach {
-                                when (it) {
-                                    is KtNameReferenceExpression -> {
-                                        if (it.text in skipMacros) return@forEach
-                                        // `out.println(x)` and `kotlin.io.println(x)` are the receiver's own call; only a bare one is the box's.
-                                        if (it.text in MacroRegistry.bareCallOnly && (expression.parent as? KtQualifiedExpression)?.selectorExpression === expression) return@forEach
-
-                                        lprintln(
-                                            "debug,kotlin",
-                                            "child (named): ${it} ${it.text} ${it.javaClass} ${it.startOffset} -> ${it.endOffset} ${it.reference}"
-                                        )
-
-                                        var ns = it.nextSibling
-                                        val t = mutableListOf<String>()
-                                        while (ns != null) {
-                                            t.add(ns.text)
-                                            ns = ns.nextSibling
-                                        }
-
-                                        val containingFunction =
-                                            PsiTreeUtil.getParentOfType(expression, KtNamedFunction::class.java)
-                                        val containingFunctionName = containingFunction?.name
-                                        val valueParameterList = containingFunction?.valueParameterList?.text
-                                        val returnParameterText = containingFunction?.typeReference?.text
-
-                                        val containingFunctionInfo =
-                                            if (containingFunctionName != null && valueParameterList != null && returnParameterText != null)
-                                                ContainingFunction(
-                                                    containingFunctionName,
-                                                    valueParameterList,
-                                                    returnParameterText
-                                                )
-                                            else null
-
-                                        val e = MacroRegistry.rewrite(box, it.text, t, containingFunctionInfo)
-
-                                        if (e != null) {
-                                            if (!previewOnly) {
-                                                if (e.start.length > 0) {
-                                                    edits.add((0 to 0) to e.preamble)
-                                                }
-                                                if (e.afterImports.length > 0) {
-                                                    val a = findLastImport(rewritten)
-                                                    edits.add((a to a) to e.afterImports)
-                                                }
-                                            }
-
-                                            val replacement =
-                                                if (expression.parent is KtBlockExpression || expression.parent is KtScriptInitializer)
-                                                    e.standaloneHere ?: e.here
-                                                else
-                                                    e.here
-                                            edits.add((expression.startOffset to expression.endOffset) to replacement)
-
-                                            if (!previewOnly) {
-                                                if (e.preamble.isNotBlank() || e.preambleAfterImports.isNotBlank()) {
-                                                    applyInsertToPreamble(box, e)
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    else -> {
-                                    }
-                                }
-                            }
-                        }
-
-                        is KtNameReferenceExpression -> {
-                        }
-                    }
-                }
-                while (edits.size > 0) {
-                    lprintln("debug,kotlin", "applying edits")
-                    val e = edits.pop()
-                    rewritten = rewritten.replaceRange(e.first.first, e.first.second, e.second)
-                    val shrink = (e.first.second - e.first.first) - e.second.length
-                    edits.forEachIndexed { index, it ->
-                        val a = if (it.first.first > e.first.first) it.first.first - shrink else it.first.first
-                        val b = if (it.first.second > e.first.first) it.first.second - shrink else it.first.second
-                        edits[index] = (a to b) to it.second
-                    }
-                }
-            } while (needsRerun)
-
-            lprintln("debug,kotlin", "final string is:\n$rewritten")
-        }
+        val rewritten = expandBuiltinMacros(psiProject, box, expansion.text, skipMacros, previewOnly)
         // Surface the exact post-expansion source handed to the compiler (execute path only, and
         // only when macro expansion actually changed the code), to aid debugging rewrite/unquote/
         // builtin-macro output. Toggle with -Dafield.macros.logExpanded=false.
@@ -3126,19 +3019,6 @@ class KotlinInterface2(
         return rewritten
     }
 
-
-    override fun findLastImport(s: String): Int {
-        if (s.contains("import ")) {
-            val m = s.findLastAnyOf(listOf("import "))!!.first
-            val m2 = s.findAnyOf(listOf("\n"), startIndex = m)
-            if (m2 == null) return s.length
-            else return m2.first + 1
-        } else return 0
-    }
-
-    override fun parseAndRewrite(s: String, rules: List<(PsiElement, String) -> String>): String {
-        return s;
-    }
 
     override var execNumber = 0
     override suspend fun exec(

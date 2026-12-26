@@ -33,23 +33,11 @@ import afield.ui.output.templates.filter
 import afield.ui.output.update
 //import org.jetbrains.kotlin.scripting.ide_services.compiler.KJvmReplCompilerWithIdeServices
 import afield.app.diagnostics.logging.formatMillis
-import afield.app.diagnostics.logging.lblock
 import afield.app.diagnostics.logging.lprintln
-import afield.runtime.macros.ContainingFunction
-import afield.runtime.macros.MacroRegistry
-import afield.graphics.shader.applyInsertToPreamble
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import org.jetbrains.kotlin.backend.common.pop
-import org.jetbrains.kotlin.com.intellij.lang.Language
-import org.jetbrains.kotlin.com.intellij.psi.PsiElement
-import org.jetbrains.kotlin.com.intellij.psi.PsiFileFactory
-import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.kotlin.psi.*
-import org.jetbrains.kotlin.psi.psiUtil.endOffset
-import org.jetbrains.kotlin.psi.psiUtil.forEachDescendantOfType
-import org.jetbrains.kotlin.psi.psiUtil.startOffset
 import org.jetbrains.kotlin.scripting.ide_services.compiler.KJvmReplCompilerWithIdeServices
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -446,131 +434,8 @@ class KotlinInterface(
         usingCompilationState(onDisposed = { s }) { applyMacrosLive(box, s, skipMacros, previewOnly) }
 
     private fun applyMacrosLive(box: Box, s: String, skipMacros: Set<String>, previewOnly: Boolean): String {
-        var rewritten = s
-        val needsRerun = false
-        lblock("debug,kotlin", "rewriting AST analysis") {
-            do {
-                val cs = compiler.state.getCompilationState(compilerConfig)
-                val env = cs.environment
-                val project = env.project
-
-                val factory = PsiFileFactory.getInstance(project)
-                val lang = Language.findLanguageByID("kotlin")!!
-                val instance = factory.createFileFromText(lang, rewritten)
-
-                val edits = mutableListOf<Pair<Pair<Int, Int>, String>>()
-
-                instance.forEachDescendantOfType<PsiElement> { expression ->
-                    when (expression) {
-                        is KtCallExpression -> {
-                            expression.children.forEach {
-                                when (it) {
-                                    is KtNameReferenceExpression -> {
-                                        if (it.text in skipMacros) return@forEach
-                                        // `out.println(x)` and `kotlin.io.println(x)` are the receiver's own call; only a bare one is the box's.
-                                        if (it.text in MacroRegistry.bareCallOnly && (expression.parent as? KtQualifiedExpression)?.selectorExpression === expression) return@forEach
-
-                                        lprintln(
-                                            "debug,kotlin",
-                                            "child (named): ${it} ${it.text} ${it.javaClass} ${it.startOffset} -> ${it.endOffset} ${it.reference}"
-                                        )
-
-                                        var ns = it.nextSibling
-                                        val t = mutableListOf<String>()
-                                        while (ns != null) {
-                                            t.add(ns.text)
-                                            ns = ns.nextSibling
-                                        }
-
-
-                                        // won't work for inferred return types
-                                        val containingFunction =
-                                            PsiTreeUtil.getParentOfType(expression, KtNamedFunction::class.java)
-                                        val containingFunctionName = containingFunction?.name
-                                        val valueParameterList = containingFunction?.valueParameterList?.text
-                                        val returnParameterText = containingFunction?.typeReference?.text
-
-                                        val containingFunctionInfo =
-                                            if (containingFunctionName != null && valueParameterList != null && returnParameterText != null)
-                                                ContainingFunction(
-                                                    containingFunctionName,
-                                                    valueParameterList,
-                                                    returnParameterText
-                                                )
-                                            else null
-
-                                        val e = MacroRegistry.rewrite(box, it.text, t, containingFunctionInfo)
-
-                                        if (e != null) {
-                                            if (!previewOnly) {
-                                                if (e.start.length > 0) {
-                                                    edits.add((0 to 0) to e.preamble)
-                                                }
-                                                if (e.afterImports.length > 0) {
-                                                    val a = findLastImport(rewritten)
-                                                    edits.add((a to a) to e.afterImports)
-                                                }
-                                            }
-
-                                            val replacement =
-                                                if (expression.parent is KtBlockExpression || expression.parent is KtScriptInitializer)
-                                                    e.standaloneHere ?: e.here
-                                                else
-                                                    e.here
-                                            edits.add((expression.startOffset to expression.endOffset) to replacement)
-
-                                            if (!previewOnly) {
-                                                if (e.preamble.isNotBlank() || e.preambleAfterImports.isNotBlank()) {
-                                                    applyInsertToPreamble(box, e)
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    else -> {
-//                                        lprintln("child: ${it} ${it.javaClass} ${it.startOffset} -> ${it.endOffset}")
-                                    }
-                                }
-                            }
-                        }
-
-                        is KtNameReferenceExpression -> {
-                        }
-
-                    }
-                }
-                while (edits.size > 0) {
-                    lprintln("debug,kotlin", "applying edits")
-                    val e = edits.pop()
-                    rewritten = rewritten.replaceRange(e.first.first, e.first.second, e.second)
-                    val shrink = (e.first.second - e.first.first) - e.second.length
-                    edits.forEachIndexed { index, it ->
-                        val a = if (it.first.first > e.first.first) it.first.first - shrink else it.first.first
-                        val b = if (it.first.second > e.first.first) it.first.second - shrink else it.first.second
-                        edits[index] = (a to b) to it.second
-                    }
-                }
-            } while (needsRerun)
-
-            lprintln("debug,kotlin", "final string is:\n$rewritten")
-        }
-        return rewritten
-    }
-
-
-    override fun findLastImport(s: String): Int {
-        if (s.contains("import ")) {
-            val m = s.findLastAnyOf(listOf("import "))!!.first
-            val m2 = s.findAnyOf(listOf("\n"), startIndex = m)
-            if (m2 == null) return s.length
-            else return m2.first + 1
-        } else return 0
-
-    }
-
-    override fun parseAndRewrite(s: String, rules: List<(PsiElement, String) -> String>): String {
-        return s;
-
+        val project = compiler.state.getCompilationState(compilerConfig).environment.project
+        return expandBuiltinMacros(project, box, s, skipMacros, previewOnly)
     }
 
     override var execNumber = 0

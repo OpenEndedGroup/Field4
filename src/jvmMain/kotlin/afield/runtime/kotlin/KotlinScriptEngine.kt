@@ -191,9 +191,14 @@ interface KotlinScriptEngine {
 
     fun applyMacros(box: Box, s: String, skipMacros: Set<String> = emptySet(), previewOnly: Boolean = false): String
 
-    fun parseAndRewrite(s: String, rules: List<(PsiElement, String) -> String>): String
+    fun parseAndRewrite(s: String, rules: List<(PsiElement, String) -> String>): String = s
 
-    fun findLastImport(s: String): Int
+    fun findLastImport(s: String): Int {
+        val lastImport = s.lastIndexOf("import ")
+        if (lastImport < 0) return 0
+        val newline = s.indexOf('\n', lastImport)
+        return if (newline < 0) s.length else newline + 1
+    }
 
     /**
      * Compile [s] against this engine's current REPL state without evaluating it.
