@@ -587,6 +587,10 @@ println(
 
 ![A torus with grey target and cyan generated clouds and faint reverse paths, an angular-density chart comparing the exact curve with the generated histogram, and held-out metrics below.](assets/manifold_diffusion/torus.png)
 
+The fit is visibly imperfect: the generated second mode peaks at about **0.22**, against the exact
+curve's **0.35**, and the generated histogram has heavier tails near \(\pm\pi\). This is an underfitted
+minority mode, not a drawing artifact.
+
 ## What the numbers say
 
 `manifoldEnergyDistance` compares a generated cloud with fresh held-out target draws using
@@ -605,6 +609,11 @@ sample has the constraint satisfied to floating-point roundoff. Projection hides
 energy calculation, so the figure and the residual are both necessary. The manifold model is not the
 better density fit here; it is the model whose reverse process is valid on the manifold by
 construction.
+
+The torus energy improves substantially on uniform, but it does not certify a correct marginal. The
+second generated peak is about **0.22 rather than 0.35**, with excess density in the tails near
+\(\pm\pi\): the minority mode is underfitted and the tails are too heavy. Those visible defects qualify
+the aggregate energy score.
 
 Eight-refinement sphere ODE scores 0.02520 and torus ODE 0.03259. Both improve on their two-step
 versions, but the SDE is better on these runs. Denoising loss is not used as evidence of sample
