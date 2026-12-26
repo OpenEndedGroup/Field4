@@ -613,7 +613,7 @@ class ShaderFieldStats(
         if (!initialized) {
             partial.zero(command)
             result.zero(command)
-            sampleParameters!!.toBuffer(renderer).getAt(0, write = false).zero(command)
+            sampleBuffer().zero(command)
             initialized = true
             windowPhase = 0
         }
@@ -625,12 +625,14 @@ class ShaderFieldStats(
         resetModule!!.current.render(command, Rectanglef())
         computeMemoryBarrier(command, partial)
         computeMemoryBarrier(command, result)
+        computeMemoryBarrier(command, sampleBuffer())
     }
 
     internal fun afterProducer(command: CommandBuffer, renderer: Renderer, graphics: Boolean = false) {
         ensureRenderer(renderer)
         computeMemoryBarrier(command, partialBuffer())
         computeMemoryBarrier(command, resultBuffer())
+        computeMemoryBarrier(command, sampleBuffer())
         val publishing = windowPhase == windowFrames - 1
         windowPhase = if (publishing) 0 else windowPhase + 1
         if (!publishing) return
@@ -823,6 +825,8 @@ class ShaderFieldStats(
 
     private fun partialBuffer(): VulkanBuffer =
         partialParameters!!.toBuffer(rendererRef!!).getAt(0, write = false)
+
+    private fun sampleBuffer(): VulkanBuffer = sampleParameters!!.toBuffer(rendererRef!!).getAt(0, write = false)
 
     private fun resultBuffer(): VulkanBuffer =
         resultParameters!!.toBuffer(rendererRef!!).getAt(0, write = false)
