@@ -28,13 +28,13 @@ Drives `GeometryAgentTools` end to end with **no language model**, and writes do
 
 ### AgentTranscriptMaterializer { #agenttranscriptmaterializer-kt-agenttranscriptmaterializer }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">AgentTranscriptMaterializer</span></code>](source/jvmMain/afield/examples/AgentTranscriptMaterializer/#L56)
+[<code class="highlight"><span class="k">object</span> <span class="nc">AgentTranscriptMaterializer</span></code>](source/jvmMain/afield/examples/AgentTranscriptMaterializer/#L57)
 
 Turns every agent transcript under `dev_docs/agents/transcripts/` into a loadable Field **document** — a `<out>/<name>/metadata.edn` scene an editor/welcome can open, run and edit. This is how the transcript corpus becomes both the docs gallery workspace and the welcome "starting points": one source of truth (the yaml), documents derived at build time.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="agenttranscriptmaterializer-kt--agenttranscriptmaterializer--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/AgentTranscriptMaterializer/#L106) |  |
+| <a id="agenttranscriptmaterializer-kt--agenttranscriptmaterializer--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/AgentTranscriptMaterializer/#L107) |  |
 
 ## Ai4RateLimitRetrySmokeTest.kt { #ai4ratelimitretrysmoketest-kt }
 
@@ -54,13 +54,13 @@ Turns every agent transcript under `dev_docs/agents/transcripts/` into a loadabl
 
 ### BatchLaunchAnnotationSmokeTest { #batchlaunchannotationsmoketest-kt-batchlaunchannotationsmoketest }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">BatchLaunchAnnotationSmokeTest</span></code>](source/jvmMain/afield/examples/BatchLaunchAnnotationSmokeTest/#L48)
+[<code class="highlight"><span class="k">object</span> <span class="nc">BatchLaunchAnnotationSmokeTest</span></code>](source/jvmMain/afield/examples/BatchLaunchAnnotationSmokeTest/#L47)
 
 Regression test: a box launched as part of a **batch** (a chord, or consecutive `launch` ops) must keep its "launching" run state continuously until its "launch" state takes over — it must never look idle in between.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="batchlaunchannotationsmoketest-kt--batchlaunchannotationsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/BatchLaunchAnnotationSmokeTest/#L92) |  |
+| <a id="batchlaunchannotationsmoketest-kt--batchlaunchannotationsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/BatchLaunchAnnotationSmokeTest/#L91) |  |
 
 ## BatchLaunchSequencingSmokeTest.kt { #batchlaunchsequencingsmoketest-kt }
 
@@ -68,13 +68,13 @@ Regression test: a box launched as part of a **batch** (a chord, or consecutive 
 
 ### BatchLaunchSequencingSmokeTest { #batchlaunchsequencingsmoketest-kt-batchlaunchsequencingsmoketest }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">BatchLaunchSequencingSmokeTest</span></code>](source/jvmMain/afield/examples/BatchLaunchSequencingSmokeTest/#L62)
+[<code class="highlight"><span class="k">object</span> <span class="nc">BatchLaunchSequencingSmokeTest</span></code>](source/jvmMain/afield/examples/BatchLaunchSequencingSmokeTest/#L60)
 
 Regression test: a second chord fired while the first is still running must *extend* the launch sequence, not race it.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="batchlaunchsequencingsmoketest-kt--batchlaunchsequencingsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/BatchLaunchSequencingSmokeTest/#L82) |  |
+| <a id="batchlaunchsequencingsmoketest-kt--batchlaunchsequencingsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/BatchLaunchSequencingSmokeTest/#L80) |  |
 
 ## BooleanNetworkExplorer.kt { #booleannetworkexplorer-kt }
 
@@ -257,13 +257,13 @@ Simple example demonstrating the CompiledSnippet usage pattern.
 
 ### ContextLocalVariableShadowingSmokeTest { #contextlocalvariableshadowingsmoketest-kt-contextlocalvariableshadowingsmoketest }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">ContextLocalVariableShadowingSmokeTest</span></code>](source/jvmMain/afield/examples/ContextLocalVariableShadowingSmokeTest/#L52)
+[<code class="highlight"><span class="k">object</span> <span class="nc">ContextLocalVariableShadowingSmokeTest</span></code>](source/jvmMain/afield/examples/ContextLocalVariableShadowingSmokeTest/#L49)
 
 Regression test for the self-pinning bug in `fromContext` (afield.document.context).
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="contextlocalvariableshadowingsmoketest-kt--contextlocalvariableshadowingsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ContextLocalVariableShadowingSmokeTest/#L135) |  |
+| <a id="contextlocalvariableshadowingsmoketest-kt--contextlocalvariableshadowingsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ContextLocalVariableShadowingSmokeTest/#L132) |  |
 
 ## ContextResolutionLedgerSmokeTest.kt { #contextresolutionledgersmoketest-kt }
 
@@ -271,13 +271,13 @@ Regression test for the self-pinning bug in `fromContext` (afield.document.conte
 
 ### ContextResolutionLedgerSmokeTest { #contextresolutionledgersmoketest-kt-contextresolutionledgersmoketest }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">ContextResolutionLedgerSmokeTest</span></code>](source/jvmMain/afield/examples/ContextResolutionLedgerSmokeTest/#L41)
+[<code class="highlight"><span class="k">object</span> <span class="nc">ContextResolutionLedgerSmokeTest</span></code>](source/jvmMain/afield/examples/ContextResolutionLedgerSmokeTest/#L39)
 
 The live-engine half of `ContextResolutionCharacterizationTest`: the two resolution behaviours that only exist once a real box has run — a variable it really left behind, and a preamble line `checkPreambleAndExecute` really persisted.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="contextresolutionledgersmoketest-kt--contextresolutionledgersmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ContextResolutionLedgerSmokeTest/#L137) |  |
+| <a id="contextresolutionledgersmoketest-kt--contextresolutionledgersmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ContextResolutionLedgerSmokeTest/#L135) |  |
 
 ## ContextSearchOrderLedgerSmokeTest.kt { #contextsearchorderledgersmoketest-kt }
 
@@ -285,13 +285,13 @@ The live-engine half of `ContextResolutionCharacterizationTest`: the two resolut
 
 ### ContextSearchOrderLedgerSmokeTest { #contextsearchorderledgersmoketest-kt-contextsearchorderledgersmoketest }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">ContextSearchOrderLedgerSmokeTest</span></code>](source/jvmMain/afield/examples/ContextSearchOrderLedgerSmokeTest/#L59)
+[<code class="highlight"><span class="k">object</span> <span class="nc">ContextSearchOrderLedgerSmokeTest</span></code>](source/jvmMain/afield/examples/ContextSearchOrderLedgerSmokeTest/#L56)
 
 The whole search order of `fromContext` (afield.document.context), staged live, one box per step, asserted in both directions.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="contextsearchorderledgersmoketest-kt--contextsearchorderledgersmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ContextSearchOrderLedgerSmokeTest/#L145) |  |
+| <a id="contextsearchorderledgersmoketest-kt--contextsearchorderledgersmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ContextSearchOrderLedgerSmokeTest/#L142) |  |
 
 ## ContextWhySmoke.kt { #contextwhysmoke-kt }
 
@@ -303,13 +303,13 @@ The whole search order of `fromContext` (afield.document.context), staged live, 
 
 ### CrossBoxContextInheritanceSmokeTest { #crossboxcontextinheritancesmoketest-kt-crossboxcontextinheritancesmoketest }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">CrossBoxContextInheritanceSmokeTest</span></code>](source/jvmMain/afield/examples/CrossBoxContextInheritanceSmokeTest/#L54)
+[<code class="highlight"><span class="k">object</span> <span class="nc">CrossBoxContextInheritanceSmokeTest</span></code>](source/jvmMain/afield/examples/CrossBoxContextInheritanceSmokeTest/#L51)
 
 Regression test for cross-box context inheritance via `fromContextWithNameOrNull` (afield.document.context).
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="crossboxcontextinheritancesmoketest-kt--crossboxcontextinheritancesmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/CrossBoxContextInheritanceSmokeTest/#L117) |  |
+| <a id="crossboxcontextinheritancesmoketest-kt--crossboxcontextinheritancesmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/CrossBoxContextInheritanceSmokeTest/#L114) |  |
 
 ## DemoTranscriptExecSmokeTest.kt { #demotranscriptexecsmoketest-kt }
 
@@ -317,13 +317,13 @@ Regression test for cross-box context inheritance via `fromContextWithNameOrNull
 
 ### DemoTranscriptExecSmokeTest { #demotranscriptexecsmoketest-kt-demotranscriptexecsmoketest }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">DemoTranscriptExecSmokeTest</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L104)
+[<code class="highlight"><span class="k">object</span> <span class="nc">DemoTranscriptExecSmokeTest</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L102)
 
 Verification-integrity harness: executes / compiles the box bodies of *every* shipped demo transcript under `dev_docs/agents/transcripts/` and asserts they carry no diagnostics.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1459) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1457) |  |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -419,13 +419,13 @@ Writes an OperationTranscript yaml from a saved Field document — the reverse o
 
 ### ExportedAcrossBatchLaunchSmokeTest { #exportedacrossbatchlaunchsmoketest-kt-exportedacrossbatchlaunchsmoketest }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">ExportedAcrossBatchLaunchSmokeTest</span></code>](source/jvmMain/afield/examples/ExportedAcrossBatchLaunchSmokeTest/#L50)
+[<code class="highlight"><span class="k">object</span> <span class="nc">ExportedAcrossBatchLaunchSmokeTest</span></code>](source/jvmMain/afield/examples/ExportedAcrossBatchLaunchSmokeTest/#L48)
 
 Regression test: `@exported` must publish when a box is launched as part of a **batch** (a chord — alt-drag over several boxes — or consecutive `launch` ops in a transcript).
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="exportedacrossbatchlaunchsmoketest-kt--exportedacrossbatchlaunchsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ExportedAcrossBatchLaunchSmokeTest/#L90) |  |
+| <a id="exportedacrossbatchlaunchsmoketest-kt--exportedacrossbatchlaunchsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ExportedAcrossBatchLaunchSmokeTest/#L88) |  |
 
 ## ExportedAnnotationExample.kt { #exportedannotationexample-kt }
 
@@ -454,7 +454,7 @@ Test for @exported annotation functionality
 | Declaration | Summary |
 | --- | --- |
 | <a id="exportedannotationtest-kt--exportedannotationtest--runtests"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">runTests</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/examples/ExportedAnnotationTest/#L26) |  |
-| <a id="exportedannotationtest-kt--exportedannotationtest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ExportedAnnotationTest/#L45) |  |
+| <a id="exportedannotationtest-kt--exportedannotationtest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ExportedAnnotationTest/#L46) |  |
 
 ## FieldBackdoorCatalogExamples.kt { #fieldbackdoorcatalogexamples-kt }
 
@@ -1131,13 +1131,13 @@ Guards the pose uplink's arithmetic, which is the half of the head-tracking mile
 
 ### BoxAiToolsSmokeTest { #boxaitoolssmoketest-kt-boxaitoolssmoketest }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">BoxAiToolsSmokeTest</span></code>](source/jvmMain/afield/examples/ai/BoxAiToolsSmokeTest/#L59)
+[<code class="highlight"><span class="k">object</span> <span class="nc">BoxAiToolsSmokeTest</span></code>](source/jvmMain/afield/examples/ai/BoxAiToolsSmokeTest/#L57)
 
 Mechanism slice for box-authored AI tools (the `aiTool` DSL, [`DocumentToolRegistry`](ai4.md#boxaitools-kt-documenttoolregistry), and the [`ToolExecutionContext.dynamicTools`](ai4.md#tools-kt--toolexecutioncontext--dynamictools) wiring into `ToolRegistry`).
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="boxaitoolssmoketest-kt--boxaitoolssmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ai/BoxAiToolsSmokeTest/#L92) |  |
+| <a id="boxaitoolssmoketest-kt--boxaitoolssmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ai/BoxAiToolsSmokeTest/#L90) |  |
 
 ## DocumentStudySmokeTest.kt { #documentstudysmoketest-kt }
 
@@ -1145,13 +1145,13 @@ Mechanism slice for box-authored AI tools (the `aiTool` DSL, [`DocumentToolRegis
 
 ### DocumentStudySmokeTest { #documentstudysmoketest-kt-documentstudysmoketest }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">DocumentStudySmokeTest</span></code>](source/jvmMain/afield/examples/ai/DocumentStudySmokeTest/#L44)
+[<code class="highlight"><span class="k">object</span> <span class="nc">DocumentStudySmokeTest</span></code>](source/jvmMain/afield/examples/ai/DocumentStudySmokeTest/#L41)
 
 A document defines a study as capable as a library one, from box code alone.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="documentstudysmoketest-kt--documentstudysmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ai/DocumentStudySmokeTest/#L83) |  |
+| <a id="documentstudysmoketest-kt--documentstudysmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ai/DocumentStudySmokeTest/#L80) |  |
 
 ## FakeMcpServer.kt { #fakemcpserver-kt }
 
@@ -1187,13 +1187,13 @@ AI4's MCP client ([`McpServers`](machine-learning.md#mcpservers-kt-mcpservers)) 
 
 ### RectslBoxToolsSmokeTest { #rectslboxtoolssmoketest-kt-rectslboxtoolssmoketest }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">RectslBoxToolsSmokeTest</span></code>](source/jvmMain/afield/examples/ai/RectslBoxToolsSmokeTest/#L51)
+[<code class="highlight"><span class="k">object</span> <span class="nc">RectslBoxToolsSmokeTest</span></code>](source/jvmMain/afield/examples/ai/RectslBoxToolsSmokeTest/#L49)
 
 Step-2 slice for box-authored AI tools: the RectSL studio tool set + the image-return and box-state-escape primitives. Drives the REAL box path — a box whose `code` declares a ki-var and calls `registerRectslStudioTools()` (unqualified, via the intro import) — then asserts, without a live model and without requiring a GPU: - `rectsl.check` compiles good source and reports diagnostics for bad source; - a `{{ … }}` escape compiled against the box's engine reads the box's live ki-var (the "escapes reference box state" requirement) — prewarmed off the runloop, then invoked; - the image-return primitive marshals correctly (base64 kept out of the JSON output); - `rectsl.run` fails gracefully (a structured tool error) when no renderer is in context — the GPU happy-path reuses the gallery-proven RectSLRenderRunner and runs in a live document.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="rectslboxtoolssmoketest-kt--rectslboxtoolssmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ai/RectslBoxToolsSmokeTest/#L101) |  |
+| <a id="rectslboxtoolssmoketest-kt--rectslboxtoolssmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ai/RectslBoxToolsSmokeTest/#L99) |  |
 
 ## TrackingResonatorResynthesisExample.kt { #trackingresonatorresynthesisexample-kt }
 
@@ -2666,56 +2666,56 @@ The CPU-only reproducibility floor behind the `evolve` walkthrough in `public/do
 
 ### FnRewriteKotlinLiveBoxProbe { #fnrewritekotlinliveboxprobe-kt-fnrewritekotlinliveboxprobe }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">FnRewriteKotlinLiveBoxProbe</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L48)
+[<code class="highlight"><span class="k">object</span> <span class="nc">FnRewriteKotlinLiveBoxProbe</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L47)
 
 Runs one `rewriteKotlin` spec inside a live box, headlessly, in seconds.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="fnrewritekotlinliveboxprobe-kt--fnrewritekotlinliveboxprobe--verifiednegativecache"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">verifiedNegativeCache</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L70) | Called only after the live compiler rejection, repair and invalidation assertions pass. |
-| <a id="fnrewritekotlinliveboxprobe-kt--fnrewritekotlinliveboxprobe--tick"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">tick</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L76) | Called by the box body, once per entry. |
-| <a id="fnrewritekotlinliveboxprobe-kt--fnrewritekotlinliveboxprobe--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L192) |  |
-| <a id="fnrewritekotlinliveboxprobe-kt--fnrewritekotlinliveboxprobe--run"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">run</span><span class="p">(</span><span class="n">mode</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L200) | The two modes share this whole harness, and the *only* difference between them is which box's engine the `@{...}` snippet is compiled in. Mode is a parameter and not an environment variable because `run_field_tests.py` drives the entrypoint through a Field server it starts itself, so the caller's environment never reaches this JVM. |
+| <a id="fnrewritekotlinliveboxprobe-kt--fnrewritekotlinliveboxprobe--verifiednegativecache"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">verifiedNegativeCache</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L69) | Called only after the live compiler rejection, repair and invalidation assertions pass. |
+| <a id="fnrewritekotlinliveboxprobe-kt--fnrewritekotlinliveboxprobe--tick"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">tick</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L75) | Called by the box body, once per entry. |
+| <a id="fnrewritekotlinliveboxprobe-kt--fnrewritekotlinliveboxprobe--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L191) |  |
+| <a id="fnrewritekotlinliveboxprobe-kt--fnrewritekotlinliveboxprobe--run"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">run</span><span class="p">(</span><span class="n">mode</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L199) | The two modes share this whole harness, and the *only* difference between them is which box's engine the `@{...}` snippet is compiled in. Mode is a parameter and not an environment variable because `run_field_tests.py` drives the entrypoint through a Field server it starts itself, so the caller's environment never reaches this JVM. |
 
 ### FnRewriteKotlinTwoBoxProbe { #fnrewritekotlinliveboxprobe-kt-fnrewritekotlintwoboxprobe }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">FnRewriteKotlinTwoBoxProbe</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L405)
+[<code class="highlight"><span class="k">object</span> <span class="nc">FnRewriteKotlinTwoBoxProbe</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L378)
 
 The same spec as [`FnRewriteKotlinLiveBoxProbe`](examples.md#fnrewritekotlinliveboxprobe-kt-fnrewritekotlinliveboxprobe), compiled in a **second, idle** box instead of the running one — the positive control, and the pair that makes the one-box failure mean something.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="fnrewritekotlinliveboxprobe-kt--fnrewritekotlintwoboxprobe--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L407) |  |
+| <a id="fnrewritekotlinliveboxprobe-kt--fnrewritekotlintwoboxprobe--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L380) |  |
 
 ### FnRewriteKotlinFailureCacheProbe { #fnrewritekotlinliveboxprobe-kt-fnrewritekotlinfailurecacheprobe }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">FnRewriteKotlinFailureCacheProbe</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L424)
+[<code class="highlight"><span class="k">object</span> <span class="nc">FnRewriteKotlinFailureCacheProbe</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L397)
 
 Verify negative caching and explicit recovery against a real idle box's Kotlin compiler.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="fnrewritekotlinliveboxprobe-kt--fnrewritekotlinfailurecacheprobe--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L426) |  |
+| <a id="fnrewritekotlinliveboxprobe-kt--fnrewritekotlinfailurecacheprobe--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L399) |  |
 
 ### SourceBackedBlockSelfBoxProbe { #fnrewritekotlinliveboxprobe-kt-sourcebackedblockselfboxprobe }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">SourceBackedBlockSelfBoxProbe</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L454)
+[<code class="highlight"><span class="k">object</span> <span class="nc">SourceBackedBlockSelfBoxProbe</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L427)
 
 [`afield.study.source.SourceBackedBlock`](internal.md#sourcebackedblock-kt-sourcebackedblock)'s own route into the self-box trap, measured rather than inferred.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="fnrewritekotlinliveboxprobe-kt--sourcebackedblockselfboxprobe--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L456) |  |
+| <a id="fnrewritekotlinliveboxprobe-kt--sourcebackedblockselfboxprobe--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L429) |  |
 
 ### SourceBackedBlockTwoBoxProbe { #fnrewritekotlinliveboxprobe-kt-sourcebackedblocktwoboxprobe }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">SourceBackedBlockTwoBoxProbe</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L474)
+[<code class="highlight"><span class="k">object</span> <span class="nc">SourceBackedBlockTwoBoxProbe</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L447)
 
 The same block hydrated in an idle parent box — the positive control for the one above.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="fnrewritekotlinliveboxprobe-kt--sourcebackedblocktwoboxprobe--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L476) |  |
+| <a id="fnrewritekotlinliveboxprobe-kt--sourcebackedblocktwoboxprobe--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/functions/FnRewriteKotlinLiveBoxProbe/#L449) |  |
 
 ## FunctionsPlotGallery.kt { #functionsplotgallery-kt }
 

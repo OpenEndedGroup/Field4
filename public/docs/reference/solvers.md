@@ -267,19 +267,19 @@ is what lets it be tested outside a browser.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="briefeditorextension-kt--briefeditorextensionjavascript"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">briefEditorExtensionJavascript</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/brief/BriefEditorExtension/#L58) | [`BriefEditorExtension.javascript`](solvers.md#briefeditorextension-kt--briefeditorextension--javascript) as a top-level function, for a caller holding no receiver. |
+| <a id="briefeditorextension-kt--briefeditorextensionjavascript"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">briefEditorExtensionJavascript</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/brief/BriefEditorExtension/#L60) | [`BriefEditorExtension.javascript`](solvers.md#briefeditorextension-kt--briefeditorextension--javascript) as a top-level function, for a caller holding no receiver. |
 
 ### BriefEditorExtension { #briefeditorextension-kt-briefeditorextension }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">BriefEditorExtension</span></code>](source/jvmMain/afield/lang/brief/BriefEditorExtension/#L16)
+[<code class="highlight"><span class="k">object</span> <span class="nc">BriefEditorExtension</span></code>](source/jvmMain/afield/lang/brief/BriefEditorExtension/#L17)
 
 Access to `brief.js` and the vocabulary it declares.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="briefeditorextension-kt--briefeditorextension--id"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="n">id</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/brief/BriefEditorExtension/#L18) | The language id the editor registers under, which is [`Brief.ID`](solvers.md#brief-kt--brief--id). |
-| <a id="briefeditorextension-kt--briefeditorextension--javascript"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">javascript</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/brief/BriefEditorExtension/#L27) | The text of `brief.js`, from the classpath if it is there and from the source tree otherwise. |
-| <a id="briefeditorextension-kt--briefeditorextension--declaredvocabulary"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">declaredVocabulary</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">Set</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/brief/BriefEditorExtension/#L44) | The vocabulary the `.js` declares, scraped out of it. |
+| <a id="briefeditorextension-kt--briefeditorextension--id"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="n">id</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/brief/BriefEditorExtension/#L19) | The language id the editor registers under, which is [`Brief.ID`](solvers.md#brief-kt--brief--id). |
+| <a id="briefeditorextension-kt--briefeditorextension--javascript"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">javascript</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/brief/BriefEditorExtension/#L29) | The text of `brief.js`, from the classpath if it is there and from the source tree otherwise, with `embeddedRegions.js` in front. |
+| <a id="briefeditorextension-kt--briefeditorextension--declaredvocabulary"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">declaredVocabulary</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">Set</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/brief/BriefEditorExtension/#L46) | The vocabulary the `.js` declares, scraped out of it. |
 
 ## BriefLowering.kt { #brieflowering-kt }
 
