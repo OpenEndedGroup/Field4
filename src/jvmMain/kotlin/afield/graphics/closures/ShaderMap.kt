@@ -59,7 +59,7 @@ class ShaderMap internal constructor(
     /** What its include and its GLSL functions are called after. */
     val name: String,
     private val owner: Box?,
-    /** How many floats its buffer holds. A comb takes ten and a drop of ink ten. */
+    /** How many floats its buffer holds to begin with. It grows when a map needs more. */
     val capacity: Int,
     /** The buffer's binding in descriptor set 0. Give a second map used by the same shader another. */
     val binding: Int,
@@ -69,7 +69,11 @@ class ShaderMap internal constructor(
     private var latest: PlaneMap? = null
     private var asked = -1L
     private var failure: String? = null
-    private var packed = floatArrayOf(4f, 4f, 4f, 4f)
+
+    /** The last map that could be written. This first one has no steps, and leaves every point where it is. */
+    internal var packed = floatArrayOf(4f, 4f, 4f, 4f)
+        private set
+
     private val closures = LinkedHashMap<String, Int>()
     private var live = emptySet<Int>()
 
@@ -135,10 +139,9 @@ class ShaderMap internal constructor(
             out.cut(middle)
             false
         }
+        // Places in the buffer are written as floats, which count exactly up to here.
+        require(out.size <= LARGEST) { "the map '$name' takes ${out.size} floats, and a map can hold $LARGEST: give it fewer steps" }
         packed = out.finish(StepWriter.FIRST, middle, if (bothWays) middle else -1, out.size)
-        require(packed.size <= capacity) {
-            "the map '$name' takes ${packed.size} floats and its buffer holds $capacity: ask for more with capacity = …"
-        }
         live = used
         steps = back
         floats = packed.size
@@ -156,7 +159,12 @@ class ShaderMap internal constructor(
             if (failure != message) owner?.displayError(message)
             failure = message
         }
-        buffers[renderer]!!.toBuffer(renderer).mapAndWrite { put(packed, 0, min(packed.size, capacity)) }
+        val now = synchronized(lock) { packed }
+        val buffer = buffers[renderer]!!.toBuffer(renderer)
+        val image = buffer.get()
+        // The old memory lives until the frames that read it are done, and a shader finds the new one when it next draws.
+        if (image.requestedSize < now.size * 4L) image.realloc((now.size + now.size / 2) * 4L)
+        buffer.mapAndWrite { put(now) }
         writes++
         synchronized(lock) { served.entries.filter { !it.value.containsAll(live) }.map { it.key } }.forEach { requestShaderUpdate(it) }
     }
@@ -165,9 +173,12 @@ class ShaderMap internal constructor(
     internal fun bufferFor(renderer: Renderer): BufferParameters = synchronized(lock) {
         buffers.getOrPut(renderer) {
             defaultBuffer(name = PREFIX + name) {
-                size = capacity.floats
+                size = max(capacity, 4).floats
                 // One buffer for each image in flight, so the GPU never reads one that is being written.
                 perFrame = true
+            }.also { parameters ->
+                // A shader may be bound before its first frame is written, and would walk whatever was there.
+                parameters.toBuffer(renderer).buffers.forEach { it.mapAndWrite { put(floatArrayOf(4f, 4f, 4f, 4f)) } }
             }
         }
     }.also { renderer.geometryProducers["maps-$name-${System.identityHashCode(this)}"] = { frame(renderer) } }
@@ -232,6 +243,10 @@ class ShaderMap internal constructor(
         /** With more closures than this, a compile leaves out the ones the map does not have. */
         private const val KEEP = 64
         private const val PREFIX = "maps_"
+
+        /** The most floats a map can take: 2 to the 24. */
+        private const val LARGEST = 1 shl 24
+
         private val PLACE = Regex("""\bk\[(\d+)]""")
         private val MARKED = Regex("""/\*d\*/.*?/\*\.\*/""", RegexOption.DOT_MATCHES_ALL)
         private val byBox = WeakHashMap<Box, MutableMap<String, ShaderMap>>()
@@ -686,7 +701,7 @@ private class StepWriter(val closure: (String) -> Int) {
  * - `vec4 <name>_ink(inout vec2 p, inout mat2 d)`: the way back through a marbling bath. It returns the ink over the pixel, with
  *   smooth edges, and how much of the pixel that covers. The rest is whatever lay at `p` before the bath began.
  *
- * @param capacity how many floats the buffer holds. A drop, a comb or a swirl takes about ten.
+ * @param capacity how many floats the buffer holds to begin with. It grows when a map needs more. A drop, a comb or a swirl takes about ten.
  * @param binding the buffer's binding in descriptor set 0. Give a second map used by the same shader another.
  */
 fun Box.mapHere(name: String, capacity: Int = 65536, binding: Int = 57, map: () -> PlaneMap): ShaderMap =

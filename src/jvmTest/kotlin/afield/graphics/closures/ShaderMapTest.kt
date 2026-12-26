@@ -206,6 +206,32 @@ class ShaderMapTest {
     }
 
     @Test
+    fun `a map longer than its buffer is written whole`() {
+        // forty long drags across the painting, which is past the 65,536 floats a buffer starts with
+        val drags = MarblingSequence(List(40) { i -> Stylus(listOf(vec(20, 15 * i), vec(520, 15 * i + 8)), radius = 22.0) })
+        val scene = ShaderMap("t", null, 65536, 57) { drags }
+        val whole = scene.pack(drags)
+        println("40 drags take ${whole.size} floats")
+        assertTrue(whole.size > 65536)
+        assertEquals(whole.size, whole[3].toInt(), "the last list of steps ends inside what was written")
+        val gpu = run(scene, whole)
+        for ((x, y) in listOf(100f to 95f, 260f to 305f, 505f to 590f)) {
+            val want = drags.moved(false, x.toDouble(), y.toDouble())!!
+            val got = gpu.moved("t_pull", x, y)!!
+            assertTrue(hypot(got[0] - want[0], got[1] - want[1]) < 0.05, "at $x, $y: ${got.toList()} and ${want.toList()}")
+        }
+    }
+
+    @Test
+    fun `a map too long for any buffer leaves the last one`() {
+        val drop = Drop(vec(3, 4), 5.0)
+        val scene = shader(drop)
+        val whole = scene.pack(drop)
+        assertFailsWith<IllegalArgumentException> { scene.pack(MarblingSequence(List(900_000) { drop })) }
+        assertSame(whole, scene.packed, "what the shader reads is still the last map that worked")
+    }
+
+    @Test
     fun `lines follow a captured number as it changes`() {
         var size = 0.0
         val map = gpuMap { p -> vec(p.x + size * sin(p.y / 20), p.y) }

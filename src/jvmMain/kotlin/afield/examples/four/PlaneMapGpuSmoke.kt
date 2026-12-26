@@ -73,7 +73,8 @@ object PlaneMapGpuSmoke {
 
     private fun check(renderer: Renderer, window: Window, case: MapCase): Int =
         gpuProbe(renderer, "plane-map", pump = { window.pollEvents(); renderer.render() }) { probe ->
-            val scene = ShaderMap("m", null, 65536, 57) { case.map }
+            // a buffer that starts too small for most of them, so it has to grow
+            val scene = ShaderMap("m", null, 16, 57) { case.map }
             val packed = scene.pack(case.map)
             val random = Random(5)
             val points = FloatArray(2 * POINTS) { (case.from + random.nextDouble() * case.size).toFloat() }
