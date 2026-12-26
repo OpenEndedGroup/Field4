@@ -1259,7 +1259,7 @@
   {"doc": "plane_maps", "box": "b6c9e649-8c2f-570d-8d35-59c64c7555f5", "codeSha256": "8fda4d2711e07a94", "codeLines": 18, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "plane_maps", "box": "d18b8901-e506-53e7-b004-df55b7f65e3c", "codeSha256": "8683d4360a587d83", "codeLines": 43, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "plane_maps_gpu", "box": "pmg_drawing", "codeSha256": "b77aae2afe20d16b", "codeLines": 37, "receivers": ["afield.document.graph.Box"], "preamble": "plane_maps_gpu__pmg_drawing.preamble.kt"},
-  {"doc": "plane_maps_gpu", "box": "pmg_film", "codeSha256": "405a1f642ce4e4ed", "codeLines": 26, "receivers": ["afield.document.graph.Box"], "preamble": "plane_maps_gpu__pmg_film.preamble.kt"},
+  {"doc": "plane_maps_gpu", "box": "pmg_film", "codeSha256": "70d9c40a15d65339", "codeLines": 25, "receivers": ["afield.document.graph.Box"], "preamble": "plane_maps_gpu__pmg_film.preamble.kt"},
   {"doc": "plane_maps_gpu", "box": "pmg_inside", "codeSha256": "b3d4c5c513e1b061", "codeLines": 27, "receivers": ["afield.document.graph.Box"], "preamble": "plane_maps_gpu__pmg_inside.preamble.kt"},
   {"doc": "plane_maps_gpu", "box": "pmg_map", "codeSha256": "2ce1edae4ce0c8ad", "codeLines": 53, "receivers": ["afield.document.graph.Box"], "preamble": "plane_maps_gpu__pmg_map.preamble.kt"},
   {"doc": "plane_maps_gpu", "box": "pmg_painting", "codeSha256": "809fd1a202b306f5", "codeLines": 18, "receivers": ["afield.document.graph.Box"], "preamble": "plane_maps_gpu__pmg_painting.preamble.kt"},
