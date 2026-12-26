@@ -35,5 +35,5 @@ largeFrames:
     The running box's output area holds the 720-wide audio-published partial
     panel; the frame reserves room for that live figure.
   sineloom_partials.yaml#sineloom_measured_spectrum: >-
-    The output area holds the 720-wide paired measured FFT panel; a compact
-    box would clip the 0–800 Hz comparison.
+    The output area holds the 760-wide measured positive-partial panel; a
+    compact box would clip its peak labels and two morph panels.
