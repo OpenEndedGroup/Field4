@@ -79,6 +79,14 @@ class LinesFramingTest {
         return path.first + shift.first - origin.first to path.second + shift.second - origin.second
     }
 
+    @Test fun thePanelTakesThePicturesSizeOnlyWhenAsked() {
+        val b = box()
+        b.lines(stroke(100.0), channel = "slide", w = 560.0, h = 480.0)
+        assertFalse("data-afield-figure-width" in shown.last(), "by default the picture fits the panel")
+        b.lines(listOf(stroke(100.0)), channel = "slide", w = 560.0, h = 480.0, sizePanel = true)
+        assertTrue("""data-afield-figure-width="560""" in shown.last() && """data-afield-figure-height="480""" in shown.last())
+    }
+
     @Test fun aFixedFrameHoldsTheDrawingStillWithoutAWidthOrHeight() {
         val b = box()
         // (100, 100) is 120, 130 into the frame; at 2.5 radians and 4 the hand leaves the frame.

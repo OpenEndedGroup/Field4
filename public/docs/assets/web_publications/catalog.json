@@ -2103,6 +2103,57 @@
         "public/docs/assets/agent_transcripts/explainer_gif/metadata.edn": "b1d20a967fc7601016029b018fe0549dd6e81f04de87b52946c687100031469d"
       }
     },
+    "assets/agent_transcripts/explainer_machines/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-26T22:17:40.920Z",
+      "channels": 21,
+      "file": "assets/web_publications/explainer_machines/document/metadata.edn",
+      "files": {
+        "assets/web_publications/explainer_machines/document/metadata.edn": "5dad9222a3351397c8e772764f8f5debe1823c8ac6129747ac51a0be62b3e9df",
+        "assets/web_publications/explainer_machines/document/outputs.json": "41f3b0eeb941f2b7e9492f1d8c00a18166ad160d4c6567b970867989d5f0d935",
+        "assets/web_publications/explainer_machines/outputs/0.html": "494ca31f1ded8c5c91403de3c8c7ba39051092bd68d684c777c8b4743caf9069",
+        "assets/web_publications/explainer_machines/outputs/1.html": "597248edf97c6da19c55c5876504ad79117f411c35ba3a266d276c33e6d5c112",
+        "assets/web_publications/explainer_machines/outputs/10.html": "0a2f1b411d05ea9fd3b73691a137c52d72d1875aedf1ef4d271211a63ab134b8",
+        "assets/web_publications/explainer_machines/outputs/11.html": "8d6633dd74c71766930fe00ee8c55b3c260f0b2125b7d03526784053da3e18a3",
+        "assets/web_publications/explainer_machines/outputs/12.html": "5d23415b2ef4bbfe81b87f367e26cb753de8bb612b5ebb6a87a7a2938c7c5135",
+        "assets/web_publications/explainer_machines/outputs/13.html": "68f4ca22abab3689497be08b507529a7610e857f48b15562f0bda09e7d91485f",
+        "assets/web_publications/explainer_machines/outputs/14.html": "d98dad63d9a6eb861d7d5e35d670b9c683d8d84f9d3e8fa8f7a3b0e49f0556d8",
+        "assets/web_publications/explainer_machines/outputs/15.html": "505ba72ca8088366b9cc785de80aff68f6b167d13263e30977afa58c57b2ed90",
+        "assets/web_publications/explainer_machines/outputs/16.html": "93760cf1c65aefeb8fceacab0d14be389721fe1c582145dafc93952433715120",
+        "assets/web_publications/explainer_machines/outputs/17.html": "fb2f66afc79a95a1c0b864b6743a1353ab4be93ae1e0101b686560cb5c82afa2",
+        "assets/web_publications/explainer_machines/outputs/18.html": "a175197909398dafb12e44010a5ca93ba98331f2f3d3c62a4544edbf7d54ffa1",
+        "assets/web_publications/explainer_machines/outputs/19.html": "7bf16523f88ba3aa677feaf54c7909aca64511a2f1325f4507df3f4c510a73b6",
+        "assets/web_publications/explainer_machines/outputs/2.html": "ff62a0a916a37ee9af2574f98e1f9cb0ddb22c565895e8977d968d09874eeb46",
+        "assets/web_publications/explainer_machines/outputs/20.html": "7898beb451c72f1663ca358a7ae12f91d4f919d918bd905f8f73a5e07865f660",
+        "assets/web_publications/explainer_machines/outputs/3.html": "0a4c105aea36dad4fbcca6913655c3fe2e7549315369e079ac8cb2f41b0ad979",
+        "assets/web_publications/explainer_machines/outputs/4.html": "b69b381722e70c9b3cfd8b6cfa63aa332b3cae0289906aed14239597db1c1492",
+        "assets/web_publications/explainer_machines/outputs/5.html": "91b32a382c5d448ba5fb463e538e38dc139cb76f5cd4669aaef58d0bd40a03c0",
+        "assets/web_publications/explainer_machines/outputs/6.html": "56bdb74bb671da0a11953b039e56ee9f0b3116849bb901c92797b7366f0a92a2",
+        "assets/web_publications/explainer_machines/outputs/7.html": "2477d1803ba014e91f5f2db233057798557a2422900322ffdd5bbdb782e25cd2",
+        "assets/web_publications/explainer_machines/outputs/8.html": "b4d78ac01aa26d4cb0d9f6e26e10289e2ba555b3bd349b204472b0d2dac8e2ee",
+        "assets/web_publications/explainer_machines/outputs/9.html": "8335d36d82c19e2956913e1cf05f1f89ab2fe98d5d9c5097b2ca72ba2391f350"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/explainer_machines/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/explainer_machines.yaml": "9782ef2da2dd3134464ecfdaf2a5fc488a3ca9bec5c455a0f40aafc47b52be4a",
+        "public/docs/assets/agent_transcripts/explainer_machines/guides/explainer_machines.md": "14a50053ffcc8286b71b663c78d8fd98fbe5da3ea94d904748d956b7c01a97a0",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_deck_code_.kt": "ae5ede1c6eee2732d473596006c42f2dc31eab049af0754b059648b10ee774cc",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_family_code_.kt": "79c73121f20315238d3e0a65f7d171e6586005bbd26217d3f7fac1a6f916d7cb",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_finder_code_.kt": "f1fde3365a9afe173a222817bd633db014beba53fee265e2014ec0b6fc7dd59f",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_four_code_.kt": "8c0a7d2aa4b6d14d3c32b7ee873f3ab22000cc2461b4db7bea998e232bc91cc0",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_gallery_code_.kt": "c8556211612f2ed1df6ee027a7c1a188fed80a612daf1da82b134fdb0e5fd95f",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_inversion_code_.kt": "6f786a91c7b89dd05284cf37a331472c9d7e3e0f9bb9fcd44da25f89e08475c3",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_leg_code_.kt": "b8f064b2497b88812ce85d9aa889fa1c5fbfd9a17777d603573087f972d19e54",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_peaucellier_code_.kt": "b497571388825f05eb6539290a1a4d8fc15ff22cbf676746e76a2e5ca5c9c18a",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_three_code_.kt": "1fde3e9296d9e71c5673497fd92fbf65c8b9522862b938c010846e3e94dba931",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_walker_code_.kt": "908cf6b76a6bc67802df789c174570d2eb38ca8615263a153f2798256239562e",
+        "public/docs/assets/agent_transcripts/explainer_machines/mach_watt_code_.kt": "051802cb5a6e7defc4cf1ace64b479c5f069e7d6775787812e244b492e7ed629",
+        "public/docs/assets/agent_transcripts/explainer_machines/metadata.edn": "65736eb28a31807bc405e5b999fd182eaa7c02907d125f1d80d3d01bbf5cffb4"
+      }
+    },
     "assets/agent_transcripts/fabric_and_rigid_bodies/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-23T20:39:54.499Z",

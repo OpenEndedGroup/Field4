@@ -1,0 +1,70 @@
+{
+ "tool": "tools/presentation/capture-deck.mjs (macOS screencapture -l of this checkout's Electron audience window)",
+ "transcript": "dev_docs/agents/transcripts/explainer_machines.yaml",
+ "transcriptSha256": "9782ef2da2dd3134464ecfdaf2a5fc488a3ca9bec5c455a0f40aafc47b52be4a",
+ "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
+ "slides": [
+  {
+   "file": "crank.png",
+   "capture": "02-crank.png",
+   "captureSha256": "f0f1c7a1fd2c2fd58d942d6eca10663fc2ebd7a8e2e2ada8b01346ed6a7d0734",
+   "sha256": "cdc564231a31eebcfd7cb7efd51d111cae809bd1b31e3c0064b01612fb086890"
+  },
+  {
+   "file": "family.png",
+   "capture": "03-family.png",
+   "captureSha256": "eed1b33690561f5d4a23d6ea64d83a0d202989c6cc85f508c43b7428af1219ff",
+   "sha256": "c74daad13579433ca3f21e80bca20fbdf0a6a888472160208f14f4c70d3b2eff"
+  },
+  {
+   "file": "watt.png",
+   "capture": "04-watt.png",
+   "captureSha256": "5a7a1c49a202ed0a1ed184b717d5008bab9f42424dc9c4d05cdab72c082870f7",
+   "sha256": "cb45a9db962dfbaa67927d4fb80c0b469726dddedbe6917a278150095c9544fe"
+  },
+  {
+   "file": "why-a-line.png",
+   "capture": "07-why-a-line.png",
+   "captureSha256": "fb8694e7a87501181fb1d58133242746a4dc60003856d60b9b4d153bf1e3acf8",
+   "sha256": "30a83d135963bbaa7c88724796e42d04e5630cbfbc865ce3ccedd072a0429992",
+   "note": "same window and screencapture -l, taken while the figure said the circle goes through F"
+  },
+  {
+   "file": "peaucellier.png",
+   "capture": "08-peaucellier.png",
+   "captureSha256": "bdd002711dc6ea594c5bd84a7c7fa22a6588fa91c4327017b4bc48459123937c",
+   "sha256": "03d0c0c79b8540c7b2c6c744498b7a84f430e7361ac23956add3c4db4886b83e"
+  },
+  {
+   "file": "leg.png",
+   "capture": "09-leg.png",
+   "captureSha256": "1fe20b1cf3b329cfaececdfd3939aefaab9f3a7c52e4a4499102f7f1aa50a51a",
+   "sha256": "141b1539e6cbb3160de4525fc099a54a7a2b0395da0b1faf2e6d9c9347ce8e77"
+  },
+  {
+   "file": "walker.png",
+   "capture": "11-walker-cue1.png",
+   "captureSha256": "d86a1d31dad0b13b130820d60e76830f0417fdfe276a852e6a163ae1de0d8dff",
+   "sha256": "320c99905956ee87d46b1544c55a2df5188488d56827c717a20f6c97f0f3b2c4"
+  },
+  {
+   "file": "finder.png",
+   "capture": "12-finder.png",
+   "captureSha256": "2f93c5a035787d220a932708bf6e032bb96085223df4c3d9765fc675cae64785",
+   "sha256": "ba2e4a0f62366d359344718b31e3325625961e290865635e4378c4da859eae6e"
+  },
+  {
+   "file": "gallery.png",
+   "capture": "13-gallery.png",
+   "captureSha256": "35f6db98ee1afd4b5b3a75e0b45c33db99692d250c655ede67215c5817746aef",
+   "sha256": "b685e5ccea97b9086e710f78e0dc6104c21dd175ab27de020500a9f895f30e0f"
+  },
+  {
+   "file": "three.png",
+   "capture": "14-three.png",
+   "captureSha256": "95376f186d0a602ae012500f6d0c5d7cd6bf8a2ae515106a455c71187483c61a",
+   "sha256": "bbb2b3a550c355194406d7411dd83e105907c2aa35c29e40d607864c21b369f3"
+  }
+ ],
+ "note": "Every slide but leg.png was captured before the leg box gained its delay(16); nothing else in the transcript changed between them."
+}
