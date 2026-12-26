@@ -11,6 +11,7 @@
 
 package afield.ai.models
 
+import afield.ui.escapeHtmlText
 import afield.ai.conversation.AiConversationGarden
 import afield.ai.conversation.AiBoxConversation
 import afield.ai.conversation.AiThreadContinuation
@@ -530,7 +531,7 @@ class Ai4CodeToolProviders(
                         clipToolText(
                             runCatching { value.h }
                                 .getOrElse { throwable ->
-                                    "<pre>.h visualization failed: ${safeString(throwable.message ?: throwable::class.java.simpleName)}</pre>"
+                                    "<pre>.h visualization failed: ${escapeHtmlText(throwable.message ?: throwable::class.java.simpleName)}</pre>"
                                 },
                             req.maxChars
                         )
@@ -2853,7 +2854,7 @@ fun installAi4() {
                 
                 // Send intermediate response
                 reply(Message("chat_input").payload(Chat_input(
-                    value = "<div style='opacity: 0.5;'>Thinking...</div>",
+                    value = "Thinking...",
                     phase = 1
                 )))
                 
@@ -3035,20 +3036,19 @@ fun installAi4() {
                         append(checklistMarkdown)
                     }
                 }
-                val formattedResponse = formatMarkdown(responseWithChecklist)
-                
                 // Send final response
                 inMain {
                     reply(Message("chat_input").payload(Chat_input(
-                        value = formattedResponse,
+                        value = responseWithChecklist,
                         phase = 20
                     )))
                 }
             } catch (e: Exception) {
                 inMain {
                     reply(Message("chat_input").payload(Chat_input(
-                        value = "<div style='color: red;'>Error: ${e.message}</div>",
-                        phase = 20
+                        value = "Error: ${e.message ?: e.javaClass.simpleName}",
+                        phase = 20,
+                        failed = true
                     )))
                 }
             }
@@ -3056,17 +3056,6 @@ fun installAi4() {
         
         Handled.yes
     })
-}
-
-private fun formatMarkdown(text: String): String {
-    // Simple markdown formatting for chat output
-    var result = text
-        .replace(Regex("```([\\s\\S]*?)```"), "<pre><code>$1</code></pre>")
-        .replace(Regex("`([^`]+)`"), "<code>$1</code>")
-        .replace(Regex("\\*\\*([^*]+)\\*\\*"), "<strong>$1</strong>")
-        .replace(Regex("\\*([^*]+)\\*"), "<em>$1</em>")
-        .replace("\n", "<br/>")
-    return result
 }
 
 /**
