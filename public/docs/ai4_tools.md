@@ -187,10 +187,10 @@ output area and hands the model the picture.
   ],
   "width": 430,
   "height": 172,
-  "inkFraction": 0.03980530016224987,
+  "inkFraction": 0.04012979989183342,
   "dominantColours": [
-    "#050505 74.1%",
-    "#151515 21.9%",
+    "#050505 72.7%",
+    "#151515 23.3%",
     "#3a6ea5 2.4%",
     "#203a56 0.7%",
     "… 2 more"
@@ -2313,7 +2313,7 @@ Wait up to 900 seconds for an existing build job to finish, streaming real progr
 
 *Effects: filesystem read. Schema sent with every request.*
 
-Read how box code is written in Field. Call it with no topics before writing or reviewing box code: you get about 550 tokens, one line per rule, each naming a topic. Pass topics to get the reason, an example, the exceptions and docs links; ask for several at once. A note on code you wrote names its topic too. Returns the pages as Markdown. An unknown topic fails with success=false and lists the topics. e.g. topics = \[`plain-vars`, `share-a-value`\].
+Read how box code is written in Field. Call it before writing or reviewing box code. With no topics you get about 550 tokens, one line per rule, each naming a topic. Pass topics to get the reason, an example, the exceptions and docs links; ask for several at once. A note on code you wrote names its topic too. Returns the pages as Markdown. An unknown topic fails with success=false and lists the topics. e.g. topics = \[`plain-vars`, `share-a-value`\].
 
 | Parameter | Type | Description |
 | --- | --- | --- |

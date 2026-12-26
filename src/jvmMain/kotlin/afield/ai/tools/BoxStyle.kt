@@ -13,7 +13,7 @@ import java.io.File
  * rules; `tools/test_box_style.py` and `BoxStyleTest` hold the two together.
  */
 
-@JsonClassDescription("Read how box code is written in Field. Call it with no topics before writing or reviewing box code: you get about 550 tokens, " +
+@JsonClassDescription("Read how box code is written in Field. Call it before writing or reviewing box code. With no topics you get about 550 tokens, " +
     "one line per rule, each naming a topic. Pass topics to get the reason, an example, the exceptions and docs links; ask for several at once. " +
     "A note on code you wrote names its topic too. Returns the pages as Markdown. An unknown topic fails with success=false and lists the topics. " +
     "e.g. topics = [`plain-vars`, `share-a-value`].")
