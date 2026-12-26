@@ -15,7 +15,7 @@ import afield.math.linalg.Complexd
  *
  * line.through(ripple)  // bends an FLine
  * photo.through(ripple) // carries an Img
- * mapHere("warp") { ripple } // and `#include "maps/warp"` carries a texture
+ * mapHere("warp") { ripple } // and #include "maps/warp" carries a texture
  * ```
  *
  * [gpuMap] is [afield.geometry.path.planeMap] with a [GVec2] for its point, and [gpuComplexMap] is

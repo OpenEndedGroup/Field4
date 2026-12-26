@@ -1099,6 +1099,9 @@ object DemoTranscriptExecSmokeTest {
         "rectsl_invocation_state_trails",
         // Two ShaderBoids flocks on their own native Window + Renderer; captured by neural_particles.md.
         "shader_boids_separation",
+        // Plane maps in fragment shaders on its own native Window + Renderer, with a committed photo and film; captured by
+        // imaging_examples.md. ShaderMapTest covers the records and the generated GLSL without a GPU.
+        "plane_maps_gpu",
         // Two ClosureScenes drawn by one shader in their own native Window + Renderer; captured by
         // closures_on_the_gpu.md. ClosureRecordTest covers the records and the generated GLSL without a GPU.
         "closures_still_life",
