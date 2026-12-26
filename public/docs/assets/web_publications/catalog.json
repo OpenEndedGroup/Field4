@@ -2131,12 +2131,12 @@
     },
     "assets/agent_transcripts/faces_of_a_drawing/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-26T12:06:10.222Z",
+      "capturedAt": "2026-12-26T16:37:14.583Z",
       "channels": 8,
       "file": "assets/web_publications/faces_of_a_drawing/document/metadata.edn",
       "files": {
-        "assets/web_publications/faces_of_a_drawing/document/metadata.edn": "38a44feb6e3df77dd5ee0ebdaf7533a8af4124b7b603c34f180aecbee055b571",
-        "assets/web_publications/faces_of_a_drawing/document/outputs.json": "e6dd814a46719b0f0ad1589bb2d88c3c8d01311b8b1f7e669db20a8bab420308",
+        "assets/web_publications/faces_of_a_drawing/document/metadata.edn": "79277d60b839f5309384f45cb78abc6b6729555391503e40e270ac7ced7aeab9",
+        "assets/web_publications/faces_of_a_drawing/document/outputs.json": "a39ccd786a797adc8ca31050664e1d13135fcd9cc28b0da00d7eb727a3bffea3",
         "assets/web_publications/faces_of_a_drawing/outputs/0.html": "9f2d838afca64f026d7ec9176fb142f1aee32313920c37f09bea5412a38acff4",
         "assets/web_publications/faces_of_a_drawing/outputs/1.html": "2fe4f6f3370f2fd8ab80fbc0b32d54c307a8d2d8fbf63c85e2895c910c064e7a",
         "assets/web_publications/faces_of_a_drawing/outputs/2.html": "403cc0723d275a1bd11c7f53f0d5c5ad5eef553455b858e0660f962adbef3576",
@@ -2144,14 +2144,14 @@
         "assets/web_publications/faces_of_a_drawing/outputs/4.html": "63f4b1fe46aa3332c7b39465584216e3e8d9c6a74a45d2c8928b76eae81bf82f",
         "assets/web_publications/faces_of_a_drawing/outputs/5.html": "f090a0174e9b7cdc449b7b7b7a38cec26549cc152c070d79650f039466d5a827",
         "assets/web_publications/faces_of_a_drawing/outputs/6.html": "03fd998d65561c3fbb479ea7ac11d1db3fb958babdbf67aafc16d9db451393c4",
-        "assets/web_publications/faces_of_a_drawing/outputs/7.html": "53e569779a37b93c4ac54dd9e42326a2bd7b093b7cb5c9d7188c07da5a6e308d"
+        "assets/web_publications/faces_of_a_drawing/outputs/7.html": "780b0f73ce446fe295042da698e8a05d575f5fb9e368bdc2ff0067933dcaa37d"
       },
       "kinds": [
         "svg"
       ],
       "outputs": "assets/web_publications/faces_of_a_drawing/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/faces_of_a_drawing.yaml": "92cf6c6cd8058ebccc3e731e642ebcf4580c4c27614e2330ff0d5d29e2f7c63e",
+        "dev_docs/agents/transcripts/faces_of_a_drawing.yaml": "c135436b724a7c3d43a92002c34193dd9a201882c31bb549132c100d296df34b",
         "public/docs/assets/agent_transcripts/faces_of_a_drawing/faces-depth_code_.kt": "47e912fc667f35f1cb4a90ca095a7df714a46f5c45056b4273e4f018e087fe25",
         "public/docs/assets/agent_transcripts/faces_of_a_drawing/faces-drag_code_.kt": "45d1c5788aa0fcd393c4b3da55628d6586769c678b03ed107fe60bb5c1d79919",
         "public/docs/assets/agent_transcripts/faces_of_a_drawing/faces-moving_code_.kt": "8d9c6a85f67a2b6413387c4c9715028073074831b1aacf21c2bb7dabcaf859e2",
@@ -2160,7 +2160,7 @@
         "public/docs/assets/agent_transcripts/faces_of_a_drawing/faces-weave_code_.kt": "ea912329bf42c99aa07d2ce71e0939bb4183d6bc1e51bfd1bab6e9ce39bfc0cd",
         "public/docs/assets/agent_transcripts/faces_of_a_drawing/faces-window_code_.kt": "6c64c361bd929a254bcbb4a321ae6b2ed1fb55192d60a81be2edccd8583added",
         "public/docs/assets/agent_transcripts/faces_of_a_drawing/guides/fline_examples-the-faces-of-a-drawing.md": "4a19c3f5fe27e5d6b3d26806ab4f5bb8ea2da5ecec2ffa82dbcbc90bbb574059",
-        "public/docs/assets/agent_transcripts/faces_of_a_drawing/metadata.edn": "0badb8c285712410e80125995f3bf6c807492472f6415a99659323fe676aa25b"
+        "public/docs/assets/agent_transcripts/faces_of_a_drawing/metadata.edn": "d5bb2b79c94fa04e93e914650e81ad5a2991545808f0ef16c800c5adcb04f781"
       }
     },
     "assets/agent_transcripts/faust_polyphony/metadata.edn": {
@@ -3259,6 +3259,35 @@
         "public/docs/assets/agent_transcripts/harmonic_drum/hd_syahi_code_.kt": "49af887f9ee1275328bca115a8f73cee9ca1c86f19f0b848dacd4950df6ab506",
         "public/docs/assets/agent_transcripts/harmonic_drum/hd_triad_code_.kt": "e481ea1eafea6791fb2255ce66e559065f8db946e2c5b83fbd22b9202350d6ab",
         "public/docs/assets/agent_transcripts/harmonic_drum/metadata.edn": "8bec9263948cbaa707a1c2a4f0136320ef6a59c73a6ea7d3443da4da8ce71b07"
+      }
+    },
+    "assets/agent_transcripts/heard_words/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-26T16:37:07.131Z",
+      "channels": 5,
+      "file": "assets/web_publications/heard_words/document/metadata.edn",
+      "files": {
+        "assets/web_publications/heard_words/document/metadata.edn": "463c39327a9e1e5ed30ed524c4c5876190b33009b495b1eee396d387bace76a4",
+        "assets/web_publications/heard_words/document/outputs.json": "937498aad5108c577a9747039e1369c520c7af349569de3c4646ab2847ab849b",
+        "assets/web_publications/heard_words/outputs/0.html": "ef8626b0f3eeef712373cce5827a0c0532adc8a80028a7172b719f89ee3bd398",
+        "assets/web_publications/heard_words/outputs/1.html": "c0daf0983f7b02c760fbceddc3451ae62361f227e16b4c076b55cf30f98e7fd8",
+        "assets/web_publications/heard_words/outputs/2.html": "661ae6e64a00b9fb5f5c952ee01a1bc2b146f278c9836bf9edb23c4c3689c6ee",
+        "assets/web_publications/heard_words/outputs/3.html": "97b31c744232474cace11d508319e9c1b417dd970485cd2c4f5bd90416b57465",
+        "assets/web_publications/heard_words/outputs/4.html": "520ae507596ccf8cc8ce06871d422c39f250d1d14a6cec2b2db3fc57c2f8b27a"
+      },
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "outputs": "assets/web_publications/heard_words/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/heard_words.yaml": "3df7f8bdd16db85a8638dd6899c79a943984b85ba72ae65d7baf91059daad91a",
+        "public/docs/assets/agent_transcripts/heard_words/guides/spectral_examples-a-recordings-words.md": "8ac8954bd543016fa879ba9b2f0df40cce08cc496d3b9235c102c60678ee9b44",
+        "public/docs/assets/agent_transcripts/heard_words/lettering_code_.kt": "c8d862daa16276a4a8cd0ce376e38ea1ff01c0fca8f607076586b0e40d25233d",
+        "public/docs/assets/agent_transcripts/heard_words/metadata.edn": "3be91f7484485f5409f8c4ed40c7c38982a895b291c826249da9b19c5f6feb45",
+        "public/docs/assets/agent_transcripts/heard_words/piano_code_.kt": "fa643f567124dbf5b3940eff231d28e0b8ae1c297699140cd6160434ba717e9d",
+        "public/docs/assets/agent_transcripts/heard_words/six_readers_code_.kt": "5c2fa33097d383ea029ba0af40b6409f3ba239222a700e0d279ed4c15bd8280e",
+        "public/docs/assets/agent_transcripts/heard_words/words_code_.kt": "f5a161e5ede307b77582145506768d511984637a3d2be9e159e83ef68c41ebca"
       }
     },
     "assets/agent_transcripts/hello_display/metadata.edn": {
