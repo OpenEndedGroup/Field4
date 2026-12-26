@@ -799,7 +799,7 @@ nothing here weighs anything, and it cannot trip.
 
 Now the other way round. Draw a closed curve on the page, and a search looks for the machine whose pen draws it:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_machines/finder.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="24" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-machines-finder" alt="A pale bean, and then a pale figure of eight. Over each, faint blue curves gather round it and a pink one jumps from one rough match to a closer one, with the three-bar machine that draws it turning all the while. A line of text counts the machines tried and gives the miss."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_machines/finder.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="24" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-machines-finder" alt="A pale bean, then a pale figure of eight, then a pale heart. Over each, faint blue curves gather round it and a pink one jumps from one rough match to a closer one, with the three-bar machine that draws it turning all the while. A line of text counts the machines tried and gives the miss."}
 import afield.geometry.kinematics.*
 
 // Shapes to start from, about the middle of the page. `a` goes once round.
