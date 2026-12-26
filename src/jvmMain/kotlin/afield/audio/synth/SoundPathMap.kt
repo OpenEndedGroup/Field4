@@ -682,6 +682,8 @@ object SoundPathMap {
                 "src/jvmMain/kotlin/afield/math/distribution/DistributionSoundDocs.kt" to "pat-stand-in",
                 "src/jvmMain/kotlin/afield/simulation/agents/alife_grains.kt" to "grains",
                 "src/jvmMain/kotlin/afield/audio/synth/SpeechSoundDocs.kt" to "speech",
+                // A recording read by hear(...), and Piano following it: neither is a new way to make samples.
+                "src/jvmMain/kotlin/afield/audio/synth/HearSoundDocs.kt" to "signal-graph",
             ),
         ),
         Marker(

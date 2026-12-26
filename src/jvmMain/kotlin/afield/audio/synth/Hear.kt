@@ -201,7 +201,7 @@ private fun stresses(text: String, written: List<String>): List<Boolean> {
 }
 
 /** A sound file as mono samples at [rate], or at its own rate when that is null. */
-private fun decodeMono(file: File, rate: Int?): Pair<FloatArray, Int> {
+internal fun decodeMono(file: File, rate: Int?): Pair<FloatArray, Int> {
     fun open(at: Int) = AudioDecoder(file.path).also { check(it.open(at, 1)) { "${file.path} is not a sound file FFmpeg can read" } }
     val target = rate ?: open(48_000).run { sampleRate.also { close() } }
     val decoder = open(target)

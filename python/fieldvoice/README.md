@@ -20,4 +20,15 @@ transcript/error. Speech recognition runs locally; using its text in an AI conve
 that text to the configured provider. See [Field's trust page](../../public/docs/privacy.md).
 
 Implementation: [whisper_worker.py](whisper_worker.py), launched by
-`src/jvmMain/kotlin/afield/ai/core/VoiceTranscriber.kt`.
+`src/jvmMain/kotlin/afield/ai/models/VoiceTranscriber.kt`.
+
+## Word times for a recording
+
+`hear("poem.mp3")` in a box uses a second worker, [word_worker.py](word_worker.py), which runs Cohere
+Transcribe 2 Nano (Apache-2.0) and says when each word was spoken. Install its packages with
+`uv sync --inexact --group hear`; the 912 MB of weights download on the first use. It runs on CUDA, on
+Apple silicon and, slowly, on a CPU. `FIELD_VOICE_PYTHON` selects its interpreter too. The two workers
+are separate processes and neither loads the other's model.
+
+How to use it: [A recording's words](../../public/docs/spectral_examples.md#a-recordings-words). How it
+works and how well: [HEAR_WORD_TIMES.md](../../dev_docs/HEAR_WORD_TIMES.md).

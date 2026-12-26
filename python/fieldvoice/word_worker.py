@@ -36,14 +36,10 @@ WRONG_TEXT = 0.35
 FREE = -2.0
 
 
-def _emit(obj):
-    sys.stdout.write(json.dumps(obj) + "\n")
-    sys.stdout.flush()
-
-
 class WordTimer:
     def __init__(self):
         try:
+            import numpy  # noqa: F401  (main reads the samples with it)
             import torch
             import torchaudio  # noqa: F401  (transformers aligns with it, and says so only when asked to)
             import transformers
@@ -173,7 +169,6 @@ class WordTimer:
 
 def main():
     # Libraries print to stdout; the protocol owns it.
-    global _emit
     out, sys.stdout = sys.stdout, sys.stderr
 
     def _emit(obj):
@@ -183,9 +178,8 @@ def main():
     os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
     try:
-        import numpy as np
-
         timer = WordTimer()
+        import numpy as np
     except Exception as e:
         _emit({"ready": False, "error": str(e)})
         return 1

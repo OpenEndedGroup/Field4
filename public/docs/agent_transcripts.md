@@ -1397,6 +1397,16 @@ of each word's stressed vowel.
 
 [Open →](offline.html?file=assets/agent_transcripts/speech/metadata.edn)
 
+### heard_words
+
+**Type set by a voice.** [A recording's words](spectral_examples.md#a-recordings-words) as four boxes.
+Box 1 plots a line of "Jabberwocky" as it was read, with a mark at every word. Box 2 sets that line in
+type for six readers, wide where a word was slow, large where it was loud and high where the pitch rose.
+Box 3 plays the whole poem while its letters fly to where the voice puts them; drag through the player to
+scrub them. Box 4 has a piano play the pitch of each word along with the voice.
+
+[Open →](offline.html?file=assets/agent_transcripts/heard_words/metadata.edn)
+
 ### drawing_on
 
 [Drawing on iPad](drawing_on.md): an editable plan and a native Pencil/voice capture head. Run the
