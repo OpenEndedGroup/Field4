@@ -72,7 +72,7 @@ import afield.ui.escapeHtml
 private const val H2_MAX_CHILDREN_PER_DIR = 96
 private const val H2_LIST_LEAF_SIZE = 128
 private const val H2_MAP_LEAF_SIZE = 96
-private const val H2_FLOAT_ROWS_LEAF_SIZE = 128
+private const val H2_BUFFER_ROWS_LEAF_SIZE = 128
 private const val H2_IFRAME_HEIGHT_PX = 253
 private const val H2_EMBED_EXPLORER_PATH = "/h2-explorer"
 private const val H2_OUTLINER_PATH = "/tree"
@@ -545,21 +545,20 @@ private fun wrapUnadapted(value: Any?, title: String? = null): Any? {
         is Expression -> UnitExpressionBrowsable(value)
         is PagedListBrowsable -> value
         is PagedMapBrowsable -> value
-        is FloatBufferBrowsable -> value
-        is IntBufferBrowsable -> value
+        is BufferBrowsable -> value
         is Map<*, *> -> PagedMapBrowsable.forMap(value, title)
         is List<*> -> PagedListBrowsable(value, title = title)
         is Array<*> -> PagedListBrowsable(value.asList(), title = title)
         is ByteArray -> PagedListBrowsable(value.asList(), title = title)
         is ShortArray -> PagedListBrowsable(value.asList(), title = title)
-        is IntArray -> IntBufferBrowsable(IntBuffer.wrap(value), title = title)
+        is IntArray -> bufferBrowsable(IntBuffer.wrap(value), title = title)
         is LongArray -> PagedListBrowsable(value.asList(), title = title)
-        is FloatArray -> FloatBufferBrowsable(FloatBuffer.wrap(value), title = title)
+        is FloatArray -> bufferBrowsable(FloatBuffer.wrap(value), title = title)
         is DoubleArray -> PagedListBrowsable(value.asList(), title = title)
         is BooleanArray -> PagedListBrowsable(value.asList(), title = title)
         is CharArray -> PagedListBrowsable(value.asList(), title = title)
-        is FloatBuffer -> FloatBufferBrowsable(value, title = title)
-        is IntBuffer -> IntBufferBrowsable(value, title = title)
+        is FloatBuffer -> bufferBrowsable(value, title = title)
+        is IntBuffer -> bufferBrowsable(value, title = title)
         // After `List`, so a list keeps the no-copy path: a `Set` or a `Queue` is snapshotted
         // because the pager addresses rows by index and only a `List` can do that in place.
         is Collection<*> -> PagedListBrowsable(value.toList(), title = title)
@@ -789,17 +788,27 @@ private class PagedMapBrowsable(
     override fun html(): String = "<i>${escapeHtml(heading())}</i>"
 }
 
-private class FloatBufferBrowsable(
-    buffer: FloatBuffer,
-    private val title: String? = null
-) : Browsable {
+private fun bufferBrowsable(buffer: FloatBuffer, title: String?): Browsable {
+    val view = buffer.asReadOnlyBuffer()
+    return BufferBrowsable(view, "FloatBuffer", title) { fmtFloat(view.get(it)) }
+}
 
-    private val readOnly: FloatBuffer = buffer.asReadOnlyBuffer()
+private fun bufferBrowsable(buffer: IntBuffer, title: String?): Browsable {
+    val view = buffer.asReadOnlyBuffer()
+    return BufferBrowsable(view, "IntBuffer", title) { view.get(it).toString() }
+}
+
+private class BufferBrowsable(
+    buffer: java.nio.Buffer,
+    private val kind: String,
+    private val title: String?,
+    private val cell: (Int) -> String
+) : Browsable {
     private val position: Int = buffer.position()
     private val limit: Int = buffer.limit()
     private val capacity: Int = buffer.capacity()
 
-    override fun heading(): String = title ?: "FloatBuffer"
+    override fun heading(): String = title ?: kind
 
     override fun dir(): Map<String, Any?> {
         val out = LinkedHashMap<String, Any?>()
@@ -809,8 +818,9 @@ private class FloatBufferBrowsable(
 
         for (stride in 1..16) {
             val rows = ceilDiv(limit, stride)
-            out["stride $stride ($rows rows)"] = FloatBufferRowsBrowsable(
-                buffer = readOnly,
+            out["stride $stride ($rows rows)"] = BufferRowsBrowsable(
+                totalValues = limit,
+                cell = cell,
                 stride = stride,
                 rowStart = 0,
                 rowEndExclusive = rows,
@@ -821,12 +831,13 @@ private class FloatBufferBrowsable(
     }
 
     override fun html(): String {
-        return "<div>FloatBuffer pos=$position limit=$limit capacity=$capacity</div>"
+        return "<div>$kind pos=$position limit=$limit capacity=$capacity</div>"
     }
 }
 
-private class FloatBufferRowsBrowsable(
-    private val buffer: FloatBuffer,
+private class BufferRowsBrowsable(
+    private val totalValues: Int,
+    private val cell: (Int) -> String,
     private val stride: Int,
     private val rowStart: Int,
     private val rowEndExclusive: Int,
@@ -834,7 +845,6 @@ private class FloatBufferRowsBrowsable(
 ) : Browsable {
 
     private val safeStride = stride.coerceAtLeast(1)
-    private val totalValues = buffer.limit()
     private val totalRows = ceilDiv(totalValues, safeStride)
     private val safeStart = rowStart.coerceIn(0, totalRows)
     private val safeEnd = rowEndExclusive.coerceIn(safeStart, totalRows)
@@ -846,15 +856,16 @@ private class FloatBufferRowsBrowsable(
 
     override fun dir(): Map<String, Any?>? {
         if (rowCount <= 0) return null
-        if (rowCount <= H2_FLOAT_ROWS_LEAF_SIZE) return null
+        if (rowCount <= H2_BUFFER_ROWS_LEAF_SIZE) return null
 
-        val childSpan = computeChildSpan(rowCount, H2_FLOAT_ROWS_LEAF_SIZE)
+        val childSpan = computeChildSpan(rowCount, H2_BUFFER_ROWS_LEAF_SIZE)
         val out = LinkedHashMap<String, Any?>()
         var s = safeStart
         while (s < safeEnd) {
             val e = minOf(s + childSpan, safeEnd)
-            out[rangeLabel(s, e)] = FloatBufferRowsBrowsable(
-                buffer = buffer,
+            out[rangeLabel(s, e)] = BufferRowsBrowsable(
+                totalValues = totalValues,
+                cell = cell,
                 stride = safeStride,
                 rowStart = s,
                 rowEndExclusive = e,
@@ -867,7 +878,7 @@ private class FloatBufferRowsBrowsable(
 
     override fun html(): String {
         if (rowCount <= 0) return "<i>empty</i>"
-        if (rowCount > H2_FLOAT_ROWS_LEAF_SIZE) {
+        if (rowCount > H2_BUFFER_ROWS_LEAF_SIZE) {
             return "<div>${escapeHtml(heading())}</div>"
         }
 
@@ -875,7 +886,7 @@ private class FloatBufferRowsBrowsable(
             """
             {muted:rows $safeStart..${safeEnd - 1} | stride $safeStride}
 
-            ${bufferPageTable(safeStart, safeEnd, safeStride, totalValues) { fmtFloat(buffer.get(it)) }}
+            ${bufferPageTable(safeStart, safeEnd, safeStride, totalValues, cell)}
             """
         )
     }
@@ -911,98 +922,6 @@ private fun bufferPageTable(
     columns.forEach { page.align(it, Align.RIGHT) }
     page.maxRows = (end - start).coerceAtLeast(1)
     return page.toHTML()
-}
-
-private class IntBufferBrowsable(
-    buffer: IntBuffer,
-    private val title: String? = null
-) : Browsable {
-
-    private val readOnly: IntBuffer = buffer.asReadOnlyBuffer()
-    private val position: Int = buffer.position()
-    private val limit: Int = buffer.limit()
-    private val capacity: Int = buffer.capacity()
-
-    override fun heading(): String = title ?: "IntBuffer"
-
-    override fun dir(): Map<String, Any?> {
-        val out = LinkedHashMap<String, Any?>()
-        out["position"] = position
-        out["limit"] = limit
-        out["capacity"] = capacity
-
-        for (stride in 1..16) {
-            val rows = ceilDiv(limit, stride)
-            out["stride $stride ($rows rows)"] = IntBufferRowsBrowsable(
-                buffer = readOnly,
-                stride = stride,
-                rowStart = 0,
-                rowEndExclusive = rows,
-                title = "stride $stride"
-            )
-        }
-        return out
-    }
-
-    override fun html(): String {
-        return "<div>IntBuffer pos=$position limit=$limit capacity=$capacity</div>"
-    }
-}
-
-private class IntBufferRowsBrowsable(
-    private val buffer: IntBuffer,
-    private val stride: Int,
-    private val rowStart: Int,
-    private val rowEndExclusive: Int,
-    private val title: String
-) : Browsable {
-
-    private val safeStride = stride.coerceAtLeast(1)
-    private val totalValues = buffer.limit()
-    private val totalRows = ceilDiv(totalValues, safeStride)
-    private val safeStart = rowStart.coerceIn(0, totalRows)
-    private val safeEnd = rowEndExclusive.coerceIn(safeStart, totalRows)
-    private val rowCount = safeEnd - safeStart
-
-    override fun heading(): String {
-        return "$title ${rangeLabel(safeStart, safeEnd)}"
-    }
-
-    override fun dir(): Map<String, Any?>? {
-        if (rowCount <= 0) return null
-        if (rowCount <= H2_FLOAT_ROWS_LEAF_SIZE) return null
-
-        val childSpan = computeChildSpan(rowCount, H2_FLOAT_ROWS_LEAF_SIZE)
-        val out = LinkedHashMap<String, Any?>()
-        var s = safeStart
-        while (s < safeEnd) {
-            val e = minOf(s + childSpan, safeEnd)
-            out[rangeLabel(s, e)] = IntBufferRowsBrowsable(
-                buffer = buffer,
-                stride = safeStride,
-                rowStart = s,
-                rowEndExclusive = e,
-                title = title
-            )
-            s = e
-        }
-        return out
-    }
-
-    override fun html(): String {
-        if (rowCount <= 0) return "<i>empty</i>"
-        if (rowCount > H2_FLOAT_ROWS_LEAF_SIZE) {
-            return "<div>${escapeHtml(heading())}</div>"
-        }
-
-        return FieldMarkdown.card(
-            """
-            {muted:rows $safeStart..${safeEnd - 1} | stride $safeStride}
-
-            ${bufferPageTable(safeStart, safeEnd, safeStride, totalValues) { buffer.get(it).toString() }}
-            """
-        )
-    }
 }
 
 /**
