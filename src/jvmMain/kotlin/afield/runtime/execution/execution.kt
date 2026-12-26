@@ -221,6 +221,7 @@ import kotlin.script.experimental.api.ResultValue
 import kotlin.script.experimental.api.ScriptDiagnostic
 import kotlin.script.experimental.api.SourceCodeCompletionVariant
 import afield.ui.escapeHtml
+import afield.ui.escapeHtmlText
 
 /** Adds the "Reset Kotlin Environment for Box" action to a new root: it stops the boxes it is run on and gives each a fresh Kotlin engine. */
 @RunsAt(newRoot)
@@ -303,10 +304,7 @@ internal fun clearErrorStatus(inside: Box, reply: (Message) -> Unit, originSessi
         originSession = originSession)
 }
 
-private fun escapeForHtml(text: String?): String {
-    if (text == null) return ""
-    return text.replace("<", "&lt;").replace(">", "&gt;")
-}
+internal fun escapeForHtml(text: String?): String = escapeHtmlText(text.orEmpty())
 
 /**
  * Futures and reflection wrap the exception users actually need to see. Keep the original
