@@ -744,7 +744,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**48129 public symbols across 2135 source files**, 29376 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**48131 public symbols across 2136 source files**, 29378 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -775,7 +775,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Workspace](workspace.md) | 273 | 3793 | 1642 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 114 | 2495 | 942 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 39 | 981 | 593 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
-| [Animation](animation.md) | 12 | 238 | 64 (26%) |  |
+| [Animation](animation.md) | 13 | 240 | 66 (27%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
 | [Output](output.md) | 1 | 25 | 25 (100%) |  |
 
@@ -1807,7 +1807,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>solid/<wbr>manifold/<wbr></small> [ManifoldSmokeTest.kt](graphics.md#manifoldsmoketest-kt) | Graphics · internal | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>util/<wbr></small> [MapOfSequences.kt](graphics.md#mapofsequences-kt) | Graphics | 14 | 5 | Keyed collections of running sequences that a host steps once per frame. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>topology/<wbr>mapper/<wbr></small> [Mapper.kt](graphics.md#mapper-kt) | Graphics | 24 | 15 | Mapper: a graph that summarises the shape of a point cloud, in any number of dimensions. | [Mapper graphs of point clouds](../mapper.md) |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>marbling/<wbr></small> [MarblingBath.kt](graphics.md#marblingbath-kt) | Graphics | 21 | 19 | A marbling bath: drops, combs and swirls kept in order, drawn as layers of filled `FLine`s. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>marbling/<wbr></small> [MarblingBath.kt](graphics.md#marblingbath-kt) | Graphics | 21 | 19 | A marbling bath: drops, combs and swirls kept in order, drawn as layers of filled `FLine`s. | [A Dancer Combs the Ink](../chain_danced_marbling.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>marbling/<wbr></small> [MarblingMaps.kt](graphics.md#marblingmaps-kt) | Graphics | 33 | 15 | Marbling as exact maps of the plane, applied to lines. | [Marbling with lines](../marbling.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [Marf.kt](patterns.md#marf-kt) | Patterns | 110 | 67 | Function generation over the pattern language: stored material, a trajectory that reads it, and the timing of that traversal, kept as three separate patterns. | [A pattern as a function generator](../marf.md), [Elastic waveform morphing](../waveform_morph.md), [Spatial artificial life](../alife_examples.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [MarfGallery.kt](patterns.md#marfgallery-kt) | Patterns | 11 | 8 | Headless **figure gallery** for the function-generation layer in `Marf.kt`, and the check that every figure on `marf.md` is a measurement of the reader it claims to draw. |  |
@@ -1908,6 +1908,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>mocap/<wbr></small> [MotionAuthoring.kt](animation.md#motionauthoring-kt) | Animation | 41 | 17 |  | [Generative Mocap — ARDY and CLoSD](../motion_recordings.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>mocap/<wbr></small> [MotionCommands.kt](animation.md#motioncommands-kt) | Animation | 15 | 3 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>mocap/<wbr></small> [MotionExamples.kt](animation.md#motionexamples-kt) | Animation | 3 | 1 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>mocap/<wbr></small> [MotionFootfalls.kt](animation.md#motionfootfalls-kt) | Animation | 2 | 2 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>mocap/<wbr></small> [MotionInteropSmoke.kt](graphics.md#motioninteropsmoke-kt) | Graphics | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>targets/<wbr></small> [MotionItems.kt](graphics.md#motionitems-kt) | Graphics | 13 | 10 | Per-item motion for 2D items drawn by stable identity, for passes that need each item's previous pose. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>mocap/<wbr></small> [MotionPlayback.kt](animation.md#motionplayback-kt) | Animation | 10 | 2 |  |  |

@@ -352,6 +352,8 @@ import afield.geometry.marbling.*
 import afield.io.mocap.Bvh
 import afield.media.image.*
 
+watchdog = 120 // on a busy machine a frame can pass the usual 30 seconds
+
 // change these: the take, the stick, and the inks
 val take = "05_07"
 val stick = 30
@@ -395,18 +397,18 @@ val bath = marbling(width, 660, paper) {
 :::endfold
 
 // what was done to the bath between two poses, worked on a picture of it at the first of them
-fun between(from: Int, to: Int, across: Int, photo: Img?) =
+fun between(from: Int, to: Int, across: Int, samples: Int, photo: Img?) =
     marbling(width, 660, paper) { steps += bath.steps.subList(if (photo == null) 0 else made[from], made[to]) }
-        .raster(across, photo)
+        .raster(across, photo, samples)
 
-// a fine picture for every second of the dance, so that a frame only has to add what came after it
-val seconds = arrayListOf(between(0, 0, 1800, photo = null))
+// a picture twice as wide for every second of the dance, so that a frame only has to add what came after it
+val seconds = arrayListOf(between(0, 0, 1800, samples = 1, photo = null))
 fun sheetAt(pose: Int): Img {
     while (seconds.size <= pose / 30) {
         val last = seconds.size * 30
-        seconds += between(last - 30, last, 1800, seconds.last())
+        seconds += between(last - 30, last, 1800, samples = 1, seconds.last())
     }
-    return between(pose / 30 * 30, pose, 900, seconds[pose / 30])
+    return between(pose / 30 * 30, pose, 900, samples = 2, seconds[pose / 30])
 }
 
 // the dancer at one pose, white with a dark edge
@@ -454,13 +456,15 @@ through every stroke for each pixel, so use that one for a print.
 
 So far the paper has stood upright behind the dancer. Lay it on the floor and the feet drip where they really
 land, while the hands comb the ink directly below them. This is another take, a pirouette. The two hands go
-round, and so does the ink:
+round, and so does the ink. This box keeps its pictures every half second, since the paper is larger:
 
 ```diffstatic_runner {data-lang=kotlin video="assets/chain_danced_marbling/floor.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="11.3" fps="30" timeout="3000" w="900" padding="0" embed=true name="danced-marbling-floor" alt="A white stick figure stands on a square of dark blue paper seen in perspective while the camera drifts round. It turns on one leg, and the red and gold ink under its hands is stirred into a wheel over the cream and teal rings its feet have left"}
 import afield.animation.mocap.*
 import afield.geometry.marbling.*
 import afield.io.mocap.Bvh
 import afield.media.image.*
+
+watchdog = 120 // on a busy machine a frame can pass the usual 30 seconds
 
 val paper = hexColor("#141a2b")
 val feet = mapOf("LeftToeBase" to hexColor("#e9d9b6"), "RightToeBase" to hexColor("#4a9d95"))
@@ -496,18 +500,18 @@ val bath = marbling((east - west) * 24, (south - north) * 24, paper) {
     }
 }
 
-// the floor at one pose, from a fine picture of it at the last whole second and what came after
-fun between(from: Int, to: Int, across: Int, photo: Img?) =
+// the floor at one pose, from a fine picture of it at the last half second and what came after
+fun between(from: Int, to: Int, across: Int, samples: Int, photo: Img?) =
     marbling(bath.width, bath.height, paper) {
         steps += bath.steps.subList(if (photo == null) 0 else made[from], made[to])
-    }.raster(across, photo)
-val seconds = arrayListOf(between(0, 0, 1800, photo = null))
+    }.raster(across, photo, samples)
+val kept = arrayListOf(between(0, 0, 1800, samples = 1, photo = null))
 fun floorAt(pose: Int): Img {
-    while (seconds.size <= pose / 30) {
-        val last = seconds.size * 30
-        seconds += between(last - 30, last, 1800, seconds.last())
+    while (kept.size <= pose / 15) {
+        val last = kept.size * 15
+        kept += between(last - 15, last, 1800, samples = 1, kept.last())
     }
-    return between(pose / 30 * 30, pose, 900, seconds[pose / 30])
+    return between(pose / 15 * 15, pose, 900, samples = 2, kept[pose / 15])
 }
 
 // a camera that walks round the middle of the floor, looking down at it
@@ -517,7 +521,7 @@ fun seen(p: Vec3, round: Double): Vec2 {
     val right = x * cos(round) + z * sin(round)
     val near = z * cos(round) - x * sin(round)
     val away = 105 - near * cos(0.62) - p.y * sin(0.62)
-    return vec(450 + 1330 * right / away, 392 - 1330 * (p.y * cos(0.62) - near * sin(0.62)) / away)
+    return vec(450 + 1170 * right / away, 384 - 1170 * (p.y * cos(0.62) - near * sin(0.62)) / away)
 }
 
 fun draw(pose: Int, round: Double, strength: Double) {

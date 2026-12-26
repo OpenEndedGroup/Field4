@@ -2,7 +2,7 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # KDoc worklist
 
-The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 29376 of 48129 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
+The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 29378 of 48131 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
 
 **2159 undocumented entry points** (types, top-level functions and values) and 15760 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
 
@@ -372,6 +372,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [Lpc.kt](../src/jvmMain/kotlin/afield/audio/synth/Lpc.kt) | Audio | spectral_examples, waveform_morph | 0 | 2 | 92% |
 | [PatMiniNotation.kt](../src/jvmMain/kotlin/afield/audio/synth/PatMiniNotation.kt) | Patterns | pattern_language | 0 | 2 | 88% |
 | [interactionnets.kt](../src/jvmMain/kotlin/afield/data/graph/interactionnets.kt) | Visualization | interaction_nets_examples, chain_lambda_sound | 0 | 2 | 99% |
+| [MarblingBath.kt](../src/jvmMain/kotlin/afield/geometry/marbling/MarblingBath.kt) | Graphics | chain_danced_marbling | 0 | 2 | 90% |
 | [Canonical.kt](../src/jvmMain/kotlin/afield/geometry/polytope/Canonical.kt) | Polytopes | polytope_examples, chain_ceres_manifold_contours, stackauto_conversation | 0 | 2 | 95% |
 | [lp_polytope.kt](../src/jvmMain/kotlin/afield/geometry/spatial/lp_polytope.kt) | Graphics | lp_curves | 0 | 2 | 96% |
 | [SphereMap.kt](../src/jvmMain/kotlin/afield/geometry/spectral/SphereMap.kt) | Graphics | spectral_geometry | 0 | 2 | 81% |
@@ -1113,7 +1114,6 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [LambdaTermsSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/stdlib/LambdaTermsSmokeTest.kt) | Examples | — | 0 | 2 | 33% |
 | [LeastSquaresAndFMChirpSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/stdlib/LeastSquaresAndFMChirpSmokeTest.kt) | Examples | — | 0 | 2 | 33% |
 | [SmileStdlibSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/stdlib/SmileStdlibSmokeTest.kt) | Examples | — | 0 | 2 | 33% |
-| [MarblingBath.kt](../src/jvmMain/kotlin/afield/geometry/marbling/MarblingBath.kt) | Graphics | — | 0 | 2 | 90% |
 | [GeometryNetwork.kt](../src/jvmMain/kotlin/afield/geometry/network/GeometryNetwork.kt) | Graphics | — | 0 | 2 | 95% |
 | [PlaneWaveGrid.kt](../src/jvmMain/kotlin/afield/geometry/spectral/PlaneWaveGrid.kt) | Graphics | — | 0 | 2 | 60% |
 | [SplatCloudEdit.kt](../src/jvmMain/kotlin/afield/graphics/render/SplatCloudEdit.kt) | Graphics | — | 0 | 2 | 91% |

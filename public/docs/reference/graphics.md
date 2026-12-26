@@ -3081,6 +3081,8 @@ Tests: `MarblingTest`.
 
 `src/jvmMain/kotlin/afield/geometry/marbling/MarblingBath.kt` — [read the source](source/jvmMain/afield/geometry/marbling/MarblingBath/)
 
+**Used in:** [A Dancer Combs the Ink](../chain_danced_marbling.md)
+
 ### Top-level functions { #marblingbath-kt-functions }
 
 | Declaration | Summary |
