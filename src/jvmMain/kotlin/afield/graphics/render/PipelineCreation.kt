@@ -147,16 +147,10 @@ internal fun createGraphicsPipeline(
     val cb = VkPipelineColorBlendStateCreateInfo.calloc(stack)
         .sType(VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO).pAttachments(blendAtt)
 
-    val dynList = mutableListOf(
-        VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_DEPTH_TEST_ENABLE
-    )
-    if (parameters.renderer.device.supportsExtendedDynamicState) {
-        // Not allowed for mesh shaders.
-        if (vertexInput != null) dynList += VK_DYNAMIC_STATE_PRIMITIVE_TOPOLOGY
-        dynList += listOf(VK_DYNAMIC_STATE_CULL_MODE, VK_DYNAMIC_STATE_FRONT_FACE)
-    }
-    if (parameters.renderer.device.supportsExtendedDynamicState3) {
-        dynList += EXTExtendedDynamicState3.VK_DYNAMIC_STATE_DEPTH_CLAMP_ENABLE_EXT
+    val dynList = mutableListOf(VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR)
+    val device = parameters.renderer.device
+    forEachDrawState(vertexInput != null, device.supportsExtendedDynamicState, device.supportsExtendedDynamicState3) {
+        dynList.add(it)
     }
     val dynStates = stack.ints(*dynList.toIntArray())
 
@@ -199,4 +193,32 @@ internal fun createGraphicsPipeline(
     }
     if (update) synchronized(parameters.renderer.pipelineCache) { build() } else build()
     return lp[0]
+}
+
+/** Pipeline declarations and draw commands must agree. Mesh shaders supply their own topology. */
+internal inline fun forEachDrawState(
+    hasVertexInput: Boolean, extended: Boolean, extended3: Boolean, emit: (Int) -> Unit
+) {
+    emit(VK_DYNAMIC_STATE_DEPTH_TEST_ENABLE)
+    if (extended) {
+        if (hasVertexInput) emit(VK_DYNAMIC_STATE_PRIMITIVE_TOPOLOGY)
+        emit(VK_DYNAMIC_STATE_CULL_MODE)
+        emit(VK_DYNAMIC_STATE_FRONT_FACE)
+    }
+    if (extended3) emit(EXTExtendedDynamicState3.VK_DYNAMIC_STATE_DEPTH_CLAMP_ENABLE_EXT)
+}
+
+internal fun setDrawStates(cmd: VkCommandBuffer, parameters: Parameters, hasVertexInput: Boolean) {
+    val device = parameters.renderer.device
+    forEachDrawState(hasVertexInput, device.supportsExtendedDynamicState, device.supportsExtendedDynamicState3) { state ->
+        when (state) {
+            VK_DYNAMIC_STATE_DEPTH_TEST_ENABLE -> vkCmdSetDepthTestEnable(cmd, parameters.depth != 0 && parameters.depthTest)
+            VK_DYNAMIC_STATE_PRIMITIVE_TOPOLOGY -> vkCmdSetPrimitiveTopology(cmd, parameters.primitiveType)
+            VK_DYNAMIC_STATE_CULL_MODE -> vkCmdSetCullMode(cmd, VK_CULL_MODE_NONE)
+            VK_DYNAMIC_STATE_FRONT_FACE -> vkCmdSetFrontFace(cmd, VK_FRONT_FACE_CLOCKWISE)
+            EXTExtendedDynamicState3.VK_DYNAMIC_STATE_DEPTH_CLAMP_ENABLE_EXT ->
+                EXTExtendedDynamicState3.vkCmdSetDepthClampEnableEXT(cmd, false)
+            else -> error("Unhandled dynamic state $state")
+        }
+    }
 }

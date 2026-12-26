@@ -527,15 +527,7 @@ class MeshModule(val parameters: Parameters) : Renderable {
 
             VK10.vkCmdBindPipeline(cmd, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline)
 
-            VK13.vkCmdSetDepthTestEnable(cmd, if (parameters.depth == 0) false else parameters.depthTest)
-            if (parameters.renderer.device.supportsExtendedDynamicState) {
-                VK13.vkCmdSetPrimitiveTopology(cmd, parameters.primitiveType)
-                VK13.vkCmdSetCullMode(cmd, VK_CULL_MODE_NONE)
-                VK13.vkCmdSetFrontFace(cmd, VK_FRONT_FACE_CLOCKWISE)
-            }
-            if (parameters.renderer.device.supportsExtendedDynamicState3) {
-                EXTExtendedDynamicState3.vkCmdSetDepthClampEnableEXT(cmd, false)
-            }
+            setDrawStates(cmd, parameters, hasVertexInput = false)
 
             val pushConstantBuffer = if (pushConstantSize > 0) stack.calloc(pushConstantSize) else stack.malloc(0)
 
