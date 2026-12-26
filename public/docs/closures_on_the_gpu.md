@@ -346,7 +346,8 @@ a laptop:
   calls all hundred. Start from the top when they are opaque.
 - **Each frame takes every moving closure apart again**, on the CPU, and with many thousands this is the larger
   part. Put what does not move in a box of its own, with `still = true`. `painting.milliseconds` is what
-  the last frame took.
+  the last frame took. A box that draws 512 or more has its closures taken apart on several threads at once, so
+  let them read the variables around them and not change any: work out a counter or a list before the `draw`.
 - **Every shape makes the shader longer.** Closures that differ in numbers are cheap, and closures that all
   differ in operations are better written as GLSL.
 
