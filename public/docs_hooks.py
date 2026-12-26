@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import atexit
 import ast
 import hashlib
@@ -906,6 +907,11 @@ class RunnerOptions:
     # factor (higher is smaller), for a detailed render that would not otherwise fit the 4 MiB budget.
     video_width: int | None = None
     video_crf: int | None = None
+    # `text="assets/x.glsl" text-from="box:channel"`: besides the still, save the text of the code
+    # blocks that box shows in that output channel. A static fence with `captured-text="assets/x.glsl"`
+    # then shows it, so a long listing on a page is selectable and is still what the run printed.
+    text: str | None = None
+    text_from: str | None = None
 
 
 # A profile names the host a capture needs. On any other host, or unless FIELD_DOCS_CAPTURE_PROFILES
@@ -3197,6 +3203,9 @@ class RunnerState:
                     screenshot_path, found_scale, wanted_scale,
                 )
                 cache_allowed = False
+        text_path = resolve_output_path(page_path, options.text) if options.text else None
+        if text_path is not None and not text_path.is_file():
+            cache_allowed = False
         if cache_allowed and not options.force and screenshot_path.exists() and cached_digest == digest:
             LOG.info("Field docs runner cache hit: %s", screenshot_path)
             self.cache_hits += 1
@@ -3371,6 +3380,8 @@ class RunnerState:
                 f"Command: {shlex.join(command)}\n"
                 f"{output_gap}"
             )
+        if text_path is not None:
+            self._stage_capture_output(text_path).write_text(captured_text(completed.stdout), encoding="utf-8")
         if options.source_image:
             copy_source_image(
                 source_path=resolve_auxiliary_output_path(page_path, options.source_image),
@@ -3700,7 +3711,7 @@ def process_markdown(*, markdown: str, page_path: Path, state: RunnerState, file
             )
         continue
 
-    return "".join(out)
+    return fill_captured_text("".join(out), page_path)
 
 
 def parse_runner_options(*, runner_name: str, open_line: str, page_path: Path, line_number: int, block_index: int) -> RunnerOptions:
@@ -3773,6 +3784,11 @@ def parse_runner_options(*, runner_name: str, open_line: str, page_path: Path, l
         raise RuntimeError(f"{page_path}:{line_number} max-width= does not apply to capture=\"box\" stills; their pixels are scale=")
     if first_attr(attrs, "scale") is not None and capture != "box":
         raise RuntimeError(f"{page_path}:{line_number} scale= applies to capture=\"box\" stills only, not capture={capture!r}")
+    text, text_from = first_attr(attrs, "text"), first_attr(attrs, "text-from", "text_from")
+    if (text is None) != (text_from is None):
+        raise RuntimeError(f"{page_path}:{line_number} text= and text-from= go together: the file to write, and the box:channel to read")
+    if text is not None and (not screenshot or video or capture == "ui"):
+        raise RuntimeError(f"{page_path}:{line_number} text= is saved with a screenshot= still, not with video= or capture=\"ui\"")
     wait_output = parse_bool(first_attr(attrs, "wait-output", "wait_output", "waitForOutput", "wait-for-output"), default=False)
     wait_output_kind = (first_attr(attrs, "wait-output-kind", "wait_output_kind") or "display").strip().lower()
     if wait_output_kind not in {"inline", "display", "all"}:
@@ -3846,6 +3862,8 @@ def parse_runner_options(*, runner_name: str, open_line: str, page_path: Path, l
         fit_panel=parse_bool(first_attr(attrs, "fit-panel", "fit_panel"), default=True),
         line_heat=line_heat,
         max_width=max_width,
+        text=text,
+        text_from=text_from,
         video_width=int(first_attr(attrs, "video-width")) if first_attr(attrs, "video-width") else None,
         video_crf=int(first_attr(attrs, "video-crf")) if first_attr(attrs, "video-crf") else None,
         box_name=first_attr(attrs, "name") or f"{page_path.stem}-{block_index}",
@@ -4671,6 +4689,8 @@ def options_digest_payload(options: RunnerOptions) -> dict[str, Any]:
         payload["lineHeat"] = True
     if options.max_width is not None:
         payload["maxWidth"] = options.max_width
+    if options.text is not None:
+        payload["text"] = [options.text, options.text_from]
     if box_still_scale(options) is not None:
         payload["scale"] = box_still_scale(options)
     if options.fresh_document:
@@ -4697,6 +4717,60 @@ def options_digest_payload(options: RunnerOptions) -> dict[str, Any]:
         payload["videoAudioSpec"] = options.video_audio_spec
         payload["audioRenderer"] = options.audio_renderer
     return payload
+
+
+# Base64 behind a marker, so the text survives the backdoor's JSON whatever it contains.
+CAPTURED_TEXT_SCRIPT = (
+    "(() => { const text = [...view.querySelectorAll('pre')].map(e => e.textContent.trimEnd()).join('\\n\\n'); "
+    "if (!text.trim()) throw new Error('this output shows no code block to save'); "
+    "let bytes = ''; new TextEncoder().encode(text).forEach(b => bytes += String.fromCharCode(b)); "
+    "return 'captured-text:' + btoa(bytes); })()"
+)
+
+
+def captured_text(stdout: str) -> str:
+    """The text [CAPTURED_TEXT_SCRIPT] sent back, from the backdoor's output."""
+    found = re.findall(r"captured-text:([A-Za-z0-9+/]+=*)", stdout or "")
+    if not found:
+        raise RuntimeError("text= found nothing: the backdoor's output has no captured text in it")
+    return base64.b64decode(found[-1]).decode("utf-8") + "\n"
+
+
+CAPTURED_TEXT_FENCE_RE = re.compile(
+    r"^(?P<indent>[ ]*)(?P<fence>`{3,})(?P<name>diffstatic|diff)(?P<attrs>[ ]+\{[^\n]*\bcaptured-text=[^\n]*\})[ \t]*\n"
+    r"(?P<body>.*?)^(?P=indent)(?P=fence)[ \t]*$",
+    re.MULTILINE | re.DOTALL,
+)
+
+
+def fill_captured_text(markdown: str, page_path: Path) -> str:
+    """Put a runner fence's saved `text=` into the static fences that ask for it with `captured-text=`.
+
+    `functions="a,b"` shows only those top-level functions of it, in that order. What the page's source
+    has between the fences is a note to whoever edits it, and is replaced.
+    """
+    def fill(match: re.Match[str]) -> str:
+        attrs = parse_attrs(match["attrs"].strip())
+        path = resolve_output_path(page_path, first_attr(attrs, "captured-text"))
+        if not path.is_file():
+            raise RuntimeError(f"{page_path}: captured-text={path} is missing; a runner fence with text= has to save it first")
+        text = path.read_text(encoding="utf-8")
+        functions = first_attr(attrs, "functions")
+        if functions:
+            text = "\n".join(one_function(text, name.strip(), path) for name in functions.split(","))
+        kept = re.sub(r'\s*\b(?:captured-text|functions)=(?:"[^"]*"|[^\s}]+)', "", match["attrs"])
+        body = "".join(f"{match['indent']}{line}\n" if line else "\n" for line in text.rstrip("\n").split("\n"))
+        return f"{match['indent']}{match['fence']}{match['name']}{kept}\n{body}{match['indent']}{match['fence']}"
+
+    return CAPTURED_TEXT_FENCE_RE.sub(fill, markdown)
+
+
+def one_function(text: str, name: str, path: Path) -> str:
+    """The function called [name] in [text]: from the unindented line that opens it to the brace that closes it."""
+    found = re.search(rf"^\w[^\n;]*\b{re.escape(name)}\([^\n]*\{{\n.*?^\}}\n", text, re.MULTILINE | re.DOTALL)
+    if found is None:
+        raise RuntimeError(f"functions= asks for {name}, and {path} has no such function")
+    return found[0]
 
 
 def digest_string(value: str) -> str:
@@ -6648,6 +6722,10 @@ def build_backdoor_command(
             if options.viewport is not None:
                 backdoor_commands.append(shlex.join(["viewport", "default", "--timeout", str(options.timeout)]))
 
+    if options.text_from is not None:
+        backdoor_commands.append(shlex.join([
+            "page-eval", CAPTURED_TEXT_SCRIPT, "--view", options.text_from, "--timeout", str(options.timeout),
+        ]))
     backdoor_commands.extend(line_heat_off_commands(options))
     if options.execution == "launch" and not options.macro_file:
         backdoor_commands.append(shlex.join([

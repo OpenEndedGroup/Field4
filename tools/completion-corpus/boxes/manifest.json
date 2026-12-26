@@ -214,6 +214,7 @@
   {"doc": "close_node_demo", "box": "close_node_arrow", "codeSha256": "4f54c10222a91144", "codeLines": 68, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "close_node_demo", "box": "close_node_reversal", "codeSha256": "08b3593144de5266", "codeLines": 100, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "closures_brush_strokes", "box": "strokes_canvas", "codeSha256": "52c60f7ee3c5ccbe", "codeLines": 16, "receivers": ["afield.document.graph.Box"], "preamble": "closures_brush_strokes__strokes_canvas.preamble.kt"},
+  {"doc": "closures_brush_strokes", "box": "strokes_glsl", "codeSha256": "dc40d8ccec50b38c", "codeLines": 16, "receivers": ["afield.document.graph.Box"], "preamble": "closures_brush_strokes__strokes_glsl.preamble.kt"},
   {"doc": "closures_brush_strokes", "box": "strokes_hills", "codeSha256": "f27e8747dd308816", "codeLines": 28, "receivers": ["afield.document.graph.Box"], "preamble": "closures_brush_strokes__strokes_hills.preamble.kt"},
   {"doc": "closures_brush_strokes", "box": "strokes_painting", "codeSha256": "f46cfc22e67c750a", "codeLines": 8, "receivers": ["afield.document.graph.Box"], "preamble": "closures_brush_strokes__strokes_painting.preamble.kt"},
   {"doc": "closures_brush_strokes", "box": "strokes_renderer", "codeSha256": "a658285d4ef6bae7", "codeLines": 13, "receivers": ["afield.document.graph.Box"], "preamble": "closures_brush_strokes__strokes_renderer.preamble.kt"},
