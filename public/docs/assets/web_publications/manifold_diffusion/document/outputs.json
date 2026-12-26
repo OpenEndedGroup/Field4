@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-24T21:20:17.545Z",
+  "capturedAt": "2026-12-26T12:56:27.208Z",
   "documentName": "manifold_diffusion",
   "outputs": [
     {
@@ -22,7 +22,7 @@
       "warnings": [],
       "kinds": [],
       "width": 353,
-      "height": 280,
+      "height": 243,
       "path": "outputs/1.html"
     },
     {
@@ -43,8 +43,8 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 386,
-      "height": 113,
+      "width": 315,
+      "height": 94,
       "path": "outputs/3.html"
     },
     {
@@ -78,7 +78,7 @@
       "warnings": [],
       "kinds": [],
       "width": 353,
-      "height": 169,
+      "height": 206,
       "path": "outputs/6.html"
     }
   ]
