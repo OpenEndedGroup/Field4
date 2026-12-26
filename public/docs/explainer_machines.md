@@ -488,9 +488,9 @@ loop {
     }.apply { color = vec(1.0, 1.0, 1.0, 0.4) }
     val names = [
         "F" to vec(-24, -20),
-        "Q" to vec(-6, -30),
+        "Q" to (p - q) * 0.3 + vec(-5, -20),
         "P" to vec(14, -8),
-        "C" to vec(-6, 26),
+        "C" to vec(-6, -34),
         "A" to vec(-6, -30),
         "B" to vec(-6, 16),
     ].map { (name, by) ->
@@ -630,10 +630,12 @@ fun drag(e: LinesDragEvent) {
 }
 
 footsteps()
-button("Jansen's lengths") { down ->
-    if (down) {
-        m = jansen
-        footsteps()
+controlGroup {
+    button("Jansen's lengths") { down ->
+        if (down) {
+            m = jansen
+            footsteps()
+        }
     }
 }
 
