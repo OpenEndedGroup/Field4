@@ -4194,30 +4194,35 @@ tasks.register("buildLorisNative") {
     }
 }
 
-// Build native/field-paint: claude-paint's `paint` crate (a bristle-brush oil-paint simulation,
-// vendored with Field's additions in native/field-paint/vendor/paint, see VENDORED.md there) behind
-// a flat C ABI, for afield.graphics.paint.PaintCanvas.
+// Build native/field-paint: claude-paint's `paint` crate (a bristle-brush oil-paint simulation) behind
+// a flat C ABI, for afield.graphics.paint.PaintCanvas. It is two libraries over one wrapper, because
+// the newer engines mix pigments and save their state differently: field_paint_jvm is engines 1 to 5
+// (native/field-paint/vendor/paint) and field_paint10_jvm engines 7 to 10 (vendor/paint10). Each
+// vendored crate's VENDORED.md says what it is and what Field added.
 //
-// Optional and not wired into `check`: it needs cargo, and the first build fetches the crate's
-// dependencies from crates.io (pinned by native/field-paint/Cargo.lock). The docs page
-// (public/docs/paint_canvas.md) declares `requires="paint"`, so buildDocsNativePrerequisites builds it. The
-// output is build/field-paint/release, which PaintLibrary searches; -Dafield.paint.library or
-// AFIELD_PAINT_LIBRARY point elsewhere.
+// Optional and not wired into `check`: it needs cargo, and the first build fetches the crates'
+// dependencies from crates.io (pinned by the two Cargo.lock files). The docs page
+// (public/docs/paint_canvas.md) declares `requires="paint"`, so buildDocsNativePrerequisites builds
+// both. The output is build/field-paint/release, which PaintLibrary searches; -Dafield.paint.library
+// and -Dafield.paint10.library (or AFIELD_PAINT_LIBRARY and AFIELD_PAINT10_LIBRARY) point elsewhere.
 //
 //     ./gradlew buildPaintNative
 //     ./gradlew jvmTest --tests 'afield.graphics.paint.PaintCanvasTest'
-val buildPaintNative = tasks.register<Exec>("buildPaintNative") {
+fun registerPaintLibrary(task: String, manifest: String, library: String, engines: String) = tasks.register<Exec>(task) {
     group = "build"
-    description = "Builds native/field-paint into build/field-paint (needs cargo and, once, the network)."
+    description = "Builds native/field-paint's engines $engines into build/field-paint (needs cargo and, once, the network)."
     val sourceDir = layout.projectDirectory.dir("native/field-paint")
     inputs.dir(sourceDir)
-    outputs.dir(layout.buildDirectory.dir("field-paint/release"))
+    outputs.file(layout.buildDirectory.file("field-paint/release/${System.mapLibraryName(library)}"))
     commandLine(
         "cargo", "build", "--release", "--locked",
-        "--manifest-path", sourceDir.file("Cargo.toml").asFile.absolutePath,
+        "--manifest-path", sourceDir.file(manifest).asFile.absolutePath,
         "--target-dir", layout.buildDirectory.dir("field-paint").get().asFile.absolutePath,
     )
 }
+val buildPaint10Native = registerPaintLibrary("buildPaint10Native", "engine10/Cargo.toml", "field_paint10_jvm", "7 to 10")
+val buildPaintNative = registerPaintLibrary("buildPaintNative", "Cargo.toml", "field_paint_jvm", "1 to 5")
+buildPaintNative.configure { dependsOn(buildPaint10Native) }
 
 // Build native/field-syphon: a flat C ABI over the Syphon framework (BSD-2, pinned by revision in
 // native/field-syphon/build.sh), for afield.io.syphon — publishing Field frames to, and receiving

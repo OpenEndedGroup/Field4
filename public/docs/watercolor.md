@@ -351,7 +351,8 @@ markdown(
 
 - `PaintCanvas.paper(widthPx, aspect, paper, sizeMm, seed, view, engine)` makes a sheet. `sizeMm`
   is 560 mm (a half imperial sheet) unless you say otherwise. Coordinates are the same as any canvas:
-  1000 units wide, y down.
+  1000 units wide, y down. With `engine = 10` the same sheet also takes
+  [pastel](paint_canvas.md#pastel), over the dried wash or beside it.
 - `evaporation(micronsPerSecond)` sets how fast open water evaporates: about 0.15 µm/s in still air
   at 20 °C and 50 % humidity, several times that in a warm draught.
 - `marangoni(newtonsPerMetre)` sets how far paint lowers the surface tension of the water it is in

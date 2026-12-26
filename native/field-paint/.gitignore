@@ -2,3 +2,6 @@
 # made by `cargo test` run on the vendored crate alone; the wrapper's Cargo.lock pins its dependencies
 /vendor/paint/Cargo.lock
 /vendor/paint/target/
+/vendor/paint10/Cargo.lock
+/vendor/paint10/target/
+/engine10/target/

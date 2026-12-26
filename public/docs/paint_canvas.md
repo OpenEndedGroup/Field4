@@ -360,6 +360,140 @@ canvas.crack(CrackKind.Aged)
 display("main", canvas.png(relief = 0.8, gloss = 0.3))
 ```
 
+## Pigments that stay in the paint
+
+On engine 10, a tube is its measured pigment, and stays one after it is mixed:
+`PaintCanvas(900, engine = 10)`. Pure colours come out deeper, and each pigment tints white in its own way.
+Below, four tubes are painted with engine 5 on the left and engine 10 on the right. Each band is the
+pure tube at its left end and four parts lead white to one of the tube at its right.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/paint_canvas/pigments.png" alt="two paintings side by side on white, each with four rows of two short bristle-streaked bands: a pure tube, then the same tube in white. On the left, engine 5: ultramarine is a bright blue and its tint a pale grey-blue, Prussian blue a dark navy tinting to a soft blue-grey, vermilion an orange-red tinting to pale pink, chrome yellow tinting to cream. On the right, engine 10: ultramarine is a deep violet-blue and its tint a clear cornflower blue, Prussian blue is almost black and its tint still a strong dark blue, vermilion is a deeper red tinting to rose, and chrome yellow stays a rich golden yellow in white" wait="15" capture="box" open-outputs="true" padding="20" requires="paint" name="pigments" embed=true}
+:::static
+val tubes = ["ultramarine blue", "Prussian blue", "vermilion", "chrome yellow"]
+
+val pictures = [5, 10].map { engine ->
+    val canvas = PaintCanvas(440, aspect = 1.0, engine = engine, seed = 3)
+    tubes.forEachIndexed { i, tube ->
+        val y = 140 + i * 240
+        val brush = canvas.brush(BrushKind.HogFlat, width = 150.0)
+        canvas.stroke(FLine().moveTo(60, y).lineTo(470, y), brush.load(mapOf(tube to 1.0)))
+        canvas.stroke(FLine().moveTo(560, y).lineTo(940, y), brush.load(mapOf("lead white" to 4.0, tube to 1.0), wipe = 1.0))
+    }
+    canvas
+}
+display("main", pngRow(pictures))
+```
+
+Because the paint keeps its pigments, you can ask what a passage is made of.
+`canvas.pigmentsAt(x, y)` lists the tubes in the wet paint at a point with their shares, whichever
+strokes brought them there, and `canvas.carried(brush).tubes` does the same for a brush. Here blue is
+dragged through a wet yellow band, and the recipe is read before, in and after the crossing:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/paint_canvas/pigments_at.png" alt="a vertical golden yellow brushstroke on white, crossed by a horizontal dark blue one. Where they cross, the paint turns a mottled olive green, and to the right of the crossing the blue has shifted to a dark blue-green. A table below lists the tubes: at 250 only lead white and Prussian blue, at 500 about half chrome yellow, at 700 mostly white and blue with a few per cent of yellow" wait="15" capture="box" open-outputs="true" padding="20" requires="paint" name="pigments_at" embed=true}
+:::static
+val canvas = PaintCanvas(700, aspect = 2.2, engine = 10, seed = 6)
+val brush = canvas.brush(BrushKind.HogFlat, width = 110.0)
+canvas.stroke(FLine().moveTo(500, 40).lineTo(500, 420), brush.load(mapOf("chrome yellow" to 1.0)))
+canvas.stroke(FLine().moveTo(80, 230).lineTo(920, 230), brush.load(mapOf("Prussian blue" to 1.0, "lead white" to 2.0), wipe = 1.0))
+display("main", canvas.png(wet = true))
+
+fun recipe(x: Double) = canvas.pigmentsAt(x, 230.0).entries.joinToString { (tube, share) -> "$tube ${(share * 100).roundToInt()}%" }
+markdown(
+    """
+    | at x | tubes in the paint |
+    |---|---|
+    | 250 | ${recipe(250.0)} |
+    | 500 | ${recipe(500.0)} |
+    | 700 | ${recipe(700.0)} |
+    """
+        .trimIndent(),
+)
+```
+
+`work` takes tubes in place of a colour too, and lets each stroke's mixture stray a little from the
+pile, as paint that was never stirred quite through does.
+
+## Pastel
+
+Pastel is pigment pressed dry. It has no binder to speak of, so it stays where the paper's tooth catches it.
+Take a sheet of `PaintGround.DrawingPaper` with engine 10, and a stick from `canvas.pastel(color)`:
+
+- `PastelKind.Soft` is a thick, crumbly stick, `Hard` a firm square one, and `Pencil` is for detail.
+- `canvas.stroke(line, stick, pressure)` draws with its edge. With `side = true` the stick lies flat and
+  is dragged broadside, for wide, grainy tone that lets the paper through.
+- `canvas.smudge(line)` rubs it with a fingertip, and `smudgeArea(region)` covers a whole region.
+- `canvas.mask(region)` lays a piece of paper over part of the sheet, and `liftMask()` takes it away
+  with whatever landed on it.
+- `canvas.fixDrawing()` sprays fixative, after which it no longer smudges. `dust`, `blowDust` and `tap`
+  take loose pastel off again.
+
+Here an orange is built up on dark paper with diagonal strokes, dark to light. Each pass is a smaller
+ellipse, so the shadows stay where only the first one went, and the paper's grain breaks up every stroke:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/paint_canvas/pastel.png" alt="a pastel drawing of an orange on dark slate-blue paper. It is built from grainy diagonal strokes, deep red at the right and lower edges, orange over most of it and yellow toward the upper left, where there is a small cream highlight; the paper shows between the strokes. A soft, dark shadow lies under it to the right, smooth where it was rubbed and grainy at its edges, and a short green stalk and one flat green leaf sit on top" wait="30" capture="box" open-outputs="true" padding="20" requires="paint" name="pastel" embed=true}
+:::static
+val canvas =
+    PaintCanvas(
+        600,
+        aspect = 1.5,
+        ground = PaintGround.DrawingPaper,
+        groundColor = rgb(0.3, 0.33, 0.38),
+        sizeMm = 240.0,
+        engine = 10,
+        seed = 2,
+    )
+
+// fill an ellipse with strokes, back and forth, turned by angle
+fun fill(stick: PastelStick, cx: Double, cy: Double, rx: Double, ry: Double, strokes: Int, angle: Double, pressure: Double) {
+    for (i in 1..strokes) {
+        val v = 2.0 * i / (strokes + 1) - 1
+        val u = sqrt(1 - v * v) * if (i % 2 == 0) 1 else -1
+        fun at(u: Double) = vec(cx + rx * (u * cos(angle) - v * sin(angle)), cy + ry * (u * sin(angle) + v * cos(angle)), 0)
+        canvas.stroke(FLine().moveTo(at(-u)).lineTo(at(u)), stick, pressure = [pressure])
+    }
+}
+
+// the shadow it casts, softened with a fingertip
+fill(canvas.pastel(rgb(0.12, 0.12, 0.2)), 590.0, 520.0, 270.0, 40.0, strokes = 8, angle = 0.0, pressure = 0.7)
+canvas.smudge(FLine().moveTo(380, 520).lineTo(840, 525))
+
+// the orange: a deep red, then orange, then yellow, each a smaller ellipse nearer the light
+fill(canvas.pastel(rgb(0.62, 0.16, 0.1)), 480.0, 330.0, 200.0, 195.0, strokes = 27, angle = -0.7, pressure = 0.7)
+fill(canvas.pastel(rgb(0.9, 0.4, 0.1)), 455.0, 300.0, 165.0, 158.0, strokes = 21, angle = -0.9, pressure = 0.7)
+fill(canvas.pastel(rgb(1.0, 0.66, 0.2)), 425.0, 265.0, 105.0, 95.0, strokes = 13, angle = -0.6, pressure = 0.8)
+fill(canvas.pastel(rgb(1.0, 0.93, 0.7)), 395.0, 230.0, 34.0, 26.0, strokes = 6, angle = -0.5, pressure = 1.0)
+
+// a stalk in pastel pencil and one leaf
+val stalk = canvas.pastel(rgb(0.45, 0.5, 0.25), PastelKind.Pencil)
+for (dx in [0, 4, 8]) canvas.stroke(FLine().moveTo(478 + dx, 150).cubicTo(485 + dx, 120, 500 + dx, 105, 530, 97), stalk, pressure = [1.0])
+fill(canvas.pastel(rgb(0.4, 0.55, 0.25)), 585.0, 108.0, 62.0, 20.0, strokes = 6, angle = -0.1, pressure = 0.8)
+
+display("main", canvas.png())
+```
+
+The papers for [watercolour](watercolor.md) hold pastel as well, from engine 7 on. Let a wash dry,
+then draw over it: the grain of the pastel lies on the tops of the paper and the wash shows between.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/paint_canvas/pastel_wash.png" alt="pastel over a watercolour wash on cold-pressed paper. A broad, mottled blue wash with scalloped ends fills most of the sheet. On the left, a stick laid flat has left a wide square of fine gold specks and a few larger crumbs, with the blue showing all through it. On the right are seven slanting coral-pink strokes, denser and still grainy" wait="30" timeout="600" capture="box" open-outputs="true" padding="20" requires="paint" name="pastel_wash" embed=true}
+:::static
+val sheet = PaintCanvas.paper(600, aspect = 2.0, paper = Paper.ColdPress, sizeMm = 240.0, engine = 10, seed = 4)
+
+// a blue wash, left to dry
+val round = sheet.waterBrush(110.0).load(Watercolors["ultramarine"] * 6.0)
+sheet.wash(FLine().moveTo(80, 130).lineTo(920, 130).moveTo(920, 220).lineTo(80, 220), round, pressure = [1.0], speed = 40.0)
+round.load(Watercolors["ultramarine"] * 6.0)
+sheet.wash(FLine().moveTo(80, 310).lineTo(920, 310).moveTo(920, 380).lineTo(80, 380), round, pressure = [1.0], speed = 40.0)
+sheet.dry()
+
+// over it, a soft stick laid flat, and a few strokes with its edge
+val gold = sheet.pastel(rgb(0.98, 0.72, 0.25))
+for (i in 1..3) sheet.stroke(FLine().moveTo(150, 250).lineTo(480, 250), gold, pressure = [1.0], side = true)
+val pink = sheet.pastel(rgb(0.95, 0.45, 0.4))
+for (i in 0 until 7) sheet.stroke(FLine().moveTo(560 + i * 45, 390).lineTo(620 + i * 45, 110), pink, pressure = [0.7])
+
+display("main", sheet.png())
+```
+
 ## Knives, rags and spatter
 
 Three more tools work the paint without a brush:
@@ -1100,7 +1234,7 @@ list can be saved, handed to an agent, or kept with the document.
 
 ## The canvas itself
 
-`PaintCanvas(widthPx, aspect, ground, groundColor, seed, view, sizeMm, engine)`:
+`PaintCanvas(widthPx, aspect, ground, groundColor, seed, view, sizeMm, engine, features)`:
 
 - `ground` is what the canvas starts as:
     - `PaintGround.Bare`, the default, is a flat ground of `groundColor` (white by default).
@@ -1112,18 +1246,30 @@ list can be saved, handed to an agent, or kept with the document.
       glue one, which draws oil out of the paint laid on it, so the paint dries leaner and matte.
     - `PaintGround.RawCotton` and `PaintGround.RawLinen` are bare cloth in its own colour, with no
       ground at all, as soak-stain painters used it.
+    - `PaintGround.DrawingPaper` is a sheet of felted paper in `groundColor`, with a tooth that holds
+      [pastel](#pastel). It needs engine 7 or later.
 
-    `groundColor` only applies to `Bare` and `Linen`.
+    `groundColor` only applies to `Bare`, `Linen` and `DrawingPaper`.
 - `sizeMm` is the canvas's physical width. It changes nothing about the coordinates, only how big
   the real-sized things in the simulation look: bristles, pencil points, the linen weave, cracks.
 - `seed` seeds every brush, pencil mark and crack, and the linen of an oil ground. The same seed and
   the same calls always paint the same picture.
-- `engine` is the version of the simulation to paint with, the newest by default
-  (`PaintCanvas.engine`). An engine never changes, so the same calls on the same engine always
-  paint the same pixels, and a saved canvas opens with the engine it was painted with. Thinned
-  paint and raw cloth need engine 3 or later; stiff impasto, clumping hair, turpentine, absorbent
-  grounds and matte or glossy surfaces need engine 4; the knife's torn edges need engine 5. Oil
-  paint dries 2.5 times more slowly from engine 3 on.
+- `engine` is the version of the simulation to paint with, 5 unless you ask for another
+  (`PaintCanvas.engines` lists them). An engine never changes, so the same calls on the same engine
+  always paint the same pixels, and a saved canvas opens with the engine it was painted with.
+    - Thinned paint and raw cloth need engine 3 or later; stiff impasto, clumping hair, turpentine,
+      absorbent grounds and matte or glossy surfaces need engine 4; the knife's torn edges need
+      engine 5. Oil paint dries 2.5 times more slowly from engine 3 on.
+    - From engine 8 on, a stroke's mark reaches the end of its path. Before that, one that
+      stops without lifting falls short by the length its hairs trail.
+    - Engines 9 and 10 mix [measured pigments](#pigments-that-stay-in-the-paint), and engines 7 to 10
+      have [pastel](#pastel).
+
+    A brush, knife or rag belongs to the engine of the canvas that made it. The exception is engines
+    1 to 5, which share theirs.
+- `features` switches the finer behaviour of engines 7 to 10 on or off, such as `glazeFilm` (thin films
+  deepen in colour as they thicken) and `knifeSkim` (paint from a knife rides on wet paint). Everything
+  is on by default except `skin`, which lets drying paint wrinkle. `PaintFeatures.Plain` turns it all off.
 
 Looking at it, and keeping it:
 
@@ -1143,7 +1289,7 @@ A canvas and its brushes hold native memory. It is freed when they are garbage-c
 away with `close()` (both are `AutoCloseable`, so `use { }` works).
 
 
-The same thin blue stroke and stiff orange one on each ground, then one oil-ground canvas under the four views:
+The same thin blue stroke and stiff orange one on each canvas ground, then one oil-ground canvas under the four views:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/paint_canvas/grounds.png" alt="six small canvases, each with a thin blue stroke above a stiff orange one: Bare is flat cream; Oil is warm red-brown with a faint weave that dulls the thin blue; OilRedGround is pale and knifed; Linen is a fine pale weave; RawCotton and RawLinen are bare cloth, the linen a darker khaki the thin blue sinks into. Below, the oil canvas four ways: render, render wet, PaintLight.Raking with the weave and the orange ridges in relief, and PaintLight.Gallery" wait="10" capture="box" open-outputs="true" padding="20" requires="paint" name="grounds" embed=true}
 :::static
@@ -1164,7 +1310,8 @@ fun cell(label: String, png: ByteArray) =
 fun grid(cells: List<String>) =
     "<div style='display:grid;grid-template-columns:repeat(3,300px);gap:10px'>${cells.joinToString("")}</div>"
 
-display("grounds", grid(PaintGround.entries.map { cell(it.name, paintOn(it).png()) }))
+val grounds = PaintGround.entries - PaintGround.DrawingPaper // paper is for pastel, on engine 10
+display("grounds", grid(grounds.map { cell(it.name, paintOn(it).png()) }))
 
 // One canvas, four ways of looking at it.
 val oil = paintOn(PaintGround.Oil)
@@ -1192,14 +1339,17 @@ versions before preparing paint. Build it once:
 ./gradlew buildPaintNative
 ```
 
+That builds two libraries from the same wrapper: one for engines 1 to 5 and one for engines 7 to 10.
 The crate is alice's [claude-paint](https://github.com/aliceisjustplaying/claude-paint) `paint`
 crate, kept in the repository at [native/field-paint/vendor/paint](https://github.com/OpenEndedGroup/Field4/blob/main/native/field-paint/vendor/paint) under its MIT licence, with the
 upstream commit it was taken from in [VENDORED.md](https://github.com/OpenEndedGroup/Field4/blob/main/native/field-paint/vendor/paint/VENDORED.md). Field's additions to it are in
-`native/field-paint/vendor/paint/src/field/` and are Field's, not alice's. The first build downloads the crate's dependencies from
+`native/field-paint/vendor/paint/src/field/` and are Field's, not alice's. The newer engines are in
+[vendor/paint10](https://github.com/OpenEndedGroup/Field4/blob/main/native/field-paint/vendor/paint10), laid out the same way.
+The first build downloads the crate's dependencies from
 crates.io and takes a few minutes.
 Later builds take seconds. The library goes in `build/field-paint/release`, where Field finds it
 without restarting. To use a copy somewhere else, set `AFIELD_PAINT_LIBRARY` or
-`-Dafield.paint.library` to its path. `PaintCanvas.isAvailable` says whether Field can find it, and
+`-Dafield.paint.library` to its path (`AFIELD_PAINT10_LIBRARY` and `-Dafield.paint10.library` for the newer engines). `PaintCanvas.isAvailable` says whether Field can find it, and
 `PaintLibrary.describe()` says where it looked.
 
 ## API reference

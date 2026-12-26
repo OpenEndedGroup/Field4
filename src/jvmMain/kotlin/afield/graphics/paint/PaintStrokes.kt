@@ -92,7 +92,9 @@ data class StrokeRecord(
 data class PinnedNote(val x: Double, val y: Double, val text: String)
 
 @Serializable
-private data class StrokeSheetState(val next: Int, val strokes: List<StrokeRecord>, val notes: List<PinnedNote>)
+private data class StrokeSheetState(val next: Int, val strokes: List<StrokeRecord>, val notes: List<PinnedNote>,
+    // (a sheet saved before there was a choice was painted with 5, whatever the default is by now)
+    val engine: Int = 5)
 
 /**
  * A painting kept as an ordered list of addressable strokes, re-painted from that list.
@@ -124,6 +126,8 @@ class PaintStrokes(
     val seed: Long = 1,
     /** The ground colour, sRGB. */
     val ground: Vec4 = Vec4(0.97f, 0.95f, 0.9f, 1f),
+    /** The paint engine the strokes are painted with ([PaintCanvas.engines]); kept in [toJson]. */
+    val engine: Int = 5,
 ) {
     private var next = 1
     private val list = mutableListOf<StrokeRecord>()
@@ -278,7 +282,7 @@ class PaintStrokes(
      * left as it is): a canvas painted some other way, that the strokes go over.
      */
     fun render(onto: PaintCanvas? = null): PaintCanvas {
-        val canvas = onto?.copy() ?: PaintCanvas(widthPx, aspect, ground = PaintGround.Bare, groundColor = ground, seed = seed)
+        val canvas = onto?.copy() ?: PaintCanvas(widthPx, aspect, ground = PaintGround.Bare, groundColor = ground, seed = seed, engine = engine)
         for (r in list) if (!r.hidden) paint(canvas, r)
         return canvas
     }
@@ -287,9 +291,9 @@ class PaintStrokes(
     fun png(relief: Double = 0.6): ByteArray = render().use { it.png(relief = relief) }
 
     /** An independent sheet with the same strokes, notes and seed, and an empty history: edit it and keep this one. */
-    fun copy(): PaintStrokes = PaintStrokes(widthPx, aspect, seed, ground).also { it.restore(state()) }
+    fun copy(): PaintStrokes = PaintStrokes(widthPx, aspect, seed, ground, engine).also { it.restore(state()) }
 
-    /** The strokes and notes as JSON, for an agent to read: `{"next": .., "strokes": [...], "notes": [...]}`. */
+    /** The strokes and notes as JSON, for an agent to read: `{"next": .., "strokes": [...], "notes": [...], "engine": 5}`. */
     fun toJson(): String = json.encodeToString(state())
 
     /**
@@ -320,7 +324,7 @@ class PaintStrokes(
     }
 
     private fun checkpoint() { past.addLast(state()); future.clear() }
-    private fun state() = StrokeSheetState(next, list.toList(), pinned.toList())
+    private fun state() = StrokeSheetState(next, list.toList(), pinned.toList(), engine)
     private fun restore(s: StrokeSheetState) {
         next = s.next; list.clear(); list += s.strokes; pinned.clear(); pinned += s.notes
     }
@@ -330,7 +334,7 @@ class PaintStrokes(
 
         /** A sheet with the strokes and notes of [toJson]; its history starts empty. */
         fun fromJson(text: String, widthPx: Int = 700, aspect: Double = 1.4, seed: Long = 1): PaintStrokes =
-            PaintStrokes(widthPx, aspect, seed).also { it.restore(json.decodeFromString<StrokeSheetState>(text)) }
+            json.decodeFromString<StrokeSheetState>(text).let { s -> PaintStrokes(widthPx, aspect, seed, engine = s.engine).also { it.restore(s) } }
 
         private fun kindOf(name: String): BrushKind =
             BrushKind.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: error("no brush '$name'; one of ${BrushKind.entries.joinToString()}")

@@ -86,7 +86,7 @@ data class WaterPigment(
             name: String, masstone: Vec4, strength: Double = 1.0, opacity: Double = 0.05, density: Double = 2.5,
             diameterUm: Double = 0.5, stain: Double = 0.02, lift: Double = 0.004,
         ): WaterPigment {
-            val v = PaintNative.aqPigmentMake(linear(masstone.x), linear(masstone.y), linear(masstone.z), strength.toFloat(),
+            val v = PaintNative.legacy.aqPigmentMake(linear(masstone.x), linear(masstone.y), linear(masstone.z), strength.toFloat(),
                 opacity.toFloat(), density.toFloat(), diameterUm.toFloat(), stain.toFloat(), lift.toFloat())
             return fromParams(name, v)
         }
@@ -104,10 +104,10 @@ internal object WatercolorNames : StringCompletions {
 /** Watercolour pigments, by their common names; estimates of each one's physics. */
 object Watercolors {
     /** The names [get] knows. */
-    val names: List<String> by lazy { PaintNative.aqPigmentNames() }
+    val names: List<String> by lazy { PaintNative.legacy.aqPigmentNames() }
 
     /** The pigment called [name]. */
-    operator fun get(@CompletesWith(WatercolorNames::class) name: String): WaterPigment = PaintNative.aqPigment(name)?.let { WaterPigment.fromParams(name, it) }
+    operator fun get(@CompletesWith(WatercolorNames::class) name: String): WaterPigment = PaintNative.legacy.aqPigment(name)?.let { WaterPigment.fromParams(name, it) }
         ?: throw NoSuchElementException("no watercolour pigment \"$name\"; there are: ${names.joinToString()}")
 
     /** PB29: coarse and dense, it settles fast, and lifts readily. */

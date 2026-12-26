@@ -208,18 +208,18 @@
     },
     "assets/agent_transcripts/ai4_paint_studio/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T22:31:55.987Z",
+      "capturedAt": "2026-12-26T22:08:36.971Z",
       "channels": 1,
       "file": "assets/web_publications/ai4_paint_studio/document/metadata.edn",
       "files": {
-        "assets/web_publications/ai4_paint_studio/document/metadata.edn": "ed266101c37d6264a157e05f6762958647b7d4fd767a275e8026eafc8f52e1ab",
-        "assets/web_publications/ai4_paint_studio/document/outputs.json": "487269c2a3fd5baa8d247ec770264861ae1bcb3462cc923678702586018f17a5",
-        "assets/web_publications/ai4_paint_studio/outputs/0.html": "af966e25310306a29d58fc1e310e7ef132b4182603b972a1bf1a4b44b6f44f76"
+        "assets/web_publications/ai4_paint_studio/document/metadata.edn": "984f8da3eed701b4bc98b703d0a6e142fee7e796624d021d3c32b02ef7551965",
+        "assets/web_publications/ai4_paint_studio/document/outputs.json": "aa5f21ddb5090fb7998bcbb79f2559f097ea1390ac490028e16e02b73aabc3f4",
+        "assets/web_publications/ai4_paint_studio/outputs/0.html": "becec292843407ba1f757e0b9d66c91ed514019619b94bf6bac6243c221c0614"
       },
       "kinds": [],
       "outputs": "assets/web_publications/ai4_paint_studio/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/ai4_paint_studio.yaml": "affb6e3ef5e04bef52c6086a821859e34293f9f195b1c5b49c9eed95f74f0be6",
+        "dev_docs/agents/transcripts/ai4_paint_studio.yaml": "980f00ea2615248ef83bf6869b30cabcb027e589f0d4baf771d35c3e7f1905ae",
         "public/docs/assets/agent_transcripts/ai4_paint_studio/ai4_paint_scribbler_code_.kt": "d48034a70a13c221daf856beb5465ae4596ade51c7d05467f66244ece1e1477a",
         "public/docs/assets/agent_transcripts/ai4_paint_studio/ai4_paint_studio_code_.kt": "7cf208f0127b584feef7afa59a5354195371e7062a9c77a4f336da11cac8f6cd",
         "public/docs/assets/agent_transcripts/ai4_paint_studio/guides/ai4_painting.md": "c39f25b3698aa2dc82592d893515a59095097482a5e0df731522decc95aca995",

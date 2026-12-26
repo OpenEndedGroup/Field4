@@ -41,6 +41,61 @@ enum class PaintGround(internal val code: Int) {
 
     /** Unprimed linen cloth in its own colour, as [RawCotton]. Engine 3 and later. */
     RawLinen(5),
+
+    /**
+     * A sheet of drawing paper in the canvas's `groundColor`: felted fibres with a tooth that holds
+     * pastel ([PaintCanvas.pastel]), chalk and graphite, 420 mm wide unless `sizeMm` says otherwise.
+     * Engine 7 and later.
+     */
+    DrawingPaper(6),
+}
+
+/**
+ * What the paint of engines 7 to 10 does beyond its engine, each on or off for the life of a canvas
+ * (`PaintCanvas(engine = 10, features = ...)`). The defaults are what upstream gives a new painting.
+ * [Plain] turns everything off, for comparing one engine with another and nothing else.
+ */
+data class PaintFeatures(
+    /** An absorbent ground takes the oil each pigment can spare, rather than the same from all. */
+    val drain: Boolean = true,
+    /** A thin film is seen through wavelength by wavelength, so a glaze deepens as real ones do. */
+    val glazeFilm: Boolean = true,
+    /** Paint a knife lays on wet paint stays on top of it. */
+    val knifeSkim: Boolean = true,
+    /** A blender feathers a wet edge out onto the dry paint beside it. */
+    val blendFeather: Boolean = true,
+    /** Paint a brush lays lightly on wet paint stays on top of it. */
+    val brushSkim: Boolean = true,
+    /** A rag keeps what it lifts instead of laying some of it further along. */
+    val ragLift: Boolean = true,
+    /** A liquid film of thinned paint levels over the weave. */
+    val liquidFilmLevels: Boolean = true,
+    /** An eraser leaves drawing that paint has sealed. */
+    val sealedDrawingGuide: Boolean = true,
+    /** Graphite, chalk and pastel are seen as layers of particles over each other. */
+    val drawingOptics: Boolean = true,
+    /** Paint loaded from tubes remembers which ([PaintCanvas.pigmentsAt], [Carried.tubes]). */
+    val carriedPaint: Boolean = true,
+    /** Drying paint forms a skin that wrinkles and drags. Engine 9 and later; new, and off in upstream too. */
+    val skin: Boolean = false,
+) {
+    /** As the wrapper takes them (`media10.rs`). */
+    internal fun bits(engine: Int): Int {
+        check(!skin || engine >= 9) { "paint: a drying skin needs paint engine 9 or 10, not $engine" }
+        return flags().foldIndexed(0) { i, b, on -> if (on) b or (1 shl i) else b }
+    }
+
+    private fun flags() = listOf(drain, glazeFilm, knifeSkim, blendFeather, brushSkim, ragLift, liquidFilmLevels, sealedDrawingGuide, drawingOptics, carriedPaint, skin)
+
+    companion object {
+        /** Nothing beyond the engine itself. */
+        val Plain = PaintFeatures(false, false, false, false, false, false, false, false, false, false, false)
+
+        internal fun of(bits: Int): PaintFeatures {
+            fun on(i: Int) = bits and (1 shl i) != 0
+            return PaintFeatures(on(0), on(1), on(2), on(3), on(4), on(5), on(6), on(7), on(8), on(9), on(10))
+        }
+    }
 }
 
 /** The brushes the crate models. */
@@ -225,7 +280,10 @@ class Pencil internal constructor(val medium: DrawingMedium, val softness: Doubl
 
 /**
  * Something a painter holds and puts down again: a [PaintBrush], [DynamicBrush], [WaterBrush],
- * [PaintKnife], [PaintRag] or [Pencil].
+ * [PaintKnife], [PaintRag], [Pencil] or [PastelStick].
+ *
+ * A tool belongs to the kind of canvas it was made with: one from a canvas of engines 1 to 5 works on
+ * any of those, one from engines 7 to 10 only on canvases of its own engine.
  */
 sealed interface PaintTool
 
@@ -237,19 +295,23 @@ sealed interface PaintTool
  * bristle by bristle, and [PaintBrush.restore] puts it back exactly. It holds native memory, freed
  * when collected or by [close].
  */
-class PaintBrush internal constructor(internal val handle: MemorySegment, val kind: BrushKind) : PaintTool, AutoCloseable {
+class PaintBrush internal constructor(private val home: PaintHome, private val handle: MemorySegment, val kind: BrushKind) : PaintTool, AutoCloseable {
+    private val native = home.native
 
-    internal constructor(kind: BrushKind, width: Double, point: Double, seed: Long, engine: Int, config: BrushConfig?) :
-        this(PaintNative.brushNewV2(kind.code, width.toFloat(), seed, engine,
+    internal constructor(home: PaintHome, kind: BrushKind, width: Double, point: Double, seed: Long, config: BrushConfig?) :
+        this(home, home.native.brushNewV2(kind.code, width.toFloat(), seed, home.engine,
             (config ?: BrushConfig()).let { if (it.point == null) it.copy(point = point) else it }.values()), kind)
 
-    private val cleanable = PaintNative.cleaner.register(this, PaintNative.Free(handle, PaintNative::brushFree))
+    private val cleanable = PaintNative.cleaner.register(this, PaintNative.Free(handle, native::brushFree))
+
+    /** The handle, for [canvas]'s library to use. */
+    internal fun on(canvas: PaintHome): MemorySegment = home.lend(canvas, handle, "brush")
 
     /** Width at full pressure, canvas units. */
-    val width: Double get() = PaintNative.brushConfig(handle)[1].toDouble()
+    val width: Double get() = native.brushConfig(handle)[1].toDouble()
 
     /** How the brush is made: every construction value as it is, none left to the preset. */
-    val config: BrushConfig get() = PaintNative.brushConfig(handle).let { v ->
+    val config: BrushConfig get() = native.brushConfig(handle).let { v ->
         BrushConfig(v[2].toInt(), v[3].toDouble(), v[4].toDouble(), v[5].toDouble(), v[6].toDouble(), v[7].toDouble(),
             v[8].toDouble(), v[9].toDouble(), v[10].toDouble(), v[11].toDouble(), v[12].toDouble(), v[13].toDouble())
     }
@@ -292,44 +354,58 @@ class PaintBrush internal constructor(internal val handle: MemorySegment, val ki
 
     /**
      * Dip the brush in a pile mixed from tube paints, by name and parts by volume —
-     * `load(mapOf("lead white" to 3.0, "yellow ochre" to 1.0))`. The tubes mix the way paint does
-     * (Mixbox, weighted by each pigment's tinting strength), and the pile keeps their hiding,
-     * stiffness and drying rate. [medium] (0..1) thins it with oil. [Tubes.names] lists the tubes.
-     * [thinner], [turps], [oil] and [part] are as in the other [load].
+     * `load(mapOf("lead white" to 3.0, "yellow ochre" to 1.0))`. The tubes mix the way paint does, by
+     * each pigment's tinting strength, and the pile keeps their hiding, stiffness and drying rate.
+     * [medium] (0..1) thins it with oil. [Tubes.names] lists the tubes. [thinner], [turps], [oil] and
+     * [part] are as in the other [load].
+     *
+     * On a canvas of engines 1 to 5 the pile is mixed (by Mixbox) to one colour, and the brush loaded
+     * with that. On 7 and later the brush takes the pigments themselves, each measured (from engine 9),
+     * so what they do in a tint, a glaze or the next mixture is theirs, and [medium] goes down to -0.5,
+     * paint drained of its oil on a blotter.
      */
     fun load(
         tubes: Map<String, Double>, medium: Double = 0.0, amount: Double = 1.0, wipe: Double = 0.85,
         thinner: Double = 0.0, turps: Double = 0.0, oil: Double = 1.0, part: LoadPart? = null,
     ): PaintBrush = apply {
-        val m = PaintNative.mixTubes(tubes, medium.toFloat())
+        if (home.newer) {
+            val p = part ?: LoadPart()
+            native.brushLoadTubes(handle, tubes, home.engine, home.features, medium.toFloat(), amount.toFloat(), wipe.toFloat(),
+                thinner.toFloat(), turps.toFloat(), oil.toFloat(), p.side.toFloat(), p.share.toFloat(), p.streak.toFloat(), dipSeed(p))
+            return@apply
+        }
+        val m = native.mixTubes(tubes, medium.toFloat())
         loadNative(m[0], m[1], m[2], 0.9f, m[3], m[4], m[5], amount, wipe, thinner, turps, oil, part)
     }
 
     private fun loadNative(r: Float, g: Float, b: Float, hiding: Float, scatter: Float, stiff: Float, drying: Float,
                            amount: Double, wipe: Double, thinner: Double, turps: Double, oil: Double, part: LoadPart?) {
         val p = part ?: LoadPart()
-        PaintNative.brushLoadV2(handle, r, g, b, hiding, scatter, stiff, drying, amount.toFloat(), wipe.toFloat(),
+        native.brushLoadV2(handle, r, g, b, hiding, scatter, stiff, drying, amount.toFloat(), wipe.toFloat(),
             thinner.toFloat(), turps.toFloat(), oil.toFloat(), p.side.toFloat(), p.share.toFloat(), p.streak.toFloat(),
-            // a streaked dip's streaks follow from the brush as it is, so a restored brush dips alike
-            p.seed ?: (PaintNative.brushFullness(handle).toBits().toLong() * 31 + p.hashCode()))
+            dipSeed(p))
     }
 
+    /** A streaked dip's streaks follow from the brush as it is, so a restored brush dips alike. */
+    private fun dipSeed(p: LoadPart): Long = p.seed ?: (native.brushFullness(handle).toBits().toLong() * 31 + p.hashCode())
+
     /** Wipe [fraction] of the paint out of the brush on a rag, without loading any. */
-    fun wipe(fraction: Double = 0.85): PaintBrush = apply { PaintNative.brushWipe(handle, fraction.toFloat()) }
+    fun wipe(fraction: Double = 0.85): PaintBrush = apply { native.brushWipe(handle, fraction.toFloat()) }
 
     /** Paint left in the brush, relative to a full load. */
-    val fullness: Double get() = PaintNative.brushFullness(handle).toDouble()
+    val fullness: Double get() = native.brushFullness(handle).toDouble()
 
     /** A snapshot of the brush, bristle by bristle: [restore] makes a brush that carries on exactly as this one. */
-    fun state(): ByteArray = PaintNative.brushState(handle)
+    fun state(): ByteArray = home.wrap(native.brushState(handle))
 
     override fun close() = cleanable.clean()
 
     companion object {
         /** A brush from [state]; [kind] is what it was made as (a [BrushKind.Stippler] is otherwise a round). */
         fun restore(state: ByteArray, kind: BrushKind? = null): PaintBrush {
-            val h = PaintNative.brushFromState(state)
-            return PaintBrush(h, kind ?: BrushKind.entries.first { it.code == PaintNative.brushConfig(h)[0].toInt() })
+            val (home, bytes) = PaintHome.unwrap(state)
+            val h = home.native.brushFromState(bytes)
+            return PaintBrush(home, h, kind ?: BrushKind.entries.first { it.code == home.native.brushConfig(h)[0].toInt() })
         }
     }
 }
@@ -340,8 +416,12 @@ class PaintBrush internal constructor(internal val handle: MemorySegment, val ki
  * a bead where it lifts; pressed hard without paint it scrapes the wet paint off down to the dry
  * surface. On engine 5 a slab tears where it parts from the blade. Get one from [PaintCanvas.knife].
  */
-class PaintKnife internal constructor(internal val handle: MemorySegment) : PaintTool, AutoCloseable {
-    private val cleanable = PaintNative.cleaner.register(this, PaintNative.Free(handle, PaintNative::knifeFree))
+class PaintKnife internal constructor(private val home: PaintHome, private val handle: MemorySegment) : PaintTool, AutoCloseable {
+    private val native = home.native
+    private val cleanable = PaintNative.cleaner.register(this, PaintNative.Free(handle, native::knifeFree))
+
+    /** The handle, for [canvas]'s library to use. */
+    internal fun on(canvas: PaintHome): MemorySegment = home.lend(canvas, handle, "knife")
 
     /**
      * Pick up [amount] (0..1 of a full bead: about a millilitre on a 4 cm blade) of paint of
@@ -351,29 +431,31 @@ class PaintKnife internal constructor(internal val handle: MemorySegment) : Pain
         color: Vec4, hiding: Double = 0.92, stiff: Double = 0.9, drying: Double = 1.0, amount: Double = 0.6,
         wipe: Boolean = true, thinner: Double = 0.0, turps: Double = 0.0, oil: Double = 1.0,
     ): PaintKnife = apply {
-        PaintNative.knifeLoad(handle, linear(color.x), linear(color.y), linear(color.z), hiding.toFloat(), Float.NaN,
+        native.knifeLoad(handle, linear(color.x), linear(color.y), linear(color.z), hiding.toFloat(), Float.NaN,
             stiff.toFloat(), drying.toFloat(), amount.toFloat(), wipe, thinner.toFloat(), turps.toFloat(), oil.toFloat())
     }
 
-    /** [load] from tube paints, by name and parts by volume. */
+    /** [load] from tube paints, by name and parts by volume, as [PaintBrush.load] mixes them. */
     fun load(tubes: Map<String, Double>, medium: Double = 0.0, amount: Double = 0.6, wipe: Boolean = true): PaintKnife = apply {
-        val m = PaintNative.mixTubes(tubes, medium.toFloat())
-        PaintNative.knifeLoad(handle, m[0], m[1], m[2], 0.9f, m[3], m[4], m[5], amount.toFloat(), wipe, 0f, 0f, 1f)
+        if (home.newer) { native.knifeLoadTubes(handle, tubes, home.engine, home.features, medium.toFloat(), amount.toFloat(), wipe); return@apply }
+        val m = native.mixTubes(tubes, medium.toFloat())
+        native.knifeLoad(handle, m[0], m[1], m[2], 0.9f, m[3], m[4], m[5], amount.toFloat(), wipe, 0f, 0f, 1f)
     }
 
     /** Wipe the blade clean. */
-    fun wipe(): PaintKnife = apply { PaintNative.knifeWipe(handle) }
+    fun wipe(): PaintKnife = apply { native.knifeWipe(handle) }
 
     /** Paint on the blade, relative to a full bead. */
-    val fullness: Double get() = PaintNative.knifeFullness(handle).toDouble()
+    val fullness: Double get() = native.knifeFullness(handle).toDouble()
 
     /** A snapshot of the blade and its bead, for [restore]. */
-    fun state(): ByteArray = PaintNative.knifeState(handle)
+    fun state(): ByteArray = home.wrap(native.knifeState(handle))
 
     override fun close() = cleanable.clean()
 
     companion object {
-        fun restore(state: ByteArray): PaintKnife = PaintKnife(PaintNative.knifeFromState(state))
+        fun restore(state: ByteArray): PaintKnife =
+            PaintHome.unwrap(state).let { (home, bytes) -> PaintKnife(home, home.native.knifeFromState(bytes)) }
     }
 }
 
@@ -384,16 +466,21 @@ class PaintKnife internal constructor(internal val handle: MemorySegment) : Pain
  * ([PaintCanvas.refold]); dampened with spirits ([PaintCanvas.dampen]) it lifts nearly to the
  * ground. Only wet paint comes away: past its gel point paint is part of the dry picture.
  */
-class PaintRag internal constructor(internal val handle: MemorySegment) : PaintTool, AutoCloseable {
-    private val cleanable = PaintNative.cleaner.register(this, PaintNative.Free(handle, PaintNative::ragFree))
+class PaintRag internal constructor(private val home: PaintHome, private val handle: MemorySegment) : PaintTool, AutoCloseable {
+    private val native = home.native
+    private val cleanable = PaintNative.cleaner.register(this, PaintNative.Free(handle, native::ragFree))
+
+    /** The handle, for [canvas]'s library to use. */
+    internal fun on(canvas: PaintHome): MemorySegment = home.lend(canvas, handle, "rag")
 
     /** A snapshot of the rag, for [restore]. */
-    fun state(): ByteArray = PaintNative.ragStateBytes(handle)
+    fun state(): ByteArray = home.wrap(native.ragStateBytes(handle))
 
     override fun close() = cleanable.clean()
 
     companion object {
-        fun restore(state: ByteArray): PaintRag = PaintRag(PaintNative.ragFromState(state))
+        fun restore(state: ByteArray): PaintRag =
+            PaintHome.unwrap(state).let { (home, bytes) -> PaintRag(home, home.native.ragFromState(bytes)) }
     }
 }
 
@@ -405,21 +492,25 @@ class PaintRag internal constructor(internal val handle: MemorySegment) : PaintT
  * the peaks of the paper's tooth: drybrush comes from the paper, not a texture. Get one from
  * [PaintCanvas.waterBrush].
  */
-class WaterBrush internal constructor(internal val handle: MemorySegment) : PaintTool, AutoCloseable {
-    private val cleanable = PaintNative.cleaner.register(this, PaintNative.Free(handle, PaintNative::wbrushFree))
+class WaterBrush internal constructor(private val home: PaintHome, private val handle: MemorySegment) : PaintTool, AutoCloseable {
+    private val native = home.native
+    private val cleanable = PaintNative.cleaner.register(this, PaintNative.Free(handle, native::wbrushFree))
+
+    /** The handle, for [canvas]'s library to use. */
+    internal fun on(canvas: PaintHome): MemorySegment = home.lend(canvas, handle, "watercolour brush")
 
     /**
      * Dip it: first squeeze out [wipe] (0..1) of what it holds, then take up water to [fill] of its
      * capacity (more than 1 overloads it) with [paint] dissolved in it.
      */
     fun load(paint: WaterPaint, fill: Double = 1.0, wipe: Double = 1.0): WaterBrush = apply {
-        PaintNative.wbrushLoad(handle, paint, fill.toFloat(), wipe.toFloat())
+        native.wbrushLoad(handle, paint, fill.toFloat(), wipe.toFloat())
     }
 
     /** Touch it to a towel: it loses [share] of its water and the pigment in it. */
-    fun blot(share: Double = 0.6): WaterBrush = apply { PaintNative.wbrushBlot(handle, share.toFloat()) }
+    fun blot(share: Double = 0.6): WaterBrush = apply { native.wbrushBlot(handle, share.toFloat()) }
 
-    private val st get() = PaintNative.wbrushState(handle)
+    private val st get() = native.wbrushState(handle)
 
     /** Width at full pressure, canvas units. */
     val width: Double get() = st[0].toDouble()
@@ -433,11 +524,12 @@ class WaterBrush internal constructor(internal val handle: MemorySegment) : Pain
     val fill: Double get() = waterMm3 / capacityMm3
 
     /** A snapshot of the brush and the water and pigment in it, for [restore]. */
-    fun state(): ByteArray = PaintNative.wbrushStateBytes(handle)
+    fun state(): ByteArray = home.wrap(native.wbrushStateBytes(handle))
     override fun close() = cleanable.clean()
 
     companion object {
-        fun restore(state: ByteArray): WaterBrush = WaterBrush(PaintNative.wbrushFromState(state))
+        fun restore(state: ByteArray): WaterBrush =
+            PaintHome.unwrap(state).let { (home, bytes) -> WaterBrush(home, home.native.wbrushFromState(bytes)) }
     }
 }
 
@@ -449,10 +541,14 @@ class WaterBrush internal constructor(internal val handle: MemorySegment) : Pain
  * with oil ([load]: upstream's bristles, following the hairs, carry and lay the paint) or with
  * watercolour ([loadWater]). Get one from [PaintCanvas.dynamicBrush].
  */
-class DynamicBrush internal constructor(internal val handle: MemorySegment, val kind: BrushKind) : PaintTool, AutoCloseable {
-    private val cleanable = PaintNative.cleaner.register(this, PaintNative.Free(handle, PaintNative::dbrushFree))
+class DynamicBrush internal constructor(private val home: PaintHome, private val handle: MemorySegment, val kind: BrushKind) : PaintTool, AutoCloseable {
+    private val native = home.native
+    private val cleanable = PaintNative.cleaner.register(this, PaintNative.Free(handle, native::dbrushFree))
 
-    private val info get() = PaintNative.dbrushInfo(handle)
+    /** The handle, for [canvas]'s library to use. */
+    internal fun on(canvas: PaintHome): MemorySegment = home.lend(canvas, handle, "brush")
+
+    private val info get() = native.dbrushInfo(handle)
 
     /** Width across the ferrule, mm. */
     val widthMm: Double get() = info[0].toDouble()
@@ -494,41 +590,101 @@ class DynamicBrush internal constructor(internal val handle: MemorySegment, val 
     fun set(friction: Pair<Double, Double>? = null, yieldDegrees: Double? = null, plasticity: Double? = null, recovery: Double? = null, cohesion: Double? = null,
             clumping: Double? = null, splay: Double? = null, splayFan: Double? = null, splayScatter: Double? = null): DynamicBrush = apply {
         val nan = Float.NaN
-        PaintNative.dbrushSet(handle, friction?.first?.toFloat() ?: nan, friction?.second?.toFloat() ?: nan,
+        native.dbrushSet(handle, friction?.first?.toFloat() ?: nan, friction?.second?.toFloat() ?: nan,
             yieldDegrees?.let { Math.toRadians(it).toFloat() } ?: nan, plasticity?.toFloat() ?: nan, recovery?.toFloat() ?: nan, cohesion?.toFloat() ?: nan)
-        clumping?.let { PaintNative.dbrushParam(handle, "clumping", it.toFloat()) }
-        splay?.let { PaintNative.dbrushParam(handle, "splay", it.toFloat()) }
-        splayFan?.let { PaintNative.dbrushParam(handle, "splay fan", it.toFloat()) }
-        splayScatter?.let { PaintNative.dbrushParam(handle, "splay scatter", it.toFloat()) }
+        clumping?.let { native.dbrushParam(handle, "clumping", it.toFloat()) }
+        splay?.let { native.dbrushParam(handle, "splay", it.toFloat()) }
+        splayFan?.let { native.dbrushParam(handle, "splay fan", it.toFloat()) }
+        splayScatter?.let { native.dbrushParam(handle, "splay scatter", it.toFloat()) }
     }
 
     /** Load it with oil paint, as [PaintBrush.load]. */
     fun load(color: Vec4, hiding: Double = 0.92, stiff: Double = 0.8, drying: Double = 1.0, amount: Double = 1.0, wipe: Double = 0.85,
              thinner: Double = 0.0, turps: Double = 0.0, oil: Double = 1.0, part: LoadPart? = null): DynamicBrush = apply {
         val p = part ?: LoadPart()
-        PaintNative.dbrushLoad(handle, linear(color.x), linear(color.y), linear(color.z), hiding.toFloat(), Float.NaN, stiff.toFloat(), drying.toFloat(),
+        native.dbrushLoad(handle, linear(color.x), linear(color.y), linear(color.z), hiding.toFloat(), Float.NaN, stiff.toFloat(), drying.toFloat(),
             amount.toFloat(), wipe.toFloat(), thinner.toFloat(), turps.toFloat(), oil.toFloat(), p.side.toFloat(), p.share.toFloat(), p.streak.toFloat(), p.hashCode().toLong())
     }
 
     /** Load it with tube paints by parts, as [PaintBrush.load]. */
     fun load(tubes: Map<String, Double>, medium: Double = 0.0, amount: Double = 1.0, wipe: Double = 0.85): DynamicBrush = apply {
-        val m = PaintNative.mixTubes(tubes, medium.toFloat())
-        PaintNative.dbrushLoad(handle, m[0], m[1], m[2], 0.9f, m[3], m[4], m[5], amount.toFloat(), wipe.toFloat(), 0f, 0f, 1f, 0f, 1f, 0f, 0)
+        if (home.newer) {
+            native.dbrushLoadTubes(handle, tubes, home.engine, home.features, medium.toFloat(), amount.toFloat(), wipe.toFloat(), 0f, 0f, 1f, 0f, 1f, 0f, 0)
+            return@apply
+        }
+        val m = native.mixTubes(tubes, medium.toFloat())
+        native.dbrushLoad(handle, m[0], m[1], m[2], 0.9f, m[3], m[4], m[5], amount.toFloat(), wipe.toFloat(), 0f, 0f, 1f, 0f, 1f, 0f, 0)
     }
 
     /** Load it with watercolour, as [WaterBrush.load]: from now on it paints watercolour, on [canvas]'s scale. */
     fun loadWater(canvas: PaintCanvas, paint: WaterPaint, fill: Double = 1.0, wipe: Double = 1.0): DynamicBrush = apply {
-        PaintNative.dbrushLoadWater(canvas.handle, handle, paint, fill.toFloat(), wipe.toFloat())
+        native.dbrushLoadWater(canvas.handle, on(canvas.home), paint, fill.toFloat(), wipe.toFloat())
     }
 
     /** A snapshot of the whole brush: hairs, their retained bends, and the paint or water in it. */
-    fun state(): ByteArray = PaintNative.dbrushState(handle)
+    fun state(): ByteArray = home.wrap(native.dbrushState(handle))
     override fun close() = cleanable.clean()
 
     companion object {
-        fun restore(state: ByteArray, kind: BrushKind): DynamicBrush = DynamicBrush(PaintNative.dbrushFromState(state), kind)
+        fun restore(state: ByteArray, kind: BrushKind): DynamicBrush =
+            PaintHome.unwrap(state).let { (home, bytes) -> DynamicBrush(home, home.native.dbrushFromState(bytes), kind) }
     }
 }
+
+/** The pastels there are, each with the softness and thickness it is usually made in ([PaintCanvas.pastel]). */
+enum class PastelKind(internal val code: Int, internal val softness: Double, internal val sizeMm: Double) {
+    /** A thick, round, crumbly stick: rich colour that fills the tooth fast. */
+    Soft(0, 0.75, 12.0),
+
+    /** A thin, square, firm stick, for lines and for laying in under soft pastel. */
+    Hard(1, 0.25, 6.35),
+
+    /** A pastel pencil, for detail. */
+    Pencil(2, 0.35, 4.5),
+}
+
+/**
+ * A stick of pastel: pigment pressed dry, that rubs off onto the tooth of the paper and wears to
+ * the shape it is used at. Get one from [PaintCanvas.pastel] and draw with [PaintCanvas.stroke].
+ */
+class PastelStick internal constructor(private val home: PaintHome, private val handle: MemorySegment, val kind: PastelKind) : PaintTool, AutoCloseable {
+    private val native = home.native
+    private val cleanable = PaintNative.cleaner.register(this, PaintNative.Free(handle, native::stickFree))
+
+    /** The handle, for [canvas]'s library to use. */
+    internal fun on(canvas: PaintHome): MemorySegment = home.lend(canvas, handle, "pastel")
+
+    private val info get() = native.stickInfo(handle)
+
+    /** Its colour, dry, sRGB. */
+    val color: Vec4 get() = info.let { Vec4(srgb(it[0]), srgb(it[1]), srgb(it[2]), 1f) }
+    /** How much of the stick is left, mm. */
+    val lengthMm: Double get() = info[3].toDouble()
+    /** Its diameter, or a square one's side, mm. */
+    val sizeMm: Double get() = info[4].toDouble()
+
+    /** A snapshot of the stick and how it has worn, for [restore]. */
+    fun state(): ByteArray = home.wrap(native.stickState(handle))
+    override fun close() = cleanable.clean()
+
+    companion object {
+        fun restore(state: ByteArray, kind: PastelKind): PastelStick =
+            PaintHome.unwrap(state).let { (home, bytes) ->
+                check(home.newer) { "paint: these bytes are not a pastel's" }
+                PastelStick(home, home.native.stickFromState(bytes), kind)
+            }
+    }
+}
+
+/** What a pastel stroke did ([PaintCanvas.stroke] with a [PastelStick]). */
+data class PastelReport(
+    /** mm³ of pastel left on the paper. */
+    val laidMm3: Double,
+    /** How long the hand took. */
+    val seconds: Double,
+    /** mm³ that fell on wet paint and did not take. */
+    val lostMm3: Double,
+)
 
 /** What a segmented-brush stroke did ([PaintCanvas.stroke] with a [DynamicBrush]). */
 data class DynamicReport(
@@ -584,6 +740,11 @@ data class Carried(
     val paintMm3: Double,
     /** mm³ of solvent beside it (a thinned load). */
     val solventMm3: Double,
+    /**
+     * The tubes it was mixed from, each with its share, largest first. Empty for paint loaded as a
+     * colour, without [PaintFeatures.carriedPaint], and on engines 1 to 5.
+     */
+    val tubes: Map<String, Double> = emptyMap(),
 )
 
 /** One tube paint in the crate's catalogue. Colours are sRGB. */
@@ -611,7 +772,7 @@ internal object TubeNames : StringCompletions {
 /** The crate's tube paints, and paint-like colour mixing. */
 object Tubes {
     private val table: Pair<List<Tube>, List<String>> by lazy {
-        val lines = PaintNative.tubes().lines()
+        val lines = PaintNative.legacy.tubes().lines()
         val tubes = lines.filter { !it.startsWith("boxes") && it.isNotBlank() }.map { l ->
             val f = l.split('\t')
             Tube(f[0], f[1], Vec4(srgb(f[2].toFloat()), srgb(f[3].toFloat()), srgb(f[4].toFloat()), 1f),
@@ -630,9 +791,13 @@ object Tubes {
     operator fun get(@CompletesWith(TubeNames::class) name: String): Tube = all.firstOrNull { it.name == name }
         ?: throw NoSuchElementException("no tube named \"$name\"; there are: ${names.joinToString()}")
 
-    /** The masstone of a pile mixed from [tubes] (name to parts by volume), as paint mixes. */
-    fun mix(tubes: Map<String, Double>): Vec4 {
-        val m = PaintNative.mixTubes(tubes, 0f)
+    /**
+     * The masstone of a pile mixed from [tubes] (name to parts by volume), as paint mixes with
+     * [engine] (`null`: the default). [PaintCanvas.mix] asks a canvas for its own.
+     */
+    fun mix(tubes: Map<String, Double>, engine: Int? = null): Vec4 {
+        val native = PaintNative.of(engine)
+        val m = if (native === PaintNative.newer) native.mixTubesV2(tubes, engine!!, PaintFeatures().bits(engine), 0f) else native.mixTubes(tubes, 0f)
         return Vec4(srgb(m[0]), srgb(m[1]), srgb(m[2]), 1f)
     }
 
@@ -645,7 +810,7 @@ object Tubes {
         colors.forEachIndexed { i, (c, _) ->
             rgb[3 * i] = linear(c.x); rgb[3 * i + 1] = linear(c.y); rgb[3 * i + 2] = linear(c.z)
         }
-        val m = PaintNative.mixSpectral(rgb, FloatArray(colors.size) { colors[it].second.toFloat() })
+        val m = PaintNative.legacy.mixSpectral(rgb, FloatArray(colors.size) { colors[it].second.toFloat() })
         return Vec4(srgb(m[0]), srgb(m[1]), srgb(m[2]), 1f)
     }
 }
