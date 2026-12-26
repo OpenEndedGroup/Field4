@@ -217,6 +217,8 @@ frames {
 ```
 
 [Sequence memory](temporal_memory.md) uses the same six takes to improvise a dance.
+[A Dancer Combs the Ink](chain_danced_marbling.md) turns them into marbled paper: the hands, or a tree's
+junctions, drag a stick through ink that drips from the feet. It uses `footfalls`, which finds every landing in a list of tracked points.
 For a [motion recording](#open-a-recording), use `sample.executed.trackedPoints(clip.skeleton)`.
 For a live [OpenXR body](body_tracking.md), pass `body.joints` to a tree keyed by `BodyJoint`.
 For tracked video, `ParticleFrame.trackedPoints()` gives pixel positions with Y down and Z zero.

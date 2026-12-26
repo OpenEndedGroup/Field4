@@ -158,6 +158,12 @@ These chains end in something you could print, mount, hang or light.
     into FLines. Try them with a brush or a knife, in stipple or watercolour, or blow the wet
     paint with a straw.
 
+-   ![Marbled paper: cream and teal rings in a row under looping sweeps of red and gold ink](assets/chain_danced_marbling/sheet.png)
+
+    **[A Dancer Combs the Ink](chain_danced_marbling.md).** A recorded dancer's feet drip ink on a
+    tray of water and the hands comb it. Ten seconds of dance become one sheet of marbled paper,
+    and another dance makes another sheet.
+
 -   ![A bridged rotating-squares sheet at four opening angles, each genus 49](assets/chain_kirigami_solid/deployed.png)
 
     **[A Kirigami Sheet, Cut and Counted](chain_kirigami_solid.md).** Give each hinge of a

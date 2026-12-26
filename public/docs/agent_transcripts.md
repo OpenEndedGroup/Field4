@@ -309,6 +309,18 @@ combed; one sheet at three magnifications; and the outlines as strokes for a pen
 [Open ↗](offline.html?file=assets/agent_transcripts/marbling/metadata.edn) ·
 [Walkthrough](marbling.md)
 
+### danced_marbling
+
+**A dancer combs the ink.** Six CPU-only boxes: a finished sheet of marbled paper made by a recorded dancer's
+hands and feet; keys and sliders for another dance, other inks or a wider stick; the dancer moving over the sheet as it forms;
+four more sheets side by side; the junctions of a motion tree holding the stick; and the sheet laid on the floor under a
+pirouette, with a slider to walk round it.
+
+![Marbled paper: cream and teal rings in a row under looping sweeps of red and gold ink](assets/chain_danced_marbling/sheet.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/danced_marbling/metadata.edn) ·
+[Walkthrough](chain_danced_marbling.md)
+
 ### plane_maps
 
 **Lines and pictures through maps of the plane.** Six CPU-only boxes: a line and a circle bent by a function; one grid
