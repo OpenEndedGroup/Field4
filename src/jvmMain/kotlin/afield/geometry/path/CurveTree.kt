@@ -8,6 +8,17 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
+/** Multipliers on peak error during model selection. Reported errors stay in drawing units. */
+data class CurveCosts(val line: Double = 1.0, val arc: Double = 1.0, val quadratic: Double = 1.35) {
+    init { require(listOf(line, arc, quadratic).all { it.isFinite() && it > 0 }) }
+
+    internal fun of(piece: CurvePiece) = when (piece) {
+        is CurvePiece.Line -> line
+        is CurvePiece.Arc -> arc
+        is CurvePiece.Quadratic -> quadratic
+    }
+}
+
 /** Tolerance is in drawing units. Caps may stop subdivision before the target is met. */
 data class CurveFit(
     val tolerance: Double,
@@ -17,7 +28,8 @@ data class CurveFit(
     val quadratics: Boolean = true,
     val arcs: Boolean = true,
     val blendFraction: Double = 0.2,
-    val kernel: CurveKernel = CurveKernel.WENDLAND
+    val kernel: CurveKernel = CurveKernel.WENDLAND,
+    val costs: CurveCosts = CurveCosts()
 ) {
     init {
         require(tolerance.isFinite() && tolerance >= 0)
@@ -38,14 +50,23 @@ class CurveNode internal constructor(
         internal set
 }
 
-/** Peak error includes extra probes inside each join. RMS uses length-weighted quarter-edge samples. */
+/** Peak and length-weighted RMS include quarter-edge samples and extra probes inside each join. */
 data class CurveCut(
     val nodes: List<CurveNode>,
     val curve: BlendedCurve,
     val maxError: Double,
     val rmsError: Double,
-    val meetsTolerance: Boolean
-)
+    val meetsTolerance: Boolean,
+    val maxErrorAt: Double,
+    internal val tree: CurveTree
+) {
+    /** Distances measured along the input, one for each boundary of this cut. */
+    val sourceKnots = nodes.map { tree.distanceAtVertex(it.range.first) } + tree.sourceLength
+
+    /** Re-measure the edited join, retaining exactly the requested width even if over tolerance. */
+    fun withBlend(join: Int, width: Double = curve.widths[join], basis: CurveBasis = curve.bases[join]) =
+        tree.measure(nodes, curve.withBlend(join, width, basis), autoNarrow = false)
+}
 
 class CurveTree internal constructor(
     val root: CurveNode,
@@ -53,9 +74,17 @@ class CurveTree internal constructor(
     private val points: List<Vec3>,
     private val distances: DoubleArray
 ) {
-    private fun sourceAt(s: Double): Vec3 {
+    /** A defensive copy of the stroke, in the vertex order used by each node range. */
+    fun sourcePoints(): List<Vec3> = points.map { Vec3(it) }
+
+    val sourceLength get() = distances.last()
+    fun distanceAtVertex(index: Int): Double = distances[index]
+
+    /** Point on the original polyline at a clamped distance. */
+    fun sourceAt(s: Double): Vec3 {
+        require(s.isFinite())
         val hit = distances.binarySearch(s.coerceIn(0.0, distances.last()))
-        if (hit >= 0) return points[hit]
+        if (hit >= 0) return Vec3(points[hit])
         val i = -hit - 2
         val t = (s - distances[i]) / (distances[i + 1] - distances[i])
         return Vec3(points[i]).lerp(points[i + 1], t.toFloat())
@@ -66,6 +95,7 @@ class CurveTree internal constructor(
         depth: Int = fit.maxDepth,
         blendFraction: Double = fit.blendFraction,
         kernel: CurveKernel = fit.kernel,
+        autoNarrow: Boolean = true,
         keep: (CurveNode) -> Boolean = { false }
     ): CurveCut {
         require(depth >= 0 && blendFraction in 0.0..0.5)
@@ -76,19 +106,48 @@ class CurveTree internal constructor(
         }
         visit(root)
         val pieces = nodes.map { it.piece }
-        val widths = pieces.zipWithNext { l, r -> min(l.length, r.length) * blendFraction }.toMutableList()
+        val widths = pieces.zipWithNext { l, r -> min(l.length, r.length) * blendFraction }
+        return measure(nodes, BlendedCurve(pieces, widths, kernel), autoNarrow)
+    }
+
+    internal fun measure(nodes: List<CurveNode>, initial: BlendedCurve, autoNarrow: Boolean): CurveCut {
+        val pieces = initial.pieces
+        val widths = initial.widths.toMutableList()
+        var curve = initial
         // Windows are disjoint. Halve only the windows responsible for excess error.
         while (true) {
-            val curve = BlendedCurve(pieces, widths, kernel)
             val narrow = mutableSetOf<Int>()
             var peak = 0.0
             var sum = 0.0
+            var worst = 0.0
             nodes.forEachIndexed { i, node ->
-                probe(points, distances, node.range) { t, p, weight, _ ->
+                val start = distances[node.range.first]
+                val span = distances[node.range.last] - start
+                val samples = sortedSetOf<Double>()
+                for (v in node.range.first until node.range.last) {
+                    val edge = distances[v + 1] - distances[v]
+                    repeat(4) { samples.add(distances[v] + edge * it / 4) }
+                }
+                samples.add(distances[node.range.last])
+                // A narrow window can lie entirely between quarter-edge probes.
+                for (j in i - 1..i) if (j in widths.indices && widths[j] > 0.0) {
+                    val half = span * widths[j] / node.piece.length
+                    for (k in 1..8) samples.add(start + if (j == i) span - half * k / 8 else half * k / 8)
+                }
+                var previous = start
+                var previousSquared = 0.0
+                for (original in samples) {
+                    val t = (original - start) / span
                     val s = curve.knots[i] + t * node.piece.length
-                    val error = curve.at(s).distance(p).toDouble()
-                    peak = max(peak, error)
-                    sum += weight * error * error
+                    val error = curve.at(s).distance(sourceAt(original)).toDouble()
+                    if (error > peak) {
+                        peak = error
+                        worst = original
+                    }
+                    val squared = error * error
+                    sum += (squared + previousSquared) * (original - previous) / 2
+                    previous = original
+                    previousSquared = squared
                     if (error > max(fit.tolerance, node.maxError)) {
                         for (j in i - 1..i) if (j in widths.indices && abs(s - curve.knots[j + 1]) < widths[j]) {
                             narrow.add(j)
@@ -96,28 +155,14 @@ class CurveTree internal constructor(
                     }
                 }
             }
-            // An entire window can fall between adjacent probes on a sparse stroke.
-            for (j in widths.indices) {
-                if (widths[j] == 0.0) continue
-                for (i in j..j + 1) {
-                    val node = nodes[i]
-                    val start = distances[node.range.first]
-                    val span = distances[node.range.last] - start
-                    for (k in 1..7) {
-                        val d = widths[j] * k / 8
-                        val s = curve.knots[j + 1] + if (i == j) -d else d
-                        val original = start + span * ((s - curve.knots[i]) / node.piece.length)
-                        val error = curve.at(s).distance(sourceAt(original)).toDouble()
-                        peak = max(peak, error)
-                        if (error > max(fit.tolerance, node.maxError)) narrow.add(j)
-                    }
-                }
+            if (!autoNarrow || narrow.isEmpty()) {
+                return CurveCut(nodes, curve, peak, sqrt(sum / distances.last()), peak <= fit.tolerance, worst, this)
             }
-            if (narrow.isEmpty()) return CurveCut(nodes, curve, peak, sqrt(sum / distances.last()), peak <= fit.tolerance)
             for (j in narrow) {
                 val half = widths[j] / 2
                 widths[j] = if (half < 1e-7 * min(pieces[j].length, pieces[j + 1].length)) 0.0 else half
             }
+            curve = BlendedCurve(pieces, widths, initial.kernel, initial.bases)
         }
     }
 }
@@ -175,6 +220,8 @@ private inline fun probe(
 }
 
 private class SpanFitter(val points: List<Vec3>, val distances: DoubleArray, val fit: CurveFit) {
+    private fun cost(node: CurveNode) = fit.costs.of(node.piece) * node.maxError
+
     fun split(node: CurveNode): List<CurveNode> {
         val a = node.range.first
         val b = node.range.last
@@ -190,7 +237,16 @@ private class SpanFitter(val points: List<Vec3>, val distances: DoubleArray, val
         val worst = interior.minBy { abs(it - node.worstIndex) }
         return setOf(center, corner, worst).map { k ->
             listOf(best(a..k, node.depth + 1), best(k..b, node.depth + 1))
-        }.minBy { pair -> pair.maxOf { it.maxError } + 0.1 * pair.sumOf { it.rmsError } }
+        }.minBy { pair ->
+            // Combine squared errors over the whole stroke interval. Adding two RMS values
+            // gives a split that isolates a single perfect edge an artificial advantage.
+            val sum = pair.sumOf { child ->
+                val span = distances[child.range.last] - distances[child.range.first]
+                val rms = fit.costs.of(child.piece) * child.rmsError
+                span * rms * rms
+            }
+            pair.maxOf(::cost) + 0.1 * sqrt(sum / (distances[b] - distances[a]))
+        }
     }
 
     fun best(range: IntRange, depth: Int): CurveNode {
@@ -214,7 +270,7 @@ private class SpanFitter(val points: List<Vec3>, val distances: DoubleArray, val
 
         val line = CurvePiece.Line(a, b)
         var winner = score(line)
-        if (line.length > 0 && winner.maxError <= fit.tolerance) return winner
+        if (line.length > 0 && cost(winner) <= fit.tolerance && winner.maxError <= fit.tolerance) return winner
 
         // Endpoint-constrained least squares for the Bézier handle, initialized in chord time.
         val offset = Vec3()
@@ -228,7 +284,7 @@ private class SpanFitter(val points: List<Vec3>, val distances: DoubleArray, val
         val handle = Vec3(mid).fma((1 / denominator).toFloat(), offset)
         fun consider(candidate: CurveNode) {
             if (candidate.piece.length > 0 && (winner.piece.length == 0.0 ||
-                    candidate.maxError < winner.maxError)) winner = candidate
+                    cost(candidate) < cost(winner))) winner = candidate
         }
         if (fit.arcs && line.length > 0) {
             // Project onto the plane suggested by the residual, then solve for
@@ -257,7 +313,7 @@ private class SpanFitter(val points: List<Vec3>, val distances: DoubleArray, val
                 }
             }
         }
-        if (winner.piece.length > 0 && winner.maxError <= fit.tolerance) return winner
+        if (winner.piece.length > 0 && cost(winner) <= fit.tolerance && winner.maxError <= fit.tolerance) return winner
         // A returning span needs a nonzero parent even when the endpoints coincide.
         if (fit.quadratics || line.length == 0.0) {
             if (handle.distance(a) == 0f && line.length == 0.0) handle.set(points[range.maxBy { points[it].distance(a) }])

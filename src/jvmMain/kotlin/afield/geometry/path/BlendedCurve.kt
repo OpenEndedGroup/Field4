@@ -98,10 +98,15 @@ sealed class CurvePiece(start: Vec3, end: Vec3) {
 }
 
 /** Compact radial kernels, normalized in pairs across each join. */
-enum class CurveKernel {
+fun interface CurveBasis {
+    /** Radius is in [0,1]. Use a nonnegative weight that falls to zero at one. */
+    fun weight(r: Double): Double
+}
+
+enum class CurveKernel : CurveBasis {
     WENDLAND, CUBIC;
 
-    internal fun weight(r: Double): Double {
+    override fun weight(r: Double): Double {
         val u = 1 - r
         return when (this) {
             WENDLAND -> u * u * u * u * (1 + 4 * r)
@@ -118,14 +123,17 @@ enum class CurveKernel {
 class BlendedCurve(
     pieces: List<CurvePiece>,
     widths: List<Double> = pieces.zipWithNext { l, r -> min(l.length, r.length) * 0.2 },
-    val kernel: CurveKernel = CurveKernel.WENDLAND
+    val kernel: CurveKernel = CurveKernel.WENDLAND,
+    bases: List<CurveBasis> = List(widths.size) { kernel }
 ) {
     val pieces = pieces.toList()
     val widths = widths.toList()
+    val bases = bases.toList()
     val knots = pieces.runningFold(0.0) { s, p -> s + p.length }
     val length = knots.last()
 
     init {
+        require(bases.size == widths.size)
         require(pieces.isNotEmpty() && widths.size == pieces.size - 1)
         require(pieces.all { it.length.isFinite() && it.length > 0 })
         for (i in widths.indices) {
@@ -136,15 +144,19 @@ class BlendedCurve(
         }
     }
 
-    fun withWidth(join: Int, width: Double) =
-        BlendedCurve(pieces, widths.toMutableList().apply { this[join] = width }, kernel)
+    fun withWidth(join: Int, width: Double) = withBlend(join, width)
+
+    /** Set either half-width or basis at a single join without disturbing its neighbours. */
+    fun withBlend(join: Int, width: Double = widths[join], basis: CurveBasis = bases[join]) =
+        BlendedCurve(pieces, widths.toMutableList().apply { this[join] = width }, kernel,
+            bases.toMutableList().apply { this[join] = basis })
 
     /** Substitute a piece and shorten adjacent blend windows if necessary. */
     fun replace(index: Int, piece: CurvePiece): BlendedCurve {
         val edited = pieces.toMutableList().apply { this[index] = piece }
         return BlendedCurve(edited, widths.mapIndexed { i, w ->
             min(w, min(edited[i].length, edited[i + 1].length) / 2)
-        }, kernel)
+        }, kernel, bases)
     }
 
     fun at(distance: Double): Vec3 {
@@ -164,8 +176,12 @@ class BlendedCurve(
             val tangent = if (j == i) pieces[j + 1].direction(false) else pieces[j].direction(true)
             val extension = pieces[j].end.fma(d.toFloat(), tangent)
             val t = (1 + kotlin.math.abs(d) / w) / 2
-            val other = kernel.weight(t)
-            return p.lerp(extension, (other / (other + kernel.weight(1 - t))).toFloat())
+            val other = bases[j].weight(t)
+            val own = bases[j].weight(1 - t)
+            require(other >= 0 && own >= 0 && (other + own).isFinite() && other + own > 0) {
+                "Invalid pair of radial weights at join $j"
+            }
+            return p.lerp(extension, (other / (other + own)).toFloat())
         }
         return p
     }
