@@ -597,7 +597,8 @@ operations:
                               }
                               is PaintRag -> c.dampen(t, damp())
                               is Pencil -> t.sharpen()
-                              is PastelStick -> throw IllegalArgumentException("a pastel is a stick of one colour: draw with paint_pastel")
+                              is PastelStick ->
+                                  throw IllegalArgumentException("a pastel is a stick of one colour: draw with paint_pastel")
                               is WaterBrush ->
                                   color()?.let { t.load(waterPaintOf(it), fill = amount(), wipe = wipe()) } ?: t.blot(wipe())
                               is DynamicBrush ->
@@ -789,23 +790,29 @@ operations:
                       effects(ToolEffect.CONTROL_RUNTIME)
                       val paths by param<List<List<Double>>>("paths, each [x0, y0, x1, y1, ...]")
                       val color by param<String>("#rrggbb or tubes by parts")
-                      val kind by param<String>("Soft (thick, rich), Hard (a firm square stick) or Pencil (detail)", default = "Soft")
+                      val kind by
+                          param<String>("Soft (thick, rich), Hard (a firm square stick) or Pencil (detail)", default = "Soft")
                       val pressure by param<Double>("0..1", default = 0.3)
                       val side by param<Boolean>("the stick laid flat, dragged broadside", default = false)
                       action {
                           val c = canvas()
                           val k =
                               PastelKind.entries.firstOrNull { it.name.equals(kind(), ignoreCase = true) }
-                                  ?: throw IllegalArgumentException("no pastel \"${kind()}\": ${PastelKind.entries.joinToString()}")
+                                  ?: throw IllegalArgumentException(
+                                      "no pastel \"${kind()}\": ${PastelKind.entries.joinToString()}",
+                                  )
                           val p = paintOf(color())
                           val stick = p.tubes?.let { c.pastel(it, k) } ?: c.pastel(p.color, k)
-                          val laid = paths().sumOf { c.stroke(through(it), stick, pressure = [pressure()], side = side()).laidMm3 }
+                          val laid =
+                              paths().sumOf { c.stroke(through(it), stick, pressure = [pressure()], side = side()).laidMm3 }
                           done("${paths().size} pastel stroke(s), ${laid.f2} mm³ laid")
                       }
                   }
 
                   tool("paint.smudge") {
-                      describe("Rub loose pastel along paths with a fingertip, to blend it and push it into the tooth. Fixed pastel stays put.")
+                      describe(
+                          "Rub loose pastel along paths with a fingertip, to blend it and push it into the tooth. Fixed pastel stays put.",
+                      )
                       effects(ToolEffect.CONTROL_RUNTIME)
                       val paths by param<List<List<Double>>>("paths, each [x0, y0, x1, y1, ...]")
                       val pressure by param<Double>("0..1", default = 0.2)

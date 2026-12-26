@@ -434,7 +434,7 @@ ellipse, so the shadows stay where only the first one went, and the paper's grai
 :::static
 val canvas =
     PaintCanvas(
-        900,
+        600,
         aspect = 1.5,
         ground = PaintGround.DrawingPaper,
         groundColor = rgb(0.3, 0.33, 0.38),
