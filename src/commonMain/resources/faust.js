@@ -125,22 +125,12 @@
    * it before compiling. Anything that maps a compiler line number back onto the editor has to add
    * the same offset — see stripFaustHeader.
    */
-  const toRegion = (source, name, hit) =>
-    ({ markerStart: hit.markerStart, bodyStart: hit.bodyStart, bodyEnd: hit.close });
-  const { findEmbeddedRegions } = languageRegions(extensionId, { toRegion });
-
-  const regionScopes = (model) => {
-    const source = model.getValue();
-    return findEmbeddedRegions(model).map((region) => ({
-      markerStart: region.markerStart,
-      bodyStart: region.bodyStart,
-      bodyEnd: region.bodyEnd,
-      source: source.slice(region.bodyStart, region.bodyEnd),
-    }));
-  };
-
-  const sourceScope = (model, offset) =>
-    regionScopes(model).find((region) => region.bodyStart <= offset && offset <= region.bodyEnd) || null;
+  const { findEmbeddedRegions, regionScopes, sourceScope } = languageRegions(extensionId, {
+    toRegion: (source, name, hit) => ({
+      markerStart: hit.markerStart, bodyStart: hit.bodyStart, bodyEnd: hit.close,
+      source: source.slice(hit.bodyStart, hit.close), embedded: true,
+    }),
+  });
 
   // ── tokenizing ───────────────────────────────────────────────────────────────────────────
 
@@ -276,7 +266,7 @@
     const decorations = [];
     for (const region of regionScopes(model)) {
       // The marker itself, so it reads as a directive rather than as broken Faust.
-      decorations.push({
+      if (region.embedded) decorations.push({
         range: rangeFromOffsets(monaco, model, region.markerStart, region.bodyStart),
         options: { inlineClassName: "afield-stacksl-token-directive" },
       });
@@ -633,7 +623,7 @@
   };
   };
 
-  // A standalone "faust" language so a loose .dsp / .lib file highlights when opened directly.
+  // A standalone "faust" language so a loose .dsp / .fst file highlights when opened directly.
   // Colour still comes from the decoration highlighter above rather than a Monarch grammar — one
   // bad Monarch rule wedges initMonaco with no console error, and there is no reason to keep two
   // tokenizers in step.
