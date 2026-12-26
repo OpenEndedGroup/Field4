@@ -4,7 +4,7 @@
 
 Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side.
 
-541 source file(s), 12877 public symbol(s), 8374 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+543 source file(s), 12924 public symbol(s), 8389 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -5058,6 +5058,123 @@ The flat cutting pattern of a [`PaperStrip`](graphics.md#paperstrip-kt-paperstri
 | <a id="paperstrip-kt--paperpattern--size"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">size</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Pair</span><span class="p">&lt;</span><span class="nc">Double</span><span class="p">,</span> <span class="nc">Double</span><span class="p">&gt;</span></code>](source/jvmMain/afield/geometry/paper/PaperStrip/#L331) | Width and height of the pattern's bounding box. |
 | <a id="paperstrip-kt--paperpattern--tosvg"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">toSvg</span><span class="p">(</span><span class="n">unitsPerMm</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">margin</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/geometry/paper/PaperStrip/#L341) | The pattern as SVG for a laser cutter or plotter, in the strip's units scaled by `unitsPerMm` (1.0 means the strip is in millimetres): the outline in red to cut, rulings to score, mountain folds solid and valley folds dashed, in blue. |
 | <a id="paperstrip-kt--paperpattern--writesvg"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">writeSvg</span><span class="p">(</span><span class="n">file</span><span class="p">:</span> <span class="nc">File</span><span class="p">,</span> <span class="n">unitsPerMm</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">File</span></code>](source/jvmMain/afield/geometry/paper/PaperStrip/#L364) | Writes [`toSvg`](graphics.md#paperstrip-kt--paperpattern--tosvg) to `file` and returns it. |
+
+## BlendedCurve.kt { #blendedcurve-kt }
+
+`src/jvmMain/kotlin/afield/geometry/path/BlendedCurve.kt` — [read the source](source/jvmMain/afield/geometry/path/BlendedCurve/)
+
+**Used in:** [FLine examples (Field graphics)](../fline_examples.md)
+
+### CurvePiece { #blendedcurve-kt-curvepiece }
+
+[<code class="highlight"><span class="k">sealed</span> <span class="k">class</span> <span class="nf">CurvePiece</span><span class="p">(</span><span class="n">start</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">,</span> <span class="n">end</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L10)
+
+A single distance-addressable piece. Points are copied in and out since Field vectors are mutable.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="blendedcurve-kt--curvepiece--length"></a>[<code class="highlight"><span class="k">abstract</span> <span class="k">val</span> <span class="n">length</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L15) |  |
+| <a id="blendedcurve-kt--curvepiece--at"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">at</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">Vec3</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L20) | Distance in drawing units, clamped to the piece. |
+| <a id="blendedcurve-kt--curvepiece--line"></a>[<code class="highlight"><span class="k">class</span> <span class="nf">Line</span><span class="p">(</span><span class="n">start</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">,</span> <span class="n">end</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">)</span> <span class="p">:</span> <span class="nc">CurvePiece</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L32) |  |
+| <a id="blendedcurve-kt--curvepiece--arc"></a>[<code class="highlight"><span class="k">class</span> <span class="nf">Arc</span><span class="p">(</span><span class="n">start</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">,</span> <span class="n">middle</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">,</span> <span class="n">end</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">)</span> <span class="p">:</span> <span class="nc">CurvePiece</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L42) | `middle` specifies the halfway point on the arc. Its component along the chord is discarded. A bow taller than half the chord gives the long way round. |
+| <a id="blendedcurve-kt--curvepiece--quadratic"></a>[<code class="highlight"><span class="k">class</span> <span class="nf">Quadratic</span><span class="p">(</span><span class="n">start</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">,</span> <span class="n">control</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">,</span> <span class="n">end</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">)</span> <span class="p">:</span> <span class="nc">CurvePiece</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L71) | Quadratic Bézier with an inverse chord-length table, including both endpoints. |
+
+### CurveKernel { #blendedcurve-kt-curvekernel }
+
+[<code class="highlight"><span class="k">enum</span> <span class="k">class</span> <span class="nc">CurveKernel</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L101)
+
+Compact radial kernels, normalized in pairs across each join.
+
+Constants: `WENDLAND`, `CUBIC`.
+
+### BlendedCurve { #blendedcurve-kt-blendedcurve }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">BlendedCurve</span><span class="p">(</span><span class="n">pieces</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">CurvePiece</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">widths</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Double</span><span class="p">&gt;</span> <span class="o">=</span> <span class="n">pieces</span><span class="p">.</span><span class="n">zipWithNext</span> <span class="p">{</span> <span class="n">l</span><span class="p">,</span> <span class="n">r</span> <span class="o">-&gt;</span> <span class="nf">min</span><span class="p">(</span><span class="n">l</span><span class="p">.</span><span class="n">length</span><span class="p">,</span> <span class="n">r</span><span class="p">.</span><span class="n">length</span><span class="p">)</span> <span class="o">&#42;</span> <span class="mf">0.2</span> <span class="p">}</span><span class="p">,</span> <span class="k">val</span> <span class="n">kernel</span><span class="p">:</span> <span class="nc">CurveKernel</span> <span class="o">=</span> <span class="nc">CurveKernel</span><span class="p">.</span><span class="nc">WENDLAND</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L118)
+
+A connected chain. Each width is a half-width in drawing units, at most half the shorter adjoining piece. Zero preserves a hard corner. The coordinate remains the sum of piece lengths even when the blend changes actual speed.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="blendedcurve-kt--blendedcurve--kernel"></a><code class="highlight"><span class="k">val</span> <span class="n">kernel</span><span class="p">:</span> <span class="nc">CurveKernel</span></code> |  |
+| <a id="blendedcurve-kt--blendedcurve--pieces"></a>[<code class="highlight"><span class="k">val</span> <span class="n">pieces</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L123) |  |
+| <a id="blendedcurve-kt--blendedcurve--widths"></a>[<code class="highlight"><span class="k">val</span> <span class="n">widths</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L124) |  |
+| <a id="blendedcurve-kt--blendedcurve--knots"></a>[<code class="highlight"><span class="k">val</span> <span class="n">knots</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L125) |  |
+| <a id="blendedcurve-kt--blendedcurve--length"></a>[<code class="highlight"><span class="k">val</span> <span class="n">length</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L126) |  |
+| <a id="blendedcurve-kt--blendedcurve--withwidth"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">withWidth</span><span class="p">(</span><span class="n">join</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L139) |  |
+| <a id="blendedcurve-kt--blendedcurve--replace"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">replace</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">piece</span><span class="p">:</span> <span class="nc">CurvePiece</span><span class="p">)</span><span class="p">:</span> <span class="nc">BlendedCurve</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L143) | Substitute a piece and shorten adjacent blend windows if necessary. |
+| <a id="blendedcurve-kt--blendedcurve--at"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">at</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">Vec3</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L150) |  |
+| <a id="blendedcurve-kt--blendedcurve--sample"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">sample</span><span class="p">(</span><span class="n">perSpan</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">16</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Vec3</span><span class="p">&gt;</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L174) | Keep joins and sample each half-window separately, even on very unequal spans. |
+| <a id="blendedcurve-kt--blendedcurve--tofline"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">toFLine</span><span class="p">(</span><span class="n">perSpan</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">16</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/BlendedCurve/#L187) |  |
+
+## CurveTree.kt { #curvetree-kt }
+
+`src/jvmMain/kotlin/afield/geometry/path/CurveTree.kt` — [read the source](source/jvmMain/afield/geometry/path/CurveTree/)
+
+**Used in:** [FLine examples (Field graphics)](../fline_examples.md)
+
+### Top-level functions { #curvetree-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="curvetree-kt--fitcurvetree"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">FLine</span><span class="p">.</span><span class="nf">fitCurveTree</span><span class="p">(</span><span class="n">fit</span><span class="p">:</span> <span class="nc">CurveFit</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">256</span><span class="p">)</span><span class="p">:</span> <span class="nc">CurveTree</span></code>](source/jvmMain/afield/geometry/path/CurveTree/#L126) | Fit a single contour. Preserve the actual vertices of an open polyline. |
+| <a id="curvetree-kt--fitcurvetree2d"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Vec2</span><span class="p">&gt;</span><span class="p">.</span><span class="nf">fitCurveTree2D</span><span class="p">(</span><span class="n">fit</span><span class="p">:</span> <span class="nc">CurveFit</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/CurveTree/#L133) |  |
+| [<code class="highlight"><span class="k">fun</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Vec3</span><span class="p">&gt;</span><span class="p">.</span><span class="nf">fitCurveTree</span><span class="p">(</span><span class="n">fit</span><span class="p">:</span> <span class="nc">CurveFit</span><span class="p">)</span><span class="p">:</span> <span class="nc">CurveTree</span></code>](source/jvmMain/afield/geometry/path/CurveTree/#L136) | Best-first subdivision. Every accepted parent and both child fits remain available. |
+
+### CurveFit { #curvetree-kt-curvefit }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">CurveFit</span><span class="p">(</span><span class="k">val</span> <span class="n">tolerance</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">maxPieces</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">128</span><span class="p">,</span> <span class="k">val</span> <span class="n">maxDepth</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">24</span><span class="p">,</span> <span class="k">val</span> <span class="n">quadratics</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">true</span><span class="p">,</span> <span class="k">val</span> <span class="n">arcs</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">true</span><span class="p">,</span> <span class="k">val</span> <span class="n">blendFraction</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.2</span><span class="p">,</span> <span class="k">val</span> <span class="n">kernel</span><span class="p">:</span> <span class="nc">CurveKernel</span> <span class="o">=</span> <span class="nc">CurveKernel</span><span class="p">.</span><span class="nc">WENDLAND</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/CurveTree/#L12)
+
+Tolerance is in drawing units. Caps may stop subdivision before the target is met.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="curvetree-kt--curvefit--tolerance"></a><code class="highlight"><span class="k">val</span> <span class="n">tolerance</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="curvetree-kt--curvefit--maxpieces"></a><code class="highlight"><span class="k">val</span> <span class="n">maxPieces</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="curvetree-kt--curvefit--maxdepth"></a><code class="highlight"><span class="k">val</span> <span class="n">maxDepth</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="curvetree-kt--curvefit--quadratics"></a><code class="highlight"><span class="k">val</span> <span class="n">quadratics</span><span class="p">:</span> <span class="nc">Boolean</span></code> | Returning spans always use a quadratic parent because their chord has zero length. |
+| <a id="curvetree-kt--curvefit--arcs"></a><code class="highlight"><span class="k">val</span> <span class="n">arcs</span><span class="p">:</span> <span class="nc">Boolean</span></code> |  |
+| <a id="curvetree-kt--curvefit--blendfraction"></a><code class="highlight"><span class="k">val</span> <span class="n">blendFraction</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="curvetree-kt--curvefit--kernel"></a><code class="highlight"><span class="k">val</span> <span class="n">kernel</span><span class="p">:</span> <span class="nc">CurveKernel</span></code> |  |
+
+### CurveNode { #curvetree-kt-curvenode }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">CurveNode</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">val</span> <span class="n">range</span><span class="p">:</span> <span class="nc">IntRange</span><span class="p">,</span> <span class="k">val</span> <span class="n">depth</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">piece</span><span class="p">:</span> <span class="nc">CurvePiece</span><span class="p">,</span> <span class="k">val</span> <span class="n">maxError</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">rmsError</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">worstIndex</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/CurveTree/#L29)
+
+Inclusive original vertex indices. Children share the split vertex.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="curvetree-kt--curvenode--range"></a><code class="highlight"><span class="k">val</span> <span class="n">range</span><span class="p">:</span> <span class="nc">IntRange</span></code> |  |
+| <a id="curvetree-kt--curvenode--depth"></a><code class="highlight"><span class="k">val</span> <span class="n">depth</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="curvetree-kt--curvenode--piece"></a><code class="highlight"><span class="k">val</span> <span class="n">piece</span><span class="p">:</span> <span class="nc">CurvePiece</span></code> |  |
+| <a id="curvetree-kt--curvenode--maxerror"></a><code class="highlight"><span class="k">val</span> <span class="n">maxError</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="curvetree-kt--curvenode--rmserror"></a><code class="highlight"><span class="k">val</span> <span class="n">rmsError</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="curvetree-kt--curvenode--worstindex"></a><code class="highlight"><span class="k">val</span> <span class="n">worstIndex</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="curvetree-kt--curvenode--children"></a>[<code class="highlight"><span class="k">var</span> <span class="n">children</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">CurveNode</span><span class="p">&gt;</span></code>](source/jvmMain/afield/geometry/path/CurveTree/#L37) |  |
+
+### CurveCut { #curvetree-kt-curvecut }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">CurveCut</span><span class="p">(</span><span class="k">val</span> <span class="n">nodes</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">CurveNode</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">curve</span><span class="p">:</span> <span class="nc">BlendedCurve</span><span class="p">,</span> <span class="k">val</span> <span class="n">maxError</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">rmsError</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">meetsTolerance</span><span class="p">:</span> <span class="nc">Boolean</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/CurveTree/#L42)
+
+Peak error includes extra probes inside each join. RMS uses length-weighted quarter-edge samples.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="curvetree-kt--curvecut--nodes"></a><code class="highlight"><span class="k">val</span> <span class="n">nodes</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">CurveNode</span><span class="p">&gt;</span></code> |  |
+| <a id="curvetree-kt--curvecut--curve"></a><code class="highlight"><span class="k">val</span> <span class="n">curve</span><span class="p">:</span> <span class="nc">BlendedCurve</span></code> |  |
+| <a id="curvetree-kt--curvecut--maxerror"></a><code class="highlight"><span class="k">val</span> <span class="n">maxError</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="curvetree-kt--curvecut--rmserror"></a><code class="highlight"><span class="k">val</span> <span class="n">rmsError</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="curvetree-kt--curvecut--meetstolerance"></a><code class="highlight"><span class="k">val</span> <span class="n">meetsTolerance</span><span class="p">:</span> <span class="nc">Boolean</span></code> |  |
+
+### CurveTree { #curvetree-kt-curvetree }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">CurveTree</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">val</span> <span class="n">root</span><span class="p">:</span> <span class="nc">CurveNode</span><span class="p">,</span> <span class="k">val</span> <span class="n">fit</span><span class="p">:</span> <span class="nc">CurveFit</span><span class="p">,</span> <span class="k">private</span> <span class="k">val</span> <span class="n">points</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Vec3</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">private</span> <span class="k">val</span> <span class="n">distances</span><span class="p">:</span> <span class="nc">DoubleArray</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/CurveTree/#L50)
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="curvetree-kt--curvetree--root"></a><code class="highlight"><span class="k">val</span> <span class="n">root</span><span class="p">:</span> <span class="nc">CurveNode</span></code> |  |
+| <a id="curvetree-kt--curvetree--fit"></a><code class="highlight"><span class="k">val</span> <span class="n">fit</span><span class="p">:</span> <span class="nc">CurveFit</span></code> |  |
+| <a id="curvetree-kt--curvetree--cut"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">cut</span><span class="p">(</span><span class="n">depth</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="n">fit</span><span class="p">.</span><span class="n">maxDepth</span><span class="p">,</span> <span class="n">blendFraction</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="n">fit</span><span class="p">.</span><span class="n">blendFraction</span><span class="p">,</span> <span class="n">kernel</span><span class="p">:</span> <span class="nc">CurveKernel</span> <span class="o">=</span> <span class="n">fit</span><span class="p">.</span><span class="n">kernel</span><span class="p">,</span> <span class="n">keep</span><span class="p">:</span> <span class="p">(</span><span class="nc">CurveNode</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="p">{</span> <span class="kc">false</span> <span class="p">}</span><span class="p">)</span><span class="p">:</span> <span class="nc">CurveCut</span></code>](source/jvmMain/afield/geometry/path/CurveTree/#L65) | Stop early at any node, for example to keep a region coarse while refining the rest. |
 
 ## DeBruijnTiling.kt { #debruijntiling-kt }
 

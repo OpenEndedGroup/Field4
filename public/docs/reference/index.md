@@ -503,7 +503,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
     - *tetgen* — [Graphics](graphics.md#tetgensolid-kt) · [Simulation](simulation.md#tetmeshviews-kt)
 - [network](graphics.md#geometrynetwork-kt)
 - [paper](graphics.md#paperstrip-kt)
-- *path* — [Graphics](graphics.md#debruijntiling-kt) · [Math](math.md#cubicbezier3d-kt)
+- *path* — [Graphics](graphics.md#blendedcurve-kt) · [Math](math.md#cubicbezier3d-kt)
     - [java2d](graphics.md#flinesandjavashapes-kt)
     - [planning](math.md#cubicbezier3d-kt)
 - [polytope](polytopes.md#attributes-kt)
@@ -744,7 +744,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**48222 public symbols across 2158 source files**, 29457 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**48269 public symbols across 2160 source files**, 29472 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -757,7 +757,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 68 | 2814 | 2167 (77%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 32 | 1441 | 702 (48%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 541 | 12877 | 8374 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 543 | 12924 | 8389 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 55 | 1005 | 603 (60%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -936,6 +936,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>document/<wbr>properties/<wbr></small> [binding.kt](internal.md#binding-kt) | Internal · internal | 25 | 1 | Binds a property or one-argument function to a source of values with the `<` operator: `::speed < { mouseX }` or `::speed < sequenceOf(1.0, 2.0, 3.0)`. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>targets/<wbr></small> [BinocularGazeIntersection.kt](graphics.md#binoculargazeintersection-kt) | Graphics | 21 | 18 | Estimates where the two eyes converge from a pair of per-eye gaze rays. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>browser/<wbr></small> [BitmapBrowserSurface.kt](imaging.md#bitmapbrowsersurface-kt) | Imaging | 4 | 1 | A browser-frame receiver that uploads CPU pixels to the GPU, as a fallback where Chromium's shared-texture export delivers an empty frame. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>path/<wbr></small> [BlendedCurve.kt](graphics.md#blendedcurve-kt) | Graphics | 18 | 8 |  | [FLine examples (Field graphics)](../fline_examples.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>body/<wbr></small> [BodyGeometry.kt](graphics.md#bodygeometry-kt) | Graphics | 18 | 11 |  | [Body and hand tracking](../body_tracking.md), [A Tracked Body, Measured and Heard](../chain_tracked_body.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>body/<wbr></small> [BodySegmentField.kt](graphics.md#bodysegmentfield-kt) | Graphics | 16 | 6 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [BodySegmentFieldGpuSmoke.kt](examples.md#bodysegmentfieldgpusmoke-kt) | Examples · internal | 2 | 1 |  |  |
@@ -1133,6 +1134,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>cuda/<wbr></small> [CudaDriver.kt](graphics.md#cudadriver-kt) | Graphics | 16 | 13 | A small binding of NVIDIA's CUDA driver API (`libcuda.so`) over `java.lang.foreign`, for running kernels on the GPU Field's Vulkan renderer draws with and sharing that renderer's memory without copies. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>cuda/<wbr></small> [CudaInteropProof.kt](internal.md#cudainteropproof-kt) | Internal · internal | 4 | 3 | The proof that `CudaDriver` and Field's Vulkan renderer share memory on the same GPU with no copies, and the measurements behind `dev_docs/graphics/CUDA_DRIVER_FFM.md`. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>cuda/<wbr></small> [CudaVulkan.kt](graphics.md#cudavulkan-kt) | Graphics | 14 | 13 | CUDA beside a Field renderer, written for box code: one CUDA context per `Renderer` on the same GPU, buffers both APIs use in place, kernels compiled from CUDA C, and CUDA work ordered with the frames that read its results. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>path/<wbr></small> [CurveTree.kt](graphics.md#curvetree-kt) | Graphics | 29 | 7 |  | [FLine examples (Field graphics)](../fline_examples.md) |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>server/<wbr></small> [CustomMarking.kt](workspace.md#custommarking-kt) | Workspace · internal | 13 | 7 | Custom marking menus: `Box.markingMenu` builds callbacks and nested submenus; the older `Box.customMarking` map adds flat entries. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>layout/<wbr></small> [D2Layout.kt](visualization.md#d2layout-kt) | Visualization | 16 | 9 | Field's client for the `native/field-d2-layout` helper — d2's layout engines, TALA in particular, over a one-shot subprocess. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>notation/<wbr></small> [DarkThemeColour.kt](visualization.md#darkthemecolour-kt) | Visualization | 4 | 3 | Colour correction for marks written from code, so that they show as asked under the drawing layer's dark theme rather than as their inverted, hue-rotated selves. |  |
