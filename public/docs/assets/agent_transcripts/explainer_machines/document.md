@@ -1184,7 +1184,7 @@ loop {
 <!-- field-box id="mach_leg" index="10" -->
 
 ```edn [field-box id="mach_leg" role="properties"]
-{"id" "mach_leg" "index" 10 "name" "leg" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "leg" "_tombstone" false "frame" #afield/rect [840.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_leg_code_.kt" "lines" 107 "characters" 3363 "sha256" "cb9f33af007d964b95b8ac8cbcc597745e4ca028e5adabdf784cf03217614a74"}]}
+{"id" "mach_leg" "index" 10 "name" "leg" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "leg" "_tombstone" false "frame" #afield/rect [840.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_leg_code_.kt" "lines" 108 "characters" 3414 "sha256" "b8f064b2497b88812ce85d9aa889fa1c5fbfd9a17777d603573087f972d19e54"}]}
 ```
 
 ```kotlin [field-property box="mach_leg" name="code" path="mach_leg_code_.kt"]
@@ -1294,6 +1294,7 @@ loop {
         onDrag = ::drag,
     )
     markdown("foot", says)
+    delay(16) // sixty pictures a second is plenty
 }
 ```
 

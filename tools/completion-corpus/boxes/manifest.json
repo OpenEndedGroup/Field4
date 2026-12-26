@@ -478,7 +478,7 @@
   {"doc": "explainer_machines", "box": "mach_four", "codeSha256": "7d8c85b35a5947bd", "codeLines": 57, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "explainer_machines", "box": "mach_gallery", "codeSha256": "776379d5ba253926", "codeLines": 59, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "explainer_machines", "box": "mach_inversion", "codeSha256": "dafa01f924fbe528", "codeLines": 108, "receivers": ["afield.document.graph.Box"], "preamble": ""},
-  {"doc": "explainer_machines", "box": "mach_leg", "codeSha256": "be47661b071852c3", "codeLines": 107, "receivers": ["afield.document.graph.Box"], "preamble": ""},
+  {"doc": "explainer_machines", "box": "mach_leg", "codeSha256": "a5e84ae817af1a23", "codeLines": 108, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "explainer_machines", "box": "mach_peaucellier", "codeSha256": "765d5debc3068ecd", "codeLines": 87, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "explainer_machines", "box": "mach_three", "codeSha256": "24995d264300e544", "codeLines": 111, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "explainer_machines", "box": "mach_walker", "codeSha256": "deaa394b694fc72c", "codeLines": 109, "receivers": ["afield.document.graph.Box"], "preamble": ""},
