@@ -116,7 +116,7 @@ interface PlaneMap {
 private fun partsOf(map: PlaneMap): List<PlaneMap> = if (map is PlaneMapSequence) map.maps else listOf(map)
 
 /** Several maps one after another, as one. */
-private class PlaneMapSequence(val maps: List<PlaneMap>) : PlaneMap {
+internal class PlaneMapSequence(val maps: List<PlaneMap>) : PlaneMap {
     override val bending: Bending = maps.maxOf { it.bending }
 
     override fun push(p: MapPoint) {
@@ -131,7 +131,7 @@ private class PlaneMapSequence(val maps: List<PlaneMap>) : PlaneMap {
     override fun reversed(): PlaneMap = PlaneMapSequence(maps.reversed().map { it.reversed() })
 }
 
-private class Reversed(val map: PlaneMap) : PlaneMap {
+internal class Reversed(val map: PlaneMap) : PlaneMap {
     override fun push(p: MapPoint) = pushNumerically(p, 1e-5) {
         if (!map.pull(it)) {
             it.x = Double.NaN
@@ -154,7 +154,7 @@ private class Reversed(val map: PlaneMap) : PlaneMap {
  *
  * @param step how far away the neighbours are, relative to the size of the numbers involved.
  */
-private inline fun pushNumerically(p: MapPoint, step: Double, move: (MapPoint) -> Unit) {
+internal inline fun pushNumerically(p: MapPoint, step: Double, move: (MapPoint) -> Unit) {
     val x = p.x
     val y = p.y
     val dx = p.dx

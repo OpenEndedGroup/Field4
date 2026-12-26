@@ -4971,6 +4971,16 @@ here are captures of that window, taken by the docs capture pipeline from these 
 carries none, there is no such capture: run the scene yourself and grab its window with a follow-on
 `native-screenshot` backdoor command (with `--with-playwright`).
 
+### plane_maps_gpu
+
+**One map for lines and for pixels, while it moves.** Vermeer's *Girl with a Pearl Earring* lies in a marbling bath. A fragment
+shader combs and swirls the painting, and lines traced from it go through the same map and stay on its edges. Drag in the
+window to pull a stick through the paint, and right-click to drop ink. Three more boxes put a hand-coloured film of 1896 inside itself for
+ever: run "the film", "inside itself" and "the screens". Needs a GPU.
+
+[Open ↗](offline.html?file=assets/agent_transcripts/plane_maps_gpu/metadata.edn) ·
+Walkthrough: [the same map in a shader](imaging_examples.md#the-same-map-in-a-shader)
+
 ### keyframe_shader_mix
 
 **A box's fragment shader as a code key, blended on the GPU.** Two keys hold orange stripes and a

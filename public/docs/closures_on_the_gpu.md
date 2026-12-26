@@ -377,5 +377,6 @@ WebGPU and explains it well.
 ## Where to go next
 
 - [Solids, written down](solid_notation.md): the notation for the shapes on the table.
+- [A map in a shader](imaging_examples.md#the-same-map-in-a-shader): closures that say where a picture goes.
 - [GPU State](gpu_state.md): when the shader has to remember something from frame to frame.
 - [Field 4 Graphics](afield_four_graphics.md): modules, meshes and bindings, which the shader boxes here use.
