@@ -621,6 +621,9 @@ class InteriorCloseNodeTest {
             "ArcLengthCostTest.kt" to
                 "a cost benchmark over locally-built cubic corpora; it constructs every line it measures " +
                     "and none of them calls close().",
+            "LpFanMapTest.kt" to
+                "counts MoveTo nodes to prove subpaths stay separate; its pattern is built with only " +
+                    "moveTo/lineTo/cubicTo, so the warped line it reads .to from has no Close.",
             "HolderDither.kt" to
                 "length and strokes test only `is FLine.MoveTo` and read every point through FLine.endPointOf, " +
                     "which resolves a Close to the start of its subpath, so closed hatch lines are measured and " +
