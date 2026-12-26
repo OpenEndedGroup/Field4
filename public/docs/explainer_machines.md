@@ -54,7 +54,7 @@ loop {
         channel = "machine",
         w = 640.0,
         h = 320.0,
-        framing = LinesFraming.fixed(70.0, 40.0, 520.0, 260.0),
+        framing = LinesFraming.fixed(40.0, 72.0, 550.0, 275.0),
         handles = pose.places.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 14.0) },
         onDrag = ::drag,
     )
@@ -165,7 +165,7 @@ loop {
         channel = "family",
         w = 640.0,
         h = 320.0,
-        framing = LinesFraming.fixed(-30.0, 48.0, 660.0, 330.0),
+        framing = LinesFraming.fixed(-65.0, 62.0, 640.0, 320.0),
         handles = ["O", "A", "B", "C"].map { LinesHandle.xy(it, pose.x(it), pose.y(it), radius = 14.0) },
         onDrag = ::drag,
     )
@@ -249,6 +249,7 @@ slider("short bar", 40.0, 220.0, initialValue = short) {
     short = it
     build()
 }
+displayOpen("controls")
 build()
 
 val start = AnimationClock.nowSeconds()
@@ -277,7 +278,7 @@ the two distances multiply to a constant: FQ × FP = k. Points close to F go far
 
 Let Q go round a circle, and watch P:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_machines/inversion.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-machines-inversion" alt="A white dot F, a grey circle with an orange dot Q going round it, and a larger pink circle that P goes round at the same time, always on the line from F through Q."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_machines/inversion.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="12" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-machines-inversion" alt="A white dot F, a grey circle with an orange dot Q going round it, and a pink circle that P goes round at the same time, always on the line from F through Q. The grey circle grows until it passes through F, and the pink one swells and flattens into a straight upright line."}
 import afield.geometry.kinematics.*
 
 // Q goes round the grey circle. P is on the ray from F through Q, placed so that FQ × FP is always k.
@@ -285,7 +286,7 @@ val f = vec(120, 190)
 val k = 140.0 * 140.0
 var centre = vec(255, 190)
 var radius = 85.0
-var says = "Drag the circle, or its edge, until it goes through F."
+var touched = false
 
 fun partner(q: Vec2) = f + (q - f) * (k / (q - f).lengthSquared())
 fun onCircle(a: Double) = centre + vec(cos(a), sin(a)) * radius
@@ -302,19 +303,21 @@ fun path() = fline {
 }
 
 fun drag(e: LinesDragEvent) {
+    touched = true
     if (e.handle == "centre") centre = vec(e.x, e.y)
     if (e.handle == "size") radius = max(12.0, abs(e.x - centre.x))
     // Close to passing through F, pass through F.
     val toF = centre.distance(f).d
     if (abs(toF - radius) < 5) radius = toF
-    says =
-        if (radius == toF) "The circle goes **through F**, and P draws a straight line."
-        else "The circle misses F, and P draws another circle."
 }
 
 val start = AnimationClock.nowSeconds()
 loop {
-    val q = onCircle((AnimationClock.nowSeconds() - start) * 0.9)
+    val t = AnimationClock.nowSeconds() - start
+    // Until you take hold of it, the circle swells until it reaches F, waits there, and shrinks again.
+    if (!touched) radius = 85.0 + 50.0 * (0.5 - 0.8 * cos(2 * PI * t / 12)).coerceIn(0.0, 1.0)
+    val throughF = abs(radius - centre.distance(f)) < 1e-3
+    val q = onCircle(t * 0.9)
     val p = partner(q)
     val grey = vec(0.62, 0.70, 0.80, 1.0)
     val ink = vec(1.0, 0.35, 0.45, 1.0)
@@ -346,6 +349,18 @@ loop {
                 }
         }
     val dots = [dot(f, 6.0, vec(1, 1, 1, 1), "F"), dot(q, 7.0, vec(0.98, 0.56, 0.24, 1.0), "Q"), dot(p, 7.0, ink, "P")]
+    val r = f + (centre - f) * 2.0
+    val proof = MutableList(0) { fline {} }
+    if (throughF) {
+        proof +=
+            fline {
+                moveTo(f)
+                lineTo(r)
+                lineTo(q)
+            }.apply { color = vec(1.0, 1.0, 1.0, 0.4) }
+        proof += dot(r, 4.0, vec(1, 1, 1, 1), "R")
+        proof += dot(partner(r), 4.0, vec(1, 1, 1, 1), "M")
+    }
     lines(
         [
             path().apply {
@@ -354,7 +369,7 @@ loop {
             },
             circle,
             ray,
-        ] + grips + dots,
+        ] + proof + grips + dots,
         channel = "inversion",
         w = 640.0,
         h = 320.0,
@@ -365,12 +380,16 @@ loop {
         ],
         onDrag = ::drag,
     )
-    markdown("shape", says)
+    markdown(
+        "shape",
+        if (throughF) "The circle goes **through F**, and P draws a straight line."
+        else "The circle misses F, and P draws another circle.",
+    )
 }
 ```
 
-P goes round a circle too. Drag Q's circle towards F and P's circle swells. When Q's circle passes *through* F,
-Q comes as close to F as you like, P goes as far away as you like, and the only circle with room for that is a straight line.
+P goes round a circle too. As Q's circle swells towards F, P's circle swells much faster. When Q's circle passes *through* F,
+Q comes as close to F as you like, P goes as far away as you like, and the only circle with room for that is a straight line. Take hold of the circle by its centre or its edge to move it yourself.
 
 The reason is a pair of similar triangles. Let R be the point of Q's circle opposite F, and M the point where P's line crosses the line through F and R. Q sees
 the diameter FR at a right angle, so the triangles FQR and FMP have the same angles, and FQ × FP = FR × FM. The right-hand side does not depend on Q. So P is always
@@ -427,20 +446,26 @@ loop {
         moveTo(pose["F"])
         lineTo(pose["P"])
     }.apply { color = vec(1.0, 1.0, 1.0, 0.4) }
-    val names =
-        ["F" to vec(-24, -20), "Q" to vec(-6, -30), "P" to vec(14, -8), "C" to vec(-6, 26)].map { (name, by) ->
-            fline { circle(pose.x(name), pose.y(name), 1) }
-                .apply {
-                    color = vec(1.0, 1.0, 1.0, 0.0)
-                    caption = LineCaption(
-                        name,
-                        pose.x(name) + by.x,
-                        pose.y(name) + by.y,
-                        size = 16.0,
-                        color = vec(1, 1, 1, 1),
-                    )
-                }
-        }
+    val names = [
+        "F" to vec(-24, -20),
+        "Q" to vec(-6, -30),
+        "P" to vec(14, -8),
+        "C" to vec(-6, 26),
+        "A" to vec(-6, -30),
+        "B" to vec(-6, 16),
+    ].map { (name, by) ->
+        fline { circle(pose.x(name), pose.y(name), 1) }
+            .apply {
+                color = vec(1.0, 1.0, 1.0, 0.0)
+                caption = LineCaption(
+                    name,
+                    pose.x(name) + by.x,
+                    pose.y(name) + by.y,
+                    size = 16.0,
+                    color = vec(1, 1, 1, 1),
+                )
+            }
+    }
     lines(
         [
             round,
@@ -453,7 +478,7 @@ loop {
         channel = "machine",
         w = 640.0,
         h = 320.0,
-        framing = LinesFraming.fixed(-90.0, 20.0, 680.0, 340.0),
+        framing = LinesFraming.fixed(-125.0, 20.0, 680.0, 340.0),
         handles = [LinesHandle.xy("C", c.x.d, c.y.d, radius = 18.0)],
         onDrag = ::drag,
     )
@@ -566,6 +591,7 @@ button("Jansen's lengths") { down ->
         footsteps()
     }
 }
+displayOpen("controls")
 
 var last = AnimationClock.nowSeconds()
 loop {
@@ -650,6 +676,7 @@ controlGroup {
     }
     slider("turns a second", 0.0, 1.0, initialValue = speed) { speed = it }
 }
+displayOpen("controls")
 
 val zoom = 2.3
 var last = AnimationClock.nowSeconds()
@@ -660,10 +687,10 @@ loop {
     repeat(8) { advance(turn / 8) }
 
     // The camera follows the body along, and the ground stays put, so the body rides up and down on its feet.
-    val floor = 330.0
+    val level = 330.0
     val height = footY(lowest(angle), angle)
     fun place(l: FLine, mirror: Double) = l.transform {
-        vec(320 + zoom * mirror * it.x, floor + zoom * (it.y - height), 0)
+        vec(320 + zoom * mirror * it.x, level + zoom * (it.y - height), 0)
     }
     val machine =
         (2 * pairs - 1 downTo 0).flatMap { i ->
@@ -671,8 +698,8 @@ loop {
             pose(i, angle).drawing(width = 5.0, fade = deep).map { place(it, side(i)) }
         }
     val ground = fline {
-        moveTo(10, floor + 6)
-        lineTo(630, floor + 6)
+        moveTo(10, level + 6)
+        lineTo(630, level + 6)
     }
         .apply {
             color = vec(0.6, 0.65, 0.72, 1.0)
@@ -681,8 +708,9 @@ loop {
     val ticks = fline {
         for (k in -3..3) {
             val at = 320 + zoom * (40 * (k + floor(x / 40)) - x)
-            moveTo(at, floor + 8)
-            lineTo(at - 8, floor + 20)
+            if (at < 20 || at > 628) continue
+            moveTo(at, level + 8)
+            lineTo(at - 8, level + 20)
         }
     }
         .apply {
@@ -691,7 +719,7 @@ loop {
         }
     val marks =
         prints.takeLast(60).map { p ->
-            fline { circle(320 + zoom * (p - x), floor + 6, 5) }
+            fline { circle(320 + zoom * (p - x), level + 6, 5) }
                 .apply {
                     filled = true
                     color = vec(1.0, 0.35, 0.45, 1.0)
@@ -715,7 +743,7 @@ nothing here weighs anything, and it cannot trip.
 
 Now the other way round. Draw a closed curve on the page, and a search looks for the machine whose pen draws it:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_machines/finder.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="16" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-machines-finder" alt="A pale bean-shaped curve, with faint blue curves settling onto it and one pink one matching it closely. A three-bar machine whose pen draws the pink curve turns below, and a line of text counts the machines tried."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_machines/finder.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="24" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-machines-finder" alt="A pale bean, and then a pale figure of eight. Over each, faint blue curves gather round it and a pink one jumps from one rough match to a closer one, with the three-bar machine that draws it turning all the while. A line of text counts the machines tried and gives the miss."}
 import afield.geometry.kinematics.*
 
 // Shapes to start from, about the middle of the page. `a` goes once round.
@@ -730,11 +758,15 @@ val heart = shape { a ->
 }
 val star = shape(10) { a -> vec(sin(a), -cos(a)) * if ((a / PI * 5).roundToInt() % 2 == 0) 105 else 45 }
 
+val shapes = [bean, eight, heart, star]
+
 var curve = bean
 // Every pivot has to stay on the page.
 val page = Rect(20.0, 20.0, 600.0, 360.0)
 var search = LinkageSearch(curve, within = page)
 var steps = 0
+var stepped = 0.0
+var touring = true
 val stroke: MutableList<Vec2> = []
 
 fun find(target: FLine) {
@@ -744,11 +776,18 @@ fun find(target: FLine) {
 }
 
 controlGroup("shapes") {
-    keys("bean", "eight", "heart", "star") { key, down -> if (down) find([bean, eight, heart, star][key]) }
+    keys("bean", "eight", "heart", "star") { key, down ->
+        if (down) {
+            touring = false
+            find(shapes[key])
+        }
+    }
 }
+displayOpen("shapes")
 
 // Draw on the page: when you let go, the search starts on your curve.
 fun drag(e: LinesDragEvent) {
+    touring = false
     if (e.phase == LinesDragEvent.Phase.START) stroke.clear()
     stroke += vec(e.x, e.y)
     if (e.phase == LinesDragEvent.Phase.END) {
@@ -759,15 +798,19 @@ fun drag(e: LinesDragEvent) {
 
 val began = AnimationClock.nowSeconds()
 loop {
-    // About ten seconds of looking, a little every frame.
-    if (steps < 250 && stroke.isEmpty()) {
-        search.step(throws = 200)
+    val now = AnimationClock.nowSeconds()
+    // Seven seconds of looking, a little at a time, so that you can watch it.
+    if (steps < 200 && stroke.isEmpty() && now - stepped > 0.035) {
+        search.step(throws = 100)
         steps++
+        stepped = now
     }
-    val fits = search.fits(if (steps < 250) 8 else 1)
+    // Until you draw something, go on to the next shape three seconds after finishing this one.
+    if (touring && steps == 200 && now - stepped > 3) find(shapes[(shapes.indexOf(curve) + 1) % 4])
+    val fits = search.fits(if (steps < 200) 8 else 1)
     val best = fits.first()
-    val pose = best.machine.at(best.machine.angleAt((AnimationClock.nowSeconds() - began) / 4))
-    val others = fits.drop(1).map { it.machine.trace("P", pieces = 40).apply { color = vec(0.5, 0.8, 1.0, 0.25) } }
+    val pose = best.machine.at(best.machine.angleAt((now - began) / 4))
+    val others = fits.drop(1).map { it.machine.trace("P", pieces = 40).apply { color = vec(0.5, 0.8, 1.0, 0.45) } }
     val drawing = if (stroke.size > 1) polylineFrom(stroke.toList()) else curve.copy()
     drawing.color = vec(1.0, 1.0, 1.0, 0.5)
     drawing.thickness = 9.0
@@ -790,12 +833,13 @@ loop {
     )
     markdown(
         "search",
-        "${search.tried} machines tried, ${search.polished} polished · typical miss **${(100 * best.error).f2}%** of the curve's size, worst ${(100 * best.worst).f1}%",
+        "${search.tried} machines tried · typical miss **${(100 * best.error).f2}%**, worst ${(100 * best.worst).f1}%",
     )
 }
 ```
 
-The pale line is the curve asked for, pink is what the best machine so far draws, and the faint blue lines are the runners-up. The four buttons are shapes to try before you draw your own. The search does two
+The pale line is the curve asked for, pink is what the best machine so far draws, and the faint blue lines are the runners-up. Until you draw something it works through four shapes of its own, which the buttons bring back. The miss is the distance between
+the two curves as a share of the curve's size. The search does two
 things in turn. It throws dice: machines with random bars, each one's curve moved, turned and scaled onto yours as well as it will go. Then it takes one of the
 closest and slides all its pivots and bars downhill at once, with [`leastSquares`](reference/math.md#leastsquares-kt--leastsquares), until it stops improving.
 
@@ -986,7 +1030,7 @@ loop {
     )
     markdown(
         "lengths",
-        "From the third pivot: **${pose["B2"].distance(g).f3}** to the orange plate, **${pose["B3"].distance(g).f3}** to the green one, all the way round.",
+        "From the third pivot: **${pose["B2"].distance(g).f3}** to orange, **${pose["B3"].distance(g).f3}** to green.",
     )
 }
 ```
