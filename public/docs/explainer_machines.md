@@ -249,7 +249,6 @@ slider("short bar", 40.0, 220.0, initialValue = short) {
     short = it
     build()
 }
-displayOpen("controls")
 build()
 
 val start = AnimationClock.nowSeconds()
@@ -591,7 +590,6 @@ button("Jansen's lengths") { down ->
         footsteps()
     }
 }
-displayOpen("controls")
 
 var last = AnimationClock.nowSeconds()
 loop {
@@ -676,7 +674,6 @@ controlGroup {
     }
     slider("turns a second", 0.0, 1.0, initialValue = speed) { speed = it }
 }
-displayOpen("controls")
 
 val zoom = 2.3
 var last = AnimationClock.nowSeconds()
@@ -783,7 +780,6 @@ controlGroup("shapes") {
         }
     }
 }
-displayOpen("shapes")
 
 // Draw on the page: when you let go, the search starts on your curve.
 fun drag(e: LinesDragEvent) {
