@@ -543,7 +543,7 @@ var held = false
 var steps = listOf<FLine>()
 var says = ""
 
-// The foot at 60 equal moments of a turn: orange while it is within 2 units of the ground, grey in the air.
+// The foot at 60 equal moments of a turn: pink while it is within 2 units of the ground, grey in the air.
 fun footsteps() {
     val feet = m.poses(60).map { it["foot"] }
     val ground = feet.maxOf { it.y }
