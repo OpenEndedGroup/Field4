@@ -1563,7 +1563,6 @@ and [Continuing a gesture](temporal_memory.md).
 
 - Filter implementations: [`Korg35`](reference/synthesis.md#filters-kt-korg35), [`TptOnePole`](reference/synthesis.md#filters-kt-tptonepole), [`TiltEQ`](reference/synthesis.md#filters-kt-tilteq), [`AdaaShaper`](reference/synthesis.md#filters-kt-adaashaper), [`ZdfLadder`](reference/synthesis.md#filters-kt-zdfladder), [`ZdfSvf`](reference/synthesis.md#filters-kt-zdfsvf), [`Smoother`](reference/synthesis.md#filters-kt-smoother).
 - Prediction and resynthesis: [`Lpc`](reference/audio.md#lpc-kt-lpc), [`Lpc.analyze`](reference/audio.md#lpc-kt--lpc--analyze), [`LpcVocoder`](reference/audio.md#lpc-kt-lpcvocoder).
-
 - Partial banks: [`SineLoom`](reference/synthesis.md#sineloom-kt-sineloom), [`SineLoomLaw`](reference/synthesis.md#sineloom-kt-sineloomlaw).
 - Signal and filter implementations: [`SineOsc`](reference/synthesis.md#oscillators-kt-sineosc), [`Waveshaper`](reference/synthesis.md#effects-kt-waveshaper), [`Waveshaper.tanh`](reference/synthesis.md#effects-kt--waveshaper-companion--tanh), [`SamplesSignal`](reference/synthesis.md#subharmonic-kt-samplessignal).
 
