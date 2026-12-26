@@ -17,6 +17,7 @@ import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import afield.ui.escapeHtml
 
 /**
  * Sliders under a box for the numbers in its `stack.auto` slots, redrawing the box's own shader
@@ -75,8 +76,6 @@ object StackAutoCard {
         }
     }
 
-    private fun esc(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
-
     private fun directory(box: Box, slot: String): File? = runCatching { File(BoxStudies.directory(box), "stack.auto/$slot") }.getOrNull()
 
     private fun knobs(slot: StackAutoNumbers.Slot): List<StackSLKnob> =
@@ -126,16 +125,16 @@ object StackAutoCard {
                 append("<div class='slot-heading'><span class='view-actions'>")
                 append("<button class='view-action' data-act='in-shader' data-slot='${slot.name}' title='Show it in your shader' aria-label='Show it in your shader'><svg width='18' height='18' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false'><rect x='2' y='2' width='16' height='13' rx='1.5'/><path d='M7 18h6m-3-3v3M5 8.5s2-3 5-3 5 3 5 3-2 3-5 3-5-3-5-3Z'/><circle cx='10' cy='8.5' r='1.2'/></svg></button> " +
                     "<button class='view-action' data-act='alone' data-slot='${slot.name}' title='Render this function alone' aria-label='Render this function alone'><svg width='18' height='18' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false'><path d='M6 3H5Q3 3 3 5v2q0 3-2 3 2 0 2 3v2q0 2 2 2h1M14 3h1q2 0 2 2v2q0 3 2 3-2 0-2 3v2q0 2-2 2h-1'/><path d='m8 6 6 4-6 4Z' fill='currentColor' stroke='none'/></svg></button></span>")
-                append("<div><b>stack.auto.${esc(slot.name)}</b> <span class='muted'>· ${if (knobs.isEmpty()) "no numbers to turn" else "${knobs.size} ${if (knobs.size == 1) "number" else "numbers"} · ${if (slot.live) "live" else "as compiled"}"}</span></div>")
+                append("<div><b>stack.auto.${escapeHtml(slot.name)}</b> <span class='muted'>· ${if (knobs.isEmpty()) "no numbers to turn" else "${knobs.size} ${if (knobs.size == 1) "number" else "numbers"} · ${if (slot.live) "live" else "as compiled"}"}</span></div>")
                 if (!inCode) {
-                    val warning = esc("This program is not written out in the box's code, so Keep cannot put numbers back into it.")
+                    val warning = escapeHtml("This program is not written out in the box's code, so Keep cannot put numbers back into it.")
                     append("<span class='warn' role='img' tabindex='0' title='$warning' aria-label='$warning'><svg width='14' height='14' viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M8 1.5 15 14H1Z'/><path d='M8 5.5v4'/><circle cx='8' cy='11.5' r='.7' fill='currentColor' stroke='none'/></svg></span>")
                 }
                 append("</div>")
                 knobs.groupBy { it.line }.forEach { (line, onLine) ->
                     val heading = lines.getOrNull(line - 2)?.trim()?.takeIf { it.startsWith("#") }?.removePrefix("#")?.trim()
                         ?: lines.getOrNull(line - 1)?.substringBefore('#')?.trim().orEmpty()
-                    append("<div class='kline locate' data-slot='${slot.name}' data-line='$line'>line $line · ${esc(heading.take(80))}</div>")
+                    append("<div class='kline locate' data-slot='${slot.name}' data-line='$line'>line $line · ${escapeHtml(heading.take(80))}</div>")
                     onLine.forEach { k ->
                         val sourceLine = lines.getOrElse(k.line - 1) { "" }
                         val operand = StackSLStudyViewer.purpose(k, sourceLine)
@@ -146,8 +145,8 @@ object StackAutoCard {
                         val sliderId = "$id-${slot.name}-k${k.knob}"
                         registerUnownedSliderCallback(sliderId) { value -> StackAutoNumbers.set(box, slot.name, k.wire, value) }
                         registered += sliderId
-                        val label = "<span class='locate' data-slot='${slot.name}' data-locate='${k.knob}' title='${esc(operand)} · ${esc(k.context)} — click to select ${esc(k.token)} in the editor'>" +
-                            "k${k.knob} <span class='purpose'>${esc(shown)}</span></span>"
+                        val label = "<span class='locate' data-slot='${slot.name}' data-locate='${k.knob}' title='${escapeHtml(operand)} · ${escapeHtml(k.context)} — click to select ${escapeHtml(k.token)} in the editor'>" +
+                            "k${k.knob} <span class='purpose'>${escapeHtml(shown)}</span></span>"
                         val (from, to) = if (v.isFinite()) minOf(lo, v) to maxOf(hi, v) else lo to hi
                         append(buildSliderHtml(sliderId, label, from, to, step, v, overshoot = true, extraAttributes = "data-knob='${k.knob}' data-slot='${slot.name}'", ariaLabel = "k${k.knob} $shown"))
                     }
@@ -162,7 +161,7 @@ object StackAutoCard {
                 val views = listOfNotNull(inShader["${box.id}|${slot.name}"], alone["${box.id}|${slot.name}"])
                 if (views.isNotEmpty()) {
                     append("<div class='views'>")
-                    views.forEach { (image, note) -> append("<div class='alone'>${image?.let { "<img src='$it'>" } ?: ""}<div class='muted'>${esc(note)}</div></div>") }
+                    views.forEach { (image, note) -> append("<div class='alone'>${image?.let { "<img src='$it'>" } ?: ""}<div class='muted'>${escapeHtml(note)}</div></div>") }
                     append("</div>")
                 }
                 dir?.takeIf { knobs.isNotEmpty() }?.let { d ->
@@ -174,7 +173,7 @@ object StackAutoCard {
                 }
                 append("</div>")
             }
-            status[box]?.takeIf { it.isNotBlank() }?.let { append("<div class='status'>${esc(it)}</div>") }
+            status[box]?.takeIf { it.isNotBlank() }?.let { append("<div class='status'>${escapeHtml(it)}</div>") }
         }
         sliders[box] = registered
         val config = mapper.writeValueAsString(mapOf("id" to id, "action" to action, "keys" to keysConfig))

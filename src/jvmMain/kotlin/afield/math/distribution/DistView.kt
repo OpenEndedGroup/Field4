@@ -13,6 +13,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sqrt
+import afield.ui.escapeHtml
 
 /**
  * Draws a [Progressive] as an SVG: the samples so far as a histogram with the exact pmf or density
@@ -50,7 +51,7 @@ fun distributionSvg(
     val sb = StringBuilder()
     sb.append("""<svg xmlns="http://www.w3.org/2000/svg" width="$widthPx" height="$heightPx" viewBox="0 0 $widthPx $heightPx" font-family="$fontFamily">""")
     sb.append("""<rect width="$widthPx" height="$heightPx" fill="#000"/>""")
-    if (title != null) sb.append(text(padL, 14.0, esc(title), color, 11, "start"))
+    if (title != null) sb.append(text(padL, 14.0, escapeHtml(title), color, 11, "start"))
     if (s.isEmpty()) {
         val msg = if (raw.isEmpty()) "no samples yet" else "no sample consistent with the evidence yet (${raw.size} drawn)"
         sb.append(text(w / 2, heightPx / 2.0, msg, color, 11, "middle")).append("</svg>")
@@ -259,9 +260,8 @@ private fun weightedAt(s: DoubleArray, w: DoubleArray, total: Double, q: Double)
 private fun essShort(e: Double): String = if (e >= 100) e.toLong().toString() else "%.3g".format(e)
 
 private fun f(v: Double) = "%.1f".format(v)
-private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 private fun text(x: Double, y: Double, t: String, color: String, size: Int, anchor: String, opacity: Double = 1.0) =
-    """<text x="${f(x)}" y="${f(y)}" fill="$color" fill-opacity="$opacity" font-size="$size" text-anchor="$anchor">${esc(t)}</text>"""
+    """<text x="${f(x)}" y="${f(y)}" fill="$color" fill-opacity="$opacity" font-size="$size" text-anchor="$anchor">${escapeHtml(t)}</text>"""
 
 private class LiveDist(val description: String, val p: Progressive, val prior: Progressive?) {
     val limiter = RateLimiter(10.0, 0.2)

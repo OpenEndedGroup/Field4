@@ -22,7 +22,6 @@ Use: uv run --project . --group docs python tools/package_stackauto_conversation
 
 from __future__ import annotations
 
-import argparse
 import json
 import re
 from pathlib import Path
@@ -41,7 +40,6 @@ STARTER_FILES = ("README.md", "AGENTS.md", "metadata.edn", "polytope_renderer_co
                  "polytope_source_vertex_.glsl", "polytope_source_fragment_.glsl")
 TOOLS_SOURCE = ROOT / "src/jvmMain/kotlin/afield/lang/stacksl/study/StackAutoStudyTools.kt"
 CAPTURED = ("starter.png", "burst.mp4", "card.png", "in-shader.png", "saved-chat.png")
-IMAGE_REF = re.compile(r"\]\((images/[0-9a-f]{20}\.(?:png|jpg))\)")
 TITLE = "A polytope that bursts and burns"
 TURNS = {
     "explode-01-burst": "A burst, the top first",
@@ -58,17 +56,7 @@ def folder() -> Path:
 
 
 def turn_text(turn: str) -> str:
-    """The recorded turn as Field rendered it, checked against the chat Field saved."""
-    text = (folder() / "conversations" / (turn + ".md")).read_text()
-    assert text.startswith(f"# {turn}\n\n<<you>>\n"), f"{turn}: not a recorded turn"
-    body = text.split("\n\n", 1)[1]
-    record = json.loads((folder() / "conversations" / (turn + ".json")).read_text())
-    assert record["status"] == "completed", f"{turn}: the recorded turn did not complete"
-    prompt = body.split("<<you>>", 1)[1].split("<<", 1)[0].strip()
-    assert prompt == record["prompt"].strip(), f"{turn}: transcript prompt differs from the record"
-    assert body.strip() in demo.externalize_images((folder() / CHAT_FILE).read_text(), None), \
-        f"{turn}: transcript is not in the chat history Field saved"
-    return text
+    return demo.recorded_turn(folder(), turn, CHAT_FILE, turn)
 
 
 def describe_action(action: dict) -> str:
@@ -91,24 +79,12 @@ def actions_after() -> dict[str, list[dict]]:
     return placed
 
 
-def person_block(actions: list[dict], heading: str) -> str:
-    if not actions:
-        return ""
-    items = "".join("<li>" + re.sub(r"^<p>|</p>$", "", demo.prose(describe_action(a)).strip()) + "</li>" for a in actions)
-    return demo.section("person", heading, f"<ul>{items}</ul>")
-
-
 def reader(turn: str) -> bytes:
     turns = list(TURNS)
-    position = turns.index(turn)
-    placed = actions_after()
-    sections = ""
-    if position:
-        sections += person_block(placed[turns[position - 1]], "The person, in Field, before this turn")
-    sections += demo.render_turn(turn_text(turn).split("\n\n", 1)[1])
     return demo.transcript_page(
-        title=f"{TURNS[turn]} · {TITLE}", eyebrow=f"Field · AI4 / {TITLE} / turn {position + 1:02}",
-        titles=TURNS, current=turn, sections=sections,
+        title=f"{TURNS[turn]} · {TITLE}", eyebrow=f"Field · AI4 / {TITLE} / turn {turns.index(turn) + 1:02}",
+        titles=TURNS, current=turn,
+        sections=demo.turn_sections(turns, turn, turn_text(turn), actions_after(), describe_action, after_last=False),
         back_href="../../../stackauto_conversation/", back_label="Talking to the StackSL in your shader",
         css_href="../conversation.css")
 
@@ -122,21 +98,13 @@ def assets() -> dict[str, bytes]:
     }
     images = demo.chat_images((folder() / CHAT_FILE).read_text())
     for turn in TURNS:
-        text = turn_text(turn)
-        result[f"polytope/{turn}.txt"] = text.encode()
-        result[f"polytope/{turn}.html"] = reader(turn)
-        for path in IMAGE_REF.findall(text):
-            image = path.removeprefix("images/")
-            assert image in images, f"{turn}: {image} is not in the saved chat"
-            result[f"polytope/{path}"] = images[image]
+        result.update(demo.turn_assets("polytope", turn, turn_text(turn), reader(turn), images, turn))
     result["polytope/final-code.kt"] = (folder() / CODE_FILE).read_bytes()
     return result
 
 
 def revision(slot: str, prefix: str) -> str:
-    matches = sorted((folder() / f"studies/polytope_source/stack.auto/{slot}/revisions").glob(prefix + "-*.stacksl"))
-    assert len(matches) == 1, f"{slot}: expected one revision {prefix}, found {len(matches)}"
-    return matches[0].read_text()
+    return demo.saved_revision(folder() / f"studies/polytope_source/stack.auto/{slot}/revisions", prefix, ".stacksl", slot)
 
 
 def head(slot: str) -> str:
@@ -144,24 +112,18 @@ def head(slot: str) -> str:
     return (revisions / (revisions / "HEAD").read_text().strip()).with_suffix(".stacksl").read_text()
 
 
-def excerpt(source: str, start: str, end: str) -> str:
-    begin = source.index(start)
-    return source[begin:source.index(end, begin) + len(end)].rstrip()
-
-
 def fence(source: str, lang: str = "stacksl") -> str:
     if lang == "kotlin":
         source = demo.current_kotlin_listing(source)
-    return f"```diffstatic {{data-lang={lang}}}\n" + source.strip("\n") + "\n```"
+    return demo.diffstatic_fence(lang, source.strip("\n"))
 
 
 def edit(before: str, after: str, lang: str) -> str:
-    return f"```diff {{data-lang={lang}}}\n:::before\n" + before.strip("\n") + "\n:::after\n" + after.strip("\n") + "\n```"
+    return demo.diff_fence(lang, before.strip("\n"), after.strip("\n"))
 
 
 def folded(title: str, source: str, lang: str = "stacksl") -> str:
-    body = "\n".join(("    " + line) if line else "" for line in fence(source, lang).splitlines())
-    return f'??? example "{title}"\n\n{body}'
+    return demo.folded_example(title, fence(source, lang))
 
 
 def source_blocks() -> dict[str, str]:
@@ -174,28 +136,24 @@ def source_blocks() -> dict[str, str]:
     starter_fragment = (starter / "polytope_source_fragment_.glsl").read_text()
     final_fragment = (folder() / "polytope_source_fragment_.glsl").read_text()
     return {
-        "starter-slots": fence(excerpt((starter / CODE_FILE).read_text(), "// The vertex shader's slot", '[0.75,0.72,0.68,1]\n"""'), "kotlin"),
-        "starter-vertex": fence(excerpt((starter / "polytope_source_vertex_.glsl").read_text(), "// explode(vec4", "* e.x;"), "glsl"),
-        "starter-fragment": fence(excerpt(starter_fragment, "// face_decay(vec4", "discard;"), "glsl"),
+        "starter-slots": fence(demo.excerpt((starter / CODE_FILE).read_text(), "// The vertex shader's slot", '[0.75,0.72,0.68,1]\n"""'), "kotlin"),
+        "starter-vertex": fence(demo.excerpt((starter / "polytope_source_vertex_.glsl").read_text(), "// explode(vec4", "* e.x;"), "glsl"),
+        "starter-fragment": fence(demo.excerpt(starter_fragment, "// face_decay(vec4", "discard;"), "glsl"),
         "explode-burst": fence(revision("explode", "r2")),
         "explode-shrink": fence(revision("explode", "r3")),
         "decay-embers": fence(revision("face_decay", "r2")),
         "decay-burn": folded("face_decay after decay-02 · small round holes", revision("face_decay", "r3")),
-        "decay-host": edit(excerpt(starter_fragment, "// face_decay(vec4", "discard;"),
-                           excerpt(final_fragment, "// face_decay(vec4", "discard;"), "glsl"),
+        "decay-host": edit(demo.excerpt(starter_fragment, "// face_decay(vec4", "discard;"),
+                           demo.excerpt(final_fragment, "// face_decay(vec4", "discard;"), "glsl"),
         "decay-mesh": folded("The mesh the model rebuilt, in the box's Kotlin — since shortened with faces, vertexMap and faceCentroids",
-                             excerpt(code, "val solid = canonicalConway", "\n// Time,").removesuffix("\n// Time,"), "kotlin"),
+                             demo.excerpt(code, "val solid = canonicalConway", "\n// Time,").removesuffix("\n// Time,"), "kotlin"),
         "decay-final": fence(head("face_decay")),
     }
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--check", action="store_true", help="Verify without writing")
-    args = parser.parse_args()
-    demo.sync_blocks(PAGE, "stackauto-study-source", source_blocks(), args.check)
-    demo.settle_assets(OUTPUT, assets(), args.check, "stack.auto conversation", CAPTURED,
-                       "tools/capture_stackauto_conversation.py", gitignore=f"!{STARTER}.zip\n")
+    demo.packager_main(__doc__, PAGE, "stackauto-study-source", source_blocks, OUTPUT, assets, "stack.auto conversation",
+                       CAPTURED, "tools/capture_stackauto_conversation.py", STARTER)
 
 
 if __name__ == "__main__":

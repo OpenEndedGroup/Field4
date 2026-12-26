@@ -4,6 +4,7 @@ import afield.ai.knowledge.main
 
 import afield.ai.conversation.*
 import afield.ai.models.*
+import afield.data.formats.sha256Hex
 import afield.graphics.render.*
 import afield.runtime.completion.KotlinDefinitionRecord
 import afield.runtime.completion.KotlinSourceIndex
@@ -59,7 +60,6 @@ import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import java.security.MessageDigest
 import java.time.Instant
 import java.util.EnumSet
 import java.util.Locale
@@ -2795,6 +2795,5 @@ private fun FloatArray.normalized(): FloatArray {
 }
 
 private fun String.sha256Id(): String {
-    val digest = MessageDigest.getInstance("SHA-256").digest(toByteArray(StandardCharsets.UTF_8))
-    return digest.joinToString("") { "%02x".format(it) }
+    return sha256Hex(this)
 }

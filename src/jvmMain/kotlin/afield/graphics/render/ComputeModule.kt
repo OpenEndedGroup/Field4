@@ -364,46 +364,10 @@ class ComputeModule(val parameters: Parameters) : Renderable {
 
             // --- Pipeline creation
             MemoryStack.stackPush().use { stack ->
-                val stage = VkPipelineShaderStageCreateInfo.calloc(1, stack)
-                stage[0].sType(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO)
-                    .stage(VK_SHADER_STAGE_COMPUTE_BIT)
-                    .pName(stack.UTF8("main"))
-                    .module(csm)
+                val stage = shaderStages(stack, VK_SHADER_STAGE_COMPUTE_BIT to csm)
 
-                var vpcr: VkPushConstantRange.Buffer? = null
-                if (pushConstantSize > 0) {
-                    vpcr = VkPushConstantRange.calloc(1, stack)
-                        .stageFlags(VK_SHADER_STAGE_COMPUTE_BIT)
-                        .offset(0)
-                        .size(pushConstantSize)
-                }
-
-                val highestUsedSet = layoutMap.keys.maxOrNull() ?: -1
-                val ppLayout = if (highestUsedSet >= 0) stack.callocLong(highestUsedSet + 1) else null
-                if (highestUsedSet >= 0) {
-                    ppLayout?.let { buf ->
-                        for (s in 0..highestUsedSet) {
-                            val layout = layoutMap[s] ?: throw IllegalArgumentException(
-                                "Pipeline layout is missing descriptor set $s. Make sets contiguous starting at set=0."
-                            )
-                            buf.put(s, layout.vkDescriptorLayout)
-                        }
-                    }
-                }
-
-                val pli = VkPipelineLayoutCreateInfo.calloc(stack)
-                    .sType(VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO)
-                ppLayout?.let { pli.pSetLayouts(it) }
-                vpcr?.let { pli.pPushConstantRanges(it) }
-
-                val lp = stack.mallocLong(1)
-                vkCheck(
-                    vkCreatePipelineLayout(parameters.renderer.device.vkDevice, pli, null, lp),
-                    "Failed to create pipeline layout"
-                )
-                pipelineLayout = lp[0]
-                parameters.renderer.device.nameObject(
-                    pipelineLayout, VK10.VK_OBJECT_TYPE_PIPELINE_LAYOUT, "${parameters.name} PipelineLayout"
+                pipelineLayout = createModulePipelineLayout(
+                    stack, parameters, layoutMap, VK_SHADER_STAGE_COMPUTE_BIT, pushConstantSize
                 )
 
                 val cp = VkComputePipelineCreateInfo.calloc(1, stack)
@@ -411,6 +375,7 @@ class ComputeModule(val parameters: Parameters) : Renderable {
                     .stage(stage[0])
                     .layout(pipelineLayout)
 
+                val lp = stack.mallocLong(1)
                 LatencySpans.time("pipeline.create", detail = "compute") {
                     vkCheck(
                         vkCreateComputePipelines(
@@ -457,11 +422,7 @@ class ComputeModule(val parameters: Parameters) : Renderable {
             }
 
             MemoryStack.stackPush().use { stack ->
-                val stage = VkPipelineShaderStageCreateInfo.calloc(1, stack)
-                stage[0].sType(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO)
-                    .stage(VK_SHADER_STAGE_COMPUTE_BIT)
-                    .pName(stack.UTF8("main"))
-                    .module(newCsm)
+                val stage = shaderStages(stack, VK_SHADER_STAGE_COMPUTE_BIT to newCsm)
 
                 val cp = VkComputePipelineCreateInfo.calloc(1, stack)
                     .sType(VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO)

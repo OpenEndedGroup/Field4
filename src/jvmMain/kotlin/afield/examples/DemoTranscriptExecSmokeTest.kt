@@ -3,8 +3,6 @@ package afield.examples
 import afield.document.graph.Box
 import afield.tools.automation.OperationTranscript
 import afield.app.protocol.Rect
-import afield.document.persistence.SavingContext
-import afield.app.server.SessionInformation
 import afield.document.graph.box
 import afield.document.graph.isTrue
 import afield.runtime.macros.checkAtticAndExecute
@@ -14,11 +12,11 @@ import afield.lang.fieldml.installFieldML
 import afield.lang.remotejs.KotlinJsExecution
 import afield.lang.remotejs.kotlinJsTopologyNeedsUpdating
 import afield.app.server.thisSessionInfo
+import afield.app.server.openScratchSession
+import afield.app.server.startHarnessRunloop
 import kotlinx.coroutines.runBlocking
 import org.yaml.snakeyaml.Yaml
 import java.io.File
-import java.nio.file.Files
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.script.experimental.api.ScriptDiagnostic
 import kotlin.system.exitProcess
 
@@ -1819,25 +1817,8 @@ object DemoTranscriptExecSmokeTest {
 
     // ---- shared setup ----
 
-    internal fun freshSession(name: String): File {
-        thisSessionInfo.remove()
-        val workspace = Files.createTempDirectory("afield-demo-exec-$name").toFile()
-        workspace.deleteOnExit()
-        val document = File(workspace, "doc").also { it.mkdirs() }
-        File(document, SavingContext.METADATA_EDN).writeText("{:version 2 :boxes []}\n")
-        val root = Box("root")
-        val session = SessionInformation(
-            filename = document.absolutePath,
-            documentName = document.name,
-            boxes = ConcurrentHashMap(),
-            root = root,
-            ephemeral = true,
-        )
-        root.inside = session
-        session.boxes[root.id] = root
-        thisSessionInfo.set(session)
-        return document
-    }
+    internal fun freshSession(name: String): File =
+        File(openScratchSession("afield-demo-exec-$name").filename)
 
     @Suppress("UNCHECKED_CAST")
     private fun loadOps(yaml: File): List<Map<String, Any?>> {
@@ -1853,15 +1834,7 @@ object DemoTranscriptExecSmokeTest {
     internal fun startRunloopDaemon() {
         // The headless harness skips server startup, where FieldML normally registers its runtime.
         installFieldML()
-        val t = Thread({ afield.runtime.lifecycle.Runloop.runLoop.start() }, "demo-transcript-harness-runloop")
-        t.isDaemon = true
-        t.start()
-        val deadline = System.currentTimeMillis() + 30_000
-        while (afield.runtime.lifecycle.Runloop.runLoop.frame < 1L) {
-            check(System.currentTimeMillis() < deadline) { "runloop did not start within 30s" }
-            Thread.sleep(20)
-        }
-        println("DemoTranscriptExecSmokeTest: runloop up (frame=${afield.runtime.lifecycle.Runloop.runLoop.frame})")
+        startHarnessRunloop("demo-transcript-harness-runloop", "DemoTranscriptExecSmokeTest")
     }
 
     internal fun locateTranscriptsDir(): File {

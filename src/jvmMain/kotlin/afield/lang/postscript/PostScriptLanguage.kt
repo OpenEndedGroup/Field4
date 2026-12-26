@@ -3,7 +3,6 @@ package afield.lang.postscript
 import afield.app.protocol.Completion
 import afield.app.protocol.CompletionRequest
 import afield.app.protocol.Execute
-import afield.app.protocol.ExecuteSymbol
 import afield.app.protocol.Message
 import afield.app.protocol.Metadata
 import afield.app.protocol.Output
@@ -15,6 +14,7 @@ import afield.runtime.MainLanguageRuntime
 import afield.runtime.TopologyWatcher
 import afield.runtime.applyRuntimeToggle
 import afield.runtime.execution.BoxExecution
+import afield.runtime.execution.clearErrorStatus
 import afield.runtime.execution.ExecutionTrace
 import afield.runtime.execution.configureOutputProxies
 import afield.runtime.execution.dispatchExecutionOutput
@@ -25,6 +25,7 @@ import afield.runtime.lifecycle.early
 import afield.runtime.lifecycle.inMain
 import afield.runtime.lifecycle.plugins
 import afield.runtime.registerMainLanguageRuntime
+import afield.ui.escapeHtmlText
 import afield.ui.visualization.lines
 
 /**
@@ -55,19 +56,12 @@ class PostScriptExecution(val inside: Box) : BoxExecution {
     override fun executeFragment(inside: Box, execute: Execute, reply: (Message) -> Unit) =
         run(inside, execute, execute.code, "fragment", reply, fresh = false)
 
-    override fun executeSymbol(inside: Box, executeSymbol: ExecuteSymbol, reply: (Message) -> Unit) {
-        executeFragment(inside, Execute(uid = executeSymbol.uid, type = "fragment", line = executeSymbol.line,
-            code = executeSymbol.symbol, singleLine = true), reply)
-    }
-
     private fun run(inside: Box, execute: Execute, code: String, mode: String, reply: (Message) -> Unit, fresh: Boolean) {
         val originSession = thisSession.get()
         val trace = ExecutionTrace.forEngine(inside, execute, mode, reply)
         inMain {
             configureOutputProxies(inside, trace.reply, originSession)
-            dispatchExecutionOutput(inside, trace.reply,
-                Output(uid = inside.id, line = -1, kind = "err", property = "code", html = "", frame = Runloop.runLoop.frame.toInt()),
-                originSession = originSession)
+            clearErrorStatus(inside, trace.reply, originSession)
             if (fresh) ps.reset()
             val drawnBefore = ps.lines.size
             ps.onOutput = { text -> inside.output.proxy(text, text.endsWith("\n"), execute.line) }
@@ -111,7 +105,7 @@ class PostScriptExecution(val inside: Box) : BoxExecution {
 /** The `ok` marker: the stack a clean run left, bottom first, the top in bold. HTML. */
 internal fun okHtml(stack: List<String>): String {
     if (stack.isEmpty()) return "ok"
-    fun esc(t: String) = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    fun esc(t: String) = escapeHtmlText(t)
     val shown = stack.takeLast(8).map { esc(if (it.length > 60) it.take(57) + "…" else it) }
     val body = shown.mapIndexed { i, v -> if (i == shown.lastIndex) "<b>$v</b>" else v }.joinToString(" ")
     return "<span class=\"afield-postscript-ok\">ok · &lt;${stack.size}&gt; " + (if (stack.size > shown.size) "… " else "") + body + "</span>"

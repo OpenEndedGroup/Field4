@@ -5,6 +5,7 @@ package afield.document.workspace
 import afield.data.collections.invoke
 import afield.data.collections.s
 import afield.data.collections.times
+import afield.data.formats.sha256Hex
 import afield.data.graph.rules
 import afield.document.graph.minusAssign
 import afield.document.graph.named
@@ -42,6 +43,7 @@ import afield.document.graph.Box
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import java.io.File
+import afield.ui.escapeHtml
 
 /**
  * Kits package the shared parts of one kind of document so many documents can be installed from, and
@@ -181,8 +183,7 @@ object Kits {
     }
 
     /** SHA-256 of a file's bytes, the hash a kit records for it. */
-    fun fileHash(file: File): String = java.security.MessageDigest.getInstance("SHA-256").digest(file.readBytes())
-        .joinToString("") { "%02x".format(it) }
+    fun fileHash(file: File): String = sha256Hex(file.readBytes())
 }
 
 /** One property a kit installs on a role's box: the kit [file] it comes from, that file's hash, and whether it is a [frozen] copy. */
@@ -348,7 +349,7 @@ internal fun kitCardHtml(inspection: KitInspection): String {
             KitItemState.FROZEN_STALE -> "frozen copy out of date" to "#f5b748"
             KitItemState.REMOVED_FROM_KIT -> "no longer in the kit" to "#999"
         }
-        return "<tr><td>${kitEscape(item.display)}</td><td style=\"color:$colour\">$word</td></tr>"
+        return "<tr><td>${escapeHtml(item.display)}</td><td style=\"color:$colour\">$word</td></tr>"
     }
     val title = inspection.kit?.let { "Kit $it" } ?: "No kit"
     val revision = inspection.recordedRevision?.let { " · revision ${KitInspection.short(it)}" }.orEmpty()
@@ -360,10 +361,8 @@ internal fun kitCardHtml(inspection: KitInspection): String {
 .$prefix .kit-title{display:flex;gap:12px;user-select:none}.$prefix .kit-title span{color:#999}
 .$prefix p{margin:8px 0 0;user-select:text;white-space:pre-wrap;overflow-wrap:anywhere}
 .$prefix table{border-collapse:collapse;margin-top:12px;width:100%}.$prefix td{padding:3px 12px 3px 0;vertical-align:top}.$prefix td+td{text-align:right;padding-right:0}
-</style><div class="$prefix" data-kit="${kitEscape(inspection.kit.orEmpty())}" data-afield-intrinsic-width="640">
-<div class="kit-title">$title<span>${kitEscape(revision)}</span></div><p>${kitEscape(inspection.summary())}</p>${inspection.packageInstance?.let { "<p class=\"kit-package\">${kitEscape(packageSummary(it))}</p>" }.orEmpty()}
+</style><div class="$prefix" data-kit="${escapeHtml(inspection.kit.orEmpty())}" data-afield-intrinsic-width="640">
+<div class="kit-title">$title<span>${escapeHtml(revision)}</span></div><p>${escapeHtml(inspection.summary())}</p>${inspection.packageInstance?.let { "<p class=\"kit-package\">${escapeHtml(packageSummary(it))}</p>" }.orEmpty()}
 <table>$rows</table></div>
 """.trimIndent()
 }
-
-private fun kitEscape(text: String): String = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

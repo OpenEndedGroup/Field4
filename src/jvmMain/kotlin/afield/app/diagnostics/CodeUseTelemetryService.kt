@@ -13,6 +13,7 @@ package afield.app.diagnostics
 import afield.app.server.Server
 import afield.app.server.flag
 import afield.app.server.home
+import afield.data.formats.sha256Hex
 import afield.data.table.div
 import afield.data.table.minus
 import afield.data.table.plus
@@ -66,7 +67,6 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import java.security.MessageDigest
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.ResultSet
@@ -3325,8 +3325,7 @@ object CodeUseTelemetryService {
     private fun now(): Long = Instant.now().toEpochMilli()
 
     fun sha256(text: String): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(StandardCharsets.UTF_8))
-        return digest.joinToString("") { "%02x".format(it) }
+        return sha256Hex(text)
     }
 
     @Serializable

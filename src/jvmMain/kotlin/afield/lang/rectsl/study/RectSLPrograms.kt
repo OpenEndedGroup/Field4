@@ -2,6 +2,7 @@ package afield.lang.rectsl.study
 
 import afield.document.graph.Box
 import afield.runtime.execution.BoxExecution
+import afield.runtime.execution.advanceRunGenerations
 import afield.app.protocol.CompletionRequest
 import afield.app.protocol.Execute
 import afield.app.protocol.ExecuteSymbol
@@ -465,7 +466,7 @@ class RectSLExecution(val inside: Box) : BoxExecution {
         Execute(executeSymbol.uid, "run", 1, "", false).let { start(it, source(it), "default", reply, checkIn = true) }
 
     override fun stop(inside: Box) {
-        inside.runGeneration.keys.toList().forEach { inside.runGeneration[it] = (inside.runGeneration[it] ?: 0) + 1 }
+        inside.advanceRunGenerations()
         RectSLPrograms.live(inside).hide()
     }
 

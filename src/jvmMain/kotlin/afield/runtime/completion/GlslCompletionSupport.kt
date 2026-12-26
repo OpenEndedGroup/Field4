@@ -40,6 +40,7 @@ import afield.graphics.shader._computeShader
 import afield.graphics.shader._meshShader
 import afield.graphics.shader._rayTracingShader
 import afield.graphics.shader._shader
+import afield.ui.escapeHtml
 
 /**
  * Completion and hover context for GLSL shader properties (`fragment`, `vertex`, `compute` and the
@@ -1006,7 +1007,7 @@ private fun glslContextHtml(
 ): String {
     val memberHtml = if (members.isEmpty()) "" else {
         val rows = members.take(24).joinToString("") {
-            "<div><code>${escapeGlslHtml(it.type)} ${escapeGlslHtml(it.name)}</code> <span style='color:#777;'>${escapeGlslHtml(it.tail)}</span></div>"
+            "<div><code>${escapeHtml(it.type)} ${escapeHtml(it.name)}</code> <span style='color:#777;'>${escapeHtml(it.tail)}</span></div>"
         }
         "<details class='afield-symbol-context-disclosure' style='margin-top:2px;'>" +
             "<summary tabindex='-1' onfocus='this.blur()' style='color:#777; cursor:pointer; user-select:none; outline:none; box-shadow:none;'>" +
@@ -1017,13 +1018,13 @@ private fun glslContextHtml(
     return buildString {
         append("<div class='afield-glsl-context' style='display:inline-block; max-width: 620px;'>")
         append("<strong>")
-        append(escapeGlslHtml(heading))
+        append(escapeHtml(heading))
         append("</strong> <code>")
-        append(escapeGlslHtml(signature))
+        append(escapeHtml(signature))
         append("</code>")
         if (detail.isNotBlank()) {
             append("<div style='color:#777;'>")
-            append(escapeGlslHtml(detail))
+            append(escapeHtml(detail))
             append("</div>")
         }
         append(memberHtml)
@@ -1063,11 +1064,3 @@ private fun glslDocumentation(
         }
     }
 }
-
-private fun escapeGlslHtml(value: String): String =
-    value
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&#39;")

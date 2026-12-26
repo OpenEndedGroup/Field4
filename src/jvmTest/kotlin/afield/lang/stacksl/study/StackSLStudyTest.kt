@@ -194,6 +194,14 @@ class StackSLStudyTest {
         assertContains(html, "value='#f6ecd7'")
     }
 
+    // The card's attributes are single-quoted, so an apostrophe in a note used to end its tooltip early.
+    @Test fun anApostropheInANoteStaysInsideItsTooltip() = withStudy("uv fbm palette saturate") { study, _ ->
+        study.tryVariants(listOf(StackSLStudy.Variant("soft", source = "uv 3 * fbm palette saturate", note = "doesn't band")), size = 24)
+        val html = StackSLStudyViewer(study, Box("stacksl_apostrophe_test")).html()
+        assertContains(html, "title='doesn&#39;t band'")
+        assertFalse("title='doesn't" in html)
+    }
+
     @Test fun displayedRawIsExactlyWhatTheFragmentDraws() {
         for (program in listOf("uv fbm palette saturate", "p 3 * sqrt", "uv 2 * 0.5t +")) {
             val direct = StackSLCpu.renderProgram(program, StackSLStudyShader.FRAGMENT, 24, 24, pushParams = floatArrayOf(2.5f, 0f, 0f, 0f))

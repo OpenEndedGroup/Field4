@@ -172,6 +172,7 @@ import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.math.max
 import kotlin.math.roundToLong
+import afield.ui.escapeHtmlText
 
 private data class DocumentTarget(
     val sessionKey: String,
@@ -228,9 +229,6 @@ internal fun cropCapturedImage(path: String, crop: List<Int>): Pair<Int, Int> {
     check(javax.imageio.ImageIO.write(kept, format, file)) { "No $format writer for the cropped capture" }
     return w to h
 }
-
-internal fun escapeNotifyText(text: String): String =
-    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 private fun String.isHttpUrl(): Boolean =
     startsWith("http://", ignoreCase = true) || startsWith("https://", ignoreCase = true)
@@ -762,7 +760,7 @@ internal fun launchDocumentSessionAttach(
             _send(
                 session,
                 Message("notify").payload(
-                    Notify("Could not load document: ${escapeNotifyText(t.message ?: t.javaClass.simpleName)}", "setup")
+                    Notify("Could not load document: ${escapeHtmlText(t.message ?: t.javaClass.simpleName)}", "setup")
                 )
             )
             _send(

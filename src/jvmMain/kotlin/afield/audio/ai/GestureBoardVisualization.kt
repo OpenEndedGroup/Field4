@@ -3,6 +3,7 @@
 package afield.audio.ai
 
 import java.util.Locale
+import afield.ui.escapeHtml
 
 /**
  * A gesture board drawn as a picture of itself: prompt regions, onset events and parameter curves
@@ -76,11 +77,11 @@ object GestureBoardVisualization {
         } else board.promptRegions.joinToString("") { prompt ->
             val px = x(prompt.startSeconds)
             val pw = (prompt.durationSeconds / board.durationSeconds * plotWidth).coerceAtLeast(4.0)
-            """<g class="gb-prompt"><rect x="${f(px)}" y="$promptTop" width="${f(pw)}" height="$promptHeight" rx="5"/><title>${prompt.text.escaped()}</title><text x="${f(px + 8)}" y="${f(promptTop + 22)}">${prompt.text.escaped()}</text></g>"""
+            """<g class="gb-prompt"><rect x="${f(px)}" y="$promptTop" width="${f(pw)}" height="$promptHeight" rx="5"/><title>${escapeHtml(prompt.text)}</title><text x="${f(px + 8)}" y="${f(promptTop + 22)}">${escapeHtml(prompt.text)}</text></g>"""
         }
         val events = board.events.joinToString("") { event ->
             val ex = x(event.timeSeconds)
-            """<g class="gb-event"><line x1="${f(ex)}" y1="${f(promptTop - 8)}" x2="${f(ex)}" y2="${f(plotBottom)}"/><circle cx="${f(ex)}" cy="${f(promptTop - 8)}" r="5"/><text x="${f(ex + 7)}" y="${f(promptTop - 10)}">${event.label.escaped()}</text><title>${event.label.escaped()} · strength ${f(event.strength)} · evaluated after generation</title></g>"""
+            """<g class="gb-event"><line x1="${f(ex)}" y1="${f(promptTop - 8)}" x2="${f(ex)}" y2="${f(plotBottom)}"/><circle cx="${f(ex)}" cy="${f(promptTop - 8)}" r="5"/><text x="${f(ex + 7)}" y="${f(promptTop - 10)}">${escapeHtml(event.label)}</text><title>${escapeHtml(event.label)} · strength ${f(event.strength)} · evaluated after generation</title></g>"""
         }
         val lanes = if (board.curves.isEmpty()) {
             """<text x="${f(left)}" y="${f(curveTop + 28)}" class="gb-muted">No evaluative curves — add density, activity, register, or brightness.</text>"""
@@ -96,7 +97,7 @@ object GestureBoardVisualization {
             }
             """
               <g class="gb-lane" style="--lane:$color">
-                <text x="12" y="${f(top + 20)}" class="gb-lane-name">${curve.name.escaped()}</text>
+                <text x="12" y="${f(top + 20)}" class="gb-lane-name">${escapeHtml(curve.name)}</text>
                 <text x="12" y="${f(top + 39)}" class="gb-lane-kind">${curve.kind.name.lowercase()} · score ×${f(curve.weight)}</text>
                 <line x1="${f(left)}" y1="${f(bottom)}" x2="${f(left + plotWidth)}" y2="${f(bottom)}" class="gb-baseline"/>
                 <polyline points="$path"/>
@@ -106,7 +107,7 @@ object GestureBoardVisualization {
         }.joinToString("")
 
         val bindings = compilation.bindings.joinToString("") { binding ->
-            """<span class="gb-binding ${binding.delivery.name.lowercase()}" title="${binding.explanation.escaped()}">${binding.name.escaped()} <b>${binding.delivery.name.lowercase()}</b></span>"""
+            """<span class="gb-binding ${binding.delivery.name.lowercase()}" title="${escapeHtml(binding.explanation)}">${escapeHtml(binding.name)} <b>${binding.delivery.name.lowercase()}</b></span>"""
         }
         val rankings = candidates?.candidates
             ?.sortedByDescending { it.gestureEvaluation?.overallScore ?: it.score ?: -1.0 }
@@ -114,7 +115,7 @@ object GestureBoardVisualization {
                 val evaluation = candidate.gestureEvaluation
                 val score = evaluation?.overallScore ?: candidate.score
                 val laneBars = evaluation?.laneScores?.entries?.joinToString("") { (name, value) ->
-                    """<span class="gb-score-lane" title="${name.escaped()} ${f(value)}"><i style="width:${f(value * 100)}%"></i></span>"""
+                    """<span class="gb-score-lane" title="${escapeHtml(name)} ${f(value)}"><i style="width:${f(value * 100)}%"></i></span>"""
                 }.orEmpty()
                 """<div class="gb-candidate"><b>#${candidate.index + 1}</b><span>seed ${candidate.seed}</span><div class="gb-score"><i style="width:${f((score ?: 0.0) * 100)}%"></i></div><strong>${score?.let(::f) ?: "—"}</strong><div class="gb-mini-lanes">$laneBars</div></div>"""
             }.orEmpty()
@@ -137,7 +138,7 @@ object GestureBoardVisualization {
             #$id .gb-rankings { border-top:1px solid #30333c; padding-top:12px } #$id .gb-rankings h4 { margin:0 0 8px; color:#9da3af; font-size:10px; text-transform:uppercase; letter-spacing:.1em } #$id .gb-candidate { display:grid; grid-template-columns:28px 76px 1fr 42px; gap:8px; align-items:center; margin:5px 0 } #$id .gb-candidate>b { color:#f0c674 } #$id .gb-candidate>span { color:#8e949f; font:10px ui-monospace,monospace } #$id .gb-score { height:7px; background:#292c33; border-radius:4px; overflow:hidden } #$id .gb-score i { display:block; height:100%; background:linear-gradient(90deg,#81a2be,#8fbc8f,#f0c674) } #$id .gb-candidate>strong { text-align:right; font:11px ui-monospace,monospace } #$id .gb-mini-lanes { grid-column:3/5; display:flex; gap:3px } #$id .gb-score-lane { flex:1; height:3px; background:#292c33 } #$id .gb-score-lane i { display:block; height:100%; background:#7f8490 }
           </style>
           <header><h3>gesture board</h3><span class="gb-duration">${f(board.durationSeconds)} seconds · ${board.curves.size} curves · ${board.events.size} events</span></header>
-          <div class="gb-prompt-text"><b>effective prompt</b> · ${compilation.effectivePrompt.ifBlank { "(unconditioned)" }.escaped()}</div>
+          <div class="gb-prompt-text"><b>effective prompt</b> · ${escapeHtml(compilation.effectivePrompt.ifBlank { "(unconditioned)" })}</div>
           <div class="gb-bindings">$bindings</div>
           $rankingSection
           <div class="gb-scroll"><svg viewBox="0 0 $width $svgHeight" width="$width" height="$svgHeight" data-duration="${board.durationSeconds}">
@@ -161,9 +162,3 @@ fun gestureBoardHtml(
     candidates: CandidateSet? = null,
     width: Int = 1080,
 ): String = GestureBoardVisualization.renderHtml(board, compilation, candidates, width)
-
-private fun String.escaped(): String = buildString(length) {
-    for (character in this@escaped) append(when (character) {
-        '&' -> "&amp;"; '<' -> "&lt;"; '>' -> "&gt;"; '"' -> "&quot;"; '\'' -> "&#39;"; else -> character
-    })
-}

@@ -24,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.imageio.ImageIO
+import afield.ui.escapeHtml
 
 /**
  * A row of input slots for pictures and text, in a box's output: what a program that compares a few
@@ -326,14 +327,12 @@ private fun thumbnail(image: BufferedImage, size: Int): String {
     return "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(bytes)
 }
 
-private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
-
 private fun renderMediaSlots(actionId: String, slots: List<MediaSlot>, tray: List<MediaSlot>, error: String?): String {
     val root = "ms-" + actionId.takeLast(12)
     val filled = slots.count { !it.isEmpty }
     val images = slots.count { it.kind == MediaSlot.Kind.IMAGE }
     val texts = slots.size - images
-    val status = error?.let { "<span style='color:#ff7777'>${esc(it)}</span>" } ?: when {
+    val status = error?.let { "<span style='color:#ff7777'>${escapeHtml(it)}</span>" } ?: when {
         filled < slots.size -> "drop ${describe(images, texts)} to compute (${filled}/${slots.size} ready)"
         else -> "${describe(images, texts)} ready"
     }
@@ -347,7 +346,7 @@ private fun renderMediaSlots(actionId: String, slots: List<MediaSlot>, tray: Lis
             append("<div style='display:flex;align-items:center;gap:6px;min-width:0'>")
             append("<span style='width:20px;height:20px;flex:none;display:inline-flex;align-items:center;justify-content:center;color:#101010;background:${s.color};font-weight:500'>${s.index + 1}</span>")
             val name = if (s.kind == MediaSlot.Kind.TEXT) "text" else s.label.ifBlank { "empty" }
-            append("<span style='color:#8a8a8a;overflow:hidden;white-space:nowrap;text-overflow:ellipsis'>${esc(name)}</span></div>")
+            append("<span style='color:#8a8a8a;overflow:hidden;white-space:nowrap;text-overflow:ellipsis'>${escapeHtml(name)}</span></div>")
             if (s.kind == MediaSlot.Kind.IMAGE) {
                 append("<div style='aspect-ratio:4/3;border:1px solid #242424;background:#080808;display:flex;align-items:center;justify-content:center;color:#393939;font-size:22px;overflow:hidden'>")
                 if (s.image != null) append("<img alt='' src='${thumbnail(s.image, 160)}' style='width:100%;height:100%;object-fit:cover'>")
@@ -355,14 +354,14 @@ private fun renderMediaSlots(actionId: String, slots: List<MediaSlot>, tray: Lis
                 append("</div><input type='file' accept='image/*' multiple style='display:none'>")
             } else {
                 append("<textarea spellcheck='true' placeholder='type text to embed' style='aspect-ratio:4/3;width:100%;box-sizing:border-box;resize:none;background:#080808;")
-                append("color:#d0d0d0;border:1px solid #242424;padding:6px;font:inherit;line-height:1.35;outline:none'>${esc(s.text)}</textarea>")
+                append("color:#d0d0d0;border:1px solid #242424;padding:6px;font:inherit;line-height:1.35;outline:none'>${escapeHtml(s.text)}</textarea>")
             }
             append("</div>")
         }
         append("</div>")
         append("<div class='ms-tray' style='display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:40px;border-top:1px solid #1a1a1a;padding-top:8px'>")
         tray.forEachIndexed { i, t ->
-            append("<img class='ms-tray-item' draggable='true' data-item='$i' title='${esc(t.label)} — drag onto a slot' src='${t.image?.let { thumbnail(it, 64) } ?: ""}' ")
+            append("<img class='ms-tray-item' draggable='true' data-item='$i' title='${escapeHtml(t.label)} — drag onto a slot' src='${t.image?.let { thumbnail(it, 64) } ?: ""}' ")
             append("style='width:44px;height:44px;object-fit:cover;border:1px solid #242424;cursor:grab'>")
         }
         append("<span style='color:#444;font-size:11px;margin-left:4px'>${if (tray.isEmpty()) "drop a folder here for a tray of pictures" else "drag onto a slot"}</span>")

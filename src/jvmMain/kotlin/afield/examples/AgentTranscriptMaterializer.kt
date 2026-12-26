@@ -8,10 +8,11 @@ import afield.document.persistence.SavingContext
 import afield.app.server.SessionInformation
 import afield.document.graph.isTrue
 import afield.app.server.thisSessionInfo
+import afield.app.server.openScratchSession
+import afield.app.server.startHarnessRunloop
 import org.yaml.snakeyaml.Yaml
 import java.io.File
 import java.nio.file.Files
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
@@ -430,26 +431,8 @@ object AgentTranscriptMaterializer {
 
     internal fun currentDocumentDir(): File = sessionDocumentDir ?: error("no session document dir")
 
-    internal fun freshSession(name: String): File {
-        thisSessionInfo.remove()
-        val workspace = Files.createTempDirectory("afield-materialize-$name").toFile()
-        workspace.deleteOnExit()
-        val document = File(workspace, "doc").also { it.mkdirs() }
-        File(document, SavingContext.METADATA_EDN).writeText("{:version 2 :boxes []}\n")
-        val root = afield.document.graph.Box("root")
-        val session = SessionInformation(
-            filename = document.absolutePath,
-            documentName = document.name,
-            boxes = ConcurrentHashMap(),
-            root = root,
-            ephemeral = true,
-        )
-        root.inside = session
-        session.boxes[root.id] = root
-        thisSessionInfo.set(session)
-        sessionDocumentDir = document
-        return document
-    }
+    internal fun freshSession(name: String): File =
+        File(openScratchSession("afield-materialize-$name").filename).also { sessionDocumentDir = it }
 
     @Suppress("UNCHECKED_CAST")
     internal fun loadOps(yaml: File): List<Map<String, Any?>> {
@@ -462,17 +445,8 @@ object AgentTranscriptMaterializer {
         return raw.mapNotNull { it as? Map<String, Any?> }
     }
 
-    internal fun startRunloopDaemon() {
-        val t = Thread({ afield.runtime.lifecycle.Runloop.runLoop.start() }, "agent-transcript-materializer-runloop")
-        t.isDaemon = true
-        t.start()
-        val deadline = System.currentTimeMillis() + 30_000
-        while (afield.runtime.lifecycle.Runloop.runLoop.frame < 1L) {
-            check(System.currentTimeMillis() < deadline) { "runloop did not start within 30s" }
-            Thread.sleep(20)
-        }
-        println("AgentTranscriptMaterializer: runloop up (frame=${afield.runtime.lifecycle.Runloop.runLoop.frame})")
-    }
+    internal fun startRunloopDaemon() =
+        startHarnessRunloop("agent-transcript-materializer-runloop", "AgentTranscriptMaterializer")
 
     private fun resolveOutRoot(args: Array<String>): File {
         System.getProperty("afield.agentTranscripts.out")?.takeIf { it.isNotBlank() }?.let { return File(it) }

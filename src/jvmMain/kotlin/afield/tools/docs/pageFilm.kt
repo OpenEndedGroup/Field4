@@ -24,6 +24,7 @@ import afield.app.server.SessionInformation
 import afield.app.server.buildPlaywrightDocumentUrl
 import afield.app.server.ensureSharedPlaywrightBrowser
 import afield.app.server.playwrightDispatcher
+import afield.data.formats.sha256Hex
 import com.google.gson.JsonObject
 import com.microsoft.playwright.Browser
 import com.microsoft.playwright.Page
@@ -40,7 +41,6 @@ import kotlinx.serialization.json.put
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.util.Base64
 import kotlin.io.path.exists
 import kotlin.io.path.readBytes
@@ -132,8 +132,6 @@ internal fun filmFrameFile(dir: Path, i: Int): Path = dir.resolve("frame_%06d.jp
 /** The first frame a resumed film makes: the first missing from [dir], so a frame half-written last time is made again. */
 internal fun firstMissingFrame(dir: Path, frames: Int): Int = (0 until frames).firstOrNull { !filmFrameFile(dir, it).exists() } ?: frames
 
-private fun sha256(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
-
 /** How fast frames are coming, over the last few, and so how long the rest will take. Only progress reads this clock. */
 internal class FilmRate(private val window: Int = 30, private val now: () -> Long = System::nanoTime) {
     private val stamps = ArrayDeque<Long>()
@@ -150,7 +148,7 @@ internal class FilmRate(private val window: Int = 30, private val now: () -> Lon
 internal fun filmManifest(request: AgentPageFilm, frames: Int): JsonMap = buildJsonObject {
     put("fps", request.fps); put("width", request.width); put("height", request.height)
     put("pixelRatio", request.pixelRatio); put("frames", frames)
-    put("timeline", request.timeline?.let(::sha256)); put("frameScript", request.frame?.let(::sha256))
+    put("timeline", request.timeline?.let(::sha256Hex)); put("frameScript", request.frame?.let(::sha256Hex))
 }
 
 internal fun manifestDifferences(was: JsonMap, now: JsonMap): List<String> =

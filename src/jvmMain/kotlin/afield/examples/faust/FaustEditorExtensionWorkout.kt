@@ -334,6 +334,27 @@ object FaustEditorExtensionWorkout {
             JSON.stringify(markers["faust-diagnostics"]));
         }
 
+        // A .dsp file has no Kotlin string or header. Its first token begins at column one.
+        const dsp = {
+          ...model, getLanguageId: () => "faust", getValue: () => "process = os.osc(440);",
+          getPositionAt: (offset) => ({ lineNumber: 1, column: offset + 1 }),
+          getOffsetAt: (pos) => pos.column - 1,
+        };
+        const standalone = { ...editor, getModel: () => dsp, _faustHighlightDecorations: null };
+        extension.updateEmbeddedHighlight(standalone);
+        const colors = standalone._faustHighlightDecorations.last;
+        if (!colors.some(d => d.range.startColumn === 1 && d.options.inlineClassName === "afield-stacksl-token-definition") ||
+            colors.some(d => d.options.inlineClassName === "afield-stacksl-token-directive")) {
+          throw new Error("standalone .dsp should highlight process without a header");
+        }
+        const offers = proof.provideCompletionItems(standalone, dsp, dsp.getPositionAt("process = os.".length), {});
+        if (!offers.some(item => item.label === "sawtooth")) throw new Error("no standalone os. completion");
+        dsp.getValue = () => "process = os.osc(440;";
+        extension.updateDiagnostics(standalone);
+        if (!markers["faust-diagnostics"].some(m => /never closed/.test(m.message))) {
+          throw new Error("no standalone .dsp diagnostics");
+        }
+
         // --- the context badge ---
         const badgeAt = (needle, offsetInto) => {
           const at = text.indexOf(needle) + (offsetInto === undefined ? 1 : offsetInto);

@@ -1,6 +1,6 @@
 package afield.ai.tools
 
-import java.security.MessageDigest
+import afield.data.formats.sha256Hex
 
 /**
  * Reading a long attachment one window at a time, under the guards every attachment shares.
@@ -20,8 +20,7 @@ import java.security.MessageDigest
 internal fun AttachmentResponse.excerpt(request: AttachmentRequest): AttachmentResponse {
     require(request.maxChars in 2..65536) { "maxChars must be between 2 and 65536" }
     require(request.offset in 0..content.length) { "offset must be between 0 and ${content.length}" }
-    val hash = MessageDigest.getInstance("SHA-256").digest(content.toByteArray(Charsets.UTF_8))
-        .joinToString("") { "%02x".format(it) }
+    val hash = sha256Hex(content)
     require(request.expectedSourceHash.isEmpty() || request.expectedSourceHash == hash) {
         "Source changed since the previous read. Read again from offset 0 and reconcile; current sourceHash=$hash"
     }

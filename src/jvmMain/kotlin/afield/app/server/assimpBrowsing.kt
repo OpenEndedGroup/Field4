@@ -22,6 +22,7 @@ import org.lwjgl.assimp.Assimp
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 import kotlin.math.min
+import afield.ui.escapeHtml
 
 private val assimpAdaptersRegistered = AtomicBoolean(false)
 
@@ -576,6 +577,3 @@ private fun card(title: String, rows: List<Pair<String, String>>, accent: String
       </div>
     """.trimIndent()
 }
-
-private fun escapeHtml(s: String): String =
-    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")

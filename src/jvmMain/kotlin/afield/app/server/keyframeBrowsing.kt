@@ -38,6 +38,7 @@ import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.io.path.name
+import afield.ui.escapeHtml
 
 /**
  * The server half of the keyframe collection browser: one `/ws` raw channel, no new HTTP route.
@@ -227,19 +228,6 @@ private data class KBError(
 // Rendering
 // ---------------------------------------------------------------------------------------------
 
-private fun esc(s: String): String = buildString(s.length) {
-    s.forEach {
-        when (it) {
-            '&' -> append("&amp;")
-            '<' -> append("&lt;")
-            '>' -> append("&gt;")
-            '"' -> append("&quot;")
-            '\'' -> append("&#39;")
-            else -> append(it)
-        }
-    }
-}
-
 /**
  * One saved value as HTML, through the same route a live one takes.
  *
@@ -251,16 +239,16 @@ private fun esc(s: String): String = buildString(s.length) {
  */
 private fun valueHtml(v: KValue): String {
     val any = runCatching { v.toAny() }.getOrElse {
-        return "<span style='color:#f88'>unreadable: ${esc(it.message ?: it::class.java.simpleName)}</span>"
+        return "<span style='color:#f88'>unreadable: ${escapeHtml(it.message ?: it::class.java.simpleName)}</span>"
     }
     return when (any) {
-        is StackSLString -> "<pre class='kb-src'>${esc(any.value)}</pre>"
-        is GlslString -> "<pre class='kb-src'>${esc(any.value)}</pre>"
-        is RectSLString -> "<pre class='kb-src'>${esc(any.value)}</pre>"
-        is SourceBackedFunction<*, *> -> "<pre class='kb-src'>${esc(any.source)}</pre>"
+        is StackSLString -> "<pre class='kb-src'>${escapeHtml(any.value)}</pre>"
+        is GlslString -> "<pre class='kb-src'>${escapeHtml(any.value)}</pre>"
+        is RectSLString -> "<pre class='kb-src'>${escapeHtml(any.value)}</pre>"
+        is SourceBackedFunction<*, *> -> "<pre class='kb-src'>${escapeHtml(any.source)}</pre>"
         is SourceBackedBlock<*> ->
-            "<div class='kb-block'><span class='kb-dim'>sourceBlock in ${esc(any.boxId)}</span>" +
-                "<pre class='kb-src'>${esc(any.source)}</pre></div>"
+            "<div class='kb-block'><span class='kb-dim'>sourceBlock in ${escapeHtml(any.boxId)}</span>" +
+                "<pre class='kb-src'>${escapeHtml(any.source)}</pre></div>"
         else -> any.h
     }
 }
@@ -270,7 +258,7 @@ private fun slotFragment(collection: KeyframeCollection, summary: SlotSummary): 
     append("<div class='kb-detail'>")
 
     append("<div class='kb-detail-head'>")
-    append("<code>${esc(summary.name)}</code> <span class='kb-dim'>${esc(summary.typeLabel)}</span>")
+    append("<code>${escapeHtml(summary.name)}</code> <span class='kb-dim'>${escapeHtml(summary.typeLabel)}</span>")
     append(" <span class='kb-dim'>· in ${summary.presentIn} of ${summary.total}</span>")
     append("</div>")
 
@@ -278,7 +266,7 @@ private fun slotFragment(collection: KeyframeCollection, summary: SlotSummary): 
     collection.files.forEach { file ->
         val v = file.values[summary.name]
         append("<tr>")
-        append("<th>${esc(file.relative)}</th>")
+        append("<th>${escapeHtml(file.relative)}</th>")
         if (v == null) {
             append("<td class='kb-missing'>absent — schema ${file.schemaVersion}</td>")
         } else {
@@ -296,7 +284,7 @@ private fun slotFragment(collection: KeyframeCollection, summary: SlotSummary): 
         withHistory.forEach { file ->
             val history = collection.slotHistory(file.id, summary.name)
             append("<div class='kb-history'>")
-            append("<div class='kb-history-name'>${esc(file.relative)}</div>")
+            append("<div class='kb-history-name'>${escapeHtml(file.relative)}</div>")
             append("<div class='kb-history-rail'>")
             history.forEach { (info, value) ->
                 val label = buildString {
@@ -306,7 +294,7 @@ private fun slotFragment(collection: KeyframeCollection, summary: SlotSummary): 
                     append("\n").append(value?.let { shortValue(it) } ?: "absent")
                 }
                 val cls = if (value == null) "kb-tick kb-tick-absent" else "kb-tick"
-                append("<span class='$cls' title='${esc(label)}'></span>")
+                append("<span class='$cls' title='${escapeHtml(label)}'></span>")
             }
             append("</div>")
             val numeric = history.mapNotNull { (_, v) -> (v as? KValue.Num)?.value }
@@ -367,15 +355,15 @@ private fun shortValue(v: KValue): String = when (v) {
 private fun keyFragment(file: afield.animation.keyframes.KeyframeFile, key: KeyframeScope.Key): String = buildString {
     append("<div class='kb-detail'>")
     append("<div class='kb-detail-head'>")
-    append("<code>${esc(file.relative)}</code>")
+    append("<code>${escapeHtml(file.relative)}</code>")
     append(" <span class='kb-dim'>schema ${file.schemaVersion} · ${file.values.size} slots")
     if (file.versions.isNotEmpty()) append(" · ${file.versions.size} save${if (file.versions.size == 1) "" else "s"}")
     append("</span>")
     append("</div>")
     file.latest?.let { v ->
-        append("<div class='kb-dim kb-key-stamp' title='${esc(v.timestamp)}'>")
-        append(esc(friendlyTime(v.timestamp)))
-        v.note?.let { append(" · \"").append(esc(it)).append("\"") }
+        append("<div class='kb-dim kb-key-stamp' title='${escapeHtml(v.timestamp)}'>")
+        append(escapeHtml(friendlyTime(v.timestamp)))
+        v.note?.let { append(" · \"").append(escapeHtml(it)).append("\"") }
         append("</div>")
     }
 
@@ -387,10 +375,10 @@ private fun keyFragment(file: afield.animation.keyframes.KeyframeFile, key: Keyf
 
     append("<table class='kb-values'>")
     file.values.entries.sortedBy { it.key }.forEach { (name, v) ->
-        append("<tr><th>${esc(name)}</th><td>")
+        append("<tr><th>${escapeHtml(name)}</th><td>")
         when (v) {
             is KValue.CameraPoseValue, is KValue.DualQuat ->
-                append("<span class='kb-dim'>${esc(shortValue(v))} — open the slot row for the full rendering</span>")
+                append("<span class='kb-dim'>${escapeHtml(shortValue(v))} — open the slot row for the full rendering</span>")
             else -> append(valueHtml(v))
         }
         append("</td></tr>")
@@ -434,10 +422,10 @@ private fun blendFragment(
 
     append("<div class='kb-detail'>")
     append("<div class='kb-detail-head'>")
-    append("<code>${esc(left.relative)}</code> &rarr; <code>${esc(right.relative)}</code>")
+    append("<code>${escapeHtml(left.relative)}</code> &rarr; <code>${escapeHtml(right.relative)}</code>")
     append(" <span class='kb-dim'>")
     append(
-        if (live) "under this scope's codeBlend (${esc(scope.codeBlend.mode.name)})"
+        if (live) "under this scope's codeBlend (${escapeHtml(scope.codeBlend.mode.name)})"
         else "no live scope — computed under RUNTIME, which reports the most"
     )
     append("</span></div>")
@@ -452,7 +440,7 @@ private fun blendFragment(
 
     plans.forEach { (name, plan) ->
         append("<div class='kb-blend-slot'>")
-        append("<div class='kb-name'>${esc(name)}</div>")
+        append("<div class='kb-name'>${escapeHtml(name)}</div>")
         append(plan.toHTML())
         append("</div>")
     }

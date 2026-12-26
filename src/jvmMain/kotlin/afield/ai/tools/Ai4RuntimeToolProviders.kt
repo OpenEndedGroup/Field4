@@ -611,3 +611,61 @@ internal class Ai4RuntimeToolProviders(
         searchWorkspaceSymbols(KotlinSourceIndex.latestIndex ?: KotlinSourceIndex.loadIndex(), req.query.trim(), req.limit, req.includeRelatedContext)
     }
 }
+
+/**
+ * The handlers behind SemanticRetrievalSearch, Status and Rebuild, shared by the box chat, the document chat and
+ * [Ai4BackdoorTools]. They work on Field's one [SemanticRetrievalService] index, so they need no session.
+ */
+internal object SemanticRetrievalToolHandlers {
+    /** Runs one search. The reply leaves out the model description, which [status] and [rebuild] report. */
+    fun search(req: SemanticRetrievalSearchRequest): SemanticRetrievalToolResult {
+        val result = SemanticRetrievalService.query(
+            SemanticRetrievalQueryRequest(
+                query = req.query,
+                limit = req.limit,
+                corpus = req.corpus,
+                corpora = req.corpora,
+                pathPrefix = req.pathPrefix,
+                kinds = req.kinds,
+                documentName = req.documentName,
+                boxId = req.boxId,
+                property = req.property,
+                includeCapsule = req.includeCapsule,
+                includeSource = req.includeSource
+            )
+        )
+        return SemanticRetrievalToolResult(
+            success = result.success,
+            message = result.message,
+            status = result.status,
+            // Searches leave the embedder description to SemanticRetrievalStatusRequest: it was ~1k chars per call.
+            model = null,
+            availableCorpora = SemanticRetrievalService.availableCorpora,
+            results = result.results
+        )
+    }
+
+    /** The index's status, the embedding model and the corpora a search may name. */
+    fun status(): SemanticRetrievalToolResult {
+        val status = SemanticRetrievalService.status()
+        return SemanticRetrievalToolResult(
+            success = true,
+            message = status.message,
+            status = status,
+            model = SemanticRetrievalService.modelInfo(),
+            availableCorpora = SemanticRetrievalService.availableCorpora
+        )
+    }
+
+    /** Rebuilds the index and reports the outcome. */
+    fun rebuild(): SemanticRetrievalToolResult {
+        val result = SemanticRetrievalService.rebuild()
+        return SemanticRetrievalToolResult(
+            success = result.success,
+            message = result.message,
+            status = result.status,
+            model = SemanticRetrievalService.modelInfo(),
+            availableCorpora = SemanticRetrievalService.availableCorpora
+        )
+    }
+}

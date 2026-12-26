@@ -3,6 +3,7 @@
 package afield.ai.inference.onnx
 
 import afield.app.diagnostics.logging.lprintln
+import afield.data.formats.sha256Hex
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import ai.onnxruntime.providers.CoreMLFlags
@@ -14,7 +15,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.time.Duration
 import java.util.EnumSet
 import java.util.Locale
@@ -282,7 +282,7 @@ data class OnnxModel(
             error("Download failed for $url: HTTP ${response.statusCode()}")
         }
         if (sha256.isNotBlank()) {
-            val actual = digestOf(part)
+            val actual = Files.newInputStream(part).use(::sha256Hex)
             if (!actual.equals(sha256, ignoreCase = true)) {
                 runCatching { Files.deleteIfExists(part) }
                 error("Checksum mismatch for $id: expected $sha256, got $actual")
@@ -310,19 +310,6 @@ data class OnnxModel(
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .connectTimeout(Duration.ofSeconds(30))
                 .build()
-        }
-
-        private fun digestOf(path: Path): String {
-            val digest = MessageDigest.getInstance("SHA-256")
-            Files.newInputStream(path).use { stream ->
-                val buffer = ByteArray(1 shl 16)
-                while (true) {
-                    val read = stream.read(buffer)
-                    if (read <= 0) break
-                    digest.update(buffer, 0, read)
-                }
-            }
-            return digest.digest().joinToString("") { "%02x".format(it) }
         }
     }
 }

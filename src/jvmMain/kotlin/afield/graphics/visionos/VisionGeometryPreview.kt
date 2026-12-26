@@ -32,6 +32,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
 import afield.media.image.util.NodeTool
+import afield.ui.escapeHtml
 
 /**
  * See a Live Metal box's `geometry { … }` on your desk, without a headset.
@@ -943,18 +944,15 @@ object VisionGeometryPreview {
         }
         return buildString {
             append("<figure style='margin:0'>")
-            title?.let { append("<div style='color:#e6ecf4;font-weight:600;padding-bottom:4px'>${escape(it)}</div>") }
+            title?.let { append("<div style='color:#e6ecf4;font-weight:600;padding-bottom:4px'>${escapeHtml(it)}</div>") }
             append("<img src='data:image/png;base64,$b64' style='max-width:900px;height:auto;border-radius:6px;display:block'/>")
             append("<figcaption style='color:#93a4ba;font-size:12px;padding-top:6px;line-height:1.5'>")
-            append("<div>${escape(stats)}</div>")
+            append("<div>${escapeHtml(stats)}</div>")
             append(windingNote)
-            append("<div>${escape(style.caption ?: DEFAULT_CAPTION)}</div>")
+            append("<div>${escapeHtml(style.caption ?: DEFAULT_CAPTION)}</div>")
             append("</figcaption></figure>")
         }
     }
-
-    private fun escape(text: String): String =
-        text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
     /**
      * [renderPixels] as an AWT `BufferedImage`, with the title, stats and caption drawn on.

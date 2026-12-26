@@ -24,6 +24,7 @@ package afield.audio.synth
 import java.io.File
 import java.util.Locale
 import kotlin.math.max
+import afield.ui.escapeHtmlText
 
 /*
 FIELD_TEST
@@ -302,6 +303,7 @@ object PatTranscriptionGallery {
         ).append('\n')
     }
 
+    // Apostrophes stay raw: the committed figures are these bytes.
     private fun text(
         x: Number,
         y: Number,
@@ -312,7 +314,7 @@ object PatTranscriptionGallery {
         anchor: String = "start"
     ): String =
         """<text x="${fmt(x.toDouble())}" y="${fmt(y.toDouble())}" fill="$fill" font-size="$size" """ +
-            """font-weight="$weight" text-anchor="$anchor">${escape(content)}</text>"""
+            """font-weight="$weight" text-anchor="$anchor">${escapeHtmlText(content).replace("\"", "&quot;")}</text>"""
 
     /** Greedy word wrap, because SVG text does not wrap and a clipped caption is a lost caption. */
     private fun wrap(s: String, columns: Int): List<String> {
@@ -330,9 +332,6 @@ object PatTranscriptionGallery {
         if (current.isNotEmpty()) lines += current.toString()
         return lines
     }
-
-    private fun escape(s: String): String =
-        s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
     private fun fmt(v: Double): String {
         if (v == Math.rint(v) && Math.abs(v) < 1e9) return v.toLong().toString()

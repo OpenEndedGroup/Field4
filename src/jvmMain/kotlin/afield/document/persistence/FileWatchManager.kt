@@ -3,6 +3,7 @@ package afield.document.persistence
 import afield.animation.keyframes.Handle
 import afield.app.diagnostics.named
 import afield.app.server.flag
+import afield.data.formats.sha256Hex
 import afield.data.table.cell
 import afield.data.table.div
 import afield.data.table.get
@@ -168,7 +169,7 @@ class FileWatchManager(private val sessionInfo: SessionInformation) {
             val generation = synchronized(onDiskLock) { onDiskGeneration }
             try {
                 val text = metadataFile.readText()
-                metadataSeenHash = sha256(text.toByteArray(Charsets.UTF_8))
+                metadataSeenHash = sha256Hex(text.toByteArray(Charsets.UTF_8))
                 val ids = SavingContext().readEdnTransfersFromString(text, recordInto = workspaceDir.absolutePath).map { it.id }
                 adoptOnDiskBoxIds(ids, text, generation)
             } catch (e: Exception) {
@@ -239,9 +240,9 @@ class FileWatchManager(private val sessionInfo: SessionInformation) {
         val size = file.length()
         val previous = internalSaveInfo[file.absolutePath]
         val hash = when {
-            written != null -> sha256(written.toByteArray(Charsets.UTF_8))
+            written != null -> sha256Hex(written.toByteArray(Charsets.UTF_8))
             previous != null && previous.lastModified == lastModified && previous.size == size -> previous.sha256
-            else -> sha256(file.readBytes())
+            else -> sha256Hex(file.readBytes())
         }
         internalSaveInfo[file.absolutePath] = InternalSave(lastModified = lastModified, size = size, sha256 = hash)
         fileTimestamps[file.absolutePath] = lastModified
@@ -282,11 +283,8 @@ class FileWatchManager(private val sessionInfo: SessionInformation) {
     internal fun isInternalSaveEvent(file: File): Boolean {
         val info = internalSaveInfo[file.absolutePath] ?: return false
         if (file.length() != info.size) return false
-        return runCatching { sha256(file.readBytes()) == info.sha256 }.getOrDefault(false)
+        return runCatching { sha256Hex(file.readBytes()) == info.sha256 }.getOrDefault(false)
     }
-
-    private fun sha256(bytes: ByteArray): String =
-        java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private fun registerDirectory(path: Path) {
         try {
@@ -681,7 +679,7 @@ class FileWatchManager(private val sessionInfo: SessionInformation) {
             }
 
             // Content, not mtime: an edit inside the filesystem's timestamp resolution is still an edit.
-            val hash = sha256(file.readBytes())
+            val hash = sha256Hex(file.readBytes())
             if (hash == metadataSeenHash) {
                 return
             }

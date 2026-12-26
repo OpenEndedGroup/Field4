@@ -90,6 +90,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlin.math.roundToLong
+import afield.ui.escapeHtml
 
 /**
  * Blending two *code* keyframes by finding the structure they share and interpolating the numbers
@@ -2401,19 +2402,6 @@ private object BlendRegistry {
 // The breakdown, as HTML
 // ---------------------------------------------------------------------------------------------
 
-/** The five characters that cannot go into HTML text as themselves. */
-private fun blendEsc(s: String): String = buildString(s.length) {
-    s.forEach {
-        when (it) {
-            '&' -> append("&amp;")
-            '<' -> append("&lt;")
-            '>' -> append("&gt;")
-            '"' -> append("&quot;")
-            else -> append(it)
-        }
-    }
-}
-
 /** [CodeBlendPlan.toHTML], kept out of the class so the class reads as its own vocabulary. */
 private fun codeBlendPlanHtml(plan: CodeBlendPlan): String = buildString {
     val mono = "font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px"
@@ -2426,7 +2414,7 @@ private fun codeBlendPlanHtml(plan: CodeBlendPlan): String = buildString {
         else -> "#8ac48a"
     }
     append("<div style=\"margin-bottom:6px\">")
-    append("<span style=\"color:$verdict\">${blendEsc(plan.language.name.lowercase())} &middot; ")
+    append("<span style=\"color:$verdict\">${escapeHtml(plan.language.name.lowercase())} &middot; ")
     append("${plan.options.mode} &rarr; ${plan.effectiveMode}</span>")
     append(" <span style=\"color:#888\">${plan.movingSites.size} moving of ${plan.sites.size} paired site(s)")
     if (plan.forks.isNotEmpty()) {
@@ -2437,7 +2425,7 @@ private fun codeBlendPlanHtml(plan: CodeBlendPlan): String = buildString {
     append("</span></div>")
 
     if (plan.downgraded) {
-        append("<div style=\"color:#e0c46a;margin-bottom:6px\">${blendEsc(plan.downgradeReason)}</div>")
+        append("<div style=\"color:#e0c46a;margin-bottom:6px\">${escapeHtml(plan.downgradeReason)}</div>")
     }
 
     if (plan.movingSites.isNotEmpty()) {
@@ -2450,10 +2438,10 @@ private fun codeBlendPlanHtml(plan: CodeBlendPlan): String = buildString {
                 if (site.runtimeCapable) "" else " (literal-only)"
             val labelColor = if (site.runtimeCapable) "#7fa8d0" else "#e0c46a"
             append("<tr>")
-            append("<td style=\"padding:1px 8px 1px 0;color:$labelColor\">${blendEsc(label)}</td>")
-            append("<td style=\"padding:1px 8px 1px 0\">${blendEsc(site.leftText)}</td>")
-            append("<td style=\"padding:1px 8px 1px 0\">${blendEsc(site.rightText)}</td>")
-            append("<td style=\"padding:1px 8px 1px 0;color:#8ac48a\">${blendEsc(site.staticText(0.5))}</td>")
+            append("<td style=\"padding:1px 8px 1px 0;color:$labelColor\">${escapeHtml(label)}</td>")
+            append("<td style=\"padding:1px 8px 1px 0\">${escapeHtml(site.leftText)}</td>")
+            append("<td style=\"padding:1px 8px 1px 0\">${escapeHtml(site.rightText)}</td>")
+            append("<td style=\"padding:1px 8px 1px 0;color:#8ac48a\">${escapeHtml(site.staticText(0.5))}</td>")
             append("</tr>")
         }
         append("</table>")
@@ -2467,14 +2455,14 @@ private fun codeBlendPlanHtml(plan: CodeBlendPlan): String = buildString {
         plan.forks.forEach { fork ->
             append("<tr>")
             append("<td style=\"padding:1px 8px 1px 0;color:#c49ad8\">line ${fork.line}</td>")
-            append("<td style=\"padding:1px 8px 1px 0\">${blendEsc(fork.leftText.oneLine())}</td>")
-            append("<td style=\"padding:1px 8px 1px 0\">${blendEsc(fork.rightText.oneLine())}</td>")
+            append("<td style=\"padding:1px 8px 1px 0\">${escapeHtml(fork.leftText.oneLine())}</td>")
+            append("<td style=\"padding:1px 8px 1px 0\">${escapeHtml(fork.rightText.oneLine())}</td>")
             append("</tr>")
         }
         append("</table>")
     } else if (plan.divergences.isNotEmpty()) {
         append("<div style=\"margin-top:6px;color:#e08a6a\">")
-        plan.divergences.take(24).forEach { append("<div>${blendEsc(it.toString())}</div>") }
+        plan.divergences.take(24).forEach { append("<div>${escapeHtml(it.toString())}</div>") }
         if (plan.divergences.size > 24) {
             append("<div style=\"color:#888\">and ${plan.divergences.size - 24} more</div>")
         }
@@ -2489,7 +2477,7 @@ private fun codeBlendPlanHtml(plan: CodeBlendPlan): String = buildString {
     if (program != null) {
         append("<details style=\"margin-top:6px\">")
         append("<summary style=\"color:#888;cursor:pointer\">${program.first}</summary>")
-        append("<pre style=\"$mono;white-space:pre-wrap;color:#cfcfcf\">${blendEsc(program.second)}</pre>")
+        append("<pre style=\"$mono;white-space:pre-wrap;color:#cfcfcf\">${escapeHtml(program.second)}</pre>")
         append("</details>")
     }
 

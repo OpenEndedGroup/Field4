@@ -1,14 +1,13 @@
 @file:afield.runtime.completion.CompletionCategory("Audio")
 package afield.audio.synth
 
+import afield.audio.engine.WavPcm
 import afield.document.workspace.loaderFile
 import afield.runtime.completion.CompletesPath
 import afield.data.query.graph.LiveGraphEdge
 import afield.data.query.graph.LiveGraphInspectable
 import afield.document.graph.Box
 import afield.document.properties.Inheritance
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -511,114 +510,14 @@ private object StereoWavSampleLoader {
     fun load(path: Path): StereoAudioSample {
         require(Files.exists(path)) { "WAV file not found: $path" }
         val bytes = Files.readAllBytes(path)
-        val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-
-        fun readFourCC(): String {
-            val id = ByteArray(4)
-            buf.get(id)
-            return String(id, Charsets.US_ASCII)
+        val wav = WavPcm.read(bytes, path.toString())
+        val left = FloatArray(wav.frameCount)
+        val right = if (wav.channels == 2) FloatArray(wav.frameCount) else left
+        for (i in 0 until wav.frameCount) {
+            left[i] = wav.nextSample()
+            if (wav.channels == 2) right[i] = wav.nextSample()
         }
-
-        fun skipChunkPadding(size: Int) {
-            if (size % 2 == 1 && buf.remaining() > 0) {
-                buf.position(buf.position() + 1)
-            }
-        }
-
-        val riff = readFourCC()
-        require(riff == "RIFF") { "Invalid WAV (missing RIFF header): $path" }
-        buf.int
-        val wave = readFourCC()
-        require(wave == "WAVE") { "Invalid WAV (missing WAVE header): $path" }
-
-        var fmtFound = false
-        var dataFound = false
-        var audioFormat = 0
-        var channels = 0
-        var sampleRate = 0
-        var bitsPerSample = 0
-        var dataOffset = 0
-        var dataSize = 0
-
-        while (buf.remaining() >= 8) {
-            val chunkId = readFourCC()
-            val chunkSize = buf.int
-            val chunkStart = buf.position()
-
-            when (chunkId) {
-                "fmt " -> {
-                    audioFormat = buf.short.toInt() and 0xFFFF
-                    channels = buf.short.toInt() and 0xFFFF
-                    sampleRate = buf.int
-                    buf.int
-                    buf.short
-                    bitsPerSample = buf.short.toInt() and 0xFFFF
-                    fmtFound = true
-                }
-                "data" -> {
-                    dataOffset = chunkStart
-                    dataSize = chunkSize
-                    dataFound = true
-                }
-            }
-
-            buf.position(chunkStart + chunkSize)
-            skipChunkPadding(chunkSize)
-            if (fmtFound && dataFound) break
-        }
-
-        require(fmtFound) { "Invalid WAV (missing fmt chunk): $path" }
-        require(dataFound) { "Invalid WAV (missing data chunk): $path" }
-        require(audioFormat == 1 || audioFormat == 3) { "Unsupported WAV format (only PCM and IEEE Float supported): $path" }
-        require(bitsPerSample == 8 || bitsPerSample == 16 || bitsPerSample == 32 || bitsPerSample == 64) {
-            "Unsupported WAV bit depth: $bitsPerSample"
-        }
-        require(channels == 1 || channels == 2) { "Unsupported WAV channels: $channels" }
-        require(dataOffset >= 0 && dataSize >= 0 && dataOffset + dataSize <= bytes.size) {
-            "Invalid WAV data chunk bounds: offset=$dataOffset size=$dataSize total=${bytes.size}"
-        }
-
-        val raw = bytes.copyOfRange(dataOffset, dataOffset + dataSize)
-        val bytesPerSample = bitsPerSample / 8
-        val frameSize = channels * bytesPerSample
-        val frameCount = raw.size / frameSize
-        val left = FloatArray(frameCount)
-        val right = FloatArray(frameCount)
-        val rawBuf = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
-
-        when {
-            audioFormat == 3 && bitsPerSample == 32 -> {
-                for (i in 0 until frameCount) {
-                    left[i] = rawBuf.float
-                    right[i] = if (channels == 2) rawBuf.float else left[i]
-                }
-            }
-            audioFormat == 3 && bitsPerSample == 64 -> {
-                for (i in 0 until frameCount) {
-                    left[i] = rawBuf.double.toFloat()
-                    right[i] = if (channels == 2) rawBuf.double.toFloat() else left[i]
-                }
-            }
-            audioFormat == 1 && bitsPerSample == 16 -> {
-                for (i in 0 until frameCount) {
-                    left[i] = rawBuf.short.toInt() / 32768.0f
-                    right[i] = if (channels == 2) rawBuf.short.toInt() / 32768.0f else left[i]
-                }
-            }
-            audioFormat == 1 && bitsPerSample == 8 -> {
-                for (i in 0 until frameCount) {
-                    left[i] = ((rawBuf.get().toInt() and 0xFF) - 128) / 128.0f
-                    right[i] = if (channels == 2) ((rawBuf.get().toInt() and 0xFF) - 128) / 128.0f else left[i]
-                }
-            }
-            else -> error("Unsupported WAV combination format=$audioFormat bits=$bitsPerSample")
-        }
-
-        return if (channels == 1) {
-            StereoAudioSample(left, left, sampleRate.toFloat())
-        } else {
-            StereoAudioSample(left, right, sampleRate.toFloat())
-        }
+        return StereoAudioSample(left, right, wav.sampleRate.toFloat())
     }
 }
 

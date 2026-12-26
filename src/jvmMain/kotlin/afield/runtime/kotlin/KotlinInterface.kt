@@ -20,11 +20,9 @@ import afield.app.settings.needsRerun
 import afield.audio.synth.*
 import afield.data.table.get
 import afield.document.graph.Box
-import afield.document.graph.HasProperties
 import afield.document.graph.box
 import afield.document.graph.doResync
 import afield.document.graph.intro
-import afield.document.graph.metaroot
 import afield.document.graph.preamble
 import afield.graphics.vulkan.*
 import afield.media.stream.*
@@ -35,38 +33,21 @@ import afield.ui.output.templates.filter
 import afield.ui.output.update
 //import org.jetbrains.kotlin.scripting.ide_services.compiler.KJvmReplCompilerWithIdeServices
 import afield.app.diagnostics.logging.formatMillis
-import afield.app.diagnostics.logging.lblock
 import afield.app.diagnostics.logging.lprintln
-import afield.runtime.macros.ContainingFunction
-import afield.runtime.macros.MacroRegistry
-import afield.graphics.shader.applyInsertToPreamble
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import org.jetbrains.kotlin.backend.common.pop
-import org.jetbrains.kotlin.com.intellij.lang.Language
-import org.jetbrains.kotlin.com.intellij.psi.PsiElement
-import org.jetbrains.kotlin.com.intellij.psi.PsiFileFactory
-import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.kotlin.psi.*
-import org.jetbrains.kotlin.psi.psiUtil.endOffset
-import org.jetbrains.kotlin.psi.psiUtil.forEachDescendantOfType
-import org.jetbrains.kotlin.psi.psiUtil.startOffset
 import org.jetbrains.kotlin.scripting.ide_services.compiler.KJvmReplCompilerWithIdeServices
 import java.io.PrintWriter
 import java.io.StringWriter
-import java.lang.reflect.Field
-import java.lang.reflect.Proxy
 import java.net.URL
 import java.net.URLClassLoader
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.reflect.*
-import kotlin.reflect.full.memberProperties
 import kotlin.reflect.jvm.isAccessible
-import kotlin.reflect.jvm.kotlinFunction
-import kotlin.reflect.jvm.kotlinProperty
 import kotlin.script.experimental.api.*
 import kotlin.script.experimental.dependencies.*
 import kotlin.script.experimental.dependencies.maven.MavenDependenciesResolver
@@ -453,131 +434,8 @@ class KotlinInterface(
         usingCompilationState(onDisposed = { s }) { applyMacrosLive(box, s, skipMacros, previewOnly) }
 
     private fun applyMacrosLive(box: Box, s: String, skipMacros: Set<String>, previewOnly: Boolean): String {
-        var rewritten = s
-        val needsRerun = false
-        lblock("debug,kotlin", "rewriting AST analysis") {
-            do {
-                val cs = compiler.state.getCompilationState(compilerConfig)
-                val env = cs.environment
-                val project = env.project
-
-                val factory = PsiFileFactory.getInstance(project)
-                val lang = Language.findLanguageByID("kotlin")!!
-                val instance = factory.createFileFromText(lang, rewritten)
-
-                val edits = mutableListOf<Pair<Pair<Int, Int>, String>>()
-
-                instance.forEachDescendantOfType<PsiElement> { expression ->
-                    when (expression) {
-                        is KtCallExpression -> {
-                            expression.children.forEach {
-                                when (it) {
-                                    is KtNameReferenceExpression -> {
-                                        if (it.text in skipMacros) return@forEach
-                                        // `out.println(x)` and `kotlin.io.println(x)` are the receiver's own call; only a bare one is the box's.
-                                        if (it.text in MacroRegistry.bareCallOnly && (expression.parent as? KtQualifiedExpression)?.selectorExpression === expression) return@forEach
-
-                                        lprintln(
-                                            "debug,kotlin",
-                                            "child (named): ${it} ${it.text} ${it.javaClass} ${it.startOffset} -> ${it.endOffset} ${it.reference}"
-                                        )
-
-                                        var ns = it.nextSibling
-                                        val t = mutableListOf<String>()
-                                        while (ns != null) {
-                                            t.add(ns.text)
-                                            ns = ns.nextSibling
-                                        }
-
-
-                                        // won't work for inferred return types
-                                        val containingFunction =
-                                            PsiTreeUtil.getParentOfType(expression, KtNamedFunction::class.java)
-                                        val containingFunctionName = containingFunction?.name
-                                        val valueParameterList = containingFunction?.valueParameterList?.text
-                                        val returnParameterText = containingFunction?.typeReference?.text
-
-                                        val containingFunctionInfo =
-                                            if (containingFunctionName != null && valueParameterList != null && returnParameterText != null)
-                                                ContainingFunction(
-                                                    containingFunctionName,
-                                                    valueParameterList,
-                                                    returnParameterText
-                                                )
-                                            else null
-
-                                        val e = MacroRegistry.rewrite(box, it.text, t, containingFunctionInfo)
-
-                                        if (e != null) {
-                                            if (!previewOnly) {
-                                                if (e.start.length > 0) {
-                                                    edits.add((0 to 0) to e.preamble)
-                                                }
-                                                if (e.afterImports.length > 0) {
-                                                    val a = findLastImport(rewritten)
-                                                    edits.add((a to a) to e.afterImports)
-                                                }
-                                            }
-
-                                            val replacement =
-                                                if (expression.parent is KtBlockExpression || expression.parent is KtScriptInitializer)
-                                                    e.standaloneHere ?: e.here
-                                                else
-                                                    e.here
-                                            edits.add((expression.startOffset to expression.endOffset) to replacement)
-
-                                            if (!previewOnly) {
-                                                if (e.preamble.isNotBlank() || e.preambleAfterImports.isNotBlank()) {
-                                                    applyInsertToPreamble(box, e)
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    else -> {
-//                                        lprintln("child: ${it} ${it.javaClass} ${it.startOffset} -> ${it.endOffset}")
-                                    }
-                                }
-                            }
-                        }
-
-                        is KtNameReferenceExpression -> {
-                        }
-
-                    }
-                }
-                while (edits.size > 0) {
-                    lprintln("debug,kotlin", "applying edits")
-                    val e = edits.pop()
-                    rewritten = rewritten.replaceRange(e.first.first, e.first.second, e.second)
-                    val shrink = (e.first.second - e.first.first) - e.second.length
-                    edits.forEachIndexed { index, it ->
-                        val a = if (it.first.first > e.first.first) it.first.first - shrink else it.first.first
-                        val b = if (it.first.second > e.first.first) it.first.second - shrink else it.first.second
-                        edits[index] = (a to b) to it.second
-                    }
-                }
-            } while (needsRerun)
-
-            lprintln("debug,kotlin", "final string is:\n$rewritten")
-        }
-        return rewritten
-    }
-
-
-    override fun findLastImport(s: String): Int {
-        if (s.contains("import ")) {
-            val m = s.findLastAnyOf(listOf("import "))!!.first
-            val m2 = s.findAnyOf(listOf("\n"), startIndex = m)
-            if (m2 == null) return s.length
-            else return m2.first + 1
-        } else return 0
-
-    }
-
-    override fun parseAndRewrite(s: String, rules: List<(PsiElement, String) -> String>): String {
-        return s;
-
+        val project = compiler.state.getCompilationState(compilerConfig).environment.project
+        return expandBuiltinMacros(project, box, s, skipMacros, previewOnly)
     }
 
     override var execNumber = 0
@@ -764,8 +622,7 @@ class KotlinInterface(
 
         private var lastProcessedSnippet: LinkedSnippet<KJvmEvaluatedSnippet>? = null
 
-        // Track exported declarations by alias for idempotent preamble updates
-        private val exportedDeclarations = mutableMapOf<String, String>()
+        private val declarations = SnippetDeclarations(context, ki)
 
         fun update() {
             try {
@@ -777,8 +634,8 @@ class KotlinInterface(
                     lastSnippet = lastSnippet.previous
                 }
                 newSnippets.reverse()
-                refreshVariables(newSnippets)
-                refreshMethods(newSnippets)
+                declarations.refreshVariables(newSnippets)
+                declarations.refreshMethods(newSnippets)
                 if (newSnippets.isNotEmpty()) {
                     context.generation++
                 }
@@ -789,307 +646,6 @@ class KotlinInterface(
             } catch (e: NullPointerException) {
                 lprintln("error,kotlin", "Exception updating current variables $e")
             }
-        }
-
-        private fun refreshMethods(lines: List<Any>) {
-            for (line in lines) {
-                val methods = line.javaClass.methods
-                for (method in methods) {
-                    if (objectMethods.contains(method) || method.name == "main") {
-                        continue
-                    }
-                    val function = method.kotlinFunction ?: continue
-                    context.functions[function.name] = KotlinFunctionInfo(function, line)
-
-                    val exportTargets = exportTargetsForFunction(method)
-                    if (exportTargets.isNotEmpty()) {
-                        processExportedFunction(function, line, exportTargets)
-                    }
-                }
-            }
-        }
-
-        private enum class ExportTarget {
-            Local,
-            Root,
-            Metaroot
-        }
-
-        private fun exportTargetsForFunction(method: java.lang.reflect.Method): Set<ExportTarget> {
-            val targets = linkedSetOf<ExportTarget>()
-            if (method.isAnnotationPresent(exported::class.java)) targets += ExportTarget.Local
-            if (method.isAnnotationPresent(rootExported::class.java)) targets += ExportTarget.Root
-            if (method.isAnnotationPresent(metarootExported::class.java)) targets += ExportTarget.Metaroot
-            return targets.withLocalExport()
-        }
-
-        private fun exportTargetsForProperty(field: Field?, descriptor: KProperty<*>): Set<ExportTarget> {
-            val targets = linkedSetOf<ExportTarget>()
-            val annotations = descriptor.annotations + descriptor.getter.annotations
-            if (field?.isAnnotationPresent(exported::class.java) == true ||
-                annotations.any { it.annotationClass == exported::class }
-            ) targets += ExportTarget.Local
-            if (field?.isAnnotationPresent(rootExported::class.java) == true ||
-                annotations.any { it.annotationClass == rootExported::class }
-            ) targets += ExportTarget.Root
-            if (field?.isAnnotationPresent(metarootExported::class.java) == true ||
-                annotations.any { it.annotationClass == metarootExported::class }
-            ) targets += ExportTarget.Metaroot
-            return targets.withLocalExport()
-        }
-
-        private fun Set<ExportTarget>.withLocalExport(): Set<ExportTarget> =
-            if (isEmpty() || contains(ExportTarget.Local)) this else this + ExportTarget.Local
-
-        private fun boxesForExportTargets(targets: Set<ExportTarget>): List<Box> {
-            val box = ki.associatedBox as? Box ?: return emptyList()
-            return targets.mapNotNull {
-                when (it) {
-                    ExportTarget.Local -> box
-                    ExportTarget.Root -> box.root
-                    ExportTarget.Metaroot -> metaroot
-                }
-            }.distinctBy { it.id }
-        }
-
-        private fun processExportedFunction(function: KFunction<*>, line: Any, targets: Set<ExportTarget>) {
-            try {
-                val exportedName = exportedAlias(function.name)
-                val declaration = generateFunctionDeclaration(function, exportedName)
-
-                boxesForExportTargets(targets).forEach { box ->
-                    try {
-                        val functionReference = createBoundFunctionReference(function, line)
-                        box.ki.context.functions[function.name] = KotlinFunctionInfo(function, line)
-                        box.setPropertyRaw(exportedName, functionReference, doResync = false)
-                        upsertExportedDeclaration(box, exportedName, declaration)
-                    } catch (e: Exception) {
-                        lprintln("error,kotlin", "Failed to export @exported function '${function.name}': ${e.message}")
-                    }
-                }
-            } catch (e: Exception) {
-                lprintln("error,kotlin", "Failed to process @exported function: ${e.message}")
-            }
-        }
-
-        private fun generateFunctionDeclaration(function: KFunction<*>, exportedName: String): String {
-            // Generate a property declaration with function type
-            // e.g., "val Box._myFunc by InheritanceFromContext<(Int, String) -> Double>()"
-
-            val params = function.parameters.filter { it.kind != kotlin.reflect.KParameter.Kind.INSTANCE }
-            val paramTypes = params.joinToString(", ") { param ->
-                ExportedTypeNames.render(param.type, ki.classLoader)
-            }
-            val returnType = ExportedTypeNames.render(function.returnType, ki.classLoader)
-
-            val functionType = if (params.isEmpty()) {
-                "() -> $returnType"
-            } else {
-                "($paramTypes) -> $returnType"
-            }
-
-            // Add the inherit marker /**/ at the end
-            return "val Box.$exportedName by InheritanceFromContext<$functionType>() /*from:self*/ /**/"
-        }
-
-        private fun processExportedProperty(
-            name: String,
-            descriptor: KProperty<*>,
-            value: Any?,
-            line: Any,
-            targets: Set<ExportTarget>
-        ) {
-            try {
-                val exportedName = exportedAlias(name)
-                val declaration = generatePropertyDeclaration(descriptor, exportedName)
-
-                boxesForExportTargets(targets).forEach { box ->
-                    try {
-                        box.ki.context.vars[name] = KotlinVariableInfo(value, descriptor, line)
-                        box.ki.context.exportedVariables += name
-                        if (value != null) {
-                            box.setPropertyRaw(exportedName, value, doResync = true)
-                        }
-                        upsertExportedDeclaration(box, exportedName, declaration)
-                    } catch (e: Exception) {
-                        lprintln("error,kotlin", "Failed to export @exported property '$name': ${e.message}")
-                    }
-                }
-            } catch (e: Exception) {
-                lprintln("error,kotlin", "Failed to process @exported property '$name': ${e.message}")
-            }
-        }
-
-        private fun generatePropertyDeclaration(property: KProperty<*>, exportedName: String): String {
-            val keyword = if (property is KMutableProperty<*>) "var" else "val"
-            val typeName = ExportedTypeNames.render(property.returnType, ki.classLoader)
-            return "$keyword Box.$exportedName by InheritanceFromContext<$typeName>() /*from:self*/ /**/"
-        }
-
-        private fun exportedAlias(name: String): String {
-            return if (name.startsWith("_")) name else "_$name"
-        }
-
-        private fun upsertExportedDeclaration(box: HasProperties, exportedName: String, declaration: String) {
-            val currentPreamble = box.getPropertyRaw("preamble", "") as? String ?: ""
-            val currentLines = currentPreamble
-                .lines()
-                .map { it.trimEnd() }
-                .filter { it.isNotBlank() }
-
-            val filteredLines = currentLines.filterNot {
-                isExportedDeclarationLineFor(it, exportedName)
-            }
-            val nextLines = filteredLines + declaration
-            val newPreamble = nextLines.joinToString("\n")
-
-            val previous = exportedDeclarations[exportedName]
-            if (newPreamble != currentPreamble || previous != declaration) {
-                box.setPropertyRaw("preamble", newPreamble, doResync = true)
-                exportedDeclarations[exportedName] = declaration
-                lprintln("info,kotlin", "Added @exported declaration to preamble: $declaration")
-            }
-        }
-
-        private fun isExportedDeclarationLineFor(line: String, exportedName: String): Boolean {
-            val withoutPrefixComment = line.trim()
-                .replaceFirst(Regex("""^\s*/\*.*?\*/\s*"""), "")
-                .trim()
-            if (!withoutPrefixComment.endsWith("/**/")) return false
-
-            val nameEscaped = Regex.escape(exportedName)
-            val patterns = listOf(
-                // Current form: val/var Box._name by ...
-                Regex("""^(val|var)\s+Box\.$nameEscaped\b.*\bby\b.*$"""),
-                // Legacy form: val/var _name by ...
-                Regex("""^(val|var)\s+$nameEscaped\b.*\bby\b.*$"""),
-                // Legacy typed forms: val/var Box._name : ...
-                Regex("""^(val|var)\s+Box\.$nameEscaped\b\s*:\s*.*$"""),
-                // Legacy typed forms: val/var _name : ...
-                Regex("""^(val|var)\s+$nameEscaped\b\s*:\s*.*$""")
-            )
-            return patterns.any { it.matches(withoutPrefixComment) }
-        }
-
-        private fun createBoundFunctionReference(function: KFunction<*>, line: Any): Any {
-            val arity = function.parameters.count { it.kind != KParameter.Kind.INSTANCE }
-            val functionInterface = when (arity) {
-                0 -> Function0::class.java
-                1 -> Function1::class.java
-                2 -> Function2::class.java
-                3 -> Function3::class.java
-                4 -> Function4::class.java
-                5 -> Function5::class.java
-                6 -> Function6::class.java
-                7 -> Function7::class.java
-                8 -> Function8::class.java
-                9 -> Function9::class.java
-                10 -> Function10::class.java
-                11 -> Function11::class.java
-                12 -> Function12::class.java
-                13 -> Function13::class.java
-                14 -> Function14::class.java
-                15 -> Function15::class.java
-                16 -> Function16::class.java
-                17 -> Function17::class.java
-                18 -> Function18::class.java
-                19 -> Function19::class.java
-                20 -> Function20::class.java
-                21 -> Function21::class.java
-                22 -> Function22::class.java
-                else -> throw IllegalArgumentException("Cannot export function '${function.name}': arity $arity is not supported")
-            }
-
-            return Proxy.newProxyInstance(
-                line.javaClass.classLoader,
-                arrayOf(functionInterface)
-            ) { proxy, method, args ->
-                when (method.name) {
-                    "invoke" -> {
-                        val values = args?.toList() ?: emptyList()
-                        val callArgs = ArrayList<Any?>(function.parameters.size)
-                        var valueIndex = 0
-                        for (parameter in function.parameters) {
-                            when (parameter.kind) {
-                                KParameter.Kind.INSTANCE -> callArgs.add(line)
-                                else -> {
-                                    if (valueIndex >= values.size) {
-                                        throw IllegalArgumentException(
-                                            "Missing argument ${valueIndex + 1} for @exported function '${function.name}'"
-                                        )
-                                    }
-                                    callArgs.add(values[valueIndex++])
-                                }
-                            }
-                        }
-                        function.call(*callArgs.toTypedArray())
-                    }
-
-                    "toString" -> functionSignature(function)
-                    "hashCode" -> System.identityHashCode(proxy)
-                    "equals" -> proxy === args?.getOrNull(0)
-                    else -> throw UnsupportedOperationException(
-                        "Unsupported proxy method '${method.name}' for @exported function '${function.name}'"
-                    )
-                }
-            }
-        }
-
-        @Throws(ReflectiveOperationException::class)
-        private fun refreshVariables(lines: List<Any>) {
-            for (line in lines) {
-                val seen = mutableSetOf<String>()
-                val fields = line.javaClass.declaredFields
-                findVariables(fields, line, seen)
-                findKotlinProperties(line, seen)
-            }
-        }
-
-        @Throws(IllegalAccessException::class)
-        private fun findVariables(fields: Array<Field>, o: Any, seen: MutableSet<String>) {
-            for (field in fields) {
-                val fieldName = field.name
-                if (fieldName.contains("$\$implicitReceiver") || fieldName.contains("script$") || fieldName.endsWith("\$delegate")) {
-                    continue
-                }
-
-                field.isAccessible = true
-                val value = field.get(o)
-                val descriptor = field.kotlinProperty
-                if (descriptor != null) {
-                    context.vars[descriptor.name] = KotlinVariableInfo(value, descriptor, o)
-                    seen += descriptor.name
-                    val exportTargets = exportTargetsForProperty(field, descriptor)
-                    if (exportTargets.isNotEmpty()) {
-                        processExportedProperty(descriptor.name, descriptor, value, o, exportTargets)
-                    }
-                }
-            }
-        }
-
-        private fun findKotlinProperties(o: Any, seen: MutableSet<String>) {
-            for (descriptor in o::class.memberProperties) {
-                val name = descriptor.name
-                if (name in seen || name.contains("$\$implicitReceiver") || name.contains("script$")) continue
-                if (descriptor.parameters.size != 1) continue
-
-                val value = runCatching {
-                    descriptor.isAccessible = true
-                    descriptor.getter.call(o)
-                }.getOrNull() ?: continue
-
-                context.vars[name] = KotlinVariableInfo(value, descriptor, o)
-                seen += name
-
-                val exportTargets = exportTargetsForProperty(null, descriptor)
-                if (exportTargets.isNotEmpty()) {
-                    processExportedProperty(name, descriptor, value, o, exportTargets)
-                }
-            }
-        }
-
-        companion object {
-            private val objectMethods = HashSet(listOf(*Any::class.java.methods))
         }
     }
 

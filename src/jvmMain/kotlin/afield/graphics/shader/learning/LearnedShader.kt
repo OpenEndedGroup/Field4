@@ -1,5 +1,6 @@
 package afield.graphics.shader.learning
 
+import afield.data.formats.sha256Hex
 import afield.document.context.*
 import afield.graphics.render.*
 import afield.graphics.render.Module
@@ -14,7 +15,6 @@ import afield.graphics.vulkan.device.CommandBuffer
 import afield.graphics.vulkan.targets.RenderToTexture
 import afield.math.linalg.Rectanglef
 import java.io.File
-import java.security.MessageDigest
 import org.json.JSONObject
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.vulkan.*
@@ -103,7 +103,7 @@ class LearnedShader(
             "Frozen MLP layout mismatch"
         }
         require(
-            MessageDigest.getInstance("SHA-256").digest(weights).joinToString("") { "%02x".format(it) } ==
+            sha256Hex(weights) ==
                 manifest.getString("sha256"),
         ) {
             "Weight checksum mismatch"

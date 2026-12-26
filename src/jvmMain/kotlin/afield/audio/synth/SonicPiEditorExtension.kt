@@ -1,6 +1,7 @@
 @file:afield.runtime.completion.CompletionCategory("Audio")
 package afield.audio.synth
 
+import afield.lang.rectsl.withEmbeddedRegions
 import java.io.File
 
 /**
@@ -19,7 +20,9 @@ import java.io.File
 object SonicPiEditorExtension {
     const val id: String = "sonicpi"
 
-    fun javascript(): String = resource("/sonicpi.js", "src/commonMain/resources/sonicpi.js")
+    /** The extension's source, with `embeddedRegions.js` in front. */
+    fun javascript(): String =
+        withEmbeddedRegions(resource("/sonicpi.js", "src/commonMain/resources/sonicpi.js"))
 
     fun vocabularyJson(): String =
         resource("/sonicpi-vocabulary.json", "src/commonMain/resources/sonicpi-vocabulary.json")

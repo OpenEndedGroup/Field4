@@ -24,6 +24,7 @@ import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import afield.ui.escapeHtml
 
 // A resolved place to install the breakpoint, decoupled from where it came from.
 // The box path fills this from a compiled-snippet snapshot; the source path fills
@@ -664,11 +665,4 @@ object RuntimeDebugProbeService {
         if (compact.length <= maxChars) return compact
         return compact.take(maxChars - 1) + "…"
     }
-
-    private fun escapeHtml(text: String): String = text
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&#39;")
 }

@@ -1,59 +1,16 @@
 // Exercise the actual Electron windows. Run against a disposable starter workspace.
 import assert from 'node:assert/strict';
+import {pause, until, connect, sockets} from './cdp.mjs';
 
 const native = process.argv.includes('--native');
 const endpoint = process.argv[2]?.startsWith('http') ? process.argv[2] : 'http://127.0.0.1:29482';
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const targets = async () => (await fetch(`${endpoint}/json/list`)).json();
-const connections = [];
-
-async function connect(target) {
-  const socket = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => {
-    socket.addEventListener('open', resolve, {once: true});
-    socket.addEventListener('error', reject, {once: true});
-  });
-  let sequence = 0;
-  const pending = new Map();
-  socket.addEventListener('message', event => {
-    const message = JSON.parse(event.data);
-    const request = pending.get(message.id);
-    if (!request) return;
-    pending.delete(message.id);
-    clearTimeout(request.timer);
-    if (message.error) request.reject(new Error(message.error.message));
-    else request.resolve(message.result);
-  });
-  connections.push(socket);
-  return async expression => {
-    const id = ++sequence;
-    const response = await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { pending.delete(id); reject(new Error('CDP request timed out')); }, 30000);
-      pending.set(id, {resolve, reject, timer});
-      socket.send(JSON.stringify({id, method: 'Runtime.evaluate', params: {
-        expression, awaitPromise: true, returnByValue: true,
-      }}));
-    });
-    if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description || response.exceptionDetails.text);
-    return response.result.value;
-  };
-}
-
-async function until(read, predicate, label, timeout = 30000) {
-  const deadline = Date.now() + timeout;
-  while (Date.now() < deadline) {
-    const value = await read();
-    if (predicate(value)) return value;
-    await pause(100);
-  }
-  throw new Error(`Timed out: ${label}`);
-}
 
 try {
   const initial = await until(targets, list => list.some(target => target.url.endsWith(native ? '/presentation-control.html' : '/field-control.html')), 'presenter controls');
   const controlTarget = initial.find(target => target.url.endsWith(native ? '/presentation-control.html' : '/field-control.html'));
   assert.ok(controlTarget, 'Open the starter presentation in Electron first');
-  const control = await connect(controlTarget);
+  const control = (await connect(controlTarget)).evaluate;
   const click = id => control(`document.getElementById(${JSON.stringify(id)}).click()`);
   const goto = cue => control(`[...document.querySelectorAll('#slides button')].find(button=>(button.dataset.slideTitle || button.textContent)===${JSON.stringify(cue)}).click()`);
   await until(() => control(`document.getElementById('status').textContent`), value => native ? /^\d+ \/ \d+ · \S/.test(value) : /· \S+:\S+/.test(value), 'presenter startup');
@@ -70,7 +27,7 @@ try {
   await goto(native ? 'A real webpage' : 'browser:web');
   const transition = await until(targets, list => list.find(target => target.url.startsWith('data:text/html,<html><style>html,body')), 'cross-fade overlay');
   const overlay = transition.find(target => target.url.startsWith('data:text/html,<html><style>html,body'));
-  const inspectOverlay = await connect(overlay);
+  const inspectOverlay = (await connect(overlay)).evaluate;
   // The destination can spend several seconds loading before the fade starts.
   for (let frame = 0; frame < 500; frame++) {
     if (!(await targets()).some(target => target.id === overlay.id)) break;
@@ -94,7 +51,7 @@ try {
   const beforeField = new Set((await targets()).map(target => target.id));
   await goto(native ? 'A live Field document' : 'field:field');
   const withField = await until(targets, list => list.some(target => !beforeField.has(target.id) && target.url.includes('/index.html?file=')), 'Field audience client');
-  const field = await connect(withField.find(target => !beforeField.has(target.id) && target.url.includes('/index.html?file=')));
+  const field = (await connect(withField.find(target => !beforeField.has(target.id) && target.url.includes('/index.html?file=')))).evaluate;
   await until(() => field(`typeof window.macroPaletteRun`), value => value === 'function', 'Field startup');
   await click('start-guide');
   await until(() => field(`window.currentSelectedCode?.map(box=>box.name)`), value => value?.includes('Live Field'), 'guide selection');
@@ -118,5 +75,5 @@ try {
   console.error(error.stack || error);
   process.exitCode = 1;
 } finally {
-  for (const socket of connections) socket.close();
+  for (const socket of sockets) socket.close();
 }

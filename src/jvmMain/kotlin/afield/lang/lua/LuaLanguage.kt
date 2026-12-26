@@ -2,10 +2,11 @@ package afield.lang.lua
 
 import afield.document.graph.Box
 import afield.runtime.execution.BoxExecution
+import afield.runtime.execution.advanceRunGenerations
+import afield.runtime.execution.clearErrorStatus
 import afield.app.protocol.Completion
 import afield.app.protocol.CompletionRequest
 import afield.app.protocol.Execute
-import afield.app.protocol.ExecuteSymbol
 import afield.runtime.execution.ExecutionTrace
 import afield.app.protocol.IsRunning
 import afield.app.protocol.Message
@@ -21,6 +22,7 @@ import afield.runtime.execution.configureOutputProxies
 import afield.runtime.execution.dispatchExecutionOutput
 import afield.runtime.lifecycle.early
 import afield.geometry.path.FLine
+import afield.ui.escapeHtmlText
 import afield.ui.visualization.lines
 import afield.audio.engine.WavFloatArrayWriter
 import afield.audio.synth.FieldAudioEngine
@@ -130,11 +132,6 @@ class LuaExecution(val inside: Box) : BoxExecution {
     override fun executeFragment(inside: Box, execute: Execute, reply: (Message) -> Unit) =
         runLua(inside, execute, execute.code, "fragment", reply, fragment = true, launch = false, strand = execute.strand)
 
-    override fun executeSymbol(inside: Box, executeSymbol: ExecuteSymbol, reply: (Message) -> Unit) {
-        executeFragment(inside, Execute(uid = executeSymbol.uid, type = "fragment", line = executeSymbol.line,
-            code = executeSymbol.symbol, singleLine = true), reply)
-    }
-
     private fun runLua(
         inside: Box, execute: Execute, code: String, mode: String, reply: (Message) -> Unit,
         fragment: Boolean, launch: Boolean, strand: String,
@@ -234,11 +231,7 @@ class LuaExecution(val inside: Box) : BoxExecution {
         return ((v.getOrNull(0) as? Double)?.toInt() ?: 0) to (v.getOrNull(1) == true)
     }
 
-    override fun stop(inside: Box) {
-        inside.runGeneration.keys.toList().forEach { strand ->
-            inside.runGeneration[strand] = (inside.runGeneration[strand] ?: 0) + 1
-        }
-    }
+    override fun stop(inside: Box) = inside.advanceRunGenerations()
 
     override fun complete(inside: Box, completionRequest: CompletionRequest, reply: (Message) -> Unit) {
         val code = completionRequest.allCode
@@ -283,12 +276,6 @@ class LuaExecution(val inside: Box) : BoxExecution {
         return out.filter { it.first.startsWith(prefix) && it.first != prefix }.distinctBy { it.first }.sortedBy { it.first }
     }
 
-    private fun clearErrorStatus(inside: Box, reply: (Message) -> Unit, originSession: io.ktor.websocket.WebSocketSession?) {
-        dispatchExecutionOutput(inside, reply,
-            Output(uid = inside.id, line = -1, kind = "err", property = "code", html = "", frame = Runloop.runLoop.frame.toInt()),
-            originSession = originSession)
-    }
-
     companion object {
         /** Lua 5.1's reserved words. */
         val LUA_KEYWORDS = listOf(
@@ -302,7 +289,7 @@ class LuaExecution(val inside: Box) : BoxExecution {
 }
 
 private fun escape(text: String) = "<pre style=\"margin:0; white-space:pre-wrap\">" +
-    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</pre>"
+    escapeHtmlText(text) + "</pre>"
 
 /** A value as a fragment's result shows it: integral numbers without a decimal point. */
 internal fun showValue(v: Any?): String = when (v) {

@@ -1,5 +1,6 @@
 package afield.graphics.three
 
+import afield.data.formats.sha256Hex
 import afield.geometry.path.div
 import afield.geometry.path.minus
 import afield.geometry.path.plus
@@ -10,7 +11,6 @@ import afield.geometry.path.length
 import kotlinx.serialization.json.*
 import java.nio.file.Files
 import java.nio.file.Path
-import java.security.MessageDigest
 import java.util.Base64
 import javax.imageio.ImageIO
 
@@ -71,7 +71,7 @@ internal object ThreeReviewEvidence {
             bytes
         }
         val metadata = decoded.mapValues { (kind, bytes) ->
-            val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            val hash = sha256Hex(bytes)
             JsonObject(evidence.getValue(kind).jsonObject.filterKeys { it in setOf("width", "height") } + mapOf(
                 "sha256" to JsonPrimitive(hash), "mimeType" to JsonPrimitive("image/png"), "bytes" to JsonPrimitive(bytes.size),
                 "url" to JsonPrimitive("/three-review-image?uid=" + java.net.URLEncoder.encode(record.getValue("viewId").jsonPrimitive.content, Charsets.UTF_8) + "&sha256=" + hash)))
