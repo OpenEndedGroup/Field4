@@ -6,6 +6,7 @@ import afield.document.graph.Box
 import afield.graphics.shader.requestShaderUpdate
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.buffers.BufferParameters
+import afield.graphics.vulkan.buffers.VulkanBuffer
 import afield.graphics.vulkan.buffers.defaultBuffer
 import afield.lang.solidsl.SolidExpr
 import afield.lang.solidsl.bounds
@@ -60,7 +61,8 @@ class DrawList<P : GVec<P>> internal constructor() {
      * @param shade the linear colour at a point.
      * @param opacity how much it covers what is under it, for a shader that asks `<name>_opacity(i)`.
      * @param within a [ball] the shape stays inside. The shader skips the closure where the ball is
-     *   further away than what it has already found, so this only makes a long list faster.
+     *   further away than what it has already found, so this only makes a long list faster. The tighter
+     *   it fits the more it helps, and a drawing with no ball is looked at by every pixel.
      * @param step for a shader that marches a ray: how much of the distance is safe to move by. Less than
      *   1 for a [shape] that can overstate it.
      */
@@ -90,8 +92,9 @@ private class Tags(val returns: String, val otherwise: String) {
  * Make one with [closures2DHere] or [closures3DHere].
  *
  * @property name what its include and its GLSL functions are called after.
- * @property capacity how many floats the buffer holds. A drawing takes [HEADER] and its captured numbers.
+ * @property capacity how many floats the buffer holds to begin with. It grows when a frame needs more.
  * @property binding the buffer's binding in descriptor set 0. Give a second scene used by the same shader another.
+ * @property along how many drawings `<name>_along` has room for: the length of the array a shader gives it.
  */
 sealed class ClosureScene<P : GVec<P>>(
     val name: String,
@@ -99,11 +102,24 @@ sealed class ClosureScene<P : GVec<P>>(
     private val owner: Box?,
     val capacity: Int,
     val binding: Int,
+    val along: Int,
 ) {
-    private class Part(val order: Double, val block: DrawList<*>.() -> Unit) {
-        var last: DrawList<*> = DrawList<GVec2>()
+    private class Part(val order: Double, val still: Boolean, val block: DrawList<*>.() -> Unit) {
+        var last: List<Traced>? = null
         var failure: String? = null
     }
+
+    /** One drawing with its closures taken apart. */
+    private class Traced(val from: DrawList.Drawing, val shape: ClosureRecord, val shade: ClosureRecord)
+
+    /** A frame's records: the first [size] of [floats], which is kept and written over by the next frame. */
+    private class Packed(var floats: FloatArray = FloatArray(0), var size: Int = 0) {
+        /** Goes up when [floats] changes, and what it was made from. */
+        var version = 0L
+        var from: List<List<Traced>> = emptyList()
+    }
+
+    private val packed = Packed()
 
     private val lock = Any()
     private val parts = LinkedHashMap<Box?, Part>()
@@ -115,6 +131,9 @@ sealed class ClosureScene<P : GVec<P>>(
     /** The tags each shader box was last given, shapes then shades. */
     private val served = WeakHashMap<Box, Pair<Set<Int>, Set<Int>>>()
     private val buffers = WeakHashMap<Renderer, BufferParameters>()
+
+    /** The [Packed.version] each buffer was last given. */
+    private val written = WeakHashMap<VulkanBuffer, Long>()
 
     /** How many times a shader has been compiled because it needed a shape it did not have, the first time included. */
     @Volatile var compiles = 0
@@ -135,9 +154,9 @@ sealed class ClosureScene<P : GVec<P>>(
     /** How many different shapes and shades have been seen. */
     val tags: Int get() = synchronized(lock) { shapes.shapes.size + shades.shapes.size }
 
-    internal fun put(box: Box?, order: Double, block: DrawList<P>.() -> Unit) = synchronized(lock) {
+    internal fun put(box: Box?, order: Double, still: Boolean = false, block: DrawList<P>.() -> Unit) = synchronized(lock) {
         @Suppress("UNCHECKED_CAST")
-        parts[box] = Part(order, block as DrawList<*>.() -> Unit)
+        parts[box] = Part(order, still, block as DrawList<*>.() -> Unit)
     }
 
     /** Take [box]'s drawings out. Disconnecting the box from the scene's box hides them until it is connected again. */
@@ -154,30 +173,80 @@ sealed class ClosureScene<P : GVec<P>>(
         return false
     }
 
-    /** Run every block and pack the records: a count, a header for each drawing, then the captured numbers. */
+    /**
+     * Take the closures of [drawings] apart. A long list is shared among threads: a closure only computes, so
+     * the order they are called in does not matter. If one needs something from this thread after all, the
+     * list is done again here, where it either works or fails for a reason worth showing.
+     */
+    private fun trace(drawings: List<DrawList.Drawing>): List<Traced> {
+        fun one(d: DrawList.Drawing) = Traced(d, traced(dimensions, d.shape), traced(dimensions, d.shade)).also {
+            // A string keeps its hash, so looking the shape up later costs one comparison.
+            it.shape.shape.hashCode(); it.shade.shape.hashCode()
+        }
+        if (drawings.size < SHARED) return drawings.map { one(it) }
+        val context = Box.context.get()
+        return try {
+            java.util.Arrays.asList(*arrayOfNulls<Traced>(drawings.size)).also { out ->
+                java.util.stream.IntStream.range(0, drawings.size).parallel().forEach { i ->
+                    val before = Box.context.get()
+                    Box.context.set(context)
+                    try { out[i] = one(drawings[i]) } finally { Box.context.set(before) }
+                }
+            }.map { it!! }
+        } catch (_: Exception) {
+            drawings.map { one(it) }
+        }
+    }
+
+    /** Run every block that has to run again, and take its closures apart. */
     @Suppress("UNCHECKED_CAST")
-    internal fun pack(): FloatArray {
+    private fun traceAll(): List<List<Traced>> {
         val present = synchronized(lock) { parts.entries.map { it.key to it.value } }.filter { reaches(it.first) }.sortedBy { it.second.order }
-        class Traced(val from: DrawList.Drawing, val shape: ClosureRecord, val shade: ClosureRecord)
-        val traced = present.flatMap { (box, part) ->
-            try {
-                val list = DrawList<P>().also { part.block(it) }
-                val records = list.drawings.map { Traced(it, traced(dimensions, it.shape), traced(dimensions, it.shade)) }
-                part.last = list
-                part.failure = null
-                records
+        return present.map { (box, part) ->
+            part.last?.takeIf { part.still } ?: try {
+                trace(DrawList<P>().also { part.block(it) }.drawings).also {
+                    part.last = it
+                    part.failure = null
+                }
             } catch (e: Exception) {
-                // Say so once, and keep drawing what the box last drew.
-                val message = "drawInto($name): ${e.message ?: e}"
-                if (part.failure != message) box?.displayError(message)
-                part.failure = message
-                part.last.drawings.map { Traced(it, traced(dimensions, it.shape), traced(dimensions, it.shade)) }
+                complain(box, part, "drawInto($name): ${e.message ?: e}")
+                part.last.orEmpty()
             }
         }
-        val size = 1 + traced.sumOf { HEADER + it.shape.values.size + it.shade.values.size }
-        val out = FloatArray(size)
+    }
+
+    /** Say what is wrong once, and keep drawing what the box last drew. */
+    private fun complain(box: Box?, part: Part?, message: String) {
+        if ((part?.failure ?: failure) == message) return
+        if (part != null) part.failure = message else failure = message
+        box?.displayError(message)
+    }
+    private var failure: String? = null
+
+    /**
+     * Run the blocks and pack the records: a count, a header for each drawing, the [ClosureIndex], then the
+     * captured numbers. When nothing was drawn again, the last frame's records are the answer.
+     */
+    private fun packFrame(): Packed {
+        val lists = traceAll()
+        if (packed.size > 0 && lists.size == packed.from.size && lists.indices.all { lists[it] === packed.from[it] }) return packed
+        val traced = lists.flatten()
+        val balls = FloatArray(traced.size * 4)
+        traced.forEachIndexed { i, d ->
+            val b = d.from.within
+            repeat(3) { balls[i * 4 + it] = b?.centre?.get(it)?.toFloat() ?: 0f }
+            balls[i * 4 + 3] = b?.radius?.toFloat() ?: -1f
+        }
+        val index = ClosureIndex(dimensions, balls)
+        val size = 1 + index.size + traced.sumOf { HEADER + it.shape.values.size + it.shade.values.size }
+        // Places in the buffer are written as floats, which count exactly up to here.
+        require(size <= ClosureIndex.END) { "the closures in '$name' take $size floats, and a scene can hold ${ClosureIndex.END}: draw fewer, or make a second scene" }
+        if (packed.floats.size < size) packed.floats = FloatArray(size + size / 4)
+        val out = packed.floats
         out[0] = traced.size.toFloat()
         var at = 1 + traced.size * HEADER
+        index.put(out, at)
+        at += index.size
         fun put(values: DoubleArray): Float {
             val from = at
             values.forEach { out[at++] = it.toFloat() }
@@ -195,30 +264,52 @@ sealed class ClosureScene<P : GVec<P>>(
                 out[h + 3] = put(d.shade.values)
                 out[h + 4] = d.from.opacity.toFloat()
                 out[h + 5] = d.from.step.toFloat()
-                d.from.within.let { b ->
-                    repeat(3) { out[h + 6 + it] = b?.centre?.get(it)?.toFloat() ?: 0f }
-                    out[h + 9] = b?.radius?.toFloat() ?: -1f
-                }
+                balls.copyInto(out, h + 6, i * 4, i * 4 + 4)
             }
             liveShapes = s
             liveShades = c
         }
         drawings = traced.size
         floats = size
-        return out
+        packed.size = size
+        packed.version++
+        packed.from = lists
+        return packed
     }
+
+    /** A copy of the records of one frame. */
+    internal fun pack(): FloatArray = synchronized(packed) { packFrame().let { it.floats.copyOf(it.size) } }
 
     /** Pack a frame, write it to [renderer]'s buffer, and ask for a compile where a shader lacks one of its shapes. */
     private fun frame(renderer: Renderer) {
-        val packed = pack()
-        require(packed.size <= capacity) {
-            "the closures in '$name' take ${packed.size} floats and its buffer holds $capacity: ask for more with capacity = …"
-        }
-        buffers[renderer]!!.toBuffer(renderer).mapAndWrite { put(packed) }
+        synchronized(packed) { write(renderer) }
         writes++
         synchronized(lock) { served.entries.filter { (_, has) -> !has.first.containsAll(liveShapes) || !has.second.containsAll(liveShades) }.map { it.key } }
             .forEach { requestShaderUpdate(it) }
     }
+
+    private fun write(renderer: Renderer) {
+        val now = try {
+            packFrame()
+        } catch (e: IllegalArgumentException) {
+            // Too many for any buffer. The renderer must not lose its frame over it, so the last one stays.
+            complain(owner, null, "${e.message}")
+            if (packed.size == 0) return
+            packed
+        }
+        val buffer = buffers[renderer]!!.toBuffer(renderer)
+        val image = buffer.get()
+        if (written[image] != now.version) {
+            // The old memory lives until the frames that read it are done, and a shader finds the new one when it next draws.
+            if (image.requestedSize < now.size * 4L) image.realloc((now.size + now.size / 2) * 4L)
+            buffer.mapAndWrite { put(now.floats, 0, now.size) }
+            written[image] = now.version
+        }
+    }
+
+    /** Stop writing: another scene has taken this one's name. */
+    private fun retire() = synchronized(lock) { buffers.keys.forEach { it.geometryProducers.remove(producer) } }
+    private val producer = "closures-$name-${System.identityHashCode(this)}"
 
     /** The buffer the include reads, for a shader on [renderer]; writing it every frame starts here. */
     internal fun bufferFor(renderer: Renderer): BufferParameters = synchronized(lock) {
@@ -227,9 +318,14 @@ sealed class ClosureScene<P : GVec<P>>(
                 size = capacity.floats
                 // One buffer for each image in flight, so the GPU never reads one that is being written.
                 perFrame = true
+            }.also { parameters ->
+                // A shader may be bound before its first frame of records is written, and would walk whatever was there.
+                val nothing = FloatArray(1 + ClosureIndex(dimensions, FloatArray(0)).size)
+                ClosureIndex(dimensions, FloatArray(0)).put(nothing, 1)
+                parameters.toBuffer(renderer).buffers.forEach { it.mapAndWrite { put(nothing) } }
             }
         }
-    }.also { renderer.geometryProducers["closures-$name-${System.identityHashCode(this)}"] = { frame(renderer) } }
+    }.also { renderer.geometryProducers[producer] = { frame(renderer) } }
 
     /** The include's text for a shader of [box]. */
     internal fun sourceFor(box: Box?): String {
@@ -268,6 +364,9 @@ sealed class ClosureScene<P : GVec<P>>(
         append("float ${name}_opacity(int i) { return ${name}_head(i, 4); }\n")
         functions("shape", shapes, s, 0)
         functions("shade", shades, c, 2)
+        val END = "${ClosureIndex.END}.0"
+        val NODE = 2 * dimensions + 2
+        fun read(from: Int) = (from until from + dimensions).joinToString(", ") { "${name}_k(at + $it)" }
         val centre = (0 until dimensions).joinToString(", ") { "${name}_head(i, ${6 + it})" }
         append(
             """
@@ -275,34 +374,111 @@ sealed class ClosureScene<P : GVec<P>>(
             |    float r = ${name}_head(i, 9);
             |    return r < 0.0 ? -1.0E18 : length(p - $vec($centre)) - r;
             |}
+            |int ${name}_place(int n) { return int(${name}_k(1 + ${name}_count() * $HEADER + n)); }
+            |void ${name}_try(int i, $vec p, inout float best, inout int which) {
+            |    if (${name}_ball(i, p) > best) return;
+            |    float d = ${name}_shape(i, p) * ${name}_head(i, 5);
+            |    if (d < best || (d == best && i < which)) { best = d; which = i; }
+            |}
+            |float ${name}_box(int at, $vec p) {
+            |    $vec q = abs(p - $vec(${read(0)})) - $vec(${read(dimensions)});
+            |    return length(max(q, 0.0)) + min(${if (dimensions == 2) "max(q.x, q.y)" else "max(q.x, max(q.y, q.z))"}, 0.0);
+            |}
+            |int ${name}_recent = -1;
             |float ${name}_nearest($vec p, out int which) {
             |    float best = 1.0E18;
             |    which = -1;
-            |    for (int i = 0; i < ${name}_count(); i++) {
-            |        if (${name}_ball(i, p) > best) continue;
-            |        float d = ${name}_shape(i, p) * ${name}_head(i, 5);
-            |        if (d < best) { best = d; which = i; }
+            |    for (int e = ${name}_place(0); ${name}_k(e) < $END; e++) ${name}_try(int(${name}_k(e)), p, best, which);
+            |    if (${name}_recent >= 0) ${name}_try(${name}_recent, p, best, which);
+            |    int leaves = ${name}_place(1), nodes = ${name}_place(2), count = ${name}_place(3), n = 0;
+            |    for (int step = 0; step < count && n < count; step++) {
+            |        int at = nodes + n * $NODE;
+            |        if (${name}_box(at, p) > best) { n = int(${name}_k(at + ${NODE - 2})); continue; }
+            |        int leaf = int(${name}_k(at + ${NODE - 1}));
+            |        if (leaf >= 0) for (int j = 0; j < leaf % 8; j++) ${name}_try(int(${name}_k(leaves + leaf / 8 + j)), p, best, which);
+            |        n++;
             |    }
+            |    ${name}_recent = which;
             |    return best;
             |}
-            |int ${name}_along($vec from, $vec ray, float margin, out int found[$FOUND]) {
+            |""".trimMargin(),
+        )
+        if (dimensions == 2) append(
+            """
+            |int ${name}_next(vec2 p, float margin, inout ivec2 at) {
+            |    for (int step = 0; step <= ${name}_count(); step++) {
+            |        int near = int(${name}_k(at.x)), i = min(near, int(${name}_k(at.y)));
+            |        if (i >= $END) break;
+            |        if (i == near) at.x++; else at.y++;
+            |        if (${name}_ball(i, p) <= margin) return i;
+            |    }
+            |    return -1;
+            |}
+            |int ${name}_previous(vec2 p, float margin, inout ivec2 at) {
+            |    for (int step = 0; step <= ${name}_count(); step++) {
+            |        int near = int(${name}_k(at.x)), i = max(near, int(${name}_k(at.y)));
+            |        if (i < 0) break;
+            |        if (i == near) at.x--; else at.y--;
+            |        if (${name}_ball(i, p) <= margin) return i;
+            |    }
+            |    return -1;
+            |}
+            |ivec2 ${name}_lists(vec2 p, float margin) {
+            |    ivec2 at = ivec2(${name}_place(4), ${name}_place(0));
+            |    vec2 q = p - vec2(${name}_k(1 + ${name}_count() * $HEADER + 5), ${name}_k(1 + ${name}_count() * $HEADER + 6));
+            |    int level = ${name}_place(8), levels = ${name}_place(7);
+            |    for (int l = 0; l < levels; l++) {
+            |        float wide = ${name}_k(level + 4 * l);
+            |        if (margin > wide * ${ClosureIndex.REACH}) continue;
+            |        ivec2 size = ivec2(int(${name}_k(level + 4 * l + 1)), int(${name}_k(level + 4 * l + 2)));
+            |        ivec2 c = clamp(ivec2(floor(q / wide)), ivec2(0), size - 1);
+            |        at.x = int(${name}_k(int(${name}_k(level + 4 * l + 3)) + c.y * size.x + c.x));
+            |        break;
+            |    }
+            |    return at;
+            |}
+            |int ${name}_first(vec2 p, float margin, out ivec2 at) {
+            |    at = ${name}_lists(p, margin);
+            |    return ${name}_next(p, margin, at);
+            |}
+            |int ${name}_last(vec2 p, float margin, out ivec2 at) {
+            |    at = ${name}_lists(p, margin);
+            |    at -= ivec2(int(${name}_k(at.x - 1)), int(${name}_k(at.y - 1))) + 2;
+            |    return ${name}_previous(p, margin, at);
+            |}
+            |""".trimMargin(),
+        )
+        append(
+            """
+            |const int ${name}_room = $along;
+            |int ${name}_along($vec from, $vec ray, float margin, out int found[$along]) {
             |    int n = 0;
-            |    for (int i = 0; i < ${name}_count() && n < $FOUND; i++) {
-            |        float r = ${name}_head(i, 9);
-            |        $vec c = $vec($centre) - from;
-            |        if (r < 0.0 || length(c - ray * max(dot(c, ray), 0.0)) < r + margin) found[n++] = i;
+            |    for (int e = ${name}_place(0); ${name}_k(e) < $END; e++) {
+            |        if (n < $along) found[n] = int(${name}_k(e));
+            |        n++;
+            |    }
+            |    int leaves = ${name}_place(1), nodes = ${name}_place(2), count = ${name}_place(3), m = 0;
+            |    for (int step = 0; step < count && m < count; step++) {
+            |        int at = nodes + m * $NODE;
+            |        $vec b = $vec(${read(0)}) - from;
+            |        if (length(b - ray * max(dot(b, ray), 0.0)) > length($vec(${read(dimensions)})) + margin) { m = int(${name}_k(at + ${NODE - 2})); continue; }
+            |        int leaf = int(${name}_k(at + ${NODE - 1}));
+            |        if (leaf >= 0) for (int j = 0; j < leaf % 8; j++) {
+            |            int i = int(${name}_k(leaves + leaf / 8 + j));
+            |            $vec c = $vec($centre) - from;
+            |            if (length(c - ray * max(dot(c, ray), 0.0)) >= ${name}_head(i, 9) + margin) continue;
+            |            if (n < $along) found[n] = i;
+            |            n++;
+            |        }
+            |        m++;
             |    }
             |    return n;
             |}
-            |float ${name}_nearest($vec p, int found[$FOUND], int count, out int which) {
+            |float ${name}_nearest($vec p, int found[$along], int count, out int which) {
+            |    if (count > $along) return ${name}_nearest(p, which);
             |    float best = 1.0E18;
             |    which = -1;
-            |    for (int j = 0; j < count; j++) {
-            |        int i = found[j];
-            |        if (${name}_ball(i, p) > best) continue;
-            |        float d = ${name}_shape(i, p) * ${name}_head(i, 5);
-            |        if (d < best) { best = d; which = i; }
-            |    }
+            |    for (int j = 0; j < count; j++) ${name}_try(found[j], p, best, which);
             |    return best;
             |}
             |#endif
@@ -320,8 +496,8 @@ sealed class ClosureScene<P : GVec<P>>(
         /** With more shapes than this, a compile leaves out the ones nothing draws. */
         const val KEEP = 64
 
-        /** The most drawings `<name>_along` keeps. */
-        const val FOUND = 32
+        /** With this many drawings or more, a box's closures are taken apart by several threads. */
+        const val SHARED = 512
         private val PLACE = Regex("""\bk\[(\d+)]""")
         private const val PREFIX = "closures_"
 
@@ -330,12 +506,14 @@ sealed class ClosureScene<P : GVec<P>>(
         private val byBox = WeakHashMap<Box, MutableMap<String, ClosureScene<*>>>()
 
         @Synchronized
-        fun here(box: Box, name: String, dimensions: Int, capacity: Int, binding: Int): ClosureScene<*> {
+        fun here(box: Box, name: String, dimensions: Int, capacity: Int, binding: Int, along: Int): ClosureScene<*> {
             require(Regex("[A-Za-z][A-Za-z0-9_]*").matches(name)) { "'$name' has to work as a GLSL name: a letter, then letters, digits or _" }
+            require(along > 0) { "along = $along: a ray's list needs room for at least one drawing" }
             val scenes = byBox.getOrPut(box) { HashMap() }
             val old = scenes[name]
-            if (old != null && old.dimensions == dimensions && old.capacity == capacity && old.binding == binding) return old
-            return (if (dimensions == 2) Closures2D(name, box, capacity, binding) else Closures3D(name, box, capacity, binding)).also { scenes[name] = it }
+            if (old != null && old.dimensions == dimensions && old.binding == binding && old.along == along) return old
+            old?.retire()
+            return (if (dimensions == 2) Closures2D(name, box, capacity, binding, along) else Closures3D(name, box, capacity, binding, along)).also { scenes[name] = it }
         }
 
         /** The scene called [name] in [inside] or the nearest box above it. */
@@ -353,12 +531,12 @@ sealed class ClosureScene<P : GVec<P>>(
 }
 
 /** A scene of closures over a point of the plane. */
-class Closures2D internal constructor(name: String, owner: Box?, capacity: Int = 65536, binding: Int = 56) :
-    ClosureScene<GVec2>(name, 2, owner, capacity, binding)
+class Closures2D internal constructor(name: String, owner: Box?, capacity: Int = 65536, binding: Int = 56, along: Int = 32) :
+    ClosureScene<GVec2>(name, 2, owner, capacity, binding, along)
 
 /** A scene of closures over a point in space. */
-class Closures3D internal constructor(name: String, owner: Box?, capacity: Int = 65536, binding: Int = 56) :
-    ClosureScene<GVec3>(name, 3, owner, capacity, binding)
+class Closures3D internal constructor(name: String, owner: Box?, capacity: Int = 65536, binding: Int = 56, along: Int = 32) :
+    ClosureScene<GVec3>(name, 3, owner, capacity, binding, along)
 
 /**
  * This box's scene of flat closures called [name], made the first time and the same one after that.
@@ -369,25 +547,38 @@ class Closures3D internal constructor(name: String, owner: Box?, capacity: Int =
  * - `float <name>_opacity(int i)`: the number given with it.
  * - `float <name>_ball(int i, vec2 p)`: how far `p` is outside its ball; hugely negative with no ball.
  * - `float <name>_nearest(vec2 p, out int which)`: the least distance to any of them, and which it was.
- * - `int <name>_along(vec2 from, vec2 ray, float margin, out int found[32])`: how many drawings have a ball
- *   within `margin` of the ray (its direction a unit vector), and which. Those without a ball always count.
- * - `float <name>_nearest(vec2 p, int found[32], int count, out int which)`: the least distance to those.
+ * - `int <name>_first(vec2 p, float margin, out ivec2 at)` and `int <name>_next(vec2 p, float margin, inout ivec2 at)`:
+ *   the drawings whose ball comes within `margin` of `p`, first to last, then -1. Those with no ball are among them.
+ *   `<name>_last` and `<name>_previous` go from the last to the first. Only a flat scene has these four.
+ * - `int <name>_along(vec2 from, vec2 ray, float margin, out int found[<name>_room])`: how many drawings have a ball
+ *   within `margin` of the ray (its direction a unit vector), and which. Those without a ball always count. When
+ *   there are more than `<name>_room` (the parameter [along]), `found` holds only that many of them.
+ * - `float <name>_nearest(vec2 p, int found[<name>_room], int count, out int which)`: the least distance to those,
+ *   or to the whole list when `count` says that `found` could not hold them all.
+ *
+ * None of them looks at every drawing: they read an index of the balls that is packed with the records.
+ *
+ * @param capacity how many floats the buffer holds to begin with. It grows when a frame needs more.
+ * @param binding the buffer's binding in descriptor set 0. Give a second scene used by the same shader another.
+ * @param along `<name>_room`, how many drawings a ray's list holds. Rays that meet more are slower, never wrong.
  */
-fun Box.closures2DHere(name: String, capacity: Int = 65536, binding: Int = 56): Closures2D =
-    ClosureScene.here(this, name, 2, capacity, binding) as Closures2D
+fun Box.closures2DHere(name: String, capacity: Int = 65536, binding: Int = 56, along: Int = 32): Closures2D =
+    ClosureScene.here(this, name, 2, capacity, binding, along) as Closures2D
 
 /** [closures2DHere] for closures over a point in space: the include's functions take a `vec3 p`. */
-fun Box.closures3DHere(name: String, capacity: Int = 65536, binding: Int = 56): Closures3D =
-    ClosureScene.here(this, name, 3, capacity, binding) as Closures3D
+fun Box.closures3DHere(name: String, capacity: Int = 65536, binding: Int = 56, along: Int = 32): Closures3D =
+    ClosureScene.here(this, name, 3, capacity, binding, along) as Closures3D
 
 /**
  * Add this box's drawings to [scene]. [block] runs again before every frame, so a value it reads can
  * move without the box being run again. Running the box again replaces what it drew.
  *
  * @param order boxes with a lower number draw first, so later ones cover them. Equal numbers keep the order the boxes first ran in.
+ * @param still run [block] once, and draw the same thing until the box runs again. A long list that does not
+ *   move then costs nothing on the CPU.
  */
-fun <P : GVec<P>> Box.drawInto(scene: ClosureScene<P>, order: Number = 0, block: DrawList<P>.() -> Unit) =
-    scene.put(this, order.toDouble(), block)
+fun <P : GVec<P>> Box.drawInto(scene: ClosureScene<P>, order: Number = 0, still: Boolean = false, block: DrawList<P>.() -> Unit) =
+    scene.put(this, order.toDouble(), still, block)
 
 /** The text of `#include "closures/<name>"` for a shader of [inside]; called by the shader include resolver. */
 internal fun closuresIncludeSource(inside: Box, name: String): String {
