@@ -1102,6 +1102,9 @@ object DemoTranscriptExecSmokeTest {
         // Two ClosureScenes drawn by one shader in their own native Window + Renderer; captured by
         // closures_on_the_gpu.md. ClosureRecordTest covers the records and the generated GLSL without a GPU.
         "closures_still_life",
+        // Seventeen thousand closures in one scene, in its own native Window + Renderer; captured by
+        // closures_on_the_gpu.md. four.closures.gpu covers the scene and its index.
+        "closures_brush_strokes",
         // ShaderParticleLenia on its own native Window + Renderer; captured by particle_lenia.md.
         "particle_lenia_gpu",
         // Needs a live Vulkan renderer; the column it opens is captured by visualizers.md (graphics context).

@@ -397,7 +397,7 @@ property. The lines printed below say how many times it has been compiled, and h
 have gone to the GPU without one.
 
 ```edn [field-box id="closures_room" role="properties"]
-{"id" "closures_room" "index" 10 "name" "room: the shader that draws both" "parents" ["root" "closures_garden" "closures_table"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "closures_garden" #afield/box "closures_table"} "name" "room: the shader that draws both" "_tombstone" false "frame" #afield/rect [1240.0 240.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "closures_room_code_.kt" "lines" 18 "characters" 581 "sha256" "79abb71531ef2f422e048352db76dad67eb48daf11949b2648d5d95a47346ddd"} {"name" "vertex" "language" "glsl" "path" "closures_room_vertex_.glsl" "lines" 8 "characters" 257 "sha256" "15b26b6640f33f072ec45f44dc5c5032497145f00b475e66d80fd5c5fca2edfd"} {"name" "fragment" "language" "glsl" "path" "closures_room_fragment_.glsl" "lines" 110 "characters" 3914 "sha256" "e4dfd8eb83957df30c19dc615970f91b24725b54eda7539cd517a74d3fc6be4f"}]}
+{"id" "closures_room" "index" 10 "name" "room: the shader that draws both" "parents" ["root" "closures_garden" "closures_table"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "closures_garden" #afield/box "closures_table"} "name" "room: the shader that draws both" "_tombstone" false "frame" #afield/rect [1240.0 240.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "closures_room_code_.kt" "lines" 18 "characters" 581 "sha256" "79abb71531ef2f422e048352db76dad67eb48daf11949b2648d5d95a47346ddd"} {"name" "vertex" "language" "glsl" "path" "closures_room_vertex_.glsl" "lines" 8 "characters" 257 "sha256" "15b26b6640f33f072ec45f44dc5c5032497145f00b475e66d80fd5c5fca2edfd"} {"name" "fragment" "language" "glsl" "path" "closures_room_fragment_.glsl" "lines" 110 "characters" 3924 "sha256" "5363ee9a8540c46ef436849145eda759663cd1ded7ec1c4e52020db1185a1ac3"}]}
 ```
 
 ```kotlin [field-property box="closures_room" name="code" path="closures_room_code_.kt"]
@@ -444,11 +444,11 @@ const float WALL = 1.6; // the wall is the plane y = WALL
 const vec3 PICTURE = vec3(0.0, WALL, 2.1); // the painting's middle, 2 across
 const vec3 WINDOW = vec3(-0.62, -0.52, 0.72); // towards the light
 
-// Every closure in the garden, first to last, each one with a soft shadow on what is under it.
+// Every closure of the garden near p, first to last, each one with a soft shadow on what is under it.
 vec3 painting(vec2 p, float pixel) {
     vec3 c = mix(vec3(0.80, 0.70, 0.52), vec3(0.58, 0.52, 0.42), smoothstep(0.2, 1.3, length(p)));
-    for (int i = 0; i < garden_count(); i++) {
-        if (garden_ball(i, p) > 0.06) continue;
+    ivec2 at;
+    for (int i = garden_first(p, 0.06, at); i >= 0; i = garden_next(p, 0.06, at)) {
         float d = garden_shape(i, p);
         c *= 1.0 - 0.45 * exp(-70.0 * max(d, 0.0));
         c = mix(c, garden_shade(i, p), smoothstep(pixel, -pixel, d) * garden_opacity(i));

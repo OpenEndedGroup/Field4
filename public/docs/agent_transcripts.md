@@ -5296,6 +5296,18 @@ pear and run that box. Needs a GPU. The companion page is [Closures on the GPU](
 
 [Open →](offline.html?file=assets/agent_transcripts/closures_still_life/metadata.edn)
 
+### closures_brush_strokes
+
+**A windy evening in seventeen thousand brush strokes, each one a pair of Kotlin closures.** "sky", "hills" and "wheat"
+each add thousands of strokes to one list, and "canvas" paints them from the top down, looking only at the
+few that lie near each pixel. Change `gust` in "wheat", move one of the `lights` in "sky", or change a palette, and run
+that box: the strokes follow, with no recompile. Needs a GPU. The companion page is
+[Closures on the GPU](closures_on_the_gpu.md#thousands-of-drawings).
+
+![A painted evening: a deep blue sky swirling round an orange moon and stars, over dark hills and golden wheat with red poppies](assets/closures_on_the_gpu/brush-strokes.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/closures_brush_strokes/metadata.edn)
+
 ### keyframe_autosweep
 
 An overnight explorer of a keyframe space. A renderer, a rig whose live state is ten keyframe lanes,
