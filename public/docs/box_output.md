@@ -170,7 +170,7 @@ functions never remove it; its corner button switches it to [a list](funFeatures
 Try dragging **Depth** all the way to the left. Now add a level at a time. Where does
 the first arc appear? Pick **Helix** and drag on the drawing to turn it.
 
-<iframe title="Curve construction" src="../assets/figures/curve-construction.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:700px;display:block;border:0"></iframe>
+<iframe title="Curve construction" src="../assets/figures/curve-construction.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:580px;display:block;border:0"></iframe>
 
 [Open the drawing on its own](assets/figures/curve-construction.html). Save that page as HTML
 to keep a working copy. **Save SVG** inside the drawing gives you the lines at the current
