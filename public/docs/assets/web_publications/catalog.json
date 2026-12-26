@@ -1177,22 +1177,56 @@
         "public/docs/assets/agent_transcripts/close_node_demo/metadata.edn": "34a0dc3cadec6ca744352d0ea2ad5dac33be2ea6cae252d24ed43fd9e70daf72"
       }
     },
+    "assets/agent_transcripts/closures_brush_strokes/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-26T09:25:51.076Z",
+      "channels": 1,
+      "file": "assets/web_publications/closures_brush_strokes/document/metadata.edn",
+      "files": {
+        "assets/web_publications/closures_brush_strokes/document/metadata.edn": "0e76adbd5cf059a6174439eae4f3c9ac4b11a9f3e3bbc7aa645931a8c30c1c66",
+        "assets/web_publications/closures_brush_strokes/document/outputs.json": "db12737772e5c41f0acebc623ccede05c9382386b3ae929c062a6649eca1fb1f",
+        "assets/web_publications/closures_brush_strokes/outputs/0.html": "b90964c2883f3450e80c8140d1d020e603ed3048598811149d515dd2c9c75f65"
+      },
+      "kinds": [
+        "native-image"
+      ],
+      "outputs": "assets/web_publications/closures_brush_strokes/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/closures_brush_strokes.yaml": "4abf87fa365f52c021cfeb920703ae4f6aed40820507c2976e99ae4c41742c02",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/guides/closures_on_the_gpu.md": "4ecfa57b4bf37b91b3c0a284487fd49d007e540dcca4c2f49c6c6cf6d6ee8438",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/metadata.edn": "4f532e417c6c0f4fec03070d669b544f2011b7f7359342c15432e867324ce2e8",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_canvas_code_.kt": "241c099ca7989e9ebb17419763a0df4f1d45ef1217f93e8d4b15892972c20eef",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_canvas_fragment_.glsl": "6e4f1d43ed3443b7c52b401b9c5edb4f92b48c3bf2b24e28b0749279407a9526",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_canvas_vertex_.glsl": "15b26b6640f33f072ec45f44dc5c5032497145f00b475e66d80fd5c5fca2edfd",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_hills_code_.kt": "b7e6918a821e51f58d8d4267e3044824aa79d52718878246172196ba2e764acc",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_painting_code_.kt": "d9fdbeec34b9b3d84b2861bfbc2a4859a626440704e17ceacc699ef06c72ce94",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_renderer_code_.kt": "f14d4b2f17c7e685f41e847e627afdd7da54b81b137110e1ca5264ff0ee0ca51",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_sky_code_.kt": "56458b119e550fe2222caedecd5d3987ee79582dbd26c97e4218d89f80ad490a",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_wheat_code_.kt": "4f4018165b907e261f3558b75c93146e81b75b89deabb910b923d344e3286d6c",
+        "public/docs/assets/closures_on_the_gpu/brush-strokes.png": "33425a702dd1db6d9fdec75d5dbc822366e17b950b01ad3cdcd5f5e5db356a7e",
+        "public/docs/closures_on_the_gpu.md#capture-box=strokes_canvas": "a7811cd5262dfb496e4be5c699c2937c2933571c12c9dc5267e29795cc704728"
+      },
+      "supplementalSources": [
+        "public/docs/assets/closures_on_the_gpu/brush-strokes.png",
+        "public/docs/closures_on_the_gpu.md#capture-box=strokes_canvas"
+      ]
+    },
     "assets/agent_transcripts/closures_still_life/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-25T16:00:02.426Z",
+      "capturedAt": "2026-12-26T09:25:48.067Z",
       "channels": 1,
       "file": "assets/web_publications/closures_still_life/document/metadata.edn",
       "files": {
-        "assets/web_publications/closures_still_life/document/metadata.edn": "fec3d8222b9e30e88a39311405ec312a88c385647369b920148d3724472f1e50",
-        "assets/web_publications/closures_still_life/document/outputs.json": "3e6611e9ba8103153a7ee53d25c39190000e1e3c0da3baf44d31f59ea2050b83",
-        "assets/web_publications/closures_still_life/outputs/0.html": "7383b07da09f6fb7912e2d9701e7f103c01c373dc1c58a7a56d1409f30ab2a62"
+        "assets/web_publications/closures_still_life/document/metadata.edn": "5c6f55a380767060f7c893247b1bc1daee693cb03371c213d8d0b3c0d94ca736",
+        "assets/web_publications/closures_still_life/document/outputs.json": "dc4fe40cd0fc2e8070df29482b98a5521a4edd600fa7aaab34cdfd479d1fb753",
+        "assets/web_publications/closures_still_life/outputs/0.html": "f0ca0b78d666b4d89406759b25340b9e882e97c4f6a46841ee96ef7204b0dadf"
       },
       "kinds": [
         "native-image"
       ],
       "outputs": "assets/web_publications/closures_still_life/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/closures_still_life.yaml": "49eaa5e4d9d0ec9bc6c19ea0cf2dbf2f05d2e3c00ef0ac130f0fd805b9a978f4",
+        "dev_docs/agents/transcripts/closures_still_life.yaml": "e3eba71a23256b6598c433f326f86c7ffcb718a977b38d6af46e2572d3ea53ee",
         "public/docs/assets/agent_transcripts/closures_still_life/closures_candle_code_.kt": "3e6c7ef469bbd9988ccefda3815969a662dbb2a999daed32b8640557ae88f1a4",
         "public/docs/assets/agent_transcripts/closures_still_life/closures_cloth_code_.kt": "bc32c0e4e2322bbdcf3646cdf801d771e66a536db263f0286bc292c152da22c6",
         "public/docs/assets/agent_transcripts/closures_still_life/closures_dahlia_code_.kt": "26c89da2b12804ea6f7f760e639f6d47333c6155567454e9a3c6097304c35c15",
@@ -1204,12 +1238,12 @@
         "public/docs/assets/agent_transcripts/closures_still_life/closures_record_code_.kt": "accd59fc5cb4dc8c7ab196efbfeb32df40c9f0401d179a969ae8786a11c52d63",
         "public/docs/assets/agent_transcripts/closures_still_life/closures_renderer_code_.kt": "f14d4b2f17c7e685f41e847e627afdd7da54b81b137110e1ca5264ff0ee0ca51",
         "public/docs/assets/agent_transcripts/closures_still_life/closures_room_code_.kt": "79abb71531ef2f422e048352db76dad67eb48daf11949b2648d5d95a47346ddd",
-        "public/docs/assets/agent_transcripts/closures_still_life/closures_room_fragment_.glsl": "e4dfd8eb83957df30c19dc615970f91b24725b54eda7539cd517a74d3fc6be4f",
+        "public/docs/assets/agent_transcripts/closures_still_life/closures_room_fragment_.glsl": "5363ee9a8540c46ef436849145eda759663cd1ded7ec1c4e52020db1185a1ac3",
         "public/docs/assets/agent_transcripts/closures_still_life/closures_room_vertex_.glsl": "15b26b6640f33f072ec45f44dc5c5032497145f00b475e66d80fd5c5fca2edfd",
         "public/docs/assets/agent_transcripts/closures_still_life/closures_table_code_.kt": "b911387b9500fc041b46dc3c1f63d768543ad5e6a5e8a4ba8ef4abafc46cd752",
         "public/docs/assets/agent_transcripts/closures_still_life/guides/closures_on_the_gpu.md": "9948b0abe9b8d38bb5d430f4ac654b4c615a97b9544f76ed5989f2aa71e688d7",
-        "public/docs/assets/agent_transcripts/closures_still_life/metadata.edn": "b5e6cf0420a7c6b2eef186aef4a415ed5b8ad1a666a986e8016b4f8e54c8dfd7",
-        "public/docs/assets/closures_on_the_gpu/still-life.png": "27b4b668e24f695214b3cc898ff1ca8f830559363bb95db90e369a2ccc36dab7",
+        "public/docs/assets/agent_transcripts/closures_still_life/metadata.edn": "52e4d758f558e67a9cc35c5359a8a43944d815638c166556b909d113348f763e",
+        "public/docs/assets/closures_on_the_gpu/still-life.png": "3f2ea7545951c332741000380f2c1bb189b584bcbff2d9b1ee4ae89ae6ac3697",
         "public/docs/closures_on_the_gpu.md#capture-box=closures_room": "30bcb4aa886734f286e4973d8a8f1142e4c456bfc1dae00186ba2f96400f874c"
       },
       "supplementalSources": [
