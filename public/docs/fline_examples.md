@@ -4303,6 +4303,77 @@ lines(frames, w = 720.0, h = 300.0, fitToSize = true)
 
 This is the same morph with `spatialSpinAngle = 1f` in the interpolator config, and both rows go through a perspective projection. The top row is the plain morph, for comparison. In the bottom row the first and last frames still match the source and target, and the spin turns the line away from the camera only in the middle of the morph.
 
+### A tree of lines, arcs and quadratics
+
+How much of a drawing can you throw away and still recognize it? Start with the whole stroke as one curve. Pick a point to cut it in two, fit both halves and keep the original fit as well. Now you can change your mind about how much detail you want, even partway along a stroke.
+
+Here’s the same grey line four times. The orange line is a cut through the tree at depths 0, 2, 4 and 6. The white dots mark the ends of the pieces. Try changing the tolerance from 1.5 to 6.0. Watch where the dots disappear first.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.*
+
+val stroke = (0..360).map { i ->
+    val t = i / 360.0
+    val y = 32 * Math.sin(10 * t) + 12 * Math.sin(27 * t) + 2 * Math.sin(91 * t)
+    vec(i, y, 0)
+}
+val tree = stroke.fitCurveTree(CurveFit(tolerance = 1.5))
+val rows = (0..3).flatMap { row ->
+    val cut = tree.cut(depth = 2 * row)
+    val shift = vec(0, 104 * row)
+    val original = fline {
+        moveTo(stroke.first())
+        stroke.drop(1).forEach { lineTo(it) }
+        color = vec(0.55, 0.55, 0.55, 0.85)
+        thickness = 1.5
+    }
+    val fit = cut.curve.toFLine().apply {
+        thickness = 2.0
+        color = vec(1, 0.65, 0.2, 1)
+    }
+    val joins = fline {
+        cut.curve.knots.forEach { moveTo(cut.curve.at(it)) }
+        pointed = true
+        pointSize = 1.2
+        color = vec(1, 1, 1, 1)
+    }
+    [original + shift, fit + shift, joins + shift]
+}
+lines(rows, w = 480.0, h = 520.0, fitToSize = true)
+```
+
+`tree.cut()` goes all the way down. For a drawing that gets more precise as you move across it, try `tree.cut { it.depth >= 2 && it.range.last < 180 }`. The predicate says “keep this piece”. Each node remembers its inclusive range in the original list, its fitted `piece`, its errors and its two children, if it split. Adjacent ranges share one vertex.
+
+Pass a list of `Vec3`s to `fitCurveTree`, a list of `Vec2`s to `fitCurveTree2D`, or call `fitCurveTree` directly on a single-contour `FLine`. An open polyline keeps its vertices. Other FLines are sampled first, so the ranges then refer to samples. A stroke that comes back to its start has a quadratic at the root even if you turn off quadratics. Its first and last ends stay independent.
+
+#### Editing a join
+
+You can also build the curve by hand. Here the arc starts at the end of the straight line. Move its middle point out of the plane by changing its z coordinate, or set the width to zero to put a corner back in.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.*
+
+val a = vec(0, 80, 0)
+val b = vec(120, 80, 0)
+val arc = CurvePiece.Arc(b, vec(200, 0, 0), vec(280, 80, 0))
+val curve = BlendedCurve([CurvePiece.Line(a, b), arc]).withWidth(0, 48.0)
+lines(curve.toFLine())
+```
+
+The middle point sets the height and plane of the bow. Any displacement along the chord drops out. Pull it further than half the chord length for an arc of more than 180 degrees. A `CurvePiece.Quadratic` takes a Bézier control point there instead. Use `curve.replace(1, newPiece)` to swap the arc for another piece with matching ends.
+
+`curve.at(s)` measures from the beginning in drawing units. Lines and arcs use their exact lengths. Quadratics invert a table of 128 chord lengths. Around a join each piece continues along its tangent into its neighbour. Two radial weights, centred at opposite ends of that interval, mix the positions. The default is Wendland’s compact kernel. Try `CurveKernel.CUBIC` for a broader transition. The width reaches that far **each side** and can use up to half of the shorter piece.
+
+Changing a width leaves the distances in `curve.knots` fixed. Speed can change inside the blend. For even travel along the resulting drawing, use [the FLine distance tools](#measuring-along-a-line) on `curve.toFLine()`.
+
+#### What counts as a good fit?
+
+The fitter compares points the same fraction of the way along each span by distance. That keeps a stroke that doubles back in order. It tries a straight line first, estimates a circle through the endpoints, then adjusts a quadratic control point by least squares and checks the result in distance coordinates. A split competes with two others, near the halfway mark, the sharpest turn and the largest error. The worst remaining span gets the next split.
+
+`cut.maxError` checks vertices, quarter points of each edge and extra samples inside the blends. A blend that spoils a fit gets narrower. `cut.rmsError` weights the edge samples by length. These are sampled errors. Check `cut.meetsTolerance` if you limit `maxPieces` or `maxDepth`, or take a coarse cut.
+
 ### Circle fitting + subdivision
 
 <div class="field-reference" data-code-lang="kotlin" markdown>
