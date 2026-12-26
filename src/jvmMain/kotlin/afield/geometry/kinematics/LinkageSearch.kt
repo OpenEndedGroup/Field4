@@ -23,19 +23,17 @@
  */
 package afield.geometry.kinematics
 
+import afield.app.protocol.Rect
 import afield.geometry.path.FLine
-import afield.math.linalg.Vec2
 import afield.math.optimization.LeastSquaresOptions
 import afield.math.optimization.leastSquares
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -51,14 +49,21 @@ class LinkageFit internal constructor(val machine: Linkage, val error: Double, v
 
 /**
  * A search for the four-bar linkage that draws the closed curve [target]. An open curve is closed with a straight line
- * from its end to its start. The same [seed] makes the same search.
+ * from its end to its start. The same [seed] makes the same search. With [within], every pivot of the machine stays inside that
+ * rectangle all the way round.
+ *
+ * Machines whose bars come within six degrees of lining up at the joint `B` are left out: they whip through that part
+ * of the turn, and a real one would jam.
  */
-class LinkageSearch(target: FLine, seed: Int = 1) {
+class LinkageSearch(target: FLine, seed: Int = 1, private val within: Rect? = null) {
     private val random = Random(seed)
 
     // The target as N points evenly spaced along it, about its middle and with its longer side 1.
     private val tx = DoubleArray(N)
     private val ty = DoubleArray(N)
+    // The same closed curve in finer steps, to measure distances to.
+    private val fineX = DoubleArray(DENSE)
+    private val fineY = DoubleArray(DENSE)
     private val cx: Double
     private val cy: Double
 
@@ -66,20 +71,27 @@ class LinkageSearch(target: FLine, seed: Int = 1) {
     val size: Double
 
     init {
-        val points = target.sampleByNumber(400)
+        val points = target.sampleByNumber(1000)
         require(points.size > 2) { "The curve to match needs some length" }
         val x = DoubleArray(points.size) { points[it].x.toDouble() }
         val y = DoubleArray(points.size) { points[it].y.toDouble() }
         size = max(x.max() - x.min(), y.max() - y.min())
         require(size > 0) { "The curve to match needs some length" }
-        spaced(x, y, tx, ty, 0.0)
+        spaced(x, y, tx, ty)
+        spaced(x, y, fineX, fineY)
         cx = tx.average()
         cy = ty.average()
         for (i in 0 until N) { tx[i] = (tx[i] - cx) / size; ty[i] = (ty[i] - cy) / size }
+        for (i in 0 until DENSE) { fineX[i] = (fineX[i] - cx) / size; fineY[i] = (fineY[i] - cy) / size }
     }
 
-    private class Candidate(var p: DoubleArray, var error: Double, var polished: Int = 0, var done: Boolean = false)
-    private val kept = ArrayList<Candidate>()
+    private class Candidate(var p: DoubleArray, var error: Double, var polished: Int = 0)
+
+    // Machines straight from the dice, the one being polished, and those that polishing has finished with.
+    private val rough = ArrayList<Candidate>()
+    private var current: Candidate? = null
+    private val settled = ArrayList<Candidate>()
+    private val all get() = settled + listOfNotNull(current) + rough
 
     /** How many random machines have been tried. */
     var tried = 0
@@ -94,8 +106,8 @@ class LinkageSearch(target: FLine, seed: Int = 1) {
 
     /** The closest [count] machines so far, best first: quite different machines often draw nearly the same curve. */
     fun fits(count: Int): List<LinkageFit> {
-        if (kept.isEmpty()) step()
-        return kept.sortedBy { it.error }.take(count).map { fit(it.p) }
+        while (all.isEmpty()) step()
+        return all.sortedBy { it.error }.take(count).map { fit(it.p) }
     }
 
     /** Try [throws] random machines, then polish one of the closest [polish] times. A few milliseconds at the defaults. */
@@ -108,7 +120,7 @@ class LinkageSearch(target: FLine, seed: Int = 1) {
     fun run(steps: Int = 200, goal: Double = 1e-5): LinkageFit {
         for (i in 0 until steps) {
             step()
-            if (kept.isNotEmpty() && kept.minOf { it.error } < goal) break
+            if (all.any { it.error < goal }) break
         }
         return best
     }
@@ -122,8 +134,16 @@ class LinkageSearch(target: FLine, seed: Int = 1) {
     private val px = DoubleArray(N)
     private val py = DoubleArray(N)
 
-    /** Trace [count] points of the pen of machine [p] into [ox], [oy]; false when it locks on the way round. */
-    private fun trace(p: DoubleArray, count: Int): Boolean {
+    private fun inside(x: Double, y: Double): Boolean {
+        val r = within!!
+        val px = cx + size * x
+        val py = cy + size * y
+        return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h
+    }
+
+    /** Trace [count] points of the pen of machine [p] into [ox], [oy]; false when it locks on the way round, comes too near to it, or leaves [within]. */
+    private fun trace(p: DoubleArray, count: Int, fenced: Boolean = within != null): Boolean {
+        if (fenced && !(inside(p[0], p[1]) && inside(p[2], p[3]))) return false
         val dcx = p[2] - p[0]
         val dcy = p[3] - p[1]
         val r = p[4]
@@ -139,10 +159,12 @@ class LinkageSearch(target: FLine, seed: Int = 1) {
             val d2 = dx * dx + dy * dy
             val t = (d2 + b * b - c * c) / (2 * d2)
             val h2 = b * b / d2 - t * t
-            if (!(h2 > 1e-6)) return false
+            // The sine of the angle between the two bars at B, squared.
+            if (!(h2 * d2 * d2 > 0.01 * b * b * c * c)) return false
             val h = sqrt(h2) * side
             val bx = t * dx + h * dy
             val by = t * dy - h * dx
+            if (fenced && !(inside(p[0] + ax, p[1] + ay) && inside(p[0] + ax + bx, p[1] + ay + by))) return false
             ox[i] = p[0] + ax + p[7] * bx + p[8] * by
             oy[i] = p[1] + ay + p[7] * by - p[8] * bx
         }
@@ -184,7 +206,7 @@ class LinkageSearch(target: FLine, seed: Int = 1) {
         val along = between(-1.0, 2.0)
         val off = between(-1.5, 1.5)
         val p = doubleArrayOf(0.0, 0.0, bars[3], 0.0, bars[0], bars[1], bars[2], along, off, 0.0, 1.0)
-        if (!trace(p, COARSE)) return
+        if (!trace(p, COARSE, fenced = false)) return
         respace(COARSE, 0.0, 1.0)
 
         // The best turn, scale and shift onto the target, over every starting point, both directions, and the mirror image.
@@ -220,7 +242,7 @@ class LinkageSearch(target: FLine, seed: Int = 1) {
             along, mirror * off, 0.0, way.toDouble())
         // The crank now starts at another angle, so find the starting point again from the machine itself.
         moved[9] = start(moved) ?: return
-        keep(Candidate(moved, distance(moved)))
+        keep(Candidate(moved, distance(moved)), rough, 0.05)
     }
 
     /** Where along the curve of [p] to start so that it matches the target best. */
@@ -241,53 +263,56 @@ class LinkageSearch(target: FLine, seed: Int = 1) {
         return at.toDouble() / N
     }
 
-    private fun keep(c: Candidate) {
-        // Two machines that are nearly the same count once.
-        val twin = kept.firstOrNull { k -> (0..8).all { abs(k.p[it] - c.p[it]) < 0.05 } }
-        if (twin != null) { if (c.error < twin.error) { kept.remove(twin); kept += c }; return }
-        kept += c
-        if (kept.size > KEEP) kept.remove(kept.maxBy { it.error })
+    /** Put [c] in [pool], which holds the closest [KEEP] machines and counts two that are nearly the same once. */
+    private fun keep(c: Candidate, pool: ArrayList<Candidate>, twins: Double) {
+        val twin = pool.firstOrNull { k -> (0..8).all { abs(k.p[it] - c.p[it]) < twins } }
+        if (twin != null) {
+            if (c.error >= twin.error) return
+            pool.remove(twin)
+        }
+        pool += c
+        if (pool.size > KEEP) pool.remove(pool.maxBy { it.error })
     }
 
     // ---- Polishing
 
     private fun polishOne() {
-        if (kept.isEmpty()) return
-        // Mostly the best that still has somewhere to go, sometimes any of them.
-        val open = kept.filter { !it.done }
-        val c = when {
-            open.isEmpty() -> { shake(); return }
-            random.nextInt(3) == 0 -> open.random(random)
-            else -> open.minBy { it.error }
-        }
+        val c = current ?: next() ?: return
+        current = c
         polished++
-        val fixed = c.p.copyOfRange(10, 11)
-        val along = c.polished < 6
-        val result = leastSquares(c.p.copyOf(if (along) 10 else 9), LeastSquaresOptions(maxIterations = 4, finiteDifferenceStep = 1e-6)) { q ->
-            if (along) alongResiduals(q, fixed[0]) else nearestResiduals(q)
-        }
-        val next = c.p.clone()
-        result.x.copyInto(next)
-        val error = distance(next)
         c.polished++
-        if (error < c.error) {
-            if (!along && error > c.error * 0.999) c.done = true
-            c.p = next
+        val way = c.p[10]
+        // First match the curves point by point, then only ask that each lies close to the other.
+        val along = c.polished <= 4
+        val result = leastSquares(c.p.copyOf(if (along) 10 else 9), LeastSquaresOptions(maxIterations = 4, finiteDifferenceStep = 1e-6)) { q ->
+            if (along) alongResiduals(q, way) else nearestResiduals(q)
+        }
+        val moved = c.p.clone()
+        result.x.copyInto(moved)
+        val error = distance(moved)
+        val before = c.error
+        if (error < before) {
+            c.p = moved
             c.error = error
-        } else if (!along) c.done = true
+        }
+        val slow = !along && error > before * 0.97
+        val hopeless = c.polished >= 8 && settled.isNotEmpty() && c.error > 2.5 * settled.minOf { it.error }
+        if (slow || hopeless || c.polished > 40) {
+            keep(c, settled, 0.01)
+            current = null
+        }
     }
 
-    /** Everything kept has settled: start again from the best with its numbers disturbed. */
-    private fun shake() {
-        val from = kept.sortedBy { it.error }.take(4).random(random)
-        val amount = exp(between(ln(0.01), ln(0.4)))
+    /** The next machine to polish: the closest from the dice, or one of the best so far with its numbers shaken. */
+    private fun next(): Candidate? {
+        if (rough.isNotEmpty() && (settled.size < 3 || random.nextInt(2) == 0)) return rough.minBy { it.error }.also { rough.remove(it) }
+        if (settled.isEmpty()) return null
+        val from = settled.sortedBy { it.error }.take(4).random(random)
+        val amount = exp(between(ln(0.02), ln(0.5)))
         val p = from.p.clone()
         for (i in 0..8) p[i] += amount * between(-1.0, 1.0) * max(0.2, abs(p[i]))
-        p[9] = start(p) ?: return
-        val c = Candidate(p, distance(p))
-        val before = kept.size
-        kept += c
-        if (before >= KEEP) kept.remove(kept.filter { it !== c && it !== kept.minBy { k -> k.error } }.maxBy { it.error })
+        p[9] = start(p) ?: return null
+        return Candidate(p, distance(p))
     }
 
     /** Point by point: the k-th point along the machine's curve less the k-th along the target. */
@@ -309,7 +334,7 @@ class LinkageSearch(target: FLine, seed: Int = 1) {
             nearest(tx[k], ty[k], ox, oy, DENSE, near)
             out[2 * k] = near[0]
             out[2 * k + 1] = near[1]
-            nearest(px[k], py[k], tx, ty, N, near)
+            nearest(px[k], py[k], fineX, fineY, DENSE, near)
             out[2 * N + 2 * k] = near[0]
             out[2 * N + 2 * k + 1] = near[1]
         }
@@ -358,13 +383,13 @@ class LinkageSearch(target: FLine, seed: Int = 1) {
         val sine = DoubleArray(DENSE + 1) { sin(2 * PI * it / DENSE) }
 
         /** Put evenly spaced points along the closed polygon ([x], [y]) into [outX], [outY]. */
-        fun spaced(x: DoubleArray, y: DoubleArray, outX: DoubleArray, outY: DoubleArray, from: Double) {
+        fun spaced(x: DoubleArray, y: DoubleArray, outX: DoubleArray, outY: DoubleArray) {
             val n = x.size
             val s = DoubleArray(n + 1)
             for (i in 1..n) s[i] = s[i - 1] + hypot(x[i % n] - x[i - 1], y[i % n] - y[i - 1])
             var i = 0
             for (k in outX.indices) {
-                val at = from + s[n] * k / outX.size
+                val at = s[n] * k / outX.size
                 while (i < n - 1 && s[i + 1] < at) i++
                 val t = if (s[i + 1] > s[i]) (at - s[i]) / (s[i + 1] - s[i]) else 0.0
                 outX[k] = x[i] + t * (x[(i + 1) % n] - x[i])

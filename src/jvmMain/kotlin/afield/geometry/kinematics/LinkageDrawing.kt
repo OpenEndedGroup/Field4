@@ -56,10 +56,10 @@ private fun disc(at: Vec2, r: Double, color: Vec4) = FLine().circle(at.x, at.y, 
 /**
  * This pose as lines to draw, back to front, with bars [width] across.
  *
- * Plates come first, then the pens' arms, the bars, the pins, and a dot of [pen] colour at each pen. [fade]
- * makes the whole machine fainter, for one that stands behind another.
+ * Plates come first, then the pens' arms, the bars, the pins, and a dot of [pen] colour at each pen. A null [pen]
+ * leaves the pens and their arms out. [fade] makes the whole machine fainter, for one that stands behind another.
  */
-fun Pose.drawing(width: Double = 10.0, pen: Vec4 = Vec4(1f, 0.35f, 0.45f, 1f), fade: Double = 1.0): List<FLine> {
+fun Pose.drawing(width: Double = 10.0, pen: Vec4? = Vec4(1f, 0.35f, 0.45f, 1f), fade: Double = 1.0): List<FLine> {
     val out = ArrayList<FLine>()
     fun at(i: Int) = Vec2(xy[2 * i].toFloat(), xy[2 * i + 1].toFloat())
     fun faded(c: Vec4, a: Double = 1.0) = Vec4(c.x, c.y, c.z, (c.w * a * fade).toFloat())
@@ -95,7 +95,7 @@ fun Pose.drawing(width: Double = 10.0, pen: Vec4 = Vec4(1f, 0.35f, 0.45f, 1f), f
             colours[setOf(from, i)] = c
             moving += bar(at(from), at(i), width, faded(c))
         }
-        is PenPart -> {
+        is PenPart -> if (pen != null) {
             val c = colours[setOf(p.a, p.b)] ?: BARS[0]
             if (p.off != 0.0) plate(listOf(at(p.a), at(p.b), at(i)), c)
             else if (p.along < 0 || p.along > 1) out += bar(at(if (p.along < 0) p.a else p.b), at(i), width * 0.6, faded(c))
@@ -103,7 +103,7 @@ fun Pose.drawing(width: Double = 10.0, pen: Vec4 = Vec4(1f, 0.35f, 0.45f, 1f), f
         is GroundPart -> {}
     }
     out += moving
-    for ((i, p) in parts.withIndex()) if (p is PenPart) out += disc(at(i), width * 0.5, faded(pen))
+    for ((i, p) in parts.withIndex()) if (p is PenPart) { if (pen != null) out += disc(at(i), width * 0.5, faded(pen)) }
     else {
         out += disc(at(i), width * 0.34, faded(DARK))
         out += disc(at(i), width * 0.2, faded(PALE))

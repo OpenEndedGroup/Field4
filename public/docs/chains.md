@@ -285,8 +285,8 @@ can run in Field. The fourth takes up Teichmüller maps and the comparison of sh
 work of Gary P. T. Choi and his co-authors. The fifth is a first look at the Mojo language, in six
 small programs. Open a talk to explore its figures, or use the
 [presentation engine](presentation_studio.md#live-figures-beside-prose) to give the talk yourself.
-The slides can move a figure's controls, and the sound examples are ready to play. The last, on GIFs,
-is a page to read and play with, and has no slides.
+The slides can move a figure's controls, and the sound examples are ready to play. The last two, on GIFs
+and on machines that draw, are pages to read and play with, and have no slides.
 
 <div class="grid cards" markdown>
 
@@ -319,5 +319,10 @@ is a page to read and play with, and has no slides.
 
     **[Where the Bytes of a GIF Go](explainer_gif.md).** What each pixel of a GIF costs, the strings
     a compressor finds in a picture, and a slider that puts a price on every bit.
+
+-   ![Many thin coloured loops, one for each hole in a plate that rides on the bars of a small machine](assets/explainer_machines/family.png)
+
+    **[Machines That Draw](explainer_machines.md).** A crank, some bars and a pen: nearly straight lines and exact
+    ones, legs that walk, and a search for the machine that draws your curve.
 
 </div>

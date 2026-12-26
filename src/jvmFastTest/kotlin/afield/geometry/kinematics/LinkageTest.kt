@@ -171,6 +171,30 @@ class LinkageTest {
         }
     }
 
+    /** The places a pivot is dragged to are floats, so a parallelogram cut to fit them is one only to about seven figures. */
+    @Test
+    fun aParallelogramCutToFitStaysOneToo() {
+        val random = Random(2)
+        repeat(50) {
+            fun place() = afield.math.linalg.Vec2(400 * random.nextFloat(), 400 * random.nextFloat())
+            val o = place()
+            val a = place()
+            val c = place()
+            if (o.distance(a) < 20 || o.distance(c) < o.distance(a) + 20) return@repeat
+            val m = linkage {
+                ground("O", o); ground("C", c)
+                crank("A", about = "O", at = a)
+                joint("B", "A", "C", at = afield.math.linalg.Vec2(a.x + c.x - o.x, a.y + c.y - o.y))
+            }
+            assertTrue(m.turnsFully, m.lock)
+            for (i in 0..200) {
+                val pose = m.at(m.start + i * 0.07)
+                assertEquals((c.x - o.x).toDouble(), pose.x("B") - pose.x("A"), 0.8, "at ${pose.angle}")
+                assertEquals((c.y - o.y).toDouble(), pose.y("B") - pose.y("A"), 0.8, "at ${pose.angle}")
+            }
+        }
+    }
+
     @Test
     fun aKiteTakesTwoTurnsToComeRound() {
         // Crank as long as the ground, coupler as long as the follower: the pin A passes through C once a turn.
@@ -277,6 +301,38 @@ class LinkageTest {
         for (m in listOf(fourBar(), watt(), peaucellier(95.0))) assertEquals(m.start, m.angleAt(0.0), 1e-9)
         val w = watt()
         assertTrue((0..300).all { w.atOrNull(w.angleAt(it * 0.01)) != null })
+    }
+
+    /** Roberts' theorem, as the page builds it: two more machines hung from the pen by parallelograms end on a point that stays put. */
+    @Test
+    fun threeMachinesShareOnePen() {
+        val along = 0.45
+        val off = 0.55
+        val m = linkage {
+            ground("O", 0, 0); ground("C", 130, 0)
+            crank("A", about = "O", length = 45, start = 0.7)
+            joint("B", "A" to 120, "C" to 95)
+            pen("P", on = "A" to "B", along, off)
+            val ap = 120 * hypot(along, off)
+            val bp = 120 * hypot(1 - along, off)
+            val pose = linkage { ground("O", 0, 0); ground("C", 130, 0); crank("A", about = "O", length = 45, start = 0.7)
+                joint("B", "A" to 120, "C" to 95); pen("P", on = "A" to "B", along, off) }.at(0.7)
+            fun side(ox: Double, oy: Double, qx: Double, qy: Double) =
+                if ((qx - ox) * (pose.y("P") - oy) - (qy - oy) * (pose.x("P") - ox) >= 0) Side.LEFT else Side.RIGHT
+            joint("A2", "O" to ap, "P" to 45, side(0.0, 0.0, pose.x("P") - pose.x("A"), pose.y("P") - pose.y("A")))
+            pen("B2", on = "A2" to "P", along, off)
+            joint("A3", "C" to bp, "P" to 95, side(130.0, 0.0, 130 + pose.x("P") - pose.x("B"), pose.y("P") - pose.y("B")))
+            pen("B3", on = "A3" to "P", 1 - along, -off)
+        }
+        assertTrue(m.turnsFully)
+        val gx = 130 * along
+        val gy = -130 * off
+        val turn = hypot(along, off)
+        val other = hypot(1 - along, off)
+        for (pose in m.poses(720)) {
+            assertEquals(95 * turn, hypot(pose.x("B2") - gx, pose.y("B2") - gy), 1e-4, "at ${pose.angle}")
+            assertEquals(45 * other, hypot(pose.x("B3") - gx, pose.y("B3") - gy), 1e-4, "at ${pose.angle}")
+        }
     }
 
     @Test

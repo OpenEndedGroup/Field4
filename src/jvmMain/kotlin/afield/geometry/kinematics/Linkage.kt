@@ -257,8 +257,12 @@ class Linkage internal constructor(
         return if (passed % 2 == 0) side else side.other
     }
 
-    /** Fill [xy] with the first [count] pivots at crank [angle]. */
-    internal fun place(angle: Double, xy: DoubleArray, count: Int = parts.size) {
+    /**
+     * Fill [xy] with the first [count] pivots at crank [angle]. False when a joint's two pivots are on top of each other,
+     * which leaves it free to be anywhere round them at that one angle.
+     */
+    internal fun place(angle: Double, xy: DoubleArray, count: Int = parts.size): Boolean {
+        var certain = true
         for (i in 0 until count) when (val p = parts[i]) {
             is GroundPart -> { xy[2 * i] = p.x; xy[2 * i + 1] = p.y }
             is CrankPart -> {
@@ -269,6 +273,7 @@ class Linkage internal constructor(
                 val dx = xy[2 * p.b] - xy[2 * p.a]
                 val dy = xy[2 * p.b + 1] - xy[2 * p.a + 1]
                 val d = hypot(dx, dy)
+                if (d < 1e-9 * p.size) certain = false
                 val ux = if (d == 0.0) 1.0 else dx / d
                 val uy = if (d == 0.0) 0.0 else dy / d
                 val t = if (d == 0.0) 0.0 else (d * d + (p.la - p.lb) * (p.la + p.lb)) / (2 * d)
@@ -283,13 +288,15 @@ class Linkage internal constructor(
                 xy[2 * i + 1] = xy[2 * p.a + 1] + p.along * dy - p.off * dx
             }
         }
+        return certain
     }
 
     // Follow joint j both ways from the start, noting where it changes side and where it comes apart.
     private fun survey(j: Int) {
         val p = parts[j] as JointPart
         val xy = DoubleArray(parts.size * 2)
-        val small = 1e-11 * p.size * p.size
+        // Bars that line up to within a millionth count as lining up exactly: lengths measured from a drawing are only that good.
+        val small = 1e-6 * p.size * p.size
         fun gap(u: Double): Double { place(start + u, xy, j); return reach(p, xy) }
         fun base(u: Double): Double {
             place(start + u, xy, j)
@@ -378,7 +385,9 @@ class Linkage internal constructor(
         val u = angle - start
         if (u > forward + 1e-9 || u < back - 1e-9) return null
         val xy = DoubleArray(parts.size * 2)
-        place(start + u.coerceIn(back, forward), xy)
+        val at = start + u.coerceIn(back, forward)
+        // Where a joint could be anywhere, take it from just before.
+        if (!place(at, xy)) place(at - if (u > 0) 1e-9 else -1e-9, xy)
         return Pose(this, angle, xy)
     }
 

@@ -73,6 +73,29 @@ class LinkageSearchTest {
         }
     }
 
+    /** A machine that whipped far away between two samples of its curve would pass the search's own measure and fail this one. */
+    @Test
+    fun aSquaresMachineHasNoSpikes() {
+        val square = FLine().moveTo(-42, -42).lineTo(42, -42).lineTo(42, 42).lineTo(-42, 42).close()
+        for (seed in 1..4) {
+            val fit = LinkageSearch(square, seed).run(steps = 60)
+            println("square $seed: ${fit.error} worst ${fit.worst}")
+            assertEquals(fit.worst, apart(square, fit.machine.trace("P")), 0.03)
+        }
+    }
+
+    @Test
+    fun aMachineStaysOnThePageWhenAsked() {
+        val page = afield.app.protocol.Rect(-150.0, -110.0, 300.0, 220.0)
+        val curve = drawn(80) { a -> 60 * cos(a) + 8 * cos(2 * a) to 40 * sin(a) + 20 * cos(2 * a) }
+        val fit = LinkageSearch(curve, within = page).run(steps = 80)
+        println("on the page: ${fit.error}")
+        assertTrue(fit.error < 0.04)
+        for (pose in fit.machine.poses(360)) for (n in listOf("O", "C", "A", "B")) {
+            assertTrue(pose.x(n) in -151.0..151.0 && pose.y(n) in -111.0..111.0, "$n is at ${pose[n]}")
+        }
+    }
+
     @Test
     fun aSearchRepeatsAndOnlyImproves() {
         val curve = drawn(60) { a -> 90 * cos(a) to 40 * sin(a) + 12 * cos(2 * a) }
