@@ -45,9 +45,9 @@ loop {
     }.apply { color = vec(1.0, 1.0, 1.0, 0.4) }
     val names = [
         "F" to vec(-24, -20),
-        "Q" to vec(-6, -30),
+        "Q" to (p - q) * 0.3 + vec(-5, -20),
         "P" to vec(14, -8),
-        "C" to vec(-6, 26),
+        "C" to vec(-6, -34),
         "A" to vec(-6, -30),
         "B" to vec(-6, 16),
     ].map { (name, by) ->
@@ -73,9 +73,10 @@ loop {
             ray,
         ] + pose.drawing(width = 13.0) + names,
         channel = "machine",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(-125.0, 20.0, 680.0, 340.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(-22.0, -10.0, 455.0, 390.0),
+        sizePanel = true,
         handles = [LinesHandle.xy("C", c.x.d, c.y.d, radius = 18.0)],
         onDrag = ::drag,
     )

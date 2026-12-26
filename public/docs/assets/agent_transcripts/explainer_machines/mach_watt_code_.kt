@@ -42,8 +42,7 @@ fun build() {
     }
         .apply {
             color = faint
-            caption =
-                LineCaption("the middle, 100× wider", 545.0, 290.0, anchor = "middle", color = vec(1.0, 1.0, 1.0, 0.7))
+            caption = LineCaption("the middle,", 545.0, 285.0, size = 20.0, anchor = "middle", color = vec(1, 1, 1, 1))
         }
     drawn = [
         eight,
@@ -52,14 +51,18 @@ fun build() {
         magnified().apply {
             color = ink
             thickness = 2.5
+            caption =
+                LineCaption("100× wider", 545.0, 308.0, size = 20.0, anchor = "middle", color = vec(1, 1, 1, 1))
         },
     ]
     says = "Over 120 units the pen strays at most **${stray().maxOf { abs(it.x("P") - 230) }.f3}** from straight."
 }
 
-slider("short bar", 40.0, 220.0, initialValue = short) {
-    short = it
-    build()
+controlGroup {
+    slider("short bar", 40.0, 220.0, initialValue = short) {
+        short = it
+        build()
+    }
 }
 displayOpen("controls")
 build()
@@ -71,8 +74,9 @@ loop {
         drawn + pose.drawing(width = 13.0),
         channel = "machine",
         w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(0.0, 40.0, 640.0, 320.0),
+        h = 480.0,
+        framing = LinesFraming.fixed(0.0, -30.0, 640.0, 480.0),
+        sizePanel = true,
     )
     markdown("line", says)
 }

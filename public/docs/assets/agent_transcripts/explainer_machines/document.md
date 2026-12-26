@@ -3,15 +3,584 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 10 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 11 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
-## 1. 8 — A machine for a drawn curve
+## 1. family
 
-<!-- field-box id="mach_finder" index="0" -->
+<!-- field-box id="mach_family" index="0" -->
+
+```edn [field-box id="mach_family" role="properties"]
+{"id" "mach_family" "index" 0 "name" "family" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "family" "_tombstone" false "frame" #afield/rect [840.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_family_code_.kt" "lines" 80 "characters" 2705 "sha256" "79c73121f20315238d3e0a65f7d171e6586005bbd26217d3f7fac1a6f916d7cb"}]}
+```
+
+```kotlin [field-property box="mach_family" name="code" path="mach_family_code_.kt"]
+import afield.geometry.kinematics.*
+
+var places = ["O" to vec(205, 285), "A" to vec(238, 260), "B" to vec(362, 185), "C" to vec(385, 290)].toMap()
+
+// A plate riding on the bar A–B, drilled with 63 holes: 9 along the bar, 7 across it.
+val holes = 7 { row -> 9 { col -> -0.3 + 0.2 * col to -0.35 + 0.2 * row } }.flatten()
+
+fun machine() = linkage {
+    ground("O", places["O"]!!)
+    ground("C", places["C"]!!)
+    crank("A", about = "O", at = places["A"]!!)
+    joint("B", "A", "C", at = places["B"]!!)
+    for ((k, hole) in holes.withIndex()) pen("hole $k", on = "A" to "B", along = hole.first, off = hole.second)
+}
+
+fun ink(k: Int, alpha: Double) = okhsl(20.0 + 38.0 * (k % 9), 0.9, 0.52 + 0.05 * (k / 9), alpha)
+
+// Every hole's curve, all the way round. The chosen one is drawn heavily.
+var chosen = 40
+fun curves() =
+    holes.indices.map { k ->
+        m.trace("hole $k", pieces = 32).apply {
+            thickness = if (k == chosen) 5.0 else 1.3
+            color = ink(k, if (k == chosen) 1.0 else 0.75)
+        }
+    }
+
+var m = machine()
+var paths = curves()
+var turns = 0.0
+var held = false
+
+fun drag(e: LinesDragEvent) {
+    val pose = m.at(m.angleAt(turns))
+    if (e.phase == LinesDragEvent.Phase.START) {
+        held = true
+        places = pose.places
+        // A press away from the pivots picks the nearest hole.
+        if (e.handle == null) chosen = holes.indices.minBy { pose["hole $it"].distance(vec(e.x, e.y)) }
+    }
+    if (e.handle != null) {
+        places = places + (e.handle!! to vec(e.x, e.y))
+        m = machine()
+        turns = 0.0
+    }
+    paths = curves()
+    if (e.phase == LinesDragEvent.Phase.END) held = false
+}
+
+var last = AnimationClock.nowSeconds()
+loop {
+    val now = AnimationClock.nowSeconds()
+    if (!held) turns += (now - last) / 6
+    last = now
+
+    val pose = m.at(m.angleAt(turns))
+    val pins =
+        holes.indices.map { k ->
+            val at = pose["hole $k"]
+            fline { circle(at.x, at.y, if (k == chosen) 6.0 else 2.6, segments = if (k == chosen) 0 else 8) }
+                .apply {
+                    filled = true
+                    color = ink(k, 1.0)
+                }
+        }
+    val plate = polylineFrom([0, 8, 62, 54].map { pose["hole $it"] }, closed = true).apply {
+        filled = true
+        color = vec(0.36, 0.62, 0.86, 0.18)
+    }
+    lines(
+        [plate] + paths + pose.drawing(width = 12.0, pen = null) + pins,
+        channel = "family",
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(20.0, 30.0, 455.0, 390.0),
+        sizePanel = true,
+        handles = ["O", "A", "B", "C"].map { LinesHandle.xy(it, pose.x(it), pose.y(it), radius = 14.0) },
+        onDrag = ::drag,
+    )
+}
+```
+
+## 2. three
+
+<!-- field-box id="mach_three" index="1" -->
+
+```edn [field-box id="mach_three" role="properties"]
+{"id" "mach_three" "index" 1 "name" "three" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "three" "_tombstone" false "frame" #afield/rect [840.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_three_code_.kt" "lines" 111 "characters" 3883 "sha256" "1fde3e9296d9e71c5673497fd92fbf65c8b9522862b938c010846e3e94dba931"}]}
+```
+
+```kotlin [field-property box="mach_three" name="code" path="mach_three_code_.kt"]
+import afield.geometry.kinematics.*
+
+var places =
+    ["O" to vec(150, 270), "A" to vec(190, 245), "B" to vec(320, 190), "C" to vec(345, 300), "P" to vec(270, 110)]
+        .toMap()
+
+// How far along the bar A–B the pen is, and how far off it, as fractions of the bar.
+fun along() = (places["B"]!! - places["A"]!!).let { it.dot(places["P"]!! - places["A"]!!) / it.lengthSquared() }.d
+fun off() =
+    (places["B"]!! - places["A"]!!)
+        .let { b -> (places["P"]!! - places["A"]!!).let { p -> (p.x * b.y - p.y * b.x) / b.lengthSquared() } }
+        .d
+
+fun machine() = linkage {
+    // The first machine.
+    ground("O", places["O"]!!)
+    ground("C", places["C"]!!)
+    crank("A", about = "O", at = places["A"]!!)
+    joint("B", "A", "C", at = places["B"]!!)
+    pen("P", on = "A" to "B", along(), off())
+
+    // The second is hung from it by a parallelogram O A P A2, and carries the same triangle as the first, turned and
+    // scaled.
+    joint("A2", "O", "P", at = places["O"]!! + places["P"]!! - places["A"]!!)
+    pen("B2", on = "A2" to "P", along(), off())
+    // The third, from the other end, by a parallelogram C B P A3.
+    joint("A3", "C", "P", at = places["C"]!! + places["P"]!! - places["B"]!!)
+    pen("B3", on = "A3" to "P", 1 - along(), -off())
+}
+
+// Where the third fixed pivot has to be: it sits on O–C as the pen sits on A–B.
+fun third(): Vec2 {
+    val d = places["C"]!! - places["O"]!!
+    return places["O"]!! + d * along() + vec(d.y, -d.x) * off()
+}
+
+val colours = [vec(0.36, 0.62, 0.86, 1.0), vec(0.98, 0.72, 0.30, 1.0), vec(0.42, 0.78, 0.58, 1.0)]
+var m = machine()
+var path = m.trace("P")
+var turns = 0.0
+var held = false
+
+fun drag(e: LinesDragEvent) {
+    if (e.phase == LinesDragEvent.Phase.START) {
+        held = true
+        places = m.at(m.angleAt(turns)).places
+    }
+    if (e.handle != null) {
+        places = places + (e.handle!! to vec(e.x, e.y))
+        m = machine()
+        turns = 0.0
+        path = m.trace("P")
+    }
+    if (e.phase == LinesDragEvent.Phase.END) held = false
+}
+
+var last = AnimationClock.nowSeconds()
+loop {
+    val now = AnimationClock.nowSeconds()
+    if (!held) turns += (now - last) / 5
+    last = now
+    val pose = m.at(m.angleAt(turns))
+    val g = third()
+
+    // One machine: two bars from the page, and a plate between them with the pen at its third corner.
+    fun drawn(from: Vec2, a: String, b: String, to: Vec2, colour: Vec4) = [
+        polylineFrom([pose[a], pose[b], pose["P"]], closed = true).apply {
+            filled = true
+            color = vec(colour.x, colour.y, colour.z, 0.3)
+        },
+        bar(from, pose[a], 9.0, colour),
+        bar(to, pose[b], 9.0, colour),
+        bar(pose[a], pose[b], 9.0, colour),
+    ]
+    val dots = [pose["O"], pose["C"], g].map {
+        fline { circle(it.x, it.y, 6) }
+            .apply {
+                filled = true
+                color = vec(1, 1, 1, 1)
+            }
+    }
+    val pen = fline {
+        circle(pose.x("P"), pose.y("P"), 7)
+    }
+        .apply {
+            filled = true
+            color = vec(1.0, 0.35, 0.45, 1.0)
+        }
+    lines(
+        drawn(pose["O"], "A", "B", pose["C"], colours[0]) +
+            drawn(pose["O"], "A2", "B2", g, colours[1]) +
+            drawn(pose["C"], "A3", "B3", g, colours[2]) +
+            path.apply {
+                color = vec(1.0, 0.35, 0.45, 1.0)
+                thickness = 3.0
+            } +
+            dots +
+            pen,
+        channel = "three",
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(55.0, 45.0, 367.0, 315.0),
+        sizePanel = true,
+        handles = ["O", "C", "A", "B", "P"].map { LinesHandle.xy(it, pose.x(it), pose.y(it), radius = 14.0) },
+        onDrag = ::drag,
+    )
+    markdown(
+        "lengths",
+        "From the third pivot: **${pose["B2"].distance(g).f3}** to orange, **${pose["B3"].distance(g).f3}** to green.",
+    )
+}
+```
+
+## 3. four
+
+<!-- field-box id="mach_four" index="2" -->
+
+```edn [field-box id="mach_four" role="properties"]
+{"id" "mach_four" "index" 2 "name" "four" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "four" "_tombstone" false "frame" #afield/rect [80.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_four_code_.kt" "lines" 57 "characters" 1720 "sha256" "8c0a7d2aa4b6d14d3c32b7ee873f3ab22000cc2461b4db7bea998e232bc91cc0"}]}
+```
+
+```kotlin [field-property box="mach_four" name="code" path="mach_four_code_.kt"]
+import afield.geometry.kinematics.*
+
+// Where the pivots are. Drag any of them and the bars are cut to fit.
+var places =
+    ["O" to vec(215, 265), "A" to vec(262, 225), "B" to vec(385, 130), "C" to vec(465, 265), "P" to vec(300, 85)]
+        .toMap()
+
+fun machine() = linkage {
+    ground("O", places["O"]!!)
+    ground("C", places["C"]!!)
+    crank("A", about = "O", at = places["A"]!!)
+    joint("B", "A", "C", at = places["B"]!!)
+    pen("P", on = "A" to "B", at = places["P"]!!)
+}
+
+val ink = vec(1.0, 0.35, 0.45, 1.0)
+var m = machine()
+var path = m.trace("P")
+var turns = 0.0
+var held = false
+
+// Pressing stops the crank. Moving a pivot builds the machine again around where everything is now.
+fun drag(e: LinesDragEvent) {
+    if (e.phase == LinesDragEvent.Phase.START) {
+        held = true
+        places = m.at(m.angleAt(turns)).places
+    }
+    if (e.handle != null) {
+        places = places + (e.handle!! to vec(e.x, e.y))
+        m = machine()
+        turns = 0.0
+        path = m.trace("P")
+    }
+    if (e.phase == LinesDragEvent.Phase.END) held = false
+}
+
+var last = AnimationClock.nowSeconds()
+loop {
+    val now = AnimationClock.nowSeconds()
+    if (!held) turns += (now - last) / 4
+    last = now
+
+    val pose = m.at(m.angleAt(turns))
+    path.color = ink
+    path.thickness = 3.0
+    lines(
+        [path] + pose.drawing(width = 14.0),
+        channel = "machine",
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(100.0, 30.0, 420.0, 360.0),
+        sizePanel = true,
+        handles = pose.places.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 14.0) },
+        onDrag = ::drag,
+    )
+    markdown("crank", m.lock ?: "The crank goes all the way round.")
+}
+```
+
+## 4. deck
+
+<!-- field-box id="mach_deck" index="3" -->
+
+```edn [field-box id="mach_deck" role="properties"]
+{"id" "mach_deck" "index" 3 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [1600.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_deck_code_.kt" "lines" 277 "characters" 12258 "sha256" "ae5ede1c6eee2732d473596006c42f2dc31eab049af0754b059648b10ee774cc"}]}
+```
+
+```kotlin [field-property box="mach_deck" name="code" path="mach_deck_code_.kt"]
+import kotlinx.html.*
+
+// The talk. Every figure is a box beside this one, named as in figureBeside(...).
+presentation(title = "Machines that draw") {
+    step("Machines that draw", id = "opening") {
+        audience {
+            +"""
+                # Machines that draw
+
+                Take a few stiff bars, join them end to end with pins, and turn one of them with a
+                crank. A pen anywhere on the machine draws a curve.
+
+                Which curves? This talk goes from a bent loop to a perfectly straight line, then to
+                legs that walk, and ends with a computer looking for the machine that draws
+                **your** curve.
+
+                Every figure is live. Anything with a pin in it can be dragged.""".md
+            p(classes = "muted") { +"Words and figures made in Field." }
+        }
+        markdownNote("Four ideas: pens on bars, straight lines, legs, and working backwards from a curve. [[next]]")
+    }
+
+    section("A crank and a pen") {
+        step("A crank and a pen", id = "crank") {
+            audience {
+                figureBeside("four") {
+                    +"""
+                        ## A crank and a pen
+
+                        The orange bar is a **crank**. It turns about a pin fixed to the page, so
+                        its end goes round in a circle.
+
+                        The blue bar is pinned to that end, and the green bar holds the blue bar's
+                        other end. Now fix a pen to the blue bar. It moves with the bar, and what
+                        it draws is no longer a circle.
+
+                        This is a **four-bar linkage**. The fourth bar is the page.""".md
+                }
+            }
+            markdownNote(
+                "Drag the pen first, then the pin where blue meets green. Make a bar too short and the crank can only rock; the line underneath says why. [[back]] [[next]]",
+            )
+        }
+        step("Every pen at once", id = "family") {
+            audience {
+                figureBeside("family") {
+                    +"""
+                        ## Every pen at once
+
+                        The pen could have been anywhere. Here the blue bar carries a plate with 63
+                        holes in it, and there is a pen in every hole.
+
+                        Near the crank the curves are almost circles. At the far end they are thin
+                        arcs, because that end only swings to and fro. In between are beans,
+                        teardrops and figures of eight.
+
+                        One machine, 63 curves. Is any of them a straight line?""".md
+                }
+            }
+            markdownNote(
+                "Press on the plate to pick a hole. Drag a pin and all 63 curves change together. [[back]] [[next]]",
+            )
+        }
+    }
+
+    section("Straight lines") {
+        step("Nearly straight", id = "watt") {
+            audience {
+                figureBeside("watt") {
+                    +"""
+                        ## Nearly straight
+
+                        In 1784 James Watt needed one. His engine's piston went straight up and
+                        down, but the beam it pushed swung in an arc.
+
+                        He set two arcs against each other. The long bars curve opposite ways, and
+                        half way along the short bar the two bends nearly cancel.
+
+                        Nearly. On the right is the middle of the stroke, stretched a hundred times
+                        sideways.""".md
+                }
+            }
+            control("watt", "short bar", 100.0)
+            cue("A longer short bar") { control("watt", "short bar", 200.0, glideMs = 2000) }
+            markdownNote(
+                "Next makes the short bar twice as long: the wobble halves, and is still there. No length gets rid of it. [[back]] [[next]]",
+            )
+        }
+        step("Turning a circle inside out", id = "inversion") {
+            audience {
+                figureBeside("inversion") {
+                    +"""
+                        ## Turning a circle inside out
+
+                        The exact answer came from geometry. Fix a point F. Give every point Q a
+                        partner P on the same line out of F, so that
+
+                        **FQ × FP is always the same number.**
+
+                        Near points go far away and far points come near.
+
+                        Send Q round a circle, and P goes round a circle too. Let Q's circle grow
+                        until it touches F. What happens to P's?""".md
+                }
+            }
+            markdownNote(
+                "Ask before it happens. The grey circle grows by itself, waits at F, and shrinks again; drag its centre or its edge to take over. [[back]] [[next]]",
+            )
+        }
+        step("Why it is a line", id = "why-a-line") {
+            audience {
+                figureBeside("inversion") {
+                    +"""
+                        ## Why it is a line
+
+                        Wait for the circle to go through F. R is the point opposite F, and M is
+                        R's partner.
+
+                        F and R are the ends of a diameter, so Q sees them at a right angle.
+                        FQ × FP = FR × FM makes the triangles FQR and FMP the same shape, so the
+                        angle at M is a right angle too.
+
+                        M never moves. So P is always on the line through M, square to FR.""".md
+                }
+            }
+            markdownNote(
+                "R, M and the triangle appear only while the circle goes through F. The circle does not reload between these two slides. [[back]] [[next]]",
+            )
+        }
+        step("Exactly straight", id = "peaucellier") {
+            audience {
+                figureBeside("peaucellier") {
+                    +"""
+                        ## Exactly straight
+
+                        Charles-Nicolas Peaucellier, a French army engineer, built that geometry
+                        out of seven bars in 1864.
+
+                        The four short bars keep F, Q and P in line, and
+
+                        **FQ × FP = FA² − QA².**
+
+                        FA and QA are bars. They cannot change length, so the product cannot
+                        change either. The crank takes Q round a circle through F, and P draws a
+                        straight line.""".md
+                }
+            }
+            markdownNote(
+                "Watch the product under the drawing. Drag C a little: the circle misses F and the line bends. Bring it back and it snaps straight. [[back]] [[next]]",
+            )
+        }
+    }
+
+    section("Legs") {
+        step("A leg", id = "leg") {
+            audience {
+                figureBeside("leg") {
+                    +"""
+                        ## A leg
+
+                        Theo Jansen builds animals that walk along the beach, pushed by the wind.
+                        He wanted a different curve: flat along the ground while the foot carries
+                        weight, then up and quickly forward.
+
+                        Eleven bars and one crank do it. The dots are the foot at sixty equal
+                        moments. Close together, it is moving slowly. Far apart, it is swinging
+                        through the air.""".md
+                }
+            }
+            markdownNote(
+                "Drag a pin a little and see how much of the walk survives. The button puts Jansen's lengths back. [[back]] [[next]]",
+            )
+        }
+        step("A walker", id = "walker") {
+            audience {
+                figureBeside("walker") {
+                    +"""
+                        ## A walker
+
+                        One leg cannot walk: for part of each turn its foot is in the air. So add
+                        its mirror image, on the same crank.
+
+                        Two legs lurch. Put more pairs on the axle, with their cranks spread round
+                        the turn, and another foot lands before the last one lifts.
+
+                        Nothing here has any weight. Its shape alone moves it.""".md
+                }
+            }
+            control("walker", "pairs of legs", 1.0)
+            control("walker", "turns a second", 0.35)
+            cue("Three pairs") { control("walker", "pairs of legs", 3.0) }
+            markdownNote("It starts with one pair, dipping at every step. Next gives it three. [[back]] [[next]]")
+        }
+    }
+
+    section("Working backwards") {
+        step("Your curve", id = "finder") {
+            audience {
+                figureBeside("finder") {
+                    +"""
+                        ## Your curve
+
+                        So far we chose a machine and saw what it drew. Now choose the drawing.
+
+                        The computer throws dice: thousands of machines with random bars. It keeps
+                        the closest, then slides all their pins and bars a little at a time towards
+                        a better match.
+
+                        Pink is the best so far. The faint blue ones are close behind.
+
+                        **Who wants to draw one?** Any closed curve will do.""".md
+                }
+            }
+            markdownNote(
+                "Until someone draws, it works through four shapes of its own. Hand over the mouse: press, draw a loop on the dark panel, let go. A smooth blob does well and a star does badly, which is the next slide. [[back]] [[next]]",
+            )
+        }
+        step("What it cannot draw", id = "gallery") {
+            audience {
+                figureBeside("gallery") {
+                    +"""
+                        ## What it cannot draw
+
+                        Eight curves, each with the best machine the search found. The number is
+                        how far apart the two curves typically are, as a share of the shape's
+                        width.
+
+                        An ellipse and an egg are easy. The heart loses its tip. The square and the
+                        star come out as dented circles.
+
+                        Nine numbers describe one of these machines. That is not enough to turn a
+                        corner at every corner.""".md
+                }
+            }
+            markdownNote(
+                "The matches are worked out as you watch, and settle in about half a minute. [[back]] [[next]]",
+            )
+        }
+        step("Three machines, one pen", id = "three") {
+            audience {
+                figureBeside("three") {
+                    +"""
+                        ## Three machines, one pen
+
+                        Is the machine you find the only one? Never. Samuel Roberts and Pafnuty
+                        Chebyshev each proved that every curve a four-bar machine draws is drawn by
+                        **three** of them.
+
+                        Here are all three, blue, orange and green, holding the same pen. They
+                        share three fixed pins, and they turn together without a fight.""".md
+                }
+            }
+            markdownNote(
+                "Drag the pen, or any pin of the blue machine, and the other two rearrange themselves. [[back]] [[next]]",
+            )
+        }
+    }
+
+    step("Further reading", id = "further-reading") {
+        audience {
+            +"""
+                ## Further reading
+
+                - Alfred Kempe, *How to Draw a Straight Line; A Lecture on Linkages*, 1877. Free at gutenberg.org/ebooks/25155.
+                - Theo Jansen's beach animals: strandbeest.com.
+                - Wikipedia on **Jansen's linkage**, **Cognate linkage** (the three machines) and
+                  **Kempe's universality theorem**: with enough bars, there is a machine for any
+                  piece of an algebraic curve.
+                - Field's documentation has a page on all of this, with the code of every figure:
+                  **Machines that draw**.
+
+                Try it: put a second pen on Jansen's leg, at the knee.""".md
+            p(classes = "muted") { +"Words and figures made in Field." }
+        }
+        markdownNote("The end. [[back]] [[finish]]")
+    }
+}.present()
+```
+
+## 5. finder
+
+<!-- field-box id="mach_finder" index="4" -->
 
 ```edn [field-box id="mach_finder" role="properties"]
-{"id" "mach_finder" "index" 0 "name" "8 — A machine for a drawn curve" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "8 — A machine for a drawn curve" "_tombstone" false "frame" #afield/rect [2360.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_finder_code_.kt" "lines" 92 "characters" 3218 "sha256" "1c4b85e7f81fe2da04d64b29211417d1b7b0713ceef2e138d20e43afeb75c901"}]}
+{"id" "mach_finder" "index" 4 "name" "finder" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "finder" "_tombstone" false "frame" #afield/rect [2360.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_finder_code_.kt" "lines" 93 "characters" 3244 "sha256" "f1fde3365a9afe173a222817bd633db014beba53fee265e2014ec0b6fc7dd59f"}]}
 ```
 
 ```kotlin [field-property box="mach_finder" name="code" path="mach_finder_code_.kt"]
@@ -100,6 +669,7 @@ loop {
         w = 640.0,
         h = 400.0,
         framing = LinesFraming.fixed(0.0, 0.0, 640.0, 400.0),
+        sizePanel = true,
         onDrag = ::drag,
     )
     markdown(
@@ -109,12 +679,12 @@ loop {
 }
 ```
 
-## 2. 7 — Six legs on one crank
+## 6. walker
 
-<!-- field-box id="mach_walker" index="1" -->
+<!-- field-box id="mach_walker" index="5" -->
 
 ```edn [field-box id="mach_walker" role="properties"]
-{"id" "mach_walker" "index" 1 "name" "7 — Six legs on one crank" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 — Six legs on one crank" "_tombstone" false "frame" #afield/rect [1600.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_walker_code_.kt" "lines" 108 "characters" 3489 "sha256" "28c1f797050f147d58569340ef784a22bbb50e43554294f0742760f668d67194"}]}
+{"id" "mach_walker" "index" 5 "name" "walker" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "walker" "_tombstone" false "frame" #afield/rect [1600.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_walker_code_.kt" "lines" 109 "characters" 3515 "sha256" "908cf6b76a6bc67802df789c174570d2eb38ca8615263a153f2798256239562e"}]}
 ```
 
 ```kotlin [field-property box="mach_walker" name="code" path="mach_walker_code_.kt"]
@@ -222,18 +792,19 @@ loop {
         [ground, ticks] + marks.filter { it.center().x in 15f..625f } + machine,
         channel = "walker",
         w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(10.0, 50.0, 620.0, 310.0),
+        h = 375.0,
+        framing = LinesFraming.fixed(30.0, 30.0, 580.0, 340.0),
+        sizePanel = true,
     )
 }
 ```
 
-## 3. 5 — Peaucellier's exact line
+## 7. peaucellier
 
-<!-- field-box id="mach_peaucellier" index="2" -->
+<!-- field-box id="mach_peaucellier" index="6" -->
 
 ```edn [field-box id="mach_peaucellier" role="properties"]
-{"id" "mach_peaucellier" "index" 2 "name" "5 — Peaucellier's exact line" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — Peaucellier's exact line" "_tombstone" false "frame" #afield/rect [80.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_peaucellier_code_.kt" "lines" 86 "characters" 2512 "sha256" "040afee592b4d6bad2d3561b8ee3c6f9dc0c480842953b2cf2509adec76f72a0"}]}
+{"id" "mach_peaucellier" "index" 6 "name" "peaucellier" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "peaucellier" "_tombstone" false "frame" #afield/rect [80.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_peaucellier_code_.kt" "lines" 87 "characters" 2555 "sha256" "b497571388825f05eb6539290a1a4d8fc15ff22cbf676746e76a2e5ca5c9c18a"}]}
 ```
 
 ```kotlin [field-property box="mach_peaucellier" name="code" path="mach_peaucellier_code_.kt"]
@@ -284,9 +855,9 @@ loop {
     }.apply { color = vec(1.0, 1.0, 1.0, 0.4) }
     val names = [
         "F" to vec(-24, -20),
-        "Q" to vec(-6, -30),
+        "Q" to (p - q) * 0.3 + vec(-5, -20),
         "P" to vec(14, -8),
-        "C" to vec(-6, 26),
+        "C" to vec(-6, -34),
         "A" to vec(-6, -30),
         "B" to vec(-6, 16),
     ].map { (name, by) ->
@@ -312,9 +883,10 @@ loop {
             ray,
         ] + pose.drawing(width = 13.0) + names,
         channel = "machine",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(-125.0, 20.0, 680.0, 340.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(-22.0, -10.0, 455.0, 390.0),
+        sizePanel = true,
         handles = [LinesHandle.xy("C", c.x.d, c.y.d, radius = 18.0)],
         onDrag = ::drag,
     )
@@ -325,12 +897,12 @@ loop {
 }
 ```
 
-## 4. 4 — A circle turned inside out
+## 8. inversion
 
-<!-- field-box id="mach_inversion" index="3" -->
+<!-- field-box id="mach_inversion" index="7" -->
 
 ```edn [field-box id="mach_inversion" role="properties"]
-{"id" "mach_inversion" "index" 3 "name" "4 — A circle turned inside out" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 — A circle turned inside out" "_tombstone" false "frame" #afield/rect [2360.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_inversion_code_.kt" "lines" 107 "characters" 3588 "sha256" "b805ae099131b4284eeb6adf9d0cafae934236d8a4d67af6d74c530adddf43ab"}]}
+{"id" "mach_inversion" "index" 7 "name" "inversion" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "inversion" "_tombstone" false "frame" #afield/rect [2360.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_inversion_code_.kt" "lines" 108 "characters" 3614 "sha256" "6f786a91c7b89dd05284cf37a331472c9d7e3e0f9bb9fcd44da25f89e08475c3"}]}
 ```
 
 ```kotlin [field-property box="mach_inversion" name="code" path="mach_inversion_code_.kt"]
@@ -382,7 +954,7 @@ loop {
         .apply {
             filled = true
             color = c
-            caption = LineCaption(name, at.x + 10.0, at.y - 20.0, size = 15.0, color = vec(1, 1, 1, 1))
+            caption = LineCaption(name, at.x + 10.0, at.y - 24.0, size = 18.0, color = vec(1, 1, 1, 1))
         }
     val circle = fline {
         circle(centre.x, centre.y, radius)
@@ -426,9 +998,10 @@ loop {
             ray,
         ] + proof + grips + dots,
         channel = "inversion",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(40.0, 20.0, 680.0, 340.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(85.0, -5.0, 455.0, 390.0),
+        sizePanel = true,
         handles = [
             LinesHandle.xy("size", centre.x.d + radius, centre.y.d, priority = 1, radius = 14.0),
             LinesHandle.xy("centre", centre.x.d, centre.y.d, radius = 16.0),
@@ -443,102 +1016,12 @@ loop {
 }
 ```
 
-## 5. 2 — Every pen on the bar at once
+## 9. gallery
 
-<!-- field-box id="mach_family" index="4" -->
-
-```edn [field-box id="mach_family" role="properties"]
-{"id" "mach_family" "index" 4 "name" "2 — Every pen on the bar at once" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — Every pen on the bar at once" "_tombstone" false "frame" #afield/rect [840.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_family_code_.kt" "lines" 79 "characters" 2680 "sha256" "bb42cd74a13af53c2deacb15d6e0b18b1341a4519e14dcd72ca7752c9c80d901"}]}
-```
-
-```kotlin [field-property box="mach_family" name="code" path="mach_family_code_.kt"]
-import afield.geometry.kinematics.*
-
-var places = ["O" to vec(205, 285), "A" to vec(238, 260), "B" to vec(362, 185), "C" to vec(385, 290)].toMap()
-
-// A plate riding on the bar A–B, drilled with 63 holes: 9 along the bar, 7 across it.
-val holes = 7 { row -> 9 { col -> -0.3 + 0.2 * col to -0.35 + 0.2 * row } }.flatten()
-
-fun machine() = linkage {
-    ground("O", places["O"]!!)
-    ground("C", places["C"]!!)
-    crank("A", about = "O", at = places["A"]!!)
-    joint("B", "A", "C", at = places["B"]!!)
-    for ((k, hole) in holes.withIndex()) pen("hole $k", on = "A" to "B", along = hole.first, off = hole.second)
-}
-
-fun ink(k: Int, alpha: Double) = okhsl(20.0 + 38.0 * (k % 9), 0.9, 0.52 + 0.05 * (k / 9), alpha)
-
-// Every hole's curve, all the way round. The chosen one is drawn heavily.
-var chosen = 40
-fun curves() =
-    holes.indices.map { k ->
-        m.trace("hole $k", pieces = 32).apply {
-            thickness = if (k == chosen) 5.0 else 1.3
-            color = ink(k, if (k == chosen) 1.0 else 0.75)
-        }
-    }
-
-var m = machine()
-var paths = curves()
-var turns = 0.0
-var held = false
-
-fun drag(e: LinesDragEvent) {
-    val pose = m.at(m.angleAt(turns))
-    if (e.phase == LinesDragEvent.Phase.START) {
-        held = true
-        places = pose.places
-        // A press away from the pivots picks the nearest hole.
-        if (e.handle == null) chosen = holes.indices.minBy { pose["hole $it"].distance(vec(e.x, e.y)) }
-    }
-    if (e.handle != null) {
-        places = places + (e.handle!! to vec(e.x, e.y))
-        m = machine()
-        turns = 0.0
-    }
-    paths = curves()
-    if (e.phase == LinesDragEvent.Phase.END) held = false
-}
-
-var last = AnimationClock.nowSeconds()
-loop {
-    val now = AnimationClock.nowSeconds()
-    if (!held) turns += (now - last) / 6
-    last = now
-
-    val pose = m.at(m.angleAt(turns))
-    val pins =
-        holes.indices.map { k ->
-            val at = pose["hole $k"]
-            fline { circle(at.x, at.y, if (k == chosen) 6.0 else 2.6, segments = if (k == chosen) 0 else 8) }
-                .apply {
-                    filled = true
-                    color = ink(k, 1.0)
-                }
-        }
-    val plate = polylineFrom([0, 8, 62, 54].map { pose["hole $it"] }, closed = true).apply {
-        filled = true
-        color = vec(0.36, 0.62, 0.86, 0.18)
-    }
-    lines(
-        [plate] + paths + pose.drawing(width = 12.0, pen = null) + pins,
-        channel = "family",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(-65.0, 62.0, 640.0, 320.0),
-        handles = ["O", "A", "B", "C"].map { LinesHandle.xy(it, pose.x(it), pose.y(it), radius = 14.0) },
-        onDrag = ::drag,
-    )
-}
-```
-
-## 6. 9 — Eight curves and the best machine for each
-
-<!-- field-box id="mach_gallery" index="5" -->
+<!-- field-box id="mach_gallery" index="8" -->
 
 ```edn [field-box id="mach_gallery" role="properties"]
-{"id" "mach_gallery" "index" 5 "name" "9 — Eight curves and the best machine for each" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "9 — Eight curves and the best machine for each" "_tombstone" false "frame" #afield/rect [80.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_gallery_code_.kt" "lines" 52 "characters" 2126 "sha256" "094db3d5967abe98dae1c52461d9ecdadc4f132ef03e55b9b18084e703f6aa06"}]}
+{"id" "mach_gallery" "index" 8 "name" "gallery" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "gallery" "_tombstone" false "frame" #afield/rect [80.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_gallery_code_.kt" "lines" 59 "characters" 2199 "sha256" "c8556211612f2ed1df6ee027a7c1a188fed80a612daf1da82b134fdb0e5fd95f"}]}
 ```
 
 ```kotlin [field-property box="mach_gallery" name="code" path="mach_gallery_code_.kt"]
@@ -572,7 +1055,7 @@ loop {
     for ((i, shape) in shapes.withIndex()) {
         val (name, target) = shape
         val best = searches[i].best
-        val to = vec(82 + 159 * (i % 4), 75 + 160 * (i / 4))
+        val to = vec(72 + 140 * (i % 3), 62 + 148 * (i / 3))
         drawn +=
             (target + to).apply {
                 color = vec(1.0, 1.0, 1.0, 0.35)
@@ -585,144 +1068,30 @@ loop {
                 caption = LineCaption(
                     "$name  ${(100 * best.error).f1}%",
                     to.x.d,
-                    to.y + 60.0,
-                    size = 13.0,
+                    to.y + 57.0,
+                    size = 16.0,
                     anchor = "middle",
                     color = vec(1, 1, 1, 1),
                 )
             }
     }
-    lines(drawn, channel = "gallery", w = 640.0, h = 320.0, framing = LinesFraming.fixed(0.0, 0.0, 640.0, 320.0))
-}
-```
-
-## 7. 10 — Three machines, one pen
-
-<!-- field-box id="mach_three" index="6" -->
-
-```edn [field-box id="mach_three" role="properties"]
-{"id" "mach_three" "index" 6 "name" "10 — Three machines, one pen" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "10 — Three machines, one pen" "_tombstone" false "frame" #afield/rect [840.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_three_code_.kt" "lines" 110 "characters" 3858 "sha256" "d408a71da2d7f8652a09759a66ab92156cb3406bc13574ff1362f11854e44d82"}]}
-```
-
-```kotlin [field-property box="mach_three" name="code" path="mach_three_code_.kt"]
-import afield.geometry.kinematics.*
-
-var places =
-    ["O" to vec(150, 270), "A" to vec(190, 245), "B" to vec(320, 190), "C" to vec(345, 300), "P" to vec(270, 110)]
-        .toMap()
-
-// How far along the bar A–B the pen is, and how far off it, as fractions of the bar.
-fun along() = (places["B"]!! - places["A"]!!).let { it.dot(places["P"]!! - places["A"]!!) / it.lengthSquared() }.d
-fun off() =
-    (places["B"]!! - places["A"]!!)
-        .let { b -> (places["P"]!! - places["A"]!!).let { p -> (p.x * b.y - p.y * b.x) / b.lengthSquared() } }
-        .d
-
-fun machine() = linkage {
-    // The first machine.
-    ground("O", places["O"]!!)
-    ground("C", places["C"]!!)
-    crank("A", about = "O", at = places["A"]!!)
-    joint("B", "A", "C", at = places["B"]!!)
-    pen("P", on = "A" to "B", along(), off())
-
-    // The second is hung from it by a parallelogram O A P A2, and carries the same triangle as the first, turned and
-    // scaled.
-    joint("A2", "O", "P", at = places["O"]!! + places["P"]!! - places["A"]!!)
-    pen("B2", on = "A2" to "P", along(), off())
-    // The third, from the other end, by a parallelogram C B P A3.
-    joint("A3", "C", "P", at = places["C"]!! + places["P"]!! - places["B"]!!)
-    pen("B3", on = "A3" to "P", 1 - along(), -off())
-}
-
-// Where the third fixed pivot has to be: it sits on O–C as the pen sits on A–B.
-fun third(): Vec2 {
-    val d = places["C"]!! - places["O"]!!
-    return places["O"]!! + d * along() + vec(d.y, -d.x) * off()
-}
-
-val colours = [vec(0.36, 0.62, 0.86, 1.0), vec(0.98, 0.72, 0.30, 1.0), vec(0.42, 0.78, 0.58, 1.0)]
-var m = machine()
-var path = m.trace("P")
-var turns = 0.0
-var held = false
-
-fun drag(e: LinesDragEvent) {
-    if (e.phase == LinesDragEvent.Phase.START) {
-        held = true
-        places = m.at(m.angleAt(turns)).places
-    }
-    if (e.handle != null) {
-        places = places + (e.handle!! to vec(e.x, e.y))
-        m = machine()
-        turns = 0.0
-        path = m.trace("P")
-    }
-    if (e.phase == LinesDragEvent.Phase.END) held = false
-}
-
-var last = AnimationClock.nowSeconds()
-loop {
-    val now = AnimationClock.nowSeconds()
-    if (!held) turns += (now - last) / 5
-    last = now
-    val pose = m.at(m.angleAt(turns))
-    val g = third()
-
-    // One machine: two bars from the page, and a plate between them with the pen at its third corner.
-    fun drawn(from: Vec2, a: String, b: String, to: Vec2, colour: Vec4) = [
-        polylineFrom([pose[a], pose[b], pose["P"]], closed = true).apply {
-            filled = true
-            color = vec(colour.x, colour.y, colour.z, 0.3)
-        },
-        bar(from, pose[a], 9.0, colour),
-        bar(to, pose[b], 9.0, colour),
-        bar(pose[a], pose[b], 9.0, colour),
-    ]
-    val dots = [pose["O"], pose["C"], g].map {
-        fline { circle(it.x, it.y, 6) }
-            .apply {
-                filled = true
-                color = vec(1, 1, 1, 1)
-            }
-    }
-    val pen = fline {
-        circle(pose.x("P"), pose.y("P"), 7)
-    }
-        .apply {
-            filled = true
-            color = vec(1.0, 0.35, 0.45, 1.0)
-        }
     lines(
-        drawn(pose["O"], "A", "B", pose["C"], colours[0]) +
-            drawn(pose["O"], "A2", "B2", g, colours[1]) +
-            drawn(pose["C"], "A3", "B3", g, colours[2]) +
-            path.apply {
-                color = vec(1.0, 0.35, 0.45, 1.0)
-                thickness = 3.0
-            } +
-            dots +
-            pen,
-        channel = "three",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(-40.0, 58.0, 540.0, 270.0),
-        handles = ["O", "C", "A", "B", "P"].map { LinesHandle.xy(it, pose.x(it), pose.y(it), radius = 14.0) },
-        onDrag = ::drag,
-    )
-    markdown(
-        "lengths",
-        "From the third pivot: **${pose["B2"].distance(g).f3}** to orange, **${pose["B3"].distance(g).f3}** to green.",
+        drawn,
+        channel = "gallery",
+        w = 460.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(0.0, 0.0, 425.0, 443.0),
+        sizePanel = true,
     )
 }
 ```
 
-## 8. 3 — Watt's nearly straight line
+## 10. watt
 
-<!-- field-box id="mach_watt" index="7" -->
+<!-- field-box id="mach_watt" index="9" -->
 
 ```edn [field-box id="mach_watt" role="properties"]
-{"id" "mach_watt" "index" 7 "name" "3 — Watt's nearly straight line" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — Watt's nearly straight line" "_tombstone" false "frame" #afield/rect [1600.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_watt_code_.kt" "lines" 78 "characters" 2196 "sha256" "ee2d29edcae1c1c9f03ec52307b78d4f46eea6b0cb99a74151033a4417e69b2a"}]}
+{"id" "mach_watt" "index" 9 "name" "watt" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "watt" "_tombstone" false "frame" #afield/rect [1600.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_watt_code_.kt" "lines" 82 "characters" 2369 "sha256" "051802cb5a6e7defc4cf1ace64b479c5f069e7d6775787812e244b492e7ed629"}]}
 ```
 
 ```kotlin [field-property box="mach_watt" name="code" path="mach_watt_code_.kt"]
@@ -770,8 +1139,7 @@ fun build() {
     }
         .apply {
             color = faint
-            caption =
-                LineCaption("the middle, 100× wider", 545.0, 290.0, anchor = "middle", color = vec(1.0, 1.0, 1.0, 0.7))
+            caption = LineCaption("the middle,", 545.0, 285.0, size = 20.0, anchor = "middle", color = vec(1, 1, 1, 1))
         }
     drawn = [
         eight,
@@ -780,14 +1148,18 @@ fun build() {
         magnified().apply {
             color = ink
             thickness = 2.5
+            caption =
+                LineCaption("100× wider", 545.0, 308.0, size = 20.0, anchor = "middle", color = vec(1, 1, 1, 1))
         },
     ]
     says = "Over 120 units the pen strays at most **${stray().maxOf { abs(it.x("P") - 230) }.f3}** from straight."
 }
 
-slider("short bar", 40.0, 220.0, initialValue = short) {
-    short = it
-    build()
+controlGroup {
+    slider("short bar", 40.0, 220.0, initialValue = short) {
+        short = it
+        build()
+    }
 }
 displayOpen("controls")
 build()
@@ -799,19 +1171,20 @@ loop {
         drawn + pose.drawing(width = 13.0),
         channel = "machine",
         w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(0.0, 40.0, 640.0, 320.0),
+        h = 480.0,
+        framing = LinesFraming.fixed(0.0, -30.0, 640.0, 480.0),
+        sizePanel = true,
     )
     markdown("line", says)
 }
 ```
 
-## 9. 6 — One of Theo Jansen's legs
+## 11. leg
 
-<!-- field-box id="mach_leg" index="8" -->
+<!-- field-box id="mach_leg" index="10" -->
 
 ```edn [field-box id="mach_leg" role="properties"]
-{"id" "mach_leg" "index" 8 "name" "6 — One of Theo Jansen's legs" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 — One of Theo Jansen's legs" "_tombstone" false "frame" #afield/rect [840.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_leg_code_.kt" "lines" 104 "characters" 3299 "sha256" "ff893d87ca419723dbd09e410153e92cf41eecfe9053c18f1c3f00807e1040c4"}]}
+{"id" "mach_leg" "index" 10 "name" "leg" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "leg" "_tombstone" false "frame" #afield/rect [840.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_leg_code_.kt" "lines" 107 "characters" 3363 "sha256" "cb9f33af007d964b95b8ac8cbcc597745e4ca028e5adabdf784cf03217614a74"}]}
 ```
 
 ```kotlin [field-property box="mach_leg" name="code" path="mach_leg_code_.kt"]
@@ -853,7 +1226,7 @@ var held = false
 var steps = listOf<FLine>()
 var says = ""
 
-// The foot at 60 equal moments of a turn: orange while it is within 2 units of the ground, grey in the air.
+// The foot at 60 equal moments of a turn: pink while it is within 2 units of the ground, grey in the air.
 fun footsteps() {
     val feet = m.poses(60).map { it["foot"] }
     val ground = feet.maxOf { it.y }
@@ -894,10 +1267,12 @@ fun drag(e: LinesDragEvent) {
 }
 
 footsteps()
-button("Jansen's lengths") { down ->
-    if (down) {
-        m = jansen
-        footsteps()
+controlGroup {
+    button("Jansen's lengths") { down ->
+        if (down) {
+            m = jansen
+            footsteps()
+        }
     }
 }
 displayOpen("controls")
@@ -911,80 +1286,14 @@ loop {
     lines(
         steps + pose.drawing(width = 13.0),
         channel = "leg",
-        w = 640.0,
-        h = 400.0,
-        framing = LinesFraming.fixed(20.0, 25.0, 640.0, 400.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(22.0, 5.0, 496.0, 425.0),
+        sizePanel = true,
         handles = pose.places.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 13.0) },
         onDrag = ::drag,
     )
     markdown("foot", says)
-}
-```
-
-## 10. 1 — A pen on the moving bar draws
-
-<!-- field-box id="mach_four" index="9" -->
-
-```edn [field-box id="mach_four" role="properties"]
-{"id" "mach_four" "index" 9 "name" "1 — A pen on the moving bar draws" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 — A pen on the moving bar draws" "_tombstone" false "frame" #afield/rect [80.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_four_code_.kt" "lines" 56 "characters" 1693 "sha256" "57593a3e87ab35a06475dc321c697ab02807f784f1ddd82d271c34401cddc5cb"}]}
-```
-
-```kotlin [field-property box="mach_four" name="code" path="mach_four_code_.kt"]
-import afield.geometry.kinematics.*
-
-// Where the pivots are. Drag any of them and the bars are cut to fit.
-var places =
-    ["O" to vec(215, 265), "A" to vec(262, 225), "B" to vec(385, 130), "C" to vec(465, 265), "P" to vec(300, 85)]
-        .toMap()
-
-fun machine() = linkage {
-    ground("O", places["O"]!!)
-    ground("C", places["C"]!!)
-    crank("A", about = "O", at = places["A"]!!)
-    joint("B", "A", "C", at = places["B"]!!)
-    pen("P", on = "A" to "B", at = places["P"]!!)
-}
-
-val ink = vec(1.0, 0.35, 0.45, 1.0)
-var m = machine()
-var path = m.trace("P")
-var turns = 0.0
-var held = false
-
-// Pressing stops the crank. Moving a pivot builds the machine again around where everything is now.
-fun drag(e: LinesDragEvent) {
-    if (e.phase == LinesDragEvent.Phase.START) {
-        held = true
-        places = m.at(m.angleAt(turns)).places
-    }
-    if (e.handle != null) {
-        places = places + (e.handle!! to vec(e.x, e.y))
-        m = machine()
-        turns = 0.0
-        path = m.trace("P")
-    }
-    if (e.phase == LinesDragEvent.Phase.END) held = false
-}
-
-var last = AnimationClock.nowSeconds()
-loop {
-    val now = AnimationClock.nowSeconds()
-    if (!held) turns += (now - last) / 4
-    last = now
-
-    val pose = m.at(m.angleAt(turns))
-    path.color = ink
-    path.thickness = 3.0
-    lines(
-        [path] + pose.drawing(width = 14.0),
-        channel = "machine",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(40.0, 72.0, 550.0, 275.0),
-        handles = pose.places.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 14.0) },
-        onDrag = ::drag,
-    )
-    markdown("crank", m.lock ?: "The crank goes all the way round.")
 }
 ```
 

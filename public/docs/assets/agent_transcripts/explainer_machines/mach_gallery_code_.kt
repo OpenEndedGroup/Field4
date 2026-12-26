@@ -28,7 +28,7 @@ loop {
     for ((i, shape) in shapes.withIndex()) {
         val (name, target) = shape
         val best = searches[i].best
-        val to = vec(82 + 159 * (i % 4), 75 + 160 * (i / 4))
+        val to = vec(72 + 140 * (i % 3), 62 + 148 * (i / 3))
         drawn +=
             (target + to).apply {
                 color = vec(1.0, 1.0, 1.0, 0.35)
@@ -41,12 +41,19 @@ loop {
                 caption = LineCaption(
                     "$name  ${(100 * best.error).f1}%",
                     to.x.d,
-                    to.y + 60.0,
-                    size = 13.0,
+                    to.y + 57.0,
+                    size = 16.0,
                     anchor = "middle",
                     color = vec(1, 1, 1, 1),
                 )
             }
     }
-    lines(drawn, channel = "gallery", w = 640.0, h = 320.0, framing = LinesFraming.fixed(0.0, 0.0, 640.0, 320.0))
+    lines(
+        drawn,
+        channel = "gallery",
+        w = 460.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(0.0, 0.0, 425.0, 443.0),
+        sizePanel = true,
+    )
 }

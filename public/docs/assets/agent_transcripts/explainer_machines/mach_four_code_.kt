@@ -46,9 +46,10 @@ loop {
     lines(
         [path] + pose.drawing(width = 14.0),
         channel = "machine",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(40.0, 72.0, 550.0, 275.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(100.0, 30.0, 420.0, 360.0),
+        sizePanel = true,
         handles = pose.places.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 14.0) },
         onDrag = ::drag,
     )

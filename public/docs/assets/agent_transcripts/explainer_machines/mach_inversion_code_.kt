@@ -46,7 +46,7 @@ loop {
         .apply {
             filled = true
             color = c
-            caption = LineCaption(name, at.x + 10.0, at.y - 20.0, size = 15.0, color = vec(1, 1, 1, 1))
+            caption = LineCaption(name, at.x + 10.0, at.y - 24.0, size = 18.0, color = vec(1, 1, 1, 1))
         }
     val circle = fline {
         circle(centre.x, centre.y, radius)
@@ -90,9 +90,10 @@ loop {
             ray,
         ] + proof + grips + dots,
         channel = "inversion",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(40.0, 20.0, 680.0, 340.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(85.0, -5.0, 455.0, 390.0),
+        sizePanel = true,
         handles = [
             LinesHandle.xy("size", centre.x.d + radius, centre.y.d, priority = 1, radius = 14.0),
             LinesHandle.xy("centre", centre.x.d, centre.y.d, radius = 16.0),

@@ -70,9 +70,10 @@ loop {
     lines(
         [plate] + paths + pose.drawing(width = 12.0, pen = null) + pins,
         channel = "family",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(-65.0, 62.0, 640.0, 320.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(20.0, 30.0, 455.0, 390.0),
+        sizePanel = true,
         handles = ["O", "A", "B", "C"].map { LinesHandle.xy(it, pose.x(it), pose.y(it), radius = 14.0) },
         onDrag = ::drag,
     )

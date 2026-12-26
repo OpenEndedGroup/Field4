@@ -97,9 +97,10 @@ loop {
             dots +
             pen,
         channel = "three",
-        w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(-40.0, 58.0, 540.0, 270.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(55.0, 45.0, 367.0, 315.0),
+        sizePanel = true,
         handles = ["O", "C", "A", "B", "P"].map { LinesHandle.xy(it, pose.x(it), pose.y(it), radius = 14.0) },
         onDrag = ::drag,
     )

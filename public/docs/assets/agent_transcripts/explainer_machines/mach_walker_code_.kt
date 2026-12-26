@@ -102,7 +102,8 @@ loop {
         [ground, ticks] + marks.filter { it.center().x in 15f..625f } + machine,
         channel = "walker",
         w = 640.0,
-        h = 320.0,
-        framing = LinesFraming.fixed(10.0, 50.0, 620.0, 310.0),
+        h = 375.0,
+        framing = LinesFraming.fixed(30.0, 30.0, 580.0, 340.0),
+        sizePanel = true,
     )
 }

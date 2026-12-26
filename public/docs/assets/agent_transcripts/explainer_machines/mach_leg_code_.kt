@@ -36,7 +36,7 @@ var held = false
 var steps = listOf<FLine>()
 var says = ""
 
-// The foot at 60 equal moments of a turn: orange while it is within 2 units of the ground, grey in the air.
+// The foot at 60 equal moments of a turn: pink while it is within 2 units of the ground, grey in the air.
 fun footsteps() {
     val feet = m.poses(60).map { it["foot"] }
     val ground = feet.maxOf { it.y }
@@ -77,10 +77,12 @@ fun drag(e: LinesDragEvent) {
 }
 
 footsteps()
-button("Jansen's lengths") { down ->
-    if (down) {
-        m = jansen
-        footsteps()
+controlGroup {
+    button("Jansen's lengths") { down ->
+        if (down) {
+            m = jansen
+            footsteps()
+        }
     }
 }
 displayOpen("controls")
@@ -94,9 +96,10 @@ loop {
     lines(
         steps + pose.drawing(width = 13.0),
         channel = "leg",
-        w = 640.0,
-        h = 400.0,
-        framing = LinesFraming.fixed(20.0, 25.0, 640.0, 400.0),
+        w = 560.0,
+        h = 480.0,
+        framing = LinesFraming.fixed(22.0, 5.0, 496.0, 425.0),
+        sizePanel = true,
         handles = pose.places.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 13.0) },
         onDrag = ::drag,
     )

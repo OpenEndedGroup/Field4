@@ -83,6 +83,7 @@ loop {
         w = 640.0,
         h = 400.0,
         framing = LinesFraming.fixed(0.0, 0.0, 640.0, 400.0),
+        sizePanel = true,
         onDrag = ::drag,
     )
     markdown(
