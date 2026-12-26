@@ -36,6 +36,13 @@ A renderer is inherited through the box graph. Attach the example beneath the re
 The [worked graphics lessons](../public/docs/assets/canonical_graphics/LESSONS.md) provide runnable
 examples of the normal box API.
 
+### A long listing a box prints
+
+Text of more than a screenful is unreadable as a picture. Add `text="assets/page/x.glsl" text-from="box:channel"` to
+a still's fence, and the same run also saves the code blocks (`<pre>`) that box shows in that channel. A static fence
+with `captured-text="assets/page/x.glsl"` then shows the text, selectable, in the page or inside a folded `???` block;
+`functions="a,b"` picks single functions out of it. `closures_on_the_gpu.md` does this for a scene's shader.
+
 ## Prerequisites and retained captures
 
 Build native docs prerequisites with `./gradlew buildDocsNativePrerequisites` when required. Hardware

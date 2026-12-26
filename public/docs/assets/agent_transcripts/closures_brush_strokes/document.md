@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 6 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 7 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. renderer
@@ -42,7 +42,7 @@ The canvas. It starts empty; the three boxes beneath it paint on it, and the sha
 it. x runs from -1.6 to 1.6 and y from -1 to 1.
 
 ```edn [field-box id="strokes_painting" role="properties"]
-{"id" "strokes_painting" "index" 1 "name" "the painting: a list of closures" "parents" ["root" "strokes_renderer"] "children" ["strokes_sky" "strokes_hills" "strokes_wheat" "strokes_canvas"] "properties" {"children" #{#afield/box "strokes_sky" #afield/box "strokes_hills" #afield/box "strokes_wheat" #afield/box "strokes_canvas"} "parents" #{#afield/box "root" #afield/box "strokes_renderer"} "name" "the painting: a list of closures" "_tombstone" false "frame" #afield/rect [40.0 200.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "strokes_painting_code_.kt" "lines" 8 "characters" 259 "sha256" "d9fdbeec34b9b3d84b2861bfbc2a4859a626440704e17ceacc699ef06c72ce94"}]}
+{"id" "strokes_painting" "index" 1 "name" "the painting: a list of closures" "parents" ["root" "strokes_renderer"] "children" ["strokes_sky" "strokes_hills" "strokes_wheat" "strokes_canvas" "strokes_glsl"] "properties" {"children" #{#afield/box "strokes_sky" #afield/box "strokes_hills" #afield/box "strokes_wheat" #afield/box "strokes_canvas" #afield/box "strokes_glsl"} "parents" #{#afield/box "root" #afield/box "strokes_renderer"} "name" "the painting: a list of closures" "_tombstone" false "frame" #afield/rect [40.0 200.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "strokes_painting_code_.kt" "lines" 8 "characters" 259 "sha256" "d9fdbeec34b9b3d84b2861bfbc2a4859a626440704e17ceacc699ef06c72ce94"}]}
 ```
 
 ```kotlin [field-property box="strokes_painting" name="code" path="strokes_painting_code_.kt"]
@@ -349,6 +349,41 @@ drawInto(painting, order = 0) {
             within = ball(at, long / 2 + wide),
         )
     }
+}
+```
+
+## 7. the shader, written out
+
+<!-- field-box id="strokes_glsl" index="6" -->
+
+### Narrative
+
+From `code` tags: `#include`
+
+The GLSL behind `#include "closures/painting"`. Field writes it from the closures. The strokes share four
+shapes and four shades, and "canvas" calls them through `painting_shape` and `painting_shade`. Change a
+lambda in "sky" or "wheat", run that box, and read what it became here.
+
+```edn [field-box id="strokes_glsl" role="properties"]
+{"id" "strokes_glsl" "index" 6 "name" "the shader, written out" "parents" ["root" "strokes_painting"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "strokes_painting"} "name" "the shader, written out" "_tombstone" false "frame" #afield/rect [1040.0 40.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "strokes_glsl_code_.kt" "lines" 16 "characters" 574 "sha256" "3c0cdc2138b8b6037eda9c1135af1ed1be25e15dd8f5be4ef87ab81bfb447f9e"}]}
+```
+
+```kotlin [field-property box="strokes_glsl" name="code" path="strokes_glsl_code_.kt"]
+/*
+The GLSL behind `#include "closures/painting"`. Field writes it from the closures. The strokes share four
+shapes and four shades, and "canvas" calls them through `painting_shape` and `painting_shade`. Change a
+lambda in "sky" or "wheat", run that box, and read what it became here.
+*/
+var shown = ""
+
+loop {
+    val glsl = painting.glsl()
+    if (glsl != shown) {
+        val listing = "<pre>${highlightSyntax(glsl)}</pre>"
+        display("GLSL", "<div style='width:900px;height:560px;overflow:auto'>$listing</div>")
+        displayOpen("GLSL")
+    }
+    shown = glsl
 }
 ```
 

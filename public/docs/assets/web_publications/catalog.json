@@ -1179,32 +1179,33 @@
     },
     "assets/agent_transcripts/closures_brush_strokes/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-26T09:55:36.340Z",
+      "capturedAt": "2026-12-26T16:29:43.450Z",
       "channels": 1,
       "file": "assets/web_publications/closures_brush_strokes/document/metadata.edn",
       "files": {
-        "assets/web_publications/closures_brush_strokes/document/metadata.edn": "0e76adbd5cf059a6174439eae4f3c9ac4b11a9f3e3bbc7aa645931a8c30c1c66",
-        "assets/web_publications/closures_brush_strokes/document/outputs.json": "4a311a38e31baf7e0449f03eaa4d3d90748147109318eefd398edc1a7d8786ce",
-        "assets/web_publications/closures_brush_strokes/outputs/0.html": "ca6d0eb42206799873bc9396944a27b5d371c21968afa95739d2bbb316f838f5"
+        "assets/web_publications/closures_brush_strokes/document/metadata.edn": "5783a7a9982c843d8de788fb6f52902613b80cf07db216491a12136dd76add8a",
+        "assets/web_publications/closures_brush_strokes/document/outputs.json": "86b7d158fdc4039387b39d982a19d6ab8e895c2e888fbcee637043cdd2238534",
+        "assets/web_publications/closures_brush_strokes/outputs/0.html": "c510ac79e891281239a6a2419b88247a89d3d075abdb11122aea25a657635d97"
       },
       "kinds": [
         "native-image"
       ],
       "outputs": "assets/web_publications/closures_brush_strokes/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/closures_brush_strokes.yaml": "4abf87fa365f52c021cfeb920703ae4f6aed40820507c2976e99ae4c41742c02",
+        "dev_docs/agents/transcripts/closures_brush_strokes.yaml": "dad6f902544c5b50ac90147d1a1161cc9cdb073cb8f15009df3cad8d2deda150",
         "public/docs/assets/agent_transcripts/closures_brush_strokes/guides/closures_on_the_gpu.md": "4ecfa57b4bf37b91b3c0a284487fd49d007e540dcca4c2f49c6c6cf6d6ee8438",
-        "public/docs/assets/agent_transcripts/closures_brush_strokes/metadata.edn": "4f532e417c6c0f4fec03070d669b544f2011b7f7359342c15432e867324ce2e8",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/metadata.edn": "f409ce2556409d6c5aa3445a6716e4504148c9e50714a7b14a63c245be6d532f",
         "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_canvas_code_.kt": "241c099ca7989e9ebb17419763a0df4f1d45ef1217f93e8d4b15892972c20eef",
         "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_canvas_fragment_.glsl": "6e4f1d43ed3443b7c52b401b9c5edb4f92b48c3bf2b24e28b0749279407a9526",
         "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_canvas_vertex_.glsl": "15b26b6640f33f072ec45f44dc5c5032497145f00b475e66d80fd5c5fca2edfd",
+        "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_glsl_code_.kt": "3c0cdc2138b8b6037eda9c1135af1ed1be25e15dd8f5be4ef87ab81bfb447f9e",
         "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_hills_code_.kt": "b7e6918a821e51f58d8d4267e3044824aa79d52718878246172196ba2e764acc",
         "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_painting_code_.kt": "d9fdbeec34b9b3d84b2861bfbc2a4859a626440704e17ceacc699ef06c72ce94",
         "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_renderer_code_.kt": "f14d4b2f17c7e685f41e847e627afdd7da54b81b137110e1ca5264ff0ee0ca51",
         "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_sky_code_.kt": "56458b119e550fe2222caedecd5d3987ee79582dbd26c97e4218d89f80ad490a",
         "public/docs/assets/agent_transcripts/closures_brush_strokes/strokes_wheat_code_.kt": "4f4018165b907e261f3558b75c93146e81b75b89deabb910b923d344e3286d6c",
-        "public/docs/assets/closures_on_the_gpu/brush-strokes.png": "dccab5852204d2dd7a0d237b70f9bb12ef0a8cd92dd6f33aca42d15776b22aca",
-        "public/docs/closures_on_the_gpu.md#capture-box=strokes_canvas": "863920aaa69eb49d18a8ef40578c51e60b8829306ec92b4bfa3f3664a89729e3"
+        "public/docs/assets/closures_on_the_gpu/brush-strokes.png": "e76d25b5aa9af66bd456eead91416e7e01f50cc646ef9efc6e49442b660d85e7",
+        "public/docs/closures_on_the_gpu.md#capture-box=strokes_canvas": "c293b2797f7ff459ad76be8e5f3a80bab87ad922dabd1489039e495173f17a33"
       },
       "supplementalSources": [
         "public/docs/assets/closures_on_the_gpu/brush-strokes.png",

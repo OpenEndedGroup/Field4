@@ -291,7 +291,7 @@ Two scenes in one shader need different bindings: give the second `binding = 55`
 This evening is made of more than seventeen thousand strokes. Each is a shape with its own place, direction and
 bend, and a colour with bristle marks in it. Kotlin moves the sky and the wheat every frame:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/closures_on_the_gpu/brush-strokes.png" capture="native-window" wait="6" native-wait-frames="60" trim-native=true embed=true hidden=true timeout="240" duration="0" max-width=1200 name="closures-brush-strokes" alt="A painting made of thousands of separate brush strokes: a deep blue evening sky that swirls around an orange moon, four stars and a pale blue spiral, over dark blue hills and a field of golden wheat with red poppies, bent by the wind" macro-file="../../dev_docs/agents/transcripts/closures_brush_strokes.yaml" capture-box="strokes_canvas"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/closures_on_the_gpu/brush-strokes.png" capture="native-window" wait="6" native-wait-frames="60" trim-native=true embed=true hidden=true timeout="240" duration="0" max-width=1200 name="closures-brush-strokes" alt="A painting made of thousands of separate brush strokes: a deep blue evening sky that swirls around an orange moon, four stars and a pale blue spiral, over dark blue hills and a field of golden wheat with red poppies, bent by the wind" macro-file="../../dev_docs/agents/transcripts/closures_brush_strokes.yaml" capture-box="strokes_canvas" text="assets/closures_on_the_gpu/painting.glsl" text-from="strokes_glsl:GLSL"}
 // Built and launched from dev_docs/agents/transcripts/closures_brush_strokes.yaml.
 // The boxes "sky", "hills" and "wheat" hold the closures.
 ```
@@ -325,6 +325,47 @@ for (int i = painting_last(p, 0.01, at); i >= 0 && bare > 0.004; i = painting_pr
     bare *= (1.0 - cover) * (1.0 - 0.5 * exp(-400.0 * max(d, 0.0)));
 }
 ```
+
+### What the shader becomes {#what-the-shader-becomes}
+
+[Taken apart](#a-closure-taken-apart), one petal was a few lines of GLSL and a row of numbers. So is a stroke. These
+three lines of `stroke`
+
+```diffstatic {data-lang=kotlin}
+{ p ->
+    val q = rotate(p - at, -angle)
+    length(vec(max(abs(q.x) - long / 2, 0), q.y + bend * q.x * q.x)) - wide / 2
+}
+```
+
+become this function. Field wrote it, one line for each operation. `painting_k` reads the buffer, and `o` is where
+the numbers of the stroke being drawn begin:
+
+```diffstatic {data-lang=glsl captured-text="assets/closures_on_the_gpu/painting.glsl" functions="painting_shape0"}
+// painting_shape0, from the shader the picture above was drawn with
+```
+
+All nine thousand strokes of the sky call it, each with its own `o`. The hills, the wheat and the poppies have a shape
+each, and `painting_shape` looks up which one drawing `i` has:
+
+```diffstatic {data-lang=glsl captured-text="assets/closures_on_the_gpu/painting.glsl" functions="painting_shape"}
+// painting_shape, from the same shader
+```
+
+The colours are four more functions with a `switch` of their own. That is all the painting adds, so ten times as many
+strokes would make the buffer longer and leave the shader as it is. What follows those functions is the same for every
+flat scene: how a pixel finds the drawings near it.
+
+??? example "The whole shader, as Field wrote it"
+
+    ```diffstatic {data-lang=glsl captured-text="assets/closures_on_the_gpu/painting.glsl"}
+    // everything #include "closures/painting" stands for
+    ```
+
+`painting.glsl()` returns this text, and "the shader, written out" in the [painting](#open-it) shows it. Change a lambda
+in "wheat", run that box, and its function changes there.
+
+### What does not move
 
 The hills do not move. Their box says `drawInto(painting, still = true)`, which runs its block once and keeps
 the result until the box is run again.
