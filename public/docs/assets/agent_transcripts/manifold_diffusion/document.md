@@ -379,7 +379,7 @@ println(
 <!-- field-box id="md_torus" index="2" -->
 
 ```edn [field-box id="md_torus" role="properties"]
-{"id" "md_torus" "index" 2 "name" "3 · Torus samples against an exact density" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 · Torus samples against an exact density" "_tombstone" false "frame" #afield/rect [50.0 250.0 430.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "md_torus_code_.kt" "lines" 191 "characters" 4743 "sha256" "5940b7d5d7808654ff1c5d7db6ab8e82c0737b399b7fc609aac42dad4c1964c9"}]}
+{"id" "md_torus" "index" 2 "name" "3 · Torus samples against an exact density" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 · Torus samples against an exact density" "_tombstone" false "frame" #afield/rect [50.0 250.0 430.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "md_torus_code_.kt" "lines" 192 "characters" 4758 "sha256" "0e7358948bbdf17f59bcef5919cd77b9607b775cbb2c0f4d5a60473d285c4da4"}]}
 ```
 
 ```kotlin [field-property box="md_torus" name="code" path="md_torus_code_.kt"]
@@ -480,6 +480,7 @@ val torusToEmbed = floatArrayOf(
 three(name = "torus-reverse", width = 1000, height = 480) {
     background("#080b0c")
     helpers(false)
+    hud(false)
     panel(
         title = "Two modes · grey target, cyan samples",
         camera = ThreeCameraSpec(

@@ -95,6 +95,7 @@ val torusToEmbed = floatArrayOf(
 three(name = "torus-reverse", width = 1000, height = 480) {
     background("#080b0c")
     helpers(false)
+    hud(false)
     panel(
         title = "Two modes · grey target, cyan samples",
         camera = ThreeCameraSpec(
