@@ -531,7 +531,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ### graphics
 
-- [closures](graphics.md#closurerecord-kt)
+- [closures](graphics.md#closureindex-kt)
 - [color](graphics.md#colorcoordinates-kt)
 - [dither](graphics.md#holderdither-kt)
 - [interaction](graphics.md#pointing-kt)
@@ -744,7 +744,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**48098 public symbols across 2145 source files**, 29377 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**48104 public symbols across 2148 source files**, 29382 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -757,7 +757,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 68 | 2814 | 2167 (77%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 32 | 1441 | 702 (48%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 532 | 12770 | 8308 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 535 | 12776 | 8313 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 55 | 1005 | 603 (60%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -1035,8 +1035,11 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>inference/<wbr>onnx/<wbr></small> [ClipSmokeTest.kt](machine-learning.md#clipsmoketest-kt) | Machine learning · internal | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>clojure/<wbr></small> [ClojureInterface.kt](languages.md#clojureinterface-kt) | Languages | 54 | 28 | Clojure as a Field main language: a box whose source is Clojure, evaluated by the real Clojure runtime on this JVM. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>mocap/<wbr></small> [CLoSDSmoke.kt](graphics.md#closdsmoke-kt) | Graphics | 2 | 1 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>closures/<wbr></small> [ClosureIndex.kt](graphics.md#closureindex-kt) | Graphics | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>closures/<wbr></small> [ClosureRecord.kt](graphics.md#closurerecord-kt) | Graphics | 5 | 4 | A closure as data: `recordOf` calls it once with a symbolic point and keeps what it did as a `ClosureRecord`, a shape and the numbers it captured. | [Closures on the GPU](../closures_on_the_gpu.md) |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>closures/<wbr></small> [ClosureScene.kt](graphics.md#closurescene-kt) | Graphics | 23 | 19 | A list of closures drawn by one shader: `ClosureScene`, which boxes fill with `drawInto`. | [Closures on the GPU](../closures_on_the_gpu.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>closures/<wbr></small> [ClosureScene.kt](graphics.md#closurescene-kt) | Graphics | 25 | 20 | A list of closures drawn by one shader: `ClosureScene`, which boxes fill with `drawInto`. | [Closures on the GPU](../closures_on_the_gpu.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>closures/<wbr></small> [ClosureSceneBench.kt](graphics.md#closurescenebench-kt) | Graphics | 2 | 2 |  |  |
+| <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>closures/<wbr></small> [ClosureSceneGpuSmoke.kt](graphics.md#closurescenegpusmoke-kt) | Graphics · internal | 2 | 2 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>closures/<wbr></small> [ClosureValues.kt](graphics.md#closurevalues-kt) | Graphics | 115 | 28 | The numbers and vectors a GPU closure is written with: `GFloat`, `GVec2`, `GVec3` and `GVec4`, with GLSL's operators and functions. | [Closures on the GPU](../closures_on_the_gpu.md), [Field 4 Graphics](../afield_four_graphics.md), [Functions to FLine examples (Field graphics)](../functions_examples.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>physics/<wbr></small> [Cloth.kt](simulation.md#cloth-kt) | Simulation | 42 | 41 | A rectangular cloth patch on a `SimdVerlet` simulation. | [Physics: particles, constraints and cloth](../physics.md), [Agent transcript gallery](../agent_transcripts.md), [Frames and the animation loop](../animation_time_model.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [ClothSimulationExample.kt](examples.md#clothsimulationexample-kt) | Examples | 10 | 5 |  |  |
