@@ -1549,7 +1549,8 @@ Then edit the signal, or swap `WindowType.HANN` for `HAMMING` / `BLACKMAN`, and 
 watch its figure change.
 
 Open [`sineloom_partials`](agent_transcripts.md#sineloom_partials) for the live 101-voice instrument
-and its FLine law, gain and measured-spectrum figures. Stop its audio box before re-running it.
+and its FLine law, gain and measured-spectrum figures. Re-launching the live box replaces its
+running audio patch and slider callbacks.
 
 *The public declarations used on this page are listed, with their KDoc, in the codebase reference: [`timeseries.kt`](reference/math.md#timeseries-kt) for the time-domain filters and detectors, [`spectral.kt`](reference/math.md#spectral-kt) for the frequency-domain half. Start from [what's already in the box](reference/index.md).*
 

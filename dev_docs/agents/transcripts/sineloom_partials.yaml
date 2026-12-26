@@ -6,8 +6,8 @@ description: |
   and draws only snapshots published by its real audio renders; its sliders
   change phase velocity, never reset phase. Box 3 renders the deterministic
   documentation scene and measures its early geometric and late arithmetic
-  spectra with an FFT. Only box 2 opens the audio device. Stop it before
-  re-running it.
+  spectra with an FFT. Only box 2 opens the audio device. Re-launching it
+  replaces the running patch and slider callbacks.
 docs:
   - page: spectral_examples.md#sineloom-101-continuous-partial-spacings
     why: "Defines the shared law and plays the morph measured by box 3."

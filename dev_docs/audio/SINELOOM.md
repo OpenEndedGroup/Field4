@@ -70,8 +70,9 @@ device-latency claim.
 Replay `dev_docs/agents/transcripts/sineloom_partials.yaml`. The spacing-law box evaluates the shared
 law at shapes 0, 0.5 and 1. The live box opens audio, exposes smoothed root/ratio/morph/roll-off
 sliders, and draws the latest audio-published FLine snapshot. The measured-spectrum box renders the
-same offline scene and plots early and late FFTs. Only the live box opens the audio device; stop it
-before re-running it.
+same offline scene and plots early and late FFTs. Only the live box opens the audio device.
+Re-launching it supersedes the old launch scope, replacing its audio patch and four slider
+callbacks; stopping it releases the running patch.
 
 The public explanation and playable artifact are integrated into
 `public/docs/spectral_examples.md#sineloom-101-continuous-partial-spacings` rather than a separate
