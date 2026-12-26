@@ -17,6 +17,7 @@ import afield.geometry.path.through
 import afield.graphics.render.circle
 import afield.graphics.shader.ShaderKind
 import afield.graphics.shader.ShaderSPIRVUtils
+import afield.graphics.shader.macro_moduleHere
 import afield.lang.solidsl.repeated
 import afield.lang.solidsl.sphere
 import afield.lang.stacksl.cpu.GlslInvocation
@@ -337,5 +338,30 @@ class ShaderMapTest {
             "    c = ink + vec4(p, a && b && e && f ? 1.0 : 0.0, d[0].x);\n}\n"
         val spirv = ShaderSPIRVUtils.compileShader("maps.frag", "#version 450\n$source\n$main", ShaderKind.FRAGMENT_SHADER)
         assertTrue((spirv.bytecode()?.remaining() ?: 0) > 0)
+    }
+
+    @Test
+    fun `a box beneath a map that has not been made can still set what its shader pushes`() {
+        val owner = Box("maps-later")
+        val below = Box("maps-later-below")
+        owner.children.add(below)
+        below.parents.add(owner)
+        val head = "#version 450\n#include \"maps/warp\"\nlayout(push_constant) uniform Push { vec4 view; } pc;\n"
+        val tail = "layout(location = 0) out vec4 c;\nvoid main() { vec2 p = pc.view.xy; mat2 d = mat2(1.0); c = warp_ink(p, d); }\n"
+        below.setPropertyRaw("fragment", head + tail)
+        fun declared() = below.macro_moduleHere(listOf("{ }"))!!.preambleAfterImports.orEmpty()
+        val shown = HashMap<String, Any?>()
+        below.output.errorProxy = { message, property, _ -> shown[property] = message }
+
+        assertTrue("var Mesh.view by" in declared(), "the box's own code can say sheet.view = …")
+        assertTrue("there is no map called 'warp'" in shown["fragment"].toString(), "and the missing map is still an error: $shown")
+
+        owner.mapHere("warp") { Comb(vec(0, 30), 20.0) }
+        assertTrue("var Mesh.view by" in declared())
+        assertTrue(shown.values.all { it == null }, "with the map there, nothing is wrong: $shown")
+
+        // a mistake of the shader's own is not covered up
+        below.setPropertyRaw("fragment", head.replace("maps/warp", "maps/weft") + tail.replace("warp_ink(p, d)", "vec3(1.0)"))
+        assertTrue("Mesh.view" !in declared())
     }
 }
