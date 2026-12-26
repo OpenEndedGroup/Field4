@@ -4,10 +4,10 @@ description: |
   **the map** is Kotlin: a comb, a swirl, and whatever you do to the picture by hand. **the painting** is a fragment
   shader that runs it backwards for each pixel, and **the drawing** carries FLines traced from the painting through the
   same map, so the two stay together. Drag in the window to pull a stick through the paint, right-click to drop ink; the
-  shader is never compiled again. **the film** and **inside itself** put Loïe Fuller's dance on a screen inside a screen
-  inside a screen, with a map of complex numbers.
+  shader is never compiled again. **the film**, **inside itself** and **the screens** put a hand-coloured
+  serpentine dance of 1896 on a screen inside a screen inside a screen, with a map of complex numbers.
 docs:
-  - page: imaging_examples.md
+  - page: "imaging_examples.md#the-same-map-in-a-shader"
     why: "Explains running a map in a shader, and what the derivative is for."
 operations:
   - create:
@@ -165,7 +165,7 @@ operations:
           val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg", 3)
           val soft = girl.luma().gaussianBlur(4.0)
           val source =
-              [0.25, 0.4, 0.6].flatMap { soft.isoContourFLines(it, cells = 200) }.filter { it.nodes.size > 40 } +
+              [0.25, 0.4, 0.6].flatMap { soft.isoContourFLines(it, cells = 130) }.filter { it.nodes.size > 26 } +
                   fline { rect(0.0, 0.0, 544.0, 640.0) }
           for (line in source) {
               line.color = vec(1.0, 0.85, 0.35, 1.0)
@@ -262,7 +262,7 @@ operations:
         code: |
           import afield.graphics.texture.video.*
 
-          // One of the hand-coloured serpentine dance films of the 1890s, looping.
+          // a hand-coloured serpentine dance, 1896
           prop<VideoTexture>(film) = VideoTexture(renderer, pixelFormat = VideoDecodeFormat.RGBA8)
           film.load("public/docs/assets/particle_video/source.mp4")
           film.play()

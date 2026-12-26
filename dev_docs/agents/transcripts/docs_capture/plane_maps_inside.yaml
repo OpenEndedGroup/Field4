@@ -1,0 +1,158 @@
+name: plane_maps_inside
+description: |
+  The film inside itself from plane_maps_gpu.yaml, for the figure on imaging_examples.md.
+operations:
+  - create:
+      box: pmg_renderer
+      name: "renderer"
+      frame: { x: 40.0, y: 40.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+
+          Options.enableHDR = false
+          Options.profiling = false
+
+          once.renderer {
+              window = Window("Field", initialDimensions = Rect(80.0, 60.0, 720.0, 800.0))
+              Renderer(window)
+          }
+          start(renderer::run)
+  - create:
+      box: pmg_film
+      name: "the film"
+      frame: { x: 840.0, y: 200.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.graphics.texture.video.*
+
+          // a hand-coloured serpentine dance, 1896
+          prop<VideoTexture>(film) = VideoTexture(renderer, pixelFormat = VideoDecodeFormat.RGBA8)
+          film.load("public/docs/assets/particle_video/source.mp4")
+          film.play()
+          renderer.renderList += "film" to film
+
+          // Drawn into a texture that has smaller copies of itself, for the boxes beneath to read.
+          prop<RenderToTexture>(screen) = RenderToTexture {
+              width = 1024
+              height = 768
+              mipLevels = 11
+              useDepth = false
+          }
+          screen.setDefaultSampler()
+          renderer.renderList += "screen" to screen.after(film)
+
+          val module = moduleHere { +screen }
+          module += "frame" to fullscreenTriangle(module)
+          screen += "film" to module
+
+          // back to the start just before the last frame
+          loop {
+              if (film.timestamp > film.duration - 0.1) film.seek(0.0)
+          }
+        vertex: |
+          #version 450
+          layout(location = 0) out vec2 uv;
+          void main() {
+              uv = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
+              gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+          }
+        fragment: |
+          #version 450
+          layout(set = 0, binding = 0) uniform sampler2D film;
+          layout(location = 0) in vec2 uv;
+          layout(location = 0) out vec4 color;
+
+          void main() {
+              // trim the ragged edges of the print
+              vec2 at = mix(vec2(0.03, 0.04), vec2(0.96, 0.98), uv);
+              color = vec4(pow(texture(film, at).rgb, vec3(2.2)), 1.0);
+          }
+  - connect: { parent: pmg_renderer, child: pmg_film }
+  - create:
+      box: pmg_inside
+      name: "inside itself"
+      frame: { x: 840.0, y: 360.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.graphics.closures.*
+
+          var turns = 1.0
+          var size = 0.45
+          controlGroup("spiral") {
+              slider("turns", min = -2.0, max = 2.0, step = 1.0, initialValue = turns) { turns = it }
+              slider("size", min = 0.1, max = 0.7, initialValue = size) { size = it }
+          }
+
+          prop<ShaderMap>(spiral)
+          spiral = mapHere("spiral") {
+              val step = ln(size)
+              val lean = Complexd(1.0, turns * step / (2 * PI))
+              val zoom = size.pow((renderer.frameCounter / 400.0) % 1.0)
+              // where on the screen each place in the window comes from
+              val back = gpuComplexMap { z ->
+                  val p = (z.ln() * lean).exp() * zoom
+                  // each screen is `size` times the last, so step out to the one that covers this place
+                  val reach = max(abs(p.re) * 0.75, abs(p.im))
+                  p / exp(floor(ln(reach) / step) * step)
+              }
+              back.reversed()
+          }
+
+          loop {
+              if (renderer.frameCounter % 30 == 0L) markdown("spiral", "$spiral")
+          }
+  - connect: { parent: pmg_film, child: pmg_inside }
+  - create:
+      box: pmg_screens
+      name: "the screens"
+      frame: { x: 840.0, y: 520.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          val module = moduleHere {
+              depthTest = false
+              depthWrite = false
+              blend = false
+          }
+          module += "sheet" to fullscreenTriangle(module)
+
+          // This takes the place of "the painting" and "the drawing"; run those again to have them back.
+          renderer.renderList.modules.remove("lines")
+          renderer += "picture" to module
+        vertex: |
+          #version 450
+          layout(location = 0) out vec2 uv;
+          void main() {
+              uv = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
+              gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+          }
+        fragment: |
+          #version 450
+          #include "maps/spiral"
+
+          layout(set = 0, binding = 0) uniform sampler2D screen;
+          layout(location = 0) in vec2 uv;
+          layout(location = 0) out vec4 color;
+
+          void main() {
+              // 0 in the middle of the window and 1 at its top edge, y up
+              vec2 p = (uv * 2.0 - 1.0) * vec2(dFdy(uv.y) / dFdx(uv.x), 1.0);
+              mat2 d = mat2(dFdx(p), dFdy(p));
+              if (!spiral_pull(p, d)) discard;
+
+              // The screen is 8 across and 6 high. The film is minified more and more towards the middle, and the
+              // slope says by how much, even across the edge of a screen, where the map jumps.
+              vec2 scale = vec2(0.375, 0.5);
+              color = textureGrad(screen, p * scale + 0.5, d[0] * scale, d[1] * scale);
+          }
+  - connect: { parent: pmg_inside, child: pmg_screens }
+  - launch: { box: pmg_renderer, property: code }
+  - launch: { box: pmg_film, property: code }
+  - await: {}
+  - launch: { box: pmg_inside, property: code }
+  - await: {}
+  - launch: { box: pmg_screens, property: code }
+  - await: {}

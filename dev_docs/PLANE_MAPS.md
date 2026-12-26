@@ -43,3 +43,63 @@ Worst distance from the true image to the drawn curve, over at least 400 points 
 | `LpFanMap.warp`, one straight spiral arm (16 chords) | 1.3e-02 | 17 | 6.1e-05 | 34 |
 | `LpFanMap.warp`, one ring (16 chords) | 9.7e-04 | 17 | 1.2e-04 | 69 |
 | `LpFanMap.warp`, a wave of 240 segments | 3.1e-07 | 3841 | 8.0e-07 | 241 |
+
+## In a shader
+
+`afield.graphics.closures`: `ShaderMap.kt` (`mapHere`, the include), `ClosureMaps.kt` (`gpuMap`, `gpuComplexMap`), `ClosureSlopes.kt` (derivatives).
+The user section is [The same map in a shader](../public/docs/imaging_examples.md#the-same-map-in-a-shader).
+
+A map is written out as records in one storage buffer, `kind, where the next step starts, numbers…`, in the order a pixel meets them, and the include
+is a loop over the records with one function for each kind. All the built-in kinds are always compiled, so moving a number, adding a step or
+taking one away costs no compile. A new *closure* costs one, because its text is GLSL that did not exist before.
+
+- **A closure's derivative is made from its record, not from differences.** `SlopedShape` parses the lines the tracer wrote and differentiates each. The same
+  slopes run in doubles for `FLine.through` and as GLSL for `textureGrad`. A closure that is more than straight-line arithmetic falls back to differences.
+- **`d` starts from `dFdx` of the untouched place.** Taking `dFdx` after the map gives a seam wherever the map jumps, because the two pixels are on different sides.
+- **"Nothing there" is asked of the bits.** A compiler may assume NaN never happens and fold `isnan` away.
+- **A stylus is hundreds of swirls**, so it is written with boxes around it and around every eight of its swirls, and a pixel outside a box goes to the step after it.
+- **The loop always moves on.** The next step is at least the record's own length further, so a bad buffer cannot hang the GPU.
+- **Lines and pixels agree only if the lines are carried in the same frame.** A render runs before the boxes' own `loop { }`s, so carry them in
+  `renderer.geometryProducers`, as "the drawing" in `plane_maps_gpu.yaml` does.
+- **The box that calls `mapHere` has to be above the one with the shader.** A box's shaders compile before its code runs, so with both in one box the first launch fails.
+- **Left out:** `planeMap { }` and `complexMap { }`, which are Kotlin nobody can look into, and `LpFanMap` forwards, which is a Newton search. Both say so.
+
+### How far float32 is from double
+
+`PlaneMapGpuSmoke` pulls 65,536 points through each map on the GPU and compares them with Kotlin's doubles. "ulps" is the distance in units of
+float32's spacing at the size of the numbers, times how much the map stretches there; "distance" is a fraction of the sheet, where the stretch is below 10. Measured on an M1 Max with KosmicKrisp; the GPU
+and Kotlin agreed at every point about whether anything lands there.
+
+| map | steps | worst ulps | worst distance |
+| --- | --- | --- | --- |
+| affine | 1 | 1.4 | 9.9e-08 |
+| homography | 1 | 1.9 | 8.6e-07 |
+| drop | 1 | 2.0 | 1.2e-07 |
+| comb | 1 | 1.8 | 5.9e-07 |
+| wavy comb | 3 | 1.6 | 5.5e-07 |
+| swirl | 1 | 3.6 | 2.2e-07 |
+| ring tine | 1 | 3.5 | 2.1e-07 |
+| stylus | 228 | 11.2 | 2.0e-06 |
+| `gpuMap`, a ripple | 1 | 1.1 | 6.8e-08 |
+| `gpuComplexMap`, z * z | 1 | 8.1 | 7.2e-07 |
+| Droste | 1 | 20.6 | 2.1e-06 |
+| `LpFanMap`, backwards | 1 | 4.9 | 1.1e-06 |
+| comb, swirl, homography | 3 | 4.2 | 2.5e-06 |
+| a bath | 64 | 23.0 | 4.7e-06 |
+
+A step costs an ulp or two, and later steps stretch the error of earlier ones, which is why it is counted against the stretch. On a sheet 1000 pixels across the bath's
+worst is 0.005 of a pixel. Where a map stretches without limit, at the rim of a drop or the middle of a Droste picture, the distance does too.
+
+### What it costs
+
+One picture of the Vermeer, 1088 × 1280, through a list of combs, swirls and ring tines that all reach every pixel. `Img.through` takes four samples a pixel
+and the shader one with `textureGrad`; the pictures differ by 0.6 to 0.7 of 255 on average. The machine was busy with other builds, which slows the CPU column much more than the GPU's.
+
+| steps | shader, GPU time (ms) | `Img.through` (ms) |
+| --- | --- | --- |
+| 1 | 0.15 | 82 |
+| 10 | 0.7 | 1,545 |
+| 100 | 6.2 | 14,269 |
+| 400 | 24 | 75,710 |
+
+These are the best of twelve GPU samples and of three CPU runs. Carrying the lines is now the slow half: 4,168 nodes took 3 ms through three steps and 47 to 57 ms through 345 on the same busy machine.
