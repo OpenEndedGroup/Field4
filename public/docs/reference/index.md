@@ -744,7 +744,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**48405 public symbols across 2168 source files**, 29589 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**48456 public symbols across 2170 source files**, 29639 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -757,7 +757,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 68 | 2814 | 2167 (77%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 32 | 1441 | 702 (48%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 548 | 13052 | 8498 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 550 | 13103 | 8548 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 55 | 1005 | 603 (60%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -1777,7 +1777,9 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>visualization/<wbr></small> [LinesHandles.kt](visualization.md#lineshandles-kt) | Visualization | 20 | 10 |  | [Presenting with Field](../presentation_studio.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>path/<wbr></small> [LineWeave.kt](graphics.md#lineweave-kt) | Graphics | 10 | 9 | Weaving a drawing: at every crossing one line goes over and the other is cut back to go under. | [FLine examples (Field graphics)](../fline_examples.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>kinematics/<wbr></small> [Linkage.kt](graphics.md#linkage-kt) | Graphics | 33 | 33 |  | [Machines that draw](../explainer_machines.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>kinematics/<wbr></small> [LinkageAssembly.kt](graphics.md#linkageassembly-kt) | Graphics | 49 | 48 |  | [Machines that draw](../explainer_machines.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>kinematics/<wbr></small> [LinkageDrawing.kt](graphics.md#linkagedrawing-kt) | Graphics | 1 | 1 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>kinematics/<wbr></small> [LinkageLayers.kt](graphics.md#linkagelayers-kt) | Graphics | 2 | 2 |  | [Machines that draw](../explainer_machines.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>kinematics/<wbr></small> [LinkageSearch.kt](graphics.md#linkagesearch-kt) | Graphics | 9 | 9 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>texture/<wbr></small> [LinuxDmaBufExport.kt](graphics.md#linuxdmabufexport-kt) | Graphics | 11 | 7 | `LinuxDmaBufExport` exports Vulkan images as Linux dma-bufs described by a DRM format modifier, so another process (such as Electron) can import them without a copy. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>stream/<wbr></small> [LinuxElectronImportProbe.kt](imaging.md#linuxelectronimportprobe-kt) | Imaging | 2 | 1 | A standalone Linux probe that hands Electron one finished Vulkan image and reads back its verdict on the pixels. |  |
