@@ -77,9 +77,9 @@ def filmed_code(code: str, options: "docs_hooks.RunnerOptions", page: Path) -> s
     return "\n".join(parts)
 
 
-def problems_in(markdown: str, page: Path) -> list[str]:
-    """One line per video fence of `page` that films a wall clock without saying so."""
-    problems, lines, i = [], markdown.split("\n"), 0
+def video_fences(markdown: str, page: Path):
+    """Each video fence of `page`: its 1-based line, its attributes, its parsed options and its body."""
+    lines, i = markdown.split("\n"), 0
     while i < len(lines):
         opened = FENCE_RE.match(lines[i])
         if not opened:
@@ -90,15 +90,22 @@ def problems_in(markdown: str, page: Path) -> list[str]:
         if docs_hooks.first_attr(attrs, "video"):
             options = docs_hooks.parse_runner_options(
                 runner_name=opened["name"], open_line=lines[i].strip(), page_path=page, line_number=i + 1, block_index=0)
-            language = docs_hooks.first_attr(attrs, "data-lang") or "kotlin"
-            excused = options.real_time or options.source_image or (docs_hooks.first_attr(attrs, "wall-clock") or "").strip()
-            if docs_hooks.effective_capture_mode(options) not in REAL_TIME_CAPTURES and not excused:
-                clocks = clocks_in(filmed_code("\n".join(lines[i + 1:end]), options, page), language)
-                if clocks:
-                    problems.append(
-                        f"{page.name}:{i + 1} {options.video} films {', '.join(clocks)}. Use AnimationClock.nowSeconds(), or "
-                        f"real-time=true if a pattern or live audio keeps the time, or wall-clock=\"why it does not show\".")
+            yield i + 1, attrs, options, "\n".join(lines[i + 1:end])
         i = end + 1
+
+
+def problems_in(markdown: str, page: Path) -> list[str]:
+    """One line per video fence of `page` that films a wall clock without saying so."""
+    problems = []
+    for line, attrs, options, body in video_fences(markdown, page):
+        language = docs_hooks.first_attr(attrs, "data-lang") or "kotlin"
+        excused = options.real_time or options.source_image or (docs_hooks.first_attr(attrs, "wall-clock") or "").strip()
+        if docs_hooks.effective_capture_mode(options) not in REAL_TIME_CAPTURES and not excused:
+            clocks = clocks_in(filmed_code(body, options, page), language)
+            if clocks:
+                problems.append(
+                    f"{page.name}:{line} {options.video} films {', '.join(clocks)}. Use AnimationClock.nowSeconds(), or "
+                    f"real-time=true if a pattern or live audio keeps the time, or wall-clock=\"why it does not show\".")
     return problems
 
 
