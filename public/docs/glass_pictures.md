@@ -46,17 +46,17 @@ The picture is only there at one distance. Up close, the wall shows a nearly eve
 face gathers, comes into focus at 200 mm, and then folds over itself into the bright curves you see on the
 floor of a swimming pool.
 
-```diffstatic_runner {data-lang=kotlin video="assets/glass_pictures/wall.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="20" timeout="300" embed=true name="glass-pictures-wall" alt="The light on a wall as it moves away from the glass: an even grey patch gathers into the Girl with a Pearl Earring, sharpens at 200 mm, then folds into bright overlapping curves, and comes back"}
+```diffstatic_runner {data-lang=kotlin video="assets/glass_pictures/wall.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="15" timeout="300" embed=true name="glass-pictures-wall" alt="The light on a wall as it moves away from the glass: an even grey patch gathers into the Girl with a Pearl Earring, sharpens at 200 mm, then folds into bright overlapping curves, and comes back"}
 import afield.media.image.*
 import afield.simulation.optics.*
 
 val painting = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").toLinear()
 val glass = causticGlass(painting, resolution = 384)
-val beam = glass.shine(rays = 3_000_000, spread = 0.1)
+val beam = glass.shine(rays = 3_000_000, spread = 0.2)
 
 loop {
     val wall = 250 - 230 * cos(AnimationClock.nowSeconds() * 0.45)
-    val light = glass.picture(wall, pixels = 420, margin = 0.12, beam = beam)
+    val light = glass.picture(wall, pixels = 300, margin = 0.12, beam = beam)
     showImg((light * 0.35f).clamp().toSrgb(), caption = "wall at ${wall.f0} mm")
 }
 ```
