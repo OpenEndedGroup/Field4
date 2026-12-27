@@ -245,7 +245,7 @@ def audit_stage_problems(source: str, tests: list[dict[str, Any]], recorded: set
         found = re.search(rf"val {variable}\s*=\s*\w+\(([^)]*)\)", source)
         if not found:
             raise ValueError(f"{AUDIT}: no `val {variable} = ...Of(...)`; teach audit_stage_problems its new shape")
-        return re.findall(r'"(\w+)"', found.group(1))
+        return re.findall(r'"([\w-]+)"', found.group(1))
 
     default, extended, by_name = names("stages"), names("extended"), names("byName")
     selected: set[str] = set()

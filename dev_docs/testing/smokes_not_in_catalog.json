@@ -56,6 +56,30 @@
       "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.graphics.scene.fabricated.RayTracingGpuAudit --arg=--stage=benchmark --timeout 900'"
     },
     {
+      "entrypoint": "afield.graphics.scene.fabricated.RayTracingGpuAudit#emitters",
+      "kind": "measurement",
+      "reason": "Converges one image by several ways of sampling lamps and compares them. The three convergence stages take about 16 minutes together, too long for every night. Run it after changing how lights are sampled.",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.graphics.scene.fabricated.RayTracingGpuAudit --arg=--stage=emitters --timeout 3800'"
+    },
+    {
+      "entrypoint": "afield.graphics.scene.fabricated.RayTracingGpuAudit#medium",
+      "kind": "measurement",
+      "reason": "Converges fog and smoke several ways and compares them, for minutes. Run it after changing the participating-media integrator.",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.graphics.scene.fabricated.RayTracingGpuAudit --arg=--stage=medium --timeout 3800'"
+    },
+    {
+      "entrypoint": "afield.graphics.scene.fabricated.RayTracingGpuAudit#picture-sweep",
+      "kind": "measurement",
+      "reason": "Measures the error and cost of each way of sampling a glowing texture. Run it after changing how a picture is cut into leaves.",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.graphics.scene.fabricated.RayTracingGpuAudit --arg=--stage=picture-sweep --timeout 3800'"
+    },
+    {
+      "entrypoint": "afield.graphics.scene.fabricated.RayTracingGpuAudit#pictures",
+      "kind": "measurement",
+      "reason": "Converges glowing textures by leaf, alias-table and triangle sampling and compares them, for minutes. Run it after changing how a glowing texture is sampled.",
+      "run": "uv run --project . --group backdoor python tools/field_backdoor.py --json --command 'run-jvm-main afield.graphics.scene.fabricated.RayTracingGpuAudit --arg=--stage=pictures --timeout 3800'"
+    },
+    {
       "entrypoint": "afield.graphics.scene.fabricated.RayTracingGpuAudit#sensitivity",
       "kind": "measurement",
       "reason": "Puts wrong densities into the integrator to see which convergence checks notice. Run it after changing one of those checks; it repeats each of them several times.",
