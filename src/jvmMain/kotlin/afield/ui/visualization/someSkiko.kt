@@ -584,6 +584,19 @@ fun drawToSVG(n: List<FLine>, w: Double = -1.0, h: Double = -1.0): String {
     return svg
 }
 
+/**
+ * [lines] as an SVG page [widthMm] by [heightMm] millimetres, for printing or cutting at its true size: one unit of the
+ * lines' coordinates is one millimetre, and 0, 0 is the top left corner of the page. Print it at 100%, not fitted to the paper.
+ */
+fun drawToSVGPage(lines: List<FLine>, widthMm: Double, heightMm: Double): String {
+    require(widthMm > 0.0 && heightMm > 0.0) { "A page needs a positive size, not $widthMm by $heightMm" }
+    val svg = drawToSVG(lines, widthMm, heightMm)
+    val open = Regex("<svg\\b[^>]*>").find(svg) ?: return svg
+    val size = """width="${jsonN(widthMm)}mm" height="${jsonN(heightMm)}mm" viewBox="0 0 ${jsonN(widthMm)} ${jsonN(heightMm)}""""
+    val bare = open.value.replace(Regex("\\s(width|height|viewBox)=\"[^\"]*\""), "")
+    return svg.replaceRange(open.range, bare.replaceFirst("<svg", "<svg $size"))
+}
+
 /** Puts the root `<svg>` back to [w]×[h] and undoes the drawing shift, after an enlarged-canvas render. */
 private fun restoreCanvasSize(svg: String, w: Double, h: Double, shiftX: Double, shiftY: Double): String {
     val open = Regex("<svg\\b[^>]*?(/?)>").find(svg) ?: return svg

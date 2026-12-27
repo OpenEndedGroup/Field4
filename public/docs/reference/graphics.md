@@ -4,7 +4,7 @@
 
 Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side.
 
-546 source file(s), 13014 public symbol(s), 8477 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+547 source file(s), 13025 public symbol(s), 8487 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -5177,6 +5177,51 @@ The flat cutting pattern of a [`PaperStrip`](graphics.md#paperstrip-kt-paperstri
 | <a id="paperstrip-kt--paperpattern--size"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">size</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Pair</span><span class="p">&lt;</span><span class="nc">Double</span><span class="p">,</span> <span class="nc">Double</span><span class="p">&gt;</span></code>](source/jvmMain/afield/geometry/paper/PaperStrip/#L331) | Width and height of the pattern's bounding box. |
 | <a id="paperstrip-kt--paperpattern--tosvg"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">toSvg</span><span class="p">(</span><span class="n">unitsPerMm</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">margin</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/geometry/paper/PaperStrip/#L341) | The pattern as SVG for a laser cutter or plotter, in the strip's units scaled by `unitsPerMm` (1.0 means the strip is in millimetres): the outline in red to cut, rulings to score, mountain folds solid and valley folds dashed, in blue. |
 | <a id="paperstrip-kt--paperpattern--writesvg"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">writeSvg</span><span class="p">(</span><span class="n">file</span><span class="p">:</span> <span class="nc">File</span><span class="p">,</span> <span class="n">unitsPerMm</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">File</span></code>](source/jvmMain/afield/geometry/paper/PaperStrip/#L364) | Writes [`toSvg`](graphics.md#paperstrip-kt--paperpattern--tosvg) to `file` and returns it. |
+
+## BarrierGrid.kt { #barriergrid-kt }
+
+Barrier-grid animation: several drawings cut into strips and interleaved into one, and the striped sheet that
+shows them one at a time.
+
+```diffstatic {data-lang=kotlin}
+val walk = barrierGrid(frames, strip = 0.8) // frames: List<List<FLine>>, in millimetres
+lines([walk.picture, walk.bars(at = 2.0)])  // the third drawing, seen through the slits
+```
+
+Each drawing keeps only every n-th strip of itself, so the [`BarrierGrid.picture`](graphics.md#barriergrid-kt--barriergrid--picture) holds all of them side by side
+and looks like none of them. [`BarrierGrid.bars`](graphics.md#barriergrid-kt--barriergrid--bars) is a sheet of opaque bars with slits as wide as a strip. Slid along by one
+strip it uncovers the next drawing; slid along by n it is back at the first, so a cycle of drawings runs for as long as
+the sheet is pushed.
+
+[`stripes`](graphics.md#barriergrid-kt--stripes) is the plain ruled sheet: a row of upright bars.
+
+Tests: `BarrierGridTest`.
+
+`src/jvmMain/kotlin/afield/geometry/path/BarrierGrid.kt` — [read the source](source/jvmMain/afield/geometry/path/BarrierGrid/)
+
+### Top-level functions { #barriergrid-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="barriergrid-kt--stripes"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">stripes</span><span class="p">(</span><span class="n">area</span><span class="p">:</span> <span class="nc">Rect</span><span class="p">,</span> <span class="n">pitch</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="n">pitch</span> <span class="p">/</span> <span class="mi">2</span><span class="p">,</span> <span class="n">shift</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">FLine</span></code>](source/jvmMain/afield/geometry/path/BarrierGrid/#L40) | A row of upright bars `width` wide, one every `pitch`, as one filled line cut to `area`. The left edge of one bar is at `area.x + shift`, and the row continues from there both ways, so a `shift` of one `pitch` changes nothing. |
+| <a id="barriergrid-kt--barriergrid"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">barrierGrid</span><span class="p">(</span><span class="n">frames</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">strip</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">area</span><span class="p">:</span> <span class="nc">Rect</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">ink</span><span class="p">:</span> <span class="nc">Vec4</span> <span class="o">=</span> <span class="nc">Vec4</span><span class="p">(</span><span class="mi">0f</span><span class="p">,</span> <span class="mi">0f</span><span class="p">,</span> <span class="mi">0f</span><span class="p">,</span> <span class="mi">1f</span><span class="p">)</span><span class="p">)</span><span class="p">:</span> <span class="nc">BarrierGrid</span></code>](source/jvmMain/afield/geometry/path/BarrierGrid/#L98) | Interleave `frames` for a barrier-grid animation: drawing `k` keeps the strips `k`, `k + n`, `k + 2n`, …, each `strip` wide, counted from the left of `area` (by default the box around all the drawings). Filled lines are cut as filled shapes and the others as strokes of their `thickness`, or 1 when they have none; everything comes out in one `ink`. What lies outside `area` is left out. |
+
+### BarrierGrid { #barriergrid-kt-barriergrid }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">BarrierGrid</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">val</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">strip</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">area</span><span class="p">:</span> <span class="nc">Rect</span><span class="p">,</span> <span class="k">val</span> <span class="n">picture</span><span class="p">:</span> <span class="nc">FLine</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/BarrierGrid/#L58)
+
+Several drawings interleaved into one picture, with the sheet that separates them again. Made by [`barrierGrid`](graphics.md#barriergrid-kt--barriergrid).
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="barriergrid-kt--barriergrid--count"></a><code class="highlight"><span class="k">val</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Int</span></code> | How many drawings there are. |
+| <a id="barriergrid-kt--barriergrid--strip"></a><code class="highlight"><span class="k">val</span> <span class="n">strip</span><span class="p">:</span> <span class="nc">Double</span></code> | The width of one strip of one drawing. |
+| <a id="barriergrid-kt--barriergrid--area"></a><code class="highlight"><span class="k">val</span> <span class="n">area</span><span class="p">:</span> <span class="nc">Rect</span></code> | The rectangle the picture was cut from. The first strip of the first drawing starts at its left edge. |
+| <a id="barriergrid-kt--barriergrid--picture"></a><code class="highlight"><span class="k">val</span> <span class="n">picture</span><span class="p">:</span> <span class="nc">FLine</span></code> | All the drawings at once, as one filled line: the page to print. |
+| <a id="barriergrid-kt--barriergrid--period"></a>[<code class="highlight"><span class="k">val</span> <span class="n">period</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/geometry/path/BarrierGrid/#L69) | How far the sheet slides before it shows the first drawing again: one strip of every drawing. |
+| <a id="barriergrid-kt--barriergrid--bars"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">bars</span><span class="p">(</span><span class="n">at</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">slit</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="n">strip</span><span class="p">,</span> <span class="n">over</span><span class="p">:</span> <span class="nc">Rect</span> <span class="o">=</span> <span class="n">area</span><span class="p">)</span><span class="p">:</span> <span class="nc">FLine</span></code>](source/jvmMain/afield/geometry/path/BarrierGrid/#L77) | The striped sheet, placed to show drawing number `at`. Between two whole numbers it shows part of each, and it repeats every [`count`](graphics.md#barriergrid-kt--barriergrid--count). Its slits are `slit` wide: narrower than a [`strip`](graphics.md#barriergrid-kt--barriergrid--strip), less of the neighbouring drawings shows while the sheet is moving, and less light comes through. `over` is the part of the page it covers; for a sheet to print, make that at least a [`period`](graphics.md#barriergrid-kt--barriergrid--period) wider than the picture. |
+| <a id="barriergrid-kt--barriergrid--seen"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">seen</span><span class="p">(</span><span class="n">at</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">slit</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="n">strip</span><span class="p">)</span><span class="p">:</span> <span class="nc">FLine</span></code>](source/jvmMain/afield/geometry/path/BarrierGrid/#L85) | What of the [`picture`](graphics.md#barriergrid-kt--barriergrid--picture) can be seen through the slits of `bars(at, slit)`. |
+| <a id="barriergrid-kt--barriergrid--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/geometry/path/BarrierGrid/#L90) |  |
 
 ## BlendedCurve.kt { #blendedcurve-kt }
 

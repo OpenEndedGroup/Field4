@@ -503,7 +503,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
     - *tetgen* — [Graphics](graphics.md#tetgensolid-kt) · [Simulation](simulation.md#tetmeshviews-kt)
 - [network](graphics.md#geometrynetwork-kt)
 - [paper](graphics.md#paperstrip-kt)
-- *path* — [Graphics](graphics.md#blendedcurve-kt) · [Math](math.md#cubicbezier3d-kt)
+- *path* — [Graphics](graphics.md#barriergrid-kt) · [Math](math.md#cubicbezier3d-kt)
     - [java2d](graphics.md#flinesandjavashapes-kt)
     - [planning](math.md#cubicbezier3d-kt)
 - [polytope](polytopes.md#attributes-kt)
@@ -744,7 +744,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**48362 public symbols across 2163 source files**, 29564 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**48374 public symbols across 2164 source files**, 29575 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -757,7 +757,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 68 | 2814 | 2167 (77%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 32 | 1441 | 702 (48%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 546 | 13014 | 8477 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 547 | 13025 | 8487 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 55 | 1005 | 603 (60%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -766,7 +766,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [ALife](alife.md) | 26 | 1584 | 1451 (91%) | Spatial artificial life: grid cellular automata (life-like, cyclic and Wolfram's elementary rules), continuous systems (reaction-diffusion, Turing patterns, Lenia), agent populations (boids, Physarum, diffusion-limited aggregation) and structural growth (L-systems, space colonization), plus the measurement layer every one of them makes its claims through. |
 | [Function](function.md) | 16 | 632 | 424 (67%) | The function algebra — Field's first-class, evolvable, graph-rewritable notion of a function. |
 | [Search](search.md) | 11 | 509 | 503 (98%) | Optimisation over a space you can only sample. |
-| [Visualization](visualization.md) | 83 | 2243 | 1596 (71%) | Turning a value into something you can look at, without leaving the box. |
+| [Visualization](visualization.md) | 83 | 2244 | 1597 (71%) | Turning a value into something you can look at, without leaving the box. |
 | [Synthesis](synthesis.md) | 57 | 2066 | 1166 (56%) | Field's own signal graph — the part of the audio stack that makes samples rather than arranging them. |
 | [Patterns](patterns.md) | 42 | 1410 | 781 (55%) | Musical time, as a value. |
 | [Audio](audio.md) | 113 | 2856 | 1551 (54%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
@@ -925,6 +925,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>spatial/<wbr>steamaudio/<wbr></small> [Baking.kt](audio.md#baking-kt) | Audio | 34 | 34 | Offline bakes over a `ProbeBatch`: the pathing visibility graph and reflection data. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [BandAnalysis.kt](audio.md#bandanalysis-kt) | Audio | 10 | 10 | Band energy from audio that is already playing: a bank of band-pass filters, and the RMS of what each one passes. | [A pattern that moves particles](../chain_pattern_particles.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>device/<wbr></small> [BarrierBatchState.kt](graphics.md#barrierbatchstate-kt) | Graphics | 12 | 12 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>path/<wbr></small> [BarrierGrid.kt](graphics.md#barriergrid-kt) | Graphics | 11 | 10 | Barrier-grid animation: several drawings cut into strips and interleaved into one, and the striped sheet that shows them one at a time. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>device/<wbr></small> [BarrierRecorder.kt](graphics.md#barrierrecorder-kt) | Graphics | 21 | 21 | An opt-in recorder of the pipeline barriers Field issues, and the work between them, for finding out what a render graph would have generated instead. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>device/<wbr></small> [BarrierTimeline.kt](graphics.md#barriertimeline-kt) | Graphics | 3 | 3 | Draws a `BarrierRecorder` capture as `FLine`s, for `lines(...)` in a box next to the chain it measured. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [BatchLaunchAnnotationSmokeTest.kt](examples.md#batchlaunchannotationsmoketest-kt) | Examples · internal | 2 | 1 |  |  |
@@ -2540,7 +2541,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>solidsl/<wbr>study/<wbr></small> [SolidStudies.kt](graphics.md#solidstudies-kt) | Graphics | 62 | 25 |  | [Talking a solid into existence](../solid_conversation.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>solidsl/<wbr>study/<wbr></small> [SolidStudyGpu.kt](graphics.md#solidstudygpu-kt) | Graphics | 9 | 6 | Where a SolidSL study's pictures come from: `SolidFrames` draws a scene from any `SolidView` on the window's GPU, or on the CPU when there is no window, and `SolidLive` keeps the window itself turning the current revision. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>physics/<wbr>pressure/<wbr></small> [Solver.kt](simulation.md#solver-kt) | Simulation | 25 | 3 | `InflationSolver` relaxes an `Envelope` to equilibrium by raising pressure in steps and minimising the `Mechanics` energy at each one with Field's L-BFGS. | [Pressure membranes](../pressure_membranes.md) |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>visualization/<wbr></small> [someSkiko.kt](visualization.md#someskiko-kt) | Visualization | 19 | 12 | Drawing `FLine`s into a box's output as SVG: `Box.lines` and `Box.l` display them, `linesToHTML` and `drawToSVG` return the markup, and `outputTo` draws one line onto a Skia `Canvas`. | [Eigendrum: hear the shape of a drum](../eigendrum.md), [Machines that draw](../explainer_machines.md), [Filming a Timeline](../filming_a_timeline.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>visualization/<wbr></small> [someSkiko.kt](visualization.md#someskiko-kt) | Visualization | 20 | 13 | Drawing `FLine`s into a box's output as SVG: `Box.lines` and `Box.l` display them, `linesToHTML` and `drawToSVG` return the markup, and `outputTo` draws one line onto a Skia `Canvas`. | [Eigendrum: hear the shape of a drum](../eigendrum.md), [Machines that draw](../explainer_machines.md), [Filming a Timeline](../filming_a_timeline.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [SonicPi.kt](audio.md#sonicpi-kt) | Audio | 88 | 31 | Sonic Pi v5 driven from a Field box, in owned mode. | [Sonic Pi](../sonic_pi.md) |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [SonicPiActivity.kt](audio.md#sonicpiactivity-kt) | Audio · internal | 0 | 0 | Sonic Pi's per-line activity, shown in the editor. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [SonicPiEditorExtension.kt](audio.md#sonicpieditorextension-kt) | Audio | 5 | 2 | The `#sonicpi` editor extension and the vocabulary it completes against. |  |
