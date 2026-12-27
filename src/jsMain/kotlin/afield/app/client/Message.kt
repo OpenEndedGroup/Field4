@@ -1,6 +1,7 @@
 package afield.app.client
 
 import afield.app.canvas.invoke
+import afield.app.editor.acknowledgeOutputRendered
 
 import afield.app.notifications.notify
 import afield.app.protocol.Message
@@ -162,8 +163,10 @@ fun initializeClient() {
     client.onmessage = {
         val data = it.data as String
         val incomingSequence = ++incomingWebsocketSequence
+        var outputToAcknowledge: Message? = null
         try {
             val message: Message = Json.decodeFromString<Message>(data)
+            outputToAcknowledge = message.takeIf { it.takesOutputSlot() }
             if (!LoadingTracker.isFinished() || message.name == "expected-box-count" || message.name == "document-load-status") {
                 fieldDiagnostic(
                     "ws-message",
@@ -188,6 +191,9 @@ fun initializeClient() {
                 )
             )
             throw error
+        } finally {
+            // Whatever the handler made of it (none, one that threw), its slot goes back exactly once.
+            outputToAcknowledge?.let { acknowledgeOutputRendered(it.name) }
         }
     }
     client.onerror = {

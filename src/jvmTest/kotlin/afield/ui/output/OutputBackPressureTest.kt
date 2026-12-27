@@ -10,6 +10,7 @@ import afield.runtime.execution.plus
 import afield.runtime.lifecycle.plus
 import afield.runtime.lifecycle.rem
 
+import afield.app.protocol.Message
 import afield.app.server.OutputBackPressure
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -75,5 +76,84 @@ class OutputBackPressureTest {
         kotlin.test.assertEquals(listOf("panel", "clear"), pressure.drainBuffer())
         pressure.release()
         kotlin.test.assertEquals(listOf("panel 2"), pressure.drainBuffer())
+    }
+
+    /**
+     * A figure that redraws a panel and opens it again on every picture, faster than the page can
+     * paint: the page handles one message for every two the box sends. [acknowledges] is the page's rule.
+     * Returns the most output there ever was on its way to the page.
+     */
+    private fun mostInFlight(acknowledges: (Message) -> Boolean): Int {
+        val pressure = OutputBackPressure(maxPending = 8, bufferSize = 4)
+        val wire = ArrayDeque<Message>()
+        var most = 0
+        fun send(m: Message) {
+            if (m.takesOutputSlot()) {
+                pressure.bufferMessage(m.name, coalesceKey = "box/panel")
+                wire += pressure.drainBuffer().map { Message(it) }
+            } else if (!pressure.enqueueBehind(m.name)) wire += m
+        }
+        repeat(2_000) {
+            send(Message("set-output"))
+            send(Message("output-control"))
+            wire.removeFirstOrNull()?.let { m ->
+                if (acknowledges(m)) { pressure.release(); wire += pressure.drainBuffer().map { Message(it) } }
+            }
+            most = maxOf(most, wire.count { it.takesOutputSlot() })
+        }
+        return most
+    }
+
+    @Test
+    fun aPanelOpenedOnEveryPictureDoesNotLetOutputPileUp() {
+        // The rule the page follows: an answer for each message that took a slot, and for no other.
+        kotlin.test.assertEquals(8, mostInFlight { it.takesOutputSlot() })
+        // What it did before: it also answered `output-control`, which had taken none.
+        assertTrue(mostInFlight { true } > 100)
+    }
+
+    @Test
+    fun outputControlTakesNoSlotAndEveryFormOfOutputDoes() {
+        assertFalse(Message("output-control").takesOutputSlot())
+        assertFalse(Message("presentation-state").takesOutputSlot())
+        for (name in listOf("set-output", "output", "peer-output")) assertTrue(Message(name).takesOutputSlot(), name)
+        assertTrue(Message("callback_7", originalName = "output").takesOutputSlot())
+    }
+
+    @Test
+    fun lostAcknowledgementsDoNotHoldOutputForGood() {
+        var time = 0L
+        val pressure = OutputBackPressure(maxPending = 2, bufferSize = 4, stallMillis = 100, now = { time })
+        assertTrue(pressure.tryAcquire() >= 0)
+        assertTrue(pressure.tryAcquire() >= 0)
+        pressure.bufferMessage("waiting")
+        time = 99
+        assertTrue(pressure.drainBuffer().isEmpty())
+        time = 100 // neither slot came back in all that time
+        kotlin.test.assertEquals(listOf("waiting"), pressure.drainBuffer())
+        assertFalse(pressure.isDrained())
+    }
+
+    @Test
+    fun aSlowPageThatStillAnswersIsNotTakenForAStalledOne() {
+        var time = 0L
+        val pressure = OutputBackPressure(maxPending = 2, bufferSize = 4, stallMillis = 100, now = { time })
+        repeat(2) { pressure.tryAcquire() }
+        repeat(20) {
+            pressure.bufferMessage("next", coalesceKey = "box/panel")
+            time += 90
+            assertTrue(pressure.drainBuffer().isEmpty())
+            pressure.release()
+            kotlin.test.assertEquals(listOf("next"), pressure.drainBuffer())
+        }
+    }
+
+    @Test
+    fun moreAcknowledgementsThanOutputFreeNoMoreThanWasTaken() {
+        val pressure = OutputBackPressure(maxPending = 2, bufferSize = 4)
+        repeat(50) { pressure.release() }
+        assertTrue(pressure.isDrained())
+        for (i in 1..5) pressure.bufferMessage("panel $i", coalesceKey = "box/$i")
+        kotlin.test.assertEquals(listOf("panel 1", "panel 2"), pressure.drainBuffer())
     }
 }

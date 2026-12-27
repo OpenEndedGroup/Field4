@@ -1196,7 +1196,7 @@ class FieldBackdoor:
 
     @staticmethod
     def _is_backpressured_output(message: dict[str, Any]) -> bool:
-        # Mirror Server.kt isBackPressuredOutputMessage: these are the messages the
+        # Mirror Message.takesOutputSlot (rpc.kt): these are the messages the
         # server gates behind per-session output back-pressure and expects an
         # `output-ack` for.
         name = message.get("name")
