@@ -90,14 +90,15 @@ operations:
           import afield.simulation.optics.*
 
           // any lines will do: here a ten-petalled rose in a ring
-          fun polar(radius: (Double) -> Double) = FLine().also { line ->
-              for (i in 0..1440) {
-                  val a = i * PI / 360
-                  val x = 256 + radius(a) * cos(a)
-                  val y = 256 + radius(a) * sin(a)
-                  if (i == 0) line.moveTo(x, y) else line.lineTo(x, y)
+          fun polar(radius: (Double) -> Double) =
+              FLine().also { line ->
+                  for (i in 0..1440) {
+                      val a = i * PI / 360
+                      val x = 256 + radius(a) * cos(a)
+                      val y = 256 + radius(a) * sin(a)
+                      if (i == 0) line.moveTo(x, y) else line.lineTo(x, y)
+                  }
               }
-          }
           val rose = polar { 190 * cos(2.5 * it) }
           val ring = polar { 225.0 }
 
@@ -165,7 +166,9 @@ operations:
           val light = pane.picture(pixels = 400, margin = 0.1, beam = pane.shine(rays = 8_000_000, spread = 1.15))
           val lit = scene.liveImage(light.width, light.height)
           lit.show(light, linear = true)
-          val glow = scene.material(plaster.copy(emissionRed = 0.42f, emissionGreen = 0.36f, emissionBlue = 0.27f, emissionTexture = lit.index))
+          val glow = scene.material(
+              plaster.copy(emissionRed = 0.42f, emissionGreen = 0.36f, emissionBlue = 0.27f, emissionTexture = lit.index),
+          )
           val pw = pane.pictureWidth * 0.6 / 100
           val ph = pw * light.height / light.width
           scene.texturedQuad(at(-pw, -ph, -1.9995), at(pw, -ph, -1.9995), at(pw, ph, -1.9995), at(-pw, ph, -1.9995), glow)
@@ -192,7 +195,12 @@ operations:
               it.p.fov = 0.52
           }
           tracer = PathTracingRenderer(
-              renderer, scene, PathTraceEnvironment.constant(0.014f), width = 1280, height = 720, camera = camera,
+              renderer,
+              scene,
+              PathTraceEnvironment.constant(0.014f),
+              width = 1280,
+              height = 720,
+              camera = camera,
           ).install()
           tracer.maxBounces = 6
           tracer.exposure = 5f

@@ -391,8 +391,7 @@ from one rectangle to the other. `morph(t)` stops it part-way:
 ```diffstatic_runner {data-lang=kotlin video="assets/optimal_transport/picture_morph.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="9" fps="20" timeout="300" embed=true name="optimal-transport-picture-morph" alt="Vermeer's Girl with a Pearl Earring flows into a portrait of Abraham Lincoln and back. Edges slide from one face towards the other, and half-way there the two show through each other"}
 import afield.media.image.*
 
-fun face(name: String) =
-    imgFromFile("public/docs/assets/holder_dither/$name.jpg").toLinear().resize(256, 300)
+fun face(name: String) = imgFromFile("public/docs/assets/holder_dither/$name.jpg").toLinear().resize(256, 300)
 
 val map = transportDensity(to = face("lincoln"), from = face("vermeer_face"))
 println(map)

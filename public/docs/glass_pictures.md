@@ -104,14 +104,15 @@ a wide stretch of glass, and that takes steeper ripples.
 import afield.media.image.*
 import afield.simulation.optics.*
 
-fun polar(radius: (Double) -> Double) = FLine().also { line ->
-    for (i in 0..1440) {
-        val a = i * PI / 360
-        val x = 256 + radius(a) * cos(a)
-        val y = 256 + radius(a) * sin(a)
-        if (i == 0) line.moveTo(x, y) else line.lineTo(x, y)
+fun polar(radius: (Double) -> Double) =
+    FLine().also { line ->
+        for (i in 0..1440) {
+            val a = i * PI / 360
+            val x = 256 + radius(a) * cos(a)
+            val y = 256 + radius(a) * sin(a)
+            if (i == 0) line.moveTo(x, y) else line.lineTo(x, y)
+        }
     }
-}
 val rose = polar { 190 * cos(2.5 * it) }
 val ring = polar { 225.0 }
 

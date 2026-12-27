@@ -5,6 +5,8 @@ import afield.geometry.mesh.isWatertight
 import afield.geometry.mesh.reliefMesh
 import afield.geometry.mesh.signedVolume
 import afield.geometry.mesh.triMeshFromStl
+import afield.graphics.scene.fabricated.PathTraceScene
+import afield.graphics.scene.fabricated.liveImage
 import afield.media.image.Img
 import afield.media.image.imgFromFile
 import afield.media.image.luma
@@ -140,5 +142,15 @@ class CausticGlassTest {
             causticGlass(photo("vermeer_face"), distance = 14.0, resolution = 64)
         }
         println(e.message)
+    }
+
+    /** glass_pictures.md gives the wall of a path-traced room the light [traceLight] lands on it. */
+    @Test
+    fun thePathTracersWallTakesTheThrownLightAsItIs() {
+        val light = causticGlass(photo("lincoln"), resolution = 48).picture(pixels = 24)
+        assertTrue(light.max() > 1f, "brighter than white, so a clamp or a gamma curve would show")
+        val wall = PathTraceScene().liveImage(light.width, light.height)
+        wall.show(light, linear = true)
+        for (i in light.data.indices) assertEquals(light.data[i], wall.picture.texture.pixels[4 * i], 0f)
     }
 }
