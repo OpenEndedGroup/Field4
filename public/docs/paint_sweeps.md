@@ -4143,6 +4143,179 @@ showImg(sheet)
 sheet.savePng("/tmp/field-docs-paint-sweep-moving.png")
 ```
 
+## On engine 10
+
+Everything above is painted with engine 5, the version of the paint simulation a canvas uses unless
+you ask for another. The settings mean the same on [engine 10](paint_canvas.md#the-canvas-itself),
+`PaintCanvas(..., engine = 10)`, and each sweep goes the same way there, usually taking two to five
+times as long to paint. What changes is the colour.
+
+A thin black film is paler on engine 10, because the light through it is worked out wavelength by
+wavelength. That is the feature called `glazeFilm`; turn it off, as in the third column, and the
+black is as dense as engine 5's.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/paint_sweeps/engine.png" source-image="/tmp/field-docs-paint-sweep-engine.png" alt="Two rows of 3 columns of the same black brushstroke on off-white: a long vertical bar, a loop that crosses itself into a ring, a zigzag scrub, and a last straight that fades away. The top row is painted with moving hairs, the bottom row with an ordinary brush. The columns are engine 5, engine 10, and engine 10 without glazeFilm. Every hair track falls in the same place in all three. Engine 5 is a dense brown-black; engine 10 is paler, its bar a streaked dark brown and its ring mid-grey; without glazeFilm it is as dark as engine 5." wait="10" timeout="900" capture="box" open-outputs="true" padding="20" requires="paint" name="sweep-engine" embed=true}
+:::static
+:::fold the gesture, and a column of it in the Elegy's black
+// A canvas 50 cm wide and 1.25 m tall; the brush is 10 cm wide.
+fun canvas(engine: Int, features: PaintFeatures? = null) =
+    PaintCanvas(
+        300,
+        aspect = 0.4,
+        groundColor = rgb(0.93, 0.9, 0.83),
+        sizeMm = 500.0,
+        seed = 7,
+        engine = engine,
+        features = features,
+    )
+val straight = FLine().moveTo(500, 120).lineTo(510, 900)
+val loop = FLine().moveTo(510, 900).apply {
+    for (i in 1..480) {
+        val a = PI / 2 + 2 * PI * 1.15 * i / 480
+        lineTo(510 + 190 * cos(a), 1090 - 190 * sin(a))
+    }
+}
+val scrub = FLine().moveTo(560, 1330).apply {
+    for (i in 0 until 5) {
+        lineTo(if (i % 2 == 0) 380.0 else 640.0, 1375.0 + 45 * i)
+    }
+}
+val last =
+    [1600.0, 1800.0, 2000.0, 2200.0, 2400.0].zipWithNext().mapIndexed { k, (y0, y1) ->
+        FLine().moveTo(500.0 + 4 * k, y0).lineTo(504.0 + 4 * k, y1)
+    }
+
+// a long straight, a loop that crosses itself, a scrub back and forth, and a last straight in four
+// pieces, each faster and lighter: 100, 200, 350, then 600 mm/s, lifting off the canvas at the end
+fun gesture(c: PaintCanvas): TimedGesture {
+    fun part(line: FLine, speed: Double, vararg pressure: Double) =
+        c.gesture(line, speed = speed, pressure = pressure.toList(), tilt = 30.0)
+    var g =
+        part(straight, 250.0, 0.8, 1.0, 1.0).then(part(loop, 250.0, 1.0, 0.9)).pause(0.1).then(part(scrub, 300.0, 1.1))
+    val press = [1.0, 0.8, 0.6, 0.3, -0.2]
+    for ((k, speed) in [100.0, 200.0, 350.0, 600.0].withIndex()) g =
+        g.then(part(last[k], speed, press[k], press[k + 1]))
+    return g
+}
+
+fun column(label: String, moving: Boolean, engine: Int, features: PaintFeatures? = null): Pair<String, Img> =
+    canvas(engine, features).use { c ->
+        val config = BrushConfig(stiffness = 0.5, ragged = 0.5, splay = 0.0, lay = 0.8, run = 1100.0)
+        val black = rgb(0.05, 0.045, 0.04)
+        if (moving) {
+            val brush = c.dynamicBrush(BrushKind.HogFlat, 200.0, hairs = 48, segments = 6, config = config)
+            brush.load(black, hiding = 0.65, stiff = 0.5, oil = 1.5, amount = 0.5)
+            c.stroke(gesture(c), brush)
+        } else {
+            val brush = c.brush(BrushKind.HogFlat, 200.0, config = config)
+            brush.load(black, hiding = 0.65, stiff = 0.5, oil = 1.5, amount = 0.5)
+            c.stroke(straight, brush, pressure = 0.8..1.0)
+            c.stroke(loop, brush, pressure = 1.0..0.9)
+            c.stroke(scrub, brush, pressure = 1.1..1.1)
+            c.stroke(FLine().moveTo(500, 1600).lineTo(516, 2400), brush, pressure = 1.0..0.0)
+        }
+        label to imgFromBytes(c.png(relief = 0.3))
+    }
+
+// one montage row to a name, one above the other
+fun rows(vararg rows: Pair<String, List<Pair<String, Img>>>) =
+    montage(
+        rows.map { (name, cells) -> name to montage(cells, columns = cells.size, cellSide = 750, textScale = 3) },
+        columns = 1,
+        cellSide = 4000,
+        textScale = 3,
+    )
+:::endfold
+fun engines(moving: Boolean) =
+    [
+        column("engine 5", moving, engine = 5),
+        column("engine 10", moving, engine = 10),
+        column("no glazeFilm", moving, engine = 10, features = PaintFeatures(glazeFilm = false)),
+    ]
+val sheet = rows("moving hairs" to engines(true), "ordinary brush" to engines(false))
+showImg(sheet)
+sheet.savePng("/tmp/field-docs-paint-sweep-engine.png")
+```
+
+Tube paints change more, because on engine 10 each is a
+[measured pigment](paint_canvas.md#pigments-that-stay-in-the-paint). Here the brush is loaded with one
+part Prussian blue and more and more lead white. Prussian blue is a very strong pigment. On
+engine 10 it is nearly black on its own, and sixteen parts of white still leave a full, clear blue. On
+engine 5 four parts already turn it a greyish pale blue, and at sixty-four the stroke has almost
+disappeared into the canvas. If you move a mixture to engine 10, expect to need much less of the strong
+colour.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/paint_sweeps/white.png" source-image="/tmp/field-docs-paint-sweep-white.png" alt="Two rows of 5 columns of the same brushstroke on off-white, painted with moving hairs in Prussian blue mixed with 0, 1, 4, 16 and 64 parts of lead white. The top row is engine 5, the bottom row engine 10. Engine 5 goes from a streaky navy through slate blue and a pale grey-blue to a stroke barely visible against the canvas. Engine 10 goes from almost black, blue only where the last straight thins, through deep navy and strong blue to a clear mid blue at 16 and sky blue at 64." wait="10" timeout="900" capture="box" open-outputs="true" padding="20" requires="paint" name="sweep-white" embed=true}
+:::static
+:::fold the gesture, and a column of it painted with a mixture of tubes
+// A canvas 50 cm wide and 1.25 m tall; the brush is 10 cm wide.
+fun canvas(engine: Int, features: PaintFeatures? = null) =
+    PaintCanvas(
+        300,
+        aspect = 0.4,
+        groundColor = rgb(0.93, 0.9, 0.83),
+        sizeMm = 500.0,
+        seed = 7,
+        engine = engine,
+        features = features,
+    )
+val straight = FLine().moveTo(500, 120).lineTo(510, 900)
+val loop = FLine().moveTo(510, 900).apply {
+    for (i in 1..480) {
+        val a = PI / 2 + 2 * PI * 1.15 * i / 480
+        lineTo(510 + 190 * cos(a), 1090 - 190 * sin(a))
+    }
+}
+val scrub = FLine().moveTo(560, 1330).apply {
+    for (i in 0 until 5) {
+        lineTo(if (i % 2 == 0) 380.0 else 640.0, 1375.0 + 45 * i)
+    }
+}
+val last =
+    [1600.0, 1800.0, 2000.0, 2200.0, 2400.0].zipWithNext().mapIndexed { k, (y0, y1) ->
+        FLine().moveTo(500.0 + 4 * k, y0).lineTo(504.0 + 4 * k, y1)
+    }
+
+// a long straight, a loop that crosses itself, a scrub back and forth, and a last straight in four
+// pieces, each faster and lighter: 100, 200, 350, then 600 mm/s, lifting off the canvas at the end
+fun gesture(c: PaintCanvas): TimedGesture {
+    fun part(line: FLine, speed: Double, vararg pressure: Double) =
+        c.gesture(line, speed = speed, pressure = pressure.toList(), tilt = 30.0)
+    var g =
+        part(straight, 250.0, 0.8, 1.0, 1.0).then(part(loop, 250.0, 1.0, 0.9)).pause(0.1).then(part(scrub, 300.0, 1.1))
+    val press = [1.0, 0.8, 0.6, 0.3, -0.2]
+    for ((k, speed) in [100.0, 200.0, 350.0, 600.0].withIndex()) g =
+        g.then(part(last[k], speed, press[k], press[k + 1]))
+    return g
+}
+
+fun column(label: String, tubes: Map<String, Double>, engine: Int): Pair<String, Img> =
+    canvas(engine).use { c ->
+        val config = BrushConfig(stiffness = 0.5, ragged = 0.5, splay = 0.0, lay = 2.0, run = 1100.0)
+        val brush = c.dynamicBrush(BrushKind.HogFlat, 200.0, hairs = 48, segments = 6, config = config)
+        c.stroke(gesture(c), brush.load(tubes))
+        label to imgFromBytes(c.png(relief = 0.3))
+    }
+
+// one montage row to a name, one above the other
+fun rows(vararg rows: Pair<String, List<Pair<String, Img>>>) =
+    montage(
+        rows.map { (name, cells) -> name to montage(cells, columns = cells.size, cellSide = 750, textScale = 3) },
+        columns = 1,
+        cellSide = 4000,
+        textScale = 3,
+    )
+:::endfold
+watchdog = 300.0 // ten big strokes can take longer than the 30 seconds a box is given
+fun tints(engine: Int) =
+    [0, 1, 4, 16, 64].map { white ->
+        column("white $white", mapOf("Prussian blue" to 1.0, "lead white" to white.toDouble()), engine)
+    }
+val sheet = rows("engine 5" to tints(5), "engine 10" to tints(10))
+showImg(sheet)
+sheet.savePng("/tmp/field-docs-paint-sweep-white.png")
+```
+
 ## See also
 
 - [Brushes with moving hairs](paint_gestures.md)
