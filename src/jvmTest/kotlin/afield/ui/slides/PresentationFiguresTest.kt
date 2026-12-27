@@ -320,6 +320,29 @@ class PresentationFiguresTest {
         assertEquals(setOf(figures[2].id), runner.running, "a box launched by hand keeps running")
     }
 
+    @Test fun aFigureStillCompilingWhenItsSlideGoesByIsStopped() = runBlocking {
+        val (host, figures) = deck("tone", "wave")
+        val stops = mutableListOf<String>()
+        // Field's own idea of running, with a launch that has only got as far as compiling.
+        val runner = object : FigureRunner by FieldFigureRunner {
+            override fun box(host: Box, uid: String) = figures.firstOrNull { it.id == uid }
+            override fun launch(boxes: List<Box>) = boxes.forEach {
+                it.currentRunningStates["default"] = afield.document.graph.RunningState(1, "launching")
+            }
+            override fun stop(box: Box) { box.currentRunningStates.clear(); stops += box.name }
+        }
+        val show = host.presentation {
+            step("Tone") { audience { figure("tone") } }
+            step("Wave") { audience { figure("wave") } }
+        }
+        show.figureStage.runner = runner
+        show.command("start")
+        show.command("next")
+        assertEquals(listOf("tone"), stops)
+        show.command("stop")
+        assertEquals(listOf("tone", "wave"), stops)
+    }
+
     @Test fun resetFiguresForgetsRememberedValuesAndRunsTheSlideAgain() = runBlocking {
         val (host, figures) = deck("tone")
         val tone = figures[0]

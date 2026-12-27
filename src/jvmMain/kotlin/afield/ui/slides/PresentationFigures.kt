@@ -147,7 +147,9 @@ internal interface FigureRunner {
 internal object FieldFigureRunner : FigureRunner {
     override fun box(host: Box, uid: String): Box? =
         if (host.isInsideInitialized()) host.inside.boxes[uid] else null
-    override fun isRunning(box: Box): Boolean = box.jobs.any { it.isActive && !it.isCancelled }
+    /** Including a box still compiling: a slide passed quickly must stop its figure before it has begun. */
+    override fun isRunning(box: Box): Boolean = box.jobs.any { it.isActive && !it.isCancelled } ||
+        box.currentRunningStates.values.any { it.mode == "launching" }
     override fun launch(boxes: List<Box>) = launchBoxesInOrder(boxes)
     override fun stop(box: Box) = Server.stop(box, "presentation-figure")
     override fun controlRegistration(box: Box, channel: String, label: String): Any? =
