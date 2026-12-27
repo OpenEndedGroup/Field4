@@ -5436,11 +5436,11 @@ It is also a boolean of any number of shapes at once: `region { f -> f.winding.c
 
 </div>
 
-Everything is worked out in the xy plane. A few hundred lines take a few hundredths of a second: 300 circles, which make about 2,000 faces, took 40 ms on a laptop, and 120 chords across a disc, about 2,300 faces, took 11 ms. Lines may touch, share edges or cross many at a point. If a drawing is too finely tangled for the arithmetic, `isConsistent` is false.
+Everything is worked out in the xy plane. A few hundred lines take a few hundredths of a second: 300 circles, which make about 2,000 faces, took 40 ms on a laptop, and 120 chords across a disc, about 2,300 faces, took 11 ms. Lines may touch, share edges or cross many at a point. If a drawing is too finely tangled for the arithmetic, some of its faces can come out wrong. `isConsistent` is then false, and Field's log says so.
 
 The method is to cut the lines at their crossings and then walk round each region, always taking the next edge clockwise. Lior Sinai explains it, for straight edges, in [Segments to paths](https://liorsinai.github.io/mathematics/2026/11/28/graph-computation.html), the last of his notes on polygon clipping.
 
-Open the [faces_of_a_drawing starting point](agent_transcripts.md#faces_of_a_drawing) to change these pictures. It also has a knot whose points you can drag. From there, try filling a [string-art](#string-art-stringart) pattern or the lines of a [de Bruijn tiling](debruijn_tilings.md), or run the finished glass [through a plane map](#bending-a-line-through) to bend it.
+Open the [faces_of_a_drawing starting point](agent_transcripts.md#faces_of_a_drawing) to change these pictures. It also has a knot whose points you can drag. From there, try filling a [string-art](#string-art-stringart) pattern or the lines of a [de Bruijn tiling](debruijn_tilings.md), or run the finished glass [through a plane map](#bending-a-line-through) to bend it. In [A machine ties a knot](chain_machine_knots.md), a crank and three bars draw the line that is woven.
 
 ## Queries and analysis
 

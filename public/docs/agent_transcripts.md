@@ -1517,6 +1517,18 @@ that outlines each stroke you draw. From
 
 [Open →](offline.html?file=assets/agent_transcripts/faces_of_a_drawing/metadata.edn)
 
+### machine_knots
+
+**Three bars and a crank tie knots.** Five CPU-only boxes: `machine_knots_tie` lays a trefoil behind its pen, and you can drag every pivot until the
+knot comes undone; `machine_knots_turntable` turns the paper under the same machine, with sliders for how far; `machine_knots_steps` shows six
+settings side by side, from six linked ropes to one; `machine_knots_glass` fills the gaps with glass that keeps its colours while you
+drag; and `machine_knots_sheet` writes a knot's outlines as an SVG for a plotter or cutter. The page is
+[A machine ties a knot](chain_machine_knots.md).
+
+![Six woven rings of rope in two rows, from six linked trefoils in six colours to a single gold rope](assets/chain_machine_knots/steps.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/machine_knots/metadata.edn)
+
 ### sound_render_path
 
 **One beat, three ways of sounding it.** The companion to the real-drums section of

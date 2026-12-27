@@ -126,7 +126,7 @@ The rounded rect's -15 case is the only one where the sampled polyline was close
 
 `Collection<FLine>.arrangement()` (`LineArrangement.kt`) is built on the cutting stage above, pulled out of
 `resolve` as `FLineExact.cutAll`. `LineWeave.kt` and `FaceTracker.kt` sit on top of it. User docs: "The faces of a
-drawing" in `public/docs/fline_examples.md`. Demo: `dev_docs/agents/transcripts/faces_of_a_drawing.yaml`. Tests,
+drawing" in `public/docs/fline_examples.md`, and `public/docs/chain_machine_knots.md`. Demo: `dev_docs/agents/transcripts/faces_of_a_drawing.yaml`. Tests,
 which print the numbers below: `LineArrangementTest`, `LineWeaveTest`, `FaceTrackerTest` in `src/jvmFastTest`.
 
 How it works:
@@ -153,6 +153,11 @@ What went wrong on the way, in case one of them comes back:
 - **Alternation is a parity problem.** `weave` sets one bit per crossing and spreads it breadth first. For closed lines in
   general position there is always a solution. Loose ends and points where three or more lines meet can rule it out, and
   then local flips cut down the number of `repeats`. It is a heuristic and does not promise the fewest.
+- **A cut follows the top line past the crossing (2026-12-27).** It used to measure from the two pieces that meet there, which is not enough on
+  a line of many short segments, such as a `Linkage.trace`: band ends came out ragged. It now walks as far as a cut can reach, and no more than half
+  way round a loop that comes back to the same crossing. Over 60 random knots the overlap between bands is the same on average, 0.32%.
+- **Which line starts on top goes by the shade of the faces (2026-12-27),** not by which comes first in the list. Before that, over and under swapped everywhere
+  when a moving drawing's first crossing changed: twice in 500 frames of a six-fold rosette, and never since.
 - **Faces are followed by what borders them.** `FaceTracker` compares stretches of (line, side, node parameter), never
   positions. The triangle that turns inside out as three lines pass through a point has another winding afterwards, so
   it counts as a death and a birth.
@@ -181,8 +186,8 @@ best of four runs; the other two columns are one run each:
   because of near-triple points: ten sets of 40 closed tangles had 23 to 42 crossings where three lines met within
   tolerance, and about three repeats for each.
 - Bands 0.5 to 40 wide on 60 random drawings: 8 of 1073 bands stray more than half a width from their line, at worst 0.91 widths. All are
-  at bends far tighter than the band. Of twelve tangles with bands 6 wide, overlap was at most 0.5% of the paint in eleven and 2.9% in
-  the twelfth, where the line runs beside itself closer than the band is wide.
+  at bends far tighter than the band. Of twelve tangles with bands 6 wide, overlap was at most 0.5% of the paint in ten, 1.3% in one and 2.9% in
+  another, where the line runs beside itself closer than the band is wide.
 
 The band tests also turned up two faults in `removeInvertedLoops`, which `byOffsettingExact` uses on open lines. It crashed when
 nothing was left of a run, and it judged a loop by one sample point, so a genuine loop passing near another part of the line could be cut

@@ -164,6 +164,11 @@ These chains end in something you could print, mount, hang or light.
     tray of water and the hands comb it. Ten seconds of dance become one sheet of marbled paper,
     and another dance makes another sheet.
 
+-   ![Six woven rings of rope in two rows, from six linked trefoils in six colours to a single gold rope](assets/chain_machine_knots/steps.png)
+
+    **[A Machine Ties a Knot](chain_machine_knots.md).** Three bars and a crank tie a trefoil. Turn the paper under
+    them and they tie bigger knots, to fill with coloured glass or cut out.
+
 -   ![A bridged rotating-squares sheet at four opening angles, each genus 49](assets/chain_kirigami_solid/deployed.png)
 
     **[A Kirigami Sheet, Cut and Counted](chain_kirigami_solid.md).** Give each hinge of a
