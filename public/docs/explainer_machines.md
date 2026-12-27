@@ -1372,13 +1372,16 @@ markdown(
 [`drawToSVG`](reference/visualization.md#someskiko-kt--drawtosvg) makes a file of it for a laser cutter. For a 3D printer, write every plate, pin and board as its own `.stl`:
 
 ```diffstatic {data-lang=kotlin}
+import java.io.File
+
 built.saveStl(File("/tmp/peaucellier"))
 ```
 
 Stack the plates from layer 1 up, with a washer between neighbours and a spacer ring wherever a pin crosses a layer without a plate. `assemble` keeps the parts from hitting each other. It
 does not know how stiff they are: long thin bars on short pins will sag.
 
-Any machine will do, including one found by a search: `LinkageSearch(curve).run(steps = 300).machine.assemble()`.
+A machine found by a search can be built too: `LinkageSearch(curve).run(steps = 300).machine.assemble()`. Of the eight shapes in
+[What it cannot draw](#what-it-cannot-draw), the machines for the heart, the square and the star need `frame = LinkageFrame.BOTH`. The others stand on one board.
 
 ## More bars
 
