@@ -648,18 +648,8 @@ fun filled(tint: Vec4, draw: FLine.() -> Unit) = fline {
 
 // The drawing, in a square one unit across with 0, 0 in the middle. A loop inside another one is a hole.
 val fish = filled(glow) {
-    for (p in
-        [
-            vec(-0.46, 0.0),
-            vec(-0.25, -0.26),
-            vec(0.02, -0.28),
-            vec(0.2, -0.07),
-            vec(0.44, -0.3),
-            vec(0.44, 0.3),
-            vec(0.2, 0.07),
-            vec(0.02, 0.28),
-            vec(-0.25, 0.26),
-        ]) lineTo(p)
+    val outline = [-46, 0, -25, -26, 2, -28, 20, -7, 44, -30, 44, 30, 20, 7, 2, 28, -25, 26]
+    for ((x, y) in outline.chunked(2)) lineTo(x / 100.0, y / 100.0)
     close()
     circle(-0.2, -0.07, 0.07, segments = 6)
 }
@@ -724,6 +714,7 @@ fun show(what: FLine) {
     ink = inked()
 }
 
+:::fold drawing your own, and pushing the sheet
 // In the square you draw. Over the page you push the sheet, by a twentieth of what your hand does.
 val pen: MutableList<Vec2> = []
 var last = vec(0, 0)
@@ -734,12 +725,10 @@ fun drag(e: LinesDragEvent) {
         inSquare = e.x < 180
         last = at
     }
-    if (inSquare)
-        pen +=
-            vec((e.x - stamp.cx) / stamp.w, (e.y - stamp.cy) / stamp.h).let {
-                vec(it.x.coerceIn(-0.48f, 0.48f), it.y.coerceIn(-0.48f, 0.48f))
-            }
-    else {
+    if (inSquare) {
+        val p = (at - vec(stamp.cx, stamp.cy)) / stamp.w
+        pen += vec(p.x.coerceIn(-0.48f, 0.48f), p.y.coerceIn(-0.48f, 0.48f))
+    } else {
         touched = true
         pushed -= (at - last) * 0.05
         last = at
@@ -752,24 +741,19 @@ fun drag(e: LinesDragEvent) {
         pen.clear()
     }
 }
+:::endfold
+
+val square = fline {
+    rect(stamp)
+    color = vec(1, 1, 1, 0.4)
+    thickness = 2.0
+}
+square.caption = LineCaption("draw a loop here", stamp.cx, stamp.bottom + 8.0, size = 18.0, anchor = "middle", color = glow)
 
 val began = AnimationClock.nowSeconds()
 loop {
     // Until you touch it, the sheet turns a few degrees each way.
     if (!touched) turn = 2.6 * sin((AnimationClock.nowSeconds() - began) * 0.35)
-    val square = fline {
-        rect(stamp)
-        color = vec(1, 1, 1, 0.4)
-        thickness = 2.0
-        caption = LineCaption(
-            "draw a loop here",
-            stamp.cx,
-            stamp.bottom + 8.0,
-            size = 18.0,
-            anchor = "middle",
-            color = vec(1, 1, 1, 1),
-        )
-    }
     val stroke = polylineFrom(pen.toList()) * stamp.w + vec(stamp.cx, stamp.cy)
     val seen = if (!covered) [page] else if (lenses) lensed() else [page, pinholes()]
     val yours = [square, drawing * stamp.w + vec(stamp.cx, stamp.cy), stroke]
@@ -1004,7 +988,7 @@ val w = 280
 val h = 240
 var distance = 1.04 // how many of the screen's pixels fall on one of the camera's
 var tilt = 1.0
-var soft = 0.0
+var soft = 0.0 // how far the lens spreads a point of light, in screen pixels
 var touched = false
 
 :::fold the picture on the screen
@@ -1031,18 +1015,21 @@ fun scene(x: Double, y: Double) {
 }
 :::endfold
 
-// How much of the stretch from a to b is lit, when each unit is lit from 0 to `on`.
-fun lit(a: Double, b: Double, on: Double): Double {
-    fun upTo(t: Double) = floor(t) * on + min(t - floor(t), on)
-    return (upTo(b) - upTo(a)) / (b - a)
+// The light of the screen's stripes at t, in screen pixels, each lit from 0 to `on` in every pixel. It is a sum of waves. A sensor's
+// width and a blurred lens both flatten the waves, the fine ones most.
+fun sinc(x: Double) = sin(PI * x) / (PI * x)
+val left = DoubleArray(4)
+fun light(t: Double, on: Double): Double {
+    var sum = 1.0
+    for (n in 1..3) sum += 2 * sinc(n * on) * left[n] * cos(2 * PI * n * (t - on / 2))
+    return sum
 }
 
 val pixels = IntArray(w * h)
 fun photograph() {
+    for (n in 1..3) left[n] = sinc(n * 0.85 * distance) * exp(-2 * (PI * n * soft).pow(2))
     val cosine = cos(tilt * PI / 180) * distance
     val sine = sin(tilt * PI / 180) * distance
-    // The light one sensor gathers comes from a patch this wide, in screen pixels.
-    val patch = distance * (1 + soft)
     for (j in 0 until h) for (i in 0 until w) {
         val x = i - w / 2 + 0.5
         val y = j - h / 2 + 0.5
@@ -1051,11 +1038,11 @@ fun photograph() {
         val u = (x * cosine - y * sine) * bulge
         val v = (x * sine + y * cosine) * bulge
         scene(u / 140, v / 120)
-        val row = lit(v - patch / 2, v + patch / 2, 0.8) / 0.8
+        val row = light(v, 0.8)
         var argb = 0xff
         for (k in 0..2) {
             // Red fills the first third of each screen pixel, green the second and blue the last.
-            val stripe = lit(u - k / 3.0 - patch / 2, u - k / 3.0 + patch / 2, 0.33) / 0.33
+            val stripe = light(u - k / 3.0, 0.33)
             argb = (argb shl 8) or (255 * (c[k] * row * stripe / 1.25).coerceIn(0.0, 1.0)).toInt()
         }
         pixels[j * w + i] = argb
@@ -1075,7 +1062,7 @@ controlGroup {
         touched = true
         tilt = it
     }
-    slider("soft focus", 0.0, 2.0, step = 0.02, initialValue = 0.0) {
+    slider("soft focus", 0.0, 1.0, step = 0.01, initialValue = 0.0) {
         touched = true
         soft = it
     }
@@ -1093,14 +1080,14 @@ loop {
     val now = [distance, tilt, soft]
     if (now != shown) photograph()
     shown = now
-    markdown("sensor", "One of the camera's sensors sees **${distance.f2}** of the screen's pixels" + if (soft > 0) ", blurred over ${(1 + soft).f1} times its width." else ".")
+    markdown("sensor", "One of the camera's sensors sees **${distance.f2}** of the screen's pixels" + if (soft > 0) ", through a lens that blurs by **${soft.f2}**." else ".")
     delay(40)
 }
 ```
 
 Each colour's stripes are in a different place, so each has bands of its own, and a grey sky turns into a rainbow. Move the camera
-a little with **distance** and the bands race. **Soft focus** spreads the light over several of the screen's pixels before
-it reaches the sensor; at 1.00 every sensor sees two whole pixels and the bands have nearly gone, while the hills are hardly softer. Many cameras have a filter over
+a little with **distance** and the bands race. **Soft focus** spreads the light of each pixel over its neighbours before
+it reaches the sensor; at 0.50 the bands have gone, while the hills are hardly softer. Many cameras have a filter over
 the sensor that does this on purpose. It is the same reason to [blur a picture before making it smaller](imaging_examples.md#multiscale).
 
 ### Four colours of ink

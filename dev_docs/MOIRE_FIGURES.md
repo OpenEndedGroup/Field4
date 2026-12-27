@@ -1,0 +1,43 @@
+# The figures of "When patterns meet"
+
+Page: `public/docs/explainer_moire.md`. Boxes and talk: `dev_docs/agents/transcripts/explainer_moire.yaml`. Library:
+`src/jvmMain/kotlin/afield/geometry/path/BarrierGrid.kt` (`stripes`, `barrierGrid`) and `drawToSVGPage` in `someSkiko.kt`. Tests:
+`BarrierGridTest` (`jvmFastTest`).
+
+## Bands that belong to the screen
+
+A display's pixels are a third sheet. A grating close to one or two pixels a line makes bands with them that no sheet has, and any
+resizing of a capture adds a fourth. What keeps the figures honest:
+
+- Lines and gaps are 4.5 to 5 units wide in the grating figures, so at one pixel to the unit an edge is antialiased and the average over a line is right.
+- `moire_camera` and `moire_halftone` are images. The first draws each sensor as a block of 2 × 2 pixels. Look at both at their own size: a browser
+  zoom of 90% puts its own bands on the halftone.
+- To check a grating, take one sheet alone and average the picture over exactly one line spacing. It must come out flat.
+
+Measured on 2026-12-27 from Field's own pictures of the boxes, at two pixels to the unit:
+
+| Figure | Setting | Predicted | Measured |
+| --- | --- | --- | --- |
+| `moire_sheets`, one sheet | averaged over one line | flat | 134.5 to 134.5 of 255 |
+| `moire_sheets` | turned by 5° | 114.6 between bands | 114.8 |
+| `moire_sheets` | turned by 8° | 71.7 | 71.8 |
+| `moire_push` | nothing pushed | 210 | 210.25 |
+| `moire_push` | pushed by 5 | bands move 105 | 105.0 |
+
+The formula is `p / (2 sin(θ/2))` for two sheets of spacing `p` turned by `θ`. At 3° the sheet holds one and a half bands, too few to measure: the same
+script says 196 to 201 where 191 is expected.
+
+## On a projector
+
+A projector is a grid too, and it usually resizes what it is given. Before a class, clear **top sheet** in `moire_sheets` and look at the wall. If one sheet alone
+shows bands, set the computer's display to the projector's own resolution, turn off keystone correction, and make the window larger. If they stay, say so: it is the
+subject of the talk. The talk's notes repeat this on the first two steps.
+
+## The barrier grid
+
+With `n` drawings and strips `s` wide, the striped sheet has slits `s` wide every `n · s`. A slit wider than `s` shows part of a neighbour, and `1/n` of the
+light gets through, which is why the walk is pale on dark. Five drawings at 0.6 mm is a compromise between smooth and bright. `BarrierGridTest` checks that each drawing comes back
+whole where the slits are and that nothing of the other four shows.
+
+On paper the limit is the printer's scaling. "Fit to page" at 97% puts the stripes and the strips out of step by a whole drawing every 20 mm or so, and all five show at
+once. Print at 100%.
