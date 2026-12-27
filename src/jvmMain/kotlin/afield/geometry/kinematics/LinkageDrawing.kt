@@ -18,8 +18,8 @@ import afield.math.linalg.Vec2
 import afield.math.linalg.Vec4
 import kotlin.math.hypot
 
-private val CRANK = Vec4(0.98f, 0.56f, 0.24f, 1f)
-private val BARS = listOf(
+internal val CRANK = Vec4(0.98f, 0.56f, 0.24f, 1f)
+internal val BARS = listOf(
     Vec4(0.36f, 0.62f, 0.86f, 1f), Vec4(0.33f, 0.72f, 0.66f, 1f), Vec4(0.62f, 0.56f, 0.86f, 1f), Vec4(0.80f, 0.70f, 0.44f, 1f),
 )
 private val DARK = Vec4(0.07f, 0.08f, 0.10f, 1f)
