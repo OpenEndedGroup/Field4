@@ -204,7 +204,7 @@ presentation(title = "How many curves?") {
 }.present()
 ```
 
-For a standalone file use `drawing.writeHtml(java.io.File("construction.html"))` in
+For a standalone file, use `drawing.writeHtml(java.io.File("construction.html"))` in
 the first box. Give it a new name, or pass `overwrite = true` to replace a previous export.
 The file contains the whole figure. Each reader gets their own set of controls, starting at
 the initial settings. You can embed it in another page with an ordinary iframe.
@@ -251,10 +251,10 @@ The viewer is a complete HTML document with one `FIELD_DATA` marker in a JSON sc
 `PortableFigure(title, html)`. Keep the styles, scripts and data inside the document for
 offline use. The panel runs in a sandboxed iframe with scripts and downloads enabled.
 
-What does a reader need to do after you've shut Field down? The curve example stores the
-fits at every depth. Turning the drawing and changing depth need only those fits. Fitting
-a different stroke needs Kotlin again. A slider that calls a box, for instance, belongs
-in a [live figure](presentation_studio.md#live-figures-beside-prose).
+Think about what a reader will want to do after you shut Field down. The curve example stores
+the fits at every depth, so readers can turn the drawing and change depth without Field. Fitting
+a different stroke needs Kotlin again. A slider that calls a box belongs in a
+[live figure](presentation_studio.md#live-figures-beside-prose).
 
 ## Publishing a document
 
