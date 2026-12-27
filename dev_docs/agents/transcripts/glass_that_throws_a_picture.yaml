@@ -200,6 +200,10 @@ operations:
           tracer.indirectClamp = 0.3f
           tracer.blitToScreen()
           println("${tracer.backend}: ${tracer.triangleCount} triangles")
+          frames {
+              while (tracer.samples < 300) frame()
+              println("lamp scene: ${tracer.samples} samples")
+          }
   - connect: { parent: glass_painting, child: glass_wall }
   - connect: { parent: glass_painting, child: glass_rays }
   - connect: { parent: glass_renderer, child: glass_lamp }
