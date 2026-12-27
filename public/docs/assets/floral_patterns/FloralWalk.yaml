@@ -1,0 +1,452 @@
+name: FloralWalk
+description: |
+  A floral alphabet after Lingdong Huang.
+  https://www.media.mit.edu/projects/non-overlapping-floral-patterns/overview/
+operations:
+  - create:
+      box: floral_Scatter
+      name: Scatter
+      frame: { x: 60, y: 60, w: 175, h: 46 }
+      properties:
+        code: |
+          // Lingdong Huang, Filling Arbitrary Shapes with Non-Overlapping Procedural Floral Patterns
+          // https://www.media.mit.edu/projects/non-overlapping-floral-patterns/overview/
+          prop<FLine>(letter) = layoutText("O", typeface("Serif", 600, bold = true)).toFLine()
+          val bounds = letter.fast2DBounds()
+          val rng = kotlin.random.Random(7)
+
+          fun dart(): Vec2 {
+              repeat(10000) {
+                  val x = bounds.x + rng.nextDouble() * bounds.w
+                  val y = bounds.y + rng.nextDouble() * bounds.h
+                  val p = vec(x, y)
+                  if (letter.contains2D(p)) return p
+              }
+              error("Try a closed outline with more filled area")
+          }
+
+          val points = mutableListOf<Vec2>()
+          fun weight(i: Int) = if (i % 6 == 0) 2.2 else 1.0
+
+          val count = 108
+          repeat(count) {
+              val choices = List(24) { dart() }
+              points.add(
+                  choices.maxBy { p ->
+                      points.indices.minOfOrNull { i -> p.distance(points[i]) / weight(i) } ?: 0.0
+                  },
+              )
+          }
+
+          prop<List<Vec2>>(sites) = points
+          prop<List<Double>>(weights) = points.indices.map { weight(it) }
+          prop<Double>(pitch) = sqrt(abs(letter.area2D()).toDouble() / count)
+          val dots = sites.mapIndexed { i, p -> fline { circle(p.x, p.y, 3 * weights[i]) } }
+          showPlane(dots + letter, width = 540, height = 420)
+  - create:
+      box: floral_Divide
+      name: Divide
+      frame: { x: 60, y: 156, w: 175, h: 46 }
+      properties:
+        code: |
+          val diagram = vec2VoronoiDiagram(sites)
+          val plots =
+              diagram.cells
+                  .sortedBy { it.siteIndex }
+                  .map { cell ->
+                      val polygon = polylineFrom(cell.vertices, closed = true)
+                      polygon.byIntersectionWith(letter)
+                  }
+          prop<List<List<Vec2>>>(rings) = plots.map { plot ->
+              plot.nodes.filterNot { it is FLine.Close }.map { vec(it.to.x, it.to.y) }.distinct()
+          }
+          showPlane(plots + pointCloudFLine(sites), width = 540, height = 420)
+  - connect: { parent: floral_Scatter, child: floral_Divide }
+  - create:
+      box: floral_Network
+      name: Network
+      frame: { x: 60, y: 252, w: 175, h: 46 }
+      properties:
+        code: |
+          val corners = rings.flatten().distinct()
+          val index = corners.withIndex().associate { it.value to it.index }
+          val loops = rings.map { row -> row.map { index.getValue(it) } }
+          val edges = loops.flatMap { loop ->
+              (loop + loop.first()).zipWithNext { a, b ->
+                  GraphEdge(a, b, corners[a].distance(corners[b]).toDouble())
+              }
+          }
+
+          val uses = edges.groupingBy { it }.eachCount()
+          val shared = uses.keys.filter { uses[it] == 2 }
+          val rim = uses.keys.filter { uses[it] == 1 }
+          val free = (shared.map { it.i } + shared.map { it.j }).toMutableSet()
+          val links =
+              rim.sortedBy { abs(it.weight - pitch) }
+                  .filter { edge ->
+                      val keep = edge.i in free && edge.j in free
+                      if (keep) {
+                          free.remove(edge.i)
+                          free.remove(edge.j)
+                      }
+                      keep
+                  }
+          prop<PointGraph>(network) = PointGraph(shared + links, corners.size)
+          prop<List<List<Int>>>(faces) = loops
+          prop<List<Vec2>>(joints) = corners
+          showPlane([network.toFLine(joints), pointCloudFLine(joints)], width = 540, height = 420)
+  - connect: { parent: floral_Divide, child: floral_Network }
+  - create:
+      box: floral_Relax
+      name: Relax
+      frame: { x: 60, y: 348, w: 175, h: 46 }
+      properties:
+        code: |
+          val owners = joints.indices.map { i -> faces.indices.filter { i in faces[it] } }
+          var moving = joints
+
+          repeat(3) {
+              val next = moving.toMutableList()
+              for (cell in vec2VoronoiDiagram(moving).cells) {
+                  val i = cell.siteIndex
+                  if (owners[i].size < 3) continue
+
+                  val p = moving[i]
+                  val target = polylineFrom(cell.vertices).centroid2D()
+                  val q = Vec2(p).lerp(target, 0.35f)
+                  for (j in owners[i]) {
+                      if (weights[j] > 1 && p.distance(sites[j]) < 0.8 * pitch) q.lerp(sites[j], -0.08f)
+                  }
+                  if (letter.contains2D(q)) next[i] = q
+              }
+              moving = next
+          }
+
+          prop<List<Vec2>>(knots) = moving
+          prop<List<FLine>>(beds) = faces.map { face ->
+              polylineFrom(face.map { knots[it] }, closed = true)
+          }
+          showPlane(beds + pointCloudFLine(sites), width = 540, height = 420)
+  - connect: { parent: floral_Network, child: floral_Relax }
+  - create:
+      box: floral_Walk
+      name: Walk
+      frame: { x: 60, y: 444, w: 175, h: 46 }
+      properties:
+        code: |
+          val maxTurn = 1.9
+          val bias = 0.25
+          val seen = mutableSetOf<Int>()
+          val walks = mutableListOf<MutableList<Int>>()
+
+          fun heading(a: Int, b: Int) = atan2((knots[b].y - knots[a].y).toDouble(), (knots[b].x - knots[a].x).toDouble())
+          fun turn(a: Int, b: Int, c: Int): Double {
+              val t = heading(b, c) - heading(a, b)
+              return atan2(sin(t), cos(t))
+          }
+
+          fun visit(i: Int, path: MutableList<Int>) {
+              seen.add(i)
+              path.add(i)
+              val previous = path.getOrNull(path.lastIndex - 1)
+              fun bend(j: Int) = if (previous == null) 0.0 else turn(previous, i, j)
+              val choices = network.neighbors(i).sortedBy { abs(bend(it) - bias) }
+              for (j in choices) {
+                  if (j in seen) continue
+                  if (path.last() == i && abs(bend(j)) <= maxTurn) {
+                      visit(j, path)
+                  } else {
+                      val branch = mutableListOf(i)
+                      walks.add(branch)
+                      visit(j, branch)
+                  }
+              }
+          }
+
+          for (i in knots.indices) {
+              if (i in seen) continue
+              val root = mutableListOf<Int>()
+              walks.add(root)
+              visit(i, root)
+          }
+
+          prop<List<List<Int>>>(routes) = walks.filter {
+              it.size >= 3
+          }
+          println(routes.map { it.size })
+          val runs = routes.mapIndexed { i, path ->
+              polylineFrom(path.map { knots[it] }).apply {
+                  color = if (i == 0) vec(1, 0.74, 0.34, 1) else vec(1, 1, 1, 0.6)
+                  thickness = if (i == 0) 2.5 else 1.2
+              }
+          }
+          showPlane(runs, width = 540, height = 420)
+  - connect: { parent: floral_Relax, child: floral_Walk }
+  - create:
+      box: floral_Smooth
+      name: Smooth
+      frame: { x: 60, y: 540, w: 175, h: 46 }
+      properties:
+        code: |
+          val sage = vec(0.52, 0.78, 0.61, 1)
+          val margin = 0.13 * pitch
+
+          fun inside(p: Vec3, gap: Double): Vec3 {
+              val edge = letter.nearestLocation(p) ?: return p
+              val q = vec(p.x, p.y)
+              if (letter.contains2D(q) && edge.point.distance(p) >= gap) return p
+              val foot = vec(edge.point.x, edge.point.y)
+              val step = edge.normal2D * gap
+              return vec(if (letter.contains2D(foot + step)) foot + step else foot - step, 0)
+          }
+
+          prop<List<FLine>>(vines) = routes.map { path ->
+              val raw = hobbySplineFrom(path.map { knots[it] })
+              var curve = raw.transform { inside(it, margin) }
+              if (curve.byThickening(1.8f).byDifferenceWith(letter).nodes.isNotEmpty()) {
+                  curve = raw.transform { inside(it, 2 * margin) }
+              }
+              curve.apply {
+                  color = sage
+                  thickness = 1.6
+              }
+          }
+          showPlane(vines, width = 540, height = 420)
+  - connect: { parent: floral_Walk, child: floral_Smooth }
+  - create:
+      box: floral_Place
+      name: Place
+      frame: { x: 330, y: 60, w: 175, h: 46 }
+      properties:
+        code: |
+          val middle = beds.mapIndexed { i, bed ->
+              bed.centroid2D().takeIf { bed.contains2D(it) } ?: sites[i]
+          }
+          prop<List<Vec2>>(centers) = middle
+
+          val blooms = mutableMapOf<Int, Vec2>()
+          for ((r, path) in routes.withIndex()) {
+              if (path.size < 5) continue
+              val (a, b) = path.takeLast(2)
+              val tangent = (knots[b] - knots[a]).normalize()
+              val free = faces.indices.filter { b in faces[it] && it !in blooms }
+              val best = free.maxByOrNull { i ->
+                  val aim = (centers[i] - knots[b]).normalize()
+                  abs(beds[i].area2D()) * weights[i] * (1 + tangent.dot(aim))
+              }
+              if (best != null && abs(beds[best].area2D()) > 0.45 * pitch * pitch) {
+                  val p = vines[r].nodes.last().to
+                  blooms[best] = vec(p.x, p.y)
+              }
+          }
+          for (i in faces.indices) {
+              if (weights[i] == 1.0 || i in blooms) continue
+              val endsHere = faces[i].filter { k -> routes.any { k in it } }
+              val start = endsHere.minByOrNull { knots[it].distance(centers[i]) }
+              if (start != null) {
+                  val vine = vines[routes.indexOfFirst { start in it }]
+                  val p = vine.nearestLocation(vec(knots[start], 0))!!.point
+                  blooms[i] = vec(p.x, p.y)
+              }
+          }
+          prop<Map<Int, Vec2>>(flowers) = blooms
+          val dots = flowers.keys.map { i -> centers[i] }
+          showPlane(vines + pointCloudFLine(dots, vec(1, 0.74, 0.34, 1), 2.0), width = 540, height = 420)
+  - connect: { parent: floral_Smooth, child: floral_Place }
+  - create:
+      box: floral_Blade
+      name: Blade
+      frame: { x: 330, y: 156, w: 175, h: 46 }
+      properties:
+        code: |
+          prop<(Vec2, Vec2, Double, Double) -> FLine>(blade) = { base, tip, width, bend ->
+              val along = tip - base
+              val across = vec(-along.y, along.x)
+              fun handle(x: Double, y: Double) = vec(base + along * x + across * y, 0)
+
+              fline {
+                  moveTo(base)
+                  cubicTo(handle(0.22, bend + width), handle(0.75, bend + width), vec(tip, 0))
+                  cubicTo(handle(0.75, bend - width), handle(0.22, bend - width), vec(base, 0))
+                  close()
+              }
+          }
+
+          val base = vec(0, 70)
+          val tip = vec(200, 30)
+          showPlane([blade(base, tip, 0.25, 0.12)], width = 480, height = 220)
+  - connect: { parent: floral_Place, child: floral_Blade }
+  - create:
+      box: floral_Reach
+      name: Reach
+      frame: { x: 330, y: 252, w: 175, h: 46 }
+      properties:
+        code: |
+          val runs = routes.flatMapIndexed { r, path -> path.zipWithNext().map { it to r } }.toMap()
+          val axes = mutableMapOf<Int, Pair<Vec2, Vec2>>()
+
+          for ((i, face) in faces.withIndex()) {
+              if (i in flowers) continue
+              val edges = (face + face.first()).zipWithNext()
+              val choices = edges.mapNotNull { (a, b) ->
+                  val r = runs[a to b] ?: runs[b to a] ?: return@mapNotNull null
+                  val middle = (knots[a] + knots[b]) * 0.5
+                  val onVine = vines[r].nearestLocation(vec(middle, 0))!!.point
+                  val base = vec(onVine.x, onVine.y)
+                  val inward = (centers[i] - base).normalize()
+                  val tip = face.map { knots[it] }.maxBy { (it - base).dot(inward) }
+                  base to tip
+              }
+              val best = choices.maxByOrNull { (base, tip) -> base.distance(tip) }
+              if (best != null) axes[i] = best
+              else {
+                  val center = centers[i]
+                  val foot =
+                      vines.mapNotNull { it.nearestLocation(vec(center, 0))?.point }.minByOrNull { it.distance(vec(center, 0)) }
+                          ?: continue
+                  val base = vec(foot.x, foot.y)
+                  val tip = face.map { knots[it] }.maxBy { it.distance(base) }
+                  axes[i] = base to tip
+              }
+          }
+
+          prop<Map<Int, Pair<Vec2, Vec2>>>(leaves) = axes
+          val firstTry = leaves.values.map { (base, tip) -> blade(base, tip, 0.24, 0.08) }
+          showPlane(vines + firstTry, width = 540, height = 420)
+  - connect: { parent: floral_Blade, child: floral_Reach }
+  - create:
+      box: floral_Fit
+      name: Fit
+      frame: { x: 330, y: 348, w: 175, h: 46 }
+      properties:
+        code: |
+          val sage = vec(0.52, 0.78, 0.61, 1)
+          val foliage = mutableListOf<FLine>()
+
+          prop<(FLine, FLine) -> Boolean>(fits) = { drawing, bed ->
+              drawing.byDifferenceWith(bed).nodes.isEmpty() && drawing.byDifferenceWith(letter).nodes.isEmpty()
+          }
+
+          for ((i, axis) in leaves) {
+              val (stem, corner) = axis
+              val center = centers[i]
+              for (step in 0..12) {
+                  val t = step / 12f
+                  val base = Vec2(stem).lerp(center, 0.16f + 0.46f * t)
+                  val tip = Vec2(corner).lerp(center, 0.18f + 0.62f * t)
+                  val bend = 0.08 * (1 - t)
+                  val leaf = blade(base, tip, 0.24 - 0.10 * t, bend)
+
+                  if (!fits(leaf, beds[i])) continue
+
+                  val vein = blade(base, tip, 0.025, bend)
+                  foliage.add(
+                      fline {
+                          moveTo(stem).lineTo(base)
+                          color = sage
+                          thickness = 1.5
+                      },
+                  )
+                  foliage.add(
+                      leaf.byDifferenceWith(vein).apply {
+                          filled = true
+                          stroked = false
+                          color = sage
+                      },
+                  )
+                  break
+              }
+          }
+          propDown<List<FLine>>(leafInk) = foliage
+          println("Fitted ${leafInk.size / 2} of ${leaves.size} leaves")
+          showPlane(vines + leafInk, width = 540, height = 420)
+  - connect: { parent: floral_Reach, child: floral_Fit }
+  - create:
+      box: floral_Bloom
+      name: Bloom
+      frame: { x: 330, y: 444, w: 175, h: 46 }
+      properties:
+        code: |
+          val heads = mutableMapOf<Int, FLine>()
+          val large = flowers.keys.filter { weights[it] > 1 && abs(beds[it].area2D()) > 0.62 * pitch * pitch }
+
+          for (i in flowers.keys) {
+              val center = centers[i]
+              val big = i in large
+              val petals = if (big) 10 else 5
+              val flower = FLine()
+              for (j in 0 until petals) {
+                  val angle = i + 2 * PI * j / petals
+                  val far = center + vec(cos(angle), sin(angle)) * 600
+                  val ray = fline { moveTo(center).lineTo(far) }
+                  val hit = ray.crossings2D(beds[i]).minByOrNull { it.t } ?: continue
+                  val end = vec(hit.point.x, hit.point.y)
+                  if (center.distance(end) < 3) continue
+                  val reach = if (big) 0.78f else 0.68f
+                  for (step in 0..4) {
+                      val tip = Vec2(center).lerp(end, reach - step * 0.1f)
+                      val petal = blade(center, tip, if (big) 0.19 else 0.25, 0.06)
+                      if (!fits(petal, beds[i])) continue
+                      flower += petal
+                      break
+                  }
+              }
+              heads[i] = flower
+          }
+          prop<List<Int>>(sunny) = large
+          propDown<Map<Int, FLine>>(petalLines) = heads
+          showPlane(heads.values.toList(), width = 540, height = 420)
+  - connect: { parent: floral_Fit, child: floral_Bloom }
+  - create:
+      box: floral_Draw
+      name: Draw
+      frame: { x: 330, y: 540, w: 175, h: 46 }
+      properties:
+        code: |
+          val gold = vec(1, 0.74, 0.34, 1)
+          val red = vec(1, 0.25, 0.19, 1)
+          val sage = vec(0.52, 0.78, 0.61, 1)
+          val blossoms = mutableListOf<FLine>()
+
+          for ((i, stem) in flowers) {
+              val center = centers[i]
+              val big = i in sunny
+              val flower = petalLines[i]?.copy() ?: continue
+              blossoms.add(
+                  fline {
+                      moveTo(stem).lineTo(center)
+                      color = sage
+                  },
+              )
+              blossoms.add(
+                  flower.apply {
+                      filled = true
+                      stroked = false
+                      color = if (big) gold else red
+                  },
+              )
+              if (big)
+                  blossoms.add(
+                      fline {
+                          circle(center.x, center.y, 0.1 * sqrt(abs(beds[i].area2D())))
+                          filled = true
+                          stroked = false
+                          color = vec(0.28, 0.13, 0.06, 1)
+                      },
+                  )
+          }
+          showPlane(vines + leafInk + blossoms, width = 880, height = 760)
+  - connect: { parent: floral_Bloom, child: floral_Draw }
+  - execute: { box: floral_Scatter, property: code }
+  - execute: { box: floral_Divide, property: code }
+  - execute: { box: floral_Network, property: code }
+  - execute: { box: floral_Relax, property: code }
+  - execute: { box: floral_Walk, property: code }
+  - execute: { box: floral_Smooth, property: code }
+  - execute: { box: floral_Place, property: code }
+  - execute: { box: floral_Blade, property: code }
+  - execute: { box: floral_Reach, property: code }
+  - execute: { box: floral_Fit, property: code }
+  - execute: { box: floral_Bloom, property: code }
+  - execute: { box: floral_Draw, property: code }
+  - await: {}
