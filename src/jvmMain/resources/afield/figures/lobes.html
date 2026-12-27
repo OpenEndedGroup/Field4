@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Field · Lobe garden</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --line: #343431;
+      --ink: #f4eee2;
+      --quiet: #aaa79f;
+      --amber: #ffbf7b;
+      font:
+        15px Iosevka,
+        ui-monospace,
+        monospace;
+      color: var(--ink);
+      background: #060606;
+    }
+    body {
+      max-width: 1540px;
+      margin: auto;
+      padding: 1.25rem 2.2vw;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    header,
+    nav,
+    .row,
+    footer,
+    label {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    header,
+    .row,
+    footer {
+      justify-content: space-between;
+    }
+    header {
+      padding-bottom: 1.1rem;
+    }
+    h1 {
+      font:
+        normal clamp(23px, 2.4vw, 34px) Iosevka,
+        monospace;
+      margin: 0;
+      letter-spacing: -0.045em;
+    }
+    h2 {
+      font:
+        normal 1rem Iosevka,
+        monospace;
+      margin: 0;
+      color: var(--quiet);
+    }
+    button,
+    select {
+      background: #090909;
+      border: 1px solid #484844;
+      color: inherit;
+      padding: 0.35rem 0.65rem;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.32;
+      cursor: default;
+    }
+    button:not(:disabled):hover,
+    select:hover,
+    button:focus-visible {
+      border-color: var(--amber);
+    }
+    button[aria-pressed="true"] {
+      color: black;
+      background: var(--amber);
+      border-color: var(--amber);
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      gap: 1.45rem;
+    }
+    section,
+    .rule,
+    footer {
+      border-top: 1px solid var(--line);
+      padding-top: 0.7rem;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      overflow: hidden;
+    }
+    #map {
+      margin: 0.65rem 0;
+    }
+    #plot {
+      cursor: crosshair;
+      touch-action: none;
+    }
+    #map [data-lobe] {
+      cursor: pointer;
+    }
+    #map [data-lobe]:hover {
+      stroke: white;
+      fill-opacity: 0.24;
+    }
+    #detail {
+      margin: 0.5rem 0;
+    }
+    #levels,
+    #children {
+      gap: 0.25rem;
+    }
+    #levels button {
+      min-width: 2rem;
+      padding: 0.28rem 0.46rem;
+    }
+    output,
+    strong {
+      color: var(--amber);
+      font-weight: 400;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.7rem;
+      margin: 0.7rem 0;
+    }
+    small,
+    footer,
+    #count,
+    #siblings {
+      font-size: 0.91rem;
+      color: var(--quiet);
+    }
+    .stats small,
+    .stats strong {
+      display: block;
+    }
+    .rule {
+      margin-top: 0.72rem;
+    }
+    #controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.4rem;
+      margin: 1rem 0;
+    }
+    label {
+      justify-content: space-between;
+    }
+    input {
+      accent-color: var(--amber);
+      cursor: pointer;
+      min-width: 0;
+      width: 100%;
+      margin: 0;
+    }
+    #controls input {
+      flex-basis: 100%;
+    }
+    #children {
+      min-height: 2.4rem;
+    }
+    #kids {
+      margin-top: 0.75rem;
+      max-height: 8rem;
+      overflow: auto;
+    }
+    footer {
+      margin-top: 1rem;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 840px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      body {
+        max-width: 680px;
+        padding: 1rem;
+      }
+      #controls {
+        gap: 0.65rem;
+      }
+    }
+    @media (max-width: 460px) {
+      :root {
+        font-size: 13px;
+      }
+      nav {
+        gap: 0.28rem;
+      }
+      button,
+      select {
+        padding: 0.32rem 0.4rem;
+      }
+    }
+  </style>
+  <header>
+    <h1>Lobe garden</h1>
+    <nav>
+      <select id="model" aria-label="Drawing"></select>
+      <button id="source" aria-pressed="false">Source</button>
+      <button id="family" aria-pressed="false">Descendants</button>
+      <button id="save">Save SVG ↓</button>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <div class="row">
+        <nav id="levels" aria-label="Refinement depth"></nav>
+        <span id="count"></span>
+      </div>
+      <svg id="map" viewBox="0 0 780 480" aria-label="Stroke and lobes"></svg>
+      <div id="settings">
+        <div class="row rule">
+          <h2>Grow inside each lobe</h2>
+          <button id="reset">Reset</button>
+        </div>
+        <div id="controls">
+          <label
+            >Pairs <output id="n"></output><input type="range" min="1" max="30" value="11" id="pairs"
+          /></label>
+          <label
+            >Sweep <output id="b"></output><input type="range" min="0" max="1" step=".01" value=".27" id="sweep"
+          /></label>
+          <label
+            >Spread <output id="w"></output><input type="range" min="0" max="1" step=".01" value=".92" id="spread"
+          /></label>
+        </div>
+      </div>
+    </section>
+    <section id="inspect">
+      <div class="row">
+        <h2>LOBE <strong id="address"></strong></h2>
+        <nav>
+          <button id="prev" aria-label="Previous lobe">←</button><span id="siblings"></span
+          ><button id="next" aria-label="Next lobe">→</button>
+        </nav>
+      </div>
+      <svg id="detail" viewBox="0 0 480 244" aria-label="Lobe with attachments and axis"></svg>
+      <div class="row rule">
+        <h2>Thickness</h2>
+        <output id="height"></output>
+      </div>
+      <svg id="plot" viewBox="0 0 480 86" aria-label="Thickness profile"></svg>
+      <input id="where" aria-label="Position along lobe" type="range" min="0" max="1" step=".001" />
+      <div class="stats">
+        <div><small>Input interval</small><strong id="range"></strong></div>
+        <div><small>Signed area</small><strong id="area"></strong></div>
+        <div><small>Widest section</small><strong id="peak"></strong></div>
+        <div><small>Location</small><strong id="at"></strong></div>
+      </div>
+      <div class="row rule"><button id="up">Parent</button><small id="lineage"></small></div>
+      <div id="kids"><nav id="children" aria-label="Child lobes"></nav></div>
+    </section>
+  </main>
+  <footer>
+    <span id="note">Pick a lobe or follow a child. Drag across the profile to inspect a section.</span
+    ><span>Field · Studies in ornament</span>
+  </footer>
+  <script id="data" type="application/json">
+    FIELD_DATA
+  </script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const models = JSON.parse($("data").textContent);
+    const gold = "#ffbf7b",
+      blue = "#add5de",
+      white = "#fff7e8",
+      quiet = "#777772";
+    const number = (v) => v.toLocaleString("en", { maximumFractionDigits: 3 });
+    const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+    const distance = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
+    const clamp = (t) => Math.max(0, Math.min(1, t));
+    function pair(l, t) {
+      const p = l.profile;
+      let i = 0,
+        j = p.length - 1;
+      while (j - i > 1) {
+        const k = (i + j) >> 1;
+        if (p[k][0] < t) i = k;
+        else j = k;
+      }
+      const f = (t - p[i][0]) / (p[j][0] - p[i][0]);
+      return [mix(p[i][1], p[j][1], f), mix(p[i][2], p[j][2], f)];
+    }
+    function point(l, t, v = 0) {
+      const [a, b] = pair(l, t);
+      return mix(a, b, (v + 1) / 2);
+    }
+    function boundary(l) {
+      return l.profile.map((s) => s[1]).concat(l.profile.map((s) => s[2]).reverse());
+    }
+    function frame(pts, w, h, margin, angle = 0) {
+      const c = Math.cos(angle),
+        s = Math.sin(angle);
+      const rot = ([x, y]) => [x * c + y * s, y * c - x * s];
+      let lo = [Infinity, Infinity],
+        hi = [-Infinity, -Infinity];
+      for (const p of pts)
+        rot(p).forEach((x, i) => {
+          lo[i] = Math.min(lo[i], x);
+          hi[i] = Math.max(hi[i], x);
+        });
+      const scale = Math.min(
+        (w - 2 * margin) / Math.max(1e-10, hi[0] - lo[0]),
+        (h - 2 * margin) / Math.max(1e-10, hi[1] - lo[1]),
+      );
+      return (p) => rot(p).map((x, i) => (i ? h : w) / 2 + scale * (x - (lo[i] + hi[i]) / 2));
+    }
+    const xy = (p) => p.map((x) => x.toFixed(2)).join(",");
+    const d = (points, f) => "M" + points.map((p) => xy(f(p))).join("L");
+    const path = (data, stroke, width = 1, opacity = 1, fill = "none") =>
+      '<path d="' +
+      data +
+      '" stroke="' +
+      stroke +
+      '" stroke-width="' +
+      width +
+      '" opacity="' +
+      opacity +
+      '" fill="' +
+      fill +
+      '" stroke-linejoin="round" stroke-linecap="round"/>';
+    const circle = ([x, y], r, stroke, fill = "#060606") =>
+      '<circle cx="' +
+      x +
+      '" cy="' +
+      y +
+      '" r="' +
+      r +
+      '" stroke="' +
+      stroke +
+      '" stroke-width="1.8" fill="' +
+      fill +
+      '"/>';
+    let model, selected, items, lookup, project, local, peak, depth, peers;
+    const pressed = (id) => $(id).getAttribute("aria-pressed") === "true";
+    function descendants(l) {
+      return l.kids.flatMap((child) => [child, ...descendants(child)]);
+    }
+    function grow(l, f, color, key, alpha) {
+      const n = +$("pairs").value,
+        b = +$("sweep").value,
+        w = +$("spread").value;
+      let strokes = "";
+      for (let i = 0; i < n; i++)
+        for (const side of [-1, 1]) {
+          const root = (i + 0.5) / n,
+            tip = root + b * (1 - root),
+            leaf = [];
+          for (let j = 0; j <= 32; j++) {
+            const u = 1 - Math.abs(j - 16) / 16;
+            const bend = (((j < 16 ? -1 : 1) * 0.41) / n) * Math.sin(Math.PI * u);
+            leaf.push(point(l, clamp(root + (tip - root) * u * u + bend), side * u * w));
+          }
+          strokes += d(leaf, f) + "Z";
+        }
+      const id = key + l.id.replace(".", "-");
+      const shape = d(boundary(l), f) + "Z";
+      return (
+        '<clipPath id="' +
+        id +
+        '"><path clip-rule="evenodd" d="' +
+        shape +
+        '"/></clipPath><g clip-path="url(#' +
+        id +
+        ')" opacity="' +
+        alpha +
+        '">' +
+        path(strokes, color, 1, 0.15, color) +
+        path(strokes, color, 1.05, 0.94) +
+        path(
+          d(
+            l.profile.map((r) => mix(r[1], r[2], 0.5)),
+            f,
+          ),
+          white,
+          1.5,
+          0.85,
+        ) +
+        "</g>"
+      );
+    }
+    function drawMap() {
+      let svg = pressed("source") ? path(d(model.source, project), quiet, 1.6) : "";
+      svg += path(d(model.cuts[depth], project), white, 1.45, 0.73);
+      if (!selected) {
+        $("map").innerHTML = svg;
+        return;
+      }
+      svg += path(d(model.cuts[depth + 1], project), blue, 1.25, 0.75);
+      const visible = pressed("family") ? [...descendants(selected).reverse(), selected] : peers;
+      const list = visible.slice().sort((a, b) => Math.abs(b.area) - Math.abs(a.area));
+      let pick = "";
+      for (const l of list) {
+        const c = l === selected ? gold : blue;
+        const shape = d(boundary(l), project) + "Z";
+        const face = path(shape, c, l === selected ? 2.4 : 1, 0.72);
+        svg += face + grow(l, project, c, "map", l === selected ? 1 : 0.62);
+        pick +=
+          '<path d="' +
+          shape +
+          '" data-lobe="' +
+          l.id +
+          '" fill="' +
+          c +
+          '" fill-opacity=".028" stroke="transparent" stroke-width="5"><title>' +
+          l.id +
+          " · area " +
+          number(l.area) +
+          "</title></path>";
+      }
+      for (const t of [0, 1]) svg += circle(project(point(selected, t)), 4, gold);
+      $("map").innerHTML = svg + '<g id="picking">' + pick + "</g>";
+    }
+    function scan(t) {
+      const [a, b] = pair(selected, t);
+      $("height").value = number(distance(a, b)) + "  ·  " + (100 * t).toFixed(1) + "%";
+      $("section").innerHTML =
+        path(d([a, b], local), white, 1.8) + circle(local(a), 3.6, gold) + circle(local(b), 3.6, blue);
+      const x = 6 + 468 * t;
+      $("cursor").innerHTML =
+        path("M" + x + " 6V80", white, 1.3) + circle([x, 79 - (distance(a, b) * 67) / peak[3]], 3.6, white);
+    }
+    function draw() {
+      $("n").value = $("pairs").value;
+      $("b").value = (+$("sweep").value).toFixed(2);
+      $("w").value = (+$("spread").value).toFixed(2);
+      drawMap();
+      if (!selected) return;
+      const l = selected;
+      const s = point(l, 0),
+        e = point(l, 1);
+      local = frame(boundary(l), 480, 244, 19, Math.atan2(e[1] - s[1], e[0] - s[0]));
+      $("detail").innerHTML =
+        grow(l, local, gold, "detail", 1) +
+        path(
+          d(
+            l.profile.map((r) => r[1]),
+            local,
+          ),
+          gold,
+          1.65,
+        ) +
+        path(
+          d(
+            l.profile.map((r) => r[2]),
+            local,
+          ),
+          blue,
+          1.65,
+        ) +
+        circle(local(s), 5, white) +
+        circle(local(e), 5, white) +
+        '<g id="section"></g>';
+      const outline = d(l.profile, (r) => [6 + 468 * r[0], 79 - (r[3] * 67) / peak[3]]);
+      $("plot").innerHTML =
+        path(outline + "L474,79L6,79Z", "none", 0, 0.12, blue) +
+        path(outline, blue, 1.7) +
+        path("M" + (6 + 468 * peak[0]) + " 6V80", gold, 1.2, 0.9) +
+        '<g id="cursor"></g>';
+      scan(+$("where").value);
+    }
+    function button(text, handler) {
+      const b = document.createElement("button");
+      b.textContent = text;
+      b.onclick = handler;
+      return b;
+    }
+    function choose(l) {
+      selected = l;
+      depth = l?.depth ?? 0;
+      peers = items.filter((x) => x.depth === depth);
+      $("inspect").hidden = $("settings").hidden = !l;
+      $("family").disabled = !l;
+      $("count").textContent = l
+        ? peers.length + " at this level · " + items.length + " total"
+        : "No residual lobes";
+      $("levels").replaceChildren();
+      for (const level of new Set(items.map((x) => x.depth))) {
+        const b = button(level + "", () => choose(largest(items.filter((x) => x.depth === level))));
+        b.title = "Cut " + level + " to " + (level + 1);
+        b.setAttribute("aria-pressed", level === depth);
+        $("levels").append(b);
+      }
+      if (l) {
+        $("address").textContent = l.id;
+        $("siblings").textContent = peers.indexOf(l) + 1 + " / " + peers.length;
+        $("prev").disabled = $("next").disabled = peers.length < 2;
+        $("up").disabled = !l.parent;
+        $("up").textContent = l.parent ? "↑ " + l.parent : "Root";
+        $("children").replaceChildren(...l.kids.map((child) => button("↓ " + child.id, () => choose(child))));
+        $("lineage").textContent = l.kids.length + " children · " + descendants(l).length + " descendants";
+        peak = l.profile.reduce((a, b) => (a[3] > b[3] ? a : b));
+        $("range").textContent = number(l.start) + " – " + number(l.end);
+        $("area").textContent = number(l.area);
+        $("peak").textContent = number(peak[3]);
+        $("at").textContent = (100 * peak[0]).toFixed(1) + "%";
+        $("where").value = peak[0];
+      }
+      draw();
+    }
+    function largest(list) {
+      return list.reduce((r, l) => (!r || Math.abs(l.area) > Math.abs(r.area) ? l : r), null);
+    }
+    function load() {
+      model = models[+$("model").value];
+      items = model.lobes;
+      lookup = new Map(items.map((l) => [l.id, l]));
+      items.forEach((l) => (l.kids = []));
+      for (const l of items) if (l.parent) lookup.get(l.parent).kids.push(l);
+      project = frame(model.source.concat(...model.cuts), 780, 480, 35);
+      choose(largest(items.filter((l) => l.depth === 1)) || largest(items));
+    }
+    models.forEach((model, i) => $("model").add(new Option(model.name, i)));
+    $("model").onchange = load;
+    $("map").onclick = (e) => {
+      const id = e.target.dataset.lobe;
+      if (id) choose(lookup.get(id));
+    };
+    for (const [id, delta] of [
+      ["prev", -1],
+      ["next", 1],
+    ])
+      $(id).onclick = () => choose(peers[(peers.indexOf(selected) + delta + peers.length) % peers.length]);
+    $("up").onclick = () => choose(lookup.get(selected.parent));
+    for (const id of ["source", "family"])
+      $(id).onclick = () => {
+        $(id).setAttribute("aria-pressed", !pressed(id));
+        drawMap();
+      };
+    for (const id of ["pairs", "sweep", "spread"]) $(id).oninput = draw;
+    $("reset").onclick = () => {
+      for (const id of ["pairs", "sweep", "spread"]) $(id).value = $(id).defaultValue;
+      draw();
+    };
+    $("where").oninput = (e) => scan(+e.target.value);
+    function locate(e) {
+      const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform($("plot").getScreenCTM().inverse());
+      $("where").value = clamp((pt.x - 6) / 468);
+      scan(+$("where").value);
+    }
+    $("plot").onpointerdown = (e) => {
+      $("plot").setPointerCapture(e.pointerId);
+      locate(e);
+    };
+    $("plot").onpointermove = (e) => {
+      if (e.buttons) locate(e);
+    };
+    $("save").onclick = () => {
+      const copy = $("map").cloneNode(true);
+      copy.querySelector("#picking")?.remove();
+      copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      copy.insertAdjacentHTML("afterbegin", '<rect width="780" height="480" fill="#060606"/>');
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([copy.outerHTML], { type: "image/svg+xml" }));
+      a.download = "Garden-" + (selected?.id || "stroke") + ".svg";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    window.figureCheck = () => {
+      const old = $("model").value;
+      for (let i = 0; i < models.length; i++) {
+        $("model").value = i;
+        load();
+        if (selected && selected.kids.length) {
+          const id = selected.id;
+          choose(selected.kids[0]);
+          $("up").click();
+          if (selected.id !== id) throw Error("Wrong parent");
+        }
+        if (/NaN|Infinity/.test(document.querySelector("main").innerHTML)) throw Error("Invalid geometry");
+      }
+      $("model").value = old;
+      load();
+      return models.map((m) => m.lobes.length);
+    };
+    load();
+  </script>
+</html>

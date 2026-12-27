@@ -4502,6 +4502,75 @@ The vectors and the FLine keep all three coordinates. The [portable figure](box_
 shows the XY projection. To compare several strokes, pass a map of names to pyramids to
 `ornamentFigure(drawings)`.
 
+#### A lobe of its own
+
+Pick a patch between two cuts. Where does it start? At the point where the two edges
+meet. They can get there at different distances along the input. Keep both addresses and
+you can still walk from one end of the patch to the other along either edge.
+
+[Open the lobe garden](assets/figures/lobes.html). Choose **Quill** and click a patch.
+The big drawing shows where you are. The smaller one turns your patch until the line
+between its attachments runs horizontally. Drag across the thickness graph to move a
+crossbar along it. Try **Descendants** and follow a numbered child.
+
+<iframe title="Lobe garden" src="../assets/figures/lobes.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:1180px;display:block;border:0"></iframe>
+
+In a box, take the fattest lobe between cuts 1 and 2 and grow two rows of leaves on it.
+Change the sweep to zero to see where the leaves attach.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.*
+import afield.ui.output.showFigure
+
+val stroke = (0..480).map { i ->
+    val t = i / 480.0
+    val a = t * 6.2831853
+    vec(460 * t + 45 * sin(3 * a), 70 * sin(a) + 36 * sin(3 * a + 0.45) + 9 * sin(8 * a), 0)
+}
+val tree = stroke.fitCurveTree(CurveFit(1.05, costs = CurveCosts(quadratic = 2.5)))
+val lobes = CurvePyramid(tree).lobes(minArea = 0.01)
+val lobe = lobes.levels[1].maxBy { it.maxThickness }
+val edge = lobe.outline().apply { color = vec(0.6, 0.8, 0.9, 1) }
+val spine = lobe.axis().apply { color = vec(1, 1, 1, 1) }
+val leaves = lobe.grow(pairs = 14, sweep = 0.3, spread = 0.95).onEach {
+    it.filled = true
+    it.color = vec(1, 0.72, 0.4, 0.64)
+}
+lines(leaves + edge + spine, w = 700.0, h = 320.0, fitToSize = true)
+println(lobe.id)
+println(lobe.children.map { it.id })
+showFigure(lobes.figure(), width = 1160, height = 780)
+```
+
+Use `lobes[1, 0]` or `lobes["1.0"]` for the first lobe at depth 1. The number after the
+dot is its position in stroke order. Refitting, filtering or changing the sampling can
+renumber them. A straight line has no lobes. Use `lobes.all.maxByOrNull { it.maxThickness }`
+when you don't know what you'll get.
+
+- `lobe.start` and `lobe.end` each have a `coarseDistance` and a `fineDistance`.
+  Both are measured along the input. Walk the same fraction `t` of each interval to
+  get `lobe.section(t)`. Join the two points with a straight line.
+- `lobe.point(t, -1.0)` is on the coarse edge, `lobe.point(t, 1.0)` on the fine one.
+  `lobe.point(t)` is halfway across. The midpoints give us an axis, even for a very
+  crooked leaf. `lobe.profile` holds the samples. `lobe.widest.t` locates the longest
+  crossbar. Its length is a convenient thickness, which can exceed the shortest distance
+  between the edges.
+- `lobe.parent` is the lobe one level up with the greatest positive overlap along the
+  input, or null if there isn't one. `lobe.children` gives the next generation and
+  `lobe.descendants()` walks the whole family. A child can grow outside its parent's outline.
+
+Within each parent piece the two sampled edges are split at crossings, keeping contacts in
+order along both edges. Exact shared samples take precedence. Increase `perSpan` to find
+smaller features. The default projection is XY. Pass a plane normal to `lobes` for another
+view. `signedArea` goes round the coarse edge forwards and the fine edge backwards.
+`minArea` tests its absolute value. The crossbars still use all three coordinates, so
+a projected crossing can have nonzero thickness. The viewer always looks down Z.
+
+The viewer clips the leaves to the projected outline. `grow` returns editable FLines on the
+strip itself. If it folds over, a leaf may cross the outline. Use `point` to draw a
+different ornament in the same coordinates.
+
 #### Editing a join
 
 You can also build the curve by hand. Here the arc starts at the end of the straight line. Move its middle point out of the plane by changing its z coordinate, or set the width to zero to put a corner back in.
