@@ -103,7 +103,8 @@ loop {
             when (plan.crossings.size) {
                 3 -> "Three crossings: a **trefoil**."
                 0 -> "No crossings: just a loop."
-                else -> "${plan.crossings.size} crossing(s): pull it and it falls open."
+                1 -> "One crossing: pull it and it falls open."
+                else -> "${plan.crossings.size} crossings."
             },
     )
 }
