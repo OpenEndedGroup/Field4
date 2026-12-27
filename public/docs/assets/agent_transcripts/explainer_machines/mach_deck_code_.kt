@@ -256,6 +256,31 @@ presentation(title = "Machines that draw") {
         }
     }
 
+    section("Making one") {
+        step("One you can build", id = "legs") {
+            audience {
+                figureBeside("legs") {
+                    +"""
+                        ## One you can build
+
+                        Bars on a page slide through each other. Real ones have to lie in layers, and
+                        a pin through three layers is in the way of whatever is in the middle.
+
+                        Here is a pair of Jansen's legs as thirteen plates. The computer tried the
+                        orders they could go in and found one with **five layers**. No order has
+                        fewer.
+
+                        Cut them from wood or plastic, and turn the crank.""".md
+                }
+            }
+            control("legs", "pull the layers apart", 0.0)
+            cue("Pull it apart") { control("legs", "pull the layers apart", 25.0) }
+            markdownNote(
+                "Next pulls the layers apart, so you can count them. The boxes beside this one have a machine that cannot be stacked, and a sheet of pieces to cut out. [[back]] [[next]]",
+            )
+        }
+    }
+
     step("Further reading", id = "further-reading") {
         audience {
             +"""

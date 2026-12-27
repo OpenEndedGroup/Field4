@@ -1,7 +1,9 @@
-# Planar linkages and the search for a machine that draws a curve
+# Planar linkages: solving, searching and building
 
-Code: `src/jvmMain/kotlin/afield/geometry/kinematics/Linkage.kt`, `LinkageDrawing.kt` and `LinkageSearch.kt`. Page:
-`public/docs/explainer_machines.md`. Tests: `LinkageTest`, `LinkageSearchTest` (both in `jvmFastTest`).
+Code: `src/jvmMain/kotlin/afield/geometry/kinematics/Linkage.kt`, `LinkageDrawing.kt`, `LinkageSearch.kt`, `LinkageLayers.kt`
+and `LinkageAssembly.kt`. Page:
+`public/docs/explainer_machines.md`. Tests: `LinkageTest`, `LinkageSearchTest`, `LinkageLayersTest`, `LinkageAssemblyTest`
+(all in `jvmFastTest`).
 
 ## Solving a pose
 
@@ -42,6 +44,45 @@ between two of the 192 samples. The search's own measure could not see it and th
 measured from the finished machine's trace.
 
 Only machines whose crank turns fully are considered, so of Roberts' three cognates of a crank-rocker the search can find two.
+
+## Building one from plates
+
+`Linkage.assemble` stacks a machine. `LinkageLayers.kt` decides, `LinkageAssembly.kt` makes the solids and the sheet.
+
+**Rigid parts.** Pivots are grouped as the parts are read: a joint or pen hung from two pivots of one group joins it, and every crank pin about one axle is one group. The
+outline is the convex hull of a group's pivots, pushed out by half the width.
+
+**What meets what.** Three kinds of pair, each a distance in the plane against a limit: plate–plate, pin–plate and pin–pin. A pass at 241 angles finds most clashes. The rest are settled by halving
+intervals of crank angle with a bound on how far each pivot can have moved (`Linkage.travel`). A joint's bound comes from the overlap of two rings: its two pivots have each moved at most a known
+distance, so the joint is in the overlap of the two thickened circles, and on its own side while the overlap is in two pieces. That needs no derivative, so it holds at change points and locks, where the speed
+is infinite. In a kite, whose two pivots coincide once a turn, no halving helps and the pair is called a clash. That is right: the real joint is free there. A pair within a twentieth of `clearance` of its
+limit is called a clash too.
+
+**The layers.** Unknowns are the layer of each plate, and with two boards the board each post stands on. A pin fills every layer from its lowest plate to its highest, or from its board. Heads and washers sit in the gaps, so two pins that come close may
+not share even a gap. `LayerSearch` narrows each plate's possible layers until nothing changes and then branches, from the size of the largest mutually clashing set upwards. More than
+2n − 1 layers never help n plates, so failure at 2n − 1 is a proof that there is no order. Every count is marked as proved or not (`isFewest`); the search stops at 400 000 visits, which no machine here has come near.
+
+**A refusal** drops clashes one at a time while the rest still have no answer, so the ones it prints are all needed.
+
+Measured on 2026-12-27, bars 12 across, washers 8.16:
+
+| machine | plates | layers |
+| --- | --- | --- |
+| four-bar, Watt | 3 | 2 |
+| drag link, two boards (refused on one) | 3 | 3 |
+| Peaucellier, crank within ±63° | 7 | 4 |
+| Jansen's leg | 7 | 3 |
+| two of Jansen's legs on one crank pin | 13 | 5 |
+
+- `assemble` without solids took 1 to 60 ms for these, the longest being the two legs.
+- 1500 made-up problems of 2 to 4 plates, on one board and on two: the same count, or the same refusal, as trying every order.
+- 41 machines, 1436 pairs: nothing called clear comes within its limit at 20 001 angles, and nothing called a clash misses by 0.03 or more.
+- Solids, by `ClearanceBody`, at 121 angles: every pair not pinned together stays apart in all seven machines. Moving one plate of a four-bar, Watt's, Peaucellier's or Jansen's machine to each
+  other layer in turn gave 40 bad orders and 21 good ones, and the solids agreed about all 61. (Peaucellier's share of that takes a minute and is not in the test.)
+- Taking the first free layer in the order the plates were built: of 334 random four- and six-bar machines that can be stacked on one board, it got stuck on 45 and used more layers than needed for 2. It
+  found the same 3 and 5 layers for one leg and two.
+
+The board is not checked against what hangs below it, because nothing reaches behind it. Bending, friction and how the crank is driven are not considered. A plate is always convex, so a frame of thin bars that would let a pin through its middle is not tried.
 
 ## Not done
 

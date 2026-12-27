@@ -151,6 +151,8 @@ part's points with the ball's.
 
 ## See also
 
+* [A machine you can build](explainer_machines.md#a-machine-you-can-build) for plates pinned together and driven by a crank: it finds an order
+  of layers in which none of them ever meet, over the whole turn.
 * [Folding Hinged Cubes](hinged_cubes.md) for parts joined by hinges and folded in stages, each fold a
   `RigidMotion.rotation` about a hinge wherever earlier folds have carried it.
 * [Solids & Booleans (Manifold)](manifold.md) for `Solid`, hulls and `minGap`, the clearance between two solids
