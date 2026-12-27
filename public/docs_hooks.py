@@ -2800,6 +2800,8 @@ class RunnerState:
             LOG.warning("Field docs runner film warning for %s: %s", page_path.name, warning)
         if options.clip is not None and video_capture == "box":
             clip_box_video(video_path, options.clip, completed.stdout, page_path=page_path)
+        if video_capture != "native-window" and source_video_path is None and (options.video_width or options.video_crf is not None):
+            shrink_video(video_path, width=options.video_width, crf=options.video_crf)
         if options.video_audio_spec:
             self._mux_video_soundtrack(video_path=video_path, options=options, page_path=page_path)
         self.cache[cache_key] = digest
@@ -5409,6 +5411,26 @@ def clip_box_video(video_path: Path, clip, backdoor_stdout: str, *, page_path: P
         raise RuntimeError(f"ffmpeg could not clip {video_path.name}: {result.stderr[-800:]}")
     tmp.replace(video_path)
     LOG.info("Field docs runner clipped video %s to %s css px (scale %.2f)", video_path, clip, scale)
+
+
+def shrink_video(video_path: Path, *, width: int | None, crf: int | None) -> None:
+    """`video-width` and `video-crf` on a film of a box, the editor or the window: re-encode the recording smaller.
+
+    `record-native` takes both itself; the browser recorders do not. A recording is never made larger.
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        raise RuntimeError(f"video-width= and video-crf= need ffmpeg on PATH for {video_path.name}")
+    tmp = video_path.with_name(video_path.stem + ".shrink" + video_path.suffix)
+    scale = ["-vf", f"scale=trunc(min(iw\\,{width})/2)*2:-2"] if width else []
+    result = subprocess.run(
+        [ffmpeg, "-nostdin", "-v", "error", "-y", "-i", str(video_path), *scale, "-c:v", "libx264", "-pix_fmt", "yuv420p",
+         "-crf", str(23 if crf is None else crf), "-movflags", "+faststart", "-an", str(tmp)],
+        capture_output=True, text=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"ffmpeg could not shrink {video_path.name}: {result.stderr[-800:]}")
+    tmp.replace(video_path)
 
 
 def _content_profile_crop(image, tolerance: int = 16, min_fraction: float = 0.005, step: int = 4):

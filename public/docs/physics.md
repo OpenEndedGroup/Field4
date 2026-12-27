@@ -1217,7 +1217,7 @@ controlGroup("second ball") {
 loop {
     val now = AnimationClock.nowSeconds() - clock
     var catchUp = 0
-    while (shown < now && catchUp++ < 4) {
+    while (shown <= now && catchUp++ < 4) {
         // A ball of mass 2 first, then the heavy one, then a new sheet.
         when (frame++ % 420) {
             0 -> {
