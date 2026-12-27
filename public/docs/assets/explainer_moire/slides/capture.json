@@ -1,0 +1,69 @@
+{
+ "tool": "tools/presentation/capture-deck.mjs (macOS screencapture -l of this checkout's Electron audience window)",
+ "transcript": "dev_docs/agents/transcripts/explainer_moire.yaml",
+ "transcriptSha256": "81fbe603d59383b649a9f692538464eff04e51705937968494dac1e992068158",
+ "note": "patterns, hill, giant and walk were captured from this transcript. The other six come from an earlier presentation of the talk (transcript 7b8d96d008bb); the words and pictures on them have not changed since.",
+ "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
+ "slides": [
+  {
+   "file": "sheets.png",
+   "capture": "03-sheets-cue1.png",
+   "captureSha256": "f7b5289479aec0149ef4c3ea49da45b55b5c2ac8837bc1fdcadf5b820fac64ab",
+   "sha256": "6d735a703d56a2d21830b82d6bad8ae17fdfa826f5b1d7c83558e33710b1e38a"
+  },
+  {
+   "file": "lens.png",
+   "capture": "04-lens.png",
+   "captureSha256": "7b560df0b937ed2453f07aa9f7a9fae6b11d349228fecae3026ef55867552a3c",
+   "sha256": "8cead69842e7bb79e334bd49ec56b9ee58fe3f02c7ed9c321302e4bf1a1563c9"
+  },
+  {
+   "file": "push.png",
+   "capture": "05-push.png",
+   "captureSha256": "e6b3397bf12dd380c55bc4677eb72e2f8ad893dfafe179bff4b5ea38710a8748",
+   "sha256": "83df5e22a081d6ffa21287f6d664d9d6be7020123e29dbffd74de63d988941f2"
+  },
+  {
+   "file": "vernier.png",
+   "capture": "07-vernier.png",
+   "captureSha256": "9e8a912e227564c4f50652bd60cc1b0ef5aa6ca81c1ff0598076ceb0088edc9b",
+   "sha256": "4a894bbd83fef4ed659d29fa8743a16b4371c7c4a541624af78148f6e525a000"
+  },
+  {
+   "file": "patterns.png",
+   "capture": "08-patterns.png",
+   "captureSha256": "290510bcd254a8053f26ff2f490a3471b3331953d1d317f005056548ce0c3cd5",
+   "sha256": "aea13bc179ef48b22298566faf493911b0ff29d8b25dd0bf014729168c034fab"
+  },
+  {
+   "file": "hill.png",
+   "capture": "10-hill-cue1.png",
+   "captureSha256": "f0891c48210bd71b2b8325cf339c408ef0bc4db483fc58e034ba5ee907820284",
+   "sha256": "8da9902a1174ecdc3e0cd699f7c42f626e296105c47c997e51963164d8cdd5c5"
+  },
+  {
+   "file": "giant.png",
+   "capture": "15-giant-cue3.png",
+   "captureSha256": "e14891f58a0858c9f6b2e7f24157d01468bc890a343baaad2b4b4b96e1c04cce",
+   "sha256": "f19fe777a2d7caa9456194b95d7927f241522ac9098b32043c42c72a8347ff10"
+  },
+  {
+   "file": "walk.png",
+   "capture": "18-walk-cue1.png",
+   "captureSha256": "9d41118cd6ec5379b498a29d85cf379fabccbe1cd0405fd44b0f68f699d018c4",
+   "sha256": "b2d857d6d080e269e43f9b2d3c01d9948e0856d96d1863a718c871a0f987e82d"
+  },
+  {
+   "file": "camera.png",
+   "capture": "19-camera.png",
+   "captureSha256": "5e44dd7caf6f865681aa98549c444133c1cd8e230509359d16d2decb9fdd1f95",
+   "sha256": "daeb0a8742a7c2122741e51b4b6a05d69b24a59e1637999dad4f51532694fe57"
+  },
+  {
+   "file": "halftone.png",
+   "capture": "22-halftone-cue1.png",
+   "captureSha256": "0a7e1d9b87a77c2a3127a61f6d932fdda6c30f0c5b888c344695c5e3a0d98050",
+   "sha256": "b8c87d63041b40f3ce1a9970c75e6006c07686d290ef55ba37e591e0e8acecf2"
+  }
+ ]
+}

@@ -970,7 +970,8 @@ Listen: the tone gliding from 20 Hz to 20,000 Hz over ten seconds, as if the fre
 ![The slide “Close tones beat” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_sound/slides/tones-beats.png)
 </figure>
 
-A few hertz apart, two sines drift in and out of step: one tone, swelling and fading.
+A few hertz apart, two sines drift in and out of step: one tone, swelling and fading. Two sheets of stripes with
+slightly different spacings do [the same thing to the eye](explainer_moire.md#a-small-push).
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_sound/beats.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-sound-beats" alt="A flat cyan line while neither key is held, two hold buttons, 220 Hz and 220 Hz + difference, and a difference slider at 3.0"}
 /*

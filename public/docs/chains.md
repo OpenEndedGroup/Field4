@@ -336,4 +336,9 @@ is a page to read and play with.
     **[Machines That Draw](explainer_machines.md).** A crank, some bars and a pen: nearly straight lines and exact
     ones, legs that walk, a search for the machine that draws your curve, and machines cut from flat plates.
 
+-   ![The slide "One enormous fish": prose on the left, and on the right a small square with a yellow fish in it, beside a page of lenses showing large yellow fish](assets/explainer_moire/slides/giant.png)
+
+    **[When Patterns Meet](explainer_moire.md).** Two sheets of stripes and the bands between them: a calliper, a map of
+    a hill, a giant fish made of tiny ones, and a printed picture that walks.
+
 </div>
