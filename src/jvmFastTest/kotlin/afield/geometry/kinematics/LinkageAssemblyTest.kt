@@ -104,7 +104,7 @@ class LinkageAssemblyTest {
         assertTrue(a.isFewest && to.toDouble() > 1.0, a.toString())
     }
 
-    private fun size(l: FLine): Pair<Double, Double> { val b = l.tightBounds2D(); return b.w.toDouble() to b.h.toDouble() }
+    private fun size(l: FLine): Pair<Double, Double> { val b = l.tightBounds2D(); return b.w to b.h }
 
     @Test
     fun theCutSheetHasEveryPieceApartAndTheRightSize() {

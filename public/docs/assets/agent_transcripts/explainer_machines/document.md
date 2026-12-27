@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 11 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 15 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. family
@@ -219,12 +219,148 @@ loop {
 }
 ```
 
-## 3. four
+## 3. legs
 
-<!-- field-box id="mach_four" index="2" -->
+<!-- field-box id="mach_legs" index="2" -->
+
+```edn [field-box id="mach_legs" role="properties"]
+{"id" "mach_legs" "index" 2 "name" "legs" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "legs" "_tombstone" false "frame" #afield/rect [840.0 2780.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_legs_code_.kt" "lines" 38 "characters" 1647 "sha256" "09e0f9c468a9ac8ae445045c11db29a8234cab8df3b308ff9e40ea6bdad54b58"}]}
+```
+
+```kotlin [field-property box="mach_legs" name="code" path="mach_legs_code_.kt"]
+import afield.geometry.kinematics.*
+
+// Two of Jansen's legs on one crank pin, three times his lengths. The second is the first one's mirror image.
+val s = 3.0
+val legs = linkage {
+    ground("O", 400, 130)
+    crank("Z", about = "O", length = 15 * s)
+    for ((n, way) in ["" to 1, "'" to -1]) {
+        val left = if (way == 1) Side.LEFT else Side.RIGHT
+        val right = left.other
+        ground("Y$n", 400 - way * 38 * s, 130 + 7.8 * s)
+        joint("X$n", "Z" to 50 * s, "Y$n" to 41.5 * s, side = right)
+        joint("W$n", "Z" to 61.9 * s, "Y$n" to 39.3 * s, side = left)
+        joint("V$n", "Y$n" to 40.1 * s, "X$n" to 55.8 * s, side = left)
+        joint("U$n", "V$n" to 39.4 * s, "W$n" to 36.7 * s, side = right)
+        joint("foot$n", "U$n" to 65.7 * s, "W$n" to 49 * s, side = right)
+    }
+}
+val built = legs.assemble(width = 13, thickness = 5)
+println(built)
+
+var apart = 0.0
+controlGroup { slider("pull the layers apart", 0.0, 40.0, initialValue = apart) { apart = it } }
+
+val start = AnimationClock.nowSeconds()
+loop {
+    val pose = legs.at(legs.angleAt((AnimationClock.nowSeconds() - start) / 6))
+    three(name = "legs", width = 640, height = 440) {
+        for (p in built.pieces) {
+            // The pins stay where they are, and each plate slides forward along them.
+            val placed = p.at(pose).also { it[14] += (p.layer * apart).toFloat() }
+            mesh(p.mesh, id = p.name, wireframe = false, style = ThreePartStyle.of(p.color), transform = placed)
+        }
+        fitTo(vec(150, -400, 0), vec(650, -30, 40))
+        camera(yaw = 24.0, pitch = 14.0)
+        studio(ground = false, grid = false)
+    }
+}
+```
+
+## 4. sheet
+
+<!-- field-box id="mach_sheet" index="3" -->
+
+```edn [field-box id="mach_sheet" role="properties"]
+{"id" "mach_sheet" "index" 3 "name" "sheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "sheet" "_tombstone" false "frame" #afield/rect [2360.0 2780.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_sheet_code_.kt" "lines" 27 "characters" 834 "sha256" "4b1b6c82e84c2e550adebca5c7fdeb827e394a4913abf369e771727008801b80"}]}
+```
+
+```kotlin [field-property box="mach_sheet" name="code" path="mach_sheet_code_.kt"]
+import afield.geometry.kinematics.*
+
+// Peaucellier's seven bars. The rhombus folds flat at the ends of the crank's swing, so the crank stops short of them.
+val machine = linkage {
+    ground("F", 96, 190)
+    ground("C", 170, 190)
+    crank("Q", about = "C", length = 74)
+    joint("A", "F" to 200, "Q" to 80)
+    joint("B", "F" to 200, "Q" to 80, side = Side.RIGHT)
+    joint("P", "A" to 80, "B" to 80)
+}
+val built = machine.assemble(width = 13, thickness = 3, swing = -1.1..1.1)
+
+lines(
+    built.cutSheet(kerf = 0.2, boards = true),
+    channel = "sheet",
+    w = 640.0,
+    h = 313.0,
+    framing = LinesFraming.fixed(-8.0, -8.0, 229.0, 112.0),
+    sizePanel = true,
+)
+markdown(
+    "pins",
+    built.pins.joinToString("\n") {
+        "- ${it.name}: ${it.length.f1} long${if (it.spacers > 0) ", with a spacer" else ""}"
+    },
+)
+```
+
+## 5. boards
+
+<!-- field-box id="mach_boards" index="4" -->
+
+```edn [field-box id="mach_boards" role="properties"]
+{"id" "mach_boards" "index" 4 "name" "boards" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "boards" "_tombstone" false "frame" #afield/rect [1600.0 2780.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_boards_code_.kt" "lines" 38 "characters" 1254 "sha256" "e80a78ee3c5e419984d6bf7236877c12ef2b306d7dc73d43dbf9a28bf000a05e"}]}
+```
+
+```kotlin [field-property box="mach_boards" name="code" path="mach_boards_code_.kt"]
+import afield.geometry.kinematics.*
+
+// Both bars on the page go all the way round, each sweeping over the other one's fixed pivot.
+val machine = linkage {
+    ground("O", 0, 0)
+    ground("C", 50, 0)
+    crank("A", about = "O", length = 110)
+    joint("B", "A" to 100, "C" to 120)
+}
+val refused = try {
+    machine.assemble(width = 14, thickness = 6)
+    ""
+} catch (e: LinkageUnbuildable) {
+        e.message!!
+    }
+markdown("one board", refused)
+
+val built = machine.assemble(width = 14, thickness = 6, frame = LinkageFrame.BOTH)
+val start = AnimationClock.nowSeconds()
+loop {
+    val pose = machine.at(machine.angleAt((AnimationClock.nowSeconds() - start) / 6))
+    three(name = "two boards", channel = "two boards", width = 640, height = 440) {
+        for (p in built.pieces) {
+            val glass = p.name == "front board"
+            mesh(
+                p.mesh,
+                id = p.name,
+                wireframe = false,
+                style = ThreePartStyle.of(p.color),
+                opacity = if (glass) 0.15 else 1.0,
+                transform = p.at(pose),
+            )
+        }
+        fitTo(vec(-130, -140, 0), vec(190, 140, 30))
+        camera(yaw = 32.0, pitch = 24.0)
+        studio(ground = false, grid = false)
+    }
+}
+```
+
+## 6. four
+
+<!-- field-box id="mach_four" index="5" -->
 
 ```edn [field-box id="mach_four" role="properties"]
-{"id" "mach_four" "index" 2 "name" "four" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "four" "_tombstone" false "frame" #afield/rect [80.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_four_code_.kt" "lines" 57 "characters" 1720 "sha256" "8c0a7d2aa4b6d14d3c32b7ee873f3ab22000cc2461b4db7bea998e232bc91cc0"}]}
+{"id" "mach_four" "index" 5 "name" "four" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "four" "_tombstone" false "frame" #afield/rect [80.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_four_code_.kt" "lines" 57 "characters" 1720 "sha256" "8c0a7d2aa4b6d14d3c32b7ee873f3ab22000cc2461b4db7bea998e232bc91cc0"}]}
 ```
 
 ```kotlin [field-property box="mach_four" name="code" path="mach_four_code_.kt"]
@@ -287,12 +423,124 @@ loop {
 }
 ```
 
-## 4. deck
+## 7. build
 
-<!-- field-box id="mach_deck" index="3" -->
+<!-- field-box id="mach_build" index="6" -->
+
+```edn [field-box id="mach_build" role="properties"]
+{"id" "mach_build" "index" 6 "name" "build" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "build" "_tombstone" false "frame" #afield/rect [80.0 2780.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_build_code_.kt" "lines" 101 "characters" 3362 "sha256" "28075392743713c73e792d4df0c6b97be610373b0fb0f548ddbaf68cae8fb49c"}]}
+```
+
+```kotlin [field-property box="mach_build" name="code" path="mach_build_code_.kt"]
+import afield.geometry.kinematics.*
+
+// Where the pivots are. Drag any of them: the bars are cut to fit, and the layers are worked out again.
+var places =
+    ["O" to vec(215, 265), "A" to vec(262, 225), "B" to vec(385, 130), "C" to vec(465, 265), "P" to vec(300, 85)]
+        .toMap()
+
+fun machine() = linkage {
+    ground("O", places["O"]!!)
+    ground("C", places["C"]!!)
+    crank("A", about = "O", at = places["A"]!!)
+    joint("B", "A", "C", at = places["B"]!!)
+    pen("P", on = "A" to "B", at = places["P"]!!)
+}
+
+var m = machine()
+var ink: TriMesh? = null
+var built: LinkageAssembly? = null
+var works = false
+var shown = m.at(m.start)
+var says = ""
+var second = false
+var turns = 0.0
+var held = false
+
+// The pen is a rod that reaches the board. When the plates cannot be stacked, the last machine stays, faded.
+fun build() {
+    m = machine()
+    val frame = if (second) LinkageFrame.BOTH else LinkageFrame.BACK
+    try {
+        built = m.assemble(width = 16, thickness = 5, pens = true, frame = frame)
+        ink = tubeMesh(m.trace("P").transform { vec(it.x, -it.y, 0) }, radius = 1.0, sides = 6, samples = 400)
+        works = true
+        says = "**${built!!.layers} layers**, the fewest there can be. ${m.lock ?: ""}"
+    } catch (e: LinkageUnbuildable) {
+        works = false
+        says = e.message!!
+    }
+}
+
+fun drag(e: LinesDragEvent) {
+    if (e.phase == LinesDragEvent.Phase.START) {
+        held = true
+        places = m.at(m.angleAt(turns)).places
+    }
+    if (e.handle != null) {
+        places = places + (e.handle!! to vec(e.x, e.y))
+        turns = 0.0
+        build()
+    }
+    if (e.phase == LinesDragEvent.Phase.END) held = false
+}
+
+controlGroup {
+    checkbox("a second board in front", second) {
+        second = it
+        build()
+    }
+}
+build()
+
+var last = AnimationClock.nowSeconds()
+loop {
+    val now = AnimationClock.nowSeconds()
+    if (!held) turns += (now - last) / 5
+    last = now
+    val pose = m.at(m.angleAt(turns))
+    lines(
+        pose.drawing(width = 16.0),
+        channel = "drawing",
+        w = 420.0,
+        h = 330.0,
+        framing = LinesFraming.fixed(100.0, 30.0, 420.0, 330.0),
+        sizePanel = true,
+        handles = pose.places.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 14.0) },
+        onDrag = ::drag,
+    )
+    built?.let { b ->
+        if (works || shown.machine !== b.machine) shown = b.machine.at(b.machine.angleAt(turns))
+        three(name = "built", channel = "built", width = 560, height = 420) {
+            for (p in b.pieces) {
+                val glass = p.name == "front board"
+                mesh(
+                    p.mesh,
+                    id = p.name,
+                    wireframe = false,
+                    style = if (works) ThreePartStyle.of(p.color) else ThreePartStyle.muted(),
+                    opacity = if (glass) 0.15 else 1.0,
+                    transform = p.at(shown),
+                )
+            }
+            // What the pen has drawn on the board.
+            val pink = ThreePartStyle.of(vec(1.0, 0.1, 0.17, 1.0))
+            mesh(ink!!, id = "ink", wireframe = false, style = if (works) pink else ThreePartStyle.muted())
+            fitTo(vec(180, -300, 0), vec(480, -60, 20))
+            camera(yaw = 28.0, pitch = 24.0)
+            studio(ground = false, grid = false)
+        }
+    }
+    markdown("stack", says)
+}
+```
+
+## 8. deck
+
+<!-- field-box id="mach_deck" index="7" -->
 
 ```edn [field-box id="mach_deck" role="properties"]
-{"id" "mach_deck" "index" 3 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [1600.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_deck_code_.kt" "lines" 277 "characters" 12258 "sha256" "ae5ede1c6eee2732d473596006c42f2dc31eab049af0754b059648b10ee774cc"}]}
+{"id" "mach_deck" "index" 7 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [1600.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_deck_code_.kt" "lines" 302 "characters" 13394 "sha256" "6bb333f92b2fc7d9211b69e83a1c7d5475abc1f0b9aa939c5ce59d87849aa164"}]}
 ```
 
 ```kotlin [field-property box="mach_deck" name="code" path="mach_deck_code_.kt"]
@@ -554,6 +802,31 @@ presentation(title = "Machines that draw") {
         }
     }
 
+    section("Making one") {
+        step("One you can build", id = "legs") {
+            audience {
+                figureBeside("legs") {
+                    +"""
+                        ## One you can build
+
+                        Bars on a page slide through each other. Real ones have to lie in layers, and
+                        a pin through three layers is in the way of whatever is in the middle.
+
+                        Here is a pair of Jansen's legs as thirteen plates. The computer tried the
+                        orders they could go in and found one with **five layers**. No order has
+                        fewer.
+
+                        Cut them from wood or plastic, and turn the crank.""".md
+                }
+            }
+            control("legs", "pull the layers apart", 0.0)
+            cue("Pull it apart") { control("legs", "pull the layers apart", 25.0) }
+            markdownNote(
+                "Next pulls the layers apart, so you can count them. The boxes beside this one have a machine that cannot be stacked, and a sheet of pieces to cut out. [[back]] [[next]]",
+            )
+        }
+    }
+
     step("Further reading", id = "further-reading") {
         audience {
             +"""
@@ -575,12 +848,12 @@ presentation(title = "Machines that draw") {
 }.present()
 ```
 
-## 5. finder
+## 9. finder
 
-<!-- field-box id="mach_finder" index="4" -->
+<!-- field-box id="mach_finder" index="8" -->
 
 ```edn [field-box id="mach_finder" role="properties"]
-{"id" "mach_finder" "index" 4 "name" "finder" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "finder" "_tombstone" false "frame" #afield/rect [2360.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_finder_code_.kt" "lines" 93 "characters" 3244 "sha256" "f1fde3365a9afe173a222817bd633db014beba53fee265e2014ec0b6fc7dd59f"}]}
+{"id" "mach_finder" "index" 8 "name" "finder" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "finder" "_tombstone" false "frame" #afield/rect [2360.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_finder_code_.kt" "lines" 93 "characters" 3244 "sha256" "f1fde3365a9afe173a222817bd633db014beba53fee265e2014ec0b6fc7dd59f"}]}
 ```
 
 ```kotlin [field-property box="mach_finder" name="code" path="mach_finder_code_.kt"]
@@ -679,12 +952,12 @@ loop {
 }
 ```
 
-## 6. walker
+## 10. walker
 
-<!-- field-box id="mach_walker" index="5" -->
+<!-- field-box id="mach_walker" index="9" -->
 
 ```edn [field-box id="mach_walker" role="properties"]
-{"id" "mach_walker" "index" 5 "name" "walker" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "walker" "_tombstone" false "frame" #afield/rect [1600.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_walker_code_.kt" "lines" 109 "characters" 3515 "sha256" "908cf6b76a6bc67802df789c174570d2eb38ca8615263a153f2798256239562e"}]}
+{"id" "mach_walker" "index" 9 "name" "walker" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "walker" "_tombstone" false "frame" #afield/rect [1600.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_walker_code_.kt" "lines" 109 "characters" 3515 "sha256" "908cf6b76a6bc67802df789c174570d2eb38ca8615263a153f2798256239562e"}]}
 ```
 
 ```kotlin [field-property box="mach_walker" name="code" path="mach_walker_code_.kt"]
@@ -799,12 +1072,12 @@ loop {
 }
 ```
 
-## 7. peaucellier
+## 11. peaucellier
 
-<!-- field-box id="mach_peaucellier" index="6" -->
+<!-- field-box id="mach_peaucellier" index="10" -->
 
 ```edn [field-box id="mach_peaucellier" role="properties"]
-{"id" "mach_peaucellier" "index" 6 "name" "peaucellier" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "peaucellier" "_tombstone" false "frame" #afield/rect [80.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_peaucellier_code_.kt" "lines" 87 "characters" 2555 "sha256" "b497571388825f05eb6539290a1a4d8fc15ff22cbf676746e76a2e5ca5c9c18a"}]}
+{"id" "mach_peaucellier" "index" 10 "name" "peaucellier" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "peaucellier" "_tombstone" false "frame" #afield/rect [80.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_peaucellier_code_.kt" "lines" 87 "characters" 2555 "sha256" "b497571388825f05eb6539290a1a4d8fc15ff22cbf676746e76a2e5ca5c9c18a"}]}
 ```
 
 ```kotlin [field-property box="mach_peaucellier" name="code" path="mach_peaucellier_code_.kt"]
@@ -897,12 +1170,12 @@ loop {
 }
 ```
 
-## 8. inversion
+## 12. inversion
 
-<!-- field-box id="mach_inversion" index="7" -->
+<!-- field-box id="mach_inversion" index="11" -->
 
 ```edn [field-box id="mach_inversion" role="properties"]
-{"id" "mach_inversion" "index" 7 "name" "inversion" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "inversion" "_tombstone" false "frame" #afield/rect [2360.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_inversion_code_.kt" "lines" 108 "characters" 3614 "sha256" "6f786a91c7b89dd05284cf37a331472c9d7e3e0f9bb9fcd44da25f89e08475c3"}]}
+{"id" "mach_inversion" "index" 11 "name" "inversion" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "inversion" "_tombstone" false "frame" #afield/rect [2360.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_inversion_code_.kt" "lines" 108 "characters" 3614 "sha256" "6f786a91c7b89dd05284cf37a331472c9d7e3e0f9bb9fcd44da25f89e08475c3"}]}
 ```
 
 ```kotlin [field-property box="mach_inversion" name="code" path="mach_inversion_code_.kt"]
@@ -1016,12 +1289,12 @@ loop {
 }
 ```
 
-## 9. gallery
+## 13. gallery
 
-<!-- field-box id="mach_gallery" index="8" -->
+<!-- field-box id="mach_gallery" index="12" -->
 
 ```edn [field-box id="mach_gallery" role="properties"]
-{"id" "mach_gallery" "index" 8 "name" "gallery" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "gallery" "_tombstone" false "frame" #afield/rect [80.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_gallery_code_.kt" "lines" 59 "characters" 2199 "sha256" "c8556211612f2ed1df6ee027a7c1a188fed80a612daf1da82b134fdb0e5fd95f"}]}
+{"id" "mach_gallery" "index" 12 "name" "gallery" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "gallery" "_tombstone" false "frame" #afield/rect [80.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_gallery_code_.kt" "lines" 59 "characters" 2199 "sha256" "c8556211612f2ed1df6ee027a7c1a188fed80a612daf1da82b134fdb0e5fd95f"}]}
 ```
 
 ```kotlin [field-property box="mach_gallery" name="code" path="mach_gallery_code_.kt"]
@@ -1086,12 +1359,12 @@ loop {
 }
 ```
 
-## 10. watt
+## 14. watt
 
-<!-- field-box id="mach_watt" index="9" -->
+<!-- field-box id="mach_watt" index="13" -->
 
 ```edn [field-box id="mach_watt" role="properties"]
-{"id" "mach_watt" "index" 9 "name" "watt" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "watt" "_tombstone" false "frame" #afield/rect [1600.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_watt_code_.kt" "lines" 82 "characters" 2369 "sha256" "051802cb5a6e7defc4cf1ace64b479c5f069e7d6775787812e244b492e7ed629"}]}
+{"id" "mach_watt" "index" 13 "name" "watt" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "watt" "_tombstone" false "frame" #afield/rect [1600.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_watt_code_.kt" "lines" 82 "characters" 2369 "sha256" "051802cb5a6e7defc4cf1ace64b479c5f069e7d6775787812e244b492e7ed629"}]}
 ```
 
 ```kotlin [field-property box="mach_watt" name="code" path="mach_watt_code_.kt"]
@@ -1179,12 +1452,12 @@ loop {
 }
 ```
 
-## 11. leg
+## 15. leg
 
-<!-- field-box id="mach_leg" index="10" -->
+<!-- field-box id="mach_leg" index="14" -->
 
 ```edn [field-box id="mach_leg" role="properties"]
-{"id" "mach_leg" "index" 10 "name" "leg" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "leg" "_tombstone" false "frame" #afield/rect [840.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_leg_code_.kt" "lines" 108 "characters" 3414 "sha256" "b8f064b2497b88812ce85d9aa889fa1c5fbfd9a17777d603573087f972d19e54"}]}
+{"id" "mach_leg" "index" 14 "name" "leg" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "leg" "_tombstone" false "frame" #afield/rect [840.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_leg_code_.kt" "lines" 108 "characters" 3414 "sha256" "b8f064b2497b88812ce85d9aa889fa1c5fbfd9a17777d603573087f972d19e54"}]}
 ```
 
 ```kotlin [field-property box="mach_leg" name="code" path="mach_leg_code_.kt"]
