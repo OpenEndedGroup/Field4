@@ -301,6 +301,36 @@ before running the boxes. The command uses the same publisher as the palette's
 warnings per channel. It never re-runs boxes. See [Offline output publication](../OFFLINE_PUBLICATION.md)
 for the format and the independent browser verification.
 
+### Export one interactive figure
+
+`export-figure <box> <path.html> [--channel figure] [--overwrite]` saves the latest
+`showFigure` document observed on that channel in this backdoor session. Run the box and
+export in the same invocation. No browser or screenshot is needed. The result includes the
+filename, byte count and SHA-256. An existing file requires `--overwrite`. Replacing or
+clearing the panel retires the figure.
+
+The construction drawing in `public/docs/box_output.md` is generated this way. From the
+checkout root, regenerate it with the same code the box runs.
+
+```bash
+uv run --project . --group backdoor python tools/field_backdoor.py --json \
+  --command 'new-box --name Construction' \
+  --command 'run @last --value "showFigure(curveConstructionFigure())"' \
+  --command 'export-figure @last public/docs/assets/figures/curve-construction.html --overwrite'
+```
+
+Embed that file in a sandboxed iframe with `allow-scripts allow-downloads` and a title.
+Resolve the source relative to the built page. In an explainer, use
+`figure("Construction", "figure")` to display the original box instead. The figure is a
+document with its initial data. A reader's interactions live in that instance of the viewer.
+
+To check a file in Chromium, run
+`node tools/check_portable_figure.mjs path.html /tmp/figure.png` with the same
+`FIELD_PLAYWRIGHT_MODULE` and optional `FIELD_CHROMIUM_EXECUTABLE` as
+`tools/check_web_publication.mjs`. It blocks other requests, reports page errors and calls
+the viewer's optional `window.figureCheck()`. A check can return a summary, throw or return
+false on failure. Inspect the PNG. Run only trusted viewer code.
+
 ## Session and execution contracts
 
 - Scratch is the default and is scoped to one `field_backdoor.py` process.
