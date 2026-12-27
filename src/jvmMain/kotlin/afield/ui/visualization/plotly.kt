@@ -37,8 +37,15 @@ import afield.math.linalg.Vec2
 import afield.math.linalg.Vec3
 import kotlinx.html.*
 import kotlinx.html.stream.createHTML
+import space.kscience.dataforge.meta.ListValue
+import space.kscience.dataforge.meta.set
+import space.kscience.dataforge.names.asName
 import space.kscience.plotly.*
+import space.kscience.plotly.models.Axis
+import space.kscience.plotly.models.AxisType
 import space.kscience.plotly.models.Dash
+import space.kscience.plotly.models.Layout
+import space.kscience.plotly.models.Text
 import space.kscience.plotly.models.ScatterMode
 import space.kscience.plotly.models.ViolinPoints
 import space.kscience.plotly.models.SpanMode
@@ -434,6 +441,119 @@ fun Box.showSpectrogram(
         }
     }.darkMode()
     display(channel, plot)
+    return plot
+}
+
+/**
+ * Builder for vertically stacked Plotly panels. Use [panel] to configure a y-axis and add its
+ * traces, [annotation] to annotate a particular panel, and [layout] for whole-plot settings.
+ */
+class StackedPanels internal constructor(
+    internal val plot: Plot,
+    private val panelCount: Int,
+    private val gap: Double,
+    private val commonYAxis: Axis.() -> Unit,
+) {
+    init {
+        require(panelCount > 0) { "A stacked plot needs at least one panel" }
+        require(gap >= 0.0 && gap * (panelCount - 1) < 1.0) {
+            "Panel gaps must be non-negative and leave room for the panels"
+        }
+    }
+
+    private fun yAxisReference(panel: Int) = if (panel == 0) "y" else "y${panel + 1}"
+
+    private fun checkPanel(panel: Int) {
+        require(panel in 0 until panelCount) { "Panel $panel is outside 0 until $panelCount" }
+    }
+
+    private fun domain(panel: Int): ClosedFloatingPointRange<Double> {
+        val height = (1.0 - gap * (panelCount - 1)) / panelCount
+        val top = 1.0 - panel * (height + gap)
+        return (top - height).coerceAtLeast(0.0)..top
+    }
+
+    /** Apply whole-plot layout settings such as width, height, margins, and title. */
+    fun layout(block: Layout.() -> Unit) {
+        plot.layout(block)
+    }
+
+    /**
+     * Configure a zero-based [panel] from top to bottom and add its traces with [traces].
+     * [title], [range], and [ticks] apply to this panel's y-axis. All traces added by [traces]
+     * use the shared x-axis and this panel's y-axis.
+     */
+    fun panel(
+        panel: Int,
+        title: String? = null,
+        range: ClosedFloatingPointRange<Double>? = null,
+        ticks: Iterable<Any>? = null,
+        traces: Plot.() -> Unit = {},
+    ) {
+        checkPanel(panel)
+        val panelDomain = domain(panel)
+        val configure: Axis.() -> Unit = {
+            commonYAxis.invoke(this)
+            title?.let { this.title = it }
+            range?.let { this.range = it }
+            ticks?.let { tickvals(it) }
+            anchor = "x"
+            meta.set(
+                "domain".asName(),
+                ListValue(listOf(panelDomain.start, panelDomain.endInclusive).map { it.asValue() })
+            )
+        }
+        if (panel == 0) plot.layout.yaxis(configure) else plot.layout.yaxis(panel + 1, configure)
+
+        val firstNewTrace = plot.data.size
+        traces.invoke(plot)
+        plot.data.drop(firstNewTrace).forEach { trace ->
+            trace.meta["xaxis"] = "x"
+            trace.meta["yaxis"] = yAxisReference(panel)
+        }
+    }
+
+    /**
+     * Add an annotation positioned in [panel]'s x/y coordinates. Optional [ax] and [ay] are
+     * Plotly's label offsets in pixels; [block] sets the text, data position, and other styling.
+     */
+    fun annotation(panel: Int, ax: Number? = null, ay: Number? = null, block: Text.() -> Unit) {
+        checkPanel(panel)
+        plot.layout.annotation {
+            xref = "x"
+            yref = yAxisReference(panel)
+            ax?.let { this.ax = it.asValue() }
+            ay?.let { this.ay = it.asValue() }
+            block()
+        }
+    }
+}
+
+/**
+ * Build a [Plot] with [panelCount] vertically stacked y-axes over one shared x-axis.
+ * Panels are numbered from zero at the top. [gap] is the fraction of total height between panels.
+ * [xAxis] configures the shared axis, whose labels appear on the bottom panel; [yAxis] supplies
+ * common styling to every panel. Set [logX] for a logarithmic x-axis. Plotly expresses logarithmic
+ * axis ranges and annotation x-coordinates as base-10 logarithms, while trace x-values remain in
+ * data units.
+ */
+fun stackedPanels(
+    panelCount: Int,
+    logX: Boolean = false,
+    gap: Double = 0.14,
+    xAxis: Axis.() -> Unit = {},
+    yAxis: Axis.() -> Unit = {},
+    build: StackedPanels.() -> Unit,
+): Plot {
+    val plot = Plotly.plot {
+        layout.xaxis {
+            xAxis.invoke(this)
+            if (logX) type = AxisType.log
+            anchor = if (panelCount == 1) "y" else "y$panelCount"
+        }
+    }
+    val panels = StackedPanels(plot, panelCount, gap, yAxis)
+    panels.build()
     return plot
 }
 

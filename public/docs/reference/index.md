@@ -742,7 +742,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**47748 public symbols across 2119 source files**, 29157 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**47753 public symbols across 2119 source files**, 29162 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -764,7 +764,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [ALife](alife.md) | 26 | 1584 | 1451 (91%) | Spatial artificial life: grid cellular automata (life-like, cyclic and Wolfram's elementary rules), continuous systems (reaction-diffusion, Turing patterns, Lenia), agent populations (boids, Physarum, diffusion-limited aggregation) and structural growth (L-systems, space colonization), plus the measurement layer every one of them makes its claims through. |
 | [Function](function.md) | 16 | 632 | 424 (67%) | The function algebra — Field's first-class, evolvable, graph-rewritable notion of a function. |
 | [Search](search.md) | 11 | 509 | 503 (98%) | Optimisation over a space you can only sample. |
-| [Visualization](visualization.md) | 83 | 2233 | 1586 (71%) | Turning a value into something you can look at, without leaving the box. |
+| [Visualization](visualization.md) | 83 | 2238 | 1591 (71%) | Turning a value into something you can look at, without leaving the box. |
 | [Synthesis](synthesis.md) | 57 | 2088 | 1172 (56%) | Field's own signal graph — the part of the audio stack that makes samples rather than arranging them. |
 | [Patterns](patterns.md) | 42 | 1410 | 781 (55%) | Musical time, as a value. |
 | [Audio](audio.md) | 113 | 2860 | 1552 (54%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
@@ -2159,7 +2159,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>texture/<wbr>video/<wbr></small> [PlaybackClock.kt](graphics.md#playbackclock-kt) | Graphics | 15 | 7 | Defines `PlaybackClock`, the time source `VideoTexture` reads to choose a frame, with two implementations: `SystemClock` (a monotonic clock with play, pause and seek) and `AudioClock` (time taken from an `AudioPlayer`). |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>execution/<wbr></small> [playlist.kt](workspace.md#playlist-kt) | Workspace | 5 | 5 | Playlist functionality for Field4 |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [playlist_example.kt](examples.md#playlist-example-kt) | Examples | 0 | 0 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>visualization/<wbr></small> [plotly.kt](visualization.md#plotly-kt) | Visualization | 15 | 15 | Plotly helpers — the short way to get a chart out of a box, wrapping `space.kscience.plotly`. | [Subharmonic Synthesis: an Octave Below](../subharmonic_sound.md), [Looking at Data](../tour_data.md), [Values over time: interpolants & keyframes](../interpolants_examples.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>visualization/<wbr></small> [plotly.kt](visualization.md#plotly-kt) | Visualization | 20 | 20 | Plotly helpers — the short way to get a chart out of a box, wrapping `space.kscience.plotly`. | [Signal examples: time and frequency](../spectral_examples.md), [Subharmonic Synthesis: an Octave Below](../subharmonic_sound.md), [Looking at Data](../tour_data.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [PlyLoaderTest.kt](examples.md#plyloadertest-kt) | Examples | 1 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr></small> [PlyLoaderUnitTest.kt](graphics.md#plyloaderunittest-kt) | Graphics | 4 | 4 | Twelve checks over Field's PLY readers, as a standalone program that needs no Vulkan device. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>image/<wbr>util/<wbr></small> [PngEncoder.kt](imaging.md#pngencoder-kt) | Imaging | 3 | 3 | Encodes ARGB pixels, or an RGBA `ByteBuffer` read back from the GPU, into PNG bytes without AWT or `javax.imageio`. |  |
