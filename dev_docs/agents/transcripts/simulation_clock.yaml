@@ -70,11 +70,17 @@ operations:
                             repeat(12000) { checksum += sin(it.toDouble()) }
                         }
                         // Orbit moves the blue dot round the ellipse; Pulse swells the centre.
-                        val status = LineCaption("simulation ${time.f2} s · $pendingTimers timers", 20.0, 236.0, size = 14.0, color = vec(0.67, 0.67, 0.67, 1.0))
-                        val orbit = fline { circle(200.0, 125.0, 110.0) }.scale(vec(1.0, 70 / 110.0), vec(200.0, 125.0)).apply {
-                            color = vec(0.27, 0.27, 0.27, 1.0)
-                            caption = status
-                        }
+                        val status = LineCaption(
+                            "simulation ${time.f2} s · $pendingTimers timers",
+                            20.0,
+                            236.0,
+                            size = 14.0,
+                            color = vec(0.67, 0.67, 0.67, 1.0),
+                        )
+                        val ring = fline { circle(200.0, 125.0, 110.0) }
+                        val orbit = ring.scale(vec(1.0, 70 / 110.0), vec(200.0, 125.0))
+                        orbit.color = vec(0.27, 0.27, 0.27, 1.0)
+                        orbit.caption = status
                         val dot = fline {
                             circle(200 + 110 * cos(phase), 125 + 70 * sin(phase), 12.0)
                             filled = true
