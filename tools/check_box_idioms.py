@@ -226,14 +226,6 @@ SVG_MARKUP_BLOCKS: dict[tuple[str, str], tuple[str, str]] = {
         ("allowed", "the section teaches what a panel holds; the bars are just some HTML for `display`"),
     ("dev_docs/agents/transcripts/nile_gezira_svg.yaml", "gezira_svg_reader"):
         ("allowed", "the SVG is GeziraSvg.parse's input, not a figure"),
-    ("public/docs/smpte_timecode.md", "smpte-ltc-roundtrip"):
-        ("debt", "a two-series plot with hand-placed axis text: `showSignals` or `linePlot`"),
-    ("dev_docs/agents/transcripts/smpte_timecode.yaml", "tc_ltc_roundtrip"):
-        ("debt", "the transcript copy of smpte_timecode.md's LTC plot"),
-    ("public/docs/visualizers.md", "mixed-controls"):
-        ("debt", "a controls preview drawn as an SVG circle: draw it with an FLine"),
-    ("dev_docs/agents/transcripts/simulation_clock.yaml", "simulation_owner"):
-        ("debt", "the per-frame view is SVG; draw it with FLines (tools/ui_regressions keeps its own copy)"),
 }
 
 
