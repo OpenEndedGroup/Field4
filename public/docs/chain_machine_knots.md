@@ -115,7 +115,7 @@ two crossings run together and vanish, so the count drops from three to one and 
 crank can no longer get round.
 
 You won't get a different knot out of it. The pen of a machine with three moving bars crosses its own path three times
-at most, and three crossings are only enough for a trefoil. Even that is rare. Most lengths of bar give a loop with one crossing or none.
+at most ([the argument](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/LINKAGES.md)), and three crossings are only enough for a trefoil. Even that is rare. Most lengths of bar give a loop with one crossing or none.
 
 ## Turn the paper too
 
@@ -329,8 +329,8 @@ val sheet = places { step ->
 lines(sheet.flatten(), w = 1080.0, h = 778.0, framing = LinesFraming.fixed(-280.0, -280.0, 1680.0, 1210.0), sizePanel = true)
 ```
 
-The number of ropes is the greatest common divisor of `places` and `step`. With seven places, or any other prime number, every step but 0 ties the whole
-thing in one piece.
+The number of ropes is the greatest common divisor of `places` and `step`. With seven places, or any other prime number, every step ties the whole
+thing in one piece, except 0 and the number itself.
 
 Look at the crossings too. Whatever the step, they come in sixes, because turning the paper by one place takes every crossing to another.
 
