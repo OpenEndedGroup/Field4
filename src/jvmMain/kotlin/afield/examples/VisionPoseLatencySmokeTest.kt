@@ -134,8 +134,9 @@ object VisionPoseLatencySmokeTest {
      *
      * The host's send instant is read back out of the ping it just built, so this exercises the real
      * `ping()`/`acceptPong()` pair rather than a re-implementation of the protocol. The delay is
-     * actually slept, because the host stamps arrival from its own clock — fabricating that instant
-     * would only test the arithmetic against itself.
+     * actually waited out, because the host stamps arrival from its own clock — fabricating that instant
+     * would only test the arithmetic against itself. It spins rather than sleeps: macOS can stretch a
+     * short sleep by 20 ms, on every sample of a run, and the round trip then measures the timer.
      */
     private fun pong(handler: (String) -> Any?, oneWayNanos: Long, holdNanos: Long) {
         val ping = VisionPoseLatency.ping()
@@ -144,7 +145,7 @@ object VisionPoseLatencySmokeTest {
         val headRecv = hostSend + TRUE_OFFSET_NANOS + oneWayNanos
         val headSend = headRecv + holdNanos
         val total = oneWayNanos * 2 + holdNanos
-        Thread.sleep(total / 1_000_000, (total % 1_000_000).toInt())
+        while (System.nanoTime() - hostSend < total) Thread.onSpinWait()
         handler(pongJson(hostSend, headRecv, headSend))
     }
 

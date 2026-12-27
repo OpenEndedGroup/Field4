@@ -644,7 +644,7 @@ display(
                 (withHitch.maxMs - after.maxMs).f2 +
                 "ms. Over a full window p99 is the sixth " +
                 "worst sample and there was only one bad one, so it never saw the hitch at all; max is now " +
-                (if (after.maxMs > 10) "somehow still holding it" else "back among the short spans") +
+                (if (after.maxMs >= 40) "somehow still holding it" else "back among the short spans") +
                 ". A single stutter is visible in max, for eight seconds, and nowhere else.",
     ).rows(
         rows.map { (when_, s) ->
