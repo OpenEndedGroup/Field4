@@ -111,6 +111,12 @@ class AuditStages(unittest.TestCase):
         self.assertEqual(self.stages(["--all"]), ["slow"])
         self.assertEqual(self.stages([], ["--stage=emitters", "--stage=medium"], recorded={"slow"}), [])
 
+    def test_a_stage_with_a_hyphen_in_its_name_is_seen(self) -> None:
+        source = self.source.replace('"slow"', '"picture-sweep"')
+        found = checker.audit_stage_problems(source, [{"entrypoint": checker.AUDIT_ENTRYPOINT, "args": ["--all"]}], set())
+        self.assertEqual(len(found), 1)
+        self.assertIn("`picture-sweep`", found[0])
+
     def test_a_stale_stage_record_is_reported(self) -> None:
         self.assertIn("remove the record", self.stages(["--all"], recorded={"slow", "medium"})[0])
 
