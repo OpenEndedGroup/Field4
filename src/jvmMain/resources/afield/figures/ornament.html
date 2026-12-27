@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Six studies of a stroke · Field</title>
+  <style>
+    :root {
+      background: #050505;
+      color: #f1eee7;
+      color-scheme: dark;
+      font:
+        15px Iosevka,
+        ui-monospace,
+        monospace;
+      --gold: #efb77d;
+      --line: #353535;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      max-width: 1680px;
+      padding: 1.2rem 2.2vw;
+      margin: auto;
+    }
+    header,
+    nav,
+    footer,
+    .row,
+    label {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+    }
+    header,
+    .row,
+    footer {
+      justify-content: space-between;
+    }
+    h1 {
+      font:
+        normal clamp(20px, 2vw, 32px) Iosevka,
+        monospace;
+      letter-spacing: -0.045em;
+      margin: 0;
+    }
+    small,
+    output,
+    #info {
+      color: #aaa;
+      font-size: 0.93rem;
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      padding: 0.35rem 0.68rem;
+      background: none;
+      cursor: pointer;
+      border: 1px solid #484848;
+    }
+    button:hover,
+    button:focus-visible,
+    select:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    main {
+      margin: 1rem 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 1.15rem;
+    }
+    .study {
+      position: relative;
+      display: block;
+      text-align: left;
+      border: 0;
+      border-top: 1px solid var(--line);
+      padding: 0;
+    }
+    .study span {
+      display: block;
+      padding: 0.65rem 0 0.2rem;
+      font-size: 1.1rem;
+    }
+    b {
+      color: var(--gold);
+      font-weight: 400;
+      font-size: 0.92rem;
+      margin-right: 0.6rem;
+    }
+    .study span::after {
+      content: "↗";
+      float: right;
+      color: #777;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      overflow: hidden;
+    }
+    main.focus {
+      display: block;
+    }
+    .focus .study:not(.active) {
+      display: none;
+    }
+    .focus svg {
+      height: min(64vh, 65vw);
+    }
+    .focus span::after {
+      content: "×   all six";
+      color: var(--gold);
+    }
+    .row {
+      border-top: 1px solid var(--line);
+      padding-top: 1rem;
+    }
+    input {
+      accent-color: #e1c6a7;
+      margin: 0;
+      cursor: pointer;
+    }
+    input[type="range"] {
+      min-width: 64px;
+      flex: 1;
+      width: 100px;
+    }
+    #gains {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(144px, 1fr));
+      gap: 1rem;
+      margin: 1.2rem 0;
+    }
+    #gains button {
+      padding: 0 0.28rem;
+      font-size: 0.91rem;
+      justify-self: start;
+      border-color: #363636;
+    }
+    #gains button[aria-pressed="true"] {
+      background: var(--gold);
+      color: black;
+    }
+    #gains .gain {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.35rem;
+    }
+    #gains input {
+      grid-column: 1/-1;
+      width: 100%;
+    }
+    #gains output {
+      color: var(--gold);
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      padding-top: 0.7rem;
+      color: #aaa;
+      font-size: 0.92rem;
+    }
+    @media (max-width: 940px) {
+      main {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 520px) {
+      main {
+        display: block;
+      }
+      body {
+        padding: 1rem;
+      }
+      nav {
+        gap: 0.35rem;
+      }
+      #gains {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+  <header>
+    <h1>Six studies of a stroke</h1>
+    <nav>
+      <select id="drawing" aria-label="Drawing"></select
+      ><label><input type="checkbox" id="trace" /> Source</label><button id="save">Save SVG ↓</button>
+    </nav>
+  </header>
+  <main></main>
+  <div class="row">
+    <label>Skeleton <input id="base" type="range" min="0" value="1" /><output id="depth"></output></label>
+    <nav>
+      <span>Detail</span><button id="zero">Zero</button><button id="unity">Unity</button
+      ><button id="invert">Reverse</button><button id="alternate">Alternate</button>
+    </nav>
+  </div>
+  <div id="gains"></div>
+  <footer><span id="info" aria-live="polite"></span><span id="stats"></span></footer>
+  <script type="application/json" id="data">
+    FIELD_DATA
+  </script>
+  <script>
+    const models = JSON.parse(document.getElementById("data").textContent);
+    const $ = (id) => document.getElementById(id),
+      main = document.querySelector("main");
+    const names = ["Skeleton", "Construction", "Foliation", "Venation", "Volutes", "Reconstruction"];
+    const captions = [
+      "The fitted pieces at the selected depth. Dots mark joins.",
+      "Finest fit. Extended primitives, arc centres and normals at blend boundaries.",
+      "Each patch follows one parent forward and its refinement backward.",
+      "Equal input distances joined across each successive pair of shapes.",
+      "Trails of local circle centres as each detail enters. Distant poles are clipped.",
+      "The skeleton plus the weighted changes. Unity recovers the finest fit.",
+    ];
+    const W = 600,
+      H = 340,
+      ink = "#f5f1e7",
+      gold = "#efb77d",
+      blue = "#a9cdde";
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1]],
+      add = (a, b, t = 1) => [a[0] + t * b[0], a[1] + t * b[1]];
+    const lengthOf = (a) => Math.hypot(...a),
+      mix = (a, b, t) => add(a, sub(b, a), t);
+    const xy = (p) => p.map((v) => v.toFixed(2)).join(",");
+    const line = (points) => "M" + points.map(xy).join("L");
+    const path = (d, color = ink, width = 1, opacity = 1, fill = "none") =>
+      d
+        ? '<path d="' +
+          d +
+          '" stroke="' +
+          color +
+          '" stroke-width="' +
+          width +
+          '" opacity="' +
+          opacity +
+          '" fill="' +
+          fill +
+          '" stroke-linejoin="round" stroke-linecap="round"/>'
+        : "";
+    const dot = (p, r = 2, c = gold) =>
+      '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + r + '" fill="' + c + '"/>';
+    const stroke = (pts, ...args) => path(line(pts), ...args);
+    let solo = -1,
+      zoom = 1,
+      scale;
+    let m,
+      levels,
+      project,
+      gains,
+      base,
+      focus = -1,
+      rendered,
+      source;
+    const panels = names.map((name, i) => {
+      const b = document.createElement("button");
+      b.className = "study";
+      b.title = captions[i];
+      b.innerHTML =
+        "<span><b>0" +
+        (i + 1) +
+        "</b>" +
+        name +
+        '</span><svg viewBox="0 0 600 340" xmlns="http://www.w3.org/2000/svg"></svg>';
+      b.onclick = () => select(focus === i ? -1 : i);
+      main.append(b);
+      return b;
+    });
+    function select(i) {
+      focus = i;
+      main.classList.toggle("focus", i >= 0);
+      panels.forEach((b, j) => {
+        b.classList.toggle("active", i === j);
+        b.setAttribute("aria-expanded", i === j);
+      });
+      $("info").textContent =
+        i < 0 ? "Open a study to enlarge it. Click a level pair to isolate it." : captions[i];
+    }
+    document.onkeydown = (e) => {
+      if (e.key === "Escape") select(-1);
+    };
+    models.forEach((model, i) => $("drawing").add(new Option(model.name, i)));
+    function load() {
+      m = models[+$("drawing").value];
+      const bounds = [0, 1].map((j) =>
+        m.source.reduce(([a, b], p) => [Math.min(a, p[j]), Math.max(b, p[j])], [Infinity, -Infinity]),
+      );
+      scale = Math.min(...bounds.map(([a, b], j) => (j ? H - 76 : W - 72) / Math.max(b - a, 1e-9)));
+      project = (p) => p.map((v, j) => (j ? H : W) / 2 + (v - (bounds[j][0] + bounds[j][1]) / 2) * scale);
+      source = m.source.map(project);
+      levels = m.levels.map((l) => l.path.map(project));
+      gains = levels.slice(1).map(() => 1);
+      solo = -1;
+      $("base").max = Math.max(0, gains.length - 1);
+      $("base").disabled = gains.length < 2;
+      $("base").value = Math.min(1, Math.max(0, gains.length - 1));
+      setup();
+    }
+    function setup() {
+      base = +$("base").value;
+      $("depth").value = base + " / " + gains.length;
+      $("gains").replaceChildren();
+      for (let j = base; j < gains.length; j++) {
+        const label = document.createElement("div");
+        label.className = "gain";
+        label.innerHTML =
+          '<button title="Isolate this refinement" aria-pressed="' +
+          (solo === j) +
+          '">' +
+          j +
+          " → " +
+          (j + 1) +
+          '</button><output></output><input aria-label="Gain for level ' +
+          (j + 1) +
+          '" type="range" min="-3" max="3" step=".05" value="' +
+          gains[j] +
+          '">';
+        label.querySelector("button").onclick = () => {
+          solo = solo === j ? -1 : j;
+          setup();
+        };
+        label.querySelector("input").disabled = solo >= 0 && j !== solo;
+        label.querySelector("input").oninput = (e) => {
+          gains[j] = +e.target.value;
+          draw();
+        };
+        $("gains").append(label);
+      }
+      draw();
+    }
+    function construction() {
+      let out = "";
+      for (const piece of m.levels.at(-1).pieces) {
+        const a = project(piece.a),
+          b = project(piece.b),
+          delta = sub(b, a);
+        if (piece.center) {
+          const c = project(piece.center),
+            u = sub(a, c),
+            v = piece.tangent.map((x) => x * piece.radius * scale);
+          const arc = (t) => add(add(c, u, Math.cos(t)), v, Math.sin(t));
+          const ext = Math.min(1.2, 42 / (piece.radius * scale));
+          out += stroke([a, c, b], gold, 0.85, 0.53) + dot(c, 2.7);
+          out += stroke(
+            Array.from({ length: 101 }, (_, i) => arc(-ext + ((piece.sweep + 2 * ext) * i) / 100)),
+            gold,
+            1.2,
+            0.85,
+          );
+        } else if (piece.control) {
+          const c = project(piece.control);
+          out += stroke([a, c, b], blue, 1, 0.65) + dot(c, 2, blue);
+          out += stroke(
+            Array.from({ length: 61 }, (_, i) => {
+              const t = i / 40 - 0.25;
+              return mix(mix(a, c, t), mix(c, b, t), t);
+            }),
+            blue,
+            1.3,
+          );
+        } else out += stroke([add(a, delta, -0.6), add(b, delta, 0.6)], ink, 1.1, 0.8);
+        for (const [p, d] of piece.transfers) {
+          const x = project(p),
+            n = [-d[1], d[0]],
+            f = 24 / (lengthOf(n) || 1);
+          out += stroke([add(x, n, -f), add(x, n, f)], ink, 0.9, 0.64) + dot(x, 1.65, ink);
+        }
+      }
+      return out + stroke(levels.at(-1), ink, 1.6);
+    }
+    // Three equally spaced addresses along the input, including on nonuniform grids.
+    function nearest(s) {
+      let a = 0,
+        b = m.s.length - 1;
+      while (a + 1 < b) {
+        let mid = (a + b) >> 1;
+        if (m.s[mid] < s) a = mid;
+        else b = mid;
+      }
+      return s - m.s[a] < m.s[b] - s ? a : b;
+    }
+    function centre(a, b, c) {
+      const u = sub(a, b),
+        v = sub(c, b),
+        k = 2 * (u[0] * v[1] - u[1] * v[0]);
+      if (Math.abs(k) < 1e-4) return null;
+      const r = u[0] ** 2 + u[1] ** 2,
+        t = v[0] ** 2 + v[1] ** 2;
+      const q = add(b, [(r * v[1] - t * u[1]) / k, (t * u[0] - r * v[0]) / k]);
+      return lengthOf(sub(b, q)) < W * 1.6 ? q : null;
+    }
+    let result;
+    function studies() {
+      let prev = levels[base],
+        leaves = "",
+        veins = "",
+        trails = "",
+        tips = "";
+      // Keep one shared scale for every panel, including extrapolated intermediate cuts.
+      zoom = 1;
+      function include(points) {
+        for (const [x, y] of points)
+          zoom = Math.max(zoom, Math.abs(x - W / 2) / (W / 2 - 16), Math.abs(y - H / 2) / (H / 2 - 16));
+      }
+      include(levels[base]);
+      include(levels.at(-1));
+      const end = m.s.at(-1);
+      for (let j = base; j < gains.length; j++) {
+        const g = gains[j];
+        if (!g || (solo >= 0 && solo !== j)) continue;
+        const next = prev.map((p, i) => add(p, sub(levels[j + 1][i], levels[j][i]), g));
+        include(next);
+        const color = (j - base) % 2 ? blue : gold;
+        for (const { start: a, end: b } of m.levels[j].pieces) {
+          const left = prev.slice(a, b + 1),
+            right = next.slice(a, b + 1);
+          if (!left.some((p, i) => lengthOf(sub(p, right[i])) > 0.05)) continue;
+          leaves += path(
+            line(left) + "L" + right.slice().reverse().map(xy).join("L") + "Z",
+            color,
+            1,
+            0.32,
+            color,
+          );
+          leaves += stroke(right, color, 1.2, 0.82);
+          veins += stroke(right, color, 0.8, 0.52);
+          let bars = "";
+          function branch(l, h) {
+            if (h - l < end / 260) return;
+            const mid = (l + h) / 2,
+              i = nearest(mid);
+            if (lengthOf(sub(prev[i], next[i])) > 0.4) bars += line([prev[i], next[i]]);
+            branch(l, mid);
+            branch(mid, h);
+          }
+          branch(m.s[a], m.s[b]);
+          veins += path(bars, color, 0.9, 0.78);
+        }
+        let curves = "";
+        for (let i = 2; i < 128; i++) {
+          const indices = [i - 1, i, i + 1].map((n) => nearest((n * end) / 129));
+          const b = indices[1];
+          if (lengthOf(sub(prev[b], next[b])) < 0.08) continue;
+          let last = null,
+            track = "";
+          for (let step = 0; step <= 24; step++) {
+            const q = centre(...indices.map((k) => mix(prev[k], next[k], step / 24)));
+            if (q) track += (last && lengthOf(sub(q, last)) < 95 ? "L" : "M") + xy(q);
+            last = q;
+          }
+          if (track.includes("L")) curves += track;
+          if (last && i % 4 === 0) tips += dot(last, 1.6, color);
+        }
+        trails += path(curves, color, 0.9, 0.64);
+        prev = next;
+      }
+      result = prev;
+      const skeleton = levels[base],
+        marks = m.levels[base].pieces;
+      const rib = stroke(skeleton, ink, 1.5, 0.9);
+      return [
+        stroke(skeleton, ink, 2.8) +
+          marks.map((p) => dot(skeleton[p.start], 3.5)).join("") +
+          dot(skeleton.at(-1), 3.5),
+        construction(),
+        leaves + rib,
+        veins + rib,
+        trails + tips,
+        stroke(prev, ink, 2.6),
+      ];
+    }
+    function draw() {
+      rendered = studies();
+      document.querySelectorAll("#gains output").forEach((o, i) => (o.value = gains[base + i].toFixed(2)));
+      const transform = "translate(300 170) scale(" + 1 / zoom + ") translate(-300 -170)";
+      panels.forEach((b, i) => {
+        const drawing =
+          rendered[i] ||
+          '<text x="300" y="170" text-anchor="middle" font-size="18" fill="#aaa">No moving centres</text>';
+        b.lastChild.innerHTML =
+          '<g transform="' +
+          transform +
+          '">' +
+          ($("trace").checked ? stroke(source, blue, 1.5, 0.45) : "") +
+          drawing +
+          "</g>";
+      });
+      $("stats").textContent =
+        m.source.length +
+        " points · " +
+        m.levels[base].pieces.length +
+        " → " +
+        m.levels.at(-1).pieces.length +
+        " pieces";
+    }
+    $("base").oninput = () => {
+      solo = -1;
+      setup();
+    };
+    $("drawing").onchange = load;
+    $("trace").onchange = draw;
+    for (const [id, fn] of Object.entries({
+      zero: () => 0,
+      unity: () => 1,
+      invert: () => -1,
+      alternate: (i) => (i % 2 ? -1.6 : 1.35),
+    })) {
+      $(id).onclick = () => {
+        solo = -1;
+        gains = gains.map((v, i) => (i < base ? v : fn(i - base)));
+        setup();
+      };
+    }
+    $("save").onclick = () => {
+      const w = focus < 0 ? 1800 : 600,
+        h = focus < 0 ? 680 : 340;
+      const svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' +
+        w +
+        " " +
+        h +
+        '"><rect width="100%" height="100%" fill="#050505"/>' +
+        panels
+          .map((b, i) =>
+            focus >= 0 && focus !== i
+              ? ""
+              : '<svg id="' +
+                names[i] +
+                '" width="600" height="340" x="' +
+                (focus < 0 ? (i % 3) * 600 : 0) +
+                '" y="' +
+                (focus < 0 ? Math.floor(i / 3) * 340 : 0) +
+                '" overflow="hidden">' +
+                b.lastChild.innerHTML +
+                "</svg>",
+          )
+          .join("") +
+        "</svg>";
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+      a.download = (names[focus] || "Six-studies") + ".svg";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    function matches(points) {
+      return points.every((p, i) => lengthOf(sub(result[i], p)) < 1e-6);
+    }
+    window.figureCheck = () => {
+      const old = $("drawing").value;
+      for (let i = 0; i < models.length; i++) {
+        $("drawing").value = i;
+        load();
+        if (rendered.some((s) => /NaN|Infinity/.test(s)) || !matches(levels.at(-1))) throw Error("Unity failed");
+        $("zero").click();
+        if (!matches(levels[base])) throw Error("Zero failed");
+      }
+      $("drawing").value = old;
+      load();
+      return models.length;
+    };
+    load();
+    select(-1);
+  </script>
+</html>

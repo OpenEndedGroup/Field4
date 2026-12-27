@@ -4442,6 +4442,66 @@ The two weights are normalized together. Keep them nonnegative with a positive s
 uniform widths as a fraction of the shorter neighbour use
 `tree.cut(blendFraction = 0.25, autoNarrow = false)`.
 
+#### Six studies of a stroke
+
+Choose **Scroll** and open **Venation**. Each thread connects points the same distance along
+the original stroke. Try **Alternate**. Half the changes now go in the opposite direction.
+Click a pair of depths under the drawing to isolate that change, then click again to bring
+the others back.
+
+<iframe title="Six studies of a stroke" src="../assets/figures/ornament.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:980px;display:block;border:0"></iframe>
+
+[Open all six drawings](assets/figures/ornament.html) for more room. **Save SVG** gives you
+the six together, or just the study you've opened.
+
+**Skeleton** is the cut you start with. **Construction** shows the finest fit, with its
+pieces extended, the centres of its arcs and the normals where the blends begin and end.
+Their geometry stays fixed as you change the gains. The six views share a scale and zoom out together when needed.
+
+**Foliation** fills the space swept by each change. **Venation** divides each parent interval
+in half, then in half again, drawing a thread at each division. For **Volutes**, take three
+nearby points and draw the circle through them. Follow its centre as you add a level a little
+at a time. Near a straight line the centre can go off to infinity. The drawing breaks the
+trail there and clips distant centres.
+
+To make the last drawing, **Reconstruction**, keep the first split, exaggerate the second
+and reverse the third. Continue alternating. Here's the same calculation in a box. The
+first panel draws the result as an FLine. In the second, choose **Alternate** to match it.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.*
+import afield.ui.output.showFigure
+
+val ink = (0..480).map { i ->
+    val t = i / 480.0
+    val a = t * 6.2831853
+    vec(460 * t + 45 * sin(3 * a), 70 * sin(a) + 36 * sin(3 * a + 0.45) + 9 * sin(8 * a), 0)
+}
+val tree = ink.fitCurveTree(CurveFit(1.05, costs = CurveCosts(quadratic = 2.5)))
+val pyramid = CurvePyramid(tree)
+val gains = List(pyramid.depth) { i ->
+    when {
+        i == 0 -> 1.0
+        i % 2 == 1 -> 1.35
+        else -> -1.6
+    }
+}
+val stroke = pyramid.reconstruct(gains)
+lines(stroke, w = 720.0, h = 360.0, fitToSize = true)
+showFigure(tree.ornamentFigure(), width = 1150, height = 760)
+```
+
+At distance `s`, `pyramid.detail(i, s)` is the vector from cut `i` to cut `i + 1`.
+`pyramid.at(s, gains)` adds these vectors, each multiplied by its gain, to the root.
+Set all gains to one and the intermediate points cancel in pairs. You get the final fit,
+including its blends. Set all gains to zero to recover the root. In the viewer, the
+**Skeleton** slider fixes the first few gains at one. **Zero** and **Unity** act on the rest.
+
+The vectors and the FLine keep all three coordinates. The [portable figure](box_output.md#portable-figures)
+shows the XY projection. To compare several strokes, pass a map of names to pyramids to
+`ornamentFigure(drawings)`.
+
 #### Editing a join
 
 You can also build the curve by hand. Here the arc starts at the end of the straight line. Move its middle point out of the plane by changing its z coordinate, or set the width to zero to put a corner back in.

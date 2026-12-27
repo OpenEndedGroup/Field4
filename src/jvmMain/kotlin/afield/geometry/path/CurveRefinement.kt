@@ -90,16 +90,8 @@ class CurveRefinement(val coarse: CurveCut, val fine: CurveCut) {
     // Merge both sets of transfer points before sampling. A narrow window on either side
     // gets the same number of samples even if the other level hasn't split there.
     private val breaks = sortedSetOf<Double>().apply {
-        for (cut in listOf(coarse, fine)) {
-            addAll(cut.sourceKnots)
-            for (i in cut.curve.pieces.indices) {
-                val a = cut.sourceKnots[i]
-                val b = cut.sourceKnots[i + 1]
-                val scale = (b - a) / cut.curve.pieces[i].length
-                add(a + scale * cut.curve.widths.getOrElse(i - 1) { 0.0 })
-                add(b - scale * cut.curve.widths.getOrElse(i) { 0.0 })
-            }
-        }
+        coarse.addBreaksTo(this)
+        fine.addBreaksTo(this)
     }
 
     private fun sampleGrid(perSpan: Int): List<Double> = buildList {
@@ -137,3 +129,14 @@ class CurveRefinement(val coarse: CurveCut, val fine: CurveCut) {
 /** Compare a depth with the next refinement or choose any two depths. */
 fun CurveTree.refinement(depth: Int, toDepth: Int = depth + 1): CurveRefinement =
     CurveRefinement(cut(depth), cut(toDepth))
+
+internal fun CurveCut.addBreaksTo(out: MutableSet<Double>) {
+    out.addAll(sourceKnots)
+    for (i in curve.pieces.indices) {
+        val a = sourceKnots[i]
+        val b = sourceKnots[i + 1]
+        val scale = (b - a) / curve.pieces[i].length
+        out.add(a + scale * curve.widths.getOrElse(i - 1) { 0.0 })
+        out.add(b - scale * curve.widths.getOrElse(i) { 0.0 })
+    }
+}
