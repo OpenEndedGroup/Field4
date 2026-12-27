@@ -19,10 +19,14 @@ Measured on 2026-12-27 from Field's own pictures of the boxes, at two pixels to 
 | Figure | Setting | Predicted | Measured |
 | --- | --- | --- | --- |
 | `moire_sheets`, one sheet | averaged over one line | flat | 134.5 to 134.5 of 255 |
+| the slide of one sheet, as captured and at 960 px | averaged over one line | flat | 131 to 138 of 255 |
 | `moire_sheets` | turned by 5° | 114.6 between bands | 114.8 |
 | `moire_sheets` | turned by 8° | 71.7 | 71.8 |
 | `moire_push` | nothing pushed | 210 | 210.25 |
 | `moire_push` | pushed by 5 | bands move 105 | 105.0 |
+
+The slide is resized to fit its window, so a line is 21.6 pixels there, not a whole number, and its edges are shaded unevenly: a ripple of 7 where the real bands
+go from 30 to 135. It cannot be seen.
 
 The formula is `p / (2 sin(θ/2))` for two sheets of spacing `p` turned by `θ`. At 3° the sheet holds one and a half bands, too few to measure: the same
 script says 196 to 201 where 191 is expected.
@@ -51,3 +55,10 @@ Half way, two drawings show at once by construction. A slit narrower than a stri
 
 On paper the limit is the printer's scaling. "Fit to page" at 97% puts the stripes and the strips out of step by a whole drawing every 20 mm or so, and all five show at
 once. Print at 100%.
+
+## Films
+
+Moving stripes are about the hardest thing to compress: every edge moves in every frame. The page's budget is 4 MiB a film and box films are always written at the
+recorder's own quality (`video-crf` reaches native-window films only). So the patterns slide apart and then rest, the fish are filmed at 8 frames a second, and the halftone, where
+every dot moves, is a still: as a film it was 25 MB. The hill's straight sheet moves a line every two seconds; at one every four, the
+recorder refused the film as nearly a still.

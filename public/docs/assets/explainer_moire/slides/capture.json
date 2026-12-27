@@ -1,20 +1,20 @@
 {
  "tool": "tools/presentation/capture-deck.mjs (macOS screencapture -l of this checkout's Electron audience window)",
  "transcript": "dev_docs/agents/transcripts/explainer_moire.yaml",
- "transcriptSha256": "3578e6f8cf3d202f38442ea83e65eeb5d931b6118d61ee1d2fb9c6dab623374d",
+ "transcriptSha256": "7b8d96d008bbe257241c463e412c21a23647a54eeb13d62cea131f80be47702e",
  "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
  "slides": [
   {
    "file": "sheets.png",
    "capture": "03-sheets-cue1.png",
-   "captureSha256": "1ba6e86b853be389109cba18209fd15c66622503121a95630e8984343230b875",
-   "sha256": "be25e136defaefb9a8a3b154570c34cff3b2ee3982bfd450fbe20ddfd85204c1"
+   "captureSha256": "f7b5289479aec0149ef4c3ea49da45b55b5c2ac8837bc1fdcadf5b820fac64ab",
+   "sha256": "6d735a703d56a2d21830b82d6bad8ae17fdfa826f5b1d7c83558e33710b1e38a"
   },
   {
    "file": "lens.png",
    "capture": "04-lens.png",
-   "captureSha256": "998defd18d78f6ba89395ec3d9176ee7031822eba8387b3aeab328af7d8c7173",
-   "sha256": "6272be8e90272c688d026e2c653ac27ca872a5351074c8fbf047714e56ab8a79"
+   "captureSha256": "7b560df0b937ed2453f07aa9f7a9fae6b11d349228fecae3026ef55867552a3c",
+   "sha256": "8cead69842e7bb79e334bd49ec56b9ee58fe3f02c7ed9c321302e4bf1a1563c9"
   },
   {
    "file": "push.png",
@@ -25,44 +25,45 @@
   {
    "file": "vernier.png",
    "capture": "07-vernier.png",
-   "captureSha256": "1a1aa1534c6ec6568fb0bdcdf2c9f19d2b65adae4e5a491d4ed47b4aa4089ad0",
-   "sha256": "9687c0e493577930238f75e81a086bc1407d986f51c6da6bba92b30bbd26e67c"
+   "captureSha256": "9e8a912e227564c4f50652bd60cc1b0ef5aa6ca81c1ff0598076ceb0088edc9b",
+   "sha256": "4a894bbd83fef4ed659d29fa8743a16b4371c7c4a541624af78148f6e525a000"
   },
   {
    "file": "patterns.png",
    "capture": "08-patterns.png",
-   "captureSha256": "ad39d5107b1ea947c740527a67d7d118cac8f9516aa1cfb3b4dbb41284399270",
-   "sha256": "5f836c5e0230bb3405e060eca20397d84700cbd536b554dc88671e45e55c1d18"
+   "captureSha256": "12ab77f657b8c3ec82f0a4ca9e7ffb822cf8a4f1c4301c81e886c1459086c1d3",
+   "sha256": "89dfa987fb5024a202f5fa00c766b5655e424520909d88c5ce940c08906d1800",
+   "note": "same talk presented a second time; the first capture fell in the moment when the two sheets lay on each other"
   },
   {
    "file": "hill.png",
    "capture": "10-hill-cue1.png",
-   "captureSha256": "39194846dd29b24ee72df3d081e3a29f1e955692c8048666a4e212ef7b74d0ac",
-   "sha256": "a93944a2b04e7359e3b37baf29d8e29b7474b937429e8771cb59944c287faf58"
+   "captureSha256": "41297d3f4dfdaed3656be2174b8a6ff698f107fe2234ae664fabb997ff133172",
+   "sha256": "a19de6afd7a5d7fece12ff38e2bedd871a67d73266c2e52f63c2541db53cf19c"
   },
   {
    "file": "giant.png",
    "capture": "15-giant-cue3.png",
-   "captureSha256": "f130d59a70e9fb4abdacc804c921dd2592302fc391b33e0de7aa2fceb610a0bf",
-   "sha256": "7360e027f9834c294307f7afd4ee7a07550797e448aae0f5fe5e0fe5489df792"
+   "captureSha256": "bd382ba36a736351f576a77bfe07cad27d1e98eb20fa2a5b593185cb24bacc42",
+   "sha256": "d97ca1c0d3c7a74298d5efaa1fd6f4d4b7656a8f00867e609e46d4fbf78b3765"
   },
   {
    "file": "walk.png",
    "capture": "18-walk-cue1.png",
-   "captureSha256": "edc360358df32aacb71cc51af299bf8b05b7ee53d7842c53221a72f13d9f1902",
-   "sha256": "ebc292b32fd0cb8788805964451b5d7fc25ee863e80303ebe1b56dd542233931"
+   "captureSha256": "a7d9a8e769486e6d4214e04f7ab9ab94f2e68d08e131dfc5f699883727c3acdc",
+   "sha256": "596935a0f5a74aa6afbacc05861a290c3b87a8b7171a6cca946f85e5ed2ab66c"
   },
   {
    "file": "camera.png",
    "capture": "19-camera.png",
-   "captureSha256": "1eca93ec53c2661b6657b05bd48025d5c2502e61ad3aaf00a30b5b41dbc77045",
-   "sha256": "0689db738636eb65f8c4d91a0f5e53607d17d0214c80c6d9f1713997d4172f96"
+   "captureSha256": "5e44dd7caf6f865681aa98549c444133c1cd8e230509359d16d2decb9fdd1f95",
+   "sha256": "daeb0a8742a7c2122741e51b4b6a05d69b24a59e1637999dad4f51532694fe57"
   },
   {
    "file": "halftone.png",
-   "capture": "21-halftone.png",
-   "captureSha256": "4cee3116f5aed98c754a5b3f0731165011b80f7b79549eb5da045c87eed2304c",
-   "sha256": "93a96bb283f9a45463bd345c9dfc0627e404836521fb074c204d533ce3575417"
+   "capture": "22-halftone-cue1.png",
+   "captureSha256": "0a7e1d9b87a77c2a3127a61f6d932fdda6c30f0c5b888c344695c5e3a0d98050",
+   "sha256": "b8c87d63041b40f3ce1a9970c75e6006c07686d290ef55ba37e591e0e8acecf2"
   }
  ]
 }

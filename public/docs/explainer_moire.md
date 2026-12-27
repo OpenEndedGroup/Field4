@@ -396,7 +396,7 @@ Read whole millimetres where the slide's 0 is, and tenths from the mark that agr
 ## Rings, spirals and rays
 
 <figure class="field-margin-figure" markdown>
-![The slide “Rings, spirals, rays”: its prose on the left, and on the right two sheets of spirals a little apart, with dark rays leaning outwards from between their middles.](assets/explainer_moire/slides/patterns.png)
+![The slide “Rings, spirals, rays”: its prose on the left, and on the right two sheets of rings a little apart, with dark curves spreading from between their middles.](assets/explainer_moire/slides/patterns.png)
 </figure>
 
 The lines do not have to be straight:
