@@ -2,6 +2,8 @@ package afield.runtime.kotlin
 
 import afield.app.diagnostics.logging.lprintln
 import afield.document.graph.Box
+import afield.document.properties.InferredInheritance
+import afield.document.properties.publishInferredProp
 import afield.document.graph.HasProperties
 import afield.document.graph.metaroot
 import java.lang.reflect.Field
@@ -10,6 +12,7 @@ import kotlin.reflect.KFunction
 import kotlin.reflect.KMutableProperty
 import kotlin.reflect.KParameter
 import kotlin.reflect.KProperty
+import kotlin.reflect.full.memberExtensionProperties
 import kotlin.reflect.full.memberProperties
 import kotlin.reflect.jvm.isAccessible
 import kotlin.reflect.jvm.kotlinFunction
@@ -289,6 +292,22 @@ internal class SnippetDeclarations(
             val fields = line.javaClass.declaredFields
             findVariables(fields, line, seen, beforeBinding)
             findKotlinProperties(line, seen)
+            publishInferredProps(fields, line)
+        }
+    }
+
+    /** Publishes each `prop(name) = value` the snippet declared, now that its type is known. */
+    private fun publishInferredProps(fields: Array<Field>, line: Any) {
+        for (field in fields) {
+            if (!InferredInheritance::class.java.isAssignableFrom(field.type)) continue
+            field.isAccessible = true
+            val delegate = field.get(line) as? InferredInheritance<*> ?: continue
+            try {
+                val property = line::class.memberExtensionProperties.first { it.name == delegate.name }
+                publishInferredProp(delegate.declaredBy, delegate.name, ExportedTypeNames.render(property.returnType, engine.classLoader))
+            } catch (e: Exception) {
+                lprintln("error,kotlin", "Failed to publish prop(${delegate.name}): ${e.message}")
+            }
         }
     }
 

@@ -376,7 +376,10 @@ fun gatherPreambleUpwardsReport(startingAt: Box): GatheredPreamble {
         lost.forEach { losers += it.first }
         // A copy of the winning supplier's own earlier line is superseded, not a conflict: say nothing.
         val winnerSupplier = preambleSupplierTag(winner.first)
-        val others = lost.filter { winnerSupplier == null || preambleSupplierTag(it.first) != winnerSupplier }
+        val others = lost.filter {
+            (winnerSupplier == null || preambleSupplierTag(it.first) != winnerSupplier) &&
+                !sameButForQualifiers(it.first, winner.first)
+        }
         if (others.isEmpty()) return@forEach
         conflicts += PreambleConflict(
             name,
@@ -441,8 +444,19 @@ fun withPreambleSupplierTag(line: String, uid: String): String {
 private val extensionDeclarationRegex =
     Regex("""^\s*(?:@\S+\s+)*(?:val|var)\s+([A-Za-z_][\w.]*)\.([A-Za-z_]\w*)\b""")
 
-private fun declaredExtensionName(line: String): String? =
+/** Whether [line] is an inherit-marked declaration of the box whose preamble holds it, not a copy of an ancestor's. */
+internal fun isOwnInheritedLine(line: String): Boolean =
+    line.trimEnd().endsWith("/**/") && (preambleSupplierTag(line) ?: PREAMBLE_SELF_SUPPLIER) == PREAMBLE_SELF_SUPPLIER
+
+/** `Box.speed` for a line declaring that extension property, or null. */
+internal fun declaredExtensionName(line: String): String? =
     extensionDeclarationRegex.find(line)?.let { it.groupValues[1] + "." + it.groupValues[2] }
+
+private val packageQualifier = Regex("""\b(?:[a-z_]\w*\.)+(?=[A-Z])""")
+
+/** Whether two declarations differ only in how fully they name a type: `prop<Int>(x)` and an inferred `kotlin.Int`. */
+private fun sameButForQualifiers(a: String, b: String): Boolean =
+    normalizeDeclaration(a).replace(packageQualifier, "") == normalizeDeclaration(b).replace(packageQualifier, "")
 
 private fun normalizeDeclaration(line: String): String =
     stripPreambleSupplierTag(line).replace(Regex("\\s+"), " ").trim()

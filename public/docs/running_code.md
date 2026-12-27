@@ -240,6 +240,25 @@ val Why.savemarker by Whying() /**/
 
 Write the name without quotes, as in the example.
 
+When you assign to the slot in the same line, you can leave the type out, and Kotlin takes it from the
+value:
+
+```diffstatic {data-lang=kotlin}
+val walks = [[1, 2, 3], [4, 5]]
+
+prop(routes) = walks.filter { // a List<List<Int>>
+    it.size >= 3
+}
+```
+
+Field learns that type by running the box, so boxes beneath it can use `routes` only once it has run.
+Write `prop<T>(name)` when:
+
+- the slot should be wider than its first value, such as a `Double` that starts at `0`, or when the
+  value says too little, such as `emptyList()`;
+- the line has no value to assign, or sits inside a lambda or an `if`;
+- the value is computed from the slot itself, or the box reads the slot higher up.
+
 ### `once`: fill the slot the first time
 
 `once.savemarker { … }` runs the block only when the property is `null`, stores the result, and

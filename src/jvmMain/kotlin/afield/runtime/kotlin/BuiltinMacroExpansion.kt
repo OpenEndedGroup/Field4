@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.psi.psiUtil.endOffset
 import org.jetbrains.kotlin.psi.psiUtil.forEachDescendantOfType
 import org.jetbrains.kotlin.psi.psiUtil.startOffset
 import org.jetbrains.kotlin.com.intellij.openapi.project.Project
+import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.*
 
 /** Both engines expand built-in calls after their engine-specific source preparation. */
@@ -45,6 +46,11 @@ internal fun KotlinScriptEngine.expandBuiltinMacros(
                     "debug,kotlin",
                     "child (named): ${it} ${it.text} ${it.javaClass} ${it.startOffset} -> ${it.endOffset} ${it.reference}"
                 )
+
+                if (it.text == "prop" && expression.typeArgumentList == null) {
+                    edits += inferredPropEdits(expression, rewritten)
+                    return@forEach
+                }
 
                 var ns = it.nextSibling
                 val t = mutableListOf<String>()
@@ -112,4 +118,27 @@ internal fun KotlinScriptEngine.expandBuiltinMacros(
         lprintln("debug,kotlin", "final string is:\n$rewritten")
     }
     return rewritten
+}
+
+/**
+ * The edits that turn `prop(routes) = value`, with no type argument, into
+ * `var Box.routes by inferredProp("routes", value)`, so that the compiler infers the type. The value's own
+ * text is left in place, because it may hold macros with edits of their own, and so are its line numbers.
+ *
+ * @throws MacroRegistry.MacroExpansionProblem unless [call] is assigned to, as a statement at the top level of the box
+ */
+private fun inferredPropEdits(call: KtCallExpression, source: String): List<Pair<Pair<Int, Int>, String>> {
+    val name = (call.valueArguments.singleOrNull()?.getArgumentExpression() as? KtNameReferenceExpression)?.text
+        ?: throw MacroRegistry.MacroExpansionProblem("prop should be called like prop<Int>(foo), or prop(foo) = value")
+    val assignment = (call.parent as? KtBinaryExpression)
+        ?.takeIf { it.operationToken == KtTokens.EQ && it.left === call && it.parent is KtScriptInitializer }
+    val value = assignment?.right ?: throw MacroRegistry.MacroExpansionProblem(
+        "prop($name) needs a type: its type is only inferred from prop($name) = value at the top level of a box. " +
+            "Write prop<Int>($name), with your type in place of Int"
+    )
+    val newlines = "\n".repeat(source.substring(call.startOffset, value.startOffset).count { it == '\n' })
+    return listOf(
+        (call.startOffset to value.startOffset) to "var Box.$name by inferredProp(\"$name\", $newlines",
+        (value.endOffset to value.endOffset) to ")",
+    )
 }
