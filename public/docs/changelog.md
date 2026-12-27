@@ -6,6 +6,165 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 
 ## December 2026
 
+<!-- changelog: 082546bece..cbbe32285b -->
+### Moiré, glass that throws a picture, and floral lettering
+
+*27 December 2026*
+
+- **When patterns meet**: a talk about moiré, from two sheets of stripes to a printed picture that
+  walks when you slide a striped sheet over it. [When patterns meet](explainer_moire.md).
+- **Glass that throws a picture**: `causticGlass` shapes a clear pane so that the light through it
+  makes the picture you chose. [Glass that throws a picture](glass_pictures.md). Its solver,
+  `transportDensity`, also [reshapes one picture into another](optimal_transport.md#reshaping-one-picture-into-another).
+- **Floral patterns**: fill a letter with vines, flowers and leaves, one box at a time.
+  [Growing a floral alphabet](floral_patterns.md).
+- **Knots**: a three-bar machine whose pen draws a trefoil. [A Machine Ties a Knot](chain_machine_knots.md).
+- `prop(name) = value` takes its type from the value. [Typed slots](running_code.md#prop-a-typed-slot-that-children-inherit).
+
+<!-- changelog: 86c2ee4441..2e2950e68d -->
+### Machines you can cut out, and Field on your tailnet
+
+*27 December 2026*
+
+- **Machines you can build**: `assemble` turns a linkage into flat plates and pins, finds a layer for
+  each plate so that the crank can turn, and gives you a sheet to cut.
+  [A machine you can build](explainer_machines.md#a-machine-you-can-build).
+- **Field over Tailscale**: if you're signed in to Tailscale, Field publishes itself on your tailnet
+  when it starts, and one page lists every Field running on your computers. [Over Tailscale](server_surface.md#over-tailscale).
+- **Ornament from one stroke**: six studies drawn from the levels of detail in a single curve.
+  [Six studies of a stroke](fline_examples.md#six-studies-of-a-stroke).
+
+<!-- changelog: a384e40526..23bc45ac83 -->
+### Machines that draw, and figures you can take with you
+
+*26–27 December 2026*
+
+- **Machines that draw**: a talk about linkages, from a crank and a pen to legs that walk, with a
+  search for the machine that draws your own curve. [Machines that draw](explainer_machines.md).
+- **Portable figures**: put an interactive drawing in a box, on a slide or on a page of its own, and
+  save it as HTML or SVG. [Portable figures](box_output.md#portable-figures).
+- The paint sweeps are repeated on the new paint engine, in black and in Prussian blue.
+  [On engine 10](paint_sweeps.md#on-engine-10).
+
+<!-- changelog: cc3bf4493b..c3fb3e343f -->
+### Pastel, and paint that remembers its pigments
+
+*26 December 2026*
+
+- **Measured pigments**: with `PaintCanvas(engine = 10)` each tube stays its own pigment after mixing,
+  so you can ask what a passage of paint is made of. Engine 5 is still the default.
+  [Pigments that stay in the paint](paint_canvas.md#pigments-that-stay-in-the-paint).
+- **Pastel**: soft, hard and pencil sticks on drawing paper, with smudging and masks. AI4 can draw
+  with them too. [Pastel](paint_canvas.md#pastel).
+- **Curves at any level of detail**: `fitCurveTree` fits a stroke with lines, arcs and quadratics, and
+  lets you choose how fine each part should be.
+  [A tree of lines, arcs and quadratics](fline_examples.md#a-tree-of-lines-arcs-and-quadratics).
+
+<!-- changelog: a73162da3b..1f0f545290 -->
+### The words in a recording, and the faces of a drawing
+
+*26 December 2026*
+
+- **A recording's words**: `hear` transcribes a recording on your own machine and gives the start and
+  end of every word, so a real voice can drive lettering or notes.
+  [A recording's words](spectral_examples.md#a-recordings-words).
+- **Faces of a drawing**: `arrangement()` finds every region a set of lines encloses, ready to colour
+  or cut out, and `weave` passes the lines over and under each other.
+  [The faces of a drawing](fline_examples.md#the-faces-of-a-drawing).
+- **Plane maps in a shader**: run a map of the plane on every pixel of a film.
+  [The same map in a shader](imaging_examples.md#the-same-map-in-a-shader).
+- GPT-6.3 Astra and Kimi K3.1 Pro each paint a harbour at dusk. [AI4 painting](ai4_painting.md).
+
+<!-- changelog: 7b883b8f1a..f8eebad6df -->
+### A dancer marbles paper, and thousands of brush strokes
+
+*26 December 2026*
+
+- **Danced marbling**: a recorded dancer's feet drip ink and their hands comb it, leaving a sheet of
+  marbled paper. [A Dancer Combs the Ink](chain_danced_marbling.md).
+- **Thousands of closures**: a shader now looks only at the drawings near each pixel, enough for a
+  painting of more than seventeen thousand strokes that moves every frame.
+  [Thousands of drawings](closures_on_the_gpu.md#thousands-of-drawings).
+
+<!-- changelog: 8dd476c22e..8f63cf1fbd -->
+### Bending lines and pictures through one map
+
+*25 December 2026*
+
+- **Plane maps**: write a map of the plane as a formula, then bend lines with `through`, which adds
+  points where a line curves. [Bending a line](fline_examples.md#bending-a-line-through). The same map
+  works on [pictures](imaging_examples.md#pictures-through-any-map).
+- **Living motion trees**: a branching network that joins a dancer's tracked points and follows them
+  as they move and drop out. [Living motion trees](motion_recordings.md#living-motion-trees).
+- **Painting along a contour**: strokes that circulate around shapes in RectSL, ending in a wet
+  sumi print. [Painting along a contour](chain_implicit_painting.md).
+
+<!-- changelog: 8fcd3a6cdc..c9db9f4e13 -->
+### Kotlin closures on the GPU, and smaller GIFs
+
+*24–25 December 2026*
+
+- **Closures on the GPU**: describe shapes and colours as Kotlin lambdas and a shader calls them at
+  every pixel. Change a number and the picture follows, with nothing recompiled.
+  [Closures on the GPU](closures_on_the_gpu.md).
+- **Where the bytes of a GIF go**: see what each pixel costs to store, then write a smaller file with
+  an encoder that puts a price on bits. [Where the bytes of a GIF go](explainer_gif.md).
+- Videos of a box now play at the speed the box runs.
+  [When the box will be filmed](animation_time_model.md#when-the-box-will-be-filmed).
+
+<!-- changelog: 2b1cc030e9..e8bc7d4492 -->
+### Marbling with lines, and Mojo on the GPU
+
+*24 December 2026*
+
+- **Marbling**: drop ink, comb it and swirl it, and get the sheet back as closed curves that you can
+  print at any size or plot. [Marbling with lines](marbling.md).
+- **Mojo on the GPU**: run a Mojo kernel over millions of points, and draw a Mojo buffer with Vulkan,
+  without copying it on a Mac. [Kernels on the GPU](mojo.md#kernels-on-the-gpu).
+
+<!-- changelog: 447e4956a4..20519340d3 -->
+### Ropes in the drawing layer, and a room lit by a film
+
+*24 December 2026*
+
+- **Arrows as ropes**: arrows in a falling drawing now sag, catch things, run over pegs and can snap, and
+  `notation.tension` says how hard each one pulls. [Arrows as ropes](drawing_and_notation.md#arrows-as-ropes).
+- **A film as a lamp**: a screen can light a path-traced scene, and the light changes with every
+  picture. [Light a scene with a film](path_tracing.md#light-a-scene-with-a-film).
+- **A drum played by a pattern**: one pattern strikes the drum while another changes its shape.
+  [A rhythm on a changing drum](eigendrum.md#a-rhythm-on-a-changing-drum).
+- SolidSL sets each ray's step from the slope of the field.
+  [How far a ray may step](solid_notation.md#how-far-a-ray-may-step).
+
+<!-- changelog: 17f9b953cc..53b97168b3 -->
+### Mojo in six boxes, and even triangles on any mesh
+
+*24 December 2026*
+
+- **Mojo in Six Boxes**: a talk that introduces the language through six small programs, from a loop
+  to half a million points. [Mojo in Six Boxes](explainer_mojo.md).
+- **Even triangles**: `remesh` keeps a mesh's shape and replaces its slivers with near-equilateral
+  triangles, ready for a solver. [Even triangles with remesh](mesh_examples.md#even-triangles-with-remesh).
+- **Dots inside a drawn shape**: fill a letter or any closed line with evenly spaced points.
+  [Dots inside a drawn shape](stipple_transport.md#dots-inside-a-drawn-shape).
+- Kotlin errors are underlined as you edit a box.
+
+<!-- changelog: 82c5a6c530..8139f62c7b -->
+### Ropes that catch crates, and a drum you can bend
+
+*23 December 2026*
+
+- **Ropes and cloth that push back**: a rope can catch a falling crate, sag and hold it up.
+  [Ropes and cloth that push back](physics.md#ropes-and-cloth-that-push-back).
+- **Rigid bodies from drawings**: give drawn shapes weight and let them tumble and stack.
+  [Rigid bodies in the plane](physics.md#rigid-bodies-in-the-plane).
+- **A drum you can bend**: drag to change a drum's shape while it rings.
+  [Bend it while it rings](eigendrum.md#bend-it-while-it-rings).
+- **Surfaces spread over a sphere**: `sphereMap` maps a closed scan to a sphere without folding it, so
+  spherical harmonics can describe [the whole Bunny](spectral_geometry.md#the-whole-bunny).
+- **Coherence** for rough SolidSL solids holds part of the noise still, for anything between sharp
+  stone and a soft average. [A rough surface](solid_notation.md#a-rough-surface).
+
 <!-- changelog: d14f3ea2a0..f0cb90e291 -->
 ### Rough stone and sand in SolidSL
 
