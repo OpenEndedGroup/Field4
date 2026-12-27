@@ -113,6 +113,8 @@ class BarrierGridTest {
             assertTrue(!inside(wide, slit, 60.0), "a slit at $slit")
             assertTrue(inside(wide, slit + 0.5, 60.0) && inside(wide, slit - 0.5, 60.0), "bars beside $slit")
         }
+        // An uncoloured line is written in white, which prints as nothing.
+        assertTrue("white" !in drawToSVGPage(listOf(wide), 140.0, 130.0))
     }
 
     @Test

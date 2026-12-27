@@ -69,7 +69,7 @@ class BarrierGrid internal constructor(
     val period: Double get() = count * strip
 
     /**
-     * The striped sheet, placed to show drawing number [at]. Between two whole numbers it shows part of each, and it repeats
+     * The striped sheet, in black, placed to show drawing number [at]. Between two whole numbers it shows part of each, and it repeats
      * every [count]. Its slits are [slit] wide: narrower than a [strip], less of the neighbouring drawings shows while the sheet
      * is moving, and less light comes through. [over] is the part of the page it covers; for a sheet to print, make that
      * at least a [period] wider than the picture.
@@ -78,7 +78,7 @@ class BarrierGrid internal constructor(
         require(slit > 0.0 && slit <= period) { "a slit $slit wide does not fit a period of $period" }
         // A bar starts where a slit ends, and the slits are centred on the strips.
         val slitEnds = (at + 0.5) * strip + slit / 2
-        return stripes(over, period, period - slit, shift = (area.x - over.x + slitEnds).mod(period))
+        return stripes(over, period, period - slit, shift = (area.x - over.x + slitEnds).mod(period)).apply { color = Vec4(0f, 0f, 0f, 1f) }
     }
 
     /** What of the [picture] can be seen through the slits of `bars(at, slit)`. */

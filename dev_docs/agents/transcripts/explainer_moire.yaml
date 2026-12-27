@@ -448,11 +448,12 @@ operations:
           val began = AnimationClock.nowSeconds()
           loop {
               val t = AnimationClock.nowSeconds() - began
-              // Until you touch it, the top sheet drifts, and the pattern changes every seven seconds.
+              // Until you touch it, a new pattern comes every five seconds: the top sheet slides away from the other one, and
+              // rests.
               if (!touched) {
-                  val far = 12 + 45 * (0.5 - 0.5 * cos(2 * PI * t / 7))
-                  offset = vec(cos(t * 0.35), sin(t * 0.35)) * far
-                  kind = (t / 7).toInt() % names.size
+                  kind = (t / 5).toInt() % names.size
+                  val away = (t % 5 / 1.6).coerceAtMost(1.0)
+                  offset = vec(cos(0.6 * kind), sin(0.6 * kind)) * (55 * away * away * (3 - 2 * away))
               }
               val pattern = made[kind].apply { color = ink }
               lines(
@@ -530,8 +531,8 @@ operations:
                   filled = true
                   color = vec(0.98, 0.50, 0.20, 1.0)
               }
-              // The straight sheet slides by one line every four seconds, so each contour climbs to the next.
-              val over: List<FLine> = if (straight) [level(47, (AnimationClock.nowSeconds() - began) / 4 % 1.0)] else []
+              // The straight sheet slides by one line every two seconds, so each contour climbs to the next.
+              val over: List<FLine> = if (straight) [level(47, (AnimationClock.nowSeconds() - began) / 2 % 1.0)] else []
               lines(
                   [page, lifted] + over + tops,
                   channel = "hills",
@@ -682,7 +683,7 @@ operations:
           val began = AnimationClock.nowSeconds()
           loop {
               // Until you touch it, the sheet turns a few degrees each way.
-              if (!touched) turn = 2.6 * sin((AnimationClock.nowSeconds() - began) * 0.35)
+              if (!touched) turn = 2.6 * sin((AnimationClock.nowSeconds() - began) * 0.55)
               val stroke = polylineFrom(pen.toList()) * stamp.w + vec(stamp.cx, stamp.cy)
               val seen = if (!covered) [page] else if (lenses) lensed() else [page, pinholes()]
               val yours = [square, drawing * stamp.w + vec(stamp.cx, stamp.cy), stroke]
@@ -1038,8 +1039,8 @@ operations:
           var shown = -1.0
           val began = AnimationClock.nowSeconds()
           loop {
-              // Until you touch the slider, the grids close up to a few degrees and open again.
-              if (!touched) apart = 17 + 14.0 * cos((AnimationClock.nowSeconds() - began) * 0.45).coerceIn(-1.0, 0.93)
+              // Until you touch the slider, the grids open from a few degrees to thirty and close again.
+              if (!touched) apart = 17 - 13.0 * cos((AnimationClock.nowSeconds() - began) * 0.4)
               if (apart != shown) press()
               shown = apart
               val blot = 1 / (2 * sin(max(apart, 0.01) * PI / 360))

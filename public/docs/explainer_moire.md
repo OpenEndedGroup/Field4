@@ -401,7 +401,7 @@ Read whole millimetres where the slide's 0 is, and tenths from the mark that agr
 
 The lines do not have to be straight:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/patterns.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="28" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-moire-patterns" alt="Two copies of a round pattern drift apart and together again, four times. Rings make curves that spread from between the two centres. Spirals make leaning arcs. Rays make round arcs through both centres. Rings that crowd together outwards make straight bands."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/patterns.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="20" fps="10" real-time=true timeout="300" w="640" embed=true name="explainer-moire-patterns" alt="Two copies of a round pattern slide apart and rest, four times. Rings make curves that spread from between the two centres. Spirals make leaning arcs. Rays make round arcs through both centres. Rings that crowd together outwards make straight bands."}
 import afield.graphics.nile.fillRule
 
 // Two copies of one pattern, on round sheets. Drag the top one.
@@ -489,11 +489,12 @@ fun clear(at: Vec2) = fline {
 val began = AnimationClock.nowSeconds()
 loop {
     val t = AnimationClock.nowSeconds() - began
-    // Until you touch it, the top sheet drifts, and the pattern changes every seven seconds.
+    // Until you touch it, a new pattern comes every five seconds: the top sheet slides away from the other one, and
+    // rests.
     if (!touched) {
-        val far = 12 + 45 * (0.5 - 0.5 * cos(2 * PI * t / 7))
-        offset = vec(cos(t * 0.35), sin(t * 0.35)) * far
-        kind = (t / 7).toInt() % names.size
+        kind = (t / 5).toInt() % names.size
+        val away = (t % 5 / 1.6).coerceAtMost(1.0)
+        offset = vec(cos(0.6 * kind), sin(0.6 * kind)) * (55 * away * away * (3 - 2 * away))
     }
     val pattern = made[kind].apply { color = ink }
     lines(
@@ -529,7 +530,7 @@ a band, and all along it the two numbers differ by the same amount. So the bands
 If the difference is what shows, bend one of the sheets and lay it on a straight one. The bands are then a picture of
 the bend alone. Here two hills push the lines of one sheet up the page, by one line for every step of height:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/hill.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-moire-hill" alt="Level dark lines on cream paper bulge upwards over two hills marked by orange dots. Rings of pale and dark surround each dot like the contours on a map, and climb slowly towards the tops."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/hill.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="12" real-time=true timeout="300" w="640" embed=true name="explainer-moire-hill" alt="Level dark lines on cream paper bulge upwards over two hills marked by orange dots. Rings of pale and dark surround each dot like the contours on a map, and climb slowly towards the tops."}
 // A sheet of straight lines over a sheet whose lines are lifted by two hills. Drag a hill.
 val pitch = 9.0
 val hills = ["first" to vec(200, 200), "second" to vec(380, 300)].toMap().toMutableMap()
@@ -587,8 +588,8 @@ loop {
         filled = true
         color = vec(0.98, 0.50, 0.20, 1.0)
     }
-    // The straight sheet slides by one line every four seconds, so each contour climbs to the next.
-    val over: List<FLine> = if (straight) [level(47, (AnimationClock.nowSeconds() - began) / 4 % 1.0)] else []
+    // The straight sheet slides by one line every two seconds, so each contour climbs to the next.
+    val over: List<FLine> = if (straight) [level(47, (AnimationClock.nowSeconds() - began) / 2 % 1.0)] else []
     lines(
         [page, lifted] + over + tops,
         channel = "hills",
@@ -625,7 +626,7 @@ Cover a page with copies of one tiny drawing, and lay a sheet of pinholes or tin
 the drawings. Each one shows a slightly later part of its own drawing, and together they show the drawing thirty times as
 large:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/giant.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="18" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-moire-giant" alt="On the left a yellow fish in a small square. On the right a page of round lenses, some lit yellow and some dark, showing one large fish and parts of others, which grow and swing round through a right angle as the sheet of lenses turns by a few degrees."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/giant.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="11" fps="8" real-time=true timeout="300" w="640" embed=true name="explainer-moire-giant" alt="On the left a yellow fish in a small square. On the right a page of round lenses, some lit yellow and some dark, showing one large fish and parts of others, which grow and swing round through a right angle as the sheet of lenses turns by a few degrees."}
 // A page covered in copies of one tiny drawing, under a sheet of tiny lenses or of pinholes. Draw your own in the
 // square.
 import afield.graphics.nile.fillRule
@@ -753,7 +754,7 @@ square.caption = LineCaption("draw a loop here", stamp.cx, stamp.bottom + 8.0, s
 val began = AnimationClock.nowSeconds()
 loop {
     // Until you touch it, the sheet turns a few degrees each way.
-    if (!touched) turn = 2.6 * sin((AnimationClock.nowSeconds() - began) * 0.35)
+    if (!touched) turn = 2.6 * sin((AnimationClock.nowSeconds() - began) * 0.55)
     val stroke = polylineFrom(pen.toList()) * stamp.w + vec(stamp.cx, stamp.cy)
     val seen = if (!covered) [page] else if (lenses) lensed() else [page, pinholes()]
     val yours = [square, drawing * stamp.w + vec(stamp.cx, stamp.cy), stroke]
@@ -934,7 +935,10 @@ fun star(turn: Double) = polylineFrom(
         vec(30 + sin(a) * if (i % 2 == 0) 26 else 11, 30 - cos(a) * if (i % 2 == 0) 26 else 11)
     },
     closed = true,
-).apply { filled = true }
+).apply {
+    filled = true
+    color = vec(0, 0, 0, 1)
+}
 
 val grid = barrierGrid(5 { k -> [star(2 * PI / 5 * k / 5)] }, strip = 0.8, area = page)
 
@@ -1093,13 +1097,13 @@ the sensor that does this on purpose. It is the same reason to [blur a picture b
 ### Four colours of ink
 
 <figure class="field-margin-figure" markdown>
-![The slide “Four colours of ink”: its prose on the left, and on the right an orange on a blue cloth printed in coarse coloured dots, with round blotches all over it.](assets/explainer_moire/slides/halftone.png)
+![The slide “Four colours of ink”: its prose on the left, and on the right an orange on a blue cloth printed in coarse coloured dots, which form small rings.](assets/explainer_moire/slides/halftone.png)
 </figure>
 
 A colour print is four sheets of dots, in cyan, magenta, yellow and black. They are bound to make moiré, and all a printer can choose is the
 angle:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/halftone.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-moire-halftone" alt="An orange on a blue cloth printed in four grids of coloured dots. As the grids turn towards each other large blotches spread over the picture; as they turn apart the blotches shrink into small rings of dots."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_moire/halftone.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" wait="2" scale="1" timeout="300" w="640" padding="12" embed=true name="explainer-moire-halftone" alt="An orange on a blue cloth printed in four grids of coloured dots a few degrees apart. Large round blotches cover the cloth and darken the lower side of the orange."}
 import afield.media.image.util.PngEncoder
 
 // One picture in four inks. Each ink is a grid of dots, and the grids are turned apart by the angle on the slider.
@@ -1179,8 +1183,8 @@ controlGroup {
 var shown = -1.0
 val began = AnimationClock.nowSeconds()
 loop {
-    // Until you touch the slider, the grids close up to a few degrees and open again.
-    if (!touched) apart = 17 + 14.0 * cos((AnimationClock.nowSeconds() - began) * 0.45).coerceIn(-1.0, 0.93)
+    // Until you touch the slider, the grids open from a few degrees to thirty and close again.
+    if (!touched) apart = 17 - 13.0 * cos((AnimationClock.nowSeconds() - began) * 0.4)
     if (apart != shown) press()
     shown = apart
     val blot = 1 / (2 * sin(max(apart, 0.01) * PI / 360))
