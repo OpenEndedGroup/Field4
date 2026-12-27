@@ -1,8 +1,8 @@
 {
  "tool": "tools/presentation/capture-deck.mjs (macOS screencapture -l of this checkout's Electron audience window)",
  "transcript": "dev_docs/agents/transcripts/explainer_moire.yaml",
- "transcriptSha256": "7b8d96d008bbe257241c463e412c21a23647a54eeb13d62cea131f80be47702e",
- "note": "After these captures one local variable of moire_giant was renamed (inSquare to penDown); nothing it draws changed.",
+ "transcriptSha256": "81fbe603d59383b649a9f692538464eff04e51705937968494dac1e992068158",
+ "note": "patterns, hill, giant and walk were captured from this transcript. The other six come from an earlier presentation of the talk (transcript 7b8d96d008bb); the words and pictures on them have not changed since.",
  "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
  "slides": [
   {
@@ -32,27 +32,26 @@
   {
    "file": "patterns.png",
    "capture": "08-patterns.png",
-   "captureSha256": "12ab77f657b8c3ec82f0a4ca9e7ffb822cf8a4f1c4301c81e886c1459086c1d3",
-   "sha256": "89dfa987fb5024a202f5fa00c766b5655e424520909d88c5ce940c08906d1800",
-   "note": "same talk presented a second time; the first capture fell in the moment when the two sheets lay on each other"
+   "captureSha256": "290510bcd254a8053f26ff2f490a3471b3331953d1d317f005056548ce0c3cd5",
+   "sha256": "aea13bc179ef48b22298566faf493911b0ff29d8b25dd0bf014729168c034fab"
   },
   {
    "file": "hill.png",
    "capture": "10-hill-cue1.png",
-   "captureSha256": "41297d3f4dfdaed3656be2174b8a6ff698f107fe2234ae664fabb997ff133172",
-   "sha256": "a19de6afd7a5d7fece12ff38e2bedd871a67d73266c2e52f63c2541db53cf19c"
+   "captureSha256": "f0891c48210bd71b2b8325cf339c408ef0bc4db483fc58e034ba5ee907820284",
+   "sha256": "8da9902a1174ecdc3e0cd699f7c42f626e296105c47c997e51963164d8cdd5c5"
   },
   {
    "file": "giant.png",
    "capture": "15-giant-cue3.png",
-   "captureSha256": "bd382ba36a736351f576a77bfe07cad27d1e98eb20fa2a5b593185cb24bacc42",
-   "sha256": "d97ca1c0d3c7a74298d5efaa1fd6f4d4b7656a8f00867e609e46d4fbf78b3765"
+   "captureSha256": "e14891f58a0858c9f6b2e7f24157d01468bc890a343baaad2b4b4b96e1c04cce",
+   "sha256": "f19fe777a2d7caa9456194b95d7927f241522ac9098b32043c42c72a8347ff10"
   },
   {
    "file": "walk.png",
    "capture": "18-walk-cue1.png",
-   "captureSha256": "a7d9a8e769486e6d4214e04f7ab9ab94f2e68d08e131dfc5f699883727c3acdc",
-   "sha256": "596935a0f5a74aa6afbacc05861a290c3b87a8b7171a6cca946f85e5ed2ab66c"
+   "captureSha256": "9d41118cd6ec5379b498a29d85cf379fabccbe1cd0405fd44b0f68f699d018c4",
+   "sha256": "b2d857d6d080e269e43f9b2d3c01d9948e0856d96d1863a718c871a0f987e82d"
   },
   {
    "file": "camera.png",

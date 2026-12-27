@@ -411,7 +411,7 @@ operations:
           val made = [rings(), spirals(), rays(), closing()]
           val says = [
               "Each band keeps the same **difference** of distances to the two middles: a hyperbola.",
-              "Two spirals make rings that lean outwards, and a pair of eyes.",
+              "A spiral is rings and rays at once. The rings win: nearly the same fan, **twisted** near the middles.",
               "Rays from two points make **circles** that pass through both.",
               "These rings crowd together outwards, and the bands come out **straight**.",
           ]
@@ -519,20 +519,27 @@ operations:
               checkbox("straight sheet", initialValue = true) { straight = it }
           }
 
+          // Where the top of a hill is seen: a line there has been moved up the page.
+          fun top(p: Vec2) = vec(p.x, p.y - pitch * ground(p))
+
+          var grab = vec(0, 0)
           fun drag(e: LinesDragEvent) {
-              hills[e.handle ?: return] = vec(e.x.coerceIn(60.0, 500.0), e.y.coerceIn(60.0, 420.0))
+              val name = e.handle ?: return
+              if (e.phase == LinesDragEvent.Phase.START) grab = hills[name]!! - vec(e.x, e.y)
+              val p = vec(e.x, e.y) + grab
+              hills[name] = vec(p.x.d.coerceIn(60.0, 500.0), p.y.d.coerceIn(112.0, 440.0))
               lifted = bent()
           }
 
           val began = AnimationClock.nowSeconds()
           loop {
               val tops = fline {
-                  for (p in hills.values) circle(p.x, p.y, 9)
+                  for (p in hills.values.map(::top)) circle(p.x, p.y, 9)
                   filled = true
                   color = vec(0.98, 0.50, 0.20, 1.0)
               }
-              // The straight sheet slides by one line every two seconds, so each contour climbs to the next.
-              val over: List<FLine> = if (straight) [level(47, (AnimationClock.nowSeconds() - began) / 2 % 1.0)] else []
+              // The straight sheet slides up by one line every two seconds, so each contour climbs to the next.
+              val over: List<FLine> = if (straight) [level(47, 1 - (AnimationClock.nowSeconds() - began) / 2 % 1.0)] else []
               lines(
                   [page, lifted] + over + tops,
                   channel = "hills",
@@ -540,7 +547,7 @@ operations:
                   h = 480.0,
                   framing = LinesFraming.fixed(0.0, 0.0, 560.0, 480.0),
                   sizePanel = true,
-                  handles = hills.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 20.0) },
+                  handles = hills.map { (name, p) -> LinesHandle.xy(name, top(p).x.d, top(p).y.d, radius = 20.0) },
                   onDrag = ::drag,
               )
               markdown(
@@ -644,8 +651,11 @@ operations:
               ink = inked()
           }
 
-          // drawing your own, and pushing the sheet.
-          // In the square you draw. Over the page you push the sheet, by a twentieth of what your hand does.
+          /*
+          drawing your own, and pushing the sheet.
+          In the square you draw. Over the page the giant follows your hand. For that the sheet moves by the difference between
+          your hand's step and the same step turned and stretched as the sheet is.
+          */
           val pen: MutableList<Vec2> = []
           var last = vec(0, 0)
           var penDown = false
@@ -660,7 +670,10 @@ operations:
                   pen += vec(p.x.coerceIn(-0.48f, 0.48f), p.y.coerceIn(-0.48f, 0.48f))
               } else {
                   touched = true
-                  pushed -= (at - last) * 0.05
+                  val step = at - last
+                  val c = cos(turn * PI / 180) / ratio
+                  val s = sin(turn * PI / 180) / ratio
+                  pushed += step - vec(c * step.x - s * step.y, s * step.x + c * step.y)
                   last = at
               }
               if (penDown && e.phase == LinesDragEvent.Phase.END) {
@@ -852,7 +865,7 @@ operations:
           val h = 240
           var distance = 1.04 // how many of the screen's pixels fall on one of the camera's
           var tilt = 1.0
-          var soft = 0.0 // how far the lens spreads a point of light, in screen pixels
+          var soft = 0.0 // how far the lens spreads the light of the stripes, in screen pixels; the scene itself stays sharp
           var touched = false
 
           // the picture on the screen.
@@ -1182,7 +1195,7 @@ operations:
                           }
                       }
                       markdownNote(
-                          "It changes by itself every seven seconds until you touch it. Ask for a guess before each one. Rays make circles. The closing rings are the surprise: circles in, straight lines out. [[back]] [[next]]",
+                          "It changes by itself every five seconds until you touch it. Ask for a guess before each one. Rays make circles. The closing rings are the surprise: circles in, straight lines out. [[back]] [[next]]",
                       )
                   }
                   step("A map of a hill", id = "hill") {
@@ -1222,7 +1235,7 @@ operations:
                                   Cover it with a sheet of **pinholes**, spaced a very little wider than the fish. Each hole
                                   shows a slightly later part of its own fish, and together they show one, thirty times as large.
 
-                                  Turn the sheet by one degree, and the fish turns by thirty.
+                                  Turn the sheet by one degree, and the fish turns by thirty, the other way.
 
                                   Pinholes waste nearly all of the light. Put a tiny **lens** in each hole's place and it is bright. Some
                                   banknotes have a strip like that.""".md
@@ -1235,7 +1248,7 @@ operations:
                       cue("Lenses") { control("giant", "lenses", true) }
                       cue("Turn it by two degrees") { control("giant", "turn", 2.0, glideMs = 5000) }
                       markdownNote(
-                          "Tiny fish, pinholes, lenses, then a small turn. Then hand over the mouse: **who wants to draw one?** Draw a loop in the square: it replaces the fish. A second loop inside the first is a hole. Drag the big picture to push the sheet. [[back]] [[next]]",
+                          "Tiny fish, pinholes, lenses, then a small turn. Then hand over the mouse: **who wants to draw one?** Draw a loop in the square: it replaces the fish. A second loop inside the first is a hole. Drag the big picture and it follows your hand; the sheet itself hardly moves. [[back]] [[next]]",
                       )
                   }
               }
@@ -1272,8 +1285,8 @@ operations:
                                   Slide it by one strip and it shows the next. Slide it by five and you are back at the
                                   first, so keep sliding.
 
-                                  In 1898 there was a picture book that worked like this. There is no screen and no battery. **Print the two
-                                  sheets**, one on paper and one on clear film, and try it.""".md
+                                  A picture book of 1898 came with a striped sheet too. Its wheels turned and its smoke rose by plain
+                                  moiré, with hatching under the stripes. **Print our two sheets**, one on paper and one on clear film, and try it.""".md
                           }
                       }
                       control("walk", "striped sheet", true)
@@ -1307,7 +1320,7 @@ operations:
                       control("camera", "soft focus", 0.0)
                       cue("Out of focus") { control("camera", "soft focus", 0.5, glideMs = 3000) }
                       markdownNote(
-                          "Move *distance* a very little and the bands race. Next blurs the lens by half a screen pixel, and the bands fade out while the hills stay. Anyone with a phone can do this to the wall right now. [[back]] [[next]]",
+                          "Move *distance* a very little and the bands race. Next blurs the lens by half a screen pixel, and the bands fade out. The figure blurs only the stripes; a real lens would soften the hills too, by about a pixel. Anyone with a phone can do this to the wall right now. [[back]] [[next]]",
                       )
                   }
                   step("Four colours of ink", id = "halftone") {

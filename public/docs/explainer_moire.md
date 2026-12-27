@@ -193,9 +193,9 @@ turned by an angle *a* takes 1 / (2 sin(*a*/2)) spacings to get there: about ele
 </figure>
 
 Now nothing is turned. The top sheet has 21 lines where the bottom one has 20, so somewhere they agree, half way along
-they disagree, and then they agree again. The top sheet creeps to the right, and the bands run:
+they disagree, and then they agree again. The top sheet creeps to the right and back, and the bands run:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/push.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-moire-push" alt="Upright stripes that go from pale to dark and back twice across the page. An orange pointer below creeps to the right by two line spacings while pink pointers above race across the page with the pale bands."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/push.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-moire-push" alt="Upright stripes that go from pale to dark and back twice across the page. An orange pointer below creeps to the right by two line spacings and back, while pink pointers above race across the page and back with the pale bands."}
 // Two sheets whose lines are almost equally close: 21 on the top one in the space of 20 below. Drag the top sheet
 // sideways.
 val below = 10.5
@@ -296,7 +296,7 @@ their frequencies differ.
 Pierre Vernier put this on a ruler in 1631. The steel rule has a mark every millimetre and the brass slide one every nine
 tenths:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/vernier.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-moire-vernier" alt="A calliper closes and opens on a blue ball that shrinks and swells. A pink line jumps from one pair of marks to the next, always the pair that is in line, and the text under it gives the size to a tenth of a millimetre."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/vernier.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-moire-vernier" alt="A calliper opens and starts to close again on a blue ball that swells and shrinks. A pink line jumps from one pair of marks to the next, always the pair that is in line, and the text under it gives the size to a tenth of a millimetre."}
 // A calliper. The slide's marks are 0.9 mm apart and the rule's are 1 mm apart. Drag the slide.
 val mm = 21.0
 val left = 50.0
@@ -396,12 +396,12 @@ Read whole millimetres where the slide's 0 is, and tenths from the mark that agr
 ## Rings, spirals and rays
 
 <figure class="field-margin-figure" markdown>
-![The slide “Rings, spirals, rays”: its prose on the left, and on the right two sheets of rings a little apart, with dark curves spreading from between their middles.](assets/explainer_moire/slides/patterns.png)
+![The slide “Rings, spirals, rays”: its prose on the left, and on the right two sheets of spirals a little apart, with dark bands fanning out from between their middles.](assets/explainer_moire/slides/patterns.png)
 </figure>
 
 The lines do not have to be straight:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/patterns.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="20" fps="10" real-time=true timeout="300" w="640" embed=true name="explainer-moire-patterns" alt="Two copies of a round pattern slide apart and rest, four times. Rings make curves that spread from between the two centres. Spirals make leaning arcs. Rays make round arcs through both centres. Rings that crowd together outwards make straight bands."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/patterns.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="20" fps="10" real-time=true timeout="300" w="640" embed=true name="explainer-moire-patterns" alt="Two copies of a round pattern slide apart and rest, four times. Rings make curves that spread from between the two centres. Spirals make nearly the same fan, twisted near the middles. Rays make round arcs through both centres. Rings that crowd together outwards make straight bands."}
 import afield.graphics.nile.fillRule
 
 // Two copies of one pattern, on round sheets. Drag the top one.
@@ -452,7 +452,7 @@ fun closing() = fline {
 val made = [rings(), spirals(), rays(), closing()]
 val says = [
     "Each band keeps the same **difference** of distances to the two middles: a hyperbola.",
-    "Two spirals make rings that lean outwards, and a pair of eyes.",
+    "A spiral is rings and rays at once. The rings win: nearly the same fan, **twisted** near the middles.",
     "Rays from two points make **circles** that pass through both.",
     "These rings crowd together outwards, and the bands come out **straight**.",
 ]
@@ -530,7 +530,7 @@ a band, and all along it the two numbers differ by the same amount. So the bands
 If the difference is what shows, bend one of the sheets and lay it on a straight one. The bands are then a picture of
 the bend alone. Here two hills push the lines of one sheet up the page, by one line for every step of height:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/hill.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="12" real-time=true timeout="300" w="640" embed=true name="explainer-moire-hill" alt="Level dark lines on cream paper bulge upwards over two hills marked by orange dots. Rings of pale and dark surround each dot like the contours on a map, and climb slowly towards the tops."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/hill.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="12" real-time=true timeout="300" w="640" embed=true name="explainer-moire-hill" alt="Level dark lines on cream paper bulge upwards over two hills, with an orange dot on each top. Rings of pale and dark surround each dot like the contours on a map, and close in on it as they climb."}
 // A sheet of straight lines over a sheet whose lines are lifted by two hills. Drag a hill.
 val pitch = 9.0
 val hills = ["first" to vec(200, 200), "second" to vec(380, 300)].toMap().toMutableMap()
@@ -576,20 +576,27 @@ controlGroup {
     checkbox("straight sheet", initialValue = true) { straight = it }
 }
 
+// Where the top of a hill is seen: a line there has been moved up the page.
+fun top(p: Vec2) = vec(p.x, p.y - pitch * ground(p))
+
+var grab = vec(0, 0)
 fun drag(e: LinesDragEvent) {
-    hills[e.handle ?: return] = vec(e.x.coerceIn(60.0, 500.0), e.y.coerceIn(60.0, 420.0))
+    val name = e.handle ?: return
+    if (e.phase == LinesDragEvent.Phase.START) grab = hills[name]!! - vec(e.x, e.y)
+    val p = vec(e.x, e.y) + grab
+    hills[name] = vec(p.x.d.coerceIn(60.0, 500.0), p.y.d.coerceIn(112.0, 440.0))
     lifted = bent()
 }
 
 val began = AnimationClock.nowSeconds()
 loop {
     val tops = fline {
-        for (p in hills.values) circle(p.x, p.y, 9)
+        for (p in hills.values.map(::top)) circle(p.x, p.y, 9)
         filled = true
         color = vec(0.98, 0.50, 0.20, 1.0)
     }
-    // The straight sheet slides by one line every two seconds, so each contour climbs to the next.
-    val over: List<FLine> = if (straight) [level(47, (AnimationClock.nowSeconds() - began) / 2 % 1.0)] else []
+    // The straight sheet slides up by one line every two seconds, so each contour climbs to the next.
+    val over: List<FLine> = if (straight) [level(47, 1 - (AnimationClock.nowSeconds() - began) / 2 % 1.0)] else []
     lines(
         [page, lifted] + over + tops,
         channel = "hills",
@@ -597,7 +604,7 @@ loop {
         h = 480.0,
         framing = LinesFraming.fixed(0.0, 0.0, 560.0, 480.0),
         sizePanel = true,
-        handles = hills.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 20.0) },
+        handles = hills.map { (name, p) -> LinesHandle.xy(name, top(p).x.d, top(p).y.d, radius = 20.0) },
         onDrag = ::drag,
     )
     markdown(
@@ -610,11 +617,12 @@ loop {
 ```
 
 Each ring is a line's width higher than the one outside it: a contour map. Drag an orange dot to move a hill, and clear **straight
-sheet** to see how little the bent sheet shows without it. The straight sheet slides slowly, which makes every contour climb to the next one.
+sheet** to see how little the bent sheet shows without it. The straight sheet slides slowly up the page, which makes every contour climb to the next one.
 
 Hitoshi Takasaki showed in [1970](https://pubmed.ncbi.nlm.nih.gov/20076401/) how to do this to a solid object. Shine a lamp
-through a grating so that its shadow falls on the object, look through the same grating, and the contours are drawn on it. It was
-soon used on [people's backs](https://pmc.ncbi.nlm.nih.gov/articles/PMC8639098/), to look for a curved spine without an X-ray.
+through a grating so that its shadow falls on the object, look through the same grating, and the contours are drawn on it. In the
+years after, it was tried on people's backs, to look for a curved spine without an X-ray. A [review](https://pmc.ncbi.nlm.nih.gov/articles/PMC8639098/) of such
+studies found it not accurate enough to replace one.
 
 ## One enormous fish
 
@@ -626,7 +634,7 @@ Cover a page with copies of one tiny drawing, and lay a sheet of pinholes or tin
 the drawings. Each one shows a slightly later part of its own drawing, and together they show the drawing thirty times as
 large:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/giant.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="11" fps="8" real-time=true timeout="300" w="640" embed=true name="explainer-moire-giant" alt="On the left a yellow fish in a small square. On the right a page of round lenses, some lit yellow and some dark, showing one large fish and parts of others, which grow and swing round through a right angle as the sheet of lenses turns by a few degrees."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/giant.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="11" fps="8" real-time=true timeout="300" w="640" embed=true name="explainer-moire-giant" alt="On the left a yellow fish in a small square. On the right a page of round lenses, some lit yellow and some dark, showing large fish, which grow, shrink and swing round through a right angle as the sheet of lenses turns by a few degrees."}
 // A page covered in copies of one tiny drawing, under a sheet of tiny lenses or of pinholes. Draw your own in the
 // square.
 import afield.graphics.nile.fillRule
@@ -716,7 +724,8 @@ fun show(what: FLine) {
 }
 
 :::fold drawing your own, and pushing the sheet
-// In the square you draw. Over the page you push the sheet, by a twentieth of what your hand does.
+// In the square you draw. Over the page the giant follows your hand. For that the sheet moves by the difference between
+// your hand's step and the same step turned and stretched as the sheet is.
 val pen: MutableList<Vec2> = []
 var last = vec(0, 0)
 var penDown = false
@@ -731,7 +740,10 @@ fun drag(e: LinesDragEvent) {
         pen += vec(p.x.coerceIn(-0.48f, 0.48f), p.y.coerceIn(-0.48f, 0.48f))
     } else {
         touched = true
-        pushed -= (at - last) * 0.05
+        val step = at - last
+        val c = cos(turn * PI / 180) / ratio
+        val s = sin(turn * PI / 180) / ratio
+        pushed += step - vec(c * step.x - s * step.y, s * step.x + c * step.y)
         last = at
     }
     if (penDown && e.phase == LinesDragEvent.Phase.END) {
@@ -779,12 +791,12 @@ loop {
 ```
 
 **Draw your own** in the square: your first loop replaces the fish, and a loop inside another is a hole. Turn the sheet by one degree
-and the giant turns by nearly thirty. Drag the big picture and it follows your hand, while the sheet moves by only a small part of
+and the giant turns by nearly thirty, the other way. Drag the big picture and it follows your hand, while the sheet moves by only a small part of
 that, and not even in the same direction.
 
 Clear **lenses** to use pinholes, which do the same with nearly all of the light thrown away. A lens as wide as its cell fills it
 with the one spot under its middle. Clear **sheet** too, and there are the two thousand tiny drawings. Some
-[banknotes](https://www.nature.com/articles/lsa201342) carry a strip of these lenses, with drawings too small to copy.
+[banknotes](https://www.nature.com/articles/lsa201342) carry a strip of these lenses, over drawings too fine for an ordinary scanner or printer.
 
 ## A picture that walks
 
@@ -961,7 +973,7 @@ lines(
 )
 
 // Two pages to print at 100%.
-val pages = ["star.svg" to grid.picture, "stripes.svg" to grid.bars(over = Rect(-4.0, 0.0, 68.0, 60.0))]
+val pages = ["star.svg" to grid.picture, "star-stripes.svg" to grid.bars(over = Rect(-4.0, 0.0, 68.0, 60.0))]
 for ((name, sheet) in pages) FileManager.current()
     .path("%document/$name")
     .toFile()
@@ -972,8 +984,10 @@ for ((name, sheet) in pages) FileManager.current()
 two. A `slit` narrower than the strip hides the second one, at the price of a darker picture. [`stripes`](reference/graphics.md#barriergrid-kt--stripes) is the plain ruled sheet, and
 [`drawToSVGPage`](reference/visualization.md#someskiko-kt--drawtosvgpage) writes any drawing as a page in millimetres.
 
-Books like this are older than cinema's sound: the *Motograph Moving Picture Book* of 1898 came with a sheet of stripes to slide over its
-pictures. [Barrier-grid animation](https://en.wikipedia.org/wiki/Barrier-grid_animation_and_stereography) has the history.
+The *Motograph Moving Picture Book* of 1898 already came with a clear sheet of black stripes to slide over its pictures. Those were not cut from several
+drawings. Parts of each were filled with different hatching, and the stripes made moiré with it: wheels turned, smoke billowed and water rippled. Interlaced
+drawings came soon after, and Alexander Spiegel patented his *Magic Moving Pictures* in 1906.
+[Barrier-grid animation](https://en.wikipedia.org/wiki/Barrier-grid_animation_and_stereography) has the history.
 
 ## Where it bites
 
@@ -992,7 +1006,7 @@ val w = 280
 val h = 240
 var distance = 1.04 // how many of the screen's pixels fall on one of the camera's
 var tilt = 1.0
-var soft = 0.0 // how far the lens spreads a point of light, in screen pixels
+var soft = 0.0 // how far the lens spreads the light of the stripes, in screen pixels; the scene itself stays sharp
 var touched = false
 
 :::fold the picture on the screen
@@ -1091,7 +1105,8 @@ loop {
 
 Each colour's stripes are in a different place, so each has bands of its own, and a grey sky turns into a rainbow. Move the camera
 a little with **distance** and the bands race. **Soft focus** spreads the light of each pixel over its neighbours before
-it reaches the sensor; at 0.50 the bands have gone, while the hills are hardly softer. Many cameras have a filter over
+it reaches the sensor; at 0.50 the bands have gone. The figure blurs only the stripes. A real lens would soften the edges of the hills as well, by about a
+pixel. Many cameras have a filter over
 the sensor that does this on purpose. It is the same reason to [blur a picture before making it smaller](imaging_examples.md#multiscale).
 
 ### Four colours of ink

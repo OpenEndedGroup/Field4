@@ -53,8 +53,8 @@ Ghosting, measured in Field's own picture of `moire_walk`'s two grids at 6 pixel
 
 Half way, two drawings show at once by construction. A slit narrower than a strip shortens that time and loses light in proportion.
 
-On paper the limit is the printer's scaling. "Fit to page" at 97% puts the stripes and the strips out of step by a whole drawing every 20 mm or so, and all five show at
-once. Print at 100%.
+On paper what matters is that both sheets are printed at the same scale. If one is "fitted to page" at 97% and the other is not, the stripes and the strips get
+out of step by a whole drawing every 20 mm or so, and all five show at once. Both at 97% only makes the figure smaller. Printing both at 100% is the easy way to be sure.
 
 ## Films
 
