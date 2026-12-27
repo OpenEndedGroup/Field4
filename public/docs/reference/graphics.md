@@ -4,7 +4,7 @@
 
 Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side.
 
-553 source file(s), 13143 public symbol(s), 8585 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+555 source file(s), 13170 public symbol(s), 8595 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -5417,6 +5417,69 @@ A connected chain. Each width is a half-width in drawing units, at most half the
 | <a id="curveconstructionfigure-kt--constructionfigure"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">CurveTree</span><span class="p">.</span><span class="nf">constructionFigure</span><span class="p">(</span><span class="n">spatial</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">false</span><span class="p">)</span><span class="p">:</span> <span class="nc">PortableFigure</span></code>](source/jvmMain/afield/geometry/path/CurveConstructionFigure/#L90) | Export the cuts of this fit. The browser can change depth and camera without refitting. Use spatial = true to rotate a stroke in 3D. The model includes all cuts and the source points. |
 | <a id="curveconstructionfigure-kt--curveconstructionfigure"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">curveConstructionFigure</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">PortableFigure</span></code>](source/jvmMain/afield/geometry/path/CurveConstructionFigure/#L94) | The stroke, helix and single editable join used in the construction drawing lesson. |
 
+## CurveLobes.kt { #curvelobes-kt }
+
+`src/jvmMain/kotlin/afield/geometry/path/CurveLobes.kt` — [read the source](source/jvmMain/afield/geometry/path/CurveLobes/)
+
+### Top-level functions { #curvelobes-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="curvelobes-kt--lobes"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">CurvePyramid</span><span class="p">.</span><span class="nf">lobes</span><span class="p">(</span><span class="n">perSpan</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">24</span><span class="p">,</span> <span class="n">minArea</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">normal</span><span class="p">:</span> <span class="nc">Vec3</span> <span class="o">=</span> <span class="nc">Vec3</span><span class="p">(</span><span class="mi">0f</span><span class="p">,</span> <span class="mi">0f</span><span class="p">,</span> <span class="mi">1f</span><span class="p">)</span><span class="p">)</span><span class="p">:</span> <span class="nc">CurveLobes</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L104) | Find crossings in the plane perpendicular to `normal`. Increasing `perSpan` resolves smaller features. Contacts must preserve traversal order on both boundaries. `minArea` filters by absolute projected area, in squared drawing units. |
+
+### LobeSection { #curvelobes-kt-lobesection }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">LobeSection</span><span class="p">(</span><span class="k">val</span> <span class="n">t</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">coarse</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">,</span> <span class="k">val</span> <span class="n">fine</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L10)
+
+A cross-section at fraction `t` from the first attachment to the last.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="curvelobes-kt--lobesection--at"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">at</span><span class="p">(</span><span class="n">across</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">Vec3</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L12) | Minus one is the parent edge, zero the spine and one the refined edge. |
+
+### LobeAttachment { #curvelobes-kt-lobeattachment }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">LobeAttachment</span><span class="p">(</span><span class="k">val</span> <span class="n">coarseDistance</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">fineDistance</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">section</span><span class="p">:</span> <span class="nc">LobeSection</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L21)
+
+Distances on the input corresponding to the two sides of a projected crossing.
+
+### CurveLobe { #curvelobes-kt-curvelobe }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">CurveLobe</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">val</span> <span class="n">depth</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">index</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">start</span><span class="p">:</span> <span class="nc">LobeAttachment</span><span class="p">,</span> <span class="k">val</span> <span class="n">end</span><span class="p">:</span> <span class="nc">LobeAttachment</span><span class="p">,</span> <span class="k">val</span> <span class="n">profile</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">LobeSection</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">signedArea</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L28)
+
+One region between consecutive, ordered contacts on two sampled cuts. The axis joins midpoints of corresponding samples. Thickness measures the 3D length of that crossbar. [`signedArea`](graphics.md#curvelobes-kt--curvelobe--signedarea) is projected onto the chosen plane.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="curvelobes-kt--curvelobe--depth"></a><code class="highlight"><span class="k">val</span> <span class="n">depth</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="curvelobes-kt--curvelobe--index"></a><code class="highlight"><span class="k">val</span> <span class="n">index</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="curvelobes-kt--curvelobe--start"></a><code class="highlight"><span class="k">val</span> <span class="n">start</span><span class="p">:</span> <span class="nc">LobeAttachment</span></code> |  |
+| <a id="curvelobes-kt--curvelobe--end"></a><code class="highlight"><span class="k">val</span> <span class="n">end</span><span class="p">:</span> <span class="nc">LobeAttachment</span></code> |  |
+| <a id="curvelobes-kt--curvelobe--profile"></a><code class="highlight"><span class="k">val</span> <span class="n">profile</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">LobeSection</span><span class="p">&gt;</span></code> |  |
+| <a id="curvelobes-kt--curvelobe--signedarea"></a><code class="highlight"><span class="k">val</span> <span class="n">signedArea</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="curvelobes-kt--curvelobe--id"></a>[<code class="highlight"><span class="k">val</span> <span class="n">id</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L36) |  |
+| <a id="curvelobes-kt--curvelobe--widest"></a>[<code class="highlight"><span class="k">val</span> <span class="n">widest</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L37) |  |
+| <a id="curvelobes-kt--curvelobe--parent"></a>[<code class="highlight"><span class="k">var</span> <span class="n">parent</span><span class="p">:</span> <span class="nc">CurveLobe</span><span class="o">?</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L39) |  |
+| <a id="curvelobes-kt--curvelobe--children"></a>[<code class="highlight"><span class="k">var</span> <span class="n">children</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">CurveLobe</span><span class="p">&gt;</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L41) |  |
+| <a id="curvelobes-kt--curvelobe--descendants"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">descendants</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Sequence</span><span class="p">&lt;</span><span class="nc">CurveLobe</span><span class="p">&gt;</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L44) |  |
+| <a id="curvelobes-kt--curvelobe--section"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">section</span><span class="p">(</span><span class="n">t</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">LobeSection</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L47) | Interpolate on the sampled strip. The normalized address is local to this lobe. |
+| <a id="curvelobes-kt--curvelobe--point"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">point</span><span class="p">(</span><span class="n">t</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">across</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L57) |  |
+| <a id="curvelobes-kt--curvelobe--axis"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">axis</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L59) |  |
+| <a id="curvelobes-kt--curvelobe--outline"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">outline</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L64) |  |
+| <a id="curvelobes-kt--curvelobe--grow"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">grow</span><span class="p">(</span><span class="n">pairs</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">9</span><span class="p">,</span> <span class="n">sweep</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.22</span><span class="p">,</span> <span class="n">spread</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.9</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L72) | Paired tapered leaves. Sweep bends each tip towards the end of the axis. |
+
+### CurveLobes { #curvelobes-kt-curvelobes }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">CurveLobes</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">val</span> <span class="n">pyramid</span><span class="p">:</span> <span class="nc">CurvePyramid</span><span class="p">,</span> <span class="k">val</span> <span class="n">levels</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">List</span><span class="p">&lt;</span><span class="nc">CurveLobe</span><span class="p">&gt;</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L92)
+
+Address lobes by depth and ordinal in source order. IDs belong to this fit and sampling.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="curvelobes-kt--curvelobes--all"></a>[<code class="highlight"><span class="k">val</span> <span class="n">all</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L93) |  |
+| <a id="curvelobes-kt--curvelobes--get"></a>[<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">get</span><span class="p">(</span><span class="n">id</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">CurveLobe</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L95) |  |
+| [<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">get</span><span class="p">(</span><span class="n">depth</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/CurveLobes/#L96) |  |
+
 ## CurvePyramid.kt { #curvepyramid-kt }
 
 `src/jvmMain/kotlin/afield/geometry/path/CurvePyramid.kt` — [read the source](source/jvmMain/afield/geometry/path/CurvePyramid/)
@@ -7338,6 +7401,17 @@ A drawing with its crossings resolved into over and under, made by [`LineArrange
 | <a id="lineweave-kt--lineweave--repeat"></a>[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">Repeat</span><span class="p">(</span><span class="k">val</span> <span class="n">line</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">from</span><span class="p">:</span> <span class="nc">Float</span><span class="p">,</span> <span class="k">val</span> <span class="n">to</span><span class="p">:</span> <span class="nc">Float</span><span class="p">,</span> <span class="k">val</span> <span class="n">over</span><span class="p">:</span> <span class="nc">Boolean</span><span class="p">)</span></code>](source/jvmMain/afield/geometry/path/LineWeave/#L52) | Line number `line` is `over` (or under) at both of two neighbouring crossings, at node parameters `from` and `to`. |
 | <a id="lineweave-kt--lineweave--alternates"></a>[<code class="highlight"><span class="k">val</span> <span class="n">alternates</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/geometry/path/LineWeave/#L64) | Whether every line goes over and under in turn. |
 | <a id="lineweave-kt--lineweave--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/geometry/path/LineWeave/#L66) |  |
+
+## LobeFigure.kt { #lobefigure-kt }
+
+`src/jvmMain/kotlin/afield/geometry/path/LobeFigure.kt` — [read the source](source/jvmMain/afield/geometry/path/LobeFigure/)
+
+### Top-level functions { #lobefigure-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="lobefigure-kt--lobefigure"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">lobeFigure</span><span class="p">(</span><span class="n">drawings</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">CurveLobes</span><span class="p">&gt;</span><span class="p">)</span><span class="p">:</span> <span class="nc">PortableFigure</span></code>](source/jvmMain/afield/geometry/path/LobeFigure/#L13) | Inspect several fitted drawings. The portable viewer projects coordinates onto XY. |
+| <a id="lobefigure-kt--figure"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">CurveLobes</span><span class="p">.</span><span class="nf">figure</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">PortableFigure</span></code>](source/jvmMain/afield/geometry/path/LobeFigure/#L50) | Click a region between cuts, trace its lineage and draw inside its outline. |
 
 ## LowSegmentFLineFitting.kt { #lowsegmentflinefitting-kt }
 
