@@ -108,4 +108,5 @@ loop {
         "lengths",
         "From the third pivot: **${pose["B2"].distance(g).f3}** to orange, **${pose["B3"].distance(g).f3}** to green.",
     )
+    delay(16)
 }

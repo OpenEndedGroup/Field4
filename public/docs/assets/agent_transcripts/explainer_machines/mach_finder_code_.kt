@@ -54,10 +54,10 @@ val began = AnimationClock.nowSeconds()
 loop {
     val now = AnimationClock.nowSeconds()
     // Seven seconds of looking, a little at a time, so that you can watch it.
-    if (steps < 200 && stroke.isEmpty() && now - stepped > 0.035) {
+    while (steps < 200 && stroke.isEmpty() && now - stepped > 0.035) {
         search.step(throws = 100)
         steps++
-        stepped = now
+        stepped = max(stepped + 0.035, now - 0.1)
     }
     // Until you draw something, go on to the next shape three seconds after finishing this one.
     if (touring && steps == 200 && now - stepped > 3) find(shapes[(shapes.indexOf(curve) + 1) % 4])
@@ -90,4 +90,5 @@ loop {
         "search",
         "${search.tried} machines tried · typical miss **${(100 * best.error).f2}%**, worst ${(100 * best.worst).f1}%",
     )
+    delay(16)
 }

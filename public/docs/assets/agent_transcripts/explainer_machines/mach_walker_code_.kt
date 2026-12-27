@@ -106,4 +106,5 @@ loop {
         framing = LinesFraming.fixed(30.0, 30.0, 580.0, 340.0),
         sizePanel = true,
     )
+    delay(16)
 }
