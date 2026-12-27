@@ -4,7 +4,7 @@
 
 Implementation details explicitly marked Internal by their source. They remain available to browse here, but are not intended as entry points for code written in a Field box.
 
-27 source file(s), 263 public symbol(s), 104 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+29 source file(s), 263 public symbol(s), 104 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -48,6 +48,14 @@ A named command shown for a box; `target` runs with the boxes it was invoked on.
 ## FieldBrowserHosts.kt { #fieldbrowserhosts-kt }
 
 `src/jvmMain/kotlin/afield/app/server/FieldBrowserHosts.kt` — [read the source](source/jvmMain/afield/app/server/FieldBrowserHosts/)
+
+## FieldInstances.kt { #fieldinstances-kt }
+
+`src/jvmMain/kotlin/afield/app/server/FieldInstances.kt` — [read the source](source/jvmMain/afield/app/server/FieldInstances/)
+
+## FieldTailnet.kt { #fieldtailnet-kt }
+
+`src/jvmMain/kotlin/afield/app/server/FieldTailnet.kt` — [read the source](source/jvmMain/afield/app/server/FieldTailnet/)
 
 ## CudaInteropProof.kt { #cudainteropproof-kt }
 

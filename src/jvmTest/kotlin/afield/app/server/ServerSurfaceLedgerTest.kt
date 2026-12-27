@@ -175,9 +175,10 @@ class ServerSurfaceLedgerTest {
         "refuseUnlessSameSiteDocsClient" to listOf("loopback", "same-site"),
         "refuseUnlessLocalDocsClient" to listOf("loopback"),
         "refuseRemoteFieldDiscovery" to listOf("loopback", "same-site"),
+        "refuseForeignDirectoryRequest" to listOf("loopback or tailnet", "same-site"),
         "patchySameSite" to listOf("same-site"),
     )
-    private val guardOrder = listOf("loopback", "same-site")
+    private val guardOrder = listOf("loopback", "loopback or tailnet", "same-site")
 
     private data class Surface(
         /** `GET /api/source` -> (`Server.kt`, `none`). */

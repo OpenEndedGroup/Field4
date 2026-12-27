@@ -462,10 +462,10 @@ private object TerminalSessions {
 
 private suspend fun DefaultWebSocketServerSession.refuseUnlessTerminalClient(policy: DocsAccessPolicy): Boolean {
     val pass = docsPassPolicy(policy)
-    val refusal = refuseDocsAnnotationRequest(pass, call.request.local.remoteAddress)
+    val refusal = refuseDocsAnnotationRequest(pass, call.fieldPeerAddress())
         ?: refuseCrossSiteDocsRequest(pass, call.request.headers[SEC_FETCH_SITE_HEADER], call.request.headers[HttpHeaders.Origin], call.request.headers[HttpHeaders.Host])
         ?: return false
-    lprintln("warning,server", "Refused a terminal WebSocket from ${call.request.local.remoteAddress} origin=${call.request.headers[HttpHeaders.Origin] ?: "<none>"}")
+    lprintln("warning,server", "Refused a terminal WebSocket from ${call.fieldPeerAddress()} origin=${call.request.headers[HttpHeaders.Origin] ?: "<none>"}")
     close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, refusal.reason.take(120)))
     return true
 }

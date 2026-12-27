@@ -740,7 +740,7 @@ private val docsMirror: DocsMirror by lazy {
  * protected surface, and which axis each route is protected on.
  */
 private suspend fun ApplicationCall.refuseUnlessLocalDocsClient(policy: DocsAccessPolicy): Boolean {
-    val refusal = refuseDocsAnnotationRequest(policy, request.local.remoteAddress) ?: return false
+    val refusal = refuseDocsAnnotationRequest(policy, fieldPeerAddress()) ?: return false
     respond(refusal.status, refusal.reason)
     return true
 }
