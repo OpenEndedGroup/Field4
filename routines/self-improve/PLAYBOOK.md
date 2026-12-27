@@ -177,7 +177,8 @@ minutes apart (a burst invites a rate limit). If you doubt an agent will keep to
   message, check the newest file mtime in its worktree (excluding `build/` and `.gradle/`) and
   `lsof +D <WT> -d cwd`. If both are stale, `SendMessage` it to resume, naming what its last log shows.
 - **A rate limit (HTTP 429 "resets <time>") or an expired token (401) is a pause, not a failure.**
-  Don't end your turn: arm a wakeup for the reset plus ~2 minutes (a background `sleep` sized to
+  The runner makes requests wait for a 5-hour limit to reset, so an agent quiet for hours may only be
+  waiting. If one does stop, don't end your turn: arm a wakeup for the reset plus ~2 minutes (a background `sleep` sized to
   the gap re-invokes you), then `SendMessage` each stopped agent to resume its mission.
 
 ## Step 6 — Judge

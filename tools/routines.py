@@ -54,6 +54,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import time
 import uuid
 from contextlib import contextmanager
 from zoneinfo import ZoneInfo
@@ -582,9 +583,9 @@ JOURNAL_LOCK_FLOOR_HOURS = 6.0
 
 def journal_lock_stale_hours(routine: Routine) -> float:
     """How old a journal lock must be before no run can still hold it: the longest a scheduled run
-    lives (its runtime-hours, after which the runner ends it), and never less than the playbook's
-    own takeover age."""
-    hours = routine.runtime_hours
+    lives (its runtime-hours and any wait for a usage limit, after which the runner ends it), and
+    never less than the playbook's own takeover age."""
+    hours = routine.runtime_hours + usage_limit_allowance(routine)
     return max(hours if math.isfinite(hours) and hours > 0 else 0.0, JOURNAL_LOCK_FLOOR_HOURS)
 
 
@@ -1276,6 +1277,7 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
         # started, then stops them and exits 0. A routine that fans out and waits for its agents'
         # notifications needs it to wait as long as the run may last.
         env.setdefault("CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS", claude_background_wait(routine))
+        wait_out_usage_limits(env)
     session_id = None
     if routine.kind == "command":
         argv = shlex.split(routine.get("command"))
@@ -1378,7 +1380,12 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                         # ends the agent's whole process group, not just this runner.
                         timeout = routine.runtime_hours * 3600 if scheduled_slot is not None else None
                         launched_at = dt.datetime.now().timestamp()
-                        code = run_bounded(argv, timeout=timeout, **command)
+                        if routine.kind == "agent" and agent == "codex":
+                            code = run_codex_through_limits(argv, log, timeout=timeout, **command)
+                        else:
+                            if timeout is not None and routine.kind == "agent" and agent == "claude":
+                                timeout += usage_limit_allowance(routine) * 3600
+                            code = run_bounded(argv, timeout=timeout, **command)
                 except KeyboardInterrupt:
                     out.write("\n# routine interrupted\n")
                     code = 130
@@ -1437,10 +1444,90 @@ SIGN_IN_FAILURE = re.compile(r"Failed to authenticate|login reached its time lim
 STOPPED_BACKGROUND = re.compile(r"(?m)^Background tasks still running (\S+) after the last turn \((.*?)\); stopping them\.")
 
 
+# The longest a run waits for a usage limit to reset: a 5-hour window, and a little for the clock. A
+# weekly limit can be days off, so a run that hits one fails at once and says so.
+USAGE_LIMIT_WAIT_HOURS = 5.25
+
+
+def usage_limit_allowance(routine: Routine) -> float:
+    """Hours a run may last beyond its runtime-hours, so that waiting for a limit costs it no work."""
+    return USAGE_LIMIT_WAIT_HOURS if routine.kind == "agent" else 0.0
+
+
+def wait_out_usage_limits(env: dict) -> dict:
+    """*env* set so that Claude Code waits for a usage limit to reset instead of failing the request.
+    That covers its subagents: without it each one dies at the limit and stays dead until somebody
+    says "continue", and an interactive session stops at a menu that also holds up its queued
+    notifications (2026-12-27: six agents, two sessions). The caller's own values win."""
+    env.setdefault("CLAUDE_CODE_RETRY_WATCHDOG", "1")
+    env.setdefault("CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS", str(int(USAGE_LIMIT_WAIT_HOURS * 3_600_000)))
+    # Look every five minutes for a limit lifted early.
+    env.setdefault("CLAUDE_CODE_RETRY_WATCHDOG_USAGE_LIMIT_RECHECK_MS", "300000")
+    return env
+
+
+CODEX_LIMIT = re.compile(r"(?m)^ERROR: You.ve hit your usage limit\b.*?try again at "
+                         r"(?:([A-Z][a-z]{2}) (\d{1,2})(?:st|nd|rd|th), (\d{4}) )?(\d{1,2}:\d{2} [AP]M)")
+CODEX_CONTINUE = ("The usage limit that stopped you has reset. Carry on from where you stopped. First check what "
+                  "changed while you waited: time has passed, and anything you had queued or left running may have finished.\n")
+
+
+def codex_limit_reset(text: str, now: dt.datetime) -> dt.datetime | None:
+    """When the usage limit that ended a Codex run resets, from the end of its output; None if no
+    limit ended it. Codex gives local time, with a date only when that is not today."""
+    found = list(CODEX_LIMIT.finditer("\n".join(text.splitlines()[-12:])))
+    if not found:
+        return None
+    month, day, year, clock = found[-1].groups()
+    if month:
+        return dt.datetime.strptime(f"{month} {day} {year} {clock}", "%b %d %Y %I:%M %p").replace(tzinfo=now.tzinfo)
+    at = dt.datetime.strptime(clock, "%I:%M %p")
+    reset = now.replace(hour=at.hour, minute=at.minute, second=0, microsecond=0)
+    # A few minutes ago is a limit that has just reset; longer ago is tomorrow's time.
+    return reset if reset > now - dt.timedelta(minutes=30) else reset + dt.timedelta(days=1)
+
+
+def run_codex_through_limits(argv: list[str], log: Path, *, timeout: float | None, **command) -> int:
+    """Run Codex and, each time a usage limit ends it, wait for the reset and resume its session.
+    *timeout* bounds the work, not the waiting; the waits together are bounded by
+    USAGE_LIMIT_WAIT_HOURS."""
+    out, worked, waited, offset = command["stdout"], 0.0, 0.0, log.stat().st_size
+    first = argv
+    while True:
+        began = time.monotonic()
+        code = run_bounded(argv, timeout=None if timeout is None else max(1.0, timeout - worked), **command)
+        worked += time.monotonic() - began
+        if code == 0:
+            return code
+        with log.open("rb") as handle:
+            handle.seek(offset)
+            printed = handle.read().decode("utf-8", errors="replace")
+        reset = codex_limit_reset(printed, now := local_clock())
+        session = run_session(log.open(encoding="utf-8", errors="replace").read(16_000))
+        if reset is None or session is None or session["agent"] != "codex":
+            return code
+        # Two minutes past the reset, as it is given only to the minute.
+        pause = max(0.0, (reset - now).total_seconds()) + 120
+        if waited + pause > USAGE_LIMIT_WAIT_HOURS * 3600:
+            out.write(f"\n# usage limit resets at {reset:%Y-%m-%d %H:%M}, too far off to wait for\n")
+            return code
+        out.write(f"\n# usage limit: waiting until {now + dt.timedelta(seconds=pause):%Y-%m-%d %H:%M}, then resuming {session['id']}\n")
+        out.flush()
+        # Through run_bounded, so that `stop` ends the wait as it ends a run.
+        run_bounded([sys.executable, "-c", f"import time; time.sleep({pause})"], timeout=None, input=None)
+        waited += pause
+        out.write("# usage limit: resuming\n")
+        out.flush()
+        offset = log.stat().st_size
+        argv = [*first[:-1], "resume", session["id"], "-"]
+        command["input"] = CODEX_CONTINUE
+
+
 def claude_background_wait(routine: Routine) -> str:
     """CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS for a run: its runtime-hours, or 0 (no limit) when it
-    has none. A scheduled run is still ended at its runtime-hours by the runner itself."""
-    hours = routine.runtime_hours
+    has none, plus what it may spend waiting for a usage limit. The runner itself still ends a
+    scheduled run after the same time."""
+    hours = routine.runtime_hours + usage_limit_allowance(routine)
     return str(int(hours * 3_600_000)) if math.isfinite(hours) and hours > 0 else "0"
 
 
@@ -2216,7 +2303,7 @@ def exec_in_terminal(argv: list[str], cwd: Path, note: str) -> int:
     """Become *argv* in *cwd*, keeping the terminal: the page's Field terminal runs this command."""
     print(note, flush=True)
     os.chdir(cwd)
-    os.execvpe(argv[0], argv, agent_env())
+    os.execvpe(argv[0], argv, wait_out_usage_limits(agent_env()))
     return 0  # not reached
 
 
