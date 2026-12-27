@@ -451,7 +451,6 @@ loop {
     )
     displayOpen("motion")
     displayOpen("status")
-    delay(16)
 }
 ```
 
@@ -514,7 +513,6 @@ loop {
     )
     displayOpen("motion")
     displayOpen("status")
-    delay(16)
 }
 ```
 
@@ -675,7 +673,6 @@ loop {
     )
     displayOpen("motion")
     displayOpen("status")
-    delay(16)
 }
 ```
 
@@ -784,7 +781,6 @@ loop {
     )
     displayOpen("motion")
     displayOpen("status")
-    delay(16)
 }
 ```
 
@@ -892,7 +888,6 @@ loop {
     )
     displayOpen("motion")
     displayOpen("status")
-    delay(16)
 }
 ```
 

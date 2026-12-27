@@ -7,7 +7,10 @@ and the flags and warnings that pass between the docs hooks and the recorder.
 
 import json
 import shlex
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -74,6 +77,27 @@ class RecorderWiringTests(unittest.TestCase):
         for text in (json.dumps(result), json.dumps([result], indent=2)):
             self.assertEqual(["x.mp4 starts without its picture"], docs_hooks.film_warnings(text))
         self.assertEqual([], docs_hooks.film_warnings(json.dumps({"data": field_backdoor.attach_film_warnings({"ok": True, "warnings": []})})))
+
+
+@unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs ffmpeg")
+class ShrinkVideoTests(unittest.TestCase):
+    """`video-width` on a film of a box, which only `record-native` applied before."""
+
+    def _size_after(self, width: int) -> tuple[int, int, int]:
+        with tempfile.TemporaryDirectory() as directory:
+            film = Path(directory) / "x.mp4"
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=640x360:r=10:d=1", str(film)], check=True)
+            docs_hooks.shrink_video(film, width=width, crf=32)
+            shown = subprocess.run(
+                ["ffprobe", "-v", "error", "-show_entries", "stream=width,height,nb_frames", "-of", "csv=p=0", str(film)],
+                capture_output=True, text=True, check=True).stdout
+            return tuple(int(v) for v in shown.strip().strip(",").split(","))
+
+    def test_it_makes_a_film_smaller_and_keeps_every_frame(self):
+        self.assertEqual((320, 180, 10), self._size_after(320))
+
+    def test_it_never_makes_one_larger(self):
+        self.assertEqual((640, 360, 10), self._size_after(960))
 
 
 if __name__ == "__main__":
