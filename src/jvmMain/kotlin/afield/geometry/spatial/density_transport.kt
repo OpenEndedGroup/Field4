@@ -44,7 +44,8 @@ import kotlin.math.sqrt
  *   to sides and corners to corners, which is the optimal behaviour between two rectangles.
  * - **Solve.** Newton's method on the logarithm of the equation (Loeper and Rapetti 2005), coarse
  *   grid to fine. Each step is a linear elliptic equation, solved by BiCGStab behind a multigrid V-cycle. A step is
- *   shortened until the map stays free of folds.
+ *   shortened until the map has no fold at any pixel. Between pixels, where the picture jumps from black
+ *   to white, the spline can still crease a little.
  *
  * A black region would need infinite stretching, so both pictures are lifted by a floor.
  */
@@ -134,6 +135,27 @@ class DensityTransport internal constructor(
      * written back there. Returns the distance left between ([x], [y]) and the source of the answer.
      */
     fun toTarget(x: Double, y: Double, out: DoubleArray, work: DoubleArray = DoubleArray(5)): Double {
+        val near = descend(x, y, out, work)
+        if (near < 1e-3 * min(fromWidth / width, fromHeight / height)) return near
+        // Across a hard edge the spline can crease between two pixels, and the search can stop there.
+        // Start again from the pixel thereabouts whose source is nearest.
+        val ci = (out[0] / hx).toInt()
+        val cj = (out[1] / hy).toInt()
+        val kept = doubleArrayOf(out[0], out[1])
+        var best = Double.MAX_VALUE
+        for (j in max(0, cj - 16)..min(height - 1, cj + 16)) for (i in max(0, ci - 16)..min(width - 1, ci + 16)) {
+            toSource((i + 0.5) * hx, (j + 0.5) * hy, work)
+            val d = (work[0] - x) * (work[0] - x) + (work[1] - y) * (work[1] - y)
+            if (d < best) { best = d; out[0] = (i + 0.5) * hx; out[1] = (j + 0.5) * hy }
+        }
+        val again = descend(x, y, out, work)
+        if (again <= near) return again
+        out[0] = kept[0]
+        out[1] = kept[1]
+        return near
+    }
+
+    private fun descend(x: Double, y: Double, out: DoubleArray, work: DoubleArray): Double {
         // The potential is convex, so Newton with a backtracking step on |S(y) − x| cannot get lost.
         var px = out[0].coerceIn(0.0, toWidth)
         var py = out[1].coerceIn(0.0, toHeight)
@@ -287,9 +309,11 @@ class DensityTransport internal constructor(
  *
  * @param to the picture to arrive at. The solve is on its pixels, so resize it to the detail you want:
  *   256 × 256 takes a second or so, and the time grows with the number of pixels.
- * @param from the picture to start from; an even sheet if null.
+ * @param from the picture to start from; an even sheet if null. Photographs are fine; stark black and
+ *   white works better as [to], because the solver has to look [from] up at places it is still finding.
  * @param floor how much even light is mixed into both pictures, as a fraction of their mean. A black
  *   area has to be made by stretching a scrap of light over it, and the floor bounds the stretch.
+ *   If no map can be found the call throws and suggests a higher one.
  * @param fromWidth size of the source rectangle; with [fromHeight], defaults to [from]'s pixels, or to
  *   the target's rectangle.
  * @param toWidth size of the target rectangle; with [toHeight], defaults to [to]'s pixels.
@@ -356,7 +380,7 @@ internal fun mirror(i: Int, n: Int): Int {
 }
 
 internal inline fun parallelRows(n: Int, crossinline body: (Int) -> Unit) {
-    if (n < 24) for (j in 0 until n) body(j) else IntStream.range(0, n).parallel().forEach { body(it) }
+    if (n < 128) for (j in 0 until n) body(j) else IntStream.range(0, n).parallel().forEach { body(it) }
 }
 
 /** A positive density of mean 1 on a grid. */
@@ -481,7 +505,7 @@ internal class MongeAmpere(
             val g = target.resampled(n, m)
             val last = k == sizes.lastIndex
             if (source == null) {
-                u = reach(u, g, null, last)
+                u = reach(u, g, last) { null }
                 return@forEachIndexed
             }
             // Looking the source up is the nonlinear part, so its detail is faded in: this grid is first
@@ -491,7 +515,7 @@ internal class MongeAmpere(
             var at = 0.0
             var step = 0.5
             var count = 0
-            u = reach(u, g, Lookup(coarse, fine, 0.0), false)
+            u = reach(u, g, false) { Lookup(null, coarse ?: fine, if (coarse == null) 0.0 else it) }
             while (at < 1.0 && step > 1.0 / 256) {
                 val next = min(1.0, at + step)
                 val (v, ok) = newton(u, g, Lookup(coarse, fine, next), last && next == 1.0, 12)
@@ -504,18 +528,19 @@ internal class MongeAmpere(
     }
 
     /**
-     * Newton from [u0], or, if that stalls, from an even target whose contrast is brought up a little at
-     * a time. Line art, all black but for a few hard strokes, needs that; photographs do not.
+     * Newton from [u0], or, if that stalls, from two even pictures whose contrast is brought up a little
+     * at a time; [f] is the source at each stage of that, 0 to 1. Line art, all black but for a few hard
+     * strokes, needs it; photographs do not.
      */
-    private fun reach(u0: DoubleArray, g: Density, f: Lookup?, last: Boolean): DoubleArray {
-        val (direct, ok) = newton(u0, g, f, last, 15)
+    private fun reach(u0: DoubleArray, g: Density, last: Boolean, f: (Double) -> Lookup?): DoubleArray {
+        val (direct, ok) = newton(u0, g, f(1.0), last, 15)
         if (ok) return direct
         var u = DoubleArray(u0.size)
         var at = 0.0
         var step = 0.25
         while (at < 1.0 && step > 1.0 / 512) {
             val next = min(1.0, at + step)
-            val (v, good) = newton(u, Density(g.w, g.h, DoubleArray(g.v.size) { g.v[it].pow(next) }), f, last && next == 1.0, 12)
+            val (v, good) = newton(u, Density(g.w, g.h, DoubleArray(g.v.size) { g.v[it].pow(next) }), f(next), last && next == 1.0, 12)
             if (good) { u = v; at = next; step *= 1.5 } else step /= 2
         }
         return u

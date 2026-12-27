@@ -1,0 +1,55 @@
+name: glass_that_throws_a_picture
+description: "Design a pane of clear glass that bends sunlight into a painting on a wall, then move the wall, shine a real lamp through it in the path tracer, and make the glass for a drawing."
+docs:
+  - page: glass_pictures.md
+    why: "Builds every pane on that page, ready to edit."
+operations:
+  - create:
+      box: glass_painting
+      name: glass for a painting
+      frame: { x: 40.0, y: 40.0, w: 320.0, h: 80.0 }
+      properties:
+        code: |
+          import afield.media.image.*
+          import afield.simulation.optics.*
+
+          prop<CausticGlass>(glass)
+
+          // a photograph's numbers are for a screen; toLinear() turns them into amounts of light
+          val painting = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").toLinear()
+
+          // a pane 100 mm wide, for sunlight and a wall 200 mm away
+          glass = causticGlass(painting, width = 100.0, distance = 200.0, resolution = 512)
+          println(glass)
+
+          showImgGrid(
+              "the glass: brighter is thicker" to glass.thickness.normalized(),
+              "the light it throws" to (glass.picture() * 0.35f).toSrgb(),
+              cellSide = 420,
+          )
+  - create:
+      box: glass_wall
+      name: move the wall, launch me
+      frame: { x: 40.0, y: 620.0, w: 320.0, h: 80.0 }
+      properties:
+        code: |
+          // Launch it (Alt-R). The wall travels away from the glass and back; stop it to place it by hand.
+          import afield.media.image.*
+          import afield.simulation.optics.*
+
+          val beam = glass.shine(rays = 4_000_000)
+          var wall = 200.0
+          var travelling = true
+          controlGroup("wall") {
+              checkbox("travelling", true) { travelling = it }
+              slider("distance (mm)", 20.0, 480.0, 1.0, wall) { wall = it }
+          }
+
+          loop {
+              if (travelling) wall = 250 - 230 * cos(AnimationClock.nowSeconds() * 0.45)
+              val light = glass.picture(wall, pixels = 420, margin = 0.12, beam = beam)
+              showImg((light * 0.35f).toSrgb(), caption = "wall at ${wall.f0} mm")
+          }
+  - connect: { parent: glass_painting, child: glass_wall }
+  - execute: { box: glass_painting, property: code }
+  - await: { wait: pending }
