@@ -605,22 +605,3 @@ class PathTraceTexture(val width: Int, val height: Int, rgba: FloatArray,
         require(pixels.all { it.isFinite() && it >= 0f })
     }
 }
-
-/**
- * A flat window in the scene for [PathTracingRenderer.aim]: a parallelogram with one [corner] and the
- * two edges [across] and [up] leaving it. [share] of every opaque surface's bounces are aimed at a random
- * point of it.
- *
- * Put it over the thing the light has to come through: a pane of shaped glass, a lens, a doorway.
- */
-data class PathTraceAim(
-    val corner: Vector3f,
-    val across: Vector3f,
-    val up: Vector3f,
-    val share: Float = 0.5f,
-) {
-    init {
-        require(share > 0f && share < 1f) { "share must be between 0 and 1, both excluded, so every direction stays possible: $share" }
-        require(Vector3f(across).cross(up).length() > 0f) { "the window's edges must not be parallel" }
-    }
-}

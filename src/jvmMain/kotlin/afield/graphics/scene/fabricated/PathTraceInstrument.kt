@@ -192,7 +192,6 @@ fun PathTracingRenderer.status(): PathTraceStatus {
             "leafTable" to leafTable,
             "lightHistory" to lightHistory,
             "leafOverlay" to leafOverlay,
-            "aim" to aim,
             "mediumDensity" to mediumDensity,
             "mediumAlbedo" to mediumAlbedo,
             "mediumAnisotropy" to mediumAnisotropy,

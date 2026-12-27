@@ -343,7 +343,6 @@ internal fun transportDensity(
     val source = from?.let { Density.of(it, floor) }
     val solve = MongeAmpere(target, source, fw, fh, toWidth, toHeight)
     val coefficients = solve.run(near?.coefficients)
-    MongeAmpere.linearLog = solve.linear
     check(solve.residual < 1e-3) {
         "no fold-free map found at ${to.width}x${to.height} (error ${solve.residual}). " +
             "Raise floor from $floor, or soften the picture's hardest edges."
@@ -479,9 +478,6 @@ internal class MongeAmpere(
         private set
     val steps = ArrayList<Int>()
 
-    /** BiCGStab iterations of every Newton step, for checking that multigrid keeps them flat. */
-    val linear = ArrayList<Int>()
-
     private val sx = fromW / toW
     private val sy = fromH / toH
 
@@ -514,15 +510,12 @@ internal class MongeAmpere(
             val fine = levelOf(source, n to m)
             var at = 0.0
             var step = 0.5
-            var count = 0
             u = reach(u, g, false) { Lookup(null, coarse ?: fine, if (coarse == null) 0.0 else it) }
             while (at < 1.0 && step > 1.0 / 256) {
                 val next = min(1.0, at + step)
                 val (v, ok) = newton(u, g, Lookup(coarse, fine, next), last && next == 1.0, 12)
-                count++
                 if (ok) { u = v; at = next; step *= 2 } else step /= 2
             }
-            if (TRACE) println("  ${n}x$m reached $at in $count mixes")
         }
         return u
     }
@@ -710,19 +703,12 @@ internal class MongeAmpere(
                 }
                 t *= 0.5
             }
-            linear.add(levels.iterations)
-            if (TRACE) println("  ${g.w}x${g.h} step $count t=$t norm=${s.norm} worst=${s.worst} linear=${levels.iterations}")
             // crawling: the caller has a better way in than another hundred tiny steps
             if (!accepted || t < 1.0 / 32) break
         }
         steps.add(count)
         residual = s.worst
         return u to (s.worst <= if (last) 1e-4 else 1e-2)
-    }
-
-    companion object {
-        internal var TRACE = false
-        internal var linearLog: List<Int> = emptyList()
     }
 }
 

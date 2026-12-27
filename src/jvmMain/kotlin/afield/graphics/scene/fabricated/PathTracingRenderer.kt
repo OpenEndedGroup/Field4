@@ -282,15 +282,6 @@ class PathTracingRenderer(
      * Zero leaves emission to BSDF hits.
      */
     val emitterCount: Int get() = packed.emitterCount
-    /**
-     * A window that opaque surfaces aim some of their bounces at, or null for none. Light that reaches
-     * a wall only through a small opening or a piece of glass is found by a bounce that happens to go
-     * that way; aiming finds it many times more often. The other bounces go wherever the material
-     * would send them, and each is weighted by the combined chance of going where it went, so the
-     * converged image is the same with or without. Changing this value resets accumulation.
-     */
-    var aim: PathTraceAim? = null
-        set(value) { if (value != field) reset(); field = value }
     var rayEpsilon: Float = 0.0001f
         set(value) { require(value.isFinite() && value > 0f); if (value != field) reset(); field = value }
     /** Exposure affects display only and never discards samples. */
@@ -850,9 +841,6 @@ class PathTracingRenderer(
         frame["lighting"] = Vector4f(environmentIntensity, environmentRotation, rayEpsilon, if (showEnvironment) 1f else 0f)
         frame["sampling"] = Vector4f(indirectClamp, pixelJitter, apertureRadius, if (apertureRadius > 0f) focus else 1f)
         frame["emitters"] = Int4(if (emitterSampling) packed.emitterCount else 0, if (lightChanged) lightHistory else -1, leafTable.ordinal, 0)
-        frame["aimCorner"] = aim?.let { Vector4f(it.corner, it.share) } ?: Vector4f(0f)
-        frame["aimAcross"] = Vector4f(aim?.across ?: Vector3f(0f), 0f)
-        frame["aimUp"] = Vector4f(aim?.up ?: Vector3f(0f), 0f)
         frame["background"] = Vector4f(backgroundValue.x * backgroundValue.w, backgroundValue.y * backgroundValue.w,
             backgroundValue.z * backgroundValue.w, backgroundValue.w)
     }

@@ -125,8 +125,10 @@ class LightBeam internal constructor(
 
     /** About [count] of the rays as lines, from where they leave the object to the wall at `z = −`[distance]. */
     fun toFLines(distance: Double, count: Int = 400): List<FLine> {
-        val step = max(1, size / max(1, count))
-        return (0 until size step step).filter { rays[it * 6 + 5] < 0 }.map {
+        // golden-ratio steps, so that a few hundred rays out of rows of thousands do not fall into columns
+        val picks = if (count >= size) (0 until size).toList()
+        else (0 until count).mapTo(LinkedHashSet()) { ((it * 0.6180339887498949) % 1.0 * size).toInt() }.toList()
+        return picks.filter { rays[it * 6 + 5] < 0 }.map {
             val o = it * 6
             val t = (distance + rays[o + 2]) / -rays[o + 5]
             FLine().moveTo(Vec3(rays[o], rays[o + 1], rays[o + 2]))

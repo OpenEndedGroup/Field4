@@ -56,8 +56,6 @@ layout(set=0,binding=0) uniform Frame {
     vec4 mediumHigh; // bounds maximum when bounded, w unused
     vec4 reconstruction; // projection jitter in input pixels, near, far
     ivec4 frameOutputEnabled; // enabled, reset (no previous camera), reserved
-    vec4 aimCorner; // corner of the window bounces are aimed at; w is the share aimed (zero disables)
-    vec4 aimAcross; vec4 aimUp; // its edges from that corner; aimUp.w unused
 } frame;
 layout(set=0,binding=1) uniform sampler2D environmentMap;
 
@@ -514,21 +512,6 @@ vec3 sampleBSDF(Material m,vec3 n,vec3 wo,vec2 xi,float selector) {
     }
     return basis(n)*vec3(sqrt(xi.y)*vec2(cos(phi),sin(phi)),sqrt(1.0-xi.y));
 }
-// Density, per unit solid angle from point, of a uniform point on the window bounces are aimed at.
-float aimPdf(vec3 point,vec3 direction) {
-    vec3 across=frame.aimAcross.xyz,up=frame.aimUp.xyz,face=cross(across,up);
-    float facing=dot(face,direction); if (abs(facing)<1e-12) return 0.0;
-    float t=dot(face,frame.aimCorner.xyz-point)/facing; if (t<=0.0) return 0.0;
-    vec3 inside=point+direction*t-frame.aimCorner.xyz; float area2=dot(face,face);
-    float u=dot(cross(inside,up),face)/area2,v=dot(cross(across,inside),face)/area2;
-    if (u<0.0 || u>1.0 || v<0.0 || v>1.0) return 0.0;
-    return t*t/abs(facing); // t^2 / (area * cosine), with |face| = area
-}
-// The density an opaque bounce really has: its BSDF's, mixed with the aimed share.
-float bouncePdf(vec3 point,vec3 direction,float bsdfPdf) {
-    float share=frame.aimCorner.w;
-    return share>0.0 ? mix(bsdfPdf,aimPdf(point,direction),share) : bsdfPdf;
-}
 // eta is transmitted IOR / incident IOR. Exact dielectric Fresnel includes total internal reflection.
 float dielectricFresnel(float cosine, float eta) {
     if (eta==1.0) return 0.0;
@@ -835,7 +818,6 @@ vec4 tracePath(vec3 ro,vec3 rd,out HistoryPixel guide,out float primaryDepth) {
         } else {
             float lightPdf; vec3 light=sampleEnvironment(lightXi,extra.x,lightPdf);
             vec3 f=evaluate(m,n,-rd,light,bsdfPdf);
-            bsdfPdf=bouncePdf(point,light,bsdfPdf);
             float weight=bounce+1==frame.scene.w ? 1.0 : powerWeight(lightPdf,bsdfPdf);
             if (dot(geometric,light)>0.0 && max(f.r,max(f.g,f.b))>0.0 &&
                 intersectScene(point+geometric*frame.lighting.z,light,true).triangle<0)
@@ -847,7 +829,6 @@ vec4 tracePath(vec3 ro,vec3 rd,out HistoryPixel guide,out float primaryDepth) {
             EmitterSample lamp=sampleEmitter(point,emitterSelector,lightXi);
             if (lamp.pdf>0.0 && dot(geometric,lamp.direction)>0.0) {
                 float lampPdf; vec3 lampF=evaluate(m,n,-rd,lamp.direction,lampPdf);
-                lampPdf=bouncePdf(point,lamp.direction,lampPdf);
                 float lampWeight=bounce+1==frame.scene.w ? 1.0 : powerWeight(lamp.pdf,lampPdf);
                 if (max(lampF.r,max(lampF.g,lampF.b))>0.0 &&
                     intersectScene(point+geometric*frame.lighting.z,lamp.direction,true,
@@ -859,13 +840,9 @@ vec4 tracePath(vec3 ro,vec3 rd,out HistoryPixel guide,out float primaryDepth) {
                 }
             }
             if (bounce+1==frame.scene.w) break;
-            vec2 bounceXi=sample2(domain+1u);
-            if (frame.aimCorner.w>0.0 && walkRandom()<frame.aimCorner.w)
-                next=normalize(frame.aimCorner.xyz+bounceXi.x*frame.aimAcross.xyz+bounceXi.y*frame.aimUp.xyz-point);
-            else next=sampleBSDF(m,n,-rd,bounceXi,extra.y);
+            next=sampleBSDF(m,n,-rd,sample2(domain+1u),extra.y);
             if (dot(geometric,next)<=0.0) break;
             f=evaluate(m,n,-rd,next,bsdfPdf);
-            bsdfPdf=bouncePdf(point,next,bsdfPdf);
             if (bsdfPdf<=0.0) break;
             throughput*=f*max(dot(n,next),0.0)/bsdfPdf;
             previousDelta=false;
