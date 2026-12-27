@@ -1140,21 +1140,28 @@ fun machine() = linkage {
 var m = machine()
 var ink: TriMesh? = null
 var built: LinkageAssembly? = null
+var works = false
+var shown = m.at(m.start)
 var says = ""
 var second = false
 var turns = 0.0
 var held = false
 
-// Plates 16 across and 5 thick, with the pen a rod that reaches down to the board.
+/*
+Plates 16 across and 5 thick, with the pen a rod that reaches down to the board. A machine that cannot be stacked
+leaves
+the last one that could standing, faded.
+*/
 fun build() {
     m = machine()
-    ink = tubeMesh(m.trace("P").transform { vec(it.x, -it.y, 0) }, radius = 1.0, sides = 6, samples = 400)
     val frame = if (second) LinkageFrame.BOTH else LinkageFrame.BACK
     try {
         built = m.assemble(width = 16, thickness = 5, pens = true, frame = frame)
+        ink = tubeMesh(m.trace("P").transform { vec(it.x, -it.y, 0) }, radius = 1.0, sides = 6, samples = 400)
+        works = true
         says = "**${built!!.layers} layers**, the fewest there can be. ${m.lock ?: ""}"
     } catch (e: LinkageUnbuildable) {
-        built = null
+        works = false
         says = e.message!!
     }
 }
@@ -1197,6 +1204,7 @@ loop {
         onDrag = ::drag,
     )
     built?.let { b ->
+        if (works || shown.machine !== b.machine) shown = b.machine.at(b.machine.angleAt(turns))
         three(name = "built", channel = "built", width = 560, height = 420) {
             for (p in b.pieces) {
                 val glass = p.name == "front board"
@@ -1204,13 +1212,14 @@ loop {
                     p.mesh,
                     id = p.name,
                     wireframe = false,
-                    style = ThreePartStyle.of(p.color),
+                    style = if (works) ThreePartStyle.of(p.color) else ThreePartStyle.muted(),
                     opacity = if (glass) 0.15 else 1.0,
-                    transform = p.at(pose),
+                    transform = p.at(shown),
                 )
             }
             // What the pen has drawn on the board.
-            mesh(ink!!, id = "ink", wireframe = false, style = ThreePartStyle.of(vec(1.0, 0.1, 0.17, 1.0)))
+            val pink = ThreePartStyle.of(vec(1.0, 0.1, 0.17, 1.0))
+            mesh(ink!!, id = "ink", wireframe = false, style = if (works) pink else ThreePartStyle.muted())
             fitTo(vec(180, -300, 0), vec(480, -60, 20))
             camera(yaw = 28.0, pitch = 24.0)
             studio(ground = false, grid = false)
@@ -1221,7 +1230,8 @@ loop {
 ```
 
 Drag the pivots and the plates are cut again and stacked again as you go. A bar with a pen off to its side becomes a triangular plate, the fixed pivots become posts standing on a board, and `pens = true` makes the
-pen a rod long enough to reach the board. When no arrangement works, the text says which parts are in the way of each other and at what angle.
+pen a rod long enough to reach the board. When no arrangement works, the text says which parts are in the way of each other and at what angle:
+drag `C` until it is beside `O` to see it, then turn on the second board.
 
 `width` and `thickness` are the size of a bar, in the same units as the machine. The gap between layers, the pins, the washers and the play in the holes follow from
 those, or you can give each one yourself.
@@ -1316,7 +1326,7 @@ loop {
                 transform = p.at(pose),
             )
         }
-        fitTo(vec(-110, -120, 0), vec(170, 120, 30))
+        fitTo(vec(-130, -140, 0), vec(190, 140, 30))
         camera(yaw = 32.0, pitch = 24.0)
         studio(ground = false, grid = false)
     }
@@ -1350,11 +1360,16 @@ lines(
     built.cutSheet(kerf = 0.2, boards = true),
     channel = "sheet",
     w = 640.0,
-    h = 330.0,
-    framing = LinesFraming.fixed(-8.0, -8.0, 330.0, 170.0),
+    h = 313.0,
+    framing = LinesFraming.fixed(-8.0, -8.0, 229.0, 112.0),
     sizePanel = true,
 )
-markdown("pins", built.pins.joinToString("\n") { "- ${it.name}: ${it.length.f1} long, ${it.spacers} spacers" })
+markdown(
+    "pins",
+    built.pins.joinToString("\n") {
+        "- ${it.name}: ${it.length.f1} long${if (it.spacers > 0) ", with a spacer" else ""}"
+    },
+)
 ```
 
 `kerf` is the width of the cut. Outlines grow by half of it and holes shrink by half, so the pieces come out the size you asked for. The sheet is a list of `FLine`s, so
