@@ -70,12 +70,16 @@ loop {
     // Until you take hold of it, the sheet turns slowly to and fro by itself.
     if (!touched) turn = 5.5 - 4.0 * cos((AnimationClock.nowSeconds() - began) * 0.5)
 
-    val page = fline { rect(10, 10, 540, 460) }
+    val page = fline {
+        rect(10, 10, 540, 460)
+    }
         .apply {
             filled = true
             color = paper
         }
-    val dot = fline { circle(knob().x, knob().y, 11) }
+    val dot = fline {
+        circle(knob().x, knob().y, 11)
+    }
         .apply {
             filled = true
             color = vec(0.98, 0.50, 0.20, 1.0)
@@ -127,7 +131,8 @@ val ink = vec(0.09, 0.10, 0.16, 1.0)
 
 fun across(degrees: Double) = vec(cos(degrees * PI / 180), sin(degrees * PI / 180))
 
-// The lines of a sheet inside a circle, each cut where it leaves the circle. The circle shows the page `scale` times larger.
+// The lines of a sheet inside a circle, each cut where it leaves the circle. The circle shows the page `scale` times
+// larger.
 fun seen(degrees: Double, scale: Double, r: Double, tint: Vec4) = fline {
     val u = across(degrees)
     val along = vec(-u.y, u.x)
@@ -165,7 +170,9 @@ fun whole(degrees: Double) = fline {
         thickness = pitch / 2
     }
 
-fun disc(r: Double, tint: Vec4, width: Double? = null) = fline { circle(glass.x, glass.y, r) }
+fun disc(r: Double, tint: Vec4, width: Double? = null) = fline {
+    circle(glass.x, glass.y, r)
+}
     .apply {
         color = tint
         if (width == null) filled = true else thickness = width
@@ -182,7 +189,9 @@ val began = AnimationClock.nowSeconds()
 loop {
     // Until you take hold of it, the glass wanders up and down across the bands.
     if (!touched) glass = vec(280, 240 - 105 * sin((AnimationClock.nowSeconds() - began) * 0.5))
-    val page = fline { rect(10, 10, 540, 460) }
+    val page = fline {
+        rect(10, 10, 540, 460)
+    }
         .apply {
             filled = true
             color = paper
@@ -212,7 +221,8 @@ loop {
     markdown(
         "paper",
         "In the middle of the glass, **${(100 * (0.5 - apart)).f0}%** of the paper shows. " +
-            if (apart < 0.13) "The lines hide behind each other." else if (apart > 0.37) "Each line fills a gap." else "",
+            if (apart < 0.13) "The lines hide behind each other."
+            else if (apart > 0.37) "Each line fills a gap." else "",
     )
     delay(16)
 }
@@ -236,7 +246,8 @@ Now nothing is turned. The top sheet has 21 lines where the bottom one has 20, s
 they disagree, and then they agree again. The top sheet creeps to the right, and the bands run:
 
 ```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/push.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-moire-push" alt="Upright stripes that go from pale to dark and back twice across the page. An orange pointer below creeps to the right by two line spacings while pink pointers above race across the page with the pale bands."}
-// Two sheets whose lines are almost equally close: 21 on the top one in the space of 20 below. Drag the top sheet sideways.
+// Two sheets whose lines are almost equally close: 21 on the top one in the space of 20 below. Drag the top sheet
+// sideways.
 val below = 10.5
 val above = 10.0
 val gain = below / (below - above)
@@ -248,20 +259,22 @@ val ink = vec(0.09, 0.10, 0.16, 1.0)
 val orange = vec(0.98, 0.50, 0.20, 1.0)
 val pink = vec(1.0, 0.30, 0.45, 1.0)
 
-fun block(x: Double, y: Double, w: Double, h: Double, tint: Vec4) = fline { rect(x, y, w, h) }
+fun block(x: Double, y: Double, w: Double, h: Double, tint: Vec4) = fline {
+    rect(x, y, w, h)
+}
     .apply {
         filled = true
         color = tint
     }
 
 // A small triangle pointing down at (x, y).
-fun pointer(x: Double, y: Double, tint: Vec4) = polylineFrom([vec(x, y), vec(x - 11, y - 20), vec(x + 11, y - 20)], closed = true)
-    .apply {
-        filled = true
-        color = tint
-    }
+fun pointer(x: Double, y: Double, tint: Vec4) = polylineFrom([vec(x, y), vec(x - 11, y - 20), vec(x + 11, y - 20)], closed = true).apply {
+    filled = true
+    color = tint
+}
 
-fun words(text: String, x: Double, y: Double, tint: Vec4) = LineCaption(text, x, y, size = 18.0, anchor = "middle", color = tint)
+fun words(text: String, x: Double, y: Double, tint: Vec4) =
+    LineCaption(text, x, y, size = 18.0, anchor = "middle", color = tint)
 
 controlGroup {
     slider("push", 0.0, 20.0, step = 0.1, initialValue = 0.0) {
@@ -291,7 +304,9 @@ loop {
             block(frame.x, frame.y, frame.w, frame.h, paper),
             still,
             moving,
-            pointer(280 + pushed, 442.0, orange).byScaling2D(1f, -1f, vec(280, 432)).apply { caption = words("the sheet", 280 + pushed, 448.0, orange) },
+            pointer(280 + pushed, 442.0, orange).byScaling2D(1f, -1f, vec(280, 432)).apply {
+                caption = words("the sheet", 280 + pushed, 448.0, orange)
+            },
             fline {
                 moveTo(280, 412)
                 lineTo(280, 446)
@@ -310,7 +325,10 @@ loop {
         sizePanel = true,
         onDrag = ::drag,
     )
-    markdown("moved", "The sheet has moved **${pushed.f1}**. The bands have moved **${(pushed * gain).f0}**, ${gain.f0} times as far.")
+    markdown(
+        "moved",
+        "The sheet has moved **${pushed.f1}**. The bands have moved **${(pushed * gain).f0}**, ${gain.f0} times as far.",
+    )
     delay(16)
 }
 ```
@@ -345,11 +363,10 @@ val brass = vec(0.93, 0.80, 0.50, 1.0)
 val ink = vec(0.09, 0.10, 0.16, 1.0)
 val pink = vec(1.0, 0.25, 0.42, 1.0)
 
-fun plate(tint: Vec4, vararg corners: Vec2) = polylineFrom(corners.toList(), closed = true)
-    .apply {
-        filled = true
-        color = tint
-    }
+fun plate(tint: Vec4, vararg corners: Vec2) = polylineFrom(corners.toList(), closed = true).apply {
+    filled = true
+    color = tint
+}
 
 fun mark(x: Double, y0: Double, y1: Double, tint: Vec4, width: Double) = fline {
     moveTo(x, y0)
@@ -360,8 +377,9 @@ fun mark(x: Double, y0: Double, y1: Double, tint: Vec4, width: Double) = fline {
         thickness = width
     }
 
-fun number(n: Int, x: Double, y: Double, tint: Vec4 = ink) = mark(x, y, y, vec(0, 0, 0, 0), 1.0)
-    .apply { caption = LineCaption("$n", x, y, size = 18.0, anchor = "middle", color = tint) }
+fun number(n: Int, x: Double, y: Double, tint: Vec4 = ink) = mark(x, y, y, vec(0, 0, 0, 0), 1.0).apply {
+    caption = LineCaption("$n", x, y, size = 18.0, anchor = "middle", color = tint)
+}
 
 var grab = 0.0
 fun drag(e: LinesDragEvent) {
@@ -378,12 +396,29 @@ loop {
     val tenth = (size * 10).roundToInt()
     val agrees = tenth % 10
 
-    val fixedJaw = plate(steel, vec(10, 120), vec(550, 120), vec(550, rule), vec(left, rule), vec(left, 440), vec(26, 400), vec(10, 330))
+    val fixedJaw = plate(
+        steel,
+        vec(10, 120),
+        vec(550, 120),
+        vec(550, rule),
+        vec(left, rule),
+        vec(left, 440),
+        vec(26, 400),
+        vec(10, 330),
+    )
     val slide = plate(
         brass,
-        vec(zero, rule), vec(zero + 10.6 * mm, rule), vec(zero + 10.6 * mm, 290), vec(zero + 44, 290), vec(zero + 40, 330), vec(zero + 24, 400), vec(zero, 440),
+        vec(zero, rule),
+        vec(zero + 10.6 * mm, rule),
+        vec(zero + 10.6 * mm, 290),
+        vec(zero + 44, 290),
+        vec(zero + 40, 330),
+        vec(zero + 24, 400),
+        vec(zero, 440),
     )
-    val ball = fline { circle(left + size * mm / 2, 360, size * mm / 2) }
+    val ball = fline {
+        circle(left + size * mm / 2, 360, size * mm / 2)
+    }
         .apply {
             filled = true
             color = vec(0.45, 0.72, 0.95, 1.0)
@@ -392,7 +427,9 @@ loop {
     val slides = (0..10).map { mark(zero + it * 0.9 * mm, rule, if (it % 5 == 0) 258.0 else 243.0, ink, 2.2) }
     val meets = zero + agrees * 0.9 * mm
     lines(
-        [fixedJaw, slide, ball] + rules + slides +
+        [fixedJaw, slide, ball] +
+            rules +
+            slides +
             [0, 5, 10, 15, 20].map { number(it, left + it * mm, 133.0) } +
             [0, 5, 10].map { number(it, zero + it * 0.9 * mm + if (it == 0) 8.0 else 0.0, 262.0) } +
             mark(meets, 158.0, 258.0, pink, 5.0),
@@ -490,13 +527,17 @@ fun drag(e: LinesDragEvent) {
 }
 
 // The paper, and the clear round sheet over it.
-val page = fline { rect(10, 10, 540, 460) }
+val page = fline {
+    rect(10, 10, 540, 460)
+}
     .apply {
         filled = true
         color = paper
     }
 
-fun clear(at: Vec2) = fline { circle(at.x, at.y, r) }
+fun clear(at: Vec2) = fline {
+    circle(at.x, at.y, r)
+}
     .apply {
         filled = true
         color = vec(0.45, 0.65, 0.95, 0.13)
@@ -609,20 +650,23 @@ fun drag(e: LinesDragEvent) {
 
 val began = AnimationClock.nowSeconds()
 loop {
-    val page = fline { rect(10, 10, 540, 460) }
+    val page = fline {
+        rect(10, 10, 540, 460)
+    }
         .apply {
             filled = true
             color = paper
         }
     // The straight sheet slides by one line every four seconds, so each contour climbs to the next.
     val slid = (AnimationClock.nowSeconds() - began) / 4 % 1.0
-    val tops = places.values.map { p ->
-        fline { circle(p.x, p.y, 9) }
-            .apply {
-                filled = true
-                color = orange
-            }
-    }
+    val tops =
+        places.values.map { p ->
+            fline { circle(p.x, p.y, 9) }
+                .apply {
+                    filled = true
+                    color = orange
+                }
+        }
     val over: List<FLine> = if (straight) [level(slid)] else []
     lines(
         [page, lifted] + over + tops,
@@ -661,7 +705,8 @@ the drawings. Each one shows a slightly later part of its own drawing, and toget
 large:
 
 ```diffstatic_runner {data-lang=kotlin video="assets/explainer_moire/giant.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="18" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-moire-giant" alt="On the left a yellow fish in a small square. On the right a page of round lenses, some lit yellow and some dark, showing five or more large copies of the fish, which grow and swing round through a right angle as the sheet of lenses turns by a few degrees."}
-// A page covered in copies of one tiny drawing, under a sheet of tiny lenses or of pinholes. Draw your own in the square.
+// A page covered in copies of one tiny drawing, under a sheet of tiny lenses or of pinholes. Draw your own in the
+// square.
 val cell = 9.0 // from one tiny drawing to the next
 val ratio = 0.97 // that, as a share of the distance from one lens to the next
 val view = Rect(190.0, 10.0, 440.0, 420.0)
@@ -675,7 +720,28 @@ val faint = vec(1.0, 1.0, 1.0, 0.35)
 // The drawing: strokes in a square one unit across, with 0, 0 in the middle.
 fun stroke(vararg p: Double) = p.toList().chunked(2).map { (x, y) -> vec(x, y) }
 val fish = [
-    stroke(-0.46, 0.0, -0.25, -0.26, 0.02, -0.28, 0.20, -0.07, 0.44, -0.30, 0.44, 0.30, 0.20, 0.07, 0.02, 0.28, -0.25, 0.26, -0.46, 0.0),
+    stroke(
+        -0.46,
+        0.0,
+        -0.25,
+        -0.26,
+        0.02,
+        -0.28,
+        0.20,
+        -0.07,
+        0.44,
+        -0.30,
+        0.44,
+        0.30,
+        0.20,
+        0.07,
+        0.02,
+        0.28,
+        -0.25,
+        0.26,
+        -0.46,
+        0.0,
+    ),
     stroke(-0.27, -0.14, -0.27, 0.0, -0.13, 0.0, -0.13, -0.14, -0.27, -0.14),
 ]
 var strokes: List<List<Vec2>> = fish
@@ -718,15 +784,19 @@ fun places() = buildList {
 fun inked(): FloatArray {
     val solid = fline { drawn(vec(0, 0), 45.0, this, loops()) }
     val lines = (strokes - loops()).flatMap { it.zipWithNext() }
-    val hard = FloatArray(45 * 45) { k ->
-        val p = vec(k % 45 - 22, k / 45 - 22)
-        val near = lines.any { (a, b) -> pointSegmentDistance2D(p.x.d / 45, p.y.d / 45, a.x.d, a.y.d, b.x.d, b.y.d) < 0.09 }
-        if (near || solid.contains2D(p)) 1f else 0f
-    }
+    val hard =
+        FloatArray(45 * 45) { k ->
+            val p = vec(k % 45 - 22, k / 45 - 22)
+            val near = lines.any { (a, b) ->
+                pointSegmentDistance2D(p.x.d / 45, p.y.d / 45, a.x.d, a.y.d, b.x.d, b.y.d) < 0.09
+            }
+            if (near || solid.contains2D(p)) 1f else 0f
+        }
     // A lens gathers light from a small spot, not a point.
     return FloatArray(45 * 45) { k ->
         var sum = 0f
-        for (dy in -2..2) for (dx in -2..2) sum += hard[(k / 45 + dy).coerceIn(0, 44) * 45 + (k % 45 + dx).coerceIn(0, 44)]
+        for (dy in -2..2) for (dx in -2..2) sum +=
+            hard[(k / 45 + dy).coerceIn(0, 44) * 45 + (k % 45 + dx).coerceIn(0, 44)]
         sum / 25
     }
 }
@@ -750,7 +820,8 @@ fun lensed(): List<FLine> {
     }
 }
 
-// The dark sheet: a rectangle with a square hole for every pinhole. The holes go round the other way, so they stay empty.
+// The dark sheet: a rectangle with a square hole for every pinhole. The holes go round the other way, so they stay
+// empty.
 fun sheet() = fline {
     rect(view.x - 1, view.y - 1, view.w + 2, view.h + 2)
     val h = 1.4
@@ -819,18 +890,31 @@ val began = AnimationClock.nowSeconds()
 loop {
     // Until you touch it, the sheet turns a few degrees each way.
     if (!touched) turn = 2.6 * sin((AnimationClock.nowSeconds() - began) * 0.35)
-    val back = fline { rect(view) }
+    val back = fline {
+        rect(view)
+    }
         .apply {
             filled = true
             color = dark
         }
-    val square = fline { rect(stamp) }
+    val square = fline {
+        rect(stamp)
+    }
         .apply {
             color = faint
             thickness = 2.0
-            caption = LineCaption("draw here", stamp.cx, stamp.bottom + 8.0, size = 18.0, anchor = "middle", color = vec(1, 1, 1, 1))
+            caption = LineCaption(
+                "draw here",
+                stamp.cx,
+                stamp.bottom + 8.0,
+                size = 18.0,
+                anchor = "middle",
+                color = vec(1, 1, 1, 1),
+            )
         }
-    fun large(what: List<List<Vec2>>) = fline { drawn(vec(stamp.cx, stamp.cy), stamp.w, this, what) }.apply { color = glow }
+    fun large(what: List<List<Vec2>>) = fline {
+        drawn(vec(stamp.cx, stamp.cy), stamp.w, this, what)
+    }.apply { color = glow }
     val original = [
         large(loops()).apply { filled = true },
         large((strokes - loops()).plusElement(pen.toList())).apply { thickness = 1.5 / cell * stamp.w },
@@ -848,7 +932,11 @@ loop {
     )
     val a = turn * PI / 180
     val times = 1 / hypot(1 - ratio * cos(a), ratio * sin(a))
-    markdown("size", if (covered) "Turned by ${turn.f1}°: each tiny drawing, **${times.f0} times** as large." else "About 2300 tiny drawings.")
+    markdown(
+        "size",
+        if (covered) "Turned by ${turn.f1}°: each tiny drawing, **${times.f0} times** as large."
+        else "About 2300 tiny drawings.",
+    )
     delay(30)
 }
 ```
@@ -1067,10 +1155,13 @@ fun star(turn: Double) = polylineFrom(
 
 val grid = barrierGrid(5 { k -> [star(2 * PI / 5 * k / 5)] }, strip = 0.8, area = page)
 
-val white = fline { rect(page) }.apply {
-    filled = true
-    color = vec(1, 1, 1, 1)
+val white = fline {
+    rect(page)
 }
+    .apply {
+        filled = true
+        color = vec(1, 1, 1, 1)
+    }
 val panels = [[star(0.0)], [grid.picture], [grid.bars(at = 0.0)], [grid.picture, grid.bars(at = 0.0)]]
 lines(
     panels.flatMapIndexed { i, drawing ->
@@ -1086,7 +1177,10 @@ lines(
 
 // Two pages to print at 100%.
 val pages = ["star.svg" to grid.picture, "stripes.svg" to grid.bars(over = Rect(-4.0, 0.0, 68.0, 60.0))]
-for ((name, sheet) in pages) FileManager.current().path("%document/$name").toFile().writeText(drawToSVGPage([sheet + vec(10, 10)], 80.0, 80.0))
+for ((name, sheet) in pages) FileManager.current()
+    .path("%document/$name")
+    .toFile()
+    .writeText(drawToSVGPage([sheet + vec(10, 10)], 80.0, 80.0))
 ```
 
 `picture` is the page to print, and `bars(at)` the striped sheet placed over drawing number `at`. Between whole numbers it shows some of each of
@@ -1209,7 +1303,7 @@ loop {
 Each colour's stripes are in a different place, so each has bands of its own, and a grey sky turns into a rainbow. Move the camera
 a little with **distance** and the bands race. **Soft focus** spreads the light over several of the screen's pixels before
 it reaches the sensor; at 1.00 every sensor sees two whole pixels and the bands have nearly gone, while the hills are hardly softer. Many cameras have a filter over
-the sensor that does this on purpose. It is the same reason to [blur a picture before making it smaller](imaging_examples.md#image-pyramids).
+the sensor that does this on purpose. It is the same reason to [blur a picture before making it smaller](imaging_examples.md#multiscale).
 
 ### Four colours of ink
 
