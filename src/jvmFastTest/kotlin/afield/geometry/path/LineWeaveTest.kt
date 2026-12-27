@@ -4,6 +4,7 @@ import afield.geometry.path.LineArrangementTest.Companion.circle
 import afield.geometry.path.LineArrangementTest.Companion.randomDrawing
 import afield.geometry.path.LineArrangementTest.Companion.segment
 import afield.geometry.path.LineArrangementTest.Companion.tangle
+import afield.math.linalg.Vec2
 import afield.math.linalg.Vec3
 import kotlin.math.PI
 import kotlin.math.cos
@@ -47,6 +48,47 @@ class LineWeaveTest {
         val rows = (0..5).map { segment(-10.0, it * 10.0, 60.0, it * 10.0) } + (0..5).map { segment(it * 10.0, -10.0, it * 10.0, 60.0) }
         val weave = rows.arrangement().weave(50.0)
         assertTrue(weave.alternates); assertTrue(weave.lines.all { it.length() > 0.9f })
+    }
+
+    @Test
+    fun aLineOfManyShortSegmentsIsCutLikeAnyOther() {
+        // the top line's segments are far shorter than the gap, so a cut has to look past the two that meet at the crossing
+        for (angle in listOf(PI / 2, PI / 4, PI / 8)) for (width in listOf(0.0, 16.0)) {
+            fun top(pieces: Int) = FLine().moveTo(-200.0, 0.0).also { l -> for (i in 1..pieces) l.lineTo(-200.0 + 400.0 * i / pieces, 0.0) }
+            val b = segment(-200 * cos(angle), -200 * sin(angle), 200 * cos(angle), 200 * sin(angle))
+            fun under(pieces: Int) = listOf(top(pieces), b).arrangement().weave(5.0, width) { 0 }.let { w -> w.lines.filterIndexed { i, _ -> w.sources[i] == 1 } }
+            for ((coarse, fine) in under(2).zip(under(160))) {
+                assertEquals(coarse.length(), fine.length(), 0.1f, "at $angle, width $width")
+                val near = fine.nodes.mapNotNull { it.toOrNull }.minOf { kotlin.math.abs(it.y) }
+                assertEquals(5f + width.toFloat() / 2, near, 0.05f, "at $angle, width $width")
+            }
+        }
+    }
+
+    @Test
+    fun overAndUnderDoNotDependOnWhereALineStarts() {
+        // the way the top line runs through each crossing, as an angle between 0 and a half turn
+        fun tops(points: List<Vec2>): List<Pair<Vec2, Double>> {
+            val line = hobbySplineFrom(points, closed = true)
+            return line.arrangement().weave(1.0).crossings.map { x ->
+                val way = line.cursor().apply { setT(x.top.at) }.location()!!.tangent
+                x.point to (kotlin.math.atan2(way.y.toDouble(), way.x.toDouble()) + 2 * PI) % PI
+            }
+        }
+        var compared = 0
+        for (seed in 1..40) {
+            val rnd = Random(seed)
+            val points = List(9) { Vec2(rnd.nextDouble(-200.0, 200.0).toFloat(), rnd.nextDouble(-200.0, 200.0).toFloat()) }
+            val drawn = tops(points)
+            for (other in listOf(points.drop(4) + points.take(4), points.reversed())) for ((p, angle) in tops(other)) {
+                val (q, was) = drawn.minBy { it.first.distance(p) }
+                assertTrue(q.distance(p) < 0.05f, "seed $seed")
+                val apart = kotlin.math.abs(was - angle).let { minOf(it, PI - it) }
+                assertTrue(apart < 0.02, "seed $seed at $p: $was and $angle")
+                compared++
+            }
+        }
+        assertTrue(compared > 400, "$compared")
     }
 
     @Test
@@ -98,7 +140,7 @@ class LineWeaveTest {
         val ring = circle(0.0, 0.0, 50.0).arrangement().weave(1.0, width = 10.0).lines.single()
         assertEquals((PI * (55 * 55 - 45 * 45)).toFloat(), kotlin.math.abs(ring.area2D()), 3f)
         // Together the bands cover about the line's length times their width. They overlap only where the line runs beside
-        // itself closer than a band is wide (seed 5 does, 3% of it), since there is no room there to stop short.
+        // itself closer than a band is wide (seed 5 does, 3% of it, and seed 2 1.3%), since there is no room there to stop short.
         for (seed in 1..12) {
             val knot = tangle(Random(seed), 9, 300.0)
             val drawing = knot.arrangement()
@@ -108,7 +150,7 @@ class LineWeaveTest {
             // every crossing takes a piece out of one line, longer the shallower they meet
             val whole = knot.length() * 6.0
             assertTrue(painted in whole * 0.6..whole * 1.001, "seed $seed: $painted of $whole, ${drawing.crossings.size} crossings")
-            assertEquals(painted, covered.toDouble(), painted * (if (seed == 5) 0.04 else 0.01), "seed $seed")
+            assertEquals(painted, covered.toDouble(), painted * (if (seed == 5) 0.04 else if (seed == 2) 0.014 else 0.01), "seed $seed")
         }
     }
 

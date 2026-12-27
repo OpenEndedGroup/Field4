@@ -8,7 +8,8 @@
  * [LineArrangement.weave] alternates over and under along every line. Closed lines can always do that, however
  * many there are and however they tangle. Two-colour the faces, and let the line with a dark face on its right
  * as it leaves a crossing be the upper one there: by the next crossing the dark face is still on that side, but
- * the line is arriving, not leaving, so it is the lower one. A line that stops part way can break
+ * the line is arriving, not leaving, so it is the lower one. The rule does not mind which line comes first or where it
+ * starts, so a drawing that moves keeps its overs and unders. A line that stops part way can break
  * the pattern, as it changes the count of crossings on the lines it meets. Each place where a line has to go over
  * (or under) twice running is listed in [LineWeave.repeats].
  *
@@ -152,7 +153,13 @@ private class Weaver(
         }
         for (c in crossings.indices) if (fixed[c] && !many[c]) queue.add(c)
         spread()
-        for (c in crossings.indices) if (!many[c] && upper[c] < 0) { upper[c] = if (mirrored) 1 else 0; queue.add(c); spread() }
+        // Going by the shade of a face, not by which line comes first, keeps a weave the same way up while its drawing moves.
+        val shade = drawing.twoColouring()
+        fun leavesDarkOnItsRight(way: LineArrangement.Through) = shade == null || drawing.faceOfHalf(way.out).let { !it.isOutside && shade[it.index] == 1 }
+        for (c in crossings.indices) if (!many[c] && upper[c] < 0) {
+            upper[c] = if (leavesDarkOnItsRight(crossings[c].through[0]) != mirrored) 0 else 1
+            queue.add(c); spread()
+        }
         // where not every link can hold, turn over any crossing that breaks more of its links than it keeps
         var turned = true; var rounds = 0
         while (turned && rounds++ < 100) {
@@ -227,12 +234,30 @@ private class Weaver(
      * [room] along.
      */
     private inner class Top(stop: Stop, away: DoubleArray, val room: Double) {
-        private val over = crossings[stop.crossing].through[upper[stop.crossing]].let {
-            listOf(drawing.allPieces[it.piece].bez, drawing.allPieces[it.next].bez)
+        private val through = crossings[stop.crossing].through[upper[stop.crossing]]
+        private val vertex = crossings[stop.crossing].vertex
+        private val from = drawing.allPieces[through.next].bez
+        private val x = from.x0
+        private val y = from.y0
+
+        /** the top line either side of the crossing, as far as a cut can reach: it may be made of many short segments. */
+        private val over = walk(through.piece, true).asReversed() + walk(through.next, false)
+
+        private fun walk(first: Int, backwards: Boolean): List<XBez> {
+            val ids = ArrayList<Int>(); val ends = ArrayList<Double>() // each piece, and how far along its end is
+            var p = first; var gone = 0.0; var loop = Double.MAX_VALUE
+            while (p >= 0 && gone < 2 * (room + reach)) {
+                val piece = drawing.allPieces[p]
+                gone += length(piece.bez); ids.add(p); ends.add(gone)
+                if ((if (backwards) piece.v0 else piece.v1) == vertex) { loop = gone; break }
+                p = if (backwards) drawing.pieceBefore(p) else drawing.pieceAfter(p)
+            }
+            // a loop that comes back to this crossing arrives as the line underneath, so look no further than half way round it
+            val far = minOf(room + reach, loop / 2)
+            return ids.take(ends.count { it < far } + 1).map { drawing.allPieces[it].bez }
         }
-        private val x = over[1].x0
-        private val y = over[1].y0
-        private val side = over[1].tangent(0.0).let { if (it[0] * away[1] - it[1] * away[0] >= 0) 1 else -1 }
+
+        private val side = from.tangent(0.0).let { if (it[0] * away[1] - it[1] * away[0] >= 0) 1 else -1 }
 
         /** whether (px, py) is on the run's side of the top line and far enough from it. */
         private fun clear(px: Double, py: Double): Boolean {
