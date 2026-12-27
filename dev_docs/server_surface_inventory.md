@@ -3,7 +3,9 @@
 Fresh installations bind HTTPS to `127.0.0.1` and enable the application-wide browser-origin
 policy. This inventory records route-specific guards; `none` does not bypass those defaults.
 LAN reachability requires `AFIELD_BIND_HOST=0.0.0.0`, and the older permissive browser policy
-requires `AFIELD_API_REQUIRE_SAME_SITE=0`.
+requires `AFIELD_API_REQUIRE_SAME_SITE=0`. Requests through Tailscale Serve arrive on a listener of
+their own: `installTailnetGuard` (`FieldTailnet.kt`) admits the owner's login only, ahead of every
+route and upgrade below, and the `loopback` guards count those requests as remote.
 
 
 The maintainer's companion to `public/docs/server_surface.md`. That page explains the trust
@@ -69,7 +71,7 @@ enabled by default; it is not authentication for clients without browser-origin 
 
 ## HTTP read routes
 
-The table has 72 routes, 50 of them with no route-specific guard. `guard` is computed from the handler
+The table has 75 routes, 50 of them with no route-specific guard. `guard` is computed from the handler
 body by the docs-route vocabulary the mutating census also uses
 (`docsAnnotations.kt:739#fun ApplicationCall.refuseUnlessSameSiteDocsClient`,
 `docsAnnotations.kt:723#fun ApplicationCall.refuseUnlessLocalDocsClient`); there is no `install(Authentication)`
@@ -150,6 +152,9 @@ mutation; it is a different one.
 | `GET /extension-web/{...}` | `extensionWeb.kt` | none |
 | `GET /field-audio/{...}` | `fieldAudioProxy.kt` | none |
 | `GET /field-docs/{...}` | `docsAnnotations.kt` | loopback |
+| `GET /fields` | `FieldTailnet.kt` | loopback or tailnet + same-site |
+| `GET /fields/` | `FieldTailnet.kt` | loopback or tailnet + same-site |
+| `GET /fields/instances.json` | `FieldTailnet.kt` | loopback or tailnet + same-site |
 | `GET /health` | `Server.kt` | none |
 | `GET /history-screenshot` | `Server.kt` | none |
 | `GET /index.html` | `Server.kt` | none |

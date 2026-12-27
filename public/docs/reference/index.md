@@ -744,14 +744,14 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**48405 public symbols across 2166 source files**, 29589 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**48405 public symbols across 2168 source files**, 29589 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
 | Category | Files | Symbols | Documented | Covers |
 | --- | --- | --- | --- | --- |
 | [Examples](examples.md) | 262 | 846 | 383 (45%) | Runnable examples, galleries and verification programs. |
-| [Internal](internal.md) | 27 | 263 | 104 (39%) | Implementation details explicitly marked Internal by their source. |
+| [Internal](internal.md) | 29 | 263 | 104 (39%) | Implementation details explicitly marked Internal by their source. |
 | [Lighting](lighting.md) | 8 | 216 | 208 (96%) | Light sources, fixtures and control protocols for working with physical and rendered lighting. |
 | [Networking](networking.md) | 22 | 539 | 323 (59%) | OSC messages, discovery and query interfaces for connecting Field to other applications and devices. |
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
@@ -1371,6 +1371,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr></small> [FieldCheckoutRepo.kt](ai4.md#fieldcheckoutrepo-kt) | AI4 | 5 | 2 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>stream/<wbr></small> [FieldEncodeProcess.kt](imaging.md#fieldencodeprocess-kt) | Imaging | 15 | 9 | The JVM side of the `field-encode` helper, which encodes Field render targets (VideoToolbox on macOS, the `field-encode-linux` build on Linux) and streams them to the visionOS app. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>agent/<wbr></small> [FieldGraphTools.kt](ai4.md#fieldgraphtools-kt) | AI4 | 149 | 33 | The box graph and execution tools of Field's own agent: list, create, delete, edit, connect, run, launch, stop and read the output of boxes in the current document. | [AI4's built-in tools](../ai4_tools.md), [Experimenting with AI4](../ai4_experiments.md), [Writing on the canvas](../text_frames.md) |
+| <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>server/<wbr></small> [FieldInstances.kt](internal.md#fieldinstances-kt) | Internal · internal | 0 | 0 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [FieldKtParser.kt](workspace.md#fieldktparser-kt) | Workspace · internal | 5 | 4 | Kotlin source to a parse tree, without compiling it. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>server/<wbr></small> [FieldLanDiscovery.kt](workspace.md#fieldlandiscovery-kt) | Workspace · internal | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>fieldml/<wbr></small> [FieldMLCompiler.kt](languages.md#fieldmlcompiler-kt) | Languages | 10 | 10 | FieldML's front end behind one call: source text in, and whatever its four stages managed to produce out. | [FieldML stage by stage](../fieldml_stages.md) |
@@ -1387,6 +1388,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>conversation/<wbr></small> [FieldStaleClasses.kt](ai4.md#fieldstaleclasses-kt) | AI4 | 12 | 10 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>util/<wbr></small> [FieldStats.kt](graphics.md#fieldstats-kt) | Graphics | 70 | 70 | Computes streaming statistics of shader values on the GPU and reads the results back to box code. | [Field Probes: instrumenting shaders](../field_probes.md) |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [FieldStatsSmokeTest.kt](examples.md#fieldstatssmoketest-kt) | Examples · internal | 2 | 0 |  |  |
+| <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>server/<wbr></small> [FieldTailnet.kt](internal.md#fieldtailnet-kt) | Internal · internal | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>browser/<wbr></small> [FieldUiBrowserTexture.kt](imaging.md#fielduibrowsertexture-kt) | Imaging | 11 | 3 | A live web page as a Field texture: a hidden Electron window renders offscreen and its paints become an `ExternalBrowserSurface` a shader can sample. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>browser/<wbr></small> [FieldVrKeyboard.kt](imaging.md#fieldvrkeyboard-kt) | Imaging | 5 | 2 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>browser/<wbr></small> [FieldVrWorkspace.kt](imaging.md#fieldvrworkspace-kt) | Imaging | 18 | 3 |  |  |

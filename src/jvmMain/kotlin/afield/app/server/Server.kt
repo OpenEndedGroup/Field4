@@ -4423,6 +4423,13 @@ class Server {
                             this.port = localHttpPort
                         }
                     }
+                    // Tailscale Serve's own way in, on a port the system picks; see FieldTailnet.
+                    if (FieldTailnet.command != null) {
+                        connector {
+                            this.host = "127.0.0.1"
+                            this.port = 0
+                        }
+                    }
                     sslConnector(
                         keyStore = keyStore,
                         keyAlias = keystoreAlias,
@@ -4433,6 +4440,7 @@ class Server {
                         this.port = bindPort
                     }
                 }) {
+                    installTailnetGuard()
                     install(ContentNegotiation) {
                         json()
                     }
@@ -4495,6 +4503,7 @@ class Server {
 
                     routing {
                         lanDiscovery.installRoutes(this)
+                        installFieldDirectoryRoutes()
                         PatchyWebStorage.routes(this)
                         get("/health") {
                             call.respondText("ok", ContentType.Text.Plain)
@@ -5171,7 +5180,7 @@ class Server {
                         // the docs-annotation policy, whose opt-ins must not open this.
                         post("/api/agent-task") {
                             afield.app.server.agentRouteRefusal(
-                                call.request.local.remoteAddress, call.request.headers[HttpHeaders.Host],
+                                call.fieldPeerAddress(), call.request.headers[HttpHeaders.Host],
                                 call.request.headers["Sec-Fetch-Site"], call.request.headers[HttpHeaders.Origin]
                             )?.let { refusal -> call.respond(HttpStatusCode.Forbidden, mapOf("error" to refusal)); return@post }
                             val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -5188,7 +5197,7 @@ class Server {
 
                         post("/api/agent-eval") {
                             afield.app.server.agentRouteRefusal(
-                                call.request.local.remoteAddress, call.request.headers[HttpHeaders.Host],
+                                call.fieldPeerAddress(), call.request.headers[HttpHeaders.Host],
                                 call.request.headers["Sec-Fetch-Site"], call.request.headers[HttpHeaders.Origin]
                             )?.let { refusal -> call.respond(HttpStatusCode.Forbidden, mapOf("error" to refusal)); return@post }
                             val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -6472,6 +6481,22 @@ class Server {
                     if (advert != null) ourServer.monitor.subscribe(ApplicationStopping) { advert.close() }
                 }
                 .onFailure { lprintln("warning,server", "Field LAN discovery could not advertise: ${it.message}") }
+            val repoRoot = File(".").canonicalFile
+            val tailnetPort = kotlinx.coroutines.runBlocking { ourServer.engine.resolvedConnectors() }
+                .map { it.port }.firstOrNull { it != port && it != globalLoopbackHttpPort }
+            val publication = FieldTailnet.publish(
+                FieldInstance(
+                    pid = ProcessHandle.current().pid(),
+                    port = port,
+                    workspace = displayWorkspacePath(home),
+                    repoRoot = repoRoot.absolutePath,
+                    branch = checkedOutBranch(repoRoot.toPath()),
+                    startedAtEpochMs = serverStartedAtEpochMs,
+                    processStartedAtEpochMs = ProcessHandle.current().info().startInstant().orElse(null)?.toEpochMilli(),
+                ),
+                tailnetPort,
+            )
+            ourServer.monitor.subscribe(ApplicationStopping) { publication.close() }
             lprintln("info,startup", "server listening on https://localhost:$port")
             val initialURL = desktopStartupDocumentName()
                 ?.let { "https://localhost:${port}/index.html?file=${URLEncoder.encode(it, "UTF-8")}" }
