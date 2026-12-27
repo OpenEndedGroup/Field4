@@ -1,108 +1,8 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-26T22:17:40.920Z",
+  "capturedAt": "2026-12-27T10:33:39.036Z",
   "documentName": "explainer_machines",
   "outputs": [
-    {
-      "uid": "mach_finder",
-      "channel": "shapes",
-      "open": true,
-      "warnings": [],
-      "kinds": [],
-      "width": 536,
-      "height": 90,
-      "path": "outputs/0.html"
-    },
-    {
-      "uid": "mach_finder",
-      "channel": "page",
-      "open": true,
-      "warnings": [],
-      "kinds": [
-        "svg"
-      ],
-      "width": 640,
-      "height": 400,
-      "path": "outputs/1.html"
-    },
-    {
-      "uid": "mach_finder",
-      "channel": "search",
-      "open": true,
-      "warnings": [],
-      "kinds": [],
-      "width": 293,
-      "height": 40,
-      "path": "outputs/2.html"
-    },
-    {
-      "uid": "mach_walker",
-      "channel": "controls",
-      "open": true,
-      "warnings": [],
-      "kinds": [
-        "svg"
-      ],
-      "width": 536,
-      "height": 104,
-      "path": "outputs/3.html"
-    },
-    {
-      "uid": "mach_walker",
-      "channel": "walker",
-      "open": true,
-      "warnings": [],
-      "kinds": [
-        "svg"
-      ],
-      "width": 640,
-      "height": 375,
-      "path": "outputs/4.html"
-    },
-    {
-      "uid": "mach_peaucellier",
-      "channel": "machine",
-      "open": true,
-      "warnings": [],
-      "kinds": [
-        "svg"
-      ],
-      "width": 560,
-      "height": 480,
-      "path": "outputs/5.html"
-    },
-    {
-      "uid": "mach_peaucellier",
-      "channel": "product",
-      "open": true,
-      "warnings": [],
-      "kinds": [],
-      "width": 337,
-      "height": 40,
-      "path": "outputs/6.html"
-    },
-    {
-      "uid": "mach_inversion",
-      "channel": "inversion",
-      "open": true,
-      "warnings": [],
-      "kinds": [
-        "svg"
-      ],
-      "width": 560,
-      "height": 480,
-      "path": "outputs/7.html"
-    },
-    {
-      "uid": "mach_inversion",
-      "channel": "shape",
-      "open": true,
-      "warnings": [],
-      "kinds": [],
-      "width": 271,
-      "height": 40,
-      "path": "outputs/8.html"
-    },
     {
       "uid": "mach_family",
       "channel": "family",
@@ -113,19 +13,7 @@
       ],
       "width": 560,
       "height": 480,
-      "path": "outputs/9.html"
-    },
-    {
-      "uid": "mach_gallery",
-      "channel": "gallery",
-      "open": true,
-      "warnings": [],
-      "kinds": [
-        "svg"
-      ],
-      "width": 460,
-      "height": 480,
-      "path": "outputs/10.html"
+      "path": "outputs/0.html"
     },
     {
       "uid": "mach_three",
@@ -137,7 +25,7 @@
       ],
       "width": 560,
       "height": 480,
-      "path": "outputs/11.html"
+      "path": "outputs/1.html"
     },
     {
       "uid": "mach_three",
@@ -147,7 +35,253 @@
       "kinds": [],
       "width": 320,
       "height": 40,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "mach_legs",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "mach_legs",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 640,
+      "height": 440,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "mach_sheet",
+      "channel": "sheet",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 640,
+      "height": 313,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "mach_sheet",
+      "channel": "pins",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 202,
+      "height": 127,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "mach_boards",
+      "channel": "one board",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 479,
+      "height": 82,
+      "path": "outputs/7.html"
+    },
+    {
+      "uid": "mach_boards",
+      "channel": "two boards",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 640,
+      "height": 440,
+      "path": "outputs/8.html"
+    },
+    {
+      "uid": "mach_four",
+      "channel": "machine",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 560,
+      "height": 480,
+      "path": "outputs/9.html"
+    },
+    {
+      "uid": "mach_four",
+      "channel": "crank",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 200,
+      "height": 40,
+      "path": "outputs/10.html"
+    },
+    {
+      "uid": "mach_build",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/11.html"
+    },
+    {
+      "uid": "mach_build",
+      "channel": "drawing",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 420,
+      "height": 330,
       "path": "outputs/12.html"
+    },
+    {
+      "uid": "mach_build",
+      "channel": "built",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 560,
+      "height": 420,
+      "path": "outputs/13.html"
+    },
+    {
+      "uid": "mach_build",
+      "channel": "stack",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 200,
+      "height": 40,
+      "path": "outputs/14.html"
+    },
+    {
+      "uid": "mach_finder",
+      "channel": "shapes",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 536,
+      "height": 90,
+      "path": "outputs/15.html"
+    },
+    {
+      "uid": "mach_finder",
+      "channel": "page",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 640,
+      "height": 400,
+      "path": "outputs/16.html"
+    },
+    {
+      "uid": "mach_finder",
+      "channel": "search",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 299,
+      "height": 40,
+      "path": "outputs/17.html"
+    },
+    {
+      "uid": "mach_walker",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/18.html"
+    },
+    {
+      "uid": "mach_walker",
+      "channel": "walker",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 640,
+      "height": 375,
+      "path": "outputs/19.html"
+    },
+    {
+      "uid": "mach_peaucellier",
+      "channel": "machine",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 560,
+      "height": 480,
+      "path": "outputs/20.html"
+    },
+    {
+      "uid": "mach_peaucellier",
+      "channel": "product",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 337,
+      "height": 40,
+      "path": "outputs/21.html"
+    },
+    {
+      "uid": "mach_inversion",
+      "channel": "inversion",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 560,
+      "height": 480,
+      "path": "outputs/22.html"
+    },
+    {
+      "uid": "mach_inversion",
+      "channel": "shape",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 271,
+      "height": 40,
+      "path": "outputs/23.html"
+    },
+    {
+      "uid": "mach_gallery",
+      "channel": "gallery",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 460,
+      "height": 480,
+      "path": "outputs/24.html"
     },
     {
       "uid": "mach_watt",
@@ -159,7 +293,7 @@
       ],
       "width": 536,
       "height": 54,
-      "path": "outputs/13.html"
+      "path": "outputs/25.html"
     },
     {
       "uid": "mach_watt",
@@ -171,7 +305,7 @@
       ],
       "width": 640,
       "height": 480,
-      "path": "outputs/14.html"
+      "path": "outputs/26.html"
     },
     {
       "uid": "mach_watt",
@@ -181,7 +315,7 @@
       "kinds": [],
       "width": 326,
       "height": 40,
-      "path": "outputs/15.html"
+      "path": "outputs/27.html"
     },
     {
       "uid": "mach_leg",
@@ -193,7 +327,7 @@
       ],
       "width": 536,
       "height": 48,
-      "path": "outputs/16.html"
+      "path": "outputs/28.html"
     },
     {
       "uid": "mach_leg",
@@ -205,7 +339,7 @@
       ],
       "width": 560,
       "height": 480,
-      "path": "outputs/17.html"
+      "path": "outputs/29.html"
     },
     {
       "uid": "mach_leg",
@@ -215,29 +349,7 @@
       "kinds": [],
       "width": 386,
       "height": 40,
-      "path": "outputs/18.html"
-    },
-    {
-      "uid": "mach_four",
-      "channel": "machine",
-      "open": true,
-      "warnings": [],
-      "kinds": [
-        "svg"
-      ],
-      "width": 560,
-      "height": 480,
-      "path": "outputs/19.html"
-    },
-    {
-      "uid": "mach_four",
-      "channel": "crank",
-      "open": true,
-      "warnings": [],
-      "kinds": [],
-      "width": 200,
-      "height": 40,
-      "path": "outputs/20.html"
+      "path": "outputs/30.html"
     }
   ]
 }
