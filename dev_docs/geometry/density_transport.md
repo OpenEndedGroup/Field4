@@ -34,7 +34,7 @@ Snell's law gives the normal that sends light from a point on the glass to its p
 are not a gradient, because deflection is not proportional to slope, so they are integrated by least squares (exactly, with a
 cosine transform; conjugate gradients behind the nonsymmetric multigrid was slow). What is left is a smooth error in the
 landing points, so the picture asked for is changed by its inverse and the map solved again from the last answer. The error the
-design can see falls 2.7e-2, 3.0e-3, 1.8e-4, 1.7e-5 over three rounds.
+design can see falls 2.6e-2, 2.8e-3, 2.0e-4, 1.8e-5 over three rounds.
 
 ## The check
 
@@ -43,15 +43,19 @@ the light is accounted for: through, reflected, absorbed, trapped, missed.
 
 | case | result |
 | --- | --- |
-| Vermeer, 384 points across, 3 M rays, 96 px | correlation with the target 0.9986 |
-| Vermeer, 512 points across, 6 M rays, 128 px | 0.9979, mean relative error 4.4 % |
-| Lincoln | 0.9969, 2.6 % |
-| light leaning 12° and −8° | 0.9752 with no correction rounds, 0.9877 with |
-| lamp at 400 mm | 0.9958 with no correction rounds, 0.9964 with |
+| Vermeer, 384 points across, 3 M rays, 96 px | correlation with the target 0.9985 |
+| Vermeer, 512 points across, 6 M rays, 128 px | 0.9979 |
+| Lincoln, 384 points, 3 M rays | 0.9960 |
+| light leaning 12° and −8° | 0.9721 with no correction rounds, 0.9880 with three |
+| lamp at 400 mm | 0.9972 with no correction rounds, 0.9982 with three |
 | flat pane | 0.917–0.926 a pixel, against 0.9216 from Fresnel |
 | plano-convex lens | smallest spot at 122.7 mm, paraxial focus 124.0 mm |
 
-Relief for a 100 mm pane: Vermeer 14 mm for a wall at 200 mm and 32 mm at 100 mm; Lincoln 5.7 mm.
+The average pixel is 4 % out for Lincoln and 13 % for the Vermeer. The error is in the dark: pixels under half the
+average light hold 92 % of it, and pixels brighter than average are 1.6 % out. A dark pixel holds only a few
+of the flat triangles' patches of light, which shows as grain.
+
+Relief for a 100 mm pane: Vermeer 14 mm for a wall at 200 mm and 45 mm at 80 mm; Lincoln 5.7 mm.
 
 ## Traps
 

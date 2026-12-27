@@ -135,23 +135,23 @@ A real light is not a point. The sun is about half a degree across, and every sp
 it. The blur is as wide as the light looks from the glass times the distance to the wall, so bring the wall nearer
 and design the glass for there:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/glass_pictures/light_size.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" timeout="200" name="glass-pictures-light-size" alt="The thrown face three times. A point of light gives a sharp picture with grain; the sun at 200 mm gives a soft one; the sun with the glass made for a wall at 80 mm is nearly as sharp as the point"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/glass_pictures/light_size.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" timeout="200" name="glass-pictures-light-size" alt="The thrown face three times. A point of light gives a sharp picture with grain; the sun at 200 mm gives a soft one; the sun with the glass made for a wall at 120 mm is nearly as sharp as the point"}
 import afield.media.image.*
 import afield.simulation.optics.*
 
 val painting = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").toLinear()
 val far = causticGlass(painting, resolution = 384)
-val near = causticGlass(painting, resolution = 384, distance = 80.0)
+val near = causticGlass(painting, resolution = 384, distance = 120.0)
 
 fun thrown(glass: CausticGlass, spread: Double) =
     (glass.picture(pixels = 300, beam = glass.shine(rays = 3_000_000, spread = spread)) * 0.35f).toSrgb()
 showImgGrid(
     "a point of light" to thrown(far, 0.0),
     "the sun, wall at 200 mm" to thrown(far, 0.53),
-    "the sun, wall at 80 mm" to thrown(near, 0.53),
+    "the sun, wall at 120 mm" to thrown(near, 0.53),
     cellSide = 300,
 )
-println("ripples ${far.relief.f1} mm deep for 200 mm, ${near.relief.f1} mm for 80 mm")
+println("ripples ${far.relief.f1} mm deep for 200 mm, ${near.relief.f1} mm for 120 mm")
 ```
 
 The price is depth: a nearer wall needs sharper bends, so deeper ripples.
