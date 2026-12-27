@@ -329,6 +329,6 @@ is a page to read and play with.
 -   ![The slide "A leg": prose on the left, and on the right a leg of eleven bars above the dots its foot leaves](assets/explainer_machines/slides/leg.png)
 
     **[Machines That Draw](explainer_machines.md).** A crank, some bars and a pen: nearly straight lines and exact
-    ones, legs that walk, and a search for the machine that draws your curve.
+    ones, legs that walk, a search for the machine that draws your curve, and machines cut from flat plates.
 
 </div>

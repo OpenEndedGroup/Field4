@@ -1,7 +1,7 @@
 name: explainer_machines
 description: >
-  Machines that draw (afield/geometry/kinematics/Linkage.kt and LinkageSearch.kt): a talk for a class and
-  its ten figure boxes, no Window and no Renderer, about bars and pivots that turn a crank's circle into another curve.
+  Machines that draw (afield/geometry/kinematics/Linkage.kt, LinkageSearch.kt and LinkageAssembly.kt): a talk for a class and
+  its fourteen figure boxes, no Window and no Renderer, about bars and pivots that turn a crank's circle into another curve.
     1. four        — a crank, two bars and a pen; drag any pivot.
     2. family      — 63 pens on one bar, each drawing its own curve.
     3. watt        — a nearly straight line, and the wobble in it stretched a hundred times.
@@ -12,7 +12,11 @@ description: >
     8. finder      — draw a closed curve, and watch a search find a machine that draws it.
     9. gallery     — eight target curves and how near a machine can come to each.
     10. three      — three different machines that share one pen and draw one curve.
-  Run deck in Field's Electron app to give the talk. Replaying this file starts the ten figures and leaves the deck
+   11. build      — the first machine as plates and pins; drag a pivot and the layers are worked out again.
+   12. legs       — a pair of Jansen's legs as thirteen plates in five layers, with a slider that pulls them apart.
+   13. boards     — a machine that cannot be stacked on one board, why not, and the same one between two.
+   14. sheet      — Peaucellier's machine as pieces to cut out.
+  Run deck in Field's Electron app to give the talk. Replaying this file starts the fourteen figures and leaves the deck
   for you to run: drag the pivots, and draw in finder.
 docs:
   - page: explainer_machines.md
@@ -973,6 +977,224 @@ operations:
               )
           }
   - create:
+      box: mach_build
+      name: build
+      frame: { x: 80.0, y: 2780.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.geometry.kinematics.*
+
+          // Where the pivots are. Drag any of them: the bars are cut to fit, and the layers are worked out again.
+          var places =
+              ["O" to vec(215, 265), "A" to vec(262, 225), "B" to vec(385, 130), "C" to vec(465, 265), "P" to vec(300, 85)]
+                  .toMap()
+
+          fun machine() = linkage {
+              ground("O", places["O"]!!)
+              ground("C", places["C"]!!)
+              crank("A", about = "O", at = places["A"]!!)
+              joint("B", "A", "C", at = places["B"]!!)
+              pen("P", on = "A" to "B", at = places["P"]!!)
+          }
+
+          var m = machine()
+          var ink: TriMesh? = null
+          var built: LinkageAssembly? = null
+          var says = ""
+          var second = false
+          var turns = 0.0
+          var held = false
+
+          // Plates 16 across and 5 thick, with the pen a rod that reaches down to the board.
+          fun build() {
+              m = machine()
+              ink = tubeMesh(m.trace("P").transform { vec(it.x, -it.y, 0) }, radius = 1.0, sides = 6, samples = 400)
+              val frame = if (second) LinkageFrame.BOTH else LinkageFrame.BACK
+              try {
+                  built = m.assemble(width = 16, thickness = 5, pens = true, frame = frame)
+                  says = "**${built!!.layers} layers**, the fewest there can be. ${m.lock ?: ""}"
+              } catch (e: LinkageUnbuildable) {
+                  built = null
+                  says = e.message!!
+              }
+          }
+
+          fun drag(e: LinesDragEvent) {
+              if (e.phase == LinesDragEvent.Phase.START) {
+                  held = true
+                  places = m.at(m.angleAt(turns)).places
+              }
+              if (e.handle != null) {
+                  places = places + (e.handle!! to vec(e.x, e.y))
+                  turns = 0.0
+                  build()
+              }
+              if (e.phase == LinesDragEvent.Phase.END) held = false
+          }
+
+          controlGroup {
+              checkbox("a second board in front", second) {
+                  second = it
+                  build()
+              }
+          }
+          build()
+
+          var last = AnimationClock.nowSeconds()
+          loop {
+              val now = AnimationClock.nowSeconds()
+              if (!held) turns += (now - last) / 5
+              last = now
+              val pose = m.at(m.angleAt(turns))
+              lines(
+                  pose.drawing(width = 16.0),
+                  channel = "drawing",
+                  w = 420.0,
+                  h = 330.0,
+                  framing = LinesFraming.fixed(100.0, 30.0, 420.0, 330.0),
+                  sizePanel = true,
+                  handles = pose.places.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 14.0) },
+                  onDrag = ::drag,
+              )
+              built?.let { b ->
+                  three(name = "built", channel = "built", width = 560, height = 420) {
+                      for (p in b.pieces) {
+                          val glass = p.name == "front board"
+                          mesh(
+                              p.mesh,
+                              id = p.name,
+                              wireframe = false,
+                              style = ThreePartStyle.of(p.color),
+                              opacity = if (glass) 0.15 else 1.0,
+                              transform = p.at(pose),
+                          )
+                      }
+                      // What the pen has drawn on the board.
+                      mesh(ink!!, id = "ink", wireframe = false, style = ThreePartStyle.of(vec(1.0, 0.1, 0.17, 1.0)))
+                      fitTo(vec(180, -300, 0), vec(480, -60, 20))
+                      camera(yaw = 28.0, pitch = 24.0)
+                      studio(ground = false, grid = false)
+                  }
+              }
+              markdown("stack", says)
+          }
+  - create:
+      box: mach_legs
+      name: legs
+      frame: { x: 840.0, y: 2780.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.geometry.kinematics.*
+
+          // Two of Jansen's legs on one crank pin, three times his lengths. The second is the first one's mirror image.
+          val s = 3.0
+          val legs = linkage {
+              ground("O", 400, 130)
+              crank("Z", about = "O", length = 15 * s)
+              for ((n, way) in ["" to 1, "'" to -1]) {
+                  val left = if (way == 1) Side.LEFT else Side.RIGHT
+                  val right = left.other
+                  ground("Y$n", 400 - way * 38 * s, 130 + 7.8 * s)
+                  joint("X$n", "Z" to 50 * s, "Y$n" to 41.5 * s, side = right)
+                  joint("W$n", "Z" to 61.9 * s, "Y$n" to 39.3 * s, side = left)
+                  joint("V$n", "Y$n" to 40.1 * s, "X$n" to 55.8 * s, side = left)
+                  joint("U$n", "V$n" to 39.4 * s, "W$n" to 36.7 * s, side = right)
+                  joint("foot$n", "U$n" to 65.7 * s, "W$n" to 49 * s, side = right)
+              }
+          }
+          val built = legs.assemble(width = 13, thickness = 5)
+          println(built)
+
+          var apart = 0.0
+          controlGroup { slider("pull the layers apart", 0.0, 40.0, initialValue = apart) { apart = it } }
+
+          val start = AnimationClock.nowSeconds()
+          loop {
+              val pose = legs.at(legs.angleAt((AnimationClock.nowSeconds() - start) / 6))
+              three(name = "legs", width = 640, height = 440) {
+                  for (p in built.pieces) {
+                      // The pins stay where they are, and each plate slides forward along them.
+                      val placed = p.at(pose).also { it[14] += (p.layer * apart).toFloat() }
+                      mesh(p.mesh, id = p.name, wireframe = false, style = ThreePartStyle.of(p.color), transform = placed)
+                  }
+                  fitTo(vec(150, -400, 0), vec(650, -30, 40))
+                  camera(yaw = 24.0, pitch = 14.0)
+                  studio(ground = false, grid = false)
+              }
+          }
+  - create:
+      box: mach_boards
+      name: boards
+      frame: { x: 1600.0, y: 2780.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.geometry.kinematics.*
+
+          // Both bars on the page go all the way round, each sweeping over the other one's fixed pivot.
+          val machine = linkage {
+              ground("O", 0, 0)
+              ground("C", 50, 0)
+              crank("A", about = "O", length = 110)
+              joint("B", "A" to 100, "C" to 120)
+          }
+          val refused = try {
+              machine.assemble(width = 14, thickness = 6)
+              ""
+          } catch (e: LinkageUnbuildable) {
+                  e.message!!
+              }
+          markdown("one board", refused)
+
+          val built = machine.assemble(width = 14, thickness = 6, frame = LinkageFrame.BOTH)
+          val start = AnimationClock.nowSeconds()
+          loop {
+              val pose = machine.at(machine.angleAt((AnimationClock.nowSeconds() - start) / 6))
+              three(name = "two boards", channel = "two boards", width = 640, height = 440) {
+                  for (p in built.pieces) {
+                      val glass = p.name == "front board"
+                      mesh(
+                          p.mesh,
+                          id = p.name,
+                          wireframe = false,
+                          style = ThreePartStyle.of(p.color),
+                          opacity = if (glass) 0.15 else 1.0,
+                          transform = p.at(pose),
+                      )
+                  }
+                  fitTo(vec(-110, -120, 0), vec(170, 120, 30))
+                  camera(yaw = 32.0, pitch = 24.0)
+                  studio(ground = false, grid = false)
+              }
+          }
+  - create:
+      box: mach_sheet
+      name: sheet
+      frame: { x: 2360.0, y: 2780.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.geometry.kinematics.*
+
+          // Peaucellier's seven bars. The rhombus folds flat at the ends of the crank's swing, so the crank stops short of them.
+          val machine = linkage {
+              ground("F", 96, 190)
+              ground("C", 170, 190)
+              crank("Q", about = "C", length = 74)
+              joint("A", "F" to 200, "Q" to 80)
+              joint("B", "F" to 200, "Q" to 80, side = Side.RIGHT)
+              joint("P", "A" to 80, "B" to 80)
+          }
+          val built = machine.assemble(width = 13, thickness = 3, swing = -1.1..1.1)
+
+          lines(
+              built.cutSheet(kerf = 0.2, boards = true),
+              channel = "sheet",
+              w = 640.0,
+              h = 330.0,
+              framing = LinesFraming.fixed(-8.0, -8.0, 330.0, 170.0),
+              sizePanel = true,
+          )
+          markdown("pins", built.pins.joinToString("\n") { "- ${it.name}: ${it.length.f1} long, ${it.spacers} spacers" })
+  - create:
       box: mach_deck
       name: deck
       frame: { x: 1600.0, y: 1880.0, w: 440.0, h: 100.0 }
@@ -1236,6 +1458,31 @@ operations:
                   }
               }
 
+              section("Making one") {
+                  step("One you can build", id = "legs") {
+                      audience {
+                          figureBeside("legs") {
+                              +"""
+                                  ## One you can build
+
+                                  Bars on a page slide through each other. Real ones have to lie in layers, and
+                                  a pin through three layers is in the way of whatever is in the middle.
+
+                                  Here is a pair of Jansen's legs as thirteen plates. The computer tried the
+                                  orders they could go in and found one with **five layers**. No order has
+                                  fewer.
+
+                                  Cut them from wood or plastic, and turn the crank.""".md
+                          }
+                      }
+                      control("legs", "pull the layers apart", 0.0)
+                      cue("Pull it apart") { control("legs", "pull the layers apart", 25.0) }
+                      markdownNote(
+                          "Next pulls the layers apart, so you can count them. The boxes beside this one have a machine that cannot be stacked, and a sheet of pieces to cut out. [[back]] [[next]]",
+                      )
+                  }
+              }
+
               step("Further reading", id = "further-reading") {
                   audience {
                       +"""
@@ -1284,6 +1531,18 @@ operations:
       property: code
   - launch:
       box: mach_three
+      property: code
+  - launch:
+      box: mach_build
+      property: code
+  - launch:
+      box: mach_legs
+      property: code
+  - launch:
+      box: mach_boards
+      property: code
+  - launch:
+      box: mach_sheet
       property: code
   - await:
       wait: pending

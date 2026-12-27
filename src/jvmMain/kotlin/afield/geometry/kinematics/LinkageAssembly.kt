@@ -12,7 +12,7 @@
  * lines(built.cutSheet(kerf = 0.2))    // every plate and spacer, laid out to cut
  * loop {
  *     val pose = machine.at(machine.angleAt(AnimationClock.nowSeconds() / 4))
- *     three { for (p in built.pieces) mesh(p.mesh, id = p.name, wireframe = false, transform = p.at(pose)) }
+ *     three { for (p in built.pieces) mesh(p.mesh, id = p.name, wireframe = false, style = ThreePartStyle.of(p.color), transform = p.at(pose)) }
  * }
  * ```
  *
@@ -49,6 +49,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
@@ -94,13 +95,15 @@ class LinkagePin internal constructor(
 class LinkagePiece internal constructor(
     /** `A–B` for a plate, `pin A`, `post O`, `pen P`, `board` or `front board`. */
     val name: String,
-    /** The colour to draw it in. */
-    val color: Vec4,
+    colour: Vec4,
     /** The layer of a plate, and 0 for everything else. */
     val layer: Int,
     internal val follows: IntArray, internal val pinned: Set<String>, start: Pose, make: () -> Solid,
 ) {
     private val rest = start.xy
+
+    /** The colour to draw it in, as the linear light that `ThreePartStyle.of` takes: the same colour as the bar in [Pose.drawing]. */
+    val color: Vec4 = Vec4(colour.x.pow(2.2f), colour.y.pow(2.2f), colour.z.pow(2.2f), colour.w)
 
     /** The piece as a solid, where it is at the machine's start. */
     val solid: Solid by lazy(make)
@@ -389,11 +392,11 @@ class LinkageAssembly internal constructor(
             val dx = row.x - item.x0
             val dy = row.y - item.y0
             row.x += item.w + space
-            fun ink(l: FLine, c: Vec4) { l.color = Vec4(c); l.thickness = 1.5; out += l }
+            fun ink(l: FLine, c: Vec4, thick: Double) { l.color = Vec4(c); l.thickness = thick; out += l }
             fun placed(p: Pair<Double, Double>) = p.first + dx to p.second + dy
-            ink(roundedLine(item.points.map(::placed), item.r + k), cut)
-            for (h in item.holes.map(::placed)) ink(FLine().circle(h.first, h.second, item.hole / 2 - k), cut)
-            if (labels && item.label != null) label(font, item.label, item.points.map(::placed), item.holes.map(::placed), item.r, item.hole / 2)?.let { ink(it, engrave) }
+            ink(roundedLine(item.points.map(::placed), item.r + k), cut, 1.5)
+            for (h in item.holes.map(::placed)) ink(FLine().circle(h.first, h.second, item.hole / 2 - k), cut, 1.5)
+            if (labels && item.label != null) label(font, item.label, item.points.map(::placed), item.holes.map(::placed), item.r, item.hole / 2)?.let { ink(it, engrave, 1.0) }
         }
         return out
     }
@@ -416,7 +419,7 @@ class LinkageAssembly internal constructor(
         for (i in 0..60) for (j in 0..if (points.size == 2) 0 else 30) {
             val x = x0 + (x1 - x0) * i / 60
             val y = y0 + (y1 - y0) * j / 30
-            var s = min(width * 0.42, 2.0 * width)
+            var s = width * if (points.size == 2) 0.42 else 0.8
             repeat(12) {
                 val w = unit * s / 2 + width * 0.12
                 val h = s / 2 + width * 0.12
