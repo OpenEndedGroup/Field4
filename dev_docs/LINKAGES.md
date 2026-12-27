@@ -43,6 +43,23 @@ measured from the finished machine's trace.
 
 Only machines whose crank turns fully are considered, so of Roberts' three cognates of a crank-rocker the search can find two.
 
+## Knots
+
+`public/docs/chain_machine_knots.md` weaves a four-bar's trace. What it rests on:
+
+- **A four-bar's curve has at most three crossings.** It is a sextic (arithmetic genus 10) with triple points at the two circular points at infinity, which take
+  off 3 each. A machine's poses form a curve of genus 1, so 10 − 6 − 1 = 3 double points are left, some of them often complex or on the other
+  assembly. The only knot with a diagram of three crossings or fewer is the trefoil.
+- **Trefoils are rare.** Of 36,869 random machines whose crank turns fully (bars log-uniform from 0.15 to 6 times the ground, `along` in −3..4, `off` in
+  −3..3, numpy seed 7, traced at 160 angles), 89% had no crossing, 10% one, and 15 had three that all interlock: about 1 in 2,500. Thirteen counted more than three,
+  which is the polygon being too coarse where the curve nearly runs along itself.
+- The one on the page came from the first of those by hill-climbing on the shortest gap between crossings: ground 1, crank 1.8005,
+  coupler 1.3161, follower 1.7085, pen 0.6248 along and 1.2945 off. It is a double crank. Moving any one pivot in eight directions, in steps of 8 for a ground of 110,
+  took the count from 3 to 1 or locked the crank, and never gave 2.
+- **On paper that turns `step/places` of a turn for each turn of the crank** there are gcd(places, step) ropes, and crossings come in multiples of `places`
+  unless one is at the centre. Counted over 500 positions of the centre for each of 5/1, 5/0 and 6/1: no exception, every drawing consistent, and `FaceTracker` kept
+  the colour of all 60,455 faces that it matched. One such frame (ropes, arrangement, tracking and one weave) took 13 to 18 ms.
+
 ## Not done
 
 Six-bar synthesis, open curves (an open stroke is closed with a straight line), timing along the curve, and links with sliders.
