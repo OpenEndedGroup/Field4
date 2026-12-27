@@ -46,6 +46,20 @@ class SineLoomDocsTest {
         val spread = 1.04
         val geometric = SineLoomLaw.frequencies(root, spread, 0.0)
         val arithmetic = SineLoomLaw.frequencies(root, spread, 1.0)
+        val measured = SineLoomDocs.measurePartials(decoded)
+        assertEquals(101, measured.early.size)
+        assertEquals(101, measured.late.size)
+        assertTrue(measured.early.all { it.audible })
+        assertEquals(59, measured.late.count { it.audible })
+        assertEquals(42, measured.clippedArithmeticVoices)
+        assertTrue(measured.late.filterNot { it.audible }.all { it.hz == 0.0 })
+        assertEquals(0.0, (measured.early + measured.late).maxOf { it.db }, 1e-12)
+        for ((peaks, law) in listOf(measured.early to geometric, measured.late to arithmetic)) {
+            for (partial in listOf(0, 1, 10, 50)) {
+                val index = SineLoomLaw.index(partial)
+                assertEquals(law[index], peaks[index].hz, 2.0)
+            }
+        }
         assertEquals(root, peakNear(early, root), 1.2)
         assertEquals(root, peakNear(late, root), 1.2)
         assertEquals(

@@ -436,293 +436,125 @@ by the bank.
 // Offline-rendered by SineLoomDocs.renderWav("morph").
 ```
 
-These peak-only panels are Hann-windowed FFTs of the producer's actual samples, one in each
+These Plotly panels are Hann-windowed FFTs of the producer's actual samples, one in each
 held-spacing section. The law chooses a three-bin search window for every audible signed partial;
-the strongest measured bin supplies both the stem's frequency and magnitude. Both panels share one
-magnitude reference. A log-frequency axis leaves room for the geometric voices below the root and
-the closely spaced high arithmetic voices. Zero cannot appear on that axis, so the arithmetic
-panel's 42 non-positive voices are shown as 42 small marks in a separate 0 Hz rack, not as invented
-FFT peaks. Small ticks on each −48 dB baseline retain peak locations whose magnitudes fall below
-the plotted range. Labels sit above each grid, and a separate band makes the +1 and +10 movement
-explicit, while the root and +50 stay fixed:
+the strongest measured bin supplies both the stem's frequency and magnitude. All 101 law-indexed
+partials remain in the measurement, including voices whose arithmetic frequency is not positive.
+Both panels share one magnitude reference and dB scale. A log-frequency axis uses the full plot
+width for the geometric voices below the root and the closely spaced high arithmetic voices. Zero
+cannot appear on that axis, so the 42 clipped arithmetic voices are counted honestly in the title
+rather than drawn as invented FFT peaks. Arrows identify the root, +1 and +50 stems; the title
+states the measured +1 and +10 movements once:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/sineloom/measured_spectrum.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/sineloom/measured_spectrum.png" wait="8.0" capture="box" open-outputs="true" padding="20"}
 :::static
-// Measure every audible signed partial in the producer's real render.
-val samples = SineLoomDocs.renderSamples("morph")
-val n = 32_768
-fun measured(start: Int) = fft(
-    DoubleArray(n) { samples[start + it].toDouble() },
-    WindowType.HANN,
-    48_000.0,
-)
-val early = measured(12_000)
-val late = measured(7 * 48_000)
-val earlyM = early.magnitudeOneSided()
-val lateM = late.magnitudeOneSided()
-val reference = maxOf(earlyM.max(), lateM.max())
+import afield.audio.synth.SineLoomDocs.MeasuredPeak
+import space.kscience.dataforge.meta.*
+import space.kscience.dataforge.names.asName
+import space.kscience.plotly.*
+import space.kscience.plotly.models.*
 
-data class MeasuredPeak(
-    val hz: Double,
-    val db: Double,
-    val audible: Boolean,
-)
-data class FigureCaption(
-    val caption: LineCaption,
-    val rotation: Double = 0.0,
-)
-
-// The law chooses only the search window. Measured bins supply both
-// coordinates; silent voices never become fake peaks.
-fun peaks(
-    spectrum: afield.audio.analysis.Spectrum,
-    magnitude: DoubleArray,
-    morph: Double,
-): List<MeasuredPeak> {
-    val law = SineLoomLaw.frequencies(110.0, 1.04, morph)
-    return (-50..50).map { partial ->
-        val expected = law[partial + 50]
-        if (expected <= 0.0) {
-            MeasuredPeak(0.0, -48.0, false)
-        } else {
-            val bin = expected * n / 48_000.0
-            val center = bin.roundToInt().coerceIn(1, n / 2 - 1)
-            var peakBin = center
-            for (bin in center - 1..center + 1) {
-                if (magnitude[bin] > magnitude[peakBin]) peakBin = bin
+typealias Peak = MeasuredPeak
+// Measure all signed partials in held windows of the real render.
+val m = SineLoomDocs.measurePartials()
+val early = m.early.filter { it.audible }
+val late = m.late.filter { it.audible }
+fun xs(p: List<Peak>) = p.flatMap { listOf(it.hz, it.hz, Double.NaN) }
+fun ys(p: List<Peak>) = p.flatMap { listOf(-60.0, it.db, Double.NaN) }
+val dn = "domain".asName()
+fun Axis.domain(a: Double, b: Double) = meta.set(dn, ListValue(a, b))
+fun Axis.logFrequency() {
+    type = AxisType.log
+    range = 0.0..log10(820.0)
+    tickvals([10, 30, 100, 300, 800])
+    gridcolor("#334155")
+    color("#cbd5e1")
+}
+fun hz(value: Double) = value.f2
+val movement =
+    listOf(1, 10).joinToString(" · ") { p ->
+        val i = p + 50
+        "+$p ${hz(m.early[i].hz)}→${hz(m.late[i].hz)} Hz"
+    }
+val clip = "${m.clippedArithmeticVoices} clipped"
+val spectrum =
+    Plotly.plot {
+            scatter {
+                x.set(xs(early))
+                y.set(ys(early))
+                mode = ScatterMode.lines
+                line.color("#57b8ff")
+                line.width = 1.2
             }
-            val relative = magnitude[peakBin] / reference
-            val db = 20 * log10(relative.coerceAtLeast(1e-6))
-            MeasuredPeak(spectrum.binFrequency(peakBin), db, true)
-        }
-    }
-}
-val earlyPeaks = peaks(early, earlyM, 0.0)
-val latePeaks = peaks(late, lateM, 1.0)
-val clippedCount = latePeaks.count { !it.audible }
-val left = 112.0
-val right = 880.0
-val maxHz = 820.0
-fun x(hz: Double): Double {
-    val logHz = log10(hz.coerceAtLeast(1.0))
-    return left + logHz * (right - left) / log10(maxHz)
-}
-fun y(db: Double, top: Double, bottom: Double): Double {
-    return top + (-db).coerceIn(0.0, 48.0) * (bottom - top) / 48
-}
-val blue = vec(0.25, 0.72, 1.0, 0.78)
-val orange = vec(1.0, 0.55, 0.20, 0.78)
-val ink = vec(0.72, 0.76, 0.84, 1.0)
-val grid = vec(0.40, 0.45, 0.55, 0.30)
-val lines = mutableListOf<FLine>()
-val captions = mutableListOf<FigureCaption>()
-fun stroke(
-    x1: Double,
-    y1: Double,
-    x2: Double,
-    y2: Double,
-    color: Vec4,
-    thickness: Double = 1.0,
-) = FLine().moveTo(x1, y1).lineTo(x2, y2).also {
-    it.color = color
-    it.thickness = thickness
-}
-fun label(
-    text: String,
-    x: Double,
-    y: Double,
-    color: Vec4 = ink,
-    anchor: String = "start",
-    size: Double = 14.0,
-    rotation: Double = 0.0,
-): FLine {
-    val caption = LineCaption(
-        text,
-        x,
-        y,
-        size,
-        color,
-        anchor = anchor,
-    )
-    captions += FigureCaption(caption, rotation)
-    return FLine().moveTo(x, y).also {
-        it.color = color
-        it.caption = caption
-    }
-}
-fun peak(peaks: List<MeasuredPeak>, partial: Int): MeasuredPeak {
-    return peaks[partial + 50]
-}
-fun hz(peak: MeasuredPeak) = "${(peak.hz * 10).roundToInt() / 10.0}"
-fun panel(
-    measured: List<MeasuredPeak>,
-    title: String,
-    top: Double,
-    bottom: Double,
-    color: Vec4,
-    clipped: Int,
-) {
-    for (db in [0, -24, -48]) {
-        val py = y(db.toDouble(), top, bottom)
-        lines += stroke(left, py, right, py, grid)
-        lines += label("$db", left - 10, py - 5, anchor = "end")
-    }
-    lines +=
-        label(
-            "magnitude (dB)",
-            22.0,
-            (top + bottom) / 2,
-            anchor = "middle",
-            rotation = -90.0,
-        )
-    lines += label(title, left, top - 92, color, size = 16.0)
-
-    // A dedicated label rail keeps text off the ticks and every stem.
-    val root = peak(measured, 0)
-    val first = peak(measured, 1)
-    val highest = peak(measured, 50)
-    lines += label("root  ${hz(root)} Hz", left, top - 62)
-    lines += label("+1  ${hz(first)} Hz", left + 235, top - 62)
-    lines += label("+50  ${hz(highest)} Hz", left + 500, top - 62)
-    val note = if (clipped == 0) {
-        "signed partials -50...-1 below the root; none clipped"
-    } else {
-            "0 Hz rack: partials -50...-9; $clipped silent voices"
-        }
-    lines += label(note, left, top - 32, size = 13.0)
-
-    for (partial in -50..50) {
-        val measuredPeak = peak(measured, partial)
-        if (!measuredPeak.audible) continue
-        val px = x(measuredPeak.hz)
-        val py = y(measuredPeak.db, top, bottom)
-        val emphasized = partial in [0, 1, 10, 50]
-        val thickness = if (emphasized) 1.8 else 0.9
-        lines += stroke(px, bottom, px, py, color, thickness)
-        // Retain measured peak locations below the -48 dB floor.
-        lines += stroke(px - 1, bottom, px + 1, bottom, color)
-    }
-
-    // Zero is off the log axis. One small horizontal mark per clipped
-    // voice shows the silent group without pretending it has dB.
-    repeat(clipped) { index ->
-        val cx = 42.0 + (index % 3) * 8
-        val cy = top + 8 + (index / 3) * (bottom - top - 16) / 13
-        lines += stroke(cx - 2, cy, cx + 2, cy, color, 1.4)
-    }
-    if (clipped > 0) {
-        lines +=
-            label(
-                "0 Hz",
-                50.0,
-                bottom + 24,
-                anchor = "middle",
-                size = 12.0,
-            )
-    }
-}
-val earlyTop = 150.0
-val earlyBottom = 280.0
-val lateTop = 462.0
-val lateBottom = 592.0
-for (tick in [1, 3, 10, 30, 100, 300, 800]) {
-    val px = x(tick.toDouble())
-    lines += stroke(px, earlyTop, px, earlyBottom, grid)
-    lines += stroke(px, lateTop, px, lateBottom, grid)
-    lines += label("$tick", px, lateBottom + 24, anchor = "middle")
-}
-panel(
-    earlyPeaks,
-    "0.25-0.93 s   morph = 0   geometric",
-    earlyTop,
-    earlyBottom,
-    blue,
-    clipped = 0,
-)
-panel(
-    latePeaks,
-    "7.00-7.68 s   morph = 1   arithmetic",
-    lateTop,
-    lateBottom,
-    orange,
-    clippedCount,
-)
-
-// The movement comparison gets its own band, with a visible divider.
-lines += stroke(left, 306.0, right, 306.0, grid)
-lines += stroke(left, 344.0, right, 344.0, grid)
-lines += label("measured movement", left, 318.0, size = 13.0)
-val earlyFirst = hz(peak(earlyPeaks, 1))
-val lateFirst = hz(peak(latePeaks, 1))
-val earlyTenth = hz(peak(earlyPeaks, 10))
-val lateTenth = hz(peak(latePeaks, 10))
-val firstMovement = "+1  $earlyFirst → $lateFirst Hz"
-val tenthMovement = "+10  $earlyTenth → $lateTenth Hz"
-lines += label(firstMovement, left + 220, 318.0, size = 14.0)
-lines += stroke(left + 460, 312.0, left + 460, 338.0, ink)
-lines += label(tenthMovement, left + 500, 318.0, size = 14.0)
-lines +=
-    label(
-        "frequency (Hz, log scale)",
-        (left + right) / 2,
-        648.0,
-        anchor = "middle",
-    )
-val figure = planeFigureHtml(
-    lines,
-    title = "SineLoom: all 101 signed partials, measured audio",
-    caption = "Hann FFTs; shared dB reference; separate 0 Hz rack",
-    width = 900,
-    height = 680,
-    padding = 0.0,
-    window = Rect(0.0, 0.0, 900.0, 680.0),
-    interactive = false,
-)
-// Skia draws the stems but omits LineCaption. Put the same measured
-// labels into this card's SVG, where the docs capture can see them.
-fun rgba(color: Vec4): String {
-    fun channel(v: Float) = (v.coerceIn(0f, 1f) * 255).roundToInt()
-    val alpha = color.w.coerceIn(0f, 1f)
-    val red = channel(color.x)
-    val green = channel(color.y)
-    val blue = channel(color.z)
-    return "rgba($red,$green,$blue,$alpha)"
-}
-val svgLabels =
-    captions.joinToString("") { spec ->
-        val caption = spec.caption
-        var escaped = caption.text.replace("&", "&amp;")
-        escaped = escaped.replace("<", "&lt;").replace(">", "&gt;")
-        buildString {
-            append("<text x='${caption.x}' y='${caption.y}' ")
-            append("font-size='${caption.size}' ")
-            append("fill='${rgba(caption.color ?: ink)}' ")
-            append("text-anchor='${caption.anchor}' ")
-            append("dominant-baseline='hanging' ")
-            if (spec.rotation != 0.0) {
-                append("transform='rotate(")
-                append("${spec.rotation} ${caption.x} ")
-                append("${caption.y})' ")
+            scatter {
+                x.set(xs(late))
+                y.set(ys(late))
+                mode = ScatterMode.lines
+                line.color("#ff9f43")
+                line.width = 1.2
+                meta["xaxis".asName()] = "x2".asValue()
+                yaxis = "y2"
             }
-            append("font-family='Iosevka Web, monospace'>")
-            append(escaped)
-            append("</text>")
+            layout {
+                title = "101 partials · $movement · $clip"
+                width = 1000
+                height = 620
+                showlegend = false
+                xaxis {
+                    logFrequency()
+                    showticklabels = false
+                }
+                yaxis {
+                    title = "0.25–0.93 s · geometric · dB"
+                    range = -60.0..3.0
+                    domain(0.56, 1.0)
+                }
+                yaxis(2) {
+                    title = "7.00–7.68 s · arithmetic · dB"
+                    range = -60.0..3.0
+                    anchor = "x2"
+                    gridcolor("#334155")
+                    color("#cbd5e1")
+                    domain(0.0, 0.42)
+                }
+                meta["xaxis2"] =
+                    Axis()
+                        .apply {
+                            logFrequency()
+                            anchor = "y2"
+                            title = "frequency (Hz, log scale)"
+                        }
+                        .toMeta()
+                for (p in [0, 1, 50]) {
+                    val peak = m.late[p + 50]
+                    annotation {
+                        text = if (p == 0) "root" else "+$p"
+                        xref = "x2"
+                        yref = "y2"
+                        position(peak.hz, peak.db)
+                        ax = (if (p == 1) 42 else -38).asValue()
+                        ay = (if (p == 1) 68 else 42).asValue()
+                        showarrow = true
+                    }
+                }
+            }
         }
-    }
-val labeledFigure = figure.replaceFirst(
-    "</svg>",
-    "$svgLabels</svg>",
-)
-display("main", labeledFigure)
+        .darkMode()
+spectrum.layout.margin.t = 75
+spectrum.layout.margin.b = 60
+spectrum.layout.margin.l = 85
+spectrum.layout.margin.r = 30
+display("main", spectrum)
 ```
 
-![Two aligned log-frequency panels of measured peaks for signed partials −50…+50. The geometric panel locates fifty voices compressed below the root and fifty expanding above it; baseline ticks retain peaks below the −48 dB floor. The arithmetic panel shows its audible below-root voices and a separate zero-hertz rack of 42 clipped silent voices. Root, +1 and +50 labels sit above each grid; +1 and +10 frequency movements occupy a separate band between the panels](assets/sineloom/measured_spectrum.png)
+![Two stacked Plotly panels share a 1–820 Hz log axis and one dB scale. Blue stems show all 101 early geometric partials; orange stems show the 59 audible late arithmetic partials, with the title reporting 42 voices clipped at zero hertz. Arrows identify the root, +1 and +50 stems. The title also gives the measured +1 and +10 frequency movements from geometric to arithmetic spacing](assets/sineloom/measured_spectrum.png)
 
 For a live instrument, open
 [`sineloom_partials`](agent_transcripts.md#sineloom_partials). Its first box draws the law as FLines,
-its second plays the bank with smoothed sliders, and its third draws the measured spectra. The live
-FLine stems and their gains all come from one `SineLoomSnapshot`, published after a real render.
-The display loop only reads that snapshot; it never advances or samples the audio graph.
+its second plays the bank with smoothed sliders, and its third plots the measured spectra with
+Plotly. In the live instrument, the FLine stems and their gains all come from one
+`SineLoomSnapshot`, published after a real render. The display loop only reads that snapshot; it
+never advances or samples the audio graph.
 
 ## Streaming features that compose with the filter chain
 
