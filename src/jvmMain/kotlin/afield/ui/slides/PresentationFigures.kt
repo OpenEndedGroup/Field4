@@ -255,6 +255,23 @@ internal class FigureStage(private val host: Box, var runner: FigureRunner = Fie
         if (boxes.isNotEmpty()) launching(boxes, controls)
     }
 
+    /**
+     * Take over the figures [previous] launched: running the deck's box again builds a new talk, and a
+     * figure already running is not launched again, so without this no stage would ever stop it. A box
+     * the deck found already running was never launched by it, and is not taken over.
+     */
+    fun takeOver(previous: FigureStage) {
+        val theirs = previous.handOver()
+        synchronized(this) { launched += theirs }
+    }
+
+    @Synchronized
+    private fun handOver(): List<String> = launched.toList().also {
+        launched.clear()
+        glides.forEach { glide -> glide.cancel() }
+        glides.clear()
+    }
+
     /** The slideshow stopped: stop every figure it launched that is still running. */
     @Synchronized
     fun leave() {

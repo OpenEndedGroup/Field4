@@ -295,6 +295,31 @@ class PresentationFiguresTest {
         assertTrue(figures[2].id in runner.running, "a box launched by hand keeps running")
     }
 
+    @Test fun runningTheDeckAgainTakesOverItsFiguresButNotAHandLaunchedBox() = runBlocking {
+        val (host, figures) = deck("tone", "wave", "clock")
+        val runner = FakeRunner(figures)
+        runner.running += figures[2].id
+        fun build() = host.presentation {
+            step("Tone") { audience { figure("tone"); figure("clock") } }
+            step("Wave") { audience { figure("wave") } }
+        }.also { it.figureStage.runner = runner }
+        val first = build()
+        first.command("start")
+        val second = build()
+        second.goToStep(0)
+        assertEquals(listOf("tone"), runner.launches, "tone is still running, so it is not launched again")
+        second.command("next")
+        assertEquals(listOf("tone"), runner.stops, "the new talk stops the figure the old one launched")
+        val third = build()
+        third.goToStep(1)
+        third.command("stop")
+        assertEquals(listOf("tone", "wave"), runner.stops)
+        first.command("stop")
+        second.command("stop")
+        assertEquals(listOf("tone", "wave"), runner.stops, "a talk that handed its figures over no longer stops them")
+        assertEquals(setOf(figures[2].id), runner.running, "a box launched by hand keeps running")
+    }
+
     @Test fun resetFiguresForgetsRememberedValuesAndRunsTheSlideAgain() = runBlocking {
         val (host, figures) = deck("tone")
         val tone = figures[0]
