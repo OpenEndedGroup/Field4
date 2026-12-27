@@ -6598,13 +6598,13 @@ Appends one browser-reported completion event, with its box's server-side contex
 
 ### CompletionLoweringProbe { #completionloweringprobe-kt-completionloweringprobe }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">CompletionLoweringProbe</span></code>](source/jvmMain/afield/runtime/completion/CompletionLoweringProbe/#L122)
+[<code class="highlight"><span class="k">object</span> <span class="nc">CompletionLoweringProbe</span></code>](source/jvmMain/afield/runtime/completion/CompletionLoweringProbe/#L123)
 
 Measures the two things completion quality actually rests on, over a corpus of REAL boxes.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="completionloweringprobe-kt--completionloweringprobe--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/runtime/completion/CompletionLoweringProbe/#L327) |  |
+| <a id="completionloweringprobe-kt--completionloweringprobe--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/runtime/completion/CompletionLoweringProbe/#L328) |  |
 
 ## GlslCompletionSupport.kt { #glslcompletionsupport-kt }
 
