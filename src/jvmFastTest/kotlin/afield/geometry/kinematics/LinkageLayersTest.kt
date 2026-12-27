@@ -224,6 +224,21 @@ class LinkageLayersTest {
         assertTrue((counts[null] ?: 0) > 100 && counts.keys.filterNotNull().max() >= 5)
     }
 
+    /** Twelve posts have every choice of board tried. With thirteen some are left out, so finding nothing proves nothing. */
+    @Test
+    fun aSearchThatSkipsChoicesDoesNotSayImpossible() {
+        fun search(others: Int): LayerSearch {
+            // The pen holds plate 0 above plate 1, so the last post, on plate 0, can only reach the front board.
+            val pins = List(others) { LayerPin(it, intArrayOf(0), true, false) } + LayerPin(others, intArrayOf(1), false, true) + LayerPin(others + 1, intArrayOf(0), true, false)
+            val clashes = listOf(Clash(ClashKind.PARTS, 0, 1, 0.0, 1.0, 0.0), Clash(ClashKind.PIN_PART, others, 0, 0.0, 1.0, 0.0), Clash(ClashKind.PIN_PART, others + 1, 1, 0.0, 1.0, 0.0))
+            return LayerSearch(2, pins, clashes)
+        }
+        assertEquals(false, search(11).possible(LinkageFrame.BACK))
+        assertEquals(2, search(11).fewest(LinkageFrame.BOTH).best?.layers)
+        assertEquals(null, search(12).possible(LinkageFrame.BOTH))
+        assertEquals(false, search(12).fewest(LinkageFrame.BOTH).impossible)
+    }
+
     // The obvious way: each plate in the order it was built, in the lowest layer that is free.
     private fun greedy(parts: Int, pins: List<LayerPin>, clashes: List<Clash>): Int? {
         val level = IntArray(parts)

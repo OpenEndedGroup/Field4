@@ -324,7 +324,7 @@ internal class LayerSearch(private val parts: Int, private val pins: List<LayerP
 
     /** More layers than this never help: there are only [parts] layers with something in them, and one empty one between each. */
     val most = min(60, 2 * parts - 1)
-
+    private val mostPosts get() = 12
     /** Bits [from] to [to], both in. */
     private fun bits(from: Int, to: Int): Long = if (to < from || to < 0) 0L else {
         val f = max(from, 0)
@@ -428,7 +428,7 @@ internal class LayerSearch(private val parts: Int, private val pins: List<LayerP
     private fun solve(layers: Int, fronts: List<Long>, shortest: Boolean): Pair<Layering?, Boolean> {
         var found: Layering? = null
         bestLength = Int.MAX_VALUE
-        var complete = true
+        var complete = fronts.size == 1 || pins.count { it.post } <= mostPosts // with more, not every choice of board is tried
         for (front in fronts) {
             // One post fewer in front is worth more than shorter pins.
             if (found != null && java.lang.Long.bitCount(front) > java.lang.Long.bitCount(found.front)) break
@@ -445,12 +445,12 @@ internal class LayerSearch(private val parts: Int, private val pins: List<LayerP
     private fun fronts(frame: LinkageFrame): List<Long> {
         val posts = pins.indices.filter { pins[it].post }
         if (frame == LinkageFrame.BACK) return listOf(0L)
-        return (0L until (1L shl min(posts.size, 12))).map { mask -> posts.indices.sumOf { if (mask shr it and 1L == 1L) 1L shl posts[it] else 0L } }
+        return (0L until (1L shl min(posts.size, mostPosts))).map { mask -> posts.indices.sumOf { if (mask shr it and 1L == 1L) 1L shl posts[it] else 0L } }
             .sortedBy { java.lang.Long.bitCount(it) }
     }
 
     /** Whether any number of layers would do, or null when the search gave up before it could say. */
-    fun possible(frame: LinkageFrame): Boolean? = solve(most, fronts(frame), false).let { (found, complete) -> if (found != null) true else if (complete) false else null }
+    fun possible(frame: LinkageFrame): Boolean? = solve(most, fronts(frame), false).let { (found, complete) -> if (found != null) true else if (complete && most == 2 * parts - 1) false else null }
 
     /** The fewest layers, and of those the order with the shortest pins. */
     fun fewest(frame: LinkageFrame): LayerAnswer {
