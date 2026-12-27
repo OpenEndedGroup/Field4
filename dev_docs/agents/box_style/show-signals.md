@@ -1,6 +1,6 @@
 ---
 id: show-signals
-checks: []
+checks: [svg-markup]
 see: [draw-with-flines, plain-vars]
 ---
 # Plot values with `showSignals`
@@ -27,6 +27,9 @@ loop {
 Useful arguments: `marks` for labelled vertical lines, `regions` for shaded spans, `normalize = true`
 for series on different scales, `channel` to choose the panel. It has already displayed the plot, so
 don't pass the result to `display`.
+
+Don't build a figure as SVG strings either, and don't splice `<text>` labels into another figure's
+SVG: Plotly sets the titles, ticks and legend (`checkBoxIdioms` fails on it, `svg-markup`).
 
 **Exceptions.** A path or shape is geometry, so use [draw-with-flines]. For bars, bands and points made
 of `FLine`s, use `showChart`.
