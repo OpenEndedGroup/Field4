@@ -69,7 +69,7 @@ Measured on 2026-12-27, bars 12 across, washers 8.16:
 | machine | plates | layers |
 | --- | --- | --- |
 | four-bar, Watt | 3 | 2 |
-| drag link, two boards (one is impossible; reproducer: `LinkageAssemblyTest.kt#fun twoCranksThatBothGoRoundNeedTwoBoards`) | 3 | 3 |
+| drag link, two boards (one is impossible) (reproducer: `LinkageAssemblyTest.kt#fun twoCranksThatBothGoRoundNeedTwoBoards`) | 3 | 3 |
 | Peaucellier, crank within ±63° | 7 | 4 |
 | Jansen's leg | 7 | 3 |
 | two of Jansen's legs on one crank pin | 13 | 5 |
