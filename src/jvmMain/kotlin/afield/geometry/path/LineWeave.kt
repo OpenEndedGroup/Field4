@@ -166,7 +166,10 @@ private class Weaver(
         // three or more lines at a point: on top goes the one whose neighbouring crossings most want it there
         for (c in crossings.indices) if (many[c] && !fixed[c])
             upper[c] = crossings[c].passes.indices.maxBy { p ->
-                beside[c.toLong() shl 8 or p.toLong()].orEmpty().sumOf { s -> if (upper[s.crossing] < 0) 0 else if (isOver(s)) -1 else 1 as Int }
+                beside[c.toLong() shl 8 or p.toLong()].orEmpty().sumOf { s ->
+                    val wants: Int = if (upper[s.crossing] < 0) 0 else if (isOver(s)) -1 else 1
+                    wants
+                }
             }
     }
 
