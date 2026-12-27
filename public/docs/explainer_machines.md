@@ -1147,11 +1147,7 @@ var second = false
 var turns = 0.0
 var held = false
 
-/*
-Plates 16 across and 5 thick, with the pen a rod that reaches down to the board. A machine that cannot be stacked
-leaves
-the last one that could standing, faded.
-*/
+// The pen is a rod that reaches the board. When the plates cannot be stacked, the last machine stays, faded.
 fun build() {
     m = machine()
     val frame = if (second) LinkageFrame.BOTH else LinkageFrame.BACK
