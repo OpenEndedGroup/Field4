@@ -1570,7 +1570,7 @@ Live rendered examples: `public/docs/graph_connectivity_examples.md`.
 
 `src/jvmMain/kotlin/afield/data/graph/graph_connectivity.kt` — [read the source](source/jvmMain/afield/data/graph/graph_connectivity/)
 
-**Used in:** [Neighbours and graphs on a point cloud](../graph_connectivity_examples.md), [Points into structure — Voronoi, Apollonius, contours and clusters](../spatial_geometry_examples.md), [Spatial rules](../spatial_rules.md)
+**Used in:** [Neighbours and graphs on a point cloud](../graph_connectivity_examples.md), [Points into structure — Voronoi, Apollonius, contours and clusters](../spatial_geometry_examples.md), [Growing a floral alphabet](../floral_patterns.md)
 
 ### Top-level functions { #graph-connectivity-kt-functions }
 
@@ -6091,7 +6091,7 @@ Functions that return new FLine instances use a "by" prefix to indicate non-muta
 
 `src/jvmMain/kotlin/afield/geometry/path/FLineGeometry.kt` — [read the source](source/jvmMain/afield/geometry/path/FLineGeometry/)
 
-**Used in:** [FLine examples (Field graphics)](../fline_examples.md), [When patterns meet](../explainer_moire.md), [Vectorizing line drawings: polyvector fields](../polyvector.md)
+**Used in:** [FLine examples (Field graphics)](../fline_examples.md), [Growing a floral alphabet](../floral_patterns.md), [When patterns meet](../explainer_moire.md)
 
 ### Top-level functions { #flinegeometry-kt-functions }
 
@@ -6800,7 +6800,7 @@ Everything whose answer only exists in the xy plane says so in its name: [`FLine
 
 `src/jvmMain/kotlin/afield/geometry/path/FLineMeasure.kt` — [read the source](source/jvmMain/afield/geometry/path/FLineMeasure/)
 
-**Used in:** [FLine examples (Field graphics)](../fline_examples.md), [A Machine Ties a Knot](../chain_machine_knots.md), [When patterns meet](../explainer_moire.md)
+**Used in:** [FLine examples (Field graphics)](../fline_examples.md), [Growing a floral alphabet](../floral_patterns.md), [A Machine Ties a Knot](../chain_machine_knots.md)
 
 ### Top-level functions { #flinemeasure-kt-functions }
 
