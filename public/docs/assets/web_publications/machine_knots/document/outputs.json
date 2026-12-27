@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-27T13:11:17.127Z",
+  "documentName": "machine_knots",
+  "outputs": [
+    {
+      "uid": "machine_knots_sheet",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 640,
+      "height": 640,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "machine_knots_steps",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 1080,
+      "height": 778,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "machine_knots_tie",
+      "channel": "machine",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 640,
+      "height": 540,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "machine_knots_tie",
+      "channel": "knot",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 200,
+      "height": 40,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "machine_knots_turntable",
+      "channel": "paper",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "machine_knots_turntable",
+      "channel": "table",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 640,
+      "height": 560,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "machine_knots_turntable",
+      "channel": "knot",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 200,
+      "height": 40,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "machine_knots_glass",
+      "channel": "paper",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/7.html"
+    },
+    {
+      "uid": "machine_knots_glass",
+      "channel": "glass",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 640,
+      "height": 640,
+      "path": "outputs/8.html"
+    },
+    {
+      "uid": "machine_knots_glass",
+      "channel": "knot",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 342,
+      "height": 40,
+      "path": "outputs/9.html"
+    }
+  ]
+}
