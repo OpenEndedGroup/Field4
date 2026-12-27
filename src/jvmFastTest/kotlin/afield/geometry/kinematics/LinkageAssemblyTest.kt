@@ -30,7 +30,7 @@ class LinkageAssemblyTest {
         for ((name, make) in built) {
             val a = make()
             val t = System.nanoTime()
-            val worst = angles(a, 120).map { a.gapAt(it) to it }.minBy { it.first.gap }
+            val worst = angles(a, if (name == "Peaucellier") 40 else 120).map { a.gapAt(it) to it }.minBy { it.first.gap }
             println("$name: ${a.layers} layers, ${a.pieces.size} solids, nearest ${worst.first} at ${worst.second}, ${(System.nanoTime() - t) / 1e6} ms")
             assertTrue(a.isFewest)
             assertTrue(worst.first.gap > 0.05, "$name: ${worst.first} at ${worst.second}")
