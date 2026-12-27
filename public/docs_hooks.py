@@ -2796,6 +2796,8 @@ class RunnerState:
                 timeout_sec=options.timeout,
                 min_mtime=source_video_min_mtime,
             )
+        for warning in film_warnings(completed.stdout):
+            LOG.warning("Field docs runner film warning for %s: %s", page_path.name, warning)
         if options.clip is not None and video_capture == "box":
             clip_box_video(video_path, options.clip, completed.stdout, page_path=page_path)
         if options.video_audio_spec:
@@ -6060,6 +6062,25 @@ def video_clock_flags(options: RunnerOptions) -> list[str]:
     return flags + (["--restart-target"] if options.restart_target else [])
 
 
+def video_channel_flags(options: RunnerOptions) -> list[str]:
+    """The `wait-output-channel` of a frame-synchronous film: it holds its first frame for that channel too."""
+    if options.real_time or not options.wait_output_channel or options.wait_output_kind == "inline":
+        return []
+    return ["--output-channel", options.wait_output_channel]
+
+
+def film_warnings(backdoor_stdout: str) -> list[str]:
+    """The `captureWarnings` of every command in a backdoor's JSON output, however it is laid out."""
+    found: list[str] = []
+    for match in re.finditer(r'"captureWarnings":\s*(?=\[)', backdoor_stdout or ""):
+        try:
+            warnings, _ = json.JSONDecoder().raw_decode(backdoor_stdout, match.end())
+        except ValueError:
+            continue
+        found += [str(warning) for warning in warnings]
+    return found
+
+
 def video_capture_timeout(options: RunnerOptions) -> float:
     expected_frames = max(1, math.ceil(options.duration * max(options.fps, 1)))
     frame_budget = VIDEO_CAPTURE_SETUP_HEADROOM_SEC + expected_frames * VIDEO_CAPTURE_PER_FRAME_BUDGET_SEC
@@ -6611,6 +6632,7 @@ def build_backdoor_command(
                 "--timeout", str(capture_timeout),
             ]
             parts.extend(video_clock_flags(options))
+            parts.extend(video_channel_flags(options))
             backdoor_commands.append(shlex.join(parts))
         elif capture_mode == "editor":
             target_uid = default_target_uid
@@ -6625,6 +6647,7 @@ def build_backdoor_command(
                 "--timeout", str(capture_timeout),
             ]
             parts.extend(video_clock_flags(options))
+            parts.extend(video_channel_flags(options))
             if options.open_outputs:
                 parts.append("--open-outputs")
             parts.extend(["--expect-outputs", options.expect_outputs])
@@ -6640,6 +6663,7 @@ def build_backdoor_command(
                 "--timeout", str(capture_timeout),
             ]
             parts.extend(video_clock_flags(options))
+            parts.extend(video_channel_flags(options))
             if options.open_outputs:
                 parts.append("--open-outputs")
             parts.extend(["--expect-outputs", options.expect_outputs])

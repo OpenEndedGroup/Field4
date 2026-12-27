@@ -386,8 +386,17 @@ def attach_capture_warnings(
     if not warnings or not isinstance(data, dict):
         return data
     data = dict(data)
-    data["captureWarnings"] = warnings
+    data["captureWarnings"] = [*data.get("captureWarnings", []), *warnings]
     for warning in warnings:
+        print(f"field_backdoor.py: warning: {warning}", file=sys.stderr, flush=True)
+    return data
+
+
+def attach_film_warnings(data: dict[str, Any]) -> dict[str, Any]:
+    """Move what the recorder found doubtful about its film to `captureWarnings`, and say it on stderr."""
+    data = dict(data)
+    for warning in data.pop("warnings", None) or []:
+        data.setdefault("captureWarnings", []).append(warning)
         print(f"field_backdoor.py: warning: {warning}", file=sys.stderr, flush=True)
     return data
 
@@ -1864,6 +1873,7 @@ class FieldBackdoor:
         fps: int,
         frame_synchronous: bool,
         restart_target: bool,
+        output_channel: str | None = None,
         timeout: float,
     ) -> dict[str, Any]:
         resolved_uid = self.require_box_reference(uid)[0] if uid is not None else None
@@ -1905,6 +1915,7 @@ class FieldBackdoor:
                 "fps": fps,
                 "frameSynchronous": frame_synchronous,
                 "restartTarget": restart_target,
+                "outputChannel": output_channel,
             },
             timeout=timeout,
         )
@@ -1926,6 +1937,7 @@ class FieldBackdoor:
         fps: int,
         frame_synchronous: bool,
         restart_target: bool,
+        output_channel: str | None = None,
         timeout: float,
     ) -> dict[str, Any]:
         resolved_uid, _ = self.require_box_reference(uid)
@@ -1956,6 +1968,7 @@ class FieldBackdoor:
                 "fps": fps,
                 "frameSynchronous": frame_synchronous,
                 "restartTarget": restart_target,
+                "outputChannel": output_channel,
             },
             timeout=timeout,
         )
@@ -3765,6 +3778,7 @@ def build_command_parser() -> argparse.ArgumentParser:
     record_window.add_argument("--fps", type=int, default=30)
     record_window.add_argument("--frame-synchronous", action="store_true")
     record_window.add_argument("--restart-target", action="store_true")
+    record_window.add_argument("--output-channel", default=None)
     record_window.add_argument("--timeout", type=float)
 
     record_editor = subparsers.add_parser("record-editor", add_help=False)
@@ -3780,6 +3794,7 @@ def build_command_parser() -> argparse.ArgumentParser:
     record_editor.add_argument("--fps", type=int, default=30)
     record_editor.add_argument("--frame-synchronous", action="store_true")
     record_editor.add_argument("--restart-target", action="store_true")
+    record_editor.add_argument("--output-channel", default=None)
     record_editor.add_argument("--timeout", type=float)
 
     record_box = subparsers.add_parser("record-box", add_help=False)
@@ -3793,6 +3808,7 @@ def build_command_parser() -> argparse.ArgumentParser:
     record_box.add_argument("--fps", type=int, default=30)
     record_box.add_argument("--frame-synchronous", action="store_true")
     record_box.add_argument("--restart-target", action="store_true")
+    record_box.add_argument("--output-channel", default=None)
     record_box.add_argument("--timeout", type=float)
 
     input_key = subparsers.add_parser("input-key", add_help=False)
@@ -4801,8 +4817,10 @@ async def dispatch_command(
             fps=args.fps,
             frame_synchronous=args.frame_synchronous,
             restart_target=args.restart_target,
+            output_channel=args.output_channel,
             timeout=effective_timeout,
         )
+        data = attach_film_warnings(data)
         if not args.restart_target:  # a restarted target regenerates its output in the page
             data = attach_capture_warnings(client, data, args.uid, editor=bool(args.with_editor and args.uid))
         ok = bool(data.get("ok"))
@@ -4833,8 +4851,10 @@ async def dispatch_command(
             fps=args.fps,
             frame_synchronous=args.frame_synchronous,
             restart_target=args.restart_target,
+            output_channel=args.output_channel,
             timeout=effective_timeout,
         )
+        data = attach_film_warnings(data)
         if not args.restart_target:
             data = attach_capture_warnings(client, data, args.uid, editor=True)
         ok = bool(data.get("ok"))
@@ -4861,8 +4881,10 @@ async def dispatch_command(
             fps=args.fps,
             frame_synchronous=args.frame_synchronous,
             restart_target=args.restart_target,
+            output_channel=args.output_channel,
             timeout=effective_timeout,
         )
+        data = attach_film_warnings(data)
         if not args.restart_target:
             data = attach_capture_warnings(client, data, args.uid, editor=False)
         ok = bool(data.get("ok"))

@@ -412,9 +412,9 @@ asymmetry is the other easy mistake: the `-window` commands take the box through
 | `native-screenshot` | `path` | `--uid --window --crop --wait-frames --timeout` |
 | `record-native` | `path` | `--uid --duration --timeout --width --crf` |
 | `wait-native-renderer` | `[uid]` | `--frames --timeout` |
-| `record-window` | `path` | `--uid --property --with-editor --open-outputs --expect-outputs --no-pan --duration --fps --frame-synchronous --restart-target --timeout` |
-| `record-editor` | `uid path` | `--property --padding --open-outputs --expect-outputs --no-pan --duration --fps --frame-synchronous --restart-target --timeout` |
-| `record-box` | `uid path` | `--property --padding --no-pan --duration --fps --frame-synchronous --restart-target --timeout` |
+| `record-window` | `path` | `--uid --property --with-editor --open-outputs --expect-outputs --no-pan --duration --fps --frame-synchronous --restart-target --output-channel --timeout` |
+| `record-editor` | `uid path` | `--property --padding --open-outputs --expect-outputs --no-pan --duration --fps --frame-synchronous --restart-target --output-channel --timeout` |
+| `record-box` | `uid path` | `--property --padding --no-pan --duration --fps --frame-synchronous --restart-target --output-channel --timeout` |
 | `canvas-flight` | `stops` | `--leg --hold --orbit --record --fps --size --pixel-ratio --expect-frames --timeout` |
 | `film-page` | `[url] path` | `--duration --fps --size --pixel-ratio --timeline --frames-dir --resume --from-frame --keep-frames --frame-timeout --setup-file --frame-file --settle-ms --load-timeout-ms --drag --drag-from --preroll-frames --expect-frames --timeout` |
 <!-- END CAPTURE SIGNATURES -->
