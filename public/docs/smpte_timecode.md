@@ -116,6 +116,7 @@ showSignals(
     channel = "frame",
     xTitle = "playback time, s",
     yTitle = "frames after 00:00:58;00",
+    width = 1040,
     height = 260,
 )
 showSignals(
@@ -124,6 +125,7 @@ showSignals(
     channel = "speed",
     xTitle = "playback time, s",
     yTitle = "× real time",
+    width = 1040,
     height = 260,
 )
 markdown(

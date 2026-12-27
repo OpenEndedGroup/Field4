@@ -7313,21 +7313,21 @@
     },
     "assets/agent_transcripts/simulation_clock/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-07T14:56:25.824Z",
+      "capturedAt": "2026-12-27T21:22:40.976Z",
       "channels": 2,
       "file": "assets/web_publications/simulation_clock/document/metadata.edn",
       "files": {
-        "assets/web_publications/simulation_clock/document/metadata.edn": "49b9e0dbab1bccddfd58a51aa5759cce3ea772a4ce1a3225bfd7759450c624f7",
-        "assets/web_publications/simulation_clock/document/outputs.json": "5595e9fb40ebf5aebede596ffbc1b88ee977e9128ecfc0700caf4401a6a0952f",
-        "assets/web_publications/simulation_clock/outputs/0.html": "a2c07477604790f6f296936a3b917e6e7f760bb69568e55d8636d62eec9ba8ac",
-        "assets/web_publications/simulation_clock/outputs/1.html": "63814cae8f916371884c60c1a6a479ff3240cab32ac7186c3002648a98e0ff20"
+        "assets/web_publications/simulation_clock/document/metadata.edn": "e64c160916313543d60b4f317cd2ade21d8064fa6da071e7a7acdddc257ff390",
+        "assets/web_publications/simulation_clock/document/outputs.json": "2a8c7c4a07d2d7663d581af80f718df4ff2391a0a392b314cdffc76fad28c225",
+        "assets/web_publications/simulation_clock/outputs/0.html": "34219d9c088500bcf079b06a0da4d46015bf5599c31d3aa70990edf7f6c8c415",
+        "assets/web_publications/simulation_clock/outputs/1.html": "5468c160f72264f143d573cefdd87c242b6c8fa44c3ac18279ee3d969a5993f9"
       },
       "kinds": [
         "svg"
       ],
       "outputs": "assets/web_publications/simulation_clock/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/simulation_clock.yaml": "49a3d03e827b2d3a92e39c33d3e346bd0a0fbe8eac5afb6ba9fa061e534b7539",
+        "dev_docs/agents/transcripts/simulation_clock.yaml": "09ee76af3c5f11d9323fc7ea4aab6ed129dde8fbf184e613379327f0183ff191",
         "public/docs/assets/agent_transcripts/simulation_clock/guides/profiling_timeline.md": "dc19d4e5466ae4b29d933ea00a66f00d6b49e8d40f9d89d615bd3a63ef321e79",
         "public/docs/assets/agent_transcripts/simulation_clock/metadata.edn": "8e7afe3180339cca15c440f90587df6268dc3b4b4a43c13a86cd27f968fcec9b",
         "public/docs/assets/agent_transcripts/simulation_clock/simulation_capture_code_.kt": "cd09ee4e36f84408134ebf5043a37f66a80653af6e505d8dea18186a16a63643",
@@ -7386,24 +7386,25 @@
     },
     "assets/agent_transcripts/smpte_timecode/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:27:30.022Z",
-      "channels": 5,
+      "capturedAt": "2026-12-27T21:22:45.320Z",
+      "channels": 6,
       "file": "assets/web_publications/smpte_timecode/document/metadata.edn",
       "files": {
-        "assets/web_publications/smpte_timecode/document/metadata.edn": "4d115842456b16ee67486f739afd3424f7b54a8455299de2b901058b498c99ab",
-        "assets/web_publications/smpte_timecode/document/outputs.json": "ae4ae1935bac31f34e492e035fc4f99eb787f22ab53e5c73a209129c418c8fad",
-        "assets/web_publications/smpte_timecode/outputs/0.html": "9e4cff54fa896db434f3c1ed76ccec8b40930405cf510efa64da263412e01468",
-        "assets/web_publications/smpte_timecode/outputs/1.html": "a5ab0ab8e7efd9c0852c89ee0ee01f3667685b45b19317acdf268674f8c082f5",
-        "assets/web_publications/smpte_timecode/outputs/2.html": "626ad57ee733135e20ec8aca8ae221b0a2a52a30b4bd240a1377f1d59363a22c",
-        "assets/web_publications/smpte_timecode/outputs/3.html": "6e6bc8132610939e66da91fe2874a27127ca4b0ad37f5f382ca4c706acfd0337",
-        "assets/web_publications/smpte_timecode/outputs/4.html": "a4aa581c3efbbbab22f43527e6a73028aa7d0b2e840f947472edd96507b1f55a"
+        "assets/web_publications/smpte_timecode/document/metadata.edn": "435019103eb3059069956a2549e5ba20b9be1c6d571827f5fa5f98c3cd166469",
+        "assets/web_publications/smpte_timecode/document/outputs.json": "88345a1bd3f5465ce8c82744498d92f3f53bd5cf49359e0731bdf641581ce0a6",
+        "assets/web_publications/smpte_timecode/outputs/0.html": "784cfcaa8b7bfe65197955287af0a96e3231fb03bb916b555f6f1c5612c320c7",
+        "assets/web_publications/smpte_timecode/outputs/1.html": "17c78f27056b6b3839601eb0c403ffc46d4ba32ea1c517cc8903ebb63e740661",
+        "assets/web_publications/smpte_timecode/outputs/2.html": "332140c131c82928d97a7b4378b9519d6df8bc4d8866d61df838bcbffb717359",
+        "assets/web_publications/smpte_timecode/outputs/3.html": "129fadbe10aa71b6055372798a2d112dd7e977abbd661b0dbc0804ff18c70208",
+        "assets/web_publications/smpte_timecode/outputs/4.html": "8ee4cc7711c801c4cea8dc7e2b01f1f90c59eeaeda2e7a31b18c168e2836784c",
+        "assets/web_publications/smpte_timecode/outputs/5.html": "4324e2d29c7ab741f6a50effec5fbd8403e386b98f366af9272d92e2bbb86ad1"
       },
       "kinds": [
-        "svg"
+        "plotly"
       ],
       "outputs": "assets/web_publications/smpte_timecode/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/smpte_timecode.yaml": "dfb53deda295ebee7d5728ad0da8e8131116c6aaebe4618fe45f5fb88c0ca7d2",
+        "dev_docs/agents/transcripts/smpte_timecode.yaml": "4fa084b9bf4c0500af3cfe2517290b05e3a35839d52d3ab4f6515a30c3ef5c94",
         "public/docs/assets/agent_transcripts/smpte_timecode/guides/smpte_timecode.md": "57665232a2cd1b1d0fee1de5fc8a36611972d87cdb9fda60a4b15ac340ea3802",
         "public/docs/assets/agent_transcripts/smpte_timecode/metadata.edn": "76e6703d195815a328c5b679f722d760633a5bbc1119e0d8ad6f260a566558c4",
         "public/docs/assets/agent_transcripts/smpte_timecode/tc_arithmetic_code_.kt": "789c0e69414db244b03029decba7e3ecad92d5e53f119baed46f75c72eb53c32",
