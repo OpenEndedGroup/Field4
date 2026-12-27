@@ -172,7 +172,25 @@ those a second later:
 uv run --project . --group docs python tools/check_film_openings.py --all --sheet /tmp/openings
 ```
 
-@@NUMBERS@@
+The score looks only at what changed in the first second, so read it with the sheet. A film that opens on one brush
+stroke and adds another scores as empty.
+
+On 27 December 2026, over the 157 films of boxes and windows:
+
+| Films that open without their picture | Before | After 18 were filmed again |
+| --- | --- | --- |
+| all | 105 of 157 | 87 of 157 |
+| with a 3D view, controls or a named channel | 45 of 84 | 27 of 84 |
+
+Those 27 are 13 in `spatial_rules`, 5 in `spectral_geometry`, 4 in `evolving_creatures`, 2 in `physics` (`slinky_walk`,
+`slinky_escalator`), and `explainer_mojo/reaction`, `manim/loop` and `chain_drawn_paint/steps`. The other 60 have one
+panel. None of them has been filmed again since the wait changed, except `steps` (below).
+`tour_gpu_graphics/spiral-panel` keeps its `macos-electron` capture, and a film that rightly opens on nothing belongs in
+`OPENS_EMPTY` in the script.
+
+Compare a new film with the old one along its length, and compare their sizes. The frame is measured once, on the
+preparation run, so a box whose panel grows later can be cut off: `chain_drawn_paint/steps` starts on a wide canvas and
+moves to a taller one, and its new film lost the bottom of the meadow. The old film was put back.
 
 ## Cache coverage
 
