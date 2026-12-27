@@ -321,13 +321,13 @@ private class CausticDesign(
         val from = arriving()
         val errors = ArrayList<Double>()
         var ask = wanted.v
-        var map = transport(ask, from)
+        var map = transport(ask, from, null)
         repeat(3) { shape(map) }
         for (round in 0 until rounds) {
             val next = corrected(map, landingError(map))
             errors.add(mismatch(ask, next))
             ask = next
-            map = transport(ask, from)
+            map = transport(ask, from, map)
             repeat(2) { shape(map) }
         }
         errors.add(mismatch(ask, corrected(map, landingError(map))))
@@ -344,9 +344,9 @@ private class CausticDesign(
     private fun mismatch(ask: DoubleArray, next: DoubleArray): Double =
         sqrt(ask.indices.sumOf { (ask[it] / next[it] - 1) * (ask[it] / next[it] - 1) } / ask.size)
 
-    private fun transport(ask: DoubleArray, from: Img?) = transportDensity(
+    private fun transport(ask: DoubleArray, from: Img?, near: DensityTransport?) = transportDensity(
         Img(wanted.w, wanted.h, 1, FloatArray(ask.size) { ask[it].toFloat() }), from,
-        floor = 1e-6, fromWidth = width, fromHeight = height, toWidth = wallW, toHeight = wallH,
+        floor = 1e-6, fromWidth = width, fromHeight = height, toWidth = wallW, toHeight = wallH, near = near,
     )
 
     /** One round of steps 2 and 3: the slopes the map asks for, and the heights that best have them. */

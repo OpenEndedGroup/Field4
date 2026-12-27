@@ -13,6 +13,7 @@ import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 /**
@@ -301,6 +302,12 @@ fun transportDensity(
     fromHeight: Double? = null,
     toWidth: Double = to.width.toDouble(),
     toHeight: Double = to.height.toDouble(),
+): DensityTransport = transportDensity(to, from, floor, fromWidth, fromHeight, toWidth, toHeight, near = null)
+
+/** [transportDensity], starting from the map [near] of a slightly different picture of the same size. */
+internal fun transportDensity(
+    to: Img, from: Img?, floor: Double, fromWidth: Double?, fromHeight: Double?, toWidth: Double, toHeight: Double,
+    near: DensityTransport?,
 ): DensityTransport {
     require(to.width >= 4 && to.height >= 4) { "transportDensity needs at least 4x4 pixels, got ${to.width}x${to.height}" }
     require(floor > 0.0) { "floor must be positive: a black area would need infinite stretching" }
@@ -311,8 +318,12 @@ fun transportDensity(
     val target = Density.of(to, floor)
     val source = from?.let { Density.of(it, floor) }
     val solve = MongeAmpere(target, source, fw, fh, toWidth, toHeight)
-    val coefficients = solve.run()
+    val coefficients = solve.run(near?.coefficients)
     MongeAmpere.linearLog = solve.linear
+    check(solve.residual < 1e-3) {
+        "no fold-free map found at ${to.width}x${to.height} (error ${solve.residual}). " +
+            "Raise floor from $floor, or soften the picture's hardest edges."
+    }
     return DensityTransport(
         to.width, to.height, fw, fh, toWidth, toHeight, coefficients,
         Img(to.width, to.height, 1, FloatArray(target.v.size) { target.v[it].toFloat() }),
@@ -450,7 +461,11 @@ internal class MongeAmpere(
     private val sx = fromW / toW
     private val sy = fromH / toH
 
-    fun run(): DoubleArray {
+    fun run(near: DoubleArray? = null): DoubleArray {
+        if (near != null) {
+            val (u, ok) = newton(near, target, source?.let { Lookup(null, it, 1.0) }, true, 12)
+            if (ok) return u
+        }
         val sizes = ArrayList<Pair<Int, Int>>()
         var w = target.w
         var h = target.h
@@ -466,7 +481,7 @@ internal class MongeAmpere(
             val g = target.resampled(n, m)
             val last = k == sizes.lastIndex
             if (source == null) {
-                u = newton(u, g, null, last, 80).first
+                u = reach(u, g, null, last)
                 return@forEachIndexed
             }
             // Looking the source up is the nonlinear part, so its detail is faded in: this grid is first
@@ -476,7 +491,7 @@ internal class MongeAmpere(
             var at = 0.0
             var step = 0.5
             var count = 0
-            u = newton(u, g, Lookup(coarse, fine, 0.0), false, 30).first
+            u = reach(u, g, Lookup(coarse, fine, 0.0), false)
             while (at < 1.0 && step > 1.0 / 256) {
                 val next = min(1.0, at + step)
                 val (v, ok) = newton(u, g, Lookup(coarse, fine, next), last && next == 1.0, 12)
@@ -484,6 +499,24 @@ internal class MongeAmpere(
                 if (ok) { u = v; at = next; step *= 2 } else step /= 2
             }
             if (TRACE) println("  ${n}x$m reached $at in $count mixes")
+        }
+        return u
+    }
+
+    /**
+     * Newton from [u0], or, if that stalls, from an even target whose contrast is brought up a little at
+     * a time. Line art, all black but for a few hard strokes, needs that; photographs do not.
+     */
+    private fun reach(u0: DoubleArray, g: Density, f: Lookup?, last: Boolean): DoubleArray {
+        val (direct, ok) = newton(u0, g, f, last, 15)
+        if (ok) return direct
+        var u = DoubleArray(u0.size)
+        var at = 0.0
+        var step = 0.25
+        while (at < 1.0 && step > 1.0 / 512) {
+            val next = min(1.0, at + step)
+            val (v, good) = newton(u, Density(g.w, g.h, DoubleArray(g.v.size) { g.v[it].pow(next) }), f, last && next == 1.0, 12)
+            if (good) { u = v; at = next; step *= 1.5 } else step /= 2
         }
         return u
     }
@@ -644,7 +677,7 @@ internal class MongeAmpere(
             while (t > 1e-5) {
                 val v = DoubleArray(size) { u[it] + t * d[it] }
                 evaluate(v, g, f, trial)
-                if (trial.ok && trial.norm < s.norm * (1 - 0.1 * t)) {
+                if (trial.ok && trial.norm < s.norm * (1 - 0.1 * t) && trial.worst < 1.1 * max(1.0, s.worst)) {
                     u = v
                     val swap = s; s = trial; trial = swap
                     accepted = true
@@ -654,7 +687,8 @@ internal class MongeAmpere(
             }
             linear.add(levels.iterations)
             if (TRACE) println("  ${g.w}x${g.h} step $count t=$t norm=${s.norm} worst=${s.worst} linear=${levels.iterations}")
-            if (!accepted) break
+            // crawling: the caller has a better way in than another hundred tiny steps
+            if (!accepted || t < 1.0 / 32) break
         }
         steps.add(count)
         residual = s.worst
