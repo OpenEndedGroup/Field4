@@ -624,6 +624,9 @@ class InteriorCloseNodeTest {
             "LpFanMapTest.kt" to
                 "counts MoveTo nodes to prove subpaths stay separate; its pattern is built with only " +
                     "moveTo/lineTo/cubicTo, so the warped line it reads .to from has no Close.",
+            "CurveTree.kt" to
+                "reads vertices through `.to` only when every node is a MoveTo or LineTo; a line with a Close " +
+                    "goes through samplePoints (FLineSampling.kt, exempt above) instead.",
             "HolderDither.kt" to
                 "length and strokes test only `is FLine.MoveTo` and read every point through FLine.endPointOf, " +
                     "which resolves a Close to the start of its subpath, so closed hatch lines are measured and " +
