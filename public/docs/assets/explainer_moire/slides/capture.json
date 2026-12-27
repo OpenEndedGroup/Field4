@@ -2,6 +2,7 @@
  "tool": "tools/presentation/capture-deck.mjs (macOS screencapture -l of this checkout's Electron audience window)",
  "transcript": "dev_docs/agents/transcripts/explainer_moire.yaml",
  "transcriptSha256": "7b8d96d008bbe257241c463e412c21a23647a54eeb13d62cea131f80be47702e",
+ "note": "After these captures one local variable of moire_giant was renamed (inSquare to penDown); nothing it draws changed.",
  "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
  "slides": [
   {

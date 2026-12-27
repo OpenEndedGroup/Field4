@@ -5714,7 +5714,7 @@ callbacks; everything else goes through Skia's SVG canvas.
 
 `src/jvmMain/kotlin/afield/ui/visualization/someSkiko.kt` — [read the source](source/jvmMain/afield/ui/visualization/someSkiko/)
 
-**Used in:** [Eigendrum: hear the shape of a drum](../eigendrum.md), [Machines that draw](../explainer_machines.md), [Filming a Timeline](../filming_a_timeline.md)
+**Used in:** [When patterns meet](../explainer_moire.md), [Eigendrum: hear the shape of a drum](../eigendrum.md), [Machines that draw](../explainer_machines.md)
 
 ### Top-level functions { #someskiko-kt-functions }
 

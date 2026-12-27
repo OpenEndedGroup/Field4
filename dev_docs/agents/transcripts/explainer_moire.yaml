@@ -648,14 +648,14 @@ operations:
           // In the square you draw. Over the page you push the sheet, by a twentieth of what your hand does.
           val pen: MutableList<Vec2> = []
           var last = vec(0, 0)
-          var inSquare = false
+          var penDown = false
           fun drag(e: LinesDragEvent) {
               val at = vec(e.x, e.y)
               if (e.phase == LinesDragEvent.Phase.START) {
-                  inSquare = e.x < 180
+                  penDown = e.x < 180
                   last = at
               }
-              if (inSquare) {
+              if (penDown) {
                   val p = (at - vec(stamp.cx, stamp.cy)) / stamp.w
                   pen += vec(p.x.coerceIn(-0.48f, 0.48f), p.y.coerceIn(-0.48f, 0.48f))
               } else {
@@ -663,7 +663,7 @@ operations:
                   pushed -= (at - last) * 0.05
                   last = at
               }
-              if (inSquare && e.phase == LinesDragEvent.Phase.END) {
+              if (penDown && e.phase == LinesDragEvent.Phase.END) {
                   // Your first loop replaces the fish. Later ones are added to it, or cut holes in it.
                   val loop = polylineFrom(pen.toList(), closed = true).bySimplifying(0.02f)
                   if (pen.size > 3)

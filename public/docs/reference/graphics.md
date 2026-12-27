@@ -2625,7 +2625,7 @@ A hexagonal kaleidocycle: six tetrahedra joined in a ring by six edge hinges, wh
 
 `src/jvmMain/kotlin/afield/geometry/kinematics/Linkage.kt` — [read the source](source/jvmMain/afield/geometry/kinematics/Linkage/)
 
-**Used in:** [Machines that draw](../explainer_machines.md)
+**Used in:** [Machines that draw](../explainer_machines.md), [When patterns meet](../explainer_moire.md)
 
 ### Top-level functions { #linkage-kt-functions }
 
@@ -5199,6 +5199,8 @@ Tests: `BarrierGridTest`.
 
 `src/jvmMain/kotlin/afield/geometry/path/BarrierGrid.kt` — [read the source](source/jvmMain/afield/geometry/path/BarrierGrid/)
 
+**Used in:** [When patterns meet](../explainer_moire.md)
+
 ### Top-level functions { #barriergrid-kt-functions }
 
 | Declaration | Summary |
@@ -5219,7 +5221,7 @@ Several drawings interleaved into one picture, with the sheet that separates the
 | <a id="barriergrid-kt--barriergrid--area"></a><code class="highlight"><span class="k">val</span> <span class="n">area</span><span class="p">:</span> <span class="nc">Rect</span></code> | The rectangle the picture was cut from. The first strip of the first drawing starts at its left edge. |
 | <a id="barriergrid-kt--barriergrid--picture"></a><code class="highlight"><span class="k">val</span> <span class="n">picture</span><span class="p">:</span> <span class="nc">FLine</span></code> | All the drawings at once, as one filled line: the page to print. |
 | <a id="barriergrid-kt--barriergrid--period"></a>[<code class="highlight"><span class="k">val</span> <span class="n">period</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/geometry/path/BarrierGrid/#L69) | How far the sheet slides before it shows the first drawing again: one strip of every drawing. |
-| <a id="barriergrid-kt--barriergrid--bars"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">bars</span><span class="p">(</span><span class="n">at</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">slit</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="n">strip</span><span class="p">,</span> <span class="n">over</span><span class="p">:</span> <span class="nc">Rect</span> <span class="o">=</span> <span class="n">area</span><span class="p">)</span><span class="p">:</span> <span class="nc">FLine</span></code>](source/jvmMain/afield/geometry/path/BarrierGrid/#L77) | The striped sheet, placed to show drawing number `at`. Between two whole numbers it shows part of each, and it repeats every [`count`](graphics.md#barriergrid-kt--barriergrid--count). Its slits are `slit` wide: narrower than a [`strip`](graphics.md#barriergrid-kt--barriergrid--strip), less of the neighbouring drawings shows while the sheet is moving, and less light comes through. `over` is the part of the page it covers; for a sheet to print, make that at least a [`period`](graphics.md#barriergrid-kt--barriergrid--period) wider than the picture. |
+| <a id="barriergrid-kt--barriergrid--bars"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">bars</span><span class="p">(</span><span class="n">at</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">slit</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="n">strip</span><span class="p">,</span> <span class="n">over</span><span class="p">:</span> <span class="nc">Rect</span> <span class="o">=</span> <span class="n">area</span><span class="p">)</span><span class="p">:</span> <span class="nc">FLine</span></code>](source/jvmMain/afield/geometry/path/BarrierGrid/#L77) | The striped sheet, in black, placed to show drawing number `at`. Between two whole numbers it shows part of each, and it repeats every [`count`](graphics.md#barriergrid-kt--barriergrid--count). Its slits are `slit` wide: narrower than a [`strip`](graphics.md#barriergrid-kt--barriergrid--strip), less of the neighbouring drawings shows while the sheet is moving, and less light comes through. `over` is the part of the page it covers; for a sheet to print, make that at least a [`period`](graphics.md#barriergrid-kt--barriergrid--period) wider than the picture. |
 | <a id="barriergrid-kt--barriergrid--seen"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">seen</span><span class="p">(</span><span class="n">at</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">slit</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="n">strip</span><span class="p">)</span><span class="p">:</span> <span class="nc">FLine</span></code>](source/jvmMain/afield/geometry/path/BarrierGrid/#L85) | What of the [`picture`](graphics.md#barriergrid-kt--barriergrid--picture) can be seen through the slits of `bars(at, slit)`. |
 | <a id="barriergrid-kt--barriergrid--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/geometry/path/BarrierGrid/#L90) |  |
 
@@ -5845,7 +5847,7 @@ Functions that return new FLine instances use a "by" prefix to indicate non-muta
 
 `src/jvmMain/kotlin/afield/geometry/path/FLineGeometry.kt` — [read the source](source/jvmMain/afield/geometry/path/FLineGeometry/)
 
-**Used in:** [FLine examples (Field graphics)](../fline_examples.md), [Vectorizing line drawings: polyvector fields](../polyvector.md), [Functions to FLine examples (Field graphics)](../functions_examples.md)
+**Used in:** [FLine examples (Field graphics)](../fline_examples.md), [When patterns meet](../explainer_moire.md), [Vectorizing line drawings: polyvector fields](../polyvector.md)
 
 ### Top-level functions { #flinegeometry-kt-functions }
 
@@ -6554,7 +6556,7 @@ Everything whose answer only exists in the xy plane says so in its name: [`FLine
 
 `src/jvmMain/kotlin/afield/geometry/path/FLineMeasure.kt` — [read the source](source/jvmMain/afield/geometry/path/FLineMeasure/)
 
-**Used in:** [FLine examples (Field graphics)](../fline_examples.md), [Visualizers, Displays, and Little Instruments](../visualizers.md)
+**Used in:** [FLine examples (Field graphics)](../fline_examples.md), [When patterns meet](../explainer_moire.md), [Visualizers, Displays, and Little Instruments](../visualizers.md)
 
 ### Top-level functions { #flinemeasure-kt-functions }
 
