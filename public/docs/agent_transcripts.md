@@ -2188,6 +2188,20 @@ Draw a closed curve in `mach_finder` and a search looks for the machine that dra
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_machines/metadata.edn)
 
+### explainer_moire
+
+**A talk on moiré, with ten live figures.** One box, `deck`, is a presentation about what appears when one sheet of lines lies
+on another. Drag and turn the top sheet in `moire_sheets`, and look at a band through the glass in `moire_lens`. `moire_push` moves the
+bands 21 times as far as your hand, and `moire_vernier` is a calliper that reads tenths of a millimetre the same way. `moire_patterns` crosses rings, spirals
+and rays, and `moire_hill` maps two hills you can drag. Draw a loop in `moire_giant` and a page of tiny copies shows it enormous. `moire_walk`
+is a picture that walks when a striped sheet slides over it, and saves both sheets to print. `moire_camera` photographs a screen and
+`moire_halftone` prints in four inks. No renderer needed. Run `deck` in Field's Electron app. The page is
+[When patterns meet](explainer_moire.md).
+
+![A small square with a yellow fish in it, beside a page of lenses showing large yellow fish](assets/explainer_moire/slides/giant.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_moire/metadata.edn)
+
 ### imaging_visualizers_demo
 
 Ten boxes with no `showImg`, no `display()` and no `println` in any of

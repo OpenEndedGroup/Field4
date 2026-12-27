@@ -1132,6 +1132,7 @@ by adding bars end to end, each turning at its own steady speed. They need a mot
 - [Physics](physics.md#rigid-bodies-in-the-plane) gives shapes weight and lets them fall, which is where a walker that can trip would start.
 - [Hinged cubes](hinged_cubes.md) folds solid pieces about hinges in three dimensions.
 - [Drawing with FLines](fline_examples.md) covers what you can do with a traced curve once you have it.
+- [When patterns meet](explainer_moire.md#a-picture-that-walks) cuts the walker into strips, and a sheet of stripes makes it walk on paper.
 - The [reference](reference/graphics.md#linkage-kt) lists everything a `Linkage` can tell you. `trace(name, whole = true)` follows a machine
   that locks through to the other half of its curve, and `range` says how far its crank can go.
 - Things to try: put a second pen on Jansen's leg, at the knee; hang a joint from a pen, and make a machine with six bars; plot the curves of a leg whose crank pin is dragged slowly outwards;

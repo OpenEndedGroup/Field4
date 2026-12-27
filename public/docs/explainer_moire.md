@@ -225,7 +225,7 @@ fun words(text: String, x: Double, y: Double, tint: Vec4) =
     LineCaption(text, x, y, size = 18.0, anchor = "middle", color = tint)
 
 controlGroup {
-    slider("push", 0.0, 20.0, step = 0.1, initialValue = 0.0) {
+    slider("push", -20.0, 20.0, step = 0.1, initialValue = 0.0) {
         touched = true
         pushed = it
     }
@@ -235,7 +235,7 @@ var from = 0.0
 fun drag(e: LinesDragEvent) {
     touched = true
     if (e.phase == LinesDragEvent.Phase.START) from = pushed - e.x
-    pushed = (from + e.x).coerceIn(-20.0, 20.0)
+    setControl("push", (from + e.x).coerceIn(-20.0, 20.0)) // moves the slider too
 }
 
 val began = AnimationClock.nowSeconds()
@@ -458,7 +458,12 @@ val says = [
 ]
 
 controlGroup("pattern") {
-    keys("rings", "spirals", "rays", "closing rings") { key, down -> if (down) kind = key }
+    keys("rings", "spirals", "rays", "closing rings") { key, down ->
+        if (down) {
+            touched = true
+            kind = key
+        }
+    }
 }
 
 var grab = vec(0, 0)
@@ -885,10 +890,11 @@ fun sheet(area: Rect) = fline {
 fun bars(at: Double, over: Rect = page) = grid.bars(at, over = over).apply { color = dark }
 
 // Two pages in millimetres, for paper and for clear film.
+val folder = FileManager.current()
 fun save() {
     val pages = ["picture.svg" to [sheet(page), grid.picture], "stripes.svg" to [bars(0.0, over = Rect(-10.0, -8.0, 132.0, 108.0))]]
     val files = pages.map { (name, drawing) ->
-        FileManager.current().path("%document/$name").toFile().apply { writeText(drawToSVGPage(drawing + vec(14, 14), 140.0, 120.0)) }
+        folder.path("%document/$name").toFile().apply { writeText(drawToSVGPage(drawing + vec(14, 14), 140.0, 120.0)) }
     }
     markdown("saved", "Print both at 100%, the stripes on clear film:\n\n" + files.joinToString("\n") { "- `$it`" })
 }
@@ -1059,6 +1065,7 @@ fun photograph() {
     display("photo", PngEncoder.encode(large, 2 * w, 2 * h))
 }
 
+photograph()
 controlGroup {
     slider("distance", 0.5, 2.2, step = 0.005, initialValue = distance) {
         touched = true
@@ -1174,6 +1181,7 @@ fun press() {
     display("dots", PngEncoder.encode(pixels, w, h))
 }
 
+press()
 controlGroup {
     slider("apart", 0.0, 30.0, step = 0.1, initialValue = apart) {
         touched = true
