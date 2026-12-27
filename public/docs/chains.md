@@ -294,7 +294,7 @@ The first three talks draw on Bartosz Ciechanowski's
 and [Lights and Shadows](https://ciechanow.ski/lights-and-shadows/), with new prose and figures you
 can run in Field. The fourth takes up Teichmüller maps and the comparison of shapes, following the
 work of Gary P. T. Choi and his co-authors. The fifth is a first look at the Mojo language, in six
-small programs, and the last is about bars, pins and the curves they draw. Open a talk to explore its figures, or use the
+small programs. The sixth is about bars, pins and the curves they draw. Open a talk to explore its figures, or use the
 [presentation engine](presentation_studio.md#live-figures-beside-prose) to give the talk yourself.
 The slides can move a figure's controls, and the sound examples are ready to play. The GIF explainer
 is a page to read and play with.
@@ -334,6 +334,6 @@ is a page to read and play with.
 -   ![The slide "A leg": prose on the left, and on the right a leg of eleven bars above the dots its foot leaves](assets/explainer_machines/slides/leg.png)
 
     **[Machines That Draw](explainer_machines.md).** A crank, some bars and a pen: nearly straight lines and exact
-    ones, legs that walk, and a search for the machine that draws your curve.
+    ones, legs that walk, a search for the machine that draws your curve, and machines cut from flat plates.
 
 </div>

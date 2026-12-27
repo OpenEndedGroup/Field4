@@ -1667,6 +1667,7 @@ suspend fun captureWindowVideo(info: SessionInformation, request: AgentWindowVid
                 durationSec = request.durationSec,
                 fps = request.fps,
                 visibleOutputUid = request.uid.takeIf { request.openOutputs && !request.editorOnly },
+                outputChannel = request.outputChannel,
                 trimEditorToContent = request.editorOnly,
                 prepare = videoCapturePreparation(
                     info = info,
@@ -1697,7 +1698,8 @@ suspend fun captureWindowVideo(info: SessionInformation, request: AgentWindowVid
             durationSec = request.durationSec,
             frameCount = result.frameCount,
             clip = clip,
-            viewport = prepResponse.viewport
+            viewport = prepResponse.viewport,
+            warnings = result.warnings
         )
     }.onFailure {
         lprintln("warning,video", "Window video failed for ${request.path}: ${it.videoFailureDescription()}")
@@ -1758,6 +1760,7 @@ suspend fun captureBoxVideo(info: SessionInformation, request: AgentBoxVideo): A
                 durationSec = request.durationSec,
                 fps = request.fps,
                 visibleOutputUid = request.uid.takeIf { request.openOutputs },
+                outputChannel = request.outputChannel,
                 prepare = videoCapturePreparation(
                     info = info,
                     page = page,
@@ -1787,7 +1790,8 @@ suspend fun captureBoxVideo(info: SessionInformation, request: AgentBoxVideo): A
             durationSec = request.durationSec,
             frameCount = result.frameCount,
             clip = clip,
-            viewport = prepResponse.viewport
+            viewport = prepResponse.viewport,
+            warnings = result.warnings
         )
     }.onFailure {
         lprintln("warning,video", "Box video failed for ${request.uid}: ${it.videoFailureDescription()}")
@@ -1822,7 +1826,7 @@ private fun Throwable.videoFailureDescription(): String {
     return "Video recording failed ($chain)"
 }
 
-private data class ScreencastResult(val frameCount: Int)
+private data class ScreencastResult(val frameCount: Int, val warnings: List<String> = emptyList())
 
 private fun stableEditorVideoClip(page: Page, padding: Double): Rect? {
     val raw = page.evaluate(
@@ -1861,8 +1865,10 @@ private data class FrameCaptureGate(
     val resetAtFirstBoundary: suspend () -> Unit = {},
     /** What [ready] is actually looking at, sampled for the readiness-timeout message. */
     val describe: () -> String = { "" },
-    /** What the output area held when the preparation run stopped ([outputMarkup]), or null if it was not restarted. */
-    val oldOutput: String? = null,
+    /** The panels the box had before the clear: which of them are pictures, and what they showed. */
+    val oldPanels: List<OutputPanel> = emptyList(),
+    /** Whether the box was relaunched, so that a panel still showing what it did before may be left over. */
+    val relaunched: Boolean = false,
 )
 
 internal fun videoFrameCount(durationSec: Double, fps: Int): Int =
@@ -2093,6 +2099,7 @@ private fun videoCapturePreparation(
         val ready: () -> Boolean = { true }
         FrameCaptureGate(
             ready = ready,
+            oldPanels = uid?.let { withContext(playwrightDispatcher) { outputPanels(page, it) } }.orEmpty(),
             resetAtFirstBoundary = {
                 // Multi-box captures may deliberately keep an ambient driver alive. They still
                 // need a clean presentation at movie frame zero; otherwise a warm-up card or
@@ -2118,11 +2125,11 @@ private fun videoCapturePreparation(
         withTimeout(10_000) {
             while (Runloop.runLoop.frame < stoppedAtTick + 2) delay(1)
         }
-        val oldOutput = withContext(playwrightDispatcher) {
+        val oldPanels = withContext(playwrightDispatcher) {
             withTimeout(30_000) {
                 while (!info.outputsDelivered()) delay(1)
             }
-            outputMarkup(page, uid)
+            outputPanels(page, uid)
         }
         // The preparation run exists only to compile, size the editor/output surface and establish
         // the clip. A real restart must not inherit its marker histories or rendered editor output:
@@ -2158,7 +2165,8 @@ private fun videoCapturePreparation(
         }
         FrameCaptureGate(
             ready = ready,
-            oldOutput = oldOutput,
+            oldPanels = oldPanels,
+            relaunched = true,
             describe = {
                 "epoch=${target.captureLaunchEpoch()} (launched at $launchedAtEpoch) " +
                     "stoppedGeneration=$stoppedGeneration runGeneration=${target.runGeneration} " +
@@ -2473,6 +2481,7 @@ private suspend fun recordFrameSynchronousToMp4(
     durationSec: Double,
     fps: Int,
     visibleOutputUid: String? = null,
+    outputChannel: String? = null,
     trimEditorToContent: Boolean = false,
     prepare: suspend () -> FrameCaptureGate,
 ): ScreencastResult {
@@ -2487,7 +2496,8 @@ private suspend fun recordFrameSynchronousToMp4(
     var resetAtFirstBoundary = false
     var gateHasOpened = false
     var visibleOutputSeen = visibleOutputUid == null
-    var ticksHeld = 0
+    val pictureWait = PictureWait()
+    val warnings = mutableListOf<String>()
     val hookName = "docs-video-${UUID.randomUUID()}"
     val readyDeadline = AtomicReference(Long.MAX_VALUE)
     // A single sample at the deadline says what the state ended up as, not what it passed through --
@@ -2550,11 +2560,17 @@ private suspend fun recordFrameSynchronousToMp4(
                     // The target's first pass comes a tick or two after it counts as running. Hold the
                     // movie and its clock until there is something to see, or every film opens, and
                     // shows as its poster, an empty panel.
-                    if (visibleOutputUid != null && frames.isEmpty() && ticksHeld < MAX_TICKS_BEFORE_FIRST_OUTPUT) {
-                        ticksHeld++
-                        if (!runBlocking(playwrightDispatcher) { firstOutputShown(info, page, visibleOutputUid, currentGate.oldOutput) }) {
+                    if (visibleOutputUid != null && frames.isEmpty()) {
+                        val opening = runBlocking(playwrightDispatcher) {
+                            openingPicture(info, page, visibleOutputUid, currentGate, outputChannel)
+                        }
+                        if (pictureWait.holds(opening)) {
                             yield(Unit)
                             continue
+                        }
+                        opening.warning(outputPath, pictureWait.ticks)?.let {
+                            lprintln("warning,video", it)
+                            warnings += it
                         }
                     }
                     val frame = runBlocking(playwrightDispatcher) {
@@ -2637,51 +2653,160 @@ private suspend fun recordFrameSynchronousToMp4(
     withContext(Dispatchers.IO) {
         encodeJpegFramesToMp4(frames, outputPath, safeFps, keepFraction)
     }
-    return ScreencastResult(frameCount = frames.size)
+    return ScreencastResult(frameCount = frames.size, warnings = warnings)
 }
 
 private const val EDITOR_VIDEO_BOTTOM_PAD = 24.0
 
-/** How many runloop ticks a movie waits for its target's first output before filming without it. */
-private const val MAX_TICKS_BEFORE_FIRST_OUTPUT = 10
+/** How many runloop ticks a movie waits for its box's first picture before filming without it. */
+private const val MAX_TICKS_BEFORE_FIRST_PICTURE = 120
 
-/** The markup of box [uid]'s output area, for telling one run's output from the next. */
-private fun outputMarkup(page: Page, uid: String): String = page.evaluate(
-    """uid => {
-        const box = Array.from(document.getElementsByClassName('box')).find(candidate => candidate.uid === uid);
-        return Array.from(box ? box.querySelectorAll('.outputArea .disclosure-content') : []).map(e => e.innerHTML).join('');
-    }""".trimIndent(),
-    uid
-) as String
+/** The same limit in seconds: while a 3D viewer loads, each tick waits a quarter of a second for it. */
+private const val MAX_SECONDS_BEFORE_FIRST_PICTURE = 20.0
 
 /**
- * True once box [uid] shows output other than [oldOutput], which the page can put back after a clear.
- * A box that draws the same thing every run is filmed when the ticks run out. A 3D panel counts when its scene has arrived, not while it says
- * "waiting for data": the page gets a moment to load it here, and the server answers it between ticks.
+ * How many more ticks a movie waits once the box has drawn something: for its other pictures, or for a picture
+ * that differs from the last run's. The box is running all this time, so a long wait would cost the film its start.
  */
-private suspend fun firstOutputShown(info: SessionInformation, page: Page, uid: String, oldOutput: String?): Boolean {
+private const val MAX_TICKS_AFTER_FIRST_PICTURE = 10
+
+/**
+ * One output panel of a box, as the page shows it.
+ *
+ * [controls] is a panel of sliders and buttons only. [picture] is one that holds a drawing, an image, a
+ * canvas, a video or a frame. [filled] is false while the panel is empty or its frame is still loading, which
+ * for a 3D viewer is until its scene has arrived.
+ */
+internal data class OutputPanel(
+    val channel: String,
+    val controls: Boolean,
+    val picture: Boolean,
+    val filled: Boolean,
+    val markup: String,
+)
+
+/** The open output panels of box [uid], in page order. A frame gets a moment to load before it counts as empty. */
+internal fun outputPanels(page: Page, uid: String): List<OutputPanel> {
+    val raw = page.evaluate(
+        """async uid => {
+            const box = Array.from(document.getElementsByClassName('box')).find(candidate => candidate.uid === uid);
+            const loading = frame => {
+                try {
+                    const doc = frame.contentDocument;
+                    if (!doc) return false; // another origin: nothing to ask
+                    if (doc.readyState !== 'complete') return true;
+                    if (new URL(frame.src, location.href).pathname !== '/threejs') return false;
+                    const meta = doc.getElementById('meta');
+                    return !meta || meta.textContent.startsWith('waiting for data');
+                } catch (e) { return false; }
+            };
+            const contents = () => Array.from(box ? box.querySelectorAll('.outputArea .disclosure') : [])
+                .filter(panel => panel.__disclosureId !== 'nested')
+                .map(panel => [panel.__disclosureId || '', panel.querySelector('.disclosure-content')])
+                .filter(([, content]) => content && content.getBoundingClientRect().height > 0);
+            const anyLoading = () => contents().some(([, content]) => Array.from(content.querySelectorAll('iframe')).some(loading));
+            const deadline = performance.now() + 250;
+            while (anyLoading() && performance.now() < deadline) await new Promise(resolve => setTimeout(resolve, 20));
+            return contents().map(([channel, content]) => {
+                const drawn = content.querySelector('iframe, canvas, img, video, .afield-lines-output-shell') !== null;
+                const controls = !drawn && content.querySelector('.control-group') !== null;
+                const empty = content.childElementCount === 0 && !(content.textContent || '').trim();
+                return {
+                    channel, controls,
+                    picture: drawn || (!controls && content.querySelector('svg') !== null),
+                    filled: !empty && !Array.from(content.querySelectorAll('iframe')).some(loading),
+                    markup: content.innerHTML,
+                };
+            });
+        }""".trimIndent(),
+        uid
+    ) as? List<*> ?: return emptyList()
+    return raw.filterIsInstance<Map<*, *>>().map {
+        OutputPanel(
+            channel = it["channel"] as? String ?: "",
+            controls = it["controls"] == true,
+            picture = it["picture"] == true,
+            filled = it["filled"] == true,
+            markup = it["markup"] as? String ?: "",
+        )
+    }
+}
+
+/** What a movie is still waiting for before its first frame ([openingPicture]). */
+internal data class OpeningPicture(
+    /** Something the movie waits for is on screen. */
+    val begun: Boolean,
+    /** The channels that should show something and do not. */
+    val missing: List<String>,
+    /** Everything is on screen, but as the last run left it. */
+    val unchanged: Boolean,
+) {
+    /** What to report if the movie starts now, or null if its picture is there. */
+    fun warning(film: Path, ticks: Int): String? = missing.takeIf { it.isNotEmpty() }?.let {
+        "${film.fileName} starts without its picture: nothing in ${it.joinToString()} after $ticks ticks"
+    }
+}
+
+/**
+ * Whether the box shows what its movie should open on, given the [now] panels and those of the run [before] it.
+ *
+ * It waits for every panel that held a picture before, and for [channel] when the fence names one: that is often
+ * the caption beside the picture, so it does not stand in for it. A box that drew no picture is ready with
+ * any panel that is not only controls, and a box that only has controls with any panel at all.
+ */
+internal fun openingPicture(
+    now: List<OutputPanel>,
+    before: List<OutputPanel>,
+    channel: String?,
+    relaunched: Boolean,
+): OpeningPicture {
+    val awaited = (before.filter { it.picture }.map { it.channel } + listOfNotNull(channel)).distinct()
+    val old = before.associateBy { it.channel }
+    fun candidates(name: String) = now.filter { it.channel == name && it.filled }
+    if (awaited.isNotEmpty()) {
+        val missing = awaited.filter { candidates(it).isEmpty() }
+        val shown = awaited.flatMap(::candidates)
+        return OpeningPicture(
+            begun = shown.isNotEmpty(),
+            missing = missing,
+            unchanged = relaunched && shown.isNotEmpty() && shown.all { it.markup == old[it.channel]?.markup },
+        )
+    }
+    val onlyControls = before.isNotEmpty() && before.all { it.controls }
+    val shown = now.filter { it.filled && (onlyControls || !it.controls) }
+    return OpeningPicture(
+        begun = shown.isNotEmpty(),
+        missing = if (shown.isNotEmpty()) emptyList() else before.map { it.channel }.ifEmpty { listOf("any panel") },
+        unchanged = relaunched && shown.isNotEmpty() && shown.all { it.markup == old[it.channel]?.markup },
+    )
+}
+
+private suspend fun openingPicture(
+    info: SessionInformation, page: Page, uid: String, gate: FrameCaptureGate, channel: String?,
+): OpeningPicture {
     withTimeout(10_000) {
         while (!info.outputsDelivered()) delay(1)
     }
-    if (!visibleVideoOutputReady(page, uid)) return false
-    if (oldOutput != null && outputMarkup(page, uid) == oldOutput) return false
-    val waiting = page.evaluate(
-        """async uid => {
-            const box = Array.from(document.getElementsByClassName('box')).find(candidate => candidate.uid === uid);
-            const waiting = () => Array.from(box ? box.querySelectorAll('.outputArea iframe') : []).some(frame => {
-                try {
-                    if (new URL(frame.src, location.href).pathname !== '/threejs') return false;
-                    const meta = frame.contentDocument && frame.contentDocument.getElementById('meta');
-                    return !meta || meta.textContent.startsWith('waiting for data');
-                } catch (e) { return false; }
-            });
-            const deadline = performance.now() + 250;
-            while (waiting() && performance.now() < deadline) await new Promise(resolve => setTimeout(resolve, 20));
-            return waiting();
-        }""".trimIndent(),
-        uid
-    )
-    return waiting != true
+    visibleVideoOutputReady(page, uid) // throws if the output is closed or an image failed to decode
+    return openingPicture(outputPanels(page, uid), gate.oldPanels, channel, gate.relaunched)
+}
+
+/** Counts the ticks a movie has been held for its [OpeningPicture], and says when to stop holding it. */
+internal class PictureWait(private val nanoTime: () -> Long = System::nanoTime) {
+    var ticks = 0
+        private set
+    private var ticksSinceBegun = 0
+    private val started by lazy { nanoTime() }
+
+    /** True while the movie should wait another tick for [opening]. */
+    fun holds(opening: OpeningPicture): Boolean {
+        val seconds = (nanoTime() - started) / 1e9
+        if (opening.missing.isEmpty() && !opening.unchanged) return false
+        if (opening.begun && ticksSinceBegun++ >= MAX_TICKS_AFTER_FIRST_PICTURE) return false
+        if (ticks >= MAX_TICKS_BEFORE_FIRST_PICTURE || seconds > MAX_SECONDS_BEFORE_FIRST_PICTURE) return false
+        ticks++
+        return true
+    }
 }
 
 /**

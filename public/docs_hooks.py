@@ -2796,8 +2796,12 @@ class RunnerState:
                 timeout_sec=options.timeout,
                 min_mtime=source_video_min_mtime,
             )
+        for warning in film_warnings(completed.stdout):
+            LOG.warning("Field docs runner film warning for %s: %s", page_path.name, warning)
         if options.clip is not None and video_capture == "box":
             clip_box_video(video_path, options.clip, completed.stdout, page_path=page_path)
+        if video_capture != "native-window" and source_video_path is None and (options.video_width or options.video_crf is not None):
+            shrink_video(video_path, width=options.video_width, crf=options.video_crf)
         if options.video_audio_spec:
             self._mux_video_soundtrack(video_path=video_path, options=options, page_path=page_path)
         self.cache[cache_key] = digest
@@ -5409,6 +5413,26 @@ def clip_box_video(video_path: Path, clip, backdoor_stdout: str, *, page_path: P
     LOG.info("Field docs runner clipped video %s to %s css px (scale %.2f)", video_path, clip, scale)
 
 
+def shrink_video(video_path: Path, *, width: int | None, crf: int | None) -> None:
+    """`video-width` and `video-crf` on a film of a box, the editor or the window: re-encode the recording smaller.
+
+    `record-native` takes both itself; the browser recorders do not. A recording is never made larger.
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        raise RuntimeError(f"video-width= and video-crf= need ffmpeg on PATH for {video_path.name}")
+    tmp = video_path.with_name(video_path.stem + ".shrink" + video_path.suffix)
+    scale = ["-vf", f"scale=trunc(min(iw\\,{width})/2)*2:-2"] if width else []
+    result = subprocess.run(
+        [ffmpeg, "-nostdin", "-v", "error", "-y", "-i", str(video_path), *scale, "-c:v", "libx264", "-pix_fmt", "yuv420p",
+         "-crf", str(23 if crf is None else crf), "-movflags", "+faststart", "-an", str(tmp)],
+        capture_output=True, text=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"ffmpeg could not shrink {video_path.name}: {result.stderr[-800:]}")
+    tmp.replace(video_path)
+
+
 def _content_profile_crop(image, tolerance: int = 16, min_fraction: float = 0.005, step: int = 4):
     """Crop box for the region that actually carries ink, by row/column profile.
 
@@ -6060,6 +6084,25 @@ def video_clock_flags(options: RunnerOptions) -> list[str]:
     return flags + (["--restart-target"] if options.restart_target else [])
 
 
+def video_channel_flags(options: RunnerOptions) -> list[str]:
+    """The `wait-output-channel` of a frame-synchronous film: it holds its first frame for that channel too."""
+    if options.real_time or not options.wait_output_channel or options.wait_output_kind == "inline":
+        return []
+    return ["--output-channel", options.wait_output_channel]
+
+
+def film_warnings(backdoor_stdout: str) -> list[str]:
+    """The `captureWarnings` of every command in a backdoor's JSON output, however it is laid out."""
+    found: list[str] = []
+    for match in re.finditer(r'"captureWarnings":\s*(?=\[)', backdoor_stdout or ""):
+        try:
+            warnings, _ = json.JSONDecoder().raw_decode(backdoor_stdout, match.end())
+        except ValueError:
+            continue
+        found += [str(warning) for warning in warnings]
+    return found
+
+
 def video_capture_timeout(options: RunnerOptions) -> float:
     expected_frames = max(1, math.ceil(options.duration * max(options.fps, 1)))
     frame_budget = VIDEO_CAPTURE_SETUP_HEADROOM_SEC + expected_frames * VIDEO_CAPTURE_PER_FRAME_BUDGET_SEC
@@ -6611,6 +6654,7 @@ def build_backdoor_command(
                 "--timeout", str(capture_timeout),
             ]
             parts.extend(video_clock_flags(options))
+            parts.extend(video_channel_flags(options))
             backdoor_commands.append(shlex.join(parts))
         elif capture_mode == "editor":
             target_uid = default_target_uid
@@ -6625,6 +6669,7 @@ def build_backdoor_command(
                 "--timeout", str(capture_timeout),
             ]
             parts.extend(video_clock_flags(options))
+            parts.extend(video_channel_flags(options))
             if options.open_outputs:
                 parts.append("--open-outputs")
             parts.extend(["--expect-outputs", options.expect_outputs])
@@ -6640,6 +6685,7 @@ def build_backdoor_command(
                 "--timeout", str(capture_timeout),
             ]
             parts.extend(video_clock_flags(options))
+            parts.extend(video_channel_flags(options))
             if options.open_outputs:
                 parts.append("--open-outputs")
             parts.extend(["--expect-outputs", options.expect_outputs])

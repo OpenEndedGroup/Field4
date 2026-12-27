@@ -2235,8 +2235,7 @@ Renders the ray tracing documentation's examples offscreen, or throws if the dev
 The ray-tracing audit: one JVM entrypoint that drives Field's path-tracing and ray-pipeline
 smokes against a real GPU and writes down what it found.
 
-This is two catalog tests: `four.raytracing.gpu-audit` runs the default stages, and
-`four.raytracing.convergence` the three that converge one image several ways and compare. There is no document on disk and no Field
+The catalog test `four.raytracing.gpu-audit` runs the default stages. There is no document on disk and no Field
 server: the audit opens a window, builds a [`Renderer`](graphics.md#renderer-kt-renderer), makes a bare `Box` for the smokes to run
 under, and steps the frame loop itself, resuming each check only between complete frames,
 because the renderer records with a `runBlocking` of its own. Every stage writes its verdict and
@@ -2245,7 +2244,8 @@ where it got to.
 
 The stages selected by default are `seams`, `base`, `camera`, `temporal`, `fog` and `pipeline`;
 `--all` adds `emitters`, `pictures` for glowing textures sampled by what they show, `medium` for
-participating media, and `benchmark`. `--stage=NAME` runs a single one, and is the only way to run
+participating media, and `benchmark`. The first three converge one image several ways and compare, which takes
+about a quarter of an hour, so no catalog test runs them. `--stage=NAME` runs a single one, and is the only way to run
 `picture-sweep`, which measures the error and cost of each way of sampling a glowing texture, and
 `sensitivity`, which puts a deliberate error into the integrator's densities and reports which of
 the convergence checks notice (`PathTraceSensitivity`). A device
@@ -2263,14 +2263,14 @@ identical when the transform is put back.
 
 ### RayTracingGpuAudit { #raytracinggpuaudit-kt-raytracinggpuaudit }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">RayTracingGpuAudit</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L95)
+[<code class="highlight"><span class="k">object</span> <span class="nc">RayTracingGpuAudit</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L79)
 
 Runs the existing Field renderer and readback smokes on one thread, without a saved document. Default: seams, base/glTF/glass, camera, temporal, fog, pipeline captures. --all adds emitters, pictures, medium and GPU benchmarks. --stage=NAME selects one stage; sensitivity and picture-sweep run only this way, and --fault=TEXT and --check=TEXT narrow it. --require-ray-query and --require-pipeline fail closed on an unsuitable device; otherwise unsupported pipeline captures are explicitly SKIPPED in report.json. --fallback disables optional RT negotiation to exercise ordinary compute rendering.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="raytracinggpuaudit-kt--raytracinggpuaudit--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L96) |  |
-| <a id="raytracinggpuaudit-kt--raytracinggpuaudit--capturepipeline"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">capturePipeline</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="k">out</span><span class="p">:</span> <span class="nc">File</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L204) | Fresh files plus assertions on shader output: a screenshot of an empty box cannot pass. |
+| <a id="raytracinggpuaudit-kt--raytracinggpuaudit--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L80) |  |
+| <a id="raytracinggpuaudit-kt--raytracinggpuaudit--capturepipeline"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">capturePipeline</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="k">out</span><span class="p">:</span> <span class="nc">File</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/scene/fabricated/RayTracingGpuAudit/#L188) | Fresh files plus assertions on shader output: a screenshot of an empty box cannot pass. |
 
 ## RectSLGalleryHarness.kt { #rectslgalleryharness-kt }
 

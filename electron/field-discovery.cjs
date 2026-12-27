@@ -114,6 +114,53 @@ function probe(candidate, path, method, signal) {
   });
 }
 
+// A Field on the peer serves the list of every Field running there, on the root of port 443.
+function directoryFields(candidate, body) {
+  try {
+    const { fields } = JSON.parse(body);
+    if (!Array.isArray(fields)) return [];
+    return fields.flatMap(({ tailnetPort: port, repoRoot, branch }) => {
+      if (!Number.isInteger(port) || port < 1 || port > 65535) return [];
+      const checkout = typeof repoRoot === "string" ? repoRoot.split(/[\\/]/).filter(Boolean).pop() : null;
+      const label = [checkout, typeof branch === "string" && branch !== checkout ? branch : null].filter(Boolean).join(" ");
+      return [{
+        name: label ? `${candidate.name}: ${label}` : candidate.name,
+        url: new URL(`https://${candidate.dns}:${port}`).origin, source: "Tailscale",
+      }];
+    });
+  } catch (_) {
+    return [];
+  }
+}
+
+function fetchDirectory(candidate, signal) {
+  return new Promise(resolve => {
+    const req = request({
+      host: candidate.ip, servername: candidate.dns, port: 443, path: "/instances.json",
+      headers: { Host: candidate.dns }, agent: false, signal,
+    }, response => {
+      let body = "";
+      response.on("error", () => resolve([]));
+      if (response.statusCode !== 200) {
+        response.destroy();
+        resolve([]);
+        return;
+      }
+      response.setEncoding("utf8");
+      response.on("data", chunk => {
+        body += chunk;
+        if (body.length > 256 * 1024) {
+          response.destroy();
+          resolve([]);
+        }
+      });
+      response.on("end", () => resolve(directoryFields(candidate, body)));
+    });
+    req.on("error", () => resolve([]));
+    req.end();
+  });
+}
+
 async function discoverTailnetFields() {
   const candidates = tailnetCandidates(await tailscaleStatus());
   const searchTime = AbortSignal.timeout(4200);
@@ -123,6 +170,7 @@ async function discoverTailnetFields() {
     while (!searchTime.aborted && next < candidates.length) {
       const candidate = candidates[next++];
       const signal = AbortSignal.any([searchTime, AbortSignal.timeout(1700)]);
+      if (candidate.dns && candidate.port === 443) results.push(...await fetchDirectory(candidate, signal));
       if (await probe(candidate, "/health", "GET", signal) &&
           await probe(candidate, "/api/instance-info", "HEAD", signal)) {
         results.push({ name: candidate.name, url: candidate.url, source: "Tailscale" });
@@ -140,4 +188,4 @@ async function discoverRemoteFields(initialUrl, fetchLocal) {
     .sort((a, b) => a.source.localeCompare(b.source) || a.name.localeCompare(b.name) || a.url.localeCompare(b.url));
 }
 
-module.exports = { discoverRemoteFields, tailnetCandidates };
+module.exports = { directoryFields, discoverRemoteFields, tailnetCandidates };

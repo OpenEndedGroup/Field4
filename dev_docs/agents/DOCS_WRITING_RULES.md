@@ -76,8 +76,10 @@ This file is about what goes on a page and how it reads.
    with what `chart.md`, `tour_data.md` and `visualizers.md` recommend (FLine charts,
    `showSignals`, the inline visualizers) and let the runner capture it. Never a `src/` generator
    that paints a PNG with Java2D: it shows the reader nothing they can use, and the next page
-   copies it (Marc, 2026-11-15: "the wrong plotting technology … sets a drift precedent"). Fewer
-   lines that reuse the existing plotting beat a new renderer.
+   copies it (Marc, 2026-11-15: "the wrong plotting technology … sets a drift precedent"). Nor
+   SVG built as strings in the fence, or `<text>` labels spliced into another figure's SVG: an AI
+   judge looking at the PNG passes it (2026-12-27), so `checkBoxIdioms` fails on it (`svg-markup`).
+   Fewer lines that reuse the existing plotting beat a new renderer.
 14b. **The capture shows the interesting state.** A simulation figure shows the run once it has
    become itself, not its initial condition (2026-11-15: a Gray–Scott Cerf diagram captured at
    frame 12 was "basically a square"). It is cropped to its content, with no empty panel beside

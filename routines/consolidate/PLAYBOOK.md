@@ -630,7 +630,8 @@ In the journal worktree (`$JOURNAL`):
   check or test build now waits for the machine's load slot (`tools/machine_loads.py`), so a heavy
   guard you run yourself waits behind the lander's and holds up the other agents' after it. They run
   when Marc lands the branch.
-- **A rate-limit death is NOT a failure; it is a pause.** If agents die with `HTTP 429 … session
+- **A rate-limit death is NOT a failure; it is a pause.** The runner makes requests wait for a 5-hour
+  limit to reset, so an agent that goes quiet for hours may only be waiting. If agents do die with `HTTP 429 … session
   limit · resets <time>`, do not end your turn and wait for the human. Arm a wakeup for reset +
   ~2 min (for example a background `sleep` sized to the gap, which re-invokes you when it exits), then
   `SendMessage` each dead agent to resume its original mission. The human said so explicitly on

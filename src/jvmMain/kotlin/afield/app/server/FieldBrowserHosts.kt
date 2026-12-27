@@ -12,9 +12,10 @@ private val registeredFieldBrowserHosts = FieldBrowserHostsFile(
 
 /**
  * Exact additional browser authorities, configured by the local operator, never by a request.
+ * This machine's own MagicDNS name joins them while Field is published on the tailnet ([FieldTailnet]).
  * An edit to `~/.afield/browser-hosts.json` takes effect on the next request; no restart.
  */
-internal fun fieldBrowserHosts(): Set<String> = registeredFieldBrowserHosts.current()
+internal fun fieldBrowserHosts(): Set<String> = registeredFieldBrowserHosts.current() + listOfNotNull(FieldTailnet.identity?.dnsName)
 
 /**
  * The registered hosts, re-read whenever the file's modification time or size changes, so a host

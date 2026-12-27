@@ -847,6 +847,80 @@ class Factory(Isolated):
                                   "Nightly branch 2 lens apertures) 10m after its last turn")
         self.assertIsNone(routines.stopped_background(log.replace("stopping them", "waiting")))
 
+    def test_claude_runs_wait_for_a_usage_limit_and_keep_their_hours_for_work(self):
+        env = routines.wait_out_usage_limits({"CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS": "5"})
+        self.assertEqual(env["CLAUDE_CODE_RETRY_WATCHDOG"], "1")
+        self.assertEqual(env["CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS"], "5")
+        write_routine(self.tmp, "alpha", runner="claude")
+        routine = routines.find("alpha", self.tmp)
+        without = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_CODE_")}
+        slot = routines.local_clock()
+        with mock.patch("llms.find_executable", return_value="/x/claude"), \
+                mock.patch.dict("os.environ", without, clear=True), \
+                mock.patch.object(routines, "run_bounded", return_value=0) as spawn, \
+                mock.patch.object(routines, "KeepAwake"), redirect_stdout(io.StringIO()):
+            self.assertEqual(routines.run(routine, self.tmp, scheduled_slot=slot), 0)
+        self.assertEqual(spawn.call_args.kwargs["env"]["CLAUDE_CODE_RETRY_WATCHDOG"], "1")
+        self.assertEqual(spawn.call_args.kwargs["timeout"], (1 + routines.USAGE_LIMIT_WAIT_HOURS) * 3600)
+
+    def test_codex_limit_reset_reads_both_forms_and_only_a_limit_at_the_end(self):
+        now = dt.datetime(2026, 12, 26, 15, 9, tzinfo=dt.timezone.utc)
+        said = ("ERROR: You\u2019ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit "
+                "https://chatgpt.com/settings/usage to purchase more credits or try again at {}.\ntokens used\n94,313\n")
+        self.assertEqual(routines.codex_limit_reset(said.format("5:55 PM"), now), now.replace(hour=17, minute=55))
+        self.assertEqual(routines.codex_limit_reset(said.format("3:05 PM"), now), now.replace(minute=5))
+        self.assertEqual(routines.codex_limit_reset(said.format("3:42 AM"), now), now.replace(day=27, hour=3, minute=42))
+        self.assertEqual(routines.codex_limit_reset(said.format("Dec 30th, 2026 10:14 AM"), now),
+                         now.replace(day=30, hour=10, minute=14))
+        self.assertIsNone(routines.codex_limit_reset(said.format("5:55 PM") + "more\n" * 20, now))
+        self.assertIsNone(routines.codex_limit_reset("ERROR: workspace routing discovery failed\n", now))
+
+    def codex_run(self, resets: str):
+        """A scheduled run of a fake Codex that hits a limit once, then finishes when resumed."""
+        calls = self.tmp / "calls"
+        fake = self.tmp / "codex"
+        fake.write_text(f"""#!{sys.executable}
+import sys
+open({str(calls)!r}, "a").write(" ".join(sys.argv[1:]) + "|" + sys.stdin.read().splitlines()[0] + "\\n")
+if "resume" in sys.argv:
+    print("all done")
+else:
+    print("OpenAI Codex v0.177.4\\n--------\\nsession id: 01a2-b3\\n--------")
+    print("ERROR: You\u2019ve hit your usage limit. Visit https://x or try again at {resets}.\\ntokens used\\n9")
+    sys.exit(1)
+""", encoding="utf-8")
+        fake.chmod(0o755)
+        write_routine(self.tmp, "alpha", runner="codex")
+        real, waits = routines.run_bounded, []
+
+        def bounded(argv, **kwargs):
+            if argv[0] == sys.executable:
+                waits.append(argv[-1])
+                return 0
+            return real(argv, **kwargs)
+
+        with mock.patch("llms.find_executable", return_value=str(fake)), \
+                mock.patch.object(routines, "run_bounded", side_effect=bounded), \
+                mock.patch.object(routines, "KeepAwake"), redirect_stdout(io.StringIO()):
+            code = routines.run(routines.find("alpha", self.tmp), self.tmp, scheduled_slot=routines.local_clock())
+        log = sorted((routines.RUN_LOGS / "alpha").glob("2*.log"))[-1].read_text()
+        return code, calls.read_text().splitlines(), waits, log
+
+    def test_a_codex_run_waits_for_its_limit_and_resumes_its_own_session(self):
+        soon = routines.local_clock() + dt.timedelta(minutes=2)
+        code, calls, waits, log = self.codex_run(soon.strftime("%I:%M %p").lstrip("0"))
+        self.assertEqual(code, 0, log)
+        self.assertEqual((len(calls), len(waits)), (2, 1))
+        self.assertIn(" resume 01a2-b3 -|The usage limit that stopped you has reset.", calls[1])
+        self.assertIn("# usage limit: waiting until", log)
+        self.assertIn("all done", log)
+
+    def test_a_codex_run_does_not_wait_days_for_a_weekly_limit(self):
+        later = routines.local_clock() + dt.timedelta(days=3)
+        code, calls, waits, log = self.codex_run(later.strftime("%b ") + f"{later.day}th, {later.year} 10:14 AM")
+        self.assertEqual((code, len(calls), waits), (1, 1, []))
+        self.assertIn("too far off to wait for", log)
+
     def test_a_run_that_could_not_sign_in_says_so_and_the_machine_section_flags_it(self):
         failed = ("# routine alpha at 2026-12-02T19:15:49+01:00 in /r\n# runner: claude\n"
                   "Failed to authenticate: this login reached its time limit and cannot be renewed.\n\n# exit 1\n")

@@ -386,8 +386,17 @@ def attach_capture_warnings(
     if not warnings or not isinstance(data, dict):
         return data
     data = dict(data)
-    data["captureWarnings"] = warnings
+    data["captureWarnings"] = [*data.get("captureWarnings", []), *warnings]
     for warning in warnings:
+        print(f"field_backdoor.py: warning: {warning}", file=sys.stderr, flush=True)
+    return data
+
+
+def attach_film_warnings(data: dict[str, Any]) -> dict[str, Any]:
+    """Move what the recorder found doubtful about its film to `captureWarnings`, and say it on stderr."""
+    data = dict(data)
+    for warning in data.pop("warnings", None) or []:
+        data.setdefault("captureWarnings", []).append(warning)
         print(f"field_backdoor.py: warning: {warning}", file=sys.stderr, flush=True)
     return data
 
@@ -1864,6 +1873,7 @@ class FieldBackdoor:
         fps: int,
         frame_synchronous: bool,
         restart_target: bool,
+        output_channel: str | None = None,
         timeout: float,
     ) -> dict[str, Any]:
         resolved_uid = self.require_box_reference(uid)[0] if uid is not None else None
@@ -1905,6 +1915,7 @@ class FieldBackdoor:
                 "fps": fps,
                 "frameSynchronous": frame_synchronous,
                 "restartTarget": restart_target,
+                "outputChannel": output_channel,
             },
             timeout=timeout,
         )
@@ -1926,6 +1937,7 @@ class FieldBackdoor:
         fps: int,
         frame_synchronous: bool,
         restart_target: bool,
+        output_channel: str | None = None,
         timeout: float,
     ) -> dict[str, Any]:
         resolved_uid, _ = self.require_box_reference(uid)
@@ -1956,6 +1968,7 @@ class FieldBackdoor:
                 "fps": fps,
                 "frameSynchronous": frame_synchronous,
                 "restartTarget": restart_target,
+                "outputChannel": output_channel,
             },
             timeout=timeout,
         )
@@ -3765,6 +3778,7 @@ def build_command_parser() -> argparse.ArgumentParser:
     record_window.add_argument("--fps", type=int, default=30)
     record_window.add_argument("--frame-synchronous", action="store_true")
     record_window.add_argument("--restart-target", action="store_true")
+    record_window.add_argument("--output-channel", default=None)
     record_window.add_argument("--timeout", type=float)
 
     record_editor = subparsers.add_parser("record-editor", add_help=False)
@@ -3780,6 +3794,7 @@ def build_command_parser() -> argparse.ArgumentParser:
     record_editor.add_argument("--fps", type=int, default=30)
     record_editor.add_argument("--frame-synchronous", action="store_true")
     record_editor.add_argument("--restart-target", action="store_true")
+    record_editor.add_argument("--output-channel", default=None)
     record_editor.add_argument("--timeout", type=float)
 
     record_box = subparsers.add_parser("record-box", add_help=False)
@@ -3793,6 +3808,7 @@ def build_command_parser() -> argparse.ArgumentParser:
     record_box.add_argument("--fps", type=int, default=30)
     record_box.add_argument("--frame-synchronous", action="store_true")
     record_box.add_argument("--restart-target", action="store_true")
+    record_box.add_argument("--output-channel", default=None)
     record_box.add_argument("--timeout", type=float)
 
     input_key = subparsers.add_parser("input-key", add_help=False)
@@ -3860,6 +3876,12 @@ def build_command_parser() -> argparse.ArgumentParser:
     page_eval.add_argument("--view", help="BOX[:CHANNEL]: run in that box's output: inside a three.js view's own page, else with `view` bound to the output")
     page_eval.add_argument("--value", action="store_true", help="print only the script's value, as one line of JSON")
     page_eval.add_argument("--timeout", type=float)
+
+    figure_export = subparsers.add_parser("export-figure", add_help=False)
+    figure_export.add_argument("uid")
+    figure_export.add_argument("path")
+    figure_export.add_argument("--channel", default="figure")
+    figure_export.add_argument("--overwrite", action="store_true")
 
     publication = subparsers.add_parser("publish-document", add_help=False)
     publication.add_argument("path", help="New .zip file for a static web publication of the current document")
@@ -4801,8 +4823,10 @@ async def dispatch_command(
             fps=args.fps,
             frame_synchronous=args.frame_synchronous,
             restart_target=args.restart_target,
+            output_channel=args.output_channel,
             timeout=effective_timeout,
         )
+        data = attach_film_warnings(data)
         if not args.restart_target:  # a restarted target regenerates its output in the page
             data = attach_capture_warnings(client, data, args.uid, editor=bool(args.with_editor and args.uid))
         ok = bool(data.get("ok"))
@@ -4833,8 +4857,10 @@ async def dispatch_command(
             fps=args.fps,
             frame_synchronous=args.frame_synchronous,
             restart_target=args.restart_target,
+            output_channel=args.output_channel,
             timeout=effective_timeout,
         )
+        data = attach_film_warnings(data)
         if not args.restart_target:
             data = attach_capture_warnings(client, data, args.uid, editor=True)
         ok = bool(data.get("ok"))
@@ -4861,8 +4887,10 @@ async def dispatch_command(
             fps=args.fps,
             frame_synchronous=args.frame_synchronous,
             restart_target=args.restart_target,
+            output_channel=args.output_channel,
             timeout=effective_timeout,
         )
+        data = attach_film_warnings(data)
         if not args.restart_target:
             data = attach_capture_warnings(client, data, args.uid, editor=False)
         ok = bool(data.get("ok"))
@@ -5297,6 +5325,15 @@ async def dispatch_command(
             Path(args.save).write_text(json.dumps(data.get("result"), indent=2))
         return command_result(command_line, bool(data.get("ok")), data=data, events=[])
 
+    if args.command == "export-figure":
+        from field_figure import export_figure
+        events = client.collect_output(args.uid, channel=None, kind="display")
+        try:
+            data = export_figure(events, args.channel, args.path, overwrite=args.overwrite)
+        except (ValueError, OSError) as exc:
+            raise BackdoorError(str(exc)) from exc
+        return command_result(command_line, True, data=data, events=[])
+
     if args.command == "publish-document":
         from field_publication import publish_document
         data = await publish_document(client, args.path, timeout=args.timeout)
@@ -5686,7 +5723,7 @@ async def repl(
             return 0
         if line == "help":
             client.logger.log("repl_help")
-            print("Commands: open, status, snapshot, lifecycle-census, why, boxes, sleep, playwright-open, editor-open, inspect-view, review-note, reply-note, page-eval, screenshot-window, screenshot-editor, screenshot-box, native-screenshot, record-native, wait-native-renderer, viewport, canvas-flight, film-page, record-window, record-editor, record-box, new-box, delete-box, connect, disconnect, set, macro, transcript, run, launch, launch-batch, continue, wait-running, action, stop, wait-file, output, wait-output, agent-task, ai-chat, raw-send, run-jvm-main, exit")
+            print("Commands: open, status, snapshot, lifecycle-census, why, boxes, sleep, playwright-open, editor-open, inspect-view, review-note, reply-note, page-eval, screenshot-window, screenshot-editor, screenshot-box, native-screenshot, record-native, wait-native-renderer, viewport, canvas-flight, film-page, record-window, record-editor, record-box, new-box, delete-box, connect, disconnect, set, macro, transcript, run, launch, launch-batch, continue, wait-running, action, stop, wait-file, output, wait-output, export-figure, agent-task, ai-chat, raw-send, run-jvm-main, exit")
             continue
         try:
             parsed = parse_command(line)

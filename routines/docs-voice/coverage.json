@@ -12,13 +12,38 @@
   "code": false,
   "files": {
     "public/docs/agent_transcripts.md": {
-      "blob": "ff566d049c411888cea20cdd1f96c5cafc1a6eff",
-      "reviewed": "2026-12-24",
+      "blob": "b45794e5e39b1e40bea6d0dcedb3bef72492ce3a",
+      "reviewed": "2026-12-27",
+      "edited": false
+    },
+    "public/docs/ai4_painting.md": {
+      "blob": "412bcc4c02705a63567bde16d2bcf13cb9be6a9a",
+      "reviewed": "2026-12-27",
+      "edited": false
+    },
+    "public/docs/ai4_tools.md": {
+      "blob": "54dce2578da231e6e745ae4cf46f266a6291531d",
+      "reviewed": "2026-12-27",
+      "edited": false
+    },
+    "public/docs/animation_time_model.md": {
+      "blob": "7baa678354ffd1b408f96cc1da53bd06772e0f3a",
+      "reviewed": "2026-12-27",
+      "edited": false
+    },
+    "public/docs/audio_render_analysis.md": {
+      "blob": "ee4055b056d8fce73ab2342de2e52ef4cb7b8dd6",
+      "reviewed": "2026-12-27",
+      "edited": false
+    },
+    "public/docs/box_output.md": {
+      "blob": "6446fa5cef6572880e2eaa9265def1cc9783ae80",
+      "reviewed": "2026-12-27",
       "edited": true
     },
     "public/docs/chains.md": {
-      "blob": "16bf55ee0be59c56f485b55ddef04773c685e5c0",
-      "reviewed": "2026-12-26",
+      "blob": "2f735eaf496798e3b8e7caefc80bab7947d710f2",
+      "reviewed": "2026-12-27",
       "edited": true
     },
     "public/docs/changelog.md": {
@@ -67,8 +92,8 @@
       "edited": false
     },
     "public/docs/spectral_geometry.md": {
-      "blob": "64beab2626c8600be7dde32b43b28c383ad4e23b",
-      "reviewed": "2026-12-26",
+      "blob": "005895be99d8decf9cb5981f0cc277365bc4c090",
+      "reviewed": "2026-12-27",
       "edited": false
     },
     "public/docs/stipple_transport.md": {

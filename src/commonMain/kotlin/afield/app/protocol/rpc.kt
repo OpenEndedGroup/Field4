@@ -1633,6 +1633,8 @@ data class AgentWindowVideo(
     val fps: Int = 30,
     val frameSynchronous: Boolean = false,
     val restartTarget: Boolean = false,
+    /** A channel a frame-synchronous film waits for before its first frame, besides the panels that are pictures. */
+    val outputChannel: String? = null,
     /** One of [ExpectedOutputs]; what this capture asserts the box's output is. */
     val expectOutputs: String = ExpectedOutputs.PANEL
 )
@@ -1649,6 +1651,8 @@ data class AgentBoxVideo(
     val fps: Int = 30,
     val frameSynchronous: Boolean = false,
     val restartTarget: Boolean = false,
+    /** A channel a frame-synchronous film waits for before its first frame, besides the panels that are pictures. */
+    val outputChannel: String? = null,
     /** One of [ExpectedOutputs]; what this capture asserts the box's output is. */
     val expectOutputs: String = ExpectedOutputs.PANEL
 )
@@ -1817,7 +1821,9 @@ data class AgentVideoResponse(
     val frameCount: Int = 0,
     val clip: Rect? = null,
     val viewport: Rect? = null,
-    val message: String = ""
+    val message: String = "",
+    /** What is doubtful about a film that was made, such as one that starts before its picture. */
+    val warnings: List<String> = emptyList()
 )
 
 
