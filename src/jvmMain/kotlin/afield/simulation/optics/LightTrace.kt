@@ -163,7 +163,8 @@ class LightBeam internal constructor(
  * counted in [LightBeam.reflected] and not followed.
  *
  * Nothing here knows what the mesh is for, so it is a fair check of anything designed by formula: a
- * lens from a prescription, a [CausticGlass], a scanned pebble.
+ * lens from a prescription, a [CausticGlass], a scanned pebble. For one ray at one flat boundary, in 2D
+ * and with the angles to draw, use [Refraction].
  *
  * @param spread the angle across the light source as seen from the glass, in degrees. The sun is
  *   0.53; 0 is an ideal point.

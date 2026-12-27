@@ -24,10 +24,11 @@ import kotlin.math.tan
 /**
  * A pane of clear glass that throws a picture.
  *
- * One face is flat and the other gently rippled. Light goes in through the flat face, and the ripples
+ * One face is flat and the other rises and falls in broad, smooth slopes: roughly 8 to 14 mm of
+ * relief on a pane 100 mm wide with the wall 200 mm away, and more for a nearer wall. Light goes in through the flat face, and the slopes
  * bend it so that on a wall at the right distance it gathers into a chosen picture: bright where the
  * glass has steered a lot of light, dark where it has steered it away. Nothing is absorbed, so the
- * picture is made of all the light that fell on the pane. Swimming pools do this by accident; designing
+ * picture is made of all the light that fell on the pane except the 8% or so its two faces reflect. Swimming pools do this by accident; designing
  * the surface is known as *caustic design*. [causticGlass] makes one.
  *
  * #### Frame and units
@@ -158,7 +159,7 @@ class CausticGlass internal constructor(
  *
  * @param width width of the pane in millimetres; its height follows from the picture's shape.
  * @param distance from the flat face to the wall. Further away the ripples get shallower, and the size
- *   of the light source blurs the picture more: the sun blurs it by about 1/107 of the distance.
+ *   of the light source blurs the picture more: the sun blurs it by about 1/108 of the distance.
  * @param index refractive index: 1.49 for acrylic, 1.52 for window glass.
  * @param thickness of the pane at its thinnest.
  * @param resolution points across the pane. The picture is resized to match.

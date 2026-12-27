@@ -2,7 +2,7 @@ name: glass_that_throws_a_picture
 description: "Design a pane of clear glass that bends light into a painting on a wall, then move the wall, follow the rays in 3D, make the glass for a drawing, and light one with a real lamp in the path tracer."
 docs:
   - page: glass_pictures.md
-    why: "Builds the panes on that page, ready to edit."
+    why: "Builds the painting, the moving wall, the rays, the drawing and the lamp from that page, ready to edit."
 operations:
   - create:
       box: glass_painting
@@ -35,22 +35,27 @@ operations:
       frame: { x: 40.0, y: 720.0, w: 320.0, h: 80.0 }
       properties:
         code: |
-          // Launch it (Alt-R). The wall travels away from the glass and back; stop it to place it by hand.
+          // Launch it (Alt-R). The wall travels away from the glass and back until you drag the slider.
           import afield.media.image.*
           import afield.simulation.optics.*
 
           val beam = glass.shine(rays = 3_000_000, spread = 0.1)
           var wall = 200.0
           var travelling = true
-          controlGroup("wall") {
+          controlGroup("wall", restoreValues = false) {
               checkbox("travelling", true) { travelling = it }
-              slider("distance (mm)", 20.0, 480.0, 1.0, wall) { wall = it }
+              slider("distance (mm)", 20.0, 480.0, 1.0, wall) {
+                  wall = it
+                  // taking hold of the wall stops it travelling, and clears the checkbox
+                  travelling = false
+                  setControl("travelling", false, channel = "wall")
+              }
           }
 
           loop {
-              if (travelling) wall = 250 - 230 * cos(AnimationClock.nowSeconds() * 0.45)
-              val light = glass.picture(wall, pixels = 420, margin = 0.12, beam = beam)
-              showImg((light * 0.35f).clamp().toSrgb(), caption = "wall at ${wall.f0} mm")
+              val distance = if (travelling) 250 - 230 * cos(AnimationClock.nowSeconds() * 0.45) else wall
+              val light = glass.picture(distance, pixels = 420, margin = 0.12, beam = beam)
+              showImg((light * 0.35f).clamp().toSrgb(), caption = "wall at ${distance.f0} mm")
           }
   - create:
       box: glass_rays
@@ -124,7 +129,7 @@ operations:
           prop<Renderer>(renderer)
           Options.enableHDR = false
           once.renderer {
-              window = Window("Field · Glass in front of a lamp")
+              window = Window("Field · Glass in front of a lamp", initialDimensions = Rect(80.0, 80.0, 1280.0, 720.0))
               Renderer(window)
           }
           start(renderer::run)

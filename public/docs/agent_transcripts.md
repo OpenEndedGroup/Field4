@@ -6144,7 +6144,8 @@ a checkerboard and striped background. Shows the difference between solid refrac
 ### glass_that_throws_a_picture
 
 **Clear glass that throws a painting on a wall.** `glass for a painting` shapes the pane and shows the light it
-throws. Launch `move the wall` to carry the wall through the place where the face comes into focus, or drag the slider.
+throws. Launch `move the wall` to carry the wall through the place where the face comes right; drag its slider to
+stop the wall and hold it anywhere.
 `follow the rays` draws the light in 3D, and `glass for a drawing` does the same for a line drawing.
 `a real lamp` lights a room with one, in the path tracer, in its own window. See [Glass that throws a picture](glass_pictures.md).
 

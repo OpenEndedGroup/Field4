@@ -44,29 +44,34 @@ showImgGrid(
 
 From `code`
 
-Launch it (Alt-R). The wall travels away from the glass and back; stop it to place it by hand.
+Launch it (Alt-R). The wall travels away from the glass and back until you drag the slider.
 
 ```edn [field-box id="glass_wall" role="properties"]
-{"id" "glass_wall" "index" 1 "name" "move the wall, launch me" "parents" ["root" "glass_painting"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "glass_painting"} "name" "move the wall, launch me" "_tombstone" false "frame" #afield/rect [40.0 720.0 320.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "glass_wall_code_.kt" "lines" 17 "characters" 647 "sha256" "e10c72f2a675731059451822d6aa268e68a96f2363c51945cef0a555ffe5709b"}]}
+{"id" "glass_wall" "index" 1 "name" "move the wall, launch me" "parents" ["root" "glass_painting"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "glass_painting"} "name" "move the wall, launch me" "_tombstone" false "frame" #afield/rect [40.0 720.0 320.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "glass_wall_code_.kt" "lines" 22 "characters" 870 "sha256" "2b5d2e18fafa18f09efa155c1810034659eb98abfea28d1109c72907ece052cb"}]}
 ```
 
 ```kotlin [field-property box="glass_wall" name="code" path="glass_wall_code_.kt"]
-// Launch it (Alt-R). The wall travels away from the glass and back; stop it to place it by hand.
+// Launch it (Alt-R). The wall travels away from the glass and back until you drag the slider.
 import afield.media.image.*
 import afield.simulation.optics.*
 
 val beam = glass.shine(rays = 3_000_000, spread = 0.1)
 var wall = 200.0
 var travelling = true
-controlGroup("wall") {
+controlGroup("wall", restoreValues = false) {
     checkbox("travelling", true) { travelling = it }
-    slider("distance (mm)", 20.0, 480.0, 1.0, wall) { wall = it }
+    slider("distance (mm)", 20.0, 480.0, 1.0, wall) {
+        wall = it
+        // taking hold of the wall stops it travelling, and clears the checkbox
+        travelling = false
+        setControl("travelling", false, channel = "wall")
+    }
 }
 
 loop {
-    if (travelling) wall = 250 - 230 * cos(AnimationClock.nowSeconds() * 0.45)
-    val light = glass.picture(wall, pixels = 420, margin = 0.12, beam = beam)
-    showImg((light * 0.35f).clamp().toSrgb(), caption = "wall at ${wall.f0} mm")
+    val distance = if (travelling) 250 - 230 * cos(AnimationClock.nowSeconds() * 0.45) else wall
+    val light = glass.picture(distance, pixels = 420, margin = 0.12, beam = beam)
+    showImg((light * 0.35f).clamp().toSrgb(), caption = "wall at ${distance.f0} mm")
 }
 ```
 
@@ -75,7 +80,7 @@ loop {
 <!-- field-box id="glass_renderer" index="2" -->
 
 ```edn [field-box id="glass_renderer" role="properties"]
-{"id" "glass_renderer" "index" 2 "name" "renderer for the lamp" "parents" ["root"] "children" ["glass_lamp"] "properties" {"children" #{#afield/box "glass_lamp"} "parents" #{#afield/box "root"} "name" "renderer for the lamp" "_tombstone" false "frame" #afield/rect [1880.0 40.0 320.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "glass_renderer_code_.kt" "lines" 10 "characters" 232 "sha256" "feeeb328e9ed772813e79a609507cdcc78f70815f7814ccb638bedcb6666bf13"}]}
+{"id" "glass_renderer" "index" 2 "name" "renderer for the lamp" "parents" ["root"] "children" ["glass_lamp"] "properties" {"children" #{#afield/box "glass_lamp"} "parents" #{#afield/box "root"} "name" "renderer for the lamp" "_tombstone" false "frame" #afield/rect [1880.0 40.0 320.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "glass_renderer_code_.kt" "lines" 10 "characters" 285 "sha256" "95c346a73967ef0fdcd7ad23c5e7b03a6c97815331e4011aa690d158dae6d5af"}]}
 ```
 
 ```kotlin [field-property box="glass_renderer" name="code" path="glass_renderer_code_.kt"]
@@ -85,7 +90,7 @@ prop<Window>(window)
 prop<Renderer>(renderer)
 Options.enableHDR = false
 once.renderer {
-    window = Window("Field · Glass in front of a lamp")
+    window = Window("Field · Glass in front of a lamp", initialDimensions = Rect(80.0, 80.0, 1280.0, 720.0))
     Renderer(window)
 }
 start(renderer::run)

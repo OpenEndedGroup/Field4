@@ -4,19 +4,24 @@ Sunlight through a glass of water draws bright lines on the table, because the c
 some places and takes it from others. `causticGlass` works out the curves the other way round: you choose the picture,
 and it shapes a pane of clear glass that gathers a plain beam of light into it.
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="glass_lamp" transcript="dev_docs/agents/transcripts/glass_that_throws_a_picture.yaml" screenshot="assets/glass_pictures/lamp.png" wait-output="true" wait-output-kind="all" wait-output-contains="lamp scene:" timeout="400" native-wait-frames="4" embed=true hidden=true name="glass-pictures-lamp" max-width=1120 alt="A dark room. A square of rippled clear glass stands in a black card with a lamp behind it, and on the wall beyond, in light, is Vermeer's Girl with a Pearl Earring. The picture lights the table in front of it"}
-// The transcript builds the glass, the lamp and the room. The last section says how the picture is lit.
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="glass_lamp" transcript="dev_docs/agents/transcripts/glass_that_throws_a_picture.yaml" screenshot="assets/glass_pictures/lamp.png" wait-output="true" wait-output-kind="all" wait-output-contains="lamp scene:" timeout="400" native-wait-frames="4" embed=true hidden=true name="glass-pictures-lamp" max-width=1120 alt="A dark room. A pane of rippled clear glass, a little taller than it is wide, stands in a black card with a lamp behind it, and on the wall beyond, in light, is Vermeer's Girl with a Pearl Earring. The picture lights the table in front of it"}
+// The transcript builds the glass, the lamp and the room. The sentence under the picture says how it is lit.
 ```
 
+`traceLight` worked out the light on the wall, which is shown here as a glowing patch, and the
+[path tracer](path_tracing.md) did the room, the glass and the light on the table.
+
 There is no image in the glass and nothing printed on it. Load
-[`glass_that_throws_a_picture`](agent_transcripts.md#glass_that_throws_a_picture) to have every pane on this
-page in one document.
+[`glass_that_throws_a_picture`](agent_transcripts.md#glass_that_throws_a_picture) to have this lamp, the painting, the
+moving wall, the rays and the drawing in one document.
 
 ## Make one
 
-Give it a picture. Everything else has a default: a pane 100 mm wide, sunlight, and a wall 200 mm away.
+Give it a picture. Everything else has a default: a pane 100 mm wide, sunlight, and a wall 200 mm away. For this
+painting the glass comes out 118 mm tall and between 5 and 19 mm thick. That is 14 mm of relief, in broad slopes that are never steeper
+than 15.3 degrees.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/glass_pictures/make.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" timeout="200" name="glass-pictures-make" alt="Two pictures. The glass, drawn brighter where it is thicker, is a soft grey blur with no face in it. The light it throws is the Girl with a Pearl Earring, sharp enough to see the highlight on the pearl"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/glass_pictures/make.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" timeout="200" name="glass-pictures-make" alt="Two pictures. The glass, drawn brighter where it is thicker, is a soft grey blur with no face in it. The light it throws is the Girl with a Pearl Earring, sharp enough to see the highlight on the pearl, with thin contour lines running through the dark background"}
 import afield.media.image.*
 import afield.simulation.optics.*
 
@@ -33,20 +38,24 @@ showImgGrid(
 )
 ```
 
+The light in this picture is a fifth of the sun's size, which keeps the face sharp. [The size of the light](#the-size-of-the-light)
+shows what the real sun does.
+
 `toLinear()` matters for a photograph. Its numbers are made for a screen, and this turns them into amounts of
 light, which is what the glass has to share out. `picture()` is measured in the light that would have fallen on
 the wall with no glass there, so a bright patch is often 3 or 4; the `* 0.35f` brings it down to something a screen can show.
 
-The faint grain in the dark parts is real too. The pane is made of flat triangles, each throwing its own small patch of light,
-and where the light is spread thin you can see between them.
+The contour lines in the dark parts come from the mesh. The pane is made of flat triangles, each throwing its own small patch
+of light, and where the light is spread thin the patches come apart and leave black between them. A pane that had been milled
+and polished would be smooth, and would not have them. A higher `resolution` makes them finer.
 
 ## Move the wall
 
-The picture is only there at one distance. Up close, the wall shows a nearly even patch of light. As it moves away the
-face gathers, comes into focus at 200 mm, and then folds over itself into the bright curves you see on the
-floor of a swimming pool.
+The picture is right at one distance, 200 mm. Up close, the wall shows a nearly even patch of light. As it moves away the
+face appears, pale and stretched at first, and gathers until it is right. Past 200 mm it narrows and brightens, and from about 300 mm it
+folds over itself into the bright curves you see on the floor of a swimming pool.
 
-```diffstatic_runner {data-lang=kotlin video="assets/glass_pictures/wall.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="15" timeout="300" embed=true name="glass-pictures-wall" alt="The light on a wall as it moves away from the glass: an even grey patch gathers into the Girl with a Pearl Earring, sharpens at 200 mm, then folds into bright overlapping curves, and comes back"}
+```diffstatic_runner {data-lang=kotlin video="assets/glass_pictures/wall.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="15" timeout="300" embed=true name="glass-pictures-wall" alt="The light on a wall as it moves away from the glass: an even grey patch becomes a pale, stretched face, which is the undistorted Girl with a Pearl Earring at 200 mm, then narrows and folds into bright overlapping curves, and comes back"}
 import afield.media.image.*
 import afield.simulation.optics.*
 
@@ -62,11 +71,12 @@ loop {
 ```
 
 The rays are traced once, into `beam`, and moving the wall only asks where they land. The version in the
-transcript has a slider, so you can hold the wall anywhere.
+document has a slider too: drag it and the wall stops travelling and stays where you put it.
 
-Here is where the rays go. All of the light arrives; the pane only decides where:
+Here is where the rays go. The two faces of the glass reflect 7.6% of the light, and the other 92.4% reaches the wall. The pane
+only decides where:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/glass_pictures/rays.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" timeout="200" name="glass-pictures-rays" alt="A 3D view of a clear slab with hundreds of thin golden rays leaving it. They cross and crowd together, and where sixty thousand of them land on the wall the dots draw the face"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/glass_pictures/rays.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" timeout="200" name="glass-pictures-rays" alt="A 3D view of a clear slab with hundreds of thin golden rays leaving it. They lean towards the bright parts of the picture without crossing, and where sixty thousand of them land on the wall the dots draw the face"}
 import afield.media.image.*
 import afield.simulation.optics.*
 
@@ -136,7 +146,7 @@ A real light is not a point. The sun is about half a degree across, and every sp
 it. The blur is as wide as the light looks from the glass times the distance to the wall, so bring the wall nearer
 and design the glass for there:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/glass_pictures/light_size.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" timeout="200" name="glass-pictures-light-size" alt="The thrown face three times. A point of light gives a sharp picture with grain; the sun at 200 mm gives a soft one; the sun with the glass made for a wall at 120 mm is nearly as sharp as the point"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/glass_pictures/light_size.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" timeout="200" name="glass-pictures-light-size" alt="The thrown face three times. A point of light gives a sharp picture with contour lines in the dark parts; the sun at 200 mm gives a soft one with few of them; the sun with the glass made for a wall at 120 mm is in between"}
 import afield.media.image.*
 import afield.simulation.optics.*
 
@@ -172,7 +182,7 @@ causticGlass(painting, light = LightSource.Parallel(right = 12.0, up = -8.0)) //
 law at every flat triangle it meets, losing a little to reflection each time, so what they show is what that shape of
 glass would do. This compares the light along one row, through the eyes, with what was asked for:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/glass_pictures/row.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" timeout="200" name="glass-pictures-row" alt="A line plot of brightness across the picture through the eyes. The thrown light follows the light asked for closely over the face and jitters around it in the dark background"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/glass_pictures/row.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" timeout="200" name="glass-pictures-row" alt="A line plot of brightness across the picture through the eyes. The thrown light follows the light asked for closely over the face, except in the dip at the first eye, where it is about a third brighter, and jitters around it in the dark background"}
 import afield.media.image.*
 import afield.simulation.optics.*
 
@@ -193,7 +203,8 @@ showSignals(
 println(beam)
 ```
 
-The jitter at the left is the dark background, where a pixel catches only a few patches of light. A flat pane and a plain lens go through the same tracer in the tests, and come out as the textbook says they should.
+The thrown light does not get as dark as it should at the first eye. The jitter at the left is the dark background, where the row
+crosses the contour lines. A flat pane and a plain lens go through the same tracer in the tests, and come out as the textbook says they should.
 
 ## Making one
 
@@ -213,7 +224,7 @@ streaks across the picture. `shine(blackEdges = false)` shows you.
     Nobody has cut a pane from Field yet. The rippled face has to be polished clear without rounding off its
     shape, and the trace assumes a perfect surface. It can be done: the authors of the paper below milled theirs from acrylic.
 
-For the room at the top of this page, `traceLight` follows the lamp's light through the pane, and the wall is given a
+For the room at the top of this page, `traceLight` follows the lamp's light through the pane, and a patch of the wall is given a
 material that glows where it lands. The [path tracer](path_tracing.md) does everything after that: the glass, the card, and the
 light the picture casts on the table. On its own the path tracer works backwards from the camera, and hardly any of its paths would
 find a small lamp through a lens.
