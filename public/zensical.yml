@@ -323,6 +323,7 @@ nav:
       - Sentence diagrams: sentence_diagrams.md
       - Euclid's Elements: euclid_elements.md
       - Voronoi, Contours & Clusters: spatial_geometry_examples.md
+      - Growing a floral alphabet: floral_patterns.md
       # Contours, hachures and sea ripples of a heightmap as an engraved atlas plate; beside the
       # contour page whose marching squares draw it.
       - Engraved Maps: engraved_atlas.md

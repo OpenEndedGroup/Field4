@@ -1,0 +1,234 @@
+name: FloralBands
+description: |
+  Vertebrate and undulate bands. After Franz Sales Meyer, A Handbook of Ornament, plates 93 and 94.
+operations:
+  - create:
+      box: band_Strip
+      name: Strip
+      frame: { x: 60, y: 60, w: 175, h: 46 }
+      properties:
+        code: |
+          // Two ways to grow a band, after Franz Sales Meyer, A Handbook of Ornament, plates 93 and 94.
+          prop<(Double, Double) -> List<Pair<Vec2, Vec2>>>(strip) = { w, h ->
+              List(361) { i ->
+                  val inset = 2.5 / max(w, h)
+                  val t = inset + (1 - 2 * inset) * i / 360.0
+                  if (w >= h) vec(w * t, 0) to vec(w * t, h) else vec(w, h * t) to vec(0, h * t)
+              }
+          }
+
+          val cuts = strip(720.0, 120.0).filterIndexed { i, _ -> i % 15 == 0 }
+          showPlane(cuts.map { (a, b) -> fline { moveTo(a).lineTo(b) } }, width = 720, height = 180)
+  - create:
+      box: band_Letter
+      name: Letter
+      frame: { x: 60, y: 156, w: 175, h: 46 }
+      properties:
+        code: |
+          prop<FLine>(outline) = layoutText("O", typeface("Serif", 600, bold = true)).toFLine()
+          val bounds = outline.fast2DBounds()
+          val origin = vec(bounds.x + bounds.w / 2, bounds.y + bounds.h / 2)
+
+          prop<List<Pair<Vec2, Vec2>>>(loopCuts) =
+              List(361) { i ->
+                  val a = 2 * PI * i / 360
+                  val end = origin + vec(cos(a), sin(a)) * bounds.h
+                  val ray = fline { moveTo(origin).lineTo(end) }
+                  val hits = ray.crossings2D(outline).sortedBy { it.t }
+                  val near = hits.first().point
+                  val far = hits.last().point
+                  vec(near.x, near.y) to vec(far.x, far.y)
+              }
+          val spokes = loopCuts.filterIndexed { i, _ -> i % 6 == 0 }
+          showPlane(spokes.map { (a, b) -> fline { moveTo(a).lineTo(b) } } + outline)
+  - connect: { parent: band_Strip, child: band_Letter }
+  - create:
+      box: band_Ruler
+      name: Ruler
+      frame: { x: 60, y: 252, w: 175, h: 46 }
+      properties:
+        code: |
+          prop<(List<Pair<Vec2, Vec2>>) -> List<Double>>(ruler) = { cuts ->
+              val middle = cuts.map { (a, b) -> (a + b) * 0.5 }
+              val distances = middle.zipWithNext { a, b -> a.distance(b).toDouble() }
+              val widths = cuts.map { (a, b) -> a.distance(b).toDouble() }
+              val steps = distances.mapIndexed { i, d -> d / sqrt((widths[i] + widths[i + 1]) * 0.5) }
+              steps.runningFold(0.0) { total, step -> total + step }
+          }
+
+          prop<(List<Pair<Vec2, Vec2>>, List<Double>, Double, Double) -> Vec2>(across) = { cuts, marks, t, u ->
+              val distance = t.coerceIn(0.0, 1.0) * marks.last()
+              val i = marks.indexOfFirst { it >= distance }.coerceAtLeast(1)
+              val f = (distance - marks[i - 1]) / (marks[i] - marks[i - 1])
+              val (a, b) = cuts[i - 1]
+              val (c, d) = cuts[i]
+              Vec2(a).lerp(c, f.toFloat()).lerp(Vec2(b).lerp(d, f.toFloat()), u.toFloat())
+          }
+
+          val marks = ruler(loopCuts)
+          val dots = List(48) { i -> across(loopCuts, marks, i / 48.0, 0.5) }
+          showPlane([outline, pointCloudFLine(dots)])
+  - connect: { parent: band_Letter, child: band_Ruler }
+  - create:
+      box: band_Stem
+      name: Stem
+      frame: { x: 60, y: 348, w: 175, h: 46 }
+      properties:
+        code: |
+          prop<(Double, Double) -> Double>(spine) = { beat, swing ->
+              0.5 + swing * sin(PI * beat)
+          }
+
+          val samples = strip(720.0, 120.0)
+          val marks = ruler(samples)
+          val swings: List<Double> = [0.0, 0.26]
+          val lines = swings.map { swing ->
+              val path =
+                  List(361) { i ->
+                      val t = i / 360.0
+                      across(samples, marks, t, spine(8 * t, swing))
+                  }
+              polylineFrom(path).apply {
+                  thickness = 2.5
+                  color = if (swing == 0.0) vec(1, 0.74, 0.34, 1) else vec(0.52, 0.78, 0.61, 1)
+              }
+          }
+          showPlane(lines, width = 720, height = 160)
+  - connect: { parent: band_Ruler, child: band_Stem }
+  - create:
+      box: band_Leaf
+      name: Leaf
+      frame: { x: 60, y: 444, w: 175, h: 46 }
+      properties:
+        code: |
+          prop<Vector4f>(leafGreen) = vec(0.52, 0.78, 0.61, 1)
+          prop<(Vec2, Vec2, Double, Double) -> FLine>(leaf) = { base, tip, width, bend ->
+              val d = tip - base
+              val n = vec(-d.y, d.x)
+              fun p(x: Double, y: Double) = vec(base + d * x + n * y, 0)
+              fun blade(w: Double) = fline {
+                  moveTo(base)
+                  cubicTo(p(0.24, bend + w), p(0.68, bend + w), vec(tip, 0))
+                  cubicTo(p(0.68, bend - w), p(0.24, bend - w), vec(base, 0))
+                  close()
+              }
+              blade(width).byDifferenceWith(blade(width * 0.10)).apply {
+                  filled = true
+                  stroked = false
+                  color = leafGreen
+              }
+          }
+          val pair: List<FLine> =
+              [leaf(vec(0.5, 0), vec(0.06, 0.89), 0.15, 0.18), leaf(vec(0.5, 0), vec(0.94, 0.89), 0.15, -0.18)]
+          showPlane(pair, width = 400, height = 260)
+  - connect: { parent: band_Stem, child: band_Leaf }
+  - create:
+      box: band_Rosette
+      name: Rosette
+      frame: { x: 60, y: 540, w: 175, h: 46 }
+      properties:
+        code: |
+          val gold = vec(1, 0.74, 0.34, 1)
+          val red = vec(1, 0.25, 0.19, 1)
+
+          prop<(Int) -> List<FLine>>(sprig) = { i ->
+              val petals = if (i % 3 == 1) 5 else 10
+              val flower = fline {
+                  repeat(petals) { j ->
+                      val a = 2 * PI * j / petals + 0.2
+                      fun p(r: Double, t: Double) = vec(0.5 + r * cos(a + t), 0.61 + 1.35 * r * sin(a + t), 0)
+                      moveTo(0.5, 0.61)
+                      cubicTo(p(0.33, -2.9 / petals), p(0.33, 2.9 / petals), p(0.0, 0.0))
+                      close()
+                  }
+                  filled = true
+                  stroked = false
+                  color = if (petals == 5) red else gold
+              }
+              val stalk = fline {
+                  moveTo(0.5, 0).lineTo(0.5, 0.61)
+                  color = leafGreen
+                  thickness = 1.7
+              }
+              val heart = fline {
+                  circle(0.5, 0.61, 0.055)
+                  filled = true
+                  stroked = false
+                  color = vec(0.28, 0.13, 0.06, 1)
+              }
+              val left = leaf(vec(0.5, 0), vec(0.06, 0.89), 0.15, 0.18)
+              val right = leaf(vec(0.5, 0), vec(0.94, 0.89), 0.15, -0.18)
+              val result: List<FLine> = [stalk, left, right, flower, heart]
+              result
+          }
+          showPlane(sprig(0), width = 400, height = 280)
+  - connect: { parent: band_Leaf, child: band_Rosette }
+  - create:
+      box: band_Plant
+      name: Plant
+      frame: { x: 330, y: 60, w: 175, h: 46 }
+      properties:
+        code: |
+          prop<(List<Pair<Vec2, Vec2>>, Int, Double) -> List<FLine>>(plant) = { cuts, beats, swing ->
+              val marks = ruler(cuts)
+              fun at(t: Double, side: Double): Vec2 {
+                  val y = spine(t * beats, swing)
+                  val room = if (side < 0) y else 1 - y
+                  return across(cuts, marks, t, y + side * room)
+              }
+
+              val stem = polylineFrom(List(721) { i -> at(i / 720.0, 0.0) }).apply {
+                  color = leafGreen
+                  thickness = 3.2
+              }
+
+              val drawing = mutableListOf(stem)
+              val longLeaf = leaf(vec(0.04, 0), vec(0.96, 0.85), 0.18, 0.20)
+              repeat(beats) { i ->
+                  val side = if (i % 2 == 0) -1.0 else 1.0
+                  fun place(line: FLine, direction: Double) =
+                      line
+                          .bySubdividing(2)
+                          .transform { p ->
+                              vec(at((i + p.x.toDouble()) / beats, direction * p.y), 0)
+                          }
+                          .apply {
+                              color = line.color
+                              filled = line.filled
+                              stroked = line.stroked
+                              thickness = line.thickness
+                          }
+                  for (part in sprig(i)) drawing.add(place(part, side))
+                  drawing.add(place(longLeaf, -side))
+              }
+              drawing
+          }
+          showPlane(plant(strip(720.0, 120.0), 8, 0.26), width = 800, height = 200)
+  - connect: { parent: band_Rosette, child: band_Plant }
+  - create:
+      box: band_Compare
+      name: Compare
+      frame: { x: 330, y: 156, w: 175, h: 46 }
+      properties:
+        code: |
+          val wide = strip(720.0, 120.0)
+          val deep = strip(600.0, 210.0)
+
+          fun compare(name: String, swing: Double) {
+              showPlane(plant(wide, 8, swing), channel = "$name-wide", width = 840, height = 180)
+              showPlane(plant(deep, 4, swing), channel = "$name-deep", width = 840, height = 320)
+              showPlane(plant(loopCuts, 24, swing), channel = "$name-O", width = 720, height = 640)
+          }
+
+          compare("Vertebrate", 0.0)
+          compare("Undulate", 0.26)
+  - connect: { parent: band_Plant, child: band_Compare }
+  - execute: { box: band_Strip, property: code }
+  - execute: { box: band_Letter, property: code }
+  - execute: { box: band_Ruler, property: code }
+  - execute: { box: band_Stem, property: code }
+  - execute: { box: band_Leaf, property: code }
+  - execute: { box: band_Rosette, property: code }
+  - execute: { box: band_Plant, property: code }
+  - execute: { box: band_Compare, property: code }
+  - await: {}
