@@ -135,7 +135,7 @@ showPlane(
 <!-- field-box id="sineloom_measured_spectrum" index="1" -->
 
 ```edn [field-box id="sineloom_measured_spectrum" role="properties"]
-{"id" "sineloom_measured_spectrum" "index" 1 "name" "3 - SineLoom measured morph spectrum" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - SineLoom measured morph spectrum" "_tombstone" false "frame" #afield/rect [1660.0 60.0 900.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sineloom_measured_spectrum_code_.kt" "lines" 97 "characters" 3373 "sha256" "74ad50f2a06e2d7dfcb749bbf90e4155cc0e11f73196486aef24b6d6a9b75361"}]}
+{"id" "sineloom_measured_spectrum" "index" 1 "name" "3 - SineLoom measured morph spectrum" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - SineLoom measured morph spectrum" "_tombstone" false "frame" #afield/rect [1660.0 60.0 900.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sineloom_measured_spectrum_code_.kt" "lines" 104 "characters" 3472 "sha256" "57d3a5cd4b428b9dce28653648ca416a9b7670449f9135de13ae42e003329286"}]}
 ```
 
 ```kotlin [field-property box="sineloom_measured_spectrum" name="code" path="sineloom_measured_spectrum_code_.kt"]
@@ -160,6 +160,15 @@ fun Axis.logFrequency() {
     tickvals([10, 30, 100, 300, 800])
     gridcolor("#334155")
     color("#cbd5e1")
+}
+fun Axis.magnitude() {
+    range = -60.0..3.0
+    tickvals([-60, -40, -20, 0])
+    gridcolor("#283442")
+    linecolor("#000000")
+    zerolinecolor("#283442")
+    color("#aaaaaa")
+    zerolinewidth = 3
 }
 fun hz(value: Double) = value.f2
 val movement =
@@ -197,15 +206,13 @@ val spectrum =
                 }
                 yaxis {
                     title = "0.25–0.93 s · geometric · dB"
-                    range = -60.0..3.0
+                    magnitude()
                     domain(0.56, 1.0)
                 }
                 yaxis(2) {
                     title = "7.00–7.68 s · arithmetic · dB"
-                    range = -60.0..3.0
+                    magnitude()
                     anchor = "x2"
-                    gridcolor("#334155")
-                    color("#cbd5e1")
                     domain(0.0, 0.42)
                 }
                 meta["xaxis2"] =
@@ -222,9 +229,9 @@ val spectrum =
                         text = if (p == 0) "root" else "+$p"
                         xref = "x2"
                         yref = "y2"
-                        position(peak.hz, peak.db)
+                        position(log10(peak.hz), peak.db)
                         ax = (if (p == 1) 42 else -38).asValue()
-                        ay = (if (p == 1) 68 else 42).asValue()
+                        ay = (-42).asValue()
                         showarrow = true
                     }
                 }

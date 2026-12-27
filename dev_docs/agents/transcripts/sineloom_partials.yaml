@@ -310,6 +310,15 @@ operations:
               gridcolor("#334155")
               color("#cbd5e1")
           }
+          fun Axis.magnitude() {
+              range = -60.0..3.0
+              tickvals([-60, -40, -20, 0])
+              gridcolor("#283442")
+              linecolor("#000000")
+              zerolinecolor("#283442")
+              color("#aaaaaa")
+              zerolinewidth = 3
+          }
           fun hz(value: Double) = value.f2
           val movement =
               listOf(1, 10).joinToString(" · ") { p ->
@@ -346,15 +355,13 @@ operations:
                           }
                           yaxis {
                               title = "0.25–0.93 s · geometric · dB"
-                              range = -60.0..3.0
+                              magnitude()
                               domain(0.56, 1.0)
                           }
                           yaxis(2) {
                               title = "7.00–7.68 s · arithmetic · dB"
-                              range = -60.0..3.0
+                              magnitude()
                               anchor = "x2"
-                              gridcolor("#334155")
-                              color("#cbd5e1")
                               domain(0.0, 0.42)
                           }
                           meta["xaxis2"] =
@@ -371,9 +378,9 @@ operations:
                                   text = if (p == 0) "root" else "+$p"
                                   xref = "x2"
                                   yref = "y2"
-                                  position(peak.hz, peak.db)
+                                  position(log10(peak.hz), peak.db)
                                   ax = (if (p == 1) 42 else -38).asValue()
-                                  ay = (if (p == 1) 68 else 42).asValue()
+                                  ay = (-42).asValue()
                                   showarrow = true
                               }
                           }
