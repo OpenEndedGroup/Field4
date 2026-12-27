@@ -51,22 +51,31 @@ frames {
                     else points = Array(points.size) { vec(it.toFloat(), phase.toFloat(), 0f) }
                     repeat(12000) { checksum += sin(it.toDouble()) }
                 }
-                val x = 200 + 110 * cos(phase)
-                val y = 125 + 70 * sin(phase)
-                display(
-                    "main",
-                    """
-                    <svg id="simulation-clock-view" data-run="$runId" data-time="$time"
-                         width="420" height="270" viewBox="0 0 420 270" style="background:black">
-                      <ellipse cx="200" cy="125" rx="110" ry="70" fill="none" stroke="#444"/>
-                      <circle cx="$x" cy="$y" r="12" fill="#48c9ff"/>
-                      <circle cx="200" cy="125" r="${8+18*pulse}" fill="#ddd"/>
-                      <text x="20" y="250" fill="#aaa" font-family="Iosevka,monospace">
-                        simulation ${time.f2} s · ${pendingTimers} timers
-                      </text>
-                    </svg>
-                    """,
+                // Orbit moves the blue dot round the ellipse; Pulse swells the centre.
+                val status = LineCaption(
+                    "simulation ${time.f2} s · $pendingTimers timers",
+                    20.0,
+                    236.0,
+                    size = 14.0,
+                    color = vec(0.67, 0.67, 0.67, 1.0),
                 )
+                val ring = fline { circle(200.0, 125.0, 110.0) }
+                val orbit = ring.scale(vec(1.0, 70 / 110.0), vec(200.0, 125.0))
+                orbit.color = vec(0.27, 0.27, 0.27, 1.0)
+                orbit.caption = status
+                val dot = fline {
+                    circle(200 + 110 * cos(phase), 125 + 70 * sin(phase), 12.0)
+                    filled = true
+                    stroked = false
+                    color = vec(0.28, 0.79, 1.0, 1.0)
+                }
+                val centre = fline {
+                    circle(200.0, 125.0, 8 + 18 * pulse)
+                    filled = true
+                    stroked = false
+                    color = vec(0.87, 0.87, 0.87, 1.0)
+                }
+                lines(orbit, dot, centre, channel = "main", framing = LinesFraming.fixed(0.0, 0.0, 420.0, 270.0))
             }
         }
     } finally {

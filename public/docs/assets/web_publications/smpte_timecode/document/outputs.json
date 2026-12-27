@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-27T21:22:45.320Z",
+  "capturedAt": "2026-12-27T21:38:34.238Z",
   "documentName": "smpte_timecode",
   "outputs": [
     {
@@ -44,7 +44,7 @@
       "warnings": [],
       "kinds": [],
       "width": 309,
-      "height": 64,
+      "height": 40,
       "path": "outputs/3.html"
     },
     {

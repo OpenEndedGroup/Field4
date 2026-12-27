@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="tc_ltc_roundtrip" index="0" -->
 
 ```edn [field-box id="tc_ltc_roundtrip" role="properties"]
-{"id" "tc_ltc_roundtrip" "index" 0 "name" "2 - LTC encode, mangle, decode" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - LTC encode, mangle, decode" "_tombstone" false "frame" #afield/rect [520.0 60.0 400.0 140.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "tc_ltc_roundtrip_code_.kt" "lines" 47 "characters" 2109 "sha256" "eec3513b833ac584dddf62d00518ec2baa96670b5fb556ebf22f15a9700f00c8"}]}
+{"id" "tc_ltc_roundtrip" "index" 0 "name" "2 - LTC encode, mangle, decode" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - LTC encode, mangle, decode" "_tombstone" false "frame" #afield/rect [520.0 60.0 400.0 140.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "tc_ltc_roundtrip_code_.kt" "lines" 45 "characters" 1591 "sha256" "bf24371c77e3160f7f9dd4ef4cab148628fc592319a8397ea6cf24ce49889acd"}]}
 ```
 
 ```kotlin [field-property box="tc_ltc_roundtrip" name="code" path="tc_ltc_roundtrip_code_.kt"]
@@ -34,27 +34,25 @@ while (p < ltc.size - 1) {
 
 val frames = LtcDecoder(48000, TimecodeRate.FPS_2997_DF).decodeAll(played.toFloatArray())
 
-// Decoded frame number against playback time, and the speed the decoder measured.
-val w = 640.0
-val h = 220.0
-val tMax = played.size / 48000.0
-val fMax = frames.maxOf { it.timecode - start }.toDouble()
-val pts = frames.joinToString(" ") {
-    "%.1f,%.1f".format(it.sampleStart / 48000 / tMax * w, h - (it.timecode - start) / fMax * h)
-}
-val spd =
-    frames.joinToString(" ") { "%.1f,%.1f".format(it.sampleStart / 48000 / tMax * w, h - (it.speed - 0.8) / 0.4 * h) }
-display(
-    "main",
-    """<svg width="${w + 60}" height="${h + 40}" style="font: 12px sans-serif">
-  <g transform="translate(40,10)">
-    <rect width="$w" height="$h" fill="none" stroke="#999"/>
-    <polyline points="$pts" fill="none" stroke="#2a7" stroke-width="2"/>
-    <polyline points="$spd" fill="none" stroke="#c52" stroke-width="1.5"/>
-    <text x="4" y="14" fill="#2a7">decoded frame (0 … ${fMax.toInt()})</text>
-    <text x="4" y="${h - 6}" fill="#c52">measured speed (0.8 … 1.2)</text>
-    <text x="${w / 2 - 40}" y="${h + 22}" fill="#999">playback time, s (0 … ${tMax.f2})</text>
-  </g></svg>""",
+// Decoded frame number, and the speed the decoder measured, against playback time.
+val seconds = frames.map { it.sampleStart / 48000 }
+showSignals(
+    "decoded frame" to frames.map { it.timecode - start },
+    x = seconds,
+    channel = "frame",
+    xTitle = "playback time, s",
+    yTitle = "frames after 00:00:58;00",
+    width = 1040,
+    height = 260,
+)
+showSignals(
+    "measured speed" to frames.map { it.speed },
+    x = seconds,
+    channel = "speed",
+    xTitle = "playback time, s",
+    yTitle = "× real time",
+    width = 1040,
+    height = 260,
 )
 markdown(
     "info",
