@@ -408,6 +408,18 @@ internal class Density(val w: Int, val h: Int, val v: DoubleArray) {
         out[2] = dy * h
     }
 
+    /** Bilinear value at a fractional position in the 0..1 square. */
+    fun bilinear(x: Double, y: Double): Double {
+        val gx = (x * w - 0.5).coerceIn(0.0, w - 1.0)
+        val gy = (y * h - 0.5).coerceIn(0.0, h - 1.0)
+        val ix = min(gx.toInt(), w - 2)
+        val iy = min(gy.toInt(), h - 2)
+        val tx = gx - ix
+        val ty = gy - iy
+        val k = iy * w + ix
+        return (v[k] * (1 - tx) + v[k + 1] * tx) * (1 - ty) + (v[k + w] * (1 - tx) + v[k + w + 1] * tx) * ty
+    }
+
     companion object {
         fun of(img: Img, floor: Double): Density {
             val g = if (img.channels == 1) img else img.luma()
