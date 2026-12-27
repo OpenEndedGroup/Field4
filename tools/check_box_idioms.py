@@ -31,6 +31,13 @@ This is the check that retires the prose. The rules:
   calls ``floor(...)`` / ``min(a, b)`` as the math function. Docs fences are not compiled by the
   lander, and the reader cannot tell which one the call means. A ``fun`` counts only when a call has
   the math arity; a local never called is fine. Rename the local. Blocking, never rewritten.
+- ``svg-markup`` (``public/docs`` pages and transcripts): a figure built as SVG strings, an opening
+  ``<svg`` or a ``<g``/``<text``/``<path``/... element with attributes inside a string literal, or a
+  string spliced into a figure's SVG (``html.replace("</svg>", ...)``). Docs figures are Plotly or a
+  ``Chart``; a judge that sees only the PNG cannot tell (the hand-labelled ``planeFigureHtml`` figure
+  of 2026-12-27). Comments are not read. Blocks that build SVG today are listed by name in
+  ``SVG_MARKUP_BLOCKS``: "allowed" (the markup is the point) is silent, "debt" is a note until it is
+  rewritten. New markup that is the point says ``idiom-ok: svg-markup``. Blocking, never rewritten.
 - ``spaced-fragment-marker``: ``// %-``. The splitter accepts it (``isFragmentBreak``), but until
   2026-10-05 it matched ``//%-`` exactly, so older Field ran a spaced marker as one fragment;
   published code uses the one documented spelling.
@@ -201,6 +208,159 @@ ARRAY_DECL = re.compile(
     r"(?P<fn>arrayOf|doubleArrayOf|floatArrayOf|intArrayOf|longArrayOf)\(")
 # `html-table`: a `<table` built as a string in box code. Tables go through `markdown(channel, text)`.
 HTML_TABLE = re.compile(r"<table\b", re.I)
+# `svg-markup`: SVG built as strings in docs box code (an opening `<svg`, or a `<g`/`<text`/`<path`/...
+# element with attributes), or a string spliced into a figure's SVG (`html.replace("</svg>", ...)`).
+# Only string literals and code are read, never comments, so prose that names `<path>` is fine.
+SVG_ELEMENT = re.compile(r"<svg[\s>]|<(?:g|text|tspan|line|polyline|polygon|rect|path|circle|ellipse)\s+[\w:-]+\s*=")
+SVG_SPLICE = re.compile(
+    r"""\.(?:replace(?:First)?|substring(?:Before|After)(?:Last)?|(?:last)?[iI]ndexOf)\(\s*"</?(?:svg|g)[\s>"]""")
+SVG_MARKUP_ROOTS = ("public/docs", "dev_docs/agents/transcripts")
+SVG_MARKUP_EXCLUDED = ("public/docs/assets", "public/docs/reference")
+# The docs blocks that build SVG today, each by (path, block name: a fence's `name="..."`, a transcript's
+# `box:`). "allowed": the markup is the point, so the block is not reported. "debt": a figure still to be
+# rewritten with Plotly, `showSignals` or FLines; printed as a note until it is, then its entry goes. A
+# whole-corpus run fails on an entry that names no block holding SVG, so the list cannot outlive its
+# reasons. New code whose markup is the point says `idiom-ok: svg-markup` in a comment instead.
+SVG_MARKUP_BLOCKS: dict[tuple[str, str], tuple[str, str]] = {
+    ("public/docs/box_output.md", "box-output-open-and-clear"):
+        ("allowed", "the section teaches what a panel holds; the bars are just some HTML for `display`"),
+    ("dev_docs/agents/transcripts/nile_gezira_svg.yaml", "gezira_svg_reader"):
+        ("allowed", "the SVG is GeziraSvg.parse's input, not a figure"),
+    ("public/docs/smpte_timecode.md", "smpte-ltc-roundtrip"):
+        ("debt", "a two-series plot with hand-placed axis text: `showSignals` or `linePlot`"),
+    ("dev_docs/agents/transcripts/smpte_timecode.yaml", "tc_ltc_roundtrip"):
+        ("debt", "the transcript copy of smpte_timecode.md's LTC plot"),
+    ("public/docs/visualizers.md", "mixed-controls"):
+        ("debt", "a controls preview drawn as an SVG circle: draw it with an FLine"),
+    ("dev_docs/agents/transcripts/simulation_clock.yaml", "simulation_owner"):
+        ("debt", "the per-frame view is SVG; draw it with FLines (tools/ui_regressions keeps its own copy)"),
+}
+
+
+def svg_markup_scope(path: str) -> bool:
+    return (any(_under(path, r) for r in SVG_MARKUP_ROOTS) and not any(_under(path, r) for r in SVG_MARKUP_EXCLUDED)
+            and path.endswith((".md", ".yaml", ".yml")))
+
+
+CHAR_LITERAL = re.compile(r"'(?:\\u[0-9a-fA-F]{4}|\\.|[^'\\])'")
+
+
+def code_and_strings(lines: list[str], start: int, end: int) -> list[tuple[str, str]]:
+    """Per line of a Kotlin block: (the line without its comments, the text of its string literals).
+
+    Raw strings and block comments run across lines, `${...}` templates nest, and adjacent literals are
+    kept apart by a NUL so `"<g" + " x="` does not read as one element.
+    """
+    out: list[tuple[str, str]] = []
+    stack = ["code"]  # code | tmpl (code inside ${}) | str | raw | block
+    braces: list[int] = []
+    for i in range(start, end):
+        line, code, text, j = lines[i], [], [], 0
+        while j < len(line):
+            st, ch = stack[-1], line[j]
+            if st == "block":
+                if line.startswith("*/", j):
+                    stack.pop()
+                    j += 2
+                elif line.startswith("/*", j):
+                    stack.append("block")
+                    j += 2
+                else:
+                    j += 1
+                continue
+            if st in ("code", "tmpl"):
+                if line.startswith("//", j):
+                    break
+                if line.startswith("/*", j):
+                    stack.append("block")
+                    j += 2
+                    continue
+                if line.startswith('"""', j):
+                    stack.append("raw")
+                    code.append('"""')
+                    j += 3
+                    continue
+                if ch == '"':
+                    stack.append("str")
+                elif ch == "'" and (m := CHAR_LITERAL.match(line, j)):
+                    code.append(m[0])
+                    j = m.end()
+                    continue
+                elif st == "tmpl" and ch == "{":
+                    braces[-1] += 1
+                elif st == "tmpl" and ch == "}":
+                    if braces[-1] == 0:
+                        braces.pop()
+                        stack.pop()
+                    else:
+                        braces[-1] -= 1
+                code.append(ch)
+                j += 1
+                continue
+            # Inside a string literal.
+            if st == "str" and ch == "\\":
+                text.append(line[j:j + 2])
+                code.append(line[j:j + 2])
+                j += 2
+            elif line.startswith("${", j):
+                stack.append("tmpl")
+                braces.append(0)
+                code.append("${")
+                text.append("\0")
+                j += 2
+            elif st == "raw" and line.startswith('"""', j):
+                k = j
+                while k < len(line) and line[k] == '"':
+                    k += 1
+                text.append(line[j:k - 3] + "\0")  # the closing quotes are the last three of the run
+                code.append(line[j:k])
+                stack.pop()
+                j = k
+            elif st == "str" and ch == '"':
+                text.append("\0")
+                code.append(ch)
+                stack.pop()
+                j += 1
+            else:
+                text.append(ch)
+                code.append(ch)
+                j += 1
+        while stack[-1] in ("str", "tmpl"):  # a one-line string cannot outlive its line
+            stack.pop()
+        braces = braces[:stack.count("tmpl")]
+        out.append(("".join(code), "".join(text) + "\n"))
+    return out
+
+
+def svg_markup(lines: list[str], start: int, end: int) -> list[tuple[int, str]]:
+    """(line index, what was found) for each line of the block that builds or splices SVG."""
+    found = []
+    for k, (code, text) in enumerate(code_and_strings(lines, start, end)):
+        if m := SVG_SPLICE.search(code):
+            found.append((start + k, f"`{m[0]}` splices markup into a figure's SVG"))
+        elif m := SVG_ELEMENT.search(text):
+            found.append((start + k, f"`{m[0].rstrip('=').strip()}` builds SVG as a string"))
+    return found
+
+
+BLOCK_NAME_MD = re.compile(r'\bname="(?P<name>[^"]+)"')
+BLOCK_NAME_YAML = re.compile(r"^\s*(?:-\s+)?box:\s*(?P<name>[\w.-]+)\s*$")
+
+
+def block_name(path: str, lines: list[str], start: int) -> str | None:
+    """A block's name: the `name="..."` on its opening fence, or the `box:` of the transcript operation
+    that holds it."""
+    if path.endswith(".md"):
+        m = BLOCK_NAME_MD.search(lines[start - 1]) if start else None
+        return m["name"] if m else None
+    for i in range(start - 1, -1, -1):
+        if m := BLOCK_NAME_YAML.match(lines[i]):
+            return m["name"]
+        if re.match(r"^\s*-\s", lines[i]):  # the operation's own list item: its `box:` comes after it
+            break
+    return None
+
+
 # A block holding `idiom-ok: <rule>` (in a comment, or an HTML comment inside a string) is exempt
 # from that rule: the escape for code where the flagged form is the point (a page that *is* HTML,
 # a test of how a panel sizes a wide table).
@@ -632,9 +792,10 @@ RAW_SHADER_PROPERTY = re.compile(
 
 
 def check_block(lines: list[str], start: int, end: int, literals: bool = False,
-                helpers: bool = True) -> list[tuple[int, str, str, bool]]:
+                helpers: bool = True, markup: bool = False) -> list[tuple[int, str, str, bool]]:
     """(line index, rule, message, fixable) for one Kotlin block. ``helpers`` False skips the
-    approved-helper rules (a listing quoting recorded source)."""
+    approved-helper rules (a listing quoting recorded source); ``markup`` adds ``svg-markup`` (docs pages
+    and transcripts)."""
     text = "\n".join(lines[start:end])
     starts_coroutines = bool(COROUTINE_START.search(text))
     makes_push = bool(MAKES_PUSH_MEMBERS.search(text))
@@ -706,6 +867,14 @@ def check_block(lines: list[str], start: int, end: int, literals: bool = False,
                         "[a, b]`" if arr[1] else
                         "declare the type and write a collection literal: `val xs: DoubleArray = [a, b]` "
                         "(`Array<T>` for arrayOf)", arr[1]))
+    if markup and (hits := svg_markup(lines, start, end)):
+        i, what = hits[0]
+        more = f" (and {len(hits) - 1} more line(s) of it below)" if len(hits) > 1 else ""
+        out.append((i, "svg-markup",
+                    f"{what}{more}: draw a docs figure with Plotly (`showSignals`, `linePlot`, `scatter`; "
+                    "public/docs/chart.md \"Reach for Plotly first\", src/jvmMain/kotlin/afield/ui/visualization/"
+                    "plotly.kt) or a `Chart` (`showChart`), and label it there, not with SVG text; markup "
+                    "that is the point says `idiom-ok: svg-markup` in a comment", False))
     return out
 
 
@@ -820,7 +989,18 @@ def recorded_regions(lines: list[str]) -> list[tuple[int, int]]:
     return regions
 
 
-def process(path: str, root: Path, fix: bool, collection_literals: bool = False) -> list[Finding]:
+def _svg_listed(path: str, lines: list[str], start: int, seen: set[tuple[str, str]] | None) -> str | None:
+    """How ``SVG_MARKUP_BLOCKS`` lists this block ("allowed", "debt"), or None; records the entry in ``seen``."""
+    key = (path, block_name(path, lines, start) or "")
+    if key not in SVG_MARKUP_BLOCKS:
+        return None
+    if seen is not None:
+        seen.add(key)
+    return SVG_MARKUP_BLOCKS[key][0]
+
+
+def process(path: str, root: Path, fix: bool, collection_literals: bool = False,
+            seen_svg: set[tuple[str, str]] | None = None) -> list[Finding]:
     file = root / path
     try:
         original = file.read_text(encoding="utf-8")
@@ -834,14 +1014,22 @@ def process(path: str, root: Path, fix: bool, collection_literals: bool = False)
     # recorded bytes; rewriting its lists would make the page disagree with the record it quotes.
     quoted = lambda start: any(a <= start < b for a, b in recorded)
     spelled = lambda start: literals and not quoted(start)
-    findings = [
-        Finding(path, i + 1, rule, message, fixable, blocking=fixable or rule not in NOTE_RULES)
-        for start, end in blocks
-        for exempt in [exempt_rules("\n".join(lines[start:end]), path, original)
-                       | (RECORDED_EXEMPT if quoted(start) else set())]
-        for i, rule, message, fixable in check_block(lines, start, end, spelled(start), not quoted(start))
-        if rule not in exempt
-    ]
+    markup = svg_markup_scope(path)
+    findings = []
+    for start, end in blocks:
+        exempt = exempt_rules("\n".join(lines[start:end]), path, original) | (RECORDED_EXEMPT if quoted(start) else set())
+        listed = None
+        for i, rule, message, fixable in check_block(lines, start, end, spelled(start), not quoted(start), markup):
+            if rule in exempt:
+                continue
+            blocking = fixable or rule not in NOTE_RULES
+            if rule == "svg-markup":
+                listed = listed or _svg_listed(path, lines, start, seen_svg) or "unlisted"
+                if listed == "allowed":
+                    continue
+                if listed == "debt":
+                    blocking, message = False, f"known debt, listed in SVG_MARKUP_BLOCKS: {message}"
+            findings.append(Finding(path, i + 1, rule, message, fixable, blocking=blocking))
     if fix and any(f.fixable for f in findings):
         for start, end in reversed(blocks):
             lines[start:end] = fix_block(lines, start, end, spelled(start), not quoted(start), path, original)
@@ -960,7 +1148,16 @@ def main(argv: list[str] | None = None) -> int:
         p for p in scope if in_corpus(p) and (args.root / p).is_file()
     )
 
-    findings = [f for path in paths for f in process(path, args.root, args.fix, args.collection_literals)]
+    seen_svg: set[tuple[str, str]] = set()
+    findings = [f for path in paths for f in process(path, args.root, args.fix, args.collection_literals, seen_svg)]
+    # An entry for a checked file whose block no longer builds SVG (rewritten, renamed) has outlived its reason.
+    checked = set(paths)
+    findings += [
+        Finding(path, 1, "svg-markup", f"SVG_MARKUP_BLOCKS in tools/check_box_idioms.py lists block `{name}` "
+                f"({kind}), but no block of that name here builds SVG any more: delete the entry", False)
+        for (path, name), (kind, _) in sorted(SVG_MARKUP_BLOCKS.items())
+        if path in checked and (path, name) not in seen_svg
+    ]
     if args.fix:
         # A fixed demo file has copies in its document.md mirror: fix those fences too (even when the
         # mirror was not in scope), then bring the mirror's digests up to date.

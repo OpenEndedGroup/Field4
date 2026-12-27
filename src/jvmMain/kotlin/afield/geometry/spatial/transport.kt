@@ -24,6 +24,8 @@ import kotlin.math.min
  *   transport plan rather than a pairing. A small [sinkhorn] `epsilon` makes the plan nearly a
  *   permutation and its cost nearly the [assignment] cost; a large one blurs it.
  *
+ * To move brightness instead of points, from one picture to another, see [transportDensity].
+ *
  * #### Entropic transport
  *
  * [sinkhorn] solves the entropy-regularised problem: minimise `Σ πᵢⱼ Cᵢⱼ + ε Σ πᵢⱼ (ln πᵢⱼ − 1)` over

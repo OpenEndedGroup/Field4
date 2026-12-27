@@ -1517,6 +1517,18 @@ that outlines each stroke you draw. From
 
 [Open →](offline.html?file=assets/agent_transcripts/faces_of_a_drawing/metadata.edn)
 
+### machine_knots
+
+**Three bars and a crank tie knots.** Five CPU-only boxes: `machine_knots_tie` lays a trefoil behind its pen, and you can drag every pivot until the
+knot comes undone; `machine_knots_turntable` turns the paper under the same machine, with sliders for how far; `machine_knots_steps` shows six
+settings side by side, from six linked ropes to one; `machine_knots_glass` fills the gaps with glass that keeps its colours while you
+drag; and `machine_knots_sheet` writes a knot's outlines as an SVG for a plotter or cutter. The page is
+[A machine ties a knot](chain_machine_knots.md).
+
+![Six woven rings of rope in two rows, from six linked trefoils in six colours to a single gold rope](assets/chain_machine_knots/steps.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/machine_knots/metadata.edn)
+
 ### sound_render_path
 
 **One beat, three ways of sounding it.** The companion to the real-drums section of
@@ -2177,11 +2189,12 @@ page is [Where the bytes of a GIF go](explainer_gif.md).
 
 ### explainer_machines
 
-**A talk on machines that draw, with ten live figures.** One box, `deck`, is a presentation that goes from a crank and
+**A talk on machines that draw, with fourteen live figures.** One box, `deck`, is a presentation that goes from a crank and
 a pen to exact straight lines, walking legs and a search for the machine that draws your curve. In `mach_four` a crank turns and a pen draws; drag any
 pivot and the bars are cut to fit. `mach_family` shows 63 pens on one bar, `mach_watt` a nearly straight line, `mach_inversion` and
 `mach_peaucellier` an exact one and why it works. `mach_leg` and `mach_walker` are Theo Jansen's leg alone and walking.
-Draw a closed curve in `mach_finder` and a search looks for the machine that draws it. No renderer needed. Run `deck` in Field's Electron app. The page is
+Draw a closed curve in `mach_finder` and a search looks for the machine that draws it. `mach_build`, `mach_legs`, `mach_boards` and `mach_sheet` make
+machines of flat plates and pins, stacked so that nothing collides, and lay the pieces out to cut. No renderer needed. Run `deck` in Field's Electron app. The page is
 [Machines that draw](explainer_machines.md).
 
 ![Eight pale shapes, from an ellipse to a star, each with the closest curve a small machine can draw over it in pink](assets/explainer_machines/gallery.png)
@@ -6154,6 +6167,18 @@ a checkerboard and striped background. Shows the difference between solid refrac
   [`install`](reference/renderers.md#pathtraceglassdemo-kt--pathtraceglassdemo--install).
 
 [Open →](offline.html?file=assets/agent_transcripts/path_tracing_glass/metadata.edn)
+
+### glass_that_throws_a_picture
+
+**Clear glass that throws a painting on a wall.** `glass for a painting` shapes the pane and shows the light it
+throws. Launch `move the wall` to carry the wall through the place where the face comes right; drag its slider to
+stop the wall and hold it anywhere.
+`follow the rays` draws the light in 3D, and `glass for a drawing` does the same for a line drawing.
+`a real lamp` lights a room with one, in the path tracer, in its own window. See [Glass that throws a picture](glass_pictures.md).
+
+![A pane of clear glass in a black card, with Vermeer's Girl with a Pearl Earring thrown in light on the wall beyond](assets/glass_pictures/lamp.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/glass_that_throws_a_picture/metadata.edn)
 
 ### path_tracing_gltf
 

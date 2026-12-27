@@ -72,9 +72,8 @@ gives every movie frame the picture nearest to it in time. Under load the clip i
 speed holds. Record these one at a time, on a quiet machine.
 
 Before the first frame the recorder relaunches the target, waits for preparation output to cross a
-browser paint acknowledgement, and clears marker and output state. It then holds the movie and
-its clock, for at most ten ticks, until the box has output of its own, not the last run's, and any 3D
-viewer has loaded its scene.
+browser paint acknowledgement, and clears marker and output state. It then
+[holds the movie for the box's picture](#what-a-film-opens-on).
 Caret and CSS animation and the decorative WebGL background are off. The watchdog budget scales with
 the required frame count, while a stuck output drain or a single screenshot stays bounded. Each
 capture session has a fresh browser context, so compositor state cannot leak between scratch
@@ -142,7 +141,56 @@ slow: 0.40 s a round at 10 fps. Add the interval instead: `last += 0.35`.
 The two clips with a rendered soundtrack are in step: the picture in
 `chain_drawn_score/playheads-timeline.mp4` runs 30 ms behind its sound, and the touch-downs in
 `chain_creature_footfalls/walk.mp4` appear within about one 50 ms movie frame of their hits.
-Both still open on an empty frame, as do 18 of the 20 clips with a `three` panel, until they are refilmed.
+
+### What a film opens on
+
+A page shows a film's first frame as its poster. The recorder holds the first frame, and the film's clock, for:
+
+- every panel that held a picture in the preparation run: a drawing, an image, a canvas, a video or a frame.
+  A 3D view counts once its scene has arrived. A panel of controls or of text is not a picture;
+- the channel the fence names in `wait-output-channel`. That is often the caption beside the picture (`stats` in
+  `implicit_cloth_drape`), so it is waited for as well as the pictures, not in place of them.
+
+A box that drew no picture starts on any panel that is not only controls.
+
+| While | The film waits at most |
+| --- | --- |
+| the box has drawn nothing | 120 ticks of the run loop, or 20 seconds |
+| something is there, but another picture is missing | 10 more ticks |
+| everything is there, but the same as in the last run | 10 ticks: some boxes draw the same thing every run |
+
+A film that starts without its picture says so: `captureWarnings` in the result of `record-box`, and
+`Field docs runner film warning` in the log of a docs build. `real-time=true` films and films of the editor do not wait.
+
+The box runs while the film waits, and `AnimationClock` stands at zero. So a box that crashes when its first pass comes
+at time zero is filmed as an empty panel, with the warning: `torn_sheet` asked for a ball it had not dropped yet.
+
+`tools/check_film_openings.py` lists the committed films that open empty, and `--sheet` draws their first frames beside
+those a second later:
+
+```bash
+uv run --project . --group docs python tools/check_film_openings.py --all --sheet /tmp/openings
+```
+
+The score looks only at what changed in the first second, so read it with the sheet. A film that opens on one brush
+stroke and adds another scores as empty.
+
+On 27 December 2026, over the 157 films of boxes and windows:
+
+| Films that open without their picture | Before | After 18 were filmed again |
+| --- | --- | --- |
+| all | 105 of 157 | 87 of 157 |
+| with a 3D view, controls or a named channel | 45 of 84 | 27 of 84 |
+
+Those 27 are 13 in `spatial_rules`, 5 in `spectral_geometry`, 4 in `evolving_creatures`, 2 in `physics` (`slinky_walk`,
+`slinky_escalator`), and `explainer_mojo/reaction`, `manim/loop` and `chain_drawn_paint/steps`. The other 60 have one
+panel. None of them has been filmed again since the wait changed, except `steps` (below).
+`tour_gpu_graphics/spiral-panel` keeps its `macos-electron` capture, and a film that rightly opens on nothing belongs in
+`OPENS_EMPTY` in the script.
+
+Compare a new film with the old one along its length, and compare their sizes. The frame is measured once, on the
+preparation run, so a box whose panel grows later can be cut off: `chain_drawn_paint/steps` starts on a wide canvas and
+moves to a taller one, and its new film lost the bottom of the meadow. The old film was put back.
 
 ## Cache coverage
 

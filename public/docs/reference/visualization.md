@@ -4,7 +4,7 @@
 
 Turning a value into something you can look at, without leaving the box.
 
-83 source file(s), 2244 public symbol(s), 1597 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+84 source file(s), 2249 public symbol(s), 1601 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -3492,6 +3492,30 @@ with the earliest channel dropped first, and none of it is written to disk.
 
 `src/jvmMain/kotlin/afield/ui/output/OutputAreaReplay.kt` — [read the source](source/jvmMain/afield/ui/output/OutputAreaReplay/)
 
+## PortableFigure.kt { #portablefigure-kt }
+
+`src/jvmMain/kotlin/afield/ui/output/PortableFigure.kt` — [read the source](source/jvmMain/afield/ui/output/PortableFigure/)
+
+**Used in:** [Box Output: print, display and channels](../box_output.md)
+
+### Top-level functions { #portablefigure-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="portablefigure-kt--portablefigure"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">portableFigure</span><span class="p">(</span><span class="n">title</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">template</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">data</span><span class="p">:</span> <span class="nc">JsonElement</span><span class="p">)</span><span class="p">:</span> <span class="nc">PortableFigure</span></code>](source/jvmMain/afield/ui/output/PortableFigure/#L49) | Put `data` at the single FIELD_DATA marker in `template`. Place it in a script of type application/json and read its textContent with JSON.parse. Escaping angle brackets keeps a closing script tag in a data string from terminating the element. The template is trusted code. |
+| <a id="portablefigure-kt--showfigure"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Box</span><span class="p">.</span><span class="nf">showFigure</span><span class="p">(</span><span class="n">figure</span><span class="p">:</span> <span class="nc">PortableFigure</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;figure&quot;</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">960</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">680</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/PortableFigure/#L59) | Display a portable figure in an isolated iframe, replacing the previous output on this channel. |
+
+### PortableFigure { #portablefigure-kt-portablefigure }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">PortableFigure</span><span class="p">(</span><span class="k">val</span> <span class="n">title</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">html</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/PortableFigure/#L19)
+
+One UTF-8 HTML document, including its model and viewer. [`showFigure`](visualization.md#portablefigure-kt--showfigure) hosts it in a box, so a presentation can place that box's channel with figure(name, channel). [`writeHtml`](visualization.md#portablefigure-kt--portablefigure--writehtml) writes the same document for a docs iframe or a browser. Each instance starts with a fresh JS context.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="portablefigure-kt--portablefigure--writehtml"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">writeHtml</span><span class="p">(</span><span class="n">file</span><span class="p">:</span> <span class="nc">File</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">false</span><span class="p">)</span><span class="p">:</span> <span class="nc">File</span></code>](source/jvmMain/afield/ui/output/PortableFigure/#L25) | Refuse accidental replacement, including when another writer creates the file concurrently. |
+| <a id="portablefigure-kt--portablefigure--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/PortableFigure/#L41) |  |
+
 ## ShapeAscii.kt { #shapeascii-kt }
 
 Shape-aware ASCII rendering: an [`Img`](imaging.md#imaging-kt-img) turned into a grid of characters chosen for the *shape* of
@@ -4293,7 +4317,7 @@ YouTube id, and a fractional rect has to sit inside the audience window.
 
 `src/jvmMain/kotlin/afield/ui/slides/Presentation.kt` — [read the source](source/jvmMain/afield/ui/slides/Presentation/)
 
-**Used in:** [Presenting with Field](../presentation_studio.md), [Manim Scenes](../manim.md)
+**Used in:** [Presenting with Field](../presentation_studio.md), [Box Output: print, display and channels](../box_output.md), [Manim Scenes](../manim.md)
 
 ### Top-level functions { #presentation-kt-functions }
 
@@ -5714,7 +5738,7 @@ callbacks; everything else goes through Skia's SVG canvas.
 
 `src/jvmMain/kotlin/afield/ui/visualization/someSkiko.kt` — [read the source](source/jvmMain/afield/ui/visualization/someSkiko/)
 
-**Used in:** [When patterns meet](../explainer_moire.md), [Eigendrum: hear the shape of a drum](../eigendrum.md), [Machines that draw](../explainer_machines.md)
+**Used in:** [When patterns meet](../explainer_moire.md), [A Machine Ties a Knot](../chain_machine_knots.md), [Eigendrum: hear the shape of a drum](../eigendrum.md)
 
 ### Top-level functions { #someskiko-kt-functions }
 

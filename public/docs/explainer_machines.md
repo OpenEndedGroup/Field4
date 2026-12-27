@@ -3,7 +3,8 @@
 <div data-field-transcript-gallery hidden></div>
 
 What can you draw with a few stiff bars, some pins and a crank? This talk goes from a bent loop to a perfectly
-straight line, then to legs that walk, and ends with a search for the machine that draws your own curve.
+straight line, then to legs that walk and a search for the machine that draws your own curve, and ends with machines you could cut out
+and turn by hand.
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_machines/metadata.edn)
 
@@ -1111,6 +1112,277 @@ Start from the blue machine. A parallelogram on each side of it carries its plat
 scaled. Their far ends are not fixed to anything in the code, yet both stay at a constant distance from one point on the page, the third white dot, so
 a bar can be pinned there. Drag the pen or any pivot of the blue machine, and the other two rearrange themselves around the same curve.
 
+## A machine you can build
+
+Every bar so far has slid through its neighbours, as lines on a page can. Real bars are solid. They have to lie in layers, one in front of another, and the pins get in the
+way as well: a pin that joins a bar in the first layer to one in the third stands in the path of anything in the second.
+[`assemble`](reference/graphics.md#linkageassembly-kt--assemble) turns a machine into flat plates and pins, and works out which layer each plate goes in so that the crank can turn
+without anything hitting anything.
+
+This box draws the first machine on this page twice, as lines you can drag and as the thing you would build:
+
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_machines/build.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-machines-build" alt="Above, the first machine drawn as lines, with an orange crank, a blue triangle carrying a pink pen, and a green bar. Below, the same machine as solid plates in front of a grey board, turning in step, with the pen following a pink loop on the board. A line of text says 2 layers, the fewest there can be."}
+import afield.geometry.kinematics.*
+
+// Where the pivots are. Drag any of them: the bars are cut to fit, and the layers are worked out again.
+var places =
+    ["O" to vec(215, 265), "A" to vec(262, 225), "B" to vec(385, 130), "C" to vec(465, 265), "P" to vec(300, 85)]
+        .toMap()
+
+fun machine() = linkage {
+    ground("O", places["O"]!!)
+    ground("C", places["C"]!!)
+    crank("A", about = "O", at = places["A"]!!)
+    joint("B", "A", "C", at = places["B"]!!)
+    pen("P", on = "A" to "B", at = places["P"]!!)
+}
+
+var m = machine()
+var ink: TriMesh? = null
+var built: LinkageAssembly? = null
+var works = false
+var shown = m.at(m.start)
+var says = ""
+var second = false
+var turns = 0.0
+var held = false
+
+// The pen is a rod that reaches the board. When the plates cannot be stacked, the last machine stays, faded.
+fun build() {
+    m = machine()
+    val frame = if (second) LinkageFrame.BOTH else LinkageFrame.BACK
+    try {
+        built = m.assemble(width = 16, thickness = 5, pens = true, frame = frame)
+        ink = tubeMesh(m.trace("P").transform { vec(it.x, -it.y, 0) }, radius = 1.0, sides = 6, samples = 400)
+        works = true
+        says = "**${built!!.layers} layers**, the fewest there can be. ${m.lock ?: ""}"
+    } catch (e: LinkageUnbuildable) {
+        works = false
+        says = e.message!!
+    }
+}
+
+fun drag(e: LinesDragEvent) {
+    if (e.phase == LinesDragEvent.Phase.START) {
+        held = true
+        places = m.at(m.angleAt(turns)).places
+    }
+    if (e.handle != null) {
+        places = places + (e.handle!! to vec(e.x, e.y))
+        turns = 0.0
+        build()
+    }
+    if (e.phase == LinesDragEvent.Phase.END) held = false
+}
+
+controlGroup {
+    checkbox("a second board in front", second) {
+        second = it
+        build()
+    }
+}
+build()
+
+var last = AnimationClock.nowSeconds()
+loop {
+    val now = AnimationClock.nowSeconds()
+    if (!held) turns += (now - last) / 5
+    last = now
+    val pose = m.at(m.angleAt(turns))
+    lines(
+        pose.drawing(width = 16.0),
+        channel = "drawing",
+        w = 420.0,
+        h = 330.0,
+        framing = LinesFraming.fixed(100.0, 30.0, 420.0, 330.0),
+        sizePanel = true,
+        handles = pose.places.map { (name, p) -> LinesHandle.xy(name, p.x.d, p.y.d, radius = 14.0) },
+        onDrag = ::drag,
+    )
+    built?.let { b ->
+        if (works || shown.machine !== b.machine) shown = b.machine.at(b.machine.angleAt(turns))
+        three(name = "built", channel = "built", width = 560, height = 420) {
+            for (p in b.pieces) {
+                val glass = p.name == "front board"
+                mesh(
+                    p.mesh,
+                    id = p.name,
+                    wireframe = false,
+                    style = if (works) ThreePartStyle.of(p.color) else ThreePartStyle.muted(),
+                    opacity = if (glass) 0.15 else 1.0,
+                    transform = p.at(shown),
+                )
+            }
+            // What the pen has drawn on the board.
+            val pink = ThreePartStyle.of(vec(1.0, 0.1, 0.17, 1.0))
+            mesh(ink!!, id = "ink", wireframe = false, style = if (works) pink else ThreePartStyle.muted())
+            fitTo(vec(180, -300, 0), vec(480, -60, 20))
+            camera(yaw = 28.0, pitch = 24.0)
+            studio(ground = false, grid = false)
+        }
+    }
+    markdown("stack", says)
+}
+```
+
+Drag the pivots and the plates are cut again and stacked again as you go. A bar with a pen off to its side becomes a triangular plate, the fixed pivots become posts standing on a board, and `pens = true` makes the
+pen a rod long enough to reach the board. When no arrangement works, the text says which parts are in the way of each other and at what angle:
+drag `C` until it is beside `O` to see it, then turn on the second board.
+
+`width` and `thickness` are the size of a bar, in the same units as the machine. The gap between layers, the pins, the washers and the play in the holes follow from
+those, or you can give each one yourself.
+
+### Two legs, five layers
+
+One leg of [the walker](#a-walker) comes to seven plates: two of its triangles are rigid, so each is cut as one piece. A pair of legs on one crank pin is thirteen:
+
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_machines/legs.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="12" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-machines-legs" alt="Two solid legs of coloured plates and grey pins, mirror images of each other, step in turn below a small board. A short orange crank between them drives both."}
+import afield.geometry.kinematics.*
+
+// Two of Jansen's legs on one crank pin, three times his lengths. The second is the first one's mirror image.
+val s = 3.0
+val legs = linkage {
+    ground("O", 400, 130)
+    crank("Z", about = "O", length = 15 * s)
+    for ((n, way) in ["" to 1, "'" to -1]) {
+        val left = if (way == 1) Side.LEFT else Side.RIGHT
+        val right = left.other
+        ground("Y$n", 400 - way * 38 * s, 130 + 7.8 * s)
+        joint("X$n", "Z" to 50 * s, "Y$n" to 41.5 * s, side = right)
+        joint("W$n", "Z" to 61.9 * s, "Y$n" to 39.3 * s, side = left)
+        joint("V$n", "Y$n" to 40.1 * s, "X$n" to 55.8 * s, side = left)
+        joint("U$n", "V$n" to 39.4 * s, "W$n" to 36.7 * s, side = right)
+        joint("foot$n", "U$n" to 65.7 * s, "W$n" to 49 * s, side = right)
+    }
+}
+val built = legs.assemble(width = 13, thickness = 5)
+println(built)
+
+var apart = 0.0
+controlGroup { slider("pull the layers apart", 0.0, 40.0, initialValue = apart) { apart = it } }
+
+val start = AnimationClock.nowSeconds()
+loop {
+    val pose = legs.at(legs.angleAt((AnimationClock.nowSeconds() - start) / 6))
+    three(name = "legs", width = 640, height = 440) {
+        for (p in built.pieces) {
+            // The pins stay where they are, and each plate slides forward along them.
+            val placed = p.at(pose).also { it[14] += (p.layer * apart).toFloat() }
+            mesh(p.mesh, id = p.name, wireframe = false, style = ThreePartStyle.of(p.color), transform = placed)
+        }
+        fitTo(vec(150, -400, 0), vec(650, -30, 40))
+        camera(yaw = 24.0, pitch = 14.0)
+        studio(ground = false, grid = false)
+    }
+}
+```
+
+They fit in five layers, and no arrangement has fewer. Slide the layers apart to see which plates share one. The crank is at the back, because its post cannot stick out through the bars that sweep over it, and
+the four bars on its pin are stacked in front. The pin that holds them is the longest in the machine.
+
+`assemble` looks for the fewest layers by trying every order it cannot rule out, and `isFewest` says whether it got to the end of them. Of the orders with that many layers
+it keeps the one with the shortest pins.
+
+### What cannot be stacked
+
+If the two fixed pivots are close together and the bars are long, both of the bars on the page turn all the way round. Each sweeps over the other's
+post, so each would have to be in front of the other:
+
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_machines/boards.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="20" real-time=true timeout="300" w="640" embed=true name="explainer-machines-boards" alt="A paragraph says that no order of the layers works on one board, and why. Below it an orange bar and a green bar go round and round between a grey board and a clear one, joined by a blue bar."}
+import afield.geometry.kinematics.*
+
+// Both bars on the page go all the way round, each sweeping over the other one's fixed pivot.
+val machine = linkage {
+    ground("O", 0, 0)
+    ground("C", 50, 0)
+    crank("A", about = "O", length = 110)
+    joint("B", "A" to 100, "C" to 120)
+}
+val refused = try {
+    machine.assemble(width = 14, thickness = 6)
+    ""
+} catch (e: LinkageUnbuildable) {
+        e.message!!
+    }
+markdown("one board", refused)
+
+val built = machine.assemble(width = 14, thickness = 6, frame = LinkageFrame.BOTH)
+val start = AnimationClock.nowSeconds()
+loop {
+    val pose = machine.at(machine.angleAt((AnimationClock.nowSeconds() - start) / 6))
+    three(name = "two boards", channel = "two boards", width = 640, height = 440) {
+        for (p in built.pieces) {
+            val glass = p.name == "front board"
+            mesh(
+                p.mesh,
+                id = p.name,
+                wireframe = false,
+                style = ThreePartStyle.of(p.color),
+                opacity = if (glass) 0.15 else 1.0,
+                transform = p.at(pose),
+            )
+        }
+        fitTo(vec(-130, -140, 0), vec(190, 140, 30))
+        camera(yaw = 32.0, pitch = 24.0)
+        studio(ground = false, grid = false)
+    }
+}
+```
+
+With a second board in front, one post can stand on each, and neither has to pass through the middle. `frame = LinkageFrame.BOTH` allows that.
+
+Peaucellier's machine has a different trouble. At each end of its swing the rhombus folds flat and two of its pins would be in the same place. Give `assemble` a `swing` that stops
+the crank a little short, and it goes into four layers. The message you get without one suggests how far the crank can go.
+
+### Cutting it out
+
+[`cutSheet`](reference/graphics.md#linkageassembly-kt--linkageassembly--cutsheet) lays the plates and spacers flat, each engraved with its layer and its pivots:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_machines/sheet.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" wait="3" timeout="300" w="640" padding="12" embed=true name="explainer-machines-sheet" alt="White outlines of seven bars with round ends and a hole at each end, two small rings and a board with two holes, laid out in rows. Orange letters on each name its layer and its pivots, such as 3 F-B. Below is a list of six pins with their lengths."}
+import afield.geometry.kinematics.*
+
+// Peaucellier's seven bars. The rhombus folds flat at the ends of the crank's swing, so the crank stops short of them.
+val machine = linkage {
+    ground("F", 96, 190)
+    ground("C", 170, 190)
+    crank("Q", about = "C", length = 74)
+    joint("A", "F" to 200, "Q" to 80)
+    joint("B", "F" to 200, "Q" to 80, side = Side.RIGHT)
+    joint("P", "A" to 80, "B" to 80)
+}
+val built = machine.assemble(width = 13, thickness = 3, swing = -1.1..1.1)
+
+lines(
+    built.cutSheet(kerf = 0.2, boards = true),
+    channel = "sheet",
+    w = 640.0,
+    h = 313.0,
+    framing = LinesFraming.fixed(-8.0, -8.0, 229.0, 112.0),
+    sizePanel = true,
+)
+markdown(
+    "pins",
+    built.pins.joinToString("\n") {
+        "- ${it.name}: ${it.length.f1} long${if (it.spacers > 0) ", with a spacer" else ""}"
+    },
+)
+```
+
+`kerf` is the width of the cut. Outlines grow by half of it and holes shrink by half, so the pieces come out the size you asked for. The sheet is a list of `FLine`s, so
+[`drawToSVG`](reference/visualization.md#someskiko-kt--drawtosvg) makes a file of it for a laser cutter. For a 3D printer, write every plate, pin and board as its own `.stl`:
+
+```diffstatic {data-lang=kotlin}
+import java.io.File
+
+built.saveStl(File("/tmp/peaucellier"))
+```
+
+Stack the plates from layer 1 up, with a washer between neighbours and a spacer ring wherever a pin crosses a layer without a plate. `assemble` keeps the parts from hitting each other. It
+does not know how stiff they are: long thin bars on short pins will sag.
+
+A machine found by a search can be built too: `LinkageSearch(curve).run(steps = 300).machine.assemble()`. Of the eight shapes in
+[What it cannot draw](#what-it-cannot-draw), the machines for the heart, the square and the star need `frame = LinkageFrame.BOTH`. The others stand on one board.
+
 ## More bars
 
 Nine numbers is a limit of this one machine, not of bars and pivots. In 1876 Kempe argued that there is a linkage for any piece of an algebraic curve, though
@@ -1123,13 +1395,15 @@ by adding bars end to end, each turning at its own steady speed. They need a mot
     `LinkageTest` holds every bar to its length at a thousand crank angles, keeps Peaucellier's pen within a millionth of a unit of its line over a stroke of more than 300,
     checks 400 random machines against Grashof's rule for which cranks can turn, and follows parallelograms through the two moments in each turn when all their bars line up.
     `LinkageSearchTest` gives the search the curves of twelve known machines; it draws all twelve again with nowhere more than a tenth of a percent of the curve's size
-    between them. The method and its limits are in
+    between them. `LinkageAssemblyTest` turns the plates and pins of seven built machines through their whole range and measures the gaps between the solids, which is a separate calculation from
+    the one that chose the layers; it also moves plates to wrong layers and checks that both notice. The methods and their limits are in
     [`dev_docs/LINKAGES.md`](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/LINKAGES.md).
 
 ## Where to go next
 
 - [Open the boxes on this page](agent_transcripts.md#explainer_machines) as one document.
 - [Physics](physics.md#rigid-bodies-in-the-plane) gives shapes weight and lets them fall, which is where a walker that can trip would start.
+- [Moving parts and clearance](swept_clearance.md) measures how close one swinging or sliding solid comes to what is around it.
 - [Hinged cubes](hinged_cubes.md) folds solid pieces about hinges in three dimensions.
 - [Drawing with FLines](fline_examples.md) covers what you can do with a traced curve once you have it.
 - [When patterns meet](explainer_moire.md#a-picture-that-walks) cuts the walker into strips, and a sheet of stripes makes it walk on paper.

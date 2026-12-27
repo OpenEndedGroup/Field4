@@ -98,9 +98,9 @@ uv run --project . --group backdoor python tools/field_backdoor.py --json --port
 ```
 
 `--all` runs the core, pipeline, emitter, picture, medium and benchmark stages. Without it, the shorter
-core/pipeline audit is the `four.raytracing.gpu-audit` catalog test. A second catalog test,
-`four.raytracing.convergence`, runs `emitters`, `pictures` and `medium`: the stages that converge one image
-several ways and compare, which take minutes each. Until December 2026 no scheduled run selected them. Select stages with repeatable
+core/pipeline audit is the `four.raytracing.gpu-audit` catalog test. Nothing schedules `emitters`, `pictures` and
+`medium`, the stages that converge one image several ways and compare: together they take about 16 minutes,
+too long for every night. Run them after changing how the path tracer samples lights, glowing textures or fog. Select stages with repeatable
 `--arg=--stage=seams`, `base`, `camera`, `temporal`, `fog`, `pipeline`, `emitters`, `pictures`, `medium`, or
 `benchmark`.
 

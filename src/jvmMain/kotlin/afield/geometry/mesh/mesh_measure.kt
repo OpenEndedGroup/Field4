@@ -536,7 +536,7 @@ class MeshBvh(val mesh: TriMesh, leafSize: Int = 8) {
 
     private fun isLeaf(node: Int) = nodeLeft[node] < 0
 
-    /** Slab test: the ray's entry distance into this node's box, or `Double.MAX_VALUE` for a miss. */
+    /** Slab test: the ray's entry distance into this node's box, or infinity for a miss, which is past any `maxDistance`. */
     private fun boxEntry(node: Int, ox: Double, oy: Double, oz: Double, idx: Double, idy: Double, idz: Double, tMax: Double): Double {
         var t0 = 0.0
         var t1 = tMax
@@ -548,7 +548,7 @@ class MeshBvh(val mesh: TriMesh, leafSize: Int = 8) {
             val near = min(lo, hi); val far = max(lo, hi)
             if (near > t0) t0 = near
             if (far < t1) t1 = far
-            if (t0 > t1) return Double.MAX_VALUE
+            if (t0 > t1) return Double.POSITIVE_INFINITY
         }
         return t0
     }

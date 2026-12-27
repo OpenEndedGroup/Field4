@@ -39,29 +39,12 @@ expect:
   stdoutNotContains: ["VUID-"]
   stderrNotContains: ["VUID-"]
 */
-/*
-FIELD_TEST
-id: four.raytracing.convergence
-runner: jvm-main
-entrypoint: afield.graphics.scene.fabricated.RayTracingGpuAudit
-args: [--stage=emitters, --stage=pictures, --stage=medium, --output=build/raytracing-audit/convergence]
-requiresDisplay: true
-timeoutSec: 3600
-tags: [graphics, raytracing, pathtracing, gpu, slow]
-expect:
-  exitCode: 0
-  stdoutContains:
-    - "RAY TRACING AUDIT DONE"
-  stdoutNotContains: ["VUID-"]
-  stderrNotContains: ["VUID-"]
-*/
 
 /**
  * The ray-tracing audit: one JVM entrypoint that drives Field's path-tracing and ray-pipeline
  * smokes against a real GPU and writes down what it found.
  *
- * This is two catalog tests: `four.raytracing.gpu-audit` runs the default stages, and
- * `four.raytracing.convergence` the three that converge one image several ways and compare. There is no document on disk and no Field
+ * The catalog test `four.raytracing.gpu-audit` runs the default stages. There is no document on disk and no Field
  * server: the audit opens a window, builds a [Renderer], makes a bare `Box` for the smokes to run
  * under, and steps the frame loop itself, resuming each check only between complete frames,
  * because the renderer records with a `runBlocking` of its own. Every stage writes its verdict and
@@ -70,7 +53,8 @@ expect:
  *
  * The stages selected by default are `seams`, `base`, `camera`, `temporal`, `fog` and `pipeline`;
  * `--all` adds `emitters`, `pictures` for glowing textures sampled by what they show, `medium` for
- * participating media, and `benchmark`. `--stage=NAME` runs a single one, and is the only way to run
+ * participating media, and `benchmark`. The first three converge one image several ways and compare, which takes
+ * about a quarter of an hour, so no catalog test runs them. `--stage=NAME` runs a single one, and is the only way to run
  * `picture-sweep`, which measures the error and cost of each way of sampling a glowing texture, and
  * `sensitivity`, which puts a deliberate error into the integrator's densities and reports which of
  * the convergence checks notice ([PathTraceSensitivity]). A device

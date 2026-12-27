@@ -363,7 +363,7 @@ object DemoTranscriptExecSmokeTest {
         "content_aware_resize", // Seam carving vs calligraphic cutting on a docs photo; CPU only.
         "imaging_cuttex", // Two CPU boxes fitting 128 cut kernels to a 64x64 card; CPU only.
         "explainer_gif", // Nine CPU boxes: GIF encoding, its dictionary, its bits per pixel, and a price slider.
-        "explainer_machines", // Ten CPU boxes, each a launched `loop { }` drawing lines: linkages, legs and a machine search. The deck is not launched.
+        "explainer_machines", // Fourteen CPU boxes, thirteen of them a launched `loop { }`: linkages, legs, a machine search and machines built from plates. The deck is not launched.
         "explainer_moire", // Ten CPU boxes, each a launched `loop { }`: stripes, rings, lenses, strips and dots. The deck is not launched.
         "jxl_art", // Three CPU boxes decoding JPEG XL art trees to Img (gallery, sliders, mutations).
         // Two CPU boxes: one executed stipple(), one launched `loop { }` taking a Lloyd step a frame
@@ -743,6 +743,8 @@ object DemoTranscriptExecSmokeTest {
         "fline_exact_booleans",
         // fline_examples.md's faces of a drawing: LineArrangement, weave and FaceTracker through lines(). CPU only.
         "faces_of_a_drawing",
+        // Traces of a linkage woven into knots and filled as panes: five CPU boxes, three of them launched loops.
+        "machine_knots",
         // The companion to sound.md's real-drums section. showDirtAudio / showPatAudio mix offline
         // into inline players, so no audio device; with no Dirt-Samples on the build machine every
         // token falls back to patVoice, which is box 3's subject anyway.
@@ -1162,6 +1164,9 @@ object DemoTranscriptExecSmokeTest {
         "path_tracing_emitters",
         // path_tracing.md#light-a-scene-with-a-film: opens a window and plays a film into the tracer.
         "path_tracing_film",
+        // glass_pictures.md: the glass boxes are CPU work, tested by CausticGlassTest; the last two open a window
+        // and path trace on the GPU.
+        "glass_that_throws_a_picture",
         "path_tracing_medium",
         // solid_notation.md#a-rough-surface: opens a window and accumulates on the GPU.
         "rough_solids",

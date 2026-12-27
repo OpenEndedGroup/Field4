@@ -24,7 +24,9 @@
 
 package afield.geometry.path
 
+import afield.app.diagnostics.logging.lprintln
 import afield.math.linalg.Vec2
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -241,6 +243,7 @@ class LineArrangement internal constructor(
      * Whether the pieces fitted together: Euler's formula holds for every connected part, and every closed line's
      * winding number comes out the same whichever way you walk to a face. False means that the drawing had
      * lines so nearly on top of each other that a crossing was lost to rounding, and some faces may be wrong.
+     * That is also logged, at most once a second.
      */
     val isConsistent: Boolean
 
@@ -376,6 +379,7 @@ class LineArrangement internal constructor(
         vertices = ends.values.sortedBy { it.id }
         consistent = walkInwards() && consistent
         isConsistent = consistent
+        if (!consistent) warnInconsistent()
     }
 
     // ---------------- building ----------------
@@ -711,7 +715,16 @@ class LineArrangement internal constructor(
     override fun toString(): String =
         "LineArrangement(${lines.size} lines: ${faces.size} faces, ${edges.size} edges, ${vertices.size} vertices, ${crossings.size} crossings${if (isConsistent) "" else ", INCONSISTENT"})"
 
+    private fun warnInconsistent() {
+        val now = System.nanoTime(); val last = lastWarning.get()
+        if (last != 0L && now - last < 1_000_000_000L || !lastWarning.compareAndSet(last, now)) return
+        lprintln("warning,fline", "Some faces of this drawing may be wrong: a crossing was lost to rounding. ${lines.size} lines, ${faces.size} faces, ${edges.size} edges (LineArrangement.isConsistent is false)")
+    }
+
     private companion object {
+        /** when a drawing that moves last said that it was inconsistent, so that it does not say so every frame. */
+        val lastWarning = AtomicLong()
+
         /** five-point Gauss-Legendre on 0..1: exact to degree 9, enough for the centroid of a cubic outline. */
         val GAUSS_X: DoubleArray
         val GAUSS_W: DoubleArray

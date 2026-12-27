@@ -4347,6 +4347,161 @@ lines(rows, w = 480.0, h = 520.0, fitToSize = true)
 
 Pass a list of `Vec3`s to `fitCurveTree`, a list of `Vec2`s to `fitCurveTree2D`, or call `fitCurveTree` directly on a single-contour `FLine`. An open polyline keeps its vertices. Other FLines are sampled first, so the ranges then refer to samples. A stroke that comes back to its start has a quadratic at the root even if you turn off quadratics. Its first and last ends stay independent.
 
+Try the [interactive construction drawing](box_output.md#portable-figures). To see your own
+stroke in that viewer, fit the tree and show its cuts. Pass `spatial = true` to
+`constructionFigure` to turn a 3D stroke with the mouse.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.*
+import afield.ui.output.showFigure
+
+val stroke = (0..180).map { i -> vec(i, 36 * sin(i / 24.0), 0) }
+val tree = stroke.fitCurveTree(CurveFit(0.8))
+showFigure(tree.constructionFigure())
+```
+
+#### What changed when we split?
+
+The shape between two cuts can be as interesting as either line. In the next drawing the blue
+patches are the outlines you get by following a parent forwards and its children backwards.
+Each short mark runs from the parent to the input. Its colour tells you which side of the
+parent the input lies on. Drag **refinement** through zero, one and beyond.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.*
+
+val ink = (0..420).map { x ->
+    val y = 34 * sin(x * 0.025) + 18 * sin(x * 0.071) + 4 * sin(x * 0.21)
+    vec(x, y, 0)
+}
+val prices = CurveCosts(quadratic = 3.0)
+val drawingTree = ink.fitCurveTree(CurveFit(1.0, costs = prices))
+val change = drawingTree.refinement(2)
+val bands = change.shapes().onEach {
+    it.filled = true
+    it.stroked = false
+    it.color = vec(0.4, 0.7, 1, 0.4)
+}
+val edges = change.blend(0.0).apply { color = vec(0.6, 0.8, 1, 0.7) }
+val marks = change.coarse.errors(96).map { e ->
+    fline {
+        moveTo(e.approximation)
+        lineTo(e.source)
+        color = if ((e.lateral ?: 0.0) > 0) vec(1, 0.6, 0.2, 0.8) else vec(0.5, 0.8, 1, 0.8)
+    }
+}
+fun redraw(amount: Double) {
+    val stroke = change.blend(amount).apply {
+        color = vec(1, 1, 1, 1)
+        thickness = 1.8
+    }
+    lines(bands + edges + marks + stroke, w = 720.0, h = 250.0, fitToSize = true)
+}
+redraw(1.0)
+controlGroup {
+    slider("refinement", -1.0, 2.0, step = 0.01, initialValue = 1.0) { redraw(it) }
+}
+```
+
+Both cuts use the same ruler, distance along the input. At `s`, find the input interval that
+contains it. Go the same fraction of the way along the fitted piece for that interval, including
+its blends. `change.at(s, 0.5)` is halfway between the two points you get this way. At 2 it
+continues as far again. The correspondence preserves the order of the stroke, even where it
+crosses itself. It doesn't guarantee that an extrapolated stroke won't fold over.
+
+- `change.bands()` gives you the paired points and distances behind the outlines. There is a
+  strip for each changed parent. You can draw the crossbars or use the pairs for a mesh.
+  These are closed paths in space. A patch that crosses itself may have several lobes.
+- `val cut = change.coarse`, then `cut.errorAt(cut.maxErrorAt)` picks out the worst sample.
+  `residual` points from the approximation to the source. `magnitude` includes the whole
+  displacement. `lateral` is its signed component along the unit vector perpendicular to
+  the tangent, positive to the left in an XY plane with Y up. Pass `normal` to `errorAt` or
+  `errors` to choose a reference plane in 3D. A zero tangent or a tangent parallel to the
+  normal leaves the side undefined (`null`).
+- `CurveCosts(line = 1.0, arc = 1.0, quadratic = 3.0)` triples the cost of a quadratic's error
+  when choosing the model and split. The default quadratic multiplier is 1.35. Set it to 1
+  for equal costs. A simple piece that meets the target gets first refusal. The reported
+  errors and tolerance stay in drawing units.
+
+Add these lines to the same box to see just the first join. An explicit edit keeps the width you ask for
+even if the fit now misses its tolerance. Check `edited.maxError` to see how much it cost.
+
+```diffstatic {data-lang=kotlin}
+:::static
+val cut = drawingTree.cut()
+val width = 0.4 * min(cut.curve.pieces[0].length, cut.curve.pieces[1].length)
+val edited = cut.withBlend(0, width, CurveKernel.CUBIC)
+lines(edited.curve.toFLine())
+println(edited.maxError)
+```
+
+To work with a radial basis of your own, use `basis = CurveBasis { r -> (1 - r) * (1 - r) }`.
+The two weights are normalized together. Keep them nonnegative with a positive sum. For
+uniform widths as a fraction of the shorter neighbour use
+`tree.cut(blendFraction = 0.25, autoNarrow = false)`.
+
+#### Six studies of a stroke
+
+Choose **Scroll** and open **Venation**. Each thread connects points the same distance along
+the original stroke. Try **Alternate**. Half the changes now go in the opposite direction.
+Click a pair of depths under the drawing to isolate that change, then click again to bring
+the others back.
+
+<iframe title="Six studies of a stroke" src="../assets/figures/ornament.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:980px;display:block;border:0"></iframe>
+
+[Open all six drawings](assets/figures/ornament.html) for more room. **Save SVG** gives you
+the six together, or just the study you've opened.
+
+**Skeleton** is the cut you start with. **Construction** shows the finest fit, with its
+pieces extended, the centres of its arcs and the normals where the blends begin and end.
+Their geometry stays fixed as you change the gains. The six views share a scale and zoom out together when needed.
+
+**Foliation** fills the space swept by each change. **Venation** divides each parent interval
+in half, then in half again, drawing a thread at each division. For **Volutes**, take three
+nearby points and draw the circle through them. Follow its centre as you add a level a little
+at a time. Near a straight line the centre can go off to infinity. The drawing breaks the
+trail there and clips distant centres.
+
+To make the last drawing, **Reconstruction**, keep the first split, exaggerate the second
+and reverse the third. Continue alternating. Here's the same calculation in a box. The
+first panel draws the result as an FLine. In the second, choose **Alternate** to match it.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.*
+import afield.ui.output.showFigure
+
+val ink = (0..480).map { i ->
+    val t = i / 480.0
+    val a = t * 6.2831853
+    vec(460 * t + 45 * sin(3 * a), 70 * sin(a) + 36 * sin(3 * a + 0.45) + 9 * sin(8 * a), 0)
+}
+val tree = ink.fitCurveTree(CurveFit(1.05, costs = CurveCosts(quadratic = 2.5)))
+val pyramid = CurvePyramid(tree)
+val gains = List(pyramid.depth) { i ->
+    when {
+        i == 0 -> 1.0
+        i % 2 == 1 -> 1.35
+        else -> -1.6
+    }
+}
+val stroke = pyramid.reconstruct(gains)
+lines(stroke, w = 720.0, h = 360.0, fitToSize = true)
+showFigure(tree.ornamentFigure(), width = 1150, height = 760)
+```
+
+At distance `s`, `pyramid.detail(i, s)` is the vector from cut `i` to cut `i + 1`.
+`pyramid.at(s, gains)` adds these vectors, each multiplied by its gain, to the root.
+Set all gains to one and the intermediate points cancel in pairs. You get the final fit,
+including its blends. Set all gains to zero to recover the root. In the viewer, the
+**Skeleton** slider fixes the first few gains at one. **Zero** and **Unity** act on the rest.
+
+The vectors and the FLine keep all three coordinates. The [portable figure](box_output.md#portable-figures)
+shows the XY projection. To compare several strokes, pass a map of names to pyramids to
+`ornamentFigure(drawings)`.
+
 #### Editing a join
 
 You can also build the curve by hand. Here the arc starts at the end of the straight line. Move its middle point out of the plane by changing its z coordinate, or set the width to zero to put a corner back in.
@@ -4372,7 +4527,7 @@ Changing a width leaves the distances in `curve.knots` fixed. Speed can change i
 
 The fitter compares points the same fraction of the way along each span by distance. That keeps a stroke that doubles back in order. It tries a straight line first, estimates a circle through the endpoints, then adjusts a quadratic control point by least squares and checks the result in distance coordinates. A split competes with two others, near the halfway mark, the sharpest turn and the largest error. The worst remaining span gets the next split.
 
-`cut.maxError` checks vertices, quarter points of each edge and extra samples inside the blends. A blend that spoils a fit gets narrower. `cut.rmsError` weights the edge samples by length. These are sampled errors. Check `cut.meetsTolerance` if you limit `maxPieces` or `maxDepth`, or take a coarse cut.
+`cut.maxError` checks vertices, quarter points of each edge and extra samples inside the blends. A blend that spoils a fit gets narrower. `cut.rmsError` weights the samples by length. These are sampled errors. Check `cut.meetsTolerance` if you limit `maxPieces` or `maxDepth`, or take a coarse cut.
 
 ### Circle fitting + subdivision
 
@@ -5281,11 +5436,11 @@ It is also a boolean of any number of shapes at once: `region { f -> f.winding.c
 
 </div>
 
-Everything is worked out in the xy plane. A few hundred lines take a few hundredths of a second: 300 circles, which make about 2,000 faces, took 40 ms on a laptop, and 120 chords across a disc, about 2,300 faces, took 11 ms. Lines may touch, share edges or cross many at a point. If a drawing is too finely tangled for the arithmetic, `isConsistent` is false.
+Everything is worked out in the xy plane. A few hundred lines take a few hundredths of a second: 300 circles, which make about 2,000 faces, took 40 ms on a laptop, and 120 chords across a disc, about 2,300 faces, took 11 ms. Lines may touch, share edges or cross many at a point. If a drawing is too finely tangled for the arithmetic, some of its faces can come out wrong. `isConsistent` is then false, and Field's log says so.
 
 The method is to cut the lines at their crossings and then walk round each region, always taking the next edge clockwise. Lior Sinai explains it, for straight edges, in [Segments to paths](https://liorsinai.github.io/mathematics/2026/11/28/graph-computation.html), the last of his notes on polygon clipping.
 
-Open the [faces_of_a_drawing starting point](agent_transcripts.md#faces_of_a_drawing) to change these pictures. It also has a knot whose points you can drag. From there, try filling a [string-art](#string-art-stringart) pattern or the lines of a [de Bruijn tiling](debruijn_tilings.md), or run the finished glass [through a plane map](#bending-a-line-through) to bend it.
+Open the [faces_of_a_drawing starting point](agent_transcripts.md#faces_of_a_drawing) to change these pictures. It also has a knot whose points you can drag. From there, try filling a [string-art](#string-art-stringart) pattern or the lines of a [de Bruijn tiling](debruijn_tilings.md), or run the finished glass [through a plane map](#bending-a-line-through) to bend it. In [A machine ties a knot](chain_machine_knots.md), a crank and three bars draw the line that is woven.
 
 ## Queries and analysis
 
