@@ -587,6 +587,7 @@ fun drawToSVG(n: List<FLine>, w: Double = -1.0, h: Double = -1.0): String {
 /**
  * [lines] as an SVG page [widthMm] by [heightMm] millimetres, for printing or cutting at its true size: one unit of the
  * lines' coordinates is one millimetre, and 0, 0 is the top left corner of the page. Print it at 100%, not fitted to the paper.
+ * For a pen plotter, [afield.geometry.leaper.plotterSvg] writes strokes only and fits the drawing into the page.
  */
 fun drawToSVGPage(lines: List<FLine>, widthMm: Double, heightMm: Double): String {
     require(widthMm > 0.0 && heightMm > 0.0) { "A page needs a positive size, not $widthMm by $heightMm" }
