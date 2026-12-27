@@ -130,13 +130,20 @@ until nothing else runs, and nothing starts while it does. Runs record exit code
 `~/.afield/routines/<name>/`, and are bounded by `runtime-hours`. Claude runs may use the Agent tool,
 which the routines that launch their own agents need. On its own, `claude -p` stops a run's
 background agents 10 minutes after its last turn and exits 0; the runner sets
-`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` to the routine's `runtime-hours` so a run waits for its agents'
+`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` to the routine's `runtime-hours`, plus the usage-limit wait below, so a run waits for its agents'
 reports, and a run whose agents were stopped anyway reads "could not finish" on the page. A run
 past its `runtime-hours` is stopped with everything it started, found by parent process: an agent's
 shell commands each run in a process group of their own, and a Gradle build left behind would keep
 the machine slot. The LaunchAgent runs at the standard process type, which every run inherits;
 under `Background`, macOS gives a run's builds almost no CPU while they hold the machine slot
 everything else waits on.
+
+An agent run waits out a 5-hour usage limit and carries on by itself. For Claude the runner sets
+`CLAUDE_CODE_RETRY_WATCHDOG`, so the refused request waits for the reset, in the run and in each of
+its subagents, and nothing dies; **Continue** on the page opens a session with the same setting. Codex
+exits at a limit, so the runner waits until the reset it named and resumes its session. The wait, at
+most 5¼ hours, comes on top of `runtime-hours`. A limit that resets later than that, such as a weekly
+one, still ends the run.
 
 A routine runs under the same contract as an interactive session on this machine, because that
 is where its playbook was written and proven. Claude runs with `--permission-mode auto` and every
@@ -224,7 +231,7 @@ separates a live runner from an interrupted attempt. Unfinished logs alone never
 slot, once. It does nothing during the normal runtime window, after a report or failed attempt,
 or while another runner holds the lock. It never replays every missed night. Existing external
 agent schedulers retain their journal locks and their own catch-up policy. A journal lock younger
-than the routine's `runtime-hours` (and never less than the 6 h after which the nightly-ci playbook
+than the routine's `runtime-hours` plus that wait (and never less than the 6 h after which the nightly-ci playbook
 takes one over) leaves health unknown, blocks catch-up, and stops a scheduled run: that run claims
 its slot and logs `# not run: journal lock ...`, so the scheduler does not dispatch it again. An
 older lock cannot belong to a live run, so the next run deletes it and says so in its log, and a
