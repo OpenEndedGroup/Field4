@@ -1,0 +1,68 @@
+{
+ "tool": "tools/presentation/capture-deck.mjs (macOS screencapture -l of this checkout's Electron audience window)",
+ "transcript": "dev_docs/agents/transcripts/explainer_moire.yaml",
+ "transcriptSha256": "3578e6f8cf3d202f38442ea83e65eeb5d931b6118d61ee1d2fb9c6dab623374d",
+ "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
+ "slides": [
+  {
+   "file": "sheets.png",
+   "capture": "03-sheets-cue1.png",
+   "captureSha256": "1ba6e86b853be389109cba18209fd15c66622503121a95630e8984343230b875",
+   "sha256": "be25e136defaefb9a8a3b154570c34cff3b2ee3982bfd450fbe20ddfd85204c1"
+  },
+  {
+   "file": "lens.png",
+   "capture": "04-lens.png",
+   "captureSha256": "998defd18d78f6ba89395ec3d9176ee7031822eba8387b3aeab328af7d8c7173",
+   "sha256": "6272be8e90272c688d026e2c653ac27ca872a5351074c8fbf047714e56ab8a79"
+  },
+  {
+   "file": "push.png",
+   "capture": "05-push.png",
+   "captureSha256": "e6b3397bf12dd380c55bc4677eb72e2f8ad893dfafe179bff4b5ea38710a8748",
+   "sha256": "83df5e22a081d6ffa21287f6d664d9d6be7020123e29dbffd74de63d988941f2"
+  },
+  {
+   "file": "vernier.png",
+   "capture": "07-vernier.png",
+   "captureSha256": "1a1aa1534c6ec6568fb0bdcdf2c9f19d2b65adae4e5a491d4ed47b4aa4089ad0",
+   "sha256": "9687c0e493577930238f75e81a086bc1407d986f51c6da6bba92b30bbd26e67c"
+  },
+  {
+   "file": "patterns.png",
+   "capture": "08-patterns.png",
+   "captureSha256": "ad39d5107b1ea947c740527a67d7d118cac8f9516aa1cfb3b4dbb41284399270",
+   "sha256": "5f836c5e0230bb3405e060eca20397d84700cbd536b554dc88671e45e55c1d18"
+  },
+  {
+   "file": "hill.png",
+   "capture": "10-hill-cue1.png",
+   "captureSha256": "39194846dd29b24ee72df3d081e3a29f1e955692c8048666a4e212ef7b74d0ac",
+   "sha256": "a93944a2b04e7359e3b37baf29d8e29b7474b937429e8771cb59944c287faf58"
+  },
+  {
+   "file": "giant.png",
+   "capture": "15-giant-cue3.png",
+   "captureSha256": "f130d59a70e9fb4abdacc804c921dd2592302fc391b33e0de7aa2fceb610a0bf",
+   "sha256": "7360e027f9834c294307f7afd4ee7a07550797e448aae0f5fe5e0fe5489df792"
+  },
+  {
+   "file": "walk.png",
+   "capture": "18-walk-cue1.png",
+   "captureSha256": "edc360358df32aacb71cc51af299bf8b05b7ee53d7842c53221a72f13d9f1902",
+   "sha256": "ebc292b32fd0cb8788805964451b5d7fc25ee863e80303ebe1b56dd542233931"
+  },
+  {
+   "file": "camera.png",
+   "capture": "19-camera.png",
+   "captureSha256": "1eca93ec53c2661b6657b05bd48025d5c2502e61ad3aaf00a30b5b41dbc77045",
+   "sha256": "0689db738636eb65f8c4d91a0f5e53607d17d0214c80c6d9f1713997d4172f96"
+  },
+  {
+   "file": "halftone.png",
+   "capture": "21-halftone.png",
+   "captureSha256": "4cee3116f5aed98c754a5b3f0731165011b80f7b79549eb5da045c87eed2304c",
+   "sha256": "93a96bb283f9a45463bd345c9dfc0627e404836521fb074c204d533ce3575417"
+  }
+ ]
+}

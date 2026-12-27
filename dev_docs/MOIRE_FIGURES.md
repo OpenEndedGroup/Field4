@@ -39,5 +39,15 @@ With `n` drawings and strips `s` wide, the striped sheet has slits `s` wide ever
 light gets through, which is why the walk is pale on dark. Five drawings at 0.6 mm is a compromise between smooth and bright. `BarrierGridTest` checks that each drawing comes back
 whole where the slits are and that nothing of the other four shows.
 
+Ghosting, measured in Field's own picture of `moire_walk`'s two grids at 6 pixels to the millimetre, against each drawing alone under the same slits (2026-12-27).
+"Ghost" is the share of the visible ink more than a pixel from the drawing that should be there:
+
+| | Slits on the strips | Slits half way to the next strips |
+| --- | --- | --- |
+| Person, five drawings | 0.00% each | 24% to 39% |
+| Machine, five drawings | 0.00% each | 32% to 39% |
+
+Half way, two drawings show at once by construction. A slit narrower than a strip shortens that time and loses light in proportion.
+
 On paper the limit is the printer's scaling. "Fit to page" at 97% puts the stripes and the strips out of step by a whole drawing every 20 mm or so, and all five show at
 once. Print at 100%.

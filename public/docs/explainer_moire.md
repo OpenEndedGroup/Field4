@@ -396,7 +396,7 @@ Read whole millimetres where the slide's 0 is, and tenths from the mark that agr
 ## Rings, spirals and rays
 
 <figure class="field-margin-figure" markdown>
-![The slide “Rings, spirals, rays”: its prose on the left, and on the right two sets of rays with circles running through both of their middles.](assets/explainer_moire/slides/patterns.png)
+![The slide “Rings, spirals, rays”: its prose on the left, and on the right two sheets of spirals a little apart, with dark rays leaning outwards from between their middles.](assets/explainer_moire/slides/patterns.png)
 </figure>
 
 The lines do not have to be straight:
@@ -1093,7 +1093,7 @@ the sensor that does this on purpose. It is the same reason to [blur a picture b
 ### Four colours of ink
 
 <figure class="field-margin-figure" markdown>
-![The slide “Four colours of ink”: its prose on the left, and on the right an orange on a blue cloth printed in coarse coloured dots that form small rings.](assets/explainer_moire/slides/halftone.png)
+![The slide “Four colours of ink”: its prose on the left, and on the right an orange on a blue cloth printed in coarse coloured dots, with round blotches all over it.](assets/explainer_moire/slides/halftone.png)
 </figure>
 
 A colour print is four sheets of dots, in cyan, magenta, yellow and black. They are bound to make moiré, and all a printer can choose is the
