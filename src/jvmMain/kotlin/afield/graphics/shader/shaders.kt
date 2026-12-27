@@ -152,6 +152,10 @@ import afield.graphics.texture.*
 import afield.graphics.vulkan.util.*
 import afield.app.diagnostics.logging.lprintln
 import afield.runtime.macros.Insert
+import afield.runtime.macros.PREAMBLE_SELF_SUPPLIER
+import afield.runtime.macros.declaredExtensionName
+import afield.runtime.macros.isOwnInheritedLine
+import afield.runtime.macros.preambleSupplierTag
 import afield.runtime.macros.MacroRegistry
 import afield.runtime.macros.stripPreambleSupplierTag
 import afield.lang.stacksl.StackSLCompileOptions
@@ -3825,7 +3829,11 @@ fun applyInsertToPreamble(box: Box, e: Insert) {
 
     if (incomingLines.isEmpty()) return
 
-    val existingLines = b.preamble.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
+    // `prop<T>(x)` replaces what an earlier `prop(x) = value` published: its `from:self` line would win otherwise.
+    val incomingNames = incomingLines.filter(::isOwnInheritedLine).mapNotNull(::declaredExtensionName).toSet()
+    val existingLines = b.preamble.lines().map { it.trimEnd() }.filter { it.isNotBlank() }.filterNot {
+        preambleSupplierTag(it) == PREAMBLE_SELF_SUPPLIER && declaredExtensionName(it) in incomingNames
+    }
     val merged = mergePreambleSegments(existingLines, incomingLines)
     val imports = merged.filter(::isImportSegment)
     val nonImports = merged.filterNot(::isImportSegment)

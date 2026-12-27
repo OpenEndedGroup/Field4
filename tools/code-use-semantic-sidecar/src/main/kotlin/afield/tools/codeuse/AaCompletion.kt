@@ -2,6 +2,7 @@ package afield.tools.codeuse
 
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.openapi.util.TextRange
+import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtProperty
 import kotlinx.serialization.Serializable
@@ -1058,6 +1059,7 @@ class AaCompleter(
         val locals = StringBuilder()
         val origins = mutableMapOf<TextRange, Int>()
         val names = mutableSetOf<String>()
+        var inferred = false
         fun copy(element: org.jetbrains.kotlin.psi.KtElement) {
             val start = base + locals.length
             locals.append(element.text)
@@ -1069,6 +1071,18 @@ class AaCompleter(
             val macro = call.calleeExpression?.text ?: continue
             if (macro !in propertyMacros || call.lambdaArguments.isNotEmpty()) continue
             if ((call.parent as? KtQualifiedExpression)?.selectorExpression == call) continue
+            if (macro == "prop" && call.typeArgumentList == null) {
+                // `prop(name) = value` takes its value's type, so it is a declaration where it stands.
+                val name = call.valueArguments.singleOrNull()?.getArgumentExpression() as? KtNameReferenceExpression ?: continue
+                val assignment = call.parent as? KtBinaryExpression ?: continue
+                if (assignment.operationToken != KtTokens.EQ || assignment.left != call) continue
+                for (i in range.startOffset until range.endOffset) {
+                    if (i !in name.textRange.startOffset until name.textRange.endOffset && text[i] != '\n') text[i] = ' '
+                }
+                text.replace(range.startOffset, range.startOffset + 3, "var")
+                inferred = true
+                continue
+            }
             val type = call.typeArguments.singleOrNull()?.typeReference ?: continue
             if (call.valueArguments.size !in 1..2) continue
             val name = call.valueArguments.first().getArgumentExpression() as? KtNameReferenceExpression ?: continue
@@ -1091,7 +1105,7 @@ class AaCompleter(
                 if (i !in keep.startOffset until keep.endOffset && text[i] != '\n') text[i] = ' '
             }
         }
-        if (names.isEmpty()) return EditorSource(lowered.text, base)
+        if (names.isEmpty()) return EditorSource(if (inferred) text.toString() else lowered.text, base)
         return EditorSource(text.insert(base, locals).toString(), base + locals.length, origins)
     }
 
