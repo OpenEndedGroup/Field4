@@ -1,7 +1,7 @@
 # Optimal Transport
 
 Optimal transport asks how to move one set of points onto another at the least total cost: which
-source goes to which target, or how much of each source goes to each target. Field has four
+source goes to which target, or how much of each source goes to each target. Field has five
 solvers for it, all in `afield.geometry.spatial`, and they answer slightly different questions:
 
 | | answers | sizes | cost |
@@ -10,6 +10,7 @@ solvers for it, all in `afield.geometry.spatial`, and they answer slightly diffe
 | `matchPoints` | the same, approximately | the same size, 2D or 3D | `O(n log n)`: a million points a side |
 | `matchPointsExact` | the same, exactly, with a certificate | the same size, 2D or 3D | under a second at 10,000 points, 13 s at 100,000, 10 minutes at a million |
 | `sinkhorn` | how much of each source goes to each target | any sizes, any weights | `O(n·m)` per iteration |
+| [`transportDensity`](#reshaping-one-picture-into-another) | where each part of one picture's light goes in another | two pictures | about a second at 256 × 256 |
 
 All of them use squared distance as the cost when they are given points, which is the cost that makes
 the answer move things in straight lines without crossings.
@@ -380,6 +381,60 @@ For a few thousand points or more, `multiscaleSinkhorn` solves a coarse version 
 on centres chosen by farthest-point sampling, and starts each finer level from the potentials of the
 one before. The finest level is the full problem, so it reaches the plan `sinkhorn` would; it just
 takes fewer sweeps over the full-size cost matrix to get there.
+
+## Reshaping one picture into another
+
+The solvers above move points. `transportDensity` moves brightness: it treats a picture as light spread over a
+rectangle, and finds how to push that light about, without tearing or overlapping, until it makes a second picture. The result is a smooth map
+from one rectangle to the other. `morph(t)` stops it part-way:
+
+```diffstatic_runner {data-lang=kotlin video="assets/optimal_transport/picture_morph.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="9" fps="20" timeout="300" embed=true name="optimal-transport-picture-morph" alt="Vermeer's Girl with a Pearl Earring flows into a portrait of Abraham Lincoln and back. Edges slide from one face towards the other, and half-way there the two show through each other"}
+import afield.media.image.*
+
+fun face(name: String) = imgFromFile("public/docs/assets/holder_dither/$name.jpg").toLinear().resize(256, 300)
+
+val map = transportDensity(to = face("lincoln"), from = face("vermeer_face"))
+println(map)
+
+loop {
+    val t = 0.5 - 0.6 * cos(AnimationClock.nowSeconds() * 0.7)
+    showImg((map.morph(t.coerceIn(0.0, 1.0)) * 0.35f).clamp().toSrgb(), maxSide = 560)
+}
+```
+
+Nothing fades: every bit of light travels in a straight line from where it was to where it is needed. These two pictures are bright in
+much the same places, so most of it has only a short way to go. Leave `from` out and the
+light starts out even, which makes the map easy to see. `net()` lays a regular net over the even light and carries it along. Every
+cell of it still holds the same amount of light, so the net crowds together where the picture is bright:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/optimal_transport/picture_net.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" name="optimal-transport-picture-net" alt="A net of fine lines pulled into the shape of a face: tight and bright over the cheek, collar and turban, wide open over the dark background"}
+import afield.media.image.*
+
+val picture = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").toLinear().resize(384, 452)
+val map = transportDensity(to = picture)
+val net = map.net(60, 70)
+net.forEach {
+    it.thickness = 1.4
+    it.color = Vec4(1f, 0.93f, 0.8f, 1f)
+}
+lines(net, w = 700.0, h = 824.0, fitToSize = true)
+displayOpen("lines")
+```
+
+`toSource(x, y)` and `toTarget(x, y)` give the map at a point, in either direction. `floor` adds a little even light to both
+pictures, because a map cannot be smooth across a completely black area. If a picture has very hard edges and the solver says it
+found no fold-free map, raise it.
+
+The best use of it so far is [glass that throws a picture](glass_pictures.md), where the map says which part of a pane should light
+which part of a wall.
+
+??? aside "The method"
+
+    The map is the gradient of a convex function, which satisfies the Monge–Ampère equation
+    \( \det(\nabla^2\psi)\, f(\nabla\psi) = g \). It is solved on the second picture's grid with cubic B-splines, by Newton's method with a
+    multigrid solver inside, from a coarse grid to a fine one. The error against a map known in closed form falls by four each time
+    the grid doubles. Details and numbers are in
+    [density_transport.md](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/geometry/density_transport.md).
 
 ## How different are two distributions?
 

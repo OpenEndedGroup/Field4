@@ -662,7 +662,10 @@ object ThinLens {
     }
 }
 
-/** Refraction and reflection at the boundary between two transparent materials. */
+/**
+ * Refraction and reflection at the boundary between two transparent materials, one ray at a time in 2D.
+ * To send light through a whole piece of glass in 3D, use [traceLight].
+ */
 object Refraction {
     /**
      * Snell's law, `n₁ sin θ₁ = n₂ sin θ₂`: the angle from the normal at which a ray arriving at [theta]

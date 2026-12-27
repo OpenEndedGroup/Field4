@@ -1163,6 +1163,9 @@ object DemoTranscriptExecSmokeTest {
         "path_tracing_emitters",
         // path_tracing.md#light-a-scene-with-a-film: opens a window and plays a film into the tracer.
         "path_tracing_film",
+        // glass_pictures.md: the glass boxes are CPU work, tested by CausticGlassTest; the last two open a window
+        // and path trace on the GPU.
+        "glass_that_throws_a_picture",
         "path_tracing_medium",
         // solid_notation.md#a-rough-surface: opens a window and accumulates on the GPU.
         "rough_solids",

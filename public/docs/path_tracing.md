@@ -1080,7 +1080,8 @@ radiance scaling. Each bounce still follows one stochastic ray, on either backen
 Glass requires more bounces and often more samples than opaque paint. Shadows and
 caustics come from traced paths; shadow rays do not shortcut solids with alpha
 blending. Small bright caustics therefore remain noisy, particularly under a sharp
-sun in an HDR map. This is optical transmission; it does not add texture alpha
+sun in an HDR map. When the caustic is the subject, trace it forwards with `traceLight` and let the wall glow where it
+lands, as [glass that throws a picture](glass_pictures.md#making-one) does. This is optical transmission; it does not add texture alpha
 cutouts or transparent output-background compositing.
 
 ## Accumulation and interaction
