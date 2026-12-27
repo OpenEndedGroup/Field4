@@ -6146,7 +6146,7 @@ a checkerboard and striped background. Shows the difference between solid refrac
 **Clear glass that throws a painting on a wall.** `glass for a painting` shapes the pane and shows the light it
 throws. Launch `move the wall` to carry the wall through the place where the face comes into focus, or drag the slider.
 `follow the rays` draws the light in 3D, and `glass for a drawing` does the same for a line drawing.
-For the lit room, launch `renderer for the lamp`, then `a real lamp`. See [Glass that throws a picture](glass_pictures.md).
+`a real lamp` lights a room with one, in the path tracer, in its own window. See [Glass that throws a picture](glass_pictures.md).
 
 ![A pane of clear glass in a black card, with Vermeer's Girl with a Pearl Earring thrown in light on the wall beyond](assets/glass_pictures/lamp.png)
 

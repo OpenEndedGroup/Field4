@@ -388,7 +388,7 @@ The solvers above move points. `transportDensity` moves brightness: it treats a 
 rectangle, and finds how to push that light about, without tearing or overlapping, until it makes a second picture. The result is a smooth map
 from one rectangle to the other. `morph(t)` stops it part-way:
 
-```diffstatic_runner {data-lang=kotlin video="assets/optimal_transport/picture_morph.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="9" fps="20" timeout="300" embed=true name="optimal-transport-picture-morph" alt="Vermeer's Girl with a Pearl Earring flows into a portrait of Abraham Lincoln and back. The light slides from place to place, with no cross-fade, so half-way there is one smoky face"}
+```diffstatic_runner {data-lang=kotlin video="assets/optimal_transport/picture_morph.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="9" fps="20" timeout="300" embed=true name="optimal-transport-picture-morph" alt="Vermeer's Girl with a Pearl Earring flows into a portrait of Abraham Lincoln and back. Edges slide from one face towards the other, and half-way there the two show through each other"}
 import afield.media.image.*
 
 fun face(name: String) =
@@ -403,7 +403,8 @@ loop {
 }
 ```
 
-Nothing fades: every bit of light travels in a straight line from where it was to where it is needed. Leave `from` out and the
+Nothing fades: every bit of light travels in a straight line from where it was to where it is needed. These two pictures are bright in
+much the same places, so most of it has only a short way to go. Leave `from` out and the
 light starts out even, which makes the map easy to see. `net()` lays a regular net over the even light and carries it along. Every
 cell of it still holds the same amount of light, so the net crowds together where the picture is bright:
 
@@ -412,10 +413,10 @@ import afield.media.image.*
 
 val picture = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").toLinear().resize(384, 452)
 val map = transportDensity(to = picture)
-val net = map.net(72, 84)
+val net = map.net(60, 70)
 net.forEach {
-    it.thickness = 0.5
-    it.color = Vec4(1f, 0.9f, 0.7f, 0.9f)
+    it.thickness = 1.4
+    it.color = Vec4(1f, 0.93f, 0.8f, 1f)
 }
 lines(net, w = 700.0, h = 824.0, fitToSize = true)
 displayOpen("lines")

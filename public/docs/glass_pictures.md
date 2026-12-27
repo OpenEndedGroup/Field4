@@ -150,6 +150,7 @@ showImgGrid(
     "the sun, wall at 200 mm" to thrown(far, 0.53),
     "the sun, wall at 120 mm" to thrown(near, 0.53),
     cellSide = 300,
+    columns = 3,
 )
 println("ripples ${far.relief.f1} mm deep for 200 mm, ${near.relief.f1} mm for 120 mm")
 ```
@@ -170,7 +171,7 @@ causticGlass(painting, light = LightSource.Parallel(right = 12.0, up = -8.0)) //
 law at every flat triangle it meets, losing a little to reflection each time, so what they show is what that shape of
 glass would do. This compares the light along one row, through the eyes, with what was asked for:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/glass_pictures/row.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" timeout="200" name="glass-pictures-row" alt="A line plot of brightness across the picture through the eyes. The thrown light follows the light asked for closely, dipping at both eyes"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/glass_pictures/row.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" timeout="200" name="glass-pictures-row" alt="A line plot of brightness across the picture through the eyes. The thrown light follows the light asked for closely over the face and jitters around it in the dark background"}
 import afield.media.image.*
 import afield.simulation.optics.*
 
@@ -191,7 +192,7 @@ showSignals(
 println(beam)
 ```
 
-A flat pane and a plain lens go through the same tracer in the tests, and come out as the textbook says they should.
+The jitter at the left is the dark background, where a pixel catches only a few patches of light. A flat pane and a plain lens go through the same tracer in the tests, and come out as the textbook says they should.
 
 ## Making one
 

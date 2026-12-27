@@ -129,11 +129,11 @@ operations:
           start(renderer::run)
   - create:
       box: glass_lamp
-      name: a real lamp, launch me
+      name: a real lamp
       frame: { x: 1880.0, y: 220.0, w: 320.0, h: 80.0 }
       properties:
         code: |
-          // Launch the renderer above first, then launch this one.
+          // Needs the renderer above running. The picture settles over the first minute.
           import afield.graphics.scene.fabricated.*
           import afield.graphics.vulkan.util.Camera
           import afield.media.image.*
@@ -210,4 +210,9 @@ operations:
   - execute: { box: glass_painting, property: code }
   - await: { wait: pending }
   - execute: { box: glass_rays, property: code }
+  - await: { wait: pending }
+  - launch: { box: glass_renderer, property: code, strand: renderer }
+  - await: { wait: pending }
+  - wait: { frames: 3 }
+  - launch: { box: glass_lamp, property: code }
   - await: { wait: pending }
