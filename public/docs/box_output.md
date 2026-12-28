@@ -121,12 +121,15 @@ With the mouse, on a panel's title bar:
 |---|---|
 | click | opens or closes the panel |
 | ++shift++-click | opens this panel and closes all the others |
-| ++alt++-click | removes this panel |
+| ++alt++-press | opens the marking menu for this panel |
 | ++alt+shift++-click | removes every other panel |
 
-Holding alt/option or alt/option-Shift while the pointer is over a title marks the panels that a click would
-remove. Removing a panel with the mouse is the same as `displayClear`: it comes back the next time
-the code displays into that channel.
+Hold ++alt++ (Option on Mac) and drag up from the title to **Fullscreen**. On a split canvas,
+drag a little farther up to **Fill split** to keep the other panes visible. The panel follows
+the divider as you move it. Press ++esc++ or click × to return the live output to its box.
+
+Choose **Delete** from the same menu to remove the panel. Like `displayClear`, this leaves the
+channel available. The panel comes back the next time the code displays into that channel.
 
 ## One-line channels
 

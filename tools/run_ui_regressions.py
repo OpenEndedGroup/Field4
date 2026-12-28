@@ -4071,6 +4071,17 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
             screenshot=shell_join(["screenshot-box", "@last", "{screenshot}", "--padding", "16", "--timeout", pw_timeout]),
         ),
         UiRegression(
+            id="output-fill-split",
+            description="Fill split follows the output pane and restores the live content on Escape or unsplit.",
+            document=f"ui-regression-output-fill-split-{int(time.time())}",
+            commands=[
+                "new-box --name FillSplit --x 100 --y 100",
+                shell_join(["run", "@last", "--value", 'display("split", "<div id=split-probe>Live output</div>")']),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/output-fill-split.js"), "--timeout", pw_timeout]),
+            ],
+            screenshot=shell_join(["screenshot-window", "{screenshot}", "--timeout", pw_timeout]),
+        ),
+        UiRegression(
             id="output-panel-mode-switch",
             description="HTML that replaces a lines viewer in the same channel sizes the panel to itself instead of keeping the viewer's pinned height.",
             commands=[
