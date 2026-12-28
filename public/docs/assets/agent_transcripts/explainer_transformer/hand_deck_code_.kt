@@ -1,5 +1,9 @@
 import kotlinx.html.*
 
+// The slides start and stop their figures themselves, so quiet any that are already playing.
+val figures = ["copy", "look_back", "compare", "count", "answers", "erase", "add"]
+thisBox.inside.boxes.values.filter { it.name in figures }.forEach { Server.stop(it) }
+
 // The talk. Every figure is a box beside this one, named as in figureBeside(...).
 presentation(title = "A language model built by hand") {
     step("A language model built by hand", id = "opening") {

@@ -378,11 +378,15 @@ loop {
 <!-- field-box id="hand_deck" index="2" -->
 
 ```edn [field-box id="hand_deck" role="properties"]
-{"id" "hand_deck" "index" 2 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [2480.0 2000.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_deck_code_.kt" "lines" 258 "characters" 13018 "sha256" "acfec683e643eb31990eb0915949de31bf8a547708520278ee1be49c6a3a5aaa"}]}
+{"id" "hand_deck" "index" 2 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [2480.0 2000.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_deck_code_.kt" "lines" 262 "characters" 13282 "sha256" "f0595d21bd9c47d324e20bc784b132b4e2751ba89eed5ea0ccf1c55b1d7334c0"}]}
 ```
 
 ```kotlin [field-property box="hand_deck" name="code" path="hand_deck_code_.kt"]
 import kotlinx.html.*
+
+// The slides start and stop their figures themselves, so quiet any that are already playing.
+val figures = ["copy", "look_back", "compare", "count", "answers", "erase", "add"]
+thisBox.inside.boxes.values.filter { it.name in figures }.forEach { Server.stop(it) }
 
 // The talk. Every figure is a box beside this one, named as in figureBeside(...).
 presentation(title = "A language model built by hand") {
