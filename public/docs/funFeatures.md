@@ -712,6 +712,18 @@ The fun part is that boxes can read the drawing and draw on it. `notation { arro
 
 There's a whole page on it: [Drawing and Notation](drawing_and_notation.md).
 
+## Fonts that do arithmetic
+
+Fonts are small programs, if you let them be. `makeFont` takes glyphs you draw in a box, and rules for replacing one run of glyphs with another, and hands back a real font. This one does addition. You type `27+58=`, and the font writes the answer: there's no code running in the page, only the font. Below the typing field is every step it takes, carries and all:
+
+![A typing field headed Sum, holding 27+58=85, 999+1=1000 and 0+0=0. Under it are the font's steps for 27+58 as rows of tiles: make room for the answer, line up the columns, copy the second number, add the first number, carry from the right, drop the leading zeros](assets/typography_examples/font_adder.png)
+
+**Save the font** gives you a file that goes on adding wherever the text engine follows its rules, web browsers included. Others sort their own letters, turn `[2375]` into a tiny bar chart in the middle of a sentence, or grow a vine as you type:
+
+![A typing field headed Vine with three curling green stems of different lengths, each with leaves along it and a red flower at the end](assets/typography_examples/font_vine.png)
+
+[Making a font](typography_examples.md#making-a-font) builds all of them.
+
 # Keyframes and timelines
 
 One of the reasons that Field even has a 2D infinite canvas for code is so that the space of the boxes can become meaningful. Traditionally, in 'time-goes-from-left-to-right' apps (Premieree, After Effects, DaVinci Resolve, Motion, etc.), there's usually a way to edit a function over time with the mouse. Field has a really _very_ fully featured keyframe editor available for boxes to use:
