@@ -20,8 +20,10 @@ import kotlin.random.Random
  * What is wrong with the ends of a weave's bands, counted from their outlines alone.
  *
  * [steps] are corners that turn into the band by more than 25 degrees within an eighth of its width: a clean end has none, as it
- * is two edges and one cut. Corners at a corner or a tight bend of a line itself do not count. [folds] are bands whose
- * outline crosses itself. [narrow] are crossings with less than nine tenths of the gap asked for between two bands that meet there.
+ * is two edges and one cut. Corners at a corner or a tight bend of a line itself do not count, nor where a line runs
+ * back beside itself and the edges meet. [folds] are bands whose
+ * outline crosses itself. [narrow] are crossings with less than nine tenths of the gap asked for between the bands of the lines
+ * that cross there, as far from it as straight lines would need. Lines that only come close to each other do not count.
  * [hidden] are crossings where the line on top is not there at all, for want of room. That is not a bad end, but it says
  * what the clean ends cost.
  */
@@ -125,45 +127,67 @@ internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds:
                 while (i < n) {
                     if (max(turn[i], 0.0) + max(turn[(i + 1) % n], 0.0) > 25 * PI / 180) {
                         val p = Vec2(x[i].toFloat(), y[i].toFloat())
-                        if (bends.none { it.distance(p) < width + reach }) steps.add(p)
+                        if (bends.none { it.distance(p) < width + reach } && !betweenTwo(drawing.lines[weave.sources[band]], p, width / 2)) steps.add(p)
                         i += 4
                     } else i++
                 }
             }
 
-            fun lineOf(i: Int) = weave.sources[i]
+            // where each band is along its line, and where each crossing is on the lines that meet there
+            class Along(val strand: Int, val from: Double, val to: Double, val length: Double)
+            val lengths = drawing.allPieces.map { e -> (1..16).sumOf { hypot(e.bez.x(it / 16.0) - e.bez.x((it - 1) / 16.0), e.bez.y(it / 16.0) - e.bez.y((it - 1) / 16.0)) } }
+            val met = HashMap<Int, Pair<Int, Int>>() // the piece that arrives at a crossing: which one, and which pass
+            for ((c, x) in drawing.crossings.withIndex()) for ((i, t) in x.through.withIndex()) met[t.piece] = c to i
+            val places = Array(drawing.crossings.size) { c -> arrayOfNulls<Pair<Int, Double>>(drawing.crossings[c].passes.size) }
+            val bands = ArrayList<Along>()
+            for ((s, strand) in drawing.strands.withIndex()) {
+                var gone = 0.0; val cuts = ArrayList<Double>(); val whole = (strand.first..strand.last).sumOf { lengths[it] }
+                for (p in strand.first..strand.last) {
+                    gone += lengths[p]
+                    val (c, i) = met[p] ?: continue
+                    places[c][i] = s to gone
+                    if (drawing.crossings[c].passes[i] != weave.crossings[c].top) cuts.add(gone)
+                }
+                if (cuts.isEmpty()) { bands.add(Along(s, 0.0, whole, whole)); continue }
+                if (!strand.closed) bands.add(Along(s, 0.0, cuts.first(), Double.MAX_VALUE))
+                for ((a, b) in cuts.zipWithNext()) bands.add(Along(s, a, b, if (strand.closed) whole else Double.MAX_VALUE))
+                bands.add(if (strand.closed) Along(s, cuts.last(), cuts.first() + whole, whole) else Along(s, cuts.last(), whole, Double.MAX_VALUE))
+            }
+            check(bands.size == shapes.size) { "${bands.size} runs and ${shapes.size} bands" }
             // the least gap found at each crossing, as a part of the one asked for: 0 where bands overlap
-            val least = DoubleArray(drawing.crossings.size) { 1.0 }
-            // how far from each crossing its two bands are nearer to each other than they should be, had the lines been straight
-            val far = DoubleArray(drawing.crossings.size) { c ->
-                val t = drawing.crossings[c].through.map { drawing.allPieces[it.next].bez.tangent(0.0) }
-                var s = 1.0
-                for (a in t.indices) for (b in 0 until a) s = min(s, abs(t[a][0] * t[b][1] - t[a][1] * t[b][0]))
-                (width + gap) / max(s, 0.02) * 1.1 + width
-            }
-            val meets = HashMap<Pair<Int, Int>, List<Int>>()
-            fun meeting(a: Int, b: Int) = meets.getOrPut(min(a, b) to max(a, b)) {
-                drawing.crossings.indices.filter { c -> drawing.crossings[c].passes.map { it.line }.let { if (a == b) it.count { l -> l == a } > 1 else a in it && b in it } }
-            }
-            for (a in shapes.indices) for (b in shapes.indices) if (a != b) {
-                val at = meeting(lineOf(a), lineOf(b))
-                if (at.isEmpty()) continue
-                for (p in shapes[a]) for (q in shapes[b]) {
+            val least = DoubleArray(drawing.crossings.size) { c ->
+                val x = drawing.crossings[c]; val px = x.point.x.toDouble(); val py = x.point.y.toDouble()
+                // how far from the crossing two bands are nearer to each other than they should be, had the lines been straight
+                val way = x.through.map { drawing.allPieces[it.next].bez.tangent(0.0) }
+                var steep = 1.0
+                for (a in way.indices) for (b in 0 until a) steep = min(steep, abs(way[a][0] * way[b][1] - way[a][1] * way[b][0]))
+                val far = (width + gap) / max(steep, 0.02) * 1.1 + width
+                fun near(i: Int) = places[c][i]!!.let { (s, at) -> bands.indices.filter { k -> bands[k].let { b -> b.strand == s && listOf(0.0, b.length, -b.length).any { at + it in b.from - far..b.to + far } } } }
+                val sides = x.passes.indices.map { near(it) }
+                var best = 1.0
+                for (i in sides.indices) for (j in sides.indices) if (i != j) for (a in sides[i]) for (b in sides[j]) if (a != b) for (p in shapes[a]) for (q in shapes[b]) {
                     if (p.minX > q.maxX + gap || q.minX > p.maxX + gap || p.minY > q.maxY + gap || q.minY > p.maxY + gap) continue
-                    for (i in 0 until p.size step 4) {
-                        val x = p.x[i]; val y = p.y[i]
-                        if (x < q.minX - gap || x > q.maxX + gap || y < q.minY - gap || y > q.maxY + gap) continue
-                        val c = at.minBy { hypot(drawing.crossings[it].point.x - x, drawing.crossings[it].point.y - y) }
-                        if (least[c] == 0.0 || hypot(drawing.crossings[c].point.x - x, drawing.crossings[c].point.y - y) > far[c]) continue
-                        least[c] = min(least[c], if (q.holds(x, y)) 0.0 else q.distance(x, y) / gap)
+                    for (k in 0 until p.size step 4) {
+                        val u = p.x[k]; val v = p.y[k]
+                        if (best == 0.0 || u < q.minX - gap || u > q.maxX + gap || v < q.minY - gap || v > q.maxY + gap || hypot(u - px, v - py) > far) continue
+                        best = min(best, if (q.holds(u, v)) 0.0 else q.distance(u, v) / gap)
                     }
                 }
+                best
             }
             val hidden = weave.crossings.count { c ->
-                shapes.indices.none { lineOf(it) == c.top.line && shapes[it].count { o -> o.holds(c.point.x.toDouble(), c.point.y.toDouble()) } % 2 == 1 }
+                shapes.indices.none { weave.sources[it] == c.top.line && shapes[it].count { o -> o.holds(c.point.x.toDouble(), c.point.y.toDouble()) } % 2 == 1 }
             }
             val narrow = least.indices.filter { least[it] < 0.9 }
             return WeaveFaults(drawing.crossings.size, steps, folds, narrow.map { drawing.crossings[it].point }, hidden, narrow.map { least[it] })
+        }
+
+        /** whether [p] is on both edges of the band round [line], where the line runs back beside itself and the two edges meet. */
+        private fun betweenTwo(line: FLine, p: Vec2, half: Double): Boolean {
+            val d = line.exactOpenChains().flatMap { (chain, _) -> chain.flatMap { b -> (0 until 16).map { hypot(b.x(it / 16.0) - p.x, b.y(it / 16.0) - p.y) } } }
+            var near = 0
+            for (i in d.indices) { val a = d[(i + d.size - 1) % d.size]; val c = d[(i + 1) % d.size]; if (d[i] < a && d[i] <= c && d[i] in half * 0.9..half * 1.15) near++ }
+            return near >= 2
         }
 
         private fun crossesItself(o: Outline): Boolean {

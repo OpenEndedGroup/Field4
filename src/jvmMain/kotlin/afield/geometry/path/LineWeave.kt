@@ -224,19 +224,54 @@ private class Weaver(
                 return if (own != null && own.returns) minOf(most, 0.45 * own.along) else most
             }
             val edges = Edges(side(curve, width / 2, false), side(curve, -width / 2, false))
-            val start = from?.let {
+            val startTop = from?.let {
                 val m = first?.copy(returns = first.stop.crossing == it.crossing)
-                Top(it, curve.first().tangent(0.0), room(m, last, lensAtEnd, to == null), stops, lensAtStart).end(path, edges, to == null)
+                Top(it, curve.first().tangent(0.0), room(m, last, lensAtEnd, to == null), stops, lensAtStart, if (System.getProperty("noearly")!=null) emptyList() else earlier(strand, visits, it, 1))
             }
-            val end = to?.let {
+            val endTop = to?.let {
                 val m = last?.copy(returns = last.stop.crossing == it.crossing)
-                Top(it, backwards(curve), room(m, first, lensAtStart, from == null), stops, lensAtEnd).end(pathBack, edges.turned(), from == null)
+                Top(it, backwards(curve), room(m, first, lensAtStart, from == null), stops, lensAtEnd, if (System.getProperty("noearly")!=null) emptyList() else earlier(strand, visits, it, -1))
+            }
+            fun start(strict: Boolean) = startTop?.end(path, edges, to == null, strict)
+            fun end(strict: Boolean) = endTop?.end(pathBack, edges.turned(), from == null, strict)
+            var start = start(false); var end = end(false)
+            // a run that shows on one side only of what it goes under has to do so at both of its ends
+            if (start != null && end != null && ((start.left == null) != (end.right == null) || (start.right == null) != (end.left == null))) {
+                if (start.left == null || start.right == null) start = start(true)
+                if (end.left == null || end.right == null) end = end(true)
             }
             out.add(outline(edges, start, end))
         }
         if (!strand.closed) run(null, cuts.first())
         for ((a, b) in cuts.zipWithNext()) run(a, b)
         run(cuts.last(), if (strand.closed) cuts.first() else null)
+        return out
+    }
+
+    /**
+     * The places where a line went under another shortly before [stop], going against [way] along it, and may still be under it there: shallow crossings
+     * reach a long way. Each comes with the direction it leaves in.
+     */
+    private fun earlier(strand: LineArrangement.Strand, visits: List<Stop>, stop: Stop, way: Int): List<Pair<Stop, DoubleArray>> {
+        val out = ArrayList<Pair<Stop, DoubleArray>>()
+        val here = visits.indexOf(stop); val at = crossings[stop.crossing].point
+        for (k in 1..minOf(6, visits.size - 1)) {
+            val i = here - way * k
+            if (!strand.closed && i !in visits.indices) break
+            val s = visits[i.mod(visits.size)]
+            if (isOver(s) || s.crossing == stop.crossing) continue
+            val piece = if (way > 0) drawing.pieceAfter(s.piece) else s.piece
+            val leaves = drawing.allPieces[piece].bez.let { if (way > 0) it.tangent(0.0) else it.tangent(1.0).let { t -> doubleArrayOf(-t[0], -t[1]) } }
+            val top = crossings[s.crossing].through[upper[s.crossing]]
+            val across = drawing.allPieces[top.next].bez.tangent(0.0)
+            // a steep crossing is soon over
+            if (abs(across[0] * leaves[1] - across[1] * leaves[0]) > 0.6) continue
+            // as if both were straight: how far from the other line the band is by now
+            val c = crossings[s.crossing].point
+            if (abs(across[0] * (at.y - c.y) - across[1] * (at.x - c.x)) > 2 * (width / 2 + reach) || hypot((at.x - c.x).toDouble(), (at.y - c.y).toDouble()) > 12 * (width / 2 + reach)) continue
+            if (lenses(s, visits[(i + way).mod(visits.size)]).isNotEmpty()) continue
+            out.add(s to leaves)
+        }
         return out
     }
 
@@ -330,6 +365,7 @@ private class Weaver(
         /** how far apart the two lines get. */
         val far: Double
         private val quiet: Double
+        private val shares: DoubleArray
 
         /** the line down the middle, drawn the way [over] runs. */
         val split: Wall
@@ -338,7 +374,8 @@ private class Weaver(
             val n = 48
             val other = Path(over)
             val mine = Array(n + 1) { path.at(length * it / n) }; val theirs = Array(n + 1) { other.at(other.length * it / n) }
-            val apart = DoubleArray(n + 1) { hypot(mine[it][0] - theirs[it][0], mine[it][1] - theirs[it][1]) }
+            val a = Wall(theirs.asList().zipWithNext { p, q -> XBez.line(p[0], p[1], q[0], q[1]) }, 1); val b = Wall(mine.asList().zipWithNext { p, q -> XBez.line(p[0], p[1], q[0], q[1]) }, 1)
+            val apart = DoubleArray(n + 1) { minOf(abs(a.distance(mine[it][0], mine[it][1])), abs(b.distance(theirs[it][0], theirs[it][1]))) }
             // which side of each line the other is on, by the area between them
             val side = (1..n).sumOf { k -> (theirs[k][0] - theirs[k - 1][0]) * (mine[k][1] - theirs[k][1]) - (theirs[k][1] - theirs[k - 1][1]) * (mine[k][0] - theirs[k][0]) }.let { if (it >= 0) 1 else -1 }
             far = apart.max()
@@ -348,6 +385,7 @@ private class Weaver(
             for (k in 1..n) share[k] = share[k - 1] + (apart[k - 1] / far.coerceAtLeast(1e-300)).pow(haste) + (apart[k] / far.coerceAtLeast(1e-300)).pow(haste)
             val all = share[n].coerceAtLeast(1e-300)
             for (k in 1..n) share[k] /= all
+            shares = share
             quiet = length * ((1..n).firstOrNull { share[it] > 0.02 }?.let { it - 1 } ?: n) / n
             // normals point to the right of [side]
             val off = (reach + width / 2) / 2 * side
@@ -365,7 +403,10 @@ private class Weaver(
         val isWide get() = far > width / 2 + reach
 
         /** how far along the line down the middle has not left the band on top, near enough. */
-        val apart get() = quiet
+        val unshared get() = quiet
+
+        /** how far along all the space is the other band's, near enough. */
+        val given get() = length * shares.indexOfFirst { it > 0.98 } / (shares.size - 1)
     }
 
     /** one line that a band has to keep clear of, as a run of points near enough together to stand for it. */
@@ -393,6 +434,9 @@ private class Weaver(
 
         private var near = 0
 
+        /** whether both sides of it are the right side. */
+        var eitherSide = false
+
         /** which piece of [curve] the last answer of [distance] was nearest to. */
         val nearest get() = of[near]
 
@@ -409,6 +453,7 @@ private class Weaver(
                     if (d < best) { best = d; near = i; u = v }
                 }
             }
+            if (eitherSide) return sqrt(best)
             // at a point between two stretches, go by the way the line turns there
             var wx = x[near + 1] - x[near]; var wy = y[near + 1] - y[near]
             val other = if (u == 0.0) near - 1 else if (u == 1.0) near + 1 else -1
@@ -426,16 +471,19 @@ private class Weaver(
      * [room], and by the end of that the run is whole again. With a [lens], the piece of the top line from here to where the run goes over it, the
      * two bands share the space between them instead.
      */
-    private inner class Top(stop: Stop, private val away: DoubleArray, val room: Double, private val stops: Set<Int>, private val lens: Lens? = null) {
+    private inner class Top(stop: Stop, away: DoubleArray, val room: Double, private val stops: Set<Int>, private val lens: Lens? = null, earlier: List<Pair<Stop, DoubleArray>> = emptyList()) {
         private val crossing = crossings[stop.crossing]
-        private val vertex = crossing.vertex
-        private val top = wall(crossing.through[upper[stop.crossing]])
+        private val top = wall(crossing, upper[stop.crossing], away)
 
-        /** everything the run has to clear: the line on top, and where more than two lines meet the ones underneath it that come first. */
-        private val walls = listOf(top) + if (width == 0.0) emptyList() else (0 until stop.pass).filter { it != upper[stop.crossing] }.map { wall(crossing.through[it]) }
+        /** everything the run has to clear: the line on top, where more than two lines meet the ones underneath it that come first,
+         * and any line it went under just before and has not got clear of yet. */
+        private val walls = listOf(top) + (if (width == 0.0) emptyList() else (0 until stop.pass).filter { it != upper[stop.crossing] }.map { wall(crossing, it, away) }) +
+            earlier.map { (s, way) -> wall(crossings[s.crossing], upper[s.crossing], way).also { it.eitherSide = true } }
+                .filter { it.distance(crossing.point.x.toDouble(), crossing.point.y.toDouble()) < reach + width / 2 }
 
         /** a line through the crossing, either side of it, as far as a cut can reach. */
-        private fun wall(through: LineArrangement.Through): Wall {
+        private fun wall(crossing: LineArrangement.Crossing, pass: Int, away: DoubleArray): Wall {
+            val through = crossing.through[pass]
             fun walk(first: Int, backwards: Boolean): List<XBez> {
                 val ids = ArrayList<Int>(); val ends = ArrayList<Double>() // each piece, and how far along its end is
                 var p = first; var gone = 0.0; var loop = Double.MAX_VALUE
@@ -443,12 +491,12 @@ private class Weaver(
                     val piece = drawing.allPieces[p]
                     gone += length(piece.bez); ids.add(p); ends.add(gone)
                     val v = if (backwards) piece.v0 else piece.v1
-                    if (v == vertex) { loop = gone; break }
-                    if (v in stops) break // from there on it is another crossing's business
+                    if (v == crossing.vertex) { loop = gone; break }
+                    if (v in stops) { if (lens == null || crossing !== this.crossing) loop = gone; break } // the run goes over it there
                     p = if (backwards) drawing.pieceBefore(p) else drawing.pieceAfter(p)
                 }
-                // a loop that comes back to this crossing arrives as the line underneath, so look no further than half way round it
-                val far = minOf(room + reach, loop / 2)
+                // a line that comes back to this crossing, or to the run further on, arrives as the line underneath, so look no further than half way
+                val far = minOf(if (crossing === this.crossing) room + reach else 2 * hypot((crossing.point.x - this.crossing.point.x).toDouble(), (crossing.point.y - this.crossing.point.y).toDouble()) + 2 * (reach + width / 2), loop / 2)
                 return ids.take(ends.count { it < far } + 1).map { drawing.allPieces[it].bez }
             }
             val way = drawing.allPieces[through.next].bez.tangent(0.0)
@@ -486,6 +534,14 @@ private class Weaver(
             return listOf(run[at.i].sub(at.t, 1.0)) + run.drop(at.i + 1)
         }
 
+        /** whether the band comes too near the line on top again after it has been clear of it, [s] along, and before it is on top itself. */
+        private fun comesBack(path: Path, lens: Lens, s: Double): Boolean = (1..24).any { k ->
+            val p = path.at(s + (lens.given - s) * k / 24)
+            s < lens.given && (distance(p[0] + p[2] * width / 2, p[1] + p[3] * width / 2) < reach * 0.97 || distance(p[0] - p[2] * width / 2, p[1] - p[3] * width / 2) < reach * 0.97)
+        }
+
+        private fun place(edge: List<XBez>, at: Spot): Double = (0 until at.i).sumOf { length(edge[it]) } + at.t * length(edge[at.i])
+
         private fun spot(run: List<XBez>, along: Double): Spot {
             var gone = 0.0
             for ((i, b) in run.withIndex()) for (k in 1..24) {
@@ -516,31 +572,48 @@ private class Weaver(
         }
 
         /** Where the band round [path], which starts at this crossing, first shows. [free] says that it ends in the open. */
-        fun end(path: Path, edges: Edges, free: Boolean): End {
+        fun end(path: Path, edges: Edges, free: Boolean, strict: Boolean): End {
             // as far as the space is not shared or short, the end is cut along the top line
-            val clean = lens?.apart ?: if (free) path.length else room * 0.8
+            val clean = lens?.unshared ?: if (free) path.length else room
             val l = clears(edges.left, clean); val r = clears(edges.right, clean)
-            if (l != null && r != null && walls.size == 1) {
+            if (l != null && r != null && (lens == null || !comesBack(path, lens, maxOf(place(edges.left, l), place(edges.right, r))))) {
                 val a = edges.left[l.i]; val b = edges.right[r.i]
-                along(a.x(l.t), a.y(l.t), b.x(r.t), b.y(r.t))?.let { return End(l, r, it) }
+                along(a.x(l.t), a.y(l.t), b.x(r.t), b.y(r.t))?.let { cap ->
+                    if (cap.all { c -> doubleArrayOf(0.25, 0.5, 0.75).all { others(c.x(it), c.y(it)) >= reach * 0.97 } }) return End(l, r, cap)
+                }
             }
             if (lens != null) trace(path, edges, lens.length, true) { _, x, y, _ -> minOf(lens.split.distance(x, y) - (reach - width / 2) / 2 + width * 1e-3, others(x, y) - reach) }?.let { return it }
             if (free) trace(path, edges, path.length, false) { _, x, y, _ -> distance(x, y) - reach }?.let { return it }
-            return trace(path, edges, room, true, ::short)
+            strength = if (strict || System.getProperty("strict")!=null) 1.0 else 0.0
+            if (strength < 1 && !leaves(path)) { // as little more of the band as makes a third of its width show
+                var lo = 0.0; var hi = 1.0
+                repeat(12) { strength = (lo + hi) / 2; if (leaves(path)) hi = strength else lo = strength }
+                strength = hi
+            }
+            return trace(path, edges, room, strength == 1.0, ::short)
                 ?: spot(edges.left, room).let { a -> spot(edges.right, room).let { b ->
                     val p = edges.left[a.i]; val q = edges.right[b.i]
                     End(a, b, listOf(XBez.line(p.x(a.t), p.y(a.t), q.x(b.t), q.y(b.t))))
                 } }
         }
 
+        /** how much of the cut is called off by [room] along. */
+        private var strength = 1.0
+
+        /** whether a third of the band is showing most of the way to [room]. */
+        private fun leaves(path: Path): Boolean {
+            val at = path.at(room * 0.7)
+            return (0..12).count { k -> val q = width * (0.5 - k / 12.0); short(at, at[0] + at[2] * q, at[1] + at[3] * q, q) >= 0 } >= 5
+        }
+
         private fun smooth(u: Double) = u.coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
 
         /**
-         * How far inside what is left of the band (x, y) is, when the cut has to be over by [room] along. It is the plain cut to begin with, and at the end the band is whole.
+         * How far inside what is left of the band (x, y) is, when there is not the room to cut all of it away. It is the plain cut to begin with, and further along less of one, by [strength].
          * [at] is the place on the line, [q] the distance from it towards the left edge.
          */
         private fun short(at: DoubleArray, x: Double, y: Double, q: Double): Double {
-            val part = smooth((at[4] / room - 0.8) / 0.2)
+            val part = strength * smooth((at[4] / room - 0.3) / 0.4)
             if (part >= 1) return 1.0
             // how fast the distance to the top line grows towards the left edge
             val slope = if (part == 0.0) 0.0 else ((top.distance(at[0] + at[2] * width * 0.01, at[1] + at[3] * width * 0.01) - top.distance(at[0], at[1])) / (width * 0.01)).coerceIn(-1.0, 1.0)
