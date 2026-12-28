@@ -25,7 +25,7 @@ the talk, run its `deck` box in Field's desktop app.
 Here is a line with a made-up name in it. Under each letter hangs what it cost the model to read it. The name is dear the first
 time and nearly free the second:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/copy.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="13" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-copy" macro-file="../../dev_docs/agents/transcripts/explainer_transformer.yaml" run-box="hand_copy" capture-box="hand_copy" alt="A line of text types itself: we sailed to ozravell at dawn, by noon ozravell was far behind. A coloured bar hangs from each letter as it arrives. When the name comes the second time, blue-green threads arch over from the first one and its bars are only dashes. Two red threads end at letters that were guessed wrong, and the longest bar, in pink, hangs from one of them. Then the line is typed again."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/copy.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="13" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-copy" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_transformer_still.yaml" run-box="hand_copy" capture-box="hand_copy" alt="A line of text types itself: we sailed to ozravell at dawn, by noon ozravell was far behind. A coloured bar hangs from each letter as it arrives. When the name comes the second time, blue-green threads arch over from the first one and its bars are only dashes. Two red threads end at letters that were guessed wrong, and the longest bar, in pink, hangs from one of them. Then the line is typed again."}
 // Type in the text field. A name costs a lot the first time and almost nothing the second.
 var text = "we sailed to ozravell at dawn. by noon ozravell was far behind."
 var bet = 10.0
@@ -395,7 +395,7 @@ To copy, a letter has to know which letters came just before it. But a head can 
 Give each letter two numbers: its place in the line, and the **square** of its place. From these a head can make a score in the shape of a
 hill, with its top wherever you want it:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/look_back.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="12" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-look-back" macro-file="../../dev_docs/agents/transcripts/explainer_transformer.yaml" run-box="hand_look_back" capture-box="hand_look_back" alt="A line of text under a blue hill with a white dot over each letter. A blue ring marks the letter that asks, and walks along the line and back. The top of the hill stays one letter behind it. Gold discs show the shares: more than half on the letter under the top, a fifth on each neighbour."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/look_back.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="12" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-look-back" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_transformer_still.yaml" run-box="hand_look_back" capture-box="hand_look_back" alt="A line of text under a blue hill with a white dot over each letter. A blue ring marks the letter that asks, and walks along the line and back. The top of the hill stays one letter behind it. Gold discs show the shares: more than half on the letter under the top, a fifth on each neighbour."}
 // How a head finds the letter before. Drag along the line to ask on behalf of another letter.
 val text = "by noon ozravell was far behind"
 var back = 1
@@ -591,7 +591,7 @@ Drag along the text to ask for another letter. Letters to the right of it are gr
 Three of those heads work side by side, and write down the letters one, two and three back. So after the first layer the stream holds the line four times over, each
 time slid along by one:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/compare.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="12" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-compare" macro-file="../../dev_docs/agents/transcripts/explainer_transformer.yaml" run-box="hand_compare" capture-box="hand_compare" alt="Four rows of the same text, each one letter further to the right. Three blue rings in a column step through the last word. Green lines join them to three green rings in an earlier column, and a gold disc marks the letter above those. Bars below show the scores: a green 6 or 7, a gold 5.5 at the far left, and a few low violet ones. At the first letters of the word there is no green, and gold text says there is no bet."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/compare.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="12" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-compare" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_transformer_still.yaml" run-box="hand_compare" capture-box="hand_compare" alt="Four rows of the same text, each one letter further to the right. Three blue rings in a column step through the last word. Green lines join them to three green rings in an earlier column, and a gold disc marks the letter above those. Bars below show the scores: a green 6 or 7, a gold 5.5 at the far left, and a few low violet ones. At the first letters of the word there is no green, and gold text says there is no bet."}
 // What is in the stream after the first layer: the text, and the text slid along by one, two and three letters.
 // Drag along the text to ask on behalf of another letter.
 val text = "ozravell at dawn. ozravell"
@@ -792,7 +792,7 @@ Turn **how sharp** down and the rows blur into double and triple letters. The sc
 How long is the line? This head asks nothing in particular, so everything written so far gets the same share. The more there is, the
 less goes to the start of the page:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/count.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="9" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-count" macro-file="../../dev_docs/agents/transcripts/explainer_transformer.yaml" run-box="hand_count" capture-box="hand_count" alt="Rings grow outwards from a gold dot, one for each letter typed. Each ring is cut into equal pieces, coloured from green through blue to violet, and its first piece is gold. The gold pieces get narrower ring by ring, from half a circle to one part in twenty-five. A large gold number beside the disc counts up to 24."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/count.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="9" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-count" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_transformer_still.yaml" run-box="hand_count" capture-box="hand_count" alt="Rings grow outwards from a gold dot, one for each letter typed. Each ring is cut into equal pieces, coloured from green through blue to violet, and its first piece is gold. The gold pieces get narrower ring by ring, from half a circle to one part in twenty-five. A large gold number beside the disc counts up to 24."}
 // Type, and rings grow outwards, one for each letter. The gold slice is all the head needs in order to count.
 var text = "how many letters is this"
 var pull = 0.0
@@ -962,7 +962,7 @@ is wrong, and it miscounts by a steady factor.
 Something still has to turn 1/25 into *24*. The last matrix, the *unembedding*, gives every possible answer a score, and each score may only be a multiple of the share plus
 a constant. That is a straight line for each answer:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/answers.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="13" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-answers" macro-file="../../dev_docs/agents/transcripts/explainer_transformer.yaml" run-box="hand_answers" capture-box="hand_answers" alt="A fan of thin straight lines, blue, violet, pink, orange and green, wraps round a curve. A gold upright line slides to the left and back. Where it meets the highest of the coloured lines there is a white dot, and that line is bright. The number beside it goes up as the gold line moves left and down as it comes back."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/answers.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="13" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-answers" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_transformer_still.yaml" run-box="hand_answers" capture-box="hand_answers" alt="A fan of thin straight lines, blue, violet, pink, orange and green, wraps round a curve. A gold upright line slides to the left and back. Where it meets the highest of the coloured lines there is a white dot, and that line is bright. The number beside it goes up as the gold line moves left and down as it comes back."}
 // The last step of counting: one straight line for each answer. Drag the gold line to change the share.
 var share = 1 / 7.0
 var touched = false
@@ -1080,7 +1080,7 @@ The numbers run up to 64 letters, and there they stop. The model has no line for
 Parts only ever *add* to the stream. The big model has 463 channels for everything it wants to remember, so it has to use them again. How do you clear a cell when you don't
 know what is in it?
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/erase.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="17" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-erase" macro-file="../../dev_docs/agents/transcripts/explainer_transformer.yaml" run-box="hand_erase" capture-box="hand_erase" alt="Two rulers of binary places, the whole range above and the lowest eighteen enlarged below. A gold frame 24 places wide slides to the left. While it covers the digits of 37.625 they are green. As it leaves them behind, the ones it no longer covers turn red and drop, smallest first. The result at the bottom right goes from 37.625 by way of 40 to 0."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/erase.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="17" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-erase" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_transformer_still.yaml" run-box="hand_erase" capture-box="hand_erase" alt="Two rulers of binary places, the whole range above and the lowest eighteen enlarged below. A gold frame 24 places wide slides to the left. While it covers the digits of 37.625 they are green. As it leaves them behind, the ones it no longer covers turn red and drop, smallest first. The result at the bottom right goes from 37.625 by way of 40 to 0."}
 // A Float keeps 24 binary digits in a row. Slide them up to make room for a huge number, and the small one falls off.
 var held = 37.625
 var power = 124.0
@@ -1277,7 +1277,7 @@ number at all: the cell is ruined for good.
 
 Adding on paper means carrying, one column after another. This adder has nothing to carry. It keeps only what is left of each number after dividing by 7, by 11 and by 13:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/add.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="18" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-add" macro-file="../../dev_docs/agents/transcripts/explainer_transformer.yaml" run-box="hand_add" capture-box="hand_add" alt="Three dials, of 7, 11 and 13 numbers, each with a coloured hand followed by a white one. Beside them is a round theatre of 1001 dots. Each dial lights a pattern in its own colour: red spokes, yellow spokes, one blue ring. A white dot glows where all three meet, and the sum is written in the middle. Every few seconds one of the two numbers changes, the hands turn, and the patterns and the white dot move with them."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/add.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="18" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-add" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_transformer_still.yaml" run-box="hand_add" capture-box="hand_add" alt="Three dials, of 7, 11 and 13 numbers, each with a coloured hand followed by a white one. Beside them is a round theatre of 1001 dots. Each dial lights a pattern in its own colour: red spokes, yellow spokes, one blue ring. A white dot glows where all three meet, and the sum is written in the middle. Every few seconds one of the two numbers changes, the hands turn, and the patterns and the white dot move with them."}
 // An adder with nothing to carry. Each dial knows only a remainder; together they point at one seat of 1001.
 var first = 347.0
 var second = 486.0
@@ -1404,23 +1404,26 @@ fun picture(a: Int, b: Int): List<FLine> {
             }
         }
     }
-    for (n in 0..1000) {
-        val agree = on.filter { n % primes[it] == (a + b) % primes[it] }
-        val at = seat(n)
-        val row = 0.75 + 0.05 * (n % 13)
-        val chance = chances[n]
-        if (fits(n)) {
-            for ((grow, alpha) in [4.6 to 0.10, 3.0 to 0.20, 1.7 to 0.9]) drawn +=
-                disc(at, 5.2 * grow * chance.d.pow(0.25), vec(1, 1, 0.94, alpha))
-        } else if (agree.isEmpty()) drawn += disc(at, 1.5 * row, vec(0.55, 0.6, 0.9, 0.30))
-        else {
-            val mixed = agree.map { inks[it] }.reduce { x, y -> x + y } * (1.0 / agree.size)
-            drawn +=
-                disc(
-                    at,
-                    (1.9 + 0.9 * agree.size) * row,
-                    vec(mixed.x, mixed.y, mixed.z, if (agree.size > 1) 1.0 else 0.8),
-                )
+    // Seats lit by the same dials share a colour, so each such set is drawn as one shape.
+    fun lights(n: Int) = on.filter { n % primes[it] == (a + b) % primes[it] }
+    fun row(n: Int) = 0.75 + 0.05 * (n % 13)
+    val (best, others) = (0..1000).partition { fits(it) }
+    for ((agree, seats) in others.groupBy { lights(it) }.toList().sortedBy { it.first.size }) {
+        drawn += fline {
+            for (n in seats) {
+                circle(seat(n).x, seat(n).y, row(n) * if (agree.isEmpty()) 1.5 else 1.9 + 0.9 * agree.size)
+            }
+            filled = true
+            stroked = false
+            val mixed = agree.fold(vec(0.0, 0.0, 0.0, 0.0)) { mix, d -> mix + inks[d] } * (1.0 / max(agree.size, 1))
+            color =
+                if (agree.isEmpty()) vec(0.55, 0.6, 0.9, 0.30)
+                else vec(mixed.x, mixed.y, mixed.z, if (agree.size > 1) 1.0 else 0.8)
+        }
+    }
+    for (n in best) {
+        for ((grow, alpha) in [4.6 to 0.10, 3.0 to 0.20, 1.7 to 0.9]) {
+            drawn += disc(seat(n), 5.2 * grow * chances[n].d.pow(0.25), vec(1, 1, 0.94, alpha))
         }
     }
     val sure = chances[said] > 0.5f
@@ -1516,7 +1519,7 @@ The big model has sixteen dials, with primes from 59 to 131, and keeps the total
 Each circuit has an answer you can work out another way, so one more box checks them against it: 300 made-up pages with a made-up name in each, every length up to 64, 500
 random sums, and 2,000 numbers rubbed out with powers from 2^11 to 2^127. It also checks that every set of chances adds up to one.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_transformer/checks.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="300" padding="12" embed=true name="explainer-transformer-checks" macro-file="../../dev_docs/agents/transcripts/explainer_transformer.yaml" run-box="hand_checks" capture-box="hand_checks" alt="What the box called checks says: all right, 14357 bets on 300 made-up pages, 65 counts, 500 sums and 2,000 erasures. Numbers written by hand: 663 to copy, 166 to count, 11036 to add."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_transformer/checks.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="300" padding="12" embed=true name="explainer-transformer-checks" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_transformer_still.yaml" run-box="hand_checks" capture-box="hand_checks" alt="What the box called checks says: all right, 14357 bets on 300 made-up pages, 65 counts, 500 sums and 2,000 erasures. Numbers written by hand: 663 to copy, 166 to count, 11036 to add."}
 import kotlin.random.Random
 
 // Is each circuit right? Try it on text and numbers nobody chose, against the answer worked out another way.
