@@ -251,9 +251,11 @@ internal class FontCompiler(private val maker: FontMaker) {
     private fun substitutions(): ByteArray {
         val steps = maker.steps.filter { it.rules.isNotEmpty() }
         val helpers = LinkedHashMap<Work, Int>()
-        fun helper(work: Work) = helpers.getOrPut(work) { steps.size + helpers.size }
+        val named = steps.size + 1
+        fun helper(work: Work) = helpers.getOrPut(work) { named + helpers.size }
 
         val lookups = ArrayList<Pair<Int, List<ByteArray>>>() // type, subtables
+        lookups += 6 to listOf(chained(holdTogether(steps), ::helper))
         steps.forEach { step ->
             step.rules.forEach { rule ->
                 val reach = rule.input.size + rule.behind.size + rule.ahead.size
@@ -279,7 +281,7 @@ internal class FontCompiler(private val maker: FontMaker) {
         // Script and feature lists: the same steps for every script, under one feature.
         val b = Bin()
         val scripts = Bin().u16(2).tag("DFLT").u16(14).tag("latn").u16(14).u16(4).u16(0).u16(0).u16(0xFFFF).u16(1).u16(0).done()
-        val features = Bin().u16(1).tag(maker.feature).u16(8).u16(0).u16(steps.size).apply { steps.indices.forEach { u16(it) } }.done()
+        val features = Bin().u16(1).tag(maker.feature).u16(8).u16(0).u16(named).apply { repeat(named) { u16(it) } }.done()
         b.u16(1).u16(0).u16(10).u16(10 + scripts.size).u16(10 + scripts.size + features.size)
         b.bytes(scripts).bytes(features)
 
@@ -308,6 +310,20 @@ internal class FontCompiler(private val maker: FontMaker) {
         dataAt = list.size
         check(dataAt == at)
         return b.bytes(list.done()).bytes(data.done()).done().also { check(listAt > 0) }
+    }
+
+    /**
+     * A lookup that changes nothing: a typed glyph the rules mention, after another such glyph.
+     *
+     * Chromium keeps the shaping of the text before the cursor while somebody types, and reshapes from
+     * the last place no rule reached across. A rule that is waiting for its last character has not
+     * matched yet, so without this `99+1` would be kept as it stands and the `=` shaped alone. Matching
+     * here marks all such neighbours as belonging together.
+     */
+    private fun holdTogether(steps: List<GlyphStep>): Lowered {
+        val typed = maker.characters.values.toSet()
+        val mentioned = steps.flatMap { it.rules }.flatMap { it.input + it.behind + it.ahead }.flatMap { it.ids }.filter { it in typed }.distinct()
+        return Lowered(listOf(mentioned), listOf(mentioned), emptyList(), emptyList())
     }
 
     /** Split a rule until each output place copies from the input place that OpenType can copy it from. */
