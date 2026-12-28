@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-28T17:28:58.883Z",
+  "documentName": "shader_line_counts",
+  "outputs": [
+    {
+      "uid": "slc_renderer",
+      "channel": "Vulkan window · still image",
+      "open": true,
+      "path": "outputs/0.html",
+      "width": 1200,
+      "height": 675,
+      "kinds": [
+        "native-image"
+      ],
+      "warnings": []
+    }
+  ]
+}

@@ -5648,8 +5648,10 @@ def clip_screenshot(*, screenshot_path: Path, options: RunnerOptions, backdoor_s
     """Crop a finished capture to `clip`, a rectangle in CSS pixels.
 
     The PNG is in device pixels, so the scale is the image width over the viewport width the
-    screenshot command reported (its JSON result carries `"viewport": {..., "w": ...}`). The crop is
-    of the real screenshot; nothing is drawn or composited.
+    screenshot command reported (its JSON result carries `"viewport": {..., "w": ...}`). A
+    `capture="editor"` image is only the editor, so its scale is the reported `devicePixelRatio` and
+    `clip` is measured from the editor's own corner. The crop is of the real screenshot; nothing is
+    drawn or composited.
     """
     if options.clip is None or options.source_image:
         return
@@ -5663,6 +5665,11 @@ def clip_screenshot(*, screenshot_path: Path, options: RunnerOptions, backdoor_s
     if not matches:
         raise RuntimeError(f"clip= could not read the capture viewport width for {screenshot_path}")
     scale = image.width / float(matches[-1])
+    if options.capture == "editor":
+        ratios = re.findall(r'"devicePixelRatio":\s*([0-9.]+)', backdoor_stdout)
+        if not ratios:
+            raise RuntimeError(f"clip= could not read the device pixel ratio for {screenshot_path}")
+        scale = float(ratios[-1])
     x, y, w, h = options.clip
     box = (
         max(0, round(x * scale)), max(0, round(y * scale)),
@@ -6541,6 +6548,17 @@ def build_backdoor_command(
         # editor that is already showing (output that arrives before the editor opens is not
         # drawn beside its line).
         if options.run_box:
+            # A shader is shown in the editor and is not run: what draws with it is the box's code. That
+            # runs before the editor opens, or its results would be drawn over the shader's lines.
+            shows_shader = options.property_name in SHADER_PROPERTIES
+            run_command = shlex.join([
+                "launch" if options.execution == "launch" else "run",
+                options.run_box,
+                "--property", "code" if shows_shader else options.property_name,
+                "--timeout", str(options.timeout),
+            ])
+            if shows_shader:
+                backdoor_commands.append(run_command)
             if capture_mode == "editor":
                 backdoor_commands.append(shlex.join([
                     "editor-open",
@@ -6550,13 +6568,8 @@ def build_backdoor_command(
                     "--timeout", str(options.timeout),
                 ]))
                 backdoor_commands.extend(line_heat_on_commands(options))
-            backdoor_commands.append(shlex.join([
-                "launch" if options.execution == "launch" else "run",
-                options.run_box,
-                # A shader is shown in the editor and is not run: what draws with it is the box's code.
-                "--property", "code" if options.property_name in SHADER_PROPERTIES else options.property_name,
-                "--timeout", str(options.timeout),
-            ]))
+            if not shows_shader:
+                backdoor_commands.append(run_command)
     elif options.run_box is None and capture_mode == "editor":
         # Target the box explicitly rather than "@last": under graphics-context the
         # box is created via a macro (so "@last" is stale) and must match the box
