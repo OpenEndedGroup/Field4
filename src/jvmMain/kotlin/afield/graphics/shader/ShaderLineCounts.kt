@@ -89,6 +89,13 @@ class ShaderLineProgram internal constructor(
         origins.forEachIndexed { slot, lines -> lines.forEach { map.getOrPut(it) { mutableListOf() } += slot } }
     }.mapValues { it.value.toIntArray() }
 
+    /** Each box text this stage was compiled from, as it was then: its box may hold an edit that has not been run. */
+    private val compiledFrom: Map<String, String> = origins.flatten().map { it.file }.distinct()
+        .mapNotNull { key -> ShaderTexts.textAt(key)?.let { key to it } }.toMap()
+
+    /** The text at [key] as this stage was compiled from it, or null when no box holds it. */
+    internal fun compiledText(key: String): String? = compiledFrom[key]
+
     private val frame = LongArray(slots)
     private val total = LongArray(slots)
 
@@ -427,6 +434,9 @@ internal object ShaderTexts {
     fun ownerAt(key: String): Box? = owners[key]?.get()
 
     fun key(uid: String, property: String) = "$uid/$property"
+
+    /** The text at [key] as its box holds it now. */
+    fun textAt(key: String): String? = ownerAt(key)?.getPropertyRaw(key.substringAfterLast('/'), null) as? String
 
     /** The key of the box text the compiler knows as [name], or [name] itself when it is no box's. */
     fun keyOf(name: String): String = keysByName[name] ?: name

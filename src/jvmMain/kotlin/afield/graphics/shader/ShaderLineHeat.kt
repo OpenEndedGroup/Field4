@@ -106,7 +106,7 @@ internal object ShaderLineHeat {
         val key = ShaderTexts.key(uid, property)
         val boxes = ShaderTexts.usersOf(key)
         val counts = boxes.mapNotNull { it._shaderLineCounts ?: it._watchedLineCounts }.distinct()
-        val text = ShaderTexts.ownerAt(key)?.getPropertyRaw(property, null) as? String ?: return null
+        val text = ShaderTexts.textAt(key) ?: return null
         val hash = LineHeat.codeHash(text)
         if (hash != told.hash) {
             told.hash = hash
@@ -135,10 +135,13 @@ internal object ShaderLineHeat {
             told.seenFrames[stage] = stage.frames
             val before = told.totals.getOrPut(stage) { HashMap() }
             runs += stage.runs
+            val place = linesNow(stage.compiledText(key) ?: text, text)
             stage.lines(key).forEach { l ->
-                now.merge(l.line, l.count, Long::plus)
-                least.merge(l.line, l.least, Long::plus)
-                deltas.merge(l.line, l.total - (before.put(l.line, l.total) ?: 0L), Long::plus)
+                val delta = l.total - (before.put(l.line, l.total) ?: 0L)
+                val line = place(l.line) ?: return@forEach
+                now.merge(line, l.count, Long::plus)
+                least.merge(line, l.least, Long::plus)
+                deltas.merge(line, delta, Long::plus)
             }
         }
         val exact = fresh.all { it.mode == LineCounting.EXACT }
@@ -156,10 +159,33 @@ internal object ShaderLineHeat {
                 detail = detail(count, total, runs, least.getValue(line), exact, unit),
             )
         }
-        val absent = fresh.map { it.absentLines(text) }.reduce { a, b -> a.intersect(b.toSet()).toList() }
+        val absent = fresh.map { stage ->
+            val compiled = stage.compiledText(key) ?: text
+            stage.absentLines(compiled).mapNotNull(linesNow(compiled, text))
+        }.reduce { a, b -> a.intersect(b.toSet()).toList() }
         val hidden = fresh.any { it.stage == "fragment" && !it.afterDepthTest }
         return LineHeatUpdate(uid, property, hash, lines, unreached = lines.filter { it.total == 0L }.map { it.line }, absent = absent,
             note = if (hidden) "This shader discards, or writes depth or memory, so the count includes pixels that something nearer hides." else "")
+    }
+
+    /**
+     * Where a line of [compiled] stands in [now], the same text with an edit that has not been run: null for a line
+     * inside the edit, which the running shader's counts say nothing about.
+     */
+    internal fun linesNow(compiled: String, now: String): (Int) -> Int? {
+        if (compiled == now) return { it }
+        val old = compiled.lines()
+        val new = now.lines()
+        val most = minOf(old.size, new.size)
+        val before = (0 until most).takeWhile { old[it] == new[it] }.size
+        val after = (1..most - before).takeWhile { old[old.size - it] == new[new.size - it] }.size
+        return { line ->
+            when {
+                line <= before -> line
+                line > old.size - after -> line + new.size - old.size
+                else -> null
+            }
+        }
     }
 
     private fun detail(count: Long, total: Long, runs: Long, least: Long, exact: Boolean, unit: String): String {

@@ -256,6 +256,16 @@ class SpirvLineCounterTest {
 
     /** Every complete GLSL stage kept as a file here that compiles by itself: counted, it must still be a valid module. */
     @Test
+    fun anEditNotYetRunMovesTheCountsWithTheirLinesAndLeavesItsOwnWithout() {
+        fun places(now: String) = (1..4).map(ShaderLineHeat.linesNow("a\nb\nc\nd", now))
+        assertEquals(listOf(1, 2, 3, 4), places("a\nb\nc\nd"))
+        assertEquals(listOf(1, null, 3, 4), places("a\nB\nc\nd"))
+        assertEquals(listOf(1, 2, 4, 5), places("a\nb\nnew\nc\nd"))
+        assertEquals(listOf(1, null, 2, 3), places("a\nc\nd"))
+        assertEquals(listOf(1, 2, 3, 5), places("a\nb\nc\nc\nd"), "a repeated line is matched once")
+    }
+
+    @Test
     fun theRepositorysOwnShadersSurvive() {
         val kinds = mapOf("frag" to ShaderKind.FRAGMENT_SHADER, "vert" to ShaderKind.VERTEX_SHADER, "comp" to ShaderKind.COMPUTE_SHADER,
             "mesh" to ShaderKind.MESH_SHADER, "task" to ShaderKind.TASK_SHADER, "fragment" to ShaderKind.FRAGMENT_SHADER, "vertex" to ShaderKind.VERTEX_SHADER, "compute" to ShaderKind.COMPUTE_SHADER)
