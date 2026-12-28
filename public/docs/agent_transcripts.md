@@ -2215,6 +2215,20 @@ is a picture that walks when a striped sheet slides over it, and saves both shee
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_moire/metadata.edn)
 
+### explainer_transformer
+
+**A talk on what is inside a language model, with seven live figures.** One box, `deck`, is a presentation that takes four circuits apart.
+Nothing in them was trained: a person can read every number. `hand_transformer` is a whole transformer and `hand_circuits` holds the four sets of
+numbers. Type a made-up name twice in `hand_copy` and the second one costs almost nothing. `hand_look_back` finds the letter before and
+`hand_compare` matches three at once. `hand_count` counts letters by sharing attention out evenly, and `hand_answers` turns the share into a number.
+`hand_erase` rubs a number out by adding 2^124 and taking it away. `hand_add` adds on dials of 7, 11 and 13. `hand_checks` tries each circuit against
+its exact answer. No renderer needed. Run `deck` in Field's Electron app. The page is
+[A language model built by hand](explainer_transformer.md).
+
+![A line of text with a made-up name in it twice: blue-green threads arch from the first to the second, and coloured bars hang from the letters](assets/explainer_transformer/slides/copy.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_transformer/metadata.edn)
+
 ### imaging_visualizers_demo
 
 Ten boxes with no `showImg`, no `display()` and no `println` in any of

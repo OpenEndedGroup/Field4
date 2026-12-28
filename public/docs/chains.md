@@ -341,4 +341,9 @@ is a page to read and play with.
     **[When Patterns Meet](explainer_moire.md).** Two sheets of stripes and the bands between them: a calliper, a map of
     a hill, a giant fish made of tiny ones, and a printed picture that walks.
 
+-   ![The slide "The head that copies": prose on the left, and on the right a line of text with blue-green threads arching from the first ozravell to the second, and bars hanging from the letters](assets/explainer_transformer/slides/copy.png)
+
+    **[A Language Model Built by Hand](explainer_transformer.md).** A transformer small enough to read, with every number
+    written out: a head that copies, one that counts, a rounding error used as an eraser, and an adder with nothing to carry.
+
 </div>

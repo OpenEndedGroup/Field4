@@ -1,9 +1,22 @@
 name: explainer_transformer
 description: >
-  A language model built by hand.
+  A language model built by hand: a talk for a class, a small transformer to run, and seven figure boxes. No Window and no
+  Renderer, and nothing is trained. After "A Language Model Built by Hand" by Geby Jaff, Vals AI.
+    transformer - shared declarations: a whole transformer, with attention heads, neurons and a forward pass.
+    circuits    - shared declarations: four circuits, every number written out with its reason.
+    1. copy      - type a name twice; a copying head makes the second one nearly free.
+    2. look_back - a score shaped like a hill, with its top a chosen number of letters back; drag to ask for another letter.
+    3. compare   - three letters matched at once, and the start of the page as a way to say nothing.
+    4. count     - an even share of attention is a counter.
+    5. answers   - the straight lines that turn that share into a number; drag the gold one.
+    6. erase     - adding and taking away 2^124 clears a Float.
+    7. add       - an adder on remainders by 7, 11 and 13.
+    checks       - each circuit against its exact answer over many made-up inputs.
+  Run deck in Field's Electron app to give the talk. Replaying this file starts the seven figures, runs the checks, and leaves
+  the deck for you to run.
 docs:
   - page: explainer_transformer.md
-    why: "Explains attention, bits, and four circuits written by hand."
+    why: "Explains bits, attention, softmax and four circuits written by hand."
 operations:
   - create:
       box: hand_transformer
@@ -263,7 +276,7 @@ operations:
       frame: { x: 2040.0, y: 80.0, w: 440.0, h: 100.0 }
       properties:
         code: |
-          // Type in the box below the picture. A name costs a lot the first time and almost nothing the second.
+          // Type in the text field. A name costs a lot the first time and almost nothing the second.
           var text = "we sailed to ozravell at dawn. by noon ozravell was far behind."
           var bet = 10.0
           var need = 2
@@ -297,7 +310,7 @@ operations:
                   bet = it
                   read()
               }
-              slider("letters to match", 1.0, 3.0, step = 1.0, initialValue = 2.0) {
+              slider("must match", 1.0, 3.0, step = 1.0, initialValue = 2.0) {
                   need = it.toInt()
                   read()
               }
@@ -714,7 +727,7 @@ operations:
                   text = it
                   read()
               }
-              slider("pull of the start", -2.0, 2.0, step = 0.01, initialValue = 0.0) {
+              slider("extra pull", -2.0, 2.0, step = 0.01, initialValue = 0.0) {
                   pull = it
                   read()
               }
@@ -906,7 +919,7 @@ operations:
 
           var powerSlider: ControlValueHandle<Double>? = null
           controlGroup {
-              slider("number in the cell", 0.0, 63.0, step = 0.125, initialValue = held) { held = it }
+              slider("number", 0.0, 63.0, step = 0.125, initialValue = held) { held = it }
               powerSlider = slider("power of two", 0.0, 127.0, step = 1.0, initialValue = power) {
                   power = it
                   touched = true
@@ -1128,6 +1141,7 @@ operations:
               if (on.isEmpty()) return drawn + words("no dials, no answer", W / 2, H / 2, 24.0, vec(1, 1, 1, 0.7))
               val chances = Circuits.adding(on.map { primes[it] }, wrap).predict([a, Circuits.PLUS, b, Circuits.EQUALS]).last()
               val said = chances.indices.maxBy { chances[it] }
+              fun fits(n: Int) = chances[n] > chances[said] / 2
 
               for ((d, p) in primes.withIndex()) {
                   val middle = vec(100, 88 + 147 * d)
@@ -1161,7 +1175,7 @@ operations:
                   val at = seat(n)
                   val row = 0.75 + 0.05 * (n % 13)
                   val chance = chances[n]
-                  if (chance > 0.02f) {
+                  if (fits(n)) {
                       for ((grow, alpha) in [4.6 to 0.10, 3.0 to 0.20, 1.7 to 0.9]) drawn += disc(at, 5.2 * grow * chance.d.pow(0.25), vec(1, 1, 0.94, alpha))
                   } else if (agree.isEmpty()) drawn += disc(at, 1.5 * row, vec(0.55, 0.6, 0.9, 0.30))
                   else {
@@ -1171,7 +1185,7 @@ operations:
               }
               val sure = chances[said] > 0.5f
               val right = said == a + b
-              val tied = chances.count { it > 0.02f }
+              val tied = chances.indices.count { fits(it) }
               drawn += words(if (sure) "$said" else "?", stage.x.d, stage.y + 14.0, 50.0, if (sure && !right) vec(1.0, 0.36, 0.45, 1.0) else vec(1, 1, 0.94, 1.0))
               drawn += words(if (!sure) "$tied answers fit" else if (right) "the only fit" else "wrong", stage.x.d, stage.y + 36.0, 12.0, vec(1, 1, 1, 0.6))
               drawn += words("$a", 262.0, 46.0, 28.0, vec(1, 1, 1, 0.95), "end")
@@ -1316,7 +1330,7 @@ operations:
                           }
                       }
                       control("copy", "bet", 0.0)
-                      control("copy", "letters to match", 2.0)
+                      control("copy", "must match", 2.0)
                       markdownNote(
                           "The bars hang down from each letter: longer is worse. Ask which letters are cheap, and why the space is cheapest of all. *ozravell* is not a word, and it costs about 41 bits both times. Would it surprise you as much the second time? [[back]] [[next]]",
                       )
@@ -1338,10 +1352,10 @@ operations:
                           }
                       }
                       control("copy", "bet", 0.0)
-                      control("copy", "letters to match", 2.0)
+                      control("copy", "must match", 2.0)
                       cue("Let it bet") { control("copy", "bet", 10.0, glideMs = 3000) }
-                      cue("One letter is enough") { control("copy", "letters to match", 1.0) }
-                      cue("Three letters") { control("copy", "letters to match", 3.0) }
+                      cue("One letter is enough") { control("copy", "must match", 1.0) }
+                      cue("Three letters") { control("copy", "must match", 3.0) }
                       markdownNote(
                           "Next raises the bet, and the bars under the second name shrink to nothing. Then two ways to be wrong: with one letter it bets all the time and mostly loses, and red threads cost it dearly. With three it is careful and starts late. Then let somebody type a name twice. [[back]] [[next]]",
                       )
@@ -1427,8 +1441,8 @@ operations:
                                   With 24 letters it is one part in 25. That slice is a counter.""".md
                           }
                       }
-                      control("count", "pull of the start", 0.0)
-                      cue("Pull a little harder") { control("count", "pull of the start", 0.69, glideMs = 2500) }
+                      control("count", "extra pull", 0.0)
+                      cue("Pull a little harder") { control("count", "extra pull", 0.69, glideMs = 2500) }
                       markdownNote(
                           "One ring for each letter, from the middle outwards, each cut into equal slices. Type: a ring at a time. Next gives the start a score of 0.69 instead of 0. That doubles its weight, so the head thinks there are half as many letters. One number, and it miscounts. [[back]] [[next]]",
                       )
@@ -1471,7 +1485,7 @@ operations:
                                   It is a rounding error, used as an eraser.""".md
                           }
                       }
-                      control("erase", "number in the cell", 37.625)
+                      control("erase", "number", 37.625)
                       control("erase", "power of two", 12.0)
                       cue("Two to the 26") { control("erase", "power of two", 26.0, glideMs = 2500) }
                       cue("Two to the 124") { control("erase", "power of two", 124.0, glideMs = 3000) }
@@ -1504,7 +1518,7 @@ operations:
                       cue("Another sum") { control("add", "second number", 120.0, glideMs = 4000) }
                       cue("Lose a dial") { control("add", "dial of 13", false) }
                       markdownNote(
-                          "7 × 11 × 13 is 1001, and no number under 1001 has the same three remainders as another. Lose the dial of 13 and a whole spoke fits: 13 answers, 77 apart, each with a chance of one in thirteen. The big model uses sixteen dials, and adds numbers of 120 digits. [[back]] [[next]]",
+                          "7 × 11 × 13 is 1001, and no number under 1001 has the same three remainders as another. Lose the dial of 13 and a whole spoke fits: 13 answers, 77 apart, each with a chance of one in thirteen. The big model uses sixteen dials, with primes from 59 to 131. [[back]] [[next]]",
                       )
                   }
               }

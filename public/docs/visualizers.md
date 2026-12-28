@@ -2049,6 +2049,9 @@ group, the second link takes you to that version:
 
 `vec2Control(...)` gives you an XY pad with a vector line and readouts for its length and angle.
 
+A text field tells you when an edit is finished, with ++return++ or by leaving the field. In a group, `text("name", everyKey = true) { … }`
+tells you at every keystroke, so that a figure can follow the typing. [The price of a letter](explainer_transformer.md#the-price-of-a-letter) is one.
+
 The `control-surface` [template](templates.md#templates-that-come-with-field) (++cmd+t++) holds a logarithmic slider, a bipolar slider, a momentary gate and a meter, ready to read from your own code.
 
 ### Help on a control
