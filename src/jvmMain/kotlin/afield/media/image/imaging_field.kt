@@ -94,6 +94,7 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import afield.ui.escapeHtml
 
 /**
  * What makes the imaging family *Field's* rather than a generic CV library: the bridges out of the
@@ -462,12 +463,12 @@ fun Box.showImg(img: Img, channel: String = "main", maxSide: Int = 900, caption:
         append("<figure style='margin:0;max-width:${SHOW_IMG_MAX_CSS_WIDTH}px'>")
         append("<img src='data:image/png;base64,$b64' ")
         append("style='max-width:${SHOW_IMG_MAX_CSS_WIDTH}px;height:auto;border-radius:6px;display:block' ")
-        append("alt='${escapeCaptionHtml(caption)}'/>")
+        append("alt='${escapeHtml(caption)}'/>")
         append("<figcaption style='color:#93a4ba;font-size:12px;padding-top:6px;line-height:1.5'>")
-        append("<div>${escapeCaptionHtml(caption)}</div>")
+        append("<div>${escapeHtml(caption)}</div>")
         if (normalised) {
             val note = "normalised for display from %.4g … %.4g".format(lo, hi)
-            append("<div style='font-family:monospace'>${escapeCaptionHtml(note)}</div>")
+            append("<div style='font-family:monospace'>${escapeHtml(note)}</div>")
         }
         append("</figcaption></figure>")
     })
@@ -475,13 +476,6 @@ fun Box.showImg(img: Img, channel: String = "main", maxSide: Int = 900, caption:
 
 /** The CSS cap the raw-bytes display path puts on an inline raster; the `<figure>` path matches it. */
 private const val SHOW_IMG_MAX_CSS_WIDTH = 900
-
-private fun escapeCaptionHtml(text: String): String = text
-    .replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
-    .replace("'", "&#39;")
-    .replace("\"", "&quot;")
 
 /**
  * Lay several captioned images out on a uniform grid and return the montage as one [Img].

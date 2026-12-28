@@ -58,10 +58,14 @@ val shell = sphere(1.0) and gyroid(6.0, 0.12)
 - **`smoothUnion` / `smoothDifference` blend over `k`**; `k` about a tenth of the parts' size reads as
   a fillet. Smooth operations and `rounded` are field operations: they draw fine, but have no exact
   (Manifold) form — `DescribeSolidStudy(exact = true)` says whether a printable mesh is possible.
-- **Check the march.** `DescribeSolidStudy` reports `stepScale` and `fieldNotes`: twist, taper,
-  non-uniform scale and gyroids are not true distances, so the march is slowed down, and a scene with
-  many of them can show speckled holes or a soft, smeared surface. Fewer such nodes, or a smaller
-  twist, fixes it.
+- **Check the march.** `DescribeSolidStudy` reports `stepScale`, the largest fraction of the field a ray may
+  move at a time, and `steepParts`, which names what makes it less than 1: a hard twist or taper, or a
+  gyroid. Booleans cost nothing here. Each part is marched at its own speed, so one twisted part does not slow the
+  rest, unless a `smoothUnion`, `smoothDifference`, `rounded` or `shelled` is wrapped round both. Very small steps can use up
+  the ray's 160 before it arrives, which shows as speckled holes; a smaller twist or a coarser
+  gyroid fixes it. `stepScaleProved = false` means a `repeated` child that is not symmetric about its
+  cell: centre it. `fieldNotes` is about something else, where the field is not an exact distance; that matters to
+  `rounded` and `shelled`.
 
 ## Shading
 

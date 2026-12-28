@@ -174,12 +174,15 @@ class Triangles(
     root: Structure? = null
 ) : Structure(members, baseOffset, pathPrefix, root) {
     init { setMembers(members) }
-    var items by Structure.FromStructure<afield.math.linalg.Vector4f>()
+    val items: Material
+        get() = childStructure("items") { members, baseOffset, pathPrefix, root ->
+            Material(members, baseOffset, pathPrefix, root)
+        }
 }
-fun TrianglesByteSize(): Long = 16L
+fun TrianglesByteSize(): Long = 128L
 fun TrianglesLayoutMembers(): List<Introspected.Member> =
     listOf(
-        Introspected.Member("items", 0, PrimitiveType.vec4.left(), 16, false),
+        Introspected.Member("items", 0, MaterialLayoutMembers().right(), 128, false),
     )
 fun HasBuffer.asTriangles(): Triangles =
     asStructure(Triangles(), TrianglesLayoutMembers())
@@ -195,12 +198,15 @@ class Nodes(
     root: Structure? = null
 ) : Structure(members, baseOffset, pathPrefix, root) {
     init { setMembers(members) }
-    var items by Structure.FromStructure<afield.math.linalg.Vector4f>()
+    val items: Material
+        get() = childStructure("items") { members, baseOffset, pathPrefix, root ->
+            Material(members, baseOffset, pathPrefix, root)
+        }
 }
-fun NodesByteSize(): Long = 16L
+fun NodesByteSize(): Long = 128L
 fun NodesLayoutMembers(): List<Introspected.Member> =
     listOf(
-        Introspected.Member("items", 0, PrimitiveType.vec4.left(), 16, false),
+        Introspected.Member("items", 0, MaterialLayoutMembers().right(), 128, false),
     )
 fun HasBuffer.asNodes(): Nodes =
     asStructure(Nodes(), NodesLayoutMembers())
@@ -216,12 +222,15 @@ class Materials(
     root: Structure? = null
 ) : Structure(members, baseOffset, pathPrefix, root) {
     init { setMembers(members) }
-    var items by Structure.FromStructure<afield.math.linalg.Vector4f>()
+    val items: Material
+        get() = childStructure("items") { members, baseOffset, pathPrefix, root ->
+            Material(members, baseOffset, pathPrefix, root)
+        }
 }
-fun MaterialsByteSize(): Long = 16L
+fun MaterialsByteSize(): Long = 128L
 fun MaterialsLayoutMembers(): List<Introspected.Member> =
     listOf(
-        Introspected.Member("items", 0, PrimitiveType.vec4.left(), 16, false),
+        Introspected.Member("items", 0, MaterialLayoutMembers().right(), 128, false),
     )
 fun HasBuffer.asMaterials(): Materials =
     asStructure(Materials(), MaterialsLayoutMembers())
@@ -237,12 +246,15 @@ class Accumulation(
     root: Structure? = null
 ) : Structure(members, baseOffset, pathPrefix, root) {
     init { setMembers(members) }
-    var items by Structure.FromStructure<afield.math.linalg.Vector4f>()
+    val items: Material
+        get() = childStructure("items") { members, baseOffset, pathPrefix, root ->
+            Material(members, baseOffset, pathPrefix, root)
+        }
 }
-fun AccumulationByteSize(): Long = 16L
+fun AccumulationByteSize(): Long = 128L
 fun AccumulationLayoutMembers(): List<Introspected.Member> =
     listOf(
-        Introspected.Member("items", 0, PrimitiveType.vec4.left(), 16, false),
+        Introspected.Member("items", 0, MaterialLayoutMembers().right(), 128, false),
     )
 fun HasBuffer.asAccumulation(): Accumulation =
     asStructure(Accumulation(), AccumulationLayoutMembers())
@@ -258,12 +270,15 @@ class Distribution(
     root: Structure? = null
 ) : Structure(members, baseOffset, pathPrefix, root) {
     init { setMembers(members) }
-    var items by Structure.FromStructure<afield.math.linalg.Vector4f>()
+    val items: Material
+        get() = childStructure("items") { members, baseOffset, pathPrefix, root ->
+            Material(members, baseOffset, pathPrefix, root)
+        }
 }
-fun DistributionByteSize(): Long = 16L
+fun DistributionByteSize(): Long = 128L
 fun DistributionLayoutMembers(): List<Introspected.Member> =
     listOf(
-        Introspected.Member("items", 0, PrimitiveType.vec4.left(), 16, false),
+        Introspected.Member("items", 0, MaterialLayoutMembers().right(), 128, false),
     )
 fun HasBuffer.asDistribution(): Distribution =
     asStructure(Distribution(), DistributionLayoutMembers())
@@ -279,12 +294,15 @@ class Directions(
     root: Structure? = null
 ) : Structure(members, baseOffset, pathPrefix, root) {
     init { setMembers(members) }
-    var items by Structure.FromStructure<afield.math.linalg.Vector4f>()
+    val items: Material
+        get() = childStructure("items") { members, baseOffset, pathPrefix, root ->
+            Material(members, baseOffset, pathPrefix, root)
+        }
 }
-fun DirectionsByteSize(): Long = 16L
+fun DirectionsByteSize(): Long = 128L
 fun DirectionsLayoutMembers(): List<Introspected.Member> =
     listOf(
-        Introspected.Member("items", 0, PrimitiveType.vec4.left(), 16, false),
+        Introspected.Member("items", 0, MaterialLayoutMembers().right(), 128, false),
     )
 fun HasBuffer.asDirections(): Directions =
     asStructure(Directions(), DirectionsLayoutMembers())
@@ -300,12 +318,15 @@ class TextureData(
     root: Structure? = null
 ) : Structure(members, baseOffset, pathPrefix, root) {
     init { setMembers(members) }
-    var items by Structure.FromStructure<afield.math.linalg.Vector4f>()
+    val items: Material
+        get() = childStructure("items") { members, baseOffset, pathPrefix, root ->
+            Material(members, baseOffset, pathPrefix, root)
+        }
 }
-fun TextureDataByteSize(): Long = 16L
+fun TextureDataByteSize(): Long = 128L
 fun TextureDataLayoutMembers(): List<Introspected.Member> =
     listOf(
-        Introspected.Member("items", 0, PrimitiveType.vec4.left(), 16, false),
+        Introspected.Member("items", 0, MaterialLayoutMembers().right(), 128, false),
     )
 fun HasBuffer.asTextureData(): TextureData =
     asStructure(TextureData(), TextureDataLayoutMembers())
@@ -321,12 +342,15 @@ class History(
     root: Structure? = null
 ) : Structure(members, baseOffset, pathPrefix, root) {
     init { setMembers(members) }
-    var items by Structure.FromStructure<afield.math.linalg.Vector4f>()
+    val items: Material
+        get() = childStructure("items") { members, baseOffset, pathPrefix, root ->
+            Material(members, baseOffset, pathPrefix, root)
+        }
 }
-fun HistoryByteSize(): Long = 16L
+fun HistoryByteSize(): Long = 128L
 fun HistoryLayoutMembers(): List<Introspected.Member> =
     listOf(
-        Introspected.Member("items", 0, PrimitiveType.vec4.left(), 16, false),
+        Introspected.Member("items", 0, MaterialLayoutMembers().right(), 128, false),
     )
 fun HasBuffer.asHistory(): History =
     asStructure(History(), HistoryLayoutMembers())
@@ -342,12 +366,15 @@ class FramePixels(
     root: Structure? = null
 ) : Structure(members, baseOffset, pathPrefix, root) {
     init { setMembers(members) }
-    var items by Structure.FromStructure<afield.math.linalg.Vector4f>()
+    val items: Material
+        get() = childStructure("items") { members, baseOffset, pathPrefix, root ->
+            Material(members, baseOffset, pathPrefix, root)
+        }
 }
-fun FramePixelsByteSize(): Long = 16L
+fun FramePixelsByteSize(): Long = 128L
 fun FramePixelsLayoutMembers(): List<Introspected.Member> =
     listOf(
-        Introspected.Member("items", 0, PrimitiveType.vec4.left(), 16, false),
+        Introspected.Member("items", 0, MaterialLayoutMembers().right(), 128, false),
     )
 fun HasBuffer.asFramePixels(): FramePixels =
     asStructure(FramePixels(), FramePixelsLayoutMembers())
@@ -375,8 +402,9 @@ class SceneBuffers(
     var emitterTable by Structure.FromStructure<afield.graphics.vulkan.buffers.HasBuffer>()
     var emitterLookup by Structure.FromStructure<afield.graphics.vulkan.buffers.HasBuffer>()
     var frameOutput by Structure.FromStructure<afield.graphics.vulkan.buffers.HasBuffer>()
+    var panels by Structure.FromStructure<afield.graphics.vulkan.buffers.HasBuffer>()
 }
-fun SceneBuffersByteSize(): Long = 96L
+fun SceneBuffersByteSize(): Long = 104L
 fun SceneBuffersLayoutMembers(): List<Introspected.Member> =
     listOf(
         Introspected.Member("triangles", 0, PrimitiveType.deviceptr.left(), 0, true),
@@ -391,6 +419,7 @@ fun SceneBuffersLayoutMembers(): List<Introspected.Member> =
         Introspected.Member("emitterTable", 72, PrimitiveType.deviceptr.left(), 0, true),
         Introspected.Member("emitterLookup", 80, PrimitiveType.deviceptr.left(), 0, true),
         Introspected.Member("frameOutput", 88, PrimitiveType.deviceptr.left(), 0, true),
+        Introspected.Member("panels", 96, PrimitiveType.deviceptr.left(), 0, true),
     )
 fun HasBuffer.asSceneBuffers(): SceneBuffers =
     asStructure(SceneBuffers(), SceneBuffersLayoutMembers())
@@ -422,8 +451,8 @@ class Frame(
     var previousForward by Structure.FromStructure<afield.math.linalg.Vector4f>()
     var historyPolicy by Structure.FromStructure<afield.math.linalg.Vector4f>() // motion sensitivity, roughness sensitivity, maximum defocus radius in pixels, reserved
     var fog by Structure.FromStructure<afield.math.linalg.Vector4f>() // linear RGB, density per world unit
-    var fogOptions by Structure.FromStructure<afield.math.linalg.Vector4f>() // clear start distance, fog background misses, reserved, reserved
-    var emitters by Structure.FromStructure<afield.math.linalg.Vector4f>() // sampled emissive-triangle count (zero disables direct emitter sampling), reserved
+    var fogOptions by Structure.FromStructure<afield.math.linalg.Vector4f>() // clear start distance, fog background misses, radiance of the leaf outlines, reserved
+    var emitters by Structure.FromStructure<afield.math.linalg.Vector4f>() // sampler table entries (zero disables direct emitter sampling); old samples to keep now the light changed, or -1; leaf table (0 ordered, 1 alias); reserved
     var medium by Structure.FromStructure<afield.math.linalg.Vector4f>() // single-scattering albedo RGB, extinction per world unit in w (zero disables)
     var mediumOptions by Structure.FromStructure<afield.math.linalg.Vector4f>() // Henyey-Greenstein g, bounded flag, reserved, reserved
     var mediumLow by Structure.FromStructure<afield.math.linalg.Vector4f>() // bounds minimum when bounded, w unused
@@ -477,6 +506,7 @@ fun BufferParameters.asFrame(): Frame =
 /*compute-ubo-member:SceneBuffers:emitterTable*/ var Structure.emitterTable by Structure.FromStructure<afield.graphics.vulkan.buffers.HasBuffer>()
 /*compute-ubo-member:SceneBuffers:emitterLookup*/ var Structure.emitterLookup by Structure.FromStructure<afield.graphics.vulkan.buffers.HasBuffer>()
 /*compute-ubo-member:SceneBuffers:frameOutput*/ var Structure.frameOutput by Structure.FromStructure<afield.graphics.vulkan.buffers.HasBuffer>()
+/*compute-ubo-member:SceneBuffers:panels*/ var Structure.panels by Structure.FromStructure<afield.graphics.vulkan.buffers.HasBuffer>()
 /*compute-ubo:Frame*/ val ComputeModulePointer.Frame by ComputeMesh.FromUniform()
 /*compute-ubo-member:Frame:origin*/ var Structure.origin by Structure.FromStructure<afield.math.linalg.Vector4f>()
 /*compute-ubo-member:Frame:right*/ var Structure.right by Structure.FromStructure<afield.math.linalg.Vector4f>()
@@ -494,8 +524,8 @@ fun BufferParameters.asFrame(): Frame =
 /*compute-ubo-member:Frame:previousForward*/ var Structure.previousForward by Structure.FromStructure<afield.math.linalg.Vector4f>()
 /*compute-ubo-member:Frame:historyPolicy*/ var Structure.historyPolicy by Structure.FromStructure<afield.math.linalg.Vector4f>() // motion sensitivity, roughness sensitivity, maximum defocus radius in pixels, reserved
 /*compute-ubo-member:Frame:fog*/ var Structure.fog by Structure.FromStructure<afield.math.linalg.Vector4f>() // linear RGB, density per world unit
-/*compute-ubo-member:Frame:fogOptions*/ var Structure.fogOptions by Structure.FromStructure<afield.math.linalg.Vector4f>() // clear start distance, fog background misses, reserved, reserved
-/*compute-ubo-member:Frame:emitters*/ var Structure.emitters by Structure.FromStructure<afield.math.linalg.Vector4f>() // sampled emissive-triangle count (zero disables direct emitter sampling), reserved
+/*compute-ubo-member:Frame:fogOptions*/ var Structure.fogOptions by Structure.FromStructure<afield.math.linalg.Vector4f>() // clear start distance, fog background misses, radiance of the leaf outlines, reserved
+/*compute-ubo-member:Frame:emitters*/ var Structure.emitters by Structure.FromStructure<afield.math.linalg.Vector4f>() // sampler table entries (zero disables direct emitter sampling); old samples to keep now the light changed, or -1; leaf table (0 ordered, 1 alias); reserved
 /*compute-ubo-member:Frame:medium*/ var Structure.medium by Structure.FromStructure<afield.math.linalg.Vector4f>() // single-scattering albedo RGB, extinction per world unit in w (zero disables)
 /*compute-ubo-member:Frame:mediumOptions*/ var Structure.mediumOptions by Structure.FromStructure<afield.math.linalg.Vector4f>() // Henyey-Greenstein g, bounded flag, reserved, reserved
 /*compute-ubo-member:Frame:mediumLow*/ var Structure.mediumLow by Structure.FromStructure<afield.math.linalg.Vector4f>() // bounds minimum when bounded, w unused

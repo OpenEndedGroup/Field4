@@ -127,6 +127,8 @@ class PathTraceScene {
     internal data class Triangle(val p: List<Vector3f>, val n: List<Vector3f>, val material: Int,
         val uv: List<FloatArray>? = null, val color: List<Vector4f>? = null)
     internal val textureData = mutableListOf<PathTraceTexture>()
+    /** Images that can be replaced after packing; each also has a placeholder in [textureData]. */
+    internal val liveImages = mutableListOf<PathTraceScreen>()
     /** Add a linear RGBA image; returned index can be used in a material's texture fields. */
     fun texture(image: PathTraceTexture): Int = textureData.size.also { textureData += image }
     companion object {
@@ -198,67 +200,248 @@ class PathTraceScene {
     }
 
     internal data class Node(val lo: Vector3f, val hi: Vector3f, var first: Int = 0, var count: Int = 0, var escape: Int = 0)
-    internal class Packed(val triangles: List<Triangle>, val nodes: List<Node>, val materials: MutableList<PathTraceMaterial>, val textures: List<PathTraceTexture>) {
+    /**
+     * Some of one material's triangles, whose emission coordinates together cover the picture without
+     * overlapping. That is what lets a point of the picture be turned back into a point of the scene,
+     * so the picture itself can be sampled. [uv] holds six floats a triangle, folded into 0..1.
+     */
+    internal class Panel(val texture: Int, val triangles: List<Int>, val uv: FloatArray, var probability: Float = 0f)
+
+    internal class Packed(val triangles: List<Triangle>, val nodes: List<Node>, val materials: MutableList<PathTraceMaterial>,
+                          textures: List<PathTraceTexture>, val liveImages: List<PathTraceScreen> = emptyList()) {
+        val textures = textures.toMutableList()
+        /** The version of each live image the arrays below were made from. */
+        val liveVersions = IntArray(liveImages.size)
+        init { liveImages.forEachIndexed { i, _ -> takePicture(i) } }
+
         private val textureOffsets = textures.runningFold(0) { offset, t -> offset + 2 + t.width * t.height }
-        /** Two floats per emissive triangle: cumulative probability and triangle index, as in [PathTraceEnvironment]. */
-        val emitterDistribution: FloatArray
-        /** Two floats per triangle: its selection probability and area. Zero for anything the sampler cannot see. */
-        val emitterLookup: FloatArray
-        val emitterCount: Int
+        /**
+         * Two floats per entry: cumulative probability, then either a triangle index or minus one
+         * minus a panel index. Entries past [emitterCount] are padding.
+         */
+        var emitterDistribution = FloatArray(0)
+            private set
+        /**
+         * Two floats per triangle: its selection probability and area, zero for anything the sampler
+         * cannot see. A triangle of a panel holds minus one minus the panel's index, then its own
+         * record's place in the panel buffer.
+         */
+        var emitterLookup = FloatArray(0)
+            private set
+        var emitterCount = 0
+            private set
+
+        // Only geometry the direct sampler and a BSDF hit agree about. Stochastic coverage would
+        // let the two strategies disagree about whether the emitter is there at all, and a
+        // transmissive emitter is shaded on the glass path; both keep weight zero, which leaves
+        // the BSDF-hit arm at MIS weight one and the estimate unchanged.
+        private fun visible(m: PathTraceMaterial) = m.alphaMode == PathTraceMaterial.AlphaMode.OPAQUE && !m.transmission
+        private fun area(t: Triangle) = 0.5 * Vector3f(t.p[1]).sub(t.p[0]).cross(Vector3f(t.p[2]).sub(t.p[0])).length()
+        private val candidates = triangles.indices.filter { i ->
+            val m = materials[triangles[i].material]
+            visible(m) && (m.emissionRed > 0f || m.emissionGreen > 0f || m.emissionBlue > 0f)
+        }
+
+        val panels: List<Panel> = findPanels()
+        // The panel buffer, in vec4s: one header per panel, three records per panel triangle, then one
+        // block per picture. trace.comp reads the same layout.
+        private val triangleStarts = panels.runningFold(panels.size) { at, p -> at + 3 * p.triangles.size }
+
         init {
             require(triangles.size < 1 shl 24) { "Emitter table stores triangle indices as exact floats" }
-            // Only geometry the direct sampler and a BSDF hit agree about. Stochastic coverage would
-            // let the two strategies disagree about whether the emitter is there at all, and a
-            // transmissive emitter is shaded on the glass path; both keep weight zero, which leaves
-            // the BSDF-hit arm at MIS weight one and the estimate unchanged.
-            fun visible(m: PathTraceMaterial) = m.alphaMode == PathTraceMaterial.AlphaMode.OPAQUE && !m.transmission
-            // Each texture's mean RGB, for weighting a textured emitter by what it actually emits.
-            val textureMeans = textures.map { t ->
-                val sum = DoubleArray(3)
-                for (i in 0 until t.width * t.height) for (c in 0..2) sum[c] += t.pixels[4 * i + c]
-                DoubleArray(3) { sum[it] / (t.width * t.height) }
-            }
-            fun area(t: Triangle) = 0.5 * Vector3f(t.p[1]).sub(t.p[0]).cross(Vector3f(t.p[2]).sub(t.p[0])).length()
+            weighEmitters(usePanels = true)
+        }
+
+        /** Take the newest picture of live image [i], answering false if it is the one already here. */
+        fun takePicture(i: Int): Boolean {
+            val picture = liveImages[i].picture
+            if (picture.version == liveVersions[i]) return false
+            textures[liveImages[i].index] = picture.texture
+            liveVersions[i] = picture.version
+            return true
+        }
+
+        /**
+         * Rebuild the selection table for the pictures as they are now. With [usePanels] false every
+         * triangle is its own entry and is sampled uniformly over its area.
+         */
+        fun weighEmitters(usePanels: Boolean) {
             // Emitted power: area times emitted luminance, doubled when both faces radiate.
             fun power(t: Triangle): Double {
                 val m = materials[t.material]
-                if (!visible(m)) return 0.0
                 // The shader multiplies the factor by the emission texture, so weight by its mean too.
-                val texture = textureMeans.getOrNull(m.emissionTexture)
+                val texture = textures.getOrNull(m.emissionTexture)?.mean
                 val luminance = if (texture == null) 0.2126 * m.emissionRed + 0.7152 * m.emissionGreen + 0.0722 * m.emissionBlue
                     else 0.2126 * m.emissionRed * texture[0] + 0.7152 * m.emissionGreen * texture[1] + 0.0722 * m.emissionBlue * texture[2]
                 return luminance * area(t) * (if (m.doubleSided) 2.0 else 1.0)
             }
-            val ids = triangles.indices.filter { power(triangles[it]) > 0.0 }
-            emitterCount = ids.size
-            emitterDistribution = FloatArray(maxOf(1, ids.size) * 2)
-            emitterLookup = FloatArray(triangles.size * 2)
-            val total = ids.sumOf { power(triangles[it]) }
+            val used = if (usePanels) panels else emptyList()
+            val grouped = used.flatMapTo(HashSet()) { it.triangles }
+            val entries = candidates.filter { it !in grouped }.map { it to power(triangles[it]) } +
+                used.mapIndexed { i, p -> -1 - i to p.triangles.sumOf { power(triangles[it]) } }
+            val lit = entries.filter { it.second > 0.0 }
+            val table = FloatArray(maxOf(1, candidates.size) * 2)
+            val lookup = FloatArray(triangles.size * 2)
+            used.forEachIndexed { i, panel ->
+                panel.probability = 0f
+                panel.triangles.forEachIndexed { j, id ->
+                    lookup[2*id] = (-1 - i).toFloat()
+                    lookup[2*id+1] = (triangleStarts[i] + 3 * j).toFloat()
+                }
+            }
+            emitterCount = lit.size
+            val total = lit.sumOf { it.second }
             var sum = 0.0
             var previous = 0f
-            ids.indices.forEach { i ->
-                sum += power(triangles[ids[i]]) / total
-                val cumulative = if (i == ids.lastIndex) 1f else sum.toFloat().coerceIn(previous, 1f)
-                emitterDistribution[2*i] = cumulative
-                emitterDistribution[2*i+1] = ids[i].toFloat()
+            lit.forEachIndexed { i, (id, power) ->
+                sum += power / total
+                val cumulative = if (i == lit.lastIndex) 1f else sum.toFloat().coerceIn(previous, 1f)
+                table[2*i] = cumulative
+                table[2*i+1] = id.toFloat()
                 // Match the actual uploaded CDF intervals; the pdf must come from the table, not the weight.
-                emitterLookup[2*ids[i]] = cumulative - previous
-                emitterLookup[2*ids[i]+1] = area(triangles[ids[i]]).toFloat()
+                if (id < 0) used[-1 - id].probability = cumulative - previous
+                else {
+                    lookup[2*id] = cumulative - previous
+                    lookup[2*id+1] = area(triangles[id]).toFloat()
+                }
                 previous = cumulative
             }
+            emitterDistribution = table
+            emitterLookup = lookup
         }
+
+        // ------------------------------------------------------------------ panels
+
+        /**
+         * Group textured emissive triangles into [Panel]s. A triangle whose coordinates leave one copy
+         * of the picture, collapse to a line, or overlap every group it could join is left out, and
+         * so is a group covering less than half the picture; those keep the per-triangle sampler.
+         */
+        private fun findPanels(): List<Panel> {
+            val live = liveImages.map { it.index }.toSet()
+            return candidates.groupBy { triangles[it].material }.flatMap { (material, ids) ->
+                val texture = materials[material].emissionTexture
+                if (texture !in textures.indices || ids.size > 256 || (texture !in live && textures[texture].leaves.count == 1))
+                    return@flatMap emptyList()
+                val groups = mutableListOf<MutableList<Pair<Int, FloatArray>>>()
+                ids.forEach { id ->
+                    val uv = foldedUV(triangles[id], textures[texture]) ?: return@forEach
+                    val home = groups.firstOrNull { g -> g.size < 64 && g.none { overlap(it.second, uv) } }
+                    if (home != null) home += id to uv else groups += mutableListOf(id to uv)
+                }
+                groups.filter { g -> g.sumOf { abs(doubleArea(it.second)) / 2 } >= 0.499 }.map { g ->
+                    Panel(texture, g.map { it.first }, FloatArray(g.size * 6) { g[it / 6].second[it % 6] })
+                }
+            }
+        }
+
+        /** This triangle's emission coordinates moved into 0..1, or null if they do not map one-to-one. */
+        private fun foldedUV(t: Triangle, image: PathTraceTexture): FloatArray? {
+            val uv = t.uv ?: return null
+            val out = FloatArray(6)
+            for (axis in 0..1) {
+                val wrap = if (axis == 0) image.wrapU else image.wrapV
+                val values = FloatArray(3) { uv[it][4 + axis] }
+                if (values.any { !it.isFinite() }) return null
+                val cell = floor(values.average()).toInt()
+                if (wrap == 1 && cell != 0) return null
+                for (i in 0..2) {
+                    val local = values[i] - cell
+                    if (local < -1e-4f || local > 1.0001f) return null
+                    out[2*i+axis] = (if (wrap == 2 && Math.floorMod(cell, 2) == 1) 1f - local else local).coerceIn(0f, 1f)
+                }
+            }
+            return out.takeIf { abs(doubleArea(it)) > 1e-7 }
+        }
+        private fun doubleArea(uv: FloatArray): Double =
+            (uv[2] - uv[0]).toDouble() * (uv[5] - uv[1]) - (uv[3] - uv[1]).toDouble() * (uv[4] - uv[0])
+
+        /** Whether two triangles share area; touching along an edge does not count. */
+        private fun overlap(a: FloatArray, b: FloatArray): Boolean {
+            for (t in listOf(a, b)) for (i in 0..2) {
+                val j = (i + 1) % 3
+                val nx = (t[2*j+1] - t[2*i+1]).toDouble(); val ny = (t[2*i] - t[2*j]).toDouble()
+                val length = hypot(nx, ny)
+                fun range(p: FloatArray) = (0..2).map { (p[2*it] * nx + p[2*it+1] * ny) / length }.let { it.min() to it.max() }
+                val (a0, a1) = range(a); val (b0, b1) = range(b)
+                if (a1 <= b0 + 1e-5 || b1 <= a0 + 1e-5) return false
+            }
+            return true
+        }
+
+        private val pictures = panels.map { it.texture }.distinct()
+        private fun leafCapacity(texture: Int) = this.textures[texture].let { maxOf(it.leafBudget, it.leaves.count) }
+        private fun leafMapVec4s(texture: Int) = this.textures[texture].leaves.let { (it.columns * it.rows + 3) / 4 }
+        private val pictureStarts = pictures.runningFold(triangleStarts.last()) { at, t ->
+            at + 2 + 2 * leafCapacity(t) + leafMapVec4s(t)
+        }
+        val panelByteSize: Long get() = maxOf(1, pictureStarts.last()) * 16L
+        val panelHeaderByteSize: Long get() = panels.size * 16L
+
+        fun writePanelHeaders(out: ByteBuffer) = panels.forEachIndexed { i, p ->
+            out.putFloat(p.probability).putFloat(pictureStarts[pictures.indexOf(p.texture)].toFloat())
+                .putFloat(triangleStarts[i].toFloat()).putFloat(p.triangles.size.toFloat())
+        }
+        fun writePanels(out: ByteBuffer) {
+            if (panels.isEmpty()) { repeat(4) { out.putFloat(0f) }; return }
+            writePanelHeaders(out)
+            panels.forEach { p -> p.triangles.forEachIndexed { j, id ->
+                val uv = p.uv.copyOfRange(6*j, 6*j+6)
+                val ax = uv[2] - uv[0]; val ay = uv[3] - uv[1]; val bx = uv[4] - uv[0]; val by = uv[5] - uv[1]
+                val det = doubleArea(uv)
+                // Area on the picture per area in the world: what turns a picture density into a surface one.
+                out.putFloat(id.toFloat()).putFloat((abs(det) / 2 / area(triangles[id])).toFloat()).putFloat(uv[0]).putFloat(uv[1])
+                out.putFloat((by / det).toFloat()).putFloat((-bx / det).toFloat()).putFloat((-ay / det).toFloat()).putFloat((ax / det).toFloat())
+                out.putFloat(ax).putFloat(ay).putFloat(bx).putFloat(by)
+            } }
+            pictures.forEach { t ->
+                val (offset, _) = leafRange(t)
+                out.position(offset.toInt())
+                writeLeaves(t, out)
+            }
+            out.position(out.capacity())
+        }
+        /** Byte offset and length of a picture's block in the panel buffer; a length of zero if no panel shows it. */
+        fun leafRange(texture: Int): Pair<Long, Long> {
+            val i = pictures.indexOf(texture)
+            return if (i < 0) 0L to 0L else pictureStarts[i] * 16L to (pictureStarts[i+1] - pictureStarts[i]) * 16L
+        }
+        /** Write from the buffer's position, padding unused leaves so the block is always the same length. */
+        fun writeLeaves(texture: Int, out: ByteBuffer) {
+            val l = this.textures[texture].leaves
+            val capacity = leafCapacity(texture)
+            out.putFloat(l.count.toFloat()).putFloat(l.columns.toFloat()).putFloat(l.blockSize.toFloat()).putFloat((2 + 2 * capacity).toFloat())
+            out.putFloat(l.width.toFloat()).putFloat(l.height.toFloat()).putFloat(0f).putFloat(0f)
+            for (i in 0 until l.count) {
+                out.putFloat(l.left(i).toFloat() / l.width).putFloat(l.top(i).toFloat() / l.height)
+                    .putFloat(l.right(i).toFloat() / l.width).putFloat(l.bottom(i).toFloat() / l.height)
+                out.putFloat(l.threshold[i]).putFloat(l.alias[i].toFloat()).putFloat(l.density(i))
+                    .putFloat(l.cumulative[i])
+            }
+            repeat(8 * (capacity - l.count)) { out.putFloat(0f) }
+            for (leaf in l.blockLeaf) out.putFloat(leaf.toFloat())
+            repeat(4 * leafMapVec4s(texture) - l.blockLeaf.size) { out.putFloat(0f) }
+        }
+
+        // ----------------------------------------------------------------- writers
+
         val emitterByteSize: Long get() = emitterDistribution.size * 4L
         val emitterLookupByteSize: Long get() = emitterLookup.size * 4L
         fun writeEmitters(out: ByteBuffer) { emitterDistribution.forEach { out.putFloat(it) } }
         fun writeEmitterLookup(out: ByteBuffer) { emitterLookup.forEach { out.putFloat(it) } }
+        /** Byte offset and length of one image in the texture buffer, header included. */
+        fun textureRange(texture: Int): Pair<Long, Long> =
+            textureOffsets[texture] * 16L to (textureOffsets[texture+1] - textureOffsets[texture]) * 16L
+        fun writeTexture(t: PathTraceTexture, out: ByteBuffer) {
+            out.putFloat(t.width.toFloat()).putFloat(t.height.toFloat()).putFloat(t.wrapU.toFloat()).putFloat(t.wrapV.toFloat())
+            out.putFloat(if (t.nearest) 1f else 0f); repeat(3) { out.putFloat(0f) }
+            val floats = out.asFloatBuffer().put(t.pixels)
+            out.position(out.position() + 4 * floats.position())
+        }
         val textureByteSize: Long get() = maxOf(1, textureOffsets.last()).toLong() * 16
         fun writeTextures(out: ByteBuffer) {
             if (textures.isEmpty()) { repeat(4) { out.putFloat(0f) }; return }
-            textures.forEach { t ->
-                out.putFloat(t.width.toFloat()).putFloat(t.height.toFloat()).putFloat(t.wrapU.toFloat()).putFloat(t.wrapV.toFloat())
-                out.putFloat(if (t.nearest) 1f else 0f); repeat(3) { out.putFloat(0f) }
-                t.pixels.forEach { out.putFloat(it) }
-            }
+            textures.forEach { writeTexture(it, out) }
         }
         fun writeTriangles(out: ByteBuffer) { triangles.forEach { t ->
             t.p.forEachIndexed { i, v -> out.putFloat(v.x).putFloat(v.y).putFloat(v.z).putFloat(if (i == 0) t.material.toFloat() else 0f) }
@@ -277,7 +460,8 @@ class PathTraceScene {
         fun writeMaterials(out: ByteBuffer) { materials.forEach { m ->
             out.putFloat(m.red).putFloat(m.green).putFloat(m.blue).putFloat(m.metallic)
             out.putFloat(m.emissionRed).putFloat(m.emissionGreen).putFloat(m.emissionBlue).putFloat(m.roughness)
-            out.putFloat(if (m.transmission) 1f else 0f).putFloat(m.ior).putFloat(if (m.thinWalled) 1f else 0f).putFloat(0f)
+            out.putFloat(if (m.transmission) 1f else 0f).putFloat(m.ior).putFloat(if (m.thinWalled) 1f else 0f)
+                .putFloat(if (liveImages.any { it.index == m.emissionTexture }) 1f else 0f)
             // Solid absorption coefficients; thin-sheet transmission colour is stored directly.
             fun coefficient(c: Float) = if (m.thinWalled) c else -ln(c) / m.attenuationDistance
             out.putFloat(coefficient(m.attenuationRed)).putFloat(coefficient(m.attenuationGreen))
@@ -308,7 +492,7 @@ class PathTraceScene {
             node.escape = nodes.size
         }
         build(triangles.toList())
-        return Packed(ordered, nodes, materials.toMutableList(), textureData.toList())
+        return Packed(ordered, nodes, materials.toMutableList(), textureData.toList(), liveImages.toList())
     }
 }
 
@@ -401,8 +585,20 @@ class PathTraceEnvironment(val width: Int, val height: Int, rgba: FloatArray) {
 
 /** CPU-owned linear RGBA texture. Wrap modes: 0 repeat, 1 clamp, 2 mirrored repeat. */
 class PathTraceTexture(val width: Int, val height: Int, rgba: FloatArray,
-                       val wrapU: Int = 0, val wrapV: Int = 0, val nearest: Boolean = false) {
+                       val wrapU: Int = 0, val wrapV: Int = 0, val nearest: Boolean = false,
+                       /** Pieces this image is cut into at most when it lights the scene. */
+                       val leafBudget: Int = EmissionLeaves.DEFAULT_BUDGET) {
     internal val pixels = rgba.copyOf()
+    /** Mean red, green and blue, for weighting a textured emitter by what it actually emits. */
+    internal val mean: DoubleArray by lazy {
+        val sum = DoubleArray(3)
+        for (i in 0 until width * height) for (c in 0..2) sum[c] += pixels[4 * i + c]
+        DoubleArray(3) { sum[it] / (width * height) }
+    }
+    /** Where to aim light samples on this image. Cut on first use. */
+    internal val leaves: EmissionLeaves by lazy {
+        EmissionLeaves.build(width, height, pixels, wrapU, wrapV, nearest, leafBudget)
+    }
     init {
         require(width > 0 && height > 0 && width.toLong()*height*4 == pixels.size.toLong())
         require(wrapU in 0..2 && wrapV in 0..2)

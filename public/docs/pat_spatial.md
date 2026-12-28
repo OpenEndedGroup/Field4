@@ -37,7 +37,7 @@ The nearest alternatives: [`patSynth`](sound.md) plays a pattern sample-exactly 
 spatialisation; [`faustPoly`](faust.md) plays a Faust instrument from a pattern, also sample-exact and
 unplaced; `spatial-openal` is Field's other spatial engine, which places sources you position from
 code rather than from a pattern, and which can also render offline.
-[Making a sound in Field](sound_paths.md) puts every path side by side.
+[How to make sound in Field](sound_paths.md) puts every path side by side.
 
 ---
 
@@ -289,6 +289,6 @@ to schedule the render thread; if it is near the elapsed time, the work does not
 
 - To measure what geometry blocks and what passes through, try the
   [Steam Audio screen study](steam_audio_scene.md).
-- [Making a sound in Field](sound_paths.md) compares this with every other sound path.
+- [How to make sound in Field](sound_paths.md) compares this with every other sound path.
 - [Pattern language](pattern_language.md) covers `pat`, `with` and mini-notation.
 - The full API is in [`PatSpatial.kt` in the generated reference](reference/patterns.md#patspatial-kt).

@@ -79,6 +79,7 @@ import java.nio.ByteBuffer
 import java.nio.FloatBuffer
 import java.nio.IntBuffer
 import kotlin.reflect.KProperty
+import afield.ui.escapeHtml
 
 /**
  * HTML-safe syntax colouring for a value printed into a box output.
@@ -92,15 +93,6 @@ import kotlin.reflect.KProperty
  * One of the `stdlib` files, which the `intro` preamble star-imports into every box, so everything
  * here can be called unqualified, with `Box` as the implicit receiver.
  */
-
-private fun escapeSyntaxHtml(input: String): String {
-    return input
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&#39;")
-}
 
 /**
  * HTML-escapes a string and wraps its numbers, punctuation and brackets in `<span class='ss-…'>`, so a value
@@ -126,14 +118,14 @@ fun highlightSyntax(input: String): String {
     var cursor = 0
     return buildString(input.length + 64) {
         pattern.findAll(input).forEach { m ->
-            append(escapeSyntaxHtml(input.substring(cursor, m.range.first)).replace("\t", "<span class='tab'></span>"))
+            append(escapeHtml(input.substring(cursor, m.range.first)).replace("\t", "<span class='tab'></span>"))
             val replacement = groupNames.firstNotNullOfOrNull { name ->
-                m.groups[name]?.value?.let { "<span class='ss-$name'>${escapeSyntaxHtml(it)}</span>" }
+                m.groups[name]?.value?.let { "<span class='ss-$name'>${escapeHtml(it)}</span>" }
             }
-            append(replacement ?: escapeSyntaxHtml(m.value))
+            append(replacement ?: escapeHtml(m.value))
             cursor = m.range.last + 1
         }
-        append(escapeSyntaxHtml(input.substring(cursor)).replace("\t", "<span class='tab'></span>"))
+        append(escapeHtml(input.substring(cursor)).replace("\t", "<span class='tab'></span>"))
     }
 }
 

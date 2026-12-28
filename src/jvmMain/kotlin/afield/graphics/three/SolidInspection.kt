@@ -2,6 +2,7 @@
 
 package afield.graphics.three
 
+import afield.data.collections.DisjointSets
 import afield.geometry.path.cross
 import afield.geometry.path.div
 import afield.geometry.path.dot
@@ -85,19 +86,14 @@ internal fun solidOutlineEdges(boundary:SolidPlanarMesh):List<Pair<Int,Int>> {
 
 /** Keep the pick topology in canonical doubles, before shading expands the render vertices. */
 internal fun solidPartTopology(boundary: SolidPlanarMesh, edges: List<Pair<Int, Int>>): ThreePartTopology {
-    val parent = IntArray(boundary.triangleCount) { it }
-    fun root(t: Int): Int {
-        var r = t
-        while (parent[r] != r) { parent[r] = parent[parent[r]]; r = parent[r] }
-        return r
-    }
+    val sets = DisjointSets(boundary.triangleCount)
     val creases = edges.toSet()
     val incident = mutableMapOf<Pair<Int, Int>, Int>()
-    for (t in parent.indices) for (e in 0..2) {
+    for (t in 0 until boundary.triangleCount) for (e in 0..2) {
         val a = boundary.indices[3*t+e]; val b = boundary.indices[3*t+(e+1)%3]
         val key = minOf(a,b) to maxOf(a,b)
-        if (key !in creases) incident.putIfAbsent(key,t)?.let { parent[root(t)] = root(it) }
+        if (key !in creases) incident.putIfAbsent(key,t)?.let { sets.union(t, it) }
     }
     return ThreePartTopology(boundary.positions.copyOf(), boundary.indices.copyOf(),
-        edges.map { listOf(it.first, it.second) }, IntArray(parent.size) { root(it) })
+        edges.map { listOf(it.first, it.second) }, IntArray(boundary.triangleCount) { sets.find(it) })
 }

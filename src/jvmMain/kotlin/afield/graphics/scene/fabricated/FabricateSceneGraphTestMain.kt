@@ -2,6 +2,18 @@ package afield.graphics.scene.fabricated
 
 import afield.math.linalg.Vector3f
 
+/*
+FIELD_TEST
+id: fabricate.scene-graph.contracts
+runner: jvm-main
+entrypoint: afield.graphics.scene.fabricated.FabricateSceneGraphTestMain
+tags: [smoke, fabricate, cpu]
+timeoutSec: 60
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "FabricateSceneGraphTestMain ok"
+*/
 /** Pure JVM smoke test for hierarchical transform composition. */
 object FabricateSceneGraphTestMain {
     @JvmStatic

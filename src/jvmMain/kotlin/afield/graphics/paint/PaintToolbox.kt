@@ -75,6 +75,9 @@ class PaintToolbox : AutoCloseable {
     /** The brush of moving hairs called [name]. */
     fun dynamicBrush(@CompletesWith(PaintToolNames::class) name: String): DynamicBrush = typed(name)
 
+    /** The pastel called [name]. */
+    fun pastel(@CompletesWith(PaintToolNames::class) name: String): PastelStick = typed(name)
+
     private inline fun <reified T : PaintTool> typed(name: String): T = when (val t = tools[name]) {
         null -> throw NoSuchElementException("no tool named \"$name\"" + if (tools.isEmpty()) "" else "; there are: ${tools.keys.joinToString()}")
         is T -> t
@@ -101,6 +104,7 @@ class PaintToolbox : AutoCloseable {
                 is Pencil -> { out.writeByte('P'.code); out.writeInt(t.medium.code); out.writeDouble(t.softness); out.writeDouble(t.worn) }
                 is WaterBrush -> { out.writeByte('W'.code); bytes(out, t.state()) }
                 is DynamicBrush -> { out.writeByte('D'.code); out.writeInt(t.kind.code); bytes(out, t.state()) }
+                is PastelStick -> { out.writeByte('S'.code); out.writeInt(t.kind.code); bytes(out, t.state()) }
             }
         }
     }
@@ -128,6 +132,7 @@ class PaintToolbox : AutoCloseable {
             is DynamicBrush -> "${t.kind} brush of ${t.hairCount} moving hairs, ${"%.0f".format(t.widthMm)} mm wide, " +
                 (if (t.watercolour) "watercolour" else "oil") + ", ${"%.0f".format(t.fill * 100)}% full" +
                 if (t.retainedBend > 0.05) ", hairs set in a bend of ${"%.0f".format(Math.toDegrees(t.retainedBend))}°" else ""
+            is PastelStick -> "${t.kind.name.lowercase()} pastel ${hex(t.color)}, ${"%.0f".format(t.lengthMm)} mm left"
             is WaterBrush -> "watercolour brush ${"%.0f".format(t.width)} wide, ${"%.0f".format(t.fill * 100)}% full of water " +
                 "(${"%.1f".format(t.waterMm3)} of ${"%.1f".format(t.capacityMm3)} mm³)" + if (t.pigmentUg > 0) ", ${"%.1f".format(t.pigmentUg)} µg of pigment" else ", clean"
         }
@@ -154,6 +159,7 @@ class PaintToolbox : AutoCloseable {
                     'R' -> PaintRag.restore(bytes(input))
                     'W' -> WaterBrush.restore(bytes(input))
                     'D' -> { val kind = input.readInt(); DynamicBrush.restore(bytes(input), BrushKind.entries.first { it.code == kind }) }
+                    'S' -> { val kind = input.readInt(); PastelStick.restore(bytes(input), PastelKind.entries.first { it.code == kind }) }
                     'P' -> {
                         val medium = input.readInt()
                         Pencil(DrawingMedium.entries.first { it.code == medium }, input.readDouble()).also { it.worn = input.readDouble() }
@@ -174,6 +180,7 @@ class PaintToolbox : AutoCloseable {
             is Pencil -> "pencil"
             is WaterBrush -> "watercolour brush"
             is DynamicBrush -> "brush of moving hairs"
+            is PastelStick -> "pastel"
         }
 
         private fun hex(c: afield.math.linalg.Vec4) = "#%02x%02x%02x".format(

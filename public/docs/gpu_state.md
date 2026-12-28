@@ -166,7 +166,8 @@ sim.knobs = { vec(renderer.frameCounter / 60.0, 1.0, 0.0, 0.0) }
 ```
 
 That is what makes the ping-pong work at all: nothing re-binds the buffers per frame, because the
-binding *is* the question "which one is it this frame", asked afresh at every dispatch.
+binding *is* the question "which one is it this frame", asked afresh at every dispatch. The lambda runs
+in Kotlin. For lambdas that run in the shader, at every pixel, see [Closures on the GPU](closures_on_the_gpu.md).
 
 It is also why these lines belong exactly where they are: at the top level of the box, run once, and
 **not** inside a `loop {}`. A binding set inside the frame loop lands a frame late, and a dispatch in

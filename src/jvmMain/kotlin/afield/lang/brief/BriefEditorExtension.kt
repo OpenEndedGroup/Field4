@@ -1,5 +1,6 @@
 package afield.lang.brief
 
+import afield.lang.rectsl.withEmbeddedRegions
 import java.io.File
 
 /**
@@ -18,20 +19,21 @@ object BriefEditorExtension {
     const val id: String = Brief.ID
 
     /**
-     * The text of `brief.js`, from the classpath if it is there and from the source tree otherwise.
+     * The text of `brief.js`, from the classpath if it is there and from the source tree otherwise,
+     * with `embeddedRegions.js` in front.
      *
      * The on-disk fallback is relative to the working directory, so it answers for a run whose
      * classpath has no resources; it throws rather than returning an empty extension when neither
      * is reachable.
      */
-    fun javascript(): String {
+    fun javascript(): String = withEmbeddedRegions(run {
         BriefEditorExtension::class.java.getResourceAsStream("/brief.js")?.use { stream ->
-            return stream.readBytes().toString(Charsets.UTF_8)
+            return@run stream.readBytes().toString(Charsets.UTF_8)
         }
         val onDisk = File("./src/commonMain/resources/brief.js")
         require(onDisk.isFile) { "brief.js not found on the classpath or at ${onDisk.absolutePath}" }
-        return onDisk.readText(Charsets.UTF_8)
-    }
+        onDisk.readText(Charsets.UTF_8)
+    })
 
     /**
      * The vocabulary the `.js` declares, scraped out of it.

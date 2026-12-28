@@ -23,7 +23,7 @@ package afield.lang.stacksl.cpu
  * is: scalar/vector/matrix declarations, `=`/`+=`/`-=`/`*=`/`/=`, `if`, `for (int i = …; …; i++)`,
  * `return`, function definitions, and about 30 builtins. **No ternary, no `while`, no `switch`,
  * no structs, no arrays, no bit operators.** This parser covers a little more than that (ternary,
- * `while`, `do`, `break`/`continue`, interface blocks) so the first shader that reaches slightly
+ * `while`, `do`, `break`/`continue`, interface blocks, a `switch` whose cases all return) so the first shader that reaches slightly
  * further does not fail; anything genuinely outside throws [GlslUnsupported] with the token
  * quoted rather than guessing.
  */
@@ -64,12 +64,13 @@ internal object GContinue : GStmt
 internal object GDiscard : GStmt
 internal object GNoop : GStmt
 
-/** One function definition: its return type, parameters (by value) and body. */
+/** One function definition: its return type, parameters, body, and which parameters are handed back ([outs]: `out` and `inout`). */
 internal class GFunction(
     val name: String,
     val returnType: GlslType,
     val params: List<Pair<GlslType, String>>,
-    val body: GBlock
+    val body: GBlock,
+    val outs: List<Int> = emptyList(),
 )
 
 /**
@@ -303,10 +304,11 @@ private class GlslShaderParser(source: String) {
             val name = next().let { if (it.kind != GToken.Kind.IDENT) fail("expected a name, found $it") else it.text }
 
             if (at("(")) {
-                val params = parseParameters()
+                val outs = ArrayList<Int>()
+                val params = parseParameters(outs)
                 if (accept(";")) continue // a prototype; the definition follows
                 val body = parseBlock()
-                val fn = GFunction(name, type ?: GlslType.FLOAT, params, body)
+                val fn = GFunction(name, type ?: GlslType.FLOAT, params, body, outs)
                 functions[name] = fn
                 overloads.getOrPut(name) { ArrayList() } += fn
                 continue
@@ -341,13 +343,13 @@ private class GlslShaderParser(source: String) {
         return sb.toString()
     }
 
-    private fun parseParameters(): List<Pair<GlslType, String>> {
+    private fun parseParameters(outs: MutableList<Int>): List<Pair<GlslType, String>> {
         expect("(")
         val params = ArrayList<Pair<GlslType, String>>()
         if (accept(")")) return params
         if (at("void") && peek(1).text == ")") { next(); next(); return params }
         while (true) {
-            while (peek().text in storageQualifiers) next()
+            while (peek().text in storageQualifiers) if (next().text.endsWith("out")) outs += params.size
             val t = GlslType.byName(next().text) ?: fail("parameter type at ${peek(-1)}")
             val n = next().text
             params += t to n
@@ -419,11 +421,34 @@ private class GlslShaderParser(source: String) {
             "break" -> { next(); expect(";"); return GBreak }
             "continue" -> { next(); expect(";"); return GContinue }
             "discard" -> { next(); expect(";"); return GDiscard }
-            "switch" -> throw GlslUnsupported("GLSL `switch` is not in the StackSL subset")
+            "switch" -> return parseReturningSwitch()
         }
         val s = parseSimpleStatement()
         expect(";")
         return s
+    }
+
+    /**
+     * A `switch` whose cases each `return`, as an `if` chain: the shape `ClosureScene` writes. One that
+     * falls through or breaks throws [GlslUnsupported], and so does a `default` that is not last.
+     */
+    private fun parseReturningSwitch(): GStmt {
+        next(); expect("(")
+        val on = parseExpression()
+        expect(")"); expect("{")
+        val arms = ArrayList<Pair<GExpr?, GStmt>>()
+        while (!at("}")) {
+            if (arms.lastOrNull()?.let { it.first == null } == true) throw GlslUnsupported("a `switch` case after `default`")
+            val label = if (at("default")) { next(); null } else { expect("case"); parseExpression() }
+            expect(":")
+            val body = parseStatement()
+            if (body !is GReturn) throw GlslUnsupported("a `switch` case that does not return")
+            arms += label to body
+        }
+        expect("}")
+        return arms.foldRight(GNoop as GStmt) { (label, body), rest ->
+            if (label == null) body else GIf(GBinary("==", on, label), body, rest)
+        }
     }
 
     /**

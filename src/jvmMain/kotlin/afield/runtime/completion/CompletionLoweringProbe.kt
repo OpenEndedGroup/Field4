@@ -93,7 +93,8 @@ expect:
  * MappedStructure` + `fun Mesh.set(…, builder: MappedStructure.() -> Unit)` form (the one that produced
  * the `tri` → `TriOsc` bug) and every `prop<>`-declared name under measurement. Point
  * `AFIELD_LOWERING_CORPUS` at an un-harvested directory and it reads the documents raw instead, which is
- * useful for a personal workspace but reports every macro-declared name as unresolved.
+ * useful for a personal workspace but reports every macro-declared name as unresolved. Fixtures that
+ * have drifted from the corpus stop the probe with exit code 4 before anything is measured.
  *
  * **And it is a gate** (§3, [FLOORS]). It was report-only for one day — the right way round, since
  * inventing thresholds before measuring is how you get a gate that asserts today's bugs — but a
@@ -367,9 +368,16 @@ object CompletionLoweringProbe {
         val dirNames = corpusDirs.map { it.path }
         val (fixtures, drift) = CompletionCorpus.readFixtures(dirs = dirNames)
         drift.take(5).forEach { println("  ! fixture drift: ${it.label}: ${it.what}") }
+        // A harvested corpus with stale fixtures is not an un-harvested one. Reading it raw loses every
+        // preamble, and the recall floors then fail as if completion had regressed (11-23, 12-27).
+        if (fixtures.isNotEmpty() && drift.isNotEmpty()) {
+            println("STALE FIXTURES: ${drift.size} box(es) differ from ${CompletionCorpus.FIXTURE_DIR}; recall was not measured. " +
+                "Regenerate with AFIELD_HARVEST_WRITE=1 ./gradlew checkCompletionCorpusFixtures")
+            kotlin.system.exitProcess(4)
+        }
         val cases: List<CompletionCorpus.Case>
         val docCount: Int
-        if (fixtures.isNotEmpty() && drift.isEmpty()) {
+        if (fixtures.isNotEmpty()) {
             cases = fixtures.take(maxDocs * 64)
             docCount = cases.map { it.doc }.distinct().size
             println("corpus    from harvested fixtures (${CompletionCorpus.FIXTURE_DIR})")

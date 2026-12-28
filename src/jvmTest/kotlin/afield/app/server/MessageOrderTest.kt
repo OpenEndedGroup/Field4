@@ -47,7 +47,13 @@ class MessageOrderTest {
         message("set-rect", """{"uid":"new","property":"frame"}"""),
         message("perform-action", """{"uid_currentSelection":["parent","new"],"uid_action":"-connect"}"""),
         message("launch-all", """{"uid":"new"}"""),
-        message("stop-box", """{"uid":"new"}"""),
+    )
+
+    /** With nothing queued ahead of the launch: a stop waits for one only a quarter of a second, so a long queue on a loaded machine lets it pass. */
+    @Test
+    fun `a stop waits a moment for the launch before it`() = assertEquals(
+        listOf("launch-all", "stop-box"),
+        ran(message("launch-all", """{"uid":"new"}"""), message("stop-box", """{"uid":"new"}"""), spin = { 0L }),
     )
 
     @Test

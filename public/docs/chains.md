@@ -147,11 +147,27 @@ These chains end in something you could print, mount, hang or light.
     **[Drawn Strokes Become Paint](chain_drawn_paint.md).** Pen strokes on the drawing layer,
     with their pressure, drag a simulated oil brush across a canvas of wet paint.
 
+-   ![Ribbon strokes of yellow, blue and rose flow around three bars](assets/implicit_painting/wash.png)
+
+    [Painting Along a Contour](chain_implicit_painting.md). Draw three rectangles in RectSL.
+    Use their distance field to steer particles, mix pigments and pull a brush through wet ink.
+
 -   ![The Ghostscript tiger three ways: smeared wet-into-wet oil, slabs of knifed paint, and a field of coloured dots](assets/chain_tiger_paint/gallery_oil.png)
 
     **[An SVG Tiger, Painted](chain_tiger_paint.md).** Read the tiger's few hundred SVG paths
     into FLines. Try them with a brush or a knife, in stipple or watercolour, or blow the wet
     paint with a straw.
+
+-   ![Marbled paper: cream and teal rings in a row under looping sweeps of red and gold ink](assets/chain_danced_marbling/sheet.png)
+
+    **[A Dancer Combs the Ink](chain_danced_marbling.md).** A recorded dancer's feet drip ink on a
+    tray of water and the hands comb it. Ten seconds of dance become one sheet of marbled paper,
+    and another dance makes another sheet.
+
+-   ![Six woven rings of rope in two rows, from six linked trefoils in six colours to a single gold rope](assets/chain_machine_knots/steps.png)
+
+    **[A Machine Ties a Knot](chain_machine_knots.md).** Three bars and a crank tie a trefoil. Turn the paper under
+    them and they tie bigger knots, to fill with coloured glass or cut out.
 
 -   ![A bridged rotating-squares sheet at four opening angles, each genus 49](assets/chain_kirigami_solid/deployed.png)
 
@@ -278,9 +294,10 @@ The first three talks draw on Bartosz Ciechanowski's
 and [Lights and Shadows](https://ciechanow.ski/lights-and-shadows/), with new prose and figures you
 can run in Field. The fourth takes up Teichmüller maps and the comparison of shapes, following the
 work of Gary P. T. Choi and his co-authors. The fifth is a first look at the Mojo language, in six
-small programs. Open a talk to explore its figures, or use the
+small programs. The sixth is about bars, pins and the curves they draw. Open a talk to explore its figures, or use the
 [presentation engine](presentation_studio.md#live-figures-beside-prose) to give the talk yourself.
-The slides can move a figure's controls, and the sound examples are ready to play.
+The slides can move a figure's controls, and the sound examples are ready to play. The GIF explainer
+is a page to read and play with.
 
 <div class="grid cards" markdown>
 
@@ -308,5 +325,20 @@ The slides can move a figure's controls, and the sound examples are ready to pla
 
     **[Mojo in Six Boxes](explainer_mojo.md).** A loop, a type, a plant, a flock, a reaction and
     half a million points: six short Mojo programs, each asking more of the language than the last.
+
+-   ![Two pictures side by side: paper lanterns against a dusk sky, and the same frame as bits for each pixel, black where the sky stands still and orange around each lantern](assets/explainer_gif/hero.gif)
+
+    **[Where the Bytes of a GIF Go](explainer_gif.md).** What each pixel of a GIF costs, the strings
+    a compressor finds in a picture, and a slider that puts a price on every bit.
+
+-   ![The slide "A leg": prose on the left, and on the right a leg of eleven bars above the dots its foot leaves](assets/explainer_machines/slides/leg.png)
+
+    **[Machines That Draw](explainer_machines.md).** A crank, some bars and a pen: nearly straight lines and exact
+    ones, legs that walk, a search for the machine that draws your curve, and machines cut from flat plates.
+
+-   ![The slide "One enormous fish": prose on the left, and on the right a small square with a yellow fish in it, beside a page of lenses showing large yellow fish](assets/explainer_moire/slides/giant.png)
+
+    **[When Patterns Meet](explainer_moire.md).** Two sheets of stripes and the bands between them: a calliper, a map of
+    a hill, a giant fish made of tiny ones, and a printed picture that walks.
 
 </div>

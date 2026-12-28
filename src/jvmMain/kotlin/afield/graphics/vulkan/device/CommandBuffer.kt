@@ -18,6 +18,10 @@ import org.lwjgl.vulkan.VK13.*
 class CommandBuffer(commandPool: CommandPool, primary: Boolean, oneTimeSubmit: Boolean) {
     private val commandPool: CommandPool
     private val oneTimeSubmit: Boolean
+
+    /** The device this records for. */
+    val device: Device get() = commandPool.device
+
     /** The raw `VkCommandBuffer` handle, for the LWJGL `vkCmd…` calls Field has no wrapper for. */
     var vkCommandBuffer: VkCommandBuffer
     private val primary: Boolean

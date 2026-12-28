@@ -543,3 +543,6 @@ For mixed font runs with geometry anchored to the text, see the
 ## See also
 
 [A Word Cut as a Stencil](chain_stencil_bridges.md) works with the islands inside letter outlines.
+
+[Type set by a voice](spectral_examples.md#type-set-by-a-voice) moves the letters of a poem as it is read
+aloud, from the times, pitch and loudness of a recording.

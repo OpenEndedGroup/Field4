@@ -232,5 +232,8 @@ given, still runs before each frame, after the timeline's keys.
 
 - A control key sets a slider; checkboxes and other controls are not keys yet.
 - A drag addresses a drawing's `onDrag`; it does not move an `editable` drawing's points.
+- The timeline drives its keys, not a `loop` in the box. A box that is running keeps real time, so its motion can
+  come out too fast; [When the box will be filmed](animation_time_model.md#when-the-box-will-be-filmed) says how
+  to record one at its own speed.
 - The camera keys drive a 3D view's own camera; a canvas flight moves the canvas (see
   [Filming the Canvas](filming_the_canvas.md)).

@@ -4,6 +4,7 @@ import afield.ai.conversation.AiChatBlock
 import afield.ai.conversation.AiChatImage
 import afield.ai.conversation.AiChatToolCall
 import afield.ai.conversation.AiChatToolFamilies
+import afield.data.formats.sha256Hex
 import afield.document.persistence.Edn
 import afield.document.persistence.EdnValue
 import afield.ai.conversation.images
@@ -17,7 +18,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * # The chat archive: a saved AI4 conversation, read from disk as a tree
@@ -105,11 +105,8 @@ object ChatArchive {
     /** Data URLs replaced by the `ai4img:` references `AiImageBlobs.extract` would give them. */
     internal fun asBlobRefs(markdown: String): String = dataUrl.replace(markdown) { m ->
         val (type, data) = m.destructured
-        "ai4img:${sha256(data).take(16)}.$type"
+        "ai4img:${sha256Hex(data).take(16)}.$type"
     }
-
-    private fun sha256(text: String): String =
-        MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
     fun tree(chat: StoredChat, families: AiChatToolFamilies = ChatToolFamilies.default): ChatTree {
         val lines = chat.session.lineSequence().filter { it.isNotBlank() }.mapNotNull {

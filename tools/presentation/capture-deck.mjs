@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
+import {pause, connect, sockets} from './cdp.mjs';
 
 const [endpoint, ownerPid, outputArg, ...stepIds] = process.argv.slice(2);
 // CAPTURE_ONLY=id,id captures only those steps' views and passes the others quickly.
@@ -50,34 +51,10 @@ const audienceWindow = () => {
   return {id: row[0], inFront: front[0] === row[0]};
 };
 
-const sockets = [];
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(read, predicate, label, ms = 30000) {
   const deadline = Date.now() + ms;
   while (Date.now() < deadline) { const value = await read().catch(() => undefined); if (predicate(value)) return value; await pause(150); }
   throw Error(`Timed out: ${label}`);
-}
-async function connect(target) {
-  const socket = new WebSocket(target.webSocketDebuggerUrl); sockets.push(socket);
-  await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, {once: true}); socket.addEventListener('error', reject, {once: true}); });
-  let sequence = 0;
-  const pending = new Map();
-  socket.addEventListener('message', event => {
-    const message = JSON.parse(event.data); const request = pending.get(message.id); if (!request) return;
-    pending.delete(message.id); clearTimeout(request.timer);
-    if (message.error) request.reject(Error(message.error.message)); else request.resolve(message.result);
-  });
-  const call = (method, params = {}) => new Promise((resolve, reject) => {
-    const id = ++sequence;
-    const timer = setTimeout(() => { pending.delete(id); reject(Error(`CDP timeout: ${method}`)); }, 30000);
-    pending.set(id, {resolve, reject, timer}); socket.send(JSON.stringify({id, method, params}));
-  });
-  return {close: () => socket.close(), call, evaluate: expression => new Promise((resolve, reject) => {
-    const id = ++sequence;
-    const timer = setTimeout(() => { pending.delete(id); reject(Error('CDP timeout')); }, 30000);
-    pending.set(id, {resolve: r => r.exceptionDetails ? reject(Error(r.exceptionDetails.text)) : resolve(r.result.value), reject, timer});
-    socket.send(JSON.stringify({id, method: 'Runtime.evaluate', params: {expression, awaitPromise: true, returnByValue: true}}));
-  })};
 }
 const targets = async () => (await fetch(`${endpoint}/json/list`)).json();
 
@@ -108,7 +85,6 @@ async function figuresSettled(prefix) {
   }
   return pages.length;
 }
-
 
 try {
   const control = await connect((await until(targets, xs => xs.some(x => x.url.endsWith('/presentation-control.html')), 'presenter'))

@@ -230,6 +230,11 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
     // Cache the device's supported extensions once.
     private val supportedExtensions: Set<String> by lazy { enumerateDeviceExtensions() }
 
+    /** The renderer that opened this device, for code that holds only a command buffer. */
+    @Volatile
+    var renderer: afield.graphics.vulkan.Renderer? = null
+        internal set
+
     /** VK_EXT_metal_objects (MoltenVK) — required to export an RTT color image's backing IOSurface. */
     val supportsMetalObjects: Boolean
         get() = supportedExtensions.contains(org.lwjgl.vulkan.EXTMetalObjects.VK_EXT_METAL_OBJECTS_EXTENSION_NAME)

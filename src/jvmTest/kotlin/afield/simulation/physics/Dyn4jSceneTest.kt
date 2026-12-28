@@ -257,4 +257,18 @@ class Dyn4jSceneTest {
         scene.step(dt)
         assertEquals(2.0, (scene.getBodyState(h)!!.position.y - a).toDouble(), 0.01)
     }
+
+    @Test
+    fun anOpenLineWithAThicknessMoves() {
+        val scene = Dyn4jScene(gravityY = 9.8)
+        scene.addLine(FLine().rect(-5.0, 5.0, 10.0, 1.0), DynBodyKind.STATIC)
+        // a table: it lands on its two legs and stands
+        val table = scene.addLine(FLine().moveTo(-1, 1).lineTo(-1, 0).lineTo(1, 0).lineTo(1, 1), thickness = 0.1)
+        val ball = scene.addLine(FLine().circle(0.0, -1.0, 0.2))
+        repeat(4 * 240) { scene.step(1.0 / 240) }
+        val nodes = scene.lineOf(table)!!.nodes
+        assertEquals(4.95f, nodes[0].to.y, 0.02f)
+        assertEquals(3.95f, nodes[1].to.y, 0.02f)
+        assertEquals(3.70f, scene.getBodyState(ball)!!.position.y, 0.02f)
+    }
 }

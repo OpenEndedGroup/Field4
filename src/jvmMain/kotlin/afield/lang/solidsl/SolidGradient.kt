@@ -789,7 +789,7 @@ fun SolidExpr.toADField(numerics: SolidNumerics, prefix: String = ""): ADField3 
             val taper = num("scaleTop", scaleTop)
             ADField3 { px, py, pz ->
                 val u = (pz / h).clamp(0.0, 1.0)
-                val s = (taper - 1.0) * u + 1.0
+                val s = ((taper - 1.0) * u + 1.0).let { if (scaleTop >= 0.0) max(it, SMALLEST_TAPER) else it }
                 val a = -twist * u
                 val ca = cos(a); val sa = sin(a)
                 val qx = (ca * px - sa * py) / s
@@ -1240,12 +1240,16 @@ internal fun adPolygon(xs: List<AD>, ys: List<AD>, px: AD, py: AD): AD {
 /** [smoothMin] in [AD] — C¹, and the reason a fitted shape should be written with [smoothUnion]. */
 internal fun adSmoothMin(a: AD, b: AD, k: AD): AD {
     val h = ((b - a) / k * 0.5 + 0.5).clamp(0.0, 1.0)
+    if (h.value >= 1.0) return a
+    if (h.value <= 0.0) return b
     return b + (a - b) * h - k * h * (h * -1.0 + 1.0)
 }
 
 /** [smoothMax] in [AD]. */
 internal fun adSmoothMax(a: AD, b: AD, k: AD): AD {
     val h = ((b - a) / k * -0.5 + 0.5).clamp(0.0, 1.0)
+    if (h.value >= 1.0) return a
+    if (h.value <= 0.0) return b
     return b + (a - b) * h + k * h * (h * -1.0 + 1.0)
 }
 

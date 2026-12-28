@@ -1,12 +1,12 @@
 @file:afield.runtime.completion.CompletionCategory("Synthesis")
 package afield.audio.synth
 
+import afield.data.formats.sha256Hex
 import afield.lang.stacksl.StackSLCompileOptions
 import afield.lang.stacksl.StackSLSeverity
 import afield.lang.stacksl.compileStackSL
 import java.io.File
 import java.nio.file.Files
-import java.security.MessageDigest
 
 /**
  * Live-coding the FM-1's firmware: StackSL programs run inside it, on a track's samples.
@@ -118,7 +118,7 @@ object FM1Hooks {
     private val home: File get() = File(System.getProperty("user.home"))
 
     private fun digest(text: String): String =
-        MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+        sha256Hex(text)
 
     /**
      * The firmware with hook points: the source at [FM1Firmware.COMMIT] with [PATCHES] applied, built

@@ -157,6 +157,9 @@ Three measures describe a performance without plotting it:
 
 ## Several demonstrations: a dancer's memory
 
+To draw with the hands or follow a turn through two generations of branches, try
+[living motion trees](motion_recordings.md#living-motion-trees) with these same recordings.
+
 Separate recordings stay separate, and the improviser moves between them only where one take
 resembles another. The memory below is six takes of modern dance from the CMU motion capture
 database: one dancer, about a minute in all, with arabesques, pirouettes, jumps and arm phrases in
@@ -330,12 +333,15 @@ val floor = fline {
     color = vec(1, 1, 1, 0.25)
 }
 frames {
-    val period = (1e9 / 30).toLong()
-    var next = System.nanoTime()
+    var next = AnimationClock.nowSeconds()
     while (frame()) {
-        if (System.nanoTime() < next) continue
-        next += period
-        val pose = player.step()
+        if (AnimationClock.nowSeconds() < next) continue
+        var pose = player.step()
+        next += 1.0 / 30
+        while (AnimationClock.nowSeconds() >= next) { // two steps for one picture when pictures are slow
+            pose = player.step()
+            next += 1.0 / 30
+        }
         val take = dance.episodeOf(max(0, player.position))
         val c = colours[take]
         three(name = "dancer", width = 640, height = 480) {

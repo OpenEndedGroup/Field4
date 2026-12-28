@@ -21,6 +21,21 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 
+/*
+FIELD_TEST
+id: four.field-quantile-warp.smoke
+runner: jvm-main
+entrypoint: afield.examples.four.ShaderFieldQuantileWarpSmokeTest
+requiresDisplay: true
+tags: [smoke, four, gpu, compute, probe]
+timeoutSec: 180
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "ShaderFieldQuantileWarpSmokeTest ok"
+  stdoutNotContains: ["VUID-"]
+  stderrNotContains: ["VUID-"]
+*/
 class ShaderFieldQuantileWarpSmokeTest {
     companion object {
         @JvmStatic

@@ -22,8 +22,10 @@
   const root = window;
   const extensionId = "petri";
   const extensionLabel = "Petri";
-  const triple = '"""';
-  const headerRe = /^(?:[ \t]*(?:\r?\n|$))*[ \t]*#petri\b[^\n]*(?:\r?\n|$)/i;
+  const {
+    contextKey, escapeHtml, languageRegions, monacoApi, publishDiagnostics, pushToken, rangeFromOffsets,
+    refreshOnEdit, registerExtension, setCollection, tokenAt,
+  } = root.FieldEmbeddedRegions;
 
   // Kept in step with PetriCombinators.names in PetriNotation.kt. The docs coverage guard in
   // PetriGallery.kt checks the cheatsheet against the Kotlin registry, and PetriNotationTest
@@ -71,73 +73,9 @@
     [":", "in a place declaration, what it holds; inside -[ ]-, what the firing sounds"],
   ]);
 
-  const monacoApi = () => root.globalMonaco || root.monaco;
-
-  const escapeHtml = (value) => String(value == null ? "" : value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-
-  const rangeFromOffsets = (monaco, model, start, end) => {
-    const s = model.getPositionAt(start);
-    const e = model.getPositionAt(Math.max(start, end));
-    return new monaco.Range(s.lineNumber, s.column, e.lineNumber, e.column);
-  };
-
-  const findEmbeddedRegions = (model) => {
-    if (!model || (model.getLanguageId && model.getLanguageId()) !== "kotlin") return [];
-    const source = model.getValue();
-    const regions = [];
-    let cursor = 0;
-    while (cursor < source.length) {
-      const open = source.indexOf(triple, cursor);
-      if (open < 0) break;
-      const contentStart = open + triple.length;
-      const close = source.indexOf(triple, contentStart);
-      if (close < 0) break;
-      const content = source.slice(contentStart, close);
-      const header = headerRe.exec(content);
-      if (header) {
-        const headerStart = contentStart + header[0].search(/#petri\b/i);
-        const bodyStart = contentStart + header[0].length;
-        regions.push({
-          source: content.slice(header[0].length),
-          bodyStart,
-          bodyEnd: close,
-          headerStart,
-          headerEnd: headerStart + "#petri".length,
-          embedded: true,
-        });
-      }
-      cursor = close + triple.length;
-    }
-    return regions;
-  };
-
-  const sourceScope = (model, offset) => {
-    if (!model) return null;
-    if (model.getLanguageId && model.getLanguageId() === extensionId) {
-      const value = model.getValue();
-      return { source: value, bodyStart: 0, bodyEnd: value.length, offset, embedded: false };
-    }
-    return findEmbeddedRegions(model).find((region) => region.bodyStart <= offset && offset <= region.bodyEnd) || null;
-  };
-
-  const regionScopes = (model) => {
-    if (!model) return [];
-    if (model.getLanguageId && model.getLanguageId() === extensionId) {
-      const value = model.getValue();
-      return [{ source: value, bodyStart: 0, bodyEnd: value.length, embedded: false }];
-    }
-    return findEmbeddedRegions(model);
-  };
+  const { findEmbeddedRegions, regionScopes, sourceScope } = languageRegions(extensionId);
 
   // ── tokens ───────────────────────────────────────────────────────────────────────────────
-
-  const pushToken = (tokens, kind, start, end, source, baseOffset) => {
-    if (end <= start) return;
-    tokens.push({ kind, start: baseOffset + start, end: baseOffset + end, text: source.slice(start, end) });
-  };
 
   /**
    * One flat token stream for a whole region. Line structure matters to the *parser* but not to
@@ -399,19 +337,6 @@
 
   // ── decorations, diagnostics, hover, completion ──────────────────────────────────────────
 
-  const ensureCollection = (editor, key) => {
-    if (!editor) return null;
-    if (!editor[key]) {
-      editor[key] = editor.createDecorationsCollection ? editor.createDecorationsCollection([]) : { set: () => {} };
-    }
-    return editor[key];
-  };
-
-  const setCollection = (editor, key, decorations) => {
-    const collection = ensureCollection(editor, key);
-    if (collection && typeof collection.set === "function") collection.set(decorations);
-  };
-
   const updateEmbeddedHighlight = (editor) => {
     const monaco = monacoApi();
     const model = editor && editor.getModel && editor.getModel();
@@ -435,35 +360,8 @@
     setCollection(editor, "_petriHighlightDecorations", decorations);
   };
 
-  const updateDiagnostics = (editor) => {
-    const monaco = monacoApi();
-    const model = editor && editor.getModel && editor.getModel();
-    if (!monaco || !monaco.editor || !model) return;
-    const severityFor = (level) => {
-      const S = monaco.MarkerSeverity;
-      if (!S) return level === "error" ? 8 : 4;
-      return level === "error" ? S.Error : S.Warning;
-    };
-    const markers = [];
-    for (const region of regionScopes(model)) {
-      for (const issue of analyzeLexical(region.source)) {
-        const start = model.getPositionAt(region.bodyStart + issue.start);
-        const end = model.getPositionAt(region.bodyStart + issue.end);
-        markers.push({
-          severity: severityFor(issue.severity),
-          message: issue.message,
-          source: extensionLabel,
-          startLineNumber: start.lineNumber,
-          startColumn: start.column,
-          endLineNumber: end.lineNumber,
-          endColumn: end.column,
-        });
-      }
-    }
-    monaco.editor.setModelMarkers(model, "petri-diagnostics", markers);
-  };
-
-  const tokenAt = (tokens, offset) => tokens.find((token) => token.start <= offset && offset <= token.end);
+  const updateDiagnostics = (editor) =>
+    publishDiagnostics(editor, regionScopes, analyzeLexical, "petri-diagnostics", extensionLabel);
 
   const describe = (token) => {
     if (!token) return null;
@@ -496,13 +394,12 @@
     const active = tokenAt(tokens, offset);
     const described = describe(active);
     if (!described) return null;
-    const resolved = resolveContext ? resolveContext(editor) : null;
-    const contextKey = resolved && resolved.uid && resolved.property ? resolved.uid + "::" + resolved.property : extensionId;
+    const badgeKey = contextKey(editor, resolveContext, extensionId);
     const html = '<div class="afield-stacksl-context"><strong>Petri</strong> ' +
       '<span class="afield-stacksl-word"><code>' + escapeHtml(described.title) + '</code></span>' +
       '<div class="afield-stacksl-muted">' + escapeHtml(described.detail) + '</div></div>';
     return {
-      key: contextKey + "::" + (model.getVersionId ? model.getVersionId() : 0) + "::" + offset + "::" + described.title,
+      key: badgeKey + "::" + (model.getVersionId ? model.getVersionId() : 0) + "::" + offset + "::" + described.title,
       editor,
       html,
       isLiveValue: false,
@@ -581,17 +478,10 @@
   const install = (editor, monaco) => {
     if (!editor || editor._petriExtensionInstalled) return;
     editor._petriExtensionInstalled = true;
-    const schedule = () => setTimeout(() => {
+    refreshOnEdit(editor, monaco, () => {
       updateEmbeddedHighlight(editor);
       updateDiagnostics(editor);
-    }, 0);
-    if (editor.onDidChangeModelContent) editor.onDidChangeModelContent(schedule);
-    if (editor.onDidChangeModel) editor.onDidChangeModel(schedule);
-    const monacoForEvents = monaco || monacoApi();
-    if (monacoForEvents && monacoForEvents.editor && typeof monacoForEvents.editor.onDidChangeModelLanguage === "function") {
-      monacoForEvents.editor.onDidChangeModelLanguage(schedule);
-    }
-    schedule();
+    });
   };
 
   const extension = {
@@ -606,12 +496,7 @@
     provideCompletionItems,
   };
 
-  if (root.FieldLanguageExtensions && typeof root.FieldLanguageExtensions.register === "function") {
-    root.FieldLanguageExtensions.register(extension);
-  } else {
-    root.__fieldLanguageExtensionQueue = root.__fieldLanguageExtensionQueue || [];
-    root.__fieldLanguageExtensionQueue.push(extension);
-  }
+  registerExtension(extension);
   root.__petriExtensionProof = { registered: true, extension, findEmbeddedRegions, tokenize, analyzeLexical, combinatorWords };
   };
 
@@ -620,14 +505,7 @@
   // treats a whole "petri" model as one scope — so there is exactly one tokenizer and no Monarch
   // grammar to disagree with it.
   const registerPetriLanguage = (monaco) => {
-    if (!monaco || !monaco.languages || typeof monaco.languages.register !== "function") return;
-    const languageId = "petri";
-    const alreadyRegistered = typeof monaco.languages.getLanguages === "function" &&
-      monaco.languages.getLanguages().some((language) => language && language.id === languageId);
-    if (!alreadyRegistered) {
-      monaco.languages.register({ id: languageId, extensions: [".petri"], aliases: ["Petri", "petri"] });
-    }
-    monaco.languages.setLanguageConfiguration(languageId, {
+    window.FieldEmbeddedRegions.registerLanguage(monaco, { id: "petri", extensions: [".petri"], aliases: ["Petri", "petri"] }, {
       comments: { lineComment: "//" },
       brackets: [["[", "]"]],
       autoClosingPairs: [{ open: "[", close: "]" }, { open: '"', close: '"' }, { open: "'", close: "'" }],
@@ -636,7 +514,7 @@
   };
 
   if (typeof define === "function" && define.amd) {
-    define("bithero/petri", ["require", "vs/editor/editor.api"], function (require, monacoModule) {
+    define("bithero/petri", ["require", "vs/editor/editor.api", "bithero/embeddedRegions"], function (require, monacoModule) {
       const monaco = monacoModule && monacoModule.default ? monacoModule.default : monacoModule;
       registerPetriLanguage(monaco);
       installPetriExtension();

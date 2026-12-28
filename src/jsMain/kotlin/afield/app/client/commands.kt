@@ -55,6 +55,7 @@ import web.url.URL
 import kotlin.js.Date
 import kotlin.js.Promise
 import kotlin.math.abs
+import afield.ui.escapeHtml
 
 var lastMouse = 0.0 to 0.0
 
@@ -154,12 +155,6 @@ private fun sendMacroTranscriptCommand(
         Handled.yes_remove
     }
 }
-
-private fun htmlEscape(text: String): String =
-    text.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
 
 private fun macroYamlQuote(text: String): String =
     "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
@@ -283,22 +278,22 @@ private fun macroBoxDisplayName(uid: String): String {
 private fun macroBoxLinkHtml(uid: String): String {
     if (uid.isBlank()) return ""
     val label = macroBoxDisplayName(uid)
-    val escapedUid = htmlEscape(uid)
-    val escapedLabel = htmlEscape(label)
+    val escapedUid = escapeHtml(uid)
+    val escapedLabel = escapeHtml(label)
     return "<a class=\"macro-recorder-box-link\" href=\"#box:$escapedUid\" data-box-uid=\"$escapedUid\" title=\"Select $escapedLabel\"><span class=\"macro-recorder-box-symbol\">□</span><span class=\"macro-recorder-box-name\">$escapedLabel</span></a>"
 }
 
 private fun macroTemplateHtml(text: String): String =
-    "<span class=\"macro-recorder-template\">${htmlEscape(text)}</span>"
+    "<span class=\"macro-recorder-template\">${escapeHtml(text)}</span>"
 
 private fun macroVariableHtml(text: String): String =
-    "<span class=\"macro-recorder-variable\">${htmlEscape(text)}</span>"
+    "<span class=\"macro-recorder-variable\">${escapeHtml(text)}</span>"
 
 private fun macroNumberHtml(text: String): String =
-    "<span class=\"macro-recorder-number\">${htmlEscape(text)}</span>"
+    "<span class=\"macro-recorder-number\">${escapeHtml(text)}</span>"
 
 private fun macroNotationHtml(text: String): String =
-    "<span class=\"macro-recorder-notation\">${htmlEscape(text)}</span>"
+    "<span class=\"macro-recorder-notation\">${escapeHtml(text)}</span>"
 
 private fun macroPropertyHtml(property: String): String =
     if (property.isBlank()) "" else macroVariableHtml(property)
@@ -371,7 +366,7 @@ private fun macroTranscriptSummaryHtml(entry: TranscriptEntry): String {
             val frames = entry.frame.ifBlank { entry.summary.substringAfter("wait", "").substringBefore("frame").trim() }.ifBlank { "?" }
             "${macroTemplateHtml("wait")} ${macroNumberHtml(frames)} ${macroTemplateHtml(macroPlural(frames, "frame"))}"
         }
-        else -> htmlEscape(entry.summary)
+        else -> escapeHtml(entry.summary)
     }
 }
 
@@ -397,7 +392,7 @@ private fun macroOperationSummary(index: Int, op: MacroPreviewOperation): String
     if (op.verb.lowercase() in setOf("create", "new-box", "box")) {
         // The box may not exist yet (that is what this step makes), so label it by the name it gets.
         val label = op.fields["name"].orEmpty().ifBlank { macroBoxDisplayName(uid) }
-        val made = "<span class=\"macro-recorder-box-symbol\">□</span><span class=\"macro-recorder-box-name\">${htmlEscape(label)}</span>"
+        val made = "<span class=\"macro-recorder-box-symbol\">□</span><span class=\"macro-recorder-box-name\">${escapeHtml(label)}</span>"
         val at = rectFromFields(op.fields, "frame")?.let { " ${macroTemplateHtml("at")} ${rectCompactHtml(it)}" }.orEmpty()
         val props = op.fields.keys.filter { it.startsWith("properties.") }.map { it.removePrefix("properties.") }
         val with = if (props.isEmpty()) "" else " ${macroTemplateHtml("with")} " + props.joinToString(" ") { macroVariableHtml(it) }
@@ -461,15 +456,15 @@ private fun compactNumber(value: String): String {
 
 private fun macroDetailsHtml(label: String, value: String, open: Boolean = false): String {
     val openAttr = if (open) " open" else ""
-    val body = if (value.isBlank()) "<span class=\"macro-recorder-empty\">empty</span>" else "<pre>${htmlEscape(value)}</pre>"
-    return "<details class=\"macro-recorder-detail\"$openAttr><summary>${htmlEscape(label)}</summary>$body</details>"
+    val body = if (value.isBlank()) "<span class=\"macro-recorder-empty\">empty</span>" else "<pre>${escapeHtml(value)}</pre>"
+    return "<details class=\"macro-recorder-detail\"$openAttr><summary>${escapeHtml(label)}</summary>$body</details>"
 }
 
 private fun macroPanelSetFeedback(text: String, kind: String = "ok") {
     val feedback = macroPanelQuery("[data-role='feedback']") ?: return
     feedback.classList.remove("macro-recorder-feedback-pulse")
     feedback.classList.remove("has-errors")
-    feedback.innerHTML = "<div class=\"macro-recorder-feedback-$kind\">${htmlEscape(text)}</div>"
+    feedback.innerHTML = "<div class=\"macro-recorder-feedback-$kind\">${escapeHtml(text)}</div>"
     feedback.asDynamic().offsetWidth
     feedback.classList.add("macro-recorder-feedback-pulse")
 }
@@ -552,7 +547,7 @@ private fun renderMacroTranscriptPage(response: MacroTranscriptCommandResponse) 
             </label>
             <details class="macro-recorder-detail macro-recorder-transcript-detail" data-transcript-detail-index="${entry.index}"$open>
                 <summary title="Show transcript YAML"></summary>
-                <pre>${htmlEscape(entry.yaml)}</pre>
+                <pre>${escapeHtml(entry.yaml)}</pre>
             </details>
         </div>
         """.trimIndent()
@@ -1318,8 +1313,8 @@ private fun renderMacroList(selector: String, names: List<String>, scope: String
     val loaded = macroPanelName()
     val loadedScope = macroPanelScope()
     list.innerHTML = names.joinToString("") { name ->
-        val n = htmlEscape(name)
-        val sc = htmlEscape(scope)
+        val n = escapeHtml(name)
+        val sc = escapeHtml(scope)
         val active = if (name == loaded && scope == loadedScope) " is-active" else ""
         "<div class=\"macro-recorder-item$active\" data-macro-row=\"$n\" data-macro-row-scope=\"$sc\">" +
             "<button type=\"button\" class=\"macro-recorder-item-name\" data-macro-scope=\"$sc\" data-macro-name=\"$n\" title=\"Load $n\">$n</button>" +
@@ -1430,14 +1425,14 @@ private fun macroPanelShowRunFeedback(response: MacroTranscriptCommandResponse) 
     val errors = if (response.errors.isEmpty()) {
         ""
     } else {
-        "<details open><summary>errors</summary><pre>${htmlEscape(response.errors.joinToString("\n"))}</pre></details>"
+        "<details open><summary>errors</summary><pre>${escapeHtml(response.errors.joinToString("\n"))}</pre></details>"
     }
     val kind = if (response.success) "ok" else "error"
     val feedback = macroPanelQuery("[data-role='feedback']") ?: return
     feedback.classList.remove("macro-recorder-feedback-pulse")
     feedback.classList.toggle("has-errors", response.errors.isNotEmpty())
     val text = response.message.ifBlank { summary }
-    feedback.innerHTML = "<div class=\"macro-recorder-feedback-$kind\">${htmlEscape(text)}</div>$errors"
+    feedback.innerHTML = "<div class=\"macro-recorder-feedback-$kind\">${escapeHtml(text)}</div>$errors"
     feedback.asDynamic().offsetWidth
     feedback.classList.add("macro-recorder-feedback-pulse")
 }

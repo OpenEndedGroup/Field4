@@ -1,6 +1,7 @@
 package afield.document.workspace
 
 import afield.app.server.lastFn
+import afield.data.formats.sha256Hex
 import afield.data.table.div
 import afield.data.table.get
 import afield.data.table.minus
@@ -22,7 +23,6 @@ import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 
 /**
  * Where Field remembers the document you had open, keyed by workspace rather than by checkout.
@@ -43,9 +43,7 @@ import java.security.MessageDigest
 /** Remembers a local document per canonical workspace, independently of the launching checkout. */
 internal class WorkspaceLastDocument(workspace: File, stateDirectory: File) {
     private val workspace = workspace.canonicalFile
-    private val key = MessageDigest.getInstance("SHA-256")
-        .digest(this.workspace.path.toByteArray(Charsets.UTF_8))
-        .joinToString("") { "%02x".format(it) }
+    private val key = sha256Hex(this.workspace.path)
     private val stateFile = File(stateDirectory, "$key.txt")
 
     // The old checkout-wide lastFn has no workspace identity, so it cannot be migrated safely.

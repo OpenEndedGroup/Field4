@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-25T13:30:32.788Z",
+  "documentName": "plane_maps",
+  "outputs": [
+    {
+      "uid": "7421baeb-ad7b-5944-9d1c-f3261797cb37",
+      "channel": "table",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "7421baeb-ad7b-5944-9d1c-f3261797cb37",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 746,
+      "height": 510,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "49d8abb3-a3a2-5609-a3c6-2d217d98c11a",
+      "channel": "droste",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "49d8abb3-a3a2-5609-a3c6-2d217d98c11a",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 572,
+      "height": 568,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "b6c9e649-8c2f-570d-8d35-59c64c7555f5",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 786,
+      "height": 414,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "9189e563-eb38-5821-bd76-4ca96c4634a9",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 990,
+      "height": 546,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "d18b8901-e506-53e7-b004-df55b7f65e3c",
+      "channel": "spiral",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "d18b8901-e506-53e7-b004-df55b7f65e3c",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 745,
+      "height": 578,
+      "path": "outputs/7.html"
+    },
+    {
+      "uid": "72b1ddd8-7c26-50c9-b47e-c6ba7d352929",
+      "channel": "bend",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/8.html"
+    },
+    {
+      "uid": "72b1ddd8-7c26-50c9-b47e-c6ba7d352929",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 838,
+      "height": 355,
+      "path": "outputs/9.html"
+    }
+  ]
+}

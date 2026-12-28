@@ -16,6 +16,7 @@
 
 package afield.audio.synth
 
+import afield.lang.rectsl.withEmbeddedRegions
 import java.io.File
 
 /**
@@ -30,8 +31,9 @@ object FaustEditorExtension {
     /** The extension's name in the editor: the `#faust` marker without its `#`. */
     const val id: String = "faust"
 
-    /** The extension's source, `faust.js`. */
-    fun javascript(): String = resource("/faust.js", "src/commonMain/resources/faust.js")
+    /** The extension's source, `faust.js`. `embeddedRegions.js` comes in front of it. */
+    fun javascript(): String =
+        withEmbeddedRegions(resource("/faust.js", "src/commonMain/resources/faust.js"))
 
     /** The generated completion vocabulary, `faust-vocabulary.json`. */
     fun vocabularyJson(): String =

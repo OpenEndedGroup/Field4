@@ -1110,6 +1110,9 @@ At two cycles a second, four steps land an eighth of a second apart. The onsets 
 Field's shared pattern clock, so they count from when that clock started rather than from 0. The
 pattern sets no `gain`, so `num("gain")` reads 0.
 
+`respondAhead(ahead = 0.1)` calls back a tenth of a second before each event instead, with the event's own
+`start` unchanged, so `event.start - now` is how long a voice should wait before it plays.
+
 Because a note is scheduled at its onset and carries its whole length, a pattern that
 crosses bar lines plays correctly without the consumer knowing anything about cycles.
 
@@ -1127,6 +1130,8 @@ shows both.
   structure choice, parameters, voice leading, groove and mini-notation), each with a live roll
   and most with audio. Edit any string and re-run.
 - [Sound](sound.md) plays patterns through samples and synths.
+- [A rhythm on a changing drum](eigendrum.md#a-rhythm-on-a-changing-drum) uses two patterns of words
+  at once, one to strike a drum and one to change its shape.
 - [Audio render and analysis](audio_render_analysis.md) renders a pattern to a file and
   transcribes audio back into one.
 

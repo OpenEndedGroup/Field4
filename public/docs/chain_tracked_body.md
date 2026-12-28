@@ -257,6 +257,7 @@ error as well as the drawing's.
 
 ## Where each piece is documented
 
+* [When the body disappears](motion_recordings.md#when-the-body-disappears) follows a second scene from *Ballet Mécanique* through gaps in the pose tracking.
 * [Body and hand tracking](body_tracking.md) for `BodyGeometry`, `closestPoint` and `BodyHit`.
 * [Computer vision in Python](python_cv.md) for `fieldcv` and its `Pose` detector.
 * [FLine examples](fline_examples.md) for drawing lines into a box's output.

@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Field · Construction drawings</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font:
+        15px Iosevka,
+        ui-monospace,
+        monospace;
+      background: #070707;
+      color: #eee;
+    }
+    body {
+      max-width: 1450px;
+      margin: auto;
+      padding: 22px 3vw;
+    }
+    header,
+    footer,
+    section,
+    label,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 1.2em;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      justify-content: space-between;
+    }
+    h1 {
+      font: inherit;
+      font-size: 1.5em;
+      letter-spacing: -0.04em;
+      margin: 0;
+    }
+    button {
+      padding: 0.45em 0.82em;
+      color: inherit;
+      background: none;
+      font: inherit;
+      border: 1px solid #494949;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      background: white;
+      color: black;
+    }
+    nav {
+      gap: 5px;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: 61vh;
+      min-height: 320px;
+      touch-action: none;
+      margin: 1.2em 0;
+      border-block: 1px solid #333;
+    }
+    input {
+      accent-color: white;
+      cursor: pointer;
+    }
+    input[type="range"] {
+      width: 105px;
+    }
+    footer {
+      margin-top: 1.2em;
+      color: #aaa;
+      font-size: 95%;
+    }
+    #stats {
+      color: #ccc;
+    }
+    #details {
+      color: #bbb;
+      margin-top: 1em;
+      min-height: 1.3em;
+    }
+    @media (max-width: 760px) {
+      svg {
+        height: 45vh;
+      }
+      section {
+        gap: 0.8em;
+      }
+      body {
+        font-size: 13px;
+        padding-top: 12px;
+      }
+    }
+    @media (max-width: 1000px) {
+      body {
+        padding: 12px 2vw;
+        font-size: 14px;
+      }
+      section,
+      header,
+      footer {
+        gap: 0.85em;
+      }
+      svg {
+        height: 54vh;
+        margin: 0.8em 0;
+      }
+      footer {
+        margin-top: 0.8em;
+      }
+    }
+    @media (max-width: 740px) {
+      svg {
+        height: 43vh;
+        min-height: 200px;
+      }
+      header,
+      footer,
+      section {
+        gap: 0.6em;
+      }
+      body {
+        font-size: 13px;
+      }
+      input[type="range"] {
+        width: 84px;
+      }
+    }
+  </style>
+  <header>
+    <h1>Field · Construction drawings</h1>
+    <nav>
+      <button id="wave">Stroke</button><button id="coil">Helix</button><button id="corner">One join</button>
+    </nav>
+    <button id="save">Save SVG ↓</button>
+  </header>
+  <svg xmlns="http://www.w3.org/2000/svg" id="view" aria-label="Curve construction"></svg>
+  <section>
+    <label id="tree"
+      >Depth <input id="depth" type="range" min="0" step="1" /><output id="level"></output
+    ></label>
+    <label>Overstep <input id="extra" type="range" min="0" max="150" value="60" /></label>
+    <label>Normals <input id="size" type="range" min="0" max="200" value="85" /></label>
+    <label><input type="checkbox" id="centres" checked />Centres</label>
+    <label><input type="checkbox" id="zones" checked />Blends</label>
+    <label><input type="checkbox" id="source" />Source</label>
+    <label><input type="checkbox" id="ink" />Mono</label>
+    <button id="reset">Fit</button>
+  </section>
+  <footer>
+    <section>
+      <span>━ Line</span><span style="color: #ffbc74">━ Arc</span
+      ><span style="color: #8aceff">━ Quadratic</span><span style="color: #f7a0be">━ Blend</span>
+    </section>
+    <div id="stats"></div>
+  </footer>
+  <div id="details"></div>
+  <script type="application/json" id="data">
+    FIELD_DATA
+  </script>
+  <script>
+    const models = JSON.parse(document.getElementById("data").textContent);
+    const $ = (id) => document.getElementById(id),
+      c = $("view"),
+      slider = $("depth");
+    const sub = (a, b) => a.map((v, i) => v - b[i]),
+      add = (a, b, t = 1) => a.map((v, i) => v + t * b[i]),
+      mul = (a, t) => a.map((v) => v * t);
+    const norm = (a) => Math.hypot(...a),
+      unit = (a) => mul(a, 1 / (norm(a) || 1)),
+      cross = ([x, y, z], [u, v, w]) => [y * w - z * v, z * u - x * w, x * v - y * u];
+    const series = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+    function primitive(p, t) {
+      const a = p.points[0],
+        b = p.points.at(-1);
+      if (p.type === "Line") return add(a, sub(b, a), t);
+      if (p.type === "Quadratic") return add(add(mul(a, (1 - t) ** 2), p.control, 2 * t * (1 - t)), b, t * t);
+      const v = sub(p.mid, p.center),
+        x = mul(unit(sub(b, a)), norm(v)),
+        angle = (t - 0.5) * p.sweep;
+      return add(add(p.center, v, Math.cos(angle)), x, Math.sin(angle));
+    }
+    let mode = 0,
+      angle = 0.45,
+      tilt = 0.55,
+      drag = null,
+      focus = -1,
+      screen = [],
+      zoom = 1,
+      dx = 0,
+      dy = 0;
+    const ids = ["wave", "coil", "corner"].slice(0, models.length);
+    if (models.length === 1) document.querySelector("nav").style.display = "none";
+    const spatial = () => models[mode].spatial === true;
+    function fit() {
+      zoom = 1;
+      dx = dy = 0;
+      angle = 0.45;
+      tilt = 0.55;
+      focus = -1;
+      draw();
+    }
+    function choose(i) {
+      mode = i;
+      slider.max = models[i].cuts.length - 1;
+      slider.value = i === 1 ? 5 : slider.max;
+      $("tree").style.display = models[i].cuts.length === 1 ? "none" : "flex";
+      ids.forEach((s, k) => $(s).setAttribute("aria-pressed", i === k));
+      fit();
+    }
+    function draw() {
+      const model = models[mode],
+        cut = model.cuts[slider.value],
+        ps = cut.pieces,
+        W = 1400,
+        H = Math.max(420, (1400 * c.clientHeight) / c.clientWidth);
+      c.setAttribute("viewBox", "0 0 " + W + " " + H);
+      const mono = $("ink").checked,
+        zone = mono ? "#fff" : "#ffa0bc",
+        color = (p) => (mono ? "#eee" : { Line: "#eee", Quadratic: "#8aceff", Arc: "#ffbc74" }[p.type]);
+      const ca = Math.cos(angle),
+        sa = Math.sin(angle),
+        ct = Math.cos(tilt),
+        st = Math.sin(tilt);
+      function project([x, y, z]) {
+        if (!spatial()) return [x, y];
+        return [z * ct + (x * sa + y * ca) * st, x * ca - y * sa];
+      }
+      const raw = ps.flatMap((p) => p.points),
+        extent = raw.concat(model.source).map(project);
+      let l = Infinity,
+        r = -Infinity,
+        t = Infinity,
+        b = -Infinity;
+      for (const [x, y] of extent) {
+        l = Math.min(l, x);
+        r = Math.max(r, x);
+        t = Math.min(t, y);
+        b = Math.max(b, y);
+      }
+      const scale =
+        zoom *
+        Math.min(
+          (0.86 * W) / Math.max(1e-12, r - l),
+          ((mode === 2 ? 0.42 : 0.63) * H) / Math.max(1e-12, b - t),
+        );
+      const place = (p) => {
+        let [x, y] = project(p);
+        return [
+          W / 2 + dx + (x - (l + r) / 2) * scale,
+          (mode === 2 ? 0.36 : 0.5) * H + dy + (y - (t + b) / 2) * scale,
+        ];
+      };
+      const fmt = (n) => +n.toFixed(2),
+        coord = (p) => place(p).map(fmt).join(",");
+      const layers = Array.from({ length: 8 }, () => []);
+      function path(i, pts, col, w = 1, opacity = 1, dash = "") {
+        layers[i].push(
+          '<polyline fill="none" points="' +
+            pts.map(coord).join(" ") +
+            '" stroke="' +
+            col +
+            '" stroke-width="' +
+            w +
+            '" opacity="' +
+            opacity +
+            '" ' +
+            (dash ? 'stroke-dasharray="' + dash + '"' : "") +
+            "/>",
+        );
+      }
+      function dot(i, p, r, col, fill = "#070707") {
+        let [x, y] = place(p);
+        layers[i].push(
+          '<circle cx="' +
+            fmt(x) +
+            '" cy="' +
+            fmt(y) +
+            '" r="' +
+            r +
+            '" fill="' +
+            fill +
+            '" stroke="' +
+            col +
+            '" stroke-width="1.2"/>',
+        );
+      }
+      function plus(p, col) {
+        let [x, y] = place(p);
+        layers[2].push('<path d="M' + fmt(x - 7) + " " + fmt(y) + 'h14m-7 -7v14" stroke="' + col + '"/>');
+      }
+      if ($("source").checked) path(0, model.source, "#777", 4, 0.75);
+      const ex = +$("extra").value / 100,
+        mag = +$("size").value / 100;
+      screen = [];
+      ps.forEach((p, i) => {
+        const col = color(p),
+          a = p.points[0],
+          b = p.points.at(-1),
+          selected = i === focus,
+          fade = focus < 0 || selected ? 1 : 0.19;
+        screen.push(p.points.map(place));
+        const before = ex * (p.type === "Arc" ? Math.min(1.6, 1.65 / p.sweep) : 0.55);
+        if (before > 0) {
+          for (const start of [true, false]) {
+            const tail = series(64, (u) => primitive(p, start ? -u * before : 1 + u * before));
+            path(2, tail, col, 1.15, fade * 0.71, "5 4");
+            dot(2, tail.at(-1), 1.7, col);
+          }
+        }
+        if ($("centres").checked) {
+          if (p.center) {
+            const v = sub(p.mid, p.center),
+              x = mul(unit(sub(b, a)), norm(v));
+            path(
+              0,
+              series(144, (u) =>
+                add(add(p.center, v, Math.cos(2 * Math.PI * u)), x, Math.sin(2 * Math.PI * u)),
+              ),
+              col,
+              0.8,
+              0.24 * fade,
+            );
+            for (const point of [a, p.mid, b]) path(1, [p.center, point], col, 0.92, 0.62 * fade);
+            for (const point of [cut.zones[i - 1]?.at(-1), cut.zones[i]?.[0]])
+              if (point) path(1, [p.center, point], col, 1, 0.7 * fade, "2 4");
+            plus(p.center, col);
+            dot(2, p.center, 3, col);
+          } else if (p.control) {
+            path(1, [a, p.control, b], col, 1.1, 0.8 * fade);
+            path(1, [p.control, add(a, sub(b, a), 0.5)], col, 0.88, 0.6 * fade, "2 4");
+            plus(p.control, col);
+            dot(2, p.control, 3, col);
+          } else {
+            const m = primitive(p, 0.5);
+            plus(m, col);
+          }
+        }
+        path(
+          3,
+          series(64, (u) => primitive(p, u)),
+          col,
+          1,
+          0.52 * fade,
+          "2 3",
+        );
+        path(4, p.points, col, selected ? 3.7 : 2.15, fade);
+      });
+      if ($("zones").checked)
+        cut.zones.forEach((z, i) => {
+          const w = ps[i].right;
+          if (!w) return;
+          const fade = focus < 0 || focus === i || focus === i + 1 ? 1 : 0.19;
+          const normal = spatial() ? unit(cross(sub(z[24], z[0]), sub(z[48], z[24]))) : [0, 0, 1];
+          path(5, z, zone, 9, 0.14 * fade);
+          path(5, z, zone, 2.8, fade);
+          for (let k = 0; k <= 48; k += mode === 2 ? 2 : 6) {
+            const point = z[k],
+              dir = unit(sub(z[Math.min(48, k + 1)], z[Math.max(0, k - 1)]));
+            let N = unit(cross(normal, dir));
+            if (!norm(N)) N = unit(cross(Math.abs(dir[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1], dir));
+            const major = k % 24 === 0;
+            const length =
+              mag *
+              (mode === 2 ? 60 : models.length === 1 ? Math.max(r - l, b - t) * 0.045 : spatial() ? 8 : 15) *
+              (0.6 + 0.4 * Math.sin((Math.PI * k) / 48));
+            const end = add(point, N, length);
+            if (mag) {
+              path(
+                major ? 6 : 1,
+                [add(point, N, -length), end],
+                zone,
+                major ? 1.15 : 0.85,
+                fade * (major ? 0.83 : 0.32),
+              );
+              if (major) dot(6, end, 1.7, zone);
+            }
+            if (major) dot(7, point, k === 24 ? 3.7 : 2.7, zone, k === 24 ? zone : "#070707");
+          }
+        });
+      for (const p of [raw[0], raw.at(-1)]) dot(7, p, 4, "#fff");
+      c.innerHTML =
+        '<rect width="100%" height="100%" fill="#070707"/>' +
+        layers
+          .map(
+            (paths, i) =>
+              '<g id="' +
+              ["circles", "guides", "extensions", "unblended", "fit", "blend-windows", "normals", "knots"][
+                i
+              ] +
+              '">' +
+              paths.join("") +
+              "</g>",
+          )
+          .join("");
+      $("level").textContent = slider.value + "/" + slider.max;
+      $("stats").textContent =
+        mode === 2
+          ? "Half-width 48 · 90° turn"
+          : model.source.length +
+            " points · " +
+            ps.length +
+            " pieces · peak " +
+            cut.peak.toFixed(3) +
+            " · RMS " +
+            cut.rms.toFixed(3);
+      const p = ps[focus];
+      $("details").textContent = p
+        ? p.type +
+          (mode === 2 ? "" : " · vertices " + p.range) +
+          " · length " +
+          p.length.toFixed(2) +
+          " · blend in " +
+          p.left.toFixed(2) +
+          " / out " +
+          p.right.toFixed(2) +
+          (p.center ? " · radius " + norm(sub(p.center, p.mid)).toFixed(2) : "")
+        : (spatial() ? "Drag to rotate · Shift-drag to pan" : "Drag to pan") +
+          (window === window.top ? " · Scroll" : " · Ctrl-scroll") +
+          " to zoom · Hover to isolate a piece";
+    }
+    ids.forEach((s, i) => ($(s).onclick = () => choose(i)));
+    for (const el of document.querySelectorAll("input"))
+      el.oninput = () => {
+        focus = -1;
+        draw();
+      };
+    $("reset").onclick = fit;
+    c.onpointerdown = (e) => {
+      drag = e;
+      c.setPointerCapture(e.pointerId);
+    };
+    c.onpointerup = c.onpointercancel = () => {
+      drag = null;
+    };
+    c.onpointerleave = () => {
+      if (!drag) {
+        focus = -1;
+        draw();
+      }
+    };
+    c.onpointermove = (e) => {
+      const ratio = 1400 / c.clientWidth;
+      if (drag) {
+        let x = e.clientX - drag.clientX,
+          y = e.clientY - drag.clientY;
+        if (spatial() && !e.shiftKey) {
+          angle += y * 0.011;
+          tilt += x * 0.009;
+        } else {
+          dx += x * ratio;
+          dy += y * ratio;
+        }
+        drag = e;
+        focus = -1;
+        draw();
+        return;
+      }
+      let best = 14 * ratio,
+        id = -1;
+      const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(c.getScreenCTM().inverse());
+      screen.forEach((ps, i) =>
+        ps.forEach(([x, y]) => {
+          const d = Math.hypot(x - pt.x, y - pt.y);
+          if (d < best) {
+            id = i;
+            best = d;
+          }
+        }),
+      );
+      if (id !== focus) {
+        focus = id;
+        draw();
+      }
+    };
+    c.onwheel = (e) => {
+      if (window !== window.top && !e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(c.getScreenCTM().inverse());
+      const next = Math.max(0.15, Math.min(20, zoom * Math.exp(-0.002 * e.deltaY))),
+        f = next / zoom;
+      dx = dx * f + (1 - f) * (pt.x - 700);
+      dy = dy * f + (1 - f) * (pt.y - c.viewBox.baseVal.height * (mode === 2 ? 0.36 : 0.5));
+      zoom = next;
+      focus = -1;
+      draw();
+    };
+    $("save").onclick = () => {
+      const a = document.createElement("a");
+      a.download = "Field-" + ids[mode] + "-" + slider.value + ".svg";
+      a.href = URL.createObjectURL(
+        new Blob([new XMLSerializer().serializeToString(c)], { type: "image/svg+xml" }),
+      );
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+    window.figureCheck = () => {
+      const saved = mode;
+      for (let i = 0; i < models.length; i++) {
+        choose(i);
+        for (let d = 0; d < models[i].cuts.length; d++) {
+          slider.value = d;
+          draw();
+          if (
+            c.querySelectorAll("#fit polyline").length !== models[i].cuts[d].pieces.length ||
+            /NaN|Infinity/.test(c.innerHTML)
+          )
+            throw Error("bad cut " + i + " / " + d);
+        }
+      }
+      choose(saved);
+      return { examples: models.length, cuts: models.map((m) => m.cuts.length) };
+    };
+    window.onresize = draw;
+    choose(Math.max(0, ids.indexOf(location.hash.slice(1))));
+  </script>
+</html>

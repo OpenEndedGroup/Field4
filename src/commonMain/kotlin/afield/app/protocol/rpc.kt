@@ -99,6 +99,15 @@ data class Message(
     fun toName(replyTo: String): Message {
         return Message(name = replyTo, uid = uid, replyTo = replyTo, originalName = this.name, payload = payload)
     }
+
+    /**
+     * Whether this is box output the server counts as in flight until the client answers `output-ack`.
+     * A client answers each of these exactly once, whatever becomes of it, and answers nothing else:
+     * an ack for any other message frees a place that message never took, and the limit on output in
+     * flight stops limiting. `field_backdoor.py` keeps the same list (`_is_backpressured_output`).
+     */
+    fun takesOutputSlot(): Boolean =
+        name == "set-output" || name == "output" || name == "peer-output" || originalName == "output"
 }
 
 @Serializable
@@ -268,7 +277,12 @@ data class AiChatScreenshotResponse(
 )
 
 @Serializable
-data class Chat_input(val value: String, val phase: Int, val images: List<String> = emptyList())
+data class Chat_input(
+    val value: String,
+    val phase: Int,
+    val images: List<String> = emptyList(),
+    val failed: Boolean = false
+)
 
 @Serializable
 data class DocsSearch_input(val value: String, val phase: Int)
@@ -1628,6 +1642,8 @@ data class AgentWindowVideo(
     val fps: Int = 30,
     val frameSynchronous: Boolean = false,
     val restartTarget: Boolean = false,
+    /** A channel a frame-synchronous film waits for before its first frame, besides the panels that are pictures. */
+    val outputChannel: String? = null,
     /** One of [ExpectedOutputs]; what this capture asserts the box's output is. */
     val expectOutputs: String = ExpectedOutputs.PANEL
 )
@@ -1644,6 +1660,8 @@ data class AgentBoxVideo(
     val fps: Int = 30,
     val frameSynchronous: Boolean = false,
     val restartTarget: Boolean = false,
+    /** A channel a frame-synchronous film waits for before its first frame, besides the panels that are pictures. */
+    val outputChannel: String? = null,
     /** One of [ExpectedOutputs]; what this capture asserts the box's output is. */
     val expectOutputs: String = ExpectedOutputs.PANEL
 )
@@ -1812,7 +1830,9 @@ data class AgentVideoResponse(
     val frameCount: Int = 0,
     val clip: Rect? = null,
     val viewport: Rect? = null,
-    val message: String = ""
+    val message: String = "",
+    /** What is doubtful about a film that was made, such as one that starts before its picture. */
+    val warnings: List<String> = emptyList()
 )
 
 

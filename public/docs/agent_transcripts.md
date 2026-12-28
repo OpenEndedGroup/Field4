@@ -297,6 +297,43 @@ read them from `~/.afield/cache/terrarium/` afterwards.
 [Open ↗](offline.html?file=assets/agent_transcripts/engraved_atlas/metadata.edn) ·
 [Walkthrough and parameters](engraved_atlas.md)
 
+### marbling
+
+**Marbled paper as FLines.** Eleven CPU-only boxes: a combed shawl; a drop, a tine, a comb and a swirl
+each acting on the same eight circles; one sheet step by step; stone, bouquet and suminagashi; a bath you
+drop ink into, comb and swirl by dragging; a word used as ink; Vermeer's *Girl with a Pearl Earring*
+combed; one sheet at three magnifications; and the outlines as strokes for a pen plotter.
+
+![A combed and swirled marbled sheet in magenta, orange, ochre, cream and dark green](assets/marbling/shawl.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/marbling/metadata.edn) ·
+[Walkthrough](marbling.md)
+
+### danced_marbling
+
+**A dancer combs the ink.** Six CPU-only boxes: a finished sheet of marbled paper made by a recorded dancer's
+hands and feet; keys and sliders for another dance, other inks or a wider stick; the dancer moving over the sheet as it forms;
+four more sheets side by side; the junctions of a motion tree holding the stick; and the sheet laid on the floor under a
+pirouette, with a slider to walk round it.
+
+![Marbled paper: cream and teal rings in a row under looping sweeps of red and gold ink](assets/chain_danced_marbling/sheet.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/danced_marbling/metadata.edn) ·
+[Walkthrough](chain_danced_marbling.md)
+
+### plane_maps
+
+**Lines and pictures through maps of the plane.** Six CPU-only boxes: a line and a circle bent by a function; one grid
+through seven one-line formulas; wallpaper pouring out of a spiral, with a slider for the number of arms; a marbled
+sheet on a wooden table that tilts; Vermeer's *Girl with a Pearl Earring* inside herself for ever; and a marbled word
+for a pen plotter, hiding the lines it covers.
+
+![One square grid and what seven formulas do to it](assets/plane_maps/formulas.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/plane_maps/metadata.edn) ·
+Walkthroughs: [bending a line](fline_examples.md#bending-a-line-through), [a sheet on a table](marbling.md#a-sheet-on-a-table),
+[pictures](imaging_examples.md#pictures-through-any-map)
+
 ### implicit_cloth_solvers
 
 **One implicit cloth step, two solvers.** `drape` runs two falling sheets live, one solved by
@@ -487,8 +524,10 @@ morphing from the bare drum to the harmonic one. Pure CPU.
 
 **Bend a drum while it rings.** The playable part of [Eigendrum](eigendrum.md#bend-it-while-it-rings):
 drag on a pad to change a drum's shape, click the head to strike it, and watch the modes slide past
-each other in pitch. Three more boxes follow a mode through a crossing and check it against full
-solves, take a mode slowly and quickly past a near miss, and morph between your last two drawings. Pure CPU.
+each other in pitch. The next three follow a mode through a crossing and check it against full
+solves, take a mode slowly and quickly past a near miss, and morph between your last two drawings. In the
+last one a [rhythm](eigendrum.md#a-rhythm-on-a-changing-drum) written in words strikes the drum while a
+second pattern bends it. Pure CPU.
 
 ![Lines of pitch against shape, an orange one and a blue one crossing among grey ones, above two rows of drums coloured by the crossing modes](assets/eigendrum/crossing.png)
 
@@ -727,6 +766,17 @@ headless, since the drawing is data on the server and needs no window. See
 [Drawing and Notation](drawing_and_notation.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/drawing_notation/metadata.edn)
+
+### drawing_ropes
+
+A drawing whose arrows are ropes. A slack arrow between two posts catches the shapes that fall into it, a heavy
+mark pulls a light one up over a peg, and a lamp swings on a stroke of the pen. Run `drawing`, press ++alt+d++ to
+see the marks, then run `fall`; `pull` plots how hard two of the ropes are pulling.
+[Arrows as ropes](drawing_and_notation.md#arrows-as-ropes) explains it.
+
+<video controls muted loop playsinline preload="metadata" src="assets/drawing_and_notation/ropes.mp4" width="2800" height="1400" style="max-width:100%;height:auto;aspect-ratio:2800/1400" aria-label="A hand-drawn scene falls under gravity: a crate, a ball, a diamond and the word 'catch!' drop into a slack arrow strung between two posts, which sags to hold them; a heavy red block sinks to the floor and draws a small purple one up to a round peg; and an orange lamp swings on a pen stroke below a beam."></video>
+
+[Open →](offline.html?file=assets/agent_transcripts/drawing_ropes/metadata.edn)
 
 ### offline_viewer_demo
 
@@ -1095,6 +1145,29 @@ child reads the fields. See [Connecting boxes](tour_connecting_boxes.md#share-a-
 
 [Open →](offline.html?file=assets/agent_transcripts/shared_kotlin_garden/metadata.edn)
 
+### lobe_garden
+
+Draw the same stroke twice, once with a few lines and arcs and once with a few more.
+Where the two drawings part company and meet again they enclose a patch, a *lobe*.
+What could you draw in the space you gain by getting a curve slightly wrong?
+
+Run **Garden** in Field. Pick a patch on **Quill** and look at the enlargement on the
+right. Click inside the blue graph below it. The white crossbar moves along the patch
+and the height of the graph tells you how long that bar is. Follow a down arrow to
+see what happens to this part of the stroke at the next refinement.
+
+**Grow** uses that moving bar as a coordinate system. In `lobe.point(t, v)`, `t`
+chooses the bar and `v` takes you along it, from one edge at `-1`, through the spine
+at `0`, to the other edge at `1`. The same little drawing can now fit a long sliver
+on **Quill** or turn a corner on **Scroll**.
+
+Try changing `width` from `0.41` to `0.15` in **Leaf** and run just that box.
+The leaves get narrower while their roots and tips stay put. Now replace
+`sin(PI * u)` with `sin(3 * PI * u)`. How many times do the sides of each leaf cross?
+[Walk through the sheet](fline_examples.md#a-lobe-of-its-own).
+
+[Open →](offline.html?file=assets/agent_transcripts/lobe_garden/metadata.edn)
+
 ### dataframe_typed_columns
 
 Kotlin DataFrame's compiler plugin, which types a DataFrame by the
@@ -1359,6 +1432,18 @@ of each word's stressed vowel.
 
 [Open →](offline.html?file=assets/agent_transcripts/speech/metadata.edn)
 
+### heard_words
+
+**Type set by a voice.** [A recording's words](spectral_examples.md#a-recordings-words) as four boxes.
+Box 1 plots a line of "Jabberwocky" as it was read, with a mark at every word. Box 2 sets that line in
+type for six readers, wide where a word was slow, large where it was loud and high where the pitch rose.
+Box 3 plays the whole poem while its letters fly to where the voice puts them; drag through the player to
+scrub them. Box 4 has a piano play the pitch of each word along with the voice.
+
+![One line of Jabberwocky set six times, in white and orange by turns: letters swell on jaws and claws, sink and tilt as the pitch falls, and the last two readers spread the line far wider than the first two](assets/spectral_examples/hear_six_readers.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/heard_words/metadata.edn)
+
 ### drawing_on
 
 [Drawing on iPad](drawing_on.md): an editable plan and a native Pencil/voice capture head. Run the
@@ -1447,10 +1532,30 @@ that outlines each stroke you draw. From
 
 [Open →](offline.html?file=assets/agent_transcripts/fline_exact_booleans/metadata.edn)
 
+### faces_of_a_drawing
+
+**Every region of a drawing, to colour, weave and follow.** Seven boxes on `arrangement()`, each on its own: a stained-glass landscape, circles coloured by depth and by area, a tangle in two colours, knots woven over and under with sliders for the gap and the width, a moving tangle whose panes keep their colours, a knot whose points you drag, and one line under four fill rules. From [The faces of a drawing](fline_examples.md#the-faces-of-a-drawing).
+
+![A stained-glass landscape: a yellow sun with an orange halo, blue sky divided by its rays, and green hills, with dark leading between the panes](assets/fline_examples/faces_window.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/faces_of_a_drawing/metadata.edn)
+
+### machine_knots
+
+**Three bars and a crank tie knots.** Five CPU-only boxes: `machine_knots_tie` lays a trefoil behind its pen, and you can drag every pivot until the
+knot comes undone; `machine_knots_turntable` turns the paper under the same machine, with sliders for how far; `machine_knots_steps` shows six
+settings side by side, from six linked ropes to one; `machine_knots_glass` fills the gaps with glass that keeps its colours while you
+drag; and `machine_knots_sheet` writes a knot's outlines as an SVG for a plotter or cutter. The page is
+[A machine ties a knot](chain_machine_knots.md).
+
+![Six woven rings of rope in two rows, from six linked trefoils in six colours to a single gold rope](assets/chain_machine_knots/steps.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/machine_knots/metadata.edn)
+
 ### sound_render_path
 
 **One beat, three ways of sounding it.** The companion to the real-drums section of
-[Sound: the Pattern → Audio Path](sound.md). Box 0 draws the beat as a piano roll. Box 1 plays it
+[Sound: from a pattern to something you can hear](sound.md). Box 0 draws the beat as a piano roll. Box 1 plays it
 through the synth stand-in and box 2 through the Dirt samples: play them back to back. Box 3 shows
 the per-event fallback, where a sample name the library does not have is voiced by the synth and
 mixed in with the rest. Box 4 reports where Field looked for the sample library and what it found.
@@ -2091,6 +2196,47 @@ See [JPEG XL art](jxl_art.md).
 ![Nine pieces from the JPEG XL art gallery decoded from their tree sources, in a grid](assets/jxl_art/gallery.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/jxl_art/metadata.edn)
+
+### explainer_gif
+
+**Where the bytes of a GIF go, as nine boxes.** Paper lanterns rise through a dusk sky, and each box
+asks something different of the GIF Field makes from them: `gif_film` plays it beside the bits each pixel
+cost, `gif_dictionary` steps through one lantern code by code, `gif_price` has a slider that trades colour
+error for bits, and `gif_chart` measures the trade. `gif_strings`, `gif_written`, `gif_cost` and `gif_prices` are stills
+of what the compressor sees, and `gif_marbling` is a second film to start from. No renderer needed. The
+page is [Where the bytes of a GIF go](explainer_gif.md).
+
+![Paper lanterns beside the same film as bits for each pixel](assets/explainer_gif/hero.gif)
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_gif/metadata.edn)
+
+### explainer_machines
+
+**A talk on machines that draw, with fourteen live figures.** One box, `deck`, is a presentation that goes from a crank and
+a pen to exact straight lines, walking legs and a search for the machine that draws your curve. In `mach_four` a crank turns and a pen draws; drag any
+pivot and the bars are cut to fit. `mach_family` shows 63 pens on one bar, `mach_watt` a nearly straight line, `mach_inversion` and
+`mach_peaucellier` an exact one and why it works. `mach_leg` and `mach_walker` are Theo Jansen's leg alone and walking.
+Draw a closed curve in `mach_finder` and a search looks for the machine that draws it. `mach_build`, `mach_legs`, `mach_boards` and `mach_sheet` make
+machines of flat plates and pins, stacked so that nothing collides, and lay the pieces out to cut. No renderer needed. Run `deck` in Field's Electron app. The page is
+[Machines that draw](explainer_machines.md).
+
+![Eight pale shapes, from an ellipse to a star, each with the closest curve a small machine can draw over it in pink](assets/explainer_machines/gallery.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_machines/metadata.edn)
+
+### explainer_moire
+
+**A talk on moiré, with ten live figures.** One box, `deck`, is a presentation about what appears when one sheet of lines lies
+on another. Drag and turn the top sheet in `moire_sheets`, and look at a band through the glass in `moire_lens`. `moire_push` moves the
+bands 21 times as far as your hand, and `moire_vernier` is a calliper that reads tenths of a millimetre the same way. `moire_patterns` crosses rings, spirals
+and rays, and `moire_hill` maps two hills you can drag. Draw a loop in `moire_giant` and a page of tiny copies shows it enormous. `moire_walk`
+is a picture that walks when a striped sheet slides over it, and saves both sheets to print. `moire_camera` photographs a screen and
+`moire_halftone` prints in four inks. No renderer needed. Run `deck` in Field's Electron app. The page is
+[When patterns meet](explainer_moire.md).
+
+![A small square with a yellow fish in it, beside a page of lenses showing large yellow fish](assets/explainer_moire/slides/giant.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_moire/metadata.edn)
 
 ### imaging_visualizers_demo
 
@@ -3061,7 +3207,9 @@ The three boxes from the end of [SolidSL](solid_notation.md#open-this). *One sha
 puts one part through both lowerings and shows the meshes side by side; *the same source as a GLSL
 raymarcher* prints the emitted shader and what the simplifier drops; *refusals, and the hybrid build*
 lists every refusal with its reason. Two more draw the fold fractals: the Koch snowflake, and a
-slice through the Menger sponge and the Sierpinski tetrahedron. The first and third fall back to the field lowering when
+slice through the Menger sponge and the Sierpinski tetrahedron. The last,
+[*how far a ray may step*](solid_notation.md#how-far-a-ray-may-step), colours each pixel by the steps its ray took and
+marks the rays that pass a surface when the steps are too long. The first and third fall back to the field lowering when
 Manifold is not installed, and say so.
 
 [Open →](offline.html?file=assets/agent_transcripts/solidsl_gallery/metadata.edn)
@@ -3451,8 +3599,8 @@ that version, or choose **Restore** to put that value back into `sketch` alone. 
 **A performer's control surface.** Two pure-CPU boxes built with
 [`controlGroup`](reference/visualization.md#outputs-kt--controlgroup), using the
 [`ControlGroupBuilder`](reference/visualization.md#outputs-kt-controlgroupbuilder). The first puts a
-[log-law cutoff slider](reference/source/jvmMain/afield/ui/output/outputs/#L2646), an
-[XY pad](reference/source/jvmMain/afield/ui/output/outputs/#L2791), a toggle, a name and a
+[log-law cutoff slider](reference/visualization.md#outputs-kt--controlgroupbuilder--slider), an
+[XY pad](reference/visualization.md#outputs-kt--controlgroupbuilder--vec2control), a toggle, a name and a
 colour beside a live figure drawn from whatever the box last received: click the pad, then use the arrow keys (shift for ten times the step),
 Backspace or a double-click to reset, and shift-drag to ease it into place; click a slider and turn
 the wheel. The second box's slider rebuilds its own group once dragged past 0.5, replacing the DOM
@@ -4918,6 +5066,16 @@ here are captures of that window, taken by the docs capture pipeline from these 
 carries none, there is no such capture: run the scene yourself and grab its window with a follow-on
 `native-screenshot` backdoor command (with `--with-playwright`).
 
+### plane_maps_gpu
+
+**One map for lines and for pixels, while it moves.** Vermeer's *Girl with a Pearl Earring* lies in a marbling bath. A fragment
+shader combs and swirls the painting, and lines traced from it go through the same map and stay on its edges. Drag in the
+window to pull a stick through the paint, and right-click to drop ink. Three more boxes put a hand-coloured film of 1896 inside itself for
+ever: run "the film", "inside itself" and "the screens". Needs a GPU.
+
+[Open ↗](offline.html?file=assets/agent_transcripts/plane_maps_gpu/metadata.edn) ·
+Walkthrough: [the same map in a shader](imaging_examples.md#the-same-map-in-a-shader)
+
 ### keyframe_shader_mix
 
 **A box's fragment shader as a code key, blended on the GPU.** Two keys hold orange stripes and a
@@ -5231,6 +5389,31 @@ draw box reading the same allocation. The companion page is [GPU State](gpu_stat
 
 [Open →](offline.html?file=assets/agent_transcripts/gpu_state/metadata.edn)
 
+### closures_still_life
+
+**A still life made of Kotlin lambdas, edited without a recompile.** Every petal, pear and orange is a
+shape and a colour written as Kotlin closures; the shader calls them at each pixel and reads the numbers they captured
+from a buffer. Two boxes hold the scenes, small boxes beneath them add the dahlia, its heart and leaves, the cloth, the fruit
+and the candle, and "room" draws both and prints how often it has been compiled. Change the number of petals or the lean of a
+pear and run that box. Needs a GPU. The companion page is [Closures on the GPU](closures_on_the_gpu.md).
+
+![A framed picture of a pink dahlia above a table with a striped cloth, two pears, a bowl of oranges and a lit twisted candle](assets/closures_on_the_gpu/still-life.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/closures_still_life/metadata.edn)
+
+### closures_brush_strokes
+
+**A windy evening in seventeen thousand brush strokes, each one a pair of Kotlin closures.** "sky", "hills" and "wheat"
+each add thousands of strokes to one list, and "canvas" paints them from the top down, looking only at the
+few that lie near each pixel. Change `gust` in "wheat", move one of the `lights` in "sky", or change a palette, and run
+that box: the strokes follow, with no recompile. "the shader, written out" shows the GLSL that Field makes of the closures.
+Needs a GPU. The companion page is
+[Closures on the GPU](closures_on_the_gpu.md#thousands-of-drawings).
+
+![A painted evening: a deep blue sky swirling round an orange moon and stars, over dark hills and golden wheat with red poppies](assets/closures_on_the_gpu/brush-strokes.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/closures_brush_strokes/metadata.edn)
+
 ### keyframe_autosweep
 
 An overnight explorer of a keyframe space. A renderer, a rig whose live state is ten keyframe lanes,
@@ -5392,6 +5575,28 @@ levels into small squares. Every cell edge meets its neighbours exactly, because
 descent stops at tile the frame](assets/summary_quadtree/point-cut.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/four_morton_quadtree/metadata.edn)
+
+### implicit_trails
+
+How do you get a particle to follow a line it hasn't reached yet? Launch **press**,
+**coastlines**, **currents**, then **ink**. In **currents**, try turning **along** down to
+zero, leaving just the pull towards the edge. The 8,192 trails are drawn with Vulkan.
+[Painting along a contour](chain_implicit_painting.md) takes the field apart.
+
+![Pale particle trails round three rectangular islands](assets/implicit_painting/trails.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/implicit_trails/metadata.edn)
+
+### implicit_painting
+
+Launch **press**, **coastlines**, **currents**, **deposits** and **wash**. Try **compare**
+to see what happens when you mix the colours before or after the light passes through the
+paint. Launch **printmaking** to take a [wet impression](chain_implicit_painting.md#take-a-print)
+with a broad brush and a fine one. Requires Vulkan and [native paint](watercolor.md).
+
+![Three views of one current, from separate marks to mixed pigment](assets/implicit_painting/compare.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/implicit_painting/metadata.edn)
 
 ### aperture_playground
 
@@ -5998,6 +6203,18 @@ a checkerboard and striped background. Shows the difference between solid refrac
 
 [Open →](offline.html?file=assets/agent_transcripts/path_tracing_glass/metadata.edn)
 
+### glass_that_throws_a_picture
+
+**Clear glass that throws a painting on a wall.** `glass for a painting` shapes the pane and shows the light it
+throws. Launch `move the wall` to carry the wall through the place where the face comes right; drag its slider to
+stop the wall and hold it anywhere.
+`follow the rays` draws the light in 3D, and `glass for a drawing` does the same for a line drawing.
+`a real lamp` lights a room with one, in the path tracer, in its own window. See [Glass that throws a picture](glass_pictures.md).
+
+![A pane of clear glass in a black card, with Vermeer's Girl with a Pearl Earring thrown in light on the wall beyond](assets/glass_pictures/lamp.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/glass_that_throws_a_picture/metadata.edn)
+
 ### path_tracing_gltf
 
 Imports the textured Toy Car GLB with its hierarchy and PBR materials, fits
@@ -6209,6 +6426,19 @@ underneath the instrument and put it back, which is the part a printed line cann
   [`install`](reference/renderers.md#pathtracegpusmoke-kt--pathtracedemo--install).
 
 [Open →](offline.html?file=assets/agent_transcripts/path_tracer_instrument/metadata.edn)
+
+### path_tracing_film
+
+**A dark room lit by nothing but a film.** Five rabbits watch the hand-tinted *Annabelle Serpentine
+Dance* of 1895, and the colour of the room follows her dress. Four boxes: a renderer, the room with its
+screen, a projector that shows the film ten pictures a second, and a drawing of the pieces each picture
+is cut into so that light samples go to its bright parts. The same pieces are outlined on the screen in the
+room; set `tracer.leafOverlay = 0f` to hide them. [Light a scene with a film](path_tracing.md#light-a-scene-with-a-film)
+explains each step.
+
+![One live frame of the room: the dancer on the screen divided by fine lines, the rabbits and wall lit by her, with a light grain over the wall and floor](assets/path_tracing/film_live.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/path_tracing_film/metadata.edn)
 
 ### path_tracing_emitters
 
@@ -6834,6 +7064,38 @@ This diagnostic two-joint clip uses the portable motion API; it does not run ARD
 See [motion recordings](motion_recordings.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/motion_recording_probe/metadata.edn)
+
+### motion_tree
+
+Drag a target into a moving tree, then hide the branches and draw just the paths of its
+junctions. Follow six CMU dances, isolate the hands, or try a somersault and a moving cloud.
+Runs without a camera or a model installation. See [living motion trees](motion_recordings.md#living-motion-trees).
+
+[Open →](offline.html?file=assets/agent_transcripts/motion_tree/metadata.edn)
+
+### motion_tree_rigidity
+
+Compare a dancer with two trees built from the same pose. Stop on a turn to see how damping and rigidity change the timing of the second generation. See [CMU · how rigid is a branch?](motion_recordings.md#compare-two-trees).
+
+![The same turn in the original dance, a damped tree and a rigid tree](assets/motion_recordings/tree-rigidity.jpg)
+
+[Open →](offline.html?file=assets/agent_transcripts/motion_tree_rigidity/metadata.edn)
+
+### motion_tree_hands
+
+Enlarge the span of each hand around its moving wrist. Draw the six junctions as blue beads and the branches as solid rods. Orbit the drawing to see where the hands cross. See [CMU · between two hands](motion_recordings.md#between-two-hands).
+
+![Six blue junctions between the enlarged hands of the dancer](assets/motion_recordings/tree-hands.jpg)
+
+[Open →](offline.html?file=assets/agent_transcripts/motion_tree_hands/metadata.edn)
+
+### motion_tree_stairs
+
+Scrub through a stair climb from Ballet Mécanique. Find a missing wrist, follow its predicted position and watch two generations of branches disappear and grow back. The pose data comes with Field. See [Ballet Mécanique · missing poses](motion_recordings.md#when-the-body-disappears).
+
+![Detected points on the stair climb beside the first tree and its tree of junctions](assets/motion_recordings/tree-stairs.jpg)
+
+[Open →](offline.html?file=assets/agent_transcripts/motion_tree_stairs/metadata.edn)
 
 ### motion_closd_recording
 

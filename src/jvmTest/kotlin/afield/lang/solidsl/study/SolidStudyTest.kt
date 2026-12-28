@@ -1,9 +1,13 @@
 package afield.lang.solidsl.study
 
+import afield.lang.solidsl.Field3
+import afield.lang.solidsl.Profile
 import afield.lang.solidsl.cuboid
 import afield.lang.solidsl.cylinder
+import afield.lang.solidsl.extruded
 import afield.lang.solidsl.minus
 import afield.lang.solidsl.sphere
+import afield.lang.solidsl.toField3
 import afield.lang.stacksl.cpu.parseGlslShader
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,6 +50,22 @@ class SolidStudyTest {
         parseGlslShader(SolidStudyShader.fragment(SolidScene(sphere(1.0))))
         val own = sphere(1.0).shaded("vec3 shade(vec3 p, vec3 n, vec3 rd, float t) { return vec3(0.5) * occlusion(p, n) * softShadow(p, n); }")
         parseGlslShader(SolidStudyShader.fragment(own))
+    }
+
+    /** Counting a march agrees with the picture about what is hit, and a step that is too long loses some of it. */
+    @Test
+    fun marchCountsSteps() {
+        val ribbon = Profile.rect(1.6, 0.06).extruded(2.0, twistDegrees = 540.0)
+        val own = SolidCpuTracer.march(ribbon, 96, 72)
+        val careful = SolidCpuTracer.march(ribbon, 96, 72, step = ribbon.toField3().let { f -> Field3 { x, y, z -> f.at(x, y, z) * 0.05 } })
+        val hasty = SolidCpuTracer.march(ribbon, 96, 72, step = ribbon.toField3())
+        fun hits(m: SolidCpuTracer.March) = m.distances.count { !it.isNaN() }
+        assertTrue(own.steps.all { it in 1..160 })
+        assertTrue(own.steps.average() < careful.steps.average(), "${own.steps.average()} steps against ${careful.steps.average()}")
+        val covered = covered(SolidScene(ribbon), SolidView()) * own.distances.size
+        assertTrue(kotlin.math.abs(hits(own) - covered) < 0.05 * covered, "${hits(own)} hits, $covered pixels drawn")
+        val behind = own.distances.indices.count { hasty.distances[it].isNaN() && !own.distances[it].isNaN() || hasty.distances[it] > own.distances[it] + 0.05 }
+        assertTrue(behind > 50, "the field alone went past the ribbon on only $behind rays")
     }
 
     /** The starter compiles to a sphere. */

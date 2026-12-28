@@ -10,6 +10,22 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.system.exitProcess
 
+/*
+FIELD_TEST
+id: four.reconstruction.fallback
+runner: jvm-main
+entrypoint: afield.media.reconstruction.ReconstructionSmoke
+args: [--fallback]
+requiresDisplay: true
+tags: [smoke, four, gpu, neural, fallback]
+timeoutSec: 300
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "RECONSTRUCTION CHECK DONE"
+  stdoutNotContains: ["VUID-"]
+  stderrNotContains: ["VUID-"]
+*/
 /** Actual NGX evaluation with RT disabled. --clip records consecutive scene frames, not wall time.
  * --fallback verifies ordinary rendering with FIELD_NGX_DISABLE=1, without initializing NGX.
  */

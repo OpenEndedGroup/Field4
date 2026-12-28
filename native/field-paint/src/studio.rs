@@ -19,6 +19,9 @@ pub struct Studio {
     /// Seconds of hair contact per pixel in the last segmented-brush stroke (not saved: it describes
     /// a stroke, not the canvas).
     pub last_contact: Option<Vec<f32>>,
+    /// Whether paint mixed for this canvas remembers its tubes (engines 7 to 10; `media10`).
+    #[cfg_attr(not(feature = "engine10"), allow(dead_code))]
+    pub carried: bool,
 }
 
 impl std::ops::Deref for Studio {
@@ -39,7 +42,7 @@ const MAGIC: &[u8; 8] = b"FPSTUDI1";
 
 impl Studio {
     pub fn new(canvas: Canvas) -> Studio {
-        Studio { canvas, water: None, last_contact: None }
+        Studio { canvas, water: None, last_contact: None, carried: false }
     }
 
     fn has_pigment(&self) -> bool {
@@ -56,6 +59,9 @@ impl Studio {
         let covered = changed(&self.canvas, &before);
         if let Some(w) = self.water.as_mut() {
             let sealed = w.seal(&covered);
+            #[cfg(feature = "engine10")]
+            paint::field::watercolor::bake_covered(&mut self.canvas, &before, &sealed);
+            #[cfg(not(feature = "engine10"))]
             bake(&mut self.canvas, &sealed);
         }
         out
@@ -157,7 +163,7 @@ impl Studio {
             let (canvas, _) = Canvas::read_state(&mut &canvas_bytes[..]).map_err(|e| e.to_string())?;
             let m = len(16 + n)?;
             let water = paint::field::watercolor::read_water(all.get(24 + n..24 + n + m).ok_or("truncated studio state")?)?;
-            return Ok(Studio { canvas, water: Some(Box::new(water)), last_contact: None });
+            return Ok(Studio { canvas, water: Some(Box::new(water)), last_contact: None, carried: false });
         }
         let (canvas, _) = Canvas::read_state(&mut &all[..]).map_err(|e| e.to_string())?;
         Ok(Studio::new(canvas))

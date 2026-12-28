@@ -1,11 +1,11 @@
 package afield.graphics.vulkan.buffers
 
+import afield.data.formats.sha256Hex
 import afield.math.linalg.Vector2f
 import afield.math.linalg.Vector3f
 import afield.math.linalg.Vector4f
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
@@ -141,8 +141,7 @@ class GpuSchema<T : Any> internal constructor(
      * carry in a shader template or a log line as a layout version.
      */
     val abiHash: String by lazy {
-        val digest = MessageDigest.getInstance("SHA-256").digest(abiSignature.toByteArray(Charsets.UTF_8))
-        digest.take(8).joinToString("") { "%02x".format(it) }
+        sha256Hex(abiSignature).take(16)
     }
 
     /** The named field. A name this struct does not have is an error that names the struct, not a null. */

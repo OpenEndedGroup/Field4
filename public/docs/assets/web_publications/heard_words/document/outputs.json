@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-26T16:37:07.131Z",
+  "documentName": "heard_words",
+  "outputs": [
+    {
+      "uid": "piano",
+      "channel": "audio",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "width": 1008,
+      "height": 333,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "lettering",
+      "channel": "voice",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "width": 1008,
+      "height": 333,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "lettering",
+      "channel": "page",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "six_readers",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "words",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "plotly"
+      ],
+      "width": 712,
+      "height": 458,
+      "path": "outputs/4.html"
+    }
+  ]
+}

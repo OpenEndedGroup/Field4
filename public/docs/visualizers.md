@@ -2318,7 +2318,7 @@ expect:
     kind: box
     padding: 16
 -->
-```diffstatic_runner {data-lang=kotlin screenshot="assets/visualizers-mixed-controls.png" alt="Two channels: surface holds BLOOM, WIND, TRAILS, LABEL and TINT controls. Preview shows the label and current values beneath a solid monochrome circle on black. Wind moves the circle, bloom changes its size, trails changes its outline, and tint sets its luminance and alpha." wait="1.0" capture="box" open-outputs="true" w="1200" h="180" embed=true name="mixed-controls"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/visualizers-mixed-controls.png" alt="Two channels: surface holds BLOOM, WIND, TRAILS, LABEL and TINT controls. Preview shows the label over a framed stage holding a solid grey disc with a dashed outline, and beneath it the current values and a swatch of the tint. Wind moves the disc, bloom changes its size, trails dashes its outline, and tint sets its grey level and alpha." wait="1.0" capture="box" open-outputs="true" w="1200" h="180" embed=true name="mixed-controls"}
 :::static
 var wind = Vector2f(-0.45f, 0.30f)
 var bloom = 0.62
@@ -2328,26 +2328,41 @@ var tint = Vector4f(0.25f, 0.75f, 1.0f, 0.9f)
 
 // Refresh after each edit. TINT controls monochrome luminance and alpha.
 fun updatePreview() {
-    val gray = (255 * (0.2126 * tint.x + 0.7152 * tint.y + 0.0722 * tint.z)).toInt().coerceIn(0, 255)
-    val x = 160 + wind.x * 120
-    val y = 48 - wind.y * 32
+    val gray = 0.2126 * tint.x + 0.7152 * tint.y + 0.0722 * tint.z
+    val x = 160.0 + wind.x * 120
+    val y = 48.0 - wind.y * 32
     val radius = 6 + bloom * 22
-    val dash = if (trails) "4 3" else "none"
-    markdown(
-        "preview",
-        """
-        #### ${label.md}
+    val white = vec(0.87, 0.87, 0.87, 1.0)
 
-        <svg width="320" height="96" viewBox="0 0 320 96" style="background:#080808;border:1px solid #555">
-          <circle cx="$x" cy="$y" r="$radius" fill="rgb($gray,$gray,$gray)" fill-opacity="${tint.w}"
-                  stroke="#ddd" stroke-dasharray="$dash"/>
-        </svg>
+    // The 320 × 96 stage, with the label above it and the values below.
+    val title = LineCaption(label, 0.0, -26.0, size = 16.0, color = white, bold = true)
+    val values = LineCaption("wind=(${wind.x}, ${wind.y}) · bloom=$bloom · trails=$trails", 0.0, 106.0, color = white)
+    val tintValues = LineCaption("tint=(${tint.x}, ${tint.y}, ${tint.z}, ${tint.w})", 20.0, 126.0, color = white)
+    val stage = fline {
+        rect(0.0, 0.0, 320.0, 96.0)
+        color = vec(0.33, 0.33, 0.33, 1.0)
+        caption = title
+    }
+    val disc = fline {
+        circle(x, y, radius)
+        filled = true
+        stroked = false
+        color = vec(gray, gray, gray, tint.w.toDouble())
+        caption = values
+    }
+    // A swatch of the tint as picked, before it becomes a grey.
+    val swatch = fline {
+        rect(0.0, 126.0, 12.0, 12.0)
+        filled = true
+        color = vec(tint.x.toDouble(), tint.y.toDouble(), tint.z.toDouble(), tint.w.toDouble())
+        caption = tintValues
+    }
+    // TRAILS dashes the outline.
+    val rim = fline { circle(x, y, radius) }
+    val outline = if (trails) rim.byDashing(dashLength = 4f, gapLength = 3f) else [rim]
+    for (piece in outline) piece.color = white
 
-        wind=(${wind.x}, ${wind.y}) · bloom=$bloom · trails=$trails
-        tint=(${tint.x}, ${tint.y}, ${tint.z}, ${tint.w})
-        """,
-        width = 620,
-    )
+    lines([stage, disc, swatch] + outline, channel = "preview", framing = LinesFraming.fixed(-4.0, -32.0, 328.0, 176.0))
 }
 
 controlGroup("surface") {
@@ -2437,9 +2452,9 @@ controlGroup("sequencer") {
 }
 
 // Eight steps a second, read off the clock every frame.
-val start = System.nanoTime()
+val start = AnimationClock.nowSeconds()
 loop {
-    val step = ((System.nanoTime() - start) / 125_000_000L).toInt()
+    val step = ((AnimationClock.nowSeconds() - start) * 8).toInt()
     steps.playhead(step % 16)
     grid.playhead(step % 16)
     range.playhead(20.0 + (step % 64) / 63.0 * 1980.0)
@@ -2491,9 +2506,9 @@ controlGroup("dial", columns = 3) {
     }
 }
 
-val start = System.nanoTime()
+val start = AnimationClock.nowSeconds()
 loop {
-    val step = ((System.nanoTime() - start) / 125_000_000L).toInt()
+    val step = ((AnimationClock.nowSeconds() - start) * 8).toInt()
     steps.playhead(step % 16)
     grid.playhead(step % 16)
     range.playhead(20.0 + (step % 64) / 63.0 * 1980.0)
@@ -2538,9 +2553,9 @@ controlGroup("gesture") {
     pad = gesture("move", initialTake = eight) { p = it }
 }
 
-val start = System.nanoTime()
+val start = AnimationClock.nowSeconds()
 loop {
-    val t = (System.nanoTime() - start) / 1e9
+    val t = AnimationClock.nowSeconds() - start
     pad.at(t)?.let { p = it }
     pad.playhead(t)
 }

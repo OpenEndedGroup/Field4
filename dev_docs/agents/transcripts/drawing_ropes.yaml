@@ -1,0 +1,74 @@
+name: drawing_ropes
+description: >
+  A drawing whose arrows are ropes. `drawing` draws a slack arrow between two pinned posts with shapes
+  above it, an arrow over a peg with a mark on each end, and a lamp hanging from a beam by a pen stroke.
+  `fall` runs `notation.gravity`: the shapes land in the slack rope and stay there, the heavier mark on the
+  peg pulls the lighter one up, and the lamp swings. `pull` plots what two of the ropes carry. Replay it,
+  press Alt+D to see the drawing, then run `fall`. Draw a shape above the rope while it runs and it falls in
+  too. Stop `fall` to put everything back.
+docs:
+  - page: drawing_and_notation.md
+    why: "Arrows as ropes is this drawing, and explains slack, tension and breaking."
+operations:
+  - create:
+      box: drawing_ropes_fall
+      name: fall
+      frame: { x: 40, y: 60, w: 180, h: 50 }
+      properties:
+        code: |
+          // a rope that pulls with more than `breakAt` newtons snaps: try 20
+          notation.gravity(breakAt = 80).run()
+  - create:
+      box: drawing_ropes_drawing
+      name: drawing
+      frame: { x: 40, y: 160, w: 180, h: 50 }
+      properties:
+        code: |
+          notation {
+              roughness = 1.0
+              fillStyle = "solid"
+              rect(20, 640, 1360, 22, name = "floor", fill = "#868e96", fillStyle = "hachure")
+
+              // a slack rope between two posts, and things to catch
+              val left = pin(rect(320, 230, 26, 80, fill = "#868e96"))
+              val right = pin(rect(800, 230, 26, 80, fill = "#868e96"))
+              strokeWidth = 3.0
+              arrow(left, right, name = "hammock", via = [vec(420, 400), vec(573, 440), vec(726, 400)])
+              strokeWidth = 1.0
+              rect(500, 120, 130, 70, label = "crate", fill = "#e8590c")
+              ellipse(420, 40, 70, 70, fill = "#1971c2")
+              diamond(630, 20, 90, 80, fill = "#2f9e44")
+              text("catch!", 510, 40, size = 36)
+
+              // two marks on one rope, over a peg
+              val peg = pin(ellipse(965, 130, 120, 120, fill = "#868e96"))
+              val heavy = rect(900, 300, 110, 80, label = "heavy", fill = "#c2255c")
+              val light = rect(1070, 440, 50, 34, fill = "#d0bfff")
+              arrow(heavy, light, name = "pulley", via = [vec(955, 180), vec(1025, 115), vec(1095, 180)])
+
+              // a lamp on a stroke of the pen
+              pin(rect(1190, 90, 160, 20, fill = "#868e96"))
+              ellipse(1130, 330, 90, 60, label = "lamp", fill = "#f08c00")
+              stroke((0..30).map { k -> vec(1270 - 95 * k / 30.0, 112 + 224 * k / 30.0 + 60 * sin(k * PI / 30)) }, name = "cord")
+          }
+  - create:
+      box: drawing_ropes_pull
+      name: pull
+      frame: { x: 40, y: 700, w: 180, h: 50 }
+      properties:
+        code: |
+          val hammock = ArrayList<Double>()
+          val cord = ArrayList<Double>()
+
+          // The last ten seconds of both, in newtons.
+          loop {
+              hammock += notation.tension(notation.named("hammock")!!)
+              cord += notation.tension(notation.named("cord")!!)
+              if (hammock.size > 600) {
+                  hammock.removeFirst()
+                  cord.removeFirst()
+              }
+              showSignals("hammock" to hammock, "cord" to cord, yTitle = "newtons", width = 700, height = 260)
+          }
+  - execute: { box: drawing_ropes_drawing, property: code }
+  - await: {}

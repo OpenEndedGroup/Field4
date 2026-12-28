@@ -60,6 +60,7 @@ import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import afield.ui.escapeHtmlText
 
 @Serializable
 data class RemoteTemplate(val name: String, val has_edn: Boolean)
@@ -454,7 +455,7 @@ fun templating() {
             // insert sent straight after it can arrive before this socket has a document; and a box inserted
             // while its document loads is never marked for saving. Wait for the document, then insert on the
             // session as the remote path does, or say why not.
-            val names = exec.value.joinToString(", ") { "'${escapeNotifyText(it)}'" }
+            val names = exec.value.joinToString(", ") { "'${escapeHtmlText(it)}'" }
             if (si != null) notify("Inserting template $names once the document has loaded", "info")
             templateIoScope.launch {
                 val attached = awaitAttachedDocument(
@@ -477,7 +478,7 @@ fun templating() {
                         insertTemplates(exec, session, attached)
                     } catch (t: Throwable) {
                         lprintln("error,template", "insert-template $names failed: ${t.stackTraceToString()}")
-                        notify("Could not insert template $names: ${escapeNotifyText(t.message ?: t.javaClass.simpleName)}", "error")
+                        notify("Could not insert template $names: ${escapeHtmlText(t.message ?: t.javaClass.simpleName)}", "error")
                     }
                 }
             }
@@ -493,7 +494,7 @@ fun templating() {
         val si: SessionInformation? = thisSessionInfo.get()
         val selectedBoxes = si?.let { info -> request.uids.mapNotNull { uid -> info.boxes[uid] }.toSet() }.orEmpty()
         if (si == null) {
-            notify("Could not save template '${escapeNotifyText(request.templateName)}': this page has no open document yet", "error")
+            notify("Could not save template '${escapeHtmlText(request.templateName)}': this page has no open document yet", "error")
         } else if (selectedBoxes.isEmpty()) {
             notify("No valid boxes found for template", "error")
         } else {

@@ -479,10 +479,10 @@ val grid = DoubleArray(121) { -2.0 + 4.0 * it / 120 }
 fun plot(line: FLine) = line.transform { vec(it.x * 150, -it.y * 100, 0) }
 
 // alpha runs from 0.5 down to 0.02 and back every six seconds
-val start = System.nanoTime()
+val start = AnimationClock.nowSeconds()
 loop {
     if (frameNumber % 3 == 0) {
-        val t = (System.nanoTime() - start) / 6e9
+        val t = (AnimationClock.nowSeconds() - start) / 6
         val alpha = 0.02 + 0.48 * (0.5 + 0.5 * cos(2 * Math.PI * t))
         val c = gp.conformal(calX, calY, alpha, noiseStd = 0.3)
         fun edge(sign: Double) = plot(FLine().apply {
@@ -1290,10 +1290,10 @@ fun animated(x: Double, y: Double, z: Double, phase: Double): Double {
 
 // The z = 0 slice, one full turn of phase every four seconds.
 val side = 48
-val start = System.nanoTime()
+val start = AnimationClock.nowSeconds()
 loop {
     if (frameNumber % 2 == 0) {
-        val phase = 2 * Math.PI * ((System.nanoTime() - start) / 4e9)
+        val phase = 2 * Math.PI * ((AnimationClock.nowSeconds() - start) / 4)
         val slice =
             Array(side) { row ->
                 DoubleArray(side) { col ->

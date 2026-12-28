@@ -6,6 +6,7 @@ import afield.data.collections.get
 import afield.data.collections.invoke
 import afield.data.collections.s
 import afield.data.collections.times
+import afield.data.formats.sha256Hex
 import afield.document.graph.minusAssign
 import afield.document.graph.plusAssign
 import afield.document.properties.compareTo
@@ -36,7 +37,6 @@ import afield.study.source.SourceStudy
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import java.io.File
 import java.net.JarURLConnection
-import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlin.reflect.KClass
 import kotlin.time.Duration
@@ -136,7 +136,7 @@ fun fileIdentity(files: Iterable<File>, include: (File) -> Boolean = { !it.name.
         val named = if (!file.isDirectory) sequenceOf(file.name to file)
             else file.walkTopDown().onEnter { it == file || include(it) }.filter { it.isFile && include(it) }
                 .map { "${file.name}/${it.relativeTo(file).invariantSeparatorsPath}" to it }
-        for ((name, found) in named) require(entries.put(name, sha256(found.readBytes())) == null) {
+        for ((name, found) in named) require(entries.put(name, sha256Hex(found.readBytes())) == null) {
             "Two files are named '$name'; identify them separately or by their directory"
         }
     }
@@ -156,7 +156,7 @@ fun fileIdentity(vararg files: File): String = fileIdentity(files.asList())
  */
 fun classIdentity(classes: Iterable<KClass<*>>): String {
     val entries = sortedMapOf<String, String>()
-    classes.forEach { type -> compiledClasses(type.java).forEach { (name, bytes) -> entries[name] = sha256(bytes) } }
+    classes.forEach { type -> compiledClasses(type.java).forEach { (name, bytes) -> entries[name] = sha256Hex(bytes) } }
     require(entries.isNotEmpty()) { "Name at least one class to identify" }
     return SourceStudy.hash(helperMapper.writeValueAsString(entries))
 }
@@ -182,5 +182,3 @@ internal fun compiledClasses(type: Class<*>): Map<String, ByteArray> {
     }
     return result
 }
-
-private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

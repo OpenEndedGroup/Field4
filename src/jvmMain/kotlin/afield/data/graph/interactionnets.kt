@@ -116,6 +116,7 @@ import kotlin.random.Random
 import afield.ui.visualization.Table
 import afield.ui.visualization.CellRole
 import afield.ui.visualization.Align
+import afield.ui.escapeHtml
 
 /**
  * Interaction nets as a live-codeable medium: a graph whose nodes rewrite each other wherever two of them
@@ -964,9 +965,9 @@ class Net internal constructor(
             ) { pair ->
                 """
                     <div style="padding:6px 8px;background:#101822;border:1px solid #1e2a39;border-radius:7px;color:#dce6f3;">
-                        ${escapeInteractionHtml(pair.left.id)}:${escapeInteractionHtml(pair.left.type.name)}
+                        ${escapeHtml(pair.left.id)}:${escapeHtml(pair.left.type.name)}
                         &#8596;
-                        ${escapeInteractionHtml(pair.right.id)}:${escapeInteractionHtml(pair.right.type.name)}
+                        ${escapeHtml(pair.right.id)}:${escapeHtml(pair.right.type.name)}
                     </div>
                 """.trimIndent()
             }
@@ -2547,7 +2548,7 @@ private fun interactionOverviewHtml(
     <div style="display:flex;flex-direction:column;gap:12px;">
         ${interactionSummaryGrid(*cards.toTypedArray())}
         <div style="padding:12px;background:#000;border:1px solid #202b38;border-radius:10px;">
-            <div style="font-family:Iosevka,monospace;font-size:12px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#91a4ba;">${escapeInteractionHtml(graphicTitle)}</div>
+            <div style="font-family:Iosevka,monospace;font-size:12px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#91a4ba;">${escapeHtml(graphicTitle)}</div>
             <div style="margin-top:10px;">$graphicHtml</div>
         </div>
     </div>
@@ -2573,7 +2574,7 @@ fun ReductionStep.summaryHtml(title: String = "Reduction step"): String {
         ) { event ->
             """
                 <div style="padding:6px 8px;background:#101822;border:1px solid #1e2a39;border-radius:7px;color:#dce6f3;">
-                    ${escapeInteractionHtml(event.kind)} @ ${fmt(event.magnitude)}
+                    ${escapeHtml(event.kind)} @ ${fmt(event.magnitude)}
                 </div>
             """.trimIndent()
         }
@@ -2582,16 +2583,16 @@ fun ReductionStep.summaryHtml(title: String = "Reduction step"): String {
         title = title,
         body = """
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;">
-                ${interactionMetric("rule", escapeInteractionHtml(ruleName))}
+                ${interactionMetric("rule", escapeHtml(ruleName))}
                 ${interactionMetric("swapped", if (swapped) "yes" else "no")}
                 ${interactionMetric("pair energy", fmt(context.pairEnergy))}
             </div>
             <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
                 <div style="padding:8px 10px;background:#101822;border:1px solid #1e2a39;border-radius:7px;color:#dce6f3;">
-                    <strong style="color:#91a4ba;">removed</strong>: ${escapeInteractionHtml(removed)}
+                    <strong style="color:#91a4ba;">removed</strong>: ${escapeHtml(removed)}
                 </div>
                 <div style="padding:8px 10px;background:#101822;border:1px solid #1e2a39;border-radius:7px;color:#dce6f3;">
-                    <strong style="color:#91a4ba;">created</strong>: ${escapeInteractionHtml(created)}
+                    <strong style="color:#91a4ba;">created</strong>: ${escapeHtml(created)}
                 </div>
             </div>
             $eventsHtml
@@ -2636,22 +2637,16 @@ private fun netScaleColor(t: Double, alpha: Double): Vec4 {
 /** The one colour off the scale: active pairs, where the next reaction fires. */
 private fun fringeRed(alpha: Double): Vec4 = rgb255(255, 59, 48, alpha * 255.0)
 
-private fun escapeInteractionHtml(s: String): String = s
-    .replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
-    .replace("\"", "&quot;")
-
 private fun interactionMetric(label: String, value: String): String = """
     <div style="padding:8px 10px;background:#101822;border:1px solid #1e2a39;border-radius:7px;">
-        <div style="font-size:11px;letter-spacing:0.04em;text-transform:uppercase;color:#91a4ba;">${escapeInteractionHtml(label)}</div>
+        <div style="font-size:11px;letter-spacing:0.04em;text-transform:uppercase;color:#91a4ba;">${escapeHtml(label)}</div>
         <div style="margin-top:4px;font-size:15px;color:#f5f8fd;">$value</div>
     </div>
 """.trimIndent()
 
 private fun interactionSummaryCard(title: String, body: String): String = """
     <div style="font-family:Iosevka,monospace;background:#000;color:#e7edf5;border:1px solid #223041;border-radius:10px;padding:14px 16px;">
-        <div style="font-size:13px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#dce6f3;">${escapeInteractionHtml(title)}</div>
+        <div style="font-size:13px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#dce6f3;">${escapeHtml(title)}</div>
         <div style="margin-top:10px;">$body</div>
     </div>
 """.trimIndent()

@@ -1,5 +1,8 @@
 # claude-paint's `paint` crate, vendored
 
+This is the copy engines 1 to 5 paint with, and it stays as it is: canvases saved by them hold its
+pigments. Engines 7 to 10 are `../paint10`, a newer upstream in a library of its own.
+
 This directory is `crates/paint` of [claude-paint](https://github.com/aliceisjustplaying/claude-paint),
 by alice ([@aliceisjustplaying](https://github.com/aliceisjustplaying); MIT, `LICENSE`; third-party
 notices in `THIRD_PARTY_NOTICES.md`), at upstream commit

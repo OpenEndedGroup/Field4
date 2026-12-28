@@ -46,6 +46,18 @@ object MojoToolchain : NativeCapability {
 
     val INSTALL_COMMAND = "uv venv ~/.afield/mojo/.venv && uv pip install --python ~/.afield/mojo/.venv 'mojo>=1.3,<1.4'"
 
+    /** What GPU kernels (`from field_gpu import *`) need beside Mojo: about 75 MB. */
+    val GPU_INSTALL_COMMAND = "uv pip install --python ~/.afield/mojo/.venv 'mojo>=1.3,<1.4' max-core"
+
+    /** What to install, if [buildOutput] is a build failing for want of what GPU kernels need; else null. */
+    fun missingForGpu(buildOutput: String): String? = when {
+        "unable to locate module 'max'" in buildOutput ->
+            "GPU kernels need Modular's max-core package beside Mojo. Install it with ./gradlew prepareMojoGpu, or: $GPU_INSTALL_COMMAND"
+        "missing Metal Toolchain" in buildOutput ->
+            "GPU kernels need Apple's Metal Toolchain, which Xcode installs separately: xcodebuild -downloadComponent MetalToolchain"
+        else -> null
+    }
+
     override val install: Map<String, List<String>> = mapOf(
         "macos" to listOf(INSTALL_COMMAND),
         "linux" to listOf(INSTALL_COMMAND),

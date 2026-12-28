@@ -49,7 +49,6 @@ Graphics and rendering examples using the Four module (Vulkan/OpenGL):
 - **`NewMain7_dynamicNumberOfVerts.kt`** - Dynamic vertex count handling
 - **`NewMain7_errorChecking.kt`** - Error checking patterns
 - **`NewMain8_writeToImage.kt`** - Rendering to image files
-- **`PlyLoaderTest.kt`** - PLY file loading (ASCII and binary)
 
 ### Video Examples (`afield.examples.video`)
 

@@ -185,12 +185,12 @@ object PathTraceTestMain {
             check(shader.valid) { "Shader hardware=$hardware: ${errors.joinToString("\n")}" }
             check(shader.pushConstants.isEmpty()) { "Unexpected push allocation: ${shader.pushConstants}" }
             val sceneBuffers = shader.ubos.single { it.name == "SceneBuffers" }
-            // Twelve 8-byte device addresses since 0c108313c (2026-09-27) appended `frameOutput`
-            // after `emitterLookup`, which was the tail when this was pinned at eleven.
-            check(sceneBuffers.members.map { it.offset } == listOf(0,8,16,24,32,40,48,56,64,72,80,88)) {
+            // Thirteen 8-byte device addresses: `panels` was appended after `frameOutput`, which was
+            // the tail when this was pinned at twelve.
+            check(sceneBuffers.members.map { it.offset } == listOf(0,8,16,24,32,40,48,56,64,72,80,88,96)) {
                 "SceneBuffers pointer layout: ${sceneBuffers.members.map { it.name to it.offset }}"
             }
-            check(sceneBuffers.members.map { it.name }.takeLast(3) == listOf("emitterTable","emitterLookup","frameOutput"))
+            check(sceneBuffers.members.map { it.name }.takeLast(4) == listOf("emitterTable","emitterLookup","frameOutput","panels"))
             check(shader.ubos.map { it.name }.toSet() == setOf("Frame", "SceneBuffers"))
             val frameUbo = shader.ubos.single { it.name == "Frame" }
             // 352 since 6327c9c08 (2026-09-12) appended the participating medium's four vec4s

@@ -163,6 +163,7 @@ object VideoAutoExposureSmoke {
                 blackMinimum = 0f, blackMaximum = 1f, whiteMinimum = 0f, whiteMaximum = 2f)
             time = 6_000_000_000L
             val quantile = awaitNew(graded.serial)
+            println("Quantile sketch: linked ${quantile.linked}\n  screens ${quantile.screens}")
             near(quantile.linked.rawMinimum[3], 0f, "outlier black")
             near(quantile.linked.rawMaximum[3], 1f, "outlier white")
             for (i in 0..2) near(quantile.linked.rawQuantiles[i], .4f, "robust sampled quantile $i")

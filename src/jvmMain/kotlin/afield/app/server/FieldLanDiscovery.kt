@@ -67,7 +67,7 @@ internal class FieldLanDiscovery {
 
 private suspend fun ApplicationCall.refuseRemoteFieldDiscovery(): Boolean {
     val host = request.headers[HttpHeaders.Host]
-    if (isLoopbackDocsClient(request.local.remoteAddress) && isAgentRouteHost(host) &&
+    if (isLoopbackDocsClient(fieldPeerAddress()) && isAgentRouteHost(host) &&
         isSameSiteRequest(request.headers["Sec-Fetch-Site"], request.headers[HttpHeaders.Origin], host)
     ) return false
     respond(HttpStatusCode.Forbidden)

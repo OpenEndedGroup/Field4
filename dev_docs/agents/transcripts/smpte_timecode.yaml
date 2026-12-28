@@ -47,27 +47,25 @@ operations:
 
           val frames = LtcDecoder(48000, TimecodeRate.FPS_2997_DF).decodeAll(played.toFloatArray())
 
-          // Decoded frame number against playback time, and the speed the decoder measured.
-          val w = 640.0
-          val h = 220.0
-          val tMax = played.size / 48000.0
-          val fMax = frames.maxOf { it.timecode - start }.toDouble()
-          val pts = frames.joinToString(" ") {
-              "%.1f,%.1f".format(it.sampleStart / 48000 / tMax * w, h - (it.timecode - start) / fMax * h)
-          }
-          val spd =
-              frames.joinToString(" ") { "%.1f,%.1f".format(it.sampleStart / 48000 / tMax * w, h - (it.speed - 0.8) / 0.4 * h) }
-          display(
-              "main",
-              """<svg width="${w + 60}" height="${h + 40}" style="font: 12px sans-serif">
-            <g transform="translate(40,10)">
-              <rect width="$w" height="$h" fill="none" stroke="#999"/>
-              <polyline points="$pts" fill="none" stroke="#2a7" stroke-width="2"/>
-              <polyline points="$spd" fill="none" stroke="#c52" stroke-width="1.5"/>
-              <text x="4" y="14" fill="#2a7">decoded frame (0 … ${fMax.toInt()})</text>
-              <text x="4" y="${h - 6}" fill="#c52">measured speed (0.8 … 1.2)</text>
-              <text x="${w / 2 - 40}" y="${h + 22}" fill="#999">playback time, s (0 … ${tMax.f2})</text>
-            </g></svg>""",
+          // Decoded frame number, and the speed the decoder measured, against playback time.
+          val seconds = frames.map { it.sampleStart / 48000 }
+          showSignals(
+              "decoded frame" to frames.map { it.timecode - start },
+              x = seconds,
+              channel = "frame",
+              xTitle = "playback time, s",
+              yTitle = "frames after 00:00:58;00",
+              width = 1040,
+              height = 260,
+          )
+          showSignals(
+              "measured speed" to frames.map { it.speed },
+              x = seconds,
+              channel = "speed",
+              xTitle = "playback time, s",
+              yTitle = "× real time",
+              width = 1040,
+              height = 260,
           )
           markdown(
               "info",

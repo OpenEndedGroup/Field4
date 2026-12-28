@@ -29,6 +29,7 @@ import kotlin.uuid.Uuid
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.reflect.KClass
 import kotlin.reflect.full.superclasses
+import afield.ui.escapeHtml
 
 /**
  * The object inspector behind `/browse`: a live, clickable tree of any value, reached from a box
@@ -86,9 +87,6 @@ object LeafRenderers {
             is Number, is Boolean -> (ToStringHighlighter.render(v.toString()))
             else -> (ToStringHighlighter.render(v.toString()))
         }
-
-    private fun escapeHtml(s: String): String =
-        s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -1041,6 +1039,3 @@ object ToStringHighlighter {
 // -------------------------------------------------------------------------------------------------
 // Utils
 // -------------------------------------------------------------------------------------------------
-
-private fun escapeHtml(s: String): String =
-    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")

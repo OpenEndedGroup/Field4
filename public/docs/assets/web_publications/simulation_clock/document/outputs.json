@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-07T14:56:25.824Z",
+  "capturedAt": "2026-12-27T21:38:23.027Z",
   "documentName": "simulation_clock",
   "outputs": [
     {
@@ -11,8 +11,8 @@
       "kinds": [
         "svg"
       ],
-      "width": 436,
-      "height": 281,
+      "width": 480,
+      "height": 150,
       "path": "outputs/0.html"
     },
     {

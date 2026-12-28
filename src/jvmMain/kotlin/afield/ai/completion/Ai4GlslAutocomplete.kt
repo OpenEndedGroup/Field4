@@ -155,6 +155,20 @@ private fun parseCandidateDocs(commentary: String, count: Int): List<String> {
     return List(count) { fallback }
 }
 
+/**
+ * Reads a reply in the format both autocompletes ask for (candidates separated by `---`, then a `<<<notes>>>`
+ * block) into candidates, each with its note. [commentary] stands in for the notes when the reply has none.
+ */
+internal fun parseCompletionReply(reply: String, commentary: List<String>): List<CompletionCandidate> {
+    val (candidatesText, notesText) = splitNotesBlock(cleanCompletionText(reply))
+    val candidates = splitCompletionCandidates(candidatesText)
+    val fallbackNotes = commentary.joinToString("\n").trim()
+    val docs = parseCandidateDocs(if (notesText.isNotBlank()) notesText else fallbackNotes, candidates.size)
+    return candidates.mapIndexed { idx, text ->
+        CompletionCandidate(text, docs.getOrElse(idx) { "" })
+    }
+}
+
 object Ai4GlslAutocomplete {
     @Volatile private var bridgeRevision = -1L
     @Volatile private var activeBridge: LlmBridge? = null
@@ -211,13 +225,6 @@ object Ai4GlslAutocomplete {
 
         val prompt = shaderCompletionPrompt(lang, stage, line, column, wrapped, contextBlock)
         val result = bridge.send(state, prompt, maxOutputTokens = maxOutputTokens)
-        val cleaned = cleanCompletionText(result.text)
-        val (candidatesText, notesText) = splitNotesBlock(cleaned)
-        val candidates = splitCompletionCandidates(candidatesText)
-        val fallbackNotes = result.commentary.joinToString("\n").trim()
-        val docs = parseCandidateDocs(if (notesText.isNotBlank()) notesText else fallbackNotes, candidates.size)
-        return candidates.mapIndexed { idx, text ->
-            CompletionCandidate(text, docs.getOrElse(idx) { "" })
-        }
+        return parseCompletionReply(result.text, result.commentary)
     }
 }

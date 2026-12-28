@@ -430,7 +430,7 @@ class SimpleSpatialAudioEngine(
 
     /**
      * Load a WAV file and create an OpenAL buffer.
-     * Only PCM WAV is supported (8/16-bit, mono or stereo). Stereo is downmixed to mono by default.
+     * PCM (8, 16, 24 or 32 bit) and IEEE float WAV files work, mono or stereo. Stereo is downmixed to mono by default.
      *
      * If name is provided (or defaults to path) and the buffer already exists, the existing buffer is returned.
      */
@@ -1104,78 +1104,12 @@ private object WavLoader {
         val file = File(path)
         require(file.exists()) { "WAV file not found: $path" }
         val bytes = file.readBytes()
-        val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-
-        fun readFourCC(): String {
-            val id = ByteArray(4)
-            buf.get(id)
-            return String(id, Charsets.US_ASCII)
-        }
-
-        fun skipChunkPadding(size: Int) {
-            if (size % 2 == 1 && buf.remaining() > 0) {
-                buf.position(buf.position() + 1)
-            }
-        }
-
-        val riff = readFourCC()
-        require(riff == "RIFF") { "Invalid WAV (missing RIFF header): $path" }
-        buf.int // file size
-        val wave = readFourCC()
-        require(wave == "WAVE") { "Invalid WAV (missing WAVE header): $path" }
-
-        var fmtFound = false
-        var dataFound = false
-
-        var audioFormat = 0
-        var channels = 0
-        var sampleRate = 0
-        var bitsPerSample = 0
-
-        var dataOffset = 0
-        var dataSize = 0
-
-        while (buf.remaining() >= 8) {
-            val chunkId = readFourCC()
-            val chunkSize = buf.int
-            val chunkStart = buf.position()
-
-            when (chunkId) {
-                "fmt " -> {
-                    audioFormat = buf.short.toInt() and 0xFFFF
-                    channels = buf.short.toInt() and 0xFFFF
-                    sampleRate = buf.int
-                    buf.int // byteRate
-                    buf.short // blockAlign
-                    bitsPerSample = buf.short.toInt() and 0xFFFF
-                    fmtFound = true
-                }
-                "data" -> {
-                    dataOffset = chunkStart
-                    dataSize = chunkSize
-                    dataFound = true
-                }
-            }
-
-            buf.position(chunkStart + chunkSize)
-            skipChunkPadding(chunkSize)
-            if (fmtFound && dataFound) break
-        }
-
-        require(fmtFound) { "Invalid WAV (missing fmt chunk): $path" }
-        require(dataFound) { "Invalid WAV (missing data chunk): $path" }
-        require(audioFormat == 1 || audioFormat == 3) { "Unsupported WAV format (only PCM and IEEE Float supported): $path" }
-        require(bitsPerSample == 8 || bitsPerSample == 16 || bitsPerSample == 32 || bitsPerSample == 64) { "Unsupported WAV bit depth: $bitsPerSample" }
-        require(channels == 1 || channels == 2) { "Unsupported WAV channels: $channels" }
-
-        require(dataOffset >= 0 && dataSize >= 0 && dataOffset + dataSize <= bytes.size) {
-            "Invalid WAV data chunk bounds: offset=$dataOffset size=$dataSize total=${bytes.size}"
-        }
-        val raw = bytes.copyOfRange(dataOffset, dataOffset + dataSize)
+        val wav = WavPcm.read(bytes, path)
+        val channels = wav.channels
         val pcm = if (forceMono || channels == 1) {
-            toMono16(raw, channels, bitsPerSample, audioFormat)
+            toMono16(wav)
         } else {
-            toStereo16(raw, channels, bitsPerSample, audioFormat)
+            toStereo16(wav)
         }
 
         val outChannels = if (forceMono) 1 else channels
@@ -1183,37 +1117,25 @@ private object WavLoader {
         pcm.asShortBuffer().get(samples16)
         return WavData(
             pcm = pcm,
-            sampleRate = sampleRate,
+            sampleRate = wav.sampleRate,
             channels = outChannels,
             bitsPerSample = 16,
             samples16 = samples16
         )
     }
 
-    private fun toMono16(raw: ByteArray, channels: Int, bitsPerSample: Int, audioFormat: Int): ByteBuffer {
-        val bytesPerSample = bitsPerSample / 8
-        val frameSize = channels * bytesPerSample
-        val frameCount = raw.size / frameSize
+    private fun toMono16(wav: WavPcm): ByteBuffer {
+        val channels = wav.channels
+        val bitsPerSample = wav.bitsPerSample
+        val frameCount = wav.frameCount
+        val raw = wav.data
         val out = MemoryUtil.memAlloc(frameCount * 2).order(ByteOrder.LITTLE_ENDIAN)
 
-        if (audioFormat == 3 && bitsPerSample == 32) {
-            val bb = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
+        // Anything wider than 16 bits goes through float; 8 and 16 bits stay in integers, exactly.
+        if (wav.bitsPerSample > 16) {
             for (i in 0 until frameCount) {
-                val l = bb.float
-                val r = if (channels == 2) bb.float else l
-                val mixed = if (channels == 2) (l + r) / 2.0f else l
-                out.putShort((mixed.coerceIn(-1.0f, 1.0f) * 32767).toInt().toShort())
-            }
-            out.flip()
-            return out
-        }
-
-        if (audioFormat == 3 && bitsPerSample == 64) {
-            val bb = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
-            for (i in 0 until frameCount) {
-                val l = bb.double.toFloat()
-                val r = if (channels == 2) bb.double.toFloat() else l
-                val mixed = if (channels == 2) (l + r) / 2.0f else l
+                val l = wav.nextSample()
+                val mixed = if (channels == 2) (l + wav.nextSample()) / 2.0f else l
                 out.putShort((mixed.coerceIn(-1.0f, 1.0f) * 32767).toInt().toShort())
             }
             out.flip()
@@ -1221,7 +1143,7 @@ private object WavLoader {
         }
 
         if (channels == 1 && bitsPerSample == 16) {
-            out.put(raw, 0, frameCount * 2)
+            out.put(raw.slice(0, frameCount * 2))
             out.flip()
             return out
         }
@@ -1237,10 +1159,9 @@ private object WavLoader {
         }
 
         if (channels == 2 && bitsPerSample == 16) {
-            val bb = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
             for (i in 0 until frameCount) {
-                val l = bb.short.toInt()
-                val r = bb.short.toInt()
+                val l = raw.short.toInt()
+                val r = raw.short.toInt()
                 val mixed = ((l + r) / 2).toShort()
                 out.putShort(mixed)
             }
@@ -1262,36 +1183,28 @@ private object WavLoader {
         }
 
         MemoryUtil.memFree(out)
-        error("Unsupported WAV format for mono conversion (channels=$channels, bits=$bitsPerSample, format=$audioFormat)")
+        error("Unsupported WAV format for mono conversion (channels=$channels, bits=$bitsPerSample)")
     }
 
-    private fun toStereo16(raw: ByteArray, channels: Int, bitsPerSample: Int, audioFormat: Int): ByteBuffer {
+    private fun toStereo16(wav: WavPcm): ByteBuffer {
+        val channels = wav.channels
+        val bitsPerSample = wav.bitsPerSample
+        val frameCount = wav.frameCount
+        val raw = wav.data
         require(channels == 2) { "Stereo output requires 2-channel input" }
-        val frameCount = raw.size / (channels * (bitsPerSample / 8))
         val out = MemoryUtil.memAlloc(frameCount * 2 * channels).order(ByteOrder.LITTLE_ENDIAN)
 
-        if (audioFormat == 3 && bitsPerSample == 32) {
-            val bb = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
+        // Anything wider than 16 bits goes through float; 8 and 16 bits stay in integers, exactly.
+        if (wav.bitsPerSample > 16) {
             for (i in 0 until frameCount * 2) {
-                val sample = bb.float
-                out.putShort((sample.coerceIn(-1.0f, 1.0f) * 32767).toInt().toShort())
-            }
-            out.flip()
-            return out
-        }
-
-        if (audioFormat == 3 && bitsPerSample == 64) {
-            val bb = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
-            for (i in 0 until frameCount * 2) {
-                val sample = bb.double.toFloat()
-                out.putShort((sample.coerceIn(-1.0f, 1.0f) * 32767).toInt().toShort())
+                out.putShort((wav.nextSample().coerceIn(-1.0f, 1.0f) * 32767).toInt().toShort())
             }
             out.flip()
             return out
         }
 
         if (bitsPerSample == 16) {
-            out.put(raw, 0, frameCount * 2 * channels)
+            out.put(raw.slice(0, frameCount * 2 * channels))
             out.flip()
             return out
         }

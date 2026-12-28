@@ -79,6 +79,7 @@ import afield.ui.output.h
 import afield.document.graph.Box
 import afield.graphics.visionos.VisionGeometryPreview
 import java.util.Base64
+import afield.ui.escapeHtml
 
 /**
  * Seeing what the pointer found: the picked part lit, a crosshair where the pointer was aimed, and a
@@ -306,13 +307,12 @@ fun PickScene.pointerFigureHtml(
 ): String {
     val raster = renderPointer(camera, at, view)
     val b64 = Base64.getEncoder().encodeToString(raster.toPng())
-    fun escape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     return buildString {
         append("<figure style='margin:0'>")
-        title?.let { append("<div style='color:#e6ecf4;font-weight:600;padding-bottom:4px'>${escape(it)}</div>") }
+        title?.let { append("<div style='color:#e6ecf4;font-weight:600;padding-bottom:4px'>${escapeHtml(it)}</div>") }
         append("<img src='data:image/png;base64,$b64' style='max-width:900px;height:auto;border-radius:6px;display:block'/>")
         append("<figcaption style='color:#93a4ba;font-size:12px;padding-top:6px;line-height:1.5;font-family:monospace'>")
-        append(escape(raster.caption()))
+        append(escapeHtml(raster.caption()))
         append("</figcaption></figure>")
     }
 }
@@ -332,14 +332,13 @@ fun Box.showPointer(
 ): PickHit? {
     val raster = scene.renderPointer(camera, at, view)
     val b64 = Base64.getEncoder().encodeToString(raster.toPng())
-    fun escape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     display(
         buildString {
             append("<figure style='margin:0'>")
-            title?.let { append("<div style='color:#e6ecf4;font-weight:600;padding-bottom:4px'>${escape(it)}</div>") }
+            title?.let { append("<div style='color:#e6ecf4;font-weight:600;padding-bottom:4px'>${escapeHtml(it)}</div>") }
             append("<img src='data:image/png;base64,$b64' style='max-width:900px;height:auto;border-radius:6px;display:block'/>")
             append("<figcaption style='color:#93a4ba;font-size:12px;padding-top:6px;font-family:monospace'>")
-            append(escape(raster.caption()))
+            append(escapeHtml(raster.caption()))
             append("</figcaption></figure>")
         }
     )

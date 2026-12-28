@@ -65,6 +65,7 @@ import afield.geometry.mesh.summary
 import afield.graphics.color.rgba
 import afield.graphics.interaction.pointer
 import afield.graphics.render.label
+import afield.graphics.vulkan.buffers.BufferParameters
 import afield.graphics.vulkan.buffers.add
 import afield.io.osc.main
 import afield.lang.stacksl.StackAutoNumbers
@@ -151,6 +152,10 @@ import afield.graphics.texture.*
 import afield.graphics.vulkan.util.*
 import afield.app.diagnostics.logging.lprintln
 import afield.runtime.macros.Insert
+import afield.runtime.macros.PREAMBLE_SELF_SUPPLIER
+import afield.runtime.macros.declaredExtensionName
+import afield.runtime.macros.isOwnInheritedLine
+import afield.runtime.macros.preambleSupplierTag
 import afield.runtime.macros.MacroRegistry
 import afield.runtime.macros.stripPreambleSupplierTag
 import afield.lang.stacksl.StackSLCompileOptions
@@ -191,6 +196,7 @@ import java.util.Locale
 import afield.ui.output.md
 import afield.ui.visualization.Table
 import afield.ui.output.FieldMarkdown
+import afield.ui.escapeHtml
 
 /**
  * The bridge between a box's text and a live Vulkan pipeline: shader source lives in box
@@ -678,7 +684,7 @@ data class StackAutoReport(
     override fun toHTML(): String = buildString {
         append("<div style='font-family:ui-monospace,monospace;font-size:11px;line-height:1.45'>")
         append("<div style='opacity:.65;margin-bottom:4px'>stack.auto.")
-        append(escapeHtmlText(name))
+        append(escapeHtml(name))
         append(if (compiled) "</div>" else " &mdash; did not compile</div>")
         for ((label, colour, items) in listOf(
             Triple("error", "#e0553a", errors),
@@ -692,7 +698,7 @@ data class StackAutoReport(
                 append("'>")
                 append(label)
                 append("</span>  ")
-                append(escapeHtmlText(item))
+                append(escapeHtml(item))
                 append("</div>")
             }
         }
@@ -704,9 +710,6 @@ data class StackAutoReport(
     override fun toString(): String =
         if (quiet) "stack.auto.$name: clean" else "stack.auto.$name: " + lines.joinToString("; ")
 }
-
-private fun escapeHtmlText(text: String): String =
-    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 /**
  * The box output channel the live-coding path writes a non-[StackAutoReport.quiet] report to.
@@ -2607,6 +2610,10 @@ private fun builtInShaderInclude(inside: Box, includePath: String, kind: ShaderK
             afield.math.distribution.distIncludeSource(inside, includePath.removePrefix("dist/"))
         else if (includePath.startsWith("gp/") && !shaderIncludeRoots.containsKey("gp"))
             afield.math.distribution.gpIncludeSource(inside, includePath.removePrefix("gp/"))
+        else if (includePath.startsWith("closures/") && !shaderIncludeRoots.containsKey("closures"))
+            afield.graphics.closures.closuresIncludeSource(inside, includePath.removePrefix("closures/"))
+        else if (includePath.startsWith("maps/") && !shaderIncludeRoots.containsKey("maps"))
+            afield.graphics.closures.mapsIncludeSource(inside, includePath.removePrefix("maps/"))
         else if (includePath.startsWith("cloud/") && !shaderIncludeRoots.containsKey("cloud"))
             afield.graphics.volume.cloudIncludeSource(inside, includePath.removePrefix("cloud/"))
         else if (includePath.removeSuffix(".glsl") == afield.graphics.render.TriangleCoverage.INCLUDE_PATH.removeSuffix(".glsl") &&
@@ -2656,38 +2663,32 @@ internal fun shaderIncludeResolverFor(inside: Box, defaultProperty: String): Sha
 }
 
 private fun attachFieldProbe(box: Box, parameters: Parameters) {
-    box._fieldProbe?.let { probe ->
-        parameters.fieldProbe = probe
+    box._fieldProbe?.let { parameters.fieldProbe = it }
+    box._fieldStatsBinding?.let { parameters.fieldStats = it }
+    box._invocationState?.let { parameters.invocationState = it }
+    parameters.ssboResolver = boxBufferResolver(box, parameters.ssboResolver) { parameters.renderer }
+}
 
-        val previousResolver = parameters.ssboResolver
-        parameters.ssboResolver = { requested ->
-            if (requested.name == FIELD_PROBE_BUFFER_NAME) {
-                probe.bufferParameters(parameters.renderer)
-            } else {
-                previousResolver(requested)
-            }
-        }
-    }
-
-    box._fieldStatsBinding?.let { binding ->
-        parameters.fieldStats = binding
-        val previousResolver = parameters.ssboResolver
-        parameters.ssboResolver = { requested ->
-            when (requested.name) {
-                in FIELD_STATS_BUFFER_NAMES -> binding.stats.bufferFor(requested.name, parameters.renderer)
-                else -> previousResolver(requested)
-            }
-        }
-    }
-
-    box._invocationState?.let { state ->
-        parameters.invocationState = state
-        val previousResolver = parameters.ssboResolver
-        parameters.ssboResolver = { requested ->
-            when (requested.name) {
-                in INVOCATION_STATE_BUFFER_NAMES -> state.bufferFor(requested.name, parameters.renderer)
-                else -> previousResolver(requested)
-            }
+/**
+ * [current] with [box]'s own storage buffers in front: its probe, statistics, invocation state and scenes
+ * of closures. One layer for all four, and a reload replaces it, so lookups stay as short as they began.
+ */
+internal fun boxBufferResolver(
+    box: Box,
+    current: (BufferParameters) -> BufferParameters?,
+    renderer: () -> Renderer,
+): (BufferParameters) -> BufferParameters? {
+    val probe = box._fieldProbe
+    val stats = box._fieldStatsBinding
+    val state = box._invocationState
+    return boxWrap(current) { original, requested ->
+        val name = requested.name
+        when {
+            state != null && name in INVOCATION_STATE_BUFFER_NAMES -> state.bufferFor(name, renderer())
+            stats != null && name in FIELD_STATS_BUFFER_NAMES -> stats.stats.bufferFor(name, renderer())
+            probe != null && name == FIELD_PROBE_BUFFER_NAME -> probe.bufferParameters(renderer())
+            else -> afield.graphics.closures.closuresBufferFor(box, name, renderer)
+                ?: afield.graphics.closures.mapsBufferFor(box, name, renderer) ?: original(requested)
         }
     }
 }
@@ -3074,6 +3075,15 @@ fun Box.updateShaderSource(property: String, source: String) {
     requestStackAutoShaderUpdate(this, type)
 }
 
+/**
+ * Queue the same background update for a box whose shader text is unchanged but whose includes are not.
+ * A box with no module yet is left alone: its first build will read the new text.
+ */
+internal fun requestShaderUpdate(box: Box) {
+    if (box._shader != null) requestStackAutoShaderUpdate(box, ShaderReloadType.GRAPHICS)
+    if (box._computeShader != null) requestStackAutoShaderUpdate(box, ShaderReloadType.COMPUTE)
+}
+
 private fun requestStackAutoShaderUpdate(box: Box, type: ShaderReloadType) {
     val updateKey = ShaderReloadKey(System.identityHashCode(box), type)
     val state = stackAutoShaderUpdateStates.computeIfAbsent(updateKey) {
@@ -3385,6 +3395,36 @@ private fun compileStage(
         )
     }
     return CompileResult(if (hadError) null else i, hadError)
+}
+
+/**
+ * [stage] compiled for the declarations a macro makes from it.
+ *
+ * A map's `#include "maps/<name>"` exists once the box that makes the map has run. Until then the shader does not
+ * compile, but what the box's own code can set is written in the shader all the same. So the missing map is replaced
+ * by one with no steps, whose functions have the same signatures, and the shader is read again. The error from the real
+ * compile has been shown by then, and [CompileResult.hadError] stays true, so that nobody clears it.
+ */
+private fun compileForDeclarations(box: Box, stage: PreparedShaderStage): CompileResult {
+    val real = compileStage(box, stage)
+    if (!real.hadError || stage.spirv != null) return real
+    val includes = shaderIncludeResolverFor(box, stage.sourceProperty)
+    var stoodIn = false
+    var failed = false
+    val read = Introspection(
+        stage.glslSource,
+        stage.kind,
+        errorHandler = { _: String, _: Throwable -> failed = true },
+        sourceName = stage.sourceName,
+        includeResolver = ShaderIncludeResolver { request ->
+            val path = request.requestedPath.trim()
+            val missing = if (path.startsWith("maps/") && !shaderIncludeRoots.containsKey("maps"))
+                afield.graphics.closures.missingMapSource(box, path.removePrefix("maps/")) else null
+            if (missing == null) includes.resolve(request)
+            else ShaderIncludeResolution("field/include/$path.glsl", missing).also { stoodIn = true }
+        },
+    )
+    return if (stoodIn && !failed) CompileResult(read, hadError = true) else real
 }
 
 // ---- Preamble assembly: the machinery applyInsertToPreamble uses to merge an Insert's
@@ -3789,7 +3829,11 @@ fun applyInsertToPreamble(box: Box, e: Insert) {
 
     if (incomingLines.isEmpty()) return
 
-    val existingLines = b.preamble.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
+    // `prop<T>(x)` replaces what an earlier `prop(x) = value` published: its `from:self` line would win otherwise.
+    val incomingNames = incomingLines.filter(::isOwnInheritedLine).mapNotNull(::declaredExtensionName).toSet()
+    val existingLines = b.preamble.lines().map { it.trimEnd() }.filter { it.isNotBlank() }.filterNot {
+        preambleSupplierTag(it) == PREAMBLE_SELF_SUPPLIER && declaredExtensionName(it) in incomingNames
+    }
     val merged = mergePreambleSegments(existingLines, incomingLines)
     val imports = merged.filter(::isImportSegment)
     val nonImports = merged.filterNot(::isImportSegment)
@@ -5401,21 +5445,23 @@ fun Box.macro_moduleHereWithDefaultShaders(
             priorStages = mapOf(ShaderKind.VERTEX_SHADER to it)
         )
     }
-    val vi = vertexStage?.let {
+    val vertexRead = vertexStage?.let {
         assignPreparedShaderStage(this, it)
-        compileStage(this, it).introspection
+        compileForDeclarations(this, it)
     }
-    val fi = fragmentStage?.let {
+    val fragmentRead = fragmentStage?.let {
         assignPreparedShaderStage(this, it)
-        compileStage(this, it).introspection
+        compileForDeclarations(this, it)
     }
 
+    val vi = vertexRead?.introspection
+    val fi = fragmentRead?.introspection
     if (vi == null || fi == null) {
         var here = args[0]
         if (args.size == 2) here += args[1]
         return Insert(here = "$resolvesToCall$here")
     } else {
-        clearShaderErrorsForBaseProperties(this, "vertex", "fragment")
+        if (!vertexRead.hadError && !fragmentRead.hadError) clearShaderErrorsForBaseProperties(this, "vertex", "fragment")
         return insertForShader(vi, fi, resolvesToCall, args, this)
     }
 }
@@ -5967,15 +6013,16 @@ void main() {
 
     clearShaderErrorsForBaseProperties(this, "compute")
     val computeStage = prepareShaderStage(this, ShaderKind.COMPUTE_SHADER, "compute")
-    val ci = computeStage?.let {
+    val computeRead = computeStage?.let {
         assignPreparedShaderStage(this, it)
-        compileStage(this, it).introspection
+        compileForDeclarations(this, it)
     }
 
+    val ci = computeRead?.introspection
     if (ci == null) {
         return Insert(here = "$resolvesToCall${args[0]}")
     } else {
-        clearShaderErrorsForBaseProperties(this, "compute")
+        if (!computeRead.hadError) clearShaderErrorsForBaseProperties(this, "compute")
         val insert = buildComputeInsert(ci, this)
         return insert.copy(here = run {
             var here = "$resolvesToCall${args[0]}"
@@ -6127,23 +6174,26 @@ void main()
         null
     }
 
-    val ti = taskStage?.let {
+    val taskRead = taskStage?.let {
         assignPreparedShaderStage(this, it)
-        compileStage(this, it).introspection
+        compileForDeclarations(this, it)
     }
-    val mi = meshStage?.let {
+    val meshRead = meshStage?.let {
         assignPreparedShaderStage(this, it)
-        compileStage(this, it).introspection
+        compileForDeclarations(this, it)
     }
-    val fi = fragmentStage?.let {
+    val fragmentRead = fragmentStage?.let {
         assignPreparedShaderStage(this, it)
-        compileStage(this, it).introspection
+        compileForDeclarations(this, it)
     }
 
+    val ti = taskRead?.introspection
+    val mi = meshRead?.introspection
+    val fi = fragmentRead?.introspection
     if (ti == null || mi == null || fi == null) {
         return Insert(here = "_meshModuleHere${args[0]}")
     } else {
-        clearShaderErrorsForBaseProperties(this, "task", "mesh", "fragment")
+        if (listOf(taskRead, meshRead, fragmentRead).none { it.hadError }) clearShaderErrorsForBaseProperties(this, "task", "mesh", "fragment")
         val insert = buildMeshInsert(ti, mi, fi, this)
         return insert.copy(here = run {
             var here = "_meshModuleHere${args[0]}"
@@ -6240,10 +6290,11 @@ fun Box.macro_rayTracingModuleHere(args: List<String>): Insert {
 
     clearShaderErrorsForBaseProperties(this, "raygen", "miss", "closesthit", "anyhit", "intersection", "callable")
     val stages = prepareRayTracingStages(this)
-    val introspections = stages?.mapNotNull {
+    val read = stages?.map {
         assignPreparedShaderStage(this, it)
-        compileStage(this, it).introspection
+        compileForDeclarations(this, it)
     }
+    val introspections = read?.mapNotNull { it.introspection }
 
     val here = run {
         var h = "_rayTracingModuleHere${args[0]}"
@@ -6251,11 +6302,12 @@ fun Box.macro_rayTracingModuleHere(args: List<String>): Insert {
         h
     }
 
-    if (stages == null || introspections == null || introspections.size != stages.size) {
+    if (read == null || introspections == null || introspections.size != read.size) {
         return Insert(here = here)
     }
 
-    clearShaderErrorsForBaseProperties(this, "raygen", "miss", "closesthit", "anyhit", "intersection", "callable")
+    if (read.none { it.hadError })
+        clearShaderErrorsForBaseProperties(this, "raygen", "miss", "closesthit", "anyhit", "intersection", "callable")
     return buildRayTracingInsert(introspections).copy(here = here)
 }
 

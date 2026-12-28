@@ -11,8 +11,11 @@ void main() {
     // unrelated pixels together before its centroid sketch. The other lanes leave without sampling.
     if(gl_LocalInvocationIndex!=0u) return;
     uint i=gl_WorkGroupID.x, n=uint(pc.image.w+.5), seed=uint(pc.sampling.y+.5);
-    float u=(float(i)+.5)/float(n);
-    float v=float(bitfieldReverse(i^(seed*0x9e3779b9u)))*2.3283064365386963e-10;
+    // fieldStats keeps the first values to arrive when a sketch overflows its sample, as a one-shot
+    // sketch does. So walk an R2 sequence: any run of it covers the whole image evenly.
+    uint k=i+seed*n;
+    float u=float(k*3242174889u)*2.3283064365386963e-10;
+    float v=float(k*2447445414u)*2.3283064365386963e-10;
     ivec2 size=ivec2(pc.image.xy+.5);
     ivec2 p=clamp(ivec2(vec2(u,v)*vec2(size)),ivec2(0),size-1);
     vec3 rgb=texelFetch(accumulationImage,p,0).rgb;

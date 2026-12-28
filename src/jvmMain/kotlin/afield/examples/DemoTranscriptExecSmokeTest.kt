@@ -3,8 +3,6 @@ package afield.examples
 import afield.document.graph.Box
 import afield.tools.automation.OperationTranscript
 import afield.app.protocol.Rect
-import afield.document.persistence.SavingContext
-import afield.app.server.SessionInformation
 import afield.document.graph.box
 import afield.document.graph.isTrue
 import afield.runtime.macros.checkAtticAndExecute
@@ -14,11 +12,11 @@ import afield.lang.fieldml.installFieldML
 import afield.lang.remotejs.KotlinJsExecution
 import afield.lang.remotejs.kotlinJsTopologyNeedsUpdating
 import afield.app.server.thisSessionInfo
+import afield.app.server.openScratchSession
+import afield.app.server.startHarnessRunloop
 import kotlinx.coroutines.runBlocking
 import org.yaml.snakeyaml.Yaml
 import java.io.File
-import java.nio.file.Files
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.script.experimental.api.ScriptDiagnostic
 import kotlin.system.exitProcess
 
@@ -254,6 +252,8 @@ object DemoTranscriptExecSmokeTest {
         // Ropes and cloth against rigid bodies: three `loop { }` boxes, particles and dyn4j on the CPU
         // plus showPlane, the same no-Window argument once more.
         "fabric_and_rigid_bodies",
+        // A drawing whose arrows are ropes: one box draws, the falling and plotting loops are not launched.
+        "drawing_ropes",
         // CosseratRod: two `loop { }` boxes on CPU physics plus showPlane, the same no-Window
         // argument as the slinky; sliders and a button registered on the way in.
         "cosserat_rod_contact",
@@ -325,6 +325,12 @@ object DemoTranscriptExecSmokeTest {
         // Engraved atlas plates (afield.geometry.terrain) as CPU FLines; the Corsica boxes fetch two
         // Terrain Tiles PNGs once and read ~/.afield/cache/terrarium after that.
         "engraved_atlas",
+        // Marbled sheets (afield.geometry.marbling) as CPU FLines and pixels; reads one committed photo.
+        "marbling",
+        // The same bath driven by recorded dances (committed BVH takes); CPU only.
+        "danced_marbling",
+        // Lines and pictures carried through maps of the plane (FLine.through); CPU only, reads one committed photo.
+        "plane_maps",
         // Shaded relief of Corsica (Relief.kt): CPU shadows and AO into a PNG output; same tiles cache.
         "shaded_relief",
         "hello_display",
@@ -342,6 +348,7 @@ object DemoTranscriptExecSmokeTest {
         // Two sheets whose assertions are solved by Ceres on open; replaying them runs the real solve.
         "spreadsheet_constraints",
         "two_box_context",
+        "lobe_garden", // Paper and the drawing interfaces are declared in the sheet.
         "shared_kotlin_garden", // Document-scoped class, passed through a parent's prop.
         // Kotlin DataFrame's compiler plugin. All FOUR boxes are executed. This comment used to say
         // three were, with the fourth created and deliberately not executed because it documented a
@@ -356,6 +363,9 @@ object DemoTranscriptExecSmokeTest {
         "imaging_cv_examples",
         "content_aware_resize", // Seam carving vs calligraphic cutting on a docs photo; CPU only.
         "imaging_cuttex", // Two CPU boxes fitting 128 cut kernels to a 64x64 card; CPU only.
+        "explainer_gif", // Nine CPU boxes: GIF encoding, its dictionary, its bits per pixel, and a price slider.
+        "explainer_machines", // Fourteen CPU boxes, thirteen of them a launched `loop { }`: linkages, legs, a machine search and machines built from plates. The deck is not launched.
+        "explainer_moire", // Ten CPU boxes, each a launched `loop { }`: stripes, rings, lenses, strips and dots. The deck is not launched.
         "jxl_art", // Three CPU boxes decoding JPEG XL art trees to Img (gallery, sliders, mutations).
         // Two CPU boxes: one executed stipple(), one launched `loop { }` taking a Lloyd step a frame
         // for 90 real runloop frames. Both draw through stipplesToImg -> showImg (a PNG into display),
@@ -617,6 +627,8 @@ object DemoTranscriptExecSmokeTest {
         // Speech (2026-11-19): tiny-voca speak(), word timing, a word pattern, a live sung Signal and
         // LPC analysis. CPU ONNX; fetches ~27 MB on first run.
         "speech",
+        // Reads committed recordings and their saved word times: no speech model.
+        "heard_words",
         // Buffer paint (2026-11-19): a Gray-Scott frames { } loop edited through a BufferCanvas over its
         // own FloatArray, and a delay line pasted and motion-blurred in place. Pure CPU, no Window.
         "buffer_paint",
@@ -730,6 +742,10 @@ object DemoTranscriptExecSmokeTest {
         // fline_examples.md's exact booleans and offsets: Area vs booleanExact, byOffsetting vs
         // byOffsettingExact, side by side through lines(). CPU only.
         "fline_exact_booleans",
+        // fline_examples.md's faces of a drawing: LineArrangement, weave and FaceTracker through lines(). CPU only.
+        "faces_of_a_drawing",
+        // Traces of a linkage woven into knots and filled as panes: five CPU boxes, three of them launched loops.
+        "machine_knots",
         // The companion to sound.md's real-drums section. showDirtAudio / showPatAudio mix offline
         // into inline players, so no audio device; with no Dirt-Samples on the build machine every
         // token falls back to patVoice, which is box 3's subject anyway.
@@ -905,6 +921,10 @@ object DemoTranscriptExecSmokeTest {
         "audio_curve_explorer",
         // Interactive playback loops and optional ARDY/CLoSD workers; portable APIs have JVM tests.
         "motion_recording_probe",
+        "motion_tree",
+        "motion_tree_rigidity",
+        "motion_tree_hands",
+        "motion_tree_stairs",
         "motion_closd_recording",
         "motion_resistance_replay",
         "motion_tether_score",
@@ -961,6 +981,8 @@ object DemoTranscriptExecSmokeTest {
         // Editable tiled fluid, grain/strokes and motion RTT; live GPU check is separate.
         "flow_grain",
         "aperture_playground",
+        "implicit_trails",
+        "implicit_painting",
         // Persistent optional Kratos worker; exercised separately by the live playground check.
         "kratos_thermal_playground",
         "kratos_flow_playground",
@@ -1089,6 +1111,15 @@ object DemoTranscriptExecSmokeTest {
         "rectsl_invocation_state_trails",
         // Two ShaderBoids flocks on their own native Window + Renderer; captured by neural_particles.md.
         "shader_boids_separation",
+        // Plane maps in fragment shaders on its own native Window + Renderer, with a committed photo and film; captured by
+        // imaging_examples.md. ShaderMapTest covers the records and the generated GLSL without a GPU.
+        "plane_maps_gpu",
+        // Two ClosureScenes drawn by one shader in their own native Window + Renderer; captured by
+        // closures_on_the_gpu.md. ClosureRecordTest covers the records and the generated GLSL without a GPU.
+        "closures_still_life",
+        // Seventeen thousand closures in one scene, in its own native Window + Renderer; captured by
+        // closures_on_the_gpu.md. four.closures.gpu covers the scene and its index.
+        "closures_brush_strokes",
         // ShaderParticleLenia on its own native Window + Renderer; captured by particle_lenia.md.
         "particle_lenia_gpu",
         // Needs a live Vulkan renderer; the column it opens is captured by visualizers.md (graphics context).
@@ -1135,6 +1166,11 @@ object DemoTranscriptExecSmokeTest {
         "frame_history_reprojection",
         "path_tracer_instrument",
         "path_tracing_emitters",
+        // path_tracing.md#light-a-scene-with-a-film: opens a window and plays a film into the tracer.
+        "path_tracing_film",
+        // glass_pictures.md: the glass boxes are CPU work, tested by CausticGlassTest; the last two open a window
+        // and path trace on the GPU.
+        "glass_that_throws_a_picture",
         "path_tracing_medium",
         // solid_notation.md#a-rough-surface: opens a window and accumulates on the GPU.
         "rough_solids",
@@ -1804,25 +1840,8 @@ object DemoTranscriptExecSmokeTest {
 
     // ---- shared setup ----
 
-    internal fun freshSession(name: String): File {
-        thisSessionInfo.remove()
-        val workspace = Files.createTempDirectory("afield-demo-exec-$name").toFile()
-        workspace.deleteOnExit()
-        val document = File(workspace, "doc").also { it.mkdirs() }
-        File(document, SavingContext.METADATA_EDN).writeText("{:version 2 :boxes []}\n")
-        val root = Box("root")
-        val session = SessionInformation(
-            filename = document.absolutePath,
-            documentName = document.name,
-            boxes = ConcurrentHashMap(),
-            root = root,
-            ephemeral = true,
-        )
-        root.inside = session
-        session.boxes[root.id] = root
-        thisSessionInfo.set(session)
-        return document
-    }
+    internal fun freshSession(name: String): File =
+        File(openScratchSession("afield-demo-exec-$name").filename)
 
     @Suppress("UNCHECKED_CAST")
     private fun loadOps(yaml: File): List<Map<String, Any?>> {
@@ -1838,15 +1857,7 @@ object DemoTranscriptExecSmokeTest {
     internal fun startRunloopDaemon() {
         // The headless harness skips server startup, where FieldML normally registers its runtime.
         installFieldML()
-        val t = Thread({ afield.runtime.lifecycle.Runloop.runLoop.start() }, "demo-transcript-harness-runloop")
-        t.isDaemon = true
-        t.start()
-        val deadline = System.currentTimeMillis() + 30_000
-        while (afield.runtime.lifecycle.Runloop.runLoop.frame < 1L) {
-            check(System.currentTimeMillis() < deadline) { "runloop did not start within 30s" }
-            Thread.sleep(20)
-        }
-        println("DemoTranscriptExecSmokeTest: runloop up (frame=${afield.runtime.lifecycle.Runloop.runLoop.frame})")
+        startHarnessRunloop("demo-transcript-harness-runloop", "DemoTranscriptExecSmokeTest")
     }
 
     internal fun locateTranscriptsDir(): File {

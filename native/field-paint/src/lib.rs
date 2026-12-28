@@ -8,15 +8,24 @@
 //!
 //! The crate is vendored (`vendor/paint/VENDORED.md`): upstream's engine, plus Field's additions
 //! under `paint::field`.
+//!
+//! This source builds twice. `Cargo.toml` here is engines 1 to 5 over `vendor/paint`; `engine10/` is
+//! engines 7 to 10 over `vendor/paint10`, with the feature `engine10`, which adds `media10.rs`.
 
 use paint::{Canvas, Gesture, Held, Orient, Paint, Palette, Style, Tool};
 
 pub use studio::Studio;
+#[cfg(feature = "engine10")]
+use paint::field::{hatch_marks, mix_ks};
+#[cfg(not(feature = "engine10"))]
+use paint::{graphite::hatch_marks, spectral::mix_ks};
 use std::cell::RefCell;
 use std::ffi::{c_char, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 mod dynamic;
+#[cfg(feature = "engine10")]
+mod media10;
 mod studio;
 mod tools;
 mod water;
@@ -56,7 +65,7 @@ pub extern "C" fn field_paint_version() -> *const c_char {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn field_paint_engine() -> u32 {
-    paint::ENGINE
+    tools::engine_of(0).unwrap_or(paint::ENGINE)
 }
 
 /// A new canvas `width_px` wide. `style` 0 is bare ground of colour (r,g,b); 1 is paint's primed
@@ -65,6 +74,9 @@ pub extern "C" fn field_paint_engine() -> u32 {
 /// is what every mark's real size (a 0.3 mm pencil point, a crack's µm opening) is measured against.
 #[unsafe(no_mangle)]
 pub extern "C" fn field_paint_canvas_new(width_px: i32, aspect: f32, style: i32, seed: u64, r: f32, g: f32, b: f32, size_mm: f32) -> *mut Studio {
+    if cfg!(feature = "engine10") {
+        return tools::field_paint_canvas_new_v2(width_px, aspect, style, seed, r, g, b, size_mm, 0);
+    }
     guard(std::ptr::null_mut(), || {
         if width_px < 8 || !(aspect.is_finite() && aspect > 0.0) {
             return Err(format!("bad canvas size: width {width_px}, aspect {aspect}"));
@@ -376,7 +388,7 @@ pub extern "C" fn field_paint_hatch(
         }
         let c = unsafe { &mut *c };
         let m = region(c, xy, ring_sizes, rings, 0.0)?;
-        let marks = paint::graphite::hatch_marks(&m, angle, spacing, length, pressure.clamp(0.0, 1.0), seed);
+        let marks = hatch_marks(&m, angle, spacing, length, pressure.clamp(0.0, 1.0), seed);
         let mut worn = worn_mm.max(0.0);
         c.oil(|c| {
             for (k, mk) in marks.iter().enumerate() {
@@ -402,7 +414,11 @@ pub extern "C" fn field_paint_erase(c: *mut Studio, xy: *const f32, ring_sizes: 
 #[unsafe(no_mangle)]
 pub extern "C" fn field_paint_fix_drawing(c: *mut Studio) -> i32 {
     guard(-1, || {
-        unsafe { &mut *c }.fix_drawing(None);
+        let c = unsafe { &mut *c };
+        #[cfg(feature = "engine10")]
+        crate::media10::fix(c, None);
+        #[cfg(not(feature = "engine10"))]
+        c.fix_drawing(None);
         Ok(0)
     })
 }
@@ -486,55 +502,67 @@ pub extern "C" fn field_paint_work(
     order: i32, sweep: f32, clip: i32, width: f32, seed: u64,
 ) -> i32 {
     guard(-1, || {
-        let c = unsafe { &mut *c };
-        let m = region(c, xy, ring_sizes, rings, feather)?;
         let style = Style::oil();
-        let mut hd = match preset {
-            0 => style.broad(),
-            1 => style.body(),
-            2 => style.detail(),
-            3 => style.hatch(),
-            4 => style.glaze(),
-            5 => style.scumble(),
-            6 => style.blend().ok_or("this style has no blender")?,
-            p => return Err(format!("unknown handling preset {p}")),
-        };
-        if width.is_finite() && width > 0.0 {
-            let scale = width / hd.tool.width;
-            hd.tool.width = width;
-            hd.tool.length *= scale;
-        }
-        hd = hd.color(move |_, _| [r, g, b]).paint(hiding.clamp(0.001, 0.999), stiff.clamp(0.0, 1.0));
-        if angle.is_finite() {
-            hd = hd.angle(move |_, _| angle);
-        }
-        if angle_jitter.is_finite() {
-            hd = hd.angle_jitter(angle_jitter);
-        }
-        if len0.is_finite() && len1.is_finite() {
-            hd = hd.length(len0.max(0.5), len1.max(len0.max(0.5)));
-        }
-        if coverage.is_finite() {
-            hd = hd.coverage(coverage.max(0.0));
-        }
-        if p0.is_finite() && p1.is_finite() {
-            hd = hd.pressure(p0.clamp(0.0, 1.0), p1.clamp(0.0, 1.0));
-        }
-        if cross.is_finite() {
-            hd = hd.cross(cross);
-        }
-        match order {
-            0 => hd = hd.order(paint::Order::Passages),
-            1 => hd = hd.sweep(sweep),
-            2 => hd = hd.order(paint::Order::Scatter),
-            _ => {}
-        }
-        if clip >= 0 {
-            hd = hd.clip(clip != 0);
-        }
-        c.oil(|c| c.work(&m, &hd, seed));
-        Ok(0)
+        work(c, &style, xy, ring_sizes, rings, feather, preset, angle, angle_jitter, len0, len1, coverage, p0, p1, cross, order, sweep, clip, width, seed,
+            |hd| hd.color(move |_, _| [r, g, b]).paint(hiding.clamp(0.001, 0.999), stiff.clamp(0.0, 1.0)))
     })
+}
+
+/// `field_paint_work`, the paint put on the handling by `with_paint`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn work<'a>(
+    c: *mut Studio, style: &'a Style, xy: *const f32, ring_sizes: *const i32, rings: i32, feather: f32,
+    preset: i32, angle: f32, angle_jitter: f32,
+    len0: f32, len1: f32, coverage: f32, p0: f32, p1: f32, cross: f32,
+    order: i32, sweep: f32, clip: i32, width: f32, seed: u64, with_paint: impl FnOnce(paint::Handling<'a>) -> paint::Handling<'a>,
+) -> Result<i32, String> {
+    let c = unsafe { &mut *c };
+    let m = region(c, xy, ring_sizes, rings, feather)?;
+    let mut hd = match preset {
+        0 => style.broad(),
+        1 => style.body(),
+        2 => style.detail(),
+        3 => style.hatch(),
+        4 => style.glaze(),
+        5 => style.scumble(),
+        6 => style.blend().ok_or("this style has no blender")?,
+        p => return Err(format!("unknown handling preset {p}")),
+    };
+    if width.is_finite() && width > 0.0 {
+        let scale = width / hd.tool.width;
+        hd.tool.width = width;
+        hd.tool.length *= scale;
+    }
+    hd = with_paint(hd);
+    if angle.is_finite() {
+        hd = hd.angle(move |_, _| angle);
+    }
+    if angle_jitter.is_finite() {
+        hd = hd.angle_jitter(angle_jitter);
+    }
+    if len0.is_finite() && len1.is_finite() {
+        hd = hd.length(len0.max(0.5), len1.max(len0.max(0.5)));
+    }
+    if coverage.is_finite() {
+        hd = hd.coverage(coverage.max(0.0));
+    }
+    if p0.is_finite() && p1.is_finite() {
+        hd = hd.pressure(p0.clamp(0.0, 1.0), p1.clamp(0.0, 1.0));
+    }
+    if cross.is_finite() {
+        hd = hd.cross(cross);
+    }
+    match order {
+        0 => hd = hd.order(paint::Order::Passages),
+        1 => hd = hd.sweep(sweep),
+        2 => hd = hd.order(paint::Order::Scatter),
+        _ => {}
+    }
+    if clip >= 0 {
+        hd = hd.clip(clip != 0);
+    }
+    c.oil(|c| c.work(&m, &hd, seed));
+    Ok(0)
 }
 
 // ---- outlines ----------------------------------------------------------------------------------
@@ -712,7 +740,7 @@ pub extern "C" fn field_paint_mix_spectral(rgb: *const f32, weights: *const f32,
         let rgb = unsafe { std::slice::from_raw_parts(rgb, 3 * n as usize) };
         let w = unsafe { std::slice::from_raw_parts(weights, n as usize) };
         let cs: Vec<([f32; 3], f32)> = rgb.chunks_exact(3).zip(w).map(|(c, &k)| ([c[0], c[1], c[2]], k.max(0.0))).collect();
-        let m = paint::spectral::mix_ks(&cs);
+        let m = mix_ks(&cs);
         unsafe { std::slice::from_raw_parts_mut(out, 3) }.copy_from_slice(&m);
         Ok(0)
     })
@@ -752,7 +780,11 @@ pub extern "C" fn field_paint_save_state(c: *const Studio, path: *const c_char) 
     guard(-1, || {
         let p = unsafe { std::ffi::CStr::from_ptr(path) }.to_str().map_err(|e| e.to_string())?;
         let mut f = std::io::BufWriter::new(std::fs::File::create(p).map_err(|e| format!("{p}: {e}"))?);
-        unsafe { &*c }.write_state(&mut f).map_err(|e| e.to_string())?;
+        let c = unsafe { &*c };
+        #[cfg(feature = "engine10")]
+        media10::write_file(c, &mut f).map_err(|e| e.to_string())?;
+        #[cfg(not(feature = "engine10"))]
+        c.write_state(&mut f).map_err(|e| e.to_string())?;
         Ok(0)
     })
 }
@@ -763,6 +795,10 @@ pub extern "C" fn field_paint_load_state(path: *const c_char) -> *mut Studio {
     guard(std::ptr::null_mut(), || {
         let p = unsafe { std::ffi::CStr::from_ptr(path) }.to_str().map_err(|e| e.to_string())?;
         let mut f = std::io::BufReader::new(std::fs::File::open(p).map_err(|e| format!("{p}: {e}"))?);
-        Ok(Box::into_raw(Box::new(Studio::read_state(&mut f)?)))
+        #[cfg(feature = "engine10")]
+        let st = media10::read_file(&mut f)?;
+        #[cfg(not(feature = "engine10"))]
+        let st = Studio::read_state(&mut f)?;
+        Ok(Box::into_raw(Box::new(st)))
     })
 }

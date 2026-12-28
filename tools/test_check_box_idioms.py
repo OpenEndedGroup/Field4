@@ -589,3 +589,91 @@ class RootTests(unittest.TestCase):
             self.assertNotIn("evolving_creatures", out.getvalue())
         finally:
             f.close()
+
+
+class SvgMarkupTests(unittest.TestCase):
+    PATH = "public/docs/page.md"
+
+    def found(self, kotlin: str, path: str | None = None, fenced: bool = False) -> list[tuple[int, str, bool]]:
+        path = path or self.PATH
+        text = f"```kotlin\n{kotlin}```\n" if path.endswith(".md") and not fenced else kotlin
+        f = Fixture({path: text})
+        try:
+            return [(x.line, x.rule, x.blocking) for x in idioms.process(path, f.root, fix=False)]
+        finally:
+            f.close()
+
+    def test_text_spliced_into_a_plane_figure_fails(self):
+        # The figure sent back on 2026-12-27: axis labels as SVG <text> spliced into planeFigureHtml's output.
+        code = ('val html = planeFigureHtml(lines, 600, 400)\n'
+                'display("main", html.replace("</svg>", """<text x="20" y="390" fill="#999">time, s</text></svg>"""))\n')
+        self.assertEqual(self.found(code), [(3, "svg-markup", True)])
+        f = Fixture({self.PATH: f"```kotlin\n{code}```\n"})
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(f.run(), 1)
+            self.assertIn("Reach for Plotly first", out.getvalue())
+            self.assertIn("plotly.kt", out.getvalue())
+        finally:
+            f.close()
+
+    def test_a_splice_with_no_markup_in_its_replacement_still_fails(self):
+        code = 'val labels = axisLabels()\ndisplay("main", figure.replace("</svg>", labels + "</svg>"))\n'
+        self.assertEqual(self.found(code), [(3, "svg-markup", True)])
+
+    def test_hand_built_svg_fails_once_per_block(self):
+        code = ('display(\n    "main",\n    """<svg width="300" height="100">\n'
+                '  <polyline points="$pts" fill="none" stroke="#2a7"/>\n'
+                '  <text x="4" y="14">decoded frame</text>\n</svg>""",\n)\n')
+        self.assertEqual(self.found(code), [(4, "svg-markup", True)])
+        transcript = ("operations:\n  - create:\n      box: plot\n      code: |\n"
+                      "        val bars = (1..5).joinToString(\"\", \"<svg width='220'>\", \"</svg>\") {\n"
+                      "            \"<rect x='${it * 40}' width='28' height='${it * 16}'/>\"\n        }\n")
+        self.assertEqual(self.found(transcript, TRANSCRIPT), [(5, "svg-markup", True)])
+
+    def test_comments_prose_and_plotly_are_clean(self):
+        code = ('// one <path d=...> per stroke for a pen plotter\n'
+                '/* a <g transform="..."> per datum\n   <svg width="1"> */\n'
+                'markdown("help", "pass `-Dlib=<path>` if you built your own")\n'
+                'showSignals("residual" to residual, title = "per iteration")\n'
+                'val s = "<g" + " x=1"\n'
+                'val q = \'"\'\n'
+                'val t = "${if (a) "<b>" else ""} done"\n')
+        self.assertEqual(self.found(code), [])
+
+    def test_markup_that_is_the_point_says_so(self):
+        code = ('// the SVG is the parser\'s input (idiom-ok: svg-markup)\n'
+                'val doc = GeziraSvg.parse("""<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>""")\n')
+        self.assertEqual(self.found(code), [])
+
+    def test_only_docs_pages_and_transcripts_are_checked(self):
+        code = 'display("main", """<svg width="1"><rect width="1" height="1"/></svg>""")\n'
+        self.assertEqual(self.found(code, "templates/presentation/x_code_.kt"), [])
+        self.assertEqual(self.found(code, "public/docs/assets/demo/x_code_.kt"), [])
+        self.assertEqual(self.found(code, "public/docs/assets/page.md"), [])
+
+    def test_listed_blocks_are_allowed_or_notes_and_a_stale_entry_fails(self):
+        svg = 'display("main", """<svg width="1"><rect width="1" height="1"/></svg>""")\n'
+        page = (f'```kotlin {{name="teaches-html"}}\n{svg}```\n\n'
+                f'```diffstatic_runner {{data-lang=kotlin name="old-plot" w="10"}}\n{svg}```\n')
+        transcript = f"operations:\n  - create:\n      box: plot\n      frame: {{x: 0}}\n      code: |\n        {svg}"
+        listed = {(self.PATH, "teaches-html"): ("allowed", "why"), (self.PATH, "old-plot"): ("debt", "why"),
+                  (TRANSCRIPT, "plot"): ("debt", "why")}
+        with mock.patch.dict(idioms.SVG_MARKUP_BLOCKS, listed, clear=True):
+            self.assertEqual(self.found(page, fenced=True), [(6, "svg-markup", False)])
+            self.assertEqual(self.found(transcript, TRANSCRIPT), [(6, "svg-markup", False)])
+            f = Fixture({self.PATH: page, TRANSCRIPT: "operations:\n  - create:\n      box: plot\n      code: |\n        showSignals(\"a\" to xs)\n"})
+            try:
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(f.run(), 1)
+                self.assertIn(f"{TRANSCRIPT}:1: [svg-markup] SVG_MARKUP_BLOCKS", out.getvalue())
+                self.assertIn("note [svg-markup] known debt", out.getvalue())
+            finally:
+                f.close()
+
+    def test_every_listed_block_is_in_the_corpus(self):
+        corpus = set(idioms.corpus_paths(idioms.REPO_ROOT))
+        for (path, name), (kind, why) in idioms.SVG_MARKUP_BLOCKS.items():
+            self.assertIn(path, corpus, name)
+            self.assertIn(kind, ("allowed", "debt"), name)
+            self.assertTrue(why, name)

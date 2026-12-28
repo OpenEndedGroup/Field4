@@ -12,6 +12,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * The SolidSL algebra: 3D solids and 2D profiles as immutable data values, with the builder
@@ -228,9 +229,11 @@ sealed interface SolidExpr {
      *
      * The field evaluates the child once, in the nearest cell's frame:
      * `q = p - s clamp(round(p / s), -n, n)`. That is the distance to the *nearest cell's* copy,
-     * which is the distance to the nearest copy only while the child stays inside its own cell;
-     * a child that reaches into the next cell can be over-estimated near the cell wall, and
-     * [fieldNotes] says so. An unbounded repeat has no bounds and no exact form.
+     * which is the distance to the nearest copy when the child stays inside its own cell and is its own
+     * mirror image about the cell's middle. A child that is not symmetric can be nearer in the next cell
+     * than the field says, and one that reaches past its cell is cut off at the wall; [fieldNotes] says
+     * so, and [toStepField] keeps a ray from passing the copy next door. An unbounded repeat has no bounds
+     * and no exact form.
      */
     data class Repeat(
         val child: SolidExpr,
@@ -714,8 +717,8 @@ fun SolidExpr.bounds(): AxisAlignedBoundingBox3D? = when (this) {
         val rx = reach(x, countX).toFloat(); val ry = reach(y, countY).toFloat(); val rz = reach(z, countZ).toFloat()
         AxisAlignedBoundingBox3D(Vec3(b.min).add(-rx, -ry, -rz), Vec3(b.max).add(rx, ry, rz))
     }
-    is SolidExpr.Round -> child.bounds()?.expandedBy(abs(radius))
-    is SolidExpr.Shell -> child.bounds()?.expandedBy(abs(thickness))
+    is SolidExpr.Round -> child.bounds()?.expandedBy(abs(radius) * child.growth())
+    is SolidExpr.Shell -> child.bounds()?.expandedBy(abs(thickness) * child.growth())
     is SolidExpr.Union -> {
         val bs = children.map { it.bounds() }
         if (bs.isEmpty()) EMPTY_BOUNDS else if (bs.any { it == null }) null else bs.filterNotNull().reduce(::unionBounds)
@@ -724,14 +727,84 @@ fun SolidExpr.bounds(): AxisAlignedBoundingBox3D? = when (this) {
         val bs = children.mapNotNull { it.bounds() }
         if (children.isEmpty()) EMPTY_BOUNDS else if (bs.isEmpty()) null else bs.reduce(::intersectBounds)
     }
-    is SolidExpr.Difference -> children.firstOrNull()?.bounds() ?: EMPTY_BOUNDS
+    // An unbounded shape is still unbounded with something cut out of it.
+    is SolidExpr.Difference -> if (children.isEmpty()) EMPTY_BOUNDS else children.first().bounds()
     is SolidExpr.SmoothUnion -> {
         val ba = a.bounds(); val bb = b.bounds()
-        if (ba == null || bb == null) null else unionBounds(ba, bb).expandedBy(abs(k))
+        if (ba == null || bb == null) null else unionBounds(ba, bb).expandedBy(abs(k) * max(1.0, max(a.growth(), b.growth()) / 4))
     }
     // A smooth difference's fillet bulges outward from `a` where `b` meets it, so `a` alone is not
     // conservative; `a` grown by k is.
     is SolidExpr.SmoothDifference -> a.bounds()?.expandedBy(abs(k))
+}
+
+/**
+ * How much further than `d` the points where this field reads less than `d` can reach past [bounds], as a multiple
+ * of `d`. 1 where the field is the distance outside the shape. A field that reads less than the distance is
+ * small further out, so offsetting it covers more: a circle scaled by 0.5 and 2 has a field that grows a quarter as fast along y.
+ */
+private fun SolidExpr.growth(): Double = if (readsDistance()) 1.0 else when (this) {
+    is SolidExpr.Extrude -> max(1.0, profile.growth() * (if (twistDegrees != 0.0) sqrt(2.0) else 1.0))
+    is SolidExpr.Revolve -> max(1.0, profile.growth())
+    is SolidExpr.Translate -> child.growth()
+    is SolidExpr.Rotate -> child.growth() * widening(eulerMatrix(x, y, z))
+    is SolidExpr.Scale -> child.growth() * max(abs(x), max(abs(y), abs(z))) / min(abs(x), min(abs(y), abs(z)))
+    is SolidExpr.Mirror -> child.growth() * reflectionWidening(x, y, z)
+    is SolidExpr.Fold -> child.growth() * reflectionWidening(x, y, z)
+    is SolidExpr.Repeat -> child.growth()
+    is SolidExpr.Round -> child.growth()
+    is SolidExpr.Shell -> child.growth()
+    is SolidExpr.Union -> children.maxOfOrNull { it.growth() } ?: 1.0
+    is SolidExpr.Intersect -> children.maxOfOrNull { it.growth() } ?: 1.0
+    is SolidExpr.Difference -> children.firstOrNull()?.growth() ?: 1.0
+    is SolidExpr.SmoothUnion -> max(a.growth(), b.growth())
+    is SolidExpr.SmoothDifference -> a.growth()
+    is SolidExpr.Sphere, is SolidExpr.Cuboid, is SolidExpr.Cylinder, is SolidExpr.Gyroid, SolidExpr.Empty -> 1.0
+}
+
+/** [growth] for the 2D field. */
+private fun Profile.growth(): Double = if (readsDistance()) 1.0 else when (this) {
+    is Profile.Offset -> child.growth()
+    is Profile.Translate -> child.growth()
+    is Profile.Rotate -> Math.toRadians(degrees).let { child.growth() * (abs(cos(it)) + abs(sin(it))) }
+    is Profile.Scale -> child.growth() * max(abs(x), abs(y)) / min(abs(x), abs(y))
+    is Profile.Fold -> Math.toRadians(2 * degrees).let { child.growth() * (abs(cos(it)) + abs(sin(it))) }
+    is Profile.Repeat -> child.growth()
+    is Profile.Union -> children.maxOfOrNull { it.growth() } ?: 1.0
+    is Profile.Intersect -> children.maxOfOrNull { it.growth() } ?: 1.0
+    is Profile.Difference -> children.firstOrNull()?.growth() ?: 1.0
+    is Profile.Circle, is Profile.Rect, is Profile.Polygon, Profile.Empty -> 1.0
+}
+
+/** Whether the tree shows that the field is the distance everywhere outside the shape. */
+private fun SolidExpr.readsDistance(): Boolean = when (this) {
+    is SolidExpr.Sphere, is SolidExpr.Cuboid, is SolidExpr.Cylinder, SolidExpr.Empty -> true
+    is SolidExpr.Extrude -> twistDegrees == 0.0 && scaleTop == 1.0 && profile.readsDistance()
+    is SolidExpr.Translate -> child.readsDistance()
+    is SolidExpr.Rotate -> child.readsDistance()
+    is SolidExpr.Mirror -> child.readsDistance()
+    is SolidExpr.Scale -> abs(x) == abs(y) && abs(y) == abs(z) && child.readsDistance()
+    is SolidExpr.Round -> radius >= 0 && child.readsDistance()
+    is SolidExpr.Union -> children.all { it.readsDistance() }
+    else -> false
+}
+
+private fun Profile.readsDistance(): Boolean = when (this) {
+    is Profile.Circle, is Profile.Rect, is Profile.Polygon, Profile.Empty -> true
+    is Profile.Offset -> delta >= 0 && child.readsDistance()
+    is Profile.Translate -> child.readsDistance()
+    is Profile.Rotate -> child.readsDistance()
+    is Profile.Scale -> abs(x) == abs(y) && child.readsDistance()
+    is Profile.Union -> children.all { it.readsDistance() }
+    else -> false
+}
+
+/** How much wider a cube's axis-aligned box gets when [m] turns it. */
+private fun widening(m: DoubleArray): Double = (0..2).maxOf { abs(m[it * 3]) + abs(m[it * 3 + 1]) + abs(m[it * 3 + 2]) }
+
+private fun reflectionWidening(x: Double, y: Double, z: Double): Double {
+    val n = normalize3(x, y, z).toList()
+    return widening(DoubleArray(9) { (if (it / 3 == it % 3) 1.0 else 0.0) - 2 * n[it / 3] * n[it % 3] })
 }
 
 /** A conservative bound on this 2D region, or `null` if it is unbounded. */
@@ -741,7 +814,7 @@ fun Profile.bounds(): Rect2? = when (this) {
     is Profile.Polygon -> if (points.isEmpty()) EMPTY_RECT2 else Rect2(
         points.minOf { it.x }, points.minOf { it.y }, points.maxOf { it.x }, points.maxOf { it.y },
     )
-    is Profile.Offset -> child.bounds()?.expandedBy(max(0.0, delta))
+    is Profile.Offset -> child.bounds()?.expandedBy(max(0.0, delta) * child.growth())
     is Profile.Translate -> child.bounds()?.let { Rect2(it.minX + x, it.minY + y, it.maxX + x, it.maxY + y) }
     is Profile.Rotate -> child.bounds()?.let { b ->
         val a = Math.toRadians(degrees); val c = cos(a); val s = sin(a)
@@ -773,7 +846,7 @@ fun Profile.bounds(): Rect2? = when (this) {
         val bs = children.mapNotNull { it.bounds() }
         if (children.isEmpty()) EMPTY_RECT2 else if (bs.isEmpty()) null else bs.reduce(Rect2::intersect)
     }
-    is Profile.Difference -> children.firstOrNull()?.bounds() ?: EMPTY_RECT2
+    is Profile.Difference -> if (children.isEmpty()) EMPTY_RECT2 else children.first().bounds()
     Profile.Empty -> EMPTY_RECT2
 }
 

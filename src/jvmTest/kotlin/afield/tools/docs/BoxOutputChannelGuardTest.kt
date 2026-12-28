@@ -55,6 +55,37 @@ class BoxOutputChannelGuardTest {
     }
 
     /**
+     * 2026-12-28: `explainer_moire`'s `moire_hill` declares its own `fun sheet(area, tint)`, and the
+     * declaration and its two calls were reported as three writes of `Box.sheet`'s 'spreadsheet'.
+     */
+    @Test
+    fun aFunctionTheBoxDeclaresIsNotTheLibraryHelper() {
+        val repo = repoWithDemo(
+            """
+            fun showThing(size: Int) = size * 2
+            val page = showThing(1)
+            val printed = showThing(2)
+            """.trimIndent()
+        )
+        assertEquals(emptyList(), BoxOutputChannelGuard.audit(repo).problems)
+    }
+
+    /** The counterfactual: declaring some other function leaves the library helper's calls counted. */
+    @Test
+    fun anUnrelatedLocalFunctionDoesNotHideACollision() {
+        val repo = repoWithDemo(
+            """
+            fun twice(size: Int) = size * 2
+            showThing(value = twice(1))
+            showThing(value = twice(2))
+            """.trimIndent()
+        )
+        val problems = BoxOutputChannelGuard.audit(repo).problems
+        assertEquals(1, problems.size, problems.toString())
+        assertTrue(problems.single().contains("'thing'"), problems.single())
+    }
+
+    /**
      * `controls_presets_morph_midi`: `midiLearn("synth")` names the `controlGroup("synth")` it binds,
      * and writes no output, so the group is the only figure on that channel.
      */

@@ -98,10 +98,10 @@ data class RoughSolid(
     val reach: Double get() = amplitude * cutoff
 
     /** Whether [meanLipschitz] is a proved bound, so that a march cannot step through a surface. */
-    val isBounded: Boolean get() = solid.lipschitz() != null
+    val isBounded: Boolean get() = solid.slope().isProved
 
-    /** [SolidExpr.lipschitz], or the reciprocal of [GlslSolid.stepScale] for a solid that has none. */
-    val meanLipschitz: Double get() = solid.lipschitz()?.let { max(it, 1e-6) } ?: (1.0 / solid.toGlsl().stepScale)
+    /** [SolidSlope.bound] of the solid, which is an allowance and not a proof when [isBounded] is false. */
+    val meanLipschitz: Double get() = max(solid.slope().bound, 1e-6)
 
     /**
      * The noise for [seed], as plane waves: the function before it is sampled on a grid. Draws with the same

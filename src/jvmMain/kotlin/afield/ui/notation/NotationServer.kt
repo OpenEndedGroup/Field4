@@ -152,6 +152,9 @@ internal object NotationAnchors {
         })
     }
 
+    /** Ids of the arrows a falling drawing moves ([DrawingGravity]): they are left alone here. */
+    val falling = ConcurrentHashMap<SessionInformation, Set<String>>()
+
     /** Hooks frame changes of every box an anchor in [info]'s scene refers to. */
     fun ensureHooks(info: SessionInformation) {
         val scene = NotationStore.scene(info)
@@ -182,8 +185,9 @@ internal object NotationAnchors {
 
     /** Recomputes every anchored mark in [info]'s scene from the boxes' current frames. */
     fun recompute(info: SessionInformation) {
+        val skip = falling[info].orEmpty()
         NotationStore.update(info) { scene ->
-            val changed = scene.live.mapNotNull { e -> follow(info, e)?.takeIf { it != e } }
+            val changed = scene.live.filter { it.string("id") !in skip }.mapNotNull { e -> follow(info, e)?.takeIf { it != e } }
             scene.withElements(changed)
         }
     }
@@ -196,17 +200,18 @@ internal object NotationAnchors {
             val pts = e.worldPoints()
             if (pts.size < 2) return null
             val s0 = pts.first(); val e0 = pts.last()
+            val bent = pts.size > 2 // then an edge end faces the first bend, not the other end
             // Resolve fixed (u, v) ends first, so an edge end can face the other end's new place.
             var s1 = start?.let { fixedEnd(info, it) } ?: s0
             var e1 = end?.let { fixedEnd(info, it) } ?: e0
             if (start != null && start.bool("edge") == true) {
                 val b = info.boxes[start.string("box")] ?: return null
-                val toward = if (end?.bool("edge") == true) info.boxes[end.string("box")]?.frame?.center() ?: e1 else e1
+                val toward = if (bent) pts[1] else if (end?.bool("edge") == true) info.boxes[end.string("box")]?.frame?.center() ?: e1 else e1
                 s1 = edgeToward(b.frame, toward.x.toDouble(), toward.y.toDouble())
             }
             if (end != null && end.bool("edge") == true) {
                 val b = info.boxes[end.string("box")] ?: return null
-                val toward = if (start?.bool("edge") == true) info.boxes[start.string("box")]?.frame?.center() ?: s1 else s1
+                val toward = if (bent) pts[pts.size - 2] else if (start?.bool("edge") == true) info.boxes[start.string("box")]?.frame?.center() ?: s1 else s1
                 e1 = edgeToward(b.frame, toward.x.toDouble(), toward.y.toDouble())
             }
             if (near(s0, s1) && near(e0, e1)) return null
@@ -302,11 +307,7 @@ internal object NotationAnchors {
             .filter { it.id != "root" && it.frame.w > 0 && it.frame.h > 0 && it.frame.containsPoint(x, y, margin) }
             .minByOrNull { it.frame.w * it.frame.h }
 
-    /** The two points where the line between [a]'s and [b]'s centres leaves each rect, pulled in by a gap. */
-    fun edgePoints(a: Rect, b: Rect): Pair<Vec2, Vec2> {
-        val ca = a.center(); val cb = b.center()
-        return edgeToward(a, cb.x.toDouble(), cb.y.toDouble()) to edgeToward(b, ca.x.toDouble(), ca.y.toDouble())
-    }
+    fun edgeToward(r: Rect, to: Vec2): Vec2 = edgeToward(r, to.x.toDouble(), to.y.toDouble())
 
     /** Where the ray from [r]'s centre toward (tx, ty) crosses [r]'s edge, plus a small gap outward. */
     fun edgeToward(r: Rect, tx: Double, ty: Double, gap: Double = 6.0): Vec2 {

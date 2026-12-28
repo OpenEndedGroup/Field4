@@ -38,6 +38,7 @@ import afield.ui.output.md
 import afield.ui.visualization.Table
 import afield.ui.output.FieldMarkdown
 import afield.ui.visualization.CellRole
+import afield.ui.escapeHtml
 
 /**
  * Rigid bodies in three dimensions, from the Jolt physics engine: the 3D counterpart to
@@ -1425,7 +1426,7 @@ private fun JoltPhysicsWorld.summaryHtml(): String {
 
 private fun JoltBodyState.summaryHtml(): String =
     "<div style='font-family:\"Iosevka Web\",monospace;font-size:12px;color:#ccc;line-height:1.4'>" +
-        "<span style='color:#cc8'>JoltBodyState</span> <span style='color:#8f8'>'${escHtml(name)}'</span> " +
+        "<span style='color:#cc8'>JoltBodyState</span> <span style='color:#8f8'>'${escapeHtml(name)}'</span> " +
         "<span style='color:#888'>id=$bodyId</span><br/>" +
         "<span style='color:#888'>p=</span>${fmtVec(position)} " +
         "<span style='color:#888'>v=</span>${fmtVec(linearVelocity)} " +
@@ -1434,7 +1435,7 @@ private fun JoltBodyState.summaryHtml(): String =
 
 private fun JoltBodyPick.summaryHtml(): String =
     "<div style='font-family:\"Iosevka Web\",monospace;font-size:12px;color:#ccc;line-height:1.4'>" +
-        "<span style='color:#cc8'>JoltBodyPick</span> <span style='color:#8f8'>'${escHtml(name)}'</span> " +
+        "<span style='color:#cc8'>JoltBodyPick</span> <span style='color:#8f8'>'${escapeHtml(name)}'</span> " +
         "<span style='color:#888'>id=$bodyId d=${fmtNumber(signedDistanceToSurface)}</span><br/>" +
         "<span style='color:#888'>query=</span>${fmtVec(queryPoint)} " +
         "<span style='color:#888'>surface=</span>${fmtVec(surfacePoint)}" +
@@ -1448,13 +1449,6 @@ private fun fmtVecPlain(v: Vec3): String =
 
 private fun fmtNumber(value: Double): String =
     "%.3f".format(java.util.Locale.US, value).trimEnd('0').trimEnd('.')
-
-private fun escHtml(text: String): String =
-    text.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&#39;")
 
 @RunsAt(newRoot)
 fun registerJoltPhysicsVisualizers() {

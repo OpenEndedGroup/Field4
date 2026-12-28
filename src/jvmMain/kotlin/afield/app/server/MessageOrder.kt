@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import java.util.concurrent.atomic.AtomicBoolean
+import afield.ui.escapeHtmlText
 
 /**
  * What a `/ws` message has to wait for before its handler runs. [MESSAGE_ORDER] gives every message name
@@ -261,7 +262,7 @@ internal fun describedPlainly(message: Message, boxes: Map<String, Box>): String
  * notifications from pushing it out while the handler is still running.
  */
 internal fun stallNotice(stall: Stall): Notify {
-    val what = escapeNotifyText(stall.message.plainly())
+    val what = escapeHtmlText(stall.message.plainly())
     val text = when (val ran = stall.endedAfter) {
         null -> "<b class='notify-ongoing'>Stalled</b> $what has been running since <<timeago:${stall.startedAt}>>. Field has stopped waiting for it, and later changes go ahead."
         else -> "$what finished after ${ran / 1000} s. It may have changed things you edited meanwhile."

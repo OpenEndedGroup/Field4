@@ -244,7 +244,7 @@ one fenced block per text property tagged `[field-property box="…" name="…" 
 Each box's EDN block also carries a `blockProperties` manifest. It lists, per text property, the
 `name`, the `language`, the sidecar `path` when there is one, and the `lines`, `characters` and
 `sha256` of the text
-(`src/jvmMain/kotlin/afield/document/persistence/saving.kt:948#private fun sha256Hex(text: String): String`). A tool can
+(`src/jvmMain/kotlin/afield/data/formats/sha256.kt:11#internal fun sha256Hex(text: String): String`). A tool can
 therefore tell whether the fence it is reading still matches the sidecar beside it without opening
 the sidecar. Fence lengths adapt: a property whose text contains a triple backtick is emitted inside
 a longer fence rather than escaped

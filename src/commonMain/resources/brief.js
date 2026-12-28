@@ -21,8 +21,9 @@
   const root = typeof window !== "undefined" ? window : globalThis;
   const extensionId = "brief";
   const extensionLabel = "Brief";
-  const triple = '"""';
-  const headerRe = /^(?:[ \t]*(?:\r?\n|$))*[ \t]*#brief\b[^\n]*(?:\r?\n|$)/i;
+  const {
+    languageRegions, monacoApi, publishDiagnostics, rangeFromOffsets, registerExtension, setCollection,
+  } = root.FieldEmbeddedRegions;
 
   // --- the vocabulary, mirroring BriefVerbs -------------------------------------------------
   const strengths = new Set(["whisper", "prefer", "insist", "demand"]);
@@ -86,53 +87,7 @@
     ["area", "PANEL.area — off every length residual by a factor of length squared"],
   ]);
 
-  const monacoApi = () => root.globalMonaco || root.monaco;
-
-  const rangeFromOffsets = (monaco, model, start, end) => {
-    const s = model.getPositionAt(start);
-    const e = model.getPositionAt(Math.max(start, end));
-    return new monaco.Range(s.lineNumber, s.column, e.lineNumber, e.column);
-  };
-
-  // Every `#brief` region inside a kotlin """...""" string. Same shape as rectsl.js on purpose:
-  // one embedded-region finder per Route A language, and they should be recognisably the same.
-  const findEmbeddedRegions = (model) => {
-    if (!model || (model.getLanguageId && model.getLanguageId()) !== "kotlin") return [];
-    const source = model.getValue();
-    const regions = [];
-    let cursor = 0;
-    while (cursor < source.length) {
-      const open = source.indexOf(triple, cursor);
-      if (open < 0) break;
-      const contentStart = open + triple.length;
-      const close = source.indexOf(triple, contentStart);
-      if (close < 0) break;
-      const content = source.slice(contentStart, close);
-      const header = headerRe.exec(content);
-      if (header) {
-        const headerStart = contentStart + header[0].search(/#brief\b/i);
-        regions.push({
-          source: content.slice(header[0].length),
-          bodyStart: contentStart + header[0].length,
-          bodyEnd: close,
-          headerStart,
-          headerEnd: headerStart + "#brief".length,
-          embedded: true,
-        });
-      }
-      cursor = close + triple.length;
-    }
-    return regions;
-  };
-
-  const regionScopes = (model) => {
-    if (!model) return [];
-    if (model.getLanguageId && model.getLanguageId() === extensionId) {
-      const value = model.getValue();
-      return [{ source: value, bodyStart: 0, bodyEnd: value.length, embedded: false }];
-    }
-    return findEmbeddedRegions(model);
-  };
+  const { findEmbeddedRegions, regionScopes } = languageRegions(extensionId);
 
   const isWordStart = (ch) => /[A-Za-z_]/.test(ch);
   const isWordPart = (ch) => /[A-Za-z0-9_-]/.test(ch);
@@ -244,19 +199,6 @@
     return issues;
   };
 
-  const ensureCollection = (editor, key) => {
-    if (!editor) return null;
-    if (!editor[key]) {
-      editor[key] = editor.createDecorationsCollection ? editor.createDecorationsCollection([]) : { set: () => {} };
-    }
-    return editor[key];
-  };
-
-  const setCollection = (editor, key, decorations) => {
-    const collection = ensureCollection(editor, key);
-    if (collection && typeof collection.set === "function") collection.set(decorations);
-  };
-
   const updateEmbeddedHighlight = (editor) => {
     const monaco = monacoApi();
     const model = editor && editor.getModel && editor.getModel();
@@ -319,26 +261,8 @@
     setCollection(editor, "_briefFlowDecorations", decorations);
   };
 
-  const updateDiagnostics = (editor) => {
-    const monaco = monacoApi();
-    const model = editor && editor.getModel && editor.getModel();
-    if (!monaco || !model || !monaco.editor || typeof monaco.editor.setModelMarkers !== "function") return;
-    const markers = [];
-    for (const region of regionScopes(model)) {
-      for (const issue of analyzeLexical(region.source)) {
-        const range = rangeFromOffsets(monaco, model, region.bodyStart + issue.start, region.bodyStart + issue.end);
-        markers.push({
-          severity: issue.severity === "error" ? monaco.MarkerSeverity.Error : monaco.MarkerSeverity.Warning,
-          message: issue.message,
-          startLineNumber: range.startLineNumber,
-          startColumn: range.startColumn,
-          endLineNumber: range.endLineNumber,
-          endColumn: range.endColumn,
-        });
-      }
-    }
-    monaco.editor.setModelMarkers(model, "brief", markers);
-  };
+  const updateDiagnostics = (editor) =>
+    publishDiagnostics(editor, regionScopes, analyzeLexical, "brief");
 
   const buildContextPayload = (editor) => {
     const model = editor && editor.getModel && editor.getModel();
@@ -403,12 +327,7 @@
     provideCompletionItems,
   };
 
-  if (root.FieldLanguageExtensions && typeof root.FieldLanguageExtensions.register === "function") {
-    root.FieldLanguageExtensions.register(extension);
-  } else {
-    root.__fieldLanguageExtensionQueue = root.__fieldLanguageExtensionQueue || [];
-    root.__fieldLanguageExtensionQueue.push(extension);
-  }
+  registerExtension(extension);
   // The handle the node probe reads. Everything a headless check needs has to be reachable from
   // here, because there is no editor in a node process to ask.
   root.__briefExtensionProof = {
@@ -427,14 +346,7 @@
   // second one to keep in step — and a bad Monarch rule throws inside the AMD factory and wedges
   // initMonaco with no console error at all.
   const registerBriefLanguage = (monaco) => {
-    if (!monaco || !monaco.languages || typeof monaco.languages.register !== "function") return;
-    const languageId = "brief";
-    const alreadyRegistered = typeof monaco.languages.getLanguages === "function" &&
-      monaco.languages.getLanguages().some((language) => language && language.id === languageId);
-    if (!alreadyRegistered) {
-      monaco.languages.register({ id: languageId, extensions: [".brief"], aliases: ["Brief", "brief"] });
-    }
-    monaco.languages.setLanguageConfiguration(languageId, {
+    window.FieldEmbeddedRegions.registerLanguage(monaco, { id: "brief", extensions: [".brief"], aliases: ["Brief", "brief"] }, {
       comments: { lineComment: "#" },
       brackets: [["(", ")"]],
       autoClosingPairs: [{ open: "(", close: ")" }],
@@ -443,7 +355,7 @@
   };
 
   if (typeof define === "function" && define.amd) {
-    define("bithero/brief", ["require", "vs/editor/editor.api"], function (require, monacoModule) {
+    define("bithero/brief", ["require", "vs/editor/editor.api", "bithero/embeddedRegions"], function (require, monacoModule) {
       const monaco = monacoModule && monacoModule.default ? monacoModule.default : monacoModule;
       registerBriefLanguage(monaco);
       installBriefExtension();

@@ -2,6 +2,7 @@
 
 package afield.ai.tools
 
+import afield.data.formats.sha256Hex
 import afield.document.graph.Box
 import afield.app.server.ReadOnlyDocuments
 import afield.study.source.BoxStudies
@@ -9,7 +10,6 @@ import com.fasterxml.jackson.module.kotlin.readValue
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.time.Instant
 import java.util.UUID
 
@@ -178,7 +178,7 @@ data class ToolPoolEntry(val key: String, val revision: String, val description:
  */
 class ToolPool(val directory: File = File(System.getProperty("user.home"), ".afield/tool-pool")) {
     companion object {
-        fun hash(source: String): String = MessageDigest.getInstance("SHA-256").digest(source.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        fun hash(source: String): String = sha256Hex(source)
         private fun key(key: String) { require(key.matches(Regex("[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}"))) { "Pool key must be a simple name, not a path" } }
     }
 

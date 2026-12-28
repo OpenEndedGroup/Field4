@@ -1,5 +1,6 @@
 package afield.ai.tools
 
+import afield.data.formats.sha256Hex
 import com.fasterxml.jackson.annotation.JsonClassDescription
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonPropertyDescription
@@ -14,7 +15,6 @@ import org.jetbrains.skia.Surface
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.util.Base64
 
 /**
@@ -69,16 +69,16 @@ internal object ImageOriginals {
     /** Record that [reducedUrl] is a smaller copy of [original], so [sourceOf] can name it. */
     fun link(reducedUrl: String, original: ByteArray, width: Int, height: Int, shownWidth: Int, shownHeight: Int) {
         val folder = dir.apply { mkdirs() }
-        val key = sha(original)
+        val key = sha256Hex(original).take(24)
         val file = File(folder, "$key.img")
         if (file.isFile) file.setLastModified(System.currentTimeMillis()) else write(file, original)
-        write(File(folder, "${sha(reducedUrl.toByteArray())}.link"), "$key $width $height $shownWidth $shownHeight".toByteArray())
+        write(File(folder, "${sha256Hex(reducedUrl.toByteArray()).take(24)}.link"), "$key $width $height $shownWidth $shownHeight".toByteArray())
         prune(folder, MAX_BYTES)
     }
 
     /** The original [dataUrl] was reduced from, while it is still kept. */
     fun sourceOf(dataUrl: String): Source? = runCatching {
-        val fields = File(dir, "${sha(dataUrl.toByteArray())}.link").takeIf { it.isFile }?.readText()?.split(' ') ?: return null
+        val fields = File(dir, "${sha256Hex(dataUrl.toByteArray()).take(24)}.link").takeIf { it.isFile }?.readText()?.split(' ') ?: return null
         val sizes = fields.drop(1).map { it.toInt() }
         Source(ID_PREFIX + fields[0], sizes[0], sizes[1], sizes[2], sizes[3]).takeIf { File(dir, "${fields[0]}.img").isFile }
     }.getOrNull()
@@ -149,8 +149,6 @@ internal object ImageOriginals {
         }
     }
 
-    private fun sha(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }.take(24)
 }
 
 /** The pictures [result] carries as a model is sent them: none too large, and a reduced one's caption saying how to see the rest. */

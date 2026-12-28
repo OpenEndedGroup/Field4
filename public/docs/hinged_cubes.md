@@ -555,6 +555,7 @@ whether two results are the same object.
 
 * [Paper Surfaces](paper_surfaces.md) for strips of card that bend rather than hinge, and their
   flat cutting patterns.
+* [Machines that draw](explainer_machines.md) for bars and pivots in the plane, turned by a crank.
 * [Moving Parts and Clearance](swept_clearance.md) for `RigidMotion`, and for measuring how close
   a moving part comes to its neighbours.
 * [Progressive path tracing](path_tracing.md) for materials, environments and the tracer's

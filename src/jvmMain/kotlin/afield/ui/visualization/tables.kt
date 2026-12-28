@@ -42,6 +42,7 @@ import kotlin.math.floor
 import kotlin.reflect.full.memberProperties
 import kotlin.reflect.full.primaryConstructor
 import kotlin.reflect.jvm.isAccessible
+import afield.ui.escapeHtml
 
 /**
  * Tabular output — the structure, and the one renderer for it.
@@ -374,7 +375,7 @@ class Table(
     }
 
     private fun text(column: String, value: Any?): String =
-        formats[column]?.invoke(value) ?: escapeTableHtml(defaultCellText(value))
+        formats[column]?.invoke(value) ?: escapeHtml(defaultCellText(value))
 
     /** A plain-text rendering, for a terminal, a log, or a test's failure message. */
     fun toText(): String {
@@ -420,7 +421,7 @@ class Table(
 
         append("<div style=\"font:12px/1.4 'Iosevka Web',monospace;color:$TABLE_TEXT\">")
         title?.let {
-            append("<div style='color:${signalPalette[0]};margin-bottom:5px'>${escapeTableHtml(it)}</div>")
+            append("<div style='color:${signalPalette[0]};margin-bottom:5px'>${escapeHtml(it)}</div>")
         }
         append("<table style='border-collapse:collapse'>")
 
@@ -429,7 +430,7 @@ class Table(
             header.forEachIndexed { c, name ->
                 append(
                     "<th style='padding:${padding(c)};color:$TABLE_MUTED;font-weight:normal;" +
-                        "text-align:${alignOf(name).css}'>${escapeTableHtml(name)}</th>"
+                        "text-align:${alignOf(name).css}'>${escapeHtml(name)}</th>"
                 )
             }
             append("</tr></thead>")
@@ -453,7 +454,7 @@ class Table(
                 // Heat sets its own legible ink after the colour, so the fill never hides the text.
                 if (role == null) heatCss(r, c)?.let { append(";$it") }
                 append("'")
-                why?.let { append(" title='${escapeTableHtml(it)}'") }
+                why?.let { append(" title='${escapeHtml(it)}'") }
                 append(">")
                 append(barHtml(name, row[c]))
                 append(text(name, row[c]))
@@ -476,7 +477,7 @@ class Table(
             foot?.let {
                 append(
                     "<tr><td colspan='${header.size}' style='padding:10px 0 0 0;color:$TABLE_MUTED'>" +
-                        escapeTableHtml(it) + "</td></tr>"
+                        escapeHtml(it) + "</td></tr>"
                 )
             }
             append("</tfoot>")
@@ -646,10 +647,3 @@ private fun formatCellNumber(d: Double): String = when {
     abs(d) < 1e-4 || abs(d) >= 1e15 -> String.format(Locale.US, "%.3e", d)
     else -> String.format(Locale.US, "%.4f", d).trimEnd('0').trimEnd('.')
 }
-
-private fun escapeTableHtml(text: String): String = text
-    .replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
-    .replace("\"", "&quot;")
-    .replace("'", "&#39;")

@@ -22,11 +22,15 @@ import kotlin.math.abs
 /** A turn of the path sharper than this, degrees, is a reversal: the hand pushes the brush back instead of turning it ([PaintCanvas.gesture]). */
 private const val REVERSAL_DEGREES = 120.0
 
+/** What a pressure of 1 is for a pastel or a finger, newtons. */
+private const val FULL_PRESSURE_N = 5.0
+
 /**
  * A simulated oil-painting canvas that [FLine]s are painted and drawn onto.
  *
  * The simulation is the `paint` crate of [claude-paint](https://github.com/aliceisjustplaying/claude-paint),
- * by alice (github.com/aliceisjustplaying), MIT licensed and vendored in `native/field-paint/vendor/paint`: brushes made of individual bristles carrying paint, Kubelka–Munk mixing on the canvas,
+ * by alice (github.com/aliceisjustplaying), MIT licensed and vendored in `native/field-paint/vendor/paint`
+ * (engines 1 to 5) and `vendor/paint10` (engines 7 to 10): brushes made of individual bristles carrying paint, Kubelka–Munk mixing on the canvas,
  * paint that stays wet, stiffens and dries over simulated minutes, graphite and chalk that catch
  * the tooth of the ground, stippling, glazes, and craquelure. Field reaches it through a small Rust
  * wrapper, `native/field-paint`, which is optional — build it once with `./gradlew buildPaintNative`
@@ -52,6 +56,7 @@ private const val REVERSAL_DEGREES = 120.0
  * [close].
  */
 class PaintCanvas internal constructor(
+    internal val home: PaintHome,
     internal val handle: MemorySegment,
     /** width / height. */
     val aspect: Double,
@@ -60,10 +65,11 @@ class PaintCanvas internal constructor(
     var view: Rect?,
 ) : AutoCloseable {
 
-    private val cleanable = PaintNative.cleaner.register(this, PaintNative.Free(handle, PaintNative::canvasFree))
+    private val native = home.native
+    private val cleanable = PaintNative.cleaner.register(this, PaintNative.Free(handle, native::canvasFree))
 
     /** Pixel width and height of the picture [render] returns. */
-    val pixelSize: Pair<Int, Int> = PaintNative.canvasSize(handle)
+    val pixelSize: Pair<Int, Int> = native.canvasSize(handle)
 
     /** Pixel width. */
     val widthPx: Int get() = pixelSize.first
@@ -83,7 +89,7 @@ class PaintCanvas internal constructor(
 
     /** Key the next native stroke's noise on [seed] (and its piece [i]) when the caller gives one. */
     private fun keyNoise(seed: Long?, i: Int = 0) {
-        if (seed != null) PaintNative.strokeNoise(handle, (mix(seed, i) xor (mix(seed, i) ushr 32)).toInt())
+        if (seed != null) native.strokeNoise(handle, (mix(seed, i) xor (mix(seed, i) ushr 32)).toInt())
     }
 
     private fun mix(seed: Long, i: Int): Long {
@@ -94,7 +100,7 @@ class PaintCanvas internal constructor(
     }
 
     /** The engine version this canvas paints with ([PaintCanvas.invoke]'s `engine`). */
-    val paintEngine: Int by lazy { PaintNative.canvasEngine(handle) }
+    val paintEngine: Int get() = home.engine
 
     /**
      * A brush held over this canvas, [width] canvas units wide whatever the [view]. Load it with
@@ -103,22 +109,23 @@ class PaintCanvas internal constructor(
      * up — from the kind's own.
      */
     fun brush(kind: BrushKind = BrushKind.Round, width: Double = 20.0, point: Double = 0.0, config: BrushConfig? = null, seed: Long? = null): PaintBrush =
-        PaintBrush(kind, width, point, seedFor(seed), paintEngine, config)
+        PaintBrush(home, kind, width, point, seedFor(seed), config)
 
     /**
      * A painting knife whose blade is [width] canvas units long (a 4 cm blade is about 60 units on a
      * 700 mm canvas). Tool sizes are canvas units whatever the [view], as a brush's width is.
      */
-    fun knife(width: Double = 60.0): PaintKnife = PaintKnife(PaintNative.knifeNew(width.toFloat()))
+    fun knife(width: Double = 60.0): PaintKnife = 
+        PaintKnife(home, if (home.newer) native.knifeNewV2(width.toFloat(), home.engine) else native.knifeNew(width.toFloat()))
 
     /** A clean cotton rag bunched into a pad [width] canvas units across. */
-    fun rag(width: Double = 50.0, seed: Long? = null): PaintRag = PaintRag(PaintNative.ragNew(width.toFloat(), seedFor(seed)))
+    fun rag(width: Double = 50.0, seed: Long? = null): PaintRag = PaintRag(home, native.ragNew(width.toFloat(), seedFor(seed)))
 
     /**
      * A graphite pencil of [grade] ("2H", "HB", "4B", ...) for [draw], [sketch] and [hatch]. Hard
      * grades lay a pale grey and stay sharp; soft ones lay more, darker, and blunt as they draw.
      */
-    fun pencil(grade: String = "HB"): Pencil = Pencil(DrawingMedium.Graphite, PaintNative.pencilSoftness(grade))
+    fun pencil(grade: String = "HB"): Pencil = Pencil(DrawingMedium.Graphite, PaintNative.legacy.pencilSoftness(grade))
 
     /** Natural black chalk: deep, matte, broad and crumbly; it wears fast. */
     fun chalk(): Pencil = Pencil(DrawingMedium.Chalk, 6.0)
@@ -151,7 +158,7 @@ class PaintCanvas internal constructor(
     ): PaintCanvas = apply {
         for ((i, xy) in polylines(line, spacing).withIndex()) {
             keyNoise(seed, i)
-            PaintNative.drag(handle, brush.handle, xy, pressure.start.toFloat(), pressure.endInclusive.toFloat(),
+            native.drag(handle, brush.on(home), xy, pressure.start.toFloat(), pressure.endInclusive.toFloat(),
                 shake.toFloat(), attack.toFloat(), release.toFloat(), along, swell)
         }
     }
@@ -167,7 +174,7 @@ class PaintCanvas internal constructor(
     ): PaintCanvas = apply {
         keyNoise(seed)
         val (dx, dy) = drag
-        PaintNative.touch(handle, brush.handle, toCanvasX(x).toFloat(), toCanvasY(y).toFloat(), pressure.toFloat(),
+        native.touch(handle, brush.on(home), toCanvasX(x).toFloat(), toCanvasY(y).toFloat(), pressure.toFloat(),
             toCanvasDx(dx).toFloat(), toCanvasDy(dy).toFloat(), twist.toFloat(), angle.toFloat())
     }
 
@@ -203,13 +210,8 @@ class PaintCanvas internal constructor(
         feather: Double = 0.0,
     ): PaintCanvas = apply {
         val nan = Float.NaN
-        val (orderCode, sweep) = when (order) {
-            null -> -1 to 0f
-            is StrokeOrder.Passages -> 0 to 0f
-            is StrokeOrder.Sweep -> 1 to order.angle.toFloat()
-            is StrokeOrder.Scatter -> 2 to 0f
-        }
-        PaintNative.work(handle, rings(region), toCanvasLength(feather).toFloat(), handling.code,
+        val (orderCode, sweep) = orderOf(order)
+        native.work(handle, rings(region), toCanvasLength(feather).toFloat(), handling.code,
             linear(color.x), linear(color.y), linear(color.z), hiding.toFloat(), stiff.toFloat(),
             angle?.toFloat() ?: nan, angleJitter?.toFloat() ?: nan,
             length?.start?.let { toCanvasLength(it).toFloat() } ?: nan,
@@ -217,6 +219,13 @@ class PaintCanvas internal constructor(
             coverage?.toFloat() ?: nan, pressure?.start?.toFloat() ?: nan, pressure?.endInclusive?.toFloat() ?: nan,
             cross?.toFloat() ?: nan, orderCode, sweep, when (clip) { null -> -1; true -> 1; false -> 0 },
             width?.let { toCanvasLength(it).toFloat() } ?: nan, seed())
+    }
+
+    private fun orderOf(order: StrokeOrder?): Pair<Int, Float> = when (order) {
+        null -> -1 to 0f
+        is StrokeOrder.Passages -> 0 to 0f
+        is StrokeOrder.Sweep -> 1 to order.angle.toFloat()
+        is StrokeOrder.Scatter -> 2 to 0f
     }
 
     /**
@@ -246,7 +255,7 @@ class PaintCanvas internal constructor(
             val first = piece.nodes.first().to
             val last = piece.nodes.last().toOrNull
             val isClosed = closed ?: (last == null || (last.x - first.x) * (last.x - first.x) + (last.y - first.y) * (last.y - first.y) < 1e-6f)
-            val strokes = PaintNative.outline(handle, brush?.handle, xy, isClosed, character.code,
+            val strokes = native.outline(handle, brush?.on(home), xy, isClosed, character.code,
                 amount?.toFloat() ?: Float.NaN, pressure.toFloat(), size?.let { toCanvasLength(it).toFloat() } ?: 0f, seed())
             for (s in strokes) {
                 for (i in s.indices step 2) {
@@ -265,7 +274,7 @@ class PaintCanvas internal constructor(
      * is still wet.
      */
     fun glaze(color: Vec4, region: FLine? = null, coats: Double = 1.0, hiding: Double = 0.05, feather: Double = 0.0): PaintCanvas = apply {
-        PaintNative.glaze(handle, region?.let { rings(it) }, toCanvasLength(feather).toFloat(),
+        native.glaze(handle, region?.let { rings(it) }, toCanvasLength(feather).toFloat(),
             linear(color.x), linear(color.y), linear(color.z), hiding.toFloat(), coats.toFloat())
     }
 
@@ -279,7 +288,7 @@ class PaintCanvas internal constructor(
      * colours. Returns how many droplets landed.
      */
     fun spatter(brush: PaintBrush, x: Double, y: Double, toward: Pair<Double, Double>, spread: Double = 0.35, force: Double = 0.7): Int =
-        PaintNative.spatter(handle, brush.handle, toCanvasX(x).toFloat(), toCanvasY(y).toFloat(),
+        native.spatter(handle, brush.on(home), toCanvasX(x).toFloat(), toCanvasY(y).toFloat(),
             toCanvasDx(toward.first).toFloat(), toCanvasDy(toward.second).toFloat(), spread.toFloat(), force.toFloat(), seed())
 
     /**
@@ -297,12 +306,12 @@ class PaintCanvas internal constructor(
     ): PaintCanvas = apply {
         for ((i, xy) in polylines(line, 2.0).withIndex()) {
             keyNoise(seed, i)
-            PaintNative.knifeDrag(handle, knife.handle, xy, pressure.start.toFloat(), pressure.endInclusive.toFloat(),
+            native.knifeDrag(handle, knife.on(home), xy, pressure.start.toFloat(), pressure.endInclusive.toFloat(),
                 angle?.toFloat() ?: Float.NaN, lay, lift.toFloat())
         }
     }
 
-    /** Scrape wet paint off along [line] with [knife], pressed hard: [knife] with nothing laid. */
+    /** Scrape wet paint off along [line] with [knife], pressed hard: [knife] with nothing laid. On drawing paper it scrapes the pastel out of the tooth. */
     fun scrape(line: FLine, knife: PaintKnife, pressure: ClosedFloatingPointRange<Double> = 0.9..0.9, angle: Double? = null, seed: Long? = null): PaintCanvas =
         knife(line, knife, pressure, angle, lay = false, lift = 0.0, seed = seed)
 
@@ -314,11 +323,11 @@ class PaintCanvas internal constructor(
      * setting.
      */
     fun wipe(line: FLine, rag: PaintRag, pressure: List<Double> = listOf(0.6), seed: Long? = null): Double =
-        polylines(line, 2.0).withIndex().sumOf { (i, xy) -> PaintNative.ragWipe(handle, rag.handle, xy, pressure, seedFor(seed, i)) }
+        polylines(line, 2.0).withIndex().sumOf { (i, xy) -> native.ragWipe(handle, rag.on(home), xy, pressure, seedFor(seed, i)) }
 
     /** Press [rag] down at ([x], [y]) and lift it off: a crumpled patch. Returns the mm³ lifted. */
     fun blot(rag: PaintRag, x: Double, y: Double, pressure: Double = 0.6, seed: Long? = null): Double =
-        PaintNative.ragWipe(handle, rag.handle, floatArrayOf(toCanvasX(x).toFloat(), toCanvasY(y).toFloat()), listOf(pressure), seedFor(seed))
+        native.ragWipe(handle, rag.on(home), floatArrayOf(toCanvasX(x).toFloat(), toCanvasY(y).toFloat()), listOf(pressure), seedFor(seed))
 
     /**
      * Fold the canvas along the line through ([x], [y]) toward ([dx], [dy]) and press the half on the left
@@ -335,7 +344,7 @@ class PaintCanvas internal constructor(
     fun fold(
         x: Double, y: Double, dx: Double = 0.0, dy: Double = 1.0, pressure: Double = 0.8, transfer: Double = 0.5,
         spread: Double = 0.5, peel: Double = 0.6, ridge: Double = 20.0, seed: Long? = null,
-    ): Squished = PaintNative.foldPress(handle, toCanvasX(x).toFloat(), toCanvasY(y).toFloat(), toCanvasDx(dx).toFloat(),
+    ): Squished = native.foldPress(handle, toCanvasX(x).toFloat(), toCanvasY(y).toFloat(), toCanvasDx(dx).toFloat(),
         toCanvasDy(dy).toFloat(), pressure.toFloat(), transfer.toFloat(), spread.toFloat(), peel.toFloat(),
         toCanvasLength(ridge).toFloat(), seedFor(seed)).let { Squished(it[0], it[1]) }
 
@@ -348,7 +357,7 @@ class PaintCanvas internal constructor(
     fun press(
         x: Double, y: Double, radius: Double = 80.0, pressure: Double = 0.8, spread: Double = 0.5,
         dx: Double = 1.0, dy: Double = 0.0, take: Double = 0.5, peel: Double = 0.7, ridge: Double = 12.0, seed: Long? = null,
-    ): Squished = PaintNative.pressPeel(handle, toCanvasX(x).toFloat(), toCanvasY(y).toFloat(), toCanvasLength(radius).toFloat(),
+    ): Squished = native.pressPeel(handle, toCanvasX(x).toFloat(), toCanvasY(y).toFloat(), toCanvasLength(radius).toFloat(),
         pressure.toFloat(), spread.toFloat(), toCanvasDx(dx).toFloat(), toCanvasDy(dy).toFloat(), take.toFloat(), peel.toFloat(),
         toCanvasLength(ridge).toFloat(), seedFor(seed)).let { Squished(it[0], it[1]) }
 
@@ -360,7 +369,7 @@ class PaintCanvas internal constructor(
      * when it lifts is [Squished.liftedMm3] (it is on the thumb); nothing else is made or lost.
      */
     fun rub(line: FLine, radius: Double = 30.0, pressure: Double = 0.7, seed: Long? = null): Squished =
-        polylines(line, 2.0).withIndex().map { (i, xy) -> PaintNative.rub(handle, xy, toCanvasLength(radius).toFloat(), pressure.toFloat(), seedFor(seed, i)) }
+        polylines(line, 2.0).withIndex().map { (i, xy) -> native.rub(handle, xy, toCanvasLength(radius).toFloat(), pressure.toFloat(), seedFor(seed, i)) }
             .fold(Squished(0.0, 0.0)) { s, r -> Squished(s.movedMm3 + r[0], s.liftedMm3 + r[1]) }
 
     /**
@@ -379,7 +388,7 @@ class PaintCanvas internal constructor(
         line: FLine, radius: Double = 12.0, pressure: Double = 0.7, contrast: Double? = null, tendril: Double = 4.0,
         seed: Long? = null,
     ): Blown = polylines(line, 2.0).withIndex().map { (i, xy) ->
-        PaintNative.blow(handle, xy, toCanvasLength(radius).toFloat(), pressure.toFloat(), contrast?.toFloat() ?: Float.NaN,
+        native.blow(handle, xy, toCanvasLength(radius).toFloat(), pressure.toFloat(), contrast?.toFloat() ?: Float.NaN,
             toCanvasLength(tendril).toFloat(), seedFor(seed, i))
     }.fold(Blown(0.0, 0.0, 0)) { b, r ->
         val n = b.stations + r[2].toInt()
@@ -387,41 +396,225 @@ class PaintCanvas internal constructor(
     }
 
     /** All the wet paint on the canvas, mm³: what [fold], [press] and [rub] move (and a plate lifts). */
-    val wetMm3: Double get() = PaintNative.wetMm3(handle)
+    val wetMm3: Double get() = native.wetMm3(handle)
 
     /** Dip [rag]'s face in spirits, [amount] 0..1: damp, it lifts paint nearly to the ground until the spirits evaporate. */
-    fun dampen(rag: PaintRag, amount: Double = 0.5): PaintCanvas = apply { PaintNative.ragDip(handle, rag.handle, amount.toFloat()) }
+    fun dampen(rag: PaintRag, amount: Double = 0.5): PaintCanvas = apply { native.ragDip(handle, rag.on(home), amount.toFloat()) }
 
     /** Turn a cleaner face of [rag] outward (no face is cleaner than what has soaked through the cloth). */
-    fun refold(rag: PaintRag): PaintCanvas = apply { PaintNative.ragRefold(handle, rag.handle) }
+    fun refold(rag: PaintRag): PaintCanvas = apply { native.ragRefold(handle, rag.on(home)) }
 
     /** How loaded and damp [rag] is now, on this canvas's clock. */
-    fun ragState(rag: PaintRag): RagState = PaintNative.ragState(handle, rag.handle).let { RagState(it[0].toDouble(), it[1].toDouble(), it[2].toDouble()) }
+    fun ragState(rag: PaintRag): RagState = native.ragState(handle, rag.on(home)).let { RagState(it[0].toDouble(), it[1].toDouble(), it[2].toDouble()) }
 
     /** The paint [brush] carries, in mm³ on this canvas's physical scale, and its mixed colour. */
     fun carried(brush: PaintBrush): Carried {
-        val v = PaintNative.brushCarried(handle, brush.handle)
-        val p = PaintNative.brushPaint(handle, brush.handle)
-        return Carried(p?.let { Vec4(srgb(it[0]), srgb(it[1]), srgb(it[2]), 1f) }, v[0], v[1])
+        val v = native.brushCarried(handle, brush.on(home))
+        val p = native.brushPaint(handle, brush.on(home))
+        return Carried(p?.let { Vec4(srgb(it[0]), srgb(it[1]), srgb(it[2]), 1f) }, v[0], v[1],
+            if (home.newer) native.brushTubes(brush.on(home)) else emptyMap())
     }
 
     /** The paint on [knife]'s blade, as [carried] for a brush. */
     fun carried(knife: PaintKnife): Carried {
-        val p = PaintNative.knifePaint(handle, knife.handle)
-        return Carried(p?.let { Vec4(srgb(it[0]), srgb(it[1]), srgb(it[2]), 1f) }, p?.get(3)?.toDouble() ?: 0.0, 0.0)
+        val p = native.knifePaint(handle, knife.on(home))
+        return Carried(p?.let { Vec4(srgb(it[0]), srgb(it[1]), srgb(it[2]), 1f) }, p?.get(3)?.toDouble() ?: 0.0, 0.0,
+            if (home.newer) native.knifeTubes(knife.on(home)) else emptyMap())
     }
+
+    // ---- pigments and dry media (engines 7 to 10) --------------------------------------------
+
+    private fun needsNewer(what: String) = check(home.newer) { "paint: $what needs paint engine 7 or later and this canvas paints with $paintEngine: make it with PaintCanvas(engine = 10)" }
+
+    /** What this canvas's paint does beyond its engine, or `null` on engines 1 to 5. */
+    val features: PaintFeatures? get() = if (home.newer) PaintFeatures.of(home.features) else null
+
+    /** The masstone of a pile of [tubes] (name to parts by volume) as this canvas's engine mixes it, let down with [medium] as [PaintBrush.load] is. */
+    fun mix(tubes: Map<String, Double>, medium: Double = 0.0): Vec4 =
+        (if (home.newer) native.mixTubesV2(tubes, home.engine, home.features, medium.toFloat()) else native.mixTubes(tubes, medium.toFloat()))
+            .let { Vec4(srgb(it[0]), srgb(it[1]), srgb(it[2]), 1f) }
+
+    /**
+     * The tubes in the wet paint at ([x], [y]), each with its share, largest first: what it was mixed
+     * from, whichever strokes brought it there. Empty where there is no wet paint, where it was loaded
+     * as a colour, or without [PaintFeatures.carriedPaint]. Engine 7 and later.
+     */
+    fun pigmentsAt(x: Double, y: Double): Map<String, Double> {
+        needsNewer("asking which pigments lie on the canvas")
+        return native.tubesAt(handle, toCanvasX(x).toFloat(), toCanvasY(y).toFloat())
+    }
+
+    /**
+     * [work] with paint mixed from [tubes], let down with [medium] (-0.5 drained of its oil .. 1 a
+     * glaze): the pile keeps its pigments, and each stroke's mixture strays a little from it, as a
+     * pile that was never stirred quite through does. Engine 7 and later.
+     */
+    fun work(
+        region: FLine,
+        tubes: Map<String, Double>,
+        handling: Handling = Handling.Body,
+        medium: Double = 0.0,
+        angle: Double? = null,
+        angleJitter: Double? = null,
+        width: Double? = null,
+        length: ClosedFloatingPointRange<Double>? = null,
+        coverage: Double? = null,
+        pressure: ClosedFloatingPointRange<Double>? = null,
+        cross: Double? = null,
+        order: StrokeOrder? = null,
+        clip: Boolean? = null,
+        feather: Double = 0.0,
+    ): PaintCanvas = apply {
+        needsNewer("working a region in tube paints")
+        val nan = Float.NaN
+        val (orderCode, sweep) = orderOf(order)
+        native.workTubes(handle, rings(region), toCanvasLength(feather).toFloat(), handling.code, tubes, home.features, medium.toFloat(),
+            angle?.toFloat() ?: nan, angleJitter?.toFloat() ?: nan,
+            length?.start?.let { toCanvasLength(it).toFloat() } ?: nan,
+            length?.endInclusive?.let { toCanvasLength(it).toFloat() } ?: nan,
+            coverage?.toFloat() ?: nan, pressure?.start?.toFloat() ?: nan, pressure?.endInclusive?.toFloat() ?: nan,
+            cross?.toFloat() ?: nan, orderCode, sweep, when (clip) { null -> -1; true -> 1; false -> 0 },
+            width?.let { toCanvasLength(it).toFloat() } ?: nan, seed())
+    }
+
+    /**
+     * A pastel of [color] to draw with ([stroke]). [softness] is 0 (hard, lays little) to 1 (soft, lays
+     * and crumbles a lot) and [sizeMm] its thickness; `null` keeps the [kind]'s own. Pastel sits in the
+     * tooth of the surface, so it wants paper: a [PaintGround.DrawingPaper], or one of the watercolour
+     * papers of [paper]. Engine 7 and later.
+     */
+    fun pastel(color: Vec4, kind: PastelKind = PastelKind.Soft, softness: Double? = null, sizeMm: Double? = null): PastelStick {
+        needsNewer("pastel")
+        return PastelStick(home, native.stickNew(kind.code, linear(color.x), linear(color.y), linear(color.z),
+            (softness ?: kind.softness).toFloat(), (sizeMm ?: kind.sizeMm).toFloat(), Float.NaN), kind)
+    }
+
+    /** A pastel pressed from the pigments of [tubes] (name to parts), the colour they are dry: paler and duller than in oil. */
+    fun pastel(tubes: Map<String, Double>, kind: PastelKind = PastelKind.Soft, softness: Double? = null, sizeMm: Double? = null): PastelStick {
+        needsNewer("pastel")
+        val c = native.dryColor(tubes, home.engine)
+        return pastel(Vec4(srgb(c[0]), srgb(c[1]), srgb(c[2]), 1f), kind, softness, sizeMm)
+    }
+
+    /**
+     * Draw along [line] with a pastel [stick], the middle of its mark on the line, pressed at [pressure] (one value, a start and end, or a
+     * profile; 1 is a hard 5 newtons), held [tilt] degrees from upright and leaning toward [azimuth]
+     * degrees. The stick wears to a facet where it rubs, so how it is held changes the next mark:
+     * turn it ([roll], degrees) for a fresh edge.
+     *
+     * With [side] it is laid flat and dragged broadside, its whole length on the paper, and [tilt] and
+     * [azimuth] are not used. Pastel does not take on wet paint: what falls there is lost.
+     */
+    fun stroke(
+        line: FLine, stick: PastelStick, pressure: List<Double> = listOf(0.3), tilt: Double = 30.0, azimuth: Double = 45.0,
+        roll: Double = 0.0, side: Boolean = false, speed: Double = 80.0, seed: Long? = null,
+    ): PastelReport {
+        val g = gesture(line, speed, pressure, tilt = if (side) 90.0 else tilt)
+        return stroke(TimedGesture(g.samples.map { it.copy(azimuth = if (side) it.azimuth + 90.0 else azimuth, roll = roll) }), stick, seed)
+    }
+
+    /**
+     * Draw with [stick] through a timed [gesture] ([gesture], [gesture3d]): its pressure, tilt, lean and
+     * roll as the hand holds the stick, its speed as the samples are timed. With a [seed] the crumbs
+     * fall by the stroke's world length, alike in both eyes of a stereo pair.
+     */
+    fun stroke(gesture: TimedGesture, stick: PastelStick, seed: Long? = null): PastelReport {
+        var out = PastelReport(0.0, 0.0, 0.0)
+        for ((i, piece) in gesture.pieces.withIndex()) {
+            if (piece.size < 2) continue
+            val xy = canvasXy(piece)
+            val v = FloatArray(piece.size * 7)
+            val mm = mmPerUnit
+            piece.forEachIndexed { k, s ->
+                val (a, b) = if (k + 1 < piece.size) k to k + 1 else k - 1 to k
+                val along = if (piece[a].s.isFinite() && piece[b].s.isFinite()) piece[b].s - piece[a].s
+                    else Math.hypot((xy[2 * b] - xy[2 * a]).toDouble(), (xy[2 * b + 1] - xy[2 * a + 1]).toDouble()) * mm
+                val dt = piece[b].t - piece[a].t
+                v[7 * k] = xy[2 * k]; v[7 * k + 1] = xy[2 * k + 1]
+                v[7 * k + 2] = (s.pressure * FULL_PRESSURE_N).toFloat()
+                v[7 * k + 3] = Math.toRadians((90.0 - s.tilt).coerceIn(0.0, 90.0)).toFloat()
+                v[7 * k + 4] = Math.toRadians(s.azimuth).toFloat(); v[7 * k + 5] = Math.toRadians(s.roll).toFloat()
+                v[7 * k + 6] = if (dt > 1e-6) (along / dt).coerceIn(1.0, 5000.0).toFloat() else 80f
+            }
+            keyNoise(seed, i); keyArc(piece)
+            val r = native.stickStroke(handle, stick.on(home), v)
+            out = PastelReport(out.laidMm3 + r[0], out.seconds + r[1], out.lostMm3 + r[2])
+        }
+        return out
+    }
+
+    /**
+     * Rub the pastel along [line] with a finger, or with a paper stump whose tip touches [stumpMm2]
+     * (10 to 60) square millimetres: it picks loose pastel up and lays it further on, into the tooth.
+     * [pressure] is as for a pastel's [stroke]. [rub] is the same finger in wet paint.
+     */
+    fun smudge(line: FLine, pressure: Double = 0.2, stumpMm2: Double? = null, speed: Double? = null): PaintCanvas = apply {
+        needsNewer("smudging")
+        for (xy in polylines(line, 4.0)) native.smudge(handle, xy, (pressure * FULL_PRESSURE_N).toFloat(), stumpMm2?.toFloat() ?: Float.NaN, speed?.toFloat() ?: Float.NaN)
+    }
+
+    /**
+     * Smudge a whole [region] evenly: a finger going round in circles, or a stump ([stumpMm2]) in
+     * strokes at [angle] radians; [circles] chooses otherwise. Each of [passes] crosses the last. What
+     * is `null` is as the pad is usually used.
+     */
+    fun smudgeArea(region: FLine, pressure: Double? = null, stumpMm2: Double? = null, circles: Boolean? = null, angle: Double? = null, passes: Int? = null, feather: Double = 0.0): PaintCanvas = apply {
+        needsNewer("smudging")
+        native.smudgeArea(handle, rings(region), toCanvasLength(feather).toFloat(), pressure?.let { (it * FULL_PRESSURE_N).toFloat() } ?: Float.NaN,
+            stumpMm2?.toFloat() ?: Float.NaN, Float.NaN, angle?.toFloat() ?: Float.NaN, passes ?: 0, when (circles) { null -> -1; true -> 0; false -> 1 })
+    }
+
+    /**
+     * Sweep loose pastel off along [line] with a dry, clean [brush], which fills with dust as it goes.
+     * Returns the mm³ that left the paper.
+     */
+    fun dust(line: FLine, brush: PaintBrush, pressure: Double = 0.5): Double {
+        needsNewer("dusting pastel")
+        return polylines(line, 2.0).sumOf { native.dust(handle, brush.on(home), it, pressure.toFloat()) }
+    }
+
+    /**
+     * Blow at ([x], [y]) from [distanceMm] away, the breath [speed] m/s out of an opening [nozzleMm]
+     * across: loose pastel lifts, and some comes down around the place. Returns the mm³ that left the
+     * paper. ([blow] pushes wet paint.)
+     */
+    fun blowDust(x: Double, y: Double, distanceMm: Double = 50.0, speed: Double = 12.0, nozzleMm: Double = 8.0): Double {
+        needsNewer("blowing pastel off")
+        return native.blowDust(handle, toCanvasX(x).toFloat(), toCanvasY(y).toFloat(), distanceMm.toFloat(), speed.toFloat(), nozzleMm.toFloat())
+    }
+
+    /** Stand the board up and tap it, a knock of [g] times gravity: heaps of loose pastel fall away. Returns the mm³ lost. */
+    fun tap(g: Double = 100.0): Double { needsNewer("tapping pastel off"); return native.tap(handle, g.toFloat()) }
+
+    /**
+     * Lay a sheet of paper of [grammage] g/m² over [region]: pastel and pencil land on it instead, and
+     * a stick riding up over its edge leaves the edge crisp. [liftMask] takes it away with what is on it.
+     */
+    fun mask(region: FLine, grammage: Double = 120.0, color: Vec4 = Vec4(0.925f, 0.902f, 0.847f, 1f), feather: Double = 0.0): PaintCanvas = apply {
+        needsNewer("a mask")
+        native.layMask(handle, rings(region), toCanvasLength(feather).toFloat(), grammage.toFloat(), linear(color.x), linear(color.y), linear(color.z))
+    }
+
+    /** Whether a [mask] lies on the canvas now. */
+    val hasMask: Boolean get() = home.newer && native.sheet(handle).second
+
+    /** Take the [mask] off, with what was drawn on it. Returns whether there was one. */
+    fun liftMask(): Boolean { needsNewer("a mask"); return native.liftMask(handle) }
+
+    /** What a fingertip finds at ([x], [y]), in words: wet or dry paint, paper, and how full of pastel its tooth is. */
+    fun feel(x: Double, y: Double): String { needsNewer("feeling the surface"); return native.feel(handle, toCanvasX(x).toFloat(), toCanvasY(y).toFloat()) }
 
     // ---- watercolour and ink ------------------------------------------------------------------
 
     /** Millimetres per canvas unit. */
-    val mmPerUnit: Double get() = PaintNative.mmPerUnit(handle).toDouble()
+    val mmPerUnit: Double get() = native.mmPerUnit(handle).toDouble()
 
     /**
      * A round watercolour brush [width] canvas units across. Its belly holds about 0.6 d³ mm³ of
      * water for a brush d mm wide (a 6 mm round about 0.13 ml); [capacityMm3] sets it instead.
      */
     fun waterBrush(width: Double = 30.0, capacityMm3: Double? = null): WaterBrush =
-        WaterBrush(PaintNative.wbrushNew(handle, width.toFloat(), capacityMm3?.toFloat() ?: 0f))
+        WaterBrush(home, native.wbrushNew(handle, width.toFloat(), capacityMm3?.toFloat() ?: 0f))
 
     /**
      * A [TimedGesture] along every subpath of [line] (one after another, [gap] seconds apart), moving
@@ -534,7 +727,7 @@ class PaintCanvas internal constructor(
      * [warp]'s canvas units are this canvas's own (1000 across), not its `view`'s.
      */
     fun warp(warp: StereoWarp, ground: Boolean = true): PaintCanvas = apply {
-        PaintNative.warp(handle, warp.columns, warp.rows, warp.cell.toFloat(), warp.at, ground)
+        native.warp(handle, warp.columns, warp.rows, warp.cell.toFloat(), warp.at, ground)
     }
 
     /**
@@ -551,7 +744,7 @@ class PaintCanvas internal constructor(
     private fun keyArc(piece: List<TimedGesture.Sample>) {
         if (piece.any { !it.s.isFinite() }) return
         val s0 = piece.first().s
-        PaintNative.strokeArc(handle, FloatArray(piece.size) { (piece[it].s - s0).toFloat() })
+        native.strokeArc(handle, FloatArray(piece.size) { (piece[it].s - s0).toFloat() })
     }
 
     private fun canvasXy(piece: List<TimedGesture.Sample>): FloatArray = toCanvas(piece.flatMap { listOf(it.x, it.y) })
@@ -581,7 +774,7 @@ class PaintCanvas internal constructor(
         for ((i, piece) in gesture.pieces.withIndex()) {
             if (piece.size < 2) continue
             keyNoise(seed, i); keyArc(piece)
-            PaintNative.drag(handle, brush.handle, canvasXy(piece), 1f, 1f, shake.toFloat(), attack.toFloat(), release.toFloat(), along, swellOf(piece))
+            native.drag(handle, brush.on(home), canvasXy(piece), 1f, 1f, shake.toFloat(), attack.toFloat(), release.toFloat(), along, swellOf(piece))
         }
     }
 
@@ -590,7 +783,7 @@ class PaintCanvas internal constructor(
         for ((i, piece) in gesture.pieces.withIndex()) {
             if (piece.size < 2) continue
             keyNoise(seed, i); keyArc(piece)
-            PaintNative.knifeDrag(handle, knife.handle, canvasXy(piece), piece.first().pressure.toFloat(), piece.last().pressure.toFloat(),
+            native.knifeDrag(handle, knife.on(home), canvasXy(piece), piece.first().pressure.toFloat(), piece.last().pressure.toFloat(),
                 angle?.toFloat() ?: Float.NaN, lay, lift.toFloat())
         }
     }
@@ -599,7 +792,7 @@ class PaintCanvas internal constructor(
     fun wipe(gesture: TimedGesture, rag: PaintRag, seed: Long? = null): Double =
         gesture.pieces.withIndex().filter { it.value.size >= 2 }.sumOf { (i, piece) ->
             keyArc(piece)
-            PaintNative.ragWipe(handle, rag.handle, canvasXy(piece), swellOf(piece), seedFor(seed, i))
+            native.ragWipe(handle, rag.on(home), canvasXy(piece), swellOf(piece), seedFor(seed, i))
         }
 
     /**
@@ -611,7 +804,7 @@ class PaintCanvas internal constructor(
         for ((i, piece) in gesture.pieces.withIndex()) {
             if (piece.size < 2) continue
             keyArc(piece)
-            pencil.worn += PaintNative.sketchLine(handle, pencil, canvasXy(piece), piece.map { it.pressure }.average().toFloat(), passes,
+            pencil.worn += native.sketchLine(handle, pencil, canvasXy(piece), piece.map { it.pressure }.average().toFloat(), passes,
                 toCanvasLength(wander).toFloat(), toCanvasLength(tremor).toFloat(), seedFor(seed, i))
         }
     }
@@ -621,7 +814,7 @@ class PaintCanvas internal constructor(
         for ((i, piece) in gesture.pieces.withIndex()) {
             if (piece.size < 2) continue
             keyArc(piece)
-            pencil.worn += PaintNative.drawLine(handle, pencil, canvasXy(piece), swellOf(piece), toCanvasLength(tremor).toFloat(), !ruler, ruler, seedFor(seed, i))
+            pencil.worn += native.drawLine(handle, pencil, canvasXy(piece), swellOf(piece), toCanvasLength(tremor).toFloat(), !ruler, ruler, seedFor(seed, i))
         }
     }
 
@@ -648,7 +841,7 @@ class PaintCanvas internal constructor(
         for (i in xytp.indices step 4) {
             xytp[i] = toCanvasX(xytp[i].toDouble()).toFloat(); xytp[i + 1] = toCanvasY(xytp[i + 1].toDouble()).toFloat()
         }
-        val r = PaintNative.wbrushStroke(handle, brush.handle, xytp, seedFor(seed))
+        val r = native.wbrushStroke(handle, brush.on(home), xytp, seedFor(seed))
         return WashReport(r[0], r[1], r[2], r[3], r[4])
     }
 
@@ -657,7 +850,7 @@ class PaintCanvas internal constructor(
      * segments each, made as [config] says (its stiffness, length, point and so on).
      */
     fun dynamicBrush(kind: BrushKind = BrushKind.Round, width: Double = 30.0, hairs: Int = 32, segments: Int = 5, config: BrushConfig? = null, seed: Long? = null): DynamicBrush =
-        DynamicBrush(PaintNative.dbrushNew(handle, kind.code, width.toFloat(), (config ?: BrushConfig()).values(), hairs, segments, seedFor(seed)), kind)
+        DynamicBrush(home, native.dbrushNew(handle, kind.code, width.toFloat(), (config ?: BrushConfig()).values(), hairs, segments, seedFor(seed)), kind)
 
     /**
      * Drag a [DynamicBrush] through a timed [gesture], in oil or watercolour as it was last loaded.
@@ -673,7 +866,7 @@ class PaintCanvas internal constructor(
                splayScatter: ((TimedGesture.Sample) -> Double)? = null, cohesion: ((TimedGesture.Sample) -> Double)? = null,
                clumping: ((TimedGesture.Sample) -> Double)? = null): DynamicReport {
         for ((name, f) in listOf("splay" to splay, "splay fan" to splayFan, "splay scatter" to splayScatter, "cohesion" to cohesion, "clumping" to clumping)) {
-            if (f != null) PaintNative.dbrushVary(brush.handle, name, FloatArray(gesture.samples.size) { f(gesture.samples[it]).toFloat() })
+            if (f != null) native.dbrushVary(brush.on(home), name, FloatArray(gesture.samples.size) { f(gesture.samples[it]).toFloat() })
         }
         val v = FloatArray(gesture.samples.size * 7)
         gesture.samples.forEachIndexed { i, s ->
@@ -682,7 +875,7 @@ class PaintCanvas internal constructor(
         }
         keyNoise(seed)
         keyArc(gesture.samples)
-        val r = PaintNative.dbrushStroke(handle, brush.handle, v, seedFor(seed))
+        val r = native.dbrushStroke(handle, brush.on(home), v, seedFor(seed))
         return DynamicReport(r[0].toLong(), r[1], r[2].toLong(), r[3], r[4], r[5], r[6], r[7])
     }
 
@@ -694,7 +887,7 @@ class PaintCanvas internal constructor(
         stroke(gesture(line, speed, pressure, tilt = tilt), brush, seed)
 
     /** Seconds of hair contact per pixel in the last [DynamicBrush] stroke (row major), or `null` before one. */
-    fun contactMap(): FloatArray? = PaintNative.contactMap(handle, pixelSize.first * pixelSize.second)
+    fun contactMap(): FloatArray? = native.contactMap(handle, pixelSize.first * pixelSize.second)
 
     /** [contactMap] as a PNG, black where no hair touched and white at the most-touched pixel. */
     fun contactMapPng(): ByteArray {
@@ -709,14 +902,14 @@ class PaintCanvas internal constructor(
      * coordinates and z the height above the canvas in mm. Draw them with [FLine]s to see the brush.
      */
     fun hairs(brush: DynamicBrush): List<List<Triple<Double, Double, Double>>> {
-        val v = PaintNative.dbrushHairs(handle, brush.handle)
+        val v = native.dbrushHairs(handle, brush.on(home))
         val n = v[0].toInt(); val m = v[1].toInt()
         return List(n) { h -> List(m) { k -> val o = 2 + 3 * (h * m + k); Triple(fromCanvasX(v[o].toDouble()), fromCanvasY(v[o + 1].toDouble()), v[o + 2].toDouble()) } }
     }
 
     /** Let a drop of [volumeMm3] µl of [paint] fall at ([x], [y]): it spreads to a puddle, then the sheet takes it. */
     fun drop(x: Double, y: Double, paint: WaterPaint, volumeMm3: Double = 20.0): PaintCanvas = apply {
-        PaintNative.waterDrop(handle, toCanvasX(x).toFloat(), toCanvasY(y).toFloat(), volumeMm3.toFloat(), paint, seed())
+        native.waterDrop(handle, toCanvasX(x).toFloat(), toCanvasY(y).toFloat(), volumeMm3.toFloat(), paint, seed())
     }
 
     /**
@@ -724,42 +917,42 @@ class PaintCanvas internal constructor(
      * into wet, or a flat wash of [paint].
      */
     fun wet(region: FLine, microns: Double = 100.0, paint: WaterPaint = WaterPaint.Clear, feather: Double = 0.0): PaintCanvas = apply {
-        PaintNative.waterWash(handle, rings(region), toCanvasLength(feather).toFloat(), microns.toFloat(), paint, seed())
+        native.waterWash(handle, rings(region), toCanvasLength(feather).toFloat(), microns.toFloat(), paint, seed())
     }
 
     /** Tilt the sheet [degrees] from flat, falling toward [direction] degrees (90: down the canvas). Upright is 90°. */
-    fun tilt(degrees: Double, direction: Double = 90.0): PaintCanvas = apply { PaintNative.tilt(handle, degrees.toFloat(), direction.toFloat(), seed()) }
+    fun tilt(degrees: Double, direction: Double = 90.0): PaintCanvas = apply { native.tilt(handle, degrees.toFloat(), direction.toFloat(), seed()) }
 
     /** Set how fast open water evaporates, µm/s: still air at 20 °C and 50 % humidity about 0.15, a warm draught several times that. */
-    fun evaporation(micronsPerSecond: Double): PaintCanvas = apply { PaintNative.evaporation(handle, micronsPerSecond.toFloat(), seed()) }
+    fun evaporation(micronsPerSecond: Double): PaintCanvas = apply { native.evaporation(handle, micronsPerSecond.toFloat(), seed()) }
 
     /**
      * How far paint lowers the surface tension of the water it is in, N/m (0.008 by default; clean
      * water is 0.072). Cleaner water pulls the surface toward it — Marangoni flow — so paint touched
      * into a wet wash spreads into it: wet-in-wet's blooms. 0 turns it off; more spreads faster.
      */
-    fun marangoni(newtonsPerMetre: Double): PaintCanvas = apply { PaintNative.marangoni(handle, newtonsPerMetre.toFloat(), seed()) }
+    fun marangoni(newtonsPerMetre: Double): PaintCanvas = apply { native.marangoni(handle, newtonsPerMetre.toFloat(), seed()) }
 
     /**
      * An extra spreading of pigment through standing water, mm²/s, 0 by default. Not simulated: a
      * dial for mixing the water model does not resolve, added to the Marangoni spreading.
      */
-    fun dispersion(mm2PerSecond: Double): PaintCanvas = apply { PaintNative.dispersion(handle, mm2PerSecond.toFloat(), seed()) }
+    fun dispersion(mm2PerSecond: Double): PaintCanvas = apply { native.dispersion(handle, mm2PerSecond.toFloat(), seed()) }
 
     /** Let [seconds] pass: water flows, sinks in and evaporates; oil paint ages with it. */
-    fun waitSeconds(seconds: Double): PaintCanvas = apply { PaintNative.waitSeconds(handle, seconds.toFloat()) }
+    fun waitSeconds(seconds: Double): PaintCanvas = apply { native.waitSeconds(handle, seconds.toFloat()) }
 
     /** The water's books on this canvas, or `null` before any water touched it. */
-    val water: WaterLedger? get() = PaintNative.waterStats(handle)
+    val water: WaterLedger? get() = native.waterStats(handle)
 
     /** The paper under the water: its make-up, or `null` before any water touched the canvas. */
-    val paper: PaperInfo? get() = PaintNative.paper(handle)?.let { v ->
+    val paper: PaperInfo? get() = native.paper(handle)?.let { v ->
         PaperInfo(Vec4(srgb(v[0]), srgb(v[1]), srgb(v[2]), 1f), v[3].toDouble(), v[4].toDouble(), v[5].toDouble(), v[6].toDouble(),
             v[7].toDouble(), v[8].toDouble(), v[9].toDouble(), v[10].toDouble(), v[11].toDouble())
     }
 
     /** One value per pixel of the water's state (row major, [pixelSize]); `null` before any water touched the canvas. */
-    fun waterMap(map: WaterMap): FloatArray? = PaintNative.waterMap(handle, map.code, pixelSize.first * pixelSize.second)
+    fun waterMap(map: WaterMap): FloatArray? = native.waterMap(handle, map.code, pixelSize.first * pixelSize.second)
 
     /**
      * A water map as a PNG, black at 0 and white at [max] (the map's own maximum when `null`), for
@@ -789,7 +982,7 @@ class PaintCanvas internal constructor(
      */
     fun draw(line: FLine, pencil: Pencil, pressure: List<Double> = listOf(0.6), tremor: Double = 0.4, ruler: Boolean = false, seed: Long? = null): PaintCanvas = apply {
         for ((i, xy) in polylines(line, 2.0).withIndex()) {
-            pencil.worn += PaintNative.drawLine(handle, pencil, xy, pressure, toCanvasLength(tremor).toFloat(), !ruler, ruler, seedFor(seed, i))
+            pencil.worn += native.drawLine(handle, pencil, xy, pressure, toCanvasLength(tremor).toFloat(), !ruler, ruler, seedFor(seed, i))
         }
     }
 
@@ -803,7 +996,7 @@ class PaintCanvas internal constructor(
      */
     fun sketch(line: FLine, pencil: Pencil, pressure: Double = 0.5, passes: Int = 3, wander: Double = 2.0, tremor: Double = 0.4, seed: Long? = null): PaintCanvas = apply {
         for ((i, xy) in polylines(line, 2.0).withIndex()) {
-            pencil.worn += PaintNative.sketchLine(handle, pencil, xy, pressure.toFloat(), passes,
+            pencil.worn += native.sketchLine(handle, pencil, xy, pressure.toFloat(), passes,
                 toCanvasLength(wander).toFloat(), toCanvasLength(tremor).toFloat(), seedFor(seed, i))
         }
     }
@@ -813,7 +1006,7 @@ class PaintCanvas internal constructor(
      * each at most [length] long, bowed a little, heavy where they start and lifting off at the end.
      */
     fun hatch(region: FLine, pencil: Pencil, angle: Double = 0.8, spacing: Double = 6.0, length: Double = 60.0, pressure: Double = 0.6): PaintCanvas = apply {
-        pencil.worn += PaintNative.hatch(handle, pencil, rings(region), angle.toFloat(),
+        pencil.worn += native.hatch(handle, pencil, rings(region), angle.toFloat(),
             toCanvasLength(spacing).toFloat(), toCanvasLength(length).toFloat(), pressure.toFloat(), seed())
     }
 
@@ -823,11 +1016,20 @@ class PaintCanvas internal constructor(
      * stays.
      */
     fun erase(region: FLine, strength: Double = 0.8, feather: Double = 0.0): PaintCanvas = apply {
-        PaintNative.erase(handle, rings(region), toCanvasLength(feather).toFloat(), strength.toFloat())
+        native.erase(handle, rings(region), toCanvasLength(feather).toFloat(), strength.toFloat())
     }
 
-    /** Spray fixative over the drawing: an eraser no longer lifts it. */
-    fun fixDrawing(): PaintCanvas = apply { PaintNative.fixDrawing(handle) }
+    /**
+     * Spray fixative over the drawing: an eraser no longer lifts it, and pastel no longer smudges, its
+     * tooth roughened to take more on top. It darkens pastel a little.
+     */
+    fun fixDrawing(): PaintCanvas = apply { native.fixDrawing(handle) }
+
+    /** [fixDrawing] inside [region] only. Engine 7 and later. */
+    fun fixDrawing(region: FLine, feather: Double = 0.0): PaintCanvas = apply {
+        needsNewer("fixing part of a drawing")
+        native.fixRegion(handle, rings(region), toCanvasLength(feather).toFloat())
+    }
 
     // ---- stipple ------------------------------------------------------------------------------
 
@@ -847,7 +1049,7 @@ class PaintCanvas internal constructor(
         hiding: Double = 0.4, stiff: Double = 0.3, pressure: ClosedFloatingPointRange<Double> = 0.4..0.75,
         cluster: Double = 0.15, drag: Double = 0.0, dipEvery: Int = 24, feather: Double = 0.0,
     ): PaintCanvas = apply {
-        PaintNative.stipple(handle, rings(region), toCanvasLength(feather).toFloat(), toCanvasLength(size).toFloat(),
+        native.stipple(handle, rings(region), toCanvasLength(feather).toFloat(), toCanvasLength(size).toFloat(),
             coverage.toFloat(), linear(color.x), linear(color.y), linear(color.z), hiding.toFloat(), stiff.toFloat(),
             pressure.start.toFloat(), pressure.endInclusive.toFloat(), cluster.toFloat(), toCanvasLength(drag).toFloat(),
             dipEvery, seed())
@@ -866,10 +1068,10 @@ class PaintCanvas internal constructor(
         color: Vec4, hiding: Double = 0.85, microns: Double = 60.0, stiff: Double = 0.4, texture: Double = 0.3,
         absorbent: Double = 0.0,
     ): PaintCanvas = apply {
-        PaintNative.prime(handle, linear(color.x), linear(color.y), linear(color.z), hiding.toFloat(),
+        native.prime(handle, linear(color.x), linear(color.y), linear(color.z), hiding.toFloat(),
             microns.toFloat(), stiff.toFloat(), texture.toFloat(), seed())
         // engine 4 grounds have a finish: an oil ground's semi-matte, or an absorbent chalk ground
-        if (paintEngine >= 4 || absorbent > 0.0) PaintNative.groundFinish(handle, absorbent.toFloat())
+        if (paintEngine >= 4 || absorbent > 0.0) native.groundFinish(handle, absorbent.toFloat())
     }
 
     /**
@@ -878,16 +1080,16 @@ class PaintCanvas internal constructor(
      * [CrackKind.Even] one uniform network. Fitted to the ground's thickness, so it reads best on
      * an oil ground. Dries the canvas first.
      */
-    fun crack(kind: CrackKind = CrackKind.Aged): PaintCanvas = apply { PaintNative.crack(handle, kind.code, seed()) }
+    fun crack(kind: CrackKind = CrackKind.Aged): PaintCanvas = apply { native.crack(handle, kind.code, seed()) }
 
     /** Let [minutes] of simulated time pass: wet paint stiffens, levels and sets where it lies. */
-    fun wait(minutes: Double): PaintCanvas = apply { PaintNative.waitMinutes(handle, minutes.toFloat()) }
+    fun wait(minutes: Double): PaintCanvas = apply { native.waitMinutes(handle, minutes.toFloat()) }
 
     /** Wait until every film is touch-dry. Paint laid afterwards no longer mixes with it. */
-    fun dry(): PaintCanvas = apply { PaintNative.dry(handle) }
+    fun dry(): PaintCanvas = apply { native.dry(handle) }
 
     /** Where the painting stands: its clock, the hand time spent, and how much paint is still wet. */
-    val stats: PaintStats get() = PaintNative.statsV2(handle)
+    val stats: PaintStats get() = native.statsV2(handle)
 
     // ---- looking at it ------------------------------------------------------------------------
 
@@ -906,9 +1108,9 @@ class PaintCanvas internal constructor(
     fun render(relief: Double = 0.0, gloss: Double = 0.0, wet: Boolean = false, light: PaintLight? = null): IntArray {
         val n = pixelSize.first * pixelSize.second
         return when {
-            light != null -> PaintNative.renderLitArgb(handle, n, light.azimuth.toFloat(), light.elevation.toFloat(), light.strength.toFloat(), !wet)
-            wet -> PaintNative.renderWetArgb(handle, n)
-            else -> PaintNative.renderArgb(handle, n, relief.toFloat(), gloss.toFloat())
+            light != null -> native.renderLitArgb(handle, n, light.azimuth.toFloat(), light.elevation.toFloat(), light.strength.toFloat(), !wet)
+            wet -> native.renderWetArgb(handle, n)
+            else -> native.renderArgb(handle, n, relief.toFloat(), gloss.toFloat())
         }
     }
 
@@ -917,13 +1119,13 @@ class PaintCanvas internal constructor(
         PngEncoder.encode(render(relief, gloss, wet, light), pixelSize.first, pixelSize.second)
 
     /** Save a dried copy with the crate's own dithered PNG writer (no relief). */
-    fun save(path: String) = PaintNative.savePng(handle, path)
+    fun save(path: String) = native.savePng(handle, path)
 
     /** An independent copy of this canvas, wet paint and all: try something, and keep the original. */
-    fun copy(): PaintCanvas = PaintCanvas(PaintNative.canvasCopy(handle), aspect, nextSeed, view)
+    fun copy(): PaintCanvas = PaintCanvas(home, native.canvasCopy(handle), aspect, nextSeed, view)
 
     /** Write the whole state, wet paint included, so [PaintCanvas.load] can carry on from here. */
-    fun saveState(path: String) = PaintNative.saveState(handle, path)
+    fun saveState(path: String) = native.saveState(handle, path)
 
     override fun close() = cleanable.clean()
 
@@ -965,7 +1167,7 @@ class PaintCanvas internal constructor(
          * @param aspect width / height.
          * @param ground what the canvas starts as; [PaintGround.Bare] (the default) is a flat ground
          *   of [groundColor].
-         * @param groundColor the colour of a [PaintGround.Bare] or [PaintGround.Linen] canvas, sRGB;
+         * @param groundColor the colour of a [PaintGround.Bare], [PaintGround.Linen] or [PaintGround.DrawingPaper] canvas, sRGB;
          *   white by default.
          * @param seed seeds the brushes' bristles, the marks' irregularity and an oil ground's
          *   linen; the same seed and the same calls paint the same picture.
@@ -975,11 +1177,16 @@ class PaintCanvas internal constructor(
          *   or linen canvas and each oil style's own size. Every mark has a real size — a pencil
          *   point is 0.3 mm, a crack opens a few dozen µm — so a small sheet at a given pixel width
          *   shows them larger. A pencil drawing at 800 px reads best at about 200 mm.
-         * @param engine the paint engine to paint with; `null` is the newest ([PaintCanvas.engine]).
-         *   An engine is a fixed behaviour: engine 2, what Field painted with before engine 5,
-         *   paints the same calls to the same pixels. Engine 3 adds thinned paint and raw cloth, 4
-         *   stiff impasto, clumping hair, turps, oil, absorbent grounds and gloss, 5 the knife's
-         *   tears; oil paint dries 2.5 times slower from engine 3 on.
+         * @param engine the paint engine to paint with, one of [engines]; `null` is 5
+         *   ([PaintCanvas.engine]). An engine is a fixed behaviour: engine 2, what Field painted with
+         *   before engine 5, paints the same calls to the same pixels. Engine 3 adds thinned paint
+         *   and raw cloth, 4 stiff impasto, clumping hair, turps, oil, absorbent grounds and gloss, 5
+         *   the knife's tears; oil paint dries 2.5 times slower from engine 3 on. 7 is a faster 5; 8
+         *   carries a stroke's mark to the very end of its path; 9 mixes measured pigments, not
+         *   colours; 10 has better measurements of them. Engines 7 to 10 also draw in pastel
+         *   ([pastel]) and keep each tube's pigment in the paint ([pigmentsAt]).
+         * @param features what paint of engines 7 to 10 does beyond its engine; `null` turns on what
+         *   upstream turns on for a new painting ([PaintFeatures]).
          */
         operator fun invoke(
             widthPx: Int = 800,
@@ -990,16 +1197,31 @@ class PaintCanvas internal constructor(
             view: Rect? = null,
             sizeMm: Double? = null,
             engine: Int? = null,
-        ): PaintCanvas = PaintCanvas(
-            PaintNative.canvasNewV2(widthPx, aspect.toFloat(), ground.code, seed,
-                linear(groundColor.x), linear(groundColor.y), linear(groundColor.z), sizeMm?.toFloat() ?: 0f, engine ?: 0),
-            aspect, seed, view,
-        )
+            features: PaintFeatures? = null,
+        ): PaintCanvas {
+            val native = PaintNative.of(engine)
+            check(ground != PaintGround.DrawingPaper || native === PaintNative.newer) { "paint: drawing paper needs paint engine 7 or later: PaintCanvas(ground = PaintGround.DrawingPaper, engine = 10)" }
+            return made(native, features, aspect, seed, view) {
+                native.canvasNewV2(widthPx, aspect.toFloat(), ground.code, seed,
+                    linear(groundColor.x), linear(groundColor.y), linear(groundColor.z), sizeMm?.toFloat() ?: 0f, engine ?: 0)
+            }
+        }
+
+        /** The canvas [make] makes in [native], with its features chosen before anything is painted on it. */
+        private fun made(native: PaintNative, features: PaintFeatures?, aspect: Double, seed: Long, view: Rect?, make: () -> MemorySegment): PaintCanvas {
+            check(features == null || native === PaintNative.newer) { "paint: PaintFeatures are engine 7's and later: give an engine with them, PaintCanvas(engine = 10, features = ...)" }
+            val h = make()
+            val bits = if (native === PaintNative.newer) (features ?: PaintFeatures()).bits(native.canvasEngine(h)) else 0
+            try {
+                if (native === PaintNative.newer) native.canvasOptions(h, bits)
+                return PaintCanvas(PaintHome(native, native.canvasEngine(h), bits), h, aspect, seed, view)
+            } catch (e: Throwable) { native.canvasFree(h); throw e }
+        }
 
         /**
          * A sheet of [paper] for watercolour and ink, [sizeMm] wide (560 mm, a half imperial sheet, by
          * default). Its relief is the canvas's surface too, so pencil, oil paint and the relief light
-         * feel its tooth.
+         * feel its tooth. From engine 7 on it holds pastel ([pastel]) as well.
          */
         fun paper(
             widthPx: Int = 800,
@@ -1009,23 +1231,30 @@ class PaintCanvas internal constructor(
             seed: Long = 1,
             view: Rect? = null,
             engine: Int? = null,
-        ): PaintCanvas = PaintCanvas(
-            PaintNative.canvasNewPaper(widthPx, aspect.toFloat(), paper.id, seed, sizeMm?.toFloat() ?: 0f, engine ?: 0),
-            aspect, seed, view,
-        )
+            features: PaintFeatures? = null,
+        ): PaintCanvas {
+            val native = PaintNative.of(engine)
+            return made(native, features, aspect, seed, view) {
+                native.canvasNewPaper(widthPx, aspect.toFloat(), paper.id, seed, sizeMm?.toFloat() ?: 0f, engine ?: 0)
+            }
+        }
 
-        /** A canvas written by [saveState], wet paint and all. */
+        /** A canvas written by [saveState], wet paint and all, painting on with the engine it was painted with. */
         fun load(path: String, seed: Long = 1, view: Rect? = null): PaintCanvas {
-            val h = PaintNative.loadState(path)
-            val (w, ht) = PaintNative.canvasSize(h)
-            return PaintCanvas(h, w.toDouble() / ht, seed, view)
+            val native = PaintHome.ofFile(path)
+            val h = native.loadState(path)
+            val (w, ht) = native.canvasSize(h)
+            return PaintCanvas(PaintHome(native, native.canvasEngine(h), if (native === PaintNative.newer) native.canvasFeatures(h) else 0), h, w.toDouble() / ht, seed, view)
         }
 
         /** Whether `native/field-paint` has been built where Field looks for it. */
         val isAvailable: Boolean get() = PaintLibrary.isAvailable
 
-        /** The paint engine version the wrapper was built against. */
-        val engine: Int get() = PaintNative.engine()
+        /** The paint engine a canvas gets when none is asked for: 5. */
+        val engine: Int get() = PaintNative.legacy.engine()
+
+        /** Every paint engine there is. (Upstream has no 6.) */
+        val engines: List<Int> = listOf(1, 2, 3, 4, 5, 7, 8, 9, 10)
     }
 }
 

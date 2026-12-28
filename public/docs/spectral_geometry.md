@@ -85,6 +85,9 @@ val fitted = polylineFrom(points, closed = true).apply {
 lines(outline, fitted, w = 640.0, h = 274.0, fitToSize = true)
 ```
 
+Here every arm turns at its own steady speed. [Machines that draw](explainer_machines.md) uses bars and pivots
+turned by a single crank, and searches for the ones that draw a given curve.
+
 ### A torus drawing machine
 
 Follow the links from the fixed hub to the bright tip. The first arm describes a circle. The
@@ -1232,3 +1235,4 @@ buffer evaluator for larger spectra or live coefficient animation.
 
 - [Teichmüller maps](explainer_teichmuller.md): the cotangent Laplacian of a planar mesh as the
   linear Beltrami solver with μ = 0, and the maps of least distortion built on it.
+- [Eigendrum](eigendrum.md): the modes of a flat shape held still at its rim, played as a drum.

@@ -19,6 +19,7 @@ import kotlin.math.ln
 import kotlin.math.log10
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import afield.ui.escapeHtml
 
 /**
  * The EnCodec reconstruction microscope: what a neural codec kept, what it threw away, and what it
@@ -296,9 +297,6 @@ object CodecVisualization {
 
     private fun pngDataUri(bytes: ByteArray) =
         "data:image/png;base64,${Base64.getEncoder().encodeToString(bytes)}"
-
-    private fun escapeHtml(text: String) = text.replace("&", "&amp;").replace("<", "&lt;")
-        .replace(">", "&gt;").replace("\"", "&quot;")
 }
 
 /** Download the three binary assets off Field's runloop, then render one self-contained output view. */

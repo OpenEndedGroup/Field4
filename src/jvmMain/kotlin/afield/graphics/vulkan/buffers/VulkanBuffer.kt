@@ -62,6 +62,9 @@ import kotlin.math.max
 /** A GPU buffer handle and the device address a shader reads it at. */
 interface HasBuffer {
     fun getBuffer(): Long
+
+    /** The handle on the device [cmd] records for. Only a buffer that can live on several devices needs to look. */
+    fun getBuffer(cmd: CommandBuffer): Long = getBuffer()
     fun getGPUAddress(cmd: CommandBuffer): Long
 }
 
@@ -69,6 +72,7 @@ operator fun HasBuffer.plus(offset: Long): HasBuffer {
     val inside = this
     return object : HasBuffer {
         override fun getBuffer(): Long = inside.getBuffer()
+        override fun getBuffer(cmd: CommandBuffer): Long = inside.getBuffer(cmd)
         override fun getGPUAddress(cmd: CommandBuffer): Long = inside.getGPUAddress(cmd) + offset
     }
 }
@@ -78,6 +82,7 @@ val VulkanBuffer.zeroBefore: HasBuffer
         val inside = this
         return object : HasBuffer {
             override fun getBuffer(): Long = inside.getBuffer()
+            override fun getBuffer(cmd: CommandBuffer): Long = inside.getBuffer(cmd)
             override fun getGPUAddress(cmd: CommandBuffer): Long {
                 inside.zero(cmd)
                 return inside.getGPUAddress(cmd)
@@ -90,8 +95,9 @@ val HasBuffer.barrier: HasBuffer
         val inside = this
         return object : HasBuffer {
             override fun getBuffer(): Long = inside.getBuffer()
+            override fun getBuffer(cmd: CommandBuffer): Long = inside.getBuffer(cmd)
             override fun getGPUAddress(cmd: CommandBuffer): Long {
-                computeMemoryBarrier(cmd, inside.getBuffer())
+                computeMemoryBarrier(cmd, inside.getBuffer(cmd))
                 return inside.getGPUAddress(cmd)
             }
         }
@@ -102,9 +108,10 @@ val HasBuffer.graphicsBarrier: HasBuffer
         val inside = this
         return object : HasBuffer {
             override fun getBuffer(): Long = inside.getBuffer()
+            override fun getBuffer(cmd: CommandBuffer): Long = inside.getBuffer(cmd)
             override fun getGPUAddress(cmd: CommandBuffer): Long {
                 if (!cmd.inRenderPassInstance) {
-                    graphicsMemoryBarrier(cmd, inside.getBuffer())
+                    graphicsMemoryBarrier(cmd, inside.getBuffer(cmd))
                 }
                 return inside.getGPUAddress(cmd)
             }

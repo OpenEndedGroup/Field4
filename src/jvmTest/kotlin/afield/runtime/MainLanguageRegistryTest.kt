@@ -1,7 +1,12 @@
 package afield.runtime
 
 import afield.document.graph.Box
+import afield.runtime.execution.BoxExecution
 import afield.runtime.execution.KotlinExecution
+import afield.app.protocol.CompletionRequest
+import afield.app.protocol.Execute
+import afield.app.protocol.ExecuteSymbol
+import afield.app.protocol.Message
 import afield.app.server.SessionInformation
 import afield.lang.forth.ForthExecution
 import afield.lang.forth.installForth
@@ -105,5 +110,22 @@ class MainLanguageRegistryTest {
             box.properties.containsKey("mainLanguage"),
             "mainLanguage was left in the property bag rather than erased",
         )
+    }
+
+    @Test
+    fun `an engine that keeps the default runs a symbol as a one-line fragment`() {
+        val ran = mutableListOf<Execute>()
+        val engine = object : BoxExecution {
+            override val languageName = "recording"
+            override fun executeFragment(inside: Box, execute: Execute, reply: (Message) -> Unit) { ran += execute }
+            override fun executeAll(inside: Box, execute: Execute, reply: (Message) -> Unit) {}
+            override fun launchAll(inside: Box, execute: Execute, code: String, strand: String, reply: (Message) -> Unit) {}
+            override fun stop(inside: Box) {}
+            override fun complete(inside: Box, completionRequest: CompletionRequest, reply: (Message) -> Unit) {}
+        }
+
+        engine.executeSymbol(Box("symbol"), ExecuteSymbol(uid = "symbol", symbol = "freq", line = 3)) {}
+
+        assertEquals(listOf(Execute(uid = "symbol", type = "fragment", line = 3, code = "freq", singleLine = true)), ran)
     }
 }

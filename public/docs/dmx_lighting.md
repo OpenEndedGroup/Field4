@@ -148,7 +148,7 @@ re-running the box replaces it, and it ends when the box is stopped.
 Here the wave runs along the 200-pixel tape from above, sent as Art-Net to this machine and
 received again, so the lower panel is drawn from the packets that arrived. Launch it:
 
-```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/dmx_lighting/animate_wave.mp4" duration="4" fps="15" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="universe 1" wait="1" timeout="240" w="760" h="560" embed=true name="dmx-animate-wave" alt="The tape of 200 pixels with a pink-to-blue hue wave travelling along it, and below it universe 1 as received over Art-Net, the same colours moving through the grid of slots"}
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/dmx_lighting/animate_wave.mp4" duration="4" real-time=true fps="15" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="universe 1" wait="1" timeout="240" w="760" h="560" embed=true name="dmx-animate-wave" alt="The tape of 200 pixels with a pink-to-blue hue wave travelling along it, and below it universe 1 as received over Art-Net, the same colours moving through the grid of slots"}
 import afield.io.dmx.*
 
 val input = artnetIn() // Field as a node on UDP 6454, receiving what the box sends

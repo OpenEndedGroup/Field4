@@ -225,7 +225,7 @@ error output, the rest are built and compiled, and a few are compiled to JavaScr
 turned into ready-made documents and committed. With the canonical graphics lessons, they make up
 the **Starting points** list on Welcome:
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="window" clip-selector="#docs-starting-points-crop" screenshot="assets/how_field_is_built/starting_points.png" padding="0" wait="0" timeout="120" embed=true hidden=true name="welcome-starting-points" alt="The Starting points list on the Welcome page, opened: its title with a count of 201, the line Curated example scenes, open one to get an editable copy in your workspace, and the first dozen entries, canonical_graphics with 37 boxes and then two-box scenes such as youtube_kaleidoscope, wfc_worked_example and vision_geometry_shapes, each with its box count and age."}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" clip-selector="#docs-starting-points-crop" screenshot="assets/how_field_is_built/starting_points.png" padding="0" wait="0" timeout="120" embed=true hidden=true name="welcome-starting-points" alt="The Starting points list on the Welcome page, opened: its title with a count of the scenes, the line Curated example scenes, open one to get an editable copy in your workspace, and the first dozen entries, canonical_graphics and then smaller scenes such as smpte_timecode, simulation_clock and explainer_moire, each with its box count and age."}
 /*
 /welcome is its own page: load it into a frame on the capture page at a desktop window's size,
 open Starting points the way a click on its title does, and mark the list's rectangle so the
@@ -251,6 +251,8 @@ for (i in 0 until 80) {
                 const section = d && d.querySelector("#starting-points-dock details.starting-points-section:not([data-section])")
                 if (!section) return "loading"
                 if (!section.open) section.querySelector("summary").click()
+                const splash = d.getElementById("splash-screen")
+                if (splash && !splash.classList.contains("hidden")) return "splash"
                 return section.querySelectorAll(".starting-point-entry").length > 0 ? "ready" : "empty"
                 """.trimIndent(),
             )
@@ -546,7 +548,7 @@ Every session of Field's in-editor AI logs its tool calls ([AI tool-use history]
 The AI panel on Welcome shows these improvement tasks side by side, each with its current state:
 completion's KDoc drafts waiting for review, the documentation notes, and the tool-use logs:
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="window" clip-selector="#docs-welcome-cards-crop" screenshot="assets/how_field_is_built/welcome_cards.png" padding="12" wait="0" timeout="120" embed=true hidden=true name="welcome-improvement-cards" alt="Three task cards from the AI panel on the Welcome page. KDoc drafts: 30 drafts in 13 files, with Review in docs pass. Documentation notes: 1 open, with Revision pass. Agent tool use: no logs yet in this checkout, with Review logs, Generate proposal and Mark reviewed."}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" clip-selector="#docs-welcome-cards-crop" screenshot="assets/how_field_is_built/welcome_cards.png" padding="12" wait="0" timeout="120" embed=true hidden=true name="welcome-improvement-cards" alt="Task cards from the AI panel on the Welcome page. KDoc drafts: the number of drafts and files, with Review in docs pass. Documentation notes: how many are open, with Revision pass. Then Developer tools, Scheduled routines, and Agent tool use with Review logs, Generate proposal and Mark reviewed."}
 // /welcome is its own page: load it into a frame, open the AI panel the way a click on its summary
 // does, and mark the rectangle from the KDoc drafts card to the Agent tool use card.
 ui.eval(
@@ -569,6 +571,8 @@ for (i in 0 until 80) {
                 const panel = d && d.getElementById("ai-settings-details")
                 if (!panel) return "loading"
                 if (!panel.open) panel.querySelector("summary").click()
+                const splash = d.getElementById("splash-screen")
+                if (splash && !splash.classList.contains("hidden")) return "splash"
                 const states = ["completion-doc-polish-state", "docs-pass-state", "ai-tool-use-improvement-state"]
                     .map(id => d.getElementById(id)?.textContent || "checking")
                 return states.some(s => /checking/i.test(s)) ? "pending" : "ready"
@@ -581,8 +585,8 @@ check(state.contains("ready")) { "the welcome AI panel did not finish loading: "
 ui.pause(1000)
 ui.eval(
     """
-    const panel = document.getElementById("docs-welcome-frame").contentDocument.getElementById("ai-settings-details")
-    panel.querySelectorAll(".ai-docs-panel")[0].scrollIntoView({ block: "start" })
+    const d = document.getElementById("docs-welcome-frame").contentDocument
+    d.getElementById("completion-doc-polish-state").closest(".ai-docs-panel").scrollIntoView({ block: "start" })
     return true""".trimIndent(),
 )
 ui.pause(300)
@@ -590,8 +594,8 @@ ui.eval(
     """
     const f = document.getElementById("docs-welcome-frame")
     const r = ((() => {
-        const cards = [...f.contentDocument.querySelectorAll("#ai-settings-details .ai-docs-panel")]
-        const a = cards[0].getBoundingClientRect(), b = cards[2].getBoundingClientRect()
+        const card = id => f.contentDocument.getElementById(id).closest(".ai-docs-panel").getBoundingClientRect()
+        const a = card("completion-doc-polish-state"), b = card("ai-tool-use-improvement-state")
         const box = f.contentDocument.getElementById("ai-settings-details").getBoundingClientRect()
         return { getBoundingClientRect: () => ({ left: box.left, top: a.top, width: box.width, height: b.bottom - a.top }) }
     })()).getBoundingClientRect()

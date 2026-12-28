@@ -5,6 +5,7 @@ import kotlinx.browser.document
 import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.asList
+import afield.ui.escapeHtml
 
 /**
  * The command palette's preview for the split commands (`splitAction` in Main.kt, through each
@@ -97,10 +98,10 @@ object CanvasSplitPreview {
         sb.append("</svg>")
 
         val out = StringBuilder()
-        out.append("""<div class="afield-palette-doc-title">${escape(label)}</div>""")
+        out.append("""<div class="afield-palette-doc-title">${escapeHtml(label)}</div>""")
         out.append(sb)
-        out.append("<p>${escape(detail)}</p>")
-        notes.forEach { out.append("""<p class="afield-palette-doc-muted">${escape(it)}; the command will do nothing.</p>""") }
+        out.append("<p>${escapeHtml(detail)}</p>")
+        notes.forEach { out.append("""<p class="afield-palette-doc-muted">${escapeHtml(it)}; the command will do nothing.</p>""") }
         if (notes.isEmpty()) out.append("""<p class="afield-palette-doc-muted">The circle is the pointer, where the command acts.</p>""")
         return out.toString()
     }
@@ -148,6 +149,4 @@ object CanvasSplitPreview {
 
     private fun line(x1: Double, y1: Double, x2: Double, y2: Double, color: String, width: Double, dash: String?): String =
         """<line x1="$x1" y1="$y1" x2="$x2" y2="$y2" stroke="$color" stroke-width="$width"${if (dash != null) " stroke-dasharray=\"$dash\"" else ""}/>"""
-
-    private fun escape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 }

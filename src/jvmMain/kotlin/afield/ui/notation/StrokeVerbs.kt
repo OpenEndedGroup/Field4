@@ -7,6 +7,7 @@ import afield.geometry.path.byAtomizing
 import afield.geometry.path.byTransformingTo
 import afield.geometry.path.byWiggling
 import afield.geometry.path.catmullRomCentripetal
+import afield.geometry.path.through
 import afield.graphics.render.pointSize
 import afield.graphics.render.pointed
 import afield.graphics.render.stroked
@@ -132,6 +133,9 @@ open class StrokeVerbs {
 
     /** Every point of [curve] moved by [fn]. */
     fun warp(curve: List<Vec2>, fn: (Vec2) -> Vec2): List<Vec2> = curve.map(fn)
+
+    /** [line] bent by [fn], with new points where the result curves; see [FLine.through]. */
+    fun warp(line: FLine, fn: (Vec2) -> Vec2): FLine = line.through(map = fn)
 
     /** [curve] pushed about by Perlin noise: [amplitude] units, [frequency] cycles per unit, [phase] slides the field. */
     fun wiggle(curve: List<Vec2>, amplitude: Double = 10.0, frequency: Double = 0.05, phase: Double = 0.0): List<Vec2> =

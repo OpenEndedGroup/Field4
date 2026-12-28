@@ -10,6 +10,18 @@ import afield.math.optimization.ceres.Vec3
 import afield.math.optimization.ceres.buildCeresProgram
 import kotlin.math.abs
 
+/*
+FIELD_TEST
+id: ceres.geometry-primitives.smoke
+runner: jvm-main
+entrypoint: afield.examples.ceres.CeresGeometryPrimitivesSmokeKt
+tags: [smoke, ceres, native, optional]
+timeoutSec: 120
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "ok p3="
+*/
 fun main() {
     val backend = FfmCeresBackend()
     val cache = CachedCeresSolvers(backend)

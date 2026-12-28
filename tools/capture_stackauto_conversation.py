@@ -25,22 +25,17 @@ Use: uv run --project . --group backdoor python tools/capture_stackauto_conversa
 
 from __future__ import annotations
 
-import argparse
 import asyncio
-import json
 import shutil
 import subprocess
-import tempfile
 from pathlib import Path
 
 from field_python_env import ensure_repo_python
 
 ensure_repo_python()
-import field_backdoor as fb  # noqa: E402
+from conversation_capture import ROOT, CaptureSession, capture_main  # noqa: E402
 from PIL import Image  # noqa: E402
 
-ROOT = fb.REPO_ROOT
-DEMOS = ROOT / "dev_docs/agents/demos"
 ASSETS = ROOT / "public/docs/assets/stackauto_conversation"
 STARTER = "stackauto_conversation"
 EXAMPLE = "stackauto_conversation_polytope"
@@ -119,24 +114,12 @@ def encode(frames: Path, out: Path) -> dict:
 
 
 async def capture(port: int, workspace: Path) -> None:
-    log = fb.SessionLogger(fb.LOG_ROOT, ["stackauto-conversation-docs-capture"])
-    c = fb.FieldBackdoor(port=port, workspace=str(workspace), logger=log, default_timeout=120)
-
-    async def command(line: str) -> dict:
-        result = await fb.dispatch_command(c, fb.parse_command(line), line)
-        if not result["ok"]:
-            raise RuntimeError(line + ": " + json.dumps(result)[:2000])
-        return result
-
-    async def evaluate(script: str):
-        result = await c.playwright_input(action="pageEval", script=script, script_mode="expression", timeout=120)
-        if not result.get("ok"):
-            raise RuntimeError(json.dumps(result)[:2000])
-        return result.get("result")
+    session = CaptureSession(port, workspace, "stackauto-conversation-docs-capture")
+    command, evaluate = session.command, session.evaluate
 
     async def open_polytope(name: str) -> None:
-        await c.open_document(name, scratch=False, must_exist=True, keep_running=True, timeout=60)
-        await c.open_playwright(timeout=90)
+        await session.open(name)
+        await session.field.open_playwright(timeout=90)
         await command(f"launch {RENDERER} --timeout 120")
         await command(f"wait-native-renderer {RENDERER} --frames 5 --timeout 120")
         await command(f"run {BOX} --timeout 240")
@@ -148,37 +131,15 @@ async def capture(port: int, workspace: Path) -> None:
             if shot.width > 1000:
                 shot.resize((720, round(shot.height * 720 / shot.width)), Image.LANCZOS).save(ASSETS / name)
 
-    async def shoot(inner: str, name: str) -> None:
-        measured = await evaluate(REGION + f"('{inner}')")
-        window = workspace / f"window-{inner}.png"
-        await command(f"screenshot-window {window} --no-pan --preserve-selection")
-        # Cut the region out of one capture of the whole window, plus a margin of canvas. Nothing inside is altered.
-        with Image.open(window) as shot:
-            scale = shot.width / measured["width"]
-            left, top, right, bottom = (round(v * scale) for v in measured["region"])
-            # The in-shader picture sits right under the card's buttons, so it is cut without a margin.
-            margin = 0 if inner == "in-shader" else round(16 * scale)
-            shot.crop((max(0, left - margin), max(0, top - margin), min(shot.width, right + margin),
-                       min(shot.height, bottom + margin))).save(ASSETS / name)
-        print("captured", name, measured["region"], flush=True)
-
     try:
-        await c.ensure_server()
-        assert c.managed_process is not None, "Use a free port; the capture must own its server"
-        await c.connect()
-        for name in (STARTER, EXAMPLE):
-            shutil.copytree(DEMOS / name, workspace / name, ignore=IGNORED)
+        await session.serve((STARTER, EXAMPLE), IGNORED)
 
         await open_polytope(STARTER)
         await asyncio.sleep(2)
         await native("starter.png")
         await command(f"stop {RENDERER}")
 
-        await c.open_document(EXAMPLE, scratch=False, must_exist=True, keep_running=True, timeout=60)
-        reply = await c.call_for_single_reply("ai-chat-history", {"uid": BOX}, timeout=30)
-        saved = (workspace / EXAMPLE / CHAT_FILE).read_text()
-        assert reply["payload"]["history"] == saved, "The restored chat differs from the saved sidecar"
-        print("restored chat matches its sidecar:", len(saved), "characters", flush=True)
+        await session.check_restored_chat(EXAMPLE, BOX, CHAT_FILE)
         await open_polytope(EXAMPLE)
 
         # The clip, from a box added to this copy only; the burst starts when the polytope box runs.
@@ -212,8 +173,9 @@ async def capture(port: int, workspace: Path) -> None:
           content.style.width = '900px'; content.style.height = '1100px';
           content.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
           await new Promise(r => setTimeout(r, 800)); return true; })()""")
-        await shoot("card", "card.png")
-        await shoot("in-shader", "in-shader.png")
+        await session.shoot(REGION, "card", ASSETS / "card.png")
+        # The in-shader picture sits right under the card's buttons, so it is cut without a margin.
+        await session.shoot(REGION, "in-shader", ASSETS / "in-shader.png", margin=0)
 
         await evaluate(f"window.openAiChatForBox('{BOX}', 'code'); true")
         restored = await evaluate("""(async () => {
@@ -241,16 +203,11 @@ async def capture(port: int, workspace: Path) -> None:
           throw new Error('The saved conversation did not restore');
         })()""")
         print("restored chat", restored, flush=True)
-        await shoot("chat", "saved-chat.png")
+        await session.shoot(REGION, "chat", ASSETS / "saved-chat.png")
     finally:
-        await c.close()
-        log.close()
+        await session.close()
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--port", type=int, default=9853)
-    args = parser.parse_args()
     ASSETS.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="field-stackauto-chat-capture-") as workspace:
-        asyncio.run(capture(args.port, Path(workspace)))
+    capture_main(__doc__, 9853, "field-stackauto-chat-capture-", capture)

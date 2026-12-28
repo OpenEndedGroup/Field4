@@ -322,8 +322,11 @@ shows a player and a waveform.
 Open csound_demo from the welcome screen's starting points. It is a Csound root with three Csound
 boxes (**pluck**, **fx**, **typo**) and five Kotlin boxes that use each of the directions above.
 
-See also: [Faust](faust.md) and [Pure Data](pure_data.md), the other languages that play through
-the same audio engine, and [How to make sound in Field](sound.md).
+## Where to go next
+
+- [Faust](faust.md) and [Pure Data](pure_data.md) are the other languages that play through the same
+  audio engine.
+- [How to make sound in Field](sound_paths.md) compares Csound with every other way of making a sound.
 
 ??? aside "Agents: how the captures and numbers on this page are made"
     The two editor figures and the completion popup are captured by the docs runner against a

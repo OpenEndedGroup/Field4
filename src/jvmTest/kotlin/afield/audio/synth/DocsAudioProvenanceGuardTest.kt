@@ -70,9 +70,10 @@ class DocsAudioProvenanceGuardTest {
             Origin.STEAM_AUDIO_HRTF to 3,
             Origin.STEAM_AUDIO_DIRECT to 2,
             Origin.SONIC_PI to 1,
-            Origin.MODAL_SYNTHESIS to 34,
+            Origin.MODAL_SYNTHESIS to 36,
             Origin.ADDITIVE_GRAINS to 3,
             Origin.NEURAL_SPEECH to 4,
+            Origin.RECORDED_VOICE to 2,
             Origin.WAVEFORM_MORPH to 45,
         )
         assertEquals(
@@ -440,10 +441,14 @@ class DocsAudioProvenanceGuardTest {
          *
          * `eigendrum.md` added five more (2026-12-23), [Origin.MODAL_SYNTHESIS]: a mode through a crossing by
          * rank and by shape, a near miss taken slowly and quickly, and a drum struck as it changes shape.
+         * Two more (2026-12-24): one pattern on a round drum, and on a drum a second pattern bends.
          *
          * `spectral_examples.md` added one (2026-12-25), [Origin.DOUGH_DSP]: [SineLoomDocs] renders
          * the 101-phase bank while its endpoint-preserving spacing law moves from geometric to arithmetic.
+         *
+         * `spectral_examples.md` added two (2026-12-26), [Origin.RECORDED_VOICE]: [HearSoundDocs] plays a
+         * LibriVox reading as the soundtrack of its lettering film, and with a piano on its words.
          */
-        const val EXPECTED_FENCE_COUNT = 226
+        const val EXPECTED_FENCE_COUNT = 230
     }
 }

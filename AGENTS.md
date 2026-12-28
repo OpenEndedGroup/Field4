@@ -56,7 +56,9 @@ Top-level layout:
   because Field *creates* an unknown document. `field.ps1` takes the same flags but its parser has
   never been run.
 - Ports: `PORT` (default `9092`, HTTPS with a self-signed dev cert). A loopback HTTP mirror
-  listens on `AFIELD_HTTP_PORT`, else `PORT + 10000` (`off` disables it). Keystore:
+  listens on `AFIELD_HTTP_PORT`, else `PORT + 10000` (`off` disables it). Tailscale Serve
+  publishes each Field to its owner at `PORT + 20000`, and lists them all at the machine's MagicDNS
+  name (`/fields` locally; `AFIELD_TAILSCALE=off` disables it). Keystore:
   `AFIELD_KEYSTORE_PATH`/`_PASS`/`_ALIAS`; `./gradlew generateLocalKeystore`.
 - Stop a Field you started with `kill -INT` on the PID listening on its port
   (`lsof -nP -iTCP:<port> -sTCP:LISTEN -t`); it saves pending edits and exits in about 2 s.

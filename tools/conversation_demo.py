@@ -101,6 +101,8 @@ STUDIES = {
 }
 
 DATA_URL = re.compile(r"data:image/(png|jpeg);base64,([A-Za-z0-9+/=]+)")
+# An image link in an externalized transcript.
+IMAGE_REF = re.compile(r"\]\((images/[0-9a-f]{20}\.(?:png|jpg))\)")
 
 
 def image_name(data: bytes, kind: str) -> str:
@@ -518,6 +520,107 @@ def settle_assets(output: Path, expected: dict[str, bytes], check: bool, label: 
     if gitignore is not None:
         (output / ".gitignore").write_text(gitignore)
     print(f"Packaged {len(expected)} {label} assets.")
+
+
+# ---- Shared by the per-demo packagers --------------------------------------------------------------
+
+def recorded_turn(folder: Path, turn: str, chat_file: str, where: str) -> str:
+    """The recorded turn as Field rendered it, checked against the chat Field saved. [where] names
+    the turn in a failed check."""
+    text = (folder / "conversations" / (turn + ".md")).read_text()
+    assert text.startswith(f"# {turn}\n\n<<you>>\n"), f"{where}: not a recorded turn"
+    body = text.split("\n\n", 1)[1]
+    record = json.loads((folder / "conversations" / (turn + ".json")).read_text())
+    assert record["status"] == "completed", f"{where}: the recorded turn did not complete"
+    prompt = body.split("<<you>>", 1)[1].split("<<", 1)[0].strip()
+    assert prompt == record["prompt"].strip(), f"{where}: transcript prompt differs from the record"
+    assert body.strip() in externalize_images((folder / chat_file).read_text(), None), \
+        f"{where}: transcript is not in the chat history Field saved"
+    return text
+
+
+def numbered_actions(folder: Path, turns: list[str], name: str) -> dict[str, list[dict]]:
+    """Attach each person-side action to the turn whose two-digit number its label starts with:
+    03a-adopt follows 03-moods."""
+    placed: dict[str, list[dict]] = {t: [] for t in turns}
+    for path in sorted((folder / "conversations").glob("*.human.json")):
+        action = json.loads(path.read_text())
+        owner = [t for t in turns if t[:2] == action["label"][:2]]
+        assert owner, f"{name}: {action['label']} follows no recorded turn"
+        placed[owner[0]].append(action)
+    return placed
+
+
+def person_block(actions: list[dict], heading: str, describe) -> str:
+    """What the person did between turns, one list item per action as [describe] words it."""
+    if not actions:
+        return ""
+    items = "".join("<li>" + re.sub(r"^<p>|</p>$", "", prose(describe(a)).strip()) + "</li>" for a in actions)
+    return section("person", heading, f"<ul>{items}</ul>")
+
+
+def turn_sections(turns: list[str], turn: str, text: str, placed: dict[str, list[dict]], describe,
+                  after_last: bool = True) -> str:
+    """The body of one turn's page: the person's actions before it, the recorded turn [text] without
+    its heading and, on the last turn with [after_last], the person's actions after it."""
+    position = turns.index(turn)
+    sections = ""
+    if position:
+        sections += person_block(placed[turns[position - 1]], "The person, in Field, before this turn", describe)
+    sections += render_turn(text.split("\n\n", 1)[1])
+    if after_last and position + 1 == len(turns):
+        sections += person_block(placed[turn], "The person, in Field, after this turn", describe)
+    return sections
+
+
+def turn_assets(prefix: str, turn: str, text: str, page: bytes, images: dict[str, bytes], where: str) -> dict[str, bytes]:
+    """One turn's published files: its raw transcript, its page and the images the transcript names."""
+    result = {f"{prefix}/{turn}.txt": text.encode(), f"{prefix}/{turn}.html": page}
+    for path in IMAGE_REF.findall(text):
+        image = path.removeprefix("images/")
+        assert image in images, f"{where}: {image} is not in the saved chat"
+        result[f"{prefix}/{path}"] = images[image]
+    return result
+
+
+def saved_revision(directory: Path, prefix: str, suffix: str, what: str) -> str:
+    """The text of the one saved study revision named ``<prefix>-*<suffix>`` in [directory]."""
+    matches = sorted(directory.glob(prefix + "-*" + suffix))
+    assert len(matches) == 1, f"{what}: expected one revision {prefix}, found {len(matches)}"
+    return matches[0].read_text()
+
+
+def excerpt(source: str, start: str, end: str) -> str:
+    """[source] from [start] through the next [end], both included."""
+    begin = source.index(start)
+    return source[begin:source.index(end, begin) + len(end)].rstrip()
+
+
+def diffstatic_fence(lang: str, source: str) -> str:
+    """A static listing of [source], exactly as given."""
+    return f"```diffstatic {{data-lang={lang}}}\n" + source + "\n```"
+
+
+def diff_fence(lang: str, before: str, after: str) -> str:
+    """A before/after listing, both sides exactly as given."""
+    return f"```diff {{data-lang={lang}}}\n:::before\n" + before + "\n:::after\n" + after + "\n```"
+
+
+def folded_example(title: str, fenced: str) -> str:
+    """A collapsed ``??? example`` holding the listing [fenced]."""
+    body = "\n".join(("    " + line) if line else "" for line in fenced.splitlines())
+    return f'??? example "{title}"\n\n{body}'
+
+
+def packager_main(description: str, page: Path, marker: str, source_blocks, output: Path, assets, label: str,
+                  captured: tuple[str, ...], capture_script: str, starter: str) -> None:
+    """A packager's command line: sync the page's listings and settle its assets, or ``--check`` both.
+    [starter] names the one zip the output folder's ``.gitignore`` lets through."""
+    parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--check", action="store_true", help="Verify without writing")
+    args = parser.parse_args()
+    sync_blocks(page, marker, source_blocks(), args.check)
+    settle_assets(output, assets(), args.check, label, captured, capture_script, gitignore=f"!{starter}.zip\n")
 
 
 def main() -> None:

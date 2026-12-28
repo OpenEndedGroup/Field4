@@ -21,7 +21,7 @@ The value there (red +1, blue -1, grey 0) is what this walk reports. After three
 whole walks arrive quickly, each leaving a faint trail and a coloured dot where it ended, and the
 running mean of what they reported heads towards the solution at the white dot.
 
-```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/walk_on_spheres/one-walk.mp4" duration="16" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="walk" wait="0.5" timeout="300" w="760" h="600" embed=true name="wos-one-walk" alt="a square with a red top edge, blue bottom edge, a red disk and a small blue disk; from a white dot a walk jumps across the largest empty circle again and again in yellow, its circles drawn faintly, until it reaches a wall; after three such walks many walks pile up as faint white trails, and the running mean printed below wanders and settles near 0.1"}
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/walk_on_spheres/one-walk.mp4" duration="16" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="walk" wait="0.5" timeout="300" w="760" h="600" embed=true name="wos-one-walk" alt="a square with a red top edge, blue bottom edge, a red disk and a small blue disk; from a white dot a walk jumps across the largest empty circle again and again in yellow, its circles drawn faintly, until it reaches a wall; after three such walks many walks pile up as faint white trails, and the running mean printed below wanders on either side of zero, beside the 0.118 that 20 000 walks give"}
 import afield.graphics.render.color
 import afield.graphics.render.thickness
 import afield.simulation.pde.*
@@ -77,7 +77,7 @@ val random = Random(11)
 val done = ArrayList<WosTrace>()
 var current = wos.trace(startX, startY, random)
 var step = 0
-var lastStep = System.nanoTime()
+var nextStep = AnimationClock.nowSeconds()
 
 fun dot(x: Double, y: Double, r: Double, c: Vec4) = ring(at(x, y).x.d, at(x, y).y.d, r).also {
     it.color = c
@@ -87,10 +87,8 @@ fun dot(x: Double, y: Double, r: Double, c: Vec4) = ring(at(x, y).x.d, at(x, y).
 // The first three walks go one jump at a time; then whole walks arrive quickly and the running mean
 // settles. After 200 walks it starts again from none.
 loop {
-    val slow = done.size < 3
-    val now = System.nanoTime()
-    if (now - lastStep > (if (slow) 0.4e9 else 0.04e9)) {
-        lastStep = now
+    while (AnimationClock.nowSeconds() >= nextStep) {
+        nextStep += if (done.size < 3) 0.4 else 0.04
         if (step <= current.steps.size) step++
         else {
             done += current
@@ -394,7 +392,7 @@ val palette = [vec(1.0, 0.85, 0.3, 0.9), vec(0.4, 0.9, 0.6, 0.9), vec(0.9, 0.5, 
 val random = Random(4)
 var paths = coupled.trace(xs, ys, random)
 var round = 0
-var last = System.nanoTime()
+var last = AnimationClock.nowSeconds()
 
 // which walk walker i rides on: follow its merges to the one that is still going
 fun root(i: Int): Int {
@@ -407,8 +405,8 @@ fun root(i: Int): Int {
 // the dot at the head of each walk still going grows with the number of walkers riding on it.
 loop {
     val rounds = paths.maxOf { it.xs.size }
-    if (System.nanoTime() - last > 0.35e9) {
-        last = System.nanoTime()
+    if (AnimationClock.nowSeconds() - last >= 0.35) {
+        last += 0.35
         round++
         if (round > rounds + 6) {
             paths = coupled.trace(xs, ys, random)

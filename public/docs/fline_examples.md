@@ -2222,6 +2222,163 @@ lines(
 )
 ```
 
+### Bending a line: `through(...)`
+
+`transform { }` moves the points a line is made of. If your function turns straight lines into curves, that is
+not enough: a long straight segment has only two points, so it stays straight. `through` moves the whole curve and puts in new
+points where it bends. Here the same function is given to both:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/plane_maps/bend.png" alt="Two panels. On the left a straight white line crosses a lopsided white oval with corners in it. On the right the same line and circle in orange, both rippling smoothly all the way along" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" embed=true name="plane-maps-bend"}
+// one long straight line and one circle, bent by the same function
+val source = [
+    fline {
+        moveTo(20, 40)
+        lineTo(300, 180)
+    },
+    fline { circle(160, 110, 80) },
+]
+
+fun draw(size: Double) {
+    val bend = { p: Vec2 -> vec(p.x + size * sin(p.y / 9.0), p.y + size * sin(p.x / 14.0)) }
+    val stored = source.map { it.transform { p -> bend(vec(p.x, p.y)).v3 } }
+    val carried = source.through(map = bend)
+    for (line in carried) line.color = vec(1.0, 0.7, 0.35, 1.0)
+    showPlaneGrid(
+        "transform { }\n${stored.sumOf { it.nodes.size }} nodes" to stored,
+        "through { }\n${carried.sumOf { it.nodes.size }} nodes" to carried,
+        columns = 2,
+        cellWidth = 380,
+        cellHeight = 270,
+        window = Rect(0.0, 0.0, 320.0, 220.0),
+    )
+}
+
+controlGroup("bend") { slider("size", min = 0.0, max = 20.0, initialValue = 10.0) { draw(it) } }
+draw(10.0)
+```
+
+`through` takes a function from point to point, or a `PlaneMap`, which is a function you can keep and
+combine. `planeMap { p -> … }` makes one from a point, and `complexMap { z -> … }` from a complex number `x + iy`. The second is
+the short way to write a surprising number of maps. This is one grid and seven one-line formulas:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/plane_maps/formulas.png" alt="Eight panels of blue and orange grid lines: a plain square grid, then the same grid as crossing parabolas, as a four-petalled flower of circles, as a three-lobed one, as a polar fan, as a scalloped comb, as ellipses crossed by hyperbolas, and as a folded sheet around two eyes" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="12" embed=true scale="1.2" name="plane-maps-formulas"}
+// a grid of squares around 0, and what each formula does to it
+val grid =
+    (-10..10).flatMap { k ->
+        val at = k / 5.0 + 0.0001 // just off the axes, where some of these jump
+        val shade = if (k % 5 == 0) vec(1.0, 0.7, 0.35, 1.0) else vec(0.55, 0.8, 1.0, 0.7)
+        [
+            fline {
+                moveTo(at, -2)
+                lineTo(at, 2)
+                color = shade
+            },
+            fline {
+                moveTo(-2, at)
+                lineTo(2, at)
+                color = shade
+            },
+        ]
+    }
+val view = Rect(-3.0, -3.0, 6.0, 6.0)
+fun after(f: (Complexd) -> Complexd) = grid.through(complexMap(map = f), within = view)
+
+showPlaneGrid(
+    "z" to grid,
+    "z * z" to after { z -> z * z },
+    "1 / z" to after { z -> 1 / z },
+    "(z - 1) / (z + 1)" to after { z -> (z - 1) / (z + 1) },
+    "z.exp()" to after { z -> z.exp() },
+    "z.ln()" to after { z -> z.ln() },
+    "z.sin()" to after { z -> z.sin() },
+    "z + 1 / z" to after { z -> z + 1 / z },
+    columns = 4,
+    cellWidth = 210,
+    cellHeight = 210,
+    padding = 0.0,
+    window = view,
+    yUp = true,
+)
+```
+
+`1 / z` sends points near 0 off to infinity, and `z.ln()` jumps along the negative half of the axis. `through` breaks the
+line at places like these instead of drawing across them.
+
+An exponential turns "along" into "outwards" and "up" into "round", so a flat repeating pattern becomes one that shrinks into the middle
+for ever. Multiply by a tilted number first and it spirals. Sliding the wallpaper along makes it pour outwards:
+
+```diffstatic_runner {data-lang=kotlin video="assets/plane_maps/spiral.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" timeout="300" embed=true name="plane-maps-spiral" alt="Round drops in yellow, orange, cream, blue and green on dark blue, in spiral arms that start as specks in the middle and grow steadily as they stream outwards past the edges"}
+// one drop in a unit square, repeated over a flat wallpaper
+val inks = [hexColor("#f2b134"), hexColor("#e4572e"), hexColor("#f6efdf"), hexColor("#2e86ab"), hexColor("#76b39d")]
+val wallpaper =
+    (-22..5).flatMap { i ->
+        (0 until 14).map { j ->
+            fline {
+                moveTo(i + 0.06, j + 0.5)
+                cubicTo(i + 0.2, j - 0.15, i + 0.98, j + 0.0, i + 0.98, j + 0.45)
+                cubicTo(i + 0.98, j + 0.95, i + 0.4, j + 1.1, i + 0.06, j + 0.5)
+                close()
+                filled = true
+                stroked = false
+                color = inks[(i + 2 * j).mod(5)]
+            }
+        }
+    }
+
+var arms = 5
+controlGroup("spiral") { slider("arms", min = -7.0, max = 7.0, step = 1.0, initialValue = 5.0) { arms = it.toInt() } }
+
+val view = Rect(-1.0, -0.75, 2.0, 1.5)
+val paper = fline {
+    rect(view)
+    filled = true
+    stroked = false
+    color = hexColor("#14213d")
+}
+
+loop {
+    // 14 drops up and `arms` along make one whole turn, so the wallpaper meets itself all the way in
+    val turn = Complexd(0.0, 2 * PI) / Complexd(arms, 14.0)
+    // five drops along, the colours repeat: slide that far and start again
+    val slide = (AnimationClock.nowSeconds() * 0.8) % 5.0
+    val roll = complexMap { z -> ((z + slide) * turn).exp() }
+    showPlane(
+        [paper] + wallpaper.through(roll, within = view),
+        window = view,
+        width = 720,
+        height = 540,
+        padding = 0.0,
+        interactive = false,
+    )
+}
+```
+
+`first then second` joins two maps into one, whatever kinds they are. Several parts of Field are plane maps already:
+
+- the drops, combs and swirls of [marbling](marbling.md#a-sheet-on-a-table);
+- `Affine2D` and `Homography` from [the imaging page](imaging_examples.md#geometry-affine-and-projective-warps),
+  which put a flat drawing into perspective;
+- the [fan of central paths](lp_curves.md#the-fan-as-a-map) in a polygon.
+
+A map given its `inverse` as well can carry [pictures](imaging_examples.md#pictures-through-any-map).
+
+<div class="field-reference" data-code-lang="kotlin" markdown>
+
+| Operation | Behavior |
+| --- | --- |
+| `fun FLine.through(map: PlaneMap, tolerance: Double? = null, within: Rect? = null, maxPieces: Int = 6000): FLine` | Carries the line through `map` as cubics that stay within `tolerance` of the true curve, by default a 4000th of the result's size. `within` names the part you will look at, and the rest is worked out less finely. |
+| `fun FLine.through(tolerance: Double? = null, within: Rect? = null, map: (Vec2) -> Vec2): FLine` | The same for a plain function. |
+| `fun List<FLine>.through(...)` | Carries a whole drawing, with one tolerance for all of it. |
+| `fun planeMap(inverse: ((Vec2) -> Vec2)? = null, map: (Vec2) -> Vec2): PlaneMap` | Makes a map from a function of a point. |
+| `fun complexMap(inverse: ((Complexd) -> Complexd)? = null, map: (Complexd) -> Complexd): PlaneMap` | Makes a map from a function of `x + iy`. |
+| `infix fun PlaneMap.then(next: PlaneMap): PlaneMap` | This map, then `next`. |
+| `fun PlaneMap.reversed(): PlaneMap` | The map that undoes this one. |
+
+</div>
+
+Z, colours and other attributes come through unchanged; a node's own attributes go to every point made from it. The
+[plane_maps starting point](agent_transcripts.md#plane_maps) has these boxes to change.
+
 ### 3D transforms and projections
 
 <div class="field-reference" data-code-lang="kotlin" markdown>
@@ -2750,6 +2907,10 @@ val resampled = simplified.byArcLengthParameterizing(spacing = 12f).apply {
 
 lines(raw, simplified, resampled, w = 420.0, h = 260.0, fitToSize = true)
 ```
+
+Both of these move or thin the points of one line. When a transform bends straight stretches into
+curves, as combing marbled ink does, [`line.marbled(...)`](marbling.md#how-it-works) adds points where
+the result bends.
 
 ### Noise utilities (make it organic)
 
@@ -4142,6 +4303,324 @@ lines(frames, w = 720.0, h = 300.0, fitToSize = true)
 
 This is the same morph with `spatialSpinAngle = 1f` in the interpolator config, and both rows go through a perspective projection. The top row is the plain morph, for comparison. In the bottom row the first and last frames still match the source and target, and the spin turns the line away from the camera only in the middle of the morph.
 
+### A tree of lines, arcs and quadratics
+
+How much of a drawing can you throw away and still recognize it? Start with the whole stroke as one curve. Pick a point to cut it in two, fit both halves and keep the original fit as well. Now you can change your mind about how much detail you want, even partway along a stroke.
+
+Here’s the same grey line four times. The orange line is a cut through the tree at depths 0, 2, 4 and 6. The white dots mark the ends of the pieces. Try changing the tolerance from 1.5 to 6.0. Watch where the dots disappear first.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.*
+
+val stroke = (0..360).map { i ->
+    val t = i / 360.0
+    val y = 32 * Math.sin(10 * t) + 12 * Math.sin(27 * t) + 2 * Math.sin(91 * t)
+    vec(i, y, 0)
+}
+val tree = stroke.fitCurveTree(CurveFit(tolerance = 1.5))
+val rows = (0..3).flatMap { row ->
+    val cut = tree.cut(depth = 2 * row)
+    val shift = vec(0, 104 * row)
+    val original = fline {
+        moveTo(stroke.first())
+        stroke.drop(1).forEach { lineTo(it) }
+        color = vec(0.55, 0.55, 0.55, 0.85)
+        thickness = 1.5
+    }
+    val fit = cut.curve.toFLine().apply {
+        thickness = 2.0
+        color = vec(1, 0.65, 0.2, 1)
+    }
+    val joins = fline {
+        cut.curve.knots.forEach { moveTo(cut.curve.at(it)) }
+        pointed = true
+        pointSize = 1.2
+        color = vec(1, 1, 1, 1)
+    }
+    [original + shift, fit + shift, joins + shift]
+}
+lines(rows, w = 480.0, h = 520.0, fitToSize = true)
+```
+
+`tree.cut()` goes all the way down. For a drawing that gets more precise as you move across it, try `tree.cut { it.depth >= 2 && it.range.last < 180 }`. The predicate says “keep this piece”. Each node remembers its inclusive range in the original list, its fitted `piece`, its errors and its two children, if it split. Adjacent ranges share one vertex.
+
+Pass a list of `Vec3`s to `fitCurveTree`, a list of `Vec2`s to `fitCurveTree2D`, or call `fitCurveTree` directly on a single-contour `FLine`. An open polyline keeps its vertices. Other FLines are sampled first, so the ranges then refer to samples. A stroke that comes back to its start has a quadratic at the root even if you turn off quadratics. Its first and last ends stay independent.
+
+Try the [interactive construction drawing](box_output.md#portable-figures). To see your own
+stroke in that viewer, fit the tree and show its cuts. Pass `spatial = true` to
+`constructionFigure` to turn a 3D stroke with the mouse.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.*
+import afield.ui.output.showFigure
+
+val stroke = (0..180).map { i -> vec(i, 36 * sin(i / 24.0), 0) }
+val tree = stroke.fitCurveTree(CurveFit(0.8))
+showFigure(tree.constructionFigure())
+```
+
+#### What changed when we split?
+
+The shape between two cuts can be as interesting as either line. In the next drawing the blue
+patches are the outlines you get by following a parent forwards and its children backwards.
+Each short mark runs from the parent to the input. Its colour tells you which side of the
+parent the input lies on. Drag **refinement** through zero, one and beyond.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.*
+
+val ink = (0..420).map { x ->
+    val y = 34 * sin(x * 0.025) + 18 * sin(x * 0.071) + 4 * sin(x * 0.21)
+    vec(x, y, 0)
+}
+val prices = CurveCosts(quadratic = 3.0)
+val drawingTree = ink.fitCurveTree(CurveFit(1.0, costs = prices))
+val change = drawingTree.refinement(2)
+val bands = change.shapes().onEach {
+    it.filled = true
+    it.stroked = false
+    it.color = vec(0.4, 0.7, 1, 0.4)
+}
+val edges = change.blend(0.0).apply { color = vec(0.6, 0.8, 1, 0.7) }
+val marks = change.coarse.errors(96).map { e ->
+    fline {
+        moveTo(e.approximation)
+        lineTo(e.source)
+        color = if ((e.lateral ?: 0.0) > 0) vec(1, 0.6, 0.2, 0.8) else vec(0.5, 0.8, 1, 0.8)
+    }
+}
+fun redraw(amount: Double) {
+    val stroke = change.blend(amount).apply {
+        color = vec(1, 1, 1, 1)
+        thickness = 1.8
+    }
+    lines(bands + edges + marks + stroke, w = 720.0, h = 250.0, fitToSize = true)
+}
+redraw(1.0)
+controlGroup {
+    slider("refinement", -1.0, 2.0, step = 0.01, initialValue = 1.0) { redraw(it) }
+}
+```
+
+Both cuts use the same ruler, distance along the input. At `s`, find the input interval that
+contains it. Go the same fraction of the way along the fitted piece for that interval, including
+its blends. `change.at(s, 0.5)` is halfway between the two points you get this way. At 2 it
+continues as far again. The correspondence preserves the order of the stroke, even where it
+crosses itself. It doesn't guarantee that an extrapolated stroke won't fold over.
+
+- `change.bands()` gives you the paired points and distances behind the outlines. There is a
+  strip for each changed parent. You can draw the crossbars or use the pairs for a mesh.
+  These are closed paths in space. A patch that crosses itself may have several lobes.
+- `val cut = change.coarse`, then `cut.errorAt(cut.maxErrorAt)` picks out the worst sample.
+  `residual` points from the approximation to the source. `magnitude` includes the whole
+  displacement. `lateral` is its signed component along the unit vector perpendicular to
+  the tangent, positive to the left in an XY plane with Y up. Pass `normal` to `errorAt` or
+  `errors` to choose a reference plane in 3D. A zero tangent or a tangent parallel to the
+  normal leaves the side undefined (`null`).
+- `CurveCosts(line = 1.0, arc = 1.0, quadratic = 3.0)` triples the cost of a quadratic's error
+  when choosing the model and split. The default quadratic multiplier is 1.35. Set it to 1
+  for equal costs. A simple piece that meets the target gets first refusal. The reported
+  errors and tolerance stay in drawing units.
+
+Add these lines to the same box to see just the first join. An explicit edit keeps the width you ask for
+even if the fit now misses its tolerance. Check `edited.maxError` to see how much it cost.
+
+```diffstatic {data-lang=kotlin}
+:::static
+val cut = drawingTree.cut()
+val width = 0.4 * min(cut.curve.pieces[0].length, cut.curve.pieces[1].length)
+val edited = cut.withBlend(0, width, CurveKernel.CUBIC)
+lines(edited.curve.toFLine())
+println(edited.maxError)
+```
+
+To work with a radial basis of your own, use `basis = CurveBasis { r -> (1 - r) * (1 - r) }`.
+The two weights are normalized together. Keep them nonnegative with a positive sum. For
+uniform widths as a fraction of the shorter neighbour use
+`tree.cut(blendFraction = 0.25, autoNarrow = false)`.
+
+#### Six studies of a stroke
+
+Choose **Scroll** and open **Venation**. Each thread connects points the same distance along
+the original stroke. Try **Alternate**. Half the changes now go in the opposite direction.
+Click a pair of depths under the drawing to isolate that change, then click again to bring
+the others back.
+
+<iframe title="Six studies of a stroke" src="../assets/figures/ornament.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:980px;display:block;border:0"></iframe>
+
+[Open all six drawings](assets/figures/ornament.html) for more room. **Save SVG** gives you
+the six together, or just the study you've opened.
+
+**Skeleton** is the cut you start with. **Construction** shows the finest fit, with its
+pieces extended, the centres of its arcs and the normals where the blends begin and end.
+Their geometry stays fixed as you change the gains. The six views share a scale and zoom out together when needed.
+
+**Foliation** fills the space swept by each change. **Venation** divides each parent interval
+in half, then in half again, drawing a thread at each division. For **Volutes**, take three
+nearby points and draw the circle through them. Follow its centre as you add a level a little
+at a time. Near a straight line the centre can go off to infinity. The drawing breaks the
+trail there and clips distant centres.
+
+To make the last drawing, **Reconstruction**, keep the first split, exaggerate the second
+and reverse the third. Continue alternating. Here's the same calculation in a box. The
+first panel draws the result as an FLine. In the second, choose **Alternate** to match it.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.*
+import afield.ui.output.showFigure
+
+val ink = (0..480).map { i ->
+    val t = i / 480.0
+    val a = t * 6.2831853
+    vec(460 * t + 45 * sin(3 * a), 70 * sin(a) + 36 * sin(3 * a + 0.45) + 9 * sin(8 * a), 0)
+}
+val tree = ink.fitCurveTree(CurveFit(1.05, costs = CurveCosts(quadratic = 2.5)))
+val pyramid = CurvePyramid(tree)
+val gains = List(pyramid.depth) { i ->
+    when {
+        i == 0 -> 1.0
+        i % 2 == 1 -> 1.35
+        else -> -1.6
+    }
+}
+val stroke = pyramid.reconstruct(gains)
+lines(stroke, w = 720.0, h = 360.0, fitToSize = true)
+showFigure(tree.ornamentFigure(), width = 1150, height = 760)
+```
+
+At distance `s`, `pyramid.detail(i, s)` is the vector from cut `i` to cut `i + 1`.
+`pyramid.at(s, gains)` adds these vectors, each multiplied by its gain, to the root.
+Set all gains to one and the intermediate points cancel in pairs. You get the final fit,
+including its blends. Set all gains to zero to recover the root. In the viewer, the
+**Skeleton** slider fixes the first few gains at one. **Zero** and **Unity** act on the rest.
+
+The vectors and the FLine keep all three coordinates. The [portable figure](box_output.md#portable-figures)
+shows the XY projection. To compare several strokes, pass a map of names to pyramids to
+`ornamentFigure(drawings)`.
+
+#### A lobe of its own
+
+Pick a patch between two cuts. Where does it start? At the point where the two edges
+meet. They can get there at different distances along the input. Keep both addresses and
+you can still walk from one end of the patch to the other along either edge.
+
+[Open the lobe garden](assets/figures/lobes.html). Choose **Quill** and click a patch.
+The big drawing shows where you are. The smaller one turns your patch until the line
+between its attachments runs horizontally. Drag across the thickness graph to move a
+crossbar along it. Try **Descendants** and follow a numbered child.
+
+<iframe title="Lobe garden" src="../assets/figures/lobes.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:min(1540px, 740px + 130vw);display:block;border:0"></iframe>
+
+[Open the Garden sheet](offline.html?file=assets/agent_transcripts/lobe_garden/metadata.edn)
+to draw inside one of these patches yourself. Run **Garden**. Click a patch on the
+left to enlarge it on the right. Click under the graph to put a crossbar through the
+drawing. The graph gives the length of that bar, all the way along the patch.
+
+Start in **Leaf**. Walk from the root to the tip and back. We visit each value of
+`u` twice, once on each side. Change `u * u` to `u` and run **Leaf** again. The
+tips stay put. Try `sin(3 * PI * u)` in place of `sin(PI * u)` to make the
+two sides cross on their way to the tip.
+
+```diffstatic {data-lang=kotlin}
+:::static
+// One lap of a leaf. x travels towards the tip, y reaches out from the spine,
+// z separates the two sides. Change the sine, then run just this box.
+val width = 0.41
+val blade = (0..48).map { i ->
+    val u = 1.0 - abs(i - 24) / 24.0
+    val side = if (i < 24) -1 else 1
+    vec(u * u, u, side * width * sin(PI * u))
+}
+propUpDown<List<Vec3>>(leafShape) = blade
+```
+
+**Grow** draws the leaf in the coordinates of a patch. Here is the loop for one
+side of the spine, inside `fline`.
+
+```diffstatic {data-lang=kotlin}
+:::static
+blade.forEachIndexed { j, p ->
+    val t = root + p.x * (tip - root) + p.z / pairs
+    val v = side * p.y * spread
+    val q = lobe.point(t.coerceIn(0.0, 1.0), v.coerceIn(-1.0, 1.0))
+    if (j == 0) moveTo(q) else lineTo(q)
+}
+close()
+```
+
+The first coordinate walks along the patch and the second walks across it.
+Dividing the bend by the number of pairs keeps the leaf in proportion to the
+space between neighbours. Remove the division and see how far it travels.
+Click near either end of **pairs**, **sweep** or **spread** to change the value.
+
+Follow a click through the sheet. **Map** gives each outline an
+`onClick = { pick(lobe) }`. **Garden** supplies `pick` when it calls
+`drawMap(book, leaf) { show(book, it) }`. The same lobe is now drawn twice,
+once in the whole curve and once on its own. **Paper** fits each drawing to its
+rectangle. **Profile** takes the click position back to a fraction along the
+patch.
+
+Change **Ink** for a different stroke, or change the cost of a quadratic in
+**Fit** and see which patches survive. In **Garden**, `books.getValue("Quill")`
+gives you the fitted lobes. For a collection called `lobes`, `lobes[1, 0]` and
+`lobes["1.0"]` both give the first patch at depth 1. Refitting can renumber
+the patches. A straight line has none.
+
+- `lobe.start` and `lobe.end` each have a `coarseDistance` and a `fineDistance`.
+  Both are measured along the input. Walk the same fraction `t` of each interval to
+  get `lobe.section(t)`. Join the two points with a straight line.
+- `lobe.point(t, -1.0)` is on the coarse edge, `lobe.point(t, 1.0)` on the fine one.
+  `lobe.point(t)` is halfway across. The midpoints give us an axis, even for a very
+  crooked leaf. `lobe.profile` holds the samples. `lobe.widest.t` locates the longest
+  crossbar. Its length is a convenient thickness, which can exceed the shortest distance
+  between the edges.
+- `lobe.parent` is the lobe one level up with the greatest positive overlap along the
+  input, or null if there isn't one. `lobe.children` gives the next generation and
+  `lobe.descendants()` walks the whole family. A child can grow outside its parent's outline.
+
+Within each parent piece the two sampled edges are split at crossings, keeping contacts in
+order along both edges. Exact shared samples take precedence. Increase `perSpan` to find
+smaller features. The default projection is XY. Pass a plane normal to `lobes` for another
+view. `signedArea` goes round the coarse edge forwards and the fine edge backwards.
+`minArea` tests its absolute value. The crossbars still use all three coordinates, so
+a projected crossing can have nonzero thickness. The viewer always looks down Z.
+
+The standalone study above clips its leaves to the projected outline. The sheet
+draws ordinary FLines on the strip. Where it folds over, a leaf may cross the
+outline. The sheet's click handlers run in Field. Editing them leaves the
+standalone study unchanged.
+
+#### Editing a join
+
+You can also build the curve by hand. Here the arc starts at the end of the straight line. Move its middle point out of the plane by changing its z coordinate, or set the width to zero to put a corner back in.
+
+```diffstatic {data-lang=kotlin}
+:::static
+import afield.geometry.path.*
+
+val a = vec(0, 80, 0)
+val b = vec(120, 80, 0)
+val arc = CurvePiece.Arc(b, vec(200, 0, 0), vec(280, 80, 0))
+val curve = BlendedCurve([CurvePiece.Line(a, b), arc]).withWidth(0, 48.0)
+lines(curve.toFLine())
+```
+
+The middle point sets the height and plane of the bow. Any displacement along the chord drops out. Pull it further than half the chord length for an arc of more than 180 degrees. A `CurvePiece.Quadratic` takes a Bézier control point there instead. Use `curve.replace(1, newPiece)` to swap the arc for another piece with matching ends.
+
+`curve.at(s)` measures from the beginning in drawing units. Lines and arcs use their exact lengths. Quadratics invert a table of 128 chord lengths. Around a join each piece continues along its tangent into its neighbour. Two radial weights, centred at opposite ends of that interval, mix the positions. The default is Wendland’s compact kernel. Try `CurveKernel.CUBIC` for a broader transition. The width reaches that far **each side** and can use up to half of the shorter piece.
+
+Changing a width leaves the distances in `curve.knots` fixed. Speed can change inside the blend. For even travel along the resulting drawing, use [the FLine distance tools](#measuring-along-a-line) on `curve.toFLine()`.
+
+#### What counts as a good fit?
+
+The fitter compares points the same fraction of the way along each span by distance. That keeps a stroke that doubles back in order. It tries a straight line first, estimates a circle through the endpoints, then adjusts a quadratic control point by least squares and checks the result in distance coordinates. A split competes with two others, near the halfway mark, the sharpest turn and the largest error. The worst remaining span gets the next split.
+
+`cut.maxError` checks vertices, quarter points of each edge and extra samples inside the blends. A blend that spoils a fit gets narrower. `cut.rmsError` weights the samples by length. These are sampled errors. Check `cut.meetsTolerance` if you limit `maxPieces` or `maxDepth`, or take a coarse cut.
+
 ### Circle fitting + subdivision
 
 <div class="field-reference" data-code-lang="kotlin" markdown>
@@ -4784,6 +5263,277 @@ The star's offsets have 20 and 15 segments here, against 501 each from `byOffset
 ??? aside "How these numbers were measured"
     `FLineExactBooleanTest` builds a corpus of circles, overlapping rounded rectangles, a ring with a bar, a blob, and the hard cases (tangent circles, a shared edge, a shape with itself, nested circles), plus 60 seeded random blob pairs, under all four operations. For each result it measures how far points on the result's own segments stray from the nearest input curve (Area and exact both stay within about 1e-8 of the size, which is float storage), and the Hausdorff distance to the operation applied to polygons flattened to 1e-5 of the size. Exact answers came back for all 240 random cases, with 2141 segments against Area's 3020. The first plan assumed Area flattened its output to polylines; the measurements showed it does not, and that its only cost is the extra splits. The working notes are in `dev_docs/fline_exact_booleans.md`.
 
+### The faces of a drawing
+
+`arrangement()` takes any lines, closed or open, crossing each other or crossing themselves, and finds every region they enclose. Each region is a face. Its `outline` is an `FLine` made of pieces of the curves you drew, so you can fill it, move it or cut it out of paper.
+
+This window is a rectangle, two circles, sixteen straight rays and three wavy lines. The rays and the hills run past the frame, and that does no harm, since they enclose nothing out there. What a face is made of depends on where it is: `winding` says which of the closed lines go round it. The shade comes from `colouring(4)`, which gives every face a number from 0 to 3 so that no two faces sharing an edge have the same one.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/faces_window.png" embed=true alt="A stained-glass landscape with dark leading: a yellow sun with an orange halo cut into wedges, blue sky divided by its rays, and three rows of green hills, each pane a different shade from its neighbours"}
+:::static
+// a sun with rays, over three hills, in a frame
+val frame = fline { rect(0.0, 0.0, 640.0, 420.0) }
+val sun = FLine().circle(430.0, 150.0, 48.0)
+val halo = FLine().circle(430.0, 150.0, 105.0)
+val rays = 16 { i ->
+    val a = 2 * PI * (i + 0.3) / 16
+    fline {
+        moveTo(430 + 48 * cos(a), 150 + 48 * sin(a))
+        lineTo(430 + 800 * cos(a), 150 + 800 * sin(a))
+    }
+}
+fun hill(k: Int, x: Double) = 250 + 55 * k + (42 - 8 * k) * sin(x / (120 - 22 * k) + 2.1 * k)
+val hills = 3 { k -> hobbySplineFrom(23 { i -> vec(30.0 * i - 10, hill(k, 30.0 * i - 10)) }) }
+
+val drawing = ([frame, sun, halo] + rays + hills).arrangement()
+
+// where a face is picks its glass, and colouring picks one of four shades, so neighbours always differ
+val sky = vec(0.13, 0.33, 0.68, 1.0)
+val gold = vec(0.98, 0.70, 0.16, 1.0)
+val ember = vec(0.86, 0.30, 0.14, 1.0)
+val greens = [vec(0.36, 0.60, 0.42, 1.0), vec(0.13, 0.46, 0.38, 1.0), vec(0.10, 0.26, 0.30, 1.0)]
+fun glass(face: LineArrangement.Face): Vec4 {
+    val p = face.inside
+    val below = (0..2).count { k -> p.y > hill(k, p.x.toDouble()) }
+    return if (below > 0) greens[below - 1] else if (face.winding[1] != 0) gold else if (face.winding[2] != 0) ember else sky
+}
+
+val shade = drawing.colouring(4)
+val panes = drawing.faces.map { face ->
+    face.outline.apply {
+        filled = true
+        stroked = false
+        val light = 0.72 + 0.16 * shade[face.index]
+        color = glass(face) * vec(light, light, light, 1.0)
+    }
+}
+val lead = drawing.edges.filter { it.divides }.map { edge ->
+    edge.path.apply {
+        thickness = 3.5
+        color = vec(0.05, 0.05, 0.07, 1.0)
+    }
+}
+
+println(drawing)
+lines(panes + lead, w = 720.0, h = 480.0, fitToSize = true)
+```
+
+Besides `outline`, a face has its `area`, `centroid`, `neighbours` and `edges`, a point well `inside` it for a label, and its `depth`: how many lines you have to cross to get there from outside. Any of these can choose the colour. Nine overlapping circles, by depth on the left and by area on the right:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/faces_depth.png" embed=true alt="Two rosettes of nine overlapping circles. Left, coloured by depth: dark blue petals at the rim turning red and then pale yellow at the centre. Right, coloured by area: purple and red large faces, bright small ones round a dark blue middle"}
+:::static
+val petals = 9 { i ->
+    val a = 2 * PI * i / 9
+    FLine().circle(80 * cos(a), 80 * sin(a), 120.0)
+}
+val drawing = petals.arrangement()
+
+val night = vec(0.05, 0.08, 0.25, 1.0)
+val dawn = vec(1.0, 0.82, 0.45, 1.0)
+val rust = vec(0.85, 0.25, 0.15, 1.0)
+fun ramp(t: Double) = if (t < 0.5) night * (1 - 2 * t) + rust * (2 * t) else rust * (2 - 2 * t) + dawn * (2 * t - 1)
+
+fun paint(value: (LineArrangement.Face) -> Double): List<FLine> {
+    val low = drawing.faces.minOf(value)
+    val high = drawing.faces.maxOf(value)
+    return drawing.faces.map { face ->
+        face.outline.copy {
+            filled = true
+            thickness = 1.0
+            color = ramp((value(face) - low) / (high - low))
+        }
+    }
+}
+
+// depth: how many edges you cross to get in from the outside
+val byDepth = paint { it.depth.toDouble() }
+val byArea = paint { -ln(it.area) }
+lines(byDepth + (byArea + vec(430.0, 0.0)), w = 860.0, h = 420.0, fitToSize = true)
+```
+
+Draw a closed line, however tangled, and two colours are enough. `twoColouring()` gives each face 0 or 1, with the faces next to the outside all 1. It returns `null` when a drawing needs more, which only happens where an odd number of edges meet at a point, as where one line stops at another.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/faces_two_colours.png" embed=true alt="A tangled closed curve filled in yellow and black, the colours swapping at every crossing"}
+:::static
+// a closed line through 26 random points
+val random = java.util.Random(11)
+val points = 26 { vec(random.nextDouble(620.0), random.nextDouble(380.0)) }
+val tangle = hobbySplineFrom(points, closed = true)
+
+val drawing = tangle.arrangement()
+val side = drawing.twoColouring()!!
+val inked = drawing.faces.filter { side[it.index] == 1 }.map { face ->
+    face.outline.apply {
+        filled = true
+        stroked = false
+        color = vec(0.96, 0.80, 0.42, 1.0)
+    }
+}
+tangle.thickness = 1.5
+tangle.color = vec(0.96, 0.80, 0.42, 1.0)
+lines(inked + tangle, w = 720.0, h = 460.0, fitToSize = true, framing = tangle.tightBounds2D().let { LinesFraming.Fixed(it.x - 5, it.y - 5, it.w + 10, it.h + 10) })
+```
+
+#### Weaving
+
+`weave(gap, width)` passes the lines over and under each other. Give it a width and each line comes back as filled bands, with the ends of the lower band cut to follow the upper one and `gap` left clear between them. Leave the width out and you get the lines themselves, broken where they go under.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/faces_weave.png" embed=true alt="Three knots of flat bands on black: a red trefoil, a green eight-lobed knot, and a yellow and a green five-lobed knot woven through each other"}
+:::static
+val gap = 3.0
+val width = 13.0
+
+// a line that goes round `turns` times while it swings in and out `lobes` times
+fun knot(turns: Int, lobes: Int, swing: Double, tint: Vec4) =
+    hobbySplineFrom(
+            (24 * lobes) { i ->
+                val t = 2 * PI * i / (24 * lobes)
+                val r = 100 * (1 + swing * cos(lobes * t))
+                vec(r * cos(turns * t), r * sin(turns * t))
+            },
+            closed = true,
+        )
+        .apply { color = tint }
+
+val gold = vec(0.93, 0.74, 0.33, 1.0)
+val sea = vec(0.36, 0.70, 0.66, 1.0)
+val clay = vec(0.86, 0.42, 0.32, 1.0)
+val knots = [
+    [knot(2, 3, 0.5, clay)],
+    [knot(3, 8, 0.38, sea)],
+    [knot(2, 5, 0.42, gold), knot(2, 5, 0.42, sea).rot(PI / 5, vec(0.0, 0.0))],
+]
+
+lines(
+    knots.flatMapIndexed { i, knot -> knot.arrangement().weave(gap, width).lines + vec(325.0 * i, 0.0) },
+    w = 980.0,
+    h = 330.0,
+    framing = LinesFraming.Fixed(-165.0, -165.0, 980.0, 330.0),
+)
+```
+
+Over and under take turns along every line. When all the lines are closed that is always possible, no matter how many there are. A line with loose ends can make it impossible. Run a line from the middle of a circle to the outside, and the circle meets just one crossing: it goes over there, and the next crossing it comes to is the same one. `weave` then alternates where it can and lists the rest in `repeats`. When three or more lines cross at one point, one goes over and the others are all cut. To decide a crossing yourself, pass `top`, a function from the crossing to the position in its `passes` of the line you want on top.
+
+#### Moving drawings
+
+If you find the faces again on every frame, their numbers come out differently each time and the colours flicker. A `FaceTracker` recognizes them. It goes by which stretches of which lines run round a face, not by where the face is, so you can drag a drawing right across the canvas in one step and every face is still itself. `follow` returns a lasting number for each face, and `colours(n)` keeps each face's colour for as long as the face lives.
+
+```diffstatic_runner {data-lang=kotlin video="assets/fline_examples/faces_moving.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="30" timeout="240" w="760" embed=true name="fline-faces-moving" alt="A closed curve with eleven lobes drifts and tangles. Its faces, in six colours of glass with dark leading, stretch and slide while keeping their colours; small new ones open where lines cross and others close up"}
+val glass = [
+    vec(0.80, 0.12, 0.16, 1.0),
+    vec(0.10, 0.27, 0.62, 1.0),
+    vec(0.95, 0.70, 0.18, 1.0),
+    vec(0.09, 0.50, 0.42, 1.0),
+    vec(0.45, 0.18, 0.52, 1.0),
+    vec(0.93, 0.90, 0.80, 1.0),
+]
+
+// eleven points on a star, each going round its own small circle
+val random = java.util.Random(4)
+val phases = 11 { random.nextDouble(2 * PI) }
+fun tangle(t: Double) = cubicSplineFrom(
+    11 { i ->
+        val a = 2 * PI * i * 4 / 11
+        vec(240 * cos(a) + 55 * cos(t + phases[i]), 170 * sin(a) + 55 * sin(t + phases[i]))
+    },
+    closed = true,
+)
+
+val tracker = FaceTracker()
+loop {
+    val line = tangle(AnimationClock.nowSeconds() * 0.6).apply {
+        thickness = 4.0
+        color = vec(0.05, 0.05, 0.07, 1.0)
+    }
+    val drawing = line.arrangement()
+    tracker.follow(drawing)
+    val colour = tracker.colours(glass.size)
+    val panes =
+        drawing.faces.map { face ->
+            face.outline.apply {
+                filled = true
+                stroked = false
+                color = glass[colour[face.index]]
+            }
+        }
+    lines(panes + line, w = 660.0, h = 500.0, framing = LinesFraming.Fixed(-330.0, -250.0, 660.0, 500.0))
+}
+```
+
+When a line cuts a face in two, the part with more of the old border keeps the number and the other part is new. When two faces join, the one that brought more of the border carries on. Where three lines pass through one point, the small triangle between them closes and another opens on the far side, which counts as a new face. Sometimes two faces of one colour come to share an edge, and then the smaller one has to change; `recoloured` lists these. The more colours you allow, the less often it happens. The lines have to be the same ones, in the same order and with the same nodes, from frame to frame.
+
+#### Which side is inside
+
+`region { }` joins all the faces you pick into one outline, with no edges left between them. With `winding` it works as a fill rule, and you can write whichever one you like. This line loops twice one way and twice the other, and the numbers are its winding in each face.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/faces_rules.png" embed=true alt="The same figure-of-eight line with a double loop at each end, four times, with winding numbers 2 and 1 on the right and -2 and -1 on the left. Non-zero fills everything, even-odd leaves the inner loops empty, positive fills the right half and negative the left"}
+:::static
+// one line with loops that turn both ways
+val scribble = hobbySplineFrom(
+    [
+        vec(150.0, 85.0), vec(85.0, 25.0), vec(20.0, 85.0), vec(80.0, 145.0), vec(130.0, 90.0), vec(85.0, 50.0), vec(45.0, 85.0), vec(85.0, 118.0),
+        vec(160.0, 75.0), vec(225.0, 25.0), vec(285.0, 85.0), vec(225.0, 145.0), vec(180.0, 90.0), vec(225.0, 55.0), vec(255.0, 85.0), vec(225.0, 115.0),
+    ],
+    closed = true,
+)
+val drawing = scribble.arrangement()
+
+val rules: Map<String, (Int) -> Boolean> = mapOf(
+    "non-zero" to { it != 0 },
+    "even-odd" to { it % 2 != 0 },
+    "positive" to { it > 0 },
+    "negative" to { it < 0 },
+)
+
+val out: MutableList<FLine> = []
+rules.entries.forEachIndexed { i, (name, inside) ->
+    val at = vec(320.0 * (i % 2), 185.0 * (i / 2))
+    // the faces the rule picks, joined into one outline
+    out += (drawing.region { inside(it.winding[0]) } + at).apply {
+        filled = true
+        stroked = false
+        color = vec(0.35, 0.68, 0.92, 0.8)
+    }
+    out += (scribble + at).apply {
+        thickness = 1.5
+        color = vec(1.0, 1.0, 1.0, 0.9)
+        caption = LineCaption(name, at.x + 152.0, at.y + 168.0, size = 15.0, color = vec(1.0, 1.0, 1.0, 1.0), anchor = "middle")
+    }
+    for (face in drawing.faces) {
+        val p = face.inside + at
+        out += FLine().circle(p.x, p.y, 0.1).apply {
+            stroked = false
+            caption = LineCaption("${face.winding[0]}", p.x.toDouble(), p.y.toDouble(), size = 15.0, color = vec(1.0, 0.95, 0.7, 1.0), anchor = "middle", baseline = "middle")
+        }
+    }
+}
+lines(out, w = 720.0, h = 460.0, framing = LinesFraming.Fixed(0.0, 0.0, 625.0, 390.0))
+```
+
+It is also a boolean of any number of shapes at once: `region { f -> f.winding.count { it != 0 } == 2 }` is where exactly two of them overlap.
+
+<div class="field-reference" data-code-lang="kotlin" markdown>
+
+| Operation | Behavior |
+| --- | --- |
+| `fun Collection<FLine>.arrangement(): LineArrangement` | Finds the `faces`, `edges`, `vertices` and `crossings` of these lines drawn over each other. `FLine.arrangement()` does the same for one line. |
+| `LineArrangement.Face` | `outline`, `area`, `centroid`, `inside`, `depth`, `winding` (one number per line), `neighbours`, `edges`. |
+| `LineArrangement.Edge` | `path`, the faces to its `left` and `right`, and its `sources`: which line it is a piece of, and from which node parameter to which. |
+| `fun LineArrangement.faceAt(point: Vec2): Face` | The face under a point, or `outside`. |
+| `fun LineArrangement.region(keep: (Face) -> Boolean): FLine` | The faces that `keep` picks, joined into one outline. |
+| `fun LineArrangement.twoColouring(): IntArray?` | 0 or 1 for each face, neighbours always differing, or `null` where two colours cannot do it. |
+| `fun LineArrangement.colouring(colours: Int = 4): IntArray` | A number for each face, neighbours always differing, with the colours used about equally often. |
+| `fun LineArrangement.weave(gap: Number, width: Number = 0.0, mirrored: Boolean = false, top: (Crossing) -> Int?): LineWeave` | The `lines` passed over and under each other, as lines or as bands. `mirrored` swaps over and under. |
+| `FaceTracker` | `follow(drawing)` gives each face a number that lasts from frame to frame, and `colours(n)` a colour that does. |
+
+</div>
+
+Everything is worked out in the xy plane. A few hundred lines take a few hundredths of a second: 300 circles, which make about 2,000 faces, took 40 ms on a laptop, and 120 chords across a disc, about 2,300 faces, took 11 ms. Lines may touch, share edges or cross many at a point. If a drawing is too finely tangled for the arithmetic, some of its faces can come out wrong. `isConsistent` is then false, and Field's log says so.
+
+The method is to cut the lines at their crossings and then walk round each region, always taking the next edge clockwise. Lior Sinai explains it, for straight edges, in [Segments to paths](https://liorsinai.github.io/mathematics/2026/11/28/graph-computation.html), the last of his notes on polygon clipping.
+
+Open the [faces_of_a_drawing starting point](agent_transcripts.md#faces_of_a_drawing) to change these pictures. It also has a knot whose points you can drag. From there, try filling a [string-art](#string-art-stringart) pattern or the lines of a [de Bruijn tiling](debruijn_tilings.md), or run the finished glass [through a plane map](#bending-a-line-through) to bend it. In [A machine ties a knot](chain_machine_knots.md), a crank and three bars draw the line that is woven.
+
 ## Queries and analysis
 
 These don’t change geometry — they help you *measure* it. Use them for picking (nearest location), hit-testing (`contains2D`), and computing basic shape properties like area and centroid.
@@ -5323,6 +6073,7 @@ Open questions and next builds:
 - **Several threads.** One string per colour, each fitted to its own channel of an image or its own
   shape, wound over the same pins.
 
+- [Marbling with lines](marbling.md) combs and swirls filled FLines as if they were ink on water.
 - [Charts as FLines](chart.md) puts data on axes as editable geometry.
 - [Typography as geometry](typography_examples.md) starts with the outlines of letters.
 - [Points into structure](spatial_geometry_examples.md) draws regions and contours from point sets.

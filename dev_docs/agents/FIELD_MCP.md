@@ -143,6 +143,9 @@ Native bridge tools (always present):
   for the standard launchers), so check it before `field_open_document` on anything you care
   about ([`AGENT_SURFACE_TRUTHFULNESS.md`](./AGENT_SURFACE_TRUTHFULNESS.md)). `null` means
   the server does not report it, so the workspace has not been verified.
+- `field_box_style` — how box code is written: a one-page list of rules, then one short page per topic
+  you ask for ([box style](box_style/index.md)). It needs no running Field; `tools/box_style.py` prints
+  the same pages from a shell.
 - `field_snapshot` (full document; `include_code=false` for a graph overview),
   `field_read_box` — read the attached document.
 - `field_create_box`, `field_run_transcript` (inline operation-transcript YAML),

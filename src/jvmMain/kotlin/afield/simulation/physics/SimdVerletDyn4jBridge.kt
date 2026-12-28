@@ -6,6 +6,7 @@ import org.dyn4j.dynamics.Body
 import org.dyn4j.dynamics.BodyFixture
 import org.dyn4j.dynamics.joint.DistanceJoint
 import org.dyn4j.dynamics.joint.Joint
+import org.dyn4j.dynamics.joint.PairedBodyJoint
 import org.dyn4j.dynamics.joint.RevoluteJoint
 import org.dyn4j.geometry.Circle
 import org.dyn4j.geometry.Geometry
@@ -67,8 +68,10 @@ import kotlin.math.abs
  *
  * Fabric under a load stretches. A segment under tension `T` lengthens by
  * `T / (stiffness * iterations)`, and the solver diverges once that product passes `mass / dt²` for a
- * rope, or about half of it for a cloth. So keep to half of that for a rope and a third for a cloth,
- * and take shorter steps for a heavier load: a rope at half the ceiling stretches by
+ * rope, or about half of it for a cloth. For a rope that holds something up,
+ * [SimdVerletDyn4jBridge.keepLength] takes the load off the segments altogether. Otherwise keep to half
+ * of that ceiling for a rope and a third for a cloth, and take shorter steps for a heavier load: a rope
+ * at half the ceiling stretches by
  * `2 * T * dt² / mass` a segment, sixteen times less for steps a quarter as long.
  *
  * A knot stayed stable with a body 10 000 times a node's mass, the heaviest measured. A box landing on
@@ -79,7 +82,8 @@ import kotlin.math.abs
  * #### Removal
  *
  * Removing particles renumbers others. Nominations and knots follow their particle to its new index,
- * and those of a removed particle go with it.
+ * and those of a removed particle go with it. A [Strand] handle does not follow its particles, so
+ * remove nothing below a rope that has a [SimdVerletDyn4jBridge.keepLength].
  */
 
 /** Which plane of the simulation the rigid-body scene lives in. Only `XY` is implemented. */
@@ -112,6 +116,8 @@ enum class DynGravityMode {
  *   nominated with `false`.
  * @param group nominated particles with the same non-null group pass through one another.
  *   Nominating a whole [Cloth] or [Strand] uses the fabric itself, so its nodes do not jostle.
+ * @param passes bodies this particle does not collide with. A rope tied to a crate at its middle, say,
+ *   has nodes inside the crate.
  */
 data class BulletSpec(
     val radius: Float = 0.05f,
@@ -121,8 +127,18 @@ data class BulletSpec(
     val angularDamping: Double = 0.0,
     val bullet: Boolean = true,
     val userData: Any? = null,
-    val group: Any? = null
+    val group: Any? = null,
+    val passes: Set<DynBodyHandle> = emptySet()
 )
+
+/** What a nominated particle collides with: not its own [group], and not the bodies in [passes]. */
+internal class ParticleFilter(val group: Any?, val passes: Set<DynBodyHandle>) : Filter {
+    override fun isAllowed(filter: Filter): Boolean = when (filter) {
+        is ParticleFilter -> group == null || filter.group != group
+        is BodyFilter -> filter.handle !in passes
+        else -> true
+    }
+}
 
 /**
  * One particle simulation, one rigid-body scene, and the table of particles that take part in both.
@@ -158,14 +174,10 @@ class SimdVerletDyn4jBridge(
         val knots = ArrayList<Knot>()
     }
 
-    private class GroupFilter(val group: Any?) : Filter {
-        override fun isAllowed(filter: Filter): Boolean =
-            group == null || filter !is GroupFilter || filter.group != group
-    }
-
     /**
-     * One particle tied to one body, as [attach] returns it. A knot also comes undone when its body
-     * leaves the scene or its particle leaves the simulation.
+     * One particle tied to one body, as [attach] returns it, or the two ends of a rope kept within its
+     * length, as [keepLength] does. A knot also comes undone when its body leaves the scene or its
+     * particle leaves the simulation.
      */
     class Knot internal constructor(private val bridge: SimdVerletDyn4jBridge, internal val joint: Joint<Body>) {
         /** Whether the knot still holds. */
@@ -179,8 +191,11 @@ class SimdVerletDyn4jBridge(
          * below the weight, and a rope being squashed reads as a pull does. For a steady reading, damp
          * the rope and the body and average over a fraction of a second.
          */
-        val tension: Double
-            get() = if (bridge.lastDt > 0.0 && isTied) joint.getReactionForce(1.0 / bridge.lastDt).magnitude else 0.0
+        val tension: Double get() = force.magnitude
+
+        /** [tension] with its direction: the force on the body, which for [keepLength] is the one at the rope's last node. */
+        internal val force: DynVec2
+            get() = if (bridge.lastDt > 0.0 && isTied) joint.getReactionForce(1.0 / bridge.lastDt) else DynVec2()
 
         /** Lets go. The body and the particle carry on with the velocities they have. */
         fun untie() = bridge.untie(this)
@@ -188,6 +203,11 @@ class SimdVerletDyn4jBridge(
 
     private val standIns = linkedMapOf<Int, StandIn>()
     private var lastDt = 0.0
+
+    /** What [keepLength] made, with the rope and the knots its joint takes the place of. */
+    private class Limit(val knot: Knot, val rope: Strand, val ends: List<StandIn>, val tiedBy: List<Knot>)
+
+    private val limits = ArrayList<Limit>()
 
     init {
         require(plane == CollisionPlane.XY) { "Only the XY collision plane is implemented" }
@@ -307,6 +327,56 @@ class SimdVerletDyn4jBridge(
     }
 
     /**
+     * Keeps the ends of [rope] from getting further apart than the rope is long, whatever hangs from it.
+     *
+     * A rope's segments are springs, and a load a few hundred times a node's mass stretches them badly.
+     * This joins whatever the two ends are fixed to with a dyn4j joint that does nothing while the rope is
+     * slack and holds firm when it is taut. The nodes still give the rope its shape and catch what lands
+     * on it. A rope pulled tight around a corner has ends closer together than its length, so there its
+     * own segments carry the load.
+     *
+     * Each end must be pinned, or tied to a body with [attach], first. Untying either end lets go, and so
+     * does a break anywhere in the rope.
+     *
+     * @param length how far apart the ends can get. The default is a little over the rope's own length at
+     *   rest: with nothing to spare, the rope's weight would push its lowest segments together and buckle them.
+     * @return a knot whose [Knot.tension] is what the joint carries, over and above the rope's own
+     *   segments. `null` if both ends are fixed to the same thing, or to things that cannot move.
+     * @throws IllegalArgumentException if an end is neither pinned nor tied.
+     */
+    fun keepLength(rope: Strand, length: Double = rope.restLength() * 1.02): Knot? {
+        require(rope.sim === sim) { "this strand belongs to another simulation" }
+        val ends = listOf(0, rope.count - 1).map { node ->
+            val index = rope[node]
+            val standIn = standIns[index]
+            val tied = standIn?.knots?.lastOrNull { it.isTied }
+            require(tied != null || rope.isPinned(node)) { "node $node of this rope is neither pinned nor tied to a body" }
+            Triple(standIn, tied, DynVec2(sim.state.x[index].toDouble(), sim.state.y[index].toDouble()))
+        }
+        fun fixedTo(end: Triple<StandIn?, Knot?, DynVec2>) = (end.second?.joint as? PairedBodyJoint<Body>)?.body2
+        val a = fixedTo(ends[0])
+        val b = fixedTo(ends[1])
+        if ((a == null || a.mass.isInfinite) && (b == null || b.mass.isInfinite) || a === b) return null
+        val nodes = listOf(0, rope.count - 1).mapIndexed { k, node -> ends[k].first ?: standInFor(rope[node], defaultSpec) }
+        val joint = DistanceJoint(a ?: nodes[0].body, b ?: nodes[1].body, ends[0].third, ends[1].third)
+        joint.restDistance = length
+        joint.setLimits(0.0, length)
+        joint.isLowerLimitEnabled = false
+        joint.isUpperLimitEnabled = true
+        joint.isCollisionAllowed = true
+        scene.world.addJoint(joint)
+        return Knot(this, joint).also { limits += Limit(it, rope, nodes, ends.mapNotNull { end -> end.second }) }
+    }
+
+    /** Drops every [keepLength] whose rope has broken or come untied. */
+    private fun dropBrokenLimits() {
+        for (limit in limits.toList()) {
+            if (limit.knot.isTied && limit.tiedBy.all { it.isTied } && limit.rope.isWhole()) continue
+            untie(limit.knot)
+        }
+    }
+
+    /**
      * Advances the particles and the rigid bodies together by [dt]. The arguments mean what they do
      * in [Strand.step] and [Cloth.step], except that [gravity] is an acceleration whatever a
      * particle's mass.
@@ -328,6 +398,7 @@ class SimdVerletDyn4jBridge(
         accumulateForces: ((state: SimdVerlet.State3, dt: Float) -> Unit)? = null
     ) {
         require(dt > 0f) { "dt must be > 0" }
+        dropBrokenLimits()
         val worldGravity = if (gravityMode == DynGravityMode.MIRROR_SIM) gravity.toDouble() else 0.0
         scene.world.gravity = DynVec2(0.0, worldGravity)
 
@@ -365,6 +436,14 @@ class SimdVerletDyn4jBridge(
             val w = invMass[i]
             if (w > 0f && w != 1f) state.ay[i] += gravity * (1f / w - 1f)
         }
+    }
+
+    /** The force that contacts put on particle [index] over the last step. Zero for one that is tied to something. */
+    internal fun contactForce(index: Int): DynVec2 {
+        val standIn = standIns[index]
+        if (standIn == null || lastDt <= 0.0 || standIn.body.mass.isInfinite || standIn.knots.any { it.isTied }) return DynVec2()
+        val m = standIn.body.mass.mass / lastDt
+        return DynVec2(standIn.pushX * m, standIn.pushY * m)
     }
 
     /** The body [standIn] is part of: a single hinge makes it so. A link, or a second knot, does not. */
@@ -502,7 +581,7 @@ class SimdVerletDyn4jBridge(
         fixture.friction = spec.friction
         fixture.restitution = spec.restitution
         fixture.isSensor = !standIn.solid
-        fixture.filter = GroupFilter(spec.group)
+        fixture.filter = ParticleFilter(spec.group, spec.passes)
         standIn.body.linearDamping = spec.linearDamping
         standIn.body.angularDamping = spec.angularDamping
         standIn.body.isBullet = spec.bullet && standIn.solid
@@ -512,6 +591,13 @@ class SimdVerletDyn4jBridge(
 
     private fun untie(knot: Knot) {
         scene.world.removeJoint(knot.joint)
+        val limit = limits.firstOrNull { it.knot === knot }
+        if (limit != null) {
+            limits -= limit
+            standIns.filterValues { it in limit.ends }.keys.toList().forEach(::dropIfIdle)
+            return
+        }
+        limits.filter { knot in it.tiedBy }.forEach { untie(it.knot) }
         val (index, standIn) = standIns.entries.firstOrNull { knot in it.value.knots } ?: return
         standIn.knots -= knot
         dropIfIdle(index)
@@ -519,7 +605,7 @@ class SimdVerletDyn4jBridge(
 
     private fun dropIfIdle(index: Int) {
         val standIn = standIns[index] ?: return
-        if (standIn.solid || standIn.knots.any { it.isTied }) return
+        if (standIn.solid || standIn.knots.any { it.isTied } || limits.any { standIn in it.ends }) return
         scene.world.removeBody(standIn.body)
         standIns.remove(index)
     }

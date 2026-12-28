@@ -2,6 +2,7 @@
 
 package afield.io.drawingon
 
+import afield.data.formats.sha256Hex
 import afield.document.graph.Box
 import afield.geometry.path.FLine
 import afield.graphics.three.buildThreeGeometryPayload
@@ -14,7 +15,6 @@ import kotlinx.serialization.json.*
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.RandomAccessFile
-import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -149,7 +149,7 @@ object DrawingOnServices {
     }
 }
 
-internal fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+internal fun sha256(bytes: ByteArray): String = sha256Hex(bytes)
 
 /** Append-only receiver archive. Acknowledgements are issued only after the file descriptor syncs. */
 class DrawingOnArchive(val directory: File) {

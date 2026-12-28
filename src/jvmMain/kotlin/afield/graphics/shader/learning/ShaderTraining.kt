@@ -1,5 +1,6 @@
 package afield.graphics.shader.learning
 
+import afield.data.formats.sha256Hex
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.device.CommandBuffer
 import afield.graphics.vulkan.device.Fence
@@ -85,7 +86,7 @@ object ShaderTraining {
                     }
                 }
                 files.put(split,JSONObject().put("file",file.name).put("rows",count*pixelsPerFrame).put("parameters",times)
-                    .put("sha256",MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString(""){"%02x".format(it)}))
+                    .put("sha256",sha256Hex(file.readBytes())))
             }
         } finally {fence.cleanup();command.cleanup()}
         File(directory,"dataset.json").writeText(JSONObject().put("schema",1).put("sourceKind","captured-module")

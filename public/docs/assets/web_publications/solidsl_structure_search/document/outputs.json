@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-15T13:44:14.871Z",
+  "capturedAt": "2026-12-25T17:04:03.223Z",
   "documentName": "solidsl_structure_search",
   "outputs": [
     {
@@ -29,16 +29,6 @@
     },
     {
       "uid": "population",
-      "channel": "*structure search",
-      "open": true,
-      "warnings": [],
-      "kinds": [],
-      "width": 640,
-      "height": 420,
-      "path": "outputs/2.html"
-    },
-    {
-      "uid": "population",
       "channel": "population",
       "open": true,
       "warnings": [],
@@ -47,7 +37,7 @@
       ],
       "width": 800,
       "height": 440,
-      "path": "outputs/3.html"
+      "path": "outputs/2.html"
     }
   ]
 }

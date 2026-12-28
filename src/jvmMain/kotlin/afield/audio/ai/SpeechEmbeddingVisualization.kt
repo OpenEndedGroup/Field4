@@ -2,9 +2,10 @@
 
 package afield.audio.ai
 
+import afield.data.formats.sha256Hex
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.security.MessageDigest
+import afield.ui.escapeHtml
 
 /**
  * Phase portrait renderers for speech and spectral embedding spaces, synchronized with a shared audio cursor.
@@ -169,10 +170,7 @@ private fun speechEmbeddingDashboardShell(panels: List<String>, width: Int): Str
 """.trimIndent()
 
 private fun speechSyncGroup(ids: List<String>): String {
-    val digest = MessageDigest.getInstance("SHA-256")
-        .digest(ids.joinToString("|").toByteArray())
-        .take(8)
-        .joinToString("") { "%02x".format(it) }
+    val digest = sha256Hex(ids.joinToString("|")).take(16)
     return "field-speech-$digest"
 }
 
@@ -191,13 +189,13 @@ private fun speechEmbeddingVisualizationShell(
     require(phaseHeight >= 180) { "speech embedding phase height must be at least 180" }
     require(points in 16..4096) { "speech embedding visualization points must be between 16 and 4096" }
     require(timeOffsetSeconds.isFinite()) { "speech embedding time offset must be finite" }
-    val urlAttribute = dataUrl?.let { " data-url=\"${it.speechHtmlAttributeEscaped()}\"" }.orEmpty()
-    val syncAttribute = syncGroup?.let { " data-sync=\"${it.speechHtmlAttributeEscaped()}\"" }.orEmpty()
+    val urlAttribute = dataUrl?.let { " data-url=\"${escapeHtml(it)}\"" }.orEmpty()
+    val syncAttribute = syncGroup?.let { " data-sync=\"${escapeHtml(it)}\"" }.orEmpty()
     val embedded = embeddedPreview?.replace("<", "\\u003c")?.let {
         "<script type=\"application/json\" class=\"speech-preview-data\">$it</script>"
     }.orEmpty()
     return """
-<section class="field-speech-view"$urlAttribute$syncAttribute data-kind="${kind.speechHtmlAttributeEscaped()}" data-time-offset="$timeOffsetSeconds" data-afield-intrinsic-width="$width">
+<section class="field-speech-view"$urlAttribute$syncAttribute data-kind="${escapeHtml(kind)}" data-time-offset="$timeOffsetSeconds" data-afield-intrinsic-width="$width">
   <style>
     .field-speech-view { width:${width}px;max-width:100%;box-sizing:border-box;color:#d8e2eb;background:#11161d;
       border:1px solid #29343e;border-radius:8px;padding:13px;font:12px/1.35 system-ui,sans-serif }
@@ -219,7 +217,7 @@ private fun speechEmbeddingVisualizationShell(
     @keyframes field-speech-spin { to { transform:rotate(360deg) } }
     @media(max-width:720px) { .field-speech-view .phase-grid { grid-template-columns:1fr } }
   </style>
-  <header><h3>${label.speechHtmlTextEscaped()}</h3><span class="spinner"></span><span class="meta">loading embedding preview…</span><span class="legend"></span></header>
+  <header><h3>${escapeHtml(label)}</h3><span class="spinner"></span><span class="meta">loading embedding preview…</span><span class="legend"></span></header>
   <div class="phase-grid">
     <div class="phase"><label>axis 0 × axis 1</label><canvas class="phase-canvas" data-x="0" data-y="1"></canvas></div>
     <div class="phase"><label>axis 2 × axis 3</label><canvas class="phase-canvas" data-x="2" data-y="3"></canvas></div>
@@ -276,9 +274,3 @@ private fun speechEmbeddingVisualizationShell(
 </section>
 """.trimIndent()
 }
-
-private fun String.speechHtmlTextEscaped(): String =
-    replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
-private fun String.speechHtmlAttributeEscaped(): String =
-    speechHtmlTextEscaped().replace("\"", "&quot;")

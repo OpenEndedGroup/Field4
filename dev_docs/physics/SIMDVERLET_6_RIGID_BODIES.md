@@ -72,6 +72,23 @@ A ball of mass 1000 keeps it too (2.99999 to 3.00001), but can then stop. It lea
 0, momentum gone. That is dyn4j's rest rule, not the contact. Set `isAtRestDetectionEnabled = false` on
 `scene.bodyOf(handle)` where so slow a drift matters.
 
+### `keepLength`: a rope that does not stretch
+
+`bridge.keepLength(rope)` puts one dyn4j distance joint, upper limit only, between the bodies the rope's two ends
+are tied to. Slack, it does nothing and the strand has its own shape; taut, the joint carries the load. How long
+a 1 m rope of 11 nodes gets, node mass 0.02:
+
+| load / node | strand, 1/240 | strand, 1/480 | with `keepLength`, 1/240 |
+| --- | --- | --- | --- |
+| 10 | 1.08 | 1.02 | 1.00 |
+| 50 | 1.29 | 1.07 | 1.00 |
+| 200 | 2.19 | 1.27 | 1.00 |
+| 1000 | 7.13 | 2.47 | 1.00 |
+
+It limits the straight distance between the ends, so a rope over a peg is still held only by its strand on the way
+round. What `keepLength` returns has its own `tension`, separate from the knots'; `DrawingPhysics.tension` adds the two
+as vectors.
+
 ## Damping along the constraints
 
 The first version of the demos had only `damping`, the air drag, at 0.998 or 0.999 a step. The fabric in

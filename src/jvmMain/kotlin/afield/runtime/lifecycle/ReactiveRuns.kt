@@ -411,7 +411,7 @@ object ReactiveRuns {
         fun lookup(uid: String): Box? = info.boxes[uid] ?: asking.parents.firstOrNull { it.id == uid }
         val declaration = declarationOf.getOrPut(name) { Regex("""\b(?:val|var)\s+Box\.${Regex.escape(name)}\s+by\b""") }
         val propCall = propCallOf.getOrPut(name) {
-            Regex("""\b(?:prop|propUp|propDown|propUpDown)\s*<.*>\s*\(\s*${Regex.escape(name)}\s*[,)]|\bsetProp(?:Up|UpDown)\s+"${Regex.escape(name)}"""")
+            Regex("""\b(?:prop|(?:prop|propUp|propDown|propUpDown)\s*<.*>)\s*\(\s*${Regex.escape(name)}\s*[,)]|\bsetProp(?:Up|UpDown)\s+"${Regex.escape(name)}"""")
         }
 
         fun declaresInOwnCodeOrPreamble(b: Box): Boolean {

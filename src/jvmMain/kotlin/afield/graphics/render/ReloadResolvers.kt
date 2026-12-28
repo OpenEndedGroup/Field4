@@ -44,6 +44,28 @@ internal fun <A, R> reloadWrap(current: (A) -> R, body: (original: (A) -> R, A) 
     return ReloadWrappedResolver(original, body)
 }
 
+/**
+ * The layer that offers a box's own storage buffers (its probe, statistics, invocation state and scenes
+ * of closures) before asking the resolver it wrapped. See [boxWrap].
+ */
+internal class BoxWrappedResolver<A, R>(
+    val original: (A) -> R,
+    private val body: (original: (A) -> R, A) -> R
+) : (A) -> R {
+    override fun invoke(p1: A): R = body(original, p1)
+}
+
+/**
+ * Wrap [current] with a box's own buffers, replacing the layer an earlier reload put there. That layer
+ * arrives beneath the carry-over wrapper [reloadWrap] installed after it, where [reloadWrap] cannot see it.
+ */
+@Suppress("UNCHECKED_CAST")
+internal fun <A, R> boxWrap(current: (A) -> R, body: (original: (A) -> R, A) -> R): (A) -> R {
+    val beneath = (current as? ReloadWrappedResolver<A, R>)?.original ?: current
+    val original = (beneath as? BoxWrappedResolver<A, R>)?.original ?: current
+    return BoxWrappedResolver(original, body)
+}
+
 /** How many reload wrappers sit in front of the user's resolver; 0 or 1 once [reloadWrap] is used. */
 internal fun reloadWrapDepth(resolver: Function1<*, *>): Int {
     var depth = 0

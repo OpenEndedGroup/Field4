@@ -1,12 +1,12 @@
 package afield.ai.tools.program
 
+import afield.data.formats.sha256Hex
 import com.fasterxml.jackson.annotation.JsonClassDescription
 import com.fasterxml.jackson.annotation.JsonPropertyDescription
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
@@ -71,8 +71,7 @@ object ToolEvidence {
     @Volatile
     var store: Store = FileStore(defaultDir())
 
-    fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    fun sha256(bytes: ByteArray): String = sha256Hex(bytes)
 }
 
 @JsonClassDescription(

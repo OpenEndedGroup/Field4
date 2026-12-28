@@ -316,6 +316,12 @@ class Strand private constructor(
         sim.step(dt, damping, gravity, iterations, constraints, accumulateForces)
     }
 
+    /** How long the rope is when nothing stretches it: its segments' rest lengths, added up. */
+    fun restLength(): Double = (base until end - 1).sumOf { constraints.r0[it].toDouble() }
+
+    /** Whether every node is still joined to the next. [Tearing] and [remove] break that. */
+    fun isWhole(): Boolean = (base until end - 1).all { constraints.n0[it] == it + 1 && constraints.s0[it] > 0f }
+
     /** The rope as a single polyline. */
     fun lines(): List<FLine> = synchronized(lock) {
         val line = FLine()

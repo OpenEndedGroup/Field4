@@ -24,18 +24,24 @@ internal suspend fun checkToolRunloopDispatch() {
     // The owner is already inside runBlocking before that body's first dispatch.
     val owner = Runloop.mainThread
     if (owner == null || owner === Thread.currentThread()) return
-    // A blocked caller stays blocked; a runBlocking that returns by itself does not. So look a few
-    // times, and refuse only when every look finds the owner inside a runBlocking that waits on us.
-    var blocked = stackBlocksOwner(owner.stackTrace)
-    repeat(OWNER_SAMPLES - 1) {
-        if (!blocked) return@repeat
-        kotlinx.coroutines.delay(OWNER_SAMPLE_GAP_MS)
-        blocked = stackBlocksOwner(owner.stackTrace)
-    }
-    check(!blocked) {
+    check(!ownerStaysBlocked { owner.stackTrace }) {
         "Calling an aiTool while Field's UI thread is in runBlocking would deadlock, even with Dispatchers.IO. " +
             "Call the registered tool directly from AI4, or invoke it inside start { ... } in box code."
     }
+}
+
+/**
+ * Whether every one of a few [look]s at the owner's stack finds it inside a `runBlocking` that waits on us.
+ *
+ * A blocked caller stays blocked; a `runBlocking` that returns by itself does not, so one look that finds
+ * the owner free is enough to dispatch.
+ */
+internal suspend fun ownerStaysBlocked(look: () -> Array<StackTraceElement>): Boolean {
+    repeat(OWNER_SAMPLES) { i ->
+        if (i > 0) kotlinx.coroutines.delay(OWNER_SAMPLE_GAP_MS)
+        if (!stackBlocksOwner(look())) return false
+    }
+    return true
 }
 
 private const val OWNER_SAMPLES = 4

@@ -4,6 +4,7 @@ package afield.audio.analysis.loris
 
 import afield.audio.engine.WavFloatArrayLoader
 import afield.audio.engine.WavFloatArrayWriter
+import afield.data.formats.sha256Hex
 import afield.ui.visualization.AudioVisualizer
 import afield.ui.visualization.AudioVisualizerOptions
 import afield.ui.visualization.TimeViewerShell
@@ -38,8 +39,7 @@ object LorisDocs {
         WavFloatArrayWriter.writeMono16(folder.resolve("three-quarter-tonal.wav").toString(), edited.samples, edited.model.sampleRate)
         Files.writeString(folder.resolve("provenance.json"), TimeViewerShell.scriptJson(mapOf(
             "source" to sourcePath.toString(), "sourceChannel" to "left (committed source is mono)",
-            "sourceSha256" to java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(sourcePath))
-                .joinToString("") { "%02x".format(it) },
+            "sourceSha256" to sha256Hex(Files.readAllBytes(sourcePath)),
             "options" to options, "analysis" to result.provenance, "edit" to edited.provenance,
             "editParameters" to mapOf("frequencyScale" to .75, "bandwidthScale" to 0.0, "gain" to .8),
             "sampleRate" to wav.sampleRate, "frames" to wav.samples.size, "partials" to result.model.partials.size,

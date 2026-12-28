@@ -253,7 +253,6 @@ private fun ensureLinesOutputView(contentRoot: HTMLElement): dynamic {
         height = "100%"
         minWidth = "0"
         minHeight = "0"
-        border = "1px solid var(--field-border-subtle)"
         background = "rgba(0,0,0,0.16)"
         boxSizing = "border-box"
         setProperty("touch-action", "none")

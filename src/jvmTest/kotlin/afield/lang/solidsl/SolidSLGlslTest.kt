@@ -158,20 +158,24 @@ class SolidSLGlslTest {
 
     @Test
     fun `the step scale says when the field cannot be sphere-traced at full speed`() {
-        // A true distance field marches at 1.0. Anything else has to be told to slow down, and the
-        // reason has to travel with the number — a bare 0.7 in someone's shader is folklore.
+        // Safe to march is a weaker claim than exact, and booleans are safe: a pointwise max of two distances is no
+        // steeper than either. (This test used to ask for a scale below 1 here, on the belief that a
+        // max over-estimates. `SolidSLSlopeTest` measures that it does not.)
         assertEquals(1.0, sphere(1.0).toGlsl().stepScale)
-        assertEquals(1.0, (sphere(1.0) + cuboid(1.0, 1.0, 1.0)).toGlsl().stepScale, "a union of exact fields is exact")
-
+        assertEquals(1.0, (sphere(1.0) + cuboid(1.0, 1.0, 1.0)).toGlsl().stepScale)
         val cut = (cuboid(2.0, 2.0, 1.0) - cylinder(3.0, 0.4)).toGlsl()
-        assertTrue(cut.stepScale < 1.0, "a difference is a pointwise max and over-estimates outside the cut")
-        assertTrue(cut.notes.isNotEmpty())
+        assertEquals(1.0, cut.stepScale)
+        assertTrue(cut.slope.reasons.isEmpty())
+        assertTrue(cut.notes.isNotEmpty(), "it is still not an exact distance, and says so")
 
+        // What is steeper than a distance has to be told to slow down, and the reason has to travel
+        // with the number — a bare 0.77 in someone's shader is folklore.
         val twisted = Profile.rect(2.0, 0.6).extruded(2.0, twistDegrees = 90.0).toGlsl()
-        assertTrue(
-            twisted.stepScale < cut.stepScale,
-            "a shear over-estimates by an unbounded factor and must be slower than a boolean's max",
-        )
+        assertTrue(twisted.slope.isProved && twisted.stepScale in 0.7..0.8, "$twisted")
+        assertTrue(twisted.slope.reasons.single().contains("twistDegrees=90.0"))
+        val harder = Profile.rect(2.0, 0.6).extruded(2.0, twistDegrees = 720.0).toGlsl()
+        assertTrue(harder.stepScale < 0.2, "a hard twist needs less than the 0.4 every twist used to get: $harder")
+        assertTrue(gyroid(6.0, 0.1).toGlsl().stepScale < 0.1)
     }
 
     @Test

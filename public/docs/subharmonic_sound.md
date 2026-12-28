@@ -908,11 +908,12 @@ over `releaseTimeSeconds`. That is what carries the arpy melody across its gaps.
 The zero-crossing tracker's smoothing is applied once per crossing, so its coefficient is computed
 from each period's length. `trackingTimeSeconds` is then a time in seconds whatever the pitch.
 
----
+## Where to go next
 
-See also: [DoughDSP Sound Examples](dough_dsp_sound.md) for the filters and saturator used here on
-simpler signals, and [Sound: the Pattern → Audio Path](sound.md) for how Field renders audio and
-where the Dirt-Samples come from.
+- [DoughDSP: hear the primitives](dough_dsp_sound.md) plays the filters and saturator used here on
+  simpler signals.
+- [Sound: from a pattern to something you can hear](sound.md) shows how Field renders audio and where
+  the Dirt-Samples come from.
 
 ??? aside "Where the film clip comes from"
     The excerpt runs from 6:05 to 6:19 of the public-domain print of *Night of the Living Dead* on

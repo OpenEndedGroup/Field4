@@ -6,7 +6,6 @@ import afield.document.graph.CachedLaunchReturn
 import afield.app.protocol.CompletionRequest
 import afield.app.protocol.Execute
 import afield.runtime.execution.ExecutionTrace
-import afield.app.protocol.ExecuteSymbol
 import afield.ui.output.HasOutput
 import afield.app.protocol.IsRunning
 import afield.app.protocol.Message
@@ -208,22 +207,6 @@ class FieldMLExecution(private val owner: Box) : BoxExecution {
                 }
             }
         }
-    }
-
-    /** Run one symbol the editor asked about, as a single-line fragment, and print what it evaluated to. */
-    override fun executeSymbol(inside: Box, executeSymbol: ExecuteSymbol, reply: (Message) -> Unit) {
-        executeFragment(
-            inside,
-            Execute(
-                uid = executeSymbol.uid,
-                type = "fragment",
-                line = executeSymbol.line,
-                code = executeSymbol.symbol,
-                singleLine = true,
-                property = "code",
-            ),
-            reply,
-        )
     }
 
     /**

@@ -16,5 +16,5 @@
 - **`world.gravity` wakes nothing.** `Dyn4jScene.step` compares it with the last step's and wakes every body.
 - **Bayazit refuses a triangle**, so `DynShapeDef.Concave` passes one through as a polygon.
 
-`DrawingPhysics` stays on dyn4j's `World` directly, for the reasons in `dev_docs/NOTATION.md`: it needs
-joints with local anchors and open strokes that move.
+`DrawingPhysics` (a falling drawing, `dev_docs/NOTATION.md` 4b) is a `Dyn4jScene` too. Open strokes that move
+are `addLine(thickness = ...)`; its ropes are the bridge's.

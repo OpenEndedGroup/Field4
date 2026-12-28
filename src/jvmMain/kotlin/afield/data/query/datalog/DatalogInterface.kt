@@ -2,10 +2,11 @@ package afield.data.query.datalog
 
 import afield.document.graph.Box
 import afield.runtime.execution.BoxExecution
+import afield.runtime.execution.advanceRunGenerations
+import afield.runtime.execution.clearErrorStatus
 import afield.app.protocol.Completion
 import afield.app.protocol.CompletionRequest
 import afield.app.protocol.Execute
-import afield.app.protocol.ExecuteSymbol
 import afield.runtime.execution.ExecutionTrace
 import afield.app.protocol.IsRunning
 import afield.app.protocol.Message
@@ -27,6 +28,7 @@ import afield.runtime.registerMainLanguageRuntime
 import afield.app.protocol.send
 import afield.document.properties.Delegation
 import afield.app.server.thisSession
+import afield.ui.escapeHtmlText
 
 /**
  * Datalog as a box language: the [DatalogExecution] that runs fragments inside a box, and the
@@ -128,25 +130,7 @@ class DatalogExecution(val inside: Box) : BoxExecution {
         runOnce(inside, execute.copy(code = code), "launch", reply)
     }
 
-    override fun executeSymbol(inside: Box, executeSymbol: ExecuteSymbol, reply: (Message) -> Unit) {
-        executeFragment(
-            inside,
-            Execute(
-                uid = executeSymbol.uid,
-                type = "fragment",
-                line = executeSymbol.line,
-                code = executeSymbol.symbol,
-                singleLine = true,
-            ),
-            reply,
-        )
-    }
-
-    override fun stop(inside: Box) {
-        inside.runGeneration.keys.toList().forEach { strand ->
-            inside.runGeneration[strand] = (inside.runGeneration[strand] ?: 0) + 1
-        }
-    }
+    override fun stop(inside: Box) = inside.advanceRunGenerations()
 
     override fun complete(inside: Box, completionRequest: CompletionRequest, reply: (Message) -> Unit) {
         val code = completionRequest.allCode
@@ -187,29 +171,13 @@ class DatalogExecution(val inside: Box) : BoxExecution {
         )
     }
 
-    private fun clearErrorStatus(inside: Box, reply: (Message) -> Unit, originSession: io.ktor.websocket.WebSocketSession?) {
-        dispatchExecutionOutput(
-            inside,
-            reply,
-            Output(
-                uid = inside.id,
-                line = -1,
-                kind = "err",
-                property = "code",
-                html = "",
-                frame = Runloop.runLoop.frame.toInt(),
-            ),
-            originSession = originSession,
-        )
-    }
-
     /**
      * A Datalog answer is a table drawn in spaces, so it has to be monospaced. Which font is
      * `field.css`'s business, not this file's: it rules `pre` to the house Iosevka.
      */
     private fun escape(text: String): String =
         "<pre style=\"margin:0; white-space:pre-wrap\">" +
-            text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") +
+            escapeHtmlText(text) +
             "</pre>"
 
     // ── the REPL ────────────────────────────────────────────────────────────────────────────────

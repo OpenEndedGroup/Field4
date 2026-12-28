@@ -87,7 +87,7 @@ expect:
   outputContains:
     - "consecutive: true"
 -->
-```diffstatic_runner {data-lang=kotlin screenshot="assets/smpte_timecode/ltc_roundtrip.png" alt="a plot: the decoded frame number rises steadily over four seconds of playback, while the measured speed climbs in a straight line from 0.9 to 1.1; below it, 118 frames decoded, consecutive, with 00:00:59;29 followed by 00:01:00;02" wait-output=true wait-output-kind=display wait-output-channel="info" capture="box" embed=true name="smpte-ltc-roundtrip" w="760" h="420"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/smpte_timecode/ltc_roundtrip.png" alt="two plots against playback time: the decoded frame number rises steadily from 1 to 118 over four seconds, and the measured speed climbs in a straight line from 0.9 to 1.1 times real time; below them, 118 frames decoded, consecutive, with 00:00:59;29 followed by 00:01:00;02" wait-output=true wait-output-kind=display wait-output-channel="info" capture="box" embed=true name="smpte-ltc-roundtrip" w="760" h="420"}
 :::static
 import afield.io.timecode.*
 
@@ -108,27 +108,25 @@ while (p < ltc.size - 1) {
 
 val frames = LtcDecoder(48000, TimecodeRate.FPS_2997_DF).decodeAll(played.toFloatArray())
 
-// Decoded frame number against playback time, and the speed the decoder measured.
-val w = 640.0
-val h = 220.0
-val tMax = played.size / 48000.0
-val fMax = frames.maxOf { it.timecode - start }.toDouble()
-val pts = frames.joinToString(" ") {
-    "%.1f,%.1f".format(it.sampleStart / 48000 / tMax * w, h - (it.timecode - start) / fMax * h)
-}
-val spd =
-    frames.joinToString(" ") { "%.1f,%.1f".format(it.sampleStart / 48000 / tMax * w, h - (it.speed - 0.8) / 0.4 * h) }
-display(
-    "main",
-    """<svg width="${w + 60}" height="${h + 40}" style="font: 12px sans-serif">
-  <g transform="translate(40,10)">
-    <rect width="$w" height="$h" fill="none" stroke="#999"/>
-    <polyline points="$pts" fill="none" stroke="#2a7" stroke-width="2"/>
-    <polyline points="$spd" fill="none" stroke="#c52" stroke-width="1.5"/>
-    <text x="4" y="14" fill="#2a7">decoded frame (0 … ${fMax.toInt()})</text>
-    <text x="4" y="${h - 6}" fill="#c52">measured speed (0.8 … 1.2)</text>
-    <text x="${w / 2 - 40}" y="${h + 22}" fill="#999">playback time, s (0 … ${tMax.f2})</text>
-  </g></svg>""",
+// Decoded frame number, and the speed the decoder measured, against playback time.
+val seconds = frames.map { it.sampleStart / 48000 }
+showSignals(
+    "decoded frame" to frames.map { it.timecode - start },
+    x = seconds,
+    channel = "frame",
+    xTitle = "playback time, s",
+    yTitle = "frames after 00:00:58;00",
+    width = 1040,
+    height = 260,
+)
+showSignals(
+    "measured speed" to frames.map { it.speed },
+    x = seconds,
+    channel = "speed",
+    xTitle = "playback time, s",
+    yTitle = "× real time",
+    width = 1040,
+    height = 260,
 )
 markdown(
     "info",

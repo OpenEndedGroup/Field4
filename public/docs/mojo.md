@@ -241,6 +241,137 @@ share memory with Kotlin the same way, through [`fieldcv` and `NumpyShared`](pyt
 Indexing a `Buffer` is not checked against its length. It is raw memory, and a Mojo box runs inside
 Field's process, so writing past the end can take Field down, as a bad native library can.
 
+## Drawing a buffer with Vulkan
+
+A `mojoBuffer` is also a Vulkan buffer. Give it to a mesh or a compute shader where you would give any
+other, and the shader reads the floats Mojo wrote:
+
+```diffstatic {data-lang=kotlin}
+m.positions = { mojoBuffer("points") }
+```
+
+On a Mac nothing is copied: the shader reads Mojo's own memory, and a compute shader can write to it
+for Mojo to read. `buffer(name, count)` waits for any frame that is still drawing the buffer, so a
+frame never shows half of one update and half of the next. Call it inside `update`, each frame, rather
+than keeping a `Buffer` from an earlier one. On Linux each frame draws from a copy instead, and what a
+shader writes does not come back.
+
+## Kernels on the GPU
+
+A Mojo box can run on the GPU too. That needs one more of Modular's packages, about 75 MB:
+
+```diffstatic {data-lang=bash}
+./gradlew prepareMojoGpu
+```
+
+A Mac also needs Apple's Metal compiler, which Xcode downloads separately (about 840 MB) with
+`xcodebuild -downloadComponent MetalToolchain`. A box that is missing either says so on its
+`import` line.
+
+A *kernel* is a function the GPU runs once for each index, many at a time. This box, `swarm`, moves two
+million points along Thomas' attractor. `step` moves one of them, and `gpu_run[step](N, ...)` runs it for all `N`:
+
+```diffstatic {data-lang=mojo}
+from field_gpu import *
+from std.math import sin
+from std.random import random_float64
+
+comptime N = 2_000_000
+
+# One point's step. The GPU runs it for all of them.
+def step(points: Floats, drag: Float32):
+    var i = global_idx.x * 4
+    var x = points[unsafe_offset=i]
+    var y = points[unsafe_offset=i + 1]
+    var z = points[unsafe_offset=i + 2]
+    points[unsafe_offset=i] = x + (sin(y) - drag * x) * 0.03
+    points[unsafe_offset=i + 1] = y + (sin(z) - drag * y) * 0.03
+    points[unsafe_offset=i + 2] = z + (sin(x) - drag * z) * 0.03
+
+def update(dt: Float64) raises:
+    gpu_run[step](N, gpu_buffer("swarm", N * 4), Float32(number("drag", 0.16)))
+
+_ = slider("drag", 0.05, 0.33, 0.16)
+
+var points = buffer("swarm", N * 4)
+for i in range(N * 4):
+    points[i] = Float32(random_float64(-3, 3))
+```
+
+`gpu_buffer` is the same memory as `buffer`, so the last lines can fill it on the CPU and nothing
+has to be sent across. Inside the kernel it is a `Floats`, and `global_idx.x` is the index. A kernel cannot take
+an `Int` or a `Float64`, so pass numbers as `Int32` or `Float32`.
+
+A Kotlin box under a [`Renderer`](afield_four_graphics.md) draws the points from that memory:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/mojo/swarm.png" capture="native-window" native-wait-frames="300" trim-native=true max-width="1600" requires="mojo-gpu" wait="1" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/mojo_gpu.yaml" name="mojo-swarm" alt="A Field render window: two million points drawn as translucent ribbons that loop and cross on black, blue where the points move slowly and orange where they move fast."}
+:::fold imports
+import org.lwjgl.vulkan.VK10.*
+:::endfold
+
+val count = 2_000_000
+val swarm = mojoBuffer("swarm", count * 4)
+
+val module = moduleHere {
+    primitiveType = points
+    depthTest = false
+    blend = true
+    srcColor = VK_BLEND_FACTOR_SRC_ALPHA
+    dstColor = VK_BLEND_FACTOR_ONE
+}
+val m = Mesh()
+module += m named "swarm"
+renderer += module
+
+var turn = 0.0
+m.positions = { swarm }
+m.turn = { turn }
+m.aspect = { window.width / window.height.toDouble() }
+m.resize(count)
+
+loop { turn += 0.004 }
+```
+
+Its `vertex` property reads one point for each vertex and colors it by its speed:
+
+```diffstatic {data-lang=glsl name="mojo-swarm_vertex"}
+#version 460
+#extension GL_EXT_buffer_reference : require
+
+layout(std430, buffer_reference) buffer Positions {
+    vec4 p[];
+};
+
+layout(push_constant) uniform Push {
+    Positions positions;
+    float turn;
+    float aspect;
+} pc;
+
+layout(location = 0) out vec3 tint;
+
+void main() {
+    vec3 p = pc.positions.p[gl_VertexIndex].xyz;
+    vec3 pull = sin(p.yzx) - 0.16 * p;
+    float c = cos(pc.turn), s = sin(pc.turn);
+    vec3 q = vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+    float depth = q.z + 16.0;
+    gl_Position = vec4(q.x * 2.2 / pc.aspect, q.y * 2.2, 0.5 * depth, depth);
+    gl_PointSize = 1.0;
+    tint = mix(vec3(0.15, 0.4, 1.0), vec3(1.0, 0.45, 0.1), smoothstep(0.2, 1.5, length(pull)));
+}
+```
+
+Launch `swarm`, then the box that makes the window, then this one. Change the kernel and launch
+`swarm` again: the points keep moving under the old kernel for the few seconds the new one takes to build.
+On an M1 Max one step of 500,000 points takes 0.26 ms, against 4.6 ms on one CPU core.
+
+`gpu_run` waits for the kernel to finish. To run several in a row, pass `wait=False` to all but
+the last. `gpu()` is Modular's
+[`DeviceContext`](https://max.modular.com/api/mojo/max/gpu/host/device_context/DeviceContext/), for the rest of its
+GPU API. If you call its `enqueue_function` yourself, `grid_dim` counts blocks of threads, not threads. Field has
+run kernels on Apple silicon only; NVIDIA is untried.
+
 ## Calling Mojo from Kotlin
 
 A Mojo function marked `@export` with the C calling convention can be called from any Kotlin box.
@@ -301,7 +432,8 @@ plain JVM code. `AFIELD_MOJO_OPT=0` builds without optimization; for a box this 
 The source is `src/jvmMain/kotlin/afield/lang/mojo/`: `MojoSource.kt` (the translation),
 `MojoCompiler.kt`, `MojoHost.kt` (the callbacks and buffers), `MojoLanguage.kt` (the box),
 `MojoBindings.kt` (Kotlin calling Mojo), and the prelude at
-`src/jvmMain/resources/afield/mojo/field.mojo`. `MojoLsp.kt` talks to the language server for
+`src/jvmMain/resources/afield/mojo/field.mojo`, with `field_gpu.mojo` beside it for kernels and
+`MojoVulkan.kt` for drawing a buffer. `MojoLsp.kt` talks to the language server for
 completion, hover, signature help, go to definition and the as-you-type errors, moving positions
 between the box and the module both ways. It leaves the generated entry points out of what it sends, because with them Mojo 1.3's server answered
 about half its completions with nothing, and could crash re-parsing a function body that held a
@@ -342,9 +474,8 @@ runtime and language server behave inside a host that loads and unloads its code
 - [Mojo in Six Boxes](explainer_mojo.md) is a talk that goes from a loop to half a million points, with
   every figure a Mojo box you can open.
 - Open questions and next builds:
-    - **GPU kernels.** Mojo's GPU programming (`DeviceContext`, kernels on Apple silicon's Metal
-      and on NVIDIA) ships in Modular's `max` package rather than the plain `mojo` one. A Mojo box
-      that writes straight into a Field `Mesh` or texture would be the natural next step.
+    - **Textures, and NVIDIA.** Kernels write buffers; one that fills a texture still needs a copy on the
+      GPU. On Linux, Mojo and Vulkan could share memory the way Field's CUDA code does.
     - **More from the language server.** It also offers references, rename, inlay hints and code
       actions; Field asks for none of these yet. Its completion does not offer a function's
       parameters (signature help shows them once the call is open), and its signatures leave out the

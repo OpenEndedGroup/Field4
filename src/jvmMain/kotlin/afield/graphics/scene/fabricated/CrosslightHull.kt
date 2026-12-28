@@ -1,5 +1,6 @@
 package afield.graphics.scene.fabricated
 
+import afield.math.linalg.cross3
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -335,8 +336,7 @@ class CrosslightHull {
 		internal fun add(a: DoubleArray, b: DoubleArray) = doubleArrayOf(a[0] + b[0], a[1] + b[1], a[2] + b[2])
 		internal fun sub(a: DoubleArray, b: DoubleArray) = doubleArrayOf(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 		internal fun scale(a: DoubleArray, s: Double) = doubleArrayOf(a[0] * s, a[1] * s, a[2] * s)
-		internal fun cross(a: DoubleArray, b: DoubleArray) =
-			doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+		internal fun cross(a: DoubleArray, b: DoubleArray) = cross3(a, b)
 
 		internal fun normalize(a: DoubleArray): DoubleArray {
 			val l = sqrt(dot(a, a))

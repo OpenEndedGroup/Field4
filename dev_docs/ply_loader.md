@@ -70,8 +70,7 @@ properties (including per-face colour), and the ASCII/binary hybrids some tools 
 
 ## Tests
 
-`src/jvmMain/kotlin/afield/graphics/scene/PlyLoaderUnitTest.kt` and
-`src/jvmMain/kotlin/afield/examples/four/PlyLoaderTest.kt` cover the parser.
+`src/jvmMain/kotlin/afield/graphics/scene/PlyLoaderUnitTest.kt` (`four.ply-loader.smoke`) covers the parser.
 `src/jvmTest/kotlin/afield/geometry/mesh/MeshFromDiskTest.kt` covers the `TriMesh` bridge — the ten-float
 layout, colour survival, normal dropping, and the point-cloud refusal — and every number the public
 page quotes.

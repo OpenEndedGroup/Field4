@@ -20,9 +20,9 @@ lateinit var level: MeterHandle
 controlGroup("level") { level = meter("brightness") }
 displayOpen("level")
 
-val start = System.nanoTime()
+val start = AnimationClock.nowSeconds()
 loop {
-    val t = ((System.nanoTime() - start) / 1e9) % 4.0
+    val t = (AnimationClock.nowSeconds() - start) % 4.0
     brightness.setTime(t)
     level.set(brightness.evaluateValueAt(t))
 }

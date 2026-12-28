@@ -147,8 +147,10 @@ class SceneOnARigTest {
         assertEquals(null, timing.lastError)
         assertTrue(timing.ticks > 40, "ticks ${timing.ticks}")
         assertTrue(timing.arrivalMillis.size > 40, "arrivals ${timing.arrivalMillis.size}")
-        // 44 Hz is 22.7 ms; a loaded CI machine gets slack, not a pass for a stalled sender.
-        assertTrue(timing.arrivalMedian in 15.0..40.0, "median gap ${timing.arrivalMedian} ms")
+        // 44 Hz is 22.7 ms. The mean gap is the sender's rate; on a loaded machine the fixed-rate timer
+        // runs late ticks back to back, which pulls the median down while the rate stays right.
+        val meanGap = timing.arrivalMillis.average()
+        assertTrue(meanGap in 15.0..40.0, "mean gap $meanGap ms, median ${timing.arrivalMedian} ms")
     }
 
     @Test

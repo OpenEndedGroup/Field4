@@ -1,0 +1,838 @@
+{
+    "text": "'Twas brillig, and the slithy toves\nDid gyre and gimble in the wabe:\nAll mimsy were the borogoves,\nAnd the mome raths outgrabe.\n\n\"Beware the Jabberwock, my son!\nThe jaws that bite, the claws that catch!\nBeware the Jubjub bird, and shun\nThe frumious Bandersnatch!\"\n\nHe took his vorpal sword in hand;\nLong time the manxome foe he sought—\nSo rested he by the Tumtum tree\nAnd stood awhile in thought.\n\nAnd, as in uffish thought he stood,\nThe Jabberwock, with eyes of flame,\nCame whiffling through the tulgey wood,\nAnd burbled as it came!\n\nOne, two! One, two! And through and through\nThe vorpal blade went snicker-snack!\nHe left it dead, and with its head\nHe went galumphing back.\n\n\"And hast thou slain the Jabberwock?\nCome to my arms, my beamish boy!\nO frabjous day! Callooh! Callay!\"\nHe chortled in his joy.\n\n'Twas brillig, and the slithy toves\nDid gyre and gimble in the wabe:\nAll mimsy were the borogoves,\nAnd the mome raths outgrabe.",
+    "words": [
+        {
+            "text": "'Twas",
+            "start": 10.22,
+            "end": 10.44
+        },
+        {
+            "text": "brillig,",
+            "start": 10.44,
+            "end": 10.86
+        },
+        {
+            "text": "and",
+            "start": 11.12,
+            "end": 11.29
+        },
+        {
+            "text": "the",
+            "start": 11.29,
+            "end": 11.36
+        },
+        {
+            "text": "slithy",
+            "start": 11.36,
+            "end": 11.74
+        },
+        {
+            "text": "toves",
+            "start": 11.74,
+            "end": 12.17
+        },
+        {
+            "text": "Did",
+            "start": 12.17,
+            "end": 12.34
+        },
+        {
+            "text": "gyre",
+            "start": 12.37,
+            "end": 12.69
+        },
+        {
+            "text": "and",
+            "start": 12.69,
+            "end": 12.9
+        },
+        {
+            "text": "gimble",
+            "start": 12.91,
+            "end": 13.3
+        },
+        {
+            "text": "in",
+            "start": 13.34,
+            "end": 13.55
+        },
+        {
+            "text": "the",
+            "start": 13.55,
+            "end": 13.64
+        },
+        {
+            "text": "wabe:",
+            "start": 13.64,
+            "end": 14.06
+        },
+        {
+            "text": "All",
+            "start": 14.5,
+            "end": 14.66
+        },
+        {
+            "text": "mimsy",
+            "start": 14.66,
+            "end": 15.12
+        },
+        {
+            "text": "were",
+            "start": 15.12,
+            "end": 15.26
+        },
+        {
+            "text": "the",
+            "start": 15.26,
+            "end": 15.32
+        },
+        {
+            "text": "borogoves,",
+            "start": 15.32,
+            "end": 16.12
+        },
+        {
+            "text": "And",
+            "start": 16.41,
+            "end": 16.57
+        },
+        {
+            "text": "the",
+            "start": 16.57,
+            "end": 16.66
+        },
+        {
+            "text": "mome",
+            "start": 16.66,
+            "end": 16.97
+        },
+        {
+            "text": "raths",
+            "start": 16.97,
+            "end": 17.46
+        },
+        {
+            "text": "outgrabe.",
+            "start": 17.5,
+            "end": 18.21
+        },
+        {
+            "text": "\"Beware",
+            "start": 19.32,
+            "end": 19.91
+        },
+        {
+            "text": "the",
+            "start": 19.91,
+            "end": 20.02
+        },
+        {
+            "text": "Jabberwock,",
+            "start": 20.02,
+            "end": 20.69
+        },
+        {
+            "text": "my",
+            "start": 20.69,
+            "end": 20.88
+        },
+        {
+            "text": "son!",
+            "start": 20.88,
+            "end": 21.34
+        },
+        {
+            "text": "The",
+            "start": 21.66,
+            "end": 21.78
+        },
+        {
+            "text": "jaws",
+            "start": 21.78,
+            "end": 22.29
+        },
+        {
+            "text": "that",
+            "start": 22.29,
+            "end": 22.49
+        },
+        {
+            "text": "bite,",
+            "start": 22.56,
+            "end": 22.89
+        },
+        {
+            "text": "the",
+            "start": 23.1,
+            "end": 23.21
+        },
+        {
+            "text": "claws",
+            "start": 23.21,
+            "end": 23.74
+        },
+        {
+            "text": "that",
+            "start": 23.74,
+            "end": 23.93
+        },
+        {
+            "text": "catch!",
+            "start": 23.97,
+            "end": 24.55
+        },
+        {
+            "text": "Beware",
+            "start": 24.93,
+            "end": 25.34
+        },
+        {
+            "text": "the",
+            "start": 25.34,
+            "end": 25.45
+        },
+        {
+            "text": "Jubjub",
+            "start": 25.45,
+            "end": 26.03
+        },
+        {
+            "text": "bird,",
+            "start": 26.04,
+            "end": 26.32
+        },
+        {
+            "text": "and",
+            "start": 26.37,
+            "end": 26.61
+        },
+        {
+            "text": "shun",
+            "start": 26.61,
+            "end": 27.07
+        },
+        {
+            "text": "The",
+            "start": 27.07,
+            "end": 27.16
+        },
+        {
+            "text": "frumious",
+            "start": 27.16,
+            "end": 27.69
+        },
+        {
+            "text": "Bandersnatch!\"",
+            "start": 27.74,
+            "end": 28.62
+        },
+        {
+            "text": "He",
+            "start": 29.89,
+            "end": 30.01
+        },
+        {
+            "text": "took",
+            "start": 30.01,
+            "end": 30.24
+        },
+        {
+            "text": "his",
+            "start": 30.24,
+            "end": 30.41
+        },
+        {
+            "text": "vorpal",
+            "start": 30.41,
+            "end": 30.76
+        },
+        {
+            "text": "sword",
+            "start": 30.76,
+            "end": 31.11
+        },
+        {
+            "text": "in",
+            "start": 31.11,
+            "end": 31.22
+        },
+        {
+            "text": "hand;",
+            "start": 31.22,
+            "end": 31.77
+        },
+        {
+            "text": "Long",
+            "start": 32.33,
+            "end": 32.56
+        },
+        {
+            "text": "time",
+            "start": 32.56,
+            "end": 32.99
+        },
+        {
+            "text": "the",
+            "start": 32.99,
+            "end": 33.08
+        },
+        {
+            "text": "manxome",
+            "start": 33.08,
+            "end": 33.59
+        },
+        {
+            "text": "foe",
+            "start": 33.59,
+            "end": 33.97
+        },
+        {
+            "text": "he",
+            "start": 33.97,
+            "end": 34.12
+        },
+        {
+            "text": "sought—",
+            "start": 34.12,
+            "end": 34.69
+        },
+        {
+            "text": "So",
+            "start": 35.13,
+            "end": 35.36
+        },
+        {
+            "text": "rested",
+            "start": 35.36,
+            "end": 35.8
+        },
+        {
+            "text": "he",
+            "start": 35.8,
+            "end": 36.03
+        },
+        {
+            "text": "by",
+            "start": 36.03,
+            "end": 36.2
+        },
+        {
+            "text": "the",
+            "start": 36.2,
+            "end": 36.29
+        },
+        {
+            "text": "Tumtum",
+            "start": 36.29,
+            "end": 36.81
+        },
+        {
+            "text": "tree",
+            "start": 36.81,
+            "end": 37.16
+        },
+        {
+            "text": "And",
+            "start": 37.37,
+            "end": 37.54
+        },
+        {
+            "text": "stood",
+            "start": 37.54,
+            "end": 37.78
+        },
+        {
+            "text": "awhile",
+            "start": 37.78,
+            "end": 38.23
+        },
+        {
+            "text": "in",
+            "start": 38.28,
+            "end": 38.46
+        },
+        {
+            "text": "thought.",
+            "start": 38.46,
+            "end": 38.96
+        },
+        {
+            "text": "And,",
+            "start": 40.38,
+            "end": 40.52
+        },
+        {
+            "text": "as",
+            "start": 40.6,
+            "end": 41.02
+        },
+        {
+            "text": "in",
+            "start": 41.07,
+            "end": 41.21
+        },
+        {
+            "text": "uffish",
+            "start": 41.26,
+            "end": 41.72
+        },
+        {
+            "text": "thought",
+            "start": 41.72,
+            "end": 42.09
+        },
+        {
+            "text": "he",
+            "start": 42.09,
+            "end": 42.23
+        },
+        {
+            "text": "stood,",
+            "start": 42.23,
+            "end": 42.6
+        },
+        {
+            "text": "The",
+            "start": 42.66,
+            "end": 42.75
+        },
+        {
+            "text": "Jabberwock,",
+            "start": 42.75,
+            "end": 43.46
+        },
+        {
+            "text": "with",
+            "start": 43.46,
+            "end": 43.66
+        },
+        {
+            "text": "eyes",
+            "start": 43.69,
+            "end": 44.06
+        },
+        {
+            "text": "of",
+            "start": 44.06,
+            "end": 44.18
+        },
+        {
+            "text": "flame,",
+            "start": 44.18,
+            "end": 44.81
+        },
+        {
+            "text": "Came",
+            "start": 44.98,
+            "end": 45.23
+        },
+        {
+            "text": "whiffling",
+            "start": 45.23,
+            "end": 45.87
+        },
+        {
+            "text": "through",
+            "start": 45.87,
+            "end": 46.07
+        },
+        {
+            "text": "the",
+            "start": 46.07,
+            "end": 46.16
+        },
+        {
+            "text": "tulgey",
+            "start": 46.16,
+            "end": 46.71
+        },
+        {
+            "text": "wood,",
+            "start": 46.71,
+            "end": 47.04
+        },
+        {
+            "text": "And",
+            "start": 47.36,
+            "end": 47.59
+        },
+        {
+            "text": "burbled",
+            "start": 47.59,
+            "end": 48.11
+        },
+        {
+            "text": "as",
+            "start": 48.12,
+            "end": 48.22
+        },
+        {
+            "text": "it",
+            "start": 48.22,
+            "end": 48.38
+        },
+        {
+            "text": "came!",
+            "start": 48.39,
+            "end": 48.93
+        },
+        {
+            "text": "One,",
+            "start": 50.01,
+            "end": 50.22
+        },
+        {
+            "text": "two!",
+            "start": 50.22,
+            "end": 50.59
+        },
+        {
+            "text": "One,",
+            "start": 50.66,
+            "end": 50.93
+        },
+        {
+            "text": "two!",
+            "start": 50.93,
+            "end": 51.26
+        },
+        {
+            "text": "And",
+            "start": 51.46,
+            "end": 51.7
+        },
+        {
+            "text": "through",
+            "start": 51.7,
+            "end": 52.07
+        },
+        {
+            "text": "and",
+            "start": 52.07,
+            "end": 52.34
+        },
+        {
+            "text": "through",
+            "start": 52.34,
+            "end": 52.75
+        },
+        {
+            "text": "The",
+            "start": 52.95,
+            "end": 53.05
+        },
+        {
+            "text": "vorpal",
+            "start": 53.05,
+            "end": 53.44
+        },
+        {
+            "text": "blade",
+            "start": 53.44,
+            "end": 53.83
+        },
+        {
+            "text": "went",
+            "start": 53.83,
+            "end": 54.02
+        },
+        {
+            "text": "snicker-snack!",
+            "start": 54.02,
+            "end": 54.91
+        },
+        {
+            "text": "He",
+            "start": 55.52,
+            "end": 55.67
+        },
+        {
+            "text": "left",
+            "start": 55.67,
+            "end": 56.04
+        },
+        {
+            "text": "it",
+            "start": 56.04,
+            "end": 56.22
+        },
+        {
+            "text": "dead,",
+            "start": 56.32,
+            "end": 56.71
+        },
+        {
+            "text": "and",
+            "start": 56.77,
+            "end": 57.02
+        },
+        {
+            "text": "with",
+            "start": 57.02,
+            "end": 57.19
+        },
+        {
+            "text": "its",
+            "start": 57.19,
+            "end": 57.43
+        },
+        {
+            "text": "head",
+            "start": 57.43,
+            "end": 57.89
+        },
+        {
+            "text": "He",
+            "start": 57.94,
+            "end": 58.14
+        },
+        {
+            "text": "went",
+            "start": 58.14,
+            "end": 58.51
+        },
+        {
+            "text": "galumphing",
+            "start": 58.56,
+            "end": 59.23
+        },
+        {
+            "text": "back.",
+            "start": 59.24,
+            "end": 59.61
+        },
+        {
+            "text": "\"And",
+            "start": 60.72,
+            "end": 60.84
+        },
+        {
+            "text": "hast",
+            "start": 60.84,
+            "end": 61.17
+        },
+        {
+            "text": "thou",
+            "start": 61.17,
+            "end": 61.34
+        },
+        {
+            "text": "slain",
+            "start": 61.34,
+            "end": 61.71
+        },
+        {
+            "text": "the",
+            "start": 61.71,
+            "end": 61.79
+        },
+        {
+            "text": "Jabberwock?",
+            "start": 61.79,
+            "end": 62.43
+        },
+        {
+            "text": "Come",
+            "start": 62.81,
+            "end": 63.17
+        },
+        {
+            "text": "to",
+            "start": 63.17,
+            "end": 63.27
+        },
+        {
+            "text": "my",
+            "start": 63.27,
+            "end": 63.46
+        },
+        {
+            "text": "arms,",
+            "start": 63.51,
+            "end": 63.93
+        },
+        {
+            "text": "my",
+            "start": 63.94,
+            "end": 64.09
+        },
+        {
+            "text": "beamish",
+            "start": 64.09,
+            "end": 64.64
+        },
+        {
+            "text": "boy!",
+            "start": 64.69,
+            "end": 65.13
+        },
+        {
+            "text": "O",
+            "start": 65.55,
+            "end": 65.68
+        },
+        {
+            "text": "frabjous",
+            "start": 65.68,
+            "end": 66.3
+        },
+        {
+            "text": "day!",
+            "start": 66.3,
+            "end": 66.67
+        },
+        {
+            "text": "Callooh!",
+            "start": 66.91,
+            "end": 67.32
+        },
+        {
+            "text": "Callay!\"",
+            "start": 67.32,
+            "end": 67.96
+        },
+        {
+            "text": "He",
+            "start": 68.22,
+            "end": 68.35
+        },
+        {
+            "text": "chortled",
+            "start": 68.35,
+            "end": 68.86
+        },
+        {
+            "text": "in",
+            "start": 68.86,
+            "end": 68.98
+        },
+        {
+            "text": "his",
+            "start": 68.98,
+            "end": 69.19
+        },
+        {
+            "text": "joy.",
+            "start": 69.19,
+            "end": 69.66
+        },
+        {
+            "text": "'Twas",
+            "start": 71.36,
+            "end": 71.55
+        },
+        {
+            "text": "brillig,",
+            "start": 71.55,
+            "end": 71.96
+        },
+        {
+            "text": "and",
+            "start": 72.3,
+            "end": 72.44
+        },
+        {
+            "text": "the",
+            "start": 72.44,
+            "end": 72.52
+        },
+        {
+            "text": "slithy",
+            "start": 72.52,
+            "end": 72.91
+        },
+        {
+            "text": "toves",
+            "start": 72.91,
+            "end": 73.35
+        },
+        {
+            "text": "Did",
+            "start": 73.35,
+            "end": 73.53
+        },
+        {
+            "text": "gyre",
+            "start": 73.55,
+            "end": 73.87
+        },
+        {
+            "text": "and",
+            "start": 73.88,
+            "end": 74.04
+        },
+        {
+            "text": "gimble",
+            "start": 74.04,
+            "end": 74.5
+        },
+        {
+            "text": "in",
+            "start": 74.5,
+            "end": 74.73
+        },
+        {
+            "text": "the",
+            "start": 74.73,
+            "end": 74.82
+        },
+        {
+            "text": "wabe:",
+            "start": 74.82,
+            "end": 75.3
+        },
+        {
+            "text": "All",
+            "start": 75.69,
+            "end": 75.85
+        },
+        {
+            "text": "mimsy",
+            "start": 75.85,
+            "end": 76.34
+        },
+        {
+            "text": "were",
+            "start": 76.34,
+            "end": 76.47
+        },
+        {
+            "text": "the",
+            "start": 76.47,
+            "end": 76.55
+        },
+        {
+            "text": "borogoves,",
+            "start": 76.55,
+            "end": 77.41
+        },
+        {
+            "text": "And",
+            "start": 77.71,
+            "end": 77.88
+        },
+        {
+            "text": "the",
+            "start": 77.88,
+            "end": 77.96
+        },
+        {
+            "text": "mome",
+            "start": 77.96,
+            "end": 78.32
+        },
+        {
+            "text": "raths",
+            "start": 78.32,
+            "end": 78.92
+        },
+        {
+            "text": "outgrabe.",
+            "start": 78.96,
+            "end": 79.74
+        }
+    ],
+    "given": "\n'Twas brillig, and the slithy toves\nDid gyre and gimble in the wabe:\nAll mimsy were the borogoves,\nAnd the mome raths outgrabe.\n\n\"Beware the Jabberwock, my son!\nThe jaws that bite, the claws that catch!\nBeware the Jubjub bird, and shun\nThe frumious Bandersnatch!\"\n\nHe took his vorpal sword in hand;\nLong time the manxome foe he sought—\nSo rested he by the Tumtum tree\nAnd stood awhile in thought.\n\nAnd, as in uffish thought he stood,\nThe Jabberwock, with eyes of flame,\nCame whiffling through the tulgey wood,\nAnd burbled as it came!\n\nOne, two! One, two! And through and through\nThe vorpal blade went snicker-snack!\nHe left it dead, and with its head\nHe went galumphing back.\n\n\"And hast thou slain the Jabberwock?\nCome to my arms, my beamish boy!\nO frabjous day! Callooh! Callay!\"\nHe chortled in his joy.\n\n'Twas brillig, and the slithy toves\nDid gyre and gimble in the wabe:\nAll mimsy were the borogoves,\nAnd the mome raths outgrabe.\n",
+    "recording": "4c5ca997eb1706e88d57f96af115211f34adc37a146bc4630d824eb477a90f6f",
+    "model": "cohere-transcribe-2.0-nano (mps)"
+}

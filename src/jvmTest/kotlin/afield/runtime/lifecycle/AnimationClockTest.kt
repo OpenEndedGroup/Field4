@@ -11,6 +11,8 @@ import afield.document.graph.box
 import afield.runtime.execution.plus
 
 import afield.tools.docs.VideoOutputCaptureState
+import afield.tools.docs.TimedFrame
+import afield.tools.docs.framesAtPlaybackRate
 import afield.tools.docs.videoFrameCount
 import afield.tools.docs.relaunchedVideoTargetReady
 import afield.document.graph.RunningState
@@ -57,6 +59,17 @@ class AnimationClockTest {
         assertEquals(180, videoFrameCount(durationSec = 9.0, fps = 20))
         assertEquals(1, videoFrameCount(durationSec = 0.0, fps = 20))
         assertEquals(8, videoFrameCount(durationSec = 0.25, fps = 30))
+    }
+
+    @Test
+    fun aRealTimeRecordingKeepsItsSpeedWhenScreenshotsAreSlow() {
+        // Pictures 75 ms apart, for one second of a 20 fps movie.
+        val taken = (0 until 14).map { TimedFrame(1_000L + it * 75_000_000L, byteArrayOf(it.toByte())) }
+        val movie = framesAtPlaybackRate(taken, startNanos = 1_000L, fps = 20, count = 20).map { it[0].toInt() }
+        assertEquals(20, movie.size)
+        movie.forEachIndexed { k, picture ->
+            assertTrue(kotlin.math.abs(picture * 0.075 - k / 20.0) <= 0.0376, "movie frame $k shows picture $picture")
+        }
     }
 
     @Test

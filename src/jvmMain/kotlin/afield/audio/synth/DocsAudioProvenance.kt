@@ -149,6 +149,9 @@ object DocsAudioProvenance {
          */
         NEURAL_SPEECH("speech from the tiny-voca ONNX model, through speak(...)"),
 
+        /** A public-domain reading, as recorded or with an instrument following it ([HearSoundDocs]). */
+        RECORDED_VOICE("a public-domain recording of a reader, alone or with an instrument following it"),
+
         /** Pitch-synchronous waveform studies, using test cycles, recordings and Field’s instrument models. */
         WAVEFORM_MORPH("pitch-synchronous studies rendered from test cycles, recordings and Field instrument models"),
 
@@ -187,6 +190,8 @@ object DocsAudioProvenance {
         "afield.audio.synth.DoughDspSoundDocs" to Origin.DOUGH_DSP,
         // speak(...) on tiny-voca; see Origin.NEURAL_SPEECH. spectral_examples.md's speech section.
         "afield.audio.synth.SpeechSoundDocs" to Origin.NEURAL_SPEECH,
+        // A LibriVox reading and a piano on its words' pitches. See spectral_examples.md.
+        "afield.audio.synth.HearSoundDocs" to Origin.RECORDED_VOICE,
         // A SineOsc whose amplitude or frequency is a Functions.Fn, through FnSignal: the same
         // Kotlin signal graph DoughDspSoundDocs renders. See chain_fn_sound_roundtrip.md.
         "afield.audio.synth.FnSoundDocs" to Origin.DOUGH_DSP,

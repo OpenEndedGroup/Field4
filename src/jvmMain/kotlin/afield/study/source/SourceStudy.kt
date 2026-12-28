@@ -5,6 +5,7 @@ package afield.study.source
 import afield.data.collections.r
 import afield.data.collections.s
 import afield.data.collections.times
+import afield.data.formats.sha256Hex
 import afield.document.context.why
 import afield.document.graph.minusAssign
 import afield.document.graph.named
@@ -54,7 +55,6 @@ import afield.simulation.automata.main
 import afield.app.protocol.payload
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import java.io.File
-import java.security.MessageDigest
 import java.time.Instant
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicLong
@@ -149,8 +149,7 @@ class SourceStudy<T>(
         val REVISION_ID = Regex("r[0-9]+-[a-f0-9]{12}")
 
         /** SHA-256 of [source], lower-case hex — the value every edit must quote to prove what it read. */
-        fun hash(source: String): String = MessageDigest.getInstance("SHA-256").digest(source.toByteArray())
-            .joinToString("") { "%02x".format(it) }
+        fun hash(source: String): String = sha256Hex(source)
 
         /**
          * [source] with each of [edits] applied, or a thrown [StudyRejection] saying why not.

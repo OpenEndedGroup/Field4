@@ -6,6 +6,7 @@ import afield.ui.visualization.AudioVisualizer
 import afield.ui.visualization.AudioVisualizerOptions
 import afield.ui.visualization.AudioVisualizerSource
 import java.util.Locale
+import afield.ui.escapeHtml
 
 /**
  * The candidate board: the instrument for choosing between the alternatives a generation produced.
@@ -20,19 +21,6 @@ import java.util.Locale
 private fun candidateNumber(value: Double): String = String.format(Locale.US, "%.3f", value)
 private fun candidatePercent(value: Double): String = String.format(Locale.US, "%.1f", value * 100)
 
-private fun String.htmlEscaped(): String = buildString(length) {
-    for (character in this@htmlEscaped) append(
-        when (character) {
-            '&' -> "&amp;"
-            '<' -> "&lt;"
-            '>' -> "&gt;"
-            '"' -> "&quot;"
-            '\'' -> "&#39;"
-            else -> character
-        }
-    )
-}
-
 /**
  * A self-contained Field output-area candidate browser.
  *
@@ -45,20 +33,20 @@ fun candidateBoardHtml(
     candidateSet: CandidateSet,
     serviceBaseUrl: String = "/field-audio",
 ): String {
-    val base = serviceBaseUrl.trimEnd('/').htmlEscaped()
-    val setId = candidateSet.id.htmlEscaped()
+    val base = escapeHtml(serviceBaseUrl.trimEnd('/'))
+    val setId = escapeHtml(candidateSet.id)
     val cards = candidateSet.candidates.joinToString("\n") { candidate ->
         val gesture = candidate.gestureEvaluation
         val fit = gesture?.overallScore ?: candidate.score
         val fitDetails = gesture?.laneScores?.entries?.sortedBy { it.key }?.joinToString("") { (name, score) ->
-            """<span title="${name.htmlEscaped()}: ${candidateNumber(score)}"><b>${name.htmlEscaped()}</b><i><em style="width:${candidatePercent(score)}%"></em></i></span>"""
+            """<span title="${escapeHtml(name)}: ${candidateNumber(score)}"><b>${escapeHtml(name)}</b><i><em style="width:${candidatePercent(score)}%"></em></i></span>"""
         }.orEmpty()
         val proxy = requireNotNull(candidate.proxyRepresentation) {
             "candidate ${candidate.index} has no inline proxy representation metadata"
         }
         val splice = candidate.splicePreviewRepresentation
         val native = candidate.nativeRepresentation
-        val candidateUrl = "$base${proxy.binaryUrl.htmlEscaped()}"
+        val candidateUrl = "$base${escapeHtml(proxy.binaryUrl)}"
         val candidatePlayer = AudioVisualizer.renderHtml(
             AudioVisualizerSource(
                 audioUrl = candidateUrl,
@@ -71,7 +59,7 @@ fun candidateBoardHtml(
         val splicePlayer = splice?.let {
             AudioVisualizer.renderHtml(
                 AudioVisualizerSource(
-                    audioUrl = "$base${it.binaryUrl.htmlEscaped()}",
+                    audioUrl = "$base${escapeHtml(it.binaryUrl)}",
                     waveformUrl = AudioVisualizer.fieldAudioWaveformUrl(it.id, base),
                     durationSeconds = it.durationSeconds,
                     label = "source → candidate",
@@ -93,7 +81,7 @@ fun candidateBoardHtml(
           <div class="fa-judgement">
             <label>rating <input class="fa-rating" type="range" min="-1" max="1" step="0.1" value="${candidate.rating ?: 0.0}"></label>
             <label><input class="fa-selected" type="checkbox" ${if (candidate.selected) "checked" else ""}> selected</label>
-            <input class="fa-note" type="text" placeholder="annotation" value="${candidate.annotation.orEmpty().htmlEscaped()}">
+            <input class="fa-note" type="text" placeholder="annotation" value="${escapeHtml(candidate.annotation.orEmpty())}">
             <button class="fa-save">save</button><span class="fa-status"></span>
           </div>
         </article>

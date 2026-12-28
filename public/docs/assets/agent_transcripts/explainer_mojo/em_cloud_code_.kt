@@ -14,18 +14,10 @@ val m = Mesh()
 module += m named "cloud"
 renderer += module
 
-val positions = defaultBuffer {
-    perFrame = true
-    size = count.vec4s
-}.buffer
-
 var turn = 0.0
-m.positions = { positions }
+m.positions = { cloud }
 m.turn = { turn }
 m.aspect = { window.width / window.height.toDouble() }
 m.resize(count)
 
-loop {
-    turn += 0.004
-    positions.write { put(cloud.asFloatBuffer()) }
-}
+loop { turn += 0.004 }

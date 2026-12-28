@@ -1,10 +1,10 @@
 package afield.graphics.render.lighting
 
+import afield.data.formats.sha256Hex
 import afield.graphics.shader.Introspection
 import afield.graphics.shader.ShaderKind
 import org.json.JSONObject
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * Loads the optional RTXDI shaders, and refuses a binary whose interface disagrees with the host
@@ -36,7 +36,7 @@ class RtxdiProgram private constructor(val manifest: JSONObject, internal val re
             val manifest=JSONObject(manifestFile.readText())
             require(manifest.getInt("schema")==1 && manifest.getString("sdkCommit")==SDK_COMMIT)
             val binary=File(manifest.getString("spirv")).readBytes()
-            val hash=MessageDigest.getInstance("SHA-256").digest(binary).joinToString("") { "%02x".format(it) }
+            val hash=sha256Hex(binary)
             require(hash==manifest.getString("spirvSha256")) { "RTXDI SPIR-V checksum mismatch" }
             val info=Introspection.fromSpirv("Field RTXDI bridge",ShaderKind.COMPUTE_SHADER,binary)
             require(info.valid && info.fixedWorkgroupSize==listOf(8,8,1))

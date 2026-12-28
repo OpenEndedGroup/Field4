@@ -56,7 +56,7 @@ import kotlin.random.Random
  *
  * The cost is that it fits the *field* and not the *surface*, and those are different objectives. Two
  * shapes can have the same zero set and different fields — [SolidExpr.Intersect]'s own
- * [SolidExpr.fieldNotes] entry says it over-estimates distance outside a concave corner — so a field
+ * [SolidExpr.fieldNotes] entry says it reads less than the distance outside a corner — so a field
  * residual is a stricter target than "look the same". Strictly speaking that is a feature for
  * recovery (there is one right answer and the loss knows it) and a hazard for design (you may not
  * care about the field away from the surface). [SolidFitOptions.band] is the dial: clamp both sides

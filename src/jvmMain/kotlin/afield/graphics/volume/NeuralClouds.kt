@@ -2,6 +2,7 @@ package afield.graphics.volume
 
 import afield.ai.learning.VectorMLP
 import afield.document.graph.Box
+import afield.math.linalg.cross3
 import afield.simulation.particles.MlpWeights
 import smile.util.function.TimeFunction
 import java.awt.image.BufferedImage
@@ -222,8 +223,8 @@ class CloudScene(
     /** A pinhole camera at [eye] looking at [target], [fovY] degrees vertically. */
     class Camera(val eye: DoubleArray, val target: DoubleArray, val fovY: Double = 38.0) {
         private val forward = normalize(sub(target, eye))
-        private val right = normalize(cross(forward, UP))
-        private val up = cross(right, forward)
+        private val right = normalize(cross3(forward, UP))
+        private val up = cross3(right, forward)
         private val k = kotlin.math.tan(fovY * PI / 360.0)
 
         /** The ray direction through normalized image coordinates in `-1..1` (y up). */
@@ -498,15 +499,13 @@ vec3 cloudRender(vec3 eye, vec3 target, float fovY, vec2 ndc, float aspect, int 
             val sinTheta = sqrt(max(0.0, 1.0 - cosTheta * cosTheta))
             val phi = 2.0 * PI * random.nextDouble()
             val a = if (abs(axis[0]) > 0.9) doubleArrayOf(0.0, 1.0, 0.0) else doubleArrayOf(1.0, 0.0, 0.0)
-            val t = normalize(cross(axis, a))
-            val b = cross(axis, t)
+            val t = normalize(cross3(axis, a))
+            val b = cross3(axis, t)
             return DoubleArray(3) { axis[it] * cosTheta + (t[it] * cos(phi) + b[it] * sin(phi)) * sinTheta }
         }
 
         fun dot(a: DoubleArray, b: DoubleArray) = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
         fun sub(a: DoubleArray, b: DoubleArray) = doubleArrayOf(a[0] - b[0], a[1] - b[1], a[2] - b[2])
-        fun cross(a: DoubleArray, b: DoubleArray) =
-            doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
         fun normalize(a: DoubleArray): DoubleArray {
             val l = sqrt(dot(a, a)); return doubleArrayOf(a[0] / l, a[1] / l, a[2] / l)
         }

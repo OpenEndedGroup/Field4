@@ -164,7 +164,7 @@ export function createTurntable({key, now = () => performance.now(), wake = () =
                 if (t < quiet) { later(t, quiet); return halt(); }
                 leader = null;
             }
-            const dt = lastStep === null ? 0 : Math.min(t - lastStep, maxStep);
+            const dt = lastStep === null ? 0 : Math.max(0, Math.min(t - lastStep, maxStep));
             lastStep = t; driving = true;
             return spec.rate * dt / 1000;
         }

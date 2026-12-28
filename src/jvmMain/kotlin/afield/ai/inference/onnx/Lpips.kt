@@ -3,6 +3,7 @@
 package afield.ai.inference.onnx
 
 import afield.app.diagnostics.logging.lprintln
+import afield.data.formats.sha256Hex
 import afield.media.image.Img
 import afield.media.image.resize
 import afield.media.image.toRGB
@@ -13,7 +14,6 @@ import java.nio.ByteOrder
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
@@ -134,7 +134,7 @@ object Lpips {
     private fun ensure(model: OnnxModel, args: List<String>): Path {
         val path = model.localPath
         if (!Files.isRegularFile(path)) export(path, args)
-        val actual = sha256(path)
+        val actual = Files.newInputStream(path).use(::sha256Hex)
         check(actual.equals(model.sha256, ignoreCase = true)) {
             "LPIPS model at $path has sha256 $actual, expected ${model.sha256}. Delete it and let " +
                 "Field export it again, or run tools/export_lpips_onnx.py by hand to see why it differs."
@@ -272,19 +272,6 @@ object Lpips {
             it.put(values)
             it.rewind()
         }
-
-    private fun sha256(path: Path): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        Files.newInputStream(path).use { s ->
-            val buf = ByteArray(1 shl 16)
-            while (true) {
-                val r = s.read(buf)
-                if (r <= 0) break
-                digest.update(buf, 0, r)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
-    }
 
     private fun repoRoot(): File {
         var at: File? = File(System.getProperty("user.dir")).absoluteFile

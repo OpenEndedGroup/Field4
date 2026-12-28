@@ -808,6 +808,9 @@ for how a 64-bit hash fits in a shader that has no 64-bit integers.
     how the probe recovers the pixel→wall mapping and how a scene earns its place in
     the gallery spread.
 
+You can also use the distance to steer a brush. [Painting along a contour](chain_implicit_painting.md)
+follows three rectangles from a RectSL score to a wash of colour and ink.
+
 ### Open it
 
 The [rectsl_sdf_live](agent_transcripts.md#rectsl_sdf_live) starting point puts

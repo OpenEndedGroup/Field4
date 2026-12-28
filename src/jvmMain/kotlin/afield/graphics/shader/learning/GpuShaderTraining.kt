@@ -1,5 +1,6 @@
 package afield.graphics.shader.learning
 
+import afield.data.formats.sha256Hex
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.buffers.*
 import afield.graphics.vulkan.device.CommandBuffer
@@ -21,7 +22,6 @@ import org.lwjgl.vulkan.NVCooperativeVector.*
 import org.lwjgl.vulkan.KHRCooperativeMatrix.VK_COMPONENT_TYPE_FLOAT16_KHR
 import org.lwjgl.vulkan.VK13.*
 import java.io.File
-import java.security.MessageDigest
 import org.json.JSONObject
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -218,7 +218,7 @@ class GpuShaderTraining(val renderer: Renderer,val width: Int,val height: Int,va
         require((0 until values.remaining()).all { java.lang.Float.float16ToFloat(values[it]).isFinite() }) { "Model contains nonfinite weights" }
         File(directory,"weights.f16").writeBytes(bytes)
         File(directory,"weights.json").writeText(JSONObject().put("schema",1).put("shape",listOf(16,32,32,3))
-            .put("offsets",listOf(0,1024,1088,3136,3200,3392)).put("sha256",MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)})
+            .put("offsets",listOf(0,1024,1088,3136,3200,3392)).put("sha256",sha256Hex(bytes))
             .put("sourceKind","captured-module").put("sourceShaderDigest",sourceShaderDigest).put("fixedState",fixedState)
             .put("parameterRange",listOf(-1,1)).put("steps",steps).put("seed",seed).put("batchSize",batchSize)
             .put("training","Vulkan cooperative vectors; Slang autodiff; FP32 Adam; FP16 gradients and published weights")

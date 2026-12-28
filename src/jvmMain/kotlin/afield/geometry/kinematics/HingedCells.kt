@@ -2,6 +2,7 @@
 
 package afield.geometry.kinematics
 
+import afield.data.collections.DisjointSets
 import afield.math.linalg.Matrix4d
 import afield.math.linalg.Matrix4dc
 import afield.math.linalg.Vector3d
@@ -188,10 +189,9 @@ class HingedCells {
      * the hinge graph without those hinges. A stage that folds only [family] hinges moves each of these as one body.
      */
     fun components(family: String): List<Set<Int>> {
-        val parent = IntArray(cellList.size) { it }
-        fun root(i: Int): Int { var r = i; while (parent[r] != r) r = parent[r]; return r }
-        for (h in hingeList) if (h.family != family) parent[root(h.a)] = root(h.b)
-        return cellList.indices.groupBy { root(it) }.values.map { it.toSet() }
+        val sets = DisjointSets(cellList.size)
+        for (h in hingeList) if (h.family != family) sets.union(h.a, h.b)
+        return cellList.indices.groupBy { sets.find(it) }.values.map { it.toSet() }
     }
 
     /** Every cell at its rest pose. */

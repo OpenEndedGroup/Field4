@@ -1,5 +1,6 @@
 package afield.data.query.datalog
 
+import afield.lang.rectsl.withEmbeddedRegions
 import java.io.File
 
 /**
@@ -38,15 +39,17 @@ object DatalogEditorExtension {
      * Read off the classpath, and from `src/commonMain/resources/datalog.js` on disk when the
      * classpath has no copy, so this works from a source tree as well as from a jar. It fails rather
      * than returning an empty extension when neither is there.
+     *
+     * `embeddedRegions.js` comes in front of it.
      */
-    fun javascript(): String {
+    fun javascript(): String = withEmbeddedRegions(run {
         DatalogEditorExtension::class.java.getResourceAsStream("/datalog.js")?.use { stream ->
-            return stream.readBytes().toString(Charsets.UTF_8)
+            return@run stream.readBytes().toString(Charsets.UTF_8)
         }
         val onDisk = File("./src/commonMain/resources/datalog.js")
         require(onDisk.isFile) { "datalog.js not found on the classpath or at ${onDisk.absolutePath}" }
-        return onDisk.readText(Charsets.UTF_8)
-    }
+        onDisk.readText(Charsets.UTF_8)
+    })
 
     /**
      * The extension as a drop-in HTML fragment: a titled line of prose saying what it does, with the

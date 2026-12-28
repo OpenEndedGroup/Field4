@@ -1,5 +1,6 @@
 package afield.ui.slides
 
+import afield.data.formats.sha256Hex
 import afield.runtime.completion.CompletesPath
 import afield.app.protocol.AudienceContent
 import afield.app.server.ReadOnlyDocuments
@@ -10,7 +11,7 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
+import afield.ui.escapeHtml
 
 /**
  * The on-disk format for a talk's editable slides, and the two `slides(...)` builders that read a
@@ -84,12 +85,11 @@ class PresentationSlideFiles(private val documentDirectory: File) {
     companion object {
         private val writeLock = Any()
         private val decoder = Json
-        private fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         internal fun readFile(file: File): Snapshot {
             require(file.isFile && file.length() <= 2_000_000) { "Slide file is missing or exceeds 2 MB: ${file.name}" }
             val bytes = file.readBytes()
             require(bytes.size <= 2_000_000) { "Slide file exceeds 2 MB" }
-            return Snapshot(hash(bytes), decoder.decodeFromString<PresentationSlides>(bytes.toString(Charsets.UTF_8)).validated())
+            return Snapshot(sha256Hex(bytes), decoder.decodeFromString<PresentationSlides>(bytes.toString(Charsets.UTF_8)).validated())
         }
     }
 
@@ -126,7 +126,7 @@ fun SlideShowBuilder.slides(@CompletesPath("*.md") path: String) = slides(path.f
 fun SlideShowBuilder.slides(file: File) {
     val deck = PresentationSlideFiles.readFile(file).deck
     fun body(markdown: String, css: String): AudienceContent {
-        val style = if (css.isEmpty()) "" else "<link rel=\"stylesheet\" data-field-presentation-style href=\"${css.replace("&", "&amp;").replace("\"", "&quot;")}\">"
+        val style = if (css.isEmpty()) "" else "<link rel=\"stylesheet\" data-field-presentation-style href=\"${escapeHtml(css)}\">"
         return AudienceContent(html = style + SlideMarkdown.render(markdown))
     }
     fun view(current: PresentationSlides, value: PresentationSlide, cueIndex: Int): AudienceContent {

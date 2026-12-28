@@ -1,5 +1,6 @@
 package afield.app.server
 
+import afield.data.formats.sha256Hex
 import afield.data.table.div
 import afield.data.table.minus
 import afield.data.table.plus
@@ -32,7 +33,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -71,7 +71,7 @@ internal object PatchyWebStorage {
 
     private fun entry(id: String?): Entry? = entries[id]?.takeIf { runCatching { it.binding.requireLive() }.isSuccess }
     private fun revision(file: File): String = if (!file.isFile) "missing" else
-        MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+        sha256Hex(file.readBytes())
     private fun patchySameSite(secFetchSite: String?, origin: String?, host: String?): Boolean =
         isSameSiteRequest(secFetchSite, origin, host)
 

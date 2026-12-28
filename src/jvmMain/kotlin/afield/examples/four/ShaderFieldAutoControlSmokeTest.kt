@@ -16,6 +16,21 @@ import afield.graphics.shader.fieldProbeHere
 import afield.graphics.shader.preprocess
 import kotlin.math.abs
 
+/*
+FIELD_TEST
+id: four.field-auto-control.smoke
+runner: jvm-main
+entrypoint: afield.examples.four.ShaderFieldAutoControlSmokeTest
+requiresDisplay: true
+tags: [smoke, four, gpu, compute, probe]
+timeoutSec: 180
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "ShaderFieldAutoControlSmokeTest ok"
+  stdoutNotContains: ["VUID-"]
+  stderrNotContains: ["VUID-"]
+*/
 class ShaderFieldAutoControlSmokeTest {
     companion object {
         @JvmStatic

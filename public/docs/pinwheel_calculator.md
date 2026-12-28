@@ -21,9 +21,12 @@ import afield.simulation.machines.*
 
 // One turn takes eight seconds, then the result holds for three.
 val turnSeconds = 8.0
-val start = System.nanoTime()
+val holdSeconds = 3.0
+val cycleSeconds = turnSeconds + holdSeconds
+
+val start = AnimationClock.nowSeconds()
 loop {
-    val t = (System.nanoTime() - start) / 1e9 % 11.0
+    val t = (AnimationClock.nowSeconds() - start) % cycleSeconds
     val calc = PinwheelCalculator()
     calc.setAccumulator(9999)
     calc.setInput(1)
@@ -32,6 +35,12 @@ loop {
     lines(pinwheelDrawing(calc), w = 760.0, h = 340.0, fitToSize = true)
 }
 ```
+
+[`AnimationClock`](reference/workspace.md#runloop-kt-animationclock)'s
+[`nowSeconds`](reference/workspace.md#runloop-kt--animationclock--nowseconds) follows the
+animation during export. Each frame asks the [`PinwheelCalculator`](reference/simulation.md#pinwheel-kt-pinwheelcalculator)
+to [`advanceTo`](reference/simulation.md#pinwheel-kt--pinwheelcalculator--advanceto) the
+current crank angle, then draws it with [`pinwheelDrawing`](reference/simulation.md#pinwheel-drawing-kt--pinwheeldrawing).
 
 ## A digit is a number of pins
 
@@ -184,11 +193,17 @@ import afield.simulation.machines.*
 
 // The operator's moves: crank three times, shift, twice, shift, once. A turn takes a second, a shift 0.7.
 val moves = ["turn", "turn", "turn", "shift", "turn", "turn", "shift", "turn"]
-fun seconds(move: String) = if (move == "turn") 1.0 else 0.7
+val turnSeconds = 1.0
+val shiftSeconds = 0.7
+val holdSeconds = 4.6
 
-val start = System.nanoTime()
+fun seconds(move: String) = if (move == "turn") turnSeconds else shiftSeconds
+
+val cycleSeconds = moves.sumOf { seconds(it) } + holdSeconds
+
+val start = AnimationClock.nowSeconds()
 loop {
-    var t = (System.nanoTime() - start) / 1e9 % 12.0
+    var t = (AnimationClock.nowSeconds() - start) % cycleSeconds
     val calc = PinwheelCalculator()
     calc.setInput(79)
     var slide = 0.0
@@ -208,6 +223,10 @@ loop {
     lines(pinwheelDrawing(calc, slide = slide), w = 760.0, h = 340.0, fitToSize = true)
 }
 ```
+
+Change `turnSeconds` or `shiftSeconds` and run the box again. The clock allows time for
+every move, including each [`shiftCarriage`](reference/simulation.md#pinwheel-kt--pinwheelcalculator--shiftcarriage),
+before holding the answer for 4.6 seconds.
 
 ## Dividing is subtracting until the bell
 

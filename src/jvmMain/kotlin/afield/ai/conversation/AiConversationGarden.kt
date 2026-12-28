@@ -1,9 +1,9 @@
 package afield.ai.conversation
 
+import afield.data.formats.sha256Hex
 import afield.document.graph.Box
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.security.MessageDigest
 import java.util.UUID
 
 /** An opt-in structured conversation; the old panel's transcript and provider state are untouched. */
@@ -11,8 +11,6 @@ object AiConversationGarden {
     const val PROPERTY = "ai4_garden"
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private fun id() = UUID.randomUUID().toString()
-    private fun hash(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
-
     @Synchronized fun read(box: Box): ConversationGarden {
         val raw = box.getPropertyRaw(PROPERTY) as? String ?: return ConversationGarden()
         return json.decodeFromString<ConversationGarden>(raw).also { require(it.version == 1) { "Unsupported garden version ${it.version}" } }
@@ -66,7 +64,7 @@ object AiConversationGarden {
             val parts = if (block.isProgress) listOf(block.content) else paragraphs(block.content)
             parts.forEach { text ->
                 val stored = AiImageBlobs.extract(text, box)
-                val revision = hash(stored)
+                val revision = sha256Hex(stored)
                 texts[revision] = stored
                 val earlier = old.getOrNull(out.size)
                 val priorText = earlier?.let { previousTexts[it.revision] }
@@ -80,7 +78,7 @@ object AiConversationGarden {
 
     /** The human request is independently addressable from the response it prompted. */
     private fun sourcePassages(node: GardenNode): List<GardenPassage> =
-        (if (node.prompt.isEmpty()) emptyList() else listOf(GardenPassage("${node.id}:request", hash(node.prompt), "you"))) + node.passages
+        (if (node.prompt.isEmpty()) emptyList() else listOf(GardenPassage("${node.id}:request", sha256Hex(node.prompt), "you"))) + node.passages
 
     @Synchronized fun enqueue(box: Box, prompt: String, anchor: GardenAnchor?, property: String, anchorText: String = "", wholeDocument: Boolean = false): Pair<ConversationGarden, String> {
         require(prompt.isNotBlank() && prompt.length <= 100_000) { "Write a reply (at most 100000 characters)." }
@@ -101,7 +99,7 @@ object AiConversationGarden {
                 val snapshot = AiImageBlobs.extract(anchorText, box)
                 val pinned = garden.nodes.filter { it.anchor?.node == sourceNode.id }.flatMap { it.context }
                     .any { it.id == anchor.passage && it.revision == anchor.revision }
-                val growing = snapshot.isNotEmpty() && hash(snapshot) == anchor.revision &&
+                val growing = snapshot.isNotEmpty() && sha256Hex(snapshot) == anchor.revision &&
                     garden.texts.getValue(current.revision).startsWith(snapshot)
                 require(pinned || growing) { "That paragraph changed. Refresh and select it again." }
                 if (growing) garden = garden.copy(texts = garden.texts + (anchor.revision to snapshot))
@@ -113,8 +111,8 @@ object AiConversationGarden {
         }
         val context = if (wholeDocument) garden.nodes.flatMap { sourcePassages(it) } else ancestry
         val texts = garden.texts.toMutableMap()
-        if (wholeDocument) garden.nodes.filter { it.prompt.isNotEmpty() }.forEach { texts[hash(it.prompt)] = it.prompt }
-        if (parent != null && parent.prompt.isNotEmpty()) texts[hash(parent.prompt)] = parent.prompt
+        if (wholeDocument) garden.nodes.filter { it.prompt.isNotEmpty() }.forEach { texts[sha256Hex(it.prompt)] = it.prompt }
+        if (parent != null && parent.prompt.isNotEmpty()) texts[sha256Hex(parent.prompt)] = parent.prompt
         val node = GardenNode(id(), prompt.trim(), anchor, context,
             tags = Regex("(?<![\\p{L}\\p{N}_])#([\\p{L}\\p{N}_-]+)").findAll(prompt).map { it.groupValues[1].lowercase() }.distinct().toList(), property = property, contextMode = if (wholeDocument) "document" else "path")
         return save(box, garden.copy(nodes = garden.nodes + node, texts = texts)) to node.id
@@ -145,7 +143,7 @@ object AiConversationGarden {
             val index = sources.indexOfFirst { it.id == at.passage }
             require(index >= 0) { "That destination paragraph no longer exists." }
             require(texts.containsKey(at.revision) || sources[index].revision == at.revision) { "That destination revision no longer exists." }
-            if (parent.prompt.isNotEmpty()) texts[hash(parent.prompt)] = parent.prompt
+            if (parent.prompt.isNotEmpty()) texts[sha256Hex(parent.prompt)] = parent.prompt
             val own = (if (at.mode == "whole") sources else sources.take(index + 1)).map { ref ->
                 if (ref.id == at.passage) ref.copy(revision = at.revision)
                 else previous.lastOrNull { it.id == ref.id } ?: ref
@@ -221,14 +219,14 @@ object AiConversationGarden {
         if (before == after) return
         val garden = read(owner)
         val node = garden.nodes.single { it.id == nodeId }
-        val a = hash(before); val b = hash(after)
+        val a = sha256Hex(before); val b = sha256Hex(after)
         val edit = GardenEdit(id(), target.id, target.name, property, a, b)
         save(owner, garden.copy(nodes = garden.nodes.map { if (it.id == nodeId) node.copy(edits = node.edits + edit) else it }, texts = garden.texts + mapOf(a to before, b to after)))
     }
 
     /** Only current text is inlined for transport; stored image references stay content-addressed. */
     fun forDisplay(box: Box, garden: ConversationGarden): ConversationGarden {
-        val texts = garden.texts + garden.nodes.filter { it.prompt.isNotEmpty() }.associate { hash(it.prompt) to it.prompt }
+        val texts = garden.texts + garden.nodes.filter { it.prompt.isNotEmpty() }.associate { sha256Hex(it.prompt) to it.prompt }
         return garden.copy(nodes = garden.nodes.map { it.copy(passages = sourcePassages(it)) },
             texts = texts.mapValues { AiImageBlobs.inline(it.value, box) })
     }

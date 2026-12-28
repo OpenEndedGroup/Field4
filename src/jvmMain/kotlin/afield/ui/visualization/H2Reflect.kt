@@ -59,6 +59,7 @@ import kotlin.reflect.KVisibility
 import kotlin.reflect.full.memberProperties
 import kotlin.reflect.full.primaryConstructor
 import kotlin.reflect.jvm.isAccessible
+import afield.ui.escapeHtml
 
 /**
  * The reflective half of `.h2`: what a domain object's *children* are, computed once and shared by
@@ -423,7 +424,7 @@ private class H2FailedPropertyBrowsable(private val property: H2Property) : Brow
     override fun heading(): String = "${H2Property.FAILURE_MARK} ${property.name}"
     override fun dir(): Map<String, Any?>? = null
     override fun html(): String =
-        "<div style='color:#f88;'>${h2Escape(property.name)}: ${h2Escape(property.failure ?: "unreadable")}</div>"
+        "<div style='color:#f88;'>${escapeHtml(property.name)}: ${escapeHtml(property.failure ?: "unreadable")}</div>"
 }
 
 /** The point where the object graph loops back on itself. */
@@ -431,7 +432,7 @@ private class H2CircularBrowsable(private val target: Any) : Browsable {
     override fun heading(): String = "[circular reference]"
     override fun dir(): Map<String, Any?>? = null
     override fun html(): String =
-        "<div style='color:#f88;'>[circular reference → ${h2Escape(target::class.simpleName ?: "?")}]</div>"
+        "<div style='color:#f88;'>[circular reference → ${escapeHtml(target::class.simpleName ?: "?")}]</div>"
 }
 
 /**
@@ -442,7 +443,7 @@ private class H2CircularBrowsable(private val target: Any) : Browsable {
  * which is the trap `bufferPageTable` in `LazyValueVisualizer.kt` documents for the same reason.
  */
 internal fun h2PropertyCardHtml(heading: String, properties: List<H2Property>): String {
-    if (properties.isEmpty()) return "<i>${h2Escape(heading)}</i>"
+    if (properties.isEmpty()) return "<i>${escapeHtml(heading)}</i>"
     val table = Table(listOf("property", "type", "value"), title = heading)
         .rows(properties.map { listOf<Any?>(it.label, it.typeName, it.cellText) })
         .role("property", CellRole.ACCENT)
@@ -484,10 +485,3 @@ private const val H2_PREVIEW_CLIP = 160
 
 private fun clipPreview(text: String): String =
     if (text.length <= H2_PREVIEW_CLIP) text else text.take(H2_PREVIEW_CLIP - 3) + "..."
-
-private fun h2Escape(text: String): String = text
-    .replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
-    .replace("\"", "&quot;")
-    .replace("'", "&#39;")

@@ -5,6 +5,18 @@ import afield.math.linalg.Quaternionf
 import afield.math.linalg.Vector3f
 import afield.math.linalg.Vector4f
 
+/*
+FIELD_TEST
+id: fabricate.scene.contracts
+runner: jvm-main
+entrypoint: afield.graphics.scene.fabricated.FabricateSceneTestMain
+tags: [smoke, fabricate, cpu]
+timeoutSec: 60
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "FabricateSceneTestMain ok"
+*/
 /**
  * JVM smoke test for Fabricate's pure scene graph: transform hierarchy, animation playback,
  * and opaque/transparent draw ordering. This intentionally avoids a Vulkan device.

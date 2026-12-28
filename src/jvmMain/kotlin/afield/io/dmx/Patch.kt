@@ -14,6 +14,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import afield.ui.escapeHtml
 
 /**
  * A rig as data: what each fixture is, where it sits in DMX space, and where it sits in the room.
@@ -413,7 +414,7 @@ class Patch(val startUniverse: Int = 1) : ToHTML {
      * the [toString] summary.
      */
     override fun toHTML(): String {
-        val summary = toString().replace("&", "&amp;").replace("<", "&lt;")
+        val summary = escapeHtml(toString())
         val picture = if (fixtures.isEmpty()) "" else linesToHTML(toFLines(), 480.0, 180.0, fitToSize = true)
         return "<div class='afield-dmx-patch'>$picture<div style='font-family:monospace;font-size:11px'>$summary</div></div>"
     }

@@ -75,6 +75,7 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.math.max
 import kotlin.math.min
+import afield.ui.escapeHtml
 
 /**
  * Drawing [FLine]s into a box's output as SVG: [Box.lines] and [Box.l] display them, [linesToHTML]
@@ -113,7 +114,7 @@ fun linesToHTML(
 internal fun linesToHTML(
     lines: List<FLine>, w: Double, h: Double, fitToSize: Boolean, frame: afield.app.protocol.Rect?,
     callbackKey: String? = null, dragId: String? = null, handles: String? = null,
-    transition: Double = 0.0, viewId: String? = null,
+    transition: Double = 0.0, viewId: String? = null, size: Pair<Double, Double>? = null,
 ): String {
     val renderable = lines.renderableLines()
     val fit = computeFitTransform(renderable, w, h, fitToSize, frame)
@@ -121,13 +122,34 @@ internal fun linesToHTML(
         val pairs = renderable.map { it to it.applyFit(fit) }
         wrapLinesOutput(
             buildInteractiveSVG(pairs, w, h, fit, callbackKey),
-            frame?.let { framedBounds(it, fit, w, h, keepOrigin = true) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull(),
-            dragId, handles, transition, viewId
+            frame?.let { framedBounds(it, fit) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull(),
+            dragId, handles, transition, viewId, size
         )
     } else {
-        val scaled = renderable.map { it.applyFit(fit) }
-        wrapLinesOutput(drawToSVG(scaled, w, h), frame?.let { framedBounds(it, fit, w, h) } ?: renderedSvgBoundsFor(scaled, w, h), dragId, handles, transition, viewId)
+        skiaLinesOutput(renderable.map { it.applyFit(fit) }, w, h, fit, frame, dragId, handles, transition, viewId, size)
     }
+}
+
+/**
+ * [scaled] through Skia's SVG canvas, wrapped with the bounds the viewer fits.
+ *
+ * [drawToSVG] moves an axis with no given size so that this display's content starts at zero. Under a
+ * held or fixed [frame] that would slide the drawing against the frame as its content changes, so there
+ * the frame's own size stands in for the missing one and the lines stay in their own coordinates. A
+ * frame held from a straight line can have no width or height; that axis still needs a size to stay put.
+ */
+private fun skiaLinesOutput(
+    scaled: List<FLine>, w: Double, h: Double, fit: FitTransform?, frame: afield.app.protocol.Rect?,
+    dragId: String? = null, handles: String? = null, transition: Double = 0.0, viewId: String? = null,
+    size: Pair<Double, Double>? = null,
+): String {
+    val drawnW = if (frame != null && w <= 0.0) max(1.0, frame.w) else w
+    val drawnH = if (frame != null && h <= 0.0) max(1.0, frame.h) else h
+    return wrapLinesOutput(
+        drawToSVG(scaled, drawnW, drawnH),
+        frame?.let { framedBounds(it, fit) } ?: renderedSvgBoundsFor(scaled, drawnW, drawnH),
+        dragId, handles, transition, viewId, size
+    )
 }
 
 /**
@@ -150,6 +172,8 @@ internal fun linesToHTML(
  *   one, while new keys fade in and missing ones fade out; 0 replaces the drawing at once.
  * @param onView receives the part of the drawing the viewer shows after the user pans or zooms it, in
  *   the lines' own coordinates, so a drawing can add detail where it is being looked at.
+ * @param sizePanel If true, the panel takes the picture's size, [w] by [h] pixels, instead of opening at its
+ *   usual size with the picture fitted inside: for a figure that should fill a presentation slide.
  */
 @JvmOverloads
 fun Box.lines(
@@ -166,6 +190,7 @@ fun Box.lines(
     onDrag: ((LinesDragEvent) -> Unit)? = null,
     transition: Double = 0.0,
     onView: ((LinesViewEvent) -> Unit)? = null,
+    sizePanel: Boolean = false,
     onEditCommitted: ((List<FLine>) -> Unit)? = null,
 ): EditableFLineViewState? {
     val lines = m.asList().renderableLines()
@@ -182,7 +207,8 @@ fun Box.lines(
         dragId = onDrag?.let { registerLinesDrag(this, channel, fit, it, handles) },
         handles = if (onDrag != null) linesHandlesAttribute(handles, fit) else null,
         transition = transition,
-        viewId = onView?.let { registerLinesView(this, channel, fit, it) }))
+        viewId = onView?.let { registerLinesView(this, channel, fit, it) },
+        size = if (sizePanel && w > 0 && h > 0) w to h else null))
     return null
 }
 
@@ -206,6 +232,8 @@ fun Box.lines(
  *   one, while new keys fade in and missing ones fade out; 0 replaces the drawing at once.
  * @param onView receives the part of the drawing the viewer shows after the user pans or zooms it, in
  *   the lines' own coordinates, so a drawing can add detail where it is being looked at.
+ * @param sizePanel If true, the panel takes the picture's size, [w] by [h] pixels, instead of opening at its
+ *   usual size with the picture fitted inside: for a figure that should fill a presentation slide.
  */
 @JvmOverloads
 fun Box.lines(
@@ -222,6 +250,7 @@ fun Box.lines(
     onDrag: ((LinesDragEvent) -> Unit)? = null,
     transition: Double = 0.0,
     onView: ((LinesViewEvent) -> Unit)? = null,
+    sizePanel: Boolean = false,
     onEditCommitted: ((List<FLine>) -> Unit)? = null,
 ): EditableFLineViewState? {
     val lines = m.renderableLines()
@@ -238,7 +267,8 @@ fun Box.lines(
         dragId = onDrag?.let { registerLinesDrag(this, channel, fit, it, handles) },
         handles = if (onDrag != null) linesHandlesAttribute(handles, fit) else null,
         transition = transition,
-        viewId = onView?.let { registerLinesView(this, channel, fit, it) }))
+        viewId = onView?.let { registerLinesView(this, channel, fit, it) },
+        size = if (sizePanel && w > 0 && h > 0) w to h else null))
     return null
 }
 
@@ -284,10 +314,9 @@ fun Box.lines(
             } else if (hasInteractive) {
                 val pairs = lines.map { it to it.applyFit(fit) }
                 display(channelName, wrapLinesOutput(buildInteractiveSVG(pairs, w, h, fit, "$id/$channelName"),
-                    frame?.let { framedBounds(it, fit, w, h, keepOrigin = true) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull()))
+                    frame?.let { framedBounds(it, fit) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull()))
             } else {
-                val scaled = lines.map { it.applyFit(fit) }
-                display(channelName, wrapLinesOutput(drawToSVG(scaled, w, h), frame?.let { framedBounds(it, fit, w, h) } ?: renderedSvgBoundsFor(scaled, w, h)))
+                display(channelName, skiaLinesOutput(lines.map { it.applyFit(fit) }, w, h, fit, frame))
             }
         }
     } else {
@@ -300,10 +329,9 @@ fun Box.lines(
         } else if (hasInteractive) {
             val pairs = allLines.map { it to it.applyFit(fit) }
             display(channel, wrapLinesOutput(buildInteractiveSVG(pairs, w, h, fit, "$id/$channel"),
-                frame?.let { framedBounds(it, fit, w, h, keepOrigin = true) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull()))
+                frame?.let { framedBounds(it, fit) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull()))
         } else {
-            val scaled = allLines.map { it.applyFit(fit) }
-            display(channel, wrapLinesOutput(drawToSVG(scaled, w, h), frame?.let { framedBounds(it, fit, w, h) } ?: renderedSvgBoundsFor(scaled, w, h)))
+            display(channel, skiaLinesOutput(allLines.map { it.applyFit(fit) }, w, h, fit, frame))
         }
     }
     return states
@@ -350,11 +378,10 @@ private fun wrapLinesOutput(
     val boundsAttrs = bounds?.let {
         """ data-afield-bounds-x="${jsonN(it.x)}" data-afield-bounds-y="${jsonN(it.y)}" data-afield-bounds-w="${jsonN(it.w)}" data-afield-bounds-h="${jsonN(it.h)}""""
     } ?: ""
-    fun attr(v: String) = v.replace("&", "&amp;").replace("\"", "&quot;")
-    val dragAttr = dragId?.let { """ data-afield-drag="${attr(it)}"""" } ?: ""
-    val handlesAttr = handles?.let { """ data-afield-handles="${attr(it)}"""" } ?: ""
+    val dragAttr = dragId?.let { """ data-afield-drag="${escapeHtml(it)}"""" } ?: ""
+    val handlesAttr = handles?.let { """ data-afield-handles="${escapeHtml(it)}"""" } ?: ""
     val transitionAttr = if (transition > 0.0 && transition.isFinite()) """ data-afield-transition="${jsonN(transition)}"""" else ""
-    val viewAttr = viewId?.let { """ data-afield-view="${attr(it)}"""" } ?: ""
+    val viewAttr = viewId?.let { """ data-afield-view="${escapeHtml(it)}"""" } ?: ""
     return """<div class="afield-lines-output" data-afield-lines-output="true"$boundsAttrs$dragAttr$handlesAttr$transitionAttr$viewAttr$sizeAttrs>$svg</div>"""
 }
 
@@ -394,24 +421,11 @@ private fun renderedSvgBoundsFor(lines: Collection<FLine>, w: Double, h: Double)
     )
 }
 
-/**
- * The bounds a held or fixed [frame] (source coordinates) occupies in the drawn SVG: through [fit]
- * when there is one, and with the same origin rule as [renderedSvgBoundsFor] (an axis drawn at its
- * content's own size starts at zero). [keepOrigin] is the interactive SVG's rule, which never moves
- * its geometry.
- */
-private fun framedBounds(
-    frame: afield.app.protocol.Rect, fit: FitTransform?, w: Double, h: Double, keepOrigin: Boolean = false
-): afield.app.protocol.Rect {
-    val s = fit?.scale?.toDouble() ?: 1.0
-    val x = if (fit == null) frame.x else (frame.x + fit.offsetX) * s
-    val y = if (fit == null) frame.y else (frame.y + fit.offsetY) * s
-    return afield.app.protocol.Rect(
-        if (!keepOrigin && w <= 0.0) 0.0 else x,
-        if (!keepOrigin && h <= 0.0) 0.0 else y,
-        frame.w * s,
-        frame.h * s
-    )
+/** The bounds a held or fixed [frame] (source coordinates) occupies in the drawn SVG: through [fit] when there is one. */
+private fun framedBounds(frame: afield.app.protocol.Rect, fit: FitTransform?): afield.app.protocol.Rect {
+    if (fit == null) return frame
+    val s = fit.scale.toDouble()
+    return afield.app.protocol.Rect((frame.x + fit.offsetX) * s, (frame.y + fit.offsetY) * s, frame.w * s, frame.h * s)
 }
 
 /**
@@ -568,6 +582,20 @@ fun drawToSVG(n: List<FLine>, w: Double = -1.0, h: Double = -1.0): String {
     var svg = ba.toString().replace(hack, " style='overflow:visible' " + hack)
     if (overflows) svg = restoreCanvasSize(svg, we, he, shiftX, shiftY)
     return svg
+}
+
+/**
+ * [lines] as an SVG page [widthMm] by [heightMm] millimetres, for printing or cutting at its true size: one unit of the
+ * lines' coordinates is one millimetre, and 0, 0 is the top left corner of the page. Print it at 100%, not fitted to the paper.
+ * For a pen plotter, [afield.geometry.leaper.plotterSvg] writes strokes only and fits the drawing into the page.
+ */
+fun drawToSVGPage(lines: List<FLine>, widthMm: Double, heightMm: Double): String {
+    require(widthMm > 0.0 && heightMm > 0.0) { "A page needs a positive size, not $widthMm by $heightMm" }
+    val svg = drawToSVG(lines, widthMm, heightMm)
+    val open = Regex("<svg\\b[^>]*>").find(svg) ?: return svg
+    val size = """width="${jsonN(widthMm)}mm" height="${jsonN(heightMm)}mm" viewBox="0 0 ${jsonN(widthMm)} ${jsonN(heightMm)}""""
+    val bare = open.value.replace(Regex("\\s(width|height|viewBox)=\"[^\"]*\""), "")
+    return svg.replaceRange(open.range, bare.replaceFirst("<svg", "<svg $size"))
 }
 
 /** Puts the root `<svg>` back to [w]×[h] and undoes the drawing shift, after an enlarged-canvas render. */
@@ -791,13 +819,13 @@ internal fun buildInteractiveSVG(pairs: List<Pair<FLine, FLine>>, w: Double, h: 
 
         if (hasGroup) {
             sb.append("<g")
-            if (key != null) sb.append(""" data-fline-key="${svgAttr(key)}"""")
+            if (key != null) sb.append(""" data-fline-key="${escapeHtml(key)}"""")
             if (callbackId != null) {
                 sb.append(""" data-fline-callback-id="$callbackId"""")
                 val detail = original.pickDetail != false
                 if (detail) sb.append(""" data-fline-vertices='${flineVertexData(original)}'""")
                 sb.append(""" data-fline-index="$lineIndex"""")
-                original.label?.let { sb.append(""" data-fline-label="${svgAttr(it)}"""") }
+                original.label?.let { sb.append(""" data-fline-label="${escapeHtml(it)}"""") }
                 if (detail) {
                     sb.append(""" data-fline-elements='${flineTopologyJson(original)}'""")
                     sb.append(""" data-fline-pick='${flinePickData(original, fit)}'""")
@@ -811,7 +839,7 @@ internal fun buildInteractiveSVG(pairs: List<Pair<FLine, FLine>>, w: Double, h: 
                 sb.append(""" data-fline-hover-id="$hoverId"""")
                 if (callbackId == null) {
                     sb.append(""" data-fline-index="$lineIndex"""")
-                    original.label?.let { sb.append(""" data-fline-label="${svgAttr(it)}"""") }
+                    original.label?.let { sb.append(""" data-fline-label="${escapeHtml(it)}"""") }
                 }
             }
             if (hoverColor != null) sb.append(""" data-hover-color="${vec4ToSvgColor(hoverColor)}"""")
@@ -820,7 +848,7 @@ internal fun buildInteractiveSVG(pairs: List<Pair<FLine, FLine>>, w: Double, h: 
                 sb.append(""" onmouseout="window.__flineHoverOut&&window.__flineHoverOut(this,event)"""")
             }
             sb.append(">")
-            if (tooltip != null) sb.append("<title>").append(svgText(tooltip)).append("</title>")
+            if (tooltip != null) sb.append("<title>").append(escapeHtml(tooltip)).append("</title>")
         }
 
         renderFLineToSVG(scaled, sb)
@@ -832,9 +860,6 @@ internal fun buildInteractiveSVG(pairs: List<Pair<FLine, FLine>>, w: Double, h: 
     sb.append("</g></svg>")
     return sb.toString()
 }
-
-/** Escape text content for an SVG element. */
-private fun svgText(value: String): String = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 /**
  * Append [caption] as an SVG `<text>`, placed through [fit] like its line. It is `pointer-events="none"`, so a
@@ -853,7 +878,7 @@ private fun renderCaptionToSVG(caption: LineCaption, line: FLine, fit: FitTransf
     sb.append(""" font-family="var(--field-font, 'Iosevka Web', Iosevka, monospace)"""")
     if (caption.bold) sb.append(""" font-weight="600"""")
     if (caption.opacity < 1.0) sb.append(""" opacity="${jsonN(caption.opacity.coerceIn(0.0, 1.0))}"""")
-    sb.append(">").append(svgText(caption.text)).append("</text>")
+    sb.append(">").append(escapeHtml(caption.text)).append("</text>")
 }
 
 /** Build compact endpoint metadata for SVG click picking: [x, y, z, originalNodeIndex]. */
@@ -877,13 +902,6 @@ private fun jsonN(v: Number): String {
 }
 
 private fun jsonPoint(p: Vec3): String = "[${jsonN(p.x)},${jsonN(p.y)},${jsonN(p.z)}]"
-
-/** Escape a string for use inside a double-quoted SVG/HTML attribute. */
-private fun svgAttr(value: String): String = value
-    .replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
-    .replace("\"", "&quot;")
 
 /**
  * The line's topology, for a browser that has to name the element a click landed on.

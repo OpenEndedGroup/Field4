@@ -9,6 +9,7 @@ import afield.graphics.vulkan.targets.MultiviewStereoTarget
 import afield.math.linalg.*
 import kotlin.math.*
 import org.lwjgl.vulkan.VK10.*
+import afield.graphics.text.slug.SlugShaders
 
 data class DiagramShaderSet(
     val strokeVertex: String = ReadingShaders.source("stroke_vertex"),
@@ -26,10 +27,9 @@ data class DiagramShaderSet(
 )
 
 object ReadingShaders {
-    /** Inject the exact StereoViews ABI used by Field's multiview target. */
+    /** Inject the exact StereoViews ABI used by Field's multiview target, and the shared Slug coverage maths. */
     fun source(name: String) =
-        requireNotNull(javaClass.getResource("/afield/reading/$name.glsl"))
-            .readText()
+        SlugShaders.withCoverage(requireNotNull(javaClass.getResource("/afield/reading/$name.glsl")).readText())
             .replace("// VIEWS", MultiviewStereoTarget.VIEWS_GLSL)
 }
 

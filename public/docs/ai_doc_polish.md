@@ -34,6 +34,8 @@ for (i in 0 until 80) {
                 const panel = d && d.getElementById("ai-settings-details")
                 if (!panel) return "loading"
                 if (!panel.open) panel.querySelector("summary").click()
+                const splash = d.getElementById("splash-screen")
+                if (splash && !splash.classList.contains("hidden")) return "splash"
                 const s = d.getElementById("completion-doc-polish-state")?.textContent || "checking"
                 return /checking/i.test(s) ? "pending" : "ready"
                 """.trimIndent(),

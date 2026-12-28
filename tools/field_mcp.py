@@ -67,6 +67,7 @@ from field_backdoor import (  # noqa: E402
     http_get_json,
     make_unverified_ssl_context,
 )
+import box_style  # noqa: E402
 from verification_runtime import field_instance_info  # noqa: E402
 from field_electron_mcp import (  # noqa: E402
     ElectronUnavailable,
@@ -611,6 +612,16 @@ class FieldMcpServer:
             scope=str(args.get("scope") or "document"), timeout=max(self.timeout, 120.0),
         )
 
+    async def tool_box_style(self, args: dict[str, Any]) -> list[dict[str, Any]]:
+        topics = args.get("topics") or []
+        if isinstance(topics, str):
+            topics = [topics]
+        try:
+            text = box_style.read([str(t) for t in topics])
+        except box_style.UnknownTopic as exc:
+            raise McpToolError(str(exc)) from exc
+        return [{"type": "text", "text": text}]
+
     async def tool_list_macros(self, args: dict[str, Any]) -> dict[str, Any]:
         client = await self._ensure_attached()
         return await client.macro_transcript_command(
@@ -838,6 +849,12 @@ class FieldMcpServer:
             "name": "field_status",
             "description": "Check whether Field4 is running, which documents are open, which one this bridge is attached to, and the server's own workspace directory (serverWorkspace) that document names resolve against. Safe to call anytime; does not attach.",
             "inputSchema": {"type": "object", "properties": {}},
+        },
+        {
+            "name": "field_box_style",
+            "description": "How box code is written in Field. Call it with no topics before writing or reviewing a box: about 550 tokens, one line per rule, each naming a topic. Pass topics for the reason, an example, the exceptions and docs links. A checkBoxIdioms rule name works as a topic. Needs no running Field.",
+            "inputSchema": {"type": "object", "properties": {"topics": {"type": "array", "items": {"type": "string"}, "description": "Topic ids from the root page, e.g. [\"plain-vars\", \"share-a-value\"]; omit for the root page."}}},
+            "annotations": {"readOnlyHint": True},
         },
         {
             "name": "field_list_open_documents",
@@ -1144,6 +1161,7 @@ class FieldMcpServer:
             "field_write_macro": self.tool_write_macro,
             "field_run_macro": self.tool_run_macro,
             "field_list_macros": self.tool_list_macros,
+            "field_box_style": self.tool_box_style,
             "field_read_macro": self.tool_read_macro,
             "field_transcript_page": self.tool_transcript_page,
             "field_screenshot_box": self.tool_screenshot_box,

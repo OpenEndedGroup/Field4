@@ -28,7 +28,6 @@ import afield.app.canvas.refreshLayersPanel
 import afield.app.canvas.registerLayersPanelAction
 import afield.app.editor.Keybindings
 import afield.app.editor.ReadOnlyMode
-import afield.app.editor.acknowledgeOutputRendered
 import afield.app.editor.monacoFindLanguageForPropertyName
 import afield.app.editor.monacoLaunchBatch
 import afield.app.editor.monacoPropertyNames
@@ -6035,6 +6034,8 @@ private fun captureCanvasHistoryNow(versionIndex: Int) {
 
 @OptIn(DelicateCoroutinesApi::class)
 suspend fun main() {
+    // Standalone tool pages can import the Markdown renderer without starting the canvas client.
+    if (document.documentElement?.hasAttribute("data-field-library-only") == true) return
     launchNumber++
     println(" -- welcome to Main.kt --")
     // Before anything registers an action or a global key listener, so they all resolve their
@@ -6551,17 +6552,14 @@ suspend fun main() {
     handlers.put("output") { message, _ ->
         val output = Json.decodeFromJsonElement<Output>(message.payload!!)
         routeMonacoOutput(output)
-        acknowledgeOutputRendered("output-handler")
         Handled.yes
     }
     handlers.put("peer-output") { message, _ ->
         if (!window.location.search.contains("user=playwright")) {
-            acknowledgeOutputRendered("peer-output-ignored")
             return@put Handled.no
         }
         val output = Json.decodeFromJsonElement<Output>(message.payload!!)
         routeMonacoOutput(output)
-        acknowledgeOutputRendered("peer-output-handler")
         Handled.yes
     }
     handlers.put("describe-action") { message, _ ->
@@ -6814,8 +6812,6 @@ suspend fun main() {
                 handleOutputAreaRequest(found, set)
             }
         }
-        // Release back pressure only after disclosure content has crossed a browser paint boundary.
-        acknowledgeOutputRendered("output-area")
         Handled.yes
     }
 
@@ -6824,7 +6820,6 @@ suspend fun main() {
         val u = control.uid
         val found = defaultCreate(u)
         handleOutputAreaControl(found, control)
-        acknowledgeOutputRendered("output-control")
         Handled.yes
     }
 

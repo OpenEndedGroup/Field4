@@ -9,6 +9,18 @@ import afield.graphics.shader.fragment
 import afield.graphics.shader.macro_moduleHereWithDefaultShaders
 import afield.graphics.shader.vertex
 
+/*
+FIELD_TEST
+id: four.shader-typed-structure.smoke
+runner: jvm-main
+entrypoint: afield.examples.four.ShaderTypedStructurePreambleSmokeTest
+tags: [smoke, four, shaders, kotlin, repl]
+timeoutSec: 300
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "ShaderTypedStructurePreambleSmokeTest ok"
+*/
 class ShaderTypedStructurePreambleSmokeTest {
     companion object {
         @JvmStatic

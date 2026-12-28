@@ -1,5 +1,6 @@
 package afield.app.server
 
+import afield.data.formats.sha256Hex
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.uri
@@ -9,7 +10,6 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import java.io.File
 import java.net.URI
-import java.security.MessageDigest
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -88,7 +88,7 @@ object ExtensionWeb {
 
     /** The first 12 hex digits of the SHA-256 of [file]'s bytes. */
     internal fun contentHash(file: File): String =
-        MessageDigest.getInstance("SHA-256").digest(file.readBytes()).take(6).joinToString("") { "%02x".format(it) }
+        sha256Hex(file.readBytes()).take(12)
 }
 
 /** `GET /extension-web/{...}`: a file from one of [ExtensionWeb.folders], never cached. */

@@ -76,7 +76,8 @@ fun videoSize(@CompletesPath("*.{mp4,mov,m4v,mkv,webm,avi}") path: String, width
     val probe = File(FFMPEG).resolveSibling("ffprobe").takeIf { it.canExecute() }?.path ?: "ffprobe"
     val out = ProcessBuilder(probe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", loaderFile(path).path)
         .redirectErrorStream(true).start().let { p -> p.inputStream.bufferedReader().readText().also { p.waitFor() } }
-    val (nw, nh) = out.trim().lines().first().split(",").map { it.trim().toInt() }
+    // Some files carry side data that makes ffprobe end the line with another comma.
+    val (nw, nh) = out.trim().lines().first().split(",").filter { it.isNotBlank() }.map { it.trim().toInt() }
     if (width <= 0) return nw to nh
     val h = (nh.toDouble() * width / nw).let { (it / 2).toInt() * 2 }.coerceAtLeast(2)
     return width to h

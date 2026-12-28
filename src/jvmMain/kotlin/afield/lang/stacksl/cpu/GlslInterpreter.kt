@@ -118,8 +118,11 @@ internal class GlslMachine<V> internal constructor(
     /** Set a global before running, or between runs of the same invocation. */
     fun setGlobal(name: String, value: V) { globals[name] = value }
 
-    /** Call a function by name with already-evaluated arguments. */
-    fun call(name: String, args: List<V>): V {
+    /**
+     * Call a function by name with already-evaluated arguments. [handBack] is given each `out` and `inout` parameter's
+     * number and final value, once the caller's own variables are in reach again.
+     */
+    fun call(name: String, args: List<V>, handBack: ((Int, V) -> Unit)? = null): V {
         val fn = resolve(name, args) ?: throw GlslEvalError("no function '$name' in this shader")
         if (fn.params.size != args.size) {
             throw GlslEvalError("$name expects ${fn.params.size} argument(s), got ${args.size}")
@@ -129,16 +132,21 @@ internal class GlslMachine<V> internal constructor(
         val savedReturn = returnValue
         frame = Frame()
         returnValue = null
-        try {
+        var changed: List<V> = emptyList()
+        val result = try {
             fn.params.forEachIndexed { i, (type, pname) -> frame.declare(pname, s.coerce(args[i], type)) }
             val flow = exec(fn.body)
             if (flow == Flow.DISCARD) discarded = true
-            return returnValue ?: s.zeros(fn.returnType)
+            // parameters were declared first, and the body's own blocks have come and gone
+            if (handBack != null) changed = fn.outs.map { frame.valueAt(it) }
+            returnValue ?: s.zeros(fn.returnType)
         } finally {
             frame = savedFrame
             returnValue = savedReturn
             depth--
         }
+        if (handBack != null) fn.outs.forEachIndexed { i, param -> handBack(param, changed[i]) }
+        return result
     }
 
     // GLSL overloads by parameter type (the emitter's `_asVec4` set, for one): prefer the definition
@@ -272,7 +280,7 @@ internal class GlslMachine<V> internal constructor(
 
         is GCall -> {
             val args = e.args.map { eval(it) }
-            shader.functions[e.name]?.let { call(e.name, args) }
+            shader.functions[e.name]?.let { call(e.name, args) { i, v -> assign(e.args[i], v) } }
                 ?: s.callBuiltin(e.name, args, samplers)
                 ?: throw GlslUnsupported(
                     "unknown GLSL function '${e.name}(${args.joinToString { s.typeOf(it).toString() }})'"
@@ -512,6 +520,9 @@ class GlslInvocation internal constructor(internal val machine: GlslMachine<Glsl
 
     /** Call a function by name with already-evaluated arguments. */
     fun call(name: String, args: List<GlslValue>): GlslValue = machine.call(name, args)
+
+    /** [call], with the final values of the function's `out` and `inout` parameters put back into [args]. */
+    fun callInOut(name: String, args: MutableList<GlslValue>): GlslValue = machine.call(name, args.toList()) { i, v -> args[i] = v }
 
     /** Run `main()`. Returns whether it completed without `discard`. */
     fun runMain(): Boolean = machine.runMain()

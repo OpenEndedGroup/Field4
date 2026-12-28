@@ -12,6 +12,8 @@ is a file you can play here, with a caption naming the voice that made it.
 Other pages cover the other voices. A pattern can play a
 [Faust program](faust.md#a-pattern-plays-it) as a polyphonic instrument, or be placed in space with
 [`patSpatial`](pat_spatial.md), which places each sound with Steam Audio.
+It can also strike [a drum of your own shape](eigendrum.md#a-rhythm-on-a-changing-drum) while a second
+pattern bends the drum.
 [How to make sound in Field](sound_paths.md) lists every way Field makes sound and helps you pick
 one.
 
@@ -191,9 +193,10 @@ synth voice (no Dirt-Samples found; set FIELD_DIRT_SAMPLES to use real samples)
 ## See also
 
 * [Patterns & Rhythm](pattern_language.md) — writing patterns, with Dirt-Samples drums on its cards.
-* [DoughDSP Sound Examples](dough_dsp_sound.md) — effects on real signals.
+* [DoughDSP: hear the primitives](dough_dsp_sound.md) — effects on real signals.
 * [Faust](faust.md#what-it-sounds-like-at-eight-voices-and-at-one) — a pattern playing a Faust instrument.
 * [FM-1 simulator](fm1.md) — a pattern playing one track of a groovebox, beside its own DX7, 303 and 808 tracks.
+* [Eigendrum](eigendrum.md) — a drum made from any shape you draw, struck by a pattern, a pad or the mouse.
 * [Subharmonic Synthesis](subharmonic_sound.md) — a new tone under a bassline, drums and film dialogue.
 * [A pattern in space](pat_spatial.md) — a pattern rendered binaurally through Steam Audio.
 * [How to make sound in Field](sound_paths.md#one-buffer-three-paths) and

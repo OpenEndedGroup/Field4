@@ -27,8 +27,10 @@
   const root = window;
   const extensionId = "faust";
   const extensionLabel = "Faust";
-  const triple = '"""';
-  const headerRe = /^(?:[ \t]*(?:\r?\n|$))*[ \t]*#faust\b[^\n]*(?:\r?\n|$)/i;
+  const {
+    contextKey, escapeHtml, languageRegions, monacoApi, publishDiagnostics, pushToken, rangeFromOffsets,
+    refreshOnEdit, registerExtension, tokenAt,
+  } = root.FieldEmbeddedRegions;
   const VOCABULARY_URL = "/faust-vocabulary.json";
 
   // The language's own words — everything that is syntax rather than a library call.
@@ -68,8 +70,6 @@
     primitives: new Map(),    // "hslider" -> entry
     operators: new Map(),     // ":" -> summary
   };
-
-  const monacoApi = () => root.globalMonaco || root.monaco || (typeof monaco !== "undefined" ? monaco : null);
 
   const indexVocabulary = (data) => {
     if (!data || typeof data !== "object") return;
@@ -118,63 +118,21 @@
 
   // ── regions ──────────────────────────────────────────────────────────────────────────────
 
-  const rangeFromOffsets = (monaco, model, start, end) => {
-    const s = model.getPositionAt(start);
-    const e = model.getPositionAt(Math.max(start, end));
-    return new monaco.Range(s.lineNumber, s.column, e.lineNumber, e.column);
-  };
-
   /**
-   * The `#faust` regions of a Kotlin model.
+   * A `#faust` region of a Kotlin model.
    *
    * `bodyStart` is *after* the header line, because the header is not Faust and FaustEngine removes
    * it before compiling. Anything that maps a compiler line number back onto the editor has to add
    * the same offset — see stripFaustHeader.
    */
-  const findEmbeddedRegions = (model) => {
-    if (!model || (model.getLanguageId && model.getLanguageId()) !== "kotlin") return [];
-    const source = model.getValue();
-    const regions = [];
-    let cursor = 0;
-    while (cursor < source.length) {
-      const open = source.indexOf(triple, cursor);
-      if (open < 0) break;
-      const contentStart = open + triple.length;
-      const close = source.indexOf(triple, contentStart);
-      if (close < 0) break;
-      const content = source.slice(contentStart, close);
-      const header = headerRe.exec(content);
-      if (header) {
-        regions.push({
-          markerStart: contentStart + header[0].search(/#faust\b/i),
-          bodyStart: contentStart + header[0].length,
-          bodyEnd: close,
-        });
-      }
-      cursor = close + triple.length;
-    }
-    return regions;
-  };
-
-  const regionScopes = (model) => {
-    const source = model.getValue();
-    return findEmbeddedRegions(model).map((region) => ({
-      markerStart: region.markerStart,
-      bodyStart: region.bodyStart,
-      bodyEnd: region.bodyEnd,
-      source: source.slice(region.bodyStart, region.bodyEnd),
-    }));
-  };
-
-  const sourceScope = (model, offset) =>
-    regionScopes(model).find((region) => region.bodyStart <= offset && offset <= region.bodyEnd) || null;
+  const { findEmbeddedRegions, regionScopes, sourceScope } = languageRegions(extensionId, {
+    toRegion: (source, name, hit) => ({
+      markerStart: hit.markerStart, bodyStart: hit.bodyStart, bodyEnd: hit.close,
+      source: source.slice(hit.bodyStart, hit.close), embedded: true,
+    }),
+  });
 
   // ── tokenizing ───────────────────────────────────────────────────────────────────────────
-
-  const pushToken = (tokens, kind, start, end, source, baseOffset) => {
-    if (end <= start) return;
-    tokens.push({ kind, start: baseOffset + start, end: baseOffset + end, text: source.slice(start, end) });
-  };
 
   // Longest first, so `<:` is not read as `<` then `:`.
   const operators = [
@@ -308,7 +266,7 @@
     const decorations = [];
     for (const region of regionScopes(model)) {
       // The marker itself, so it reads as a directive rather than as broken Faust.
-      decorations.push({
+      if (region.embedded) decorations.push({
         range: rangeFromOffsets(monaco, model, region.markerStart, region.bodyStart),
         options: { inlineClassName: "afield-stacksl-token-directive" },
       });
@@ -411,33 +369,8 @@
     return issues;
   };
 
-  const updateDiagnostics = (editor) => {
-    const monaco = monacoApi();
-    const model = editor && editor.getModel && editor.getModel();
-    if (!monaco || !monaco.editor || !model) return;
-    const severityFor = (level) => {
-      const S = monaco.MarkerSeverity;
-      if (!S) return level === "error" ? 8 : 4;
-      return level === "error" ? S.Error : S.Warning;
-    };
-    const markers = [];
-    for (const region of regionScopes(model)) {
-      for (const issue of analyzeLexical(region.source)) {
-        const start = model.getPositionAt(region.bodyStart + issue.start);
-        const end = model.getPositionAt(region.bodyStart + issue.end);
-        markers.push({
-          severity: severityFor(issue.severity),
-          message: issue.message,
-          source: extensionLabel,
-          startLineNumber: start.lineNumber,
-          startColumn: start.column,
-          endLineNumber: end.lineNumber,
-          endColumn: end.column,
-        });
-      }
-    }
-    monaco.editor.setModelMarkers(model, "faust-diagnostics", markers);
-  };
+  const updateDiagnostics = (editor) =>
+    publishDiagnostics(editor, regionScopes, analyzeLexical, "faust-diagnostics", extensionLabel);
 
   // ── completion ───────────────────────────────────────────────────────────────────────────
 
@@ -576,13 +509,6 @@
 
   // ── context badge ────────────────────────────────────────────────────────────────────────
 
-  const escapeHtml = (text) => String(text)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-
-  const tokenAt = (tokens, offset) =>
-    tokens.find((token) => token.start <= offset && offset <= token.end) || null;
-
   const buildContextPayload = (editor, resolveContext, options = {}) => {
     if (!editor || (!options.allowUnfocused && editor.hasTextFocus && !editor.hasTextFocus())) return null;
     const model = editor.getModel && editor.getModel();
@@ -596,10 +522,7 @@
     const active = tokenAt(tokens, offset);
     if (!active) return null;
 
-    const resolved = resolveContext ? resolveContext(editor) : null;
-    const contextKey = resolved && resolved.uid && resolved.property
-      ? resolved.uid + "::" + resolved.property
-      : extensionId;
+    const badgeKey = contextKey(editor, resolveContext, extensionId);
 
     let title = active.text;
     let signature = "";
@@ -648,7 +571,7 @@
       '</div>';
 
     return {
-      key: contextKey + "::" + (model.getVersionId ? model.getVersionId() : 0) + "::" + offset + "::" + title,
+      key: badgeKey + "::" + (model.getVersionId ? model.getVersionId() : 0) + "::" + offset + "::" + title,
       editor,
       html,
       isLiveValue: false,
@@ -666,19 +589,10 @@
       updateDiagnostics(editor);
     });
 
-    const schedule = () => setTimeout(() => {
+    refreshOnEdit(editor, monaco, () => {
       updateEmbeddedHighlight(editor);
       updateDiagnostics(editor);
-    }, 0);
-    if (editor.onDidChangeCursorPosition) editor.onDidChangeCursorPosition(schedule);
-    if (editor.onDidChangeModelContent) editor.onDidChangeModelContent(schedule);
-    if (editor.onDidChangeModel) editor.onDidChangeModel(schedule);
-    const monacoForEvents = monaco || monacoApi();
-    if (monacoForEvents && monacoForEvents.editor &&
-        typeof monacoForEvents.editor.onDidChangeModelLanguage === "function") {
-      monacoForEvents.editor.onDidChangeModelLanguage(schedule);
-    }
-    schedule();
+    }, { cursor: true });
   };
 
   const extension = {
@@ -693,12 +607,7 @@
     provideCompletionItems,
   };
 
-  if (root.FieldLanguageExtensions && typeof root.FieldLanguageExtensions.register === "function") {
-    root.FieldLanguageExtensions.register(extension);
-  } else {
-    root.__fieldLanguageExtensionQueue = root.__fieldLanguageExtensionQueue || [];
-    root.__fieldLanguageExtensionQueue.push(extension);
-  }
+  registerExtension(extension);
   root.__faustExtensionProof = {
     registered: true,
     extension,
@@ -714,23 +623,16 @@
   };
   };
 
-  // A standalone "faust" language so a loose .dsp / .lib file highlights when opened directly.
+  // A standalone "faust" language so a loose .dsp / .fst file highlights when opened directly.
   // Colour still comes from the decoration highlighter above rather than a Monarch grammar — one
   // bad Monarch rule wedges initMonaco with no console error, and there is no reason to keep two
   // tokenizers in step.
   const registerFaustLanguage = (monaco) => {
-    if (!monaco || !monaco.languages || typeof monaco.languages.register !== "function") return;
-    const languageId = "faust";
-    const alreadyRegistered = typeof monaco.languages.getLanguages === "function" &&
-      monaco.languages.getLanguages().some((language) => language && language.id === languageId);
-    if (!alreadyRegistered) {
-      monaco.languages.register({
-        id: languageId,
-        extensions: [".dsp", ".fst"],
-        aliases: ["Faust", "faust"],
-      });
-    }
-    monaco.languages.setLanguageConfiguration(languageId, {
+    window.FieldEmbeddedRegions.registerLanguage(monaco, {
+      id: "faust",
+      extensions: [".dsp", ".fst"],
+      aliases: ["Faust", "faust"],
+    }, {
       comments: { lineComment: "//", blockComment: ["/*", "*/"] },
       brackets: [["(", ")"], ["[", "]"], ["{", "}"]],
       autoClosingPairs: [
@@ -745,7 +647,7 @@
   };
 
   if (typeof define === "function" && define.amd) {
-    define("bithero/faust", ["require", "vs/editor/editor.api"], function (require, monacoModule) {
+    define("bithero/faust", ["require", "vs/editor/editor.api", "bithero/embeddedRegions"], function (require, monacoModule) {
       const monaco = monacoModule && monacoModule.default ? monacoModule.default : monacoModule;
       registerFaustLanguage(monaco);
       installFaustExtension();

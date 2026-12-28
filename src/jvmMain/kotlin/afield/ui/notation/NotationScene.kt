@@ -288,6 +288,9 @@ internal fun JsonObject.withWorldPoints(points: List<Vec2>): JsonObject {
     )
 }
 
+/** The `roundness` that makes Excalidraw run a smooth curve through an arrow's points. */
+internal val CURVED_ARROW = JsonObject(mapOf("type" to JsonPrimitive(2)))
+
 /** World-space bounds of an element, unrotated; a missing or non-finite field counts as 0. */
 internal fun JsonObject.worldBounds(): Rect {
     val kind = MarkType.of(string("type"))

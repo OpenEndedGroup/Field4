@@ -160,7 +160,7 @@ frames to a note. A `frames { }` loop copies the last eight notes `lead` played 
 speeds against itself. Every eighth note `echo` plays, the loop moves one note of `lead`'s tune a
 step up the scale, so the tune changes slowly as it goes. The bass follows it.
 
-```diffstatic_runner {data-lang=kotlin video="assets/orca/duet.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="between" execution="launch" duration="12" fps="20" timeout="240" w="900" embed=true name="orca-duet-video" alt="Two ORCA grids running in one Field box. The upper one, LEAD, steps through a track of eight notes while its bass flips between C and F; the lower one, ECHO, plays a track that keeps changing to the last eight notes LEAD played. Under them, a line from Kotlin reads what it heard and the last note it moved in LEAD's tune."}
+```diffstatic_runner {data-lang=kotlin video="assets/orca/duet.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="between" execution="launch" duration="12" real-time=true fps="20" timeout="240" w="900" embed=true name="orca-duet-video" alt="Two ORCA grids running in one Field box. The upper one, LEAD, steps through a track of eight notes while its bass flips between C and F; the lower one, ECHO, plays a track that keeps changing to the last eight notes LEAD played. Under them, a line from Kotlin reads what it heard and the last note it moved in LEAD's tune."}
 /*
 Two ORCAs and Kotlin in between. Lead plays a tune in twos; Kotlin hands each note to
 Echo, which plays the last eight back in threes, an octave up; every eighth note Echo

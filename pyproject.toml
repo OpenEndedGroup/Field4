@@ -105,6 +105,16 @@ voice = [
     "mlx-whisper>=0.4; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "faster-whisper>=1.1; sys_platform != 'darwin' or platform_machine != 'arm64'",
 ]
+hear = [
+    # Optional word times for recordings, `hear("poem.mp3", text = poem)` (`python/fieldvoice/word_worker.py`):
+    # Cohere Transcribe 2 Nano through transformers, which aligns with torchaudio. Large (torch); never
+    # part of a default gate. Install with `uv sync --inexact --group hear` into the venv Field's JEP is
+    # bound to.
+    "numpy>=1.26",
+    "torch>=2.4",
+    "torchaudio>=2.4",
+    "transformers>=5.27,<6",
+]
 
 [tool.uv]
 package = false

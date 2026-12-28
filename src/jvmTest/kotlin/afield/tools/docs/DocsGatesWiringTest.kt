@@ -164,7 +164,7 @@ class DocsGatesWiringTest {
             "runPersonalLayerSmokeTest" to "covered as core.personal-layer.smoke in the FIELD_TEST catalog",
             "runSidecarPathParseSmokeTest" to "covered as examples.file-watch.sidecar-path-parse in the catalog",
             "runDocsPanelCodeLinksSmokeTest" to "covered as examples.docs-panel-code-links.smoke in the catalog",
-            "smokeCeres" to "needs the Ceres redistributable built first; run it with buildCeresRedistributable",
+            "smokeCeres" to "covered one by one as ceres.* and brief.solve.smoke in the FIELD_TEST catalog",
             "smokeManifold" to "needs a system Manifold (brew install manifold)",
             "checkPaintTests" to "a landing guard over paint diffs (land.py guard and precheck select it); it builds the Rust paint native, minutes cold",
             "checkPdTests" to "builds the libpd native and runs its tests with no skips allowed; needs cmake, run it before changing that family",

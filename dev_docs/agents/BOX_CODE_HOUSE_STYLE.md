@@ -1,5 +1,9 @@
 # Field box-code house style
 
+Writing a box? Start with the [box style guide](box_style/index.md): a short list whose topics open on
+demand (`BoxStyleRequest` in AI4, `field_box_style` over MCP, `python3 tools/box_style.py [topic]` in a
+shell). The page below is the one-piece version, for a prompt that cannot call a tool.
+
 Include this text verbatim in authoring/review prompts, including AI4 prompts. It covers Kotlin/GLSL
 boxes, examples, docs and starting places.
 
@@ -53,6 +57,10 @@ For mechanics and exceptions, see [Box code revision pass](BOX_CODE_REVISION_PAS
   `checkBoxIdioms` fails on a `<table` string (`html-table`); code whose table really is HTML (a
   page being scraped, a test of panel sizing) says so with `idiom-ok: html-table` in a comment.
   The `pre()` and `style=` half of this line retires when the check covers `<pre style` too.
+- **A docs figure is Plotly (`showSignals`, `linePlot`, `scatter`) or a `Chart`, not SVG built as
+  strings.** Titles, ticks and labels come from the plot, never `<text>` spliced into another figure's
+  SVG. `checkBoxIdioms` fails on SVG markup in docs fences and transcripts (`svg-markup`); markup that
+  is the point (a parser's input) says `idiom-ok: svg-markup` in a comment.
 - **Legends over a `three { }` scene are `markdown("""…""", corner = …)`, not `overlay("<div style=…>")`.** The panel is already styled in the viewer's font, folds to its heading, and takes `{bad:…}`-style roles; never set a `font-family`.
 
 For a type that several Kotlin boxes use, prefer a shared Kotlin declarations box. Its code is

@@ -7,6 +7,7 @@ import afield.app.protocol.AgentDocumentSnapshot
 import afield.app.protocol.Metadata
 import afield.app.server.Server
 import afield.app.server.documents
+import afield.data.formats.sha256Hex
 import afield.data.table.div
 import afield.data.table.minus
 import afield.data.table.rem
@@ -85,11 +86,11 @@ import java.io.FileNotFoundException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import afield.ui.escapeHtml
 
 /**
  * Reads and writes a document as `metadata.edn` plus sidecar files, and keeps backups of what it replaces.
@@ -895,7 +896,7 @@ class SavingContext {
 
         out.append("## ").append(index + 1).append(". ")
         out.append(markdownInline(name ?: transfer.id)).append("\n\n")
-        out.append("<!-- field-box id=\"").append(htmlAttribute(transfer.id)).append("\" index=\"")
+        out.append("<!-- field-box id=\"").append(escapeHtml(transfer.id)).append("\" index=\"")
             .append(index).append("\" -->\n\n")
 
         if (narratives.isNotEmpty()) {
@@ -1114,28 +1115,8 @@ class SavingContext {
         return text.count { it == '\n' } + if (text.endsWith("\n")) 0 else 1
     }
 
-    private fun sha256Hex(text: String): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
-        val hex = "0123456789abcdef"
-        val out = StringBuilder(digest.size * 2)
-        digest.forEach { byte ->
-            val value = byte.toInt() and 0xff
-            out.append(hex[value ushr 4])
-            out.append(hex[value and 0x0f])
-        }
-        return out.toString()
-    }
-
     private fun markdownInline(value: String): String {
         return value.replace(Regex("""[\r\n]+"""), " ").trim()
-    }
-
-    private fun htmlAttribute(value: String): String {
-        return value
-            .replace("&", "&amp;")
-            .replace("\"", "&quot;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
     }
 
     private fun fenceInfoValue(value: String): String {

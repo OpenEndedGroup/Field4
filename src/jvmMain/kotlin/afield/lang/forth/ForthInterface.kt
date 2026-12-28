@@ -47,6 +47,7 @@ import afield.runtime.isMainLanguage
 import afield.runtime.registerMainLanguageRuntime
 import afield.document.properties.Delegation
 import io.ktor.websocket.WebSocketSession
+import afield.ui.escapeHtml
 
 /**
  * Makes ForthField a language a box can be written in.
@@ -332,9 +333,7 @@ class ForthExecution(val inside: Box) : BoxExecution {
         forth.strands.clear()
         // A grid played with `tick-steps` holds a bank on the audio engine; stopping the box releases it.
         forth.steps.close()
-        inside.runGeneration.keys.toList().forEach { strand ->
-            inside.runGeneration[strand] = (inside.runGeneration[strand] ?: 0) + 1
-        }
+        inside.advanceRunGenerations()
     }
 
     /**
@@ -373,24 +372,6 @@ class ForthExecution(val inside: Box) : BoxExecution {
                 )
             )
         }
-    }
-
-    /**
-     * Run one named word, as though its name had been typed and evaluated on its own line.
-     *
-     * The editor sends this when a word in the source is run by itself. The symbol text is
-     * evaluated rather than looked up, so it takes the same path as any other fragment and reports
-     * the same way.
-     */
-    override fun executeSymbol(inside: Box, executeSymbol: ExecuteSymbol, reply: (Message) -> Unit) {
-        val exec = Execute(
-            uid = executeSymbol.uid,
-            type = "fragment",
-            line = executeSymbol.line,
-            code = executeSymbol.symbol,
-            singleLine = true
-        )
-        executeFragment(inside, exec, reply)
     }
 
     /** `forth`, the name this execution reports itself under. */
@@ -480,8 +461,7 @@ internal fun forthLineNote(first: Int, last: Int, top: List<String>, depth: Int,
  */
 internal fun forthOkHtml(top: List<String>, depth: Int): String {
     if (depth == 0) return "ok"
-    fun esc(t: String) = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
-    val named = top.takeLast(FORTH_NOTE_VALUES).map { esc(afield.ui.output.LastRunNotes.oneLine(it, 40)) }
+    val named = top.takeLast(FORTH_NOTE_VALUES).map { escapeHtml(afield.ui.output.LastRunNotes.oneLine(it, 40)) }
     val values = named.mapIndexed { i, v -> if (i == named.lastIndex) "<b>$v</b>" else v }.joinToString(" ")
     // Starting with a tag is what makes the editor render it as HTML (an inline marker is plain text).
     return "<span class=\"afield-forth-ok\">ok · &lt;$depth&gt; " + (if (depth > named.size) "… " else "") + values + "</span>"

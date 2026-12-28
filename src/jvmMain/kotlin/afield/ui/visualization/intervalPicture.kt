@@ -32,6 +32,7 @@ import afield.math.functions.Functions
 import afield.math.functions.certifiedEnvelope
 import afield.math.functions.certifiedRange
 import java.util.Locale
+import afield.ui.escapeHtml
 
 /**
  * Pictures of what interval arithmetic proved about a function: [Functions.Fn.intervalPicture]
@@ -201,9 +202,9 @@ class FnIntervalPicture(
             .append("where the proof worked: ${pieces.size} enclosures (peak $peak in one bin)</text>")
 
         // Title: what was proven, or why nothing was.
-        val heading = esc(title ?: "certified range on [${g(a)}, ${g(b)}]")
+        val heading = escapeHtml(title ?: "certified range on [${g(a)}, ${g(b)}]")
         val claim = if (range.refusal != null) {
-            "not certified: ${esc(range.refusal)}"
+            "not certified: ${escapeHtml(range.refusal)}"
         } else {
             val mx = range.max!!
             val mn = range.min!!
@@ -217,7 +218,6 @@ class FnIntervalPicture(
     }
 
     private fun g(v: Double) = String.format(Locale.ROOT, "%.6g", v)
-    private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 }
 
 /**

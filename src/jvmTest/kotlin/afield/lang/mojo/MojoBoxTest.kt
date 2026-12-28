@@ -478,7 +478,7 @@ class MojoBoxTest {
         assertEquals(listOf(MojoLsp.Target(true, 1, 5, 7)), definition(code, "sq("), "the box's own def, on its box line and columns")
         assertEquals(listOf(MojoLsp.Target(true, 6, 5, 10)), definition(code, "total)"), "a top-level variable, back on its box line")
         val lines = definition(code, "Lines").single()
-        assertTrue(!lines.inBox && MojoLsp.preludeText.lines()[lines.line - 1].substring(lines.column - 1, lines.endColumn - 1) == "Lines", "the prelude's struct Lines: $lines")
+        assertTrue(!lines.inBox && MojoCompiler.preludes.getValue(lines.file!!).lines()[lines.line - 1].substring(lines.column - 1, lines.endColumn - 1) == "Lines", "the prelude's struct Lines: $lines")
         assertEquals(emptyList(), definition("from std.math import sin\nprint(sin(1.0))\n", "sin("), "the standard library ships compiled: nothing to go to")
     }
 
@@ -492,5 +492,63 @@ class MojoBoxTest {
         assertEquals(1f, before.getAtIndex(java.lang.foreign.ValueLayout.JAVA_FLOAT, 0), "the old memory is retired, not freed")
         mojoBuffer("mojo-test-resize", 2)
         assertEquals(listOf(1f, 2f), held.toFloatArray().toList())
+    }
+
+    // ── the GPU ──────────────────────────────────────────────────────────────────────────────────
+
+    private val gpuKernel = """
+        from field_gpu import *
+
+        def step(p: Floats, by: Float32):
+            var i = global_idx.x
+            p[unsafe_offset=i] += by
+
+        def update() raises:
+            gpu_run[step](COUNT, gpu_buffer("mojo-test-gpu", COUNT), Float32(0.5))
+    """.trimIndent()
+
+    @Test
+    fun aGpuKernelRunsForExactlyItsCountOverASharedBuffer() {
+        needsMojo()
+        val build = MojoCompiler.buildNow(MojoSource.translate(gpuKernel.replace("COUNT", "1009")))
+        if (build is MojoBuild.Failed) {
+            val missing = build.diagnostics.first().message
+            Assume.assumeTrue(missing, "GPU kernels need" !in missing)
+            error("did not compile:\n${build.raw}")
+        }
+        val lib = assertIs<MojoBuild.Ok>(build).library
+        // 1009 is prime, so no block of threads divides it. The memory around it is a whole page, and stays 0.
+        val shared = mojoBuffer("mojo-test-gpu", 1009)
+        val page = java.lang.foreign.MemorySegment.ofAddress(shared.address).reinterpret(MojoBuffer.PAGE_BYTES)
+        val (box, _) = capturing("mojo-test-gpu-box")
+        repeat(3) {
+            val status = MojoHost.withBox(box, null) { lib.update!!.invokeExact(MojoHost.table, 0.0) as Long }
+            assertEquals(0L, status, MojoHost.takeError())
+        }
+        val floats = page.toArray(java.lang.foreign.ValueLayout.JAVA_FLOAT)
+        assertTrue(floats.take(1009).all { it == 1.5f }, "each of the 1009 floats got three half steps")
+        assertTrue(floats.drop(1009).all { it == 0f }, "nothing past the count was touched")
+        MojoCompiler.release(lib)
+    }
+
+    @Test
+    fun aBuildMissingWhatKernelsNeedSaysWhatToInstall() {
+        val module = MojoSource.translate("var a = 1\n" + gpuKernel)
+        assertTrue(module.usesGpu)
+        assertEquals(2, module.gpuImportLine, "the error is marked on the import")
+        assertFalse(MojoSource.translate("print(1)").usesGpu)
+        assertTrue("prepareMojoGpu" in assertNotNull(MojoToolchain.missingForGpu("""{"kind":"error","message":"unable to locate module 'max'"}""")))
+        assertTrue("downloadComponent MetalToolchain" in assertNotNull(MojoToolchain.missingForGpu("cannot execute tool 'metal' due to missing Metal Toolchain; use: xcodebuild")))
+        assertNull(MojoToolchain.missingForGpu("""{"kind":"error","message":"use of unknown declaration 'x'"}"""))
+    }
+
+    @Test
+    fun aBufferStartsOnAPageHoweverSmall() {
+        for (n in listOf(0, 1, 4096, 4097)) {
+            val b = mojoBuffer("mojo-test-page-$n", n)
+            assertEquals(0L, b.address % MojoBuffer.PAGE_BYTES)
+            assertEquals(n, b.asFloatBuffer().remaining())
+            assertEquals(n, b.toFloatArray().size)
+        }
     }
 }

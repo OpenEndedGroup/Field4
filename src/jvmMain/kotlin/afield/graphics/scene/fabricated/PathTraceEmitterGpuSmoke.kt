@@ -60,8 +60,8 @@ import kotlin.math.sqrt
  * `--stage=emitters` or `dev_docs/agents/demos/path_tracing_emitters/verify.yaml` in a live box.
  */
 object PathTraceEmitterGpuSmoke {
-    private const val WIDTH = 96
-    private const val HEIGHT = 72
+    internal const val WIDTH = 96
+    internal const val HEIGHT = 72
     /** Enough for the two enclosure scenes, whose incident radiance field is uniform and near-field. */
     private const val ENCLOSURE_SAMPLES = 16384
     /** The lamp box's high reference, and the low one it is compared against to separate noise from bias. */
@@ -134,14 +134,14 @@ object PathTraceEmitterGpuSmoke {
 
     // ------------------------------------------------------------- machinery
 
-    private class Shot(val pixels: FloatArray, val samples: Int, val emitters: Int)
+    internal class Shot(val pixels: FloatArray, val samples: Int, val emitters: Int)
 
     /**
      * The sibling helper in [PathTraceGpuSmoke] gives up after sixty seconds, which a
      * 65536-sample reference does not fit into on a machine that is doing anything else. Two runs
      * died there having reached 63168 and 10496 samples, which reads as a hang and is only load.
      */
-    private suspend fun awaitSamples(tracer: PathTracingRenderer, count: Int, seconds: Long = 900) {
+    internal suspend fun awaitSamples(tracer: PathTracingRenderer, count: Int, seconds: Long = 900) {
         val deadline = System.nanoTime() + seconds*1_000_000_000L
         while (tracer.samples < count) {
             check(System.nanoTime() < deadline) { "Timed out waiting for $count samples; got ${tracer.samples}" }
@@ -149,10 +149,11 @@ object PathTraceEmitterGpuSmoke {
         }
     }
 
-    private suspend fun converge(renderer: Renderer, backend: PathTracingRenderer.Backend,
+    internal suspend fun converge(renderer: Renderer, backend: PathTracingRenderer.Backend,
                                  scene: PathTraceScene, environment: PathTraceEnvironment,
                                  camera: Camera, emitters: Boolean, bounces: Int, target: Int,
-                                 perFrame: Int, jitter: Float = 0f, showBackground: Boolean = false): Shot {
+                                 perFrame: Int, jitter: Float = 0f, showBackground: Boolean = false,
+                                 configure: PathTracingRenderer.() -> Unit = {}): Shot {
         val tracer = PathTracingRenderer(renderer, scene, environment, WIDTH, HEIGHT, camera, backend,
             name = "emitter-check")
         return tracer.use {
@@ -164,6 +165,8 @@ object PathTraceEmitterGpuSmoke {
             // comparison is measuring antialiasing rather than the estimator.
             tracer.pixelJitter = jitter
             tracer.samplesPerFrame = perFrame
+            tracer.configure()
+            tracer.injectFault()
             tracer.install()
             awaitSamples(tracer, target)
             tracer.paused = true
@@ -175,14 +178,14 @@ object PathTraceEmitterGpuSmoke {
         }
     }
 
-    private fun luminance(p: FloatArray, i: Int) = 0.2126*p[i*4] + 0.7152*p[i*4+1] + 0.0722*p[i*4+2]
+    internal fun luminance(p: FloatArray, i: Int) = 0.2126*p[i*4] + 0.7152*p[i*4+1] + 0.0722*p[i*4+2]
 
     /**
      * Two runs that stopped on the same sample. They cannot be *made* to: `awaitSamples` polls and
      * the render thread may fit one more dispatch in between. An equal-budget claim has to be true,
      * so the second run targets whatever the first actually reached and the pair is retried.
      */
-    private suspend fun matched(first: suspend (Int) -> Shot, second: suspend (Int) -> Shot,
+    internal suspend fun matched(first: suspend (Int) -> Shot, second: suspend (Int) -> Shot,
                                 target: Int): Pair<Shot, Shot> {
         var a = first(target); var b = second(a.samples); var attempts = 0
         while (a.samples != b.samples && attempts++ < 6) {
@@ -193,7 +196,7 @@ object PathTraceEmitterGpuSmoke {
     }
 
     /** Relative agreement of two converged images: whole-image, worst tile, and the per-pixel spread. */
-    private class Agreement(val pixels: Int, val global: Double, val worstTile: String, val worstTileValue: Double,
+    internal class Agreement(val pixels: Int, val global: Double, val worstTile: String, val worstTileValue: Double,
                             val tiles: Int, val median: Double, val p95: Double) {
         override fun toString() = "${pixels} px: global ${show(global)}, worst of $tiles tiles " +
             "${show(worstTileValue)} (tile $worstTile), per-pixel median ${show(median)}, p95 ${show(p95)}"
@@ -205,7 +208,7 @@ object PathTraceEmitterGpuSmoke {
      * tightest one. Errors are independent per pixel, so a tile of 288 of them is a far stronger
      * statement than any single pixel.
      */
-    private fun agree(a: FloatArray, b: FloatArray, pixels: List<Int>): Agreement {
+    internal fun agree(a: FloatArray, b: FloatArray, pixels: List<Int>): Agreement {
         var sumA = 0.0; var sumB = 0.0
         pixels.forEach { i -> sumA += luminance(a, i); sumB += luminance(b, i) }
         val tiles = (0 until 4).flatMap { ty -> (0 until 6).map { tx -> tx to ty } }.mapNotNull { (tx, ty) ->
@@ -223,16 +226,16 @@ object PathTraceEmitterGpuSmoke {
             relative[relative.size/2], relative[(relative.size*95)/100])
     }
 
-    private fun rmse(image: FloatArray, reference: FloatArray, pixels: List<Int>): Double {
+    internal fun rmse(image: FloatArray, reference: FloatArray, pixels: List<Int>): Double {
         var sum = 0.0
         pixels.forEach { i -> for (c in 0..2) { val d = image[i*4+c]-reference[i*4+c]; sum += d.toDouble()*d } }
         return sqrt(sum / (pixels.size*3))
     }
 
-    private fun show(v: Double) = "%.5f".format(v)
+    internal fun show(v: Double) = "%.5f".format(v)
 
     /** Exposure plus the same Reinhard curve the tracer's own presentation pass uses, then sRGB. */
-    private fun writePng(pixels: FloatArray, width: Int, height: Int, exposure: Float, file: File) {
+    internal fun writePng(pixels: FloatArray, width: Int, height: Int, exposure: Float, file: File) {
         saveHdrPng(file, pixels, width, height, exposure, divideByAlpha = true)
         check(file.length() > 512) { "Wrote a suspiciously small PNG: ${file.absolutePath} (${file.length()} bytes)" }
     }
@@ -279,7 +282,7 @@ object PathTraceEmitterGpuSmoke {
      * by a constant shows as a flat offset; a Jacobian off by cos or by distance squared shows as a
      * gradient across the sphere, which is why the tiles are asserted and not just the mean.
      */
-    private suspend fun enclosureAgainstEnvironment(renderer: Renderer, backend: PathTracingRenderer.Backend) {
+    internal suspend fun enclosureAgainstEnvironment(renderer: Renderer, backend: PathTracingRenderer.Backend) {
         val emissive = converge(renderer, backend, enclosure(List(6) { Vector3f(1f, 1f, 1f) }),
             PathTraceEnvironment.constant(0f), furnaceCamera(renderer), true, 1, ENCLOSURE_SAMPLES, 64)
         check(emissive.emitters == 12) { "Expected twelve emissive cube triangles, got ${emissive.emitters}" }
@@ -315,7 +318,7 @@ object PathTraceEmitterGpuSmoke {
      * Uniform near-field radiance means the off run converges too, so this resolves a fraction of a
      * percent rather than a few percent.
      */
-    private suspend fun enclosureComposition(renderer: Renderer, backend: PathTracingRenderer.Backend) {
+    internal suspend fun enclosureComposition(renderer: Renderer, backend: PathTracingRenderer.Backend) {
         val radiances = listOf(Vector3f(0.9f,0.35f,0.2f), Vector3f(1.4f,1.4f,1.3f), Vector3f(0.2f,0.4f,1.1f),
             Vector3f(0.5f,0.9f,0.35f), Vector3f(1.1f,0.9f,0.3f), Vector3f(0.3f,0.8f,0.9f))
         suspend fun shot(emitters: Boolean, target: Int, bounces: Int) =
@@ -356,18 +359,23 @@ object PathTraceEmitterGpuSmoke {
         println("PASS path-tracing emitter GPU smoke on ${backends.joinToString()}")
     }
 
-    private suspend fun runBackend(renderer: Renderer, backend: PathTracingRenderer.Backend, out: File) {
-        inertWithoutEmitters(renderer, backend)
-        enclosureAgainstEnvironment(renderer, backend)
-        enclosureComposition(renderer, backend)
+    private suspend fun lamp(renderer: Renderer, backend: PathTracingRenderer.Backend, emitters: Boolean,
+                             target: Int, perFrame: Int, bounces: Int = 3) =
+        converge(renderer, backend, lampBox(), PathTraceEnvironment.constant(0f), lampCamera(renderer),
+            emitters, bounces, target, perFrame).also {
+            check(it.emitters == 4) { "Expected four emissive lamp triangles, got ${it.emitters}" }
+        }
 
-        // The lamp box. Two reference budgets, because its own off-reference is the noisiest thing
-        // in this file and a fixed tolerance on that number would be a tolerance on noise.
-        suspend fun lamp(emitters: Boolean, target: Int, perFrame: Int, jitter: Float = 0f, bounces: Int = 3) =
-            converge(renderer, backend, lampBox(), PathTraceEnvironment.constant(0f), lampCamera(renderer),
-                emitters, bounces, target, perFrame, jitter).also {
-                check(it.emitters == 4) { "Expected four emissive lamp triangles, got ${it.emitters}" }
-            }
+    /** The lamp box converged both ways, and the lit pixels the two are compared over. */
+    internal class LampReferences(val on: Shot, val off: Shot, val pixels: List<Int>)
+
+    /**
+     * The lamp box at two reference budgets, because its own off-reference is the noisiest thing in
+     * this file and a fixed tolerance on that number would be a tolerance on noise.
+     */
+    internal suspend fun lampBias(renderer: Renderer, backend: PathTracingRenderer.Backend): LampReferences {
+        suspend fun lamp(emitters: Boolean, target: Int, perFrame: Int, bounces: Int = 3) =
+            lamp(renderer, backend, emitters, target, perFrame, bounces)
         val referenceOn = lamp(true, LAMP_REFERENCE, 64)
         // Four bounces against on's three: the same matched transport depth as the enclosure above.
         val referenceOff = lamp(false, LAMP_REFERENCE, 64, bounces = 4)
@@ -394,9 +402,19 @@ object PathTraceEmitterGpuSmoke {
         check(high.global < 0.004) { "Whole-image residual ${high.global} at ${referenceOff.samples} samples" }
         println("PASS lamp-box residual is reference noise, not bias: ${pixels.size} lit pixels of " +
             "${WIDTH}x$HEIGHT, ${LAMP_LOW_REFERENCE} -> ${LAMP_REFERENCE} samples shrank it ${show(decay)}x")
+        return LampReferences(referenceOn, referenceOff, pixels)
+    }
+
+    private suspend fun runBackend(renderer: Renderer, backend: PathTracingRenderer.Backend, out: File) {
+        inertWithoutEmitters(renderer, backend)
+        enclosureAgainstEnvironment(renderer, backend)
+        enclosureComposition(renderer, backend)
+        val references = lampBias(renderer, backend)
+        val referenceOn = references.on; val referenceOff = references.off; val pixels = references.pixels
 
         // Variance, against the better-converged reference now that the two are known to agree.
-        val (measuredOn, measuredOff) = matched({ lamp(true, it, 1) }, { lamp(false, it, 1) }, MEASURED_SAMPLES)
+        val (measuredOn, measuredOff) = matched({ lamp(renderer, backend, true, it, 1) },
+            { lamp(renderer, backend, false, it, 1) }, MEASURED_SAMPLES)
         val errorOn = rmse(measuredOn.pixels, referenceOn.pixels, pixels)
         val errorOff = rmse(measuredOff.pixels, referenceOn.pixels, pixels)
         val ratio = errorOff/errorOn

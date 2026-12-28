@@ -5,7 +5,7 @@
 //! diameter (µm), staining and lift rates (per second) — and a name; paint as a list of pigments and
 //! their concentrations, µg per mm³ of water.
 
-use crate::tools::{number, within};
+use crate::tools::{engine_of, number, within};
 use crate::{guard, region, Studio};
 use paint::field::aqueous::{AqPigment, Paper, Water};
 use paint::field::watercolor::{self as wc, Sample, WaterBrush};
@@ -14,14 +14,6 @@ use std::ffi::{c_char, CStr};
 
 pub(crate) fn cstr<'a>(p: *const c_char) -> Result<&'a str, String> {
     unsafe { CStr::from_ptr(p) }.to_str().map_err(|e| e.to_string())
-}
-
-fn engine_of(engine: i32) -> Result<u32, String> {
-    match engine {
-        0 => Ok(paint::ENGINE),
-        e if e >= 1 && e as u32 <= paint::ENGINE => Ok(e as u32),
-        e => Err(format!("unknown paint engine {e}")),
-    }
 }
 
 /// `n` pigments from `params` (8 floats each) and `names` (newline separated).
@@ -69,7 +61,9 @@ pub extern "C" fn field_paint_canvas_new_paper(width_px: i32, aspect: f32, paper
         let f = c.frame();
         let w = Water::new(pp, f.w, f.h, c.px_mm(), seed);
         wc::emboss(&mut c, &w.relief);
-        Ok(Box::into_raw(Box::new(Studio { canvas: c, water: Some(Box::new(w)), last_contact: None })))
+        #[cfg(feature = "engine10")]
+        c.give_tooth(crate::media10::porosity(&w.paper.name), seed);
+        Ok(Box::into_raw(Box::new(Studio { canvas: c, water: Some(Box::new(w)), last_contact: None, carried: false })))
     })
 }
 

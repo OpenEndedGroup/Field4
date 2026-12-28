@@ -60,6 +60,7 @@ fun Box.presentation(
     instance.resumeStep = previous?.takeIf { it.slideshowId == instance.slideshowId }?.currentStepIndex ?: -1
     instance.resumeStepId = previous?.currentStep?.id
     instance.resumeCue = previous?.currentCueIndex ?: 0
+    previous?.let { instance.figureStage.takeOver(it.figureStage) }
     slideShow = instance
     return instance
 }

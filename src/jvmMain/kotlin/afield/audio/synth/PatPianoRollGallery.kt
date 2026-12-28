@@ -4,6 +4,7 @@ package afield.audio.synth
 import java.io.File
 import java.util.Locale
 import kotlin.math.max
+import afield.ui.escapeHtmlText
 
 /*
 FIELD_TEST
@@ -1081,6 +1082,7 @@ object PatPianoRollGallery {
         else -> value.coerceIn(0.0, 1.0)
     }
 
+    // Apostrophes stay raw: the committed figures are these bytes.
     private fun text(
         x: Number,
         y: Number,
@@ -1091,10 +1093,7 @@ object PatPianoRollGallery {
         anchor: String = "start"
     ): String =
         """<text x="${fmt(x.toDouble())}" y="${fmt(y.toDouble())}" fill="$fill" font-size="$size" """ +
-            """font-weight="$weight" text-anchor="$anchor">${escape(content)}</text>"""
-
-    private fun escape(s: String): String =
-        s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+            """font-weight="$weight" text-anchor="$anchor">${escapeHtmlText(content).replace("\"", "&quot;")}</text>"""
 
     private fun round3(v: Double): Double = Math.round(v * 1000.0) / 1000.0
 

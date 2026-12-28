@@ -56,8 +56,9 @@ Measured by `src/jvmTest/kotlin/afield/lang/solidsl/SolidSLSpaceFoldTest.kt`:
 - Distance bound: from 3,355 outside points (Menger 3) and 3,963 (Sierpinski 4), 60 probes each into
   the claimed-empty ball found 0 inside points (naive field as oracle); the largest `d / hit distance`
   was 0.995 and 0.996; the finite-difference slope never exceeded 1 (0.99975, 0.99995). Folds are
-  1-Lipschitz, so they keep a lower bound; repeats keep it while the child stays in its cell
-  (`fieldNotes` flags a child that does not). stepScale is 0.7 because of `Difference`/`Intersect`.
+  1-Lipschitz, so they keep a lower bound; repeats keep it while the child is symmetric about its cell
+  (`fieldNotes` flags a child that is not). stepScale is 1: `Difference` and `Intersect` are maxima of
+  1-Lipschitz fields ([`SOLIDSL_MARCH.md`](SOLIDSL_MARCH.md)).
 - Exact: bounded repeat lowers as the union of copies; `Fold` refuses (closable: needs a half-space
   on an arbitrary plane); unbounded repeat refuses.
 

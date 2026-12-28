@@ -205,9 +205,11 @@ showSignals(
 // offline-rendered by DoughDspSoundDocs — listen below
 ```
 
----
+## Where to go next
 
-See also: [Subharmonic Synthesis](subharmonic_sound.md), which runs pitch trackers through these
-filters and the saturator to put a tone an octave under a bassline, a kick drum and a film voice;
-[A pattern in space](pat_spatial.md), which plays patterns through the full dough engine; and
-[Making a sound in Field](sound_paths.md) for every sound path side by side.
+- [Subharmonic Synthesis](subharmonic_sound.md) runs pitch trackers through these filters and the
+  saturator to put a tone an octave under a bassline, a kick drum and a film voice.
+- [A rhythm on a changing drum](eigendrum.md#a-rhythm-on-a-changing-drum) plays a drum that is itself a
+  `Signal`, so you can wrap it in any of these: `audio(PlateReverb(source = drum), gain = 1f)`.
+- [A pattern in space](pat_spatial.md) plays patterns through the full dough engine.
+- [How to make sound in Field](sound_paths.md) puts every sound path side by side.

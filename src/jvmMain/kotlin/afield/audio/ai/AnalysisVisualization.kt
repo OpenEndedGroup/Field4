@@ -2,10 +2,10 @@
 
 package afield.audio.ai
 
+import afield.data.formats.sha256Hex
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import afield.ui.visualization.TimeViewerShell
-import java.security.MessageDigest
 
 /**
  * Analysis viewers and dashboards for beat, pitch, and note results, with zoom, pan, and a shared time cursor.
@@ -126,10 +126,7 @@ private fun analysisDashboardShell(panels: List<String>, width: Int): String = "
 """.trimIndent()
 
 private fun analysisSyncGroup(ids: List<String>): String {
-    val digest = MessageDigest.getInstance("SHA-256")
-        .digest(ids.joinToString("|").toByteArray())
-        .take(8)
-        .joinToString("") { "%02x".format(it) }
+    val digest = sha256Hex(ids.joinToString("|")).take(16)
     return "field-analysis-$digest"
 }
 

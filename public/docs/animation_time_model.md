@@ -178,9 +178,24 @@ Motion written as a function of `frameNumber` runs at a different speed on a dif
 at a different speed again while a shader is compiling. Write it against
 `AnimationClock.nowSeconds()` instead.
 
-Live, `AnimationClock.nowSeconds()` is wall-clock time. When you record a video, it advances by
-exactly `1 / fps` per recorded frame, however long each frame takes to capture, so motion written
-against it plays back at the right speed in the video, and comes out the same every time.
+Live, `AnimationClock.nowSeconds()` is wall-clock time.
+
+### When the box will be filmed { #when-the-box-will-be-filmed }
+
+A video of a box is recorded one frame at a time, and drawing and saving a frame can take longer than
+the frame lasts. So while it is being filmed, `AnimationClock.nowSeconds()` advances by exactly
+`1 / fps` per recorded frame, and `delay(ms)` in a `loop`, `forever` or `frames` waits on the same
+clock. Motion timed with either plays at the right speed in the video, and comes out the same every
+time. `System.nanoTime()` does not wait for the camera: motion timed with it speeds up or slows down
+in the film.
+
+Patterns, live audio and a `delay` inside `go { }` always keep real time. Film a box they drive as it
+runs, with `real-time=true` in a docs page
+([Code Diff Player](diff-player.md#screenshot-runner)) or by leaving out `--frame-synchronous` when you
+use the backdoor's `record-box`. A slow computer then gives a video with fewer distinct pictures, at the
+right speed.
+
+### How fast the loop runs
 
 Live, the rate is whatever the machine can manage. Here is a frame body that does nothing but stamp
 the clock, for two seconds, with the gaps between the stamps plotted:
@@ -1029,7 +1044,7 @@ Every public name in `Phased.kt`, grouped by what it is for.
 | Name | What it is |
 | --- | --- |
 | `Frames.frame()` | Advance one frame: check the stop conditions, suspend until the next queue drain, increment `frameNumber`. Returns `true`; when the animation is stopping it throws instead. |
-| `Frames.delay()` | Suspend for `ms` milliseconds of *real* time, then `frame()`. |
+| `Frames.delay()` | Suspend for `ms` milliseconds, then `frame()`. Real time, except while a [video is filmed frame by frame](#when-the-box-will-be-filmed). |
 | `Frames.wait()` | `while (!cancelled) frame()` — park here, advancing, until something stops us. |
 | `Frames.end()` | Ask to stop. Cancels the job, or marks the animation stillborn if it has not launched yet. |
 | `Frames.frameNumber` | Frames completed so far. Counts work, not time. |

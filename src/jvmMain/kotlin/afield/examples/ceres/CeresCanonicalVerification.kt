@@ -9,6 +9,18 @@ import afield.geometry.polytope.conway
 import afield.geometry.polytope.relaxWithCeres
 import kotlin.math.abs
 
+/*
+FIELD_TEST
+id: ceres.canonical-form.smoke
+runner: jvm-main
+entrypoint: afield.examples.ceres.CeresCanonicalVerificationKt
+tags: [smoke, ceres, native, optional, polytope]
+timeoutSec: 180
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "solids reach a genuine canonical form"
+*/
 /**
  * Does the Ceres realizer produce a *canonical form*, or merely a small residual?
  *

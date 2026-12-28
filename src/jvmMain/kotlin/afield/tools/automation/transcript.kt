@@ -44,6 +44,7 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
+import afield.ui.escapeHtml
 
 /**
  * Keeps a per-document log of what ran in each box, for activity summaries and the transcript view.
@@ -869,13 +870,6 @@ object FlightRecorder {
 
     private fun urlEncode(value: String): String =
         URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20")
-
-    private fun escapeHtml(text: String): String =
-        text.replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-            .replace("'", "&#39;")
 
     private fun eventBase(
         state: DocumentState,

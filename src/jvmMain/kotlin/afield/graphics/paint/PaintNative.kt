@@ -24,8 +24,13 @@ import java.nio.file.Path
 import kotlin.io.path.exists
 
 /**
- * Where `native/field-paint` is: `-Dafield.paint.library`, else `AFIELD_PAINT_LIBRARY`, else
- * `build/field-paint/release` in the working directory. An explicit path is the only one searched,
+ * Where `native/field-paint` is. It is two libraries: [fileName], paint engines 1 to 5, and
+ * [newFileName], engines 7 to 10, which mix pigments and save their state differently
+ * ([PaintCanvas.engines]).
+ *
+ * The first is at `-Dafield.paint.library`, else `AFIELD_PAINT_LIBRARY`, else
+ * `build/field-paint/release` in the working directory. The second is at `-Dafield.paint10.library`,
+ * else `AFIELD_PAINT10_LIBRARY`, else beside the first. An explicit path is the only one searched,
  * so pointing it at a missing file really leaves the library unavailable (the negative control for
  * `checkPaintTests`) rather than falling through to the build.
  */
@@ -43,12 +48,17 @@ object PaintLibrary : NativeCapability {
 
     private val os = System.getProperty("os.name").lowercase()
 
-    val fileName: String
-        get() = when {
-            os.contains("win") -> "field_paint_jvm.dll"
-            os.contains("mac") || os.contains("darwin") -> "libfield_paint_jvm.dylib"
-            else -> "libfield_paint_jvm.so"
-        }
+    private fun file(name: String) = when {
+        os.contains("win") -> "$name.dll"
+        os.contains("mac") || os.contains("darwin") -> "lib$name.dylib"
+        else -> "lib$name.so"
+    }
+
+    /** The library of engines 1 to 5. */
+    val fileName: String get() = file("field_paint_jvm")
+
+    /** The library of engines 7 to 10. */
+    val newFileName: String get() = file("field_paint10_jvm")
 
     val searchedPaths: List<Path>
         get() {
@@ -58,25 +68,55 @@ object PaintLibrary : NativeCapability {
             return listOf(explicit?.let(Path::of) ?: Path.of("build", "field-paint", "release", fileName).toAbsolutePath())
         }
 
+    /** Where the library of engines 7 to 10 is looked for. */
+    val newSearchedPaths: List<Path>
+        get() {
+            val explicit = System.getProperty("afield.paint10.library")?.takeIf { it.isNotBlank() }
+                ?: System.getenv("AFIELD_PAINT10_LIBRARY")?.takeIf { it.isNotBlank() }
+            return listOf(explicit?.let(Path::of) ?: searchedPaths.first().toAbsolutePath().resolveSibling(newFileName))
+        }
+
     /** Not cached: building it during a live session is picked up by the next box run. */
     val resolvedPath: Path? get() = searchedPaths.firstOrNull { it.exists() }
+
+    /** [resolvedPath] for engines 7 to 10. */
+    val newResolvedPath: Path? get() = newSearchedPaths.firstOrNull { it.exists() }
 
     override val isAvailable: Boolean get() = resolvedPath != null
     override val location: String? get() = resolvedPath?.toString()
 
     const val HOW_TO_BUILD = "Build it with `./gradlew buildPaintNative` (needs cargo, and the network once)."
 
-    override fun describe(): String = resolvedPath?.let { "paint wrapper at $it (engine ${PaintNative.engine()})" }
-        ?: "paint wrapper not built. $HOW_TO_BUILD"
+    override fun describe(): String = resolvedPath?.let {
+        "paint wrapper at $it (engines 1 to 5" + (if (newResolvedPath != null) ", and 7 to 10 beside it)" else "; engines 7 to 10 are not built)")
+    } ?: "paint wrapper not built. $HOW_TO_BUILD"
 }
 
 /**
  * The FFM plumbing under [PaintCanvas]: one downcall per `field_paint_*` entry point in
- * `native/field-paint/src/lib.rs`, whose comments are the contract. A negative status (or a null
+ * `native/field-paint/src`, whose comments are the contract. A negative status (or a null
  * handle) means the wrapper caught an error or a panic; [error] fetches its message.
+ *
+ * There is one of these per library, and a handle belongs to the library that made it: a canvas and
+ * its tools keep theirs in a [PaintHome].
  */
-internal object PaintNative {
-    val cleaner: Cleaner = Cleaner.create()
+internal class PaintNative private constructor(private val file: () -> String, private val searched: () -> List<Path>) {
+    companion object {
+        val cleaner: Cleaner = Cleaner.create()
+
+        /** Engines 1 to 5, and everything that is no engine's: the tube catalogue, watercolour pigments, pencil grades. */
+        val legacy = PaintNative({ PaintLibrary.fileName }, { PaintLibrary.searchedPaths })
+
+        /** Engines 7 to 10 (the entry points of `media10.rs` are only here). */
+        val newer = PaintNative({ PaintLibrary.newFileName }, { PaintLibrary.newSearchedPaths })
+
+        /** The library that paints with [engine] (`null` or 0: the default). */
+        fun of(engine: Int?): PaintNative = when (engine) {
+            null, 0 -> legacy
+            in PaintCanvas.engines -> if (engine >= 7) newer else legacy
+            else -> error("paint: there is no paint engine $engine; the engines are ${PaintCanvas.engines.joinToString()}")
+        }
+    }
 
     /** Holds only the handle, never the owner, so the owner can be collected. */
     class Free(private val handle: MemorySegment, private val free: (MemorySegment) -> Unit) : Runnable {
@@ -86,14 +126,13 @@ internal object PaintNative {
     private val linker = Linker.nativeLinker()
 
     private val lookup: SymbolLookup by lazy {
-        val path = PaintLibrary.resolvedPath ?: throw UnsatisfiedLinkError(
-            "paint wrapper is not built. ${PaintLibrary.HOW_TO_BUILD}\nLooked at: " +
-                PaintLibrary.searchedPaths.joinToString(", "))
+        val path = searched().firstOrNull { it.exists() } ?: throw UnsatisfiedLinkError(
+            "paint wrapper ${file()} is not built. ${PaintLibrary.HOW_TO_BUILD}\nLooked at: ${searched().joinToString(", ")}")
         SymbolLookup.libraryLookup(path, Arena.global())
     }
 
     private fun handle(name: String, d: FunctionDescriptor): MethodHandle = linker.downcallHandle(
-        lookup.find(name).orElseThrow { UnsatisfiedLinkError("${PaintLibrary.fileName} has no $name; rebuild it with ./gradlew buildPaintNative") }, d)
+        lookup.find(name).orElseThrow { UnsatisfiedLinkError("${file()} has no $name; rebuild it with ./gradlew buildPaintNative") }, d)
 
     private fun fn(name: String, ret: java.lang.foreign.MemoryLayout?, vararg args: java.lang.foreign.MemoryLayout) = lazy {
         handle(name, if (ret == null) FunctionDescriptor.ofVoid(*args) else FunctionDescriptor.of(ret, *args))
@@ -226,6 +265,36 @@ internal object PaintNative {
     private val rubH by fn("field_paint_rub", I, A, A, I, F, F, L, A)
     private val blowH by fn("field_paint_blow", I, A, A, I, F, F, F, F, L, A)
     private val wetMm3H by fn("field_paint_wet_mm3", D, A)
+
+    // ---- engines 7 to 10 only (media10.rs) ----
+    private val canvasOptionsH by fn("field_paint_canvas_options", I, A, I)
+    private val canvasFeaturesH by fn("field_paint_canvas_features", I, A)
+    private val mixTubesV2H by fn("field_paint_mix_tubes_v2", I, A, A, I, I, I, F, A)
+    private val dryColorH by fn("field_paint_dry_color", I, A, A, I, I, A)
+    private val brushLoadTubesH by fn("field_paint_brush_load_tubes", I, A, A, A, I, I, I, F, F, F, F, F, F, F, F, F, L)
+    private val dbrushLoadTubesH by fn("field_paint_dbrush_load_tubes", I, A, A, A, I, I, I, F, F, F, F, F, F, F, F, F, L)
+    private val knifeLoadTubesH by fn("field_paint_knife_load_tubes", I, A, A, A, I, I, I, F, F, I, F, F, F)
+    private val workTubesH by fn("field_paint_work_tubes", I, A, A, A, I, F, I, F, F, A, A, I, I, F, F, F, F, F, F, F, I, F, I, F, L)
+    private val knifeNewV2H by fn("field_paint_knife_new_v2", A, F, I)
+    private val brushTubesH by fn("field_paint_brush_tubes", A, A)
+    private val knifeTubesH by fn("field_paint_knife_tubes", A, A)
+    private val tubesAtH by fn("field_paint_tubes_at", A, A, F, F)
+    private val stickNewH by fn("field_paint_stick_new", A, I, F, F, F, F, F, F)
+    private val stickFreeH by fn("field_paint_stick_free", null, A)
+    private val stickInfoH by fn("field_paint_stick_info", I, A, A)
+    private val stickStateH by fn("field_paint_stick_state", I, A, A, A)
+    private val stickFromStateH by fn("field_paint_stick_from_state", A, A, L)
+    private val stickStrokeH by fn("field_paint_stick_stroke", I, A, A, A, I, A)
+    private val smudgeH by fn("field_paint_smudge", I, A, A, I, F, F, F)
+    private val smudgeAreaH by fn("field_paint_smudge_area", I, A, A, A, I, F, F, F, F, F, I, I)
+    private val fixRegionH by fn("field_paint_fix_region", I, A, A, A, I, F)
+    private val dustH by fn("field_paint_dust", D, A, A, A, I, F)
+    private val blowDustH by fn("field_paint_blow_dust", D, A, F, F, F, F, F)
+    private val tapH by fn("field_paint_tap", D, A, F)
+    private val layMaskH by fn("field_paint_lay_mask", I, A, A, A, I, F, F, F, F, F)
+    private val liftMaskH by fn("field_paint_lift_mask", I, A)
+    private val sheetH by fn("field_paint_sheet", I, A)
+    private val feelH by fn("field_paint_feel", A, A, F, F)
 
     private fun error(what: String): Nothing {
         val msg = (lastErrorH.invokeExact() as MemorySegment).reinterpret(Long.MAX_VALUE).getString(0)
@@ -736,4 +805,174 @@ internal object PaintNative {
     }
     fun dbrushState(b: MemorySegment): ByteArray = bytes("saving the brush") { o, l -> dbrushStateH.invokeExact(b, o, l) as Int }
     fun dbrushFromState(bytes: ByteArray): MemorySegment = fromBytes(bytes, "restoring a segmented brush") { p, n -> dbrushFromStateH.invokeExact(p, n) as MemorySegment }
+
+    // ---- engines 7 to 10 only ----
+
+    private fun text(p: MemorySegment, what: String): String {
+        nonNull(p, what)
+        try { return p.reinterpret(Long.MAX_VALUE).getString(0) } finally { freeStringH.invokeExact(p) }
+    }
+
+    /** `name\tshare` a line, as a map. */
+    private fun shares(p: MemorySegment, what: String): Map<String, Double> =
+        text(p, what).lines().filter { it.isNotBlank() }.associate { l -> l.substringBefore('\t') to l.substringAfter('\t').toDouble() }
+
+    private class Pile(val names: MemorySegment, val parts: MemorySegment, val n: Int)
+    private fun Arena.pile(tubes: Map<String, Double>): Pile {
+        require(tubes.isNotEmpty()) { "mix at least one tube" }
+        require(tubes.keys.none { '\n' in it }) { "tube names cannot contain newlines" }
+        return Pile(allocateFrom(tubes.keys.joinToString("\n")), floats(tubes.values.toList()), tubes.size)
+    }
+
+    fun canvasOptions(c: MemorySegment, bits: Int) = check(canvasOptionsH.invokeExact(c, bits) as Int, "choosing the paint's features")
+    fun canvasFeatures(c: MemorySegment): Int = (canvasFeaturesH.invokeExact(c) as Int).also { check(it, "reading the paint's features") }
+
+    /** `[r, g, b (linear), scatter, stiff, drying]` of the pile, as [engine] mixes it. */
+    fun mixTubesV2(tubes: Map<String, Double>, engine: Int, bits: Int, medium: Float): FloatArray = Arena.ofConfined().use { a ->
+        val p = a.pile(tubes); val out = a.allocate(F, 6)
+        check(mixTubesV2H.invokeExact(p.names, p.parts, p.n, engine, bits, medium, out) as Int, "mixing tubes")
+        out.toArray(F)
+    }
+
+    fun dryColor(tubes: Map<String, Double>, engine: Int): FloatArray = Arena.ofConfined().use { a ->
+        val p = a.pile(tubes); val out = a.allocate(F, 3)
+        check(dryColorH.invokeExact(p.names, p.parts, p.n, engine, out) as Int, "mixing dry pigments")
+        out.toArray(F)
+    }
+
+    fun brushLoadTubes(b: MemorySegment, tubes: Map<String, Double>, engine: Int, bits: Int, medium: Float, amount: Float, wipe: Float,
+                       thinner: Float, turps: Float, oil: Float, side: Float, share: Float, streak: Float, partSeed: Long) = Arena.ofConfined().use { a ->
+        val p = a.pile(tubes)
+        check(brushLoadTubesH.invokeExact(b, p.names, p.parts, p.n, engine, bits, medium, amount, wipe, thinner, turps, oil, side, share, streak, partSeed) as Int, "loading the brush")
+    }
+
+    fun dbrushLoadTubes(b: MemorySegment, tubes: Map<String, Double>, engine: Int, bits: Int, medium: Float, amount: Float, wipe: Float,
+                        thinner: Float, turps: Float, oil: Float, side: Float, share: Float, streak: Float, partSeed: Long) = Arena.ofConfined().use { a ->
+        val p = a.pile(tubes)
+        check(dbrushLoadTubesH.invokeExact(b, p.names, p.parts, p.n, engine, bits, medium, amount, wipe, thinner, turps, oil, side, share, streak, partSeed) as Int, "loading the brush")
+    }
+
+    fun knifeLoadTubes(k: MemorySegment, tubes: Map<String, Double>, engine: Int, bits: Int, medium: Float, amount: Float, wipe: Boolean) = Arena.ofConfined().use { a ->
+        val p = a.pile(tubes)
+        check(knifeLoadTubesH.invokeExact(k, p.names, p.parts, p.n, engine, bits, medium, amount, if (wipe) 1 else 0, 0f, 0f, 1f) as Int, "loading the knife")
+    }
+
+    fun workTubes(c: MemorySegment, rings: List<FloatArray>, feather: Float, preset: Int, tubes: Map<String, Double>, bits: Int, medium: Float,
+                  angle: Float, angleJitter: Float, len0: Float, len1: Float, coverage: Float,
+                  p0: Float, p1: Float, cross: Float, order: Int, sweep: Float, clip: Int, width: Float, seed: Long) = Arena.ofConfined().use { a ->
+        val (xy, sizes, n) = a.rings(rings)
+        val p = a.pile(tubes)
+        check(workTubesH.invokeExact(c, xy, sizes, n, feather, preset, angle, angleJitter, p.names, p.parts, p.n, bits, medium,
+            len0, len1, coverage, p0, p1, cross, order, sweep, clip, width, seed) as Int, "working a region")
+    }
+
+    fun knifeNewV2(width: Float, engine: Int): MemorySegment = nonNull(knifeNewV2H.invokeExact(width, engine) as MemorySegment, "making a knife")
+
+    fun brushTubes(b: MemorySegment): Map<String, Double> = shares(brushTubesH.invokeExact(b) as MemorySegment, "reading the brush's paint")
+    fun knifeTubes(k: MemorySegment): Map<String, Double> = shares(knifeTubesH.invokeExact(k) as MemorySegment, "reading the knife's paint")
+    fun tubesAt(c: MemorySegment, x: Float, y: Float): Map<String, Double> = shares(tubesAtH.invokeExact(c, x, y) as MemorySegment, "reading the paint")
+
+    fun stickNew(kind: Int, r: Float, g: Float, b: Float, soft: Float, size: Float, length: Float): MemorySegment =
+        nonNull(stickNewH.invokeExact(kind, r, g, b, soft, size, length) as MemorySegment, "making a pastel")
+    fun stickFree(s: MemorySegment) { stickFreeH.invokeExact(s) }
+    /** r, g, b (linear), length mm, thickness mm, worn faces. */
+    fun stickInfo(s: MemorySegment): FloatArray = Arena.ofConfined().use { a ->
+        val out = a.allocate(F, 6)
+        check(stickInfoH.invokeExact(s, out) as Int, "reading the pastel")
+        out.toArray(F)
+    }
+    fun stickState(s: MemorySegment): ByteArray = bytes("saving the pastel") { o, l -> stickStateH.invokeExact(s, o, l) as Int }
+    fun stickFromState(bytes: ByteArray): MemorySegment = fromBytes(bytes, "restoring a pastel") { p, n -> stickFromStateH.invokeExact(p, n) as MemorySegment }
+
+    /** [v] is x, y, force (N), altitude, azimuth, roll (radians), speed (mm/s) a point; returns laid mm³, seconds, lost on wet paint mm³. */
+    fun stickStroke(c: MemorySegment, s: MemorySegment, v: FloatArray): FloatArray = Arena.ofConfined().use { a ->
+        val out = a.allocate(F, 3)
+        check(stickStrokeH.invokeExact(c, s, a.allocateFrom(F, *v), v.size / 7, out) as Int, "a pastel stroke")
+        out.toArray(F)
+    }
+
+    fun smudge(c: MemorySegment, xy: FloatArray, force: Float, pad: Float, speed: Float) = Arena.ofConfined().use { a ->
+        check(smudgeH.invokeExact(c, a.allocateFrom(F, *xy), xy.size / 2, force, pad, speed) as Int, "smudging")
+    }
+
+    fun smudgeArea(c: MemorySegment, rings: List<FloatArray>, feather: Float, force: Float, pad: Float, speed: Float, angle: Float, passes: Int, pattern: Int) =
+        Arena.ofConfined().use { a ->
+            val (xy, sizes, n) = a.rings(rings)
+            check(smudgeAreaH.invokeExact(c, xy, sizes, n, feather, force, pad, speed, angle, passes, pattern) as Int, "smudging")
+        }
+
+    fun fixRegion(c: MemorySegment, rings: List<FloatArray>, feather: Float) = Arena.ofConfined().use { a ->
+        val (xy, sizes, n) = a.rings(rings)
+        check(fixRegionH.invokeExact(c, xy, sizes, n, feather) as Int, "fixative")
+    }
+
+    /** mm³ taken off the paper. */
+    fun dust(c: MemorySegment, b: MemorySegment, xy: FloatArray, pressure: Float): Double = Arena.ofConfined().use { a ->
+        (dustH.invokeExact(c, b, a.allocateFrom(F, *xy), xy.size / 2, pressure) as Double).also { if (it.isNaN()) error("dusting") }
+    }
+
+    fun blowDust(c: MemorySegment, x: Float, y: Float, distance: Float, speed: Float, nozzle: Float): Double =
+        (blowDustH.invokeExact(c, x, y, distance, speed, nozzle) as Double).also { if (it.isNaN()) error("blowing") }
+
+    fun tap(c: MemorySegment, g: Float): Double = (tapH.invokeExact(c, g) as Double).also { if (it.isNaN()) error("tapping the board") }
+
+    fun layMask(c: MemorySegment, rings: List<FloatArray>, feather: Float, grammage: Float, r: Float, g: Float, b: Float) = Arena.ofConfined().use { a ->
+        val (xy, sizes, n) = a.rings(rings)
+        check(layMaskH.invokeExact(c, xy, sizes, n, feather, grammage, r, g, b) as Int, "laying a mask")
+    }
+    fun liftMask(c: MemorySegment): Boolean = (liftMaskH.invokeExact(c) as Int).also { check(it, "lifting the mask") } == 1
+
+    /** Whether the canvas is drawing paper, and whether a sheet lies on it. */
+    fun sheet(c: MemorySegment): Pair<Boolean, Boolean> = (sheetH.invokeExact(c) as Int).also { check(it, "reading the paper") }.let { (it and 1 != 0) to (it and 2 != 0) }
+
+    fun feel(c: MemorySegment, x: Float, y: Float): String = text(feelH.invokeExact(c, x, y) as MemorySegment, "feeling the surface")
+}
+
+/**
+ * Where a canvas or tool lives: the library its handle belongs to, and the engine (and, from engine
+ * 7, the [PaintFeatures] as bits) its paint is mixed for.
+ */
+internal class PaintHome(val native: PaintNative, val engine: Int, val features: Int = 0) {
+    /** Engines 7 to 10. */
+    val newer: Boolean get() = native === PaintNative.newer
+
+    /**
+     * [handle], a [what] of this home, for use on [canvas]. A handle means nothing to the other
+     * library, and paint mixed by engines 7 to 10 is that one engine's pigments: refused, both,
+     * rather than painted wrong.
+     */
+    fun lend(canvas: PaintHome, handle: MemorySegment, what: String): MemorySegment {
+        check(native === canvas.native && (!newer || engine == canvas.engine)) {
+            "paint: this $what was made for paint engine ${if (newer) "$engine" else "1 to 5"} and the canvas paints with engine ${canvas.engine}; make one with the canvas it is for"
+        }
+        return handle
+    }
+
+    /**
+     * A tool's [state] as [PaintBrush.state] and its like hand it out. Engines 1 to 5 write what they
+     * always have. The newer library's bytes start as the older's do for some tools, so they go behind
+     * a header saying whose they are.
+     */
+    fun wrap(state: ByteArray): ByteArray = if (!newer) state else
+        java.nio.ByteBuffer.allocate(HEADER + state.size).putInt(TAG).putInt(engine).putInt(features).put(state).array()
+
+    companion object {
+        private const val TAG = 0x46503130 // "FP10"
+        private const val HEADER = 12
+
+        /** The home and native state of [wrap]'s bytes, or of engines 1 to 5's bare ones. */
+        fun unwrap(bytes: ByteArray): Pair<PaintHome, ByteArray> {
+            val b = java.nio.ByteBuffer.wrap(bytes)
+            if (bytes.size < HEADER || b.getInt() != TAG) return PaintHome(PaintNative.legacy, 0) to bytes
+            val engine = b.getInt()
+            check(engine >= 7) { "paint: a tool saved for paint engine $engine, which its header cannot be" }
+            return PaintHome(PaintNative.of(engine), engine, b.getInt()) to bytes.copyOfRange(HEADER, bytes.size)
+        }
+
+        /** The library a canvas file was written by: the newer one's start "FPENGN10" (`media10.rs`). */
+        fun ofFile(path: String): PaintNative {
+            val head = java.io.File(path).takeIf { it.isFile }?.inputStream()?.use { it.readNBytes(8) }
+            return if (head != null && String(head, Charsets.US_ASCII) == "FPENGN10") PaintNative.newer else PaintNative.legacy
+        }
+    }
 }

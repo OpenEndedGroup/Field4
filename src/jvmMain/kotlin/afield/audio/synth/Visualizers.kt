@@ -13,6 +13,7 @@ import afield.ui.visualization.registerValuePrinter
 import kotlinx.coroutines.*
 import java.util.*
 import kotlin.math.*
+import afield.ui.escapeHtml
 
 /**
  * How to look at the audio. Every function here is an extension on a type declared elsewhere in this
@@ -1179,7 +1180,7 @@ private fun buildBadges(
         if (cursor - estimatedWidth < leftLimit) break
         cursor -= estimatedWidth
         parts += """
-            <text x="${cursor.f2()}" y="$y" font-family="$fontFamily" font-size="10" fill="${badge.color}" opacity="0.92">${escapeXml(badge.text)}</text>
+            <text x="${cursor.f2()}" y="$y" font-family="$fontFamily" font-size="10" fill="${badge.color}" opacity="0.92">${escapeHtml(badge.text)}</text>
         """.trimIndent()
         cursor -= 8.0
     }
@@ -1220,13 +1221,6 @@ private fun formatFrequency(freqHz: Float): String {
         String.format(Locale.US, "%.0f", freqHz)
     }
 }
-
-private fun escapeXml(text: String): String = text
-    .replace("&", "&amp;")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
-    .replace("\"", "&quot;")
-    .replace("'", "&#39;")
 
 private fun Double.f2(): String = String.format(Locale.US, "%.2f", this)
 

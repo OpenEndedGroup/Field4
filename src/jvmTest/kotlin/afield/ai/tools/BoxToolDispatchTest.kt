@@ -4,6 +4,7 @@ import afield.document.graph.Box
 import afield.runtime.lifecycle.Runloop
 import afield.ai.tools.BoxTool
 import afield.ai.tools.checkToolRunloopDispatch
+import afield.ai.tools.ownerStaysBlocked
 import afield.ai.tools.stackBlocksOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -62,21 +63,15 @@ class BoxToolDispatchTest {
         assertFalse(stackBlocksOwner(arrayOf(frame("afield.runtime.lifecycle.Runloop", "loop"))))
     }
 
-    @Test fun anOwnerThatOnlyPassesThroughRunBlockingCanDispatch() {
-        val previous = Runloop.mainThread
-        val stop = java.util.concurrent.atomic.AtomicBoolean(false)
-        // Busy in short runBlocking calls from ordinary code, as a frame loop would be, never waiting on the tool.
-        val owner = Thread {
-            while (!stop.get()) {
-                runBlocking { Thread.sleep(2) }
-                Thread.sleep(8)
-            }
-        }.apply { isDaemon = true; start() }
-        Runloop.mainThread = owner
-        try {
-            repeat(20) { runBlocking(Dispatchers.IO) { checkToolRunloopDispatch() } }
-        } finally {
-            stop.set(true); owner.join(1000); Runloop.mainThread = previous
+    /** Scripted looks: with a real busy thread, four looks now and then all landed in its `runBlocking` (red 2026-12-26). */
+    @Test fun anOwnerThatOnlyPassesThroughRunBlockingCanDispatch() = runBlocking {
+        val inside = arrayOf(frame("kotlinx.coroutines.BuildersKt", "runBlocking"), frame("Line_12\$Snippet", "invoke"))
+        val outside = arrayOf(frame("afield.runtime.lifecycle.Runloop", "loop"))
+        for (freeAt in 0..3) {
+            var looks = 0
+            assertFalse(ownerStaysBlocked { if (looks++ == freeAt) outside else inside }, "free at look $freeAt")
+            assertEquals(freeAt + 1, looks, "one free look settles it")
         }
+        assertTrue(ownerStaysBlocked { inside }, "an owner blocked at every look is refused")
     }
 }

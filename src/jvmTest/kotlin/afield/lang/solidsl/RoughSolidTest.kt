@@ -119,6 +119,7 @@ class RoughSolidTest {
             smoothUnion(sphere(0.6), cuboid(1.8, 0.5, 0.5), 0.2), cuboid(1.4, 1.0, 0.6).rounded(0.2).turned(20.0, 30.0, 40.0),
             sphere(1.0).sized(2.0, 1.0, 0.5), sphere(1.0).shelled(0.1), Profile.star(5, 1.0, 0.45).extruded(0.8),
             cuboid(1.0, 0.6, 0.6).at(-0.6, 0.2, 0.0).folded(1.0, 0.5, 0.2, 0.1),
+            Profile.rect(2.0, 0.6).extruded(2.0, twistDegrees = 90.0).at(0.0, 0.0, -1.0), sphere(0.3).repeated(0.9, 0.9, 0.0, 1),
         )
         val random = Random(3)
         for (solid in catalogue) {
@@ -134,8 +135,7 @@ class RoughSolidTest {
             assertTrue(steepest <= bound * (1 + 1e-6), "$solid: slope $steepest against a bound of $bound")
             assertTrue(steepest > 0.4 * bound, "$solid: a bound of $bound is far above the steepest slope seen, $steepest")
         }
-        assertNull(Profile.rect(2.0, 0.6).extruded(2.0, twistDegrees = 90.0).lipschitz())
-        assertNull(sphere(0.3).repeated(0.9, 0.9, 0.0, 1).lipschitz())
+        assertNull(sphere(0.3).at(0.1, 0.0, 0.0).repeated(0.9, 0.9, 0.0, 1).lipschitz())
     }
 
     @Test

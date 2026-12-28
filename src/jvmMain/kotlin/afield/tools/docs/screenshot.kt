@@ -95,6 +95,7 @@ import com.microsoft.playwright.options.ScreenshotType
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -159,6 +160,13 @@ private const val PLAYWRIGHT_VIDEO_FRAME_TIMEOUT_MS = 120_000.0
 
 /** Fraction of a recording's consecutive frame pairs that must differ materially. */
 private const val MIN_VIDEO_MOVED_FRACTION = 0.20
+
+/**
+ * The most moving pairs a film of a scripted drive has to show. A drive is mostly pauses, and a loaded
+ * machine lengthens those without adding motion, so [MIN_VIDEO_MOVED_FRACTION] alone refused good films
+ * (18 of 104 frames, 146 of 1030).
+ */
+private const val DRIVE_VIDEO_MOVED_ENOUGH = 12
 
 /**
  * Thumbnail width used to compare frames, chosen by measurement rather than taste.
@@ -730,15 +738,13 @@ private fun prepDeadlinesJs(prepTimeoutMs: Int, kind: String, noUid: String): St
           });
 """
 
-private fun prepWallClockMs(prepTimeoutMs: Int) =
-    prepTimeoutMs + SCREENSHOT_PREP_HARD_MARGIN_MS + SCREENSHOT_PREP_DRIVER_MARGIN_MS
-
-internal fun requestBoxScreenshot(page: Page, req: BoxScreenshotRequest, prepTimeoutMs: Int = SCREENSHOT_PREP_TIMEOUT_MS): BoxScreenshotResponse {
-    val raw = evaluateWithin(
-        page,
-        """
-        async (request) => {
-${prepDeadlinesJs(prepTimeoutMs, "box", "\"\"")}
+/**
+ * The page-side declarations shared by the box and window preparation scripts: finding the box,
+ * judging whether the page and an output are ready, and the two waits for layout and motion to stop.
+ * [prepareHook] is the `window` function the page must offer before it counts as ready. Runs after
+ * [prepDeadlinesJs], whose `deadline` and `sleep` it uses.
+ */
+private fun prepHelpersJs(prepareHook: String): String = """
           const findBox = (uid) => {
             const boxes = Array.from((document.body && document.body.getElementsByClassName("box")) || []);
             return boxes.find((element) => {
@@ -754,7 +760,7 @@ ${prepDeadlinesJs(prepTimeoutMs, "box", "\"\"")}
               window.fieldClientOpen === true &&
               window.fieldBackdoorDisconnectedOverlayActive !== true &&
               window.fieldBackdoorUiReady === true &&
-              typeof window.fieldBackdoorPrepareBoxScreenshot === "function";
+              typeof window.$prepareHook === "function";
           };
           const pageDebug = () => {
             const boxes = Array.from((document.body && document.body.getElementsByClassName("box")) || []);
@@ -970,6 +976,63 @@ ${prepDeadlinesJs(prepTimeoutMs, "box", "\"\"")}
             }
             return !visibleStatusTexts(outputArea).some(blockedStatusText);
           };
+          /** Whether the geometry of box `uid` held still for enough samples, ready and laid out. */
+          const waitForStableOutput = async (uid, readyFn, signatureFn, laidOutFn) => {
+            const stableDeadline = Math.min(deadline, Date.now() + ${SCREENSHOT_STABLE_TIMEOUT_MS});
+            let previousSignature = null;
+            let stableSamples = 0;
+            while (Date.now() < stableDeadline) {
+              if (!pageReady()) {
+                break;
+              }
+              const currentBox = findBox(uid);
+              if (!currentBox) {
+                break;
+              }
+              const signature = signatureFn(currentBox);
+              if (readyFn(currentBox) && laidOutFn(currentBox) && signature !== null && signature === previousSignature) {
+                stableSamples += 1;
+                if (stableSamples >= ${SCREENSHOT_STABLE_SAMPLES}) {
+                  break;
+                }
+              } else {
+                stableSamples = 0;
+              }
+              previousSignature = signature;
+              await sleep(${SCREENSHOT_POLL_INTERVAL_MS});
+            }
+            return stableSamples >= ${SCREENSHOT_STABLE_SAMPLES};
+          };
+          /** Waits (at most 2 s) for the canvas pan and any finite CSS animation to finish. */
+          const waitForCanvasMotion = async () => {
+            // The prep may have started a canvas pan (a requestAnimationFrame loop) or a CSS
+            // transition on the selection; shooting mid-motion gave plausible, wrong figures, and a
+            // second screenshot-box of the same box raced the first one's pan.
+            const motionDeadline = Math.min(deadline, Date.now() + 2000);
+            const finiteRunning = () => typeof document.getAnimations === "function" &&
+              document.getAnimations().some((a) => {
+                if (a.playState !== "running") return false;
+                const end = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming().endTime : Infinity;
+                return Number.isFinite(end);
+              });
+            while (Date.now() < motionDeadline) {
+              const panning = typeof window.fieldCanvasMotionActive === "function" && window.fieldCanvasMotionActive();
+              if (!panning && !finiteRunning()) break;
+              await sleep(${SCREENSHOT_POLL_INTERVAL_MS});
+            }
+          };
+"""
+
+private fun prepWallClockMs(prepTimeoutMs: Int) =
+    prepTimeoutMs + SCREENSHOT_PREP_HARD_MARGIN_MS + SCREENSHOT_PREP_DRIVER_MARGIN_MS
+
+internal fun requestBoxScreenshot(page: Page, req: BoxScreenshotRequest, prepTimeoutMs: Int = SCREENSHOT_PREP_TIMEOUT_MS): BoxScreenshotResponse {
+    val raw = evaluateWithin(
+        page,
+        """
+        async (request) => {
+${prepDeadlinesJs(prepTimeoutMs, "box", "\"\"")}
+${prepHelpersJs("fieldBackdoorPrepareBoxScreenshot")}
           return finishBy(request, async () => {
             while (Date.now() < deadline) {
               if (!pageReady()) {
@@ -1018,30 +1081,7 @@ ${prepDeadlinesJs(prepTimeoutMs, "box", "\"\"")}
                 // Ready is not the same as settled. Wait for the GEOMETRY to stop changing before
                 // anything is measured or shot, so the clip is computed from finished layout rather
                 // than from a container still growing under it.
-                const stableDeadline = Math.min(deadline, Date.now() + ${SCREENSHOT_STABLE_TIMEOUT_MS});
-                let previousSignature = null;
-                let stableSamples = 0;
-                while (Date.now() < stableDeadline) {
-                  if (!pageReady()) {
-                    break;
-                  }
-                  const currentBox = findBox(request.uid);
-                  if (!currentBox) {
-                    break;
-                  }
-                  const signature = signatureFn(currentBox);
-                  if (readyFn(currentBox) && laidOutFn(currentBox) && signature !== null && signature === previousSignature) {
-                    stableSamples += 1;
-                    if (stableSamples >= ${SCREENSHOT_STABLE_SAMPLES}) {
-                      break;
-                    }
-                  } else {
-                    stableSamples = 0;
-                  }
-                  previousSignature = signature;
-                  await sleep(${SCREENSHOT_POLL_INTERVAL_MS});
-                }
-                if (stableSamples < ${SCREENSHOT_STABLE_SAMPLES}) {
+                if (!await waitForStableOutput(request.uid, readyFn, signatureFn, laidOutFn)) {
                   lastMessage = "output has no visible content or its layout did not settle; attach the browser before running the box, or use --no-open-outputs for an intentional handle-only capture";
                   continue;
                 }
@@ -1056,21 +1096,7 @@ ${prepDeadlinesJs(prepTimeoutMs, "box", "\"\"")}
               const prepared = await bounded("window.fieldBackdoorPrepareBoxScreenshot", fn(request));
               const decoded = decode(prepared);
               if (decoded && decoded.success) {
-                // The prep may have started a canvas pan (a requestAnimationFrame loop) or a CSS
-                // transition on the selection; shooting mid-motion gave plausible, wrong figures, and a
-                // second screenshot-box of the same box raced the first one's pan.
-                const motionDeadline = Math.min(deadline, Date.now() + 2000);
-                const finiteRunning = () => typeof document.getAnimations === "function" &&
-                  document.getAnimations().some((a) => {
-                    if (a.playState !== "running") return false;
-                    const end = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming().endTime : Infinity;
-                    return Number.isFinite(end);
-                  });
-                while (Date.now() < motionDeadline) {
-                  const panning = typeof window.fieldCanvasMotionActive === "function" && window.fieldCanvasMotionActive();
-                  if (!panning && !finiteRunning()) break;
-                  await sleep(${SCREENSHOT_POLL_INTERVAL_MS});
-                }
+                await waitForCanvasMotion();
                 await settle(request.openOutputs ? 2 : 1);
                 if (!pageReady()) {
                   lastMessage = "Field page disconnected during screenshot prep";
@@ -1118,234 +1144,7 @@ internal fun requestWindowScreenshot(page: Page, req: WindowScreenshotRequest, p
         """
         async (request) => {
 ${prepDeadlinesJs(prepTimeoutMs, "window", "null")}
-          const findBox = (uid) => {
-            const boxes = Array.from((document.body && document.body.getElementsByClassName("box")) || []);
-            return boxes.find((element) => {
-              const candidate = element.uid || element.getAttribute("uid") || element.getAttribute("data-uid");
-              return candidate === uid;
-            }) || null;
-          };
-          const pageReady = () => {
-            const currentUrl = String(window.location && window.location.href ? window.location.href : "");
-            return !!document.body &&
-              !!document.getElementById("overlaycanvas") &&
-              !currentUrl.startsWith("about:") &&
-              window.fieldClientOpen === true &&
-              window.fieldBackdoorDisconnectedOverlayActive !== true &&
-              window.fieldBackdoorUiReady === true &&
-              typeof window.fieldBackdoorPrepareWindowScreenshot === "function";
-          };
-          const pageDebug = () => {
-            const boxes = Array.from((document.body && document.body.getElementsByClassName("box")) || []);
-            return JSON.stringify({
-              href: String(window.location && window.location.href ? window.location.href : ""),
-              readyState: String(document.readyState || ""),
-              fieldClientOpen: window.fieldClientOpen === true,
-              disconnectedOverlayActive: window.fieldBackdoorDisconnectedOverlayActive === true,
-              uiReady: window.fieldBackdoorUiReady === true,
-              currentDocumentFilename: window.currentDocumentFilename || null,
-              currentDocumentSessionKey: window.currentDocumentSessionKey || null,
-              currentDocumentScratch: window.currentDocumentScratch === true,
-              boxCount: boxes.length,
-              boxes: boxes.slice(0, 8).map((element) => ({
-                uid: element.uid || element.getAttribute("uid") || element.getAttribute("data-uid") || "",
-                className: String(element.className || ""),
-                text: String(element.textContent || "").trim().slice(0, 80)
-              }))
-            });
-          };
-          const decode = (value) => {
-            if (typeof value !== "string") {
-              return null;
-            }
-            try {
-              return JSON.parse(value);
-            } catch (error) {
-              return null;
-            }
-          };
-          const blockedStatusText = (value) => {
-            const text = String(value || "").trim().toLowerCase();
-            if (!text) {
-              return false;
-            }
-            return text.includes("connecting") ||
-              text.includes("loading") ||
-              text.includes("disconnected") ||
-              text.includes("waiting for audio") ||
-              text.includes("waiting for state");
-          };
-          const materialiseDeferredFrame = (iframe) => {
-            // A `loading="lazy"` frame outside the viewport never fetches, and its untouched
-            // about:blank document reports readyState "complete" -- so it reads as READY while
-            // being empty, and the status checks never see the frame's own "connecting..."
-            // because about:blank has no #status element. Promote it and let the browser start.
-            // Everything after this is the existing readiness logic, which is right once reached.
-            if (iframe.getAttribute("loading") === "lazy") {
-              iframe.setAttribute("loading", "eager");
-              try {
-                iframe.scrollIntoView({ block: "center", inline: "nearest" });
-              } catch (error) {
-                /* scrollIntoView options are advisory */
-              }
-              const src = iframe.getAttribute("src");
-              if (src) {
-                iframe.setAttribute("src", src);
-              }
-            }
-          };
-          const iframeNavigated = (iframe) => {
-            const src = iframe.getAttribute("src");
-            if (!src || src === "about:blank") {
-              return true;
-            }
-            try {
-              const doc = iframe.contentDocument;
-              if (!doc) {
-                return true;
-              }
-              const url = String(doc.URL || "");
-              return url !== "" && url !== "about:blank";
-            } catch (error) {
-              return true;
-            }
-          };
-          const iframeBlocker = (iframe) => {
-            try {
-              const doc = iframe.contentDocument;
-              // Chromium gives a cross-origin frame's contentDocument as null rather than throwing
-              // the SecurityError handled below; a same-origin frame always has a document.
-              if (!doc) return null;
-              if (doc.readyState !== "complete") return "iframe document is still loading";
-              // A loaded document can still be waiting for geometry, tool imports or async mount.
-              const viewer = iframe.contentWindow.FieldViewer?.captureStatus?.();
-              if (viewer?.error) return viewer.error;
-              if (viewer && !viewer.ready) return "viewer geometry or tools are still preparing";
-              if (Array.from(doc.querySelectorAll('[aria-busy="true"]')).some(isVisibleNode))
-                return "iframe output is busy";
-              const statusEl = doc.getElementById("status");
-              return blockedStatusText(statusEl && statusEl.textContent) ? statusEl.textContent : null;
-            } catch (error) {
-              // Cross-origin outputs have no inspectable DOM. A failing readiness API on our own
-              // output is different: retain its diagnostic instead of accepting a broken capture.
-              return error.name === "SecurityError" ? null : String(error.message || error);
-            }
-          };
-          const iframeReady = iframe => !iframeBlocker(iframe);
-          /**
-           * A GEOMETRY signature of the laid-out output: sizes only, never pixel content.
-           *
-           * Sizes are what a clip is computed from, so this is exactly the quantity that must stop
-           * changing before a shot is taken. Deliberately blind to pixels, so a widget that animates
-           * inside a fixed-size canvas -- a meter, a scrolling history, a playhead -- reads as stable
-           * and does not stall the capture waiting for motion that never stops.
-           */
-          const contentSignature = (root) => {
-            const outputArea = root.querySelector(".outputArea");
-            if (!outputArea) return null;
-            const parts = [];
-            const push = (el) => {
-              const r = el.getBoundingClientRect();
-              parts.push(Math.round(r.width) + "x" + Math.round(r.height));
-            };
-            push(outputArea);
-            Array.from(outputArea.querySelectorAll(".disclosure, canvas, svg, img, iframe")).forEach(push);
-            parts.push(outputArea.scrollWidth + "/" + outputArea.scrollHeight);
-            return parts.join(",");
-          };
-          /**
-           * The status text a READER can actually see, which is the only kind that should hold a shot.
-           *
-           * Two halves matter equally. The selector must include `[role="status"]` and
-           * `[aria-busy="true"]`, because a widget that announces busy-ness the standard ARIA way was
-           * invisible to a `.status`/`#status` scan -- that is how the recorded-audio capture shipped
-           * as a blur while a "loading waveform" badge sat in the corner of the very same picture. And
-           * the visibility filter is not optional: these badges stay in the DOM with `aria-hidden` set
-           * once they finish, so matching their text alone would block every audio capture forever.
-           */
-          const visibleStatusTexts = (outputArea) => {
-            const selector = 'svg text, .status, #status, [role="status"], [aria-busy="true"]';
-            return Array.from(outputArea.querySelectorAll(selector))
-              .filter(isVisibleNode)
-              .map((node) => String(node.textContent || "").trim())
-              .filter((text) => text.length > 0);
-          };
-          /** Is this node something a reader can actually see right now? */
-          const isVisibleNode = (node) => {
-            if (node.getAttribute && node.getAttribute("aria-hidden") === "true") return false;
-            const rect = node.getBoundingClientRect ? node.getBoundingClientRect() : null;
-            if (rect && rect.width < 1 && rect.height < 1) return false;
-            const view = node.ownerDocument && node.ownerDocument.defaultView;
-            const style = view && view.getComputedStyle ? view.getComputedStyle(node) : null;
-            if (style && (style.display === "none" || style.visibility === "hidden" || style.opacity === "0")) {
-              return false;
-            }
-            return true;
-          };
-          /** Has the output actually been laid out, as opposed to existing at zero size? */
-          const contentLaidOut = (root) => {
-            const outputArea = root.querySelector(".outputArea");
-            if (!outputArea) return false;
-            const areaStyle = getComputedStyle(outputArea);
-            if (areaStyle.display === "none" || areaStyle.visibility === "hidden" || areaStyle.opacity === "0") return false;
-            // The zero-width output shell intentionally overflows; disclosure content owns geometry.
-            const contents = Array.from(outputArea.querySelectorAll(".disclosure-content, .inline-value"));
-            if (!contents.some((content) => {
-              const rect = content.getBoundingClientRect();
-              return isVisibleNode(content) && rect.width > 0 && rect.height > 0 &&
-                (content.childElementCount > 0 || String(content.textContent || "").trim().length > 0);
-            })) return false;
-            const imgs = Array.from(outputArea.querySelectorAll("img"));
-            if (imgs.some((img) => !img.complete || img.naturalWidth === 0)) return false;
-            return true;
-          };
-          /**
-           * The blocking half of [outputsReady], for a capture whose output is not in a panel.
-           *
-           * "There is no output area" and "the output area is not finished" are different facts,
-           * and only the second should hold a shot. An inline capture must still refuse a panel
-           * that is mid-flight -- otherwise declaring `outputs="inline"` would become a way to mute
-           * the half-drawn-waveform catch -- but it must not wait for a panel that will never exist.
-           */
-          const outputsNotBlocked = (root) => {
-            if (!root) return false;
-            const outputArea = root.querySelector(".outputArea");
-            if (!outputArea) return true;
-            const iframes = Array.from(outputArea.querySelectorAll("iframe"));
-            iframes.forEach(materialiseDeferredFrame);
-            if (iframes.some((iframe) => !iframeNavigated(iframe) || !iframeReady(iframe))) return false;
-            if (Array.from(outputArea.querySelectorAll('[aria-busy="true"]')).some(isVisibleNode)) return false;
-            return !visibleStatusTexts(outputArea).some(blockedStatusText);
-          };
-          /** Geometry of the whole box, for captures whose content is the editor rather than a panel. */
-          const boxSignature = (root) => {
-            if (!root) return null;
-            const r = root.getBoundingClientRect();
-            if (r.width <= 0 || r.height <= 0) return null;
-            return Math.round(r.width) + "x" + Math.round(r.height) + "/" + root.scrollWidth + "/" + root.scrollHeight;
-          };
-          const outputsReady = (root) => {
-            if (!root) {
-              return false;
-            }
-            const outputArea = root.querySelector(".outputArea");
-            if (!outputArea) {
-              return false;
-            }
-            const iframes = Array.from(outputArea.querySelectorAll("iframe"));
-            iframes.forEach(materialiseDeferredFrame);
-            if (iframes.some((iframe) => !iframeNavigated(iframe) || !iframeReady(iframe))) {
-              return false;
-            }
-            // An element that declares itself busy blocks on that alone. Text matching cannot
-            // distinguish "has not started loading yet" from "has finished", which is exactly how a
-            // half-drawn waveform got captured: the badge only appears once the fetch begins, so a
-            // check that ran a moment earlier saw nothing to wait for and shot anyway.
-            if (Array.from(outputArea.querySelectorAll('[aria-busy="true"]')).some(isVisibleNode)) {
-              return false;
-            }
-            return !visibleStatusTexts(outputArea).some(blockedStatusText);
-          };
+${prepHelpersJs("fieldBackdoorPrepareWindowScreenshot")}
           if (request.showEditor && !request.uid) {
             return JSON.stringify({
               uid: null,
@@ -1384,30 +1183,7 @@ ${prepDeadlinesJs(prepTimeoutMs, "window", "null")}
                     continue;
                   }
                   // Ready is not settled -- see the box path. Wait for geometry to stop moving.
-                  const stableDeadline = Math.min(deadline, Date.now() + ${SCREENSHOT_STABLE_TIMEOUT_MS});
-                  let previousSignature = null;
-                  let stableSamples = 0;
-                  while (Date.now() < stableDeadline) {
-                    if (!pageReady()) {
-                      break;
-                    }
-                    const currentBox = findBox(request.uid);
-                    if (!currentBox) {
-                      break;
-                    }
-                    const signature = signatureFn(currentBox);
-                    if (readyFn(currentBox) && laidOutFn(currentBox) && signature !== null && signature === previousSignature) {
-                      stableSamples += 1;
-                      if (stableSamples >= ${SCREENSHOT_STABLE_SAMPLES}) {
-                        break;
-                      }
-                    } else {
-                      stableSamples = 0;
-                    }
-                    previousSignature = signature;
-                    await sleep(${SCREENSHOT_POLL_INTERVAL_MS});
-                  }
-                  if (stableSamples < ${SCREENSHOT_STABLE_SAMPLES}) {
+                  if (!await waitForStableOutput(request.uid, readyFn, signatureFn, laidOutFn)) {
                     lastMessage = "output has no visible content or its layout did not settle; attach the browser before running the box, or omit --open-outputs for an editor-only capture";
                     continue;
                   }
@@ -1423,21 +1199,7 @@ ${prepDeadlinesJs(prepTimeoutMs, "window", "null")}
               const prepared = await bounded("window.fieldBackdoorPrepareWindowScreenshot", fn(request));
               const decoded = decode(prepared);
               if (decoded && decoded.success) {
-                // The prep may have started a canvas pan (a requestAnimationFrame loop) or a CSS
-                // transition on the selection; shooting mid-motion gave plausible, wrong figures, and a
-                // second screenshot-box of the same box raced the first one's pan.
-                const motionDeadline = Math.min(deadline, Date.now() + 2000);
-                const finiteRunning = () => typeof document.getAnimations === "function" &&
-                  document.getAnimations().some((a) => {
-                    if (a.playState !== "running") return false;
-                    const end = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming().endTime : Infinity;
-                    return Number.isFinite(end);
-                  });
-                while (Date.now() < motionDeadline) {
-                  const panning = typeof window.fieldCanvasMotionActive === "function" && window.fieldCanvasMotionActive();
-                  if (!panning && !finiteRunning()) break;
-                  await sleep(${SCREENSHOT_POLL_INTERVAL_MS});
-                }
+                await waitForCanvasMotion();
                 await settle(request.openOutputs || request.showEditor ? 3 : 1);
                 if (!pageReady()) {
                   lastMessage = "Field page disconnected during screenshot prep";
@@ -1912,6 +1674,7 @@ suspend fun captureWindowVideo(info: SessionInformation, request: AgentWindowVid
                 durationSec = request.durationSec,
                 fps = request.fps,
                 visibleOutputUid = request.uid.takeIf { request.openOutputs && !request.editorOnly },
+                outputChannel = request.outputChannel,
                 trimEditorToContent = request.editorOnly,
                 prepare = videoCapturePreparation(
                     info = info,
@@ -1922,7 +1685,7 @@ suspend fun captureWindowVideo(info: SessionInformation, request: AgentWindowVid
                 )
             )
         } else {
-            require(!request.restartTarget) { "restartTarget requires frameSynchronous capture" }
+            if (request.restartTarget) restartForRealTimeCapture(info, page, request.uid, request.property)
             recordScreencastToMp4(
                 page = page,
                 outputPath = outputPath,
@@ -1942,7 +1705,8 @@ suspend fun captureWindowVideo(info: SessionInformation, request: AgentWindowVid
             durationSec = request.durationSec,
             frameCount = result.frameCount,
             clip = clip,
-            viewport = prepResponse.viewport
+            viewport = prepResponse.viewport,
+            warnings = result.warnings
         )
     }.onFailure {
         lprintln("warning,video", "Window video failed for ${request.path}: ${it.videoFailureDescription()}")
@@ -2003,6 +1767,7 @@ suspend fun captureBoxVideo(info: SessionInformation, request: AgentBoxVideo): A
                 durationSec = request.durationSec,
                 fps = request.fps,
                 visibleOutputUid = request.uid.takeIf { request.openOutputs },
+                outputChannel = request.outputChannel,
                 prepare = videoCapturePreparation(
                     info = info,
                     page = page,
@@ -2012,7 +1777,7 @@ suspend fun captureBoxVideo(info: SessionInformation, request: AgentBoxVideo): A
                 )
             )
         } else {
-            require(!request.restartTarget) { "restartTarget requires frameSynchronous capture" }
+            if (request.restartTarget) restartForRealTimeCapture(info, page, request.uid, request.property)
             recordScreencastToMp4(
                 page = page,
                 outputPath = outputPath,
@@ -2032,7 +1797,8 @@ suspend fun captureBoxVideo(info: SessionInformation, request: AgentBoxVideo): A
             durationSec = request.durationSec,
             frameCount = result.frameCount,
             clip = clip,
-            viewport = prepResponse.viewport
+            viewport = prepResponse.viewport,
+            warnings = result.warnings
         )
     }.onFailure {
         lprintln("warning,video", "Box video failed for ${request.uid}: ${it.videoFailureDescription()}")
@@ -2067,7 +1833,7 @@ private fun Throwable.videoFailureDescription(): String {
     return "Video recording failed ($chain)"
 }
 
-private data class ScreencastResult(val frameCount: Int)
+private data class ScreencastResult(val frameCount: Int, val warnings: List<String> = emptyList())
 
 private fun stableEditorVideoClip(page: Page, padding: Double): Rect? {
     val raw = page.evaluate(
@@ -2106,6 +1872,10 @@ private data class FrameCaptureGate(
     val resetAtFirstBoundary: suspend () -> Unit = {},
     /** What [ready] is actually looking at, sampled for the readiness-timeout message. */
     val describe: () -> String = { "" },
+    /** The panels the box had before the clear: which of them are pictures, and what they showed. */
+    val oldPanels: List<OutputPanel> = emptyList(),
+    /** Whether the box was relaunched, so that a panel still showing what it did before may be left over. */
+    val relaunched: Boolean = false,
 )
 
 internal fun videoFrameCount(durationSec: Double, fps: Int): Int =
@@ -2336,6 +2106,7 @@ private fun videoCapturePreparation(
         val ready: () -> Boolean = { true }
         FrameCaptureGate(
             ready = ready,
+            oldPanels = uid?.let { withContext(playwrightDispatcher) { outputPanels(page, it) } }.orEmpty(),
             resetAtFirstBoundary = {
                 // Multi-box captures may deliberately keep an ambient driver alive. They still
                 // need a clean presentation at movie frame zero; otherwise a warm-up card or
@@ -2355,6 +2126,18 @@ private fun videoCapturePreparation(
         require(code.isNotBlank()) { "Box '$uid' property '$property' is empty" }
 
         target.ke.stop(target)
+        // A stopped loop can still display once, on the tick it notices. Let that pass before the clear,
+        // or the film opens on a picture from the preparation run.
+        val stoppedAtTick = Runloop.runLoop.frame
+        withTimeout(10_000) {
+            while (Runloop.runLoop.frame < stoppedAtTick + 2) delay(1)
+        }
+        val oldPanels = withContext(playwrightDispatcher) {
+            withTimeout(30_000) {
+                while (!info.outputsDelivered()) delay(1)
+            }
+            outputPanels(page, uid)
+        }
         // The preparation run exists only to compile, size the editor/output surface and establish
         // the clip. A real restart must not inherit its marker histories or rendered editor output:
         // __m(...) markers deliberately outlive an ordinary relaunch, which otherwise makes a docs
@@ -2389,6 +2172,8 @@ private fun videoCapturePreparation(
         }
         FrameCaptureGate(
             ready = ready,
+            oldPanels = oldPanels,
+            relaunched = true,
             describe = {
                 "epoch=${target.captureLaunchEpoch()} (launched at $launchedAtEpoch) " +
                     "stoppedGeneration=$stoppedGeneration runGeneration=${target.runGeneration} " +
@@ -2420,8 +2205,11 @@ private fun videoCapturePreparation(
  * a coarse [SIGNATURE_WIDTH]-wide grey thumbnail and counts CONSECUTIVE pairs that differ
  * materially. The thumbnail is what makes it cheap and what makes it robust: it discards exactly the
  * high-frequency noise that made the byte comparison lie.
+ *
+ * With [scripted], a film of a UI drive, [DRIVE_VIDEO_MOVED_ENOUGH] moving pairs are enough however long
+ * the film is.
  */
-internal fun assertVideoMoved(frames: List<ByteArray>, outputPath: Path) {
+internal fun assertVideoMoved(frames: List<ByteArray>, outputPath: Path, scripted: Boolean = false) {
     if (frames.size < 4) return
     val signatures = frames.mapNotNull { coarseFrameSignature(it) }
     if (signatures.size < 4) return
@@ -2435,7 +2223,8 @@ internal fun assertVideoMoved(frames: List<ByteArray>, outputPath: Path) {
         }
         if (delta >= SIGNATURE_MOVED_CELLS) moved += 1
     }
-    val floor = maxOf(2, ((signatures.size - 1) * MIN_VIDEO_MOVED_FRACTION).toInt())
+    val share = maxOf(2, ((signatures.size - 1) * MIN_VIDEO_MOVED_FRACTION).toInt())
+    val floor = if (scripted) minOf(share, DRIVE_VIDEO_MOVED_ENOUGH) else share
     if (moved < floor) {
         throw IllegalStateException(
             "Video capture of ${outputPath.fileName} has ${frames.size} frame(s) but only $moved " +
@@ -2491,11 +2280,11 @@ private fun coarseFrameSignature(jpeg: ByteArray): IntArray? = runCatching {
  * normalized to a constant [fps] so playback duration is stable. Shared by the
  * fixed-duration poll recorder and the interactive [DocsUiRecorder].
  */
-internal fun encodeJpegFramesToMp4(frames: List<ByteArray>, outputPath: Path, fps: Int, keepHeightFraction: Double? = null) {
+internal fun encodeJpegFramesToMp4(frames: List<ByteArray>, outputPath: Path, fps: Int, keepHeightFraction: Double? = null, scripted: Boolean = false) {
     if (frames.isEmpty()) {
         throw IllegalStateException("Video capture sampled 0 frames")
     }
-    assertVideoMoved(frames, outputPath)
+    assertVideoMoved(frames, outputPath, scripted)
     val safeFps = fps.coerceAtLeast(1)
     val ffmpeg = FFMPEG
 
@@ -2609,9 +2398,51 @@ internal fun restoreCaretBlinkAfterCapture(page: Page) {
 }
 
 /**
- * Fixed-duration recorder: poll [page].screenshot() at [fps] for [durationSec]
- * and encode. Used by the standalone window/box video capture commands, which
- * record ambient animation with no interleaved input.
+ * Relaunch the target of a real-time capture and return as its new run begins. The gate of
+ * [videoCapturePreparation] is too late for this: for a box that only starts a `go { }`, it opens once
+ * that has finished.
+ */
+private suspend fun restartForRealTimeCapture(info: SessionInformation, page: Page, uid: String?, property: String) {
+    val target = uid?.let(info.boxes::get)
+    val oldGeneration = target?.runGeneration?.get("default") ?: -1
+    val gate = videoCapturePreparation(info, page, uid, property, restartTarget = true)()
+    fun begun() = target != null && (target.runGeneration["default"] ?: -1) > oldGeneration &&
+        target.currentRunningStates["default"]?.mode != "launching"
+    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60)
+    while (!begun() && !gate.ready()) {
+        check(System.nanoTime() < deadline) {
+            "Timed out waiting for relaunched video target to reach its first active frame ${gate.describe()}"
+        }
+        delay(5)
+    }
+    // The page was cleared before the relaunch. Clearing it again here would wait for the page to catch
+    // up while the box runs on: under load that missed the whole of a two-second run.
+}
+
+/** One picture of a real-time recording, and the [System.nanoTime] it was asked for. */
+internal class TimedFrame(val nanos: Long, val jpeg: ByteArray)
+
+/**
+ * [count] movie frames at [fps], each the picture taken nearest its moment, counted from [startNanos].
+ *
+ * A screenshot can take longer than a movie frame. Writing the pictures out one per movie frame then
+ * plays them too fast: `rhythm.mp4`, recorded in real time, ran 1.5 times too fast that way. Here a
+ * slow moment repeats a picture instead, and the film keeps the speed the page ran at.
+ */
+internal fun framesAtPlaybackRate(taken: List<TimedFrame>, startNanos: Long, fps: Int, count: Int): List<ByteArray> {
+    if (taken.isEmpty()) return emptyList()
+    var i = 0
+    return (0 until count).map { k ->
+        val at = startNanos + (k * 1_000_000_000.0 / fps).toLong()
+        while (i + 1 < taken.size && kotlin.math.abs(taken[i + 1].nanos - at) <= kotlin.math.abs(taken[i].nanos - at)) i++
+        taken[i].jpeg
+    }
+}
+
+/**
+ * Fixed-duration recorder: poll [page].screenshot() at up to [fps] for [durationSec] of real time
+ * and encode it at the speed it ran ([framesAtPlaybackRate]). Used by the standalone window/box video
+ * capture commands, which record ambient animation with no interleaved input.
  */
 private fun recordScreencastToMp4(
     page: Page,
@@ -2620,29 +2451,28 @@ private fun recordScreencastToMp4(
     durationSec: Double,
     fps: Int,
 ): ScreencastResult {
-    val frames = mutableListOf<ByteArray>()
+    val taken = mutableListOf<TimedFrame>()
     val safeFps = fps.coerceAtLeast(1)
     val targetFrames = videoFrameCount(durationSec, safeFps)
-    val frameIntervalNs = (1_000_000_000.0 / safeFps.toDouble()).toLong().coerceAtLeast(1L)
-
-    repeat(targetFrames) { index ->
-        val frameStart = System.nanoTime()
-        val screenshotOptions = Page.ScreenshotOptions().setType(ScreenshotType.JPEG).setQuality(90)
-        if (clip != null) {
-            screenshotOptions.setClip(Clip(clip.x, clip.y, clip.w, clip.h))
-        }
-        frames.add(page.screenshot(screenshotOptions))
-
-        val elapsedNs = System.nanoTime() - frameStart
-        val sleepNs = frameIntervalNs - elapsedNs
-        if (sleepNs > 0 && index < targetFrames - 1) {
-            Thread.sleep(sleepNs / 1_000_000L, (sleepNs % 1_000_000L).toInt())
-        }
+    val screenshotOptions = Page.ScreenshotOptions().setType(ScreenshotType.JPEG).setQuality(90)
+    if (clip != null) {
+        screenshotOptions.setClip(Clip(clip.x, clip.y, clip.w, clip.h))
     }
 
-    lprintln("info,video", "Captured ${frames.size} sampled frames in ${durationSec}s")
-    encodeJpegFramesToMp4(frames, outputPath, fps)
-    return ScreencastResult(frameCount = frames.size)
+    val start = System.nanoTime()
+    var next = 0
+    while (next < targetFrames) {
+        val due = start + (next * 1_000_000_000.0 / safeFps).toLong()
+        val wait = due - System.nanoTime()
+        if (wait > 0) Thread.sleep(wait / 1_000_000L, (wait % 1_000_000L).toInt())
+        val at = System.nanoTime()
+        taken += TimedFrame(at, page.screenshot(screenshotOptions))
+        next = maxOf(next + 1, ((System.nanoTime() - start) * safeFps / 1_000_000_000.0).toInt())
+    }
+
+    lprintln("info,video", "Captured ${taken.size} pictures in ${durationSec}s for a movie of $targetFrames frames")
+    encodeJpegFramesToMp4(framesAtPlaybackRate(taken, start, safeFps, targetFrames), outputPath, fps)
+    return ScreencastResult(frameCount = targetFrames)
 }
 
 /**
@@ -2662,6 +2492,7 @@ private suspend fun recordFrameSynchronousToMp4(
     durationSec: Double,
     fps: Int,
     visibleOutputUid: String? = null,
+    outputChannel: String? = null,
     trimEditorToContent: Boolean = false,
     prepare: suspend () -> FrameCaptureGate,
 ): ScreencastResult {
@@ -2676,6 +2507,8 @@ private suspend fun recordFrameSynchronousToMp4(
     var resetAtFirstBoundary = false
     var gateHasOpened = false
     var visibleOutputSeen = visibleOutputUid == null
+    val pictureWait = PictureWait()
+    val warnings = mutableListOf<String>()
     val hookName = "docs-video-${UUID.randomUUID()}"
     val readyDeadline = AtomicReference(Long.MAX_VALUE)
     // A single sample at the deadline says what the state ended up as, not what it passed through --
@@ -2705,6 +2538,7 @@ private suspend fun recordFrameSynchronousToMp4(
                         '.monaco-editor textarea { caret-color: transparent !important; }';
                     document.head.appendChild(style);
                 }
+                window.fieldMovieStart = window.fieldMovieMs = performance.now();
             }""".trimIndent()
         )
     }
@@ -2734,6 +2568,22 @@ private suspend fun recordFrameSynchronousToMp4(
                         yield(Unit)
                         continue
                     }
+                    // The target's first pass comes a tick or two after it counts as running. Hold the
+                    // movie and its clock until there is something to see, or every film opens, and
+                    // shows as its poster, an empty panel.
+                    if (visibleOutputUid != null && frames.isEmpty()) {
+                        val opening = runBlocking(playwrightDispatcher) {
+                            openingPicture(info, page, visibleOutputUid, currentGate, outputChannel)
+                        }
+                        if (pictureWait.holds(opening)) {
+                            yield(Unit)
+                            continue
+                        }
+                        opening.warning(outputPath, pictureWait.ticks)?.let {
+                            lprintln("warning,video", it)
+                            warnings += it
+                        }
+                    }
                     val frame = runBlocking(playwrightDispatcher) {
                         // `send(set-output)` is asynchronous. Without this barrier, frame N can
                         // contain output N in one run and output N-1 in another even though the
@@ -2746,6 +2596,8 @@ private suspend fun recordFrameSynchronousToMp4(
                         if (visibleOutputUid != null && visibleVideoOutputReady(page, visibleOutputUid)) {
                             visibleOutputSeen = true
                         }
+                        // The 3D viewer turns and follows by this clock while it is set.
+                        page.evaluate("ms => { window.fieldMovieMs = window.fieldMovieStart + ms }", frames.size * 1000.0 / safeFps)
                         // Let websocket output and layout reach a painted browser frame while
                         // Field itself remains parked at this exact runloop boundary.
                         awaitPaintedFrames(page, "docs video: painting frame ${frames.size + 1} of $targetFrames")
@@ -2796,6 +2648,7 @@ private suspend fun recordFrameSynchronousToMp4(
     } finally {
         Runloop.runLoop.postRun.remove(hookName)
         AnimationClock.endFrameIndexed(clockToken)
+        withContext(NonCancellable + playwrightDispatcher) { runCatching { page.evaluate("() => { window.fieldMovieMs = null }") } }
     }
 
     lprintln("info,video", "Captured ${frames.size} frame-synchronous frames")
@@ -2811,10 +2664,161 @@ private suspend fun recordFrameSynchronousToMp4(
     withContext(Dispatchers.IO) {
         encodeJpegFramesToMp4(frames, outputPath, safeFps, keepFraction)
     }
-    return ScreencastResult(frameCount = frames.size)
+    return ScreencastResult(frameCount = frames.size, warnings = warnings)
 }
 
 private const val EDITOR_VIDEO_BOTTOM_PAD = 24.0
+
+/** How many runloop ticks a movie waits for its box's first picture before filming without it. */
+private const val MAX_TICKS_BEFORE_FIRST_PICTURE = 120
+
+/** The same limit in seconds: while a 3D viewer loads, each tick waits a quarter of a second for it. */
+private const val MAX_SECONDS_BEFORE_FIRST_PICTURE = 20.0
+
+/**
+ * How many more ticks a movie waits once the box has drawn something: for its other pictures, or for a picture
+ * that differs from the last run's. The box is running all this time, so a long wait would cost the film its start.
+ */
+private const val MAX_TICKS_AFTER_FIRST_PICTURE = 10
+
+/**
+ * One output panel of a box, as the page shows it.
+ *
+ * [controls] is a panel of sliders and buttons only. [picture] is one that holds a drawing, an image, a
+ * canvas, a video or a frame. [filled] is false while the panel is empty or its frame is still loading, which
+ * for a 3D viewer is until its scene has arrived.
+ */
+internal data class OutputPanel(
+    val channel: String,
+    val controls: Boolean,
+    val picture: Boolean,
+    val filled: Boolean,
+    val markup: String,
+)
+
+/** The open output panels of box [uid], in page order. A frame gets a moment to load before it counts as empty. */
+internal fun outputPanels(page: Page, uid: String): List<OutputPanel> {
+    val raw = page.evaluate(
+        """async uid => {
+            const box = Array.from(document.getElementsByClassName('box')).find(candidate => candidate.uid === uid);
+            const loading = frame => {
+                try {
+                    const doc = frame.contentDocument;
+                    if (!doc) return false; // another origin: nothing to ask
+                    if (doc.readyState !== 'complete') return true;
+                    if (new URL(frame.src, location.href).pathname !== '/threejs') return false;
+                    const meta = doc.getElementById('meta');
+                    return !meta || meta.textContent.startsWith('waiting for data');
+                } catch (e) { return false; }
+            };
+            const contents = () => Array.from(box ? box.querySelectorAll('.outputArea .disclosure') : [])
+                .filter(panel => panel.__disclosureId !== 'nested')
+                .map(panel => [panel.__disclosureId || '', panel.querySelector('.disclosure-content')])
+                .filter(([, content]) => content && content.getBoundingClientRect().height > 0);
+            const anyLoading = () => contents().some(([, content]) => Array.from(content.querySelectorAll('iframe')).some(loading));
+            const deadline = performance.now() + 250;
+            while (anyLoading() && performance.now() < deadline) await new Promise(resolve => setTimeout(resolve, 20));
+            return contents().map(([channel, content]) => {
+                const drawn = content.querySelector('iframe, canvas, img, video, .afield-lines-output-shell') !== null;
+                const controls = !drawn && content.querySelector('.control-group') !== null;
+                const empty = content.childElementCount === 0 && !(content.textContent || '').trim();
+                return {
+                    channel, controls,
+                    picture: drawn || (!controls && content.querySelector('svg') !== null),
+                    filled: !empty && !Array.from(content.querySelectorAll('iframe')).some(loading),
+                    markup: content.innerHTML,
+                };
+            });
+        }""".trimIndent(),
+        uid
+    ) as? List<*> ?: return emptyList()
+    return raw.filterIsInstance<Map<*, *>>().map {
+        OutputPanel(
+            channel = it["channel"] as? String ?: "",
+            controls = it["controls"] == true,
+            picture = it["picture"] == true,
+            filled = it["filled"] == true,
+            markup = it["markup"] as? String ?: "",
+        )
+    }
+}
+
+/** What a movie is still waiting for before its first frame ([openingPicture]). */
+internal data class OpeningPicture(
+    /** Something the movie waits for is on screen. */
+    val begun: Boolean,
+    /** The channels that should show something and do not. */
+    val missing: List<String>,
+    /** Everything is on screen, but as the last run left it. */
+    val unchanged: Boolean,
+) {
+    /** What to report if the movie starts now, or null if its picture is there. */
+    fun warning(film: Path, ticks: Int): String? = missing.takeIf { it.isNotEmpty() }?.let {
+        "${film.fileName} starts without its picture: nothing in ${it.joinToString()} after $ticks ticks"
+    }
+}
+
+/**
+ * Whether the box shows what its movie should open on, given the [now] panels and those of the run [before] it.
+ *
+ * It waits for every panel that held a picture before, and for [channel] when the fence names one: that is often
+ * the caption beside the picture, so it does not stand in for it. A box that drew no picture is ready with
+ * any panel that is not only controls, and a box that only has controls with any panel at all.
+ */
+internal fun openingPicture(
+    now: List<OutputPanel>,
+    before: List<OutputPanel>,
+    channel: String?,
+    relaunched: Boolean,
+): OpeningPicture {
+    val awaited = (before.filter { it.picture }.map { it.channel } + listOfNotNull(channel)).distinct()
+    val old = before.associateBy { it.channel }
+    fun candidates(name: String) = now.filter { it.channel == name && it.filled }
+    if (awaited.isNotEmpty()) {
+        val missing = awaited.filter { candidates(it).isEmpty() }
+        val shown = awaited.flatMap(::candidates)
+        return OpeningPicture(
+            begun = shown.isNotEmpty(),
+            missing = missing,
+            unchanged = relaunched && shown.isNotEmpty() && shown.all { it.markup == old[it.channel]?.markup },
+        )
+    }
+    val onlyControls = before.isNotEmpty() && before.all { it.controls }
+    val shown = now.filter { it.filled && (onlyControls || !it.controls) }
+    return OpeningPicture(
+        begun = shown.isNotEmpty(),
+        missing = if (shown.isNotEmpty()) emptyList() else before.map { it.channel }.ifEmpty { listOf("any panel") },
+        unchanged = relaunched && shown.isNotEmpty() && shown.all { it.markup == old[it.channel]?.markup },
+    )
+}
+
+private suspend fun openingPicture(
+    info: SessionInformation, page: Page, uid: String, gate: FrameCaptureGate, channel: String?,
+): OpeningPicture {
+    withTimeout(10_000) {
+        while (!info.outputsDelivered()) delay(1)
+    }
+    visibleVideoOutputReady(page, uid) // throws if the output is closed or an image failed to decode
+    return openingPicture(outputPanels(page, uid), gate.oldPanels, channel, gate.relaunched)
+}
+
+/** Counts the ticks a movie has been held for its [OpeningPicture], and says when to stop holding it. */
+internal class PictureWait(private val nanoTime: () -> Long = System::nanoTime) {
+    var ticks = 0
+        private set
+    private var ticksSinceBegun = 0
+    private val started by lazy { nanoTime() }
+
+    /** True while the movie should wait another tick for [opening]. */
+    fun holds(opening: OpeningPicture): Boolean {
+        val seconds = (nanoTime() - started) / 1e9
+        if (opening.missing.isEmpty() && !opening.unchanged) return false
+        if (opening.begun && ticksSinceBegun++ >= MAX_TICKS_AFTER_FIRST_PICTURE) return false
+        if (ticks >= MAX_TICKS_BEFORE_FIRST_PICTURE || seconds > MAX_SECONDS_BEFORE_FIRST_PICTURE) return false
+        ticks++
+        return true
+    }
+}
 
 /**
  * The bottom of what the visible Monaco editor is showing, in page CSS px: the larger of its
@@ -2869,7 +2873,7 @@ class DocsUiRecorder(
      */
     private val clipAtEnd: (() -> Rect?)? = null,
 ) {
-    private val frames = java.util.concurrent.ConcurrentLinkedQueue<ByteArray>()
+    private val frames = java.util.concurrent.ConcurrentLinkedQueue<TimedFrame>()
     @Volatile private var running = false
     private var job: Job? = null
 
@@ -2885,7 +2889,7 @@ class DocsUiRecorder(
         job = playwrightScope.launch {
             while (running) {
                 val t0 = System.nanoTime()
-                runCatching { frames.add(page.screenshot(options)) }
+                runCatching { frames.add(TimedFrame(t0, page.screenshot(options))) }
                     .onFailure { lprintln("warning,video", "frame grab failed: ${it.message}") }
                 val elapsedMs = (System.nanoTime() - t0) / 1_000_000L
                 val sleepMs = frameIntervalMs - elapsedMs
@@ -2894,7 +2898,7 @@ class DocsUiRecorder(
         }
     }
 
-    @Volatile private var scriptStartFrame: Int = -1
+    @Volatile private var scriptStartNanos: Long? = null
 
     /**
      * The drive script has begun to run. Recording starts before the fragment is compiled, so
@@ -2902,19 +2906,28 @@ class DocsUiRecorder(
      * survival-guide intro); [stopAndEncode] keeps only half a second of it as a lead-in.
      */
     fun markScriptStart() {
-        if (scriptStartFrame < 0) scriptStartFrame = frames.size
+        if (scriptStartNanos == null) scriptStartNanos = System.nanoTime()
     }
 
-    /** Stop the loop, encode collected frames to [outputPath], return frame count. */
+    /**
+     * Stop the loop, encode the collected frames to [outputPath] at the speed the page ran
+     * ([framesAtPlaybackRate]), return the movie's frame count.
+     */
     suspend fun stopAndEncode(outputPath: Path): Int {
         running = false
         job?.join()
+        val stopped = System.nanoTime()
         val all = frames.toList()
-        val leadIn = (fps.coerceAtLeast(1) / 2).coerceAtLeast(1)
-        val kept = if (scriptStartFrame > leadIn) all.drop(scriptStartFrame - leadIn) else all
-        val captured = clipAtEnd?.let { measure -> cropFramesTo(kept, measure) } ?: kept
+        val first = all.firstOrNull()?.nanos ?: stopped
+        val from = maxOf(first, (scriptStartNanos ?: first) - 500_000_000L)
+        val kept = all.dropWhile { it.nanos < from }
+        val pictures = kept.map { it.jpeg }
+        val cropped = clipAtEnd?.let { measure -> cropFramesTo(pictures, measure) } ?: pictures
+        val safeFps = fps.coerceAtLeast(1)
+        val count = if (kept.isEmpty()) 0 else videoFrameCount((stopped - from) / 1e9, safeFps)
+        val captured = framesAtPlaybackRate(kept.zip(cropped) { frame, jpeg -> TimedFrame(frame.nanos, jpeg) }, from, safeFps, count)
         outputPath.parent?.let { Files.createDirectories(it) }
-        encodeJpegFramesToMp4(captured, outputPath, fps)
+        encodeJpegFramesToMp4(captured, outputPath, fps, scripted = true)
         return captured.size
     }
 

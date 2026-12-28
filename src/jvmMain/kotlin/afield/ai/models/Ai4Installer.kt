@@ -11,6 +11,7 @@
 
 package afield.ai.models
 
+import afield.ui.escapeHtmlText
 import afield.ai.conversation.AiConversationGarden
 import afield.ai.conversation.AiBoxConversation
 import afield.ai.conversation.AiThreadContinuation
@@ -56,8 +57,6 @@ import afield.ai.tools.MacroRunResult
 import afield.ai.tools.MacroWriteRequest
 import afield.ai.tools.MacroWriteResult
 import afield.ai.tools.PreamblePropertyHint
-import afield.ai.tools.SemanticRetrievalSearchRequest
-import afield.ai.tools.SemanticRetrievalToolResult
 import afield.ai.tools.SetupPropertyChange
 import afield.ai.tools.StateTreeBrowser
 import afield.ai.tools.ToolFocus
@@ -134,8 +133,6 @@ import afield.ui.visualization.*
 import afield.runtime.completion.KotlinDefinitionRecord
 import afield.runtime.completion.KotlinSourceIndex
 import afield.ai.retrieval.RelatedContextDiscovery
-import afield.ai.retrieval.SemanticRetrievalQueryRequest
-import afield.ai.retrieval.SemanticRetrievalService
 import afield.ai.tools.searchWorkspaceSymbols
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.util.Window
@@ -534,7 +531,7 @@ class Ai4CodeToolProviders(
                         clipToolText(
                             runCatching { value.h }
                                 .getOrElse { throwable ->
-                                    "<pre>.h visualization failed: ${safeString(throwable.message ?: throwable::class.java.simpleName)}</pre>"
+                                    "<pre>.h visualization failed: ${escapeHtmlText(throwable.message ?: throwable::class.java.simpleName)}</pre>"
                                 },
                             req.maxChars
                         )
@@ -2052,55 +2049,6 @@ fun installAi4() {
 
         val codeUseQuery = runtimeTools.codeUseQuery
 
-        val semanticRetrievalSearch: (SemanticRetrievalSearchRequest) -> SemanticRetrievalToolResult = { req ->
-            val result = SemanticRetrievalService.query(
-                SemanticRetrievalQueryRequest(
-                    query = req.query,
-                    limit = req.limit,
-                    corpus = req.corpus,
-                    corpora = req.corpora,
-                    pathPrefix = req.pathPrefix,
-                    kinds = req.kinds,
-                    documentName = req.documentName,
-                    boxId = req.boxId,
-                    property = req.property,
-                    includeCapsule = req.includeCapsule,
-                    includeSource = req.includeSource
-                )
-            )
-            SemanticRetrievalToolResult(
-                success = result.success,
-                message = result.message,
-                status = result.status,
-                // Searches leave the embedder description to SemanticRetrievalStatusRequest: it was ~1k chars per call.
-                model = null,
-                availableCorpora = SemanticRetrievalService.availableCorpora,
-                results = result.results
-            )
-        }
-
-        val semanticRetrievalStatus: () -> SemanticRetrievalToolResult = {
-            val status = SemanticRetrievalService.status()
-            SemanticRetrievalToolResult(
-                success = true,
-                message = status.message,
-                status = status,
-                model = SemanticRetrievalService.modelInfo(),
-                availableCorpora = SemanticRetrievalService.availableCorpora
-            )
-        }
-
-        val semanticRetrievalRebuild: () -> SemanticRetrievalToolResult = {
-            val result = SemanticRetrievalService.rebuild()
-            SemanticRetrievalToolResult(
-                success = result.success,
-                message = result.message,
-                status = result.status,
-                model = SemanticRetrievalService.modelInfo(),
-                availableCorpora = SemanticRetrievalService.availableCorpora
-            )
-        }
-
         fun parsedScreenshotCommand(): String? {
             val text = when (exec.kind) {
                 "general", "chat" -> exec.extraPrompt.trim()
@@ -2439,9 +2387,9 @@ fun installAi4() {
                             writeMacro = writeMacro,
                             runMacro = runMacro,
                             codeUseQuery = codeUseQuery,
-                            semanticRetrievalSearch = semanticRetrievalSearch,
-                            semanticRetrievalStatus = semanticRetrievalStatus,
-                            semanticRetrievalRebuild = semanticRetrievalRebuild,
+                            semanticRetrievalSearch = SemanticRetrievalToolHandlers::search,
+                            semanticRetrievalStatus = SemanticRetrievalToolHandlers::status,
+                            semanticRetrievalRebuild = SemanticRetrievalToolHandlers::rebuild,
                             agentMemory = agentMemory,
                             documentGuides = documentGuides,
                             userMemory = afield.ai.memory.UserMemory.forPerson(),
@@ -2481,9 +2429,9 @@ fun installAi4() {
                             writeMacro = writeMacro,
                             runMacro = runMacro,
                             codeUseQuery = codeUseQuery,
-                            semanticRetrievalSearch = semanticRetrievalSearch,
-                            semanticRetrievalStatus = semanticRetrievalStatus,
-                            semanticRetrievalRebuild = semanticRetrievalRebuild,
+                            semanticRetrievalSearch = SemanticRetrievalToolHandlers::search,
+                            semanticRetrievalStatus = SemanticRetrievalToolHandlers::status,
+                            semanticRetrievalRebuild = SemanticRetrievalToolHandlers::rebuild,
                             agentMemory = agentMemory,
                             documentGuides = documentGuides,
                             userMemory = afield.ai.memory.UserMemory.forPerson(),
@@ -2531,9 +2479,9 @@ fun installAi4() {
                             writeMacro = writeMacro,
                             runMacro = runMacro,
                             codeUseQuery = codeUseQuery,
-                            semanticRetrievalSearch = semanticRetrievalSearch,
-                            semanticRetrievalStatus = semanticRetrievalStatus,
-                            semanticRetrievalRebuild = semanticRetrievalRebuild,
+                            semanticRetrievalSearch = SemanticRetrievalToolHandlers::search,
+                            semanticRetrievalStatus = SemanticRetrievalToolHandlers::status,
+                            semanticRetrievalRebuild = SemanticRetrievalToolHandlers::rebuild,
                             agentMemory = agentMemory,
                             documentGuides = documentGuides,
                             userMemory = afield.ai.memory.UserMemory.forPerson(),
@@ -2570,9 +2518,9 @@ fun installAi4() {
                             writeMacro = writeMacro,
                             runMacro = runMacro,
                             codeUseQuery = codeUseQuery,
-                            semanticRetrievalSearch = semanticRetrievalSearch,
-                            semanticRetrievalStatus = semanticRetrievalStatus,
-                            semanticRetrievalRebuild = semanticRetrievalRebuild,
+                            semanticRetrievalSearch = SemanticRetrievalToolHandlers::search,
+                            semanticRetrievalStatus = SemanticRetrievalToolHandlers::status,
+                            semanticRetrievalRebuild = SemanticRetrievalToolHandlers::rebuild,
                             agentMemory = agentMemory,
                             documentGuides = documentGuides,
                             userMemory = afield.ai.memory.UserMemory.forPerson(),
@@ -2609,9 +2557,9 @@ fun installAi4() {
                             writeMacro = writeMacro,
                             runMacro = runMacro,
                             codeUseQuery = codeUseQuery,
-                            semanticRetrievalSearch = semanticRetrievalSearch,
-                            semanticRetrievalStatus = semanticRetrievalStatus,
-                            semanticRetrievalRebuild = semanticRetrievalRebuild,
+                            semanticRetrievalSearch = SemanticRetrievalToolHandlers::search,
+                            semanticRetrievalStatus = SemanticRetrievalToolHandlers::status,
+                            semanticRetrievalRebuild = SemanticRetrievalToolHandlers::rebuild,
                             agentMemory = agentMemory,
                             documentGuides = documentGuides,
                             userMemory = afield.ai.memory.UserMemory.forPerson(),
@@ -2906,7 +2854,7 @@ fun installAi4() {
                 
                 // Send intermediate response
                 reply(Message("chat_input").payload(Chat_input(
-                    value = "<div style='opacity: 0.5;'>Thinking...</div>",
+                    value = "Thinking...",
                     phase = 1
                 )))
                 
@@ -3042,52 +2990,6 @@ fun installAi4() {
                         )
                     }
                 }
-                val semanticRetrievalSearch: (SemanticRetrievalSearchRequest) -> SemanticRetrievalToolResult = { req ->
-                    val result = SemanticRetrievalService.query(
-                        SemanticRetrievalQueryRequest(
-                            query = req.query,
-                            limit = req.limit,
-                            corpus = req.corpus,
-                            corpora = req.corpora,
-                            pathPrefix = req.pathPrefix,
-                            kinds = req.kinds,
-                            documentName = req.documentName,
-                            boxId = req.boxId,
-                            property = req.property,
-                            includeCapsule = req.includeCapsule,
-                            includeSource = req.includeSource
-                        )
-                    )
-                    SemanticRetrievalToolResult(
-                        success = result.success,
-                        message = result.message,
-                        status = result.status,
-                        // Searches leave the embedder description to SemanticRetrievalStatusRequest: it was ~1k chars per call.
-                        model = null,
-                        availableCorpora = SemanticRetrievalService.availableCorpora,
-                        results = result.results
-                    )
-                }
-                val semanticRetrievalStatus: () -> SemanticRetrievalToolResult = {
-                    val status = SemanticRetrievalService.status()
-                    SemanticRetrievalToolResult(
-                        success = true,
-                        message = status.message,
-                        status = status,
-                        model = SemanticRetrievalService.modelInfo(),
-                        availableCorpora = SemanticRetrievalService.availableCorpora
-                    )
-                }
-                val semanticRetrievalRebuild: () -> SemanticRetrievalToolResult = {
-                    val build = SemanticRetrievalService.rebuild()
-                    SemanticRetrievalToolResult(
-                        success = build.success,
-                        message = build.message,
-                        status = build.status,
-                        model = SemanticRetrievalService.modelInfo(),
-                        availableCorpora = SemanticRetrievalService.availableCorpora
-                    )
-                }
                 val result = chatHelpers!!.chatGeneral(
                     state = state,
                     code = "",
@@ -3110,9 +3012,9 @@ fun installAi4() {
                         macroRunToolResult(chatDocPath, req, req.targetBoxes.filter { it.isNotBlank() })
                     },
                     codeUseQuery = codeUseQuery,
-                    semanticRetrievalSearch = semanticRetrievalSearch,
-                    semanticRetrievalStatus = semanticRetrievalStatus,
-                    semanticRetrievalRebuild = semanticRetrievalRebuild,
+                    semanticRetrievalSearch = SemanticRetrievalToolHandlers::search,
+                    semanticRetrievalStatus = SemanticRetrievalToolHandlers::status,
+                    semanticRetrievalRebuild = SemanticRetrievalToolHandlers::rebuild,
                     agentMemory = agentMemory,
                     documentGuides = documentGuides,
                     userMemory = afield.ai.memory.UserMemory.forPerson(),
@@ -3134,20 +3036,19 @@ fun installAi4() {
                         append(checklistMarkdown)
                     }
                 }
-                val formattedResponse = formatMarkdown(responseWithChecklist)
-                
                 // Send final response
                 inMain {
                     reply(Message("chat_input").payload(Chat_input(
-                        value = formattedResponse,
+                        value = responseWithChecklist,
                         phase = 20
                     )))
                 }
             } catch (e: Exception) {
                 inMain {
                     reply(Message("chat_input").payload(Chat_input(
-                        value = "<div style='color: red;'>Error: ${e.message}</div>",
-                        phase = 20
+                        value = "Error: ${e.message ?: e.javaClass.simpleName}",
+                        phase = 20,
+                        failed = true
                     )))
                 }
             }
@@ -3155,17 +3056,6 @@ fun installAi4() {
         
         Handled.yes
     })
-}
-
-private fun formatMarkdown(text: String): String {
-    // Simple markdown formatting for chat output
-    var result = text
-        .replace(Regex("```([\\s\\S]*?)```"), "<pre><code>$1</code></pre>")
-        .replace(Regex("`([^`]+)`"), "<code>$1</code>")
-        .replace(Regex("\\*\\*([^*]+)\\*\\*"), "<strong>$1</strong>")
-        .replace(Regex("\\*([^*]+)\\*"), "<em>$1</em>")
-        .replace("\n", "<br/>")
-    return result
 }
 
 /**

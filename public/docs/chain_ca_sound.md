@@ -239,7 +239,7 @@ notation ends up sorting the rules the same way the usual classification does.
 * [Patterns & Rhythm](pattern_language.md) for the event model and the mini-notation, and
   [PAT_CONDENSE.md](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/PAT_CONDENSE.md)
   for the condenser.
-* [Sound](sound.md) and [Making a Sound, Every Path There Is](sound_paths.md) for the voice and
+* [Sound](sound.md) and [How to make sound in Field](sound_paths.md) for the voice and
   the other ways to make sound.
 * [Boolean Network Music Examples](boolean_network_music_examples.md) is the neighbouring chain: a
   different discrete dynamical system, into `NoteProcess` and live Dirt triggers rather than into

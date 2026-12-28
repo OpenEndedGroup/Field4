@@ -389,6 +389,20 @@ Supported runner shapes:
 - `jvm-main` for standalone smoke entrypoints
 - `backdoor-box` for scratch-box snippets
 
+#### Every smoke entrypoint is run by something
+
+`uv run python tools/check_smokes_run.py` fails when a smoke entrypoint exists that no `FIELD_TEST` block reaches.
+An entrypoint is a `main`, or a `run...` function that is not private, in a file named `*Smoke*`, `*TestMain`, `*Test` or `*UnitTest`
+under `src/jvmMain/kotlin` or `src/personal/kotlin`. It counts as run when it carries an annotation, or when an annotated
+entrypoint or a box snippet calls it. The guard also fails on a `RayTracingGpuAudit` stage no annotation selects,
+and on a Kotlin `assert(...)` in a smoke: Field starts its JVMs without `-ea`, so it never fires. `--list` prints
+every entrypoint and what runs it. `tools/test_check_smokes_run.py` runs the guard over the tree, so
+`checkPythonTools` covers it.
+
+A smoke that cannot run unattended, because it needs a headset, another GPU, an input file or a native build this repository
+does not make, goes into `dev_docs/testing/smokes_not_in_catalog.json` with its reason and the command that runs it. An
+entry whose smoke is gone or is now in the catalog fails the guard.
+
 #### Structured check records
 
 A smoke can state its assertions as check records instead of a pass sentence:

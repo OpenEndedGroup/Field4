@@ -1,8 +1,8 @@
 package afield.ai.memory
 
 import afield.app.diagnostics.logging.lprintln
+import afield.data.formats.sha256Hex
 import java.io.File
-import java.security.MessageDigest
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
@@ -115,7 +115,7 @@ class UserMemory(
             if (NAME.matches(name)) null else "name '$name' must be lowercase letters, digits and hyphens, starting with a letter or digit, at most 64 characters, e.g. `thisbox-not-underscore`"
 
         internal fun revisionOf(bytes: ByteArray): String =
-            java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+            sha256Hex(bytes)
 
         internal fun parse(text: String, revision: String, fallbackName: String): Note {
             val fields = HashMap<String, String>()

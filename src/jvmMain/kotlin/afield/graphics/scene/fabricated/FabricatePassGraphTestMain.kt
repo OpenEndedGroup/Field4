@@ -1,5 +1,17 @@
 package afield.graphics.scene.fabricated
 
+/*
+FIELD_TEST
+id: fabricate.pass-graph.contracts
+runner: jvm-main
+entrypoint: afield.graphics.scene.fabricated.FabricatePassGraphTestMain
+tags: [smoke, fabricate, cpu]
+timeoutSec: 60
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "FabricatePassGraphTestMain ok"
+*/
 /**
  * Tiny JVM smoke test for the pure ordered-pass data structure behind FabricateFrameGraph.
  * Run with the backdoor's run-jvm-main or any JVM launcher that includes jvmMain classes.

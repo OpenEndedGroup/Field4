@@ -34,11 +34,16 @@ import afield.runtime.lifecycle.Onceing
 
 import afield.audio.synth.*
 import afield.data.collections.m
+import afield.document.context.ContextResolution
 import afield.document.graph.Box
+import afield.document.graph.HasHierarchy
 import afield.runtime.kotlin.kotlinImportStatementFor
 import afield.app.diagnostics.logging.lprintln
 import afield.runtime.macros.Insert
 import afield.runtime.macros.MacroRegistry
+import afield.runtime.macros.declaredExtensionName
+import afield.runtime.macros.isOwnInheritedLine
+import kotlin.reflect.KProperty
 
 /**
  * The `prop` / `rootProp` macro pair — the typed, inheritable box-property slot.
@@ -64,6 +69,9 @@ import afield.runtime.macros.MacroRegistry
  * name and adds `var Box.speed by Inheritance<Double>()` to the box's preamble, so reading it walks up the
  * parents until some ancestor has a value and writing it shadows locally. The name is written **unquoted** —
  * it is a name, not a string.
+ *
+ * Assigned to at the top level of a box, the type can be left out: `prop(routes) = walks.filter { it.size >= 3 }`
+ * takes the type of its value (see [inferredProp]). Boxes beneath this one see the property once this box has run.
  *
  * A **macro placeholder**: it throws `MacroRegistry.MacroNotExpandedException` if it is ever really called,
  * which is what you see if the macro registry did not get a chance to rewrite the call.
@@ -166,3 +174,58 @@ internal fun Box.propTypeImports(typeArgument: String): String {
 }
 
 private val PROP_IMPORT = Regex("""import\s+([\w.]+)(?:\s+as\s+(\w+))?\s*;?""")
+
+/**
+ * What `prop(name) = value`, written without a type, becomes: `var Box.name by inferredProp("name", value)`.
+ *
+ * Stores [value] in this box's property straight away, as the assignment would, and leaves the compiler to infer
+ * `T`. After the snippet has run, Field reads that type back and writes the declarations `prop<T>(name)` would
+ * have written into the box's preamble, which is how boxes beneath this one get them.
+ */
+fun <T> Box.inferredProp(name: String, value: T): InferredInheritance<T> {
+    val delegate = InferredInheritance<T>(this, name)
+    delegate.store(this, value)
+    return delegate
+}
+
+/** [Inheritance] for a `prop(name) = value` whose type the compiler inferred, made by [inferredProp]. */
+class InferredInheritance<T> internal constructor(internal val declaredBy: Box, internal val name: String) {
+    private val inherited = Inheritance<T>()
+
+    /** The value from this box or the nearest ancestor that has it, as [Inheritance.getValue]. */
+    operator fun getValue(f: Box, property: KProperty<*>): T = inherited.getValue(f, property)
+
+    /** Writes the value locally, as [Inheritance.setValue]. */
+    operator fun setValue(f: HasHierarchy, property: KProperty<*>, v: T) = inherited.setValue(f, property, v)
+
+    internal fun store(f: HasHierarchy, v: T) {
+        f.setPropertyRaw(name, requireNotNull(v) { "prop($name) = null: a property cannot hold null" })
+        PropertyDependencies.recordWrite(f, name, ContextResolution.Mechanism.INHERITANCE)
+    }
+}
+
+/**
+ * Writes `prop<[type]>([name])`'s declarations into [box]'s preamble, replacing any it already has for [name].
+ *
+ * The `Box.name` line also goes into `_preamble`, the record of what this box has already compiled: the snippet
+ * that declared the property is in force here, and running the line again would hide it behind [type], which is
+ * less precise when the value's class has no name outside this box.
+ */
+internal fun publishInferredProp(box: Box, name: String, type: String) {
+    val declarations = listOf(
+        "var Box.$name by Inheritance<$type>() /*from:self*/ /**/",
+        "val Once.$name by Onceing<$type>() /*from:self*/ /**/",
+        "val Why.$name by Whying() /*from:self*/ /**/",
+    )
+    fun update(property: String, replacing: List<String>) {
+        val current = (box.getPropertyRaw(property) as? String).orEmpty()
+        val receivers = replacing.map { declaredExtensionName(it) }
+        val kept = current.lines().filter { line ->
+            line.isNotBlank() && !(isOwnInheritedLine(line) && declaredExtensionName(line) in receivers)
+        }
+        val next = (kept + replacing).joinToString("\n")
+        if (next != current) box.setPropertyRaw(property, next)
+    }
+    if (declarations.any { it !in (box.getPropertyRaw("preamble") as? String).orEmpty().lines() }) update("preamble", declarations)
+    update("_preamble", declarations.take(1))
+}

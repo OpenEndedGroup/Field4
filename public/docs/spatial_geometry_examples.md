@@ -145,6 +145,9 @@ Two properties to know before you build on this:
   `polylineFrom(cell.vertices, closed = true)`, or use `VoronoiDiagram.toFLines()`, which does it
   for you and drops the empty cells JTS returns for a duplicated site.
 
+[Growing a floral alphabet](floral_patterns.md) clips these rings to a letter and follows
+their edges to draw winding stems.
+
 `vec2DelaunayGraph` is one of a family (Gabriel, Urquhart, relative-neighbourhood, β-skeleton, kNN,
 minimum spanning tree) that all return a `PointGraph`, and `PointGraph.toFLine(points)` draws any
 of them. [Neighbors & Graphs](graph_connectivity_examples.md) compares them.
