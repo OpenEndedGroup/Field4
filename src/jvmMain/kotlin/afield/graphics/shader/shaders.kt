@@ -3443,6 +3443,15 @@ private fun compileStage(
     return CompileResult(if (hadError) null else i, hadError)
 }
 
+/** False once [renderer] has begun closing. A reload runs on the main runloop, as closing does, so the answer holds while it runs. */
+private fun rendererIsOpen(renderer: Renderer): Boolean = renderer.device.lifetime.isOpen
+
+/** A box outlives its renderer. Building a module on the closed one's device would abort the JVM, so there is nothing to do. */
+private fun reloadWithoutRenderer(box: Box, what: String): Boolean {
+    lprintln("info,graphics", "not reloading the $what shader of ${box.name}: its renderer has closed. Its box's next run builds it again.")
+    return false
+}
+
 /** What counts [box]'s shader lines: its own `shaderLineCountsHere()`, else the editor's live line heat, else nothing. */
 private fun lineCountsFor(box: Box): ShaderLineCounts? = box._shaderLineCounts ?: box._watchedLineCounts
 
@@ -4395,6 +4404,8 @@ private fun reportAbiRefusalOnShader(
  * first if you cannot be sure.
  */
 fun reloadShader(box: Box): Boolean {
+    val modules = graphicsModulesOf(box).filter { rendererIsOpen(it.current.parameters.renderer) }
+    if (modules.isEmpty() && box._shader != null) return reloadWithoutRenderer(box, "graphics")
     clearShaderErrorsForBaseProperties(box, "vertex", "fragment")
     val vertexStage = prepareShaderStage(box, ShaderKind.VERTEX_SHADER, "vertex") ?: return false
     val fragmentStage = prepareShaderStage(
@@ -4422,7 +4433,7 @@ fun reloadShader(box: Box): Boolean {
     val insert = insertForShader(vi!!, fi!!, "_moduleHere", listOf("()"), box)
 
     // A box can draw its shader on more than one renderer (a module per GPU): reload each.
-    for (each in graphicsModulesOf(box).sortedBy { it === pointer }) {
+    for (each in modules.sortedBy { it === pointer }) {
         val p = each.current.parameters.copy().apply {
             vertex = box._vertex!!
             fragment = box._fragment!!
@@ -4604,6 +4615,8 @@ internal fun buildComputeInsert(ci: Introspection, box: Box? = null): Insert {
  * `NullPointerException` if the box has no compute module to reload.
  */
 fun reloadComputeShader(box: Box): Boolean {
+    val modules = computeModulesOf(box).filter { rendererIsOpen(it.current.parameters.renderer) }
+    if (modules.isEmpty() && box._computeShader != null) return reloadWithoutRenderer(box, "compute")
     clearShaderErrorsForBaseProperties(box, "compute")
     val computeStage = prepareShaderStage(box, ShaderKind.COMPUTE_SHADER, "compute") ?: return false
     val pointer = box._computeShader!!
@@ -4621,7 +4634,7 @@ fun reloadComputeShader(box: Box): Boolean {
     val insert = buildComputeInsert(ci!!, box)
 
     // One per renderer when the box dispatches its shader on more than one GPU: reload each.
-    for (each in computeModulesOf(box).sortedBy { it === pointer }) {
+    for (each in modules.sortedBy { it === pointer }) {
         val p = each.current.parameters.copy().apply {
             compute = box._compute!!
             computeIntrospection = ci
@@ -4860,6 +4873,7 @@ private fun buildMeshInsert(ti: Introspection, mi: Introspection, fi: Introspect
  * graphics one. Throws `NullPointerException` if the box has no mesh module.
  */
 fun reloadMeshShader(box: Box): Boolean {
+    if (box._meshShader?.let { rendererIsOpen(it.current.parameters.renderer) } == false) return reloadWithoutRenderer(box, "mesh")
     clearShaderErrorsForBaseProperties(box, "task", "mesh", "fragment")
     val taskStage = prepareShaderStage(box, ShaderKind.TASK_SHADER, "task") ?: return false
     val meshStage = prepareShaderStage(

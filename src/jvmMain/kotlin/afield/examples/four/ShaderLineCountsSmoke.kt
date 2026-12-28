@@ -74,7 +74,9 @@ void main() {
             else {
                 compute(window, renderer)
                 fragments(renderer, ::frames)
-                box(renderer, ::frames)
+                val user = box(renderer, ::frames)
+                renderer.cleanup()
+                watchedAfterClosing(user)
                 println("shader line counts PASSED")
             }
         } finally {
@@ -310,7 +312,7 @@ void main() {
 
     // ---- a box: templates, an included text, the editor's watch, and off again
 
-    private fun box(renderer: Renderer, frames: (Int) -> Unit) {
+    private fun box(renderer: Renderer, frames: (Int) -> Unit): Box {
         val errors = mutableListOf<String>()
         val library = Box("lines-library").apply {
             name = "library"
@@ -367,6 +369,19 @@ void main() {
         check(errors.isEmpty()) { "$errors" }
         renderer.renderList.preTargets.remove("lines-box")
         println("box: lines found through a template and in the text it includes; the watch counts and leaves the same code behind")
+        return user
+    }
+
+    /** A box outlives its renderer, and an editor can still ask to watch its shader. Rebuilding it would abort the JVM. */
+    private fun watchedAfterClosing(user: Box) {
+        val editor = Any()
+        LineHeat.watch(editor, user.id, "fragment")
+        ShaderLineHeat.refresh("${user.id}/fragment")
+        check(user._watchedLineCounts != null) { "the watch did not reach the box" }
+        check(!reloadShader(user)) { "a shader was reloaded on a closed renderer" }
+        LineHeat.unwatch(editor)
+        ShaderLineHeat.refresh("${user.id}/fragment")
+        println("closed: a watch on a shader whose renderer has gone rebuilds nothing")
     }
 
     // ---- what it costs
