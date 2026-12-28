@@ -25,16 +25,18 @@ import kotlin.random.Random
  * outline crosses itself. [narrow] are crossings with less than nine tenths of the gap asked for between the bands of the lines
  * that cross there, as far from it as straight lines would need. Lines that only come close to each other do not count.
  * [lost] are stretches of a line with no other within a band and a gap of it, where its band is not at its full width all the same.
- * [hidden] are crossings where the line on top is not there at all, for want of room. That is not a bad end, but it says
- * what the clean ends cost. [left] is how much of the gap asked for is there at each of [narrow]: 0 where the bands overlap.
+ * [hidden] are crossings where the line on top is not there at all.
+ *
+ * [bad] is all of these but [narrow]: where there is no room for the gap it is meant to close. [left] is how much of the gap is there at each of [narrow], 0 where the bands
+ * overlap.
  */
 internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds: Int, val narrow: List<Vec2>, val hidden: Int, val lost: List<Vec2>,
                            val left: List<Double>) {
-    val bad: Int get() = steps.size + folds + narrow.size + lost.size
+    val bad: Int get() = steps.size + folds + lost.size + hidden
 
     operator fun plus(o: WeaveFaults) = WeaveFaults(crossings + o.crossings, steps + o.steps, folds + o.folds, narrow + o.narrow, hidden + o.hidden, lost + o.lost, left + o.left)
 
-    override fun toString() = "$bad bad of $crossings crossings: ${steps.size} steps, ${folds} folds, ${narrow.size} narrow gaps (${left.count { it < 0.5 }} by more than half), ${lost.size} lost; $hidden hidden"
+    override fun toString() = "$bad bad of $crossings crossings: ${steps.size} steps, $folds folds, ${lost.size} lost, $hidden hidden; ${narrow.size} narrow gaps (${left.count { it < 0.5 }} by more than half)"
 
     /** One drawing of the fixed set. */
     class Case(val family: String, val name: String, val lines: List<FLine>, val gap: Double, val width: Double)
@@ -207,6 +209,18 @@ internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds:
             return WeaveFaults(drawing.crossings.size, steps, folds, narrow.map { drawing.crossings[it].point }, hidden, lost, narrow.map { least[it] })
         }
 
+        /** how many places on the lines, out of all looked at, no band covers. With no gap there should be none. */
+        fun bare(drawing: LineArrangement, weave: LineWeave, width: Double): Pair<Int, Int> {
+            val shapes = weave.lines.map { outlines(it, width / 40) }
+            var bare = 0; var all = 0
+            for (e in drawing.allPieces) for (k in 0..24) for (q in doubleArrayOf(-0.4, -0.2, 0.0, 0.2, 0.4)) {
+                val b = e.bez; val t = b.tangent(k / 24.0); val x = b.x(k / 24.0) - t[1] * q * width; val y = b.y(k / 24.0) + t[0] * q * width
+                all++
+                if (shapes.none { s -> s.count { it.minX <= x && x <= it.maxX && it.holds(x, y) } % 2 == 1 }) bare++
+            }
+            return bare to all
+        }
+
         /** whether [p] is on both edges of the band round [line], where the line runs back beside itself and the two edges meet. */
         private fun betweenTwo(line: FLine, p: Vec2, half: Double): Boolean {
             val d = line.exactOpenChains().flatMap { (chain, _) -> chain.flatMap { b -> (0 until 256).map { hypot(b.x(it / 256.0) - p.x, b.y(it / 256.0) - p.y) } } }
@@ -286,7 +300,7 @@ internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds:
         }
 
         /** three lines that make a triangle whose sides are [side] long, or meet in a point. */
-        private fun three(side: Double): List<FLine> = List(3) { k ->
+        fun three(side: Double): List<FLine> = List(3) { k ->
             val a = 2 * PI * k / 3 + 0.1; val d = side / (2 * 1.7320508)
             segment(-d * sin(a) - 150 * cos(a), d * cos(a) - 150 * sin(a), -d * sin(a) + 150 * cos(a), d * cos(a) + 150 * sin(a))
         }

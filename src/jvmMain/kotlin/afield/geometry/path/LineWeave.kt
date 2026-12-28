@@ -244,10 +244,11 @@ private class Weaver(
             val meet = start != null && end != null && (start.left == null || start.right == null || end.left == null || end.right == null || start.leftAt + end.rightAt > length || start.rightAt + end.leftAt > length)
             // how far inside what both cuts leave a place is
             fun kept(at: DoubleArray, x: Double, y: Double, q: Double) = minOf(startTop?.shows?.invoke(at, x, y, q) ?: 1e300, endTop?.shows?.invoke(pathBack.at(length - at[4]), x, y, -q) ?: 1e300)
-            // Where the run is on top it has to be there. If the cuts leave nothing of it at such a crossing, they stop short of it, and the gap closes.
+            // Where the run is on top it has to be there. If the cuts reach the middle of such a crossing, or one side of it, they stop short of it, and the gap closes.
             val whole = met.mapNotNull { k ->
                 val at = path.at(along[k + 1])
-                val short = smooth((0.1 - kept(at, at[0], at[1], 0.0) / width) / 0.3)
+                val edge = doubleArrayOf(-0.5, 0.5).minOf { kept(at, at[0] + at[2] * it * width, at[1] + at[3] * it * width, it * width) }
+                val short = maxOf(smooth((0.1 - kept(at, at[0], at[1], 0.0) / width) / 0.3), smooth(-edge / width / 0.15))
                 if (short == 0.0) null else doubleArrayOf(along[k + 1], short)
             }
             if (meet || startTop?.broken == true || endTop?.broken == true || whole.isNotEmpty()) {
