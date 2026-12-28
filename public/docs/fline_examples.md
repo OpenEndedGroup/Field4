@@ -4513,40 +4513,62 @@ The big drawing shows where you are. The smaller one turns your patch until the 
 between its attachments runs horizontally. Drag across the thickness graph to move a
 crossbar along it. Try **Descendants** and follow a numbered child.
 
-<iframe title="Lobe garden" src="../assets/figures/lobes.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:1180px;display:block;border:0"></iframe>
+<iframe title="Lobe garden" src="../assets/figures/lobes.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:min(1540px, 740px + 130vw);display:block;border:0"></iframe>
 
-In a box, take the fattest lobe between cuts 1 and 2 and grow two rows of leaves on it.
-Change the sweep to zero to see where the leaves attach.
+[Open the Garden sheet](offline.html?file=assets/agent_transcripts/lobe_garden/metadata.edn)
+to draw inside one of these patches yourself. Run **Garden**. Click a patch on the
+left to enlarge it on the right. Click under the graph to put a crossbar through the
+drawing. The graph gives the length of that bar, all the way along the patch.
+
+Start in **Leaf**. Walk from the root to the tip and back. We visit each value of
+`u` twice, once on each side. Change `u * u` to `u` and run **Leaf** again. The
+tips stay put. Try `sin(3 * PI * u)` in place of `sin(PI * u)` to make the
+two sides cross on their way to the tip.
 
 ```diffstatic {data-lang=kotlin}
 :::static
-import afield.geometry.path.*
-import afield.ui.output.showFigure
-
-val stroke = (0..480).map { i ->
-    val t = i / 480.0
-    val a = t * 6.2831853
-    vec(460 * t + 45 * sin(3 * a), 70 * sin(a) + 36 * sin(3 * a + 0.45) + 9 * sin(8 * a), 0)
+// One lap of a leaf. x travels towards the tip, y reaches out from the spine,
+// z separates the two sides. Change the sine, then run just this box.
+val width = 0.41
+val blade = (0..48).map { i ->
+    val u = 1.0 - abs(i - 24) / 24.0
+    val side = if (i < 24) -1 else 1
+    vec(u * u, u, side * width * sin(PI * u))
 }
-val tree = stroke.fitCurveTree(CurveFit(1.05, costs = CurveCosts(quadratic = 2.5)))
-val lobes = CurvePyramid(tree).lobes(minArea = 0.01)
-val lobe = lobes.levels[1].maxBy { it.maxThickness }
-val edge = lobe.outline().apply { color = vec(0.6, 0.8, 0.9, 1) }
-val spine = lobe.axis().apply { color = vec(1, 1, 1, 1) }
-val leaves = lobe.grow(pairs = 14, sweep = 0.3, spread = 0.95).onEach {
-    it.filled = true
-    it.color = vec(1, 0.72, 0.4, 0.64)
-}
-lines(leaves + edge + spine, w = 700.0, h = 320.0, fitToSize = true)
-println(lobe.id)
-println(lobe.children.map { it.id })
-showFigure(lobes.figure(), width = 1160, height = 780)
+propUpDown<List<Vec3>>(leafShape) = blade
 ```
 
-Use `lobes[1, 0]` or `lobes["1.0"]` for the first lobe at depth 1. The number after the
-dot is its position in stroke order. Refitting, filtering or changing the sampling can
-renumber them. A straight line has no lobes. Use `lobes.all.maxByOrNull { it.maxThickness }`
-when you don't know what you'll get.
+**Grow** draws the leaf in the coordinates of a patch. Here is the loop for one
+side of the spine, inside `fline`.
+
+```diffstatic {data-lang=kotlin}
+:::static
+blade.forEachIndexed { j, p ->
+    val t = root + p.x * (tip - root) + p.z / pairs
+    val v = side * p.y * spread
+    val q = lobe.point(t.coerceIn(0.0, 1.0), v.coerceIn(-1.0, 1.0))
+    if (j == 0) moveTo(q) else lineTo(q)
+}
+close()
+```
+
+The first coordinate walks along the patch and the second walks across it.
+Dividing the bend by the number of pairs keeps the leaf in proportion to the
+space between neighbours. Remove the division and see how far it travels.
+Click near either end of **pairs**, **sweep** or **spread** to change the value.
+
+Follow a click through the sheet. **Map** gives each outline an
+`onClick = { pick(lobe) }`. **Garden** supplies `pick` when it calls
+`drawMap(book, leaf) { show(book, it) }`. The same lobe is now drawn twice,
+once in the whole curve and once on its own. **Paper** fits each drawing to its
+rectangle. **Profile** takes the click position back to a fraction along the
+patch.
+
+Change **Ink** for a different stroke, or change the cost of a quadratic in
+**Fit** and see which patches survive. In **Garden**, `books.getValue("Quill")`
+gives you the fitted lobes. For a collection called `lobes`, `lobes[1, 0]` and
+`lobes["1.0"]` both give the first patch at depth 1. Refitting can renumber
+the patches. A straight line has none.
 
 - `lobe.start` and `lobe.end` each have a `coarseDistance` and a `fineDistance`.
   Both are measured along the input. Walk the same fraction `t` of each interval to
@@ -4567,9 +4589,10 @@ view. `signedArea` goes round the coarse edge forwards and the fine edge backwar
 `minArea` tests its absolute value. The crossbars still use all three coordinates, so
 a projected crossing can have nonzero thickness. The viewer always looks down Z.
 
-The viewer clips the leaves to the projected outline. `grow` returns editable FLines on the
-strip itself. If it folds over, a leaf may cross the outline. Use `point` to draw a
-different ornament in the same coordinates.
+The standalone study above clips its leaves to the projected outline. The sheet
+draws ordinary FLines on the strip. Where it folds over, a leaf may cross the
+outline. The sheet's click handlers run in Field. Editing them leaves the
+standalone study unchanged.
 
 #### Editing a join
 
