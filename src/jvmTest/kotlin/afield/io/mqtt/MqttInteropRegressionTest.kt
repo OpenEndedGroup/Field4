@@ -1,6 +1,7 @@
 package afield.io.mqtt
 
 import java.io.ByteArrayOutputStream
+import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
@@ -25,7 +26,9 @@ class MqttInteropRegressionTest {
     /** Nothing reaches the socket before CONNECT, nor between CONNECT and CONNACK; it is queued instead. */
     @Test
     fun nothingIsSentBeforeConnack() {
-        ServerSocket(0).use { server ->
+        // On loopback, not every interface: macOS can give a wildcard socket a port another process already
+        // holds on 127.0.0.1, and the client then connects to that process (1 bind in 20,000, 2026-12-28).
+        ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { server ->
             val seen = CopyOnWriteArrayList<MqttPacket>()
             val fake = thread(isDaemon = true) {
                 server.accept().use { s ->
@@ -45,7 +48,8 @@ class MqttInteropRegressionTest {
                 Thread.sleep(100)
                 c.publish("q", "1", QoS.AT_LEAST_ONCE)
                 c.subscribe("t/#") {}
-                fake.join(3000)
+                fake.join(10_000)
+                assertTrue(!fake.isAlive, "the fake broker is still waiting; saw $seen; client: ${c.lastError}")
             }
             assertTrue(seen[0] is MqttPacket.Connect, "$seen")
             assertEquals(MqttPacket.PingResp, seen[1], "sent before CONNACK: $seen")
