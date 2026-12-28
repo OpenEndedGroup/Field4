@@ -1562,6 +1562,31 @@
         "public/docs/cuda.md#capture-box=cuda_flow"
       ]
     },
+    "assets/agent_transcripts/curve_construction/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-28T11:53:27.339Z",
+      "channels": 2,
+      "file": "assets/web_publications/curve_construction/document/metadata.edn",
+      "files": {
+        "assets/web_publications/curve_construction/document/metadata.edn": "26d9d4251f7e466bf4c39bd9787c06ef8311d4538ebebc96ed7dbd3b2eca4a31",
+        "assets/web_publications/curve_construction/document/outputs.json": "40c988c06397e9658e80d91631907326c81f4f968e56d5a4014a9925383112b1",
+        "assets/web_publications/curve_construction/outputs/0.html": "16a169f5883a5f4ec611d1ee2d6cc20bb574d36622e07451206d702f18f9859f",
+        "assets/web_publications/curve_construction/outputs/1.html": "2e11d84d4b8ddf2c906eb03067dba2120341cd87ec295e770ee8e1fdbda41eb9"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/curve_construction/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/curve_construction.yaml": "cdea5f525f0b7c257ae6b7547e7af18bbb6b2725c3b1804836bb8cea6be0abcf",
+        "public/docs/assets/agent_transcripts/curve_construction/cc_drawing_code_.kt": "df5f3c4448c27e41d3689cbafe13d5ef1d06ed7a9353f5cf2b3ce6ef0b2bc458",
+        "public/docs/assets/agent_transcripts/curve_construction/cc_refine_code_.kt": "ac3c3c2d7a48f9efd6eb35a9e215e08cd25ff3063d606331ba86f1a871404881",
+        "public/docs/assets/agent_transcripts/curve_construction/cc_slide_code_.kt": "e4d67a0c6da85666ec79397e08540315d5e2e67186db8e326c47437d6089ea19",
+        "public/docs/assets/agent_transcripts/curve_construction/guides/box_output-portable-figures.md": "d415370728c7662c5ee28df194d121fc4625f7071a36e8a36c7bb99154a37e3e",
+        "public/docs/assets/agent_transcripts/curve_construction/guides/fline_examples-a-tree-of-lines-arcs-and-quadratics.md": "13e677562bf2291fab891fc426fff4fc07df3e515d2b3d88b7ff0b2341f5e29f",
+        "public/docs/assets/agent_transcripts/curve_construction/metadata.edn": "566d4c3ebc8c92dc6fe0d7b44bfa4c47d2b4890b27ba5ce259ade9836eca24ff"
+      }
+    },
     "assets/agent_transcripts/danced_marbling/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-26T10:01:00.312Z",

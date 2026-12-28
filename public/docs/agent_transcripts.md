@@ -1145,9 +1145,29 @@ child reads the fields. See [Connecting boxes](tour_connecting_boxes.md#share-a-
 
 [Open →](offline.html?file=assets/agent_transcripts/shared_kotlin_garden/metadata.edn)
 
+### curve_construction
+
+Where would you cut this stroke in two? [Try the drawing](assets/figures/curve-construction.html).
+Turn on **Source**. Take **Depth** to zero, then add one level at a time. The grey stroke
+stays put. At depth 2 you have four pieces. At depth 3 you have eight. The orange
+radii point to the centres of the arcs. Turn up **Overstep** to see where each
+piece would have gone if it had carried on past the join.
+
+![The audience slide at depth 3, with the eight fitted pieces, arc centres and pink blend zones](assets/figures/curve-slide.png)
+
+Run **Construction** in Field, then **Refinement**. Move the refinement slider from
+`0` to `1`. The white line moves from four pieces to eight, sweeping out the blue
+patches. In [Garden](#lobe_garden) we'll take one of those patches and draw inside it.
+
+For the slide, run **Presentation** in Electron after **Construction**.
+[How the figure gets onto the slide](box_output.md#portable-figures).
+
+[Open →](offline.html?file=assets/agent_transcripts/curve_construction/metadata.edn)
+
 ### lobe_garden
 
-Draw the same stroke twice, once with a few lines and arcs and once with a few more.
+Start with [the construction drawing](#curve_construction) and switch between depths 2 and 3.
+You’ve drawn the same stroke twice, once with four pieces and once with eight.
 Where the two drawings part company and meet again they enclose a patch, a *lobe*.
 What could you draw in the space you gain by getting a curve slightly wrong?
 

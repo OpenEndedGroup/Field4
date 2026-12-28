@@ -4347,7 +4347,15 @@ lines(rows, w = 480.0, h = 520.0, fitToSize = true)
 
 Pass a list of `Vec3`s to `fitCurveTree`, a list of `Vec2`s to `fitCurveTree2D`, or call `fitCurveTree` directly on a single-contour `FLine`. An open polyline keeps its vertices. Other FLines are sampled first, so the ranges then refer to samples. A stroke that comes back to its start has a quadratic at the root even if you turn off quadratics. Its first and last ends stay independent.
 
-Try the [interactive construction drawing](box_output.md#portable-figures). To see your own
+Where would you cut? On **Stroke**, turn on **Source** and set **Depth** to 2.
+Follow the blue quadratic into the first dip on the left. Now go to 3. Two
+orange arcs take its place. Turn **Centres** off and on to see which radii
+belong to each arc. The pink marks show where two pieces blend.
+
+<iframe title="Curve construction" src="../assets/figures/curve-construction.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:580px;display:block;border:0"></iframe>
+
+[Open the construction sheet](offline.html?file=assets/agent_transcripts/curve_construction/metadata.edn).
+Run **Refinement** to move continuously between those two depths. To see your own
 stroke in that viewer, fit the tree and show its cuts. Pass `spatial = true` to
 `constructionFigure` to turn a 3D stroke with the mouse.
 
