@@ -7190,12 +7190,12 @@
     },
     "assets/agent_transcripts/shader_line_counts/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-28T17:28:58.883Z",
+      "capturedAt": "2026-12-28T18:27:43.822Z",
       "channels": 1,
       "file": "assets/web_publications/shader_line_counts/document/metadata.edn",
       "files": {
-        "assets/web_publications/shader_line_counts/document/metadata.edn": "53fe018e61572ebdb8c485ab26a236fbb0ea13308b94f0d43ca3e6d8d87fc2a8",
-        "assets/web_publications/shader_line_counts/document/outputs.json": "950d7d6a8cf736daa03a9339646c7c296c7ee18544cd577547d76a5e8cf43ade",
+        "assets/web_publications/shader_line_counts/document/metadata.edn": "c7712c55b2ab8a699b63d78f534c3eac1e2f206d806a44aafe8db8db86c044dc",
+        "assets/web_publications/shader_line_counts/document/outputs.json": "9d53365f6f6d51afaba174d6b13c11e3b7a12d30f362056619ffca7ebfde1d9d",
         "assets/web_publications/shader_line_counts/outputs/0.html": "77d18ac2b69357000bbf6d8151bc5a2e438123c6f05e05367491e88ed904b543"
       },
       "kinds": [
@@ -7203,15 +7203,15 @@
       ],
       "outputs": "assets/web_publications/shader_line_counts/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/shader_line_counts.yaml": "c3511e1aef633f4c83fe067eb7a5378f55c8a8999fad7dab96c0ba6e943a8016",
+        "dev_docs/agents/transcripts/shader_line_counts.yaml": "cbe8d07b3adbeead0a12dca59c5fd25391afb51d10eaea673ec172991a5035a6",
         "public/docs/assets/agent_transcripts/shader_line_counts/guides/field_probes-which-lines-ran.md": "c433d311f5b32c49e834e9702c3b3a1b46523d143ea9d4cf6804cce6921c6e60",
-        "public/docs/assets/agent_transcripts/shader_line_counts/metadata.edn": "40ce12b370a09ea672fb297d6e3ddbd524d32425384395c51764ddebdfc74c5c",
+        "public/docs/assets/agent_transcripts/shader_line_counts/metadata.edn": "c2a07399c29e1930659014df2c3a741a56a55e4a719d19872c857e8833531a2b",
         "public/docs/assets/agent_transcripts/shader_line_counts/slc_pixels_code_.kt": "a52e65e33af8542af88a039d81e75203f175cc26a44f027049e032bb255b2440",
-        "public/docs/assets/agent_transcripts/shader_line_counts/slc_pixels_notes_.md": "83abfefdc95fcc3c2ade78d3067df63c1027b43bd003f99833f21e46c6b58267",
+        "public/docs/assets/agent_transcripts/shader_line_counts/slc_pixels_notes_.md": "cd5515b7e61be39d1b265569aeb3f03baa77afd7ef4bf4c6acab734d4b6e6ce0",
         "public/docs/assets/agent_transcripts/shader_line_counts/slc_renderer_code_.kt": "e7b02a6c1356c50a81ffbb4add32bf1e4d1a01fc0125d7fb6521c36574fdcfe5",
         "public/docs/assets/agent_transcripts/shader_line_counts/slc_stones_code_.kt": "f1e976b054a29987c10f1bcfa182b525aeb78c5b1d5113567ffdd4d319cc8277",
         "public/docs/assets/agent_transcripts/shader_line_counts/slc_stones_fragment_.glsl": "646b56718a5d0a5909a2f9f130e1b8a257649fe31e6c2242f7674ece9fe248af",
-        "public/docs/assets/agent_transcripts/shader_line_counts/slc_stones_notes_.md": "9b32d93729f45660b53ce136574dce84cc2ce68b0c277fbc8214a78122029eff",
+        "public/docs/assets/agent_transcripts/shader_line_counts/slc_stones_notes_.md": "dae52a45d29ed6c635c398a209b6db6822ee6801b06d21bd884ce8da430a714d",
         "public/docs/assets/agent_transcripts/shader_line_counts/slc_stones_vertex_.glsl": "7d039eb927c1b1b4d915acea23ebeae5e3602304d00f319e6d8b9f5b0b8728ca",
         "public/docs/assets/agent_transcripts/shader_line_counts/slc_sum_code_.kt": "25a534ac61ed6ca3a906986e2f11fb2a5d218ad4ee51bf96a29adb507eef22ae",
         "public/docs/assets/agent_transcripts/shader_line_counts/slc_sum_compute_.glsl": "5ce77e7883cb11c02cbfc416a3d9208cdcf1ca09985bf9ce1b1e933304e79460",
