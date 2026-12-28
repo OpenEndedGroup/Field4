@@ -237,7 +237,7 @@ private class Weaver(
                 val m = last?.copy(returns = last.stop.crossing == it.crossing)
                 Top(it, backwards(curve), room(m, first, lensAtStart, from == null), stops, own, lensAtEnd, earlier(strand, visits, it, -1))
             }
-                        fun start(strict: Boolean) = startTop?.end(path, edges, to == null, strict)
+            fun start(strict: Boolean) = startTop?.end(path, edges, to == null, strict)
             fun end(strict: Boolean) = endTop?.end(pathBack, edges.turned(), from == null, strict)
             var start = start(false); var end = end(false)
             // where the two cuts run into each other, what is left is found from both at once
