@@ -660,6 +660,7 @@ def check_native_prerequisites(
     repo_root: Path,
     page_filters: tuple[str, ...],
     runner_mode: str,
+    outputs: dict[Path, set[str]] | None = None,
 ) -> None:
     """Fail in a second on a missing native artifact, instead of 38 minutes in.
 
@@ -682,7 +683,12 @@ def check_native_prerequisites(
         relative = path.relative_to(source_docs)
         if page_filters and not matches_page_filter(relative, page_filters):
             continue
-        for match in REQUIRES_ATTR_RE.finditer(path.read_text(encoding="utf-8")):
+        markdown = path.read_text(encoding="utf-8")
+        for match in REQUIRES_ATTR_RE.finditer(markdown):
+            if outputs is not None:
+                header = markdown[match.start():].partition("\n")[0]
+                if not runner_outputs(header) & outputs.get(relative, set()):
+                    continue
             for raw_key in match.group(1).split(","):
                 key = raw_key.strip()
                 key = "python:" + key.split(":", 1)[1] if key.lower().startswith("python:") else key.lower()
@@ -988,6 +994,46 @@ def copy_non_markdown_files(source: Path, target: Path) -> None:
         clone_file(path, destination)
 
 
+def select_outputs(docs: Path, pages: tuple[str, ...], patterns: tuple[str, ...]) -> dict[Path, set[str]]:
+    """Resolve every pattern before any captures start, including native prerequisite checks."""
+    import docs_hooks
+
+    selected: dict[Path, set[str]] = {}
+    missing = set(patterns)
+    for page in sorted(docs.rglob("*.md")):
+        relative = page.relative_to(docs)
+        if (pages and not matches_page_filter(relative, pages)) or is_workspace_markdown(relative, docs):
+            continue
+        closing = None
+        for line in page.read_text(encoding="utf-8").splitlines():
+            if closing:
+                if closing.fullmatch(line):
+                    closing = None
+                continue
+            fence = docs_hooks.GENERIC_FENCE_OPEN_RE.match(line)
+            if not fence:
+                continue
+            closing = re.compile(rf"[ ]{{0,3}}{fence['fence']}\s*")
+            match = docs_hooks.FENCE_OPEN_RE.match(line)
+            if not match or match["runner"] not in docs_hooks.RUNNER_FENCES:
+                continue
+            for asset in runner_outputs(match["rest"]):
+                for pattern in patterns:
+                    if fnmatch.fnmatchcase(asset, pattern) or fnmatch.fnmatchcase(Path(asset).name, pattern):
+                        selected.setdefault(relative, set()).add(asset)
+                        missing.discard(pattern)
+    if missing:
+        raise RuntimeError("No runner outputs matched --output: " + ", ".join(sorted(missing)))
+    return selected
+
+
+def runner_outputs(header: str) -> set[str]:
+    import docs_hooks
+    attrs = docs_hooks.parse_attrs(header)
+    return {asset for asset in (docs_hooks.first_attr(attrs, "screenshot", "path"),
+                                attrs.get("video"), attrs.get("audio")) if asset}
+
+
 def matches_page_filter(relative: Path, filters: tuple[str, ...]) -> bool:
     rel = relative.as_posix()
     stem = relative.stem
@@ -1108,6 +1154,7 @@ def build_generated_config(
 
 
 def preprocess_docs(*, public_dir: Path, generated_docs: Path, page_filters: tuple[str, ...] = (),
+                    outputs: dict[Path, set[str]] | None = None,
                     before_asset_copy: Callable[[], None] | None = None) -> None:
     _configure_logging()
     sys.path.insert(0, str(public_dir))
@@ -1149,6 +1196,7 @@ def preprocess_docs(*, public_dir: Path, generated_docs: Path, page_filters: tup
                     page_path=path.resolve(),
                     state=state,
                     files=files,
+                    outputs=outputs.get(relative, set()) if outputs is not None else None,
                 )
             finally:
                 state.runner_mode = previous_mode
@@ -1705,6 +1753,11 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument(
+        "--output", action="append", default=[], metavar="PATTERN",
+        help="Limit captures to matching output filenames or declared paths (shell globs allowed). "
+             "Repeat to select several outputs. Combines with --page and keeps the current runner mode.",
+    )
+    parser.add_argument(
         "--no-source-pages",
         action="store_true",
         help="Skip rendering src/ as docs pages. Citations then stay unlinked rather than dead.",
@@ -1751,10 +1804,23 @@ def run(args: argparse.Namespace) -> int:
     generated_root = public_dir / ".zensical-generated"
     generated_docs = generated_root / "docs"
 
+    pages = tuple(args.page)
+    outputs = None
+    if args.output:
+        sys.path.insert(0, str(public_dir))
+        try:
+            outputs = select_outputs(public_dir / "docs", pages, tuple(args.output))
+        except RuntimeError as exc:
+            print(f"{FAILURE_PREFIX}{exc}", file=sys.stderr)
+            return 1
+        pages = tuple(path.as_posix() for path in outputs)
+        for page, names in outputs.items():
+            print(f"Selected outputs for {page}: {', '.join(sorted(names))}", flush=True)
+
     # A UI drive can need a page from this checkout's /field-docs/ mirror before captures finish.
     # The capture-free child build inherits this process's verification lock owner.
     bootstrap = prepare_local_site_for_captures(
-        public_dir=public_dir, repo_root=repo_root, page_filters=tuple(args.page),
+        public_dir=public_dir, repo_root=repo_root, page_filters=pages,
         no_source_pages=args.no_source_pages, skip_build=args.skip_build,
     )
     if bootstrap:
@@ -1774,7 +1840,8 @@ def run(args: argparse.Namespace) -> int:
     check_native_prerequisites(
         public_dir=public_dir,
         repo_root=repo_root,
-        page_filters=tuple(args.page),
+        page_filters=pages,
+        outputs=outputs,
         runner_mode=docs_hooks.resolve_runner_mode(os.environ.get(docs_hooks.RUNNER_MODE_ENV)),
     )
 
@@ -1799,8 +1866,8 @@ def run(args: argparse.Namespace) -> int:
     publication_mode = docs_hooks.resolve_runner_mode(os.environ.get(docs_hooks.RUNNER_MODE_ENV))
     if args.page and publication_mode == 'always':
         publication_mode = 'incremental'
-    preprocess_docs(public_dir=public_dir, generated_docs=generated_docs, page_filters=tuple(args.page),
-        before_asset_copy=lambda: docs_publications.sync_publications(mode=publication_mode))
+    preprocess_docs(public_dir=public_dir, generated_docs=generated_docs, page_filters=pages, outputs=outputs,
+        before_asset_copy=None if outputs is not None else lambda: docs_publications.sync_publications(mode=publication_mode))
     generated_config = build_generated_config(
         public_dir=public_dir,
         generated_root=generated_root,
@@ -1937,7 +2004,7 @@ def main() -> int:
     args = parse_args()
     repo_root = Path(__file__).resolve().parent.parent
     # A full recapture runs for hours and takes every machine slot (machine_loads.HEAVY_LABELS).
-    full = os.environ.get("FIELD_DOCS_RUNNER_MODE", "incremental") == "always" and not args.page
+    full = os.environ.get("FIELD_DOCS_RUNNER_MODE", "incremental") == "always" and not args.page and not args.output
     label = "Zensical docs build (full recapture)" if full else "Zensical docs build"
     with verification_lock(repo_root, label=label, progress=lambda message: print(message, flush=True)):
         return run(args)
