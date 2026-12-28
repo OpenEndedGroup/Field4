@@ -28,3 +28,12 @@ largeFrames:
   docs_capture/renderer_column.yaml#browse_renderer: Capture subject for visualizers.md; 820 wide so the renderer's column browser shows several columns side by side (84e89cf6e).
   renderer_browsing.yaml#browse_renderer: Same column browser as the renderer_column capture; the width is what gives the columns room (84e89cf6e).
   spreadsheet_tour.yaml#spreadsheet_tour_sheet: The sheet box is 640 wide, 20 over the ceiling, as it landed in 0a037a857; the sheet shows its columns in the box's own output area.
+  sineloom_partials.yaml#sineloom_law: >-
+    The output area holds the 720-wide signed-partial law panel; a compact
+    box would clip its axis and three-spacing legend.
+  sineloom_partials.yaml#sineloom_live: >-
+    The running box's output area holds the 720-wide audio-published partial
+    panel; the frame reserves room for that live figure.
+  sineloom_partials.yaml#sineloom_measured_spectrum: >-
+    The output area holds the 900-wide measured signed-partial panel; a
+    compact box would clip its peak labels, zero-Hz rack and two morph panels.
