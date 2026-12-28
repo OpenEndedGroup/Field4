@@ -25,25 +25,25 @@ the talk, run its `deck` box in Field's desktop app.
 Here is a line with a made-up name in it. Under each letter hangs what it cost the model to read it. The name is dear the first
 time and nearly free the second:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/copy.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="13" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-copy" macro-file="../../dev_docs/agents/transcripts/explainer_transformer.yaml" run-box="hand_copy" capture-box="hand_copy" alt="A line of text types itself: we sailed to ozravell at dawn, by noon ozravell was far behind. A coloured bar hangs from each letter as it arrives. When the name comes the second time, blue-green threads arch over from the first one and its bars are only dashes. Two red threads end at letters that were guessed wrong, and the longest bar, in pink, hangs from one of them."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/copy.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="13" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-copy" macro-file="../../dev_docs/agents/transcripts/explainer_transformer.yaml" run-box="hand_copy" capture-box="hand_copy" alt="A line of text types itself: we sailed to ozravell at dawn, by noon ozravell was far behind. A coloured bar hangs from each letter as it arrives. When the name comes the second time, blue-green threads arch over from the first one and its bars are only dashes. Two red threads end at letters that were guessed wrong, and the longest bar, in pink, hangs from one of them. Then the line is typed again."}
 // Type in the text field. A name costs a lot the first time and almost nothing the second.
 var text = "we sailed to ozravell at dawn. by noon ozravell was far behind."
 var bet = 10.0
 var need = 2
+var touched = false
 
 :::fold run the model, and remember when each letter arrived
 // What the model made of the text, and when each letter was typed. The loop at the bottom draws `page`.
 class Page(val typed: List<Int>, val born: List<Double>, val attention: List<FloatArray>, val chances: List<FloatArray>)
 
 var page = Page([], [], [], [])
-val beganAt = AnimationClock.nowSeconds() + 0.5
 
-fun read(slowly: Boolean = false) {
+fun read(again: Boolean = false) {
     val now = AnimationClock.nowSeconds()
     val typed = Circuits.letters(text.take(72))
-    val same = typed.zip(page.typed).takeWhile { it.first == it.second }.size
+    val same = if (again) 0 else typed.zip(page.typed).takeWhile { it.first == it.second }.size
     val born = typed.indices.map {
-        if (it < same) page.born[it] else if (slowly) beganAt + it * 0.11 else now + (it - same) * 0.03
+        if (it < same) page.born[it] else if (again) now + 0.5 + it * 0.11 else now + (it - same) * 0.03
     }
     val model = Circuits.copying(bet, need)
     page = Page(typed, born, (model.layers[1][0] as Head).attention(model.streams(typed)[1]), model.predict(typed))
@@ -53,22 +53,27 @@ fun read(slowly: Boolean = false) {
 fun Page.bits(i: Int) = -log2(chances[i - 1][typed[i]].toDouble())
 :::endfold
 
-read(slowly = true)
+read(again = true)
 
 controlGroup {
     text("text", text, everyKey = true) {
         text = it
+        touched = true
         read()
     }
     slider("bet", 0.0, 16.0, step = 0.5, initialValue = bet) {
         bet = it
+        touched = true
         read()
     }
     slider("must match", 1.0, 3.0, step = 1.0, initialValue = 2.0) {
         need = it.toInt()
+        touched = true
         read()
     }
 }
+// Setting up a control calls it with the value it had last time. Only what you do from here on counts.
+touched = false
 
 :::fold the picture
 val W = 860.0
@@ -198,6 +203,8 @@ fun Page.readout() {
 var last: Page? = null
 loop {
     val now = AnimationClock.nowSeconds()
+    // Until you change something, the line is typed again every so often.
+    if (!touched && now > page.born.last() + 4) read(again = true)
     val here = page
     // There is nothing to redraw once the last letter has settled.
     if (here !== last || now < here.born.last() + 1) {
@@ -563,7 +570,7 @@ Drag along the text to ask for another letter. Letters to the right of it are gr
 Three of those heads work side by side, and write down the letters one, two and three back. So after the first layer the stream holds the line four times over, each
 time slid along by one:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/compare.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-compare" macro-file="../../dev_docs/agents/transcripts/explainer_transformer.yaml" run-box="hand_compare" capture-box="hand_compare" alt="Four rows of the same text, each one letter further to the right. Three blue rings in a column step through the last word. Green lines join them to three green rings in an earlier column, and a gold disc marks the letter above those. Bars below show the scores: a green 7, a gold 5.5 at the far left, and a few low violet ones. At the first letters of the word there is no green, and gold text says there is no bet."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/compare.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="12" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-compare" macro-file="../../dev_docs/agents/transcripts/explainer_transformer.yaml" run-box="hand_compare" capture-box="hand_compare" alt="Four rows of the same text, each one letter further to the right. Three blue rings in a column step through the last word. Green lines join them to three green rings in an earlier column, and a gold disc marks the letter above those. Bars below show the scores: a green 6 or 7, a gold 5.5 at the far left, and a few low violet ones. At the first letters of the word there is no green, and gold text says there is no bet."}
 // What is in the stream after the first layer: the text, and the text slid along by one, two and three letters.
 // Drag along the text to ask on behalf of another letter.
 val text = "ozravell at dawn. ozravell"
@@ -608,8 +615,8 @@ fun x(j: Int) = 108 + 27.8 * j
 val rows = [50.0, 112.0, 162.0, 212.0]
 val floor = 378.0
 
-fun picture(): List<FLine> {
-    val i = asking.roundToInt().coerceIn(1, typed.size - 1)
+// The picture of letter i asking. `grown` runs from 0 to 1 as the question moves there from another letter.
+fun picture(from: Int, i: Int, grown: Double): List<FLine> {
     val model = Circuits.copying(sharp = sharp)
     val stream = model.streams(typed)[1]
     val head = model.layers[1][0] as Head
@@ -642,16 +649,16 @@ fun picture(): List<FLine> {
                     cubicTo(x(i), gap, x(i), gap, x(i) - bend, gap)
                     lineTo(x(j) + bend, gap)
                     cubicTo(x(j), gap, x(j), gap, x(j), rows[k + 1] - 14.5)
-                    color = mint.faded(alpha * sqrt(shares[j]))
+                    color = mint.faded(alpha * grown * sqrt(shares[j]))
                     thickness = wide
                 }
             }
-            drawn += ring(x(j), rows[k + 1], mint.faded(0.22 * shares[j]), true)
-            drawn += ring(x(j), rows[k + 1], mint.faded(shares[j].d), false)
+            drawn += ring(x(j), rows[k + 1], mint.faded(0.22 * grown * shares[j]), true)
+            drawn += ring(x(j), rows[k + 1], mint.faded(grown * shares[j]), false)
         }
-        drawn += ring(x(j), rows[0], gold.faded(0.95 * shares[j]), true)
+        drawn += ring(x(j), rows[0], gold.faded(0.95 * grown * shares[j]), true)
     }
-    for (k in 0..2) drawn += ring(x(i), rows[k], sky, false)
+    for (k in 0..2) drawn += ring(x(from) + (x(i) - x(from)) * grown, rows[k], sky, false)
 
     // Every letter is drawn as strongly as its channel is lit, so a blurred look back shows as letters on top of each
     // other.
@@ -659,7 +666,7 @@ fun picture(): List<FLine> {
         val lit = stream[j][4 + r * size + c].toDouble()
         if (lit < 0.05) continue
         val open = if (j <= i) 1.0 else 0.25
-        val bet = r == 0 && j in 1..i && shares[j] > 0.5f
+        val bet = r == 0 && j in 1..i && shares[j] > 0.5f && grown > 0.5
         val ink =
             if (bet) vec(0.05, 0.05, 0.1, 1.0)
             else if (c == 0) gold.faded(lit * open) else vec(0.95, 0.96, 1.0, lit * open * if (r == 0) 1.0 else 0.8)
@@ -669,7 +676,7 @@ fun picture(): List<FLine> {
 
     // The scores: 4 for the nearest letter, 2 for the next, 1 for the third. The start of the page always offers 5.5.
     for (j in 0..i) {
-        val tall = 17.0 * scores[j]
+        val tall = 17.0 * scores[j] * if (j == 0) 1.0 else grown
         if (tall < 1) continue
         val ink = if (j == 0) gold else if (shares[j] > 0.03f) mint else vec(0.45, 0.5, 0.8, 1.0)
         drawn += fline {
@@ -692,16 +699,28 @@ fun picture(): List<FLine> {
 }
 :::endfold
 
+fun column() = asking.roundToInt().coerceIn(1, typed.size - 1)
+
 var last = ""
+var from = column()
+var here = from
+var since = 0.0
 val began = AnimationClock.nowSeconds()
 loop {
+    val time = AnimationClock.nowSeconds()
     // Until you take hold of it, the question steps along the last word.
-    if (!touched) asking = 17.0 + ((AnimationClock.nowSeconds() - began) * 1.1) % 9
-    val now = "${asking.roundToInt()} $sharp"
+    if (!touched) asking = 17.0 + ((time - began) * 0.9) % 9
+    if (column() != here) {
+        from = here
+        here = column()
+        since = time
+    }
+    val grown = ((time - since) / 0.6).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+    val now = "$here $sharp $grown"
     if (now != last) {
         last = now
         lines(
-            picture(),
+            picture(from, here, grown),
             channel = "picture",
             w = W,
             h = H,
@@ -756,37 +775,41 @@ less goes to the start of the page:
 // Type, and rings grow outwards, one for each letter. The gold slice is all the head needs in order to count.
 var text = "how many letters is this"
 var pull = 0.0
+var touched = false
 
 :::fold run the model, and remember when each letter arrived
 // What the model made of the text, and when each letter was typed. The loop at the bottom draws `page`.
 class Page(val typed: List<Int>, val born: List<Double>, val shares: List<FloatArray>, val chances: List<FloatArray>)
 
 var page = Page([], [], [], [])
-val beganAt = AnimationClock.nowSeconds() + 0.5
 
-fun read(slowly: Boolean = false) {
+fun read(again: Boolean = false) {
     val now = AnimationClock.nowSeconds()
     val typed = Circuits.letters(text.take(64))
     val born = typed.indices.map {
-        if (it < page.typed.size) min(page.born[it], now) else if (slowly) beganAt + it * 0.22 else now
+        if (again) now + 0.5 + it * 0.22 else if (it < page.typed.size) min(page.born[it], now) else now
     }
     val model = Circuits.counting(pull)
     page = Page(typed, born, (model.layers[0][0] as Head).attention(model.streams(typed)[0]), model.predict(typed))
 }
 :::endfold
 
-read(slowly = true)
+read(again = true)
 
 controlGroup {
     text("text", text, everyKey = true) {
         text = it
+        touched = true
         read()
     }
     slider("extra pull", -2.0, 2.0, step = 0.01, initialValue = 0.0) {
         pull = it
+        touched = true
         read()
     }
 }
+// Setting up a control calls it with the value it had last time. Only what you do from here on counts.
+touched = false
 
 :::fold the picture
 val W = 860.0
@@ -877,6 +900,8 @@ fun Page.picture(now: Double): List<FLine> {
 var last: Page? = null
 loop {
     val now = AnimationClock.nowSeconds()
+    // Until you change something, the line is typed again every so often.
+    if (!touched && now > page.born.last() + 4) read(again = true)
     val here = page
     // There is nothing to redraw once the last ring has grown.
     if (here !== last || now < here.born.last() + 1) {
@@ -1048,6 +1073,8 @@ controlGroup {
         touched = true
     }
 }
+// Setting up a control calls it with the value it had last time. Only what you do from here on counts.
+touched = false
 
 :::fold the picture
 val W = 860.0
@@ -1190,7 +1217,7 @@ loop {
         power = floor(if (time < 10) 18 + time * 1.6 else min(124.0, 34 + (time - 10) * 32))
         powerSlider?.show(power)
     }
-    at += (power - at) * 0.2
+    at += (power - at) * 0.08
     if (abs(power - at) < 0.02) at = power
     val now = "$at $held"
     if (now != last) {
@@ -1254,6 +1281,8 @@ controlGroup(columns = 2) {
     checkbox("dial of 13", initialValue = true) { used[2] = it }
     checkbox("take off full turns", initialValue = true) { wrap = it }
 }
+// Setting up a control calls it with the value it had last time. Only what you do from here on counts.
+touched = false
 
 :::fold the picture
 val W = 860.0
@@ -1416,8 +1445,8 @@ loop {
         sliders[1].show(second)
     }
     // The numbers run to where the sliders are, so that you can see the dials turn.
-    a = if (abs(first - a) < 1) first else a + (first - a) * 0.15
-    b = if (abs(second - b) < 1) second else b + (second - b) * 0.15
+    a = if (abs(first - a) < 1) first else a + (first - a) * 0.08
+    b = if (abs(second - b) < 1) second else b + (second - b) * 0.08
     val now = "${a.roundToInt()} ${b.roundToInt()} $used $wrap"
     if (now != last) {
         last = now
