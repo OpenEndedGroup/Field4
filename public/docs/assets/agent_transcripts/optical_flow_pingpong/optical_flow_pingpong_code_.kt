@@ -8,7 +8,7 @@ prop<AutoCloseable>(flowSession)
 fromContextWithNameOrNull<AutoCloseable>("flowSession")?.close()
 
 // One editable module, two retained frames. Rendering rotates the ring automatically.
-propDown<PingPongRenderToTexture>(history) = PingPongRenderToTexture(renderer) {
+propDown(history) = PingPongRenderToTexture(renderer) {
     width = 960
     height = 540
     useDepth = false

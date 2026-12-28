@@ -7,4 +7,4 @@ val blade =
         val side = if (i < 24) -1 else 1
         vec(u * u, u, side * width * sin(PI * u))
     }
-propUpDown<List<Vec3>>(leafShape) = blade
+propUpDown(leafShape) = blade

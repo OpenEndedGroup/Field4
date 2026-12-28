@@ -1,5 +1,5 @@
 // A time slider: drag it sideways and it starts each box it enters and stops each box it leaves.
-rootProp<Box>(execution) = thisBox
+rootProp(execution) = thisBox
 
 onViewportChange +=
     "lock_x" to

@@ -5,8 +5,7 @@ Full-resolution RGBA16F source. RGBA hold light at radii 0, 4, 10, 24 px.
 Alpha is the fourth light band, so every intermediate filter must use blend=false.
 propDown: re-running this box with new dimensions re-runs the passes that read paintSource.
 */
-propDown<RenderToTexture>(paintSource)
-paintSource = RenderToTexture {
+propDown(paintSource) = RenderToTexture {
     width = window.width
     height = window.height
     format = VK_FORMAT_R16G16B16A16_SFLOAT

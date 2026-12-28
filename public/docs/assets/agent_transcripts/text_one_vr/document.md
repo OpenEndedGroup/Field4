@@ -2990,7 +2990,7 @@ loop { frame() }
 <!-- field-box id="text1_global_keys" index="26" -->
 
 ```edn [field-box id="text1_global_keys" role="properties"]
-{"id" "text1_global_keys" "index" 26 "name" "23 · Global looks / keyframes" "parents" ["root" "text1_body" "text1_navigation"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "text1_body" #afield/box "text1_navigation"} "name" "23 · Global looks / keyframes" "_tombstone" false "frame" #afield/rect [690.0 150.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_global_keys_code_.kt" "lines" 803 "characters" 25824 "sha256" "e973498ac78a6495e4629d53eb5942e86e837cc83e8dccb9965d16b40bfcc4c2"}]}
+{"id" "text1_global_keys" "index" 26 "name" "23 · Global looks / keyframes" "parents" ["root" "text1_body" "text1_navigation"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "text1_body" #afield/box "text1_navigation"} "name" "23 · Global looks / keyframes" "_tombstone" false "frame" #afield/rect [690.0 150.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_global_keys_code_.kt" "lines" 803 "characters" 25809 "sha256" "2e9b382a29b847e77db26e66859171e676c16353acd7407109dc0a77f317990c"}]}
 ```
 
 ```kotlin [field-property box="text1_global_keys" name="code" path="text1_global_keys_code_.kt"]
@@ -3002,7 +3002,7 @@ One document-wide scope. Re-running this box replaces registrations and reads th
 restoreValues=false prevents stale slider caches from overwriting the look while building the UI.
 Stable target names and native key JSON keep saved looks usable as controls are added.
 */
-rootProp<KeyframeScope>(readingKeyframes) = KeyframeScope(schemaVersion = 1)
+rootProp(readingKeyframes) = KeyframeScope(schemaVersion = 1)
 val keys = root.readingKeyframes
 val drawingBox = thisBox.inside.boxes.getValue("text1_drawing")
 val bodyBox = thisBox.inside.boxes.getValue("text1_body")

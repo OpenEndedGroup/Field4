@@ -26,4 +26,4 @@ fun grow(lobe: CurveLobe, pairs: Int, sweep: Double, spread: Double): List<FLine
     }
 }
 
-propUpDown<Plant>(plant) = Plant(::grow)
+propUpDown(plant) = Plant(::grow)

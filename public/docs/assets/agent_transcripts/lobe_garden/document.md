@@ -18,7 +18,7 @@ One lap of a leaf. x travels towards the tip, y reaches out from the spine,
 z separates the two sides. Change the sine, then run just this box.
 
 ```edn [field-box id="pen_leaf" role="properties"]
-{"id" "pen_leaf" "index" 0 "name" "Leaf" "parents" ["root"] "children" ["pen_grow"] "properties" {"children" #{#afield/box "pen_grow"} "parents" #{#afield/box "root"} "name" "Leaf" "_tombstone" false "frame" #afield/rect [15.0 258.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_leaf_code_.kt" "lines" 10 "characters" 382 "sha256" "a258ad3c3ea3fa34c7f9b43ad3c6d4430abfa3c717a23199f602704c752fa965"}]}
+{"id" "pen_leaf" "index" 0 "name" "Leaf" "parents" ["root"] "children" ["pen_grow"] "properties" {"children" #{#afield/box "pen_grow"} "parents" #{#afield/box "root"} "name" "Leaf" "_tombstone" false "frame" #afield/rect [15.0 258.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_leaf_code_.kt" "lines" 10 "characters" 370 "sha256" "82db69ffb8a4a0c9e89de19557b3ece2cd6e9f5f9ad219e0133db2cbd74f73af"}]}
 ```
 
 ```kotlin [field-property box="pen_leaf" name="code" path="pen_leaf_code_.kt"]
@@ -31,7 +31,7 @@ val blade =
         val side = if (i < 24) -1 else 1
         vec(u * u, u, side * width * sin(PI * u))
     }
-propUpDown<List<Vec3>>(leafShape) = blade
+propUpDown(leafShape) = blade
 ```
 
 ## 2. Grow
@@ -39,7 +39,7 @@ propUpDown<List<Vec3>>(leafShape) = blade
 <!-- field-box id="pen_grow" index="1" -->
 
 ```edn [field-box id="pen_grow" role="properties"]
-{"id" "pen_grow" "index" 1 "name" "Grow" "parents" ["root" "pen_leaf"] "children" ["pen_garden"] "properties" {"children" #{#afield/box "pen_garden"} "parents" #{#afield/box "root" #afield/box "pen_leaf"} "name" "Grow" "_tombstone" false "frame" #afield/rect [15.0 340.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_grow_code_.kt" "lines" 29 "characters" 1004 "sha256" "d59fc883d2d4b2d7447124ddb895c82cbb6294d0d26bf8b5278d7ac4d347304f"}]}
+{"id" "pen_grow" "index" 1 "name" "Grow" "parents" ["root" "pen_leaf"] "children" ["pen_garden"] "properties" {"children" #{#afield/box "pen_garden"} "parents" #{#afield/box "root" #afield/box "pen_leaf"} "name" "Grow" "_tombstone" false "frame" #afield/rect [15.0 340.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_grow_code_.kt" "lines" 29 "characters" 997 "sha256" "f7b8835a5a84776a3847e507de2c43a838de909adbe24e0bfc1f885268081704"}]}
 ```
 
 ```kotlin [field-property box="pen_grow" name="code" path="pen_grow_code_.kt"]
@@ -71,7 +71,7 @@ fun grow(lobe: CurveLobe, pairs: Int, sweep: Double, spread: Double): List<FLine
     }
 }
 
-propUpDown<Plant>(plant) = Plant(::grow)
+propUpDown(plant) = Plant(::grow)
 ```
 
 ## 3. Ink
@@ -79,7 +79,7 @@ propUpDown<Plant>(plant) = Plant(::grow)
 <!-- field-box id="pen_ink" index="2" -->
 
 ```edn [field-box id="pen_ink" role="properties"]
-{"id" "pen_ink" "index" 2 "name" "Ink" "parents" ["root"] "children" ["pen_fit"] "properties" {"children" #{#afield/box "pen_fit"} "parents" #{#afield/box "root"} "name" "Ink" "_tombstone" false "frame" #afield/rect [15.0 94.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_ink_code_.kt" "lines" 22 "characters" 659 "sha256" "75bc5ee5e6365bb3acacf5be049beb2374dfe24c108f49e3b9cad4706f6f8707"}]}
+{"id" "pen_ink" "index" 2 "name" "Ink" "parents" ["root"] "children" ["pen_fit"] "properties" {"children" #{#afield/box "pen_fit"} "parents" #{#afield/box "root"} "name" "Ink" "_tombstone" false "frame" #afield/rect [15.0 94.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_ink_code_.kt" "lines" 22 "characters" 634 "sha256" "b2246b5c9abb44b70dccff989241ff140fabcf626c652c6b9652e4d6d930981f"}]}
 ```
 
 ```kotlin [field-property box="pen_ink" name="code" path="pen_ink_code_.kt"]
@@ -104,7 +104,7 @@ val ink =
         vec(i, 32 * sin(10 * t) + 12 * sin(27 * t) + 2 * sin(91 * t), 0)
     }
 
-propUpDown<Map<String, List<Vec3>>>(strokes) = mapOf("Quill" to quill, "Scroll" to scroll, "Stroke" to ink)
+propUpDown(strokes) = mapOf("Quill" to quill, "Scroll" to scroll, "Stroke" to ink)
 ```
 
 ## 4. Fit
@@ -112,7 +112,7 @@ propUpDown<Map<String, List<Vec3>>>(strokes) = mapOf("Quill" to quill, "Scroll" 
 <!-- field-box id="pen_fit" index="3" -->
 
 ```edn [field-box id="pen_fit" role="properties"]
-{"id" "pen_fit" "index" 3 "name" "Fit" "parents" ["root" "pen_ink"] "children" ["pen_garden"] "properties" {"children" #{#afield/box "pen_garden"} "parents" #{#afield/box "root" #afield/box "pen_ink"} "name" "Fit" "_tombstone" false "frame" #afield/rect [15.0 176.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_fit_code_.kt" "lines" 8 "characters" 294 "sha256" "c563fbffc6b725ec2894c9abad06ee0eb5bb4b52de501134598a40418595e608"}]}
+{"id" "pen_fit" "index" 3 "name" "Fit" "parents" ["root" "pen_ink"] "children" ["pen_garden"] "properties" {"children" #{#afield/box "pen_garden"} "parents" #{#afield/box "root" #afield/box "pen_ink"} "name" "Fit" "_tombstone" false "frame" #afield/rect [15.0 176.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_fit_code_.kt" "lines" 8 "characters" 269 "sha256" "10ef920dda45a2e0e2f00b3de8dacfd8b54ce801f5b4ee8852e0feb75f8af705"}]}
 ```
 
 ```kotlin [field-property box="pen_fit" name="code" path="pen_fit_code_.kt"]
@@ -120,7 +120,7 @@ import afield.geometry.path.*
 
 propUpDown<Map<String, List<Vec3>>>(strokes)
 val fit = CurveFit(1.05, costs = CurveCosts(quadratic = 2.5))
-propUpDown<Map<String, CurveLobes>>(gardens) = strokes.mapValues {
+propUpDown(gardens) = strokes.mapValues {
     val tree = it.value.fitCurveTree(fit)
     CurvePyramid(tree).lobes(minArea = 0.01)
 }
@@ -131,7 +131,7 @@ propUpDown<Map<String, CurveLobes>>(gardens) = strokes.mapValues {
 <!-- field-box id="pen_map" index="4" -->
 
 ```edn [field-box id="pen_map" role="properties"]
-{"id" "pen_map" "index" 4 "name" "Map" "parents" ["root"] "children" ["pen_garden"] "properties" {"children" #{#afield/box "pen_garden"} "parents" #{#afield/box "root"} "name" "Map" "_tombstone" false "frame" #afield/rect [15.0 422.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_map_code_.kt" "lines" 26 "characters" 1061 "sha256" "bcb08b2c31478a3acd6f7533f39a215acb340bcd2da6f1b7c939a46a4eedc0da"}]}
+{"id" "pen_map" "index" 4 "name" "Map" "parents" ["root"] "children" ["pen_garden"] "properties" {"children" #{#afield/box "pen_garden"} "parents" #{#afield/box "root"} "name" "Map" "_tombstone" false "frame" #afield/rect [15.0 422.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_map_code_.kt" "lines" 26 "characters" 1051 "sha256" "b918cccf734518c06fcb7dc7e0712c45c0dc806f1c0eacb1de4880190f4b9c2f"}]}
 ```
 
 ```kotlin [field-property box="pen_map" name="code" path="pen_map_code_.kt"]
@@ -160,7 +160,7 @@ fun patches(book: CurveLobes, here: CurveLobe, pick: (CurveLobe) -> Unit): List<
     return (shapes + coarse + fine).map { it.transform(project) }
 }
 
-propUpDown<PatchMap>(patchMap) = PatchMap(::patches)
+propUpDown(patchMap) = PatchMap(::patches)
 ```
 
 ## 6. Profile
@@ -168,7 +168,7 @@ propUpDown<PatchMap>(patchMap) = PatchMap(::patches)
 <!-- field-box id="pen_profile" index="5" -->
 
 ```edn [field-box id="pen_profile" role="properties"]
-{"id" "pen_profile" "index" 5 "name" "Profile" "parents" ["root"] "children" ["pen_garden"] "properties" {"children" #{#afield/box "pen_garden"} "parents" #{#afield/box "root"} "name" "Profile" "_tombstone" false "frame" #afield/rect [15.0 504.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_profile_code_.kt" "lines" 25 "characters" 818 "sha256" "fc8bdebb6c3bfeabd34156d10fc8141ea6b9ef23fc3182cfe843a23f59946f03"}]}
+{"id" "pen_profile" "index" 5 "name" "Profile" "parents" ["root"] "children" ["pen_garden"] "properties" {"children" #{#afield/box "pen_garden"} "parents" #{#afield/box "root"} "name" "Profile" "_tombstone" false "frame" #afield/rect [15.0 504.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_profile_code_.kt" "lines" 25 "characters" 805 "sha256" "1e438857a1c0ca234fd78953e3356104ab53d8063ec3594712a71794657666fa"}]}
 ```
 
 ```kotlin [field-property box="pen_profile" name="code" path="pen_profile_code_.kt"]
@@ -196,7 +196,7 @@ fun graph(lobe: CurveLobe, at: Double, scan: (Double) -> Unit): List<FLine> {
     return listOf(area, cursor)
 }
 
-propUpDown<ProfilePlot>(profilePlot) = ProfilePlot(::graph)
+propUpDown(profilePlot) = ProfilePlot(::graph)
 ```
 
 ## 7. Garden

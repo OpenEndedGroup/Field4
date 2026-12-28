@@ -19,4 +19,4 @@ val ink =
         vec(i, 32 * sin(10 * t) + 12 * sin(27 * t) + 2 * sin(91 * t), 0)
     }
 
-propUpDown<Map<String, List<Vec3>>>(strokes) = mapOf("Quill" to quill, "Scroll" to scroll, "Stroke" to ink)
+propUpDown(strokes) = mapOf("Quill" to quill, "Scroll" to scroll, "Stroke" to ink)

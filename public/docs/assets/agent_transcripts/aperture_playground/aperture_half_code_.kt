@@ -1,6 +1,6 @@
 import org.lwjgl.vulkan.VK10.*
 
-propDown<RenderToTexture>(paintHalf) = RenderToTexture {
+propDown(paintHalf) = RenderToTexture {
     width = (paintSource.width / 2).coerceAtLeast(1)
     height = (paintSource.height / 2).coerceAtLeast(1)
     format = VK_FORMAT_R16G16B16A16_SFLOAT

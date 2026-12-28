@@ -23,4 +23,4 @@ fun patches(book: CurveLobes, here: CurveLobe, pick: (CurveLobe) -> Unit): List<
     return (shapes + coarse + fine).map { it.transform(project) }
 }
 
-propUpDown<PatchMap>(patchMap) = PatchMap(::patches)
+propUpDown(patchMap) = PatchMap(::patches)

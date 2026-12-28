@@ -22,4 +22,4 @@ fun graph(lobe: CurveLobe, at: Double, scan: (Double) -> Unit): List<FLine> {
     return listOf(area, cursor)
 }
 
-propUpDown<ProfilePlot>(profilePlot) = ProfilePlot(::graph)
+propUpDown(profilePlot) = ProfilePlot(::graph)
