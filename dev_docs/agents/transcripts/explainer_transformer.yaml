@@ -170,15 +170,14 @@ operations:
                           letter.into(asked[0], 4) + back[0].into(asked[1], 2) + back[1].into(asked[2], 1) + one.into(anything, enough)
                       ),
                       key = Weights(
-                          back[0].into(asked[0], sharp) + back[1].into(asked[1], sharp) + back[2].into(asked[2], sharp) +
-                              start.into(anything, sharp)
+                          back[0].into(asked[0], 20) + back[1].into(asked[1], 20) + back[2].into(asked[2], 20) + start.into(anything, 20)
                       ),
                       value = Weights(letter.into(guess, 1, skip = 1)),
                   )
                   return Transformer(
                       width = guess.at + guess.width,
                       tokens = Weights(LETTERS.indices.map { Wire(it, letter[it], 1f) } + LETTERS.indices.map { Wire(it, one.at, 1f) } + Wire(0, start.at, 1f)),
-                      places = Weights((1 until 400).flatMap { [Wire(it, place.at, it.toFloat()), Wire(it, square.at, it.toFloat() * it)] }),
+                      places = Weights((1..99).flatMap { [Wire(it, place.at, it.toFloat()), Wire(it, square.at, it.toFloat() * it)] }),
                       layers = [[lookBack(1), lookBack(2), lookBack(3)], [compare]],
                       // Before any bet, each letter down the typesetter's order is likelier than the next by a fifth of a bit.
                       unembed = Weights(guess.into(Lane(0, guess.width), bet) + LETTERS.indices.map { Wire(one.at, it, if (it == 0) -60f else -0.2f * it * ln(2f)) }),
@@ -348,12 +347,12 @@ operations:
           fun heat(bits: Double) = okhsl((0.50 + 0.47 * (bits / 14).coerceIn(0.0, 1.0)), 0.85, 0.62).let { vec(it.x, it.y, it.z, 1.0) }
 
           // Half an ellipse over the line, drawn as far as `upTo`.
-          fun thread(from: Double, to: Double, upTo: Double) = fline {
+          fun thread(from: Double, to: Double, upTo: Double, base: Double) = fline {
               // The further along the page it starts, the higher it goes, so that neighbours do not run together.
               val high = min(150.0, 24 + (to - from) * 0.32) + from * 0.13
               for (k in 0..40) {
                   val a = PI * upTo * k / 40
-                  val p = vec((from + to) / 2 - (to - from) / 2 * cos(a), line - 26 - high * sin(a))
+                  val p = vec((from + to) / 2 - (to - from) / 2 * cos(a), base - high * sin(a))
                   if (k == 0) moveTo(p) else lineTo(p)
               }
           }
@@ -367,8 +366,8 @@ operations:
                       color = vec(0.035, 0.04, 0.085, 1.0)
                   }
               ]
-              val step = min(21.0, (W - 64) / max(typed.size, 24))
-              fun x(i: Int) = (W - step * (typed.size - 1)) / 2 + step * (i - 0.5)
+              val step = min(21.0, (W - 84) / max(typed.size, 24))
+              fun x(i: Int) = 14 + (W - step * (typed.size - 1)) / 2 + step * (i - 0.5)
               for (b in [5, 10, 15]) {
                   drawn += seg(vec(x(1) - step, line + 14 + b * 11), vec(x(typed.size - 1) + step, line + 14 + b * 11)).apply { color = vec(1, 1, 1, 0.08) }
                   drawn += words(if (b == 5) "5 bits" else "$b", x(1) - step - 6, line + 18.0 + b * 11, 10.0, vec(1, 1, 1, 0.45), "end")
@@ -380,9 +379,9 @@ operations:
                   // Threads run from each letter the head attended to, to the letter it was betting on.
                   for (j in 1 until row.size) if (row[j] > 0.04 && bet > 0) {
                       val right = typed[j] == typed[i]
-                      val ink = if (right) okhsl(0.40 + 0.022 * (i % 12), 0.9, 0.74) else coral
+                      val ink = if (right) okhsl(0.42 + 0.20 * i / typed.size, 0.9, 0.74) else coral
                       for ((wide, alpha) in [7.0 to 0.09, 1.5 to if (right) 0.95 else 0.55]) {
-                          drawn += thread(x(j), x(i), grown).apply {
+                          drawn += thread(x(j), x(i), grown, line - if (right) 25 else 34).apply {
                               color = ink.faded(alpha * sqrt(row[j]))
                               thickness = wide
                           }
@@ -544,7 +543,7 @@ operations:
           val began = AnimationClock.nowSeconds()
           loop {
               // Until you take hold of it, the question walks along the line.
-              if (!touched) asking = 10.5 + 7.5 * sin((AnimationClock.nowSeconds() - began) * 0.6)
+              if (!touched) asking = 14.0 + 6.0 * sin((AnimationClock.nowSeconds() - began) * 0.6)
               val now = "${asking.roundToInt()} $sharp $back"
               if (now != last) {
                   last = now
@@ -598,15 +597,15 @@ operations:
           }
 
           fun x(j: Int) = 108 + 27.8 * j
-          val rows = [64.0, 122.0, 164.0, 206.0]
-          val floor = 376.0
+          val rows = [50.0, 112.0, 162.0, 212.0]
+          val floor = 378.0
 
           fun picture(): List<FLine> {
               val i = asking.roundToInt().coerceIn(1, typed.size - 1)
               val model = Circuits.copying(sharp = sharp)
               val stream = model.streams(typed)[1]
               val head = model.layers[1][0] as Head
-              val scores = head.scores(stream)[i].map { it / sharp }
+              val scores = head.scores(stream)[i].map { it / 20 }
               val shares = head.attention(stream)[i]
 
               val drawn: MutableList<FLine> = [
@@ -626,8 +625,13 @@ operations:
                       if (!same) continue
                       for ((wide, alpha) in [8.0 to 0.10, 1.8 to 0.9]) {
                           drawn += fline {
-                              moveTo(x(i) - 14, rows[k])
-                              cubicTo(x(i) - 14 - (x(i) - x(j)) * 0.4, rows[k], x(j) + 14 + (x(i) - x(j)) * 0.4, rows[k + 1], x(j) + 14, rows[k + 1])
+                              // Down from the letter that asks, along the gap between two rows, and into the letter it matches.
+                              val gap = rows[k + 1] - 25
+                              val bend = min(12.0, (x(i) - x(j)) / 2)
+                              moveTo(x(i), rows[k] + 14.5)
+                              cubicTo(x(i), gap, x(i), gap, x(i) - bend, gap)
+                              lineTo(x(j) + bend, gap)
+                              cubicTo(x(j), gap, x(j), gap, x(j), rows[k + 1] - 14.5)
                               color = mint.faded(alpha * sqrt(shares[j]))
                               thickness = wide
                           }
@@ -748,7 +752,7 @@ operations:
           }
 
           // Each letter keeps its hue from ring to ring, so its slices line up into a feather.
-          fun feather(j: Int, of: Int) = okhsl(0.42 + 0.50 * j / max(of, 12), 0.80, if (j % 2 == 0) 0.44 else 0.33).let { vec(it.x, it.y, it.z, 1.0) }
+          fun feather(j: Int, of: Int) = okhsl(0.42 + 0.50 * j / max(of, 12), 0.82, 0.30 + 0.22 * j / max(of, 12)).let { vec(it.x, it.y, it.z, 1.0) }
 
           fun picture(now: Double): List<FLine> {
               val drawn: MutableList<FLine> = [
@@ -772,7 +776,9 @@ operations:
                   val gap = min(1.6, wide * 0.14)
                   for (j in 0..i) {
                       val to = from + shares[i][j]
-                      drawn += slice(if (i == 0) 0.0 else inner + gap, outer, from, to, if (j == 0) gold else feather(j, typed.size))
+                      // A hairline between neighbours, as wide as the one between rings.
+                      val hair = if (i == 0) 0.0 else min(0.25 * (to - from), gap / (2 * PI * outer) / 2)
+                      drawn += slice(if (i == 0) 0.0 else inner + gap, outer, from + hair, to - hair, if (j == 0) gold else feather(j, typed.size))
                       from = to
                   }
                   inner = outer
@@ -782,7 +788,7 @@ operations:
               val right = answer == arrived
               val side = 690.0
               drawn += words("$answer", side, 262.0, 150.0, if (right) gold else vec(1.0, 0.36, 0.45, 1.0))
-              drawn += words(if (right) "letters, says the head" else "says the head; there are $arrived", side, 300.0, 17.0, vec(1, 1, 1, 0.8))
+              drawn += words(if (right) "letters and spaces, says the head" else "says the head; there are $arrived", side, 300.0, 17.0, vec(1, 1, 1, 0.8))
               drawn += words("share of the start: ${(100 * shares[arrived][0]).d.f1}%", side, 330.0, 14.0, gold.faded(0.8))
               drawn += words(text.take(arrived).takeLast(30), side, 120.0, 17.0, vec(1, 1, 1, 0.55))
               return drawn
@@ -1007,7 +1013,7 @@ operations:
                   // How far past the edge the window's end has gone decides how far the digit has fallen.
                   val fall = ((lowest - place) / 3).coerceIn(0.0, 1.0).let { it * it }
                   val y = 230 + 118 * fall
-                  val ink = if (kept(place.d)) mint else coral.faded(1 - 0.72 * fall)
+                  val ink = if (kept(place.d)) mint else coral.faded(1 - 0.5 * fall)
                   if (one) for ((grow, alpha) in [1.7 to 0.10, 1.35 to 0.16, 1.0 to 1.0]) drawn += disc(near(place.d), y, 14 * grow, ink.faded(alpha * ink.w))
                   else drawn += disc(near(place.d), 230.0, 4.0, vec(1, 1, 1, 0.28))
                   if (one) drawn += words("1", near(place.d), y + 6, 17.0, vec(0.04, 0.05, 0.1, 1.0))
@@ -1156,7 +1162,9 @@ operations:
               val tied = chances.count { it > 0.02f }
               drawn += words(if (sure) "$said" else "?", stage.x.d, stage.y + 14.0, 50.0, if (sure && !right) vec(1.0, 0.36, 0.45, 1.0) else vec(1, 1, 0.94, 1.0))
               drawn += words(if (!sure) "$tied answers fit" else if (right) "the only fit" else "wrong", stage.x.d, stage.y + 36.0, 12.0, vec(1, 1, 1, 0.6))
-              drawn += words("$a", 262.0, 46.0, 28.0, vec(0.75, 0.7, 1.0, 1.0), "end")
+              drawn += words("$a", 262.0, 46.0, 28.0, vec(1, 1, 1, 0.95), "end")
+              drawn += words("coloured hand", 262.0, 64.0, 11.0, vec(1, 1, 1, 0.5), "end")
+              drawn += words("white hand", 288.0, 64.0, 11.0, vec(1, 1, 1, 0.5), "start")
               drawn += words("+ $b", 270.0, 46.0, 28.0, vec(1, 1, 1, 0.95), "start")
               return drawn
           }
@@ -1232,7 +1240,274 @@ operations:
               val step = 2.0.pow(power - 23)
               check(left.toDouble() == Math.rint(x / step) * step) { "$x through 2^$power left $left" }
           }
-          markdown("**All right.** $copied bets on 300 made-up pages, 65 counts, 500 sums and 2,000 erasures.")
+          markdown(
+              "**All right:** $copied bets on 300 made-up pages, 65 counts, 500 sums and 2,000 erasures.\n\n" +
+                  "Numbers written by hand: ${copy.numbers} to copy, ${count.numbers} to count, ${add.numbers} to add."
+          )
+  - create:
+      box: hand_deck
+      name: deck
+      frame: { x: 2040.0, y: 2000.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import kotlinx.html.*
+
+          // The talk. Every figure is a box beside this one, named as in figureBeside(...).
+          presentation(title = "A language model built by hand") {
+              step("A language model built by hand", id = "opening") {
+                  audience {
+                      +"""
+                          # A language model built by hand
+
+                          A language model is a very long list of numbers. Normally nobody chooses them: a computer
+                          nudges them, billions of times, until the model is good at guessing the next word.
+
+                          In 2026 a group of agents were asked to write the numbers **themselves**, with a reason for each. It
+                          worked.
+
+                          This talk takes four of their tricks and rebuilds each one small enough to see
+                          whole. Nothing here was trained.""".md
+                      p(classes = "muted") {
+                          +"After “A Language Model Built by Hand” by Geby Jaff, Vals AI. Words and figures made in Field."
+                      }
+                  }
+                  markdownNote(
+                      "The full thing has 3.6 million numbers that are not zero, and it is not as good as a trained model. That is not the point. The point is that somebody can say what each number is for. [[next]]",
+                  )
+              }
+
+              section("Guessing the next letter") {
+                  step("The price of a letter", id = "bits") {
+                      audience {
+                          figureBeside("copy") {
+                              +"""
+                                  ## The price of a letter
+
+                                  After every letter the model gives each possible next letter a chance. Then we look at what
+                                  came.
+
+                                  If the true letter had a chance of ½ it costs **1 bit**. A chance of ¼ costs 2 bits, ⅛ costs 3. A good
+                                  model is seldom surprised, so it pays little.
+
+                                  This one knows a single thing: which letters are common. *z* is always dear.""".md
+                          }
+                      }
+                      control("copy", "bet", 0.0)
+                      control("copy", "letters that must match", 2.0)
+                      markdownNote(
+                          "The bars hang down from each letter: longer is worse. Ask which letters are cheap, and why the space is cheapest of all. *ozravell* is not a word, and it costs about 41 bits both times. Would it surprise you as much the second time? [[back]] [[next]]",
+                      )
+                  }
+                  step("The head that copies", id = "copy") {
+                      audience {
+                          figureBeside("copy") {
+                              +"""
+                                  ## The head that copies
+
+                                  *Ozravell* is a surprise once.
+
+                                  The second time, the model finds the place where the last two letters stood before, and
+                                  **bets** on the letter that followed them there. The threads show where it looked.
+
+                                  No dictionary has this word in it. The model learned it by reading the line.
+
+                                  Type your own.""".md
+                          }
+                      }
+                      control("copy", "bet", 0.0)
+                      control("copy", "letters that must match", 2.0)
+                      cue("Let it bet") { control("copy", "bet", 10.0, glideMs = 3000) }
+                      cue("One letter is enough") { control("copy", "letters that must match", 1.0) }
+                      cue("Three letters") { control("copy", "letters that must match", 3.0) }
+                      markdownNote(
+                          "Next raises the bet, and the bars under the second name shrink to nothing. Then two ways to be wrong: with one letter it bets all the time and mostly loses, and red threads cost it dearly. With three it is careful and starts late. Then let somebody type a name twice. [[back]] [[next]]",
+                      )
+                  }
+              }
+
+              section("How it is built") {
+                  step("A stream and two kinds of part", id = "parts") {
+                      audience {
+                          +"""
+                              ## A stream and two kinds of part
+
+                              Every letter has a row of numbers of its own, the **stream**. It starts with which letter this is, and where.
+
+                              A **head** lets letters look at earlier letters. Each one asks a question, each earlier one holds up a key, and
+                              the better they fit the higher the score. **Softmax** turns the scores into shares that add up to one:
+                              one point more is 2.7 times the share. Then what those letters have to say is mixed in those shares.
+
+                              A **neuron** adds up some numbers, and stays silent if the sum is below zero.
+
+                              Whatever a part says is **added** to the stream. Nothing is ever taken out. (We'll come back to that.)""".md
+                      }
+                      markdownNote(
+                          "This is a real transformer with the usual names: embeddings, queries, keys, values, softmax, a residual stream, an unembedding. The box called transformer is the whole program, about a hundred lines. [[back]] [[next]]",
+                      )
+                  }
+                  step("The letter before", id = "look-back") {
+                      audience {
+                          figureBeside("look_back") {
+                              +"""
+                                  ## The letter before
+
+                                  How does a head find *the letter before this one*? It can only multiply and add.
+
+                                  Give each letter its place and the **square** of its place. From those two numbers a head can
+                                  make a score that is a hill, with its top exactly one letter back.
+
+                                  If the hill is too flat, the neighbours get a share as well and the letters blur.""".md
+                          }
+                      }
+                      control("look_back", "letters back", 1.0)
+                      control("look_back", "how sharp", 1.0)
+                      cue("Sharper") { control("look_back", "how sharp", 20.0, glideMs = 4000) }
+                      cue("Far too flat") { control("look_back", "how sharp", 0.05, glideMs = 4000) }
+                      markdownNote(
+                          "Drag along the line to choose who asks. A score of −(j − place)² would do it, but j and place belong to different letters. Multiply it out: 2·place·j − j², and a part with no j in it, which softmax ignores. So the asker brings 2·place and the letter brings j and j². We use this hill three times today. [[back]] [[next]]",
+                      )
+                  }
+                  step("Three letters at once", id = "compare") {
+                      audience {
+                          figureBeside("compare") {
+                              +"""
+                                  ## Three letters at once
+
+                                  Three such heads write down the letters one, two and three back. Now the stream holds the
+                                  line four times, each time slid along by one.
+
+                                  A second head compares. *My letter and the two before me* against *the three before you*. Where all three
+                                  agree, **the letter you are is the letter I need**.
+
+                                  And if nothing fits? The start of the page always offers 5½ points. It wins, and says nothing.""".md
+                          }
+                      }
+                      control("compare", "how sharp", 20.0)
+                      markdownNote(
+                          "Blue: what the asking letter holds. Green: where it fits. Gold: the bet. Point out the gold bar at the left; that is how the head stays silent, and trained models do the same. Drag to other letters. [[back]] [[next]]",
+                      )
+                  }
+              }
+
+              section("Counting") {
+                  step("The head that counts", id = "count") {
+                      audience {
+                          figureBeside("count") {
+                              +"""
+                                  ## The head that counts
+
+                                  How would a model know how long the line is?
+
+                                  This head asks nothing in particular, so everything gets the same share. The more letters there
+                                  are, the less is left for the **start of the page**.
+
+                                  With 24 letters it is one part in 25. That slice is a counter.""".md
+                          }
+                      }
+                      control("count", "pull of the start", 0.0)
+                      cue("Pull a little harder") { control("count", "pull of the start", 0.69, glideMs = 2500) }
+                      markdownNote(
+                          "One ring for each letter, from the middle outwards, each cut into equal slices. Type: a ring at a time. Next gives the start a score of 0.69 instead of 0. That doubles its weight, so the head thinks there are half as many letters. One number, and it miscounts. [[back]] [[next]]",
+                      )
+                  }
+                  step("From a slice to a number", id = "answers") {
+                      audience {
+                          figureBeside("answers") {
+                              +"""
+                                  ## From a slice to a number
+
+                                  1/25 has to become “24”, and the model may only multiply and add.
+
+                                  So each possible answer gets a straight line, and the **highest line wins**. The lines are laid so
+                                  that together they wrap a curve, and each one is on top just where its own answer is
+                                  right.
+
+                                  It is the hill again, seen from the side.""".md
+                          }
+                      }
+                      markdownNote(
+                          "Drag the gold line. Every line is two numbers in the last matrix. This is string art, and it is also how a model reads any quantity out of its stream. [[back]] [[next]]",
+                      )
+                  }
+              }
+
+              section("Forgetting") {
+                  step("Rubbing out", id = "erase") {
+                      audience {
+                          figureBeside("erase") {
+                              +"""
+                                  ## Rubbing out
+
+                                  The parts can only add. So how do you clear a cell when you don't know what is in it?
+
+                                  A computer keeps 24 binary digits of a number. Add something **huge** and those 24 are all needed
+                                  at the top. The small digits have nowhere to go.
+
+                                  Take the huge number away again. What is left is **nothing**.
+
+                                  It is a rounding error, used as an eraser.""".md
+                          }
+                      }
+                      control("erase", "number in the cell", 37.625)
+                      control("erase", "power of two", 12.0)
+                      cue("Two to the 26") { control("erase", "power of two", 26.0, glideMs = 2500) }
+                      cue("Two to the 124") { control("erase", "power of two", 124.0, glideMs = 3000) }
+                      markdownNote(
+                          "At 2^12 everything still fits. At 2^26 the last places fall off and 37.625 comes back as 40. At 2^124 it all goes. Try 127 by hand; at 128 the number is infinite, and the cell is ruined for good. [[back]] [[next]]",
+                      )
+                  }
+              }
+
+              section("Adding") {
+                  step("Three dials", id = "add") {
+                      audience {
+                          figureBeside("add") {
+                              +"""
+                                  ## Three dials
+
+                                  Adding on paper you have to carry, one column after another. These dials don't.
+
+                                  Each keeps only a **remainder**: after dividing by 7, by 11, by 13. Turn it by the first number, then
+                                  by the second.
+
+                                  Each dial lights the answers it could mean. There are 1001 seats, and **only one is lit three
+                                  times**.""".md
+                          }
+                      }
+                      control("add", "first number", 347.0)
+                      control("add", "second number", 486.0)
+                      control("add", "dial of 13", true)
+                      control("add", "take off full turns", true)
+                      cue("Another sum") { control("add", "second number", 120.0, glideMs = 4000) }
+                      cue("Lose a dial") { control("add", "dial of 13", false) }
+                      markdownNote(
+                          "7 × 11 × 13 is 1001, and no number under 1001 has the same three remainders as another. Lose the dial of 13 and a whole spoke fits: 13 answers, 77 apart, each with a chance of one in thirteen. The big model uses sixteen dials, and adds numbers of 120 digits. [[back]] [[next]]",
+                      )
+                  }
+              }
+
+              step("Change a number", id = "end") {
+                  audience {
+                      +"""
+                          ## Change a number
+
+                          Open the box called *circuits*. Every number in all four is there, with its reason beside it. Change one, and
+                          run the box.
+
+                          Then ask the same of a trained model. The copying head was **found** in those before anybody wrote one
+                          by hand, and so were dials. Most of what is in there, nobody can explain yet.
+
+                          Further reading: Geby Jaff, *A Language Model Built by Hand*, vals.ai/research/hand-built-language-model. Olsson and others, *In-context Learning
+                          and Induction Heads*, 2022. Nanda and others, *Progress Measures for Grokking via Mechanistic Interpretability*, 2023.
+
+                          Field's documentation has a page with the code of every figure.""".md
+                      p(classes = "muted") {
+                          +"After “A Language Model Built by Hand” by Geby Jaff, vals.ai/research/hand-built-language-model. Words and figures made in Field."
+                      }
+                  }
+                  markdownNote("The end. [[back]] [[finish]]")
+              }
+          }.arrangeBoxes().present()
   - execute:
       box: hand_transformer
       property: code
