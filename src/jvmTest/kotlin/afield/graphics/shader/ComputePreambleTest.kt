@@ -42,6 +42,44 @@ import kotlin.test.assertTrue
  */
 class ComputePreambleTest {
     @Test
+    fun sharedPushNamesAndDifferentBufferLayoutsAcrossStages() {
+        val header = """#version 450
+#extension GL_EXT_buffer_reference : require
+layout(std430, buffer_reference) buffer Trails { vec4 data[]; };
+"""
+        val push = "layout(push_constant) uniform Params { Network network; Trails trails; uint samples; } pc;"
+        val compute = header + """
+struct Cell { vec4 pos; vec4 rest; };
+layout(std430, buffer_reference) readonly buffer Network { Cell c[]; };
+$push
+layout(local_size_x=1) in;
+void main() { pc.trails.data[pc.samples] = pc.network.c[0].pos; }
+"""
+        val vertex = header + """
+layout(std430, buffer_reference) readonly buffer Network { vec4 p[]; };
+$push
+void main() { gl_Position = pc.network.p[0] + pc.trails.data[pc.samples]; }
+"""
+        val recorder = buildComputeInsert(Introspection(compute, ShaderKind.COMPUTE_SHADER)).preambleAfterImports
+        val lines = insertForShader(Introspection(vertex, ShaderKind.VERTEX_SHADER),
+            Introspection("#version 450\nvoid main() {}", ShaderKind.FRAGMENT_SHADER), args = listOf("()")).preambleAfterImports
+        val renamed = "GraphicsNetwork"
+        for (source in listOf(recorder + lines, lines + recorder)) {
+            val result = normalizePreambleText(source)
+            for (name in listOf("network", "trails", "samples")) {
+                assertTrue(result.lines().count { "var Structure.$name " in it } == 1, result)
+                assertTrue("var ComputeMesh.$name " in result && "var Mesh.$name " in result, result)
+            }
+            assertTrue(result.lines().count { "class Trails(" in it } == 1, result)
+            assertTrue("class Network(" in result && "class $renamed(" in result, result)
+            assertTrue("fun HasBuffer.as$renamed(): $renamed =" in result, result)
+            assertTrue("asStructure($renamed(), ${renamed}LayoutMembers())" in result, result)
+            assertTrue("buffer.as$renamed()" in result, result)
+            assertTrue(normalizePreambleText(result) == result, result)
+        }
+    }
+
+    @Test
     fun aComputeUniformBlockIsReachedFromTheComputeModule() {
         val shader = "#version 450\nlayout(local_size_x = 1) in;\nlayout(std140, set = 0, binding = 0) uniform params { float gain; };\n" +
             "layout(std430, set = 0, binding = 1) buffer outbuf { float values[]; };\nvoid main() { values[0] = gain; }\n"
