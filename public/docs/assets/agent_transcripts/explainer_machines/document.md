@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="mach_family" index="0" -->
 
 ```edn [field-box id="mach_family" role="properties"]
-{"id" "mach_family" "index" 0 "name" "family" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "family" "_tombstone" false "frame" #afield/rect [840.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_family_code_.kt" "lines" 80 "characters" 2705 "sha256" "79c73121f20315238d3e0a65f7d171e6586005bbd26217d3f7fac1a6f916d7cb"}]}
+{"id" "mach_family" "index" 0 "name" "family" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "family" "_tombstone" false "frame" #afield/rect [840.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_family_code_.kt" "lines" 81 "characters" 2719 "sha256" "7aabe05d169dadc16a8694186f387a2da7f839ff1d818b081d0ff2f183e4b165"}]}
 ```
 
 ```kotlin [field-property box="mach_family" name="code" path="mach_family_code_.kt"]
@@ -94,6 +94,7 @@ loop {
         handles = ["O", "A", "B", "C"].map { LinesHandle.xy(it, pose.x(it), pose.y(it), radius = 14.0) },
         onDrag = ::drag,
     )
+    delay(16)
 }
 ```
 
@@ -102,7 +103,7 @@ loop {
 <!-- field-box id="mach_three" index="1" -->
 
 ```edn [field-box id="mach_three" role="properties"]
-{"id" "mach_three" "index" 1 "name" "three" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "three" "_tombstone" false "frame" #afield/rect [840.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_three_code_.kt" "lines" 111 "characters" 3883 "sha256" "1fde3e9296d9e71c5673497fd92fbf65c8b9522862b938c010846e3e94dba931"}]}
+{"id" "mach_three" "index" 1 "name" "three" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "three" "_tombstone" false "frame" #afield/rect [840.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_three_code_.kt" "lines" 112 "characters" 3897 "sha256" "3479ff8522ba3ead7b462e0cafe69345234a8ee5f3416fb4193be7664006f48b"}]}
 ```
 
 ```kotlin [field-property box="mach_three" name="code" path="mach_three_code_.kt"]
@@ -216,6 +217,7 @@ loop {
         "lengths",
         "From the third pivot: **${pose["B2"].distance(g).f3}** to orange, **${pose["B3"].distance(g).f3}** to green.",
     )
+    delay(16)
 }
 ```
 
@@ -360,7 +362,7 @@ loop {
 <!-- field-box id="mach_four" index="5" -->
 
 ```edn [field-box id="mach_four" role="properties"]
-{"id" "mach_four" "index" 5 "name" "four" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "four" "_tombstone" false "frame" #afield/rect [80.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_four_code_.kt" "lines" 57 "characters" 1720 "sha256" "8c0a7d2aa4b6d14d3c32b7ee873f3ab22000cc2461b4db7bea998e232bc91cc0"}]}
+{"id" "mach_four" "index" 5 "name" "four" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "four" "_tombstone" false "frame" #afield/rect [80.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_four_code_.kt" "lines" 58 "characters" 1771 "sha256" "cfa9952370cebea03676b03c8fea4c956b0d71a475422e4d99405d1bda77a6b3"}]}
 ```
 
 ```kotlin [field-property box="mach_four" name="code" path="mach_four_code_.kt"]
@@ -420,6 +422,7 @@ loop {
         onDrag = ::drag,
     )
     markdown("crank", m.lock ?: "The crank goes all the way round.")
+    delay(16) // sixty pictures a second is plenty
 }
 ```
 
@@ -853,7 +856,7 @@ presentation(title = "Machines that draw") {
 <!-- field-box id="mach_finder" index="8" -->
 
 ```edn [field-box id="mach_finder" role="properties"]
-{"id" "mach_finder" "index" 8 "name" "finder" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "finder" "_tombstone" false "frame" #afield/rect [2360.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_finder_code_.kt" "lines" 93 "characters" 3244 "sha256" "f1fde3365a9afe173a222817bd633db014beba53fee265e2014ec0b6fc7dd59f"}]}
+{"id" "mach_finder" "index" 8 "name" "finder" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "finder" "_tombstone" false "frame" #afield/rect [2360.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_finder_code_.kt" "lines" 94 "characters" 3289 "sha256" "9d10bc1c3caaf35b1232c5a218ba45222740519368f20971b1678e01701263f4"}]}
 ```
 
 ```kotlin [field-property box="mach_finder" name="code" path="mach_finder_code_.kt"]
@@ -913,10 +916,10 @@ val began = AnimationClock.nowSeconds()
 loop {
     val now = AnimationClock.nowSeconds()
     // Seven seconds of looking, a little at a time, so that you can watch it.
-    if (steps < 200 && stroke.isEmpty() && now - stepped > 0.035) {
+    while (steps < 200 && stroke.isEmpty() && now - stepped > 0.035) {
         search.step(throws = 100)
         steps++
-        stepped = now
+        stepped = max(stepped + 0.035, now - 0.1)
     }
     // Until you draw something, go on to the next shape three seconds after finishing this one.
     if (touring && steps == 200 && now - stepped > 3) find(shapes[(shapes.indexOf(curve) + 1) % 4])
@@ -949,6 +952,7 @@ loop {
         "search",
         "${search.tried} machines tried · typical miss **${(100 * best.error).f2}%**, worst ${(100 * best.worst).f1}%",
     )
+    delay(16)
 }
 ```
 
@@ -957,7 +961,7 @@ loop {
 <!-- field-box id="mach_walker" index="9" -->
 
 ```edn [field-box id="mach_walker" role="properties"]
-{"id" "mach_walker" "index" 9 "name" "walker" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "walker" "_tombstone" false "frame" #afield/rect [1600.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_walker_code_.kt" "lines" 109 "characters" 3515 "sha256" "908cf6b76a6bc67802df789c174570d2eb38ca8615263a153f2798256239562e"}]}
+{"id" "mach_walker" "index" 9 "name" "walker" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "walker" "_tombstone" false "frame" #afield/rect [1600.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_walker_code_.kt" "lines" 110 "characters" 3529 "sha256" "c4edd39700428c6a4265ea39bdbaa3f36cfb918f49a8ae5f7ae9ef2543412590"}]}
 ```
 
 ```kotlin [field-property box="mach_walker" name="code" path="mach_walker_code_.kt"]
@@ -1069,6 +1073,7 @@ loop {
         framing = LinesFraming.fixed(30.0, 30.0, 580.0, 340.0),
         sizePanel = true,
     )
+    delay(16)
 }
 ```
 
@@ -1077,7 +1082,7 @@ loop {
 <!-- field-box id="mach_peaucellier" index="10" -->
 
 ```edn [field-box id="mach_peaucellier" role="properties"]
-{"id" "mach_peaucellier" "index" 10 "name" "peaucellier" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "peaucellier" "_tombstone" false "frame" #afield/rect [80.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_peaucellier_code_.kt" "lines" 87 "characters" 2555 "sha256" "b497571388825f05eb6539290a1a4d8fc15ff22cbf676746e76a2e5ca5c9c18a"}]}
+{"id" "mach_peaucellier" "index" 10 "name" "peaucellier" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "peaucellier" "_tombstone" false "frame" #afield/rect [80.0 980.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_peaucellier_code_.kt" "lines" 88 "characters" 2569 "sha256" "20772691473cb1656c21c81cbaaff5b1e91ebb29cefb1abfc7dde8b1df244535"}]}
 ```
 
 ```kotlin [field-property box="mach_peaucellier" name="code" path="mach_peaucellier_code_.kt"]
@@ -1167,6 +1172,7 @@ loop {
         "product",
         "FQ × FP = ${q.length().f1} × ${p.length().f1} = **${(q.length() * p.length()).f0}** · P is ${p.x.d.f3} across from F",
     )
+    delay(16)
 }
 ```
 
@@ -1175,7 +1181,7 @@ loop {
 <!-- field-box id="mach_inversion" index="11" -->
 
 ```edn [field-box id="mach_inversion" role="properties"]
-{"id" "mach_inversion" "index" 11 "name" "inversion" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "inversion" "_tombstone" false "frame" #afield/rect [2360.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_inversion_code_.kt" "lines" 108 "characters" 3614 "sha256" "6f786a91c7b89dd05284cf37a331472c9d7e3e0f9bb9fcd44da25f89e08475c3"}]}
+{"id" "mach_inversion" "index" 11 "name" "inversion" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "inversion" "_tombstone" false "frame" #afield/rect [2360.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_inversion_code_.kt" "lines" 109 "characters" 3628 "sha256" "156742c6c299d5c8c80d0a4904c8622c66ec2dcabb3b566d5c2325eb297d18e5"}]}
 ```
 
 ```kotlin [field-property box="mach_inversion" name="code" path="mach_inversion_code_.kt"]
@@ -1286,6 +1292,7 @@ loop {
         if (throughF) "The circle goes **through F**, and P draws a straight line."
         else "The circle misses F, and P draws another circle.",
     )
+    delay(16)
 }
 ```
 
@@ -1294,7 +1301,7 @@ loop {
 <!-- field-box id="mach_gallery" index="12" -->
 
 ```edn [field-box id="mach_gallery" role="properties"]
-{"id" "mach_gallery" "index" 12 "name" "gallery" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "gallery" "_tombstone" false "frame" #afield/rect [80.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_gallery_code_.kt" "lines" 59 "characters" 2199 "sha256" "c8556211612f2ed1df6ee027a7c1a188fed80a612daf1da82b134fdb0e5fd95f"}]}
+{"id" "mach_gallery" "index" 12 "name" "gallery" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "gallery" "_tombstone" false "frame" #afield/rect [80.0 1880.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_gallery_code_.kt" "lines" 60 "characters" 2213 "sha256" "aca4d12aa82f8f9bbcbde8ba34043618f779763da27ca9a2b729f7e05daced49"}]}
 ```
 
 ```kotlin [field-property box="mach_gallery" name="code" path="mach_gallery_code_.kt"]
@@ -1322,7 +1329,7 @@ val searches = shapes.map { LinkageSearch(it.second) }
 var steps = 0
 loop {
     // Each search does a little every frame, one after another, until all have had 300 goes.
-    if (steps < 8 * 300) repeat(4) { searches[steps++ % 8].step() }
+    if (steps < 8 * 300) repeat(8) { searches[steps++ % 8].step() }
 
     val drawn: MutableList<FLine> = []
     for ((i, shape) in shapes.withIndex()) {
@@ -1356,6 +1363,7 @@ loop {
         framing = LinesFraming.fixed(0.0, 0.0, 425.0, 443.0),
         sizePanel = true,
     )
+    delay(16)
 }
 ```
 
@@ -1364,7 +1372,7 @@ loop {
 <!-- field-box id="mach_watt" index="13" -->
 
 ```edn [field-box id="mach_watt" role="properties"]
-{"id" "mach_watt" "index" 13 "name" "watt" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "watt" "_tombstone" false "frame" #afield/rect [1600.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_watt_code_.kt" "lines" 82 "characters" 2369 "sha256" "051802cb5a6e7defc4cf1ace64b479c5f069e7d6775787812e244b492e7ed629"}]}
+{"id" "mach_watt" "index" 13 "name" "watt" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "watt" "_tombstone" false "frame" #afield/rect [1600.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mach_watt_code_.kt" "lines" 83 "characters" 2383 "sha256" "e9e47e15833f7a4894099944c7632e3a859f64b9ede5b608b2a282add1e1ea08"}]}
 ```
 
 ```kotlin [field-property box="mach_watt" name="code" path="mach_watt_code_.kt"]
@@ -1449,6 +1457,7 @@ loop {
         sizePanel = true,
     )
     markdown("line", says)
+    delay(16)
 }
 ```
 
