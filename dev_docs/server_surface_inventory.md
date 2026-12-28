@@ -359,6 +359,7 @@ the file, and the reach is described per file below in prose that a human checke
 | `FileChooser.kt` | 1 |
 | `BoxCost.kt` | 1 |
 | `LineHeat.kt` | 1 |
+| `ShaderLineHeat.kt` | 1 |
 | `MojoLanguage.kt` | 4 |
 
 What each of those reaches, checked against the code rather than inferred from the name:
