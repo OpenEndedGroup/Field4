@@ -25,12 +25,13 @@ import kotlin.random.Random
  * [hidden] are crossings where the line on top is not there at all, for want of room. That is not a bad end, but it says
  * what the clean ends cost.
  */
-internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds: Int, val narrow: List<Vec2>, val hidden: Int) {
+internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds: Int, val narrow: List<Vec2>, val hidden: Int,
+                           /** for each of [narrow], how much of the gap asked for is there: 0 where the bands overlap. */ val left: List<Double>) {
     val bad: Int get() = steps.size + folds + narrow.size
 
-    operator fun plus(o: WeaveFaults) = WeaveFaults(crossings + o.crossings, steps + o.steps, folds + o.folds, narrow + o.narrow, hidden + o.hidden)
+    operator fun plus(o: WeaveFaults) = WeaveFaults(crossings + o.crossings, steps + o.steps, folds + o.folds, narrow + o.narrow, hidden + o.hidden, left + o.left)
 
-    override fun toString() = "$bad bad of $crossings crossings: ${steps.size} steps, ${folds} folds, ${narrow.size} narrow gaps; $hidden hidden"
+    override fun toString() = "$bad bad of $crossings crossings: ${steps.size} steps, ${folds} folds, ${narrow.size} narrow gaps (${left.count { it < 0.5 }} by more than half); $hidden hidden"
 
     /** One drawing of the fixed set. */
     class Case(val family: String, val name: String, val lines: List<FLine>, val gap: Double, val width: Double)
@@ -131,7 +132,8 @@ internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds:
             }
 
             fun lineOf(i: Int) = weave.sources[i]
-            val narrow = BooleanArray(drawing.crossings.size)
+            // the least gap found at each crossing, as a part of the one asked for: 0 where bands overlap
+            val least = DoubleArray(drawing.crossings.size) { 1.0 }
             // how far from each crossing its two bands are nearer to each other than they should be, had the lines been straight
             val far = DoubleArray(drawing.crossings.size) { c ->
                 val t = drawing.crossings[c].through.map { drawing.allPieces[it.next].bez.tangent(0.0) }
@@ -152,15 +154,16 @@ internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds:
                         val x = p.x[i]; val y = p.y[i]
                         if (x < q.minX - gap || x > q.maxX + gap || y < q.minY - gap || y > q.maxY + gap) continue
                         val c = at.minBy { hypot(drawing.crossings[it].point.x - x, drawing.crossings[it].point.y - y) }
-                        if (narrow[c] || hypot(drawing.crossings[c].point.x - x, drawing.crossings[c].point.y - y) > far[c]) continue
-                        if (q.holds(x, y) || q.distance(x, y) < gap * 0.9) narrow[c] = true
+                        if (least[c] == 0.0 || hypot(drawing.crossings[c].point.x - x, drawing.crossings[c].point.y - y) > far[c]) continue
+                        least[c] = min(least[c], if (q.holds(x, y)) 0.0 else q.distance(x, y) / gap)
                     }
                 }
             }
             val hidden = weave.crossings.count { c ->
                 shapes.indices.none { lineOf(it) == c.top.line && shapes[it].count { o -> o.holds(c.point.x.toDouble(), c.point.y.toDouble()) } % 2 == 1 }
             }
-            return WeaveFaults(drawing.crossings.size, steps, folds, narrow.indices.filter { narrow[it] }.map { drawing.crossings[it].point }, hidden)
+            val narrow = least.indices.filter { least[it] < 0.9 }
+            return WeaveFaults(drawing.crossings.size, steps, folds, narrow.map { drawing.crossings[it].point }, hidden, narrow.map { least[it] })
         }
 
         private fun crossesItself(o: Outline): Boolean {
@@ -217,9 +220,10 @@ internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds:
         /** the rope of `glass.mp4`, [t] of the way through the film. */
         fun glassRopes(t: Double) = ropes(5, 1, Vec2((247 + 22 * sin(2 * PI * t)).toFloat(), (268 - 10 * (1 - cos(2 * PI * t))).toFloat())) { glassMachine.at(glassMachine.angleAt(it))["P"] }
 
-        /** two ropes that swell apart and cross again: a lens [long] long and [high] high between them. */
+        /** two ropes that cross twice, with a lens [long] long and [high] high between them, and then go their own ways. */
         fun lens(long: Double, high: Double): List<FLine> = listOf(1.0, -1.0).map { s ->
-            cubicSplineFrom(List(61) { i -> val x = -300 + 10.0 * i; Vec2(x.toFloat(), (s * high / 2 * cos(PI * x / long)).toFloat()) }.filter { abs(it.x) < 1.5 * long })
+            fun y(x: Double) = if (abs(x) < long / 2) cos(PI * x / long) else -PI * (abs(x) - long / 2) / long
+            cubicSplineFrom(List(81) { i -> val x = -400 + 10.0 * i; Vec2(x.toFloat(), (s * high / 2 * y(x)).toFloat()) })
         }
 
         /** a zigzag with bends of radius [r], crossed by a slanting line through each bend. */
