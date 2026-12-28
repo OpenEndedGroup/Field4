@@ -152,10 +152,6 @@ import afield.graphics.texture.*
 import afield.graphics.vulkan.util.*
 import afield.app.diagnostics.logging.lprintln
 import afield.runtime.macros.Insert
-import afield.runtime.macros.PREAMBLE_SELF_SUPPLIER
-import afield.runtime.macros.declaredExtensionName
-import afield.runtime.macros.isOwnInheritedLine
-import afield.runtime.macros.preambleSupplierTag
 import afield.runtime.macros.MacroRegistry
 import afield.runtime.macros.stripPreambleSupplierTag
 import afield.lang.stacksl.StackSLCompileOptions
@@ -3814,7 +3810,9 @@ private fun mergePreambleSegments(existing: List<String>, incoming: List<String>
  * incoming segment from a generated family — `graphics-`, `compute-`, `mesh-`, `ray-`, `stack-auto` —
  * causes *every* existing segment of that family to be dropped first, so bindings for a uniform you
  * just deleted from the shader disappear instead of lingering. `import` lines are hoisted above
- * everything else. An Insert with no preamble content is a no-op; the Insert's `here` text is not this
+ * everything else. The declarations of the `prop` family are the exception: they are matched by property name
+ * (`afield.document.properties.mergePropDeclarations`), so a new type replaces the old one.
+ * An Insert with no preamble content is a no-op; the Insert's `here` text is not this
  * function's business.
  *
  * What it does *not* do is re-run the box. New accessors are in the preamble but the box's Kotlin has
@@ -3829,12 +3827,11 @@ fun applyInsertToPreamble(box: Box, e: Insert) {
 
     if (incomingLines.isEmpty()) return
 
-    // `prop<T>(x)` replaces what an earlier `prop(x) = value` published: its `from:self` line would win otherwise.
-    val incomingNames = incomingLines.filter(::isOwnInheritedLine).mapNotNull(::declaredExtensionName).toSet()
-    val existingLines = b.preamble.lines().map { it.trimEnd() }.filter { it.isNotBlank() }.filterNot {
-        preambleSupplierTag(it) == PREAMBLE_SELF_SUPPLIER && declaredExtensionName(it) in incomingNames
-    }
-    val merged = mergePreambleSegments(existingLines, incomingLines)
+    // Keyed by its text, `prop<Int>(x)` would outlive an edit to `prop<String>(x)`; see `mergePropDeclarations`.
+    val (existingLines, declarations) = mergePropDeclarations(
+        b.preamble.lines().map { it.trimEnd() }.filter { it.isNotBlank() }, incomingLines
+    )
+    val merged = mergePreambleSegments(existingLines, declarations)
     val imports = merged.filter(::isImportSegment)
     val nonImports = merged.filterNot(::isImportSegment)
     b.preamble = normalizePreambleText((imports + nonImports).flatMap { it.lines }.joinToString(separator = "\n"))

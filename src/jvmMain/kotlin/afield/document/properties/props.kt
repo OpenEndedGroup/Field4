@@ -43,6 +43,7 @@ import afield.runtime.macros.Insert
 import afield.runtime.macros.MacroRegistry
 import afield.runtime.macros.declaredExtensionName
 import afield.runtime.macros.isOwnInheritedLine
+import afield.runtime.macros.preambleSupplierTag
 import kotlin.reflect.KProperty
 
 /**
@@ -228,4 +229,84 @@ internal fun publishInferredProp(box: Box, name: String, type: String) {
     }
     if (declarations.any { it !in (box.getPropertyRaw("preamble") as? String).orEmpty().lines() }) update("preamble", declarations)
     update("_preamble", declarations.take(1))
+}
+
+/**
+ * [existing], a preamble, and [incoming], the lines a `prop`, `rootProp`, `propUp` or `propDown` call wants in it,
+ * made to agree on one declaration for each property, so that editing `prop<Int>(v)` to `prop<String>(v)` replaces it.
+ *
+ * With a new type, the incoming declaration stands alone. With the same type, it keeps what the one already there
+ * says and it does not: a default, and `Up` or `Down`. A box may write `prop<Int>(runs, 0)` and later
+ * `prop<Int>(runs) = 3`, and several boxes may write one `rootProp`; if each call replaced the last one's
+ * declaration outright, the preamble would change on every run.
+ *
+ * The replacement takes the old declaration's place, so the order of the lines settles too. Lines copied from an
+ * ancestor are left alone.
+ */
+internal fun mergePropDeclarations(existing: List<String>, incoming: List<String>): Pair<List<String>, List<String>> {
+    fun ownName(line: String) = if (isOwnInheritedLine(line)) declaredExtensionName(line) else null
+    val old = existing.filter { ownName(it) != null }.groupBy { ownName(it)!! }
+    val merged = incoming.map { line ->
+        old[ownName(line)].orEmpty()
+            // What `prop(x) = value` published says nothing that a declaration with a type should keep.
+            .filter { preambleSupplierTag(it) == null }
+            .fold(line, ::keepDefaultAndMode)
+    }
+    val replacements = merged.filter { ownName(it) != null }.associateBy { ownName(it)!! }
+    val placed = HashSet<String>()
+    val kept = existing.mapNotNull { line ->
+        val name = ownName(line)
+        val replacement = replacements[name]
+        when {
+            name == null || replacement == null -> line
+            placed.add(name) -> replacement
+            else -> null
+        }
+    }
+    return kept to merged
+}
+
+/** The parts of a `var Box.x by Inheritance<T>(default)` or `ReactiveInheritance<T>(Reactive.UP, default)` line. */
+private class PropDeclaration(val head: String, val type: String, val mode: Reactive?, val default: String?) {
+    override fun toString(): String {
+        val arguments = listOfNotNull(mode?.let { "Reactive.${it.name}" }, default).joinToString(", ")
+        return "$head by ${if (mode == null) "Inheritance" else "ReactiveInheritance"}$type($arguments) /**/"
+    }
+}
+
+private val PROP_DECLARATION = Regex("""^\s*(var\s+Box\.\w+)\s+by\s+(Reactive)?Inheritance(?=<)""")
+private val REACTIVE_ARGUMENT = Regex("""^Reactive\.(\w+)\s*(?:,\s*(.*))?$""")
+
+private fun propDeclaration(line: String): PropDeclaration? {
+    val start = PROP_DECLARATION.find(line) ?: return null
+    val rest = line.substring(start.range.last + 1).trimEnd().removeSuffix("/**/").trimEnd()
+    var depth = 0
+    val close = rest.indices.firstOrNull { i ->
+        when {
+            rest[i] == '<' -> depth++
+            rest[i] == '>' && rest.getOrNull(i - 1) != '-' -> depth-- // not the arrow of a function type
+        }
+        depth == 0
+    } ?: return null
+    val call = rest.substring(close + 1).trim()
+    if (!call.startsWith("(") || !call.endsWith(")")) return null
+    val arguments = call.substring(1, call.length - 1).trim()
+    val type = rest.substring(0, close + 1)
+    val head = start.groupValues[1]
+    if (start.groupValues[2].isEmpty()) return PropDeclaration(head, type, null, arguments.ifEmpty { null })
+    val reactive = REACTIVE_ARGUMENT.find(arguments) ?: return null
+    val mode = Reactive.entries.firstOrNull { it.name == reactive.groupValues[1] } ?: return null
+    return PropDeclaration(head, type, mode, reactive.groupValues[2].ifEmpty { null })
+}
+
+/** [line] with the default and mode of [old], where they declare one property at one type and [line] has none. */
+private fun keepDefaultAndMode(line: String, old: String): String {
+    val new = propDeclaration(line) ?: return line
+    val was = propDeclaration(old) ?: return line
+    if (new.type.filterNot(Char::isWhitespace) != was.type.filterNot(Char::isWhitespace)) return line
+    val mode = Reactive.entries.firstOrNull {
+        it.up == (new.mode?.up == true || was.mode?.up == true) && it.down == (new.mode?.down == true || was.mode?.down == true)
+    }
+    if (mode == new.mode && (new.default != null || was.default == null)) return line
+    return PropDeclaration(new.head, new.type, mode, new.default ?: was.default).toString()
 }
