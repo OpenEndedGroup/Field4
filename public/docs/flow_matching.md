@@ -596,7 +596,9 @@ of the same kind, and they will approach each other without crossing.
 
 There is no conditioning input: one field carries one distribution onto one other. And it is a small
 model — two layers of 64 units suits a few thousand points in two or three dimensions and would not
-suit an image.
+suit an image. The velocity is Euclidean throughout; for a distribution constrained to a sphere or
+flat torus, see [Splitting Diffusion on Manifolds](manifold_diffusion.md), which reuses `VectorMLP`
+for tangent denoising score matching and exact exponential-map transport.
 
 The API is in [Machine learning](reference/machine-learning.md); `VectorMLP` there is the
 multi-output regression head that `flowMatch` trains, which is usable on its own.
