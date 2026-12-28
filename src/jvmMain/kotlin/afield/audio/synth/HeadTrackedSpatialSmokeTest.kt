@@ -91,11 +91,16 @@ object HeadTrackedSpatialSmokeTest {
      *
      * [drive] runs once the room is ready and before anything is measured, so a case states its
      * head pose the way a caller would rather than racing the first block.
+     *
+     * [enough] keeps the capture rendering past [seconds] until it answers true, for a case that
+     * needs something on the wall clock to have happened while audio was being made. It gives up
+     * after ten seconds and lets the case's own checks say what was missing.
      */
     private fun capture(
         pattern: PatPattern<String>,
         seconds: Double = 1.1,
         skipSeconds: Double = 0.4,
+        enough: () -> Boolean = { true },
         drive: (PatSpatialLaunch) -> AutoCloseable? = { null },
     ): Capture {
         val launch = patSpatial(pattern, cps = 2.0, sampleRate = SR, maxSources = 2)
@@ -114,7 +119,8 @@ object HeadTrackedSpatialSmokeTest {
                 var at = 0
                 val skipFrames = (skipSeconds * SR).toInt()
                 val totalFrames = ((seconds + skipSeconds) * SR).toInt()
-                while (at < totalFrames) {
+                val giveUpAt = startedAt + 10_000_000_000L
+                while (at < totalFrames || (!enough() && System.nanoTime() < giveUpAt)) {
                     // The block does not exist until the render thread has made it, and
                     // waiting for one is not an underrun.
                     while (launch.room.ring.fill < BLOCK) {
@@ -140,7 +146,7 @@ object HeadTrackedSpatialSmokeTest {
                     rmsL = sqrt(sumL / counted),
                     rmsR = sqrt(sumR / counted),
                     underruns = launch.room.ring.underruns,
-                    timesRealtime = (totalFrames / SR.toDouble()) / wallSeconds.coerceAtLeast(1e-9),
+                    timesRealtime = (at / SR.toDouble()) / wallSeconds.coerceAtLeast(1e-9),
                 )
             } finally {
                 driver?.close()
@@ -258,9 +264,15 @@ object HeadTrackedSpatialSmokeTest {
         // and that the head genuinely swept -- a torn pose, position from one read with orientation
         // from another, is the failure this shape invites, and publishing each pose as one
         // immutable reference is what rules it out.
+        //
+        // So the capture renders until the head has moved, however much audio that takes: at 20x
+        // realtime the 2 s it asks for are over in 0.1 s, which can be as few as two poses.
         val positionsSeen = java.util.Collections.synchronizedSet(LinkedHashSet<Double>())
         var moving: HeadTrackedListener? = null
-        val walking = capture(front, seconds = 1.6) { launch ->
+        val headMoved = {
+            synchronized(positionsSeen) { positionsSeen.size >= 4 && positionsSeen.any { abs(it) > 0.3 } }
+        }
+        val walking = capture(front, seconds = 1.6, enough = headMoved) { launch ->
             val sweep = VirtualHead.walking(Vec3(1f, 0f, 0f), metres = 1.5, periodSeconds = 1.6)
             val recording = VirtualHead { t -> sweep.pose(t).also { positionsSeen.add(it.x) } }
             launch.followHead(recording).also { moving = it }
