@@ -8,6 +8,7 @@ const LineHeatmap = (() => {
 
     const LEVELS = 12;
     const HEATMAP_INSET_PX = 3;
+    const HEATMAP_OVERHANG_PX = 10; // how far a band or bar runs past the number: the number's own box must not change, or it moves
     const STORAGE_KEYS = {
         churn: "afield.lineHeatmap.historyChurn.visible",
         exec: "afield.lineHeatmap.executionHistory.visible",
@@ -102,7 +103,6 @@ const LineHeatmap = (() => {
 .monaco-editor .line-numbers.afield-line-heat {
     --afield-line-heatmap-inset: ${HEATMAP_INSET_PX}px;
     --afield-line-heat-color: transparent;
-    position: relative;
     border-radius: 0;
     background: transparent;
 }
@@ -110,7 +110,7 @@ const LineHeatmap = (() => {
     content: "";
     position: absolute;
     top: 0;
-    right: 0;
+    right: -${HEATMAP_OVERHANG_PX}px;
     bottom: 0;
     left: var(--afield-line-heatmap-inset);
     background: var(--afield-line-heat-color);
@@ -122,7 +122,7 @@ const LineHeatmap = (() => {
     left: calc(var(--afield-line-heatmap-inset) + 2px);
     bottom: 1px;
     height: 2px;
-    width: var(--afield-exec-bar-width, 0%);
+    width: calc((100% + ${HEATMAP_OVERHANG_PX - HEATMAP_INSET_PX - 2}px) * var(--afield-exec-bar-width, 0));
     background: var(--afield-exec-bar-color, transparent);
     pointer-events: none;
 }
@@ -160,7 +160,7 @@ const LineHeatmap = (() => {
     --afield-line-heat-color: ${color};
 }
 .monaco-editor .line-numbers.afield-line-heat-exec-${i} {
-    --afield-exec-bar-width: ${execWidth}%;
+    --afield-exec-bar-width: ${execWidth / 100};
     --afield-exec-bar-color: ${execColor};
 }
 .monaco-editor .line-numbers.afield-line-heat-live-${i} {
