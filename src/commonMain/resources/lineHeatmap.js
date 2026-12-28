@@ -424,9 +424,12 @@ const LineHeatmap = (() => {
         state.liveDecorations.clear();
     }
 
-    function liveLevel(heat, ref) {
-        if (heat <= 0 || ref <= 0) return 0;
-        const t = Math.log1p(heat) / Math.max(0.000001, Math.log1p(ref));
+    // A shader's counts run from tens to hundreds of millions, where a scale from 1 calls everything hot, so its ramp
+    // covers the four powers of ten below the hottest line.
+    function liveLevel(entry, ref) {
+        const heat = entry.heat;
+        if (heat <= 0 || ref <= 0 || (entry.shader && heat < LIVE_FLOOR)) return 0;
+        const t = entry.shader ? clamp01(1 + Math.log10(heat / ref) / 4) : Math.log1p(heat) / Math.max(0.000001, Math.log1p(ref));
         return Math.max(1, Math.min(LEVELS, Math.round(t * (LEVELS - 1)) + 1));
     }
 
@@ -448,7 +451,7 @@ const LineHeatmap = (() => {
         const model = editor.getModel();
         const lineCount = model ? model.getLineCount() : 0;
         for (const [line, entry] of live.lines) {
-            const l = liveLevel(entry.heat, live.ref);
+            const l = liveLevel(entry, live.ref);
             if (l <= 0 && !entry.label) continue;
             decorations.push({
                 range: new monaco.Range(line, 1, line, 1),
@@ -531,6 +534,7 @@ const LineHeatmap = (() => {
             entry.delta = delta;
             entry.label = label;
             entry.detail = String(item.detail || "");
+            entry.shader = entry.detail !== ""; // only a shader's lines come with one
             entry.total = Number(item.total) || entry.total + delta;
             live.lines.set(line, entry);
         }
@@ -630,7 +634,7 @@ const LineHeatmap = (() => {
             absent: [...state.live.absent],
             note: state.live.note,
             pixelLine: state.pixelLine,
-            lines: [...state.live.lines].map(([line, e]) => ({ line, heat: e.heat, total: e.total, label: e.label || "", detail: e.detail || "", level: liveLevel(e.heat, state.live.ref) }))
+            lines: [...state.live.lines].map(([line, e]) => ({ line, heat: e.heat, total: e.total, label: e.label || "", detail: e.detail || "", level: liveLevel(e, state.live.ref) }))
         };
     }
 
