@@ -24,6 +24,11 @@ import afield.document.context.fromContextWithNameOrNull
 import afield.graphics.shader.CompilerError
 import afield.graphics.shader.Introspected
 import afield.graphics.shader.Introspection
+import afield.graphics.shader.ShaderLineProgram
+import afield.graphics.shader.countedBy
+import afield.graphics.shader.lineProgramsOf
+import afield.graphics.shader.ShaderLineCounts
+import afield.graphics.shader.ShaderSourceLines
 import afield.graphics.shader.ShaderIncludeResolver
 import afield.graphics.shader.ShaderKind
 import afield.graphics.shader.graphicsShaderInterfaceTransition
@@ -168,7 +173,9 @@ data class Parameters(
     var fieldProbe: ShaderFieldProbe? = null,
     var fieldStats: ShaderFieldStatsBinding? = null,
     /** The box's `stateHere` block, which a slot's `<<name`, `>>name`, `latch`, `follow`, `age` and `rising` keep state in. */
-    var invocationState: afield.graphics.vulkan.util.ShaderInvocationState? = null
+    var invocationState: afield.graphics.vulkan.util.ShaderInvocationState? = null,
+    /** Count how often each line of this module's shaders is reached; a box sets it with `shaderLineCountsHere()`. */
+    var lineCounts: ShaderLineCounts? = null
 
 ) {
     /**
@@ -177,6 +184,9 @@ data class Parameters(
      * builder creates, adds and fills them once it has built the module.
      */
     val declaredMeshes = mutableListOf<DeclaredMesh>()
+
+    /** Where each line of a stage's text was written, by stage, when a box's templates have moved it. */
+    internal var shaderLines: Map<String, ShaderSourceLines> = emptyMap()
 
     /**
      * Inside `moduleHere { }`: a mesh called [name] for this module, filled by [build] once the module
@@ -499,7 +509,7 @@ class Module(val parameters: Parameters) : Renderable {
             errorHandler = parameters.errorHandler,
             sourceName = parameters.vertexSourceName,
             includeResolver = parameters.vertexIncludeResolver
-        )
+        ).countedBy(parameters.lineCounts, parameters.shaderLines["vertex"])
     val fi = parameters.fragmentIntrospection
         ?: Introspection(
             parameters.fragment,
@@ -507,7 +517,10 @@ class Module(val parameters: Parameters) : Renderable {
             errorHandler = parameters.errorHandler,
             sourceName = parameters.fragmentSourceName,
             includeResolver = parameters.fragmentIncludeResolver
-        )
+        ).countedBy(parameters.lineCounts, parameters.shaderLines["fragment"])
+
+    /** The line counters of the stages being counted. */
+    internal val lineCounters: List<ShaderLineProgram> by lazy { lineProgramsOf(vi, fi) }
 
     val namedInputs = vi.inputs.associateBy { it.name }
     val pushConstantSize = (vi.pushConstants + fi.pushConstants).maxOfOrNull { it.size } ?: 0
@@ -678,8 +691,8 @@ class Module(val parameters: Parameters) : Renderable {
             // Build per-module sets for all sets used (including set 0)
             vi.ubos.forEach { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
             fi.ubos.forEach { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
-            vi.ssbo.forEach { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
-            fi.ssbo.forEach { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
+            vi.storage.forEach { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
+            fi.storage.forEach { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
             vi.textures.forEach { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
             fi.textures.forEach { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
             vi.images.forEach { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
@@ -734,12 +747,12 @@ class Module(val parameters: Parameters) : Renderable {
                         }
                     }
 
-                    vi.ssbo.forEach {
+                    vi.storage.forEach {
                         if (it.set == set && it.binding == bind) {
                             noteBinding(VK_SHADER_STAGE_VERTEX_BIT, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
                         }
                     }
-                    fi.ssbo.forEach {
+                    fi.storage.forEach {
                         if (it.set == set && it.binding == bind) {
                             noteBinding(VK_SHADER_STAGE_FRAGMENT_BIT, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
                         }
@@ -847,6 +860,12 @@ class Module(val parameters: Parameters) : Renderable {
                         throw IllegalArgumentException("buffer ${it.name} resolved to null")
                     }
                 }
+            }
+
+            // Our own counters, which no resolver of the box's should be asked about.
+            lineCounters.forEach { p ->
+                val buf = p.bufferParameters(parameters.renderer)
+                uniforms[p.block.name] = Uniform(p.block.name, p.block, source = buf, buf.toBuffer(parameters.renderer), VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
             }
 
             // Sampled textures (sets >= 1, combined image sampler is fine for local sets)
@@ -1034,6 +1053,7 @@ class Module(val parameters: Parameters) : Renderable {
             val fieldProbe = parameters.fieldProbe?.takeIf { FIELD_PROBE_BUFFER_NAME in uniforms }
 
             fieldProbe?.beforeShaderUse(renderer, frameIndex)
+            lineCounters.forEach { it.beforeUse(renderer, frameIndex) }
 
             // Begin label for the whole module render (if EXT_debug_utils is available)
             val labelColor = stack.floats(
@@ -1086,6 +1106,7 @@ class Module(val parameters: Parameters) : Renderable {
                     graphicsHostReadBarrier(command, it.bufferForImage(renderer, frameIndex))
                     it.afterShaderUse(renderer, frameIndex)
                 }
+                lineCounters.forEach { graphicsHostReadBarrier(command, it.bufferForImage(renderer, frameIndex)) }
 
                 if (profiler != null) {
                     profiler.endPipelineStats(cmd, psScope)

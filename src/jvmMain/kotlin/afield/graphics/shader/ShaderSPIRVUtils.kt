@@ -216,11 +216,15 @@ object ShaderSPIRVUtils {
      * `shader.compile`.
      */
     fun compileShader(source: ShaderCompileSource, shaderKind: ShaderKind): SPIRV =
+        compileShader(source, shaderKind, debugLines = false)
+
+    /** The same compile; [debugLines] keeps the source line of every instruction, for [SpirvLineCounter]. */
+    internal fun compileShader(source: ShaderCompileSource, shaderKind: ShaderKind, debugLines: Boolean): SPIRV =
         LatencySpans.time("shader.compile", detail = "${shaderKind.name} ${source.sourceName}") {
-            compileShaderUntimed(source, shaderKind)
+            compileShaderUntimed(source, shaderKind, debugLines)
         }
 
-    private fun compileShaderUntimed(source: ShaderCompileSource, shaderKind: ShaderKind): SPIRV {
+    private fun compileShaderUntimed(source: ShaderCompileSource, shaderKind: ShaderKind, debugLines: Boolean): SPIRV {
         // debugPrintfEXT is implemented by the validation layer: with neither validation nor shader
         // printf on, the call compiles and prints nothing. Say so once rather than leave it silent.
         if (!warnedPrintfWithoutLayer && !(Options.validate || Options.shaderDebugPrintf) &&
@@ -238,7 +242,7 @@ object ShaderSPIRVUtils {
         val opts = Shaderc.shaderc_compile_options_initialize()
 //        Shaderc.shaderc_compile_options_set_target_env(opts, Shaderc.shaderc_target_env_webgpu, Shaderc.shaderc_env_version_webgpu)
 
-        if (Options.validate || Options.shaderDebugPrintf) {
+        if (debugLines || Options.validate || Options.shaderDebugPrintf) {
             Shaderc.shaderc_compile_options_set_generate_debug_info(opts)
         }
 

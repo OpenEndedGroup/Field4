@@ -131,6 +131,18 @@ const LineHeatmap = (() => {
 .monaco-editor .line-numbers.afield-line-heat.afield-line-heat-live {
     background: linear-gradient(to right, transparent 0 var(--afield-line-heatmap-inset), var(--afield-live-heat-color, transparent) var(--afield-line-heatmap-inset));
 }
+.monaco-editor .afield-line-heat-unreached {
+    opacity: 0.38;
+    filter: grayscale(1);
+}
+.monaco-editor .afield-line-heat-count {
+    opacity: 0.62;
+    font-size: 85%;
+    font-style: normal;
+}
+.monaco-editor .afield-line-heat-pixels {
+    background: rgba(255, 122, 24, 0.20);
+}
 .monaco-editor .afield-profile-heat {
     width: 6px !important;
     margin-left: 3px;
@@ -172,7 +184,8 @@ const LineHeatmap = (() => {
                 profileDecorations: editor.createDecorationsCollection([]),
                 liveDecorations: editor.createDecorationsCollection([]),
                 profile: null,
-                live: { key: null, lines: new Map(), ref: 0, last: 0, timer: null },
+                live: { key: null, lines: new Map(), unreached: new Set(), absent: new Set(), note: "", ref: 0, last: 0, timer: null },
+                pixelLine: 0,
                 liveWatchKey: null,
                 liveWatchSentAt: 0,
                 churnLines: [],
@@ -391,7 +404,7 @@ const LineHeatmap = (() => {
         const context = state.visible.live ? selectedContext(editor) : null;
         const key = context ? `${context.uid}\u001f${context.property}` : null;
         const now = Date.now();
-        if (key !== state.live.key) clearLive(editor);
+        if (key !== state.live.key) { clearLive(editor); state.pixelLine = 0; }
         state.live.key = key;
         if (key === state.liveWatchKey && !force && (key === null || now - state.liveWatchSentAt < LIVE_WATCH_REFRESH_MS)) return;
         state.liveWatchKey = key;
@@ -403,6 +416,9 @@ const LineHeatmap = (() => {
     function clearLive(editor) {
         const state = stateFor(editor);
         state.live.lines.clear();
+        state.live.unreached = new Set();
+        state.live.absent = new Set();
+        state.live.note = "";
         state.live.ref = 0;
         if (state.live.timer != null) { clearInterval(state.live.timer); state.live.timer = null; }
         state.liveDecorations.clear();
@@ -423,26 +439,73 @@ const LineHeatmap = (() => {
         let peak = 0;
         for (const [line, entry] of live.lines) {
             entry.heat *= decay;
-            if (entry.heat < LIVE_FLOOR) live.lines.delete(line);
+            // A shader line keeps its printed count when it cools: the count is of the last frame, not of now.
+            if (entry.heat < LIVE_FLOOR && !entry.label) live.lines.delete(line);
             else peak = Math.max(peak, entry.heat);
         }
         live.ref = Math.max(peak, live.ref * Math.exp(-dt / LIVE_REF_TAU_MS));
         const decorations = [];
+        const model = editor.getModel();
+        const lineCount = model ? model.getLineCount() : 0;
         for (const [line, entry] of live.lines) {
             const l = liveLevel(entry.heat, live.ref);
-            if (l <= 0) continue;
+            if (l <= 0 && !entry.label) continue;
             decorations.push({
                 range: new monaco.Range(line, 1, line, 1),
                 options: {
                     isWholeLine: true,
                     stickiness: 1,
-                    lineNumberClassName: `afield-line-heat afield-line-heat-live afield-line-heat-live-${l}`,
-                    hoverMessage: heatmapHoverLabel(`line heat: ${entry.total} executions since watching (+${entry.delta} last update)`)
+                    ...(l > 0 ? { lineNumberClassName: `afield-line-heat afield-line-heat-live afield-line-heat-live-${l}` } : {}),
+                    hoverMessage: heatmapHoverLabel(entry.detail || `line heat: ${entry.total} executions since watching (+${entry.delta} last update)`)
                 }
+            });
+            if (entry.label && line <= lineCount) decorations.push(countAfter(model, line, entry.label));
+        }
+        for (const [lines, why] of [[live.unreached, "never reached"], [live.absent, "not in the compiled shader: nothing calls this function, or an #if leaves it out"]]) {
+            for (const line of lines) {
+                if (line > lineCount) continue;
+                decorations.push({
+                    range: new monaco.Range(line, 1, line, model.getLineMaxColumn(line)),
+                    options: { stickiness: 1, inlineClassName: "afield-line-heat-unreached", hoverMessage: heatmapHoverLabel(why) }
+                });
+            }
+        }
+        if (live.note && lineCount > 0) {
+            decorations.push({ range: new monaco.Range(1, 1, 1, 1), options: { isWholeLine: true, hoverMessage: heatmapHoverLabel(live.note) } });
+            if (live.lines.size === 0) decorations.push(countAfter(model, 1, live.note));
+        }
+        if (state.pixelLine > 0 && state.pixelLine <= lineCount) {
+            decorations.push({
+                range: new monaco.Range(state.pixelLine, 1, state.pixelLine, 1),
+                options: { isWholeLine: true, className: "afield-line-heat-pixels" }
             });
         }
         state.liveDecorations.set(decorations);
-        if (live.lines.size === 0 && live.timer != null) { clearInterval(live.timer); live.timer = null; }
+        if (peak < LIVE_FLOOR && live.timer != null) { clearInterval(live.timer); live.timer = null; }
+    }
+
+    // A count printed after the end of a line, out of the way of the cursor.
+    function countAfter(model, line, text) {
+        const end = model.getLineMaxColumn(line);
+        return {
+            range: new monaco.Range(line, end, line, end),
+            options: {
+                showIfCollapsed: true,
+                after: { content: `\u2003${text}`, inlineClassName: "afield-line-heat-count", cursorStops: monaco.editor.InjectedTextCursorStops.None }
+            }
+        };
+    }
+
+    // Light the pixels whose fragment shader reaches `line`; the same line again, or 0, puts the picture back.
+    function showPixels(editor, line) {
+        const state = stateFor(editor);
+        const context = selectedContext(editor);
+        if (!context || context.property !== "fragment") return false;
+        if (!state.visible.live) setVisible(editor, "live", true);
+        state.pixelLine = line === state.pixelLine ? 0 : line;
+        send("shader-line-pixels", { uid: context.uid, property: context.property, line: state.pixelLine });
+        paintLive(editor);
+        return true;
     }
 
     // One `line-heat` update (LineHeatUpdate). Dropped unless it is for the box and property this
@@ -461,13 +524,19 @@ const LineHeatmap = (() => {
         for (const item of Array.isArray(payload.lines) ? payload.lines : []) {
             const line = Number(item.line) || 0;
             const delta = Number(item.delta) || 0;
-            if (line < 1 || delta <= 0) continue;
+            const label = String(item.label || "");
+            if (line < 1 || (delta <= 0 && !live.lines.has(line))) continue;
             const entry = live.lines.get(line) || { heat: 0, total: 0, delta: 0 };
             entry.heat += delta;
             entry.delta = delta;
+            entry.label = label;
+            entry.detail = String(item.detail || "");
             entry.total = Number(item.total) || entry.total + delta;
             live.lines.set(line, entry);
         }
+        live.unreached = new Set(payload.unreached || []);
+        live.absent = new Set(payload.absent || []);
+        live.note = String(payload.note || "");
         ensureStyles();
         paintLive(editor);
         if (live.timer == null && live.lines.size > 0) live.timer = setInterval(() => paintLive(editor), LIVE_TICK_MS);
@@ -516,8 +585,13 @@ const LineHeatmap = (() => {
         });
         editor.addAction({
             id: "afield.toggleLiveLineHeat",
-            label: "Toggle Live Line Heat (counts executions from the box's next run)",
+            label: "Toggle Live Line Heat (counts executions from the box's next run; a shader's at once)",
             run: () => toggleVisible(editor, "live")
+        });
+        editor.addAction({
+            id: "afield.showPixelsReachingLine",
+            label: "Light the Pixels That Reach This Line (fragment shader)",
+            run: () => showPixels(editor, editor.getPosition()?.lineNumber || 0)
         });
         editor.addAction({
             id: "afield.toggleExecutionHistoryHeatmap",
@@ -552,11 +626,15 @@ const LineHeatmap = (() => {
             visible: state.visible.live,
             watching: state.liveWatchKey,
             ref: state.live.ref,
-            lines: [...state.live.lines].map(([line, e]) => ({ line, heat: e.heat, total: e.total, level: liveLevel(e.heat, state.live.ref) }))
+            unreached: [...state.live.unreached],
+            absent: [...state.live.absent],
+            note: state.live.note,
+            pixelLine: state.pixelLine,
+            lines: [...state.live.lines].map(([line, e]) => ({ line, heat: e.heat, total: e.total, label: e.label || "", detail: e.detail || "", level: liveLevel(e.heat, state.live.ref) }))
         };
     }
 
-    return { install, refresh, scheduleRefresh, refreshExecution, refreshChurn, setVisible, toggleVisible, recordExecution, recordExecutionRange, setProfile, applyLiveHeat, liveState, codeHash };
+    return { install, refresh, scheduleRefresh, refreshExecution, refreshChurn, setVisible, toggleVisible, recordExecution, recordExecutionRange, setProfile, applyLiveHeat, showPixels, liveState, codeHash };
 })();
 
 window.LineHeatmap = LineHeatmap;

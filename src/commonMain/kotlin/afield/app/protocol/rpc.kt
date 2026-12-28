@@ -2821,14 +2821,21 @@ data class ExecutionReport(
 @Serializable
 data class LineHeatWatch(val uid: String, val property: String = "code", val on: Boolean = true)
 
-/** One box line in a [LineHeatUpdate]: executions since the last update, and since watching began. */
+/**
+ * One box line in a [LineHeatUpdate]: executions since the last update, and since watching began. A shader line also
+ * has a [label] to print after it (its count in the last frame) and a [detail] to say when it is hovered.
+ */
 @Serializable
-data class LineHeatLine(val line: Int, val delta: Int, val total: Long)
+data class LineHeatLine(val line: Int, val delta: Int, val total: Long, val label: String = "", val detail: String = "")
 
 /**
  * Server to client, `line-heat`: per-line execution counts of the watched box, a few times a
  * second while it runs. [codeHash] is the FNV-1a hash of the box text the lines were mapped onto
  * (`\r\n` as `\n`); the client drops the update when its editor text hashes differently.
+ *
+ * For a shader property the counts are the GPU's (`afield.graphics.shader.ShaderLineHeat`), and lines that can be known
+ * not to have run are listed: [unreached] has code that nothing has reached, [absent] is in a function the compiler left
+ * out. [note] says what the counts do not cover, or why there are none.
  */
 @Serializable
 data class LineHeatUpdate(
@@ -2836,7 +2843,17 @@ data class LineHeatUpdate(
     val property: String,
     val codeHash: Int,
     val lines: List<LineHeatLine>,
+    val unreached: List<Int> = emptyList(),
+    val absent: List<Int> = emptyList(),
+    val note: String = "",
 )
+
+/**
+ * Client to server, `shader-line-pixels`: light the pixels whose fragment shader reaches [line] of box [uid]'s
+ * [property], while live line heat counts it; line 0 puts the picture back.
+ */
+@Serializable
+data class ShaderLinePixels(val uid: String, val property: String = "fragment", val line: Int = 0)
 
 /**
  * Client to server, `box-cost`: per-function cost of opted-in boxes (`afield.runtime.bytecode.BoxCost`).
