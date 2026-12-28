@@ -9494,12 +9494,12 @@
     },
     "assets/fline_examples/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-27T13:11:07.873Z",
+      "capturedAt": "2026-12-28T10:02:10.395Z",
       "channels": 38,
       "file": "assets/web_publications/fline_examples/document/metadata.edn",
       "files": {
         "assets/web_publications/fline_examples/document/metadata.edn": "a14d395bba32a969d5e2e4c92fce88ae4228196fb03a2c14cb64f0be0ff6c648",
-        "assets/web_publications/fline_examples/document/outputs.json": "c8f2a10fb86b63eac3e30930302f0be531731da7973d26d7618198ef410186f0",
+        "assets/web_publications/fline_examples/document/outputs.json": "9c0f74db049ddd23e91b1644b6f67e0dea4bf45799da8b0e3e1efcdd73b1e30d",
         "assets/web_publications/fline_examples/outputs/0.html": "a3c81aef8f960810f55121e16a92dfef1ca3a3f04c111c1f35f736924e81c6cf",
         "assets/web_publications/fline_examples/outputs/1.html": "1716d0ae0b8533ea53a993da458c668a26eb77537b65a1184a00a9b330602bf1",
         "assets/web_publications/fline_examples/outputs/10.html": "01c06774b448c119a73755ff36d94bce65c1e9a975ee5595c10c47728057737e",
@@ -9554,7 +9554,7 @@
         "public/docs/assets/fline_examples/faces_window.png": "4d9111f81776c729286b2092851f33551e79d5c943775bcdb36dbccc04b56ac8",
         "public/docs/assets/fline_examples/keyed_morph.png": "43a1a040198e43a85f09f4db6a74a5303443ef029bfe1fb2350c59cc211f1bc1",
         "public/docs/assets/fline_examples/lines_editable.png": "e888914c8148a28a2f6d6ef57345a5f417f63b719c84fa3597a9b2155e8791ff",
-        "public/docs/assets/fline_examples/lines_editable2.png": "9aa3f25edf4fdcbb4304f3ea75730efba5c104eccdb7f2c33d862acd90d310bf",
+        "public/docs/assets/fline_examples/lines_editable2.png": "fd19ccf138c0c106ac09c025d06dd7b5c5c4af14b10a670f1a03862501311dff",
         "public/docs/assets/fline_examples/lines_static.png": "8399032480ff0c3af585e4ef4aecee263d602768429b5f20f3c0f2012526891a",
         "public/docs/assets/fline_examples/metadata.edn": "16bbd0b679bef08122c032367eede65e19e48943e7d0194bb2fa53cb2a9c1697",
         "public/docs/assets/fline_examples/string_art_families.png": "caf2c390070a83db5cb6e37abd703329b54f7534d6dfdd573c4ff29084a237ab",
