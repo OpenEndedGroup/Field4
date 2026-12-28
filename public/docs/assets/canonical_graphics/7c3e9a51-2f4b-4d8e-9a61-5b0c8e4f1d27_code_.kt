@@ -7,7 +7,7 @@ own, -1 the other's), so the two divide the field into amber and cyan territorie
 "12b. trail followers", beneath this box, adds particles that steer by the same field.
 published as the `physarum` property so boxes beneath this one can reach the system
 */
-prop<ShaderPhysarumSystem>(physarum) = ShaderPhysarumSystem() {
+prop(physarum) = ShaderPhysarumSystem() {
     width = 512
     height = 512
     agentCount = 250_000

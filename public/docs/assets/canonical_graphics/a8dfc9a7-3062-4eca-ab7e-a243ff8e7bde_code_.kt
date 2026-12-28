@@ -9,7 +9,7 @@ Run this box beneath the renderer (`window`) box.
 */
 import org.lwjgl.vulkan.VK10.*
 
-prop<PingPongRenderToTexture>(target) = PingPongRenderToTexture {
+prop(target) = PingPongRenderToTexture {
     clearFirst = false
     useDepth = false
 }

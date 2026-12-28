@@ -23,7 +23,7 @@ val player = try {
 } finally {
         progress.close()
     }
-prop<ReadingExample>(exampleSix) = ReadingExample(
+prop(exampleSix) = ReadingExample(
     "6 · Words becoming weather",
     "Slow word-local Gaussian blur: emerge from a soft cloud, hold in focus, then dissolve again. Structural lines and other words stay sharp.",
     player,

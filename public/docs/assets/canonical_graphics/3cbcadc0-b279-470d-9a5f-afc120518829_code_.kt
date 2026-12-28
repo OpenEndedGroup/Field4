@@ -18,7 +18,7 @@ bbc2.transferNow()
 // A sampler array is published as an Array<ImageView>, so take each texture's imageView.
 var asArray: Array<ImageView> = arrayOf(bbc.imageView, bbc2.imageView, bbc.imageView)
 
-prop<Array<ImageView>>(ta) = asArray
+prop(ta) = asArray
 
 var module = moduleHere {}
 var m = Mesh()

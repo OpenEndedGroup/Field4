@@ -11,5 +11,5 @@ rd.autoSubsteps = true // as many steps a frame as keep the frame rate up
 rd.installInto()
 rd.followPointer()
 rdControls(rd)
-prop<ReactionDiffusionGpu>(rdEngine) = rd
+prop(rdEngine) = rd
 println(rule.name + ", parameters " + rule.params.map { it.name } + ", presets " + rule.presets.keys)

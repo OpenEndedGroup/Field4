@@ -35,20 +35,20 @@ start(renderer::run)
 <!-- field-box id="pmg_film" index="1" -->
 
 ```edn [field-box id="pmg_film" role="properties"]
-{"id" "pmg_film" "index" 1 "name" "the film" "parents" ["root" "pmg_renderer"] "children" ["pmg_inside"] "properties" {"children" #{#afield/box "pmg_inside"} "parents" #{#afield/box "root" #afield/box "pmg_renderer"} "name" "the film" "_tombstone" false "frame" #afield/rect [840.0 200.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pmg_film_code_.kt" "lines" 25 "characters" 812 "sha256" "0469a21c3a69ec86739f2f724c6c89d1b7c9081e381af790a06b748bde2ddd2e"} {"name" "vertex" "language" "glsl" "path" "pmg_film_vertex_.glsl" "lines" 6 "characters" 175 "sha256" "378c003650b664682738f55fcf93754dbffab2fdd912106a4315d76db91f7893"} {"name" "fragment" "language" "glsl" "path" "pmg_film_fragment_.glsl" "lines" 10 "characters" 316 "sha256" "f5d8ba2bde75cc309b0e14de0fa72b03dd7dcd79558b3a92c3f0933034e4b3a7"}]}
+{"id" "pmg_film" "index" 1 "name" "the film" "parents" ["root" "pmg_renderer"] "children" ["pmg_inside"] "properties" {"children" #{#afield/box "pmg_inside"} "parents" #{#afield/box "root" #afield/box "pmg_renderer"} "name" "the film" "_tombstone" false "frame" #afield/rect [840.0 200.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pmg_film_code_.kt" "lines" 25 "characters" 781 "sha256" "c739c132a1f35f6eb0e2bcbcb9d27e4e93ba939fd6e0e1e32ff954742dd0e8a5"} {"name" "vertex" "language" "glsl" "path" "pmg_film_vertex_.glsl" "lines" 6 "characters" 175 "sha256" "378c003650b664682738f55fcf93754dbffab2fdd912106a4315d76db91f7893"} {"name" "fragment" "language" "glsl" "path" "pmg_film_fragment_.glsl" "lines" 10 "characters" 316 "sha256" "f5d8ba2bde75cc309b0e14de0fa72b03dd7dcd79558b3a92c3f0933034e4b3a7"}]}
 ```
 
 ```kotlin [field-property box="pmg_film" name="code" path="pmg_film_code_.kt"]
 import afield.graphics.texture.video.*
 
 // a hand-coloured serpentine dance, 1896
-prop<VideoTexture>(film) = VideoTexture(renderer, pixelFormat = VideoDecodeFormat.RGBA8, backgroundDecode = true)
+prop(film) = VideoTexture(renderer, pixelFormat = VideoDecodeFormat.RGBA8, backgroundDecode = true)
 film.load("public/docs/assets/particle_video/source.mp4")
 film.play()
 renderer.renderList += "film" to film
 
 // Drawn into a texture that has smaller copies of itself, for the boxes beneath to read.
-prop<RenderToTexture>(screen) = RenderToTexture {
+prop(screen) = RenderToTexture {
     width = 1024
     height = 768
     mipLevels = 11
@@ -157,11 +157,11 @@ loop {
 <!-- field-box id="pmg_painting" index="3" -->
 
 ```edn [field-box id="pmg_painting" role="properties"]
-{"id" "pmg_painting" "index" 3 "name" "the painting" "parents" ["root" "pmg_map"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "pmg_map"} "name" "the painting" "_tombstone" false "frame" #afield/rect [40.0 360.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pmg_painting_code_.kt" "lines" 18 "characters" 465 "sha256" "8c95d2202a4fe6a479940aa71b111418e679f0de567cb322c930a3e121e77943"} {"name" "vertex" "language" "glsl" "path" "pmg_painting_vertex_.glsl" "lines" 7 "characters" 242 "sha256" "7d039eb927c1b1b4d915acea23ebeae5e3602304d00f319e6d8b9f5b0b8728ca"} {"name" "fragment" "language" "glsl" "path" "pmg_painting_fragment_.glsl" "lines" 31 "characters" 1175 "sha256" "a9d337bc0bbc393b1cb72276326049922becc4ce9f0c2521ec2b208aa3fbf17b"}]}
+{"id" "pmg_painting" "index" 3 "name" "the painting" "parents" ["root" "pmg_map"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "pmg_map"} "name" "the painting" "_tombstone" false "frame" #afield/rect [40.0 360.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pmg_painting_code_.kt" "lines" 18 "characters" 450 "sha256" "54ef5c73f19a7c801b0a719a526f447d6d5ba51fc622322021218896b4255d24"} {"name" "vertex" "language" "glsl" "path" "pmg_painting_vertex_.glsl" "lines" 7 "characters" 242 "sha256" "7d039eb927c1b1b4d915acea23ebeae5e3602304d00f319e6d8b9f5b0b8728ca"} {"name" "fragment" "language" "glsl" "path" "pmg_painting_fragment_.glsl" "lines" 31 "characters" 1175 "sha256" "a9d337bc0bbc393b1cb72276326049922becc4ce9f0c2521ec2b208aa3fbf17b"}]}
 ```
 
 ```kotlin [field-property box="pmg_painting" name="code" path="pmg_painting_code_.kt"]
-prop<LoadedTexture>(photo) = LoadedTexture.fromFile(
+prop(photo) = LoadedTexture.fromFile(
     "public/docs/assets/holder_dither/vermeer_face.jpg",
     renderer,
     requestedMipLevels = 0, // as many as there are

@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="video1_context" index="0" -->
 
 ```edn [field-box id="video1_context" role="properties"]
-{"id" "video1_context" "index" 0 "name" "1 · Headset / preview / Field pane" "parents" ["root"] "children" ["video1_screen"] "properties" {"children" #{#afield/box "video1_screen"} "parents" #{#afield/box "root"} "name" "1 · Headset / preview / Field pane" "_tombstone" false "frame" #afield/rect [0.0 0.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "video1_context_code_.kt" "lines" 119 "characters" 5081 "sha256" "9b8969e4ea3e516c46cfda41b87af770125e414b2823a408d55d858e1a0d934c"}]}
+{"id" "video1_context" "index" 0 "name" "1 · Headset / preview / Field pane" "parents" ["root"] "children" ["video1_screen"] "properties" {"children" #{#afield/box "video1_screen"} "parents" #{#afield/box "root"} "name" "1 · Headset / preview / Field pane" "_tombstone" false "frame" #afield/rect [0.0 0.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "video1_context_code_.kt" "lines" 119 "characters" 5040 "sha256" "bd779c2b56c7049c080f74c5be5ed6c87d7f127155c93f968765cec06486cf3f"}]}
 ```
 
 ```kotlin [field-property box="video1_context" name="code" path="video1_context_code_.kt"]
@@ -25,13 +25,13 @@ val withFieldBrowser = true // optional Field-in-headset and its desktop compani
 Options.enableVR = headsetMode
 Options.enableHDR = false // SDR content; high precision is independent of HDR output
 
-prop<Window>(window) = Window("video_one · Field", initialDimensions = Rect(40.0, 50.0, 1100.0, 850.0))
+prop(window) = Window("video_one · Field", initialDimensions = Rect(40.0, 50.0, 1100.0, 850.0))
 val preview =
     if (withFieldBrowser) Window("video_one · headset preview", initialDimensions = Rect(1180.0, 50.0, 1100.0, 850.0))
     else null
 preview?.bestEffortPresentation = true
 
-prop<Renderer>(renderer) = Renderer(window, additionalWindows = listOfNotNull(preview))
+prop(renderer) = Renderer(window, additionalWindows = listOfNotNull(preview))
 val ownedRenderer = renderer
 
 // Bootstrap OpenXR before reading its recommended eye dimensions.
@@ -63,7 +63,7 @@ if (xr != null)
         "The runtime selected an eight-bit eye format; inspect the offered OpenXR formats before continuing"
     }
 val eyeSize = xr?.let { renderer.runOnQueueThread { it.sideBySideRTTParameters() } }
-prop<MultiviewStereoTarget>(stereo) =
+prop(stereo) =
     workspace?.stereo
         ?: MultiviewStereoTarget(
             renderer,
@@ -141,14 +141,14 @@ loop { frame() }
 <!-- field-box id="video1_screen" index="1" -->
 
 ```edn [field-box id="video1_screen" role="properties"]
-{"id" "video1_screen" "index" 1 "name" "2 · Stereo screen placement" "parents" ["root" "video1_context"] "children" ["video1_shader" "video1_playback" "video1_accumulation"] "properties" {"children" #{#afield/box "video1_shader" #afield/box "video1_playback" #afield/box "video1_accumulation"} "parents" #{#afield/box "root" #afield/box "video1_context"} "name" "2 · Stereo screen placement" "_tombstone" false "frame" #afield/rect [600.0 0.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "video1_screen_code_.kt" "lines" 88 "characters" 3460 "sha256" "7aa18cd976d088149e530b575ef1759db1c13278c5a0948455e13e18a4c5b3f6"}]}
+{"id" "video1_screen" "index" 1 "name" "2 · Stereo screen placement" "parents" ["root" "video1_context"] "children" ["video1_shader" "video1_playback" "video1_accumulation"] "properties" {"children" #{#afield/box "video1_shader" #afield/box "video1_playback" #afield/box "video1_accumulation"} "parents" #{#afield/box "root" #afield/box "video1_context"} "name" "2 · Stereo screen placement" "_tombstone" false "frame" #afield/rect [600.0 0.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "video1_screen_code_.kt" "lines" 88 "characters" 3440 "sha256" "b0c4c6fdba31e4df0a916f992b46d0fec15ba91043e3168fb300497f86fb17f9"}]}
 ```
 
 ```kotlin [field-property box="video1_screen" name="code" path="video1_screen_code_.kt"]
 import afield.graphics.scene.video.*
 
 // One movie owns decoding and uploads; box 4 owns its editable graphics pipeline.
-prop<StereoVideoSurface>(movie) = StereoVideoSurface(renderer, stereo, automaticDrawing = false)
+prop(movie) = StereoVideoSurface(renderer, stereo, automaticDrawing = false)
 // Capture this launch's instance for cleanup if the inherited property is replaced.
 val ownedMovie = movie
 

@@ -49,7 +49,7 @@ player.spring = 8f
 player.dampingRate = 4f
 player.gravity = 0f
 player.wind = 0f
-prop<ReadingExample>(exampleTwelve) = ReadingExample(
+prop(exampleTwelve) = ReadingExample(
     "12 · A transparent text frustum",
     "Two frosted, text-fitted rectangular ends share an aspect and four rails; a whole-holder cue moves both ends.",
     player,

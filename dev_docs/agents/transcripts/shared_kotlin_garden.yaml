@@ -21,7 +21,7 @@ operations:
       frame: { x: 370.0, y: 40.0, w: 260.0, h: 90.0 }
       properties:
         code: |
-          prop<Flower>(flower) = Flower(petals = 5, color = "pink")
+          prop(flower) = Flower(petals = 5, color = "pink")
   - create:
       box: garden_view
       name: Garden view

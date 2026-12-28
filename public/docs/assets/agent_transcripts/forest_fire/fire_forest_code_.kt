@@ -7,7 +7,7 @@ The forest is 768 trees high and as wide as the window's shape needs, so it fill
 the window without being stretched.
 */
 val treesHigh = 768
-prop<ShaderForestFireSystem>(fire) = ShaderForestFireSystem() {
+prop(fire) = ShaderForestFireSystem() {
     height = treesHigh
     width = treesHigh * window.width / window.height
     treeDensity = 0.6f

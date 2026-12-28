@@ -7,7 +7,7 @@ fragment shader declares and draw it. Run this box beneath the renderer (`window
 */
 import org.lwjgl.vulkan.VK10.*
 
-prop<RenderToTexture>(target) = RenderToTexture {
+prop(target) = RenderToTexture {
     clearFirst = false
     useDepth = true
     // A disabled alternative: a 16-bit float colour format for the target.

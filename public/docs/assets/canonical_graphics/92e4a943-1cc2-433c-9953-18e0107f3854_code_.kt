@@ -9,7 +9,7 @@ resources and push constants are matched by their reflected names, whatever the 
 
 // The texture is bound by name: `bbc` matches `Sampler2D bbc` in the Slang source.
 // The bundled image makes the lesson runnable; change the path to try your own.
-prop<LoadedTexture>(bbc) = LoadedTexture("public/docs/assets/afield_four_graphics/docs-checker-texture.png")
+prop(bbc) = LoadedTexture("public/docs/assets/afield_four_graphics/docs-checker-texture.png")
 bbc.transferNow()
 
 var module = moduleHere {}

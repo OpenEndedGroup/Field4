@@ -277,6 +277,12 @@ suspend fun <T> KotlinScriptEngine.withSourceProperty(property: String, block: s
  * form, a non-empty `implicits` list replaces the defaults captured at compile time.
  */
 interface PreparedSnippet {
+    /**
+     * The type of each `prop(name) = value` this snippet declares, by name, as it would be published after a run.
+     * Reads the compiled class without evaluating it, for a caller that compiles boxes and never runs them.
+     */
+    suspend fun inferredPropTypes(): Map<String, String> = emptyMap()
+
     suspend fun eval(
         updateContext: Boolean = false,
         implicits: List<Any> = emptyList(),

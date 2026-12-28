@@ -134,7 +134,7 @@ markdown(
 <!-- field-box id="ul_tours" index="2" -->
 
 ```edn [field-box id="ul_tours" role="properties"]
-{"id" "ul_tours" "index" 2 "name" "6 - uncrossed paths into the workshop views" "parents" ["root"] "children" ["ul_lines" "ul_arcs"] "properties" {"children" #{#afield/box "ul_lines" #afield/box "ul_arcs"} "parents" #{#afield/box "root"} "name" "6 - uncrossed paths into the workshop views" "_tombstone" false "frame" #afield/rect [60.0 2000.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ul_tours_code_.kt" "lines" 85 "characters" 3493 "sha256" "0f38e4deab1a77cad7970fd25565fe9b38c86add13526a261d6e08b47244d166"} {"name" "preamble" "language" "text" "lines" 15 "characters" 818 "sha256" "09c867bc9bfcc70225ff505869ec5376a2aba697d306780ce2ef86693c146d7b"}]}
+{"id" "ul_tours" "index" 2 "name" "6 - uncrossed paths into the workshop views" "parents" ["root"] "children" ["ul_lines" "ul_arcs"] "properties" {"children" #{#afield/box "ul_lines" #afield/box "ul_arcs"} "parents" #{#afield/box "root"} "name" "6 - uncrossed paths into the workshop views" "_tombstone" false "frame" #afield/rect [60.0 2000.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ul_tours_code_.kt" "lines" 85 "characters" 3407 "sha256" "61cfc3238b855f0e438c6abb8c6d1ab8259e092a235b4e7b1d982db609bd42c2"} {"name" "preamble" "language" "text" "lines" 15 "characters" 818 "sha256" "09c867bc9bfcc70225ff505869ec5376a2aba697d306780ce2ef86693c146d7b"}]}
 ```
 
 ```kotlin [field-property box="ul_tours" name="code" path="ul_tours_code_.kt"]
@@ -209,11 +209,11 @@ val arcRows = rows.map { row ->
         points.windowed(3).map { q -> threePointArc(q[0], q[1], q[2]) }
     }
 }
-prop<List<List<IntArray>>>(knightTourRows) = rows
-prop<List<List<List<List<Pair<Double, Double>>>>>>(knightArcRows) = arcRows
-prop<Int>(knightBoardWidth) = w
-prop<Int>(knightBoardHeight) = w
-prop<Double>(knightCellSize) = cell
+prop(knightTourRows) = rows
+prop(knightArcRows) = arcRows
+prop(knightBoardWidth) = w
+prop(knightBoardHeight) = w
+prop(knightCellSize) = cell
 
 val gap = 12.0
 val tiles =

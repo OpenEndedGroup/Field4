@@ -7,7 +7,7 @@ On its own it is uniform wind and shows nothing; "10b. lbm cylinder", beneath
 this box, puts something in its way.
 published as the `lbm` property so boxes beneath this one can reach the system
 */
-prop<ShaderLatticeBoltzmannSystem>(lbm) = ShaderLatticeBoltzmannSystem() {
+prop(lbm) = ShaderLatticeBoltzmannSystem() {
     width = 800
     height = 480
     baseVelocity = Vector2f(0.08f, 0f)

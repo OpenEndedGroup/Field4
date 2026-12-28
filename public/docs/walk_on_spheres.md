@@ -222,7 +222,7 @@ Once settled it looks like this:
 ```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="agent_graphics_context" transcript="dev_docs/agents/transcripts/walk_on_spheres_gpu.yaml" screenshot="assets/walk_on_spheres/gpu-solve.png" wait="12" timeout="300" native-wait-frames="8" trim-native=true max-width="1000" embed=true name="wos-gpu-solve" alt="a native render window showing the Walk on Spheres solution: red near the top edge and around a hot disk lower right, blue near the bottom edge and around a small cold disk upper left, white between, with smooth grey contour lines every 0.1"}
 // The transcript builds `wos solve` (accumulating fragment shader, boundary buffer) and `wos view`
 // beneath the renderer, and `one walk` beside them.
-prop<PingPongRenderToTexture>(wosTarget) = PingPongRenderToTexture {
+prop(wosTarget) = PingPongRenderToTexture {
     width = 640
     height = 640
     format = VK_FORMAT_R32G32B32A32_SFLOAT

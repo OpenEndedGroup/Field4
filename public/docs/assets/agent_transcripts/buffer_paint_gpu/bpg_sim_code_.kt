@@ -8,7 +8,7 @@ rd.preset("worms")
 rd.substeps = 8
 rd.upload(FloatArray(W * H * 4) { if (it % 4 == 0) 1f else 0f }) // u = 1, v = 0 everywhere
 rd.installInto()
-prop<ReactionDiffusionGpu>(bpEngine) = rd
+prop(bpEngine) = rd
 
 /*
 Editing the live state. rd.edit { } queues an edit; the engine pauses stepping until every

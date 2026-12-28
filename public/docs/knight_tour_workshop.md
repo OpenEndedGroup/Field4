@@ -334,11 +334,11 @@ have the same shape), and the 24-move closed path: forty random seeds find only 
 It publishes them under the workshop's property names:
 
 ```diffstatic {data-lang=kotlin}
-prop<List<List<IntArray>>>(knightTourRows) = rows
-prop<List<List<List<List<Pair<Double, Double>>>>>>(knightArcRows) = arcRows
-prop<Int>(knightBoardWidth) = w
-prop<Int>(knightBoardHeight) = w
-prop<Double>(knightCellSize) = cell
+prop(knightTourRows) = rows
+prop(knightArcRows) = arcRows
+prop(knightBoardWidth) = w
+prop(knightBoardHeight) = w
+prop(knightCellSize) = cell
 ```
 
 The workshop's line experiments box, copied unchanged beneath it, then draws every move as layered

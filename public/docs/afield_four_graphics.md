@@ -629,7 +629,7 @@ the fastest tenth as their speeds change.
 Textures add another reflected resource. The shader declares a sampler named `bbc`; Kotlin creates a `LoadedTexture` property with the same name and transfers it before drawing.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/04-texturing.png" alt="a square quad filling a small window, textured with a checkerboard of saturated red, green, blue, orange and yellow cells. Two diagonals cross it corner to corner, one white and one black, drawn into the texture itself so the sampling is legible" wait="0.25" timeout="10" capture="native-window" native-wait-frames="4" trim-native=true graphics-context=true embed=true name="four-texturing" source-box="assets/canonical_graphics/55bc1784-bc44-40eb-bc01-d02eca463445" source-box-properties="vertex,fragment" source-box-wait="0.1"}
-prop<LoadedTexture>(bbc) = LoadedTexture("public/docs/assets/afield_four_graphics/docs-checker-texture.png")
+prop(bbc) = LoadedTexture("public/docs/assets/afield_four_graphics/docs-checker-texture.png")
 bbc.transferNow()
 
 var module = moduleHere {}
@@ -711,7 +711,7 @@ bbc3.transferNow()
 
 var asArray: Array<ImageView> = [bbc.imageView, bbc2.imageView, bbc3.imageView]
 
-prop<Array<ImageView>>(ta) = asArray
+prop(ta) = asArray
 
 var module = moduleHere {}
 var m = Mesh()
@@ -881,7 +881,7 @@ Everything so far drew into the window. `RenderToTexture` gives a module somewhe
 The producing box creates the target, registers it on the renderer's render list, and attaches its module to the *target* rather than to the renderer:
 
 ```diffstatic {data-lang=kotlin}
-prop<RenderToTexture>(target) = RenderToTexture {
+prop(target) = RenderToTexture {
     clearFirst = false
     useDepth = true
 }
@@ -975,7 +975,7 @@ A target you can read *and* write in the same pass is a contradiction, so feedba
 ```diffstatic {data-lang=kotlin}
 import org.lwjgl.vulkan.VK10.*
 
-prop<PingPongRenderToTexture>(target) = PingPongRenderToTexture {
+prop(target) = PingPongRenderToTexture {
     clearFirst = false
     useDepth = false
 }
@@ -1074,7 +1074,7 @@ void main()
 ```diffstatic {data-lang=kotlin}
 prop<RenderToTexture>(b0) = target
 
-prop<RenderToTexture>(b1) = RenderToTexture {
+prop(b1) = RenderToTexture {
     useDepth = false
     mipLevels = 10
     colorLayerCount = 2
@@ -1403,7 +1403,7 @@ Two things are required. `#extension GL_EXT_debug_printf : enable` has to be the
 The other debugging tool goes the other way: instead of printing text, it samples a value out of a running shader and draws it. `fieldProbeHere()` creates the probe and `{% property "fieldProbe" %}` brings the shader side in:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/06-texture-probe.png" alt="the probe card in the box's output area: 600 calls, all finite and in range, then a vec3 table of each post-projection component. x runs from -0.4482 to 0.4482 and y from -0.7301 to 0.7301, both centred on zero, while z sits between 0.9988 and 1.0000, so every vertex lands at the far end of the depth range" capture="box" graphics-context=true open-outputs="true" wait-output="true" wait-output-kind="display" wait="2" w="400" h="60" x="24" y="180" timeout="120" embed=true name="four-texture-probe" source-box="assets/canonical_graphics/e1d6dd17-1ebd-40e7-a0ef-309779c562ff" source-box-properties="vertex,fragment" source-box-wait="0.1"}
-prop<LoadedTexture>(bbc) = LoadedTexture("public/docs/assets/afield_four_graphics/docs-checker-texture.png")
+prop(bbc) = LoadedTexture("public/docs/assets/afield_four_graphics/docs-checker-texture.png")
 bbc.transferNow()
 
 var module = moduleHere {}
@@ -1885,7 +1885,7 @@ lattice wraps, so what leaves on the right comes back on the left.
 On its own it is uniform wind and shows nothing; the box beneath this one puts
 something in its way.
 */
-prop<ShaderLatticeBoltzmannSystem>(lbm) = ShaderLatticeBoltzmannSystem() {
+prop(lbm) = ShaderLatticeBoltzmannSystem() {
     width = 800
     height = 480
     baseVelocity = Vector2f(0.08f, 0f)
@@ -1963,7 +1963,7 @@ cell's net inflow or outflow. Turn the sweeps down to 0 and the smoke stops
 behaving like a fluid: nothing pushes back, so it piles up instead of rolling.
 The grid is 256 x 384 cells, half the window's pixels on each side.
 */
-prop<ShaderSmokeSystem>(smoke) = ShaderSmokeSystem() {
+prop(smoke) = ShaderSmokeSystem() {
     width = 256
     height = 384
     pressureIterations = 40
@@ -2108,7 +2108,7 @@ The forest is 768 trees high and as wide as the window's shape needs, so it fill
 the window without being stretched.
 */
 val treesHigh = 768
-prop<ShaderForestFireSystem>(fire) = ShaderForestFireSystem() {
+prop(fire) = ShaderForestFireSystem() {
     height = treesHigh
     width = treesHigh * window.width / window.height
     treeDensity = 0.6f

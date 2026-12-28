@@ -68,7 +68,6 @@ println(
         commute.matched +
         " matched",
 )
-prop<ReadingDiagramPlayer>(sumPlayer) =
-    ReadingDiagramPlayer.prepare(graph, Typefaces.named("Serif", 100), "field-slug".file, score)
+prop(sumPlayer) = ReadingDiagramPlayer.prepare(graph, Typefaces.named("Serif", 100), "field-slug".file, score)
 sumPlayer.gravity = 0f
 sumPlayer.wind = 0f

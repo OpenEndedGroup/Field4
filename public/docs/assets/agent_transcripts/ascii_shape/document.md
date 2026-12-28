@@ -162,7 +162,7 @@ From `notes`
 Scene
 
 ```edn [field-box id="ascii_shape_gpu_scene" role="properties"]
-{"id" "ascii_shape_gpu_scene" "index" 3 "name" "Scene, a lit knot" "parents" ["root" "ascii_shape_renderer"] "children" ["ascii_shape_gpu_match"] "properties" {"children" #{#afield/box "ascii_shape_gpu_match"} "parents" #{#afield/box "root" #afield/box "ascii_shape_renderer"} "name" "Scene, a lit knot" "_tombstone" false "frame" #afield/rect [380.0 460.0 300.0 100.0]} "blockProperties" [{"name" "notes" "language" "markdown" "path" "ascii_shape_gpu_scene_notes_.md" "lines" 3 "characters" 243 "sha256" "c5c504c036c9cda6222485958c58b9b48fdf5e8fcd35d59e6971feb060fb8ff6"} {"name" "vertex" "language" "glsl" "path" "ascii_shape_gpu_scene_vertex_.glsl" "lines" 23 "characters" 761 "sha256" "0dd9c5be87da435949037d607597c80b6f86da8e50d98dc29c7cd479ba8864a7"} {"name" "fragment" "language" "glsl" "path" "ascii_shape_gpu_scene_fragment_.glsl" "lines" 10 "characters" 305 "sha256" "fa3a1d4356b60f91085887c017dad56d9c00fdba54c1d517823707a14f8b21d6"} {"name" "code" "language" "kotlin" "path" "ascii_shape_gpu_scene_code_.kt" "lines" 48 "characters" 1929 "sha256" "dfe8987d224af2326cf60411316b52c13a8c2f2112fa0c622cec2b0007b48ba2"}]}
+{"id" "ascii_shape_gpu_scene" "index" 3 "name" "Scene, a lit knot" "parents" ["root" "ascii_shape_renderer"] "children" ["ascii_shape_gpu_match"] "properties" {"children" #{#afield/box "ascii_shape_gpu_match"} "parents" #{#afield/box "root" #afield/box "ascii_shape_renderer"} "name" "Scene, a lit knot" "_tombstone" false "frame" #afield/rect [380.0 460.0 300.0 100.0]} "blockProperties" [{"name" "notes" "language" "markdown" "path" "ascii_shape_gpu_scene_notes_.md" "lines" 3 "characters" 243 "sha256" "c5c504c036c9cda6222485958c58b9b48fdf5e8fcd35d59e6971feb060fb8ff6"} {"name" "vertex" "language" "glsl" "path" "ascii_shape_gpu_scene_vertex_.glsl" "lines" 23 "characters" 761 "sha256" "0dd9c5be87da435949037d607597c80b6f86da8e50d98dc29c7cd479ba8864a7"} {"name" "fragment" "language" "glsl" "path" "ascii_shape_gpu_scene_fragment_.glsl" "lines" 10 "characters" 305 "sha256" "fa3a1d4356b60f91085887c017dad56d9c00fdba54c1d517823707a14f8b21d6"} {"name" "code" "language" "kotlin" "path" "ascii_shape_gpu_scene_code_.kt" "lines" 48 "characters" 1900 "sha256" "35abbac1c436c6f66e04e0641a3dc9da4f915aa46258d48e59cbe54d54e5815f"}]}
 ```
 
 ```markdown [field-property box="ascii_shape_gpu_scene" name="notes" path="ascii_shape_gpu_scene_notes_.md"]
@@ -215,8 +215,8 @@ import org.lwjgl.vulkan.VK10.*
 
 // The font the characters are matched in, and an offscreen target exactly 128 x 48 of its cells.
 // The boxes beneath this one read both.
-prop<ShapeAscii>(ascii) = ShapeAscii()
-prop<RenderToTexture>(scene) = RenderToTexture {
+prop(ascii) = ShapeAscii()
+prop(scene) = RenderToTexture {
     width = 128 * ascii.cellWidth
     height = 48 * ascii.cellHeight
     // Plain 8-bit, not sRGB, so a shader reading it and the CPU reading it back see the same numbers.
@@ -272,7 +272,7 @@ From `notes`
 Match
 
 ```edn [field-box id="ascii_shape_gpu_match" role="properties"]
-{"id" "ascii_shape_gpu_match" "index" 4 "name" "Match, one glyph per cell" "parents" ["root" "ascii_shape_gpu_scene"] "children" ["ascii_shape_gpu_draw"] "properties" {"children" #{#afield/box "ascii_shape_gpu_draw"} "parents" #{#afield/box "root" #afield/box "ascii_shape_gpu_scene"} "name" "Match, one glyph per cell" "_tombstone" false "frame" #afield/rect [720.0 460.0 300.0 100.0]} "blockProperties" [{"name" "notes" "language" "markdown" "path" "ascii_shape_gpu_match_notes_.md" "lines" 3 "characters" 193 "sha256" "9d6fc5411a0145a70a811c680d1e3527fbb1d319b5dac1cf7394dd55a14003f4"} {"name" "vertex" "language" "glsl" "path" "ascii_shape_gpu_match_vertex_.glsl" "lines" 10 "characters" 290 "sha256" "c8e40acc0e76e17c38aa5002bfb3bf333785f4b0898f25e68218a27f962be870"} {"name" "fragment" "language" "glsl" "path" "ascii_shape_gpu_match_fragment_.glsl" "lines" 89 "characters" 3479 "sha256" "a77d981f0303155d2fc2a51174d8a3bf5a8ce1223bf6891f6aeb37f04caf8f81"} {"name" "code" "language" "kotlin" "path" "ascii_shape_gpu_match_code_.kt" "lines" 32 "characters" 1198 "sha256" "6927f19725fed96f1efcb5c9c1dc75744982e7d45f49da5deba9438fa60ed5f4"}]}
+{"id" "ascii_shape_gpu_match" "index" 4 "name" "Match, one glyph per cell" "parents" ["root" "ascii_shape_gpu_scene"] "children" ["ascii_shape_gpu_draw"] "properties" {"children" #{#afield/box "ascii_shape_gpu_draw"} "parents" #{#afield/box "root" #afield/box "ascii_shape_gpu_scene"} "name" "Match, one glyph per cell" "_tombstone" false "frame" #afield/rect [720.0 460.0 300.0 100.0]} "blockProperties" [{"name" "notes" "language" "markdown" "path" "ascii_shape_gpu_match_notes_.md" "lines" 3 "characters" 193 "sha256" "9d6fc5411a0145a70a811c680d1e3527fbb1d319b5dac1cf7394dd55a14003f4"} {"name" "vertex" "language" "glsl" "path" "ascii_shape_gpu_match_vertex_.glsl" "lines" 10 "characters" 290 "sha256" "c8e40acc0e76e17c38aa5002bfb3bf333785f4b0898f25e68218a27f962be870"} {"name" "fragment" "language" "glsl" "path" "ascii_shape_gpu_match_fragment_.glsl" "lines" 89 "characters" 3479 "sha256" "a77d981f0303155d2fc2a51174d8a3bf5a8ce1223bf6891f6aeb37f04caf8f81"} {"name" "code" "language" "kotlin" "path" "ascii_shape_gpu_match_code_.kt" "lines" 32 "characters" 1181 "sha256" "129d3a36112070ac5119143f9c094657fa37ebec7f6d235d20695ae30a854ba8"}]}
 ```
 
 ```markdown [field-property box="ascii_shape_gpu_match" name="notes" path="ascii_shape_gpu_match_notes_.md"]
@@ -390,7 +390,7 @@ void main() {
 import org.lwjgl.vulkan.VK10.*
 
 // One texel per character cell; the fragment shader writes the chosen glyph's index into red.
-prop<RenderToTexture>(cells) = RenderToTexture {
+prop(cells) = RenderToTexture {
     width = scene.parameters.width / ascii.cellWidth
     height = scene.parameters.height / ascii.cellHeight
     format = VK_FORMAT_R8G8B8A8_UNORM

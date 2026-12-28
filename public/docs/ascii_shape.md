@@ -247,8 +247,8 @@ import org.lwjgl.vulkan.VK10.*
 
 // The font the characters are matched in, and an offscreen target exactly 128 x 48 of its cells.
 // The boxes beneath this one read both.
-prop<ShapeAscii>(ascii) = ShapeAscii()
-prop<RenderToTexture>(scene) = RenderToTexture {
+prop(ascii) = ShapeAscii()
+prop(scene) = RenderToTexture {
     width = 128 * ascii.cellWidth
     height = 48 * ascii.cellHeight
     // Plain 8-bit, not sRGB, so a shader reading it and the CPU reading it back see the same numbers.
@@ -347,7 +347,7 @@ two texels per glyph:
 import org.lwjgl.vulkan.VK10.*
 
 // One texel per character cell; the fragment shader writes the chosen glyph's index into red.
-prop<RenderToTexture>(cells) = RenderToTexture {
+prop(cells) = RenderToTexture {
     width = scene.parameters.width / ascii.cellWidth
     height = scene.parameters.height / ascii.cellHeight
     format = VK_FORMAT_R8G8B8A8_UNORM

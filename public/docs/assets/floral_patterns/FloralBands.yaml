@@ -25,11 +25,11 @@ operations:
       frame: { x: 60, y: 156, w: 175, h: 46 }
       properties:
         code: |
-          prop<FLine>(outline) = layoutText("O", typeface("Serif", 600, bold = true)).toFLine()
+          prop(outline) = layoutText("O", typeface("Serif", 600, bold = true)).toFLine()
           val bounds = outline.fast2DBounds()
           val origin = vec(bounds.x + bounds.w / 2, bounds.y + bounds.h / 2)
 
-          prop<List<Pair<Vec2, Vec2>>>(loopCuts) =
+          prop(loopCuts) =
               List(361) { i ->
                   val a = 2 * PI * i / 360
                   val end = origin + vec(cos(a), sin(a)) * bounds.h

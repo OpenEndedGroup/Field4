@@ -25,7 +25,7 @@ val upload = {
 }
 upload()
 prop<FrameBufferGroup>(energyGpuState) = gpu
-prop<BondedClock>(energyClock) = clock
+prop(energyClock) = clock
 prop<() -> Unit>(energyUpload) = upload
 
 m.pairwise = { pairwise }

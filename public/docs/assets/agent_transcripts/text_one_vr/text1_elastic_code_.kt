@@ -111,7 +111,7 @@ val player = try {
 } finally {
         preparation.close()
     }
-prop<ReadingExample>(exampleSeven) = ReadingExample(
+prop(exampleSeven) = ReadingExample(
     "7 · Elastic sentences",
     "Six independently facing text planes in a shallow volume, endpoint dots and fading elastic links. The passage’s nonexistence is lighter; sipping is italic.",
     player,

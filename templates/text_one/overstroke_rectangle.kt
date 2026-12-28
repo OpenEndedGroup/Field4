@@ -47,7 +47,7 @@ player.spring = 8f
 player.dampingRate = 4f
 player.gravity = 0f
 player.wind = 0f
-prop<ReadingExample>(exampleTen) = ReadingExample(
+prop(exampleTen) = ReadingExample(
     "10 · Extended rectangle",
     "Eight outward corner extensions of a rectangular frame; a seekable score lengthens these mechanical marks.",
     player,

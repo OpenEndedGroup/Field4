@@ -3,7 +3,7 @@ import afield.io.syphon.*
 // without the library this stops here and says how to build it
 check(Syphon.isAvailable) { Syphon.describe() }
 
-prop<RenderToTexture>(syphonTarget) = RenderToTexture {
+prop(syphonTarget) = RenderToTexture {
     width = 640
     height = 360
 }
