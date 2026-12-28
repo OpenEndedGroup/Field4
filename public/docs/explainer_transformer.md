@@ -4,7 +4,7 @@
 
 A language model is a very long list of numbers, and normally nobody chooses them. A computer nudges them, billions of
 times, until the model is good at guessing what comes next. In December 2026 Geby Jaff of Vals AI described one where
-[the numbers were written instead](https://www.vals.ai/research/hand-built-language-model): 200 agents reasoned out more than three
+[the numbers were written instead](https://www.vals.ai/research/hand-built-language-model): 200 AI agents reasoned out more than three
 million of them, with a purpose for each, and the result reads Wikipedia at 1.54 bits a letter.
 
 This talk takes four tricks from that model and rebuilds each one small enough to see whole. You can type into them, change a number, and
@@ -1103,7 +1103,7 @@ number at all: the cell is ruined for good.
 ## Adding
 
 <figure class="field-margin-figure" markdown>
-![The slide “Three dials”: its prose on the left, and on the right three dials beside a round theatre of dots, with one white dot where a red spoke, a yellow spoke and a blue ring meet.](assets/explainer_transformer/slides/add.png)
+![The slide “Three dials”: its prose on the left, and on the right three dials beside a round theatre of dots, with one white dot where an orange spoke, lit by two of the dials, meets a blue ring.](assets/explainer_transformer/slides/add.png)
 </figure>
 
 Adding on paper means carrying, one column after another. This adder has nothing to carry. It keeps only what is left of each number after dividing by 7, by 11 and by 13:

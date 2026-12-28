@@ -1299,7 +1299,7 @@ operations:
                           A language model is a very long list of numbers. Normally nobody chooses them: a computer
                           nudges them, billions of times, until the model is good at guessing the next word.
 
-                          In 2026 a group of agents were asked to write the numbers **themselves**, with a reason for each. It
+                          In 2026 a group of AI agents were asked to write the numbers **themselves**, with a reason for each. It
                           worked.
 
                           This talk takes four of their tricks and rebuilds each one small enough to see
@@ -1539,7 +1539,7 @@ operations:
 
                           Field's documentation has a page with the code of every figure.""".md
                       p(classes = "muted") {
-                          +"After “A Language Model Built by Hand” by Geby Jaff, vals.ai/research/hand-built-language-model. Words and figures made in Field."
+                          +"Words and figures made in Field."
                       }
                   }
                   markdownNote("The end. [[back]] [[finish]]")
