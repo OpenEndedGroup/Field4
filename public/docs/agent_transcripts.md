@@ -1147,7 +1147,23 @@ child reads the fields. See [Connecting boxes](tour_connecting_boxes.md#share-a-
 
 ### lobe_garden
 
-Click a patch between two curves. Edit **Leaf** and run it to change what grows there.
+Draw the same stroke twice, once with a few lines and arcs and once with a few more.
+Where the two drawings part company and meet again they enclose a patch, a *lobe*.
+What could you draw in the space you gain by getting a curve slightly wrong?
+
+Run **Garden** in Field. Pick a patch on **Quill** and look at the enlargement on the
+right. Click inside the blue graph below it. The white crossbar moves along the patch
+and the height of the graph tells you how long that bar is. Follow a down arrow to
+see what happens to this part of the stroke at the next refinement.
+
+**Grow** uses that moving bar as a coordinate system. In `lobe.point(t, v)`, `t`
+chooses the bar and `v` takes you along it, from one edge at `-1`, through the spine
+at `0`, to the other edge at `1`. The same little drawing can now fit a long sliver
+on **Quill** or turn a corner on **Scroll**.
+
+Try changing `width` from `0.41` to `0.15` in **Leaf** and run just that box.
+The leaves get narrower while their roots and tips stay put. Now replace
+`sin(PI * u)` with `sin(3 * PI * u)`. How many times do the sides of each leaf cross?
 [Walk through the sheet](fline_examples.md#a-lobe-of-its-own).
 
 [Open →](offline.html?file=assets/agent_transcripts/lobe_garden/metadata.edn)
