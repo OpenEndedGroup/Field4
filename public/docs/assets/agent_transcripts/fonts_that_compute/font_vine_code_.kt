@@ -61,4 +61,4 @@ val vine = makeFont("Vine", colour = true) {
         key becomes root before key
     }
 }
-showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), channel = "type here", width = 900, height = 345)
+showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), channel = "type here", width = 900, height = 355)

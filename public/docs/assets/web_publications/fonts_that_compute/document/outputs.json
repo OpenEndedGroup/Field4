@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-28T18:19:47.475Z",
+  "capturedAt": "2026-12-28T18:44:53.205Z",
   "documentName": "fonts_that_compute",
   "outputs": [
     {
@@ -36,7 +36,7 @@
       ],
       "kinds": [],
       "width": 900,
-      "height": 345,
+      "height": 355,
       "path": "outputs/2.html"
     },
     {

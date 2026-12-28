@@ -30,9 +30,10 @@ operations:
               // A bar for each digit. The start and stop glyphs take the place of the brackets.
               val start = blank("start", advance = 60)
               val stop = blank("stop", advance = 60)
-              val bar = glyphs("bar", 10, advance = 130) { n ->
-                  fline { data("m l+", [vec(15, 0), vec(115, 0), vec(115, height(n)), vec(15, height(n))]) }
-              }
+              val bar =
+                  glyphs("bar", 10, advance = 130) { n ->
+                      fline { data("m l+", [vec(15, 0), vec(115, 0), vec(115, height(n)), vec(15, height(n))]) }
+                  }
               step("bars") {
                   // The bracket of x[12] belongs to the x.
                   leave(anyOf("[")) after letter
@@ -44,13 +45,14 @@ operations:
               // A line needs to know where it is going: one glyph for every pair of neighbouring digits.
               val begin = blank("begin", advance = 90)
               val end = blank("end", advance = 60)
-              val link = glyphs("link", 100, advance = 150) { n ->
-                  fline {
-                      moveTo(0, height(n / 10))
-                      lineTo(150, height(n % 10))
-                      thickness = 44.0
+              val link =
+                  glyphs("link", 100, advance = 150) { n ->
+                      fline {
+                          moveTo(0, height(n / 10))
+                          lineTo(150, height(n % 10))
+                          thickness = 44.0
+                      }
                   }
-              }
               val last = glyphs("last", 10, advance = 60) { n -> textCircle(62, vec(0, height(n))) }
               step("lines") {
                   anyOf("{") becomes begin before digit
@@ -60,11 +62,11 @@ operations:
               }
           }
 
-          val note = """
+          val note =
+              """
               Rain in the last fortnight [02590431000276], and
               the tide at the bridge {135788754210124578875}.
-              An array is still an array: x[12] = 7, {a: 1}
-          """.trimIndent()
+              An array is still an array: x[12] = 7, {a: 1}""".trimIndent()
           showFigure(typeTester(spark to note, size = 40), channel = "type here", width = 1000, height = 235)
           println(spark)
   - create:
@@ -83,13 +85,14 @@ operations:
               take(sans, " .,;:!?'-")
 
               val italic = glyphs("italic", letters.size) { serif.glyph(letters[it]).outline }
-              val tile = glyphs("tile", letters.size, advance = 760) { i ->
-                  val letter = mono.glyph(letters[i])
-                  val slab = fline {
-                      data("m l+", [vec(20, 230), vec(735, 200), vec(745, -800), vec(35, -780), vec(20, 230)])
+              val tile =
+                  glyphs("tile", letters.size, advance = 760) { i ->
+                      val letter = mono.glyph(letters[i])
+                      val slab = fline {
+                          data("m l+", [vec(20, 230), vec(735, 200), vec(745, -800), vec(35, -780), vec(20, 230)])
+                      }
+                      slab.byDifferenceWith(letter.outline.transform { p -> vec(p.x + 380 - letter.bounds.cx, p.y, 0) })
                   }
-                  slab.byDifferenceWith(letter.outline.transform { p -> vec(p.x + 380 - letter.bounds.cx, p.y, 0) })
-              }
 
               step("take turns") {
                   plain becomes italic after plain
@@ -109,13 +112,12 @@ operations:
           val red = vec(0.86, 0.24, 0.30, 1.0)
           val gold = vec(0.98, 0.75, 0.25, 1.0)
 
-          fun leaf(x: Double, y: Double, angle: Double, length: Double) =
-              fline {
-                  moveTo(0, 0)
-                  cubicTo(length * 0.25, -length * 0.42, length * 0.75, -length * 0.3, length, 0)
-                  cubicTo(length * 0.7, length * 0.22, length * 0.3, length * 0.2, 0, 0)
-                  color = green
-              }.transform { p -> vec(x + p.x * cos(angle) - p.y * sin(angle), y + p.x * sin(angle) + p.y * cos(angle), 0) }
+          fun leaf(x: Double, y: Double, angle: Double, length: Double) = fline {
+              moveTo(0, 0)
+              cubicTo(length * 0.25, -length * 0.42, length * 0.75, -length * 0.3, length, 0)
+              cubicTo(length * 0.7, length * 0.22, length * 0.3, length * 0.2, 0, 0)
+              color = green
+          }.transform { p -> vec(x + p.x * cos(angle) - p.y * sin(angle), y + p.x * sin(angle) + p.y * cos(angle), 0) }
 
           // Every piece enters and leaves at the same height with the same slope, so any two of them join.
           fun wave(side: Int) = fline {
@@ -127,17 +129,25 @@ operations:
 
           val vine = makeFont("Vine", colour = true) {
               val key = glyph('~', [wave(1)], advance = 400)
-              val root = glyph("root", [fline {
-                  moveTo(210, -330)
-                  cubicTo(130, -400, 60, -250, 170, -200)
-                  cubicTo(330, -140, 420, -420, 220, -480)
-                  cubicTo(20, -520, -60, -180, 130, -90)
-                  cubicTo(270, -30, 340, -175, 400, -300)
-                  color = stem
-                  thickness = 38.0
-              }], advance = 400)
-              val over = glyph("over", [wave(1), leaf(200.0, -480.0, -2.2, 260.0), leaf(215.0, -470.0, -0.75, 300.0)], advance = 400)
-              val under = glyph("under", [wave(-1), leaf(200.0, -120.0, 2.2, 260.0), leaf(215.0, -130.0, 0.75, 300.0)], advance = 400)
+              val root = glyph(
+                  "root",
+                  [
+                      fline {
+                          moveTo(210, -330)
+                          cubicTo(130, -400, 60, -250, 170, -200)
+                          cubicTo(330, -140, 420, -420, 220, -480)
+                          cubicTo(20, -520, -60, -180, 130, -90)
+                          cubicTo(270, -30, 340, -175, 400, -300)
+                          color = stem
+                          thickness = 38.0
+                      },
+                  ],
+                  advance = 400,
+              )
+              val over =
+                  glyph("over", [wave(1), leaf(200.0, -480.0, -2.2, 260.0), leaf(215.0, -470.0, -0.75, 300.0)], advance = 400)
+              val under =
+                  glyph("under", [wave(-1), leaf(200.0, -120.0, 2.2, 260.0), leaf(215.0, -130.0, 0.75, 300.0)], advance = 400)
               fun bloom(side: Int) = [
                   fline {
                       moveTo(0, -300)
@@ -145,7 +155,9 @@ operations:
                       color = stem
                       thickness = 38.0
                   },
-              ] + List(8) { leaf(400.0, -300.0, it * PI / 4, 250.0).copy { color = red } } + textCircle(85, vec(400, -300)).copy { color = gold }
+              ] +
+                      List(8) { leaf(400.0, -300.0, it * PI / 4, 250.0).copy { color = red } } +
+                      textCircle(85, vec(400, -300)).copy { color = gold }
               val bloomOver = glyph("bloomOver", bloom(1), advance = 700)
               val bloomUnder = glyph("bloomUnder", bloom(-1), advance = 700)
 
@@ -176,13 +188,43 @@ operations:
           }
           val strokes: List<FLine> = [
               loop(-350.0, 170.0, 315.0),
-              pen { moveTo(130, -560); lineTo(280, -665); lineTo(280, -35) },
-              pen { moveTo(90, -500); cubicTo(90, -725, 410, -725, 410, -500); cubicTo(410, -330, 120, -200, 85, -35); lineTo(420, -35) },
-              pen { moveTo(95, -665); lineTo(395, -665); lineTo(235, -410); cubicTo(480, -410, 480, -35, 235, -35); cubicTo(150, -35, 100, -75, 80, -130) },
-              pen { moveTo(340, -35); lineTo(340, -665); lineTo(65, -205); lineTo(440, -205) },
-              pen { moveTo(390, -665); lineTo(130, -665); lineTo(110, -375); cubicTo(200, -460, 420, -430, 420, -230); cubicTo(420, 25, 130, 10, 80, -115) },
+              pen {
+                  moveTo(130, -560)
+                  lineTo(280, -665)
+                  lineTo(280, -35)
+              },
+              pen {
+                  moveTo(90, -500)
+                  cubicTo(90, -725, 410, -725, 410, -500)
+                  cubicTo(410, -330, 120, -200, 85, -35)
+                  lineTo(420, -35)
+              },
+              pen {
+                  moveTo(95, -665)
+                  lineTo(395, -665)
+                  lineTo(235, -410)
+                  cubicTo(480, -410, 480, -35, 235, -35)
+                  cubicTo(150, -35, 100, -75, 80, -130)
+              },
+              pen {
+                  moveTo(340, -35)
+                  lineTo(340, -665)
+                  lineTo(65, -205)
+                  lineTo(440, -205)
+              },
+              pen {
+                  moveTo(390, -665)
+                  lineTo(130, -665)
+                  lineTo(110, -375)
+                  cubicTo(200, -460, 420, -430, 420, -230)
+                  cubicTo(420, 25, 130, 10, 80, -115)
+              },
               six(),
-              pen { moveTo(75, -665); lineTo(420, -665); cubicTo(300, -480, 215, -280, 195, -35) },
+              pen {
+                  moveTo(75, -665)
+                  lineTo(420, -665)
+                  cubicTo(300, -480, 215, -280, 195, -35)
+              },
               loop(-510.0, 140.0, 155.0).also { it.nodes += loop(-195.0, 170.0, 160.0).nodes },
               six().transform { p -> vec(500 - p.x, -700 - p.y, 0) },
           ].map { line -> line.copy { thickness = 64.0 } }
@@ -190,12 +232,25 @@ operations:
           val places = 3
           val sum = makeFont("Sum") {
               val digit = glyphs('0'..'9', advance = 540) { strokes[it - '0'] }
-              val plus = glyph('+', advance = 560) { moveTo(90, -300); lineTo(470, -300); moveTo(280, -490); lineTo(280, -110); thickness = 64.0 }
-              val equals = glyph('=', advance = 560) { moveTo(90, -390); lineTo(470, -390); moveTo(90, -210); lineTo(470, -210); thickness = 64.0 }
+              val plus = glyph('+', advance = 560) {
+                  moveTo(90, -300)
+                  lineTo(470, -300)
+                  moveTo(280, -490)
+                  lineTo(280, -110)
+                  thickness = 64.0
+              }
+              val equals = glyph('=', advance = 560) {
+                  moveTo(90, -390)
+                  lineTo(470, -390)
+                  moveTo(90, -210)
+                  lineTo(470, -210)
+                  thickness = 64.0
+              }
 
               val slot = blank("slot")
               val pad = blank("pad")
-              val total = glyphs("sum", 19) { typeface("SansSerif", 600).layout("$it").toFLine(filled = true, stroked = false) }
+              val total =
+                  glyphs("sum", 19) { typeface("SansSerif", 600).layout("$it").toFLine(filled = true, stroked = false) }
               val done = digit.again("done")
               val carry = digit.again("carry")
               val hidden = blank("hidden")
@@ -218,7 +273,8 @@ operations:
               }
               step("add the first number") {
                   for (place in 0 until places) for (n in 1..9) {
-                      total[0..9] becomes total[n..n + 9] after
+                      total[0..9] becomes
+                          total[n..n + 9] after
                           digit[n] + digit * place + plus + (digit or pad) * places + equals + total * (places - place)
                   }
               }
@@ -248,7 +304,12 @@ operations:
                   }
               }
           }
-          showFigure(typeTester(sorted to "listen silent enlist tinsel", size = 56), channel = "type here", width = 900, height = 160)
+          showFigure(
+              typeTester(sorted to "listen silent enlist tinsel", size = 56),
+              channel = "type here",
+              width = 900,
+              height = 160,
+          )
           showTrace(sorted.trace("listen"), width = 620)
           println(sorted)
   - execute: { box: font_spark }

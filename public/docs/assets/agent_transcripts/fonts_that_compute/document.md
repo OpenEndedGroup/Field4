@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="font_sorting" index="0" -->
 
 ```edn [field-box id="font_sorting" role="properties"]
-{"id" "font_sorting" "index" 0 "name" "5 — letters that sort themselves" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — letters that sort themselves" "_tombstone" false "frame" #afield/rect [60.0 1120.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_sorting_code_.kt" "lines" 17 "characters" 508 "sha256" "fcfedeff2a2da7914f1aed5351bdec5d9529086f4f28617ffb2c4eb33f6105d4"}]}
+{"id" "font_sorting" "index" 0 "name" "5 — letters that sort themselves" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — letters that sort themselves" "_tombstone" false "frame" #afield/rect [60.0 1220.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_sorting_code_.kt" "lines" 17 "characters" 508 "sha256" "fcfedeff2a2da7914f1aed5351bdec5d9529086f4f28617ffb2c4eb33f6105d4"}]}
 ```
 
 ```kotlin [field-property box="font_sorting" name="code" path="font_sorting_code_.kt"]
@@ -39,7 +39,7 @@ println(sorted)
 <!-- field-box id="font_vine" index="1" -->
 
 ```edn [field-box id="font_vine" role="properties"]
-{"id" "font_vine" "index" 1 "name" "3 — an ornament you can type" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — an ornament you can type" "_tombstone" false "frame" #afield/rect [60.0 560.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_vine_code_.kt" "lines" 64 "characters" 2496 "sha256" "206779d5f68810f9ff5b5413498d6241584dd7a5d221e7dcd17ba1edcd398241"}]}
+{"id" "font_vine" "index" 1 "name" "3 — an ornament you can type" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — an ornament you can type" "_tombstone" false "frame" #afield/rect [60.0 620.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_vine_code_.kt" "lines" 64 "characters" 2496 "sha256" "8fafce5b2f5e0f76384968f39fb7a2b26d7575645c5a581c9063e450007e43cc"}]}
 ```
 
 ```kotlin [field-property box="font_vine" name="code" path="font_vine_code_.kt"]
@@ -106,7 +106,7 @@ val vine = makeFont("Vine", colour = true) {
         key becomes root before key
     }
 }
-showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), channel = "type here", width = 900, height = 345)
+showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), channel = "type here", width = 900, height = 355)
 ```
 
 ## 3. 2 — letters that take turns
@@ -114,7 +114,7 @@ showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), channel = "type 
 <!-- field-box id="font_cuttings" index="2" -->
 
 ```edn [field-box id="font_cuttings" role="properties"]
-{"id" "font_cuttings" "index" 2 "name" "2 — letters that take turns" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — letters that take turns" "_tombstone" false "frame" #afield/rect [1140.0 60.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_cuttings_code_.kt" "lines" 26 "characters" 1060 "sha256" "d66ca519eca22ce0bce48ace8182968561e2d63120364500271eabb9dfbf96f1"}]}
+{"id" "font_cuttings" "index" 2 "name" "2 — letters that take turns" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — letters that take turns" "_tombstone" false "frame" #afield/rect [1220.0 60.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_cuttings_code_.kt" "lines" 26 "characters" 1060 "sha256" "d66ca519eca22ce0bce48ace8182968561e2d63120364500271eabb9dfbf96f1"}]}
 ```
 
 ```kotlin [field-property box="font_cuttings" name="code" path="font_cuttings_code_.kt"]
@@ -218,7 +218,7 @@ From `code`
 Ten digits and two signs, each drawn as one or two strokes.
 
 ```edn [field-box id="font_adder" role="properties"]
-{"id" "font_adder" "index" 4 "name" "4 — a font that adds" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 — a font that adds" "_tombstone" false "frame" #afield/rect [1140.0 560.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_adder_code_.kt" "lines" 112 "characters" 3875 "sha256" "5b0075c3c291b8f82ff943dc8bbab4f9a2cf30a0d0dc32d734b79a267c9438c2"}]}
+{"id" "font_adder" "index" 4 "name" "4 — a font that adds" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 — a font that adds" "_tombstone" false "frame" #afield/rect [1220.0 620.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_adder_code_.kt" "lines" 112 "characters" 3875 "sha256" "5b0075c3c291b8f82ff943dc8bbab4f9a2cf30a0d0dc32d734b79a267c9438c2"}]}
 ```
 
 ```kotlin [field-property box="font_adder" name="code" path="font_adder_code_.kt"]
