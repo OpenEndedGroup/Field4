@@ -224,7 +224,10 @@ class FontMaker internal constructor(
     fun glyphs(name: String, count: Int, advance: Number? = null, draw: (Int) -> FLine): GlyphClass =
         many(List(count) { glyph("$name$it", listOf(draw(it)), advance) })
 
-    /** The glyphs [face] has for [chars], with their widths. The height of a line follows [face] too. */
+    /**
+     * The glyphs [face] has for [chars], with their widths. The height of a line follows [face] too. The
+     * pairs that [face] kerns are not copied, so its letters sit a little further apart here.
+     */
     fun take(face: Typeface, chars: Iterable<Char>): GlyphClass {
         val at = face.atSize(em)
         ascent = at.ascent

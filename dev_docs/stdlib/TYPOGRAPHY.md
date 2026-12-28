@@ -115,13 +115,57 @@ chaining lookup (type 8). All subtables go through extension lookups (type 7), b
   cache is keyed by it. A font made again under the same full name shows its old glyphs. The compiler puts a
   digest of the other tables in name record 4 (and 3), and leaves the family name alone.
   `aFontMadeAgainUnderItsNameShowsItsNewGlyphs` holds this.
+- **Chromium keeps old shaping while somebody types.** It reuses the glyphs before the cursor back to the
+  last place no matched rule reached across. A rule waiting for its last character has not matched, so typing
+  `=` after `99+1` left the sum unanswered until the text was laid out again. The compiler's first lookup
+  (`holdTogether`) changes nothing and matches every pair of typed neighbours the rules mention, which marks
+  them as belonging together. With it, 120 random edits of each of three fonts in each of the three browsers
+  matched the same text laid out whole.
 - `Font.createFont` refuses a file with no full name ("Font name not found").
 - `Glyph.toFLine()` is stroked by default, so a glyph drawn from it is a hairline outline. Pass
   `filled = true, stroked = false`, or use `Glyph.outline`.
 
 ### Limits, measured
 
-FUZZTABLE
+HarfBuzz is uharfbuzz 0.57, Java is `java.awt.Font` on GraalVM 25.0.4 (it bundles its own HarfBuzz), and
+CoreText is macOS 27.2.
+
+| limit | HarfBuzz | Java | CoreText |
+|---|---|---|---|
+| glyphs one rule replaces | 64; a rule for 65 never fires | the builder refuses 65 | 64 with a chained rule, over 200 with a ligature |
+| glyphs a rule looks at on one side | at least 1000 | at least 1000 | at least 1000 |
+| glyphs grown from one typed character | 10,000 worked; 100,000 failed | not measured | stops at 262 |
+
+The builder refuses the first at 65 (`LONGEST_RUN`) and the second past 1000 (`FARTHEST_LOOK`, which is as far
+as anyone has looked, not where an engine stops). It does not check the third: a font that grows one
+character past 262 glyphs is right in `trace` and in browsers, and cut short in Mac programs.
+
+What agreed with what:
+
+| check | size | disagreements |
+|---|---|---|
+| random rules on random strings, `trace` against HarfBuzz and CoreText | 400 fonts, 60 strings each | 0 |
+| the 12-place adder against integer addition, HarfBuzz and CoreText | every pair from 0 to 999, and 100,000 random pairs of up to 12 digits | 0 |
+| adders of 3, 30, 31, 60 and 100 places, HarfBuzz and CoreText | 3,004 sums each | 0 |
+| up to 1,000 sums on one line, HarfBuzz and CoreText | 7 lines | 0 |
+
+`FontMakingTest` repeats smaller versions of these against Java.
+
+The adder's cost grows with about the cube of `places`. One sum at full length takes HarfBuzz 0.13 ms at 12
+places (37 KB), 1.1 ms at 30 (119 KB), 8.7 ms at 60 (348 KB) and 35 ms at 100 (834 KB).
+
+The sorting font's pass is not a bubble sort's: a pair that trades places is written, and the scan goes on
+after it, so the larger letter moves one place a pass and not to the end. The passes that sort every order of
+*n* different letters, by trying them all:
+
+| letters | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|
+| passes | 7 | 8 | 9 | 11 | 12 | 13 |
+
+### Not made
+
+No kerning or other positioning (`GPOS`), so letters taken from a typeface lose its kerning. Characters
+above U+FFFF are not mapped. `showText` draws outlines, so it does not show a font's colours; `typeTester` does.
 
 ## The mesh bridge, and why it is not `extrudeMesh`
 

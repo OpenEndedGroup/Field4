@@ -589,10 +589,11 @@ showText(spark.typeface(40).layout(note, lineSpacing = 1.25), width = 1000, heig
 println(spark)
 ```
 
-![Three lines of text. Rain in the last fortnight is followed by fourteen small bars, the tide at the bridge by a small line with a dot at its end, and the third line, with x[12] and {a: 1}, is ordinary text](assets/typography_examples/font_spark.png)
+![Three lines of text. Rain in the last fortnight is followed by fourteen small bars, the tide at the bridge by a small line with a dot at its end, and the third line, about an array, shows its brackets and braces unchanged](assets/typography_examples/font_spark.png)
 
 `spark.save("spark.ttf")` writes the font to the document's folder. In another program, set a sentence in
-it and type `[3141592]`.
+it and type `[3141592]`. Letters copied from a typeface keep its licence, so check that before you pass the
+font on.
 
 ### Glyphs and steps
 
@@ -663,7 +664,7 @@ Every piece of this vine enters and leaves at the same height and slope, so any 
 other. The rules decide which: a curl at the start, a flower at the end, and leaves on alternate sides
 between them. With `colour = true` the font keeps the colours of its lines.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/typography_examples/font_vine.png" wait="3.0" capture="box" open-outputs="true" w="980" h="560" padding="14"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/typography_examples/font_vine.png" wait="3.0" capture="box" open-outputs="true" w="980" h="480" padding="14"}
 :::static
 val stem = vec(0.25, 0.55, 0.32, 1.0)
 val green = vec(0.45, 0.75, 0.35, 1.0)
@@ -719,14 +720,14 @@ val vine = makeFont("Vine", colour = true) {
         key becomes root before key
     }
 }
-showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), width = 900, height = 420)
+showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), width = 900, height = 345)
 ```
 
 ![A text field holding three vines of different lengths, each with a green curl at the left, leaves above and below, and a red flower at the right](assets/typography_examples/font_vine.png)
 
 Type `~` in the field to grow it, or put the cursor in the middle and press space to divide it.
 
-<iframe title="Type in the Vine font" src="../assets/figures/font-vine.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:400px;display:block;border:0"></iframe>
+<iframe title="Type in the Vine font" src="../assets/figures/font-vine.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:345px;display:block;border:0"></iframe>
 
 `typeTester` makes that page from any font. `showFigure` puts it in a box, and it is where to see colour:
 Field's own `showText` works from outlines and draws each glyph in one colour.
@@ -817,22 +818,22 @@ made with `fromEnd = true`. It reads from the right, so each column can see whet
 
 This is the same font with `places = 12`.
 
-<iframe title="Type a sum in the Sum font" src="../assets/figures/font-adder.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:330px;display:block;border:0"></iframe>
+<iframe title="Type a sum in the Sum font" src="../assets/figures/font-adder.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:245px;display:block;border:0"></iframe>
 
-The font adds two whole numbers of up to `places` digits, and leaves a longer sum as you typed it. A rule
-can look at most 64 glyphs to either side, which allows 31 places.
+The font adds two whole numbers of up to `places` digits, and leaves a longer sum as you typed it.
 
 ### Letters that sort themselves
 
-Two neighbouring letters in the wrong order trade places. One pass isn't enough, so the font has ten, which
-sorts any word of ten letters. Set in it, every anagram of a word looks the same.
+Two neighbouring letters in the wrong order trade places. A letter can only move one place at a time,
+so the font makes twelve passes, enough for any word of up to ten letters.
+Set in it, every anagram of a word looks the same.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/typography_examples/font_sorting.png" wait="3.0" capture="box" open-outputs="true" w="980" h="1080" padding="14"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/typography_examples/font_sorting.png" wait="3.0" capture="box" open-outputs="true" w="980" h="1180" padding="14"}
 :::static
 val sorted = makeFont("Sorted") {
     take(typeface("SansSerif"), " ")
     val letter = take(typeface("SansSerif"), 'a'..'z')
-    repeat(10) { pass ->
+    repeat(12) { pass ->
         step("pass ${pass + 1}") {
             for (n in 0..24) letter[n + 1..25] + letter[n] becomes letter[n] + letter[n + 1..25]
         }

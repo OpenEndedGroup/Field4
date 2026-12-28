@@ -160,15 +160,16 @@ class FontMakingTest {
     fun lettersSortThemselves() {
         val font = makeFont("Sorted") {
             val letter = glyphs('a'..'g') { bar(20.0, 100.0 + 30 * (it - 'a'), 300.0) }
-            repeat(7) { pass ->
+            // Seven letters in the worst order take eight passes.
+            repeat(8) { pass ->
                 step("pass $pass") { for (i in 0..5) letter[i + 1..6] + letter[i] becomes letter[i] + letter[i + 1..6] }
             }
         }
-        val r = Random(1)
-        repeat(500) {
-            val word = String(CharArray(r.nextInt(1, 8)) { 'a' + r.nextInt(7) })
-            assertEquals(word.toList().sorted().map { it.toString() }, font.shapedByAwt(word))
-        }
+        fun orders(word: String): List<String> =
+            if (word.length < 2) listOf(word) else word.indices.flatMap { i -> orders(word.removeRange(i, i + 1)).map { word[i] + it } }
+        val sorted = "abcdefg".map { it.toString() }
+        for (word in orders("abcdefg")) assertEquals(word, sorted, font.shapedByAwt(word))
+        assertEquals("aabbccg".map { it.toString() }, font.shapedByAwt("gcbacba"))
     }
 
     @Test
@@ -230,6 +231,28 @@ class FontMakingTest {
     }
 
     @Test
+    fun theLongestRulesReachAsFarAsTheyMay() {
+        val font = makeFont("Far") {
+            val (a, b, c) = glyphs('a'..'c') { bar(0.0, 100.0, 100.0) }.let { listOf(it[0], it[1], it[2]) }
+            val behind = blank("behind")
+            val ahead = blank("ahead")
+            val joined = blank("joined")
+            step("behind") { b becomes behind after a * 1000 }
+            step("ahead") { b becomes ahead before a * 1000 }
+            step("joined") { c * 64 becomes joined }
+        }
+        for (n in listOf(999, 1000)) {
+            font.assertAgrees("a".repeat(n) + "b")
+            font.assertAgrees("b" + "a".repeat(n))
+        }
+        assertEquals("behind", font.shapedByAwt("a".repeat(1000) + "b").last())
+        assertEquals("ahead", font.shapedByAwt("b" + "a".repeat(1000)).first())
+        assertEquals("b", font.shapedByAwt("b" + "a".repeat(999)).first())
+        font.assertAgrees("c".repeat(63))
+        assertEquals(listOf("joined", "c"), font.shapedByAwt("c".repeat(65)))
+    }
+
+    @Test
     fun rulesThatAFontCannotHoldAreRefusedByName() {
         fun refuses(expected: String, rules: FontMaker.(GlyphClass) -> Unit) {
             val e = assertThrows(IllegalArgumentException::class.java) {
@@ -240,7 +263,8 @@ class FontMakingTest {
         refuses("blank(") { a -> step("s") { a becomes a * 0 } }
         refuses("from the end") { a -> step("s", fromEnd = true) { a becomes a[0] + a[1] } }
         refuses("Write one rule per glyph") { a -> step("s") { a[0..1] becomes a[2..4] } }
-        refuses("text engines stop at 64") { a -> step("s") { a[0] becomes a[1] after a * 65 } }
+        refuses("text engines stop at 64") { a -> step("s") { a * 65 becomes a[1] } }
+        refuses("1000 is the most allowed") { a -> step("s") { a[0] becomes a[1] after a * 1001 } }
         refuses("ways") { a -> step("s") { a * 6 becomes a[0] } }
         refuses("no glyph for 'z'") { step("s") { run("az") becomes run("a") } }
         refuses("already has a glyph") { glyph('a') { } }

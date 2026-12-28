@@ -173,7 +173,7 @@ operations:
                   key becomes root before key
               }
           }
-          showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), width = 900, height = 420)
+          showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), width = 900, height = 345)
   - create:
       box: font_adder
       name: 4 — a font that adds
@@ -301,7 +301,7 @@ operations:
           val sorted = makeFont("Sorted") {
               take(typeface("SansSerif"), " ")
               val letter = take(typeface("SansSerif"), 'a'..'z')
-              repeat(10) { pass ->
+              repeat(12) { pass ->
                   step("pass ${pass + 1}") {
                       for (n in 0..24) letter[n + 1..25] + letter[n] becomes letter[n] + letter[n + 1..25]
                   }

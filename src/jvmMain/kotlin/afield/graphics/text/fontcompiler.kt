@@ -260,9 +260,13 @@ internal class FontCompiler(private val maker: FontMaker) {
             step.rules.forEach { rule ->
                 val reach = rule.input.size + rule.behind.size + rule.ahead.size
                 longestRule = maxOf(longestRule, rule.input.size + rule.ahead.size)
-                for ((what, places) in listOf("replaces" to rule.input, "looks behind at" to rule.behind, "looks ahead at" to rule.ahead)) {
-                    require(places.size <= LONGEST) {
-                        "step \"${step.name}\": a rule $what ${places.size} glyphs, and text engines stop at $LONGEST. The rule: ${rule.toString().take(120)}…"
+                val shown = rule.toString().take(120)
+                require(rule.input.size <= LONGEST_RUN) {
+                    "step \"${step.name}\": a rule replaces ${rule.input.size} glyphs at once, and text engines stop at $LONGEST_RUN. The rule: $shown…"
+                }
+                for ((side, places) in listOf("behind" to rule.behind, "ahead" to rule.ahead)) {
+                    require(places.size <= FARTHEST_LOOK) {
+                        "step \"${step.name}\": a rule looks $side at ${places.size} glyphs, and $FARTHEST_LOOK is the most allowed. The rule: $shown…"
                     }
                 }
                 check(reach > 0)
@@ -471,8 +475,11 @@ internal class FontCompiler(private val maker: FontMaker) {
     }
 
     companion object {
-        /** The longest run a rule may match on one side; HarfBuzz stops at 64. */
-        const val LONGEST = 64
+        /** The most glyphs a rule may replace at once. HarfBuzz ignores a rule that replaces 65. */
+        const val LONGEST_RUN = 64
+
+        /** The most glyphs a rule may look at on one side: as far as the text engines have been tested, not where they stop. */
+        const val FARTHEST_LOOK = 1000
 
         /** The most combinations one ligature lookup may list. */
         const val MOST_JOINS = 8000L
