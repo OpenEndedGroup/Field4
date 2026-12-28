@@ -9,7 +9,6 @@ import arrow.core.right
 import java.nio.*
 import afield.graphics.texture.HasImageView
 import afield.graphics.vulkan.targets.RenderToTexture
-import afield.math.linalg.Vector2f
 import afield.graphics.vulkan.util.Window
 import afield.graphics.vulkan.Renderer
 var Box.flowSession by Inheritance<AutoCloseable>() /**/
@@ -28,15 +27,9 @@ val Why.previousImage by Whying() /**/
 var Box.currentImage by ReactiveInheritance<HasImageView>(Reactive.DOWN) /**/
 val Once.currentImage by Onceing<HasImageView>() /**/
 val Why.currentImage by Whying() /**/
-var Box.flow by Inheritance<afield.media.vision.OpticalFlowOperation>() /**/
-val Once.flow by Onceing<afield.media.vision.OpticalFlowOperation>() /**/
-val Why.flow by Whying() /**/
 var Box.motion by ReactiveInheritance<RenderToTexture>(Reactive.DOWN) /**/
 val Once.motion by Onceing<RenderToTexture>() /**/
 val Why.motion by Whying() /**/
-var Box.expectedMotion by Inheritance<Vector2f>() /**/
-val Once.expectedMotion by Onceing<Vector2f>() /**/
-val Why.expectedMotion by Whying() /**/
 var Box.window by Inheritance<Window>() /*from:agent_graphics_context*/ /**/
 val Once.window by Onceing<Window>() /*from:agent_graphics_context*/ /**/
 val Why.window by Whying() /*from:agent_graphics_context*/ /**/

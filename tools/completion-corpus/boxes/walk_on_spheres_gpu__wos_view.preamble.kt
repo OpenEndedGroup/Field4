@@ -7,7 +7,6 @@ import afield.graphics.shader.*
 import arrow.core.left
 import arrow.core.right
 import java.nio.*
-import afield.graphics.vulkan.targets.PingPongRenderToTexture
 import afield.graphics.vulkan.util.Window
 import afield.graphics.vulkan.Renderer
 var Box.wosResult by Inheritance<HasImageView>() /**/
@@ -18,9 +17,6 @@ val Why.wosResult by Whying() /**/
 /*graphics-pc-structure:shape*/ var Structure.shape by Structure.FromStructure<Any>()
 /*graphics-pc-binding:shape*/ var Mesh.shape by Mesh.BoundFromStructure<afield.math.linalg.Vector4f>()
 /*graphics-pc-binding-group:shape*/ var MeshGroup.shape by MeshGroup.BoundFromStructure<afield.math.linalg.Vector4f>()
-var Box.wosTarget by Inheritance<PingPongRenderToTexture>() /*from:wos_solve*/ /**/
-val Once.wosTarget by Onceing<PingPongRenderToTexture>() /*from:wos_solve*/ /**/
-val Why.wosTarget by Whying() /*from:wos_solve*/ /**/
 var Box.wosPrevious by Inheritance<HasImageView>() /*from:wos_solve*/ /**/
 val Once.wosPrevious by Onceing<HasImageView>() /*from:wos_solve*/ /**/
 val Why.wosPrevious by Whying() /*from:wos_solve*/ /**/

@@ -6,9 +6,7 @@ import afield.graphics.shader.*
 import arrow.core.left
 import arrow.core.right
 import java.nio.*
-import afield.simulation.agents.BondedWorld
 import afield.graphics.vulkan.buffers.FrameBufferGroup
-import afield.simulation.agents.BondedClock
 import afield.graphics.vulkan.util.Window
 import afield.graphics.vulkan.Renderer
 /*supermap*/ class MappedStructure {;     lateinit var tri : IntBuffer; ; }; fun Mesh.set(numVert : Int, numTriangle : Int = 0, builder : MappedStructure.() -> Unit = {}) {;     this.resize(numVert, numTriangle);     val mesh = this;     MappedStructure().apply {;          mesh.t?.mapAndWrite_ints { tri = this ; builder() } ;    }; }
@@ -138,21 +136,12 @@ fun BufferParameters.asBondBuf(): BondBuf =
 /*graphics-pc-structure:aspect*/ var Structure.aspect by Structure.FromStructure<Any>()
 /*graphics-pc-binding:aspect*/ var Mesh.aspect by Mesh.BoundFromStructure<Number>()
 /*graphics-pc-binding-group:aspect*/ var MeshGroup.aspect by MeshGroup.BoundFromStructure<Number>()
-var Box.bonded by Inheritance<BondedWorld>() /*from:bonded_world*/ /**/
-val Once.bonded by Onceing<BondedWorld>() /*from:bonded_world*/ /**/
-val Why.bonded by Whying() /*from:bonded_world*/ /**/
-var Box.bondedFactory by Inheritance<() -> BondedWorld>() /*from:bonded_world*/ /**/
-val Once.bondedFactory by Onceing<() -> BondedWorld>() /*from:bonded_world*/ /**/
-val Why.bondedFactory by Whying() /*from:bonded_world*/ /**/
 var Box.bondedCells by Inheritance<FrameBufferGroup>() /*from:bonded_world*/ /**/
 val Once.bondedCells by Onceing<FrameBufferGroup>() /*from:bonded_world*/ /**/
 val Why.bondedCells by Whying() /*from:bonded_world*/ /**/
 var Box.bondedBonds by Inheritance<FrameBufferGroup>() /*from:bonded_world*/ /**/
 val Once.bondedBonds by Onceing<FrameBufferGroup>() /*from:bonded_world*/ /**/
 val Why.bondedBonds by Whying() /*from:bonded_world*/ /**/
-var Box.bondedClock by Inheritance<BondedClock>() /*from:bonded_world*/ /**/
-val Once.bondedClock by Onceing<BondedClock>() /*from:bonded_world*/ /**/
-val Why.bondedClock by Whying() /*from:bonded_world*/ /**/
 var Box.bondedUpload by Inheritance<() -> Unit>() /*from:bonded_world*/ /**/
 val Once.bondedUpload by Onceing<() -> Unit>() /*from:bonded_world*/ /**/
 val Why.bondedUpload by Whying() /*from:bonded_world*/ /**/

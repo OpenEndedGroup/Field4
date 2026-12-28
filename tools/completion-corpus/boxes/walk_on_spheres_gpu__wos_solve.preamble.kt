@@ -1,4 +1,3 @@
-import afield.graphics.vulkan.targets.PingPongRenderToTexture
 import afield.graphics.texture.HasImageView
 import afield.graphics.vulkan.buffers.*
 import afield.document.context.*
@@ -10,9 +9,6 @@ import arrow.core.right
 import java.nio.*
 import afield.graphics.vulkan.util.Window
 import afield.graphics.vulkan.Renderer
-var Box.wosTarget by Inheritance<PingPongRenderToTexture>() /**/
-val Once.wosTarget by Onceing<PingPongRenderToTexture>() /**/
-val Why.wosTarget by Whying() /**/
 var Box.wosPrevious by Inheritance<HasImageView>() /**/
 val Once.wosPrevious by Onceing<HasImageView>() /**/
 val Why.wosPrevious by Whying() /**/

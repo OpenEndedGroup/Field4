@@ -1,9 +1,5 @@
-import afield.simulation.agents.ShaderSmokeSystem
 import afield.graphics.vulkan.util.Window
 import afield.graphics.vulkan.Renderer
-var Box.smoke by Inheritance<ShaderSmokeSystem>() /**/
-val Once.smoke by Onceing<ShaderSmokeSystem>() /**/
-val Why.smoke by Whying() /**/
 var Box.window by Inheritance<Window>() /*from:smoke_renderer*/ /**/
 val Once.window by Onceing<Window>() /*from:smoke_renderer*/ /**/
 val Why.window by Whying() /*from:smoke_renderer*/ /**/

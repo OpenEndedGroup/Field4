@@ -6,9 +6,6 @@ import afield.graphics.shader.*
 import arrow.core.left
 import arrow.core.right
 import java.nio.*
-import afield.graphics.vulkan.util.Window
-import afield.graphics.vulkan.Renderer
-import afield.graphics.vulkan.targets.MultiviewStereoTarget
 /*supermap*/ class MappedStructure {;     lateinit var tri : IntBuffer; ; }; fun Mesh.set(numVert : Int, numTriangle : Int = 0, builder : MappedStructure.() -> Unit = {}) {;     this.resize(numVert, numTriangle);     val mesh = this;     MappedStructure().apply {;          mesh.t?.mapAndWrite_ints { tri = this ; builder() } ;    }; }
 /*start*/
 /*graphics-structure-type:StereoViews:StereoViews*/
@@ -63,15 +60,3 @@ fun BufferParameters.asStereoViews(): StereoViews =
 /*graphics-ubo-member:StereoViews:stereoUpR*/ var Structure.stereoUpR by Structure.FromStructure<afield.math.linalg.Vector4f>() // right-eye world up
 /*graphics-ubo-member:StereoViews:stereoProjectionL*/ var Structure.stereoProjectionL by Structure.FromStructure<afield.math.linalg.Vector4f>() // left projection scale and raster size
 /*graphics-ubo-member:StereoViews:stereoProjectionR*/ var Structure.stereoProjectionR by Structure.FromStructure<afield.math.linalg.Vector4f>() // right projection scale and raster size
-var Box.trackingMarks by Inheritance<MutableList<Array<Vector4f>>>() /**/
-val Once.trackingMarks by Onceing<MutableList<Array<Vector4f>>>() /**/
-val Why.trackingMarks by Whying() /**/
-var Box.window by Inheritance<Window>() /*from:body1_context*/ /**/
-val Once.window by Onceing<Window>() /*from:body1_context*/ /**/
-val Why.window by Whying() /*from:body1_context*/ /**/
-var Box.renderer by Inheritance<Renderer>() /*from:body1_context*/ /**/
-val Once.renderer by Onceing<Renderer>() /*from:body1_context*/ /**/
-val Why.renderer by Whying() /*from:body1_context*/ /**/
-var Box.stereo by Inheritance<MultiviewStereoTarget>() /*from:body1_context*/ /**/
-val Once.stereo by Onceing<MultiviewStereoTarget>() /*from:body1_context*/ /**/
-val Why.stereo by Whying() /*from:body1_context*/ /**/

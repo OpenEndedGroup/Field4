@@ -6,9 +6,6 @@ import afield.graphics.shader.*
 import arrow.core.left
 import arrow.core.right
 import java.nio.*
-import afield.graphics.vulkan.util.Window
-import afield.graphics.vulkan.Renderer
-import afield.graphics.vulkan.targets.MultiviewStereoTarget
 var Box.pointModuleFactory by Inheritance<afield.graphics.scene.reading.DiagramModuleFactory>() /**/
 val Once.pointModuleFactory by Onceing<afield.graphics.scene.reading.DiagramModuleFactory>() /**/
 val Why.pointModuleFactory by Whying() /**/
@@ -119,15 +116,3 @@ fun BufferParameters.asStereoViews(): StereoViews =
 /*graphics-ubo-member:StereoViews:stereoUpR*/ var Structure.stereoUpR by Structure.FromStructure<afield.math.linalg.Vector4f>() // right-eye camera up
 /*graphics-ubo-member:StereoViews:stereoProjectionL*/ var Structure.stereoProjectionL by Structure.FromStructure<afield.math.linalg.Vector4f>() // projection XY and viewport size
 /*graphics-ubo-member:StereoViews:stereoProjectionR*/ var Structure.stereoProjectionR by Structure.FromStructure<afield.math.linalg.Vector4f>() // projection XY and viewport size
-var Box.window by Inheritance<Window>() /*from:text1_context*/ /**/
-val Once.window by Onceing<Window>() /*from:text1_context*/ /**/
-val Why.window by Whying() /*from:text1_context*/ /**/
-var Box.renderer by Inheritance<Renderer>() /*from:text1_context*/ /**/
-val Once.renderer by Onceing<Renderer>() /*from:text1_context*/ /**/
-val Why.renderer by Whying() /*from:text1_context*/ /**/
-var Box.stereo by Inheritance<MultiviewStereoTarget>() /*from:text1_context*/ /**/
-val Once.stereo by Onceing<MultiviewStereoTarget>() /*from:text1_context*/ /**/
-val Why.stereo by Whying() /*from:text1_context*/ /**/
-var Box.showStereoPair by Inheritance<Boolean>() /*from:text1_context*/ /**/
-val Once.showStereoPair by Onceing<Boolean>() /*from:text1_context*/ /**/
-val Why.showStereoPair by Whying() /*from:text1_context*/ /**/

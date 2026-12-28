@@ -13,15 +13,6 @@ import afield.graphics.vulkan.Renderer
 var Box.sourcePaint by Inheritance<RenderToTexture>() /**/
 val Once.sourcePaint by Onceing<RenderToTexture>() /**/
 val Why.sourcePaint by Whying() /**/
-var Box.splitView by Inheritance<BooleanArray>() /**/
-val Once.splitView by Onceing<BooleanArray>() /**/
-val Why.splitView by Whying() /**/
-var Box.loads by Inheritance<RenderToTexture>() /*from:implicit_painting_deposits*/ /**/
-val Once.loads by Onceing<RenderToTexture>() /*from:implicit_painting_deposits*/ /**/
-val Why.loads by Whying() /*from:implicit_painting_deposits*/ /**/
-var Box.paints by Inheritance<String>() /*from:implicit_painting_deposits*/ /**/
-val Once.paints by Onceing<String>() /*from:implicit_painting_deposits*/ /**/
-val Why.paints by Whying() /*from:implicit_painting_deposits*/ /**/
 var Box.nStrokes by Inheritance<Int>() /*from:implicit_painting_currents*/ /**/
 val Once.nStrokes by Onceing<Int>() /*from:implicit_painting_currents*/ /**/
 val Why.nStrokes by Whying() /*from:implicit_painting_currents*/ /**/
