@@ -321,6 +321,18 @@ pirouette, with a slider to walk round it.
 [Open ↗](offline.html?file=assets/agent_transcripts/danced_marbling/metadata.edn) ·
 [Walkthrough](chain_danced_marbling.md)
 
+### paper_dancer
+
+**A dancer in two sheets.** Four CPU-only boxes. `two sheets` prints six moments of a recorded turn on one page and slides a striped sheet over
+it, so that the dancer turns for as long as the sheet moves: drag the sheet, change the dance or the figure, and save both sheets to print.
+`one turn` shows how a stretch of the dance was found that ends where it began, `two inks` why the figure is printed in the colour of the bars,
+and `four dances` the same search in four recordings.
+
+![Four rows of six dark dancers on yellow, orange, green and cream paper](assets/chain_paper_dancer/dances.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/paper_dancer/metadata.edn) ·
+[Walkthrough](chain_paper_dancer.md)
+
 ### plane_maps
 
 **Lines and pictures through maps of the plane.** Six CPU-only boxes: a line and a circle bent by a function; one grid

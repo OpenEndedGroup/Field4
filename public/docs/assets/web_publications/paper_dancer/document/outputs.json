@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-28T07:32:26.192Z",
+  "documentName": "paper_dancer",
+  "outputs": [
+    {
+      "uid": "paper_dancer_inks",
+      "channel": "inks",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 1080,
+      "height": 660,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "paper_dancer_turn",
+      "channel": "one turn",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 1020,
+      "height": 260,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "paper_dancer_turn",
+      "channel": "distance",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "plotly"
+      ],
+      "width": 1032,
+      "height": 308,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "paper_dancer_sheets",
+      "channel": "dancer",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 720,
+      "height": 640,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "paper_dancer_sheets",
+      "channel": "dance",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 536,
+      "height": 262,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "paper_dancer_sheets",
+      "channel": "sheet",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 298,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "paper_dancer_sheets",
+      "channel": "moment",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 260,
+      "height": 40,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "paper_dancer_dances",
+      "channel": "dances",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 1020,
+      "height": 860,
+      "path": "outputs/7.html"
+    }
+  ]
+}

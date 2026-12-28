@@ -5623,6 +5623,38 @@
         "public/docs/assets/agent_transcripts/paint_fold_press/paint_rub_code_.kt": "c283c6be6cebe0e5642bcd03fdda7b0d12be5ed09c5e5ee46b80c2e0a3f9ffd1"
       }
     },
+    "assets/agent_transcripts/paper_dancer/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-28T07:32:26.192Z",
+      "channels": 8,
+      "file": "assets/web_publications/paper_dancer/document/metadata.edn",
+      "files": {
+        "assets/web_publications/paper_dancer/document/metadata.edn": "b807318520429ffc98c47df2c594a178e2777618a1905d663c8a85571aab8062",
+        "assets/web_publications/paper_dancer/document/outputs.json": "4749ac28639aa6ab1637782ee7a552a1c676b037f89a6ce7a03b3867a7c63f7a",
+        "assets/web_publications/paper_dancer/outputs/0.html": "ec35549b508cec81ecb7a2922ae0dae606bf924fd7a27d50284f306a3d577c51",
+        "assets/web_publications/paper_dancer/outputs/1.html": "a224798f616548cb00f5ed1ef815555ba4737424c5c4987c94968ff4c5fdd454",
+        "assets/web_publications/paper_dancer/outputs/2.html": "cd7831d95bdeb2f3ec9a3c5e4d8a52d097d276a7d7eb99a43646c51ffa6d9f86",
+        "assets/web_publications/paper_dancer/outputs/3.html": "3c6a8d9a3bbcf7df48f47a95813744d7aa43f096763574222abe2c7fd88c5e02",
+        "assets/web_publications/paper_dancer/outputs/4.html": "9017e6d12e7e5e629745d15e44bbd9717a70426938363bcdd23a3a2b8e5b27f5",
+        "assets/web_publications/paper_dancer/outputs/5.html": "45d9e602b99a7d6ab05ef5de5780bbaf4e6beae37af7187ad1967ba94eb42d52",
+        "assets/web_publications/paper_dancer/outputs/6.html": "7095d2bcb7e73f0612c0f495f03a65502faa2b77f6d09b68ca0aac5e60a0e762",
+        "assets/web_publications/paper_dancer/outputs/7.html": "e65cf7df5168d3f242850ec79edb500b299687af681b125469a90cade9b342c0"
+      },
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "outputs": "assets/web_publications/paper_dancer/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/paper_dancer.yaml": "ff6a1812008088168e2d2a31c63798054f61a5ee6932d010a1cb516a5795e2f9",
+        "public/docs/assets/agent_transcripts/paper_dancer/guides/chain_paper_dancer.md": "e4a66fa631c25a05a5a88c2943f48a7fe0aed9c2fa4a594964487246c335cc8d",
+        "public/docs/assets/agent_transcripts/paper_dancer/metadata.edn": "5f6b1dd653cd0fc3231bedbd83b8b4905f09a10d1cd42ba85b080d2f062ea18b",
+        "public/docs/assets/agent_transcripts/paper_dancer/paper_dancer_dances_code_.kt": "b93f24a0e175163eb1940ab3e7cd65e8098b805ddbb5ef923a4aca7d28cb0861",
+        "public/docs/assets/agent_transcripts/paper_dancer/paper_dancer_inks_code_.kt": "98c66ff9c1d0c662ff380739f6f8ac4ed41f8981f82b7333a0bc37bb84d07251",
+        "public/docs/assets/agent_transcripts/paper_dancer/paper_dancer_sheets_code_.kt": "28888d45e166fb517731e2f36732024b8c20f7950a937e309e9035bd4789d327",
+        "public/docs/assets/agent_transcripts/paper_dancer/paper_dancer_turn_code_.kt": "a7c58e348688ce7a3e9a28c48c283a8dead5b83194f217d43a5dd3f7ede217d1"
+      }
+    },
     "assets/agent_transcripts/paper_surfaces/metadata.edn": {
       "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
       "capturedAt": "2026-12-25T16:51:59.175Z",

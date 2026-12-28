@@ -933,6 +933,9 @@ at once. **Machine** puts the walker from [Machines that draw](explainer_machine
 paper: `picture.svg` on paper and `stripes.svg` on clear film. Lay the film on the paper with the slits upright, and slide it
 sideways. The strips are 0.6 mm wide. If your film prints less sharply than that, use wider ones.
 
+A figure printed in the colour of the bars, on bright paper, comes out solid instead of striped.
+[A Dancer in Two Sheets](chain_paper_dancer.md) prints a recorded dancer that way.
+
 ### Your own frames
 
 [`barrierGrid`](reference/graphics.md#barriergrid-kt--barriergrid) does the cutting. Give it one list of lines for each drawing. Here a star turns by a fifth of
@@ -1227,6 +1230,7 @@ dithering](holder_dither.md) makes printable dots like these from a photograph.
 - [Open the boxes on this page](agent_transcripts.md#explainer_moire) as one document.
 - [Close tones beat](explainer_sound.md#close-tones-beat) is the same sum, to listen to.
 - [Machines that draw](explainer_machines.md) has more walkers to cut into strips: any `Pose.drawing()` will do as a frame.
+- [A Dancer in Two Sheets](chain_paper_dancer.md) finds a turn in a recorded dance and puts it under the stripes.
 - [Halftone dithering](holder_dither.md) has more patterns made by crossing lines.
 - [Drawing with FLines](fline_examples.md) covers the lines themselves, and `line.through { }`, which bends a sheet by any function you like.
 - Things to try: lay a sheet of rings over a sheet of straight lines; give the hill's sheet the outline of a letter instead of a hill, half a line high, and hide a

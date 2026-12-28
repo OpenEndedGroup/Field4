@@ -594,6 +594,8 @@ straight below, and the stick is at the ends of its arms.
 - Open the [danced marbling starting point](agent_transcripts.md#danced_marbling) for every box on this page.
 - [Marbling with Lines](marbling.md) has combs, swirls, words and photographs to put in the bath before the
   dancer arrives.
+- [A Dancer in Two Sheets](chain_paper_dancer.md) prints six moments of the same dances on one page, and a striped sheet that
+  makes them move.
 - [Living motion trees](motion_recordings.md#living-motion-trees) turns the same dances into drawings of their own.
 - [A Creature's Footfalls, Heard](chain_creature_footfalls.md) takes the landings of a simulated creature and plays them
   as drums.

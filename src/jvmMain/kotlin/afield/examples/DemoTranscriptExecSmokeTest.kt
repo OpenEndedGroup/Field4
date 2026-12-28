@@ -329,6 +329,7 @@ object DemoTranscriptExecSmokeTest {
         "marbling",
         // The same bath driven by recorded dances (committed BVH takes); CPU only.
         "danced_marbling",
+        "paper_dancer",
         // Lines and pictures carried through maps of the plane (FLine.through); CPU only, reads one committed photo.
         "plane_maps",
         // Shaded relief of Corsica (Relief.kt): CPU shadows and AO into a PNG output; same tiles cache.

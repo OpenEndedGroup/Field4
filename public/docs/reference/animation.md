@@ -2,7 +2,7 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # Animation
 
-13 source file(s), 240 public symbol(s), 66 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+14 source file(s), 243 public symbol(s), 69 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -297,6 +297,25 @@ A diagnostic two-joint clip, explicitly unrelated to learned motion or simulated
 [<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nc">MotionFootfall</span><span class="p">&lt;</span><span class="nc">K</span> <span class="p">:</span> <span class="nc">Any</span><span class="p">&gt;</span><span class="p">(</span><span class="k">val</span> <span class="n">foot</span><span class="p">:</span> <span class="nc">K</span><span class="p">,</span> <span class="k">val</span> <span class="n">start</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">end</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">at</span><span class="p">:</span> <span class="nc">Vec3</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionFootfalls/#L28)
 
 One foot landing and holding still.
+
+## MotionLoops.kt { #motionloops-kt }
+
+`src/jvmMain/kotlin/afield/animation/mocap/MotionLoops.kt` — [read the source](source/jvmMain/afield/animation/mocap/MotionLoops/)
+
+**Used in:** [A Dancer in Two Sheets](../chain_paper_dancer.md)
+
+### Top-level functions { #motionloops-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="motionloops-kt--loops"></a>[<code class="highlight"><span class="k">fun</span> <span class="p">&lt;</span><span class="nc">K</span> <span class="p">:</span> <span class="nc">Any</span><span class="p">&gt;</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Map</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">,</span> <span class="nc">Vec3</span><span class="p">&gt;</span><span class="p">&gt;</span><span class="p">.</span><span class="nf">loops</span><span class="p">(</span><span class="n">dt</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">seconds</span><span class="p">:</span> <span class="nc">ClosedFloatingPointRange</span><span class="p">&lt;</span><span class="nc">Double</span><span class="p">&gt;</span> <span class="o">=</span> <span class="mf">0.8..3.0</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span> <span class="n">motion</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.08</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">MotionLoop</span><span class="p">&gt;</span></code>](source/jvmMain/afield/animation/mocap/MotionLoops/#L47) | The `count` stretches that come nearest to closing, the best first. Y is up. |
+| <a id="motionloops-kt--closed"></a>[<code class="highlight"><span class="k">fun</span> <span class="p">&lt;</span><span class="nc">K</span> <span class="p">:</span> <span class="nc">Any</span><span class="p">&gt;</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Map</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">,</span> <span class="nc">Vec3</span><span class="p">&gt;</span><span class="p">&gt;</span><span class="p">.</span><span class="nf">closed</span><span class="p">(</span><span class="n">loop</span><span class="p">:</span> <span class="nc">MotionLoop</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Map</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">,</span> <span class="nc">Vec3</span><span class="p">&gt;</span><span class="p">&gt;</span></code>](source/jvmMain/afield/animation/mocap/MotionLoops/#L123) | `count` poses spaced evenly along `loop`, changed so that one more step leads back to the first. What separates the two ends, travel included, is spread evenly along the way, so the figure stays in one place. A large `MotionLoop.gap` stretches the limbs. |
+
+### MotionLoop { #motionloops-kt-motionloop }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">MotionLoop</span><span class="p">(</span><span class="k">val</span> <span class="n">start</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">end</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">gap</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">motion</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionLoops/#L34)
+
+A stretch of poses whose end resembles its beginning. Distances are in heights of the performer.
 
 ## MotionPlayback.kt { #motionplayback-kt }
 

@@ -164,6 +164,11 @@ These chains end in something you could print, mount, hang or light.
     tray of water and the hands comb it. Ten seconds of dance become one sheet of marbled paper,
     and another dance makes another sheet.
 
+-   ![Six dark drawings of a dancer turning on one leg, on yellow paper, over a curve of the distance from the first pose](assets/chain_paper_dancer/turn.png)
+
+    **[A Dancer in Two Sheets](chain_paper_dancer.md).** Find a turn in a recorded dance that ends where it began, give the
+    dancer a body, and cut six drawings of it into one page. A striped sheet slid across the page makes it dance, on screen or in print.
+
 -   ![Six woven rings of rope in two rows, from six linked trefoils in six colours to a single gold rope](assets/chain_machine_knots/steps.png)
 
     **[A Machine Ties a Knot](chain_machine_knots.md).** Three bars and a crank tie a trefoil. Turn the paper under
