@@ -721,14 +721,14 @@ val vine = makeFont("Vine", colour = true) {
         key becomes root before key
     }
 }
-showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), channel = "type here", width = 900, height = 345)
+showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), channel = "type here", width = 900, height = 355)
 ```
 
 ![A text field holding three vines of different lengths, each with a green curl at the left, leaves above and below, and a red flower at the right](assets/typography_examples/font_vine.png)
 
 Type `~` in the field to grow it, or put the cursor in the middle and press space to divide it.
 
-<iframe title="Type in the Vine font" src="../assets/figures/font-vine.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:345px;display:block;border:0"></iframe>
+<iframe title="Type in the Vine font" src="../assets/figures/font-vine.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:355px;display:block;border:0"></iframe>
 
 Field's own `showText` works from outlines and draws each glyph in one colour, so use a type tester to see
 a font's colours.

@@ -283,6 +283,8 @@ class FontMakingTest {
         val page = typeTester(font to "7+5=").html
         assertTrue(font.css() in page && "7+5=</textarea>" in page)
         assertEquals("Iosevka Field Light", Typefaces.field(12).familyName)
+        val shipped = java.util.Base64.getEncoder().encodeToString(Files.readAllBytes(java.nio.file.Path.of("src/commonMain/resources/IosevkaField-Light.ttf")))
+        assertTrue("the page carries the Iosevka that Field ships", shipped in page)
         assertTrue("the tester's own labels are set in Field's font", "font:15px \"Field label\"" in page)
     }
 }

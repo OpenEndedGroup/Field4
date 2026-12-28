@@ -2904,33 +2904,33 @@
     },
     "assets/agent_transcripts/fonts_that_compute/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-28T17:25:01.971Z",
+      "capturedAt": "2026-12-28T18:19:47.475Z",
       "channels": 7,
       "file": "assets/web_publications/fonts_that_compute/document/metadata.edn",
       "files": {
-        "assets/web_publications/fonts_that_compute/document/metadata.edn": "8156a5480fb7cde66350a82d580cb86224665045e538f9f65582d05060243859",
-        "assets/web_publications/fonts_that_compute/document/outputs.json": "4378567604f248d851e9d3c49c02525817e19fe68b7c5e357fc455f3262270c5",
-        "assets/web_publications/fonts_that_compute/outputs/0.html": "5adeacbc7c902a8f8b74d2da4451b2d39f37d195410848ea3e9350118569173e",
-        "assets/web_publications/fonts_that_compute/outputs/1.html": "c07ecf9483a59a6ddfcb5f47ffa6c70c7d76810b8aa397fd2941295758879237",
+        "assets/web_publications/fonts_that_compute/document/metadata.edn": "a4d760f76eb558f3c1ae8e6c2aa55750a8e5b1ba6308f88e6c77050d96a4d517",
+        "assets/web_publications/fonts_that_compute/document/outputs.json": "3dc465efd0b49b7cb6e92495c0fb4d7612da1cd8b6abf6492922f6a036383155",
+        "assets/web_publications/fonts_that_compute/outputs/0.html": "8bf8729c2208272564d5324832804a883ec6ae0bb411bf38f1324728a82725d1",
+        "assets/web_publications/fonts_that_compute/outputs/1.html": "56e2a3ff56eafac99f37caec1242fa3fe704380735faa7d3bfc0fd56e1960214",
         "assets/web_publications/fonts_that_compute/outputs/2.html": "9f3d3936f689619ded7a384ef67be55c9497ffc884be4df3c3ae43223472718c",
-        "assets/web_publications/fonts_that_compute/outputs/3.html": "488dca54bd435a595338823e7af346601bdc5fec7c2bfaf8f5270366fc2be963",
-        "assets/web_publications/fonts_that_compute/outputs/4.html": "85a1568c79891cbe336fb89910634f5a78b22e20951d85b6390425a91ff4b7c1",
+        "assets/web_publications/fonts_that_compute/outputs/3.html": "747207a8ea6d6c20009b1386535dc06ff147315bf4e6459d98f3049afec3b850",
+        "assets/web_publications/fonts_that_compute/outputs/4.html": "53bafce25c776707e6b52ade3cca87b5dfd35f03c2b7ae9218a95ee146cd4db1",
         "assets/web_publications/fonts_that_compute/outputs/5.html": "a3b417ebd101f412927825f942dc47c3c4b26e0900798e3ade82c34916a2aaa9",
-        "assets/web_publications/fonts_that_compute/outputs/6.html": "75f6b009dd7fbcd00895681f44c1e150320666e7b857faf98ed3cae10389d7d1"
+        "assets/web_publications/fonts_that_compute/outputs/6.html": "ce60e6b04ecc8f041802b9e8881992caa4eeaeb12d54cf219a340488f9e1664f"
       },
       "kinds": [
         "svg"
       ],
       "outputs": "assets/web_publications/fonts_that_compute/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/fonts_that_compute.yaml": "93ed47caf07d8c5d0a3dc0ce0a5056fc6dc5d77eb14603912c8519a24d0cd987",
+        "dev_docs/agents/transcripts/fonts_that_compute.yaml": "df2607ca0dcc901a2e45f5f3a0d1e5bd868e7b63c3ddef270f694104d08236c5",
         "public/docs/assets/agent_transcripts/fonts_that_compute/font_adder_code_.kt": "5b0075c3c291b8f82ff943dc8bbab4f9a2cf30a0d0dc32d734b79a267c9438c2",
-        "public/docs/assets/agent_transcripts/fonts_that_compute/font_cuttings_code_.kt": "40f1ee7243d2f2b717879110d3e1e805f90c68fb7ce804cc6e0e1494f5205ee7",
-        "public/docs/assets/agent_transcripts/fonts_that_compute/font_sorting_code_.kt": "10e45b75195173f0b0563e2093d653e9deb63d2f486ea94a600b565b0ecea61b",
-        "public/docs/assets/agent_transcripts/fonts_that_compute/font_spark_code_.kt": "b04aa6c4cbef40373b2dbb27c606685d7508977428266a0bc1b14d0634a145fd",
-        "public/docs/assets/agent_transcripts/fonts_that_compute/font_vine_code_.kt": "c7a9d45e1096b2dffa524f50ecad0793322814a22cd1d6cf61d38f11d397361e",
+        "public/docs/assets/agent_transcripts/fonts_that_compute/font_cuttings_code_.kt": "d66ca519eca22ce0bce48ace8182968561e2d63120364500271eabb9dfbf96f1",
+        "public/docs/assets/agent_transcripts/fonts_that_compute/font_sorting_code_.kt": "fcfedeff2a2da7914f1aed5351bdec5d9529086f4f28617ffb2c4eb33f6105d4",
+        "public/docs/assets/agent_transcripts/fonts_that_compute/font_spark_code_.kt": "254f669e1e4768e245dfa7d8014a0ec0585ac2fd0e3bd5bd218a71a4fd35cbab",
+        "public/docs/assets/agent_transcripts/fonts_that_compute/font_vine_code_.kt": "206779d5f68810f9ff5b5413498d6241584dd7a5d221e7dcd17ba1edcd398241",
         "public/docs/assets/agent_transcripts/fonts_that_compute/guides/typography_examples.md": "f31c4d590e7f4f78ca4145d54d97ec9fea71e1e20383afe79330cec662ace533",
-        "public/docs/assets/agent_transcripts/fonts_that_compute/metadata.edn": "7cde7ac5014cec5ce71a38ceb35f10195f887e31bbb1f962ff10d11a4f357c77"
+        "public/docs/assets/agent_transcripts/fonts_that_compute/metadata.edn": "0916c06dc2dd0116c06106c221cb64ce2a3e71ba6f6b04ace0c9706d3f5d4c60"
       }
     },
     "assets/agent_transcripts/frames_lifecycle/metadata.edn": {

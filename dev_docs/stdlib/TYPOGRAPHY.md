@@ -125,6 +125,13 @@ chaining lookup (type 8). All subtables go through extension lookups (type 7), b
 - `Glyph.toFLine()` is stroked by default, so a glyph drawn from it is a hairline outline. Pass
   `filled = true, stroked = false`, or use `Glyph.outline`.
 
+### The figures' own lettering
+
+Labels in `showTrace` and `typeTester` are Field's Iosevka, from the `IosevkaField-Light.ttf` in its resources
+(`Typefaces.field`): outlines in a trace, the whole 76 KB file inside a tester's page. Neither looks for an
+installed font. A Mac that has Iosevka installed would hide that mistake, so it was checked by taking the
+embedded copy out of a page: the labels then fall back and change width in Chromium, Firefox and WebKit.
+
 ### Limits, measured
 
 HarfBuzz is uharfbuzz 0.57, Java is `java.awt.Font` on GraalVM 25.0.4 (it bundles its own HarfBuzz), and

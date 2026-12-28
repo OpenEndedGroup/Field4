@@ -1,18 +1,18 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-28T17:25:01.971Z",
+  "capturedAt": "2026-12-28T18:19:47.475Z",
   "documentName": "fonts_that_compute",
   "outputs": [
     {
       "uid": "font_sorting",
-      "channel": "typed",
+      "channel": "type here",
       "open": true,
-      "warnings": [],
-      "kinds": [
-        "svg"
+      "warnings": [
+        "Frame omitted: frame has not loaded or is from another origin"
       ],
-      "width": 925,
-      "height": 172,
+      "kinds": [],
+      "width": 900,
+      "height": 160,
       "path": "outputs/0.html"
     },
     {
@@ -24,12 +24,12 @@
         "svg"
       ],
       "width": 645,
-      "height": 665,
+      "height": 658,
       "path": "outputs/1.html"
     },
     {
       "uid": "font_vine",
-      "channel": "figure",
+      "channel": "type here",
       "open": true,
       "warnings": [
         "Frame omitted: frame has not loaded or is from another origin"
@@ -41,26 +41,26 @@
     },
     {
       "uid": "font_cuttings",
-      "channel": "main",
+      "channel": "type here",
       "open": true,
-      "warnings": [],
-      "kinds": [
-        "svg"
+      "warnings": [
+        "Frame omitted: frame has not loaded or is from another origin"
       ],
-      "width": 1025,
-      "height": 268,
+      "kinds": [],
+      "width": 1000,
+      "height": 240,
       "path": "outputs/3.html"
     },
     {
       "uid": "font_spark",
-      "channel": "main",
+      "channel": "type here",
       "open": true,
-      "warnings": [],
-      "kinds": [
-        "svg"
+      "warnings": [
+        "Frame omitted: frame has not loaded or is from another origin"
       ],
-      "width": 1025,
-      "height": 268,
+      "kinds": [],
+      "width": 1000,
+      "height": 235,
       "path": "outputs/4.html"
     },
     {
@@ -84,7 +84,7 @@
         "svg"
       ],
       "width": 925,
-      "height": 679,
+      "height": 673,
       "path": "outputs/6.html"
     }
   ]
