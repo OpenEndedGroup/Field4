@@ -2229,6 +2229,52 @@
         "public/docs/assets/agent_transcripts/explainer_moire/moire_walk_code_.kt": "c1a72a14457288be73526c874297d357cd1d8a7928cfbbe27e2a610aa43f8f7e"
       }
     },
+    "assets/agent_transcripts/explainer_transformer/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-28T18:12:30.736Z",
+      "channels": 16,
+      "file": "assets/web_publications/explainer_transformer/document/metadata.edn",
+      "files": {
+        "assets/web_publications/explainer_transformer/document/metadata.edn": "46e8bbbd208b3313c9c12dedd2713d29c04781e93ab02510a14cd1024af916f9",
+        "assets/web_publications/explainer_transformer/document/outputs.json": "63f63b0781bc06dfc5e1ed6e1938848825e15dbb77e7a86f6c77a8e119e85d03",
+        "assets/web_publications/explainer_transformer/outputs/0.html": "7b90c488f7c49ef325171bc640887683967a49a15202c43862325c6aebb0df66",
+        "assets/web_publications/explainer_transformer/outputs/1.html": "daa080ad2a1899921118225d2c6cc4d7df417faae5070505c04eea1422cd0143",
+        "assets/web_publications/explainer_transformer/outputs/10.html": "35348d03a0f0e49a3831cfa4450e3d9820955bf2a4929f291c8039f97ae22ac4",
+        "assets/web_publications/explainer_transformer/outputs/11.html": "42adafd14dc0fecc8aa2f1e0d88e92232a147e543b0b6271d04cb2123a383466",
+        "assets/web_publications/explainer_transformer/outputs/12.html": "0b9b6c6844996a599397911c5bf16fe5633978329d8c146a8408e2704be74406",
+        "assets/web_publications/explainer_transformer/outputs/13.html": "824979679903c0339b2c812dc0d135ad53f37f44a9b77dca74faa9a05d7c3b53",
+        "assets/web_publications/explainer_transformer/outputs/14.html": "a33ccb0d8163675c886a828748a83af9efbadf780bd99e156d18637b6a3a7e5c",
+        "assets/web_publications/explainer_transformer/outputs/15.html": "7cb2ea60e816fff9f03a1221901cef19a13887da67def5341847867a105d8fba",
+        "assets/web_publications/explainer_transformer/outputs/2.html": "2f01e7b51df7a5c40010435a422424d64acd3fd4a7abb0525ae9471367d186c8",
+        "assets/web_publications/explainer_transformer/outputs/3.html": "8ba52f2f515647e325f78cbfed2f7dc364c39b7bd38a805fa93602e39489e82e",
+        "assets/web_publications/explainer_transformer/outputs/4.html": "e2973d221094703766df259be43246edc85414e75f404e722d98f03fa6d8a73d",
+        "assets/web_publications/explainer_transformer/outputs/5.html": "8b8aadba2b9fedb892c3a2e181cddbf7212bbf0223882d2379e6384dbdcac77f",
+        "assets/web_publications/explainer_transformer/outputs/6.html": "1807c696da10e70912ca9403402a09f11872955114c4bfe42f5e19e58cb3844c",
+        "assets/web_publications/explainer_transformer/outputs/7.html": "863bdc75144a09a2d7afd66c50bc28c55e3f3829d224bf8db3e946a5e585c5b8",
+        "assets/web_publications/explainer_transformer/outputs/8.html": "a190065f241633a4228bb81303b2243e5c34dd16a1d58913b510c90cce7a788d",
+        "assets/web_publications/explainer_transformer/outputs/9.html": "2942d70e792e2617547fb2ffde85b00cba8f6e98ad2d3a03c128924ad340986c"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/explainer_transformer/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/explainer_transformer.yaml": "0fc0ac9081195a710866ed3d3bfb097d83bcd2f4ab212284ecfa2b3ff6787de7",
+        "public/docs/assets/agent_transcripts/explainer_transformer/guides/explainer_transformer.md": "82b109f3a5df78fcbcfdd4cf7c09a46d809c99ec7a4dda3b77a1ae607178cd0a",
+        "public/docs/assets/agent_transcripts/explainer_transformer/hand_add_code_.kt": "017fe331a6ba00b1c003291b5c6875fae8f855c7220873bad448744769e30b18",
+        "public/docs/assets/agent_transcripts/explainer_transformer/hand_answers_code_.kt": "b325596831141a9d502e15db1126cee6d905b4af5f260512077191634df40a79",
+        "public/docs/assets/agent_transcripts/explainer_transformer/hand_checks_code_.kt": "9c0a657ee2cf2b5b1f66cdc9ca1498beb2d395aa851639b34c13c09468e0f4c7",
+        "public/docs/assets/agent_transcripts/explainer_transformer/hand_circuits_code_.kt": "63350b1bc3881932ba568bb5f1c0a711d796f5cd7b0001c2a2399b80cb082cc5",
+        "public/docs/assets/agent_transcripts/explainer_transformer/hand_compare_code_.kt": "cb361d413aa0dc2740cf462499939a51db1f10f30fb555f6e4e49f53e0c1edfd",
+        "public/docs/assets/agent_transcripts/explainer_transformer/hand_copy_code_.kt": "1b29e83a07541fbb4f3880e33905dd8b855abd4bb785064cc9e7f231152fd447",
+        "public/docs/assets/agent_transcripts/explainer_transformer/hand_count_code_.kt": "2d872d26808158367d4ce6f0b9a622b0ee754e164306e8c131ad74f02bf6ddb0",
+        "public/docs/assets/agent_transcripts/explainer_transformer/hand_deck_code_.kt": "acfec683e643eb31990eb0915949de31bf8a547708520278ee1be49c6a3a5aaa",
+        "public/docs/assets/agent_transcripts/explainer_transformer/hand_erase_code_.kt": "1626036aca5a0dd86eb2cab21ba1937526b379f0ab77b1ede509d34e84b09211",
+        "public/docs/assets/agent_transcripts/explainer_transformer/hand_look_back_code_.kt": "d50c4c8fc7d8e53358c70555374074b9dd06b31e47638d7394889eec89fc1244",
+        "public/docs/assets/agent_transcripts/explainer_transformer/hand_transformer_code_.kt": "1f2d605f644951ef5db644138852f5aff0ab1fda8ec8a86fa62dafdd5f89aa1d",
+        "public/docs/assets/agent_transcripts/explainer_transformer/metadata.edn": "54df0acda191192ad3051acd9c947a452c6c1447b49bff992d1cea5e7285f190"
+      }
+    },
     "assets/agent_transcripts/fabric_and_rigid_bodies/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-23T20:39:54.499Z",
