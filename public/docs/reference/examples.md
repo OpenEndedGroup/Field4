@@ -323,7 +323,7 @@ Verification-integrity harness: executes / compiles the box bodies of *every* sh
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1480) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1483) |  |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -2259,13 +2259,13 @@ Real transfers through every slot of ordinary and cadenced, two-attachment, two-
 
 ### PlaneMapGpuSmoke { #planemapgpusmoke-kt-planemapgpusmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">PlaneMapGpuSmoke</span></code>](source/jvmMain/afield/examples/four/PlaneMapGpuSmoke/#L54)
+[<code class="highlight"><span class="k">object</span> <span class="nc">PlaneMapGpuSmoke</span></code>](source/jvmMain/afield/examples/four/PlaneMapGpuSmoke/#L60)
 
 That the GLSL of [`ShaderMap`](graphics.md#shadermap-kt-shadermap) goes where its map goes, on a real GPU.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="planemapgpusmoke-kt--planemapgpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/PlaneMapGpuSmoke/#L59) |  |
+| <a id="planemapgpusmoke-kt--planemapgpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/PlaneMapGpuSmoke/#L65) |  |
 
 ## ReactionDiffusionGpuSmoke.kt { #reactiondiffusiongpusmoke-kt }
 
