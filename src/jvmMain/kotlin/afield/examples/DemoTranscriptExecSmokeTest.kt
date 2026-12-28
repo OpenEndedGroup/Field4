@@ -348,6 +348,7 @@ object DemoTranscriptExecSmokeTest {
         // Two sheets whose assertions are solved by Ceres on open; replaying them runs the real solve.
         "spreadsheet_constraints",
         "two_box_context",
+        "lobe_garden", // Paper and the drawing interfaces are declared in the sheet.
         "shared_kotlin_garden", // Document-scoped class, passed through a parent's prop.
         // Kotlin DataFrame's compiler plugin. All FOUR boxes are executed. This comment used to say
         // three were, with the fourth created and deliberately not executed because it documented a

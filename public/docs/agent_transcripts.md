@@ -1145,6 +1145,13 @@ child reads the fields. See [Connecting boxes](tour_connecting_boxes.md#share-a-
 
 [Open →](offline.html?file=assets/agent_transcripts/shared_kotlin_garden/metadata.edn)
 
+### lobe_garden
+
+Click a patch between two curves. Edit **Leaf** and run it to change what grows there.
+[Walk through the sheet](fline_examples.md#a-lobe-of-its-own).
+
+[Open →](offline.html?file=assets/agent_transcripts/lobe_garden/metadata.edn)
+
 ### dataframe_typed_columns
 
 Kotlin DataFrame's compiler plugin, which types a DataFrame by the
