@@ -1223,13 +1223,19 @@ operations:
           var at = 0.0
           var last = ""
           loop {
-              // Until you move it, the huge number climbs to 2^124 and starts again, slowly where digits are falling.
+              // Until you move it, the huge number climbs to 2^124 and comes back, slowly where digits are falling.
               if (!touched) {
-                  val time = (AnimationClock.nowSeconds() - began) % 16
-                  power = floor(if (time < 10) 18 + time * 1.6 else min(124.0, 34 + (time - 10) * 32))
+                  val time = (AnimationClock.nowSeconds() - began) % 17
+                  at = when {
+                      time < 7 -> 17.6 + time * 2
+                      time < 9.5 -> 31.6 + (time - 7) * 36.96
+                      time < 11 -> 124.0
+                      time < 13.5 -> 124 - (time - 11) * 36.96
+                      else -> 31.6 - (time - 13.5) * 4
+                  }
+                  power = floor(at + 0.5)
                   powerSlider?.show(power)
-              }
-              at += (power - at) * 0.08
+              } else at += (power - at) * 0.08
               if (abs(power - at) < 0.02) at = power
               val now = "$at $held"
               if (now != last) {

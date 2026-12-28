@@ -1090,7 +1090,7 @@ The numbers run up to 64 letters, and there they stop. The model has no line for
 Parts only ever *add* to the stream. The big model has 463 channels for everything it wants to remember, so it has to use them again. How do you clear a cell when you don't
 know what is in it?
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/erase.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="17" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-erase" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_transformer_still.yaml" run-box="hand_erase" capture-box="hand_erase" alt="Two rulers of binary places, the whole range above and the lowest eighteen enlarged below. A gold frame 24 places wide slides to the left. While it covers the digits of 37.625 they are green. As it leaves them behind, the ones it no longer covers turn red and drop, smallest first. The result at the bottom right goes from 37.625 by way of 40 to 0."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/erase.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="17" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-erase" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_transformer_still.yaml" run-box="hand_erase" capture-box="hand_erase" alt="Two rulers of binary places, the whole range above and the lowest eighteen enlarged below. A gold frame 24 places wide slides to the left. While it covers the digits of 37.625 they are green. As it leaves them behind, the ones it no longer covers turn red and drop, smallest first. The result at the bottom right goes wrong, a little at first, and then is 0. Then the frame comes back, the digits climb home and turn green, and the result is 37.625 again."}
 // A Float keeps 24 binary digits in a row. Slide them up to make room for a huge number, and the small one falls off.
 var held = 37.625
 var power = 124.0
@@ -1243,13 +1243,19 @@ val began = AnimationClock.nowSeconds()
 var at = 0.0
 var last = ""
 loop {
-    // Until you move it, the huge number climbs to 2^124 and starts again, slowly where digits are falling.
+    // Until you move it, the huge number climbs to 2^124 and comes back, slowly where digits are falling.
     if (!touched) {
-        val time = (AnimationClock.nowSeconds() - began) % 16
-        power = floor(if (time < 10) 18 + time * 1.6 else min(124.0, 34 + (time - 10) * 32))
+        val time = (AnimationClock.nowSeconds() - began) % 17
+        at = when {
+            time < 7 -> 17.6 + time * 2
+            time < 9.5 -> 31.6 + (time - 7) * 36.96
+            time < 11 -> 124.0
+            time < 13.5 -> 124 - (time - 11) * 36.96
+            else -> 31.6 - (time - 13.5) * 4
+        }
+        power = floor(at + 0.5)
         powerSlider?.show(power)
-    }
-    at += (power - at) * 0.08
+    } else at += (power - at) * 0.08
     if (abs(power - at) < 0.02) at = power
     val now = "$at $held"
     if (now != last) {
@@ -1521,8 +1527,7 @@ unembed = Weights(
 )
 ```
 
-Take a dial away and see what it knew. Without **dial of 13**, a whole spoke fits: 13 answers, 77 apart, each with a chance of one in thirteen. Without **dial of 11** there are 11, and without **dial of 7** there are 7
-(6 for some sums, because the answers stop at 1000).
+Take a dial away and see what it knew. Without **dial of 13**, a whole spoke fits: 13 answers, 77 apart, each with a chance of one in thirteen. Without **dial of 11** there are 11, and without **dial of 7** there are 7.
 
 Switch off **take off full turns** and a dial that went past the top reads too high. The answer is then wrong, and the model is just as sure of it.
 

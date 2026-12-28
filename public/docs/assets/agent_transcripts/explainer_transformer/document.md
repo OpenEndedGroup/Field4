@@ -191,7 +191,7 @@ From `code`
 A Float keeps 24 binary digits in a row. Slide them up to make room for a huge number, and the small one falls off.
 
 ```edn [field-box id="hand_erase" role="properties"]
-{"id" "hand_erase" "index" 1 "name" "erase" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "erase" "_tombstone" false "frame" #afield/rect [3680.0 1040.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_erase_code_.kt" "lines" 170 "characters" 6468 "sha256" "1626036aca5a0dd86eb2cab21ba1937526b379f0ab77b1ede509d34e84b09211"}]}
+{"id" "hand_erase" "index" 1 "name" "erase" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "erase" "_tombstone" false "frame" #afield/rect [3680.0 1040.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_erase_code_.kt" "lines" 176 "characters" 6657 "sha256" "1f11300e34735f784dc4fe0d7ecb297359371db378e581eac29ff80bb9f1d45c"}]}
 ```
 
 ```kotlin [field-property box="hand_erase" name="code" path="hand_erase_code_.kt"]
@@ -344,13 +344,19 @@ val began = AnimationClock.nowSeconds()
 var at = 0.0
 var last = ""
 loop {
-    // Until you move it, the huge number climbs to 2^124 and starts again, slowly where digits are falling.
+    // Until you move it, the huge number climbs to 2^124 and comes back, slowly where digits are falling.
     if (!touched) {
-        val time = (AnimationClock.nowSeconds() - began) % 16
-        power = floor(if (time < 10) 18 + time * 1.6 else min(124.0, 34 + (time - 10) * 32))
+        val time = (AnimationClock.nowSeconds() - began) % 17
+        at = when {
+            time < 7 -> 17.6 + time * 2
+            time < 9.5 -> 31.6 + (time - 7) * 36.96
+            time < 11 -> 124.0
+            time < 13.5 -> 124 - (time - 11) * 36.96
+            else -> 31.6 - (time - 13.5) * 4
+        }
+        power = floor(at + 0.5)
         powerSlider?.show(power)
-    }
-    at += (power - at) * 0.08
+    } else at += (power - at) * 0.08
     if (abs(power - at) < 0.02) at = power
     val now = "$at $held"
     if (now != last) {
