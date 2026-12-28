@@ -7,7 +7,7 @@ shader declarations by name. Run this box beneath the renderer (`window`) box.
 
 The bundled texture makes this lesson runnable; change the path to try your own image.
 */
-prop<LoadedTexture>(bbc) = LoadedTexture("public/docs/assets/afield_four_graphics/docs-checker-texture.png")
+prop(bbc) = LoadedTexture("public/docs/assets/afield_four_graphics/docs-checker-texture.png")
 // Upload the image to the GPU now, before the first draw needs it.
 bbc.transferNow()
 

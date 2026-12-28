@@ -26,7 +26,7 @@ average cell area. Use it as a ruler for the rest of the drawing.
 ```diffstatic {data-lang=kotlin}
 // Lingdong Huang, Filling Arbitrary Shapes with Non-Overlapping Procedural Floral Patterns
 // https://www.media.mit.edu/projects/non-overlapping-floral-patterns/overview/
-prop<FLine>(letter) = layoutText("O", typeface("Serif", 600, bold = true)).toFLine()
+prop(letter) = layoutText("O", typeface("Serif", 600, bold = true)).toFLine()
 val bounds = letter.fast2DBounds()
 val rng = kotlin.random.Random(7)
 
@@ -54,8 +54,8 @@ repeat(count) {
 }
 
 prop<List<Vec2>>(sites) = points
-prop<List<Double>>(weights) = points.indices.map { weight(it) }
-prop<Double>(pitch) = sqrt(abs(letter.area2D()).toDouble() / count)
+prop(weights) = points.indices.map { weight(it) }
+prop(pitch) = sqrt(abs(letter.area2D()).toDouble() / count)
 val dots = sites.mapIndexed { i, p -> fline { circle(p.x, p.y, 3 * weights[i]) } }
 showPlane(dots + letter, width = 540, height = 420)
 ```
@@ -78,7 +78,7 @@ val plots =
             val polygon = polylineFrom(cell.vertices, closed = true)
             polygon.byIntersectionWith(letter)
         }
-prop<List<List<Vec2>>>(rings) = plots.map { plot ->
+prop(rings) = plots.map { plot ->
     plot.nodes.filterNot { it is FLine.Close }.map { vec(it.to.x, it.to.y) }.distinct()
 }
 showPlane(plots + pointCloudFLine(sites), width = 540, height = 420)
@@ -120,9 +120,9 @@ val links =
             }
             keep
         }
-prop<PointGraph>(network) = PointGraph(shared + links, corners.size)
-prop<List<List<Int>>>(faces) = loops
-prop<List<Vec2>>(joints) = corners
+prop(network) = PointGraph(shared + links, corners.size)
+prop(faces) = loops
+prop(joints) = corners
 showPlane([network.toFLine(joints), pointCloudFLine(joints)], width = 540, height = 420)
 ```
 
@@ -156,8 +156,8 @@ repeat(3) {
     moving = next
 }
 
-prop<List<Vec2>>(knots) = moving
-prop<List<FLine>>(beds) = faces.map { face ->
+prop(knots) = moving
+prop(beds) = faces.map { face ->
     polylineFrom(face.map { knots[it] }, closed = true)
 }
 showPlane(beds + pointCloudFLine(sites), width = 540, height = 420)
@@ -212,7 +212,7 @@ for (i in knots.indices) {
     visit(i, root)
 }
 
-prop<List<List<Int>>>(routes) = walks.filter {
+prop(routes) = walks.filter {
     it.size >= 3
 }
 println(routes.map { it.size })
@@ -249,7 +249,7 @@ fun inside(p: Vec3, gap: Double): Vec3 {
     return vec(if (letter.contains2D(foot + step)) foot + step else foot - step, 0)
 }
 
-prop<List<FLine>>(vines) = routes.map { path ->
+prop(vines) = routes.map { path ->
     val raw = hobbySplineFrom(path.map { knots[it] })
     var curve = raw.transform { inside(it, margin) }
     if (curve.byThickening(1.8f).byDifferenceWith(letter).nodes.isNotEmpty()) {
@@ -276,7 +276,7 @@ nearby attachment of their own.
 val middle = beds.mapIndexed { i, bed ->
     bed.centroid2D().takeIf { bed.contains2D(it) } ?: sites[i]
 }
-prop<List<Vec2>>(centers) = middle
+prop(centers) = middle
 
 val blooms = mutableMapOf<Int, Vec2>()
 for ((r, path) in routes.withIndex()) {
@@ -472,7 +472,7 @@ for (i in flowers.keys) {
     }
     heads[i] = flower
 }
-prop<List<Int>>(sunny) = large
+prop(sunny) = large
 propDown<Map<Int, FLine>>(petalLines) = heads
 showPlane(heads.values.toList(), width = 540, height = 420)
 ```
@@ -627,11 +627,11 @@ showPlane(cuts.map { (a, b) -> fline { moveTo(a).lineTo(b) } }, width = 720, hei
 Send a ray through the O at every degree. Join the inner crossing to the outer one. This works for a ring where every ray crosses the outline twice. The last cut repeats the first to close the loop.
 
 ```diffstatic {data-lang=kotlin}
-prop<FLine>(outline) = layoutText("O", typeface("Serif", 600, bold = true)).toFLine()
+prop(outline) = layoutText("O", typeface("Serif", 600, bold = true)).toFLine()
 val bounds = outline.fast2DBounds()
 val origin = vec(bounds.x + bounds.w / 2, bounds.y + bounds.h / 2)
 
-prop<List<Pair<Vec2, Vec2>>>(loopCuts) =
+prop(loopCuts) =
     List(361) { i ->
         val a = 2 * PI * i / 360
         val end = origin + vec(cos(a), sin(a)) * bounds.h

@@ -8,7 +8,7 @@ Run this box beneath the renderer (`window`) box.
 */
 import org.lwjgl.vulkan.VK10.*
 
-prop<RenderToTexture>(target) = RenderToTexture {
+prop(target) = RenderToTexture {
     clearFirst = false
     useDepth = true
 }

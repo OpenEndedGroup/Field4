@@ -124,7 +124,7 @@ operations:
         var time = 0f
         var previousTime = 0f
         // Analytical displacement of this example, useful for checking the measured texture.
-        prop<Vector2f>(expectedMotion) = Vector2f()
+        prop(expectedMotion) = Vector2f()
         var shaderVersion = scene.current.fi
         var closed = false
         flowSession = AutoCloseable {
@@ -291,7 +291,7 @@ operations:
       var time = 0f
       var previousTime = 0f
       // Analytical displacement of this example, useful for checking the measured texture.
-      prop<Vector2f>(expectedMotion) = Vector2f()
+      prop(expectedMotion) = Vector2f()
       var shaderVersion = scene.current.fi
       var closed = false
       flowSession = AutoCloseable {

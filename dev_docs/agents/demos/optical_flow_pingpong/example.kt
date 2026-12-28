@@ -9,7 +9,7 @@ prop<AutoCloseable>(flowSession)
 fromContextWithNameOrNull<AutoCloseable>("flowSession")?.close()
 
 // One editable module, two retained frames. Rendering rotates the ring automatically.
-prop<PingPongRenderToTexture>(history) = PingPongRenderToTexture(renderer) {
+prop(history) = PingPongRenderToTexture(renderer) {
     width = 960
     height = 540
     useDepth = false
@@ -57,7 +57,7 @@ var reset = true
 var time = 0f
 var previousTime = 0f
 // Analytical displacement of this example, useful for checking the measured texture.
-prop<Vector2f>(expectedMotion) = Vector2f()
+prop(expectedMotion) = Vector2f()
 var shaderVersion = scene.current.fi
 var closed = false
 flowSession = AutoCloseable {

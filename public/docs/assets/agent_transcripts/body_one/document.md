@@ -259,7 +259,7 @@ void main() {
 <!-- field-box id="body1_tracking" index="2" -->
 
 ```edn [field-box id="body1_tracking" role="properties"]
-{"id" "body1_tracking" "index" 2 "name" "3 · Tracking / body queries" "parents" ["root" "body1_drawing"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "body1_drawing"} "name" "3 · Tracking / body queries" "_tombstone" false "frame" #afield/rect [1200.0 0.0 500.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "body1_tracking_code_.kt" "lines" 287 "characters" 12551 "sha256" "cfde3cae49527f04b914aa3a3a28af9d09529d53ab6c346a082c81bf84fd0c7c"}]}
+{"id" "body1_tracking" "index" 2 "name" "3 · Tracking / body queries" "parents" ["root" "body1_drawing"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "body1_drawing"} "name" "3 · Tracking / body queries" "_tombstone" false "frame" #afield/rect [1200.0 0.0 500.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "body1_tracking_code_.kt" "lines" 287 "characters" 12537 "sha256" "8eedbedf229136c683cb24c2fcc18bc45a4d1edcf8ad5c9b61d46258ab7a286e"}]}
 ```
 
 ```kotlin [field-property box="body1_tracking" name="code" path="body1_tracking_code_.kt"]
@@ -311,7 +311,7 @@ controlGroup("tracking view") {
 }
 
 // Geometric queries. Radii zero reduce the volume model to joint centres and limb segments.
-prop<BodyGeometry>(trackedBody) = xr.bodyGeometry()
+prop(trackedBody) = xr.bodyGeometry()
 var showBounds = true
 var showClosestPoint = true
 var roundedQueries = true

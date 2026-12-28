@@ -135,13 +135,13 @@ sumPlayer.wind = 0f
 <!-- field-box id="pick_drawing" index="2" -->
 
 ```edn [field-box id="pick_drawing" role="properties"]
-{"id" "pick_drawing" "index" 2 "name" "3 · Drawing" "parents" ["root" "morph_scene"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "morph_scene"} "name" "3 · Drawing" "_tombstone" false "frame" #afield/rect [40.0 800.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pick_drawing_code_.kt" "lines" 10 "characters" 303 "sha256" "612fcf55ae73cb48d05d6b9e3f5ac0941d7fe0570d4301eb0108bcf83955049a"}]}
+{"id" "pick_drawing" "index" 2 "name" "3 · Drawing" "parents" ["root" "morph_scene"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "morph_scene"} "name" "3 · Drawing" "_tombstone" false "frame" #afield/rect [40.0 800.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pick_drawing_code_.kt" "lines" 10 "characters" 280 "sha256" "62febd06485a539bebc212f63ea6b2e884578ebaa461a82a0283bc10e578e7ca"}]}
 ```
 
 ```kotlin [field-property box="pick_drawing" name="code" path="pick_drawing_code_.kt"]
 import afield.graphics.scene.reading.*
 
-prop<StereoDiagramRenderer>(drawing) = StereoDiagramRenderer(renderer, stereo, sumPlayer)
+prop(drawing) = StereoDiagramRenderer(renderer, stereo, sumPlayer)
 val ownedDrawing = drawing
 println("drawing ready")
 loop {

@@ -172,6 +172,9 @@ def scan_symbols(box: Box) -> None:
             box.symbols.add(match.group(1))
         for match in re.finditer(r"prop<([A-Za-z0-9_]+)>", source):
             box.symbols.add(match.group(1))
+        # `prop(bbc) = LoadedTexture.fromFile(...)` names its type only in the value.
+        for match in re.finditer(r"\bprop\(\w+\)\s*=\s*([A-Z][A-Za-z0-9_]{2,})\b", source):
+            box.symbols.add(match.group(1))
         for name in DSL_SYMBOLS:
             if re.search(r"\b" + re.escape(name) + r"\b", source):
                 box.symbols.add(name)

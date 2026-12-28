@@ -1,1 +1,1 @@
-prop<Flower>(flower) = Flower(petals = 5, color = "pink")
+prop(flower) = Flower(petals = 5, color = "pink")

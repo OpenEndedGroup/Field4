@@ -14,7 +14,7 @@ operations:
         h: 100.0
       properties:
         code: |
-          prop<String>(greeting) = "value from parent"
+          prop(greeting) = "value from parent"
           println("parent context ready")
   - create:
       box: agent_context_child
@@ -35,7 +35,7 @@ operations:
       property: code
       type: fragment
       code: |
-        prop<String>(greeting) = "value from parent"
+        prop(greeting) = "value from parent"
         println("parent context ready")
   - execute:
       box: agent_context_child

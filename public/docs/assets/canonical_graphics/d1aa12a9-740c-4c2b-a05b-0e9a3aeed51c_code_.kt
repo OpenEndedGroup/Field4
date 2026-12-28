@@ -12,7 +12,7 @@ colour attachments at once.
 prop<RenderToTexture>(b0) = target
 
 // Two colour attachments (one per fragment-shader output), each with two layers and a mip chain.
-prop<RenderToTexture>(b1) = RenderToTexture {
+prop(b1) = RenderToTexture {
     useDepth = false
     mipLevels = 10
     colorLayerCount = 2

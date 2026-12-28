@@ -255,7 +255,7 @@ void main() {
 <!-- field-box id="implicit_painting_deposits" index="3" -->
 
 ```edn [field-box id="implicit_painting_deposits" role="properties"]
-{"id" "implicit_painting_deposits" "index" 3 "name" "deposits" "parents" ["root" "implicit_painting_currents"] "children" ["implicit_painting_wash"] "properties" {"children" #{#afield/box "implicit_painting_wash"} "parents" #{#afield/box "root" #afield/box "implicit_painting_currents"} "name" "deposits" "_tombstone" false "frame" #afield/rect [45.0 310.0 210.0 68.0]} "blockProperties" [{"name" "paints" "language" "text" "lines" 3 "characters" 314 "sha256" "a4d1a0c6cbaed0838d54ed03e9a9d8b63e7fb2a0850fabb89cf91cd347a87b5e"} {"name" "code" "language" "kotlin" "path" "implicit_painting_deposits_code_.kt" "lines" 35 "characters" 992 "sha256" "babdbfb5fb296d6844b455260e33103147120fee4b57a8c1abec34fde5411e22"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_deposits_vertex_.glsl" "lines" 29 "characters" 1137 "sha256" "6576046f09081b9221a28ad720181576e77194d16d24f50e7e36b96f25d65eb6"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_deposits_fragment_.glsl" "lines" 9 "characters" 300 "sha256" "6ec789074add93662e9d565164b8a6d13745a487151bc41e3e1a93b940f6a004"}]}
+{"id" "implicit_painting_deposits" "index" 3 "name" "deposits" "parents" ["root" "implicit_painting_currents"] "children" ["implicit_painting_wash"] "properties" {"children" #{#afield/box "implicit_painting_wash"} "parents" #{#afield/box "root" #afield/box "implicit_painting_currents"} "name" "deposits" "_tombstone" false "frame" #afield/rect [45.0 310.0 210.0 68.0]} "blockProperties" [{"name" "paints" "language" "text" "lines" 3 "characters" 314 "sha256" "a4d1a0c6cbaed0838d54ed03e9a9d8b63e7fb2a0850fabb89cf91cd347a87b5e"} {"name" "code" "language" "kotlin" "path" "implicit_painting_deposits_code_.kt" "lines" 35 "characters" 984 "sha256" "a1267470d41c030f9cee615a37985d14ea6bb0626bb5632cf927e9afb356990f"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_deposits_vertex_.glsl" "lines" 29 "characters" 1137 "sha256" "6576046f09081b9221a28ad720181576e77194d16d24f50e7e36b96f25d65eb6"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_deposits_fragment_.glsl" "lines" 9 "characters" 300 "sha256" "6ec789074add93662e9d565164b8a6d13745a487151bc41e3e1a93b940f6a004"}]}
 ```
 
 ```text [field-property box="implicit_painting_deposits" name="paints"]
@@ -294,7 +294,7 @@ ribbons.aspectRatio = { 1.5f }
 ribbons.set(nStrokes * 24 * 6, 0) {}
 
 fun optics(p: WaterPigment) = "vec4(" + p.k.joinToString(",") + "," + p.s + ")"
-prop<String>(paints) =
+prop(paints) =
     """
 const vec4 blue = ${optics(Watercolors.phthaloBlue)};
 const vec4 gold = ${optics(Watercolors.cadmiumYellow)};

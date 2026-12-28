@@ -261,7 +261,7 @@ operations:
           ribbons.set(nStrokes * 24 * 6, 0) {}
 
           fun optics(p: WaterPigment) = "vec4(" + p.k.joinToString(",") + "," + p.s + ")"
-          prop<String>(paints) =
+          prop(paints) =
               """
           const vec4 blue = ${optics(Watercolors.phthaloBlue)};
           const vec4 gold = ${optics(Watercolors.cadmiumYellow)};

@@ -17,7 +17,7 @@ From `code`
 points around an ellipse from angle a0 to a1 (radians), as [x0, y0, x1, y1, ...]
 
 ```edn [field-box id="paint_strokes_creature" role="properties"]
-{"id" "paint_strokes_creature" "index" 0 "name" "1 - Sprout, stroke by stroke" "parents" ["root"] "children" ["paint_strokes_edit" "paint_strokes_note" "paint_strokes_sway"] "properties" {"children" #{#afield/box "paint_strokes_edit" #afield/box "paint_strokes_note" #afield/box "paint_strokes_sway"} "parents" #{#afield/box "root"} "name" "1 - Sprout, stroke by stroke" "_tombstone" false "frame" #afield/rect [80.0 80.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "paint_strokes_creature_code_.kt" "lines" 71 "characters" 2207 "sha256" "15216e47aea21bb1bac150a649748ec4a22da1b3503665fb374cc3457b99a94c"}]}
+{"id" "paint_strokes_creature" "index" 0 "name" "1 - Sprout, stroke by stroke" "parents" ["root"] "children" ["paint_strokes_edit" "paint_strokes_note" "paint_strokes_sway"] "properties" {"children" #{#afield/box "paint_strokes_edit" #afield/box "paint_strokes_note" #afield/box "paint_strokes_sway"} "parents" #{#afield/box "root"} "name" "1 - Sprout, stroke by stroke" "_tombstone" false "frame" #afield/rect [80.0 80.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "paint_strokes_creature_code_.kt" "lines" 71 "characters" 2193 "sha256" "0bf02bb4e003e7dcae47c58aa89772c9032c4a59947291fa46a68f66c6385a60"}]}
 ```
 
 ```kotlin [field-property box="paint_strokes_creature" name="code" path="paint_strokes_creature_code_.kt"]
@@ -27,7 +27,7 @@ fun arc(cx: Double, cy: Double, rx: Double, ry: Double, a0: Double, a1: Double, 
     [cx + rx * cos(a), cy + ry * sin(a)]
 }
 
-prop<PaintStrokes>(paintSheet) = PaintStrokes(700, aspect = 1.4, seed = 3)
+prop(paintSheet) = PaintStrokes(700, aspect = 1.4, seed = 3)
 val sheet = paintSheet
 // the body: rows of a hog flat, filling an ellipse
 for (i in -5..5) {

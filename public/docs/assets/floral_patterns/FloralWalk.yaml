@@ -11,7 +11,7 @@ operations:
         code: |
           // Lingdong Huang, Filling Arbitrary Shapes with Non-Overlapping Procedural Floral Patterns
           // https://www.media.mit.edu/projects/non-overlapping-floral-patterns/overview/
-          prop<FLine>(letter) = layoutText("O", typeface("Serif", 600, bold = true)).toFLine()
+          prop(letter) = layoutText("O", typeface("Serif", 600, bold = true)).toFLine()
           val bounds = letter.fast2DBounds()
           val rng = kotlin.random.Random(7)
 
@@ -39,8 +39,8 @@ operations:
           }
 
           prop<List<Vec2>>(sites) = points
-          prop<List<Double>>(weights) = points.indices.map { weight(it) }
-          prop<Double>(pitch) = sqrt(abs(letter.area2D()).toDouble() / count)
+          prop(weights) = points.indices.map { weight(it) }
+          prop(pitch) = sqrt(abs(letter.area2D()).toDouble() / count)
           val dots = sites.mapIndexed { i, p -> fline { circle(p.x, p.y, 3 * weights[i]) } }
           showPlane(dots + letter, width = 540, height = 420)
   - create:
@@ -57,7 +57,7 @@ operations:
                       val polygon = polylineFrom(cell.vertices, closed = true)
                       polygon.byIntersectionWith(letter)
                   }
-          prop<List<List<Vec2>>>(rings) = plots.map { plot ->
+          prop(rings) = plots.map { plot ->
               plot.nodes.filterNot { it is FLine.Close }.map { vec(it.to.x, it.to.y) }.distinct()
           }
           showPlane(plots + pointCloudFLine(sites), width = 540, height = 420)
@@ -91,9 +91,9 @@ operations:
                       }
                       keep
                   }
-          prop<PointGraph>(network) = PointGraph(shared + links, corners.size)
-          prop<List<List<Int>>>(faces) = loops
-          prop<List<Vec2>>(joints) = corners
+          prop(network) = PointGraph(shared + links, corners.size)
+          prop(faces) = loops
+          prop(joints) = corners
           showPlane([network.toFLine(joints), pointCloudFLine(joints)], width = 540, height = 420)
   - connect: { parent: floral_Divide, child: floral_Network }
   - create:
@@ -122,8 +122,8 @@ operations:
               moving = next
           }
 
-          prop<List<Vec2>>(knots) = moving
-          prop<List<FLine>>(beds) = faces.map { face ->
+          prop(knots) = moving
+          prop(beds) = faces.map { face ->
               polylineFrom(face.map { knots[it] }, closed = true)
           }
           showPlane(beds + pointCloudFLine(sites), width = 540, height = 420)
@@ -170,7 +170,7 @@ operations:
               visit(i, root)
           }
 
-          prop<List<List<Int>>>(routes) = walks.filter {
+          prop(routes) = walks.filter {
               it.size >= 3
           }
           println(routes.map { it.size })
@@ -200,7 +200,7 @@ operations:
               return vec(if (letter.contains2D(foot + step)) foot + step else foot - step, 0)
           }
 
-          prop<List<FLine>>(vines) = routes.map { path ->
+          prop(vines) = routes.map { path ->
               val raw = hobbySplineFrom(path.map { knots[it] })
               var curve = raw.transform { inside(it, margin) }
               if (curve.byThickening(1.8f).byDifferenceWith(letter).nodes.isNotEmpty()) {
@@ -222,7 +222,7 @@ operations:
           val middle = beds.mapIndexed { i, bed ->
               bed.centroid2D().takeIf { bed.contains2D(it) } ?: sites[i]
           }
-          prop<List<Vec2>>(centers) = middle
+          prop(centers) = middle
 
           val blooms = mutableMapOf<Int, Vec2>()
           for ((r, path) in routes.withIndex()) {
@@ -393,7 +393,7 @@ operations:
               }
               heads[i] = flower
           }
-          prop<List<Int>>(sunny) = large
+          prop(sunny) = large
           propDown<Map<Int, FLine>>(petalLines) = heads
           showPlane(heads.values.toList(), width = 540, height = 420)
   - connect: { parent: floral_Fit, child: floral_Bloom }
