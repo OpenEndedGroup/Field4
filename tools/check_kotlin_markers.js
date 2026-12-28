@@ -33,6 +33,8 @@ return (async () => {
     await check('rootProp<Int>(sharedId) = 0\nroot.sharedId = 1\nprintln(missingId)', 'missingId')
     await check('propUp<List<Int>>(ids, listOf(1))\nids = listOf(2)\nprintln(missingId)', 'missingId')
     await check('prop(paths) = listOf(listOf(1))\npaths = listOf(listOf(2))\npaths[0][0].badMember', 'badMember')
+    await check('rootProp(shared) = listOf(1)\nroot.shared[0] + 1\npropDown(bpm) = 90\nbpm + shared.badMember', 'badMember')
+    await check('rootProp(shared) = listOf(1)\nroot.shared[0].badMember', 'badMember')
     await check('prop(paths) = listOf(1)\npaths = "bad"', '"bad"')
     for (let i = 0; i < 12; i++) await check(`println(unknown${i})`, `unknown${i}`)
     model.setValue(valid + 'println(obsolete)')

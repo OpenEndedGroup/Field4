@@ -16,7 +16,11 @@ The reactive properties do that for you. Each declares an inherited property, ju
 You read and write these just like `prop`. For how Field finds an inherited value, see
 [property inheritance](running_code.md#property-inheritance-how-children-see-a-parents-values).
 
-Any of them can be assigned where it is declared, `propDown<Int>(bpm) = 120`, and any of them takes
+Any of them can be assigned where it is declared, `propDown<Int>(bpm) = 120`. Then you can leave the
+type out, `propDown(bpm) = 120`, and Kotlin
+[takes it from the value](running_code.md#prop-a-typed-slot-that-children-inherit). Boxes beneath
+learn that type when this box first runs, so for `propUp` to run a box that has never run, give it
+the type. Any of them also takes
 a default for when no box up the graph has a value yet: with `prop<Int>(runs, 0)`, a first
 `runs += 1` reads 0 rather than failing. `propUp` runs the supplier first and falls back to the
 default only if that still finds nothing.

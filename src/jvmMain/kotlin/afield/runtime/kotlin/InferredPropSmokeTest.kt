@@ -1,5 +1,6 @@
 package afield.runtime.kotlin
 
+import afield.app.server.SessionInformation
 import afield.document.graph.Box
 import afield.document.graph.intro
 import afield.document.graph.preamble
@@ -24,7 +25,8 @@ expect:
     - "inferred prop smoke passed"
 */
 /**
- * Smoke test of `prop(name) = value`, the form of `prop<T>(name)` that takes its type from its value.
+ * Smoke test of `prop(name) = value`, the form of `prop<T>(name)` that takes its type from its value, and the
+ * same form of `rootProp` and the reactive macros.
  *
  * Each case runs box code through the real engine and [standardExecutionPractice], in the box that declares
  * the property, in later runs of it, and in a box beneath it.
@@ -75,6 +77,15 @@ object InferredPropSmokeTest {
 
     private fun declarationOf(box: Box, name: String) =
         box.preamble.lines().filter { "Box.$name by" in it }.joinToString(" & ")
+
+    private fun compiledPreamble(box: Box) = box.getPropertyRaw("_preamble").toString()
+
+    /** Runs [block] and says whether it left [box]'s preamble as it was. */
+    private fun unchangedBy(box: Box, block: () -> Unit): String {
+        val before = box.preamble
+        block()
+        return if (box.preamble == before) "unchanged" else "changed from\n$before\nto\n${box.preamble}"
+    }
 
     @JvmStatic
     fun main(args: Array<String>) {
@@ -148,9 +159,56 @@ object InferredPropSmokeTest {
         beneath.setPropertyRaw("code", "paths[0][0].badMember")
         expect("with its real type", compileOnly(beneath), "badMember")
 
+        println("-- the reactive forms --")
+        val reactive = box("reactive")
+        for ((macro, mode) in ["propUp" to "UP", "propDown" to "DOWN", "propUpDown" to "UP_DOWN"]) {
+            expect("$macro infers", run(reactive, "$macro($macro$mode) = [1, 2]\n$macro$mode.sum()"), "3")
+            expect("and publishes its mode", declarationOf(reactive, "$macro$mode"),
+                "ReactiveInheritance<kotlin.collections.List<kotlin.Int>>(Reactive.$mode)")
+        }
+        expect("a type and default written out are kept", run(reactive, "propUp<Int>(runs, 0)\nprop(runs) = 3\nruns + 1"), "4")
+        expect("in the declaration", declarationOf(reactive, "runs"), "ReactiveInheritance<Int>(Reactive.UP, 0)")
+
+        expect("which stops changing", unchangedBy(reactive) { run(reactive, "propUp<Int>(runs, 0)\nprop(runs) = 3") }, "unchanged")
+        expect("and is not compiled again", compiledPreamble(reactive), "ReactiveInheritance<Int>(Reactive.UP, 0)")
+
+        println("-- on the root --")
+        val session = SessionInformation("<inferred-root>", "inferred-root", root = box("root"), ephemeral = true)
+        session.root.inside = session
+        fun inDocument(name: String) = box(name, session.root).also {
+            it.inside = session
+            session.boxes[it.id] = it
+        }
+        val writer = inDocument("writer")
+        val reader = inDocument("reader")
+        val level = "rootProp(level) = listOf(1.5)\nroot.level[0] + level.size"
+        expect("the declaring box reads it both ways", run(writer, level), "2.5")
+        expect("the value is on the root", session.root.getPropertyRaw("level").toString(), "[1.5]")
+        expect("so is the declaration", declarationOf(session.root, "level"), "Inheritance<kotlin.collections.List<kotlin.Double>>()")
+        expect("and not in the box itself", writer.preamble.lines().count { "Box.level" in it && "from:self" in it }.toString(), "0")
+        expect("another box reads it", run(reader, "root.level[0] + 1"), "2.5")
+        expect("a second run agrees", run(writer, level), "2.5")
+        expect("its own class keeps its type across a break",
+            run(writer, "class Leaf(val n: Int)\nrootProp(leaf) = Leaf(3)\n//%-\nroot.leaf.n"), "3")
+        expect("a reactive one", run(writer, "rootPropUpDown(tempo) = 90\nroot.tempo + 1"), "91")
+        expect("with its mode", declarationOf(session.root, "tempo"), "ReactiveInheritance<kotlin.Int>(Reactive.UP_DOWN)")
+        run(reader, "rootProp<Int>(shared, 7)")
+        run(writer, "rootProp(shared) = 8")
+        expect("two boxes writing one slot keep its default", declarationOf(session.root, "shared"), "Inheritance<Int>(7)")
+        expect("and neither changes it", unchangedBy(session.root) { run(reader, "rootProp<Int>(shared, 7)") } +
+            unchangedBy(session.root) { run(writer, "rootProp(shared) = 8") }, "unchangedunchanged")
+        run(writer, "rootPropDown(shared) = 9")
+        expect("one can make it reactive", declarationOf(session.root, "shared"), "ReactiveInheritance<Int>(Reactive.DOWN, 7)")
+        expect("and the other leaves it so", unchangedBy(session.root) { run(reader, "rootProp<Int>(shared, 7)") }, "unchanged")
+        val unrunRoot = inDocument("unrunRoot")
+        unrunRoot.setPropertyRaw("code", "rootPropDown(pitch) = 440.0")
+        expect("one compiled and never run", compileOnly(unrunRoot), "[]")
+        expect("publishes to the root", declarationOf(session.root, "pitch"), "ReactiveInheritance<kotlin.Double>(Reactive.DOWN)")
+
         println("-- errors --")
         val errors = box("errors")
         expect("no value", run(errors, "prop(y)"), "prop(y) needs a type")
+        expect("no value, by its own name", run(errors, "rootPropDown(y)"), "Write rootPropDown<Int>(y)")
         expect("not at the top level", run(errors, "run { prop(y) = 1 }"), "prop(y) needs a type")
         expect("a default", run(errors, "prop(y, 1) = 2"), "prop should be called like")
         expect("null", run(errors, "prop(z) = null as String?"), "cannot hold null")

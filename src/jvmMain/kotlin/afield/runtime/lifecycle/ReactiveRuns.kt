@@ -411,7 +411,7 @@ object ReactiveRuns {
         fun lookup(uid: String): Box? = info.boxes[uid] ?: asking.parents.firstOrNull { it.id == uid }
         val declaration = declarationOf.getOrPut(name) { Regex("""\b(?:val|var)\s+Box\.${Regex.escape(name)}\s+by\b""") }
         val propCall = propCallOf.getOrPut(name) {
-            Regex("""\b(?:prop|(?:prop|propUp|propDown|propUpDown)\s*<.*>)\s*\(\s*${Regex.escape(name)}\s*[,)]|\bsetProp(?:Up|UpDown)\s+"${Regex.escape(name)}"""")
+            Regex("""\b(?:prop|propUp|propDown|propUpDown)\s*(?:<.*>\s*)?\(\s*${Regex.escape(name)}\s*[,)]|\bsetProp(?:Up|UpDown)\s+"${Regex.escape(name)}"""")
         }
 
         fun declaresInOwnCodeOrPreamble(b: Box): Boolean {
@@ -426,7 +426,7 @@ object ReactiveRuns {
         if (asking !== reader && declaresInOwnCodeOrPreamble(asking)) out += asking
         // 0b. a root slot: the boxes whose code declares it with rootPropUp / rootPropUpDown
         if (asking === info.root) {
-            val rootCall = Regex("""\brootPropUp(?:Down)?\s*<.*>\s*\(\s*${Regex.escape(name)}\s*[,)]""")
+            val rootCall = Regex("""\brootPropUp(?:Down)?\s*(?:<.*>\s*)?\(\s*${Regex.escape(name)}\s*[,)]""")
             info.boxes.values
                 .filter { it !== reader && !it.getPropertyRaw("_tombstone").isTrue() }
                 .filter { rootCall.containsMatchIn(withoutComments((it.getPropertyRaw("code") as? String).orEmpty())) }
@@ -575,7 +575,7 @@ object ReactiveRuns {
     }
 
     private fun downMacroPattern(name: String) =
-        Regex("""\b(?:propDown|propUpDown|rootPropDown|rootPropUpDown)\s*<[^\n]*>\s*\(\s*""" + Regex.escape(name) + """\s*[,)]""")
+        Regex("""\b(?:propDown|propUpDown|rootPropDown|rootPropUpDown)\s*(?:<[^\n]*>\s*)?\(\s*""" + Regex.escape(name) + """\s*[,)]""")
 
     /** Whether [code], outside its comments, declares [name] Down. */
     private fun codeDeclaresDown(code: String, name: String): Boolean =
