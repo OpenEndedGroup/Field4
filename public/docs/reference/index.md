@@ -746,7 +746,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**48642 public symbols across 2182 source files**, 29774 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**48760 public symbols across 2185 source files**, 29882 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -776,7 +776,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Languages](languages.md) | 148 | 3608 | 1869 (51%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 278 | 3808 | 1652 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 115 | 2495 | 942 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
-| [Machine learning](machine-learning.md) | 39 | 981 | 593 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
+| [Machine learning](machine-learning.md) | 42 | 1099 | 701 (63%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 14 | 243 | 69 (28%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
 | [Output](output.md) | 1 | 25 | 25 (100%) |  |
@@ -1837,6 +1837,9 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>buffers/<wbr></small> [magic.kt](graphics.md#magic-kt) | Graphics | 50 | 49 | The buffer DSL: `buffer` and `defaultBuffer` build a `BufferParameters` that says how a Vulkan buffer is sized, placed in memory and used. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>text/<wbr>sentences/<wbr></small> [Main.kt](graphics.md#main-kt) | Graphics | 1 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr></small> [MainLanguageRegistry.kt](workspace.md#mainlanguageregistry-kt) | Workspace | 12 | 2 | The registry that lets a box choose the language its children run in, such as Python instead of Kotlin. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>learning/<wbr></small> [manifold.kt](machine-learning.md#manifold-kt) | Machine learning | 65 | 59 |  | [Splitting Diffusion on Manifolds](../manifold_diffusion.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>learning/<wbr></small> [manifolddiffusion.kt](machine-learning.md#manifolddiffusion-kt) | Machine learning | 41 | 37 |  | [Splitting Diffusion on Manifolds](../manifold_diffusion.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>learning/<wbr></small> [manifoldfigures.kt](machine-learning.md#manifoldfigures-kt) | Machine learning | 12 | 12 |  | [Splitting Diffusion on Manifolds](../manifold_diffusion.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>spectral/<wbr></small> [ManifoldFlow.kt](graphics.md#manifoldflow-kt) | Graphics | 9 | 2 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>spectral/<wbr></small> [ManifoldHarmonics.kt](graphics.md#manifoldharmonics-kt) | Graphics | 25 | 8 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>solid/<wbr>manifold/<wbr></small> [ManifoldHeaderCheck.kt](graphics.md#manifoldheadercheck-kt) | Graphics | 5 | 5 | Checks every FFM descriptor `ManifoldNative` binds against the prototypes in the installed `manifoldc.h`, and against the structs and enums in its `types.h`. |  |

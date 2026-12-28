@@ -1,4 +1,12 @@
 {
+  "deferred": {
+    "assets/agent_transcripts/manifold_diffusion/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-28"
+    }
+  },
   "documents": {
     "assets/agent_transcripts/a_pen_that_sees/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
