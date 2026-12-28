@@ -471,7 +471,7 @@ Proves that a head pose of the shape OpenXR reports aims Steam Audio's HRTF, on 
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="headtrackedspatialsmoketest-kt--headtrackedspatialsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/audio/synth/HeadTrackedSpatialSmokeTest/#L164) |  |
+| <a id="headtrackedspatialsmoketest-kt--headtrackedspatialsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/audio/synth/HeadTrackedSpatialSmokeTest/#L170) |  |
 
 ## LambdaSoundDocs.kt { #lambdasounddocs-kt }
 
