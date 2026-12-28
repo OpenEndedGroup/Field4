@@ -1898,6 +1898,8 @@ class OpenAiIdeCodexBridge(
     }
 
     private fun summarizeToolResult(toolResult: Any): String = when (toolResult) {
+        is afield.ai.agent.FieldGraphResult -> if (toolResult.success) "type=FieldGraphResult"
+            else truncate(toolResult.message, 320)
         is CompileKotlinResult ->
             "success=${toolResult.success} diagnostics=${toolResult.diagnostics.size} " +
                 "setupChanges=${toolResult.setupChanges.count { it.changed || it.cacheChanged }}"

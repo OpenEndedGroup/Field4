@@ -24,9 +24,11 @@ class AiChatRound(val blocks: List<AiChatBlock>, families: AiChatToolFamilies?) 
     val failed: Int = calls.count { !it.ok } +
         blocks.count { b -> b.isProgram && b.toolCall()?.ok == false && b.programCalls().all { it.ok } } + blocks.count { it.title.startsWith("Failed") || it.title.startsWith("Error") }
 
+    private val failedEdits = calls.filter { !it.ok && (families?.familyOf(it.name) == "design" || it.name == "PatchBoxText") }
+
     /** Families that have a `count` noun, in catalog order, with how many calls fell in each. */
     val families: List<Pair<AiChatToolFamilies.Family, Int>> = families?.let { f ->
-        val counts = calls.groupingBy { f.familyOf(it.name) }.eachCount()
+        val counts = calls.filterNot { it in failedEdits }.groupingBy { f.familyOf(it.name) }.eachCount()
         f.families.filter { it.count.size >= 2 }.mapNotNull { fam -> counts[fam.name]?.let { fam to it } }
     } ?: emptyList()
 
@@ -39,7 +41,18 @@ class AiChatRound(val blocks: List<AiChatBlock>, families: AiChatToolFamilies?) 
         if (calls.isEmpty() && programs > 0) null else if (calls.size == 1) "1 tool call" else "${calls.size} tool calls",
     ).joinToString(" · ")
 
-    fun failedText(): String = "$failed failed"
+    fun failedText(): String {
+        val compiles = calls.count { !it.ok && it.name == "CompileKotlin" }
+        val rejected = failedEdits.count { it.message?.startsWith("No edits written") == true }
+        val edits = failedEdits.size - rejected
+        val other = failed - compiles - failedEdits.size
+        return buildList {
+            if (compiles > 0) add(if (compiles == 1) "1 compile failed" else "$compiles compiles failed")
+            if (rejected > 0) add(if (rejected == 1) "1 edit rejected" else "$rejected edits rejected")
+            if (edits > 0) add(if (edits == 1) "1 edit failed" else "$edits edits failed")
+            if (other > 0) add("$other failed")
+        }.joinToString(" · ")
+    }
     fun familyText(family: AiChatToolFamilies.Family, n: Int): String = "$n ${if (n == 1) family.count[0] else family.count[1]}"
 
     /** The summary line as plain text. */
@@ -51,6 +64,7 @@ class AiChatRound(val blocks: List<AiChatBlock>, families: AiChatToolFamilies?) 
     }.joinToString(" · ")
 
     companion object {
+
         /** A run of progress blocks folds into a round when it holds a tool call and something besides it. */
         fun folds(run: List<AiChatBlock>): Boolean = run.size >= 2 && run.any { it.toolCall() != null }
     }

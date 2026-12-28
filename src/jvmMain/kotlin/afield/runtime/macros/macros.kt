@@ -562,9 +562,9 @@ suspend fun checkPreambleAndExecute(
     // to that type would find it there and leave the other declaration, executed since, in force.
     val current = dropStaleSuppliedLines(inside.getPropertyRaw("preamble", "") as String, inside)
         .lines().filterNot { it.trimEnd() in gathered.superseded }.joinToString("\n")
-    val raw = normalizePreambleText(current)
-    val next = normalizePreambleText((extra + raw.preambleSegments().prefixAwareMap()).values.joinToString(separator = "\n"))
-    inside.setPropertyRaw("_preamble", next)
+    val raw = storedPreambleText(current)
+    val next = storedPreambleText((extra + raw.preambleSegments().prefixAwareMap()).values.joinToString(separator = "\n"))
+    inside.setPropertyRaw("_preamble", normalizePreambleText(next))
     inside.setPropertyRaw("preamble", next)
 }
 
