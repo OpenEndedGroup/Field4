@@ -19,7 +19,7 @@ import kotlin.random.Random
 /**
  * What is wrong with the ends of a weave's bands, counted from their outlines alone.
  *
- * [steps] are corners that turn into the band by more than 25 degrees within an eighth of its width: a clean end has none, as it
+ * [steps] are corners that turn into the band by more than 25 degrees within an eighth of its width, or 60 within half of it: a clean end has none, as it
  * is two edges and one cut. Corners at a corner or a tight bend of a line itself do not count, nor where a line runs
  * back beside itself and the edges meet. [folds] are bands whose
  * outline crosses itself. [narrow] are crossings with less than nine tenths of the gap asked for between the bands of the lines
@@ -126,10 +126,10 @@ internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds:
                 }
                 var i = 0
                 while (i < n) {
-                    if (max(turn[i], 0.0) + max(turn[(i + 1) % n], 0.0) > 25 * PI / 180) {
+                    if (max(turn[i], 0.0) + max(turn[(i + 1) % n], 0.0) > 25 * PI / 180 || (0 until 8).sumOf { max(turn[(i + it) % n], 0.0) } > 60 * PI / 180) {
                         val p = Vec2(x[i].toFloat(), y[i].toFloat())
                         if (bends.none { it.distance(p) < width + reach } && !betweenTwo(drawing.lines[weave.sources[band]], p, width / 2)) steps.add(p)
-                        i += 4
+                        i += 8
                     } else i++
                 }
             }
