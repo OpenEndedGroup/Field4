@@ -42,7 +42,9 @@ fun read(slowly: Boolean = false) {
     val now = AnimationClock.nowSeconds()
     val typed = Circuits.letters(text.take(72))
     val same = typed.zip(page.typed).takeWhile { it.first == it.second }.size
-    val born = typed.indices.map { if (it < same) page.born[it] else if (slowly) beganAt + it * 0.11 else now + (it - same) * 0.03 }
+    val born = typed.indices.map {
+        if (it < same) page.born[it] else if (slowly) beganAt + it * 0.11 else now + (it - same) * 0.03
+    }
     val model = Circuits.copying(bet, need)
     page = Page(typed, born, (model.layers[1][0] as Head).attention(model.streams(typed)[1]), model.predict(typed))
 }
@@ -105,7 +107,8 @@ fun pill(r: Rect, round: Double, ink: Vec4, full: Boolean = true) = fline {
 }
 
 // From teal, through violet, to a hot pink: 0 bits to 14.
-fun heat(bits: Double) = okhsl((0.50 + 0.47 * (bits / 14).coerceIn(0.0, 1.0)), 0.85, 0.62).let { vec(it.x, it.y, it.z, 1.0) }
+fun heat(bits: Double) =
+    okhsl((0.50 + 0.47 * (bits / 14).coerceIn(0.0, 1.0)), 0.85, 0.62).let { vec(it.x, it.y, it.z, 1.0) }
 
 // Half an ellipse over the line, drawn as far as `upTo`.
 fun thread(from: Double, to: Double, upTo: Double, base: Double) = fline {
@@ -125,13 +128,24 @@ fun Page.picture(now: Double): List<FLine> {
             filled = true
             stroked = false
             color = vec(0.035, 0.04, 0.085, 1.0)
-        }
+        },
     ]
     val step = min(21.0, (W - 84) / max(typed.size, 24))
     fun x(i: Int) = 14 + (W - step * (typed.size - 1)) / 2 + step * (i - 0.5)
     for (b in [5, 10, 15]) {
-        drawn += seg(vec(x(1) - step, line + 14 + b * 11), vec(x(typed.size - 1) + step, line + 14 + b * 11)).apply { color = vec(1, 1, 1, 0.08) }
-        drawn += words(if (b == 5) "5 bits" else "$b", x(1) - step - 6, line + 18.0 + b * 11, 10.0, vec(1, 1, 1, 0.45), "end")
+        drawn +=
+            seg(vec(x(1) - step, line + 14 + b * 11), vec(x(typed.size - 1) + step, line + 14 + b * 11)).apply {
+                color = vec(1, 1, 1, 0.08)
+            }
+        drawn +=
+            words(
+                if (b == 5) "5 bits" else "$b",
+                x(1) - step - 6,
+                line + 18.0 + b * 11,
+                10.0,
+                vec(1, 1, 1, 0.45),
+                "end",
+            )
     }
     for (i in 1 until typed.size) {
         val grown = ((now - born[i]) / 0.5).coerceIn(0.0, 1.0).let { 1 - (1 - it).pow(3) }
@@ -143,12 +157,14 @@ fun Page.picture(now: Double): List<FLine> {
             val right = typed[j] == typed[i]
             val ink = if (right) okhsl(0.42 + 0.20 * i / typed.size, 0.9, 0.74) else coral
             for ((wide, alpha) in [7.0 to 0.09, 1.5 to if (right) 0.95 else 0.55]) {
-                drawn += thread(x(j), x(i), grown, line - if (right) 25 else 34).apply {
-                    color = ink.faded(alpha * sqrt(row[j]))
-                    thickness = wide
-                }
+                drawn +=
+                    thread(x(j), x(i), grown, line - if (right) 25 else 34).apply {
+                        color = ink.faded(alpha * sqrt(row[j]))
+                        thickness = wide
+                    }
             }
-            if (!right && j == guess) drawn += words("${Circuits.LETTERS[typed[j]]}", x(i), line - 20.0, 11.0, coral.faded(0.8 * grown))
+            if (!right && j == guess)
+                drawn += words("${Circuits.LETTERS[typed[j]]}", x(i), line - 20.0, 11.0, coral.faded(0.8 * grown))
         }
         val cost = bits(i)
         val ink = heat(cost)
@@ -166,12 +182,15 @@ fun Page.picture(now: Double): List<FLine> {
 fun Page.readout() {
     val all = (1 until typed.size).sumOf { bits(it) }
     val clean = typed.drop(1).map { Circuits.LETTERS[it] }.joinToString("")
-    val name = Regex("[a-z]+").findAll(clean).groupBy { it.value }.filter { it.value.size > 1 }.maxByOrNull { it.key.length }
+    val name =
+        Regex("[a-z]+").findAll(clean).groupBy { it.value }.filter { it.value.size > 1 }.maxByOrNull { it.key.length }
     fun cost(m: MatchResult) = m.range.sumOf { bits(it + 1) }.f1
     markdown(
         "readout",
         "${all.f0} bits for ${typed.size - 1} letters, **${(all / max(1, typed.size - 1)).f2}** each." +
-            (name?.let { " **${it.key}** costs ${cost(it.value[0])} bits the first time and **${cost(it.value[1])}** the second." } ?: ""),
+            (name?.let {
+                " **${it.key}** costs ${cost(it.value[0])} bits the first time and **${cost(it.value[1])}** the second."
+            } ?: ""),
     )
 }
 :::endfold
@@ -183,7 +202,14 @@ loop {
     // There is nothing to redraw once the last letter has settled.
     if (here !== last || now < here.born.last() + 1) {
         last = here
-        lines(here.picture(now), channel = "picture", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
+        lines(
+            here.picture(now),
+            channel = "picture",
+            w = W,
+            h = H,
+            framing = LinesFraming.fixed(0.0, 0.0, W, H),
+            sizePanel = true,
+        )
         here.readout()
     }
 }
@@ -235,7 +261,8 @@ class Lane(val at: Int, val width: Int = 1) {
     fun wire(i: Int, to: Int, weight: Number) = [Wire(at + i, to, weight.toFloat())]
 
     // One number copied along the lane: channel i of this one feeds channel i of the other.
-    fun into(other: Lane, weight: Number, skip: Int = 0) = (skip until width).map { Wire(at + it, other.at + it, weight.toFloat()) }
+    fun into(other: Lane, weight: Number, skip: Int = 0) =
+        (skip until width).map { Wire(at + it, other.at + it, weight.toFloat()) }
 }
 :::endfold
 
@@ -304,11 +331,12 @@ class Transformer(
             val word = tokens.times(oneHot(token, inputs), width)
             if (places.wires.isEmpty()) word else add(word, places.times(oneHot(i, longest), width))
         }
-        return [stream] + layers.map { parts ->
-            val added = parts.map { it.read(stream) }
-            stream = stream.mapIndexed { i, x -> added.fold(x) { sum, more -> add(sum, more[i]) } }
-            stream
-        }
+        return [stream] +
+            layers.map { parts ->
+                val added = parts.map { it.read(stream) }
+                stream = stream.mapIndexed { i, x -> added.fold(x) { sum, more -> add(sum, more[i]) } }
+                stream
+            }
     }
 
     // For each token, how likely every token is to come next.
@@ -317,16 +345,20 @@ class Transformer(
 :::fold odds and ends
     // How many numbers somebody had to write.
     val numbers: Int
-        get() = tokens.wires.size + places.wires.size + unembed.wires.size +
-            layers.flatten().sumOf {
-                when (it) {
-                    is Head -> it.query.wires.size + it.key.wires.size + it.value.wires.size
-                    is Neurons -> it.reads.wires.size + it.writes.wires.size
-                    else -> 0
+        get() =
+            tokens.wires.size +
+                places.wires.size +
+                unembed.wires.size +
+                layers.flatten().sumOf {
+                    when (it) {
+                        is Head -> it.query.wires.size + it.key.wires.size + it.value.wires.size
+                        is Neurons -> it.reads.wires.size + it.writes.wires.size
+                        else -> 0
+                    }
                 }
-            }
 
     private fun oneHot(i: Int, size: Int) = FloatArray(size).also { it[i] = 1f }
+
     private fun add(a: FloatArray, b: FloatArray) = FloatArray(a.size) { a[it] + b[it] }
 :::endfold
 }
@@ -418,14 +450,16 @@ fun picture(): List<FLine> {
             filled = true
             stroked = false
             color = vec(0.035, 0.04, 0.085, 1.0)
-        }
+        },
     ]
     // The curve the scores lie on. Its top is `back` letters before the one that asks.
     val top = (i - back).toDouble()
     val curve = (0..400).map { -0.6 + (typed.size + 0.2) * it / 400 }.filter { sharp * (it - top).pow(2) < 15.6 }
     for ((wide, alpha) in [12.0 to 0.07, 5.0 to 0.13, 1.8 to 0.95]) {
         drawn += fline {
-            curve.forEachIndexed { k, j -> vec(x(j), y(sharp * (j - top).pow(2))).let { if (k == 0) moveTo(it) else lineTo(it) } }
+            curve.forEachIndexed { k, j ->
+                vec(x(j), y(sharp * (j - top).pow(2))).let { if (k == 0) moveTo(it) else lineTo(it) }
+            }
             color = sky.faded(alpha)
             thickness = wide
         }
@@ -436,10 +470,11 @@ fun picture(): List<FLine> {
         val below = if (open) (best - scores[j]).d else 99.0
         if (below < 15.6) {
             // From each score a line drops to its letter, as strong as the share it won.
-            drawn += seg(vec(x(j.d), y(below) + 6), vec(x(j.d), line - 24)).apply {
-                color = gold.faded(0.05 + 0.6 * share)
-                thickness = 1 + 5 * share
-            }
+            drawn +=
+                seg(vec(x(j.d), y(below) + 6), vec(x(j.d), line - 24)).apply {
+                    color = gold.faded(0.05 + 0.6 * share)
+                    thickness = 1 + 5 * share
+                }
             drawn += disc(x(j.d), y(below), 3.6, vec(1, 1, 1, 0.95))
         }
         if (share > 0.002) {
@@ -448,7 +483,9 @@ fun picture(): List<FLine> {
             }
         }
         val glyph = if (j == 0) "▸" else text[j - 1].toString()
-        val ink = if (share > 0.35) vec(0.05, 0.05, 0.1, 1) else if (j == 0) gold else vec(0.95, 0.96, 1.0, if (open) 1.0 else 0.28)
+        val ink =
+            if (share > 0.35) vec(0.05, 0.05, 0.1, 1)
+            else if (j == 0) gold else vec(0.95, 0.96, 1.0, if (open) 1.0 else 0.28)
         drawn += words(glyph, x(j.d), line, 25.0, ink)
         if (share > 0.015) drawn += words("${(100 * share).f0}%", x(j.d), line + 32, 11.0, gold)
     }
@@ -481,7 +518,15 @@ loop {
     val now = "${asking.roundToInt()} $sharp $back"
     if (now != last) {
         last = now
-        lines(picture(), channel = "picture", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true, onDrag = ::drag)
+        lines(
+            picture(),
+            channel = "picture",
+            w = W,
+            h = H,
+            framing = LinesFraming.fixed(0.0, 0.0, W, H),
+            sizePanel = true,
+            onDrag = ::drag,
+        )
         readout()
     }
 }
@@ -577,9 +622,11 @@ fun picture(): List<FLine> {
             filled = true
             stroked = false
             color = vec(0.035, 0.04, 0.085, 1.0)
-        }
+        },
     ]
-    ["letter", "1 back", "2 back", "3 back"].forEachIndexed { r, name -> drawn += words(name, 78.0, rows[r] + 5, 13.0, vec(1, 1, 1, 0.5), "end") }
+    ["letter", "1 back", "2 back", "3 back"].forEachIndexed { r, name ->
+        drawn += words(name, 78.0, rows[r] + 5, 13.0, vec(1, 1, 1, 0.5), "end")
+    }
 
     // A thread for each of the three letters the head compares, for every place that won a share.
     for (j in 1..i) if (shares[j] > 0.03f) {
@@ -606,14 +653,18 @@ fun picture(): List<FLine> {
     }
     for (k in 0..2) drawn += ring(x(i), rows[k], sky, false)
 
-    // Every letter is drawn as strongly as its channel is lit, so a blurred look back shows as letters on top of each other.
+    // Every letter is drawn as strongly as its channel is lit, so a blurred look back shows as letters on top of each
+    // other.
     for (j in typed.indices) for (r in 0..3) for (c in 0 until size) {
         val lit = stream[j][4 + r * size + c].toDouble()
         if (lit < 0.05) continue
         val open = if (j <= i) 1.0 else 0.25
         val bet = r == 0 && j in 1..i && shares[j] > 0.5f
-        val ink = if (bet) vec(0.05, 0.05, 0.1, 1.0) else if (c == 0) gold.faded(lit * open) else vec(0.95, 0.96, 1.0, lit * open * if (r == 0) 1.0 else 0.8)
-        drawn += words(if (c == 0) "▸" else "${Circuits.LETTERS[c]}", x(j), rows[r] + 7, if (r == 0) 25.0 else 21.0, ink)
+        val ink =
+            if (bet) vec(0.05, 0.05, 0.1, 1.0)
+            else if (c == 0) gold.faded(lit * open) else vec(0.95, 0.96, 1.0, lit * open * if (r == 0) 1.0 else 0.8)
+        drawn +=
+            words(if (c == 0) "▸" else "${Circuits.LETTERS[c]}", x(j), rows[r] + 7, if (r == 0) 25.0 else 21.0, ink)
     }
 
     // The scores: 4 for the nearest letter, 2 for the next, 1 for the third. The start of the page always offers 5.5.
@@ -633,7 +684,9 @@ fun picture(): List<FLine> {
     drawn += seg(vec(x(0) - 10, floor), vec(x(typed.size - 1) + 10, floor), color = vec(1, 1, 1, 0.25))
     drawn += words("score", 78.0, floor - 2, 13.0, vec(1, 1, 1, 0.5), "end")
     val winner = shares.indices.maxBy { shares[it] }
-    val verdict = if (winner == 0) "nothing beats the start of the page: no bet" else "so the next letter should be ${Circuits.LETTERS[typed[winner]].toString().replace(" ", "a space")}"
+    val verdict =
+        if (winner == 0) "nothing beats the start of the page: no bet"
+        else "so the next letter should be ${Circuits.LETTERS[typed[winner]].toString().replace(" ", "a space")}"
     drawn += words(verdict, W / 2, floor + 30, 15.0, if (winner == 0) gold else mint)
     return drawn
 }
@@ -647,7 +700,15 @@ loop {
     val now = "${asking.roundToInt()} $sharp"
     if (now != last) {
         last = now
-        lines(picture(), channel = "picture", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true, onDrag = ::drag)
+        lines(
+            picture(),
+            channel = "picture",
+            w = W,
+            h = H,
+            framing = LinesFraming.fixed(0.0, 0.0, W, H),
+            sizePanel = true,
+            onDrag = ::drag,
+        )
     }
 }
 ```
@@ -659,10 +720,16 @@ letter is what came next last time:
 val enough = [3.5, 5.5, 6.5][need - 1]
 val compare = Head(
     query = Weights(
-        letter.into(asked[0], 4) + back[0].into(asked[1], 2) + back[1].into(asked[2], 1) + one.into(anything, enough)
+        letter.into(asked[0], 4) +
+            back[0].into(asked[1], 2) +
+            back[1].into(asked[2], 1) +
+            one.into(anything, enough),
     ),
     key = Weights(
-        back[0].into(asked[0], 20) + back[1].into(asked[1], 20) + back[2].into(asked[2], 20) + start.into(anything, 20)
+        back[0].into(asked[0], 20) +
+            back[1].into(asked[1], 20) +
+            back[2].into(asked[2], 20) +
+            start.into(anything, 20),
     ),
     value = Weights(letter.into(guess, 1, skip = 1)),
 )
@@ -700,7 +767,9 @@ val beganAt = AnimationClock.nowSeconds() + 0.5
 fun read(slowly: Boolean = false) {
     val now = AnimationClock.nowSeconds()
     val typed = Circuits.letters(text.take(64))
-    val born = typed.indices.map { if (it < page.typed.size) min(page.born[it], now) else if (slowly) beganAt + it * 0.22 else now }
+    val born = typed.indices.map {
+        if (it < page.typed.size) min(page.born[it], now) else if (slowly) beganAt + it * 0.22 else now
+    }
     val model = Circuits.counting(pull)
     page = Page(typed, born, (model.layers[0][0] as Head).attention(model.streams(typed)[0]), model.predict(typed))
 }
@@ -747,7 +816,8 @@ fun slice(inner: Double, outer: Double, from: Double, to: Double, ink: Vec4) = f
 }
 
 // Each letter keeps its hue from ring to ring, so its slices line up into a feather.
-fun feather(j: Int, of: Int) = okhsl(0.42 + 0.50 * j / max(of, 12), 0.82, 0.30 + 0.22 * j / max(of, 12)).let { vec(it.x, it.y, it.z, 1.0) }
+fun feather(j: Int, of: Int) =
+    okhsl(0.42 + 0.50 * j / max(of, 12), 0.82, 0.30 + 0.22 * j / max(of, 12)).let { vec(it.x, it.y, it.z, 1.0) }
 
 fun Page.picture(now: Double): List<FLine> {
     val drawn: MutableList<FLine> = [
@@ -756,7 +826,7 @@ fun Page.picture(now: Double): List<FLine> {
             filled = true
             stroked = false
             color = vec(0.035, 0.04, 0.085, 1.0)
-        }
+        },
     ]
     fun grown(i: Int) = ((now - born[i]) / 0.45).coerceIn(0.0, 1.0).let { 1 - (1 - it).pow(3) }
     val rings = typed.indices.sumOf { grown(it) }
@@ -773,7 +843,14 @@ fun Page.picture(now: Double): List<FLine> {
             val to = from + shares[i][j]
             // A hairline between neighbours, as wide as the one between rings.
             val hair = if (i == 0) 0.0 else min(0.25 * (to - from), gap / (2 * PI * outer) / 2)
-            drawn += slice(if (i == 0) 0.0 else inner + gap, outer, from + hair, to - hair, if (j == 0) gold else feather(j, typed.size))
+            drawn +=
+                slice(
+                    if (i == 0) 0.0 else inner + gap,
+                    outer,
+                    from + hair,
+                    to - hair,
+                    if (j == 0) gold else feather(j, typed.size),
+                )
             from = to
         }
         inner = outer
@@ -783,7 +860,14 @@ fun Page.picture(now: Double): List<FLine> {
     val right = answer == arrived
     val side = 690.0
     drawn += words("$answer", side, 262.0, 150.0, if (right) gold else vec(1.0, 0.36, 0.45, 1.0))
-    drawn += words(if (right) "letters and spaces, says the head" else "says the head; there are $arrived", side, 300.0, 17.0, vec(1, 1, 1, 0.8))
+    drawn +=
+        words(
+            if (right) "letters and spaces, says the head" else "says the head; there are $arrived",
+            side,
+            300.0,
+            17.0,
+            vec(1, 1, 1, 0.8),
+        )
     drawn += words("share of the start: ${(100 * shares[arrived][0]).d.f1}%", side, 330.0, 14.0, gold.faded(0.8))
     drawn += words(text.take(arrived).takeLast(30), side, 120.0, 17.0, vec(1, 1, 1, 0.55))
     return drawn
@@ -797,7 +881,14 @@ loop {
     // There is nothing to redraw once the last ring has grown.
     if (here !== last || now < here.born.last() + 1) {
         last = here
-        lines(here.picture(now), channel = "picture", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
+        lines(
+            here.picture(now),
+            channel = "picture",
+            w = W,
+            h = H,
+            framing = LinesFraming.fixed(0.0, 0.0, W, H),
+            sizePanel = true,
+        )
     }
 }
 ```
@@ -873,26 +964,28 @@ fun picture(): List<FLine> {
             filled = true
             stroked = false
             color = vec(0.035, 0.04, 0.085, 1.0)
-        }
+        },
     ]
     val best = lines.maxBy { score(it, share) }
     for (m in lines) {
         val (a, b) = strand(m) ?: continue
         val chosen = m == best
         for ((wide, alpha) in if (chosen) [12.0 to 0.16, 5.0 to 0.25, 2.4 to 1.0] else [1.1 to 0.62]) {
-            drawn += seg(a, b).apply {
-                color = hue(m).faded(alpha)
-                thickness = wide
-            }
+            drawn +=
+                seg(a, b).apply {
+                    color = hue(m).faded(alpha)
+                    thickness = wide
+                }
         }
     }
     for (m in 2..11) drawn += words("${m - 1}", 44.0, y(score(m, 0.0)) + 4, 12.0, hue(m))
     // The share is a line straight up the page. The highest line it crosses is the answer.
     for ((wide, alpha) in [9.0 to 0.12, 1.6 to 0.95]) {
-        drawn += seg(vec(x(share), 24), vec(x(share), 404)).apply {
-            color = gold.faded(alpha)
-            thickness = wide
-        }
+        drawn +=
+            seg(vec(x(share), 24), vec(x(share), 404)).apply {
+                color = gold.faded(alpha)
+                thickness = wide
+            }
     }
     drawn += fline {
         circle(x(share), y(score(best, share)), 6.0)
@@ -913,7 +1006,15 @@ loop {
     if (!touched) share = 1 / (6.5 + 3.5 * sin((AnimationClock.nowSeconds() - began) * 0.5 - 1.2))
     if (share != last) {
         last = share
-        lines(picture(), channel = "picture", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true, onDrag = ::drag)
+        lines(
+            picture(),
+            channel = "picture",
+            w = W,
+            h = H,
+            framing = LinesFraming.fixed(0.0, 0.0, W, H),
+            sizePanel = true,
+            onDrag = ::drag,
+        )
     }
 }
 ```
@@ -1006,7 +1107,7 @@ fun picture(at: Double): List<FLine> {
             filled = true
             stroked = false
             color = vec(0.035, 0.04, 0.085, 1.0)
-        }
+        },
     ]
     val cells = Circuits.erasing(held.toFloat(), power.toInt()).streams([0]).map { it[0][1] }
     val lowest = at - 23.5 // half a place below the last digit the huge number can hold
@@ -1016,7 +1117,14 @@ fun picture(at: Double): List<FLine> {
     val frame = Rect(far(at + 0.5), 62.0, far(at - 23.5) - far(at + 0.5), 30.0)
     drawn += pill(frame, 8.0, gold.faded(0.12), true)
     drawn += pill(frame, 8.0, gold.faded(0.9), false)
-    drawn += words("2^${power.toInt()} and the 23 places below it", (frame.x + frame.w / 2).coerceIn(150.0, 700.0), 46.0, 13.0, gold)
+    drawn +=
+        words(
+            "2^${power.toInt()} and the 23 places below it",
+            (frame.x + frame.w / 2).coerceIn(150.0, 700.0),
+            46.0,
+            13.0,
+            gold,
+        )
     for (place in 127 downTo -6) {
         val on = place == power.toInt() && abs(at - power) < 0.5
         val small = held > 0 && digit(held, place)
@@ -1048,14 +1156,20 @@ fun picture(at: Double): List<FLine> {
         val fall = ((lowest - place) / 3).coerceIn(0.0, 1.0).let { it * it }
         val y = 230 + 118 * fall
         val ink = if (kept(place.d)) mint else coral.faded(1 - 0.5 * fall)
-        if (one) for ((grow, alpha) in [1.7 to 0.10, 1.35 to 0.16, 1.0 to 1.0]) drawn += disc(near(place.d), y, 14 * grow, ink.faded(alpha * ink.w))
+        if (one)
+            for ((grow, alpha) in [1.7 to 0.10, 1.35 to 0.16, 1.0 to 1.0]) drawn +=
+                disc(near(place.d), y, 14 * grow, ink.faded(alpha * ink.w))
         else drawn += disc(near(place.d), 230.0, 4.0, vec(1, 1, 1, 0.28))
         if (one) drawn += words("1", near(place.d), y + 6, 17.0, vec(0.04, 0.05, 0.1, 1.0))
         val worth = if (place >= 0) "${1 shl place}" else "1/${1 shl -place}"
         drawn += words(worth, near(place.d), 182.0, 11.0, vec(1, 1, 1, 0.5))
     }
     fun plain(x: Float) = if (abs(x) < 1e6) x.toString().removeSuffix(".0") else "2^${power.toInt()}"
-    val steps = [plain(cells[0]) to "in the cell", plain(cells[1]) to "add 2^${power.toInt()}", plain(cells[2]) to "take it away"]
+    val steps = [
+        plain(cells[0]) to "in the cell",
+        plain(cells[1]) to "add 2^${power.toInt()}",
+        plain(cells[2]) to "take it away",
+    ]
     steps.forEachIndexed { k, (number, what) ->
         val ink = if (k == 1) gold else if (k == 2 && cells[2] != cells[0]) coral else mint
         drawn += words(number, 170.0 + 260 * k, 412.0, 34.0, ink)
@@ -1081,7 +1195,14 @@ loop {
     val now = "$at $held"
     if (now != last) {
         last = now
-        lines(picture(at), channel = "picture", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
+        lines(
+            picture(at),
+            channel = "picture",
+            w = W,
+            h = H,
+            framing = LinesFraming.fixed(0.0, 0.0, W, H),
+            sizePanel = true,
+        )
     }
 }
 ```
@@ -1179,7 +1300,7 @@ fun picture(a: Int, b: Int): List<FLine> {
             filled = true
             stroked = false
             color = vec(0.035, 0.04, 0.085, 1.0)
-        }
+        },
     ]
     val on = primes.indices.filter { used[it] }
     if (on.isEmpty()) return drawn + words("no dials, no answer", W / 2, H / 2, 24.0, vec(1, 1, 1, 0.7))
@@ -1194,8 +1315,20 @@ fun picture(a: Int, b: Int): List<FLine> {
         val sum = a % p + b % p
         for (k in 0 until p) {
             val here = live && k == sum % p
-            drawn += disc(around(middle, 62.0, k / p.toDouble()), if (here) 9.5 else 1.6, if (here) ink else ink.faded(0.6 * ink.w))
-            drawn += words("$k", around(middle, 62.0, k / p.toDouble()).x.d, around(middle, 62.0, k / p.toDouble()).y + if (here) 4.0 else -5.0, if (here) 12.0 else 9.0, if (here) vec(0.04, 0.05, 0.1, 1.0) else vec(1, 1, 1, if (live) 0.5 else 0.15))
+            drawn +=
+                disc(
+                    around(middle, 62.0, k / p.toDouble()),
+                    if (here) 9.5 else 1.6,
+                    if (here) ink else ink.faded(0.6 * ink.w),
+                )
+            drawn +=
+                words(
+                    "$k",
+                    around(middle, 62.0, k / p.toDouble()).x.d,
+                    around(middle, 62.0, k / p.toDouble()).y + if (here) 4.0 else -5.0,
+                    if (here) 12.0 else 9.0,
+                    if (here) vec(0.04, 0.05, 0.1, 1.0) else vec(1, 1, 1, if (live) 0.5 else 0.15),
+                )
         }
         if (live) {
             for ((wide, alpha) in [9.0 to 0.14, 3.0 to 1.0]) {
@@ -1208,7 +1341,14 @@ fun picture(a: Int, b: Int): List<FLine> {
         if (live) {
             drawn += fline {
                 moveTo(middle.x + 76, middle.y)
-                cubicTo(middle.x + 190, middle.y, stage.x - 330, stage.y + 40 * (d - 1), stage.x - 226, stage.y + 22 * (d - 1))
+                cubicTo(
+                    middle.x + 190,
+                    middle.y,
+                    stage.x - 330,
+                    stage.y + 40 * (d - 1),
+                    stage.x - 226,
+                    stage.y + 22 * (d - 1),
+                )
                 color = ink.faded(0.35)
                 thickness = 1.4
             }
@@ -1220,18 +1360,38 @@ fun picture(a: Int, b: Int): List<FLine> {
         val row = 0.75 + 0.05 * (n % 13)
         val chance = chances[n]
         if (fits(n)) {
-            for ((grow, alpha) in [4.6 to 0.10, 3.0 to 0.20, 1.7 to 0.9]) drawn += disc(at, 5.2 * grow * chance.d.pow(0.25), vec(1, 1, 0.94, alpha))
+            for ((grow, alpha) in [4.6 to 0.10, 3.0 to 0.20, 1.7 to 0.9]) drawn +=
+                disc(at, 5.2 * grow * chance.d.pow(0.25), vec(1, 1, 0.94, alpha))
         } else if (agree.isEmpty()) drawn += disc(at, 1.5 * row, vec(0.55, 0.6, 0.9, 0.30))
         else {
             val mixed = agree.map { inks[it] }.reduce { x, y -> x + y } * (1.0 / agree.size)
-            drawn += disc(at, (1.9 + 0.9 * agree.size) * row, vec(mixed.x, mixed.y, mixed.z, if (agree.size > 1) 1.0 else 0.8))
+            drawn +=
+                disc(
+                    at,
+                    (1.9 + 0.9 * agree.size) * row,
+                    vec(mixed.x, mixed.y, mixed.z, if (agree.size > 1) 1.0 else 0.8),
+                )
         }
     }
     val sure = chances[said] > 0.5f
     val right = said == a + b
     val tied = chances.indices.count { fits(it) }
-    drawn += words(if (sure) "$said" else "?", stage.x.d, stage.y + 14.0, 50.0, if (sure && !right) vec(1.0, 0.36, 0.45, 1.0) else vec(1, 1, 0.94, 1.0))
-    drawn += words(if (!sure) "$tied answers fit" else if (right) "the only fit" else "wrong", stage.x.d, stage.y + 36.0, 12.0, vec(1, 1, 1, 0.6))
+    drawn +=
+        words(
+            if (sure) "$said" else "?",
+            stage.x.d,
+            stage.y + 14.0,
+            50.0,
+            if (sure && !right) vec(1.0, 0.36, 0.45, 1.0) else vec(1, 1, 0.94, 1.0),
+        )
+    drawn +=
+        words(
+            if (!sure) "$tied answers fit" else if (right) "the only fit" else "wrong",
+            stage.x.d,
+            stage.y + 36.0,
+            12.0,
+            vec(1, 1, 1, 0.6),
+        )
     drawn += words("$a", 262.0, 46.0, 28.0, vec(1, 1, 1, 0.95), "end")
     drawn += words("coloured hand", 262.0, 64.0, 11.0, vec(1, 1, 1, 0.5), "end")
     drawn += words("white hand", 288.0, 64.0, 11.0, vec(1, 1, 1, 0.5), "start")
@@ -1261,7 +1421,14 @@ loop {
     val now = "${a.roundToInt()} ${b.roundToInt()} $used $wrap"
     if (now != last) {
         last = now
-        lines(picture(a.roundToInt(), b.roundToInt()), channel = "picture", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
+        lines(
+            picture(a.roundToInt(), b.roundToInt()),
+            channel = "picture",
+            w = W,
+            h = H,
+            framing = LinesFraming.fixed(0.0, 0.0, W, H),
+            sizePanel = true,
+        )
     }
 }
 ```
@@ -1274,9 +1441,13 @@ remainders. So one seat is lit three times:
 
 ```diffstatic {data-lang=kotlin}
 // The parabola again: 2·r·sum − r² is highest where the answer's remainder r is the sum's.
-unembed = Weights((0..1000).flatMap { n ->
-    dials.flatMapIndexed { d, p -> (n % p).let { r -> sum.wire(d, n, 24 * r) + one.wire(0, n, -12 * r * r) } }
-})
+unembed = Weights(
+    (0..1000).flatMap { n ->
+        dials.flatMapIndexed { d, p ->
+            (n % p).let { r -> sum.wire(d, n, 24 * r) + one.wire(0, n, -12 * r * r) }
+        }
+    },
+)
 ```
 
 Take a dial away and see what it knew. Without **dial of 13**, a whole spoke fits: 13 answers, 77 apart, each with a chance of one in thirteen. Without **dial of 11** there are 11, and without **dial of 7** there are 7
@@ -1296,7 +1467,8 @@ import kotlin.random.Random
 
 // Is each circuit right? Try it on text and numbers nobody chose, against the answer worked out another way.
 val dice = Random(7)
-fun sums(model: Transformer, text: List<Int>) = check(model.predict(text).all { abs(it.sum() - 1f) < 1e-4 }) { "chances that do not add up to 1" }
+fun sums(model: Transformer, text: List<Int>) =
+    check(model.predict(text).all { abs(it.sum() - 1f) < 1e-4 }) { "chances that do not add up to 1" }
 
 // Copying: a made-up word, some filler, and the word again.
 val copy = Circuits.copying()
@@ -1309,7 +1481,8 @@ repeat(300) {
     sums(copy, text)
     // What a search through the text says: the best match counts 4, 2 and 1 for the last three letters.
     for (i in 3 until text.size - 1) {
-        val scores = (3..i).associateWith { j -> (0..2).sumOf { k -> if (text[j - 1 - k] == text[i - k]) 4 shr k else 0 } }
+        val scores =
+            (3..i).associateWith { j -> (0..2).sumOf { k -> if (text[j - 1 - k] == text[i - k]) 4 shr k else 0 } }
         val top = scores.values.max()
         val bets = scores.filter { it.value == top }.keys.map { text[it] }.toSet()
         val best = chances[i].indices.maxBy { chances[i][it] }
@@ -1323,7 +1496,9 @@ repeat(300) {
 // Counting: every length up to 64.
 val count = Circuits.counting()
 val page = Circuits.letters(String(CharArray(64) { "etaoin".random(dice) }))
-count.predict(page).forEachIndexed { n, chances -> check(chances.indices.maxBy { chances[it] } == n && chances[n] > 0.999f) }
+count.predict(page).forEachIndexed { n, chances ->
+    check(chances.indices.maxBy { chances[it] } == n && chances[n] > 0.999f)
+}
 sums(count, page)
 
 // Adding: random pairs, and what is left of a sum without one of the dials.
@@ -1346,7 +1521,7 @@ repeat(2000) {
 }
 markdown(
     "**All right:** $copied bets on 300 made-up pages, 65 counts, 500 sums and 2,000 erasures.\n\n" +
-        "Numbers written by hand: ${copy.numbers} to copy, ${count.numbers} to count, ${add.numbers} to add."
+        "Numbers written by hand: ${copy.numbers} to copy, ${count.numbers} to count, ${add.numbers} to add.",
 )
 ```
 
