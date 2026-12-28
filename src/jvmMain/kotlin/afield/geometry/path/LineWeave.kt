@@ -231,11 +231,15 @@ private class Weaver(
                 val m = last?.copy(returns = last.stop.crossing == it.crossing)
                 Top(it, backwards(curve), room(m, first, lensAtStart, from == null), stops, lensAtEnd, earlier(strand, visits, it, -1))
             }
-                        val start = startTop?.end(path, edges, to == null); val end = endTop?.end(pathBack, edges.turned(), from == null)
+                        fun start(strict: Boolean) = startTop?.end(path, edges, to == null, strict)
+            fun end(strict: Boolean) = endTop?.end(pathBack, edges.turned(), from == null, strict)
+            var start = start(false); var end = end(false)
             // where the two cuts run into each other, what is left is found from both at once
             if (start != null && end != null && (start.left == null || start.right == null || end.left == null || end.right == null || start.leftAt + end.rightAt > length || start.rightAt + end.leftAt > length)) {
-                val left = left(path, pathBack, edges, startTop, endTop)
+                val left = left(path, pathBack, edges, startTop!!, endTop!!)
                 if (left != null) { out.add(left); return }
+                // nothing is: then the middle shows, too close to its neighbours
+                start = start(true); end = end(true)
             }
             out.add(outline(edges, start, end))
         }
@@ -620,9 +624,9 @@ private class Weaver(
         }
 
         /** Where the band round [path], which starts at this crossing, first shows. [free] says that it ends in the open. */
-        fun end(path: Path, edges: Edges, free: Boolean): End {
+        fun end(path: Path, edges: Edges, free: Boolean, strict: Boolean): End {
             // as far as the space is not shared or short, the end is cut along the top line
-            val clean = minOf(lens?.unshared ?: 1e300, if (inside) 1e300 else if (free) path.length else room)
+            val clean = if (strict) minOf(room, 0.45 * path.length) else minOf(lens?.unshared ?: 1e300, if (inside) 1e300 else if (free) path.length else room)
             val l = clears(edges.left, clean); val r = clears(edges.right, clean)
             if (l != null && r != null && (lens == null || !comesBack(path, lens, maxOf(place(edges.left, l), place(edges.right, r))))) {
                 val a = edges.left[l.i]; val b = edges.right[r.i]
@@ -634,13 +638,13 @@ private class Weaver(
                     }
                 }
             }
-            if (inside || free) {
+            if ((inside || free) && !strict) {
                 val most = if (inside) lens!!.length else path.length
                 shows = { at, x, y, _ -> if (at[4] > most) 1e300 else room(x, y) }
                 trace(path, edges, most, inside, shows)?.let { return it }
             }
             shows = ::short
-            strength = 0.0
+            strength = if (strict) 1.0 else 0.0
             if (!leaves(path)) { // as little more of the band as makes a third of its width show
                 var lo = 0.0; var hi = 1.0
                 repeat(12) { strength = (lo + hi) / 2; if (leaves(path)) hi = strength else lo = strength }
@@ -810,7 +814,7 @@ private class Weaver(
             } while (t !== first && t !in seen)
             parts.add(part)
         }
-        return parts.maxByOrNull { abs(FLineExact.area(listOf(it))) }?.let { FLineExact.toFLine(listOf(it)) }
+        return parts.maxByOrNull { abs(FLineExact.area(listOf(it))) }?.takeIf { abs(FLineExact.area(listOf(it))) > width * width / 50 }?.let { FLineExact.toFLine(listOf(it)) }
     }
 
     /** the place on an edge nearest to (x, y, distance along the run), looking no further along the edge than that allows. */
