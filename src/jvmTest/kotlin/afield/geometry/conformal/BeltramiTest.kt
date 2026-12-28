@@ -1,10 +1,15 @@
 package afield.geometry.conformal
 
+import afield.geometry.path.FLine
+import afield.geometry.path.MapPoint
+import afield.geometry.path.through
+import afield.math.linalg.vec
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -203,4 +208,65 @@ class BeltramiTest {
         assertEquals(0.0, quadrilateralTeichmullerMap(a, la, b, lb).second, 0.01)
     }
 
+
+    /** A quasi-conformal map carries points, lines and pictures like any other plane map. */
+    @Test
+    fun aQuasiConformalMapIsAPlaneMap() {
+        val mesh = PlanarMesh.grid(20)
+        val t = teichmullerMap(mesh, mesh.boundaryIdentity() + (mesh.nearest(0.35, 0.5) to doubleArrayOf(0.62, 0.55)), iterations = 60)
+        assertEquals(0, t.flipped)
+        // corners go to corners
+        for (i in 0 until mesh.vertexCount) {
+            val p = MapPoint(mesh.x[i], mesh.y[i]).also { t.push(it) }
+            assertEquals(t.u[i], p.x, 1e-9)
+            assertEquals(t.v[i], p.y, 1e-9)
+        }
+        val random = Random(4)
+        var home = 0.0
+        var slope = 0.0
+        repeat(3000) {
+            val x = random.nextDouble()
+            val y = random.nextDouble()
+            val a = MapPoint(x, y, 1.0, 0.0).also { t.push(it) }
+            val b = MapPoint(x, y, 0.0, 1.0).also { t.push(it) }
+            // the derivative has the Beltrami coefficient of one of the triangles, which was worked out another way
+            val zr = 0.5 * (a.dx + b.dy)
+            val zi = 0.5 * (a.dy - b.dx)
+            val wr = 0.5 * (a.dx - b.dy)
+            val wi = 0.5 * (a.dy + b.dx)
+            val d = zr * zr + zi * zi
+            val mr = (wr * zr + wi * zi) / d
+            val mi = (wi * zr - wr * zi) / d
+            slope = maxOf(slope, (0 until mesh.triangleCount).minOf { hypot(t.mu[2 * it] - mr, t.mu[2 * it + 1] - mi) })
+            assertTrue(t.pull(a))
+            home = maxOf(home, hypot(a.x - x, a.y - y))
+        }
+        println("there and back %.1e, coefficient of the derivative off by %.1e".format(home, slope))
+        assertTrue(home < 1e-9 && slope < 1e-9)
+        assertEquals(null, t.inverse(vec(1.2, 0.5)))
+
+        // a line across the mesh against 4000 of its points
+        for (y in listOf(0.31, 0.52, 0.77)) {
+            val line = FLine().moveTo(0, y).lineTo(1, y).through(t, tolerance = 1e-3)
+            assertEquals(1, line.nodes.count { it is FLine.MoveTo })
+            val drawn = ArrayList<Pair<Double, Double>>()
+            var from = line.nodes[0].to
+            for (n in line.nodes.drop(1)) {
+                val c = n as FLine.CubicTo
+                for (k in 0 until 40) {
+                    val s = k / 40.0
+                    val r = 1 - s
+                    fun at(a: Float, b: Float, d: Float, e: Float) = r * r * r * a + 3 * r * r * s * b + 3 * r * s * s * d + s * s * s * e
+                    drawn += at(from.x, c.c1.x, c.c2.x, c.to.x) to at(from.y, c.c1.y, c.c2.y, c.to.y)
+                }
+                from = c.to
+            }
+            val worst = (0..4000).maxOf { k ->
+                val p = MapPoint(k / 4000.0, y).also { t.push(it) }
+                drawn.minOf { hypot(it.first - p.x, it.second - p.y) }
+            }
+            println("line at $y: ${line.nodes.size} nodes, %.1e off at worst".format(worst))
+            assertTrue(worst < 2e-3)
+        }
+    }
 }

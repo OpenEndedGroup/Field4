@@ -3,6 +3,7 @@
 package afield.graphics.closures
 
 import afield.document.graph.Box
+import afield.geometry.conformal.QuasiConformalMap
 import afield.geometry.marbling.Comb
 import afield.geometry.marbling.Drop
 import afield.geometry.marbling.InkShape
@@ -18,6 +19,7 @@ import afield.geometry.path.PlaneMap
 import afield.geometry.path.planeMap
 import afield.geometry.path.PlaneMapSequence
 import afield.geometry.path.Reversed
+import afield.geometry.spatial.DensityTransport
 import afield.geometry.spatial.LpFanMap
 import afield.graphics.render.FLineContentKey
 import afield.graphics.shader.requestShaderUpdate
@@ -29,6 +31,7 @@ import afield.math.linalg.Vec4
 import afield.media.image.Affine2D
 import afield.media.image.Homography
 import afield.runtime.lifecycle.Runloop
+import java.util.IdentityHashMap
 import java.util.WeakHashMap
 import kotlin.math.PI
 import kotlin.math.floor
@@ -52,9 +55,12 @@ import kotlin.math.sqrt
  * [gpuMap] whose closure does something no earlier one did needs a compile, which happens in the background; until it is ready
  * that map finds nothing.
  *
+ * A [DensityTransport] brings a grid of numbers as large as its picture. The grid goes to the graphics card once, and again
+ * only if a different picture takes its place.
+ *
  * What a shader cannot have is a map whose code Kotlin cannot see into, `planeMap { }` and `complexMap { }`. Write those with
- * [gpuMap] and [gpuComplexMap]. An [LpFanMap] runs backwards, which is what a picture needs, and not forwards, where every
- * point is the end of a search.
+ * [gpuMap] and [gpuComplexMap]. A [QuasiConformalMap] stays in Kotlin too. An [LpFanMap] runs backwards, which is what a
+ * picture needs, and not forwards, where every point is the end of a search.
  */
 class ShaderMap internal constructor(
     /** What its include and its GLSL functions are called after. */
@@ -71,9 +77,18 @@ class ShaderMap internal constructor(
     private var asked = -1L
     private var failure: String? = null
 
-    /** The last map that could be written. This first one has no steps, and leaves every point where it is. */
+    /**
+     * The last map that could be written, without its grids. This first one has no steps, and leaves every point where it is.
+     * In the buffer the [grids] lie between the first four numbers and the rest.
+     */
     internal var packed = floatArrayOf(4f, 4f, 4f, 4f)
         private set
+
+    /** The grids of numbers that [packed] refers to, in the order they lie in the buffer. */
+    private var grids = listOf<FloatArray>()
+
+    /** The grids each image's buffer holds already. */
+    private val held = WeakHashMap<Any, List<FloatArray>>()
 
     private val closures = LinkedHashMap<String, Int>()
     private var live = emptySet<Int>()
@@ -96,6 +111,10 @@ class ShaderMap internal constructor(
 
     /** How many frames have been written to the buffer. */
     @Volatile var writes = 0L
+        private set
+
+    /** How many of those frames had to write the grids of a [DensityTransport] as well. */
+    @Volatile var gridWrites = 0L
         private set
 
     /**
@@ -129,9 +148,17 @@ class ShaderMap internal constructor(
     /** Write [map] out as numbers: where the two lists of steps are, then the steps. */
     internal fun pack(map: PlaneMap): FloatArray = synchronized(lock) {
         val used = HashSet<Int>()
-        val out = StepWriter { shape -> closures.getOrPut(shape) { closures.size }.also { used += it } }
+        val places = IdentityHashMap<FloatArray, Int>()
+        var room = 0
+        val needed = gridsOf(map).onEach { grid ->
+            places[grid] = StepWriter.FIRST + room
+            room += grid.size
+        }
+        // Places in the buffer are written as floats, which count exactly up to here.
+        require(room <= LARGEST) { "the pictures in the map '$name' take $room floats, and a map can hold $LARGEST: make them smaller" }
+        val out = StepWriter(room, places) { shape -> closures.getOrPut(shape) { closures.size }.also { used += it } }
         out.put(map, forwards = false)
-        val middle = out.size
+        val middle = out.here
         val back = out.steps
         val bothWays = try {
             out.put(map, forwards = true)
@@ -140,13 +167,18 @@ class ShaderMap internal constructor(
             out.cut(middle)
             false
         }
-        // Places in the buffer are written as floats, which count exactly up to here.
-        require(out.size <= LARGEST) { "the map '$name' takes ${out.size} floats, and a map can hold $LARGEST: give it fewer steps" }
-        packed = out.finish(StepWriter.FIRST, middle, if (bothWays) middle else -1, out.size)
+        require(out.here <= LARGEST) { "the map '$name' takes ${out.here} floats, and a map can hold $LARGEST: give it fewer steps" }
+        packed = out.finish(StepWriter.FIRST + room, middle, if (bothWays) middle else -1, out.here)
+        grids = needed
         live = used
         steps = back
-        floats = packed.size
+        floats = room + packed.size
         packed
+    }
+
+    /** Everything the buffer holds for the last map, grids included. */
+    internal fun whole(): FloatArray = synchronized(lock) {
+        packed.copyOf(StepWriter.FIRST) + grids.fold(FloatArray(0)) { all, grid -> all + grid } + packed.copyOfRange(StepWriter.FIRST, packed.size)
     }
 
     /** Pack this frame's map, write it to [renderer]'s buffer, and ask for a compile where a shader lacks one of its closures. */
@@ -160,12 +192,26 @@ class ShaderMap internal constructor(
             if (failure != message) owner?.displayError(message)
             failure = message
         }
-        val now = synchronized(lock) { packed }
+        val (now, tables) = synchronized(lock) { packed to grids }
+        val room = tables.sumOf { it.size }
+        val size = room + now.size
         val buffer = buffers[renderer]!!.toBuffer(renderer)
         val image = buffer.get()
         // The old memory lives until the frames that read it are done, and a shader finds the new one when it next draws.
-        if (image.requestedSize < now.size * 4L) image.realloc((now.size + now.size / 2) * 4L)
-        buffer.mapAndWrite { put(now) }
+        if (image.requestedSize < size * 4L) {
+            image.realloc((room + now.size + now.size / 2) * 4L)
+            held.remove(image)
+        }
+        val known = held[image].orEmpty() == tables
+        buffer.mapAndWrite {
+            put(now, 0, StepWriter.FIRST)
+            if (known) position(StepWriter.FIRST + room) else for (table in tables) put(table)
+            put(now, StepWriter.FIRST, now.size - StepWriter.FIRST)
+        }
+        if (!known) {
+            held[image] = tables
+            gridWrites++
+        }
         writes++
         synchronized(lock) { served.entries.filter { !it.value.containsAll(live) }.map { it.key } }.forEach { requestShaderUpdate(it) }
     }
@@ -198,7 +244,7 @@ class ShaderMap internal constructor(
         append("#ifndef MAPS_$name\n#define MAPS_$name\n")
         append("layout(std430, set = 0, binding = $binding) readonly buffer $PREFIX$name { float k[]; } ${name}_records;\n")
         append("float ${name}_k(int at) { return ${name}_records.k[at]; }\n")
-        append(FINE.replace("N_", "${name}_"))
+        append((FINE + ORIGIN).replace("N_", "${name}_"))
         for (slopes in listOf(true, false)) {
             for ((shape, tag) in closures) if (tag in which) append(closure(shape, tag, slopes))
             fun case(tag: Int, call: String) = "        case $tag: return $call;\n"
@@ -238,7 +284,7 @@ class ShaderMap internal constructor(
     }
 
     override fun toString() =
-        "$name: $steps steps, $floats floats, ${if (compiles == 1) "compiled once" else "compiled $compiles times"}, $writes frames"
+        "$name: $steps steps, $floats floats${if (gridWrites > 0) " (grids written $gridWrites times)" else ""}, ${if (compiles == 1) "compiled once" else "compiled $compiles times"}, $writes frames"
 
     internal companion object {
         /** With more closures than this, a compile leaves out the ones the map does not have. */
@@ -283,6 +329,45 @@ bool N_fine(vec2 q) {
     return b.x != 0x7f800000u && b.y != 0x7f800000u;
 }
 mat2 N_outer(vec2 a, vec2 b) { return mat2(a * b.x, a * b.y); }
+"""
+
+        /** The spline of a [DensityTransport]: the same with slopes as without, so it is written once. */
+        private const val ORIGIN = """
+// Where the light that lands at q came from, and how that changes with q: across, both, down. The numbers are at o + 2, as below.
+vec2 N_origin(vec2 q, int o, inout vec3 h) {
+    int wide = int(N_k(o + 3));
+    vec2 to = vec2(N_k(o + 7), N_k(o + 8));
+    vec2 inv = vec2(N_k(o + 3), N_k(o + 4)) / to;
+    vec2 scale = vec2(N_k(o + 5), N_k(o + 6)) / to;
+    vec2 g = q * inv - 0.5;
+    vec2 cell = clamp(floor(g), vec2(-1.0), vec2(N_k(o + 3), N_k(o + 4)) - 1.0);
+    vec2 t = g - cell;
+    vec2 s = 1.0 - t;
+    // cubic B-splines over four pixels, and their slopes and curvatures over the three steps between them
+    vec4 wx = vec4(s.x * s.x * s.x, 4.0 - 6.0 * t.x * t.x + 3.0 * t.x * t.x * t.x, 4.0 - 6.0 * s.x * s.x + 3.0 * s.x * s.x * s.x, t.x * t.x * t.x) / 6.0;
+    vec4 wy = vec4(s.y * s.y * s.y, 4.0 - 6.0 * t.y * t.y + 3.0 * t.y * t.y * t.y, 4.0 - 6.0 * s.y * s.y + 3.0 * s.y * s.y * s.y, t.y * t.y * t.y) / 6.0;
+    vec3 ax = vec3(0.5 * s.x * s.x, 0.5 + t.x * s.x, 0.5 * t.x * t.x);
+    vec3 ay = vec3(0.5 * s.y * s.y, 0.5 + t.y * s.y, 0.5 * t.y * t.y);
+    vec3 bx = vec3(-s.x, 1.0 - 2.0 * t.x, t.x);
+    vec3 by = vec3(-s.y, 1.0 - 2.0 * t.y, t.y);
+    int row = int(N_k(o + 2)) + 2 * (int(cell.x) + 1 + (int(cell.y) + 1) * (wide + 4));
+    vec2 u = vec2(0.0);
+    h = vec3(0.0);
+    for (int j = 0; j < 4; j++) {
+        vec3 across = vec3(N_k(row), N_k(row + 2), N_k(row + 4));
+        u.x += wy[j] * dot(ax, across);
+        h.x += wy[j] * dot(bx, across);
+        if (j < 3) {
+            vec4 down = vec4(N_k(row + 1), N_k(row + 3), N_k(row + 5), N_k(row + 7));
+            u.y += ay[j] * dot(wx, down);
+            h.y += ay[j] * dot(ax, vec3(down.y - down.x, down.z - down.y, down.w - down.z));
+            h.z += by[j] * dot(wx, down);
+        }
+        row += 2 * (wide + 4);
+    }
+    h = h * vec3(inv.x * inv.x, inv.x * inv.y, inv.y * inv.y) + vec3(scale.x, 0.0, scale.y);
+    return scale * q + u * inv;
+}
 """
 
         /** One function for each kind of step, and the loop. Parts between `d` marks are about slopes. */
@@ -405,6 +490,52 @@ bool N_fan(inout vec2 p/*d*/, inout mat2 d/*.*/, int o) {
     /*d*/d = mat2(-g.y, -g.x, g.x, -g.y) * (slope * d) / g2;/*.*/
     return true;
 }
+// how far along the light is before and after, where its grid is, the grid's size (2), the source's (2), the target's (2)
+bool N_transport(inout vec2 p/*d*/, inout mat2 d/*.*/, int o) {
+    float a = N_k(o);
+    float b = N_k(o + 1);
+    vec2 from = vec2(N_k(o + 5), N_k(o + 6));
+    vec2 to = vec2(N_k(o + 7), N_k(o + 8));
+    vec2 size = mix(from, to, a);
+    vec2 over = abs(p / size - 0.5);
+    if (!(max(over.x, over.y) <= 0.500001)) return false; // outside the picture
+    p = clamp(p, vec2(0.0), size);
+    // q is the place where the light lands: look for the one that is at p now
+    vec2 q = p / size * to;
+    vec3 h;
+    vec2 s = N_origin(q, o, h);
+    vec2 e = p - mix(s, q, a);
+    float far = dot(e, e);
+    float near = 1.0E-14 * dot(size, size);
+    for (int i = 0; i < 40 && far > near; i++) {
+        vec3 m = (1.0 - a) * h + vec3(a, 0.0, a);
+        vec2 go = vec2(m.z * e.x - m.y * e.y, m.x * e.y - m.y * e.x) / (m.x * m.z - m.y * m.y);
+        bool better = false;
+        for (int k = 0; k < 12 && !better; k++) {
+            vec2 q1 = clamp(q + go, vec2(0.0), to);
+            vec3 h1;
+            vec2 s1 = N_origin(q1, o, h1);
+            vec2 e1 = p - mix(s1, q1, a);
+            if (dot(e1, e1) < far) {
+                q = q1;
+                h = h1;
+                s = s1;
+                e = e1;
+                far = dot(e1, e1);
+                better = true;
+            }
+            go *= 0.5;
+        }
+        if (!better) break;
+    }
+    p = mix(s, q, b);
+    /*d*/vec3 m = (1.0 - a) * h + vec3(a, 0.0, a);
+    vec3 n = (1.0 - b) * h + vec3(b, 0.0, b);
+    vec2 scale = from / to;
+    float det = max(m.x * m.z - m.y * m.y, 1.0E-4 * scale.x * scale.y);
+    d = mat2(n.x, n.y, n.y, n.z) * (mat2(m.z, -m.y, -m.y, m.x) * d) / det;/*.*/
+    return true;
+}
 bool N_nothing(inout vec2 p/*d*/, inout mat2 d/*.*/, int o) { return false; }
 bool N_same(inout vec2 p/*d*/, inout mat2 d/*.*/, int o) { return true; }
 bool N_step(inout vec2 p/*d*/, inout mat2 d/*.*/, int kind, int o) {
@@ -504,11 +635,34 @@ vec4 N_ink(inout vec2 p, inout mat2 d) {
     }
 }
 
-/** Writes a map as steps: a kind, where the next step starts, and the step's own numbers. */
-private class StepWriter(val closure: (String) -> Int) {
+/** The grids of numbers in [map], each once, in the order they are met. */
+private fun gridsOf(map: PlaneMap): List<FloatArray> {
+    val found = LinkedHashSet<FloatArray>()
+    fun look(at: PlaneMap) {
+        when (at) {
+            is ShaderMap -> look(at.map)
+            is PlaneMapSequence -> at.maps.forEach { look(it) }
+            is Reversed -> look(at.map)
+            is DensityTransport -> found += at.steps
+            is DensityTransport.Part -> found += at.transport.steps
+        }
+    }
+    look(map)
+    return found.toList()
+}
+
+/**
+ * Writes a map as steps: a kind, where the next step starts, and the step's own numbers.
+ *
+ * @param room how many floats of grids lie in the buffer before the steps.
+ * @param places where each of those grids starts.
+ */
+private class StepWriter(val room: Int, val places: Map<FloatArray, Int>, val closure: (String) -> Int) {
     private var k = FloatArray(1024)
-    var size = FIRST
-        private set
+    private var size = FIRST
+
+    /** Where in the buffer the next number goes. */
+    val here get() = room + size
     var steps = 0
         private set
 
@@ -522,13 +676,14 @@ private class StepWriter(val closure: (String) -> Int) {
         add(kind.toDouble())
         add(0.0)
         numbers()
-        k[at + 1] = size.toFloat()
+        k[at + 1] = here.toFloat()
         steps++
     }
 
     private fun step(kind: Int, vararg numbers: Double) = step(kind) { for (v in numbers) add(v) }
 
-    fun cut(to: Int) { size = to }
+    /** Forget everything from [to] on. */
+    fun cut(to: Int) { size = to - room }
 
     fun finish(from: Int, middle: Int, again: Int, end: Int): FloatArray {
         k[0] = from.toFloat()
@@ -542,9 +697,9 @@ private class StepWriter(val closure: (String) -> Int) {
     private inline fun within(x0: Double, y0: Double, x1: Double, y1: Double, inside: () -> Unit) {
         val at = size
         for (v in doubleArrayOf(GROUP.toDouble(), 0.0, x0, y0, x1, y1, 0.0)) add(v)
-        k[at + 1] = size.toFloat()
+        k[at + 1] = here.toFloat()
         inside()
-        k[at + 6] = size.toFloat()
+        k[at + 6] = here.toFloat()
     }
 
     fun put(map: PlaneMap, forwards: Boolean) {
@@ -611,6 +766,11 @@ private class StepWriter(val closure: (String) -> Int) {
                     for (i in 0 until fan.edgeCount) for (v in doubleArrayOf(fan.normalX[i], fan.normalY[i], fan.bound[i], map.weights[i])) add(v)
                 }
             }
+            is DensityTransport -> transport(map, if (forwards) 0.0 else 1.0, if (forwards) 1.0 else 0.0)
+            is DensityTransport.Part -> if (forwards) transport(map.transport, map.before, map.after) else transport(map.transport, map.after, map.before)
+            is QuasiConformalMap -> throw UnsupportedOperationException(
+                "a shader cannot run a QuasiConformalMap: carry the lines or the picture through it in Kotlin instead"
+            )
             else -> throw UnsupportedOperationException(
                 "a shader cannot run this map, because Kotlin cannot see into its code. Write planeMap { } as gpuMap { }, and complexMap { } as gpuComplexMap { }"
             )
@@ -629,6 +789,12 @@ private class StepWriter(val closure: (String) -> Int) {
         step(COMB, mx, my, way * length, gap, origin - gap * floor(origin / gap), less)
     }
 
+    /** From where light is after a fraction [a] of its way to where it is after [b]. */
+    private fun transport(map: DensityTransport, a: Double, b: Double) = step(
+        TRANSPORT, a, b, places.getValue(map.steps).toDouble(), map.width.toDouble(), map.height.toDouble(),
+        map.fromWidth, map.fromHeight, map.toWidth, map.toHeight,
+    )
+
     private fun swirl(map: Swirl, way: Double) =
         step(SWIRL, map.center.x.toDouble(), map.center.y.toDouble(), way * map.angle, 1 / (map.radius * map.radius))
 
@@ -636,7 +802,7 @@ private class StepWriter(val closure: (String) -> Int) {
     private fun shape(map: InkShape) {
         val c = map.color
         for (v in floatArrayOf(c.x, c.y, c.z, c.w)) add(v.toDouble())
-        val start = size
+        val start = here
         val local = shapes.getOrPut(FLineContentKey.of(map.line)) {
             val inside = Inside(map.line)
             val b = inside.bounds
@@ -671,6 +837,7 @@ private class StepWriter(val closure: (String) -> Int) {
         private const val SHAPE = 9
         private const val FAN = 10
         private const val NOTHING = 11
+        private const val TRANSPORT = 12
 
         /** Closures are numbered from here. */
         const val CLOSURE = 16
@@ -679,6 +846,7 @@ private class StepWriter(val closure: (String) -> Int) {
         val KINDS = mapOf(
             AFFINE to "affine", HOMOGRAPHY to "homography", DROP to "drop", TINE to "tine", COMB to "comb", WAVE to "wave", SWIRL to "swirl",
             RING to "ring", SHAPE to "same", FAN to "fan", NOTHING to "nothing",
+            TRANSPORT to "transport",
         )
 
         /** Outlines already cut into strips, by what the line looks like. */

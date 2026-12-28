@@ -2,7 +2,11 @@
 
 package afield.geometry.spatial
 
+import afield.geometry.path.Bending
 import afield.geometry.path.FLine
+import afield.geometry.path.MapPoint
+import afield.geometry.path.PlaneMap
+import afield.geometry.path.through
 import afield.math.linalg.Vec2
 import afield.media.image.Img
 import afield.media.image.luma
@@ -10,6 +14,7 @@ import java.util.stream.IntStream
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
@@ -48,6 +53,20 @@ import kotlin.math.sqrt
  *   to white, the spline can still crease a little.
  *
  * A black region would need infinite stretching, so both pictures are lifted by a floor.
+ *
+ * #### As a map of the plane
+ *
+ * A `DensityTransport` is a [PlaneMap] from the source rectangle to the target's, so lines go `through` it, pictures do too, `then`
+ * joins it to other maps, and `mapHere` gives it to a shader. Both rectangles have a corner at 0. Outside them there is nothing, and
+ * a line that crosses the edge stops there. To put either rectangle somewhere else, join an `Affine2D` on that side.
+ * [partWay] is the same map stopped early.
+ *
+ * ```kotlin
+ * val face = transportDensity(photo)
+ * rings.through(face)               // evenly spaced rings, now crowded where the photo is bright
+ * rings.through(face then swirl)
+ * rings.through(face.partWay(0.5))
+ * ```
  */
 class DensityTransport internal constructor(
     /** Pixels across the target picture, and the solver's grid. */
@@ -71,7 +90,7 @@ class DensityTransport internal constructor(
     val iterations: List<Int>,
     /** Wall-clock time of the solve. */
     val millis: Double,
-) {
+) : PlaneMap {
     private val hx = toWidth / width
     private val hy = toHeight / height
     private val sx = fromWidth / toWidth
@@ -134,62 +153,208 @@ class DensityTransport internal constructor(
      * `out[0], out[1]`, so a sweep that passes each answer on to its neighbour is quick; the answer is
      * written back there. Returns the distance left between ([x], [y]) and the source of the answer.
      */
-    fun toTarget(x: Double, y: Double, out: DoubleArray, work: DoubleArray = DoubleArray(5)): Double {
-        val near = descend(x, y, out, work)
+    fun toTarget(x: Double, y: Double, out: DoubleArray, work: DoubleArray = DoubleArray(5)): Double = search(0.0, x, y, out, work)
+
+    /**
+     * The place `q` in the target that is at ([x], [y]) when its light has gone a fraction [t] of the way: `(1 − t) S(q) + t q = (x, y)`.
+     * Reads the start of the search from [out], leaves `q` there and `S(q)` with its derivative in [work], and returns the distance left.
+     */
+    private fun search(t: Double, x: Double, y: Double, out: DoubleArray, work: DoubleArray): Double {
+        val near = descend(t, x, y, out, work)
         if (near < 1e-3 * min(fromWidth / width, fromHeight / height)) return near
         // Across a hard edge the spline can crease between two pixels, and the search can stop there.
-        // Start again from the pixel thereabouts whose source is nearest.
+        // Start again from the pixel thereabouts that is nearest.
         val ci = (out[0] / hx).toInt()
         val cj = (out[1] / hy).toInt()
         val kept = doubleArrayOf(out[0], out[1])
         var best = Double.MAX_VALUE
         for (j in max(0, cj - 16)..min(height - 1, cj + 16)) for (i in max(0, ci - 16)..min(width - 1, ci + 16)) {
-            toSource((i + 0.5) * hx, (j + 0.5) * hy, work)
-            val d = (work[0] - x) * (work[0] - x) + (work[1] - y) * (work[1] - y)
-            if (d < best) { best = d; out[0] = (i + 0.5) * hx; out[1] = (j + 0.5) * hy }
+            val qx = (i + 0.5) * hx
+            val qy = (j + 0.5) * hy
+            toSource(qx, qy, work)
+            val ex = (1 - t) * work[0] + t * qx - x
+            val ey = (1 - t) * work[1] + t * qy - y
+            val d = ex * ex + ey * ey
+            if (d < best) { best = d; out[0] = qx; out[1] = qy }
         }
-        val again = descend(x, y, out, work)
+        val again = descend(t, x, y, out, work)
         if (again <= near) return again
         out[0] = kept[0]
         out[1] = kept[1]
+        toSource(out[0], out[1], work)
         return near
     }
 
-    private fun descend(x: Double, y: Double, out: DoubleArray, work: DoubleArray): Double {
-        // The potential is convex, so Newton with a backtracking step on |S(y) − x| cannot get lost.
+    private fun descend(t: Double, x: Double, y: Double, out: DoubleArray, work: DoubleArray): Double {
+        // The potential is convex, so Newton with a backtracking step on the distance left cannot get lost.
+        val r = 1 - t
         var px = out[0].coerceIn(0.0, toWidth)
         var py = out[1].coerceIn(0.0, toHeight)
         toSource(px, py, work)
-        var ex = x - work[0]
-        var ey = y - work[1]
+        var ex = x - r * work[0] - t * px
+        var ey = y - r * work[1] - t * py
         var e = ex * ex + ey * ey
         val done = 1e-22 * (fromWidth * fromWidth + fromHeight * fromHeight)
         var step = 0
         while (e > done && step++ < 60) {
-            val det = work[2] * work[4] - work[3] * work[3]
-            val dx = (work[4] * ex - work[3] * ey) / det
-            val dy = (work[2] * ey - work[3] * ex) / det
-            var t = 1.0
+            val xx = r * work[2] + t
+            val xy = r * work[3]
+            val yy = r * work[4] + t
+            val det = xx * yy - xy * xy
+            val dx = (yy * ex - xy * ey) / det
+            val dy = (xx * ey - xy * ex) / det
+            var s = 1.0
             var better = false
-            while (t > 1e-4) {
-                val qx = (px + t * dx).coerceIn(0.0, toWidth)
-                val qy = (py + t * dy).coerceIn(0.0, toHeight)
+            while (s > 1e-4) {
+                val qx = (px + s * dx).coerceIn(0.0, toWidth)
+                val qy = (py + s * dy).coerceIn(0.0, toHeight)
                 toSource(qx, qy, work)
-                val fx = x - work[0]
-                val fy = y - work[1]
+                val fx = x - r * work[0] - t * qx
+                val fy = y - r * work[1] - t * qy
                 val f = fx * fx + fy * fy
                 if (f < e) {
                     px = qx; py = qy; ex = fx; ey = fy; e = f
                     better = true
                     break
                 }
-                t *= 0.5
+                s *= 0.5
             }
-            if (!better) break
+            if (!better) {
+                toSource(px, py, work)
+                break
+            }
         }
         out[0] = px
         out[1] = py
         return sqrt(e)
+    }
+
+    private val whole = Part(1.0, back = false)
+
+    override val bending: Bending get() = whole.bending
+
+    /** Moves [p] from the source to where its light lands. The derivative is exact. There is nothing outside the source rectangle. */
+    override fun push(p: MapPoint) = whole.push(p)
+
+    /** Moves [p] from the target back to the source, which is [toSource]. Nothing lands outside the target rectangle. */
+    override fun pull(p: MapPoint): Boolean = whole.pull(p)
+
+    override fun reversed(): PlaneMap = whole.reversed()
+
+    /**
+     * This map with every point stopped a fraction [t] of the way along its straight path: at 0 nothing has moved, and at 1 it is
+     * the whole map. Lines carried through it lie on the picture [morph] makes for the same [t].
+     */
+    fun partWay(t: Double): PlaneMap {
+        require(t in 0.0..1.0) { "t must be from 0 to 1, got $t" }
+        return Part(t, back = false)
+    }
+
+    /** The map stopped at [t], from the source to there or, if [back], from there to the source. */
+    internal inner class Part(val t: Double, val back: Boolean) : PlaneMap {
+        val transport get() = this@DensityTransport
+
+        /** The part of the way a point has come before this map moves it, and after. */
+        val before get() = if (back) t else 0.0
+        val after get() = if (back) 0.0 else t
+
+        /** The rectangle this map starts from. */
+        val startWidth = fromWidth + (toWidth - fromWidth) * before
+        val startHeight = fromHeight + (toHeight - fromHeight) * before
+
+        override val bending get() = Bending.HINTED
+
+        override fun push(p: MapPoint) {
+            if (!move(p, before, after)) {
+                p.x = Double.NaN
+                p.y = Double.NaN
+            }
+        }
+
+        override fun pull(p: MapPoint): Boolean = move(p, after, before)
+
+        override fun reversed(): PlaneMap = Part(t, !back)
+    }
+
+    /**
+     * Move [p] from where it is when its light has gone a fraction [a] of the way to where it is at [b]. Returns false outside the picture.
+     *
+     * With `q` its place in the target, those are `(1 − a) S(q) + a q` and the same with [b]; the derivative comes from the chain rule.
+     */
+    private fun move(p: MapPoint, a: Double, b: Double): Boolean {
+        val w = fromWidth + (toWidth - fromWidth) * a
+        val h = fromHeight + (toHeight - fromHeight) * a
+        // lines hold their points as floats, so one drawn along the edge may be a hair outside
+        if (!(p.x >= -EDGE * w && p.x <= w * (1 + EDGE) && p.y >= -EDGE * h && p.y <= h * (1 + EDGE))) return false
+        val x = p.x.coerceIn(0.0, w)
+        val y = p.y.coerceIn(0.0, h)
+        val q = doubleArrayOf(x / w * toWidth, y / h * toHeight)
+        val s = DoubleArray(5)
+        search(a, x, y, q, s)
+        // Dividing by the first of these takes a direction at a to one in the target.
+        var xx = (1 - a) * s[2] + a
+        val xy = (1 - a) * s[3]
+        var yy = (1 - a) * s[4] + a
+        // In a crease between two pixels there is no slope. Lift the smaller eigenvalue so that there is one.
+        val least = (xx + yy) / 2 - hypot((xx - yy) / 2, xy)
+        val lift = CREASE * (sx + sy) - least
+        if (lift > 0) {
+            xx += lift
+            yy += lift
+        }
+        val det = xx * yy - xy * xy
+        val ux = (yy * p.dx - xy * p.dy) / det
+        val uy = (xx * p.dy - xy * p.dx) / det
+        // How closely to look: in pixels, since the spline has nothing finer in it, but only where it is rough.
+        p.dx = ux / hx
+        p.dy = uy / hy
+        val col = min((q[0] / hx).toInt(), width - 1)
+        val row = min((q[1] / hy).toInt(), height - 1)
+        val wiggle = roughness[row * width + col] * ((1 - b) + b / max(least, CREASE * (sx + sy)))
+        p.detail(wiggle, 1.0)
+        p.detail(16 * wiggle, 4.0)
+        p.detail(Double.MAX_VALUE, 16.0)
+        p.dx = (1 - b) * (s[2] * ux + s[3] * uy) + b * ux
+        p.dy = (1 - b) * (s[3] * ux + s[4] * uy) + b * uy
+        p.x = (1 - b) * s[0] + b * q[0]
+        p.y = (1 - b) * s[1] + b * q[1]
+        return true
+    }
+
+    /** About how far `S` strays from a straight line within two pixels of each one, in source units. */
+    private val roughness: FloatArray by lazy {
+        val bend = FloatArray(width * height)
+        fun c(i: Int, j: Int) = coefficients[mirror(j, height) * width + mirror(i, width)]
+        for (j in 0 until height) for (i in 0 until width) {
+            // third differences of the potential: how the slope of S changes from one pixel to the next
+            val xxx = c(i + 2, j) - 2 * c(i + 1, j) + 2 * c(i - 1, j) - c(i - 2, j)
+            val yyy = c(i, j + 2) - 2 * c(i, j + 1) + 2 * c(i, j - 1) - c(i, j - 2)
+            val xxy = (c(i + 1, j + 1) - 2 * c(i, j + 1) + c(i - 1, j + 1)) - (c(i + 1, j - 1) - 2 * c(i, j - 1) + c(i - 1, j - 1))
+            val xyy = (c(i + 1, j + 1) - 2 * c(i + 1, j) + c(i + 1, j - 1)) - (c(i - 1, j + 1) - 2 * c(i - 1, j) + c(i - 1, j - 1))
+            bend[j * width + i] = (max(max(abs(xxx), abs(xxy)) / hx, max(abs(yyy), abs(xyy)) / hy) / 8).toFloat()
+        }
+        FloatArray(width * height) { k ->
+            val i = k % width
+            val j = k / width
+            var most = 0f
+            for (y in max(0, j - 2)..min(height - 1, j + 2)) for (x in max(0, i - 2)..min(width - 1, i + 2)) most = max(most, bend[y * width + x])
+            most
+        }
+    }
+
+    /**
+     * The coefficients as a shader wants them: for each pixel, and two more beyond each edge, the steps to the next one across and down.
+     * Steps are small numbers. The potential itself is so large that its second differences would be lost in 32-bit floats.
+     */
+    internal val steps: FloatArray by lazy {
+        fun c(i: Int, j: Int) = coefficients[mirror(j, height) * width + mirror(i, width)]
+        val out = FloatArray(2 * (width + 4) * (height + 4))
+        var k = 0
+        for (j in -2..height + 1) for (i in -2..width + 1) {
+            out[k++] = (c(i + 1, j) - c(i, j)).toFloat()
+            out[k++] = (c(i, j + 1) - c(i, j)).toFloat()
+        }
+        out
     }
 
     /** Where the light leaving ([x], [y]) in the source lands. */
@@ -233,24 +398,13 @@ class DensityTransport internal constructor(
      * An even net of [columns] by [rows] cells laid over the source and carried a fraction [t] of the
      * way to the target. At `t = 1` every cell holds the same light, so the net crowds together where
      * the target is bright.
+     *
+     * @param tolerance how far the lines may stray from their true places, in target units; a quarter of a pixel by default.
      */
-    fun net(columns: Int = 32, rows: Int = 32, t: Double = 1.0, stepsPerCell: Int = 4): List<FLine> {
-        val o = DoubleArray(2)
-        val work = DoubleArray(5)
-        fun line(count: Int, at: (Double) -> Pair<Double, Double>): FLine {
-            val line = FLine()
-            for (k in 0..count) {
-                val (x, y) = at(k.toDouble() / count)
-                if (k == 0) { o[0] = x / sx; o[1] = y / sy }
-                toTarget(x, y, o, work)
-                val px = x + (o[0] - x) * t
-                val py = y + (o[1] - y) * t
-                if (k == 0) line.moveTo(px, py) else line.lineTo(px, py)
-            }
-            return line
-        }
-        return (0..rows).map { r -> line(columns * stepsPerCell) { it * fromWidth to r * fromHeight / rows } } +
-            (0..columns).map { c -> line(rows * stepsPerCell) { c * fromWidth / columns to it * fromHeight } }
+    fun net(columns: Int = 32, rows: Int = 32, t: Double = 1.0, tolerance: Double = min(hx, hy) / 4): List<FLine> {
+        val across = (0..rows).map { r -> FLine().moveTo(0, r * fromHeight / rows).lineTo(fromWidth, r * fromHeight / rows) }
+        val down = (0..columns).map { c -> FLine().moveTo(c * fromWidth / columns, 0).lineTo(c * fromWidth / columns, fromHeight) }
+        return (across + down).through(partWay(t), tolerance)
     }
 
     /** The root-mean-square distance light travels, in target units. */
@@ -273,6 +427,14 @@ class DensityTransport internal constructor(
     override fun toString(): String =
         "DensityTransport(${width}x$height, rms travel %.4g, residual %.1e, steps $iterations, %.0f ms)"
             .format(rmsTravel, residual, millis)
+
+    private companion object {
+        /** How far outside its rectangle a point may be and still count as on the edge, as a fraction of the size. */
+        const val EDGE = 1e-6
+
+        /** The least the map back to the source is taken to stretch, as a fraction of what it does on average. */
+        const val CREASE = 1e-4
+    }
 
     /** Bilinear deposits into a grid; light past the edge goes into the edge pixels. */
     private class Splat(val w: Int, val h: Int) {

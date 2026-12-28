@@ -5,6 +5,7 @@ The user sections are [Bending a line](../public/docs/fline_examples.md#bending-
 
 A `PlaneMap` pushes a position and a derivative, and may pull a position back. `FLine.through` evaluates the original curve,
 pushes it, and halves intervals until Hermite cubics follow the image. Marbling's maps, `Affine2D`, `Homography`, `LpFanMap`,
+`DensityTransport`, `QuasiConformalMap`,
 `planeMap { }` and `complexMap { }` are the instances.
 
 - **`Bending` decides how hard to look.** `AFFINE` moves stored points and is exact. `PROJECTIVE` keeps a `LineTo` a `LineTo`. `HINTED` maps
@@ -26,8 +27,31 @@ pushes it, and halves intervals until Hermite cubics follow the image. Marbling'
   set it. `marbled` keeps its own 0.05 units.
 - **One pixel loop.** `averagedPixels` in `imaging_geometry.kt` serves `warpPerspective`, `Img.through` and `MarblingBath.raster`. `warpPerspective`
   is bit for bit what it was (`warpPerspectiveIsBitForBitWhatItWas` keeps the old loop beside it).
-- **`QuasiConformalMap` is not an instance.** It holds values at mesh vertices. Carrying a line honestly means cutting it at every triangle edge
-  it crosses, which needs point location that class does not have; smoothing over the triangles would hide the solver's own error.
+- **`QuasiConformalMap` finds the triangle and uses its affine map**, both ways, through a grid of squares that list their triangles. A carried line
+  should bend at each triangle edge it crosses. `through` does not cut it there; it halves towards the bend until the cubics are within the
+  tolerance, which took 32 nodes for a line over 20 cells at 1e-3. The map says how sharp the bends are, so a smooth map costs fewer.
+- **`DensityTransport` is an instance**, with `partWay(t)`. See [density_transport.md](geometry/density_transport.md#as-a-plane-map).
+
+## Ink
+
+`FLine.inkThrough(map, width)` gives a filled outline whose width at each place is `width` over the stretch along the line there, so each bit of the line
+keeps its area. The reason is arithmetic. Lines a gap `g` apart in a direction `e`, carried by a map with derivative `J`, have
+`|Je| / (g det J)` of length in each unit of area. At one width the tone is therefore `|Je| / det J`, which is not the picture's `1 / det J`; at the width
+`w / |Je|` it is `w / (g det J)`. A filled shape has no tone at all: its share of the paper is the same before and after.
+
+Measured on `1 + 0.9 sin(x / 9) sin(y / 11)`, 64 × 64, over 4 × 4 pixel cells (`DensityTransportTest`):
+
+| lines | rms error in tone |
+| --- | --- |
+| 256 lines of one width | 29.4 % |
+| the same, width over stretch | 1.3 % |
+| 80 `inkThrough` outlines, gap 0.8, width 0.3, filled and counted | 4.7 % a cell, 0.05 % over the whole page |
+
+Each edge of the pen is traced as a curve of its own by the same `trace`, with a derivative taken by differences along the line. The two edges break in the same
+places because they are one line until the width is added, and are paired in order.
+
+In a shader the same rule is one line. After `<map>_pull(p, d)` the paper gathered into a pixel is `det d` over what it was, and that times `width / gap` is the
+share of the pixel under a line, whichever way the line runs.
 
 ## Old methods against `through`
 
@@ -58,6 +82,12 @@ taking one away costs no compile. A new *closure* costs one, because its text is
 - **`d` starts from `dFdx` of the untouched place.** Taking `dFdx` after the map gives a seam wherever the map jumps, because the two pixels are on different sides.
 - **"Nothing there" is asked of the bits.** A compiler may assume NaN never happens and fold `isnan` away.
 - **A stylus is hundreds of swirls**, so it is written with boxes around it and around every eight of its swirls, and a pixel outside a box goes to the step after it.
+- **A `DensityTransport` brings a grid**, two floats a pixel. Grids lie between the buffer's first four numbers and the steps, so adding a step does not move
+  them. Each image in flight remembers which grids it holds and in what order, and they are written again only when that list changes or the
+  buffer grows. `ShaderMap.gridWrites` counts it: 6 in 1,623 frames of `lines_into_pictures.yaml`, which is three images and two pictures. Without this, each frame would
+  write 354,000 floats for a 384 × 452 picture.
+- **The grid holds steps between coefficients, not coefficients.** The potential is as large as travel times size, and in 32-bit floats its second
+  differences would be mostly rounding. First differences are as small as the travel. Then a gradient is a quadratic B-spline of them.
 - **The loop always moves on.** The next step is at least the record's own length further, so a bad buffer cannot hang the GPU.
 - **Lines and pixels agree only if the lines are carried in the same frame.** A render runs before the boxes' own `loop { }`s, so carry them in
   `renderer.geometryProducers`, as "the drawing" in `plane_maps_gpu.yaml` does.
@@ -65,7 +95,8 @@ taking one away costs no compile. A new *closure* costs one, because its text is
 - **A box can be compiled before its map exists.** `checkBoxCodeCompiles` compiles without running anything, so `maps/<name>` is not there and the shader's
   push constants, which are where `sheet.view` comes from, would go undeclared. For those declarations only, the shader is read again with a map of no steps
   in its place (`compileForDeclarations`). The missing map is still reported as an error, and nothing draws with the stand-in.
-- **Left out:** `planeMap { }` and `complexMap { }`, which are Kotlin nobody can look into, and `LpFanMap` forwards, which is a Newton search. Both say so.
+- **Left out:** `planeMap { }` and `complexMap { }`, which are Kotlin nobody can look into, and `LpFanMap` forwards, which is a Newton search, and `QuasiConformalMap`,
+  which would need its triangles found. All of them say so.
 
 ### How far float32 is from double
 
@@ -87,6 +118,10 @@ and Kotlin agreed at every point about whether anything lands there.
 | `gpuComplexMap`, z * z | 1 | 8.1 | 7.2e-07 |
 | Droste | 1 | 20.6 | 2.1e-06 |
 | `LpFanMap`, backwards | 1 | 4.9 | 1.1e-06 |
+| a photograph, 384 × 452 | 1 | 2.2 | 4.9e-07 |
+| the same, half-way | 1 | 3.5 | 3.5e-07 |
+| the same, reversed | 1 | 3.5 | 1.4e-06 |
+| comb, a small picture, homography | 3 | 5.4 | 1.5e-06 |
 | comb, swirl, homography | 3 | 4.2 | 2.5e-06 |
 | a bath | 64 | 23.0 | 4.7e-06 |
 

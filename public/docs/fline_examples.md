@@ -2358,7 +2358,9 @@ loop {
 - the drops, combs and swirls of [marbling](marbling.md#a-sheet-on-a-table);
 - `Affine2D` and `Homography` from [the imaging page](imaging_examples.md#geometry-affine-and-projective-warps),
   which put a flat drawing into perspective;
-- the [fan of central paths](lp_curves.md#the-fan-as-a-map) in a polygon.
+- the [fan of central paths](lp_curves.md#the-fan-as-a-map) in a polygon;
+- the map [`transportDensity`](reference/graphics.md#density-transport-kt--transportdensity) finds, from [an even page to a picture](optimal_transport.md#drawing-with-the-map);
+- a `QuasiConformalMap`, which [moves a few places and brings the rest along](imaging_examples.md#pictures-through-any-map).
 
 A map given its `inverse` as well can carry [pictures](imaging_examples.md#pictures-through-any-map).
 
@@ -2369,6 +2371,7 @@ A map given its `inverse` as well can carry [pictures](imaging_examples.md#pictu
 | `fun FLine.through(map: PlaneMap, tolerance: Double? = null, within: Rect? = null, maxPieces: Int = 6000): FLine` | Carries the line through `map` as cubics that stay within `tolerance` of the true curve, by default a 4000th of the result's size. `within` names the part you will look at, and the rest is worked out less finely. |
 | `fun FLine.through(tolerance: Double? = null, within: Rect? = null, map: (Vec2) -> Vec2): FLine` | The same for a plain function. |
 | `fun List<FLine>.through(...)` | Carries a whole drawing, with one tolerance for all of it. |
+| `fun FLine.inkThrough(map: PlaneMap, width: Double, tolerance: Double? = null, maxPieces: Int = 6000): FLine` | The line drawn with a pen `width` wide and carried with its ink, as a filled outline: thinner where the map stretches it and thicker where it is squeezed. See [Drawing with the map](optimal_transport.md#drawing-with-the-map). |
 | `fun planeMap(inverse: ((Vec2) -> Vec2)? = null, map: (Vec2) -> Vec2): PlaneMap` | Makes a map from a function of a point. |
 | `fun complexMap(inverse: ((Complexd) -> Complexd)? = null, map: (Complexd) -> Complexd): PlaneMap` | Makes a map from a function of `x + iy`. |
 | `infix fun PlaneMap.then(next: PlaneMap): PlaneMap` | This map, then `next`. |
