@@ -746,7 +746,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**48585 public symbols across 2180 source files**, 29739 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**48586 public symbols across 2180 source files**, 29740 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -774,7 +774,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Audio](audio.md) | 113 | 2856 | 1551 (54%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 148 | 3608 | 1869 (51%) | Field's small languages, from the host side. |
-| [Workspace](workspace.md) | 278 | 3804 | 1648 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
+| [Workspace](workspace.md) | 278 | 3805 | 1649 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 115 | 2495 | 942 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 39 | 981 | 593 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 14 | 243 | 69 (28%) |  |
@@ -1730,7 +1730,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [KotlinJsSourcePreparationSmokeTest.kt](examples.md#kotlinjssourcepreparationsmoketest-kt) | Examples · internal | 2 | 0 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [KotlinJsToneSurfaceSmokeTest.kt](examples.md#kotlinjstonesurfacesmoketest-kt) | Examples · internal | 2 | 1 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [KotlinLineNotes.kt](workspace.md#kotlinlinenotes-kt) | Workspace · internal | 2 | 2 | Line notes for a Kotlin box: each top-level `val` or `var` a run declared, and the value it held when the run finished. |  |
-| <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [KotlinScriptEngine.kt](workspace.md#kotlinscriptengine-kt) | Workspace · internal | 92 | 24 | The common interface every box's Kotlin engine implements, and the shared pieces both engines use. | [What's new](../changelog.md), [Running code in a box](../running_code.md) |
+| <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [KotlinScriptEngine.kt](workspace.md#kotlinscriptengine-kt) | Workspace · internal | 93 | 25 | The common interface every box's Kotlin engine implements, and the shared pieces both engines use. | [What's new](../changelog.md), [Running code in a box](../running_code.md) |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>completion/<wbr></small> [KotlinSourceIndex.kt](workspace.md#kotlinsourceindex-kt) | Workspace · internal | 33 | 6 | An on-disk index of the Kotlin definitions (top-level, nested and extension) under Field's source roots, with each one's KDoc and completion category, which completion looks up by symbol name. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>tools/<wbr>docs/<wbr></small> [KotlinSourcePartition.kt](workspace.md#kotlinsourcepartition-kt) | Workspace · internal | 9 | 9 | Cuts a Kotlin source file into an ordered tree of line spans that **tiles the file exactly**. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [KotlinToJsBenchmark.kt](examples.md#kotlintojsbenchmark-kt) | Examples | 2 | 1 |  |  |
