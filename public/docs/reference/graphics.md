@@ -16720,7 +16720,7 @@ than a point sprite), [`seg`](graphics.md#standarddrawing-kt--seg), and [`fitInt
 
 `src/jvmMain/kotlin/afield/graphics/render/StandardDrawing.kt` — [read the source](source/jvmMain/afield/graphics/render/StandardDrawing/)
 
-**Used in:** [FLine examples (Field graphics)](../fline_examples.md), [Visualizers, Displays, and Little Instruments](../visualizers.md), [Physics: particles, constraints and cloth](../physics.md)
+**Used in:** [FLine examples (Field graphics)](../fline_examples.md), [Visualizers, Displays, and Little Instruments](../visualizers.md), [A language model built by hand](../explainer_transformer.md)
 
 ### Top-level functions { #standarddrawing-kt-functions }
 
@@ -21110,7 +21110,7 @@ What a font's rules did to a piece of text, step by step.
 
 `src/jvmMain/kotlin/afield/graphics/text/sentences/Decorations.kt` — [read the source](source/jvmMain/afield/graphics/text/sentences/Decorations/)
 
-**Used in:** [FLine examples (Field graphics)](../fline_examples.md)
+**Used in:** [A language model built by hand](../explainer_transformer.md), [FLine examples (Field graphics)](../fline_examples.md)
 
 ### Top-level functions { #decorations-kt-functions }
 
