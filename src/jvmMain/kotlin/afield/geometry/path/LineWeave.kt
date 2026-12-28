@@ -247,14 +247,15 @@ private class Weaver(
             // Where the run is on top it has to be there. If the cuts leave nothing of it at such a crossing, they stop short of it, and the gap closes.
             val whole = met.mapNotNull { k ->
                 val at = path.at(along[k + 1])
-                val least = doubleArrayOf(-0.4, 0.0, 0.4).minOf { kept(at, at[0] + at[2] * it * width, at[1] + at[3] * it * width, it * width) }
-                val short = smooth((0.2 - least / width) / 0.3)
+                val short = smooth((0.1 - kept(at, at[0], at[1], 0.0) / width) / 0.3)
                 if (short == 0.0) null else doubleArrayOf(along[k + 1], short)
             }
             if (meet || startTop?.broken == true || endTop?.broken == true || whole.isNotEmpty()) {
-                val left = left(path, edges) { at, x, y, q ->
+                val left = left(path, edges, met.map { path.at(along[it + 1]) }) { at, x, y, q ->
                     var part = 0.0
-                    for (c in whole) part = maxOf(part, c[1] * (1 - smooth((abs(at[4] - c[0]) / width - 0.6) / (1.4 - 0.6))))
+                    for (c in whole) part = maxOf(part, c[1] * (1 - smooth((abs(at[4] - c[0]) / width - 1.0) / 1.5)))
+                    // and it has to be there where no other line is near
+                    if (part < 1 && kept(at, at[0], at[1], 0.0) < width / 2) part = maxOf(part, smooth((apart(at[0], at[1], own) / (width / 2 + reach) - 0.85) / 0.25))
                     if (part == 1.0) width / 2 - abs(q) else (1 - part) * minOf(kept(at, x, y, q), width) + part * (width / 2 - abs(q))
                 }
                 if (left != null) { out.add(left); return }
@@ -350,6 +351,18 @@ private class Weaver(
         }
         val top = crossings[under.crossing].through[upper[under.crossing]]
         listOfNotNull(meets(top.next, false), meets(top.piece, true)).filter { it.steps == 1 || !it.isWide }.minByOrNull { it.far }
+    }
+
+    private val pieceWalls = arrayOfNulls<Wall>(drawing.allPieces.size)
+
+    /** how far (x, y) is from the nearest line that is not among [own], or a little more than that matters when it is far off. */
+    private fun apart(x: Double, y: Double, own: Set<Int>): Double {
+        var best = 2 * (width / 2 + reach)
+        for ((i, piece) in drawing.allPieces.withIndex()) if (i !in own && piece.bez.boxHolds(x, y, best)) {
+            val wall = pieceWalls[i] ?: Wall(listOf(piece.bez), 1).also { it.eitherSide = true; pieceWalls[i] = it }
+            best = minOf(best, wall.distance(x, y))
+        }
+        return best
     }
 
     /** every piece that arrives at a crossing. */
@@ -822,10 +835,10 @@ private class Weaver(
     }
 
     /**
-     * What is left of a run whose two ends are cut so far that they run into each other: the largest part that both of them leave. Null when there is nothing
-     * that reaches an edge of the band.
+     * What is left of a run whose two ends are cut so far that they run into each other: the part that holds the most of the places in
+     * [over], where the run is on top, and of those the largest. [shows] says how far inside what is left a place is. Null when there is nothing that reaches an edge of the band.
      */
-    private fun left(path: Path, edges: Edges, shows: (at: DoubleArray, x: Double, y: Double, q: Double) -> Double): FLine? {
+    private fun left(path: Path, edges: Edges, over: List<DoubleArray>, shows: (at: DoubleArray, x: Double, y: Double, q: Double) -> Double): FLine? {
         val grid = Grid(path, path.length, 160, -1.0, shows)
         // the places on the two edges where the band stops or starts, each with the one that the cut from there leads to
         class Turn(val row: Int, val column: Int, val at: DoubleArray) { var cut: List<DoubleArray> = emptyList(); var over: Turn? = null; var beside: Turn? = null }
@@ -858,7 +871,16 @@ private class Weaver(
             } while (t !== first && t !in seen)
             parts.add(part)
         }
-        return parts.maxByOrNull { abs(FLineExact.area(listOf(it))) }?.takeIf { abs(FLineExact.area(listOf(it))) > width * width / 50 }?.let { FLineExact.toFLine(listOf(it)) }
+        fun area(part: List<XBez>) = abs(FLineExact.area(listOf(part)))
+        fun holds(part: List<XBez>, at: DoubleArray): Boolean {
+            var inside = false
+            for (b in part) for (k in 0 until 8) {
+                val x0 = b.x(k / 8.0); val y0 = b.y(k / 8.0); val x1 = b.x((k + 1) / 8.0); val y1 = b.y((k + 1) / 8.0)
+                if ((y0 > at[1]) != (y1 > at[1]) && at[0] < (x1 - x0) * (at[1] - y0) / (y1 - y0) + x0) inside = !inside
+            }
+            return inside
+        }
+        return parts.maxWithOrNull(compareBy({ p -> over.count { holds(p, it) } }, ::area))?.takeIf { area(it) > width * width / 50 }?.let { FLineExact.toFLine(listOf(it)) }
     }
 
     /** the place on an edge nearest to (x, y, distance along the run), looking no further along the edge than that allows. */
