@@ -715,6 +715,8 @@ function createTabStripMarkup({ join = TAB_STRIP_JOIN } = {}) {
 
     #remote-open {
       flex: 0 0 auto;
+      /* Step over #tabstrip's top padding, as #page-tools does, so this sits level with back/forward. */
+      margin-top: -7px;
       display: flex;
       align-items: center;
       justify-content: center;
