@@ -12,8 +12,8 @@
   "code": false,
   "files": {
     "public/docs/agent_transcripts.md": {
-      "blob": "b45794e5e39b1e40bea6d0dcedb3bef72492ce3a",
-      "reviewed": "2026-12-27",
+      "blob": "200238962760ee28df012877163e93618456da00",
+      "reviewed": "2026-12-28",
       "edited": false
     },
     "public/docs/ai4_painting.md": {
@@ -24,6 +24,11 @@
     "public/docs/ai4_tools.md": {
       "blob": "54dce2578da231e6e745ae4cf46f266a6291531d",
       "reviewed": "2026-12-27",
+      "edited": false
+    },
+    "public/docs/ai_doc_polish.md": {
+      "blob": "236016402bfb6e17aed8185511d7a80eb5993d03",
+      "reviewed": "2026-12-28",
       "edited": false
     },
     "public/docs/animation_time_model.md": {
@@ -37,18 +42,53 @@
       "edited": false
     },
     "public/docs/box_output.md": {
-      "blob": "6446fa5cef6572880e2eaa9265def1cc9783ae80",
-      "reviewed": "2026-12-27",
-      "edited": true
+      "blob": "5e2450beca80f229822624b3912c0b8fa1de4317",
+      "reviewed": "2026-12-28",
+      "edited": false
+    },
+    "public/docs/chain_ca_sound.md": {
+      "blob": "cefefea5d49ff3e6e8773ff9a9b27251ff561520",
+      "reviewed": "2026-12-28",
+      "edited": false
+    },
+    "public/docs/chain_creature_footfalls.md": {
+      "blob": "ce5d239cf4be37771588f2fa4d8d32ebdcc78fe5",
+      "reviewed": "2026-12-28",
+      "edited": false
+    },
+    "public/docs/chain_fn_sound_roundtrip.md": {
+      "blob": "7570c72b228fa7d9875b09c0f25f394b9f5d2fb1",
+      "reviewed": "2026-12-28",
+      "edited": false
+    },
+    "public/docs/chain_lambda_sound.md": {
+      "blob": "c7c03f85303fd65d4fb1814ae0c6bba335b897e6",
+      "reviewed": "2026-12-28",
+      "edited": false
+    },
+    "public/docs/chain_pattern_particles.md": {
+      "blob": "e8b55d356560b10b968135a330c8e90483274177",
+      "reviewed": "2026-12-28",
+      "edited": false
+    },
+    "public/docs/chain_petri_sparks.md": {
+      "blob": "c8d172133f414808019587b4de56ed6f23e930d9",
+      "reviewed": "2026-12-28",
+      "edited": false
+    },
+    "public/docs/chain_tracked_body.md": {
+      "blob": "ad128fb5f617e75bcb7d64ebacdde5e6bb78fd62",
+      "reviewed": "2026-12-28",
+      "edited": false
     },
     "public/docs/chains.md": {
-      "blob": "2f735eaf496798e3b8e7caefc80bab7947d710f2",
-      "reviewed": "2026-12-27",
-      "edited": true
+      "blob": "e51b3b0650e6e3f65544d68cf4d1ca1a66b0a9d0",
+      "reviewed": "2026-12-28",
+      "edited": false
     },
     "public/docs/changelog.md": {
-      "blob": "9d7edf90e8cd54596c2bd1aff379c375719941cd",
-      "reviewed": "2026-12-24",
+      "blob": "e94657a337d139f75b6b92ccc3e20a89f556a9e3",
+      "reviewed": "2026-12-28",
       "edited": false
     },
     "public/docs/drawing_and_notation.md": {
@@ -77,8 +117,8 @@
       "edited": false
     },
     "public/docs/physics.md": {
-      "blob": "76cb794f5a56b43593bc6d7048dfb1d2b6e29532",
-      "reviewed": "2026-12-26",
+      "blob": "3aa8403ae7421e5ceaa052649da4eeea79454f70",
+      "reviewed": "2026-12-28",
       "edited": false
     },
     "public/docs/pusht_planning.md": {
