@@ -4546,7 +4546,7 @@ val blade = (0..48).map { i ->
     val side = if (i < 24) -1 else 1
     vec(u * u, u, side * width * sin(PI * u))
 }
-propUpDown<List<Vec3>>(leafShape) = blade
+propUpDown(leafShape) = blade
 ```
 
 **Grow** draws the leaf in the coordinates of a patch. Here is the loop for one

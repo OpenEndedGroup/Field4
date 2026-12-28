@@ -100,7 +100,7 @@ operations:
                 vec(i, 32 * sin(10 * t) + 12 * sin(27 * t) + 2 * sin(91 * t), 0)
             }
 
-        propUpDown<Map<String, List<Vec3>>>(strokes) = mapOf("Quill" to quill, "Scroll" to scroll, "Stroke" to ink)
+        propUpDown(strokes) = mapOf("Quill" to quill, "Scroll" to scroll, "Stroke" to ink)
 - create:
     box: pen_fit
     name: Fit
@@ -115,7 +115,7 @@ operations:
 
         propUpDown<Map<String, List<Vec3>>>(strokes)
         val fit = CurveFit(1.05, costs = CurveCosts(quadratic = 2.5))
-        propUpDown<Map<String, CurveLobes>>(gardens) = strokes.mapValues {
+        propUpDown(gardens) = strokes.mapValues {
             val tree = it.value.fitCurveTree(fit)
             CurvePyramid(tree).lobes(minArea = 0.01)
         }
@@ -138,7 +138,7 @@ operations:
                 val side = if (i < 24) -1 else 1
                 vec(u * u, u, side * width * sin(PI * u))
             }
-        propUpDown<List<Vec3>>(leafShape) = blade
+        propUpDown(leafShape) = blade
 - create:
     box: pen_grow
     name: Grow
@@ -177,7 +177,7 @@ operations:
             }
         }
 
-        propUpDown<Plant>(plant) = Plant(::grow)
+        propUpDown(plant) = Plant(::grow)
 - create:
     box: pen_map
     name: Map
@@ -213,7 +213,7 @@ operations:
             return (shapes + coarse + fine).map { it.transform(project) }
         }
 
-        propUpDown<PatchMap>(patchMap) = PatchMap(::patches)
+        propUpDown(patchMap) = PatchMap(::patches)
 - create:
     box: pen_profile
     name: Profile
@@ -248,7 +248,7 @@ operations:
             return listOf(area, cursor)
         }
 
-        propUpDown<ProfilePlot>(profilePlot) = ProfilePlot(::graph)
+        propUpDown(profilePlot) = ProfilePlot(::graph)
 - create:
     box: pen_garden
     name: Garden

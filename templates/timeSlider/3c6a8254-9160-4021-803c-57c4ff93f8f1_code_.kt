@@ -1,5 +1,5 @@
 // Publish this timeline controller as execution so other boxes can refer to it.
-rootProp<Box>(execution) = thisBox
+rootProp(execution) = thisBox
 
 fun launchFrom(was: Double, now: Double) {
 
