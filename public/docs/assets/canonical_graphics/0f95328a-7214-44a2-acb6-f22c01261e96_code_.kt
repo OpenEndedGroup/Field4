@@ -10,7 +10,7 @@ the window without being stretched.
 published as the `fire` property so boxes beneath this one can reach the system
 */
 val treesHigh = 768
-prop<ShaderForestFireSystem>(fire) = ShaderForestFireSystem() {
+prop(fire) = ShaderForestFireSystem() {
     height = treesHigh
     width = treesHigh * window.width / window.height
     treeDensity = 0.6f

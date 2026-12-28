@@ -82,7 +82,7 @@ val player = try {
 } finally {
         progress.close()
     }
-prop<ReadingExample>(exampleFive) = ReadingExample(
+prop(exampleFive) = ReadingExample(
     "5 · A room for words",
     "Inline italic, bold and alternate faces; repeated words in different fonts; numeric weights; live ink and body boxes, baseline attachments and a cap-height ruler.",
     player,

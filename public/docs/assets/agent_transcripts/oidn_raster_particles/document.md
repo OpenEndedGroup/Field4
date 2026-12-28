@@ -32,14 +32,14 @@ start(renderer::run)
 <!-- field-box id="oidn_raster_particles" index="1" -->
 
 ```edn [field-box id="oidn_raster_particles" role="properties"]
-{"id" "oidn_raster_particles" "index" 1 "name" "particles, stochastic transparency" "parents" ["root" "oidn_raster_renderer"] "children" ["oidn_raster_denoise"] "properties" {"children" #{#afield/box "oidn_raster_denoise"} "parents" #{#afield/box "root" #afield/box "oidn_raster_renderer"} "name" "particles, stochastic transparency" "_tombstone" false "frame" #afield/rect [320.0 180.0 340.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "oidn_raster_particles_code_.kt" "lines" 65 "characters" 2612 "sha256" "603e2d874766dc43059012f4707015b32fcdcb9f983db4c363486c6a51f35ddd"}]}
+{"id" "oidn_raster_particles" "index" 1 "name" "particles, stochastic transparency" "parents" ["root" "oidn_raster_renderer"] "children" ["oidn_raster_denoise"] "properties" {"children" #{#afield/box "oidn_raster_denoise"} "parents" #{#afield/box "root" #afield/box "oidn_raster_renderer"} "name" "particles, stochastic transparency" "_tombstone" false "frame" #afield/rect [320.0 180.0 340.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "oidn_raster_particles_code_.kt" "lines" 65 "characters" 2595 "sha256" "908aebd839fc65f9a61f68e10dbfdc10303a237c36b0a88e92acb35e1efe12a9"}]}
 ```
 
 ```kotlin [field-property box="oidn_raster_particles" name="code" path="oidn_raster_particles_code_.kt"]
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R32G32B32A32_SFLOAT
 
 // A 640 x 360 float target, drawn every frame.
-prop<RenderToTexture>(particleImage) = RenderToTexture {
+prop(particleImage) = RenderToTexture {
     width = 640
     height = 360
     useDepth = false

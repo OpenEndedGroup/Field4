@@ -13,8 +13,8 @@ Options.enableVR = headsetMode
 // Disable that layer for body tracking; Vulkan validation remains independently available.
 if (headsetMode) Options.validateOpenXR = false
 Options.enableHDR = false
-prop<Window>(window) = Window("text_one · a reading space", initialDimensions = Rect(60.0, 60.0, 1440.0, 1000.0))
-prop<Renderer>(renderer) = Renderer(window)
+prop(window) = Window("text_one · a reading space", initialDimensions = Rect(60.0, 60.0, 1440.0, 1000.0))
+prop(renderer) = Renderer(window)
 val ownedRenderer = renderer
 var workspace: FieldVrWorkspace? = null
 if (headsetMode) {
@@ -35,7 +35,7 @@ if (headsetMode) {
 }
 // FieldVrWorkspace takes eye dimensions from OpenXR, exactly as dust_six does.
 // Only the disconnected desktop preview uses this fixed fallback.
-prop<MultiviewStereoTarget>(stereo) =
+prop(stereo) =
     workspace?.stereo ?: MultiviewStereoTarget(renderer, 1600, 1200, withDepth = false)
 val ownedStereo = stereo
 if (!headsetMode) {
@@ -47,7 +47,7 @@ markdown(
     "resolution",
     "${if (headsetMode) "OpenXR runtime" else "Desktop fallback"}: ${stereo.eyeWidth} × ${stereo.eyeHeight} per eye. Browser: 2560 × 1600. Restart Field after changing WiVRn resolution.",
 )
-prop<Boolean>(showStereoPair) = false
+prop(showStereoPair) = false
 val mirror = stereo.mirrorToScreen(name = "reading-preview", stereoPair = { showStereoPair })
 
 markdown(

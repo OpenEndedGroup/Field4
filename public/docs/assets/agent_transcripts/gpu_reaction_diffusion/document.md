@@ -41,7 +41,7 @@ RD_GRAY_SCOTT, RD_BRUSSELATOR, RD_BARKLEY, RD_SCHNAKENBERG, RD_GIERER_MEINHARDT,
 RD_FITZHUGH_NAGUMO or RD_GINZBURG_LANDAU. Hold the left button over the window to stamp.
 
 ```edn [field-box id="rd_rule" role="properties"]
-{"id" "rd_rule" "index" 1 "name" "a rule, with sliders and a brush" "parents" ["root" "rd_renderer"] "children" ["rd_measure" "rd_search"] "properties" {"children" #{#afield/box "rd_measure" #afield/box "rd_search"} "parents" #{#afield/box "root" #afield/box "rd_renderer"} "name" "a rule, with sliders and a brush" "_tombstone" false "frame" #afield/rect [40.0 200.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rd_rule_code_.kt" "lines" 15 "characters" 630 "sha256" "cea2b525504c4d01d8f3e0a4f714cd21ef237ddc02cc5a95f825d93b2ee2a9bd"}]}
+{"id" "rd_rule" "index" 1 "name" "a rule, with sliders and a brush" "parents" ["root" "rd_renderer"] "children" ["rd_measure" "rd_search"] "properties" {"children" #{#afield/box "rd_measure" #afield/box "rd_search"} "parents" #{#afield/box "root" #afield/box "rd_renderer"} "name" "a rule, with sliders and a brush" "_tombstone" false "frame" #afield/rect [40.0 200.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rd_rule_code_.kt" "lines" 15 "characters" 608 "sha256" "c0de8e31178e13b7f157522b3c79d957d2006cd58eb778153c8ab9633d2575e4"}]}
 ```
 
 ```kotlin [field-property box="rd_rule" name="code" path="rd_rule_code_.kt"]
@@ -58,7 +58,7 @@ rd.autoSubsteps = true // as many steps a frame as keep the frame rate up
 rd.installInto()
 rd.followPointer()
 rdControls(rd)
-prop<ReactionDiffusionGpu>(rdEngine) = rd
+prop(rdEngine) = rd
 println(rule.name + ", parameters " + rule.params.map { it.name } + ", presets " + rule.presets.keys)
 ```
 

@@ -137,7 +137,7 @@ val player = try {
         progress.close()
     }
 player.wind = .012f
-prop<ReadingExample>(exampleTwo) = ReadingExample(
+prop(exampleTwo) = ReadingExample(
     "2 · Constituency canopy",
     "The complete constituent tree and word stems, with collapsed dependencies beneath the passage’s words. Curves follow their moving anchors.",
     player,

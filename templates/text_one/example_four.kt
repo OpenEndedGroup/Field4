@@ -79,7 +79,7 @@ val player = try {
         progress.close()
     }
 player.wind = .012f
-prop<ReadingExample>(exampleFour) = ReadingExample(
+prop(exampleFour) = ReadingExample(
     "4 · Sentence furniture",
     "A Reed-Kellogg structure with gently separated shelves, a softened slant angle, then a scored crossfade into one complete reading run.",
     player,

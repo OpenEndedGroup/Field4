@@ -89,7 +89,7 @@ operations:
 
           fun dots() = map.marks.filter { it.kind == MarkType.ELLIPSE }.map { map.toSpace(it.center) }
 
-          prop<ShaderPhysarumSystem>(physarum) = ShaderPhysarumSystem() {
+          prop(physarum) = ShaderPhysarumSystem() {
               width = side
               height = side
               agentCount = 4000

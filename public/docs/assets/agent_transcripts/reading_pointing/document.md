@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="pick_context" index="0" -->
 
 ```edn [field-box id="pick_context" role="properties"]
-{"id" "pick_context" "index" 0 "name" "1 · Stereo context" "parents" ["root"] "children" ["pick_scene"] "properties" {"children" #{#afield/box "pick_scene"} "parents" #{#afield/box "root"} "name" "1 · Stereo context" "_tombstone" false "frame" #afield/rect [40.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pick_context_code_.kt" "lines" 28 "characters" 1340 "sha256" "65449670291ceeff7c8df8281a0f0d42797670d7de3aec28c5a85a85611e9010"}]}
+{"id" "pick_context" "index" 0 "name" "1 · Stereo context" "parents" ["root"] "children" ["pick_scene"] "properties" {"children" #{#afield/box "pick_scene"} "parents" #{#afield/box "root"} "name" "1 · Stereo context" "_tombstone" false "frame" #afield/rect [40.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pick_context_code_.kt" "lines" 28 "characters" 1290 "sha256" "e8b4369de4ff48ea606cd6efbe3f98dce0afb8713dbe391bbf7570020a9181e6"}]}
 ```
 
 ```kotlin [field-property box="pick_context" name="code" path="pick_context_code_.kt"]
@@ -21,21 +21,21 @@ import afield.graphics.vulkan.util.Options
 val headsetMode = false // true for OpenXR (WiVRn, CloudXR); false for the desktop stereo mirror
 Options.enableVR = headsetMode
 if (headsetMode) Options.validateOpenXR = false
-prop<Window>(window) = Window("pointing at a reading diagram", initialDimensions = Rect(60.0, 60.0, 1280.0, 900.0))
-prop<Renderer>(renderer) = Renderer(window)
+prop(window) = Window("pointing at a reading diagram", initialDimensions = Rect(60.0, 60.0, 1280.0, 900.0))
+prop(renderer) = Renderer(window)
 val ownedRenderer = renderer
 if (headsetMode) {
     renderer.openXRHmdTarget = OpenXRHmdTarget(renderer)
     repeat(8) { if (renderer.openXRHmdTarget?.hasEyeViews == false) renderer.render() }
 }
-prop<MultiviewStereoTarget>(stereo) = MultiviewStereoTarget(renderer, 1600, 1200, withDepth = false)
+prop(stereo) = MultiviewStereoTarget(renderer, 1600, 1200, withDepth = false)
 val ownedStereo = stereo
 if (!headsetMode) {
     stereo.stereoCamera.base.at = vec(0f, 0f, 2.35f)
     stereo.stereoCamera.base.target = vec(0f, 0f, 0f)
 }
 stereo.layered.parameters.clearColor = vec(.003f, .005f, .010f, 1f)
-prop<Boolean>(showStereoPair) = false
+prop(showStereoPair) = false
 stereo.mirrorToScreen(name = "pointing-preview", stereoPair = { showStereoPair })
 println("context ready: " + stereo.eyeWidth + " x " + stereo.eyeHeight + " per eye")
 loop { frame() }
@@ -50,7 +50,7 @@ loop { frame() }
 <!-- field-box id="pick_scene" index="1" -->
 
 ```edn [field-box id="pick_scene" role="properties"]
-{"id" "pick_scene" "index" 1 "name" "2 · Annotated diagram" "parents" ["root" "pick_context"] "children" ["pick_drawing"] "properties" {"children" #{#afield/box "pick_drawing"} "parents" #{#afield/box "root" #afield/box "pick_context"} "name" "2 · Annotated diagram" "_tombstone" false "frame" #afield/rect [40.0 420.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pick_scene_code_.kt" "lines" 28 "characters" 1446 "sha256" "acdb54326f86fecfb7aef3280e99f44973a23c745fc5693865da64639b29a413"}]}
+{"id" "pick_scene" "index" 1 "name" "2 · Annotated diagram" "parents" ["root" "pick_context"] "children" ["pick_drawing"] "properties" {"children" #{#afield/box "pick_drawing"} "parents" #{#afield/box "root" #afield/box "pick_context"} "name" "2 · Annotated diagram" "_tombstone" false "frame" #afield/rect [40.0 420.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pick_scene_code_.kt" "lines" 28 "characters" 1424 "sha256" "f334269b33000182aef05461661c85d38070e5974ac23e4fd19208442fbd921a"}]}
 ```
 
 ```kotlin [field-property box="pick_scene" name="code" path="pick_scene_code_.kt"]
@@ -77,7 +77,7 @@ val graph = readingDiagram {
 }
 graph.path("turn").properties["says"] = "the last gnomon completes the square"
 graph.dot("bead").properties["says"] = "halfway"
-prop<ReadingDiagramPlayer>(sumPlayer) =
+prop(sumPlayer) =
     ReadingDiagramPlayer.prepare(graph, Typefaces.named("Serif", 100), "field-slug".file, diagramScore(graph, 20.0) {})
 sumPlayer.gravity = 0f
 sumPlayer.wind = 0f
@@ -89,13 +89,13 @@ println("scene ready: " + graph.texts.size + " runs, " + graph.paths.size + " pa
 <!-- field-box id="pick_drawing" index="2" -->
 
 ```edn [field-box id="pick_drawing" role="properties"]
-{"id" "pick_drawing" "index" 2 "name" "3 · Drawing" "parents" ["root" "pick_scene"] "children" ["pick_pointing"] "properties" {"children" #{#afield/box "pick_pointing"} "parents" #{#afield/box "root" #afield/box "pick_scene"} "name" "3 · Drawing" "_tombstone" false "frame" #afield/rect [40.0 800.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pick_drawing_code_.kt" "lines" 10 "characters" 303 "sha256" "612fcf55ae73cb48d05d6b9e3f5ac0941d7fe0570d4301eb0108bcf83955049a"}]}
+{"id" "pick_drawing" "index" 2 "name" "3 · Drawing" "parents" ["root" "pick_scene"] "children" ["pick_pointing"] "properties" {"children" #{#afield/box "pick_pointing"} "parents" #{#afield/box "root" #afield/box "pick_scene"} "name" "3 · Drawing" "_tombstone" false "frame" #afield/rect [40.0 800.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pick_drawing_code_.kt" "lines" 10 "characters" 280 "sha256" "62febd06485a539bebc212f63ea6b2e884578ebaa461a82a0283bc10e578e7ca"}]}
 ```
 
 ```kotlin [field-property box="pick_drawing" name="code" path="pick_drawing_code_.kt"]
 import afield.graphics.scene.reading.*
 
-prop<StereoDiagramRenderer>(drawing) = StereoDiagramRenderer(renderer, stereo, sumPlayer)
+prop(drawing) = StereoDiagramRenderer(renderer, stereo, sumPlayer)
 val ownedDrawing = drawing
 println("drawing ready")
 loop {

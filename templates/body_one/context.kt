@@ -6,12 +6,12 @@ val headsetMode = true
 val withFieldBrowser = true // optional Field-in-headset and its desktop companion
 Options.enableVR = headsetMode
 Options.enableHDR = false // SDR content; high precision is independent of HDR output
-prop<Window>(window) = Window("body_one · Field", initialDimensions = Rect(40.0, 50.0, 1100.0, 850.0))
+prop(window) = Window("body_one · Field", initialDimensions = Rect(40.0, 50.0, 1100.0, 850.0))
 val preview =
     if (withFieldBrowser) Window("body_one · headset preview", initialDimensions = Rect(1180.0, 50.0, 1100.0, 850.0))
     else null
 preview?.bestEffortPresentation = true
-prop<Renderer>(renderer) = Renderer(window, additionalWindows = if (preview != null) [preview] else [])
+prop(renderer) = Renderer(window, additionalWindows = if (preview != null) [preview] else [])
 val ownedRenderer = renderer
 if (headsetMode) {
     renderer.openXRHmdTarget = OpenXRHmdTarget(renderer)
@@ -35,7 +35,7 @@ val xr = renderer.openXRHmdTarget
 
 // Stereo target and native mirror. Both reuse the current predicted XR views.
 val eyeSize = xr?.let { renderer.runOnQueueThread { it.sideBySideRTTParameters() } }
-prop<MultiviewStereoTarget>(stereo) =
+prop(stereo) =
     workspace?.stereo
         ?: MultiviewStereoTarget(
             renderer,

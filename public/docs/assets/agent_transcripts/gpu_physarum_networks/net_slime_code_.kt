@@ -10,7 +10,7 @@ val map = notation.space("network", x = 0.0..side.toDouble(), y = side.toDouble(
 
 fun dots() = map.marks.filter { it.kind == MarkType.ELLIPSE }.map { map.toSpace(it.center) }
 
-prop<ShaderPhysarumSystem>(physarum) = ShaderPhysarumSystem() {
+prop(physarum) = ShaderPhysarumSystem() {
     width = side
     height = side
     agentCount = 4000

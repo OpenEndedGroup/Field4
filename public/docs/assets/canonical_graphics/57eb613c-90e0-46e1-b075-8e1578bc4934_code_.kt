@@ -11,7 +11,7 @@ and a linear readout flattens it.
 
 // The texture is bound by name: `bbc` matches the `sampler2D bbc` in the fragment shader.
 // The bundled image makes the lesson runnable; change the path to try your own.
-prop<LoadedTexture>(bbc) = LoadedTexture("public/docs/assets/afield_four_graphics/docs-checker-texture.png")
+prop(bbc) = LoadedTexture("public/docs/assets/afield_four_graphics/docs-checker-texture.png")
 bbc.transferNow()
 
 var module = moduleHere {}

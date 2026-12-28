@@ -11,7 +11,7 @@ controlGroup("watercolor") {
 }
 
 prop<RenderToTexture>(sourcePaint) = loads
-prop<BooleanArray>(splitView) = BooleanArray(1)
+prop(splitView) = BooleanArray(1)
 val washPass = moduleHere {
     primitiveType = triangles
     depthTest = false

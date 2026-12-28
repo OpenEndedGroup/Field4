@@ -42,7 +42,7 @@ row, column and box. The clues are fixed. The image shows, for every pair of cel
 costs them to hold the same digit: rows, columns and boxes are the bright structure.
 
 ```edn [field-box id="sudoku_rules" role="properties"]
-{"id" "sudoku_rules" "index" 1 "name" "Sudoku, stated" "parents" ["root" "energy_renderer"] "children" ["sudoku_gpu" "sudoku_learned"] "properties" {"children" #{#afield/box "sudoku_gpu" #afield/box "sudoku_learned"} "parents" #{#afield/box "root" #afield/box "energy_renderer"} "name" "Sudoku, stated" "_tombstone" false "frame" #afield/rect [360.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sudoku_rules_code_.kt" "lines" 45 "characters" 2136 "sha256" "f6133f5868fd7eea73131d0d4b80be6bd57e20d426405e4643ef2ea446f0779b"}]}
+{"id" "sudoku_rules" "index" 1 "name" "Sudoku, stated" "parents" ["root" "energy_renderer"] "children" ["sudoku_gpu" "sudoku_learned"] "properties" {"children" #{#afield/box "sudoku_gpu" #afield/box "sudoku_learned"} "parents" #{#afield/box "root" #afield/box "energy_renderer"} "name" "Sudoku, stated" "_tombstone" false "frame" #afield/rect [360.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sudoku_rules_code_.kt" "lines" 45 "characters" 2087 "sha256" "ca1e5606d54c8756829c5f128b0bf5c1219dc60b578294764861e5977c69efcf"}]}
 ```
 
 ```kotlin [field-property box="sudoku_rules" name="code" path="sudoku_rules_code_.kt"]
@@ -61,7 +61,7 @@ for (k in 0 until 9) {
     sudoku.allDifferent((0 until 9).map { (blockRow + it / 3) * 9 + blockColumn + it % 3 }) // box k
 }
 clues.forEachIndexed { cell, ch -> if (ch != '0') sudoku.fix(cell, ch - '1') }
-prop<DiscreteEnergy>(sudokuEnergy) = sudoku
+prop(sudokuEnergy) = sudoku
 
 // a board drawn from beliefs: each free cell shows its strongest digit, brighter as it sharpens
 val board = { s: EnergyState, caption: String ->
@@ -81,7 +81,7 @@ val board = { s: EnergyState, caption: String ->
         "<div style='display:grid;grid-template-columns:repeat(9,24px);grid-auto-rows:24px;" +
         "font-size:16px;border:2px solid #888;width:max-content'>$cells</div>"
 }
-prop<(EnergyState, String) -> String>(sudokuBoard) = board
+prop(sudokuBoard) = board
 
 showHeatmap(
     sudoku.sameValueImage(),
@@ -161,7 +161,7 @@ stop moving, greedy moves and annealed Gibbs finish the board on the CPU. Re-run
 after this one has finished: it restarts the GPU descent to compare it with the CPU.
 
 ```edn [field-box id="sudoku_gpu" role="properties"]
-{"id" "sudoku_gpu" "index" 3 "name" "descend on the GPU" "parents" ["root" "sudoku_rules"] "children" ["sudoku_check"] "properties" {"children" #{#afield/box "sudoku_check"} "parents" #{#afield/box "root" #afield/box "sudoku_rules"} "name" "descend on the GPU" "_tombstone" false "frame" #afield/rect [800.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sudoku_gpu_code_.kt" "lines" 67 "characters" 2520 "sha256" "f661448b1b80d7f45c44c5558bc279851affd62a95b5ecea06095ef477e715cd"} {"name" "compute" "language" "glsl" "path" "sudoku_gpu_compute_.glsl" "lines" 53 "characters" 1878 "sha256" "5e638635a8ba9d70e4ba87e4cc9d67b9a97ad60bb9726a02f8df5106c3059a42"}]}
+{"id" "sudoku_gpu" "index" 3 "name" "descend on the GPU" "parents" ["root" "sudoku_rules"] "children" ["sudoku_check"] "properties" {"children" #{#afield/box "sudoku_check"} "parents" #{#afield/box "root" #afield/box "sudoku_rules"} "name" "descend on the GPU" "_tombstone" false "frame" #afield/rect [800.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sudoku_gpu_code_.kt" "lines" 67 "characters" 2507 "sha256" "5c073acf74e39ecf957724313125c1f351381d140bf9703008e128da9290827f"} {"name" "compute" "language" "glsl" "path" "sudoku_gpu_compute_.glsl" "lines" 53 "characters" 1878 "sha256" "5e638635a8ba9d70e4ba87e4cc9d67b9a97ad60bb9726a02f8df5106c3059a42"}]}
 ```
 
 ```kotlin [field-property box="sudoku_gpu" name="code" path="sudoku_gpu_code_.kt"]
@@ -192,7 +192,7 @@ val upload = {
 }
 upload()
 prop<FrameBufferGroup>(energyGpuState) = gpu
-prop<BondedClock>(energyClock) = clock
+prop(energyClock) = clock
 prop<() -> Unit>(energyUpload) = upload
 
 m.pairwise = { pairwise }

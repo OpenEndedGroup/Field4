@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="body1_context" index="0" -->
 
 ```edn [field-box id="body1_context" role="properties"]
-{"id" "body1_context" "index" 0 "name" "1 · Headset / preview / Field pane" "parents" ["root"] "children" ["body1_drawing"] "properties" {"children" #{#afield/box "body1_drawing"} "parents" #{#afield/box "root"} "name" "1 · Headset / preview / Field pane" "_tombstone" false "frame" #afield/rect [0.0 0.0 500.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "body1_context_code_.kt" "lines" 116 "characters" 4684 "sha256" "7f0483b54240b1ffe74ccd5904428beafaba626b0708177b503e48b6367bdf17"}]}
+{"id" "body1_context" "index" 0 "name" "1 · Headset / preview / Field pane" "parents" ["root"] "children" ["body1_drawing"] "properties" {"children" #{#afield/box "body1_drawing"} "parents" #{#afield/box "root"} "name" "1 · Headset / preview / Field pane" "_tombstone" false "frame" #afield/rect [0.0 0.0 500.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "body1_context_code_.kt" "lines" 116 "characters" 4643 "sha256" "b6f56468e32b4ce08ccd2544c1075343279d97c52464909bb75e302136496ac9"}]}
 ```
 
 ```kotlin [field-property box="body1_context" name="code" path="body1_context_code_.kt"]
@@ -23,12 +23,12 @@ val headsetMode = true
 val withFieldBrowser = true // optional Field-in-headset and its desktop companion
 Options.enableVR = headsetMode
 Options.enableHDR = false // SDR content; high precision is independent of HDR output
-prop<Window>(window) = Window("body_one · Field", initialDimensions = Rect(40.0, 50.0, 1100.0, 850.0))
+prop(window) = Window("body_one · Field", initialDimensions = Rect(40.0, 50.0, 1100.0, 850.0))
 val preview =
     if (withFieldBrowser) Window("body_one · headset preview", initialDimensions = Rect(1180.0, 50.0, 1100.0, 850.0))
     else null
 preview?.bestEffortPresentation = true
-prop<Renderer>(renderer) = Renderer(window, additionalWindows = if (preview != null) [preview] else [])
+prop(renderer) = Renderer(window, additionalWindows = if (preview != null) [preview] else [])
 val ownedRenderer = renderer
 if (headsetMode) {
     renderer.openXRHmdTarget = OpenXRHmdTarget(renderer)
@@ -52,7 +52,7 @@ val xr = renderer.openXRHmdTarget
 
 // Stereo target and native mirror. Both reuse the current predicted XR views.
 val eyeSize = xr?.let { renderer.runOnQueueThread { it.sideBySideRTTParameters() } }
-prop<MultiviewStereoTarget>(stereo) =
+prop(stereo) =
     workspace?.stereo
         ?: MultiviewStereoTarget(
             renderer,
@@ -138,7 +138,7 @@ loop { frame() }
 <!-- field-box id="body1_drawing" index="1" -->
 
 ```edn [field-box id="body1_drawing" role="properties"]
-{"id" "body1_drawing" "index" 1 "name" "2 · Tracking markers and connections" "parents" ["root" "body1_context"] "children" ["body1_tracking"] "properties" {"children" #{#afield/box "body1_tracking"} "parents" #{#afield/box "root" #afield/box "body1_context"} "name" "2 · Tracking markers and connections" "_tombstone" false "frame" #afield/rect [600.0 0.0 500.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "body1_drawing_code_.kt" "lines" 39 "characters" 1507 "sha256" "db030f2bf3eea2bf94d1983fd2d7781300872756e12532789d0fdbb894ab35a9"} {"name" "vertex" "language" "glsl" "path" "body1_drawing_vertex_.glsl" "lines" 52 "characters" 1925 "sha256" "da4fb84e08efc0ffbe43960894b7c2e2abb080cabd49536892f2a049e116f035"} {"name" "fragment" "language" "glsl" "path" "body1_drawing_fragment_.glsl" "lines" 13 "characters" 504 "sha256" "7eb68433c9497fd4c424e92c222ca427c8ee61e30584bcecaf428f3afa664639"}]}
+{"id" "body1_drawing" "index" 1 "name" "2 · Tracking markers and connections" "parents" ["root" "body1_context"] "children" ["body1_tracking"] "properties" {"children" #{#afield/box "body1_tracking"} "parents" #{#afield/box "root" #afield/box "body1_context"} "name" "2 · Tracking markers and connections" "_tombstone" false "frame" #afield/rect [600.0 0.0 500.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "body1_drawing_code_.kt" "lines" 39 "characters" 1477 "sha256" "47f7526d414ec1786966e0f423d7a8cd805b6524af0a1a96b44cb6a27a9e3944"} {"name" "vertex" "language" "glsl" "path" "body1_drawing_vertex_.glsl" "lines" 52 "characters" 1925 "sha256" "da4fb84e08efc0ffbe43960894b7c2e2abb080cabd49536892f2a049e116f035"} {"name" "fragment" "language" "glsl" "path" "body1_drawing_fragment_.glsl" "lines" 13 "characters" 504 "sha256" "7eb68433c9497fd4c424e92c222ca427c8ee61e30584bcecaf428f3afa664639"}]}
 ```
 
 ```kotlin [field-property box="body1_drawing" name="code" path="body1_drawing_code_.kt"]
@@ -156,7 +156,7 @@ val trackingModule = moduleHere {
 }
 
 // Small CPU-driven scene: push constants carry every marker/segment, no particle runtime.
-prop<MutableList<Array<Vector4f>>>(trackingMarks) = MutableList(384) {
+prop(trackingMarks) = MutableList(384) {
     arrayOf(vec(0f, 0f, 0f, .005f), vec(0f, 0f, 0f, 1f), vec(1f, 1f, 1f, 0f))
 }
 
@@ -259,7 +259,7 @@ void main() {
 <!-- field-box id="body1_tracking" index="2" -->
 
 ```edn [field-box id="body1_tracking" role="properties"]
-{"id" "body1_tracking" "index" 2 "name" "3 · Tracking / body queries" "parents" ["root" "body1_drawing"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "body1_drawing"} "name" "3 · Tracking / body queries" "_tombstone" false "frame" #afield/rect [1200.0 0.0 500.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "body1_tracking_code_.kt" "lines" 287 "characters" 12551 "sha256" "cfde3cae49527f04b914aa3a3a28af9d09529d53ab6c346a082c81bf84fd0c7c"}]}
+{"id" "body1_tracking" "index" 2 "name" "3 · Tracking / body queries" "parents" ["root" "body1_drawing"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "body1_drawing"} "name" "3 · Tracking / body queries" "_tombstone" false "frame" #afield/rect [1200.0 0.0 500.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "body1_tracking_code_.kt" "lines" 287 "characters" 12537 "sha256" "8eedbedf229136c683cb24c2fcc18bc45a4d1edcf8ad5c9b61d46258ab7a286e"}]}
 ```
 
 ```kotlin [field-property box="body1_tracking" name="code" path="body1_tracking_code_.kt"]
@@ -311,7 +311,7 @@ controlGroup("tracking view") {
 }
 
 // Geometric queries. Radii zero reduce the volume model to joint centres and limb segments.
-prop<BodyGeometry>(trackedBody) = xr.bodyGeometry()
+prop(trackedBody) = xr.bodyGeometry()
 var showBounds = true
 var showClosestPoint = true
 var roundedQueries = true

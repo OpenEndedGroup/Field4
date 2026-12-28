@@ -1,6 +1,6 @@
 // The photograph the fragment shader dithers, bound by the shader's name for it: Alexander Gardner's
 // 1863 portrait of Lincoln, the paper's Fig. 18 subject. spheres.jpg is a colour one for CMYK.
-prop<LoadedTexture>(photo) = LoadedTexture("public/docs/assets/holder_dither/lincoln.jpg")
+prop(photo) = LoadedTexture("public/docs/assets/holder_dither/lincoln.jpg")
 photo.transferNow()
 
 // The shader's controls; each push constant reads its variable every frame. They start as

@@ -4,7 +4,7 @@ turns toward the strongest, steps a pixel and leaves a mark; the trail blurs and
 by itself. The defaults are the CPU PhysarumParams defaults, so this is the same model
 as the page's 6000-agent swarm at about 170 times the population.
 */
-prop<ShaderPhysarumSystem>(physarum) = ShaderPhysarumSystem() {
+prop(physarum) = ShaderPhysarumSystem() {
     width = 1024
     height = 1024
     agentCount = 1_000_000

@@ -18,7 +18,7 @@ The photograph the fragment shader dithers, bound by the shader's name for it: A
 1863 portrait of Lincoln, the paper's Fig. 18 subject. spheres.jpg is a colour one for CMYK.
 
 ```edn [field-box id="holder_dither_gpu" role="properties"]
-{"id" "holder_dither_gpu" "index" 0 "name" "Hölder dither (GPU)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Hölder dither (GPU)" "_tombstone" false "frame" #afield/rect [320.0 80.0 320.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "holder_dither_gpu_vertex_.glsl" "lines" 9 "characters" 229 "sha256" "5c5054c337094e5e9a3e42b79d1bfa7e5dc96837feef8e7cc2c7bd4638e80c4f"} {"name" "fragment" "language" "glsl" "path" "holder_dither_gpu_fragment_.glsl" "lines" 167 "characters" 8294 "sha256" "ce8dd108a794e9313697ebda288e631e7ccb8b1826512459743c9531f9b68e84"} {"name" "code" "language" "kotlin" "path" "holder_dither_gpu_code_.kt" "lines" 55 "characters" 2423 "sha256" "304af6ecec21a517c11d33ab8008ee754bcd1f65ee7f7a7e76886e3940ba79b8"}]}
+{"id" "holder_dither_gpu" "index" 0 "name" "Hölder dither (GPU)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Hölder dither (GPU)" "_tombstone" false "frame" #afield/rect [320.0 80.0 320.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "holder_dither_gpu_vertex_.glsl" "lines" 9 "characters" 229 "sha256" "5c5054c337094e5e9a3e42b79d1bfa7e5dc96837feef8e7cc2c7bd4638e80c4f"} {"name" "fragment" "language" "glsl" "path" "holder_dither_gpu_fragment_.glsl" "lines" 167 "characters" 8294 "sha256" "ce8dd108a794e9313697ebda288e631e7ccb8b1826512459743c9531f9b68e84"} {"name" "code" "language" "kotlin" "path" "holder_dither_gpu_code_.kt" "lines" 55 "characters" 2408 "sha256" "d7e4777cd1e6666654d3bc2ab784dbd5b16d251d149f60a63f0cb7bff4e78973"}]}
 ```
 
 ```glsl [field-property box="holder_dither_gpu" name="vertex" path="holder_dither_gpu_vertex_.glsl"]
@@ -206,7 +206,7 @@ void main() {
 ```kotlin [field-property box="holder_dither_gpu" name="code" path="holder_dither_gpu_code_.kt"]
 // The photograph the fragment shader dithers, bound by the shader's name for it: Alexander Gardner's
 // 1863 portrait of Lincoln, the paper's Fig. 18 subject. spheres.jpg is a colour one for CMYK.
-prop<LoadedTexture>(photo) = LoadedTexture("public/docs/assets/holder_dither/lincoln.jpg")
+prop(photo) = LoadedTexture("public/docs/assets/holder_dither/lincoln.jpg")
 photo.transferNow()
 
 // The shader's controls; each push constant reads its variable every frame. They start as

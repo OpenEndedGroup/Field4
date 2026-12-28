@@ -34,7 +34,7 @@ start(renderer::run)
 <!-- field-box id="syphon_gpu_publish" index="1" -->
 
 ```edn [field-box id="syphon_gpu_publish" role="properties"]
-{"id" "syphon_gpu_publish" "index" 1 "name" "Syphon — publish a render target from the GPU" "parents" ["root" "syphon_gpu_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "syphon_gpu_renderer"} "name" "Syphon — publish a render target from the GPU" "_tombstone" false "frame" #afield/rect [40.0 480.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "syphon_gpu_publish_code_.kt" "lines" 25 "characters" 732 "sha256" "3334efbb4a312b69bd0bef23ae72a392b301221dd653e9d5ca9756a3e9389ebd"} {"name" "vertex" "language" "glsl" "path" "syphon_gpu_publish_vertex_.glsl" "lines" 8 "characters" 187 "sha256" "87f01eaf76f00f64181f4a1b96be43770f2a57c9787b78cfa701a414ac3a1a17"} {"name" "fragment" "language" "glsl" "path" "syphon_gpu_publish_fragment_.glsl" "lines" 7 "characters" 213 "sha256" "99450bd3f231e3203edb11cdbf1847d9068c4ff35114fcaf8d9c6daca7063abe"}]}
+{"id" "syphon_gpu_publish" "index" 1 "name" "Syphon — publish a render target from the GPU" "parents" ["root" "syphon_gpu_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "syphon_gpu_renderer"} "name" "Syphon — publish a render target from the GPU" "_tombstone" false "frame" #afield/rect [40.0 480.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "syphon_gpu_publish_code_.kt" "lines" 25 "characters" 715 "sha256" "35970f14d2455dea500a0038c2cac82fe623df976319b88cd0d7dd631c047e23"} {"name" "vertex" "language" "glsl" "path" "syphon_gpu_publish_vertex_.glsl" "lines" 8 "characters" 187 "sha256" "87f01eaf76f00f64181f4a1b96be43770f2a57c9787b78cfa701a414ac3a1a17"} {"name" "fragment" "language" "glsl" "path" "syphon_gpu_publish_fragment_.glsl" "lines" 7 "characters" 213 "sha256" "99450bd3f231e3203edb11cdbf1847d9068c4ff35114fcaf8d9c6daca7063abe"}]}
 ```
 
 ```kotlin [field-property box="syphon_gpu_publish" name="code" path="syphon_gpu_publish_code_.kt"]
@@ -43,7 +43,7 @@ import afield.io.syphon.*
 // without the library this stops here and says how to build it
 check(Syphon.isAvailable) { Syphon.describe() }
 
-prop<RenderToTexture>(syphonTarget) = RenderToTexture {
+prop(syphonTarget) = RenderToTexture {
     width = 640
     height = 360
 }

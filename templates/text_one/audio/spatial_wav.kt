@@ -11,7 +11,7 @@ try {
     sound.close()
     throw failure
 }
-prop<SpatialWavPlayer>(spatialWordSound) = sound
+prop(spatialWordSound) = sound
 sound.place(-.6, 1.5, -1.5) // OpenXR stage/local coordinates: X right, Y up, -Z forward, metres
 sound.gain = .2f
 sound.looping = true

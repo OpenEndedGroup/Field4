@@ -649,7 +649,7 @@ single-pencil engraving along the tangent with the fallback on. Run it beneath a
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/gpu.png" alt="a native render window filled by the fragment shader's single-pencil dither of the Lincoln portrait, fitted to the window height: along the outlines of the hair, the cheeks, the collar and the coat the black lines turn to run with the edge, thick in the shadows; inside the face and on the flat background, where the direction changes from pixel to pixel, they break into a grain of short strokes" wait="0.5" timeout="60" capture="native-window" native-wait-frames="4" trim-native=true graphics-context=true embed=true name="holder-dither-gpu" max-width="700" macro-file="../../dev_docs/agents/transcripts/holder_dither_gpu.yaml" capture-box="holder_dither_gpu"}
 // The photograph the fragment shader dithers, bound by the shader's name for it: Alexander Gardner's
 // 1863 portrait of Lincoln, the paper's Fig. 18 subject. spheres.jpg is a colour one for CMYK.
-prop<LoadedTexture>(photo) = LoadedTexture("public/docs/assets/holder_dither/lincoln.jpg")
+prop(photo) = LoadedTexture("public/docs/assets/holder_dither/lincoln.jpg")
 photo.transferNow()
 
 // The shader's controls; each push constant reads its variable every frame. They start as

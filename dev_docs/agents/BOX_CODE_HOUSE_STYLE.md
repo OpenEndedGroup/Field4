@@ -62,7 +62,19 @@ For mechanics and exceptions, see [Box code revision pass](BOX_CODE_REVISION_PAS
   SVG. `checkBoxIdioms` fails on SVG markup in docs fences and transcripts (`svg-markup`); markup that
   is the point (a parser's input) says `idiom-ok: svg-markup` in a comment.
 - **Legends over a `three { }` scene are `markdown("""…""", corner = …)`, not `overlay("<div style=…>")`.** The panel is already styled in the viewer's font, folds to its heading, and takes `{bad:…}`-style roles; never set a `font-family`.
+- **Leave the type out of `prop` when the value shows it.** Write `prop(flower) = Flower(…)`, and
+  `prop(routes) = walks.filter { … }` rather than spelling out `List<List<Int>>`. Write `prop<T>(name)` when:
+  - there is no value on the line, there is a default (`prop<T>(x, 0)`), or the line is inside a lambda or an `if`;
+  - the slot is wider than its first value: an interface such as `HasImageView`, a read-only `List` over a
+    `MutableList`, `emptyList()`, or a number someone will edit (`prop(level) = 1` makes an `Int`, and a slider
+    then cannot assign to it);
+  - the value is computed from the slot itself, or the box reads the slot or uses `once.name` higher up;
+  - a lambda's parameters take their types from it, or the value hides a type the reader needs
+    (`prop<FrameBufferGroup>(positions) = outData`);
+  - a box beneath must compile before this one has ever run: its type is published by the run.
+
+  `rootProp` and `propUp`/`propDown` always take a type. See [`prop`](../../public/docs/running_code.md#prop-a-typed-slot-that-children-inherit).
 
 For a type that several Kotlin boxes use, prefer a shared Kotlin declarations box. Its code is
-ordinary declarations, and `prop<T>` or `@exported` can then pass typed instances between boxes.
+ordinary declarations, and `prop(name) = value` or `@exported` can then pass typed instances between boxes.
 See [Connecting boxes](../../public/docs/tour_connecting_boxes.md#share-a-type-between-boxes).

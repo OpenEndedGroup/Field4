@@ -77,7 +77,7 @@ val player = try {
         progress.close()
     }
 player.wind = .010f
-prop<ReadingExample>(exampleThree) = ReadingExample(
+prop(exampleThree) = ReadingExample(
     "3 · Dependency undertow",
     "The real collapsed dependencies form nested undercurrents. Beads and small endpoint dots follow the moving arcs.",
     player,

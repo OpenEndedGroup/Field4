@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="text1_context" index="0" -->
 
 ```edn [field-box id="text1_context" role="properties"]
-{"id" "text1_context" "index" 0 "name" "1 · Reading space" "parents" ["root"] "children" ["text1_poem" "text1_example2" "text1_example3" "text1_example4" "text1_typography" "text1_word_blur" "text1_elastic" "text1_drop_caps" "text1_two_readings" "text1_overstroke_rectangle" "text1_overstroke_union" "text1_frustum_readings" "text1_frustum_two_faces" "text1_stroke" "text1_point" "text1_text" "text1_blur" "text1_blur_medium_v" "text1_blur_broad_h" "text1_blur_broad_v" "text1_composite"] "properties" {"children" #{#afield/box "text1_poem" #afield/box "text1_example2" #afield/box "text1_example3" #afield/box "text1_example4" #afield/box "text1_typography" #afield/box "text1_word_blur" #afield/box "text1_elastic" #afield/box "text1_drop_caps" #afield/box "text1_two_readings" #afield/box "text1_overstroke_rectangle" #afield/box "text1_overstroke_union" #afield/box "text1_frustum_readings" #afield/box "text1_frustum_two_faces" #afield/box "text1_stroke" #afield/box "text1_point" #afield/box "text1_text" #afield/box "text1_blur" #afield/box "text1_blur_medium_v" #afield/box "text1_blur_broad_h" #afield/box "text1_blur_broad_v" #afield/box "text1_composite"} "parents" #{#afield/box "root"} "name" "1 · Reading space" "_tombstone" false "frame" #afield/rect [1340.0 150.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_context_code_.kt" "lines" 63 "characters" 2954 "sha256" "c1b92e01d1f89a62cc44e8f5c2e20e0d381c07b1d1ba8a431db7ebc13e3cc3bc"}]}
+{"id" "text1_context" "index" 0 "name" "1 · Reading space" "parents" ["root"] "children" ["text1_poem" "text1_example2" "text1_example3" "text1_example4" "text1_typography" "text1_word_blur" "text1_elastic" "text1_drop_caps" "text1_two_readings" "text1_overstroke_rectangle" "text1_overstroke_union" "text1_frustum_readings" "text1_frustum_two_faces" "text1_stroke" "text1_point" "text1_text" "text1_blur" "text1_blur_medium_v" "text1_blur_broad_h" "text1_blur_broad_v" "text1_composite"] "properties" {"children" #{#afield/box "text1_poem" #afield/box "text1_example2" #afield/box "text1_example3" #afield/box "text1_example4" #afield/box "text1_typography" #afield/box "text1_word_blur" #afield/box "text1_elastic" #afield/box "text1_drop_caps" #afield/box "text1_two_readings" #afield/box "text1_overstroke_rectangle" #afield/box "text1_overstroke_union" #afield/box "text1_frustum_readings" #afield/box "text1_frustum_two_faces" #afield/box "text1_stroke" #afield/box "text1_point" #afield/box "text1_text" #afield/box "text1_blur" #afield/box "text1_blur_medium_v" #afield/box "text1_blur_broad_h" #afield/box "text1_blur_broad_v" #afield/box "text1_composite"} "parents" #{#afield/box "root"} "name" "1 · Reading space" "_tombstone" false "frame" #afield/rect [1340.0 150.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_context_code_.kt" "lines" 62 "characters" 2900 "sha256" "c117429d97252aaf4d908445ed0a222cc04681fd099853eeff3553d0bc2cf6d2"}]}
 ```
 
 ```kotlin [field-property box="text1_context" name="code" path="text1_context_code_.kt"]
@@ -30,8 +30,8 @@ Options.enableVR = headsetMode
 // Disable that layer for body tracking; Vulkan validation remains independently available.
 if (headsetMode) Options.validateOpenXR = false
 Options.enableHDR = false
-prop<Window>(window) = Window("text_one · a reading space", initialDimensions = Rect(60.0, 60.0, 1440.0, 1000.0))
-prop<Renderer>(renderer) = Renderer(window)
+prop(window) = Window("text_one · a reading space", initialDimensions = Rect(60.0, 60.0, 1440.0, 1000.0))
+prop(renderer) = Renderer(window)
 val ownedRenderer = renderer
 var workspace: FieldVrWorkspace? = null
 if (headsetMode) {
@@ -52,8 +52,7 @@ if (headsetMode) {
 }
 // FieldVrWorkspace takes eye dimensions from OpenXR, exactly as dust_six does.
 // Only the disconnected desktop preview uses this fixed fallback.
-prop<MultiviewStereoTarget>(stereo) =
-    workspace?.stereo ?: MultiviewStereoTarget(renderer, 1600, 1200, withDepth = false)
+prop(stereo) = workspace?.stereo ?: MultiviewStereoTarget(renderer, 1600, 1200, withDepth = false)
 val ownedStereo = stereo
 if (!headsetMode) {
     stereo.stereoCamera.base.at = vec(0f, 0f, 2.35f)
@@ -64,7 +63,7 @@ markdown(
     "resolution",
     "${if (headsetMode) "OpenXR runtime" else "Desktop fallback"}: ${stereo.eyeWidth} × ${stereo.eyeHeight} per eye. Browser: 2560 × 1600. Restart Field after changing WiVRn resolution.",
 )
-prop<Boolean>(showStereoPair) = false
+prop(showStereoPair) = false
 val mirror = stereo.mirrorToScreen(name = "reading-preview", stereoPair = { showStereoPair })
 
 markdown(
@@ -85,7 +84,7 @@ loop { frame() }
 <!-- field-box id="text1_word_blur" index="1" -->
 
 ```edn [field-box id="text1_word_blur" role="properties"]
-{"id" "text1_word_blur" "index" 1 "name" "14 · Words becoming weather" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "14 · Words becoming weather" "_tombstone" false "frame" #afield/rect [1990.0 550.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_word_blur_code_.kt" "lines" 30 "characters" 1300 "sha256" "92e828896e860a684f8e76140cea5711b40a297cd2eb89162eedb3b891b49953"}]}
+{"id" "text1_word_blur" "index" 1 "name" "14 · Words becoming weather" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "14 · Words becoming weather" "_tombstone" false "frame" #afield/rect [1990.0 550.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_word_blur_code_.kt" "lines" 30 "characters" 1284 "sha256" "39d1b893d13dc7fbc58a119920f1024889a2b69ed59b7a0393124acdba56103e"}]}
 ```
 
 ```kotlin [field-property box="text1_word_blur" name="code" path="text1_word_blur_code_.kt"]
@@ -114,7 +113,7 @@ val player = try {
 } finally {
         progress.close()
     }
-prop<ReadingExample>(exampleSix) = ReadingExample(
+prop(exampleSix) = ReadingExample(
     "6 · Words becoming weather",
     "Slow word-local Gaussian blur: emerge from a soft cloud, hold in focus, then dissolve again. Structural lines and other words stay sharp.",
     player,
@@ -433,7 +432,7 @@ void main() {
 <!-- field-box id="text1_poem" index="4" -->
 
 ```edn [field-box id="text1_poem" role="properties"]
-{"id" "text1_poem" "index" 4 "name" "2 · Marked breath" "parents" ["root" "text1_context"] "children" ["text1_score" "text1_drawing"] "properties" {"children" #{#afield/box "text1_score" #afield/box "text1_drawing"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "2 · Marked breath" "_tombstone" false "frame" #afield/rect [1990.0 0.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_poem_code_.kt" "lines" 57 "characters" 2411 "sha256" "134784c1f3dd315e8f2d85b797871c4738f316e3c8ed20992cf1f45121628e21"}]}
+{"id" "text1_poem" "index" 4 "name" "2 · Marked breath" "parents" ["root" "text1_context"] "children" ["text1_score" "text1_drawing"] "properties" {"children" #{#afield/box "text1_score" #afield/box "text1_drawing"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "2 · Marked breath" "_tombstone" false "frame" #afield/rect [1990.0 0.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_poem_code_.kt" "lines" 57 "characters" 2395 "sha256" "060594ae803f8b6a47dca57688ef18e5aabe35480a1b5c6805532022001af630"}]}
 ```
 
 ```kotlin [field-property box="text1_poem" name="code" path="text1_poem_code_.kt"]
@@ -489,7 +488,7 @@ val player = try {
 } finally {
         progress.close()
     }
-prop<ReadingExample>(exampleOne) = ReadingExample(
+prop(exampleOne) = ReadingExample(
     "1 · Marked breath",
     "Whole-run spans, a dot beside a word, and dots on an underline and an arc. Two baselines sit 5 cm apart in depth.",
     player,
@@ -501,7 +500,7 @@ prop<ReadingExample>(exampleOne) = ReadingExample(
 <!-- field-box id="text1_example2" index="5" -->
 
 ```edn [field-box id="text1_example2" role="properties"]
-{"id" "text1_example2" "index" 5 "name" "3 · Constituency canopy" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "3 · Constituency canopy" "_tombstone" false "frame" #afield/rect [1990.0 110.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_example2_code_.kt" "lines" 144 "characters" 6023 "sha256" "394bc0d4520056491249145450dea56163fe72355de0b258231b148380395b99"}]}
+{"id" "text1_example2" "index" 5 "name" "3 · Constituency canopy" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "3 · Constituency canopy" "_tombstone" false "frame" #afield/rect [1990.0 110.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_example2_code_.kt" "lines" 144 "characters" 6007 "sha256" "84a205a6e1492e084776d87d9a42a88c016271f6e05f0ac31308a44eaad2ab75"}]}
 ```
 
 ```kotlin [field-property box="text1_example2" name="code" path="text1_example2_code_.kt"]
@@ -644,7 +643,7 @@ val player = try {
         progress.close()
     }
 player.wind = .012f
-prop<ReadingExample>(exampleTwo) = ReadingExample(
+prop(exampleTwo) = ReadingExample(
     "2 · Constituency canopy",
     "The complete constituent tree and word stems, with collapsed dependencies beneath the passage’s words. Curves follow their moving anchors.",
     player,
@@ -656,7 +655,7 @@ prop<ReadingExample>(exampleTwo) = ReadingExample(
 <!-- field-box id="text1_example3" index="6" -->
 
 ```edn [field-box id="text1_example3" role="properties"]
-{"id" "text1_example3" "index" 6 "name" "4 · Dependency undertow" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "4 · Dependency undertow" "_tombstone" false "frame" #afield/rect [1990.0 220.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_example3_code_.kt" "lines" 84 "characters" 3756 "sha256" "0ffcfa7690f02977e756cddf6d738eaf1a04fe48503ed03649fd376efdb1df3e"}]}
+{"id" "text1_example3" "index" 6 "name" "4 · Dependency undertow" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "4 · Dependency undertow" "_tombstone" false "frame" #afield/rect [1990.0 220.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_example3_code_.kt" "lines" 84 "characters" 3740 "sha256" "0d56f34d9365c32a2c5ca6a4479c367cc2905972932d22901788432be3562e6c"}]}
 ```
 
 ```kotlin [field-property box="text1_example3" name="code" path="text1_example3_code_.kt"]
@@ -739,7 +738,7 @@ val player = try {
         progress.close()
     }
 player.wind = .010f
-prop<ReadingExample>(exampleThree) = ReadingExample(
+prop(exampleThree) = ReadingExample(
     "3 · Dependency undertow",
     "The real collapsed dependencies form nested undercurrents. Beads and small endpoint dots follow the moving arcs.",
     player,
@@ -751,7 +750,7 @@ prop<ReadingExample>(exampleThree) = ReadingExample(
 <!-- field-box id="text1_example4" index="7" -->
 
 ```edn [field-box id="text1_example4" role="properties"]
-{"id" "text1_example4" "index" 7 "name" "5 · Sentence furniture" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "5 · Sentence furniture" "_tombstone" false "frame" #afield/rect [1990.0 330.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_example4_code_.kt" "lines" 86 "characters" 4403 "sha256" "f8cd35722e7f15ec0fe7d3d6881315ab95c3f26aa80798fece4b8d204a39f9a6"}]}
+{"id" "text1_example4" "index" 7 "name" "5 · Sentence furniture" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "5 · Sentence furniture" "_tombstone" false "frame" #afield/rect [1990.0 330.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_example4_code_.kt" "lines" 86 "characters" 4387 "sha256" "f38c95dd5d5a48db3ad3ebee4ff34df667fee10053e58937c47c52a245a8443b"}]}
 ```
 
 ```kotlin [field-property box="text1_example4" name="code" path="text1_example4_code_.kt"]
@@ -836,7 +835,7 @@ val player = try {
         progress.close()
     }
 player.wind = .012f
-prop<ReadingExample>(exampleFour) = ReadingExample(
+prop(exampleFour) = ReadingExample(
     "4 · Sentence furniture",
     "A Reed-Kellogg structure with gently separated shelves, a softened slant angle, then a scored crossfade into one complete reading run.",
     player,
@@ -848,7 +847,7 @@ prop<ReadingExample>(exampleFour) = ReadingExample(
 <!-- field-box id="text1_typography" index="8" -->
 
 ```edn [field-box id="text1_typography" role="properties"]
-{"id" "text1_typography" "index" 8 "name" "13 · Typography playground" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "13 · Typography playground" "_tombstone" false "frame" #afield/rect [1990.0 440.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_typography_code_.kt" "lines" 89 "characters" 3411 "sha256" "0010901eb388f646860fd37055285cc13cd64526951a1c78dfdb556184ca9ca0"}]}
+{"id" "text1_typography" "index" 8 "name" "13 · Typography playground" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "13 · Typography playground" "_tombstone" false "frame" #afield/rect [1990.0 440.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_typography_code_.kt" "lines" 89 "characters" 3395 "sha256" "f3062427f0dcbb9828611f7e1e57d08e32626571087867afd710b8f71e57ee75"}]}
 ```
 
 ```kotlin [field-property box="text1_typography" name="code" path="text1_typography_code_.kt"]
@@ -936,7 +935,7 @@ val player = try {
 } finally {
         progress.close()
     }
-prop<ReadingExample>(exampleFive) = ReadingExample(
+prop(exampleFive) = ReadingExample(
     "5 · A room for words",
     "Inline italic, bold and alternate faces; repeated words in different fonts; numeric weights; live ink and body boxes, baseline attachments and a cap-height ruler.",
     player,
@@ -948,7 +947,7 @@ prop<ReadingExample>(exampleFive) = ReadingExample(
 <!-- field-box id="text1_elastic" index="9" -->
 
 ```edn [field-box id="text1_elastic" role="properties"]
-{"id" "text1_elastic" "index" 9 "name" "18 · Elastic sentences" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "18 · Elastic sentences" "_tombstone" false "frame" #afield/rect [1990.0 660.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_elastic_code_.kt" "lines" 175 "characters" 7003 "sha256" "132198e4ba9ea350e248d236de4497d522f6bdd0c7a600714a9029d6e7e35228"}]}
+{"id" "text1_elastic" "index" 9 "name" "18 · Elastic sentences" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "18 · Elastic sentences" "_tombstone" false "frame" #afield/rect [1990.0 660.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_elastic_code_.kt" "lines" 175 "characters" 6987 "sha256" "840ff98355bd85f5104b6f5795c470fdfdb85f8eb0cb1ba87d8ab774339928e0"}]}
 ```
 
 ```kotlin [field-property box="text1_elastic" name="code" path="text1_elastic_code_.kt"]
@@ -1065,7 +1064,7 @@ val player = try {
 } finally {
         preparation.close()
     }
-prop<ReadingExample>(exampleSeven) = ReadingExample(
+prop(exampleSeven) = ReadingExample(
     "7 · Elastic sentences",
     "Six independently facing text planes in a shallow volume, endpoint dots and fading elastic links. The passage’s nonexistence is lighter; sipping is italic.",
     player,
@@ -1134,7 +1133,7 @@ controlGroup("text frames") {
 <!-- field-box id="text1_drop_caps" index="10" -->
 
 ```edn [field-box id="text1_drop_caps" role="properties"]
-{"id" "text1_drop_caps" "index" 10 "name" "19 · A dropped initial" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "19 · A dropped initial" "_tombstone" false "frame" #afield/rect [1990.0 770.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_drop_caps_code_.kt" "lines" 81 "characters" 3111 "sha256" "fce3621134180197f4d56eea7649f279064b66ac0a843b4df43e0ff0670350c9"}]}
+{"id" "text1_drop_caps" "index" 10 "name" "19 · A dropped initial" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "19 · A dropped initial" "_tombstone" false "frame" #afield/rect [1990.0 770.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_drop_caps_code_.kt" "lines" 81 "characters" 3095 "sha256" "6dc01f7f97e5218a4d97577874a92a8bedd4dae74fdc3b8717ff2e4cd7255d22"}]}
 ```
 
 ```kotlin [field-property box="text1_drop_caps" name="code" path="text1_drop_caps_code_.kt"]
@@ -1194,7 +1193,7 @@ val player = try {
 } finally {
         progress.close()
     }
-prop<ReadingExample>(exampleEight) = ReadingExample(
+prop(exampleEight) = ReadingExample(
     "8 · A dropped initial",
     "An ink-fitted three-line initial, body text returning to the left margin, and an elastic connection anchored to the initial itself.",
     player,
@@ -1226,7 +1225,7 @@ controlGroup("text frames") {
 <!-- field-box id="text1_two_readings" index="11" -->
 
 ```edn [field-box id="text1_two_readings" role="properties"]
-{"id" "text1_two_readings" "index" 11 "name" "22 · Two readings / composed sequence" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "22 · Two readings / composed sequence" "_tombstone" false "frame" #afield/rect [1990.0 880.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_two_readings_code_.kt" "lines" 107 "characters" 4342 "sha256" "132b38e48968d0a544f5ccfb26dd9bb975ed9b5d7185b7755b6dcbc646b6c5dc"}]}
+{"id" "text1_two_readings" "index" 11 "name" "22 · Two readings / composed sequence" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "22 · Two readings / composed sequence" "_tombstone" false "frame" #afield/rect [1990.0 880.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_two_readings_code_.kt" "lines" 107 "characters" 4326 "sha256" "dde32e53ff096b754ea610bc1cd9fd43b0fff1e2cb9385d8b117bf8cfca9c294"}]}
 ```
 
 ```kotlin [field-property box="text1_two_readings" name="code" path="text1_two_readings_code_.kt"]
@@ -1313,7 +1312,7 @@ player.spring = 3f
 player.dampingRate = 3f
 player.wind = 0f
 player.gravity = 0f
-prop<ReadingExample>(exampleNine) = ReadingExample(
+prop(exampleNine) = ReadingExample(
     "9 · Two readings",
     "Staggered blur/fade entrances, overlapping frosted rectlet surrounds, a dotted elastic thread and body-responsive text. Both runs sharpen by 14 seconds; they dissolve separately from 22 seconds.",
     player,
@@ -1344,7 +1343,7 @@ markdown(
 <!-- field-box id="text1_overstroke_rectangle" index="12" -->
 
 ```edn [field-box id="text1_overstroke_rectangle" role="properties"]
-{"id" "text1_overstroke_rectangle" "index" 12 "name" "24 · Extended rectangle" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "24 · Extended rectangle" "_tombstone" false "frame" #afield/rect [40.0 150.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_overstroke_rectangle_code_.kt" "lines" 54 "characters" 1960 "sha256" "1cd13e53441b437fb63cad4f982b0b7406664375508423043866529a919f82b4"}]}
+{"id" "text1_overstroke_rectangle" "index" 12 "name" "24 · Extended rectangle" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "24 · Extended rectangle" "_tombstone" false "frame" #afield/rect [40.0 150.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_overstroke_rectangle_code_.kt" "lines" 54 "characters" 1944 "sha256" "cc1f148fabf037daa53a36f8835bbbe63443b44896b3ffc9bae0ce40b92b7e7d"}]}
 ```
 
 ```kotlin [field-property box="text1_overstroke_rectangle" name="code" path="text1_overstroke_rectangle_code_.kt"]
@@ -1397,7 +1396,7 @@ player.spring = 8f
 player.dampingRate = 4f
 player.gravity = 0f
 player.wind = 0f
-prop<ReadingExample>(exampleTen) = ReadingExample(
+prop(exampleTen) = ReadingExample(
     "10 · Extended rectangle",
     "Eight outward corner extensions of a rectangular frame; a seekable score lengthens these mechanical marks.",
     player,
@@ -1409,7 +1408,7 @@ prop<ReadingExample>(exampleTen) = ReadingExample(
 <!-- field-box id="text1_overstroke_union" index="13" -->
 
 ```edn [field-box id="text1_overstroke_union" role="properties"]
-{"id" "text1_overstroke_union" "index" 13 "name" "25 · Union with corner extensions" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "25 · Union with corner extensions" "_tombstone" false "frame" #afield/rect [40.0 260.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_overstroke_union_code_.kt" "lines" 58 "characters" 2126 "sha256" "bdbd9436095ca6fc3cb24bb5806ec2475c208031cd7dd5f150768fddc92d9d7e"}]}
+{"id" "text1_overstroke_union" "index" 13 "name" "25 · Union with corner extensions" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "25 · Union with corner extensions" "_tombstone" false "frame" #afield/rect [40.0 260.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_overstroke_union_code_.kt" "lines" 58 "characters" 2110 "sha256" "a5c2faee7ca0d8c79bbf4b241658492603a566b40a254e139a00a9e9192f6a8f"}]}
 ```
 
 ```kotlin [field-property box="text1_overstroke_union" name="code" path="text1_overstroke_union_code_.kt"]
@@ -1466,7 +1465,7 @@ player.spring = 8f
 player.dampingRate = 4f
 player.gravity = 0f
 player.wind = 0f
-prop<ReadingExample>(exampleEleven) = ReadingExample(
+prop(exampleEleven) = ReadingExample(
     "11 · Union with corner extensions",
     "Eight outer extensions surround a frosted rectlet union; the union and sliding boundary remain unchanged.",
     player,
@@ -1478,7 +1477,7 @@ prop<ReadingExample>(exampleEleven) = ReadingExample(
 <!-- field-box id="text1_frustum_readings" index="14" -->
 
 ```edn [field-box id="text1_frustum_readings" role="properties"]
-{"id" "text1_frustum_readings" "index" 14 "name" "26 · Transparent text frustum" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "26 · Transparent text frustum" "_tombstone" false "frame" #afield/rect [40.0 370.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_frustum_readings_code_.kt" "lines" 56 "characters" 2011 "sha256" "5a8e5de1b45c01d60f63a79964a3fc7e4b4b273231b80ce862e2b2399209b83b"}]}
+{"id" "text1_frustum_readings" "index" 14 "name" "26 · Transparent text frustum" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "26 · Transparent text frustum" "_tombstone" false "frame" #afield/rect [40.0 370.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_frustum_readings_code_.kt" "lines" 56 "characters" 1995 "sha256" "1dfc2357076bd1a73c532e61be261c52bb49c486d068b1a6c8f631ed5b678bae"}]}
 ```
 
 ```kotlin [field-property box="text1_frustum_readings" name="code" path="text1_frustum_readings_code_.kt"]
@@ -1533,7 +1532,7 @@ player.spring = 8f
 player.dampingRate = 4f
 player.gravity = 0f
 player.wind = 0f
-prop<ReadingExample>(exampleTwelve) = ReadingExample(
+prop(exampleTwelve) = ReadingExample(
     "12 · A transparent text frustum",
     "Two frosted, text-fitted rectangular ends share an aspect and four rails; a whole-holder cue moves both ends.",
     player,
@@ -1545,7 +1544,7 @@ prop<ReadingExample>(exampleTwelve) = ReadingExample(
 <!-- field-box id="text1_frustum_two_faces" index="15" -->
 
 ```edn [field-box id="text1_frustum_two_faces" role="properties"]
-{"id" "text1_frustum_two_faces" "index" 15 "name" "27 · A holder with two faces" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "27 · A holder with two faces" "_tombstone" false "frame" #afield/rect [40.0 480.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_frustum_two_faces_code_.kt" "lines" 66 "characters" 2608 "sha256" "056b5cc24fa9b3088d5cca334036219498f7dac4c5fcbf7a4d9dc02bed3d61b4"}]}
+{"id" "text1_frustum_two_faces" "index" 15 "name" "27 · A holder with two faces" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "27 · A holder with two faces" "_tombstone" false "frame" #afield/rect [40.0 480.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_frustum_two_faces_code_.kt" "lines" 66 "characters" 2592 "sha256" "6572eb76a2db5c69f027b85f809e91fbd2613a2d7419113029dd9d3608304f7d"}]}
 ```
 
 ```kotlin [field-property box="text1_frustum_two_faces" name="code" path="text1_frustum_two_faces_code_.kt"]
@@ -1610,7 +1609,7 @@ player.spring = 8f
 player.dampingRate = 4f
 player.gravity = 0f
 player.wind = 0f
-prop<ReadingExample>(exampleThirteen) = ReadingExample(
+prop(exampleThirteen) = ReadingExample(
     "13 · A holder with two faces",
     "Walk around to read the outward-facing back; its scored movement and scale open and taper the device.",
     player,
@@ -2527,7 +2526,7 @@ void main() {
 <!-- field-box id="text1_drawing" index="23" -->
 
 ```edn [field-box id="text1_drawing" role="properties"]
-{"id" "text1_drawing" "index" 23 "name" "12 · Drawing / score playback" "parents" ["root" "text1_poem" "text1_score" "text1_stroke" "text1_point" "text1_text" "text1_blur" "text1_blur_medium_v" "text1_blur_broad_h" "text1_blur_broad_v" "text1_composite"] "children" ["text1_body" "text1_navigation"] "properties" {"children" #{#afield/box "text1_body" #afield/box "text1_navigation"} "parents" #{#afield/box "root" #afield/box "text1_poem" #afield/box "text1_score" #afield/box "text1_stroke" #afield/box "text1_point" #afield/box "text1_text" #afield/box "text1_blur" #afield/box "text1_blur_medium_v" #afield/box "text1_blur_broad_h" #afield/box "text1_blur_broad_v" #afield/box "text1_composite"} "name" "12 · Drawing / score playback" "_tombstone" false "frame" #afield/rect [3690.0 0.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_drawing_code_.kt" "lines" 88 "characters" 4252 "sha256" "da69dd89750c6f35caa85a26d6f995d9c3257cb8c66332d3e366ff5fc2cf98e7"}]}
+{"id" "text1_drawing" "index" 23 "name" "12 · Drawing / score playback" "parents" ["root" "text1_poem" "text1_score" "text1_stroke" "text1_point" "text1_text" "text1_blur" "text1_blur_medium_v" "text1_blur_broad_h" "text1_blur_broad_v" "text1_composite"] "children" ["text1_body" "text1_navigation"] "properties" {"children" #{#afield/box "text1_body" #afield/box "text1_navigation"} "parents" #{#afield/box "root" #afield/box "text1_poem" #afield/box "text1_score" #afield/box "text1_stroke" #afield/box "text1_point" #afield/box "text1_text" #afield/box "text1_blur" #afield/box "text1_blur_medium_v" #afield/box "text1_blur_broad_h" #afield/box "text1_blur_broad_v" #afield/box "text1_composite"} "name" "12 · Drawing / score playback" "_tombstone" false "frame" #afield/rect [3690.0 0.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_drawing_code_.kt" "lines" 88 "characters" 4229 "sha256" "c4c696734b367319a71f92a841b97e8a12455fa5776d9a99a6c0af9505a3ebd1"}]}
 ```
 
 ```kotlin [field-property box="text1_drawing" name="code" path="text1_drawing_code_.kt"]
@@ -2562,7 +2561,7 @@ val passes = mapOf(
     "reading-composite" to compositeModuleFactory,
 )
 
-prop<StereoDiagramRenderer>(drawing) =
+prop(drawing) =
     StereoDiagramRenderer(renderer, stereo, poem, textBlurConfig = pendingTextCacheQuality(), moduleFactories = passes)
 val ownedDrawing = drawing
 

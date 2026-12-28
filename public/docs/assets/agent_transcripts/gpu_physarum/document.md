@@ -45,7 +45,7 @@ by itself. The defaults are the CPU PhysarumParams defaults, so this is the same
 as the page's 6000-agent swarm at about 170 times the population.
 
 ```edn [field-box id="physarum_slime" role="properties"]
-{"id" "physarum_slime" "index" 1 "name" "slime" "parents" ["root" "physarum_renderer"] "children" ["physarum_weather" "physarum_reset"] "properties" {"children" #{#afield/box "physarum_weather" #afield/box "physarum_reset"} "parents" #{#afield/box "root" #afield/box "physarum_renderer"} "name" "slime" "_tombstone" false "frame" #afield/rect [340.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "physarum_slime_code_.kt" "lines" 16 "characters" 665 "sha256" "f458b2f9634dff3ad6cdd18a9ab2103b65b6773da272d3a0173c2e81c7c9d884"}]}
+{"id" "physarum_slime" "index" 1 "name" "slime" "parents" ["root" "physarum_renderer"] "children" ["physarum_weather" "physarum_reset"] "properties" {"children" #{#afield/box "physarum_weather" #afield/box "physarum_reset"} "parents" #{#afield/box "root" #afield/box "physarum_renderer"} "name" "slime" "_tombstone" false "frame" #afield/rect [340.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "physarum_slime_code_.kt" "lines" 16 "characters" 643 "sha256" "d47eefc1e36a106f36663c4bb71a591acafaccbb93e834898deb607ba42971ed"}]}
 ```
 
 ```kotlin [field-property box="physarum_slime" name="code" path="physarum_slime_code_.kt"]
@@ -55,7 +55,7 @@ turns toward the strongest, steps a pixel and leaves a mark; the trail blurs and
 by itself. The defaults are the CPU PhysarumParams defaults, so this is the same model
 as the page's 6000-agent swarm at about 170 times the population.
 */
-prop<ShaderPhysarumSystem>(physarum) = ShaderPhysarumSystem() {
+prop(physarum) = ShaderPhysarumSystem() {
     width = 1024
     height = 1024
     agentCount = 1_000_000
