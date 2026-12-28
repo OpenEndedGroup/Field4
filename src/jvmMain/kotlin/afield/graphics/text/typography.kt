@@ -495,6 +495,20 @@ object Typefaces {
         return Typeface(f)
     }
 
+    /** The Iosevka that Field's own panels are set in, as a font file: a subset small enough to put inside a page. */
+    internal val fieldFontFile: ByteArray by lazy {
+        requireNotNull(Typefaces::class.java.getResourceAsStream("/IosevkaField-Light.ttf")) { "IosevkaField-Light.ttf is missing from Field's resources" }
+            .use { it.readBytes() }
+    }
+
+    private val fieldFont: Font by lazy {
+        warm()
+        Font.createFont(Font.TRUETYPE_FONT, fieldFontFile.inputStream())
+    }
+
+    /** Field's Iosevka at [size], for the labels of a figure. */
+    internal fun field(size: Number): Typeface = Typeface(fieldFont.deriveFont(size.toFloat()))
+
     /**
      * Every font family the graphics environment can see, sorted.
      *

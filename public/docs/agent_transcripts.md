@@ -1825,6 +1825,18 @@ the first box to a mesh file of your own; boxes two and three clean up the temp 
 
 [Open →](offline.html?file=assets/agent_transcripts/geometry_from_disk/metadata.edn)
 
+### fonts_that_compute
+
+Five fonts from [Making a font](typography_examples.md#making-a-font), one to a box, each with a text field
+to type in. *Digits that draw themselves* sets `[02590431]` as a bar chart inside a sentence and `{13578}` as
+a line. *Letters that take turns* cycles each word through three faces. In *An ornament you can type*, `~`
+grows a vine. *A font that adds* answers a sum ending in `=`, with a table under it of the glyphs after every
+step. *Letters that sort themselves* sets four anagrams as the same six letters.
+
+![27+58=85, 999+1=1000 and 0+0=0 in a text field, above a table of glyphs with one row for each step of the addition](assets/typography_examples/font_adder.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/fonts_that_compute/metadata.edn)
+
 ### typography_worked_example
 
 [Typography as geometry](typography_examples.md) as eight boxes, none of

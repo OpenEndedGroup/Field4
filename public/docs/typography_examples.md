@@ -9,6 +9,7 @@ listed, with its documentation, in the [Graphics](reference/graphics.md) referen
 | what you want | where it is |
 |---|---|
 | a font at a size; a glyph's rings; a laid-out string with per-glyph handles | `typography.kt` — `Typeface`, `Glyph`, `GlyphContour`, `TextLayout`, `PlacedGlyph` |
+| a font of your own, with rules that change the text | `fontmaking.kt` — `makeFont`, `MadeFont`, `ShapingTrace`; [Making a font](#making-a-font) |
 | text on a curve, word wrap, measuring | `typography.kt` — `TextLayout.onCurve`, `textCircle`, `wrapText`, `textWidth` |
 | letters → `FLine`, `TriMesh`, `ScalarField3D`, `Img`, point clouds | `typography_field.kt` |
 | a figure in a box output | `typography_field.kt` — `Box.showText`, `Box.showTextGrid`, `TextLayout.metricsFLines` |
@@ -529,10 +530,338 @@ Typefaces.fromFile("/path/to/Whatever.ttf", 64.0) // Font.createFont, not regist
 different on yours. Glyph shapes can change ring counts and genus; the winding convention remains
 the same.
 
+## Making a font
+
+`makeFont` goes the other way: you draw the glyphs, and they come back as a `Typeface` that everything
+above works on. A font can also carry rules for replacing one run of glyphs with another. Here digits
+between square brackets become bars, and digits between braces become a line. The text underneath is
+still the digits.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/typography_examples/font_spark.png" wait="3.0" capture="box" open-outputs="true" w="1080" h="420" padding="14"}
+:::static
+val face = typeface("SansSerif")
+val spark = makeFont("Spark") {
+    take(face, ' '..'~')
+    val digit = anyOf('0'..'9')
+    val letter = anyOf('a'..'z') or anyOf('A'..'Z')
+
+    fun height(n: Int) = -60.0 - n * 75
+
+    // A bar for each digit. The start and stop glyphs take the place of the brackets.
+    val start = blank("start", advance = 60)
+    val stop = blank("stop", advance = 60)
+    val bar = glyphs("bar", 10, advance = 130) { n ->
+        fline { data("m l+", [vec(15, 0), vec(115, 0), vec(115, height(n)), vec(15, height(n))]) }
+    }
+    step("bars") {
+        // The bracket of x[12] belongs to the x.
+        leave(anyOf("[")) after letter
+        anyOf("[") becomes start before digit
+        digit becomes bar after (start or bar)
+        anyOf("]") becomes stop after bar
+    }
+
+    // A line needs to know where it is going: one glyph for every pair of neighbouring digits.
+    val begin = blank("begin", advance = 90)
+    val end = blank("end", advance = 60)
+    val link = glyphs("link", 100, advance = 150) { n ->
+        fline {
+            moveTo(0, height(n / 10))
+            lineTo(150, height(n % 10))
+            thickness = 44.0
+        }
+    }
+    val last = glyphs("last", 10, advance = 60) { n -> textCircle(62, vec(0, height(n))) }
+    step("lines") {
+        anyOf("{") becomes begin before digit
+        for (n in digit.indices) digit becomes link[n..99 step 10] after (begin or link) before digit[n]
+        digit becomes last after (begin or link)
+        anyOf("}") becomes end after last
+    }
+}
+
+val note = """
+    Rain in the last fortnight [02590431000276], and
+    the tide at the bridge {135788754210124578875}.
+    An array is still an array: x[12] = 7, {a: 1}
+""".trimIndent()
+showFigure(typeTester(spark to note, size = 40), channel = "type here", width = 1000, height = 235)
+println(spark)
+```
+
+![A text field with three lines. Rain in the last fortnight is followed by fourteen small bars, the tide at the bridge by a small line with a dot at its end, and the third line, about an array, shows its brackets and braces unchanged](assets/typography_examples/font_spark.png)
+
+The figure is a text field, so change a digit and its bar follows. `typeTester` makes one for any font, as
+a page that `showFigure` puts in the box. For everything above on this page, `spark.typeface(40)` is an
+ordinary `Typeface`.
+
+`spark.save("spark.ttf")` writes the font to the document's folder. In another program, set a sentence in
+it and type `[3141592]`. Letters copied from a typeface keep its licence, so check that before you pass the
+font on.
+
+### Glyphs and steps
+
+A glyph is one FLine or several, drawn with the baseline at 0 and y pointing down, a thousand units to the
+type size. A line with a `thickness` is a stroke, and anything else is filled. `take` copies glyphs from a
+`Typeface`. A glyph with a name in place of a character, like `"bar3"`, can only be reached by a rule.
+
+Rules are written in steps. Each step reads the text once from left to right, tries its rules in order
+at every glyph, and uses the first that fits.
+
+<div class="field-data-table" markdown>
+
+| rule | what it does |
+|---|---|
+| `a becomes b` | puts `b` in place of `a`; either can be several glyphs, `x + y` or `x * 3` |
+| `… after left before right` | only where `left` and `right` stand on either side |
+| `leave(a) after left` | keeps `a` as it is, and tries no later rule on it |
+
+</div>
+
+Two classes of the same size are paired in order, so `digit becomes bar` is ten rules in one line. A rule
+sees what the rules to its left have already written, and that is how "I am inside a chart" travels
+from the opening bracket along the digits.
+
+The next font uses the same thing to take turns. The first letter of a word stays plain, the letter after
+a plain one is italic, and the letter after an italic is cut out of a tile. After a tile neither rule fits,
+so it starts again.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/typography_examples/font_cuttings.png" wait="3.0" capture="box" open-outputs="true" w="1080" h="420" padding="14"}
+:::static
+val sans = typeface("SansSerif", bold = true)
+val serif = typeface("Serif", 1000, italic = true)
+val mono = typeface("Monospaced", 1000, bold = true)
+
+val cuttings = makeFont("Cuttings") {
+    val letters = ('a'..'z') + ('A'..'Z')
+    val plain = take(sans, letters)
+    take(sans, " .,;:!?'-")
+
+    val italic = glyphs("italic", letters.size) { serif.glyph(letters[it]).outline }
+    val tile = glyphs("tile", letters.size, advance = 760) { i ->
+        val letter = mono.glyph(letters[i])
+        val slab = fline {
+            data("m l+", [vec(20, 230), vec(735, 200), vec(745, -800), vec(35, -780), vec(20, 230)])
+        }
+        slab.byDifferenceWith(letter.outline.transform { p -> vec(p.x + 380 - letter.bounds.cx, p.y, 0) })
+    }
+
+    step("take turns") {
+        plain becomes italic after plain
+        plain becomes tile after italic
+    }
+}
+val line = "Mississippi bookkeeper,\nno letter looks like the last"
+showFigure(typeTester(cuttings to line, size = 60), channel = "type here", width = 1000, height = 240)
+```
+
+![A text field reading Mississippi bookkeeper, no letter looks like the last, with the letters of each word cycling through bold sans, italic serif, and typewriter letters cut out of white tiles](assets/typography_examples/font_cuttings.png)
+
+A script face works in this way too, choosing each letter's joining stroke by its neighbours.
+
+### Ornament you can type
+
+Every piece of this vine enters and leaves at the same height and slope, so any piece can follow any
+other. The rules decide which: a curl at the start, a flower at the end, and leaves on alternate sides
+between them. With `colour = true` the font keeps the colours of its lines.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/typography_examples/font_vine.png" wait="3.0" capture="box" open-outputs="true" w="980" h="480" padding="14"}
+:::static
+val stem = vec(0.25, 0.55, 0.32, 1.0)
+val green = vec(0.45, 0.75, 0.35, 1.0)
+val red = vec(0.86, 0.24, 0.30, 1.0)
+val gold = vec(0.98, 0.75, 0.25, 1.0)
+
+fun leaf(x: Double, y: Double, angle: Double, length: Double) =
+    fline {
+        moveTo(0, 0)
+        cubicTo(length * 0.25, -length * 0.42, length * 0.75, -length * 0.3, length, 0)
+        cubicTo(length * 0.7, length * 0.22, length * 0.3, length * 0.2, 0, 0)
+        color = green
+    }.transform { p -> vec(x + p.x * cos(angle) - p.y * sin(angle), y + p.x * sin(angle) + p.y * cos(angle), 0) }
+
+// Every piece enters and leaves at the same height with the same slope, so any two of them join.
+fun wave(side: Int) = fline {
+    moveTo(0, -300)
+    cubicTo(110, -300 - side * 230, 290, -300 - side * 230, 400, -300)
+    color = stem
+    thickness = 38.0
+}
+
+val vine = makeFont("Vine", colour = true) {
+    val key = glyph('~', [wave(1)], advance = 400)
+    val root = glyph("root", [fline {
+        moveTo(210, -330)
+        cubicTo(130, -400, 60, -250, 170, -200)
+        cubicTo(330, -140, 420, -420, 220, -480)
+        cubicTo(20, -520, -60, -180, 130, -90)
+        cubicTo(270, -30, 340, -175, 400, -300)
+        color = stem
+        thickness = 38.0
+    }], advance = 400)
+    val over = glyph("over", [wave(1), leaf(200.0, -480.0, -2.2, 260.0), leaf(215.0, -470.0, -0.75, 300.0)], advance = 400)
+    val under = glyph("under", [wave(-1), leaf(200.0, -120.0, 2.2, 260.0), leaf(215.0, -130.0, 0.75, 300.0)], advance = 400)
+    fun bloom(side: Int) = [
+        fline {
+            moveTo(0, -300)
+            cubicTo(90, -300 - side * 190, 180, -300 - side * 160, 330, -300)
+            color = stem
+            thickness = 38.0
+        },
+    ] + List(8) { leaf(400.0, -300.0, it * PI / 4, 250.0).copy { color = red } } + textCircle(85, vec(400, -300)).copy { color = gold }
+    val bloomOver = glyph("bloomOver", bloom(1), advance = 700)
+    val bloomUnder = glyph("bloomUnder", bloom(-1), advance = 700)
+
+    step("grow") {
+        val rising = root or under
+        key becomes over after rising before key
+        key becomes under after over before key
+        key becomes bloomOver after rising
+        key becomes bloomUnder after over
+        key becomes root before key
+    }
+}
+showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), channel = "type here", width = 900, height = 355)
+```
+
+![A text field holding three vines of different lengths, each with a green curl at the left, leaves above and below, and a red flower at the right](assets/typography_examples/font_vine.png)
+
+Type `~` in the field to grow it, or put the cursor in the middle and press space to divide it.
+
+<iframe title="Type in the Vine font" src="../assets/figures/font-vine.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:355px;display:block;border:0"></iframe>
+
+Field's own `showText` works from outlines and draws each glyph in one colour, so use a type tester to see
+a font's colours.
+
+### A font that adds
+
+Rules that see what earlier rules wrote can carry a number, so a font can do arithmetic. In
+[Shellvetica](https://eieio.games/shellvetica/) a font holds a small Unix-like shell; this one does
+column addition. Type `27+58=` and the answer appears after the equals sign.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/typography_examples/font_adder.png" scale="2" wait="4.0" capture="box" open-outputs="true" w="1080" h="1500" padding="14"}
+:::static
+// Ten digits and two signs, each drawn as one or two strokes.
+fun pen(draw: FLine.() -> Unit) = fline(draw).also { it.thickness = 64.0 }
+fun loop(y: Double, rx: Double, ry: Double) = textCircle(1).transform { p -> vec(250 + p.x * rx, y + p.y * ry, 0) }
+fun six() = pen {
+    moveTo(350, -665)
+    cubicTo(200, -560, 80, -380, 80, -220)
+    cubicTo(80, 28, 420, 28, 420, -220)
+    cubicTo(420, -460, 130, -470, 85, -250)
+}
+val strokes: List<FLine> = [
+    loop(-350.0, 170.0, 315.0),
+    pen { moveTo(130, -560); lineTo(280, -665); lineTo(280, -35) },
+    pen { moveTo(90, -500); cubicTo(90, -725, 410, -725, 410, -500); cubicTo(410, -330, 120, -200, 85, -35); lineTo(420, -35) },
+    pen { moveTo(95, -665); lineTo(395, -665); lineTo(235, -410); cubicTo(480, -410, 480, -35, 235, -35); cubicTo(150, -35, 100, -75, 80, -130) },
+    pen { moveTo(340, -35); lineTo(340, -665); lineTo(65, -205); lineTo(440, -205) },
+    pen { moveTo(390, -665); lineTo(130, -665); lineTo(110, -375); cubicTo(200, -460, 420, -430, 420, -230); cubicTo(420, 25, 130, 10, 80, -115) },
+    six(),
+    pen { moveTo(75, -665); lineTo(420, -665); cubicTo(300, -480, 215, -280, 195, -35) },
+    loop(-510.0, 140.0, 155.0).also { it.nodes += loop(-195.0, 170.0, 160.0).nodes },
+    six().transform { p -> vec(500 - p.x, -700 - p.y, 0) },
+].map { line -> line.copy { thickness = 64.0 } }
+
+val places = 3
+val sum = makeFont("Sum") {
+    val digit = glyphs('0'..'9', advance = 540) { strokes[it - '0'] }
+    val plus = glyph('+', advance = 560) { moveTo(90, -300); lineTo(470, -300); moveTo(280, -490); lineTo(280, -110); thickness = 64.0 }
+    val equals = glyph('=', advance = 560) { moveTo(90, -390); lineTo(470, -390); moveTo(90, -210); lineTo(470, -210); thickness = 64.0 }
+
+    val slot = blank("slot")
+    val pad = blank("pad")
+    val total = glyphs("sum", 19) { typeface("SansSerif", 600).layout("$it").toFLine(filled = true, stroked = false) }
+    val done = digit.again("done")
+    val carry = digit.again("carry")
+    val hidden = blank("hidden")
+
+    step("make room for the answer") {
+        // Leave a first number that is too long alone. It would give a wrong answer.
+        for (n in 0..places) leave(equals) after digit * (places + 1) + plus + digit * n
+        for (n in 1..places) equals becomes equals + slot * (places + 1) after digit + plus + digit * n
+    }
+    step("line up the columns") {
+        for (n in 1 until places) plus becomes plus + pad * (places - n) before digit * n + equals + slot
+    }
+    step("copy the second number") {
+        slot becomes total[0] after equals
+        for (place in 0 until places) {
+            val between = (digit or pad) * place + equals + total * (places - place)
+            for (n in digit.indices) slot becomes total[n] after digit[n] + between
+            slot becomes total[0] after pad + between
+        }
+    }
+    step("add the first number") {
+        for (place in 0 until places) for (n in 1..9) {
+            total[0..9] becomes total[n..n + 9] after
+                digit[n] + digit * place + plus + (digit or pad) * places + equals + total * (places - place)
+        }
+    }
+    step("carry, from the right", fromEnd = true) {
+        val result = done or carry
+        total[0..18] becomes result[1..19] before carry
+        total becomes result[0..18]
+    }
+    step("drop the leading zeros") {
+        done[0] becomes hidden after (equals or hidden) before (done or carry)
+    }
+}
+showFigure(typeTester(sum to "27+58=\n999+1=\n0+0="), channel = "type here", width = 900, height = 330)
+showTrace(sum.trace("27+58="))
+```
+
+![27+58=85, 999+1=1000 and 0+0=0 in a text field, above a table of glyphs with one row for each step: slots appear after the equals sign, fill with 0 0 5 8, become 0 0 7 15, then 0 0 8 5, and the zeros disappear](assets/typography_examples/font_adder.png)
+
+`showTrace` draws the run after each step, with what that step wrote in orange. Follow the last column: a
+slot, then the 8 of 58, then 15 once the 7 of 27 is added, then a 5 that carries. The step that carries is
+made with `fromEnd = true`. It reads from the right, so each column can see whether its neighbour carried.
+
+This is the same font with `places = 12`.
+
+<iframe title="Type a sum in the Sum font" src="../assets/figures/font-adder.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:245px;display:block;border:0"></iframe>
+
+The font adds two whole numbers of up to `places` digits, and leaves a longer sum as you typed it.
+
+### Letters that sort themselves
+
+Two neighbouring letters in the wrong order trade places. A letter can only move one place at a time,
+so the font makes twelve passes, enough for any word of up to ten letters.
+Set in it, every anagram of a word looks the same. Type one of your own into the field.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/typography_examples/font_sorting.png" wait="3.0" capture="box" open-outputs="true" w="980" h="1180" padding="14"}
+:::static
+val sorted = makeFont("Sorted") {
+    take(typeface("SansSerif"), " ")
+    val letter = take(typeface("SansSerif"), 'a'..'z')
+    repeat(12) { pass ->
+        step("pass ${pass + 1}") {
+            for (n in 0..24) letter[n + 1..25] + letter[n] becomes letter[n] + letter[n + 1..25]
+        }
+    }
+}
+showFigure(typeTester(sorted to "listen silent enlist tinsel", size = 56), channel = "type here", width = 900, height = 160)
+showTrace(sorted.trace("listen"), width = 620)
+println(sorted)
+```
+
+![In a text field the words listen, silent, enlist and tinsel all read eilnst; below, listen is sorted in a few passes, with the letters that traded places marked in each row](assets/typography_examples/font_sorting.png)
+
+### Where the rules run
+
+The rules are in the font file, in the form that text engines already read. The same fonts give the same
+glyphs in Field, in Chrome, Firefox and Safari's engine, and in Mac programs that use the system's text engine.
+Letter spacing in CSS also opens a gap at each invisible glyph, so leave it at zero for the adder.
+
+They can't be switched off by default. To let the reader decide, file them under an optional feature:
+`makeFont("Spark", feature = "ss01")` waits for `font-feature-settings: "ss01"` in CSS, or for stylistic set 1
+in a layout program.
+
 ## Run it yourself
 
 The page's boxes are also the [`typography_worked_example`](agent_transcripts.md#typography_worked_example)
-starting point, a document you can open and edit.
+starting point, a document you can open and edit. The five fonts are in
+[`fonts_that_compute`](agent_transcripts.md#fonts_that_compute).
 
 [Euclid's Elements](euclid_elements.md) letters the points of its diagrams with these glyphs, in the
 style of Oliver Byrne's 1847 plates.
