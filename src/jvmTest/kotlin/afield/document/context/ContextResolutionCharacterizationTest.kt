@@ -665,6 +665,8 @@ class ContextResolutionCharacterizationTest {
         assertTrue(exportLine !in report.text.untagged(), report.text)
         // A superseded copy of the supplier's own line is not reported as a conflict.
         assertTrue(report.conflicts.isEmpty(), report.conflicts.toString())
+        // 2026-12-28: it is reported as superseded, so the child stops persisting it.
+        assertEquals(setOf(withPreambleSupplierTag(exportLine, "parent")), report.superseded)
     }
 }
 
