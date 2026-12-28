@@ -22,7 +22,8 @@ import kotlin.system.exitProcess
  * `display(…)` itself, plus every `fun Box.<name>(… channel: String = "…" …)` helper found in
  * `src/jvmMain/kotlin` — the table is read from the source rather than hardcoded, so a new `show*`
  * helper is covered the day it is written. A helper whose overloads disagree about the default is
- * skipped rather than guessed at (`logs`, `inspect`).
+ * skipped rather than guessed at (`logs`, `inspect`). A name the box declares for itself, such as
+ * `fun sheet(…)`, means that function in the box, so its calls are not the library helper's.
  *
  * #### Why only top-level calls
  *
@@ -83,6 +84,9 @@ object BoxOutputChannelGuard {
 
     private val CALL_AT = Regex("""([A-Za-z_]\w*)\s*\(""")
     private val BOX_FUN = Regex("""\bfun\s+Box\.(\w+)\s*\(""")
+
+    /** A function declared with no receiver. Its name, called bare, is this function and not a `Box.` helper. */
+    private val OWN_FUN = Regex("""\bfun\s+(?:<[^>]*>\s*)?(\w+)\s*\(""")
     private val CHANNEL_DEFAULT = Regex("""channel:\s*String\s*=\s*"([^"]*)"""")
     private val CHANNEL_LITERAL_ARG = Regex("""channel\s*=\s*"([^"]*)"""")
     private val CHANNEL_NAMED_ARG = Regex("""\bchannel\s*=""")
@@ -218,6 +222,7 @@ object BoxOutputChannelGuard {
         forwardedChannelName: String?,
     ): Scan {
         val masked = maskCommentsAndStrings(code)
+        val ownFunctions = OWN_FUN.findAll(masked).map { it.groupValues[1] }.toSet()
         val result = mutableListOf<Emission>()
         val refreshed = mutableSetOf<String>()
         var depth = 0
@@ -236,7 +241,7 @@ object BoxOutputChannelGuard {
             val openParen = call.range.last
             val argsEnd = balancedEnd(masked, openParen)
             if (argsEnd == null) { i++; continue }
-            if (!qualified && (name == "display" || name in helpers)) {
+            if (!qualified && name !in ownFunctions && (name == "display" || name in helpers)) {
                 val args = code.substring(openParen, (argsEnd + 1).coerceAtMost(code.length))
                 val channel = resolveChannel(name, args, helpers, channelFirst, forwardedChannelName)
                 if (channel != null) {
