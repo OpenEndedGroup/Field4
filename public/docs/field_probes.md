@@ -538,6 +538,8 @@ The number after a line is how many times the last frame reached it, across ever
 numbers compare lines with each other: red is the busiest, and blue is ten thousand times quieter or more. Hover over a
 line to read the count as a share of the pixels, or as so many times for each.
 
+The counts stay as you edit. A line you have changed has none until you run the shader again with ++alt+enter++.
+
 A line that has not been reached is grey. Two lintels are meant to be missing from this ring and only one is, and the
 grey line is why: `atan` runs from −π to π, so the gaps are numbered from −5 to 4, and `gap == FALLEN` asks for the
 sixth. Lines with nothing to run, such as declarations and closing braces, are left as they are.

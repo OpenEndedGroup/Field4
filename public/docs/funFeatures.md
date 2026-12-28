@@ -230,6 +230,17 @@ editor. That's how the [pattern in the video](visualizers.md#patterns-played-out
 highlights notes as they play. You can also put [glyphs above a string](visualizers.md#glyphs-above-a-string-bop)
 or add [sparklines](visualizers.md#sparklines), histograms and piano rolls.
 
+The editor can also count how often each line of a shader runs. Open the shader, press ++f1++ and choose **Toggle Live
+Line Heat**: each line ends with the number of times the last frame reached it, and the busiest are red in the margin.
+Here an edit makes every ray take shorter steps, so that many give up before they reach a stone:
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 900px);">
+	<source src="assets/tour_gpu_graphics/lines-that-ran.mp4" type="video/mp4">
+</video>
+
+[Which lines ran](field_probes.md#which-lines-ran) has the details. The same command works on a box's
+[Kotlin](visualizers.md#which-lines-ran).
+
 
 ## Other output-area-related things
 

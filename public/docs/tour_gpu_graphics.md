@@ -139,6 +139,104 @@ renderer += moduleHere {
 }
 ```
 
+## Which lines ran
+
+Field can count how often each line of a shader runs. Press ++f1++ in the GLSL editor and choose **Toggle Live Line
+Heat**: every line gets the number of times the last frame reached it, over all the pixels, and the busiest lines
+turn red in the margin.
+
+This shader draws a ring of stones standing in water. For each pixel, `walk` moves along a ray one step at a time until
+it meets a stone, and after 45 steps it gives up. In the film one number is edited, so that each step goes a quarter as
+far. When the shader runs again, a hundred times as many rays end at `return GAVE_UP`, and the stones they should have
+met are missing from the picture. Then the number is put back:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="900x540" clip="0,6,900,474" hide-toasts=true video="assets/tour_gpu_graphics/lines-that-ran.mp4" macro-file="../../dev_docs/agents/transcripts/shader_line_counts.yaml" fps="12" padding="0" wait="0" timeout="240" embed=true hidden=true name="tour-gpu-line-counts" alt="A stone circle in water at sunset, turning, beside the GLSL function walk, with a count after each line and coloured line numbers. The editor changes t += 0.8 * d to 0.2 and runs it. Most of the stones vanish and the count on return GAVE_UP rises from about 19 thousand to nearly 2 million. The number goes back to 0.8, and the stones and the smaller count return. No line of code moves as the counts change."}
+prop<Renderer>(renderer)
+val stones = named("the stones")
+// only the stones in view, with room for the picture under the box
+for (name in listOf("renderer", "which pixels, from code", "a sum you can check")) named(name).frame = Rect(24.0, -3000.0, 340.0, 110.0)
+stones.frame = Rect(24.0, 24.0, 280.0, 50.0)
+ui.openEditor("slc_stones", "fragment")
+ui.eval("""
+    const c = document.querySelector(".monaco-editor-container")
+    Object.assign(c.style, {width:"570px", height:"540px", top:"0px", right:"0px", left:"auto", bottom:"auto", transform:"none"})
+    window.globalEditor.layout()
+    return true""".trimIndent())
+fun panels(open: String, shut: String) = ui.eval("""
+    const box = [...document.querySelectorAll(".box")].find(b => b.uid === "slc_stones")
+    const api = [...box.querySelectorAll("*")].find(e => e.__disclosureAPI).__disclosureAPI
+    api.close("$shut"); api.open("$open"); api.setSize("$open", 292, 190)
+    return true""".trimIndent())
+// the ring's fastest turn, half a radian a second: once round in 754 frames, which is the length of the film
+panels("walk", "window")
+ui.pause(800)
+val at = ui.eval("const v = [...document.querySelectorAll('.box')].find(b => b.uid === 'slc_stones').querySelectorAll('[data-slider-id] .field-slider-visual')[1]; const t = v.querySelector('.slider-thumb').getBoundingClientRect(); return [t.x + t.width / 2, t.y + t.height / 2, v.getBoundingClientRect().right + 20];").toString()
+val (x, y, right) = at.trim('[', ']').split(",").map { it.trim().toDouble() }
+ui.moveMouse(x, y)
+ui.mouseDown()
+ui.moveMouse(right, y, steps = 8)
+ui.mouseUp()
+ui.pause(500)
+val turning = ui.eval("return document.querySelectorAll('[data-slider-id]')[1].getAttribute('aria-valuenow')").toString()
+check(turning.trim('"').toDouble() == 0.5) { "turning is $turning" }
+// the window's own picture beside the editor, and the counts: a paused script does not run the hook that sends them
+fun picture() = stones.snapshotWindow(stones.renderer, frames = 1, width = 680)
+var latest = picture()
+var turned = 0
+val drawnAt = ArrayList<Long>()
+var next = System.nanoTime()
+stones.launchFrames(loop {
+    turned++
+    drawnAt += System.nanoTime()
+    // sixty frames a second, which is what the ring's turning assumes
+    next = maxOf(next + 1_000_000_000L / 60, System.nanoTime())
+    Thread.sleep((next - System.nanoTime()).coerceAtLeast(0L) / 1_000_000L)
+    if (latest.isCompleted) latest = picture()
+    if (turned % 15 == 0) afield.runtime.bytecode.LineHeat.publish()
+}, strand = "film")
+ui.pause(1500)
+panels("window", "walk")
+ui.eval("""
+    const e = window.globalEditor
+    LineHeatmap.setVisible(e, "live", true)
+    window.localStorage.removeItem("afield.lineHeatmap.liveLineHeat.visible")
+    return true""".trimIndent())
+ui.pause(2500)
+// frame the function, and keep it framed when the page is resized for the film
+ui.eval("""
+    const e = window.globalEditor
+    const line = e.getModel().getValue().split("\n").findIndex(l => l.startsWith("float walk(")) + 1
+    const pin = () => { const y = e.getTopForLineNumber(line) - 4; if (Math.abs(e.getScrollTop() - y) > 1) e.setScrollTop(y) }
+    pin(); e.onDidScrollChange(pin); e.onDidLayoutChange(pin); e.focus()
+    return line""".trimIndent())
+ui.pause(1500)
+// the film starts here
+val began = turned
+val start = System.nanoTime()
+fun until(frame: Int) { while (turned - began < frame) ui.pause(8) }
+fun change(from: String, to: String, at: Int) {
+    until(at)
+    ui.eval("""
+        const e = window.globalEditor
+        const found = e.getModel().findMatches("t += 0.$from * d;", false, false, true, null, false)[0].range
+        const column = found.startColumn + "t += 0.".length
+        e.setSelection({startLineNumber: found.startLineNumber, startColumn: column, endLineNumber: found.startLineNumber, endColumn: column + 1})
+        return true""".trimIndent())
+    until(at + 45)
+    ui.type(to)
+    until(at + 110)
+    ui.press("Alt+Enter")
+}
+change("8", "2", at = 60)
+change("2", "8", at = 430)
+// once round from the film's first frame, which is half a second before this script began
+val first = drawnAt.count { it < start - 500_000_000L }
+while (turned < first + 754) ui.pause(8)
+```
+
+[Which lines ran](field_probes.md#which-lines-ran) explains what the counts mean, and how to light up the pixels that reach
+a line.
+
 ## Geometry and a camera
 
 The square was drawn straight into the window's own coordinates. Geometry you want to look at from

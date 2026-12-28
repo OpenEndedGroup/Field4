@@ -6309,7 +6309,7 @@ UI_FILM_STARTS_RE = re.compile(r"^[ \t]*// the film starts here[ \t]*\n", re.MUL
 def split_ui_setup(script: str) -> tuple[str, str]:
     """A capture="ui" script in two: what comes before a line `// the film starts here`, which runs
     first and is not recorded, and the rest. A film can then open on its picture rather than on the
-    editor being opened. The two are separate runs, so they share no names."""
+    editor being opened. Both run in one box, so the film can use what the setup declared."""
     parts = UI_FILM_STARTS_RE.split(script, maxsplit=1)
     return (parts[0], parts[1]) if len(parts) == 2 else ("", script)
 
