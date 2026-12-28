@@ -552,11 +552,11 @@ private class Weaver(
                 // a line that comes back to this crossing, or to the run further on, arrives as the line underneath, so look no further than half way
                 val far = minOf(most, loop / 2)
                 val used = ids.take(ends.count { it < far } + 1)
-                if (used.last() !in own) return used.map { drawing.allPieces[it].bez }
+                if (used.none { it in own }) return used.map { drawing.allPieces[it].bez }
                 // the line on top turns into the run itself: only as far along that as the cut can reach
-                if (crossing === this.crossing) joins = true
+                if (crossing === this.crossing) joins = true else used.filter { it !in own }.takeIf { it.isNotEmpty() }?.let { u -> return u.map { drawing.allPieces[it].bez } }
                 val bez = drawing.allPieces[used.last()].bez.let { if (backwards) it.reversed() else it }
-                val before = ends.getOrElse(used.size - 2) { 0.0 }; val part = bez.sub(0.0, spot(listOf(bez), far - before).t.coerceIn(1e-6, 1.0))
+                val before = ends.getOrElse(used.size - 2) { 0.0 }; val part = bez.sub(0.0, if (crossing === this.crossing) spot(listOf(bez), far - before).t.coerceIn(1e-6, 1.0) else 1e-6)
                 return used.dropLast(1).map { drawing.allPieces[it].bez } + if (backwards) part.reversed() else part
             }
             val before = walk(through.piece, true).asReversed(); val after = walk(through.next, false)
