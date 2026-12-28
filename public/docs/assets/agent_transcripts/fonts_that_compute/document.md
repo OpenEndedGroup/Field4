@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="font_sorting" index="0" -->
 
 ```edn [field-box id="font_sorting" role="properties"]
-{"id" "font_sorting" "index" 0 "name" "5 — letters that sort themselves" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — letters that sort themselves" "_tombstone" false "frame" #afield/rect [60.0 1120.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_sorting_code_.kt" "lines" 13 "characters" 511 "sha256" "10e45b75195173f0b0563e2093d653e9deb63d2f486ea94a600b565b0ecea61b"}]}
+{"id" "font_sorting" "index" 0 "name" "5 — letters that sort themselves" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — letters that sort themselves" "_tombstone" false "frame" #afield/rect [60.0 1120.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_sorting_code_.kt" "lines" 17 "characters" 508 "sha256" "fcfedeff2a2da7914f1aed5351bdec5d9529086f4f28617ffb2c4eb33f6105d4"}]}
 ```
 
 ```kotlin [field-property box="font_sorting" name="code" path="font_sorting_code_.kt"]
@@ -24,8 +24,12 @@ val sorted = makeFont("Sorted") {
         }
     }
 }
-val words = "listen silent enlist tinsel"
-showText(sorted.typeface(60).layout(words), channel = "typed", title = words, width = 900, height = 110)
+showFigure(
+    typeTester(sorted to "listen silent enlist tinsel", size = 56),
+    channel = "type here",
+    width = 900,
+    height = 160,
+)
 showTrace(sorted.trace("listen"), width = 620)
 println(sorted)
 ```
@@ -35,7 +39,7 @@ println(sorted)
 <!-- field-box id="font_vine" index="1" -->
 
 ```edn [field-box id="font_vine" role="properties"]
-{"id" "font_vine" "index" 1 "name" "3 — an ornament you can type" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — an ornament you can type" "_tombstone" false "frame" #afield/rect [60.0 560.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_vine_code_.kt" "lines" 64 "characters" 2473 "sha256" "c7a9d45e1096b2dffa524f50ecad0793322814a22cd1d6cf61d38f11d397361e"}]}
+{"id" "font_vine" "index" 1 "name" "3 — an ornament you can type" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — an ornament you can type" "_tombstone" false "frame" #afield/rect [60.0 560.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_vine_code_.kt" "lines" 64 "characters" 2496 "sha256" "206779d5f68810f9ff5b5413498d6241584dd7a5d221e7dcd17ba1edcd398241"}]}
 ```
 
 ```kotlin [field-property box="font_vine" name="code" path="font_vine_code_.kt"]
@@ -102,7 +106,7 @@ val vine = makeFont("Vine", colour = true) {
         key becomes root before key
     }
 }
-showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), width = 900, height = 345)
+showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), channel = "type here", width = 900, height = 345)
 ```
 
 ## 3. 2 — letters that take turns
@@ -110,7 +114,7 @@ showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), width = 900, hei
 <!-- field-box id="font_cuttings" index="2" -->
 
 ```edn [field-box id="font_cuttings" role="properties"]
-{"id" "font_cuttings" "index" 2 "name" "2 — letters that take turns" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — letters that take turns" "_tombstone" false "frame" #afield/rect [1140.0 60.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_cuttings_code_.kt" "lines" 29 "characters" 1029 "sha256" "40f1ee7243d2f2b717879110d3e1e805f90c68fb7ce804cc6e0e1494f5205ee7"}]}
+{"id" "font_cuttings" "index" 2 "name" "2 — letters that take turns" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — letters that take turns" "_tombstone" false "frame" #afield/rect [1140.0 60.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_cuttings_code_.kt" "lines" 26 "characters" 1060 "sha256" "d66ca519eca22ce0bce48ace8182968561e2d63120364500271eabb9dfbf96f1"}]}
 ```
 
 ```kotlin [field-property box="font_cuttings" name="code" path="font_cuttings_code_.kt"]
@@ -138,11 +142,8 @@ val cuttings = makeFont("Cuttings") {
         plain becomes tile after italic
     }
 }
-showText(
-    cuttings.typeface(64).layout("Mississippi bookkeeper,\nno letter looks like the last"),
-    width = 1000,
-    height = 230,
-)
+val line = "Mississippi bookkeeper,\nno letter looks like the last"
+showFigure(typeTester(cuttings to line, size = 60), channel = "type here", width = 1000, height = 240)
 ```
 
 ## 4. 1 — digits that draw themselves
@@ -150,7 +151,7 @@ showText(
 <!-- field-box id="font_spark" index="3" -->
 
 ```edn [field-box id="font_spark" role="properties"]
-{"id" "font_spark" "index" 3 "name" "1 — digits that draw themselves" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 — digits that draw themselves" "_tombstone" false "frame" #afield/rect [60.0 60.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_spark_code_.kt" "lines" 50 "characters" 1883 "sha256" "b04aa6c4cbef40373b2dbb27c606685d7508977428266a0bc1b14d0634a145fd"}]}
+{"id" "font_spark" "index" 3 "name" "1 — digits that draw themselves" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 — digits that draw themselves" "_tombstone" false "frame" #afield/rect [60.0 60.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_spark_code_.kt" "lines" 50 "characters" 1893 "sha256" "254f669e1e4768e245dfa7d8014a0ec0585ac2fd0e3bd5bd218a71a4fd35cbab"}]}
 ```
 
 ```kotlin [field-property box="font_spark" name="code" path="font_spark_code_.kt"]
@@ -202,7 +203,7 @@ val note =
     Rain in the last fortnight [02590431000276], and
     the tide at the bridge {135788754210124578875}.
     An array is still an array: x[12] = 7, {a: 1}""".trimIndent()
-showText(spark.typeface(40).layout(note, lineSpacing = 1.25), width = 1000, height = 230)
+showFigure(typeTester(spark to note, size = 40), channel = "type here", width = 1000, height = 235)
 println(spark)
 ```
 

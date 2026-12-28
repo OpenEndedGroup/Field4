@@ -585,11 +585,15 @@ val note = """
     the tide at the bridge {135788754210124578875}.
     An array is still an array: x[12] = 7, {a: 1}
 """.trimIndent()
-showText(spark.typeface(40).layout(note, lineSpacing = 1.25), width = 1000, height = 230)
+showFigure(typeTester(spark to note, size = 40), channel = "type here", width = 1000, height = 235)
 println(spark)
 ```
 
-![Three lines of text. Rain in the last fortnight is followed by fourteen small bars, the tide at the bridge by a small line with a dot at its end, and the third line, about an array, shows its brackets and braces unchanged](assets/typography_examples/font_spark.png)
+![A text field with three lines. Rain in the last fortnight is followed by fourteen small bars, the tide at the bridge by a small line with a dot at its end, and the third line, about an array, shows its brackets and braces unchanged](assets/typography_examples/font_spark.png)
+
+The figure is a text field, so change a digit and its bar follows. `typeTester` makes one for any font, as
+a page that `showFigure` puts in the box. For everything above on this page, `spark.typeface(40)` is an
+ordinary `Typeface`.
 
 `spark.save("spark.ttf")` writes the font to the document's folder. In another program, set a sentence in
 it and type `[3141592]`. Letters copied from a typeface keep its licence, so check that before you pass the
@@ -647,14 +651,11 @@ val cuttings = makeFont("Cuttings") {
         plain becomes tile after italic
     }
 }
-showText(
-    cuttings.typeface(64).layout("Mississippi bookkeeper,\nno letter looks like the last"),
-    width = 1000,
-    height = 230,
-)
+val line = "Mississippi bookkeeper,\nno letter looks like the last"
+showFigure(typeTester(cuttings to line, size = 60), channel = "type here", width = 1000, height = 240)
 ```
 
-![Mississippi bookkeeper, no letter looks like the last, with the letters of each word cycling through bold sans, italic serif, and typewriter letters cut out of white tiles](assets/typography_examples/font_cuttings.png)
+![A text field reading Mississippi bookkeeper, no letter looks like the last, with the letters of each word cycling through bold sans, italic serif, and typewriter letters cut out of white tiles](assets/typography_examples/font_cuttings.png)
 
 A script face works in this way too, choosing each letter's joining stroke by its neighbours.
 
@@ -720,7 +721,7 @@ val vine = makeFont("Vine", colour = true) {
         key becomes root before key
     }
 }
-showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), width = 900, height = 345)
+showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), channel = "type here", width = 900, height = 345)
 ```
 
 ![A text field holding three vines of different lengths, each with a green curl at the left, leaves above and below, and a red flower at the right](assets/typography_examples/font_vine.png)
@@ -729,8 +730,8 @@ Type `~` in the field to grow it, or put the cursor in the middle and press spac
 
 <iframe title="Type in the Vine font" src="../assets/figures/font-vine.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:345px;display:block;border:0"></iframe>
 
-`typeTester` makes that page from any font. `showFigure` puts it in a box, and it is where to see colour:
-Field's own `showText` works from outlines and draws each glyph in one colour.
+Field's own `showText` works from outlines and draws each glyph in one colour, so use a type tester to see
+a font's colours.
 
 ### A font that adds
 
@@ -826,7 +827,7 @@ The font adds two whole numbers of up to `places` digits, and leaves a longer su
 
 Two neighbouring letters in the wrong order trade places. A letter can only move one place at a time,
 so the font makes twelve passes, enough for any word of up to ten letters.
-Set in it, every anagram of a word looks the same.
+Set in it, every anagram of a word looks the same. Type one of your own into the field.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/typography_examples/font_sorting.png" wait="3.0" capture="box" open-outputs="true" w="980" h="1180" padding="14"}
 :::static
@@ -839,13 +840,12 @@ val sorted = makeFont("Sorted") {
         }
     }
 }
-val words = "listen silent enlist tinsel"
-showText(sorted.typeface(60).layout(words), channel = "typed", title = words, width = 900, height = 110)
+showFigure(typeTester(sorted to "listen silent enlist tinsel", size = 56), channel = "type here", width = 900, height = 160)
 showTrace(sorted.trace("listen"), width = 620)
 println(sorted)
 ```
 
-![The words listen, silent, enlist and tinsel all read eilnst; below, listen is sorted in a few passes, with the letters that traded places marked in each row](assets/typography_examples/font_sorting.png)
+![In a text field the words listen, silent, enlist and tinsel all read eilnst; below, listen is sorted in a few passes, with the letters that traded places marked in each row](assets/typography_examples/font_sorting.png)
 
 ### Where the rules run
 

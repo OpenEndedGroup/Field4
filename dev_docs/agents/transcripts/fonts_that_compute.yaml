@@ -5,10 +5,10 @@ description: >
   so a browser or another program follows them with no script running.
     1. font_spark     digits in square brackets become bars and digits in braces become a line.
     2. font_cuttings  the letters of a word take turns between three faces.
-    3. font_vine      a typed ~ grows a vine; type in its field. Its glyphs keep their colours.
+    3. font_vine      a typed ~ grows a vine. Its glyphs keep their colours.
     4. font_adder     column addition by substitution: 27+58= shows 85, with every step drawn.
     5. font_sorting   the letters of a word sort themselves, so anagrams look the same.
-  Change a height, a petal count or the number of places and run the box again.
+  Each box shows a field to type in. Change a height, a petal count or the number of places and run the box again.
 docs:
   - page: typography_examples.md
     why: "Shows how each font is drawn and what its rules do."
@@ -67,7 +67,7 @@ operations:
               Rain in the last fortnight [02590431000276], and
               the tide at the bridge {135788754210124578875}.
               An array is still an array: x[12] = 7, {a: 1}""".trimIndent()
-          showText(spark.typeface(40).layout(note, lineSpacing = 1.25), width = 1000, height = 230)
+          showFigure(typeTester(spark to note, size = 40), channel = "type here", width = 1000, height = 235)
           println(spark)
   - create:
       box: font_cuttings
@@ -99,11 +99,8 @@ operations:
                   plain becomes tile after italic
               }
           }
-          showText(
-              cuttings.typeface(64).layout("Mississippi bookkeeper,\nno letter looks like the last"),
-              width = 1000,
-              height = 230,
-          )
+          val line = "Mississippi bookkeeper,\nno letter looks like the last"
+          showFigure(typeTester(cuttings to line, size = 60), channel = "type here", width = 1000, height = 240)
   - create:
       box: font_vine
       name: 3 — an ornament you can type
@@ -173,7 +170,7 @@ operations:
                   key becomes root before key
               }
           }
-          showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), width = 900, height = 345)
+          showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), channel = "type here", width = 900, height = 345)
   - create:
       box: font_adder
       name: 4 — a font that adds
@@ -307,8 +304,12 @@ operations:
                   }
               }
           }
-          val words = "listen silent enlist tinsel"
-          showText(sorted.typeface(60).layout(words), channel = "typed", title = words, width = 900, height = 110)
+          showFigure(
+              typeTester(sorted to "listen silent enlist tinsel", size = 56),
+              channel = "type here",
+              width = 900,
+              height = 160,
+          )
           showTrace(sorted.trace("listen"), width = 620)
           println(sorted)
   - execute: { box: font_spark }

@@ -22,8 +22,5 @@ val cuttings = makeFont("Cuttings") {
         plain becomes tile after italic
     }
 }
-showText(
-    cuttings.typeface(64).layout("Mississippi bookkeeper,\nno letter looks like the last"),
-    width = 1000,
-    height = 230,
-)
+val line = "Mississippi bookkeeper,\nno letter looks like the last"
+showFigure(typeTester(cuttings to line, size = 60), channel = "type here", width = 1000, height = 240)

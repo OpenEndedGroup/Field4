@@ -282,5 +282,7 @@ class FontMakingTest {
         assertNotEquals(trace.toFLines().size, font.trace("7+5").toFLines(everyStep = true).size)
         val page = typeTester(font to "7+5=").html
         assertTrue(font.css() in page && "7+5=</textarea>" in page)
+        assertEquals("Iosevka Field Light", Typefaces.field(12).familyName)
+        assertTrue("the tester's own labels are set in Field's font", "font:15px \"Field label\"" in page)
     }
 }

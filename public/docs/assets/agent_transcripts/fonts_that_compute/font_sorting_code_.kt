@@ -7,7 +7,11 @@ val sorted = makeFont("Sorted") {
         }
     }
 }
-val words = "listen silent enlist tinsel"
-showText(sorted.typeface(60).layout(words), channel = "typed", title = words, width = 900, height = 110)
+showFigure(
+    typeTester(sorted to "listen silent enlist tinsel", size = 56),
+    channel = "type here",
+    width = 900,
+    height = 160,
+)
 showTrace(sorted.trace("listen"), width = 620)
 println(sorted)

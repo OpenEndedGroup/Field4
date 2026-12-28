@@ -545,8 +545,8 @@ private fun ringsFrom(lines: List<FLine>, tolerance: Double, overlaps: Boolean):
 fun ShapingTrace.toFLines(cell: Double = 60.0, everyStep: Boolean = false): List<FLine> {
     val maker = font.maker
     val typed = maker.characters.values.toSet()
-    val small = typeface("SansSerif", cell * 0.15)
-    val label = typeface("SansSerif", cell * 0.27)
+    val small = Typefaces.field(cell * 0.18)
+    val label = Typefaces.field(cell * 0.3)
     val shown = stages.filterIndexed { i, s -> i == 0 || everyStep || s.changed }
     val margin = shown.maxOf { textWidth(it.step, label) } + cell * 0.4
     val height = cell * 1.45
@@ -603,6 +603,7 @@ fun Box.showTrace(trace: ShapingTrace, channel: String = "main", title: String? 
  */
 fun typeTester(vararg fonts: Pair<MadeFont, String>, size: Int = 64): PortableFigure {
     require(fonts.isNotEmpty()) { "typeTester needs at least one font" }
+    val labels = Base64.getEncoder().encodeToString(Typefaces.fieldFontFile)
     fun safe(text: String) = text.replace("&", "&amp;").replace("<", "&lt;")
     val fields = fonts.joinToString("\n") { (font, text) ->
         val file = Base64.getEncoder().encodeToString(font.bytes)
@@ -616,8 +617,9 @@ fun typeTester(vararg fonts: Pair<MadeFont, String>, size: Int = 64): PortableFi
         fonts.joinToString(", ") { it.first.name },
         """
         <!doctype html><html lang="en"><head><meta charset="utf-8"><title>${fonts.joinToString(", ") { it.first.name }}</title><style>
+        @font-face{font-family:"Field label";src:url(data:font/ttf;base64,$labels) format("truetype")}
         ${fonts.joinToString("\n") { it.first.css() }}
-        body{margin:0;padding:6px 18px 14px;background:#0a0d12;color:#8fa1b5;font:14px system-ui,sans-serif}
+        body{margin:0;padding:6px 18px 14px;background:#0a0d12;color:#8fa1b5;font:15px "Field label",monospace}
         p{margin:14px 0 4px}a{color:#f0a35c;margin-left:1em}
         textarea{display:block;width:100%;box-sizing:border-box;padding:.1em .2em;border:1px solid #2a3542;border-radius:6px;outline:0;resize:none;overflow-x:auto;overflow-y:hidden;background:#10151c;color:#eef4ff;font-size:${size}px;line-height:1.3;letter-spacing:0}
         textarea:focus{border-color:#f0a35c}

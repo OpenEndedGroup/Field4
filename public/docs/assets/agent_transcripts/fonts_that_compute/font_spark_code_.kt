@@ -46,5 +46,5 @@ val note =
     Rain in the last fortnight [02590431000276], and
     the tide at the bridge {135788754210124578875}.
     An array is still an array: x[12] = 7, {a: 1}""".trimIndent()
-showText(spark.typeface(40).layout(note, lineSpacing = 1.25), width = 1000, height = 230)
+showFigure(typeTester(spark to note, size = 40), channel = "type here", width = 1000, height = 235)
 println(spark)
