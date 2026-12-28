@@ -4286,6 +4286,33 @@
         "public/docs/chain_life3d_render.md#capture-box=life3d_manifold_trace"
       ]
     },
+    "assets/agent_transcripts/lobe_garden/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-28T11:05:50.214Z",
+      "channels": 1,
+      "file": "assets/web_publications/lobe_garden/document/metadata.edn",
+      "files": {
+        "assets/web_publications/lobe_garden/document/metadata.edn": "f75ba0df47f1c222810a42980f4f406a150044cc3e7ce0659d883411eef8f58f",
+        "assets/web_publications/lobe_garden/document/outputs.json": "e89c8a0f10a5a209ed5c169b087b02a997ef94f147931fec7da7e0c97dbffba5",
+        "assets/web_publications/lobe_garden/outputs/0.html": "4d257e1cfb5f2c5785cef5a3a5587543de55f7e73a392122ed9a896b9e3e0681"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/lobe_garden/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/lobe_garden.yaml": "3852a44804cceac12fbd97c1262b234966ba10040d828d074b170469ab0572fc",
+        "public/docs/assets/agent_transcripts/lobe_garden/metadata.edn": "c36ef801d23938e7610bfdc284900b563f515568421f70d8d62785fefa27cf98",
+        "public/docs/assets/agent_transcripts/lobe_garden/pen_fit_code_.kt": "c563fbffc6b725ec2894c9abad06ee0eb5bb4b52de501134598a40418595e608",
+        "public/docs/assets/agent_transcripts/lobe_garden/pen_garden_code_.kt": "17c9ecd5f238444b8278f7043be950a52d717090695de7e4b7de758ed4bb1afd",
+        "public/docs/assets/agent_transcripts/lobe_garden/pen_grow_code_.kt": "d59fc883d2d4b2d7447124ddb895c82cbb6294d0d26bf8b5278d7ac4d347304f",
+        "public/docs/assets/agent_transcripts/lobe_garden/pen_ink_code_.kt": "75bc5ee5e6365bb3acacf5be049beb2374dfe24c108f49e3b9cad4706f6f8707",
+        "public/docs/assets/agent_transcripts/lobe_garden/pen_leaf_code_.kt": "a258ad3c3ea3fa34c7f9b43ad3c6d4430abfa3c717a23199f602704c752fa965",
+        "public/docs/assets/agent_transcripts/lobe_garden/pen_map_code_.kt": "bcb08b2c31478a3acd6f7533f39a215acb340bcd2da6f1b7c939a46a4eedc0da",
+        "public/docs/assets/agent_transcripts/lobe_garden/pen_paper_code_.kt": "e5c97b51d801c77d57094497abed3448690bf7a29ed2bc9f2fba4ecb93151ea1",
+        "public/docs/assets/agent_transcripts/lobe_garden/pen_profile_code_.kt": "fc8bdebb6c3bfeabd34156d10fc8141ea6b9ef23fc3182cfe843a23f59946f03"
+      }
+    },
     "assets/agent_transcripts/logging_layer/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:08:47.030Z",

@@ -18,18 +18,19 @@ One lap of a leaf. x travels towards the tip, y reaches out from the spine,
 z separates the two sides. Change the sine, then run just this box.
 
 ```edn [field-box id="pen_leaf" role="properties"]
-{"id" "pen_leaf" "index" 0 "name" "Leaf" "parents" ["root"] "children" ["pen_grow"] "properties" {"children" #{#afield/box "pen_grow"} "parents" #{#afield/box "root"} "name" "Leaf" "_tombstone" false "frame" #afield/rect [15.0 258.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_leaf_code_.kt" "lines" 9 "characters" 362 "sha256" "f9a91cd7472c71808152c848e7a0187e15ab49f8a4b41f78c67ae8eacb589ee0"}]}
+{"id" "pen_leaf" "index" 0 "name" "Leaf" "parents" ["root"] "children" ["pen_grow"] "properties" {"children" #{#afield/box "pen_grow"} "parents" #{#afield/box "root"} "name" "Leaf" "_tombstone" false "frame" #afield/rect [15.0 258.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_leaf_code_.kt" "lines" 10 "characters" 382 "sha256" "a258ad3c3ea3fa34c7f9b43ad3c6d4430abfa3c717a23199f602704c752fa965"}]}
 ```
 
 ```kotlin [field-property box="pen_leaf" name="code" path="pen_leaf_code_.kt"]
 // One lap of a leaf. x travels towards the tip, y reaches out from the spine,
 // z separates the two sides. Change the sine, then run just this box.
 val width = 0.41
-val blade = (0..48).map { i ->
-    val u = 1.0 - abs(i - 24) / 24.0
-    val side = if (i < 24) -1 else 1
-    vec(u * u, u, side * width * sin(PI * u))
-}
+val blade =
+    (0..48).map { i ->
+        val u = 1.0 - abs(i - 24) / 24.0
+        val side = if (i < 24) -1 else 1
+        vec(u * u, u, side * width * sin(PI * u))
+    }
 propUpDown<List<Vec3>>(leafShape) = blade
 ```
 
@@ -38,7 +39,7 @@ propUpDown<List<Vec3>>(leafShape) = blade
 <!-- field-box id="pen_grow" index="1" -->
 
 ```edn [field-box id="pen_grow" role="properties"]
-{"id" "pen_grow" "index" 1 "name" "Grow" "parents" ["root" "pen_leaf"] "children" ["pen_garden"] "properties" {"children" #{#afield/box "pen_garden"} "parents" #{#afield/box "root" #afield/box "pen_leaf"} "name" "Grow" "_tombstone" false "frame" #afield/rect [15.0 340.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_grow_code_.kt" "lines" 27 "characters" 933 "sha256" "725f99de2cf73e519ff654ac25469305606a9466e6495a24c905ccb9433cd5bc"}]}
+{"id" "pen_grow" "index" 1 "name" "Grow" "parents" ["root" "pen_leaf"] "children" ["pen_garden"] "properties" {"children" #{#afield/box "pen_garden"} "parents" #{#afield/box "root" #afield/box "pen_leaf"} "name" "Grow" "_tombstone" false "frame" #afield/rect [15.0 340.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_grow_code_.kt" "lines" 29 "characters" 1004 "sha256" "d59fc883d2d4b2d7447124ddb895c82cbb6294d0d26bf8b5278d7ac4d347304f"}]}
 ```
 
 ```kotlin [field-property box="pen_grow" name="code" path="pen_grow_code_.kt"]
@@ -53,17 +54,19 @@ fun grow(lobe: CurveLobe, pairs: Int, sweep: Double, spread: Double): List<FLine
         val root = (i + 0.5) / pairs
         val tip = root + sweep * (1 - root)
         for (side in listOf(-1, 1)) {
-            add(fline {
-                blade.forEachIndexed { j, p ->
-                    val t = root + p.x * (tip - root) + p.z / pairs
-                    val v = side * p.y * spread
-                    val q = lobe.point(t.coerceIn(0.0, 1.0), v.coerceIn(-1.0, 1.0))
-                    if (j == 0) moveTo(q) else lineTo(q)
-                }
-                close()
-                filled = true
-                color = vec(1, 0.72, 0.4, 0.62)
-            })
+            add(
+                fline {
+                    blade.forEachIndexed { j, p ->
+                        val t = root + p.x * (tip - root) + p.z / pairs
+                        val v = side * p.y * spread
+                        val q = lobe.point(t.coerceIn(0.0, 1.0), v.coerceIn(-1.0, 1.0))
+                        if (j == 0) moveTo(q) else lineTo(q)
+                    }
+                    close()
+                    filled = true
+                    color = vec(1, 0.72, 0.4, 0.62)
+                },
+            )
         }
     }
 }
@@ -76,30 +79,32 @@ propUpDown<Plant>(plant) = Plant(::grow)
 <!-- field-box id="pen_ink" index="2" -->
 
 ```edn [field-box id="pen_ink" role="properties"]
-{"id" "pen_ink" "index" 2 "name" "Ink" "parents" ["root"] "children" ["pen_fit"] "properties" {"children" #{#afield/box "pen_fit"} "parents" #{#afield/box "root"} "name" "Ink" "_tombstone" false "frame" #afield/rect [15.0 94.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_ink_code_.kt" "lines" 20 "characters" 603 "sha256" "6c91692be1e24be76368fe734f8376bc571f42401ff42015440e181a19181fa2"}]}
+{"id" "pen_ink" "index" 2 "name" "Ink" "parents" ["root"] "children" ["pen_fit"] "properties" {"children" #{#afield/box "pen_fit"} "parents" #{#afield/box "root"} "name" "Ink" "_tombstone" false "frame" #afield/rect [15.0 94.0 140.0 54.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_ink_code_.kt" "lines" 22 "characters" 659 "sha256" "75bc5ee5e6365bb3acacf5be049beb2374dfe24c108f49e3b9cad4706f6f8707"}]}
 ```
 
 ```kotlin [field-property box="pen_ink" name="code" path="pen_ink_code_.kt"]
 import afield.geometry.path.*
 
-val quill = (0..480).map { i ->
-    val t = i / 480.0
-    val a = t * 6.2831853
-    vec(460 * t + 45 * sin(3 * a), 70 * sin(a) + 36 * sin(3 * a + 0.45) + 9 * sin(8 * a), 0)
-}
-val scroll = (0..540).map { i ->
-    val t = i / 540.0
-    val a = t * 14.0
-    val r = 108 * (1 - t) + 13 + 4 * sin(7 * a)
-    vec(r * cos(a), r * sin(a), 0)
-}
-val ink = (0..360).map { i ->
-    val t = i / 360.0
-    vec(i, 32 * sin(10 * t) + 12 * sin(27 * t) + 2 * sin(91 * t), 0)
-}
+val quill =
+    (0..480).map { i ->
+        val t = i / 480.0
+        val a = t * 6.2831853
+        vec(460 * t + 45 * sin(3 * a), 70 * sin(a) + 36 * sin(3 * a + 0.45) + 9 * sin(8 * a), 0)
+    }
+val scroll =
+    (0..540).map { i ->
+        val t = i / 540.0
+        val a = t * 14.0
+        val r = 108 * (1 - t) + 13 + 4 * sin(7 * a)
+        vec(r * cos(a), r * sin(a), 0)
+    }
+val ink =
+    (0..360).map { i ->
+        val t = i / 360.0
+        vec(i, 32 * sin(10 * t) + 12 * sin(27 * t) + 2 * sin(91 * t), 0)
+    }
 
-propUpDown<Map<String, List<Vec3>>>(strokes) =
-    mapOf("Quill" to quill, "Scroll" to scroll, "Stroke" to ink)
+propUpDown<Map<String, List<Vec3>>>(strokes) = mapOf("Quill" to quill, "Scroll" to scroll, "Stroke" to ink)
 ```
 
 ## 4. Fit
@@ -199,7 +204,7 @@ propUpDown<ProfilePlot>(profilePlot) = ProfilePlot(::graph)
 <!-- field-box id="pen_garden" index="6" -->
 
 ```edn [field-box id="pen_garden" role="properties"]
-{"id" "pen_garden" "index" 6 "name" "Garden" "parents" ["root" "pen_fit" "pen_map" "pen_profile" "pen_grow"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "pen_fit" #afield/box "pen_map" #afield/box "pen_profile" #afield/box "pen_grow"} "name" "Garden" "_tombstone" false "frame" #afield/rect [200.0 12.0 140.0 54.0] "autorun" true} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_garden_code_.kt" "lines" 74 "characters" 2920 "sha256" "ae496fa50ce04a4ec32444e345a92345d2303b2901322bf363770b7a698afede"}]}
+{"id" "pen_garden" "index" 6 "name" "Garden" "parents" ["root" "pen_fit" "pen_map" "pen_profile" "pen_grow"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "pen_fit" #afield/box "pen_map" #afield/box "pen_profile" #afield/box "pen_grow"} "name" "Garden" "_tombstone" false "frame" #afield/rect [200.0 12.0 140.0 54.0] "autorun" true} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_garden_code_.kt" "lines" 83 "characters" 3103 "sha256" "17c9ecd5f238444b8278f7043be950a52d717090695de7e4b7de758ed4bb1afd"}]}
 ```
 
 ```kotlin [field-property box="pen_garden" name="code" path="pen_garden_code_.kt"]
@@ -229,21 +234,24 @@ fun show(book: CurveLobes, leaf: CurveLobe?, at: Double = leaf?.widest?.t ?: 0.5
     } else {
         book.levels.forEachIndexed { i, level ->
             val biggest = level.maxByOrNull { it.maxThickness }
-            if (biggest != null) page += Paper.tab(20 + 44.0 * i, 60.0, 40.0, "$i", i == leaf.depth) {
-                show(book, biggest)
-            }
+            if (biggest != null)
+                page +=
+                    Paper.tab(20 + 44.0 * i, 60.0, 40.0, "$i", i == leaf.depth) {
+                        show(book, biggest)
+                    }
         }
         page += drawMap(book, leaf) { show(book, it) }
         page += drawProfile(leaf, at) { show(book, leaf, it) }
 
         fun dial(x: Double, label: String, set: (Double) -> Unit) {
-            page += Paper.tab(x, 54.0, 125.0, label).apply {
-                hoverColor = vec(0.22, 0.39, 0.45, 1)
-                onClick = { hit ->
-                    set(((hit.position.x - x) / 125).coerceIn(0.0, 1.0))
-                    show(book, leaf, at)
+            page +=
+                Paper.tab(x, 54.0, 125.0, label).apply {
+                    hoverColor = vec(0.22, 0.39, 0.45, 1)
+                    onClick = { hit ->
+                        set(((hit.position.x - x) / 125).coerceIn(0.0, 1.0))
+                        show(book, leaf, at)
+                    }
                 }
-            }
         }
         dial(605.0, "pairs $pairs") { pairs = 1 + (24 * it).toInt() }
         dial(735.0, "sweep ${sweep.f2}") { sweep = it }
@@ -261,7 +269,13 @@ fun show(book: CurveLobes, leaf: CurveLobe?, at: Double = leaf?.widest?.t ?: 0.5
         val drawing = grow(leaf, pairs, sweep, spread) + outline + leaf.axis() + bar
         page += drawing.map { it.transform(zoom) }
 
-        page += Paper.tab(605.0, 18.0, 385.0, "Lobe ${leaf.id}    area ${leaf.signedArea.f2}    width ${section.thickness.f2}")
+        page +=
+            Paper.tab(
+                605.0,
+                18.0,
+                385.0,
+                "Lobe ${leaf.id}    area ${leaf.signedArea.f2}    width ${section.thickness.f2}",
+            )
         leaf.parent?.let { parent ->
             page += Paper.tab(20.0, 476.0, 95.0, "↑ ${parent.id}") { show(book, parent) }
         }
@@ -284,7 +298,7 @@ openBook(books.values.first())
 <!-- field-box id="pen_paper" index="7" -->
 
 ```edn [field-box id="pen_paper" role="properties"]
-{"id" "pen_paper" "index" 7 "name" "Paper" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Paper" "_tombstone" false "frame" #afield/rect [15.0 12.0 140.0 54.0] "box_kind" "shared-kotlin"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_paper_code_.kt" "lines" 47 "characters" 1832 "sha256" "c5535165cb9105fc81bf231b7460b3f044bf7de1f270122871d3b36ebf85d0f1"}]}
+{"id" "pen_paper" "index" 7 "name" "Paper" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Paper" "_tombstone" false "frame" #afield/rect [15.0 12.0 140.0 54.0] "box_kind" "shared-kotlin"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pen_paper_code_.kt" "lines" 56 "characters" 1922 "sha256" "e5c97b51d801c77d57094497abed3448690bf7a29ed2bc9f2fba4ecb93151ea1"}]}
 ```
 
 ```kotlin [field-property box="pen_paper" name="code" path="pen_paper_code_.kt"]
@@ -301,13 +315,22 @@ object Paper {
         val bottom = points.maxOf { it.y }
         val scale = minOf(w / maxOf(0.001f, right - left), h / maxOf(0.001f, bottom - top))
         return { p ->
-            vec(x + w / 2 + scale * (p.x - (left + right) / 2),
-                y + h / 2 + scale * (p.y - (top + bottom) / 2), 0)
+            vec(
+                x + w / 2 + scale * (p.x - (left + right) / 2),
+                y + h / 2 + scale * (p.y - (top + bottom) / 2),
+                0,
+            )
         }
     }
 
-    fun tab(x: Double, y: Double, w: Double, text: String, active: Boolean = false,
-            click: (() -> Unit)? = null) = FLine().apply {
+    fun tab(
+        x: Double,
+        y: Double,
+        w: Double,
+        text: String,
+        active: Boolean = false,
+        click: (() -> Unit)? = null,
+    ) = FLine().apply {
         moveTo(x, y)
         lineTo(x + w, y)
         lineTo(x + w, y + 28)

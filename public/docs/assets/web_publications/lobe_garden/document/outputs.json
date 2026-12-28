@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-28T11:05:50.214Z",
+  "documentName": "lobe_garden",
+  "outputs": [
+    {
+      "uid": "pen_garden",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 1020,
+      "height": 580,
+      "path": "outputs/0.html"
+    }
+  ]
+}

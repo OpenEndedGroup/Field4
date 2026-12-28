@@ -11,13 +11,22 @@ object Paper {
         val bottom = points.maxOf { it.y }
         val scale = minOf(w / maxOf(0.001f, right - left), h / maxOf(0.001f, bottom - top))
         return { p ->
-            vec(x + w / 2 + scale * (p.x - (left + right) / 2),
-                y + h / 2 + scale * (p.y - (top + bottom) / 2), 0)
+            vec(
+                x + w / 2 + scale * (p.x - (left + right) / 2),
+                y + h / 2 + scale * (p.y - (top + bottom) / 2),
+                0,
+            )
         }
     }
 
-    fun tab(x: Double, y: Double, w: Double, text: String, active: Boolean = false,
-            click: (() -> Unit)? = null) = FLine().apply {
+    fun tab(
+        x: Double,
+        y: Double,
+        w: Double,
+        text: String,
+        active: Boolean = false,
+        click: (() -> Unit)? = null,
+    ) = FLine().apply {
         moveTo(x, y)
         lineTo(x + w, y)
         lineTo(x + w, y + 28)

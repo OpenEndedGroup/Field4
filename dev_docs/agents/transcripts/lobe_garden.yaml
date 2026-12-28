@@ -25,13 +25,22 @@ operations:
                 val bottom = points.maxOf { it.y }
                 val scale = minOf(w / maxOf(0.001f, right - left), h / maxOf(0.001f, bottom - top))
                 return { p ->
-                    vec(x + w / 2 + scale * (p.x - (left + right) / 2),
-                        y + h / 2 + scale * (p.y - (top + bottom) / 2), 0)
+                    vec(
+                        x + w / 2 + scale * (p.x - (left + right) / 2),
+                        y + h / 2 + scale * (p.y - (top + bottom) / 2),
+                        0,
+                    )
                 }
             }
 
-            fun tab(x: Double, y: Double, w: Double, text: String, active: Boolean = false,
-                    click: (() -> Unit)? = null) = FLine().apply {
+            fun tab(
+                x: Double,
+                y: Double,
+                w: Double,
+                text: String,
+                active: Boolean = false,
+                click: (() -> Unit)? = null,
+            ) = FLine().apply {
                 moveTo(x, y)
                 lineTo(x + w, y)
                 lineTo(x + w, y + 28)
@@ -72,24 +81,26 @@ operations:
       code: |
         import afield.geometry.path.*
 
-        val quill = (0..480).map { i ->
-            val t = i / 480.0
-            val a = t * 6.2831853
-            vec(460 * t + 45 * sin(3 * a), 70 * sin(a) + 36 * sin(3 * a + 0.45) + 9 * sin(8 * a), 0)
-        }
-        val scroll = (0..540).map { i ->
-            val t = i / 540.0
-            val a = t * 14.0
-            val r = 108 * (1 - t) + 13 + 4 * sin(7 * a)
-            vec(r * cos(a), r * sin(a), 0)
-        }
-        val ink = (0..360).map { i ->
-            val t = i / 360.0
-            vec(i, 32 * sin(10 * t) + 12 * sin(27 * t) + 2 * sin(91 * t), 0)
-        }
+        val quill =
+            (0..480).map { i ->
+                val t = i / 480.0
+                val a = t * 6.2831853
+                vec(460 * t + 45 * sin(3 * a), 70 * sin(a) + 36 * sin(3 * a + 0.45) + 9 * sin(8 * a), 0)
+            }
+        val scroll =
+            (0..540).map { i ->
+                val t = i / 540.0
+                val a = t * 14.0
+                val r = 108 * (1 - t) + 13 + 4 * sin(7 * a)
+                vec(r * cos(a), r * sin(a), 0)
+            }
+        val ink =
+            (0..360).map { i ->
+                val t = i / 360.0
+                vec(i, 32 * sin(10 * t) + 12 * sin(27 * t) + 2 * sin(91 * t), 0)
+            }
 
-        propUpDown<Map<String, List<Vec3>>>(strokes) =
-            mapOf("Quill" to quill, "Scroll" to scroll, "Stroke" to ink)
+        propUpDown<Map<String, List<Vec3>>>(strokes) = mapOf("Quill" to quill, "Scroll" to scroll, "Stroke" to ink)
 - create:
     box: pen_fit
     name: Fit
@@ -121,11 +132,12 @@ operations:
         // One lap of a leaf. x travels towards the tip, y reaches out from the spine,
         // z separates the two sides. Change the sine, then run just this box.
         val width = 0.41
-        val blade = (0..48).map { i ->
-            val u = 1.0 - abs(i - 24) / 24.0
-            val side = if (i < 24) -1 else 1
-            vec(u * u, u, side * width * sin(PI * u))
-        }
+        val blade =
+            (0..48).map { i ->
+                val u = 1.0 - abs(i - 24) / 24.0
+                val side = if (i < 24) -1 else 1
+                vec(u * u, u, side * width * sin(PI * u))
+            }
         propUpDown<List<Vec3>>(leafShape) = blade
 - create:
     box: pen_grow
@@ -148,17 +160,19 @@ operations:
                 val root = (i + 0.5) / pairs
                 val tip = root + sweep * (1 - root)
                 for (side in listOf(-1, 1)) {
-                    add(fline {
-                        blade.forEachIndexed { j, p ->
-                            val t = root + p.x * (tip - root) + p.z / pairs
-                            val v = side * p.y * spread
-                            val q = lobe.point(t.coerceIn(0.0, 1.0), v.coerceIn(-1.0, 1.0))
-                            if (j == 0) moveTo(q) else lineTo(q)
-                        }
-                        close()
-                        filled = true
-                        color = vec(1, 0.72, 0.4, 0.62)
-                    })
+                    add(
+                        fline {
+                            blade.forEachIndexed { j, p ->
+                                val t = root + p.x * (tip - root) + p.z / pairs
+                                val v = side * p.y * spread
+                                val q = lobe.point(t.coerceIn(0.0, 1.0), v.coerceIn(-1.0, 1.0))
+                                if (j == 0) moveTo(q) else lineTo(q)
+                            }
+                            close()
+                            filled = true
+                            color = vec(1, 0.72, 0.4, 0.62)
+                        },
+                    )
                 }
             }
         }
@@ -271,21 +285,24 @@ operations:
             } else {
                 book.levels.forEachIndexed { i, level ->
                     val biggest = level.maxByOrNull { it.maxThickness }
-                    if (biggest != null) page += Paper.tab(20 + 44.0 * i, 60.0, 40.0, "$i", i == leaf.depth) {
-                        show(book, biggest)
-                    }
+                    if (biggest != null)
+                        page +=
+                            Paper.tab(20 + 44.0 * i, 60.0, 40.0, "$i", i == leaf.depth) {
+                                show(book, biggest)
+                            }
                 }
                 page += drawMap(book, leaf) { show(book, it) }
                 page += drawProfile(leaf, at) { show(book, leaf, it) }
 
                 fun dial(x: Double, label: String, set: (Double) -> Unit) {
-                    page += Paper.tab(x, 54.0, 125.0, label).apply {
-                        hoverColor = vec(0.22, 0.39, 0.45, 1)
-                        onClick = { hit ->
-                            set(((hit.position.x - x) / 125).coerceIn(0.0, 1.0))
-                            show(book, leaf, at)
+                    page +=
+                        Paper.tab(x, 54.0, 125.0, label).apply {
+                            hoverColor = vec(0.22, 0.39, 0.45, 1)
+                            onClick = { hit ->
+                                set(((hit.position.x - x) / 125).coerceIn(0.0, 1.0))
+                                show(book, leaf, at)
+                            }
                         }
-                    }
                 }
                 dial(605.0, "pairs $pairs") { pairs = 1 + (24 * it).toInt() }
                 dial(735.0, "sweep ${sweep.f2}") { sweep = it }
@@ -303,7 +320,13 @@ operations:
                 val drawing = grow(leaf, pairs, sweep, spread) + outline + leaf.axis() + bar
                 page += drawing.map { it.transform(zoom) }
 
-                page += Paper.tab(605.0, 18.0, 385.0, "Lobe ${leaf.id}    area ${leaf.signedArea.f2}    width ${section.thickness.f2}")
+                page +=
+                    Paper.tab(
+                        605.0,
+                        18.0,
+                        385.0,
+                        "Lobe ${leaf.id}    area ${leaf.signedArea.f2}    width ${section.thickness.f2}",
+                    )
                 leaf.parent?.let { parent ->
                     page += Paper.tab(20.0, 476.0, 95.0, "↑ ${parent.id}") { show(book, parent) }
                 }
