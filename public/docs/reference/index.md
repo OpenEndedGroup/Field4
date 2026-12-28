@@ -551,7 +551,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 - [shader](graphics.md#introspection-kt)
     - [learning](graphics.md#gpushaderlearningview-kt)
 - [sky](graphics.md#atmosphere-kt)
-- [text](graphics.md#decorations-kt)
+- [text](graphics.md#fontcompiler-kt)
     - [sentences](graphics.md#decorations-kt)
     - [slug](graphics.md#slugbuffer-kt)
 - [texture](graphics.md#iosurfacehostbuffer-kt)
@@ -746,7 +746,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**48573 public symbols across 2178 source files**, 29735 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**48640 public symbols across 2180 source files**, 29796 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -759,7 +759,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 68 | 2814 | 2167 (77%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 32 | 1441 | 702 (48%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 555 | 13170 | 8595 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 557 | 13237 | 8656 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 55 | 1005 | 603 (60%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -1459,6 +1459,8 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>functions/<wbr></small> [FnShapedFormulas.kt](function.md#fnshapedformulas-kt) | Function | 0 | 0 | Formulas for the three ops whose shape is chosen by data on the node rather than by the op name. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [FnSignal.kt](synthesis.md#fnsignal-kt) | Synthesis | 3 | 2 | Plays a `Functions.Fn` of time as audio, evaluating it at every sample rather than once per block. | [A function, played and read back](../chain_fn_sound_roundtrip.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [FnSoundDocs.kt](synthesis.md#fnsounddocs-kt) | Synthesis | 29 | 17 | One `Functions.Fn` taken through sound and back, and the distance between what went in and what came out — the harness behind `public/docs/chain_fn_sound_roundtrip.md`. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>text/<wbr></small> [fontcompiler.kt](graphics.md#fontcompiler-kt) | Graphics | 0 | 0 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>text/<wbr></small> [fontmaking.kt](graphics.md#fontmaking-kt) | Graphics | 67 | 61 | Making a font: glyphs drawn as `FLine`s, and rules that turn one run of glyphs into another. | [Typography as geometry — a string becomes contours](../typography_examples.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>temporal/<wbr></small> [ForecastJudge.kt](math.md#forecastjudge-kt) | Math | 14 | 4 | A forecaster used as a second opinion on a sequence memory's choices, and the one place where the two ways of continuing a gesture meet. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [formatter.kt](workspace.md#formatter-kt) | Workspace · internal | 10 | 5 | Reformats a box's Kotlin or GLSL code. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>tools/<wbr>docs/<wbr></small> [ForthDocsSupport.kt](workspace.md#forthdocssupport-kt) | Workspace · internal | 1 | 0 |  |  |

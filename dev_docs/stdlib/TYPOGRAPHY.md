@@ -7,6 +7,8 @@ This file is the *why*, for whoever changes the code next.
 |---|---|
 | `src/jvmMain/kotlin/afield/graphics/text/typography.kt` | the values: `Typeface`, `Glyph`, `GlyphContour`, `TextLayout`, `PlacedGlyph`; the `PathIterator` walk; layout; `onCurve`; word wrap |
 | `src/jvmMain/kotlin/afield/graphics/text/typography_field.kt` | the bridges: → `FLine`, → `TriMesh`, → `ScalarField3D`, → `Img`, → points; the two figure helpers |
+| `src/jvmMain/kotlin/afield/graphics/text/fontmaking.kt` | `makeFont`: glyphs, steps of rules, the Kotlin run of those rules (`trace`), the trace figure and the type tester |
+| `src/jvmMain/kotlin/afield/graphics/text/fontcompiler.kt` | the file: cubic to quadratic outlines, `GSUB`, `COLR`/`CPAL` and the required tables |
 | `src/jvmMain/kotlin/afield/examples/stdlib/TypographyGallery.kt` | `FIELD_TEST stdlib.typography.gallery`, twelve PNG panels, four of them control-armed pairs |
 | `src/jvmTest/kotlin/afield/graphics/text/TypographyTest.kt` | 38 assertions, cross-representation or control-armed |
 | `dev_docs/agents/transcripts/typography_worked_example.yaml` | eight-box loadable demo, in `DemoTranscriptExecSmokeTest.EXECUTE` |
@@ -63,6 +65,63 @@ Two details from that function are matched deliberately: quadratics are promoted
 `FLine` has no quadratic node), and `SEG_CLOSE` becomes an explicit closing `lineTo` rather than a
 `Close` node, so there is one representation and no special case for `FLine.tessellate`'s ring
 sanitiser to trip over.
+
+## Making fonts
+
+`makeFont` (`fontmaking.kt`) keeps glyphs and rules as values; `FontCompiler` (`fontcompiler.kt`) writes
+them as one TrueType file, from the OpenType specification. `MadeFont.trace` runs the rules in Kotlin and
+never looks at the compiled tables, so it serves as the reference for them.
+
+### Which engines apply which features
+
+A probe font with one contextual substitution under each of fifteen feature tags, measured 2026-12-28 on
+macOS 27.2:
+
+| engine | applied without being asked |
+|---|---|
+| `Font.layoutGlyphVector`, GraalVM 25.0.4 | `ccmp` `locl` `rlig` `calt` `clig` `rclt`; `liga` only with `TextAttribute.LIGATURES` |
+| CoreText | `ccmp` `locl` `rlig` `calt` `liga` `clig` `rclt` |
+
+In Chromium 159, Firefox 159 and WebKit 27.2 (Playwright builds), an adder was set as 300 sums and compared
+with the typed answers pixel by pixel:
+
+| CSS | `calt` | `ccmp`, `rlig` |
+|---|---|---|
+| none | all three | all three |
+| `font-variant-ligatures: none` | none | all three |
+| `text-rendering: optimizeSpeed` | Firefox only | all three |
+| `letter-spacing: 1px` | Firefox and WebKit | all three, with a gap at every zero-width glyph |
+
+`rlig` is therefore the default feature.
+
+### How a step is compiled
+
+A step is one lookup: chaining context (type 6, format 3), one subtable to a rule, in the order written.
+The engine's own scan supplies the semantics: first subtable that matches, then on from the end of what it
+wrote, with backtrack read from the output. `leave` is a rule with no lookup records. `fromEnd` is a reverse
+chaining lookup (type 8). All subtables go through extension lookups (type 7), because the 30-place adder is
+120 KB and overruns 16-bit offsets.
+
+- A class in the output that does not follow the input class OpenType would pair it with is expanded into
+  one subtable per glyph. `x + y becomes y + x` costs that.
+- When a rule shortens the run, the single substitutions to the right are recorded before the ligature, while
+  their sequence indices still count from the start of the match.
+- A rule cannot delete. The specification forbids an empty multiple substitution, so `blank` glyphs of zero
+  width stand in.
+
+### Traps
+
+- **AWT tells fonts apart by full name.** `Font.equals` compares name, style and size, and the layout
+  cache is keyed by it. A font made again under the same full name shows its old glyphs. The compiler puts a
+  digest of the other tables in name record 4 (and 3), and leaves the family name alone.
+  `aFontMadeAgainUnderItsNameShowsItsNewGlyphs` holds this.
+- `Font.createFont` refuses a file with no full name ("Font name not found").
+- `Glyph.toFLine()` is stroked by default, so a glyph drawn from it is a hairline outline. Pass
+  `filled = true, stroked = false`, or use `Glyph.outline`.
+
+### Limits, measured
+
+FUZZTABLE
 
 ## The mesh bridge, and why it is not `extrudeMesh`
 

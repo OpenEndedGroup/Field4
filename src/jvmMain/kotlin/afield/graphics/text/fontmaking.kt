@@ -15,6 +15,7 @@ import afield.graphics.render.thicken
 import afield.graphics.render.thickness
 import afield.math.linalg.Vec4
 import afield.math.linalg.vec
+import afield.ui.output.PortableFigure
 import afield.simulation.agents.flineBounds
 import java.awt.BasicStroke
 import java.awt.Font
@@ -254,7 +255,10 @@ class FontMaker internal constructor(
         })
 
     /** Any one of the characters of [chars], which must have glyphs already. */
-    fun anyOf(chars: String): GlyphClass = GlyphClass(this, chars.map { idOf(it) })
+    fun anyOf(chars: String): GlyphClass = anyOf(chars.asIterable())
+
+    /** Any one of [chars], such as `'0'..'9'`, which must have glyphs already. */
+    fun anyOf(chars: Iterable<Char>): GlyphClass = GlyphClass(this, chars.map { idOf(it) })
 
     /** The characters of [text] one after another, which must have glyphs already. */
     fun run(text: String): GlyphRun = GlyphSequence(text.map { one(idOf(it)) })
@@ -588,14 +592,35 @@ fun Box.showTrace(trace: ShapingTrace, channel: String = "main", title: String? 
 }
 
 /**
- * A text field set in [font], in this box's output. Type in it and the browser applies the font's rules
- * to every keystroke.
+ * A text field for each font, to type in. Show it with `showFigure(typeTester(font to "text"))`, or keep
+ * the page it makes: the fonts are inside it, and the browser alone applies their rules.
+ *
+ * @param fonts each font with the text its field starts with.
+ * @param size the type size, in pixels.
  */
-fun Box.showTypeTester(font: MadeFont, text: String, size: Int = 56, channel: String = "main", rows: Int = text.lines().size) {
-    val safe = text.replace("&", "&amp;").replace("<", "&lt;")
-    display(
-        channel,
-        "<style>${font.css()}</style><textarea spellcheck=\"false\" autocomplete=\"off\" rows=\"$rows\" style=\"font-family:'${font.name}';font-size:${size}px;" +
-            "line-height:1.3;letter-spacing:0;width:100%;box-sizing:border-box;padding:.3em .4em;border:0;outline:0;resize:none;background:transparent;color:inherit\">$safe</textarea>",
+fun typeTester(vararg fonts: Pair<MadeFont, String>, size: Int = 64): PortableFigure {
+    require(fonts.isNotEmpty()) { "typeTester needs at least one font" }
+    fun safe(text: String) = text.replace("&", "&amp;").replace("<", "&lt;")
+    val fields = fonts.joinToString("\n") { (font, text) ->
+        val file = Base64.getEncoder().encodeToString(font.bytes)
+        """
+        <p>${font.name} <a download="${font.name}.ttf" href="data:font/ttf;base64,$file">Save the font</a></p>
+        <textarea aria-label="Text set in ${font.name}" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" rows="${text.lines().size}"
+          style="font-family:'${font.name}'">${safe(text)}</textarea>
+        """.trimIndent()
+    }
+    return PortableFigure(
+        fonts.joinToString(", ") { it.first.name },
+        """
+        <!doctype html><html lang="en"><head><meta charset="utf-8"><title>${fonts.joinToString(", ") { it.first.name }}</title><style>
+        ${fonts.joinToString("\n") { it.first.css() }}
+        body{margin:0;padding:6px 18px 14px;background:#0a0d12;color:#8fa1b5;font:14px system-ui,sans-serif}
+        p{margin:14px 0 4px}a{color:#f0a35c;margin-left:1em}
+        textarea{display:block;width:100%;box-sizing:border-box;padding:.1em .2em;border:1px solid #2a3542;border-radius:6px;outline:0;resize:none;overflow-x:auto;overflow-y:hidden;background:#10151c;color:#eef4ff;font-size:${size}px;line-height:1.3;letter-spacing:0}
+        textarea:focus{border-color:#f0a35c}
+        </style></head><body>
+        $fields
+        </body></html>
+        """.trimIndent(),
     )
 }
