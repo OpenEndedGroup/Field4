@@ -268,26 +268,23 @@ operations:
           var bet = 10.0
           var need = 2
 
-          var model = Circuits.copying(bet, need)
-          var attention: List<FloatArray> = []
-          var chances: List<FloatArray> = []
-          var typed: List<Int> = []
-          var born: List<Double> = []
+          // What the model made of the text, and when each letter was typed. The loop at the bottom draws `page`.
+          class Page(val typed: List<Int>, val born: List<Double>, val attention: List<FloatArray>, val chances: List<FloatArray>)
+
+          var page = Page([], [], [], [])
           val beganAt = AnimationClock.nowSeconds() + 0.5
 
           fun read(slowly: Boolean = false) {
               val now = AnimationClock.nowSeconds()
-              val next = Circuits.letters(text.take(72))
-              val same = next.zip(typed).takeWhile { it.first == it.second }.size
-              born = next.indices.map { if (it < same) born[it] else if (slowly) beganAt + it * 0.11 else now + (it - same) * 0.03 }
-              typed = next
-              val streams = model.streams(typed)
-              attention = (model.layers[1][0] as Head).attention(streams[1])
-              chances = model.predict(typed)
+              val typed = Circuits.letters(text.take(72))
+              val same = typed.zip(page.typed).takeWhile { it.first == it.second }.size
+              val born = typed.indices.map { if (it < same) page.born[it] else if (slowly) beganAt + it * 0.11 else now + (it - same) * 0.03 }
+              val model = Circuits.copying(bet, need)
+              page = Page(typed, born, (model.layers[1][0] as Head).attention(model.streams(typed)[1]), model.predict(typed))
           }
 
           // What letter i cost: the bits needed to say it, given the chances the model gave before seeing it.
-          fun bits(i: Int) = -log2(chances[i - 1][typed[i]].toDouble())
+          fun Page.bits(i: Int) = -log2(chances[i - 1][typed[i]].toDouble())
 
           read(slowly = true)
 
@@ -298,12 +295,10 @@ operations:
               }
               slider("bet", 0.0, 16.0, step = 0.5, initialValue = bet) {
                   bet = it
-                  model = Circuits.copying(bet, need)
                   read()
               }
-              slider("letters that must match", 1.0, 3.0, step = 1.0, initialValue = 2.0) {
+              slider("letters to match", 1.0, 3.0, step = 1.0, initialValue = 2.0) {
                   need = it.toInt()
-                  model = Circuits.copying(bet, need)
                   read()
               }
           }
@@ -349,7 +344,7 @@ operations:
           // Half an ellipse over the line, drawn as far as `upTo`.
           fun thread(from: Double, to: Double, upTo: Double, base: Double) = fline {
               // The further along the page it starts, the higher it goes, so that neighbours do not run together.
-              val high = min(150.0, 24 + (to - from) * 0.32) + from * 0.13
+              val high = min(145.0, 24 + (to - from) * 0.32) + min(from, 420.0) * 0.12
               for (k in 0..40) {
                   val a = PI * upTo * k / 40
                   val p = vec((from + to) / 2 - (to - from) / 2 * cos(a), base - high * sin(a))
@@ -357,7 +352,7 @@ operations:
               }
           }
 
-          fun picture(now: Double): List<FLine> {
+          fun Page.picture(now: Double): List<FLine> {
               val drawn: MutableList<FLine> = [
                   fline {
                       rect(0, 0, W, H)
@@ -376,6 +371,7 @@ operations:
                   val grown = ((now - born[i]) / 0.5).coerceIn(0.0, 1.0).let { 1 - (1 - it).pow(3) }
                   if (grown <= 0) continue
                   val row = attention[i - 1]
+                  val guess = row.indices.drop(1).maxByOrNull { row[it] }
                   // Threads run from each letter the head attended to, to the letter it was betting on.
                   for (j in 1 until row.size) if (row[j] > 0.04 && bet > 0) {
                       val right = typed[j] == typed[i]
@@ -386,7 +382,7 @@ operations:
                               thickness = wide
                           }
                       }
-                      if (!right) drawn += words("${Circuits.LETTERS[typed[j]]}", x(i), line - 20.0, 11.0, coral.faded(0.8 * grown))
+                      if (!right && j == guess) drawn += words("${Circuits.LETTERS[typed[j]]}", x(i), line - 20.0, 11.0, coral.faded(0.8 * grown))
                   }
                   val cost = bits(i)
                   val ink = heat(cost)
@@ -399,7 +395,7 @@ operations:
               return drawn
           }
 
-          fun readout() {
+          fun Page.readout() {
               val all = (1 until typed.size).sumOf { bits(it) }
               val clean = typed.drop(1).map { Circuits.LETTERS[it] }.joinToString("")
               val name = Regex("[a-z]+").findAll(clean).groupBy { it.value }.filter { it.value.size > 1 }.maxByOrNull { it.key.length }
@@ -411,14 +407,15 @@ operations:
               )
           }
 
-          var shown = -1.0
+          var last: Page? = null
           loop {
               val now = AnimationClock.nowSeconds()
-              val settled = born.last() + 0.6
-              if (shown < settled) {
-                  lines(picture(now), channel = "picture", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
-                  readout()
-                  shown = now
+              val here = page
+              // There is nothing to redraw once the last letter has settled.
+              if (here !== last || now < here.born.last() + 1) {
+                  last = here
+                  lines(here.picture(now), channel = "picture", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
+                  here.readout()
               }
           }
   - create:
@@ -696,20 +693,18 @@ operations:
           var text = "how many letters is this"
           var pull = 0.0
 
-          var born: List<Double> = []
-          var typed: List<Int> = []
-          var shares: List<FloatArray> = []
-          var chances: List<FloatArray> = []
+          // What the model made of the text, and when each letter was typed. The loop at the bottom draws `page`.
+          class Page(val typed: List<Int>, val born: List<Double>, val shares: List<FloatArray>, val chances: List<FloatArray>)
+
+          var page = Page([], [], [], [])
           val beganAt = AnimationClock.nowSeconds() + 0.5
 
           fun read(slowly: Boolean = false) {
               val now = AnimationClock.nowSeconds()
-              val next = Circuits.letters(text.take(64))
-              born = next.indices.map { if (it < typed.size) min(born[it], now) else if (slowly) beganAt + it * 0.22 else now }
-              typed = next
+              val typed = Circuits.letters(text.take(64))
+              val born = typed.indices.map { if (it < page.typed.size) min(page.born[it], now) else if (slowly) beganAt + it * 0.22 else now }
               val model = Circuits.counting(pull)
-              shares = (model.layers[0][0] as Head).attention(model.streams(typed)[0])
-              chances = model.predict(typed)
+              page = Page(typed, born, (model.layers[0][0] as Head).attention(model.streams(typed)[0]), model.predict(typed))
           }
 
           read(slowly = true)
@@ -754,7 +749,7 @@ operations:
           // Each letter keeps its hue from ring to ring, so its slices line up into a feather.
           fun feather(j: Int, of: Int) = okhsl(0.42 + 0.50 * j / max(of, 12), 0.82, 0.30 + 0.22 * j / max(of, 12)).let { vec(it.x, it.y, it.z, 1.0) }
 
-          fun picture(now: Double): List<FLine> {
+          fun Page.picture(now: Double): List<FLine> {
               val drawn: MutableList<FLine> = [
                   fline {
                       rect(0, 0, W, H)
@@ -794,12 +789,14 @@ operations:
               return drawn
           }
 
-          var shown = -1.0
+          var last: Page? = null
           loop {
               val now = AnimationClock.nowSeconds()
-              if (shown < born.last() + 0.6) {
-                  lines(picture(now), channel = "picture", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
-                  shown = now
+              val here = page
+              // There is nothing to redraw once the last ring has grown.
+              if (here !== last || now < here.born.last() + 1) {
+                  last = here
+                  lines(here.picture(now), channel = "picture", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
               }
           }
   - create:
@@ -907,9 +904,10 @@ operations:
           var power = 124.0
           var touched = false
 
+          var powerSlider: ControlValueHandle<Double>? = null
           controlGroup {
               slider("number in the cell", 0.0, 63.0, step = 0.125, initialValue = held) { held = it }
-              slider("power of two", 0.0, 127.0, step = 1.0, initialValue = power) {
+              powerSlider = slider("power of two", 0.0, 127.0, step = 1.0, initialValue = power) {
                   power = it
                   touched = true
               }
@@ -1035,8 +1033,12 @@ operations:
           var at = 0.0
           var last = ""
           loop {
-              // Until you move it, the huge number climbs from 1 to 2^124 and starts again.
-              if (!touched) power = floor(min(124.0, ((AnimationClock.nowSeconds() - began) % 14) * 14)).coerceAtLeast(8.0)
+              // Until you move it, the huge number climbs to 2^124 and starts again, slowly where digits are falling.
+              if (!touched) {
+                  val time = (AnimationClock.nowSeconds() - began) % 16
+                  power = floor(if (time < 10) 18 + time * 1.6 else min(124.0, 34 + (time - 10) * 32))
+                  powerSlider?.show(power)
+              }
               at += (power - at) * 0.2
               if (abs(power - at) < 0.02) at = power
               val now = "$at $held"
@@ -1054,12 +1056,22 @@ operations:
           // An adder with nothing to carry. Each dial knows only a remainder; together they point at one seat of 1001.
           var first = 347.0
           var second = 486.0
+          var touched = false
           val used = [true, true, true].toMutableList()
           var wrap = true
 
-          controlGroup {
-              slider("first number", 0.0, 500.0, step = 1.0, initialValue = 347.0) { first = it }
-              slider("second number", 0.0, 500.0, step = 1.0, initialValue = 486.0) { second = it }
+          var sliders: List<ControlValueHandle<Double>> = []
+          controlGroup(columns = 2) {
+              sliders = [
+                  slider("first number", 0.0, 500.0, step = 1.0, initialValue = 347.0) {
+                      first = it
+                      touched = true
+                  },
+                  slider("second number", 0.0, 500.0, step = 1.0, initialValue = 486.0) {
+                      second = it
+                      touched = true
+                  },
+              ]
               checkbox("dial of 7", initialValue = true) { used[0] = it }
               checkbox("dial of 11", initialValue = true) { used[1] = it }
               checkbox("dial of 13", initialValue = true) { used[2] = it }
@@ -1169,13 +1181,24 @@ operations:
               return drawn
           }
 
+          // Sums to do until you move a slider.
+          val sums = [[347, 486], [347, 120], [58, 120], [58, 499], [424, 499], [424, 77]]
+          val began = AnimationClock.nowSeconds()
+
           var a = first
           var b = second
           var last = ""
           loop {
+              if (!touched) {
+                  val (x, y) = sums[((AnimationClock.nowSeconds() - began) / 3.5).toInt() % sums.size]
+                  first = x.d
+                  second = y.d
+                  sliders[0].show(first)
+                  sliders[1].show(second)
+              }
               // The numbers run to where the sliders are, so that you can see the dials turn.
-              a = if (abs(first - a) < 1) first else a + (first - a) * 0.25
-              b = if (abs(second - b) < 1) second else b + (second - b) * 0.25
+              a = if (abs(first - a) < 1) first else a + (first - a) * 0.15
+              b = if (abs(second - b) < 1) second else b + (second - b) * 0.15
               val now = "${a.roundToInt()} ${b.roundToInt()} $used $wrap"
               if (now != last) {
                   last = now
@@ -1293,7 +1316,7 @@ operations:
                           }
                       }
                       control("copy", "bet", 0.0)
-                      control("copy", "letters that must match", 2.0)
+                      control("copy", "letters to match", 2.0)
                       markdownNote(
                           "The bars hang down from each letter: longer is worse. Ask which letters are cheap, and why the space is cheapest of all. *ozravell* is not a word, and it costs about 41 bits both times. Would it surprise you as much the second time? [[back]] [[next]]",
                       )
@@ -1315,10 +1338,10 @@ operations:
                           }
                       }
                       control("copy", "bet", 0.0)
-                      control("copy", "letters that must match", 2.0)
+                      control("copy", "letters to match", 2.0)
                       cue("Let it bet") { control("copy", "bet", 10.0, glideMs = 3000) }
-                      cue("One letter is enough") { control("copy", "letters that must match", 1.0) }
-                      cue("Three letters") { control("copy", "letters that must match", 3.0) }
+                      cue("One letter is enough") { control("copy", "letters to match", 1.0) }
+                      cue("Three letters") { control("copy", "letters to match", 3.0) }
                       markdownNote(
                           "Next raises the bet, and the bars under the second name shrink to nothing. Then two ways to be wrong: with one letter it bets all the time and mostly loses, and red threads cost it dearly. With three it is careful and starts late. Then let somebody type a name twice. [[back]] [[next]]",
                       )
