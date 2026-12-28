@@ -3,6 +3,7 @@ package afield.geometry.spatial
 import afield.geometry.marbling.Inside
 import afield.geometry.path.FLine
 import afield.geometry.path.MapPoint
+import afield.geometry.path.inkThrough
 import afield.geometry.path.through
 import afield.math.linalg.vec
 import afield.media.image.Img
@@ -344,5 +345,27 @@ class DensityTransportTest {
         val kept = off(tone { 1 / it })
         println("rms error in tone: one width %.1f%%, width over stretch %.1f%%".format(100 * even, 100 * kept))
         assertTrue(kept < 0.05 && even > 4 * kept)
+    }
+
+    @Test
+    fun ruledLinesCarriedWithTheirInkDrawThePicture() {
+        // Filled outlines, counted over cells four pixels across, against the light the picture has there.
+        val picture = Img.generate(64, 64) { x, y -> (1 + 0.9 * sin(x / 9.0) * sin(y / 11.0)).toFloat() }
+        val t = transportDensity(picture)
+        val gap = 0.8
+        val width = 0.3
+        val rows = List(80) { FLine().moveTo(0, (it + 0.5) * gap).lineTo(64, (it + 0.5) * gap) }
+        val inked = rows.inkThrough(t, width).map { Inside(it) }
+        val n = 16
+        val got = Img.generate(16, 16) { i, j ->
+            var hits = 0
+            for (b in 0 until 4 * n) for (a in 0 until 4 * n) if (inked.any { it.contains(4 * i + (a + 0.5) / n, 4 * j + (b + 0.5) / n) }) hits++
+            hits / (16f * n * n)
+        }
+        val want = t.density.resize(16, 16)
+        val off = got.data.indices.map { got.data[it] / (width / gap) / want.data[it] - 1 }
+        println("ink against light, cell by cell: rms %.1f%%, all together %.2f%%".format(100 * kotlin.math.sqrt(off.sumOf { it * it } / off.size), 100 * (got.data.average() / (width / gap) - 1)))
+        assertTrue(kotlin.math.sqrt(off.sumOf { it * it } / off.size) < 0.08)
+        assertEquals(1.0, got.data.average() / (width / gap), 0.01)
     }
 }

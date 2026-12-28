@@ -23,6 +23,8 @@
 package afield.geometry.path
 
 import afield.app.protocol.Rect
+import afield.graphics.render.filled
+import afield.graphics.render.stroked
 import afield.math.linalg.Complexd
 import afield.math.linalg.Vec2
 import afield.math.linalg.Vec3
@@ -618,3 +620,163 @@ fun List<FLine>.through(map: PlaneMap, tolerance: Double? = null, within: Rect? 
 /** Every line of a drawing carried through a map written as a function; see [planeMap]. */
 fun List<FLine>.through(tolerance: Double? = null, within: Rect? = null, map: (Vec2) -> Vec2): List<FLine> =
     through(planeMap(map = map), tolerance, within)
+
+/** A map that does nothing, for a curve that has been carried already and said how finely to look. */
+private object Carried : PlaneMap {
+    override val bending get() = Bending.HINTED
+    override fun push(p: MapPoint) {}
+}
+
+/** One edge of [segment] drawn with a pen and carried through [map], [half] the pen's width to one side of the middle before it. */
+private class InkEdge(val segment: PlaneCurve, val map: PlaneMap, val half: Double, val tolerance: Double) : PlaneCurve {
+    private fun place(t: Double, into: MapPoint) {
+        into.tolerance = tolerance
+        segment.at(t, into)
+        val before = hypot(into.dx, into.dy)
+        map.push(into)
+        // the ink over each bit of the line stays the same, so the width goes down as the bit gets longer
+        val wide = half * before / (into.dx * into.dx + into.dy * into.dy)
+        into.x -= into.dy * wide
+        into.y += into.dx * wide
+    }
+
+    override fun at(t: Double, into: MapPoint) {
+        place(t, into)
+        val h = 1e-5
+        val a = MapPoint().also { place(t + h, it) }
+        val b = MapPoint().also { place(t - h, it) }
+        // beside a break, or past the end of the picture, only one side has an answer
+        val from = if (b.x.isFinite() && b.y.isFinite()) b else into
+        val to = if (a.x.isFinite() && a.y.isFinite()) a else into
+        val span = (if (from === into) 0.0 else h) + if (to === into) 0.0 else h
+        val dx = if (span == 0.0) 0.0 else (to.x - from.x) / span
+        val dy = if (span == 0.0) 0.0 else (to.y - from.y) / span
+        into.dx = dx
+        into.dy = dy
+    }
+}
+
+/**
+ * This line drawn with a pen of the given [width] and carried through [map] with its ink, as a filled outline.
+ *
+ * [through] moves a line and leaves you to say how thick to draw it. Here every bit of the line keeps the ink it had: where the map stretches
+ * it the stroke gets thinner, and where the map squeezes it up the stroke gets thicker. So evenly spaced lines, which cover the paper evenly,
+ * come out as dark in each place as the map has crowded the paper there. Through a
+ * [afield.geometry.spatial.DensityTransport] they draw its picture:
+ *
+ * ```kotlin
+ * val face = transportDensity(photo)
+ * lines(rows.inkThrough(face, width = 0.6))
+ * ```
+ *
+ * Strokes run into each other where the map crowds the paper by more than the gap between the lines over [width]. Ends are cut square.
+ *
+ * @param width how wide the pen is before the map, in the line's own units.
+ * @param tolerance how far the outline may stray from the true one, as for [through].
+ */
+fun FLine.inkThrough(map: PlaneMap, width: Double, tolerance: Double? = null, maxPieces: Int = 6000): FLine =
+    listOf(this).inkThrough(map, width, tolerance, maxPieces)[0]
+
+/** Every line of a drawing carried through [map] with its ink. */
+fun List<FLine>.inkThrough(map: PlaneMap, width: Double, tolerance: Double? = null, maxPieces: Int = 6000): List<FLine> {
+    require(width > 0.0) { "width must be above 0, got $width" }
+    require(tolerance == null || tolerance > 0.0) { "tolerance must be above 0, got $tolerance" }
+    val extent = extentOf(this, map)
+    val fine = max(tolerance ?: (extent.size / FINE), 3e-7 * max(abs(extent.x), abs(extent.y)))
+    return map { it.inked(map, width, fine, extent, maxPieces) }
+}
+
+private fun FLine.inked(map: PlaneMap, width: Double, tolerance: Double, extent: Extent, maxPieces: Int): FLine {
+    val out = FLine()
+    out.properties.putAll(properties)
+    out.filled = true
+    out.stroked = false
+    val length = segments().sumOf { hypot(it.b.x.toDouble() - it.a.x, it.b.y.toDouble() - it.a.y) }
+
+    // The two edges of the stretch being drawn, as separate lines from its start to its end.
+    var left = FLine()
+    var right = FLine()
+
+    // Add the edge from its end back to its start.
+    fun back(edge: FLine, join: Boolean) {
+        val end = edge.nodes.last().to
+        if (join) out.lineTo(end) else out.moveTo(end)
+        for (i in edge.nodes.indices.reversed()) {
+            if (i == 0) break
+            val to = edge.nodes[i - 1].to
+            val n = edge.nodes[i]
+            if (n is FLine.CubicTo) out.cubicTo(n.c2, n.c1, to) else out.lineTo(to)
+        }
+        out.close()
+    }
+
+    fun flush(closed: Boolean) {
+        if (left.nodes.size > 1 && right.nodes.size > 1) {
+            out.nodes += left.nodes
+            if (closed) out.close()
+            back(right, join = !closed)
+        }
+        left = FLine()
+        right = FLine()
+    }
+
+    fun extend(edge: FLine, points: List<Traced>) {
+        if (edge.nodes.isEmpty()) edge.moveTo(points[0].p.x, points[0].p.y)
+        else edge.lineTo(points[0].p.x, points[0].p.y)
+        for (i in 1 until points.size) {
+            val a = points[i - 1]
+            val b = points[i]
+            val h = (b.t - a.t) / 3
+            edge.cubicTo(a.p.x + a.p.dx * h, a.p.y + a.p.dy * h, 0.0, b.p.x - b.p.dx * h, b.p.y - b.p.dy * h, 0.0, b.p.x, b.p.y, 0.0)
+        }
+    }
+
+    fun runs(points: List<Traced>): List<List<Traced>> {
+        val runs = ArrayList<ArrayList<Traced>>()
+        for (p in points) if (p.broken || runs.isEmpty()) runs += arrayListOf(p) else runs.last() += p
+        return runs
+    }
+
+    var broken = false
+    for (i in nodes.indices) {
+        val node = nodes[i]
+        if (node is FLine.MoveTo) {
+            flush(closed = false)
+            broken = false
+            continue
+        }
+        if (i == 0) continue
+        val s = Segment(endPointOf(i - 1), node, endPointOf(i))
+        if (!s.dot) {
+            val share = if (length > 0) hypot(s.b.x.toDouble() - s.a.x, s.b.y.toDouble() - s.a.y) / length else 1.0
+            val pieces = max(if (s.cubic == null) 1 else 2, if (map.bending == Bending.UNKNOWN) ceil(share / LOOK).toInt() else 1)
+            fun edge(half: Double) =
+                runs(trace(InkEdge(s, map, half, tolerance), Carried, tolerance, maxPieces, pieces, null, extent, FAR * extent.size))
+            val a = edge(width / 2)
+            val b = edge(-width / 2)
+            // both edges are the same line until the pen's width is added, so they break in the same places
+            if (a.isEmpty() || b.isEmpty() || a[0][0].t > 1e-6) {
+                flush(closed = false)
+                broken = true
+            }
+            for (k in 0 until minOf(a.size, b.size)) {
+                if (k > 0) {
+                    flush(closed = false)
+                    broken = true
+                }
+                extend(left, a[k])
+                extend(right, b[k])
+            }
+            if (a.isNotEmpty() && a.last().last().t < 1 - 1e-6) {
+                flush(closed = false)
+                broken = true
+            }
+        }
+        if (node is FLine.Close) {
+            flush(closed = !broken)
+            broken = false
+        }
+    }
+    flush(closed = false)
+    return out
+}
