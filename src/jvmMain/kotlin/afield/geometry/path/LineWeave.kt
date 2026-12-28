@@ -207,8 +207,9 @@ private class Weaver(
             val first = met.firstOrNull()?.let { Meeting(visitAt.getValue(ids[it]), along[it + 1]) }
             val last = met.lastOrNull()?.let { Meeting(visitAt.getValue(ids[it]), length - along[it + 1]) }
             val stops = met.mapTo(HashSet()) { crossings[visitAt.getValue(ids[it]).crossing].vertex }
+            val own = ids.toHashSet()
             if (width == 0.0) {
-                fun top(at: Stop, away: DoubleArray, next: Meeting?): Top = Top(at, away, 0.45 * (next?.along ?: length), stops)
+                fun top(at: Stop, away: DoubleArray, next: Meeting?): Top = Top(at, away, 0.45 * (next?.along ?: length), stops, own)
                 val headless = if (from == null) curve else top(from, curve.first().tangent(0.0), first).cut(curve)
                 out.add(asLine(if (to == null) headless else back(top(to, backwards(curve), last).cut(back(headless))), false))
                 return
@@ -225,11 +226,11 @@ private class Weaver(
             val edges = Edges(side(curve, width / 2, false), side(curve, -width / 2, false))
             val startTop = from?.let {
                 val m = first?.copy(returns = first.stop.crossing == it.crossing)
-                Top(it, curve.first().tangent(0.0), room(m, last, lensAtEnd, to == null), stops, lensAtStart, earlier(strand, visits, it, 1))
+                Top(it, curve.first().tangent(0.0), room(m, last, lensAtEnd, to == null), stops, own, lensAtStart, earlier(strand, visits, it, 1))
             }
             val endTop = to?.let {
                 val m = last?.copy(returns = last.stop.crossing == it.crossing)
-                Top(it, backwards(curve), room(m, first, lensAtStart, from == null), stops, lensAtEnd, earlier(strand, visits, it, -1))
+                Top(it, backwards(curve), room(m, first, lensAtStart, from == null), stops, own, lensAtEnd, earlier(strand, visits, it, -1))
             }
                         fun start(strict: Boolean) = startTop?.end(path, edges, to == null, strict)
             fun end(strict: Boolean) = endTop?.end(pathBack, edges.turned(), from == null, strict)
@@ -504,7 +505,7 @@ private class Weaver(
      * [room], and by the end of that the run is whole again. With a [lens], the piece of the top line from here to where the run goes over it, the
      * two bands share the space between them instead.
      */
-    private inner class Top(private val stop: Stop, away: DoubleArray, val room: Double, private val stops: Set<Int>, private val lens: Lens? = null, earlier: List<Earlier> = emptyList()) {
+    private inner class Top(private val stop: Stop, away: DoubleArray, val room: Double, private val stops: Set<Int>, private val own: Set<Int>, private val lens: Lens? = null, earlier: List<Earlier> = emptyList()) {
         private val crossing = crossings[stop.crossing]
         /** the line on top on the other side of the crossing from the lens. */
         private var outer: Wall? = null
@@ -535,6 +536,7 @@ private class Weaver(
                 val ids = ArrayList<Int>(); val ends = ArrayList<Double>() // each piece, and how far along its end is
                 var p = first; var gone = 0.0; var loop = Double.MAX_VALUE
                 while (p >= 0 && gone < 2 * most) {
+                    if (p in own && ids.isNotEmpty()) { loop = gone; break } // round to the run itself
                     val piece = drawing.allPieces[p]
                     gone += length(piece.bez); ids.add(p); ends.add(gone)
                     val v = if (backwards) piece.v0 else piece.v1
@@ -557,7 +559,7 @@ private class Weaver(
         private fun others(px: Double, py: Double): Double { var d = 1e300; for (r in rest) d = minOf(d, r(px, py)); return d }
 
         /** the same with the space shared, where it is. */
-        private fun room(px: Double, py: Double): Double = if (lens == null) clear(px, py) else minOf(lens.room(px, py), outer!!.distance(px, py) - reach, others(px, py))
+        private fun room(px: Double, py: Double): Double = if (lens == null) clear(px, py) else minOf(maxOf(lens.room(px, py), abs(top.distance(px, py)) - reach), outer!!.distance(px, py) - reach, others(px, py))
 
         /** where along [run] it is first clear of the lines on top, looking no further than [most]; null when it is not by then. */
         private fun clears(run: List<XBez>, most: Double): Spot? {
