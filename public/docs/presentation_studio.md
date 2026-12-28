@@ -596,9 +596,10 @@ tools unless the box also asks for `drawing = true`, and lines marked `fixed = t
 The four-slide deck this section comes from is the `explainer_sine_pitch` transcript in
 [Agent transcripts](agent_transcripts.md); it ends with the figure you can hear.
 
-For worked examples, see three talks built this way: [Sound](explainer_sound.md),
-[Cameras and Lenses](explainer_cameras.md) and [Lights and Shadows](explainer_lights.md). Each page
-walks through the talk figure by figure.
+For worked examples, see four talks built this way: [Sound](explainer_sound.md),
+[Cameras and Lenses](explainer_cameras.md), [Lights and Shadows](explainer_lights.md) and
+[A Language Model Built by Hand](explainer_transformer.md). Each page walks through the talk figure
+by figure.
 
 A figure can also be a [Manim](manim.md) scene, baked in a Python box and stepped one animation per
 cue: see [One beat at a time](manim.md#one-beat-at-a-time).

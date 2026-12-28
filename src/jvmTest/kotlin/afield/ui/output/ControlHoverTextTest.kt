@@ -36,4 +36,22 @@ class ControlHoverTextTest {
         assertEquals("Updated **help**", updated.hoverText)
         assertTrue(updated.hoverHtml!!.contains("<strong>help</strong>"))
     }
+
+    @Test fun `a text control reports every key when asked and finished edits otherwise`() {
+        val box = Box("every-key-${System.nanoTime()}")
+        val html = mutableListOf<String>()
+        box.output.displayProxy = { _, content -> html += content.toString() }
+        val typed = mutableListOf<String>()
+        box.controlGroup("controls") {
+            text("title", "a") { typed += "title $it" }
+            text("line", "b", everyKey = true) { typed += "line $it" }
+            stringInput("old", "c") { typed += "old $it" }
+        }
+        val inputs = Regex("<input type=\"text\"[^>]*>").findAll(html.last()).map { it.value }.toList()
+        assertEquals([false, true, false], inputs.map { "oninput=" in it })
+        assertEquals([true, false, true], inputs.map { "onchange=" in it })
+        val ids = controllerControlsForBox(box.id).associate { it.label to it.id }
+        getStringCallback(ids.getValue("line"))!!("bc")
+        assertEquals(["line bc"], typed)
+    }
 }

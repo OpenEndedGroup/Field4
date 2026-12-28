@@ -517,6 +517,12 @@ Long talks get a collapsible outline and incremental search over slide titles **
 
 ![Field's presenter searching for propagation in a slide's reveal text, with a matching excerpt and a keyboard-selected result.](assets/presentation_studio/search.png)
 
+Here's a talk made that way. [A language model built by hand](explainer_transformer.md) is a tiny transformer with every number in it written by a person. Type a made-up name twice and watch it guess the second one, then change a number and watch it fail. The talk's slides and the live figures are boxes in one document, so you can stop at any slide and play with what's on screen.
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/explainer_transformer/copy.mp4" type="video/mp4">
+</video>
+
 Start with the **Presentations** kit on Welcome. [Presenting with Field](presentation_studio.md#start-a-presentation) walks through making a talk, styling it and teaching from the live material.
 
 ## Navigating
