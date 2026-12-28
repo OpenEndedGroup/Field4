@@ -302,6 +302,8 @@ showSignals(
     width = 1020,
     height = 300,
 )
+displayOpen("one turn")
+displayOpen("distance")
 ```
 
 On the left, the black figure is the first pose and the red one is where the dancer is 1.4 seconds later. In between, one leg goes up behind,

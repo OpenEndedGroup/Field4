@@ -113,7 +113,7 @@ From `code`
 Where a recorded dance comes back to a pose it has already been in, and six drawings from that stretch.
 
 ```edn [field-box id="paper_dancer_turn" role="properties"]
-{"id" "paper_dancer_turn" "index" 1 "name" "one turn" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "one turn" "_tombstone" false "frame" #afield/rect [1200.0 60.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "paper_dancer_turn_code_.kt" "lines" 74 "characters" 3293 "sha256" "534ff2344d627b698d5dbf51d7823232323260dca2565c4582786691d5ab2ed1"}]}
+{"id" "paper_dancer_turn" "index" 1 "name" "one turn" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "one turn" "_tombstone" false "frame" #afield/rect [1200.0 60.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "paper_dancer_turn_code_.kt" "lines" 76 "characters" 3341 "sha256" "a7c58e348688ce7a3e9a28c48c283a8dead5b83194f217d43a5dd3f7ede217d1"}]}
 ```
 
 ```kotlin [field-property box="paper_dancer_turn" name="code" path="paper_dancer_turn_code_.kt"]
@@ -191,6 +191,8 @@ showSignals(
     width = 1020,
     height = 300,
 )
+displayOpen("one turn")
+displayOpen("distance")
 ```
 
 ## 3. two sheets
@@ -418,7 +420,7 @@ From `code`
 Four recorded dances, and for each the stretch that comes nearest to closing, in six drawings.
 
 ```edn [field-box id="paper_dancer_dances" role="properties"]
-{"id" "paper_dancer_dances" "index" 3 "name" "four dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "four dances" "_tombstone" false "frame" #afield/rect [1200.0 760.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "paper_dancer_dances_code_.kt" "lines" 69 "characters" 2881 "sha256" "b93f24a0e175163eb1940ab3e7cd65e8098b805ddbb5ef923a4aca7d28cb0861"}]}
+{"id" "paper_dancer_dances" "index" 3 "name" "four dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "four dances" "_tombstone" false "frame" #afield/rect [1200.0 960.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "paper_dancer_dances_code_.kt" "lines" 69 "characters" 2881 "sha256" "b93f24a0e175163eb1940ab3e7cd65e8098b805ddbb5ef923a4aca7d28cb0861"}]}
 ```
 
 ```kotlin [field-property box="paper_dancer_dances" name="code" path="paper_dancer_dances_code_.kt"]

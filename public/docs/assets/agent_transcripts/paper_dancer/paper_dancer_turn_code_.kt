@@ -72,3 +72,5 @@ showSignals(
     width = 1020,
     height = 300,
 )
+displayOpen("one turn")
+displayOpen("distance")

@@ -288,6 +288,8 @@ operations:
               width = 1020,
               height = 300,
           )
+          displayOpen("one turn")
+          displayOpen("distance")
   - create:
       box: paper_dancer_inks
       name: "two inks"
@@ -376,7 +378,7 @@ operations:
   - create:
       box: paper_dancer_dances
       name: "four dances"
-      frame: { x: 1200.0, y: 760.0, w: 260.0, h: 100.0 }
+      frame: { x: 1200.0, y: 960.0, w: 260.0, h: 100.0 }
       properties:
         code: |
           // Four recorded dances, and for each the stretch that comes nearest to closing, in six drawings.
