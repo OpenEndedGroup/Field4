@@ -140,7 +140,7 @@ class LineWeaveTest {
         val ring = circle(0.0, 0.0, 50.0).arrangement().weave(1.0, width = 10.0).lines.single()
         assertEquals((PI * (55 * 55 - 45 * 45)).toFloat(), kotlin.math.abs(ring.area2D()), 3f)
         // Together the bands cover about the line's length times their width. They overlap only where the line runs beside
-        // itself closer than a band is wide (seed 5 does, 3% of it, and seed 2 1.3%), since there is no room there to stop short.
+        // itself closer than a band is wide (seed 5 does, 3% of it, and seed 2 1.2%), since there is no room there to stop short.
         for (seed in 1..12) {
             val knot = tangle(Random(seed), 9, 300.0)
             val drawing = knot.arrangement()
@@ -182,6 +182,38 @@ class LineWeaveTest {
         println("BANDS $strays of $bands stray from their lane, at worst %.2f widths from the line".format(worst))
         assertTrue(strays <= bands / 50, "$strays of $bands")
         assertTrue(worst < 1.2, "$worst")
+    }
+
+    /** What is wrong with the ends over a fixed set of drawings, by the kind of drawing. The old way of cutting got 816 wrong of 1089 crossings. */
+    @Test
+    fun bandsHaveCleanEnds() {
+        // what is left: bands with no room at all, and tangles with lines nearly on top of each other
+        val most = mapOf("angle" to 0, "lens" to 2, "tangent" to 0, "three" to 0, "close" to 0, "bend" to 7, "page" to 18, "glass" to 10, "tangle" to 43)
+        val found = WeaveFaults.cases.groupBy { it.family }.mapValues { (_, cases) ->
+            cases.map { c -> c.lines.arrangement().let { WeaveFaults.of(it, it.weave(c.gap, c.width), c.gap, c.width) } }.reduce { a, b -> a + b }
+        }
+        for ((family, faults) in found) println("WEAVE $family $faults")
+        assertEquals(most.keys, found.keys)
+        for ((family, faults) in found) assertTrue(faults.bad <= most.getValue(family), "$family: $faults")
+        // a band is whole where nothing is near it, but in the tangles
+        assertEquals(0, found.filterKeys { it != "tangle" }.values.sumOf { it.lost.size })
+        assertTrue(found.getValue("tangle").lost.size <= 13)
+    }
+
+    /** Two bands that cross twice share the space between, and do so steadily as the space grows. */
+    @Test
+    fun twoBandsShareTheSpaceBetweenTwoCrossings() {
+        var before: List<Double>? = null
+        for (k in 0..160) {
+            val high = 2 + k / 9.0
+            val drawing = WeaveFaults.lens(120.0, high).arrangement(); val weave = drawing.weave(3.0, width = 10.0)
+            val faults = WeaveFaults.of(drawing, weave, 3.0, 10.0)
+            assertEquals(2, faults.crossings)
+            assertEquals(0, faults.bad, "$high high: $faults"); assertEquals(0, faults.hidden, "$high high: $faults")
+            val areas = weave.lines.map { kotlin.math.abs(it.area2D()).toDouble() }
+            before?.let { b -> for ((p, q) in b.zip(areas)) assertTrue(kotlin.math.abs(p - q) < 100, "$high high: a band went from $p to $q") }
+            before = areas
+        }
     }
 
     @Test

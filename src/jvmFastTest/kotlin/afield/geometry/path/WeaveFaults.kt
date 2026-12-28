@@ -26,10 +26,10 @@ import kotlin.random.Random
  * that cross there, as far from it as straight lines would need. Lines that only come close to each other do not count.
  * [lost] are stretches of a line with no other within a band and a gap of it, where its band is not at its full width all the same.
  * [hidden] are crossings where the line on top is not there at all, for want of room. That is not a bad end, but it says
- * what the clean ends cost.
+ * what the clean ends cost. [left] is how much of the gap asked for is there at each of [narrow]: 0 where the bands overlap.
  */
 internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds: Int, val narrow: List<Vec2>, val hidden: Int, val lost: List<Vec2>,
-                           /** for each of [narrow], how much of the gap asked for is there: 0 where the bands overlap. */ val left: List<Double>) {
+                           val left: List<Double>) {
     val bad: Int get() = steps.size + folds + narrow.size + lost.size
 
     operator fun plus(o: WeaveFaults) = WeaveFaults(crossings + o.crossings, steps + o.steps, folds + o.folds, narrow + o.narrow, hidden + o.hidden, lost + o.lost, left + o.left)

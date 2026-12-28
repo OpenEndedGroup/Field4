@@ -78,7 +78,12 @@ class LineWeave internal constructor(
  * middle of the top line, so allow for the thickness you draw them with.
  *
  * Where three or more lines meet in one point, one goes over and all the others are cut. Lines that touch without crossing, that end
- * on another line, or that run along each other are left alone. A cut never takes more than half of the way to the next crossing.
+ * on another line, or that run along each other are left alone.
+ *
+ * There is not always room for a band and its gap. Two bands that cross, and cross back with the other one on top, share out the space between
+ * them: each gets narrower towards the crossing where it goes under, and the gap stays the same all the way. Where lines are closer still, the gap is
+ * kept and the bands give way: one may shrink to a sliver, or be missing at a crossing where it should be on top. A band is only
+ * allowed into the gap when nothing would be left of it otherwise. Without a width, a cut takes less than half of the way to the next crossing.
  *
  * [mirrored] swaps over and under everywhere. [top] decides a crossing yourself: return the position in
  * [LineArrangement.Crossing.passes] of the line to put on top, or `null` to leave it to the alternation.
@@ -391,7 +396,8 @@ private class Weaver(
      * The space between two bands that cross, and cross back [length] along with the other one on top. They may lie closer there than there is room for, so
      * a line is drawn down it, and each band keeps to its own side: half the gap away. The line starts out beside the band that is on top here ([over])
      * and ends up beside the one that is on top there, going from one to the other mostly where they are furthest apart. The other
-     * band finds the same line from its own end. The second crossing is [steps] crossings on.
+     * band finds the same line from its own end. The second crossing is [steps] crossings on, and [backwards] says that the line on top
+     * reaches it going against its own direction.
      */
     private inner class Lens(path: Path, val length: Double, over: List<XBez>, val steps: Int, val backwards: Boolean) {
         /** how far apart the two lines get. */
@@ -754,7 +760,12 @@ private class Weaver(
 
         private fun across(j: Double) = width / 2 - width * j / ROWS
         private val grid = Array(columns + 1) { Column(most * it / columns) }
-        private val value = Array(columns + 1) { i -> DoubleArray(ROWS + 1) { j -> if (i == 0) -1.0 else if (i == columns && last != null) last else grid[i].stays(across(j.toDouble())) } }
+        private val value = Array(columns + 1) { i ->
+            val middle = if (i == 0) -1.0 else if (i == columns && last != null) last else grid[i].stays(0.0)
+            // a place is no nearer to anything than the middle is, but for the way there
+            if (i == 0 || i == columns && last != null || middle > width * 0.6) DoubleArray(ROWS + 1) { middle }
+            else DoubleArray(ROWS + 1) { j -> if (2 * j == ROWS) middle else grid[i].stays(across(j.toDouble())) }
+        }
         fun stays(i: Int, j: Int) = value[i][j] >= 0
 
         /** the place between two neighbours where the band stops: x, y, and how far along. */
