@@ -113,7 +113,7 @@ From `code`
 Where a recorded dance comes back to a pose it has already been in, and six drawings from that stretch.
 
 ```edn [field-box id="paper_dancer_turn" role="properties"]
-{"id" "paper_dancer_turn" "index" 1 "name" "one turn" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "one turn" "_tombstone" false "frame" #afield/rect [1200.0 60.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "paper_dancer_turn_code_.kt" "lines" 74 "characters" 3293 "sha256" "f5b2cf569eed47143938c2ffb70e549aa1fa030a9da4065e006ce54b15584914"}]}
+{"id" "paper_dancer_turn" "index" 1 "name" "one turn" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "one turn" "_tombstone" false "frame" #afield/rect [1200.0 60.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "paper_dancer_turn_code_.kt" "lines" 74 "characters" 3293 "sha256" "534ff2344d627b698d5dbf51d7823232323260dca2565c4582786691d5ab2ed1"}]}
 ```
 
 ```kotlin [field-property box="paper_dancer_turn" name="code" path="paper_dancer_turn_code_.kt"]
@@ -172,11 +172,11 @@ val ends =
         drawn(home(poses[turn.start]), vec(0.07, 0.06, 0.13, 1.0))
 val six = cycle.flatMapIndexed { i, pose -> drawn(home(pose), vec(0.07, 0.06, 0.13, 1.0)) + vec(36 + 27 * i, 0) }
 val sheet = fline {
-    rect(-16, -36, 204, 40)
+    rect(-16, -42, 204, 52)
     filled = true
     color = vec(1.0, 0.80, 0.33, 1.0)
 }
-lines([sheet] + ends + six, channel = "one turn", w = 1020.0, h = 200.0, fitToSize = true, sizePanel = true)
+lines([sheet] + ends + six, channel = "one turn", w = 1020.0, h = 260.0, fitToSize = true, sizePanel = true)
 
 // How far every joint is from where it was at the start of the turn, on average, in heights of the dancer.
 val first = home(poses[turn.start])

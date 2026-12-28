@@ -53,11 +53,11 @@ val ends =
         drawn(home(poses[turn.start]), vec(0.07, 0.06, 0.13, 1.0))
 val six = cycle.flatMapIndexed { i, pose -> drawn(home(pose), vec(0.07, 0.06, 0.13, 1.0)) + vec(36 + 27 * i, 0) }
 val sheet = fline {
-    rect(-16, -36, 204, 40)
+    rect(-16, -42, 204, 52)
     filled = true
     color = vec(1.0, 0.80, 0.33, 1.0)
 }
-lines([sheet] + ends + six, channel = "one turn", w = 1020.0, h = 200.0, fitToSize = true, sizePanel = true)
+lines([sheet] + ends + six, channel = "one turn", w = 1020.0, h = 260.0, fitToSize = true, sizePanel = true)
 
 // How far every joint is from where it was at the start of the turn, on average, in heights of the dancer.
 val first = home(poses[turn.start])
