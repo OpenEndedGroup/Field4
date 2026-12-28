@@ -6246,6 +6246,7 @@ def invocation_document(options: RunnerOptions) -> str | None:
     return f"{options.document or 'docs-fresh'}-{uuid.uuid4().hex[:8]}"
 
 
+SHADER_PROPERTIES = frozenset({"vertex", "fragment", "compute", "task", "mesh"})
 LINE_HEAT_STORAGE_KEY = "afield.lineHeatmap.liveLineHeat.visible"
 
 
@@ -6552,7 +6553,8 @@ def build_backdoor_command(
             backdoor_commands.append(shlex.join([
                 "launch" if options.execution == "launch" else "run",
                 options.run_box,
-                "--property", options.property_name,
+                # A shader is shown in the editor and is not run: what draws with it is the box's code.
+                "--property", "code" if options.property_name in SHADER_PROPERTIES else options.property_name,
                 "--timeout", str(options.timeout),
             ]))
     elif options.run_box is None and capture_mode == "editor":

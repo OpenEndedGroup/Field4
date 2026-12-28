@@ -68,6 +68,17 @@ class LineHeatCaptureTests(unittest.TestCase):
         self.assertLess(off, stop)
         self.assertIn(docs_hooks.LINE_HEAT_STORAGE_KEY, " ".join(commands[on]))
 
+    def test_a_shader_property_is_shown_and_the_code_is_run(self):
+        commands = _commands(_options(
+            'capture="editor" execution="launch" line-heat=true screenshot="assets/x.png" property="fragment" '
+            'macro-file="../../dev_docs/agents/transcripts/shader_line_counts.yaml" run-box="slc_stones"'))
+        opened = commands[_index(commands, lambda p: p[0] == "editor-open")]
+        launched = commands[_index(commands, lambda p: p[0] == "launch")]
+        shot = commands[_index(commands, lambda p: p[0] == "screenshot-editor")]
+        self.assertEqual(opened[opened.index("--property") + 1], "fragment")
+        self.assertEqual(launched[launched.index("--property") + 1], "code")
+        self.assertEqual(shot[shot.index("--property") + 1], "fragment")
+
     def test_it_enters_the_digest_only_when_set(self):
         self.assertIs(docs_hooks.options_digest_payload(
             _options('capture="editor" line-heat=true screenshot="assets/x.png"'))["lineHeat"], True)

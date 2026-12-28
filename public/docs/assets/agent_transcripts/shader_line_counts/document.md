@@ -40,7 +40,7 @@ From `code`
 Everything is in this box's fragment property. Open it, press F1 and choose Toggle Live Line Heat.
 
 ```edn [field-box id="slc_stones" role="properties"]
-{"id" "slc_stones" "index" 1 "name" "the stones" "parents" ["root" "slc_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "slc_renderer"} "name" "the stones" "_tombstone" false "frame" #afield/rect [40.0 200.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "slc_stones_code_.kt" "lines" 25 "characters" 750 "sha256" "f1e976b054a29987c10f1bcfa182b525aeb78c5b1d5113567ffdd4d319cc8277"} {"name" "vertex" "language" "glsl" "path" "slc_stones_vertex_.glsl" "lines" 7 "characters" 242 "sha256" "7d039eb927c1b1b4d915acea23ebeae5e3602304d00f319e6d8b9f5b0b8728ca"} {"name" "fragment" "language" "glsl" "path" "slc_stones_fragment_.glsl" "lines" 113 "characters" 4170 "sha256" "09f7e441db219c86f1479929bf93bf47c7724147686274ba5f1f19869fb343ac"} {"name" "notes" "language" "markdown" "path" "slc_stones_notes_.md" "lines" 13 "characters" 797 "sha256" "9b32d93729f45660b53ce136574dce84cc2ce68b0c277fbc8214a78122029eff"}]}
+{"id" "slc_stones" "index" 1 "name" "the stones" "parents" ["root" "slc_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "slc_renderer"} "name" "the stones" "_tombstone" false "frame" #afield/rect [40.0 200.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "slc_stones_code_.kt" "lines" 25 "characters" 750 "sha256" "f1e976b054a29987c10f1bcfa182b525aeb78c5b1d5113567ffdd4d319cc8277"} {"name" "vertex" "language" "glsl" "path" "slc_stones_vertex_.glsl" "lines" 7 "characters" 242 "sha256" "7d039eb927c1b1b4d915acea23ebeae5e3602304d00f319e6d8b9f5b0b8728ca"} {"name" "fragment" "language" "glsl" "path" "slc_stones_fragment_.glsl" "lines" 122 "characters" 4282 "sha256" "646b56718a5d0a5909a2f9f130e1b8a257649fe31e6c2242f7674ece9fe248af"} {"name" "notes" "language" "markdown" "path" "slc_stones_notes_.md" "lines" 13 "characters" 797 "sha256" "9b32d93729f45660b53ce136574dce84cc2ce68b0c277fbc8214a78122029eff"}]}
 ```
 
 ```kotlin [field-property box="slc_stones" name="code" path="slc_stones_code_.kt"]
@@ -106,8 +106,9 @@ float block(vec3 p, vec3 size, float corner) {
 // The distance from p to the nearest stone. Metres, more or less, with the water at y = 0.
 float stones(vec3 p) {
     float ball = length(p - vec3(0.0, 0.8, 0.0)) - 4.4;
-    if (ball > 0.4)
-    return ball;
+    if (ball > 0.4) {
+        return ball;
+    }
 
     float around = atan(p.z, p.x);
     float n = round(around / SECTOR);
@@ -117,10 +118,12 @@ float stones(vec3 p) {
 
     // a lintel across every gap but two, where the nearest is a neighbour's
     float gap = floor(around / SECTOR);
-    if (gap == MISSING)
-    gap += around > (MISSING + 0.5) * SECTOR ? 1.0 : -1.0;
-    if (gap == FALLEN)
-    gap += around > (FALLEN + 0.5) * SECTOR ? 1.0 : -1.0;
+    if (gap == MISSING) {
+        gap += around > (MISSING + 0.5) * SECTOR ? 1.0 : -1.0;
+    }
+    if (gap == FALLEN) {
+        gap += around > (FALLEN + 0.5) * SECTOR ? 1.0 : -1.0;
+    }
     float middle = (gap + 0.5) * SECTOR;
     vec3 r = vec3(cos(middle) * p.x + sin(middle) * p.z, p.y, cos(middle) * p.z - sin(middle) * p.x);
     return min(d, block(r - vec3(3.25, 2.04, 0.0), vec3(0.28, 0.16, 1.18), 0.07));
@@ -130,16 +133,20 @@ float walk(vec3 from, vec3 along) {
     float t = 0.03;
     for (int i = 0; i < pc.steps; i++) {
         vec3 p = from + along * t;
-        if (p.y > 2.3 && along.y > 0.0)
-        return MISSED; // over the top, and climbing
+        if (p.y > 2.3 && along.y > 0.0) {
+            return MISSED; // over the top, and climbing
+        }
         float d = stones(p);
-        if (d < -0.02)
-        return t; // inside a stone: a step was too long
-        if (d < 0.0006 * t + 0.0004)
-        return t;
+        if (d < -0.02) {
+            return t; // inside a stone: a step was too long
+        }
+        if (d < 0.0006 * t + 0.0004) {
+            return t;
+        }
         t += 0.8 * d;
-        if (t > 30.0)
-        return MISSED;
+        if (t > 30.0) {
+            return MISSED;
+        }
     }
     return GAVE_UP;
 }
@@ -151,18 +158,20 @@ vec3 sky(vec3 along) {
     return c + vec3(1.0, 0.55, 0.25) * (0.35 * pow(sun, 12.0) + 3.0 * pow(sun, 900.0));
 }
 
+float slope(vec3 p, vec3 e) {
+    return stones(p + e) - stones(p - e);
+}
+
 vec3 stone(vec3 p, vec3 along) {
     vec2 e = vec2(0.002, 0.0);
-    vec3 n = normalize(vec3(
-    stones(p + e.xyy) - stones(p - e.xyy),
-    stones(p + e.yxy) - stones(p - e.yxy),
-    stones(p + e.yyx) - stones(p - e.yyx)));
+    vec3 n = normalize(vec3(slope(p, e.xyy), slope(p, e.yxy), slope(p, e.yyx)));
     vec3 light = vec3(0.10, 0.13, 0.22) * (0.7 + 0.5 * n.y);
     float facing = dot(n, SUN);
     if (facing > 0.0) {
         // turned to the sun, so ask whether another stone is in the way
-        if (walk(p + n * 0.01, SUN) == MISSED)
-        light += vec3(1.5, 0.82, 0.42) * facing;
+        if (walk(p + n * 0.01, SUN) == MISSED) {
+            light += vec3(1.5, 0.82, 0.42) * facing;
+        }
     }
     return light * vec3(0.72, 0.68, 0.62);
 }
@@ -250,7 +259,7 @@ named("the stones").shaderLineCountsHere(LineCounting.OFF) and launch the stones
 <!-- field-box id="slc_sum" index="3" -->
 
 ```edn [field-box id="slc_sum" role="properties"]
-{"id" "slc_sum" "index" 3 "name" "a sum you can check" "parents" ["root" "slc_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "slc_renderer"} "name" "a sum you can check" "_tombstone" false "frame" #afield/rect [440.0 200.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "slc_sum_code_.kt" "lines" 45 "characters" 1163 "sha256" "25a534ac61ed6ca3a906986e2f11fb2a5d218ad4ee51bf96a29adb507eef22ae"} {"name" "compute" "language" "glsl" "path" "slc_sum_compute_.glsl" "lines" 12 "characters" 215 "sha256" "f42bf692b309976c83138588bdba43d56f2e69cc92e7bc7c8be057edc4e1a423"} {"name" "notes" "language" "markdown" "path" "slc_sum_notes_.md" "lines" 3 "characters" 210 "sha256" "98f864fbaacfe9425e2446677f34ee0f42e6a7221e9737bd14ff66b81231c318"}]}
+{"id" "slc_sum" "index" 3 "name" "a sum you can check" "parents" ["root" "slc_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "slc_renderer"} "name" "a sum you can check" "_tombstone" false "frame" #afield/rect [440.0 200.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "slc_sum_code_.kt" "lines" 45 "characters" 1163 "sha256" "25a534ac61ed6ca3a906986e2f11fb2a5d218ad4ee51bf96a29adb507eef22ae"} {"name" "compute" "language" "glsl" "path" "slc_sum_compute_.glsl" "lines" 14 "characters" 247 "sha256" "5ce77e7883cb11c02cbfc416a3d9208cdcf1ca09985bf9ce1b1e933304e79460"} {"name" "notes" "language" "markdown" "path" "slc_sum_notes_.md" "lines" 3 "characters" 210 "sha256" "98f864fbaacfe9425e2446677f34ee0f42e6a7221e9737bd14ff66b81231c318"}]}
 ```
 
 ```kotlin [field-property box="slc_sum" name="code" path="slc_sum_code_.kt"]
@@ -308,10 +317,12 @@ layout(local_size_x = 64) in;
 void main() {
     uint n = gl_GlobalInvocationID.x + 1u;
     while (n != 1u) {
-        if (n % 2u == 0u)
-        n = n / 2u;
-        else
-        n = 3u * n + 1u;
+        if (n % 2u == 0u) {
+            n = n / 2u;
+        }
+        else {
+            n = 3u * n + 1u;
+        }
     }
 }
 ```

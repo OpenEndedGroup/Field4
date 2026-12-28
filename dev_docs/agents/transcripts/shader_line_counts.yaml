@@ -264,7 +264,8 @@ operations:
               while (n != 1u) {
                   if (n % 2u == 0u) {
                       n = n / 2u;
-                  } else {
+                  }
+                  else {
                       n = 3u * n + 1u;
                   }
               }
