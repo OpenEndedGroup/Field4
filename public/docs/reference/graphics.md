@@ -12537,7 +12537,7 @@ called with. That is how [`evaluate`](graphics.md#closurerecord-kt--evaluate) ru
 
 `src/jvmMain/kotlin/afield/graphics/closures/ClosureValues.kt` — [read the source](source/jvmMain/afield/graphics/closures/ClosureValues/)
 
-**Used in:** [Closures on the GPU](../closures_on_the_gpu.md), [Field 4 Graphics](../afield_four_graphics.md), [Functions to FLine examples (Field graphics)](../functions_examples.md)
+**Used in:** [Closures on the GPU](../closures_on_the_gpu.md), [Field 4 Graphics](../afield_four_graphics.md), [A Dancer in Two Sheets](../chain_paper_dancer.md)
 
 ### Top-level functions { #closurevalues-kt-functions }
 

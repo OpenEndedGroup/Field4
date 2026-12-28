@@ -5738,7 +5738,7 @@ callbacks; everything else goes through Skia's SVG canvas.
 
 `src/jvmMain/kotlin/afield/ui/visualization/someSkiko.kt` — [read the source](source/jvmMain/afield/ui/visualization/someSkiko/)
 
-**Used in:** [When patterns meet](../explainer_moire.md), [A Machine Ties a Knot](../chain_machine_knots.md), [Eigendrum: hear the shape of a drum](../eigendrum.md)
+**Used in:** [A Dancer in Two Sheets](../chain_paper_dancer.md), [When patterns meet](../explainer_moire.md), [A Machine Ties a Knot](../chain_machine_knots.md)
 
 ### Top-level functions { #someskiko-kt-functions }
 

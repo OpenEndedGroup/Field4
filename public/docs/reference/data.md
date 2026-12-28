@@ -1913,7 +1913,7 @@ will error without one.
 
 `src/jvmMain/kotlin/afield/document/workspace/FileManager.kt` — [read the source](source/jvmMain/afield/document/workspace/FileManager/)
 
-**Used in:** [File management](../files_and_paths.md), [When patterns meet](../explainer_moire.md), [Keyframes: capturing, persisting and replaying live state](../keyframer_examples.md)
+**Used in:** [File management](../files_and_paths.md), [A Dancer in Two Sheets](../chain_paper_dancer.md), [When patterns meet](../explainer_moire.md)
 
 ### Top-level values { #filemanager-kt-values }
 
