@@ -200,6 +200,7 @@ fun Page.readout() {
 }
 :::endfold
 
+:::fold draw it again whenever something has changed
 var last: Page? = null
 loop {
     val now = AnimationClock.nowSeconds()
@@ -220,6 +221,7 @@ loop {
         here.readout()
     }
 }
+:::endfold
 ```
 
 After every letter, the model gives each possible next letter a chance, and all the chances add up to one. Then we see what came. If the true letter
@@ -522,6 +524,7 @@ fun readout() {
 }
 :::endfold
 
+:::fold draw it again whenever something has changed
 fun column() = asking.roundToInt().coerceIn(1, typed.size - 1)
 
 var last = ""
@@ -558,6 +561,7 @@ loop {
         readout()
     }
 }
+:::endfold
 ```
 
 You'd like the score to be −(*j* − *t*)², which is highest when *j*, the place of the letter being looked at, is the target *t*. Multiplied out
@@ -720,6 +724,7 @@ fun picture(from: Int, i: Int, grown: Double): List<FLine> {
 }
 :::endfold
 
+:::fold draw it again whenever something has changed
 fun column() = asking.roundToInt().coerceIn(1, typed.size - 1)
 
 var last = ""
@@ -751,6 +756,7 @@ loop {
         )
     }
 }
+:::endfold
 ```
 
 A second head compares. A letter asks with itself and the two before it. Every earlier letter answers with the three before *it*. Where they agree, that
@@ -918,6 +924,7 @@ fun Page.picture(now: Double): List<FLine> {
 }
 :::endfold
 
+:::fold draw it again whenever something has changed
 var last: Page? = null
 loop {
     val now = AnimationClock.nowSeconds()
@@ -937,6 +944,7 @@ loop {
         )
     }
 }
+:::endfold
 ```
 
 After 24 letters and spaces there are 25 things to look at, and the start gets one part in 25. That share is the count. The head is three
@@ -1045,6 +1053,7 @@ fun picture(): List<FLine> {
 }
 :::endfold
 
+:::fold draw it again whenever something has changed
 val began = AnimationClock.nowSeconds()
 var last = -1.0
 loop {
@@ -1063,6 +1072,7 @@ loop {
         )
     }
 }
+:::endfold
 ```
 
 The highest line wins. Line *m* is laid so that it touches the curve where the share is 1/*m*, so each answer is on top just where it is
@@ -1228,6 +1238,7 @@ fun picture(at: Double): List<FLine> {
 }
 :::endfold
 
+:::fold draw it again whenever something has changed
 val began = AnimationClock.nowSeconds()
 var at = 0.0
 var last = ""
@@ -1253,6 +1264,7 @@ loop {
         )
     }
 }
+:::endfold
 ```
 
 A `Float` keeps 24 binary digits in a row, wherever the number begins. That is the gold frame. Add something huge and all 24 are taken up at the top of the scale.
@@ -1453,6 +1465,7 @@ fun picture(a: Int, b: Int): List<FLine> {
 }
 :::endfold
 
+:::fold draw it again whenever something has changed
 // Sums to do until you move a slider.
 val sums = [[347, 486], [347, 120], [58, 120], [58, 499], [424, 499], [424, 77]]
 val began = AnimationClock.nowSeconds()
@@ -1488,6 +1501,7 @@ loop {
         )
     }
 }
+:::endfold
 ```
 
 Each dial turns by the first number (the coloured hand) and then by the second (white). When it passes the top, two neurons take a full turn off. Where it stops is

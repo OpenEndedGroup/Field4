@@ -1154,7 +1154,7 @@ From `code`
 An adder with nothing to carry. Each dial knows only a remainder; together they point at one seat of 1001.
 
 ```edn [field-box id="hand_add" role="properties"]
-{"id" "hand_add" "index" 6 "name" "add" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "add" "_tombstone" false "frame" #afield/rect [80.0 2000.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_add_code_.kt" "lines" 205 "characters" 7541 "sha256" "017fe331a6ba00b1c003291b5c6875fae8f855c7220873bad448744769e30b18"}]}
+{"id" "hand_add" "index" 6 "name" "add" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "add" "_tombstone" false "frame" #afield/rect [80.0 2000.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_add_code_.kt" "lines" 208 "characters" 7826 "sha256" "35ddf00c92e8bc61666a6d372bd09600dcf1d4e9339143b8b6f955033ba1a68c"}]}
 ```
 
 ```kotlin [field-property box="hand_add" name="code" path="hand_add_code_.kt"]
@@ -1283,23 +1283,26 @@ fun picture(a: Int, b: Int): List<FLine> {
             }
         }
     }
-    for (n in 0..1000) {
-        val agree = on.filter { n % primes[it] == (a + b) % primes[it] }
-        val at = seat(n)
-        val row = 0.75 + 0.05 * (n % 13)
-        val chance = chances[n]
-        if (fits(n)) {
-            for ((grow, alpha) in [4.6 to 0.10, 3.0 to 0.20, 1.7 to 0.9]) drawn +=
-                disc(at, 5.2 * grow * chance.d.pow(0.25), vec(1, 1, 0.94, alpha))
-        } else if (agree.isEmpty()) drawn += disc(at, 1.5 * row, vec(0.55, 0.6, 0.9, 0.30))
-        else {
-            val mixed = agree.map { inks[it] }.reduce { x, y -> x + y } * (1.0 / agree.size)
-            drawn +=
-                disc(
-                    at,
-                    (1.9 + 0.9 * agree.size) * row,
-                    vec(mixed.x, mixed.y, mixed.z, if (agree.size > 1) 1.0 else 0.8),
-                )
+    // Seats lit by the same dials share a colour, so each such set is drawn as one shape.
+    fun lights(n: Int) = on.filter { n % primes[it] == (a + b) % primes[it] }
+    fun row(n: Int) = 0.75 + 0.05 * (n % 13)
+    val (best, others) = (0..1000).partition { fits(it) }
+    for ((agree, seats) in others.groupBy { lights(it) }.toList().sortedBy { it.first.size }) {
+        drawn += fline {
+            for (n in seats) {
+                circle(seat(n).x, seat(n).y, row(n) * if (agree.isEmpty()) 1.5 else 1.9 + 0.9 * agree.size)
+            }
+            filled = true
+            stroked = false
+            val mixed = agree.fold(vec(0.0, 0.0, 0.0, 0.0)) { mix, d -> mix + inks[d] } * (1.0 / max(agree.size, 1))
+            color =
+                if (agree.isEmpty()) vec(0.55, 0.6, 0.9, 0.30)
+                else vec(mixed.x, mixed.y, mixed.z, if (agree.size > 1) 1.0 else 0.8)
+        }
+    }
+    for (n in best) {
+        for ((grow, alpha) in [4.6 to 0.10, 3.0 to 0.20, 1.7 to 0.9]) {
+            drawn += disc(seat(n), 5.2 * grow * chances[n].d.pow(0.25), vec(1, 1, 0.94, alpha))
         }
     }
     val sure = chances[said] > 0.5f
