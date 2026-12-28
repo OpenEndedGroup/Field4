@@ -90,3 +90,10 @@ compile after counting, and `spirv-val` accepts all 478, five of them mesh and t
 A counted shader is another shader to the driver, which may round differently: the escape loop above ran 140,598 trips
 under one driver and 140,694 under the other. The count is always of the code that ran. The pictures compared in the smoke test are
 the same bytes.
+
+## Two open copies of a document share counts
+
+A shader's text is known by its box's id and property (`ShaderTexts.key`), with no document in it. A copied document keeps
+its box ids, so with both copies open and drawing, the editor adds the two together, and switching live line heat on or
+off reloads the shader in both. `shaderLineCountsHere()` belongs to one box and counts that box alone. Putting the document in
+the key would separate them.
