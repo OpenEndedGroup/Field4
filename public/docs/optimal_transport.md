@@ -428,6 +428,171 @@ found no fold-free map, raise it.
 The best use of it so far is [glass that throws a picture](glass_pictures.md), where the map says which part of a pane should light
 which part of a wall.
 
+### Drawing with the map
+
+The map is a [plane map](fline_examples.md#bending-a-line-through), so it carries any drawing you give it, not only a net. Rule a page
+with evenly spaced lines and send them `through` it, and they crowd together where the picture is bright. On the left is what
+you get. It is a face, but a faint one:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/optimal_transport/drawing_rows.png" capture="box" open-outputs="true" wait="3.0" timeout="300" embed="true" padding="12" name="optimal-transport-drawing-rows" alt="Two panels of cream lines on black. On the left lines of one width bend around a face like contour lines on a map, and the face is hard to make out. On the right the same lines swell and thin, and Vermeer's Girl with a Pearl Earring stands out clearly, her cheek, collar and pearl bright against a dark background" scale="2"}
+import afield.media.image.*
+
+val girl =
+    transportDensity(imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").toLinear().resize(384, 452))
+val rows =
+    (0 until 130).map { k ->
+        fline {
+            moveTo(0, (k + 0.5) * 452 / 130)
+            lineTo(384, (k + 0.5) * 452 / 130)
+        }
+    }
+
+val plain = rows.through(girl, tolerance = 0.15)
+val inked = rows.inkThrough(girl, width = 0.66, tolerance = 0.15)
+for (line in plain + inked) line.color = vec(1.0, 0.94, 0.84, 1.0)
+for (line in plain) line.thickness = 0.8
+
+showPlaneGrid(
+    "through(girl)" to plain,
+    "inkThrough(girl, width = 0.66)" to inked,
+    columns = 2,
+    cellWidth = 420,
+    cellHeight = 494,
+    window = Rect(0.0, 0.0, 384.0, 452.0),
+    padding = 0.0,
+)
+```
+
+The strips *between* the lines all hold the same light, but a line drawn at one width does not. Where the map stretches the paper it stretches the
+lines as well, and longer lines put more light in the places that should have least. `inkThrough` gives every bit of a line the
+ink it started with. Where the line gets longer it gets thinner, and where it is squeezed up it gets fatter. The ink then lands exactly
+where the picture has light, as on the right.
+
+It works for anything drawn with a pen. This is a page of writing, set solid in one size, in an
+alphabet where each letter is a few strokes:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/optimal_transport/drawing_words.png" capture="box" open-outputs="true" wait="3.0" timeout="300" embed="true" padding="12" name="optimal-transport-drawing-words" alt="Vermeer's Girl with a Pearl Earring made entirely of capital letters, cream on black. The words SHE TURNS AND LOOKS AT YOU AND THE LIGHT IS ON HER CHEEK run across the page, small and heavy on her cheek, turban and collar, and huge and thin in the dark around her" scale="2"}
+import afield.ai.learning.pen.HersheyFont
+import afield.media.image.*
+
+val girl =
+    transportDensity(imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").toLinear().resize(384, 452))
+
+// A page set solid in an engraver's alphabet, where every letter is a few strokes of a pen.
+val font = HersheyFont.load("futural")
+val words = "SHE TURNS AND LOOKS AT YOU AND THE LIGHT IS ON HER CHEEK "
+val size = 6.0
+val lines =
+    (0 until 76).map { k ->
+        val from = (k * 17) % words.length
+        font.text(words.repeat(4).substring(from, from + 120), size = size, at = vec(1, 5 + k * 6, 0))
+    }
+
+val drawn = lines.inkThrough(girl, width = 0.62, tolerance = 0.1)
+for (line in drawn) line.color = vec(1.0, 0.94, 0.84, 1.0)
+val sheet = fline {
+    rect(0.0, 0.0, 384.0, 452.0)
+    filled = true
+    stroked = false
+    color = vec(0.04, 0.04, 0.06, 1.0)
+}
+showPlane([sheet] + drawn, window = Rect(0.0, 0.0, 384.0, 452.0), width = 760, height = 895, padding = 0.0)
+```
+
+Ordinary filled letters would not do. A filled shape shrinks along with the paper round it, so it covers the same share of the page
+everywhere, and there is no picture.
+
+For dark ink on light paper, ask for the picture with its light turned round, so that the ink gathers in the shadows. Here it is one line,
+a spiral. `inverse` finds the place that will land on the tip of the nose, and the spiral starts there:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/optimal_transport/drawing_spiral.png" capture="box" open-outputs="true" wait="3.0" timeout="300" embed="true" padding="12" name="optimal-transport-drawing-spiral" alt="Abraham Lincoln drawn as one black spiral on cream paper, starting at his nose. The line is thick and close in his hair, beard and coat and thin and far apart on his forehead and collar" scale="2"}
+import afield.media.image.*
+
+// Dark ink on light paper has to crowd where the picture is dark, so turn the picture's light round.
+val photo = imgFromFile("public/docs/assets/holder_dither/lincoln.jpg").toLinear().luma().resize(384, 518)
+val lincoln = transportDensity(photo.map { 1 - it })
+
+// one line from the middle to beyond the corners
+val gap = 3.0
+val start = lincoln.inverse(vec(174, 282))!! // the place that will land on the tip of his nose
+val spiral = fline {
+    val step = PI / 4
+    val z = { a: Double -> Complexd(start.x, start.y) + Complexd(0.0, a).exp() * (gap * a / (2 * PI)) }
+    val slope = { a: Double -> Complexd(0.0, a).exp() * Complexd(1.0, a) * (gap / (2 * PI)) }
+    moveTo(start.x, start.y)
+    for (k in 0 until 1200) {
+        val a = z(k * step) + slope(k * step) * (step / 3)
+        val b = z((k + 1) * step) - slope((k + 1) * step) * (step / 3)
+        val c = z((k + 1) * step)
+        cubicTo(a.re, a.im, b.re, b.im, c.re, c.im)
+    }
+}
+
+val drawn = spiral.inkThrough(lincoln, width = 1.4, tolerance = 0.15)
+drawn.color = vec(0.08, 0.07, 0.1, 1.0)
+val sheet = fline {
+    rect(0.0, 0.0, 384.0, 518.0)
+    filled = true
+    stroked = false
+    color = vec(0.96, 0.94, 0.9, 1.0)
+}
+showPlane([sheet, drawn], window = Rect(0.0, 0.0, 384.0, 518.0), width = 760, height = 1026, padding = 0.0)
+```
+
+Being a plane map, it also joins to any other with `then`. This winds up her turban and pulls a [comb](marbling.md) through what is left.
+A comb and a swirl move paper about without stretching any part of it to more or less area, so the light and dark survive:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/optimal_transport/drawing_then.png" capture="box" open-outputs="true" wait="3.0" timeout="300" embed="true" padding="12" name="optimal-transport-drawing-then" alt="The same portrait in lines, combed into waves from side to side, with the turban twisted into a whorl" scale="2"}
+import afield.geometry.marbling.*
+import afield.media.image.*
+
+val girl =
+    transportDensity(imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").toLinear().resize(384, 452))
+val rows =
+    (0 until 150).map { k ->
+        fline {
+            moveTo(0, (k + 0.5) * 452 / 150)
+            lineTo(384, (k + 0.5) * 452 / 150)
+            color = vec(1.0, 0.94, 0.84, 1.0)
+        }
+    }
+
+var twist = 2.4
+var pull = 26.0
+fun draw() {
+    // The picture is one map among others: wind up her turban, then draw a comb down through everything.
+    val swirl = Swirl(vec(235, 70), angle = twist, radius = 70.0)
+    val comb = Comb(vec(0, pull), spacing = 64.0)
+    val drawn = rows.inkThrough(girl then swirl then comb, width = 0.62, tolerance = 0.15)
+    val sheet = fline {
+        rect(-10.0, -40.0, 404.0, 532.0)
+        filled = true
+        stroked = false
+        color = vec(0.04, 0.04, 0.06, 1.0)
+    }
+    showPlane([sheet] + drawn, window = Rect(-10.0, -40.0, 404.0, 532.0), width = 760, height = 1000, padding = 0.0)
+}
+controlGroup("then") {
+    slider("twist", min = -6.0, max = 6.0, initialValue = twist) {
+        twist = it
+        draw()
+    }
+    slider("pull", min = 0.0, max = 60.0, initialValue = pull) {
+        pull = it
+        draw()
+    }
+}
+draw()
+```
+
+`map.partWay(t)` is the map with everything stopped a fraction `t` of the way, and lines carried through it lie on the picture `morph(t)`
+makes. A shader can run these maps too, and then the lines can [move into place while you watch](imaging_examples.md#a-picture-as-a-map-in-a-shader).
+
+A picture's map covers its own rectangle, from 0 to its width and height, and lines stop at the edge. To put the picture somewhere else, join an
+`Affine2D`: `girl then Affine2D.translation(500.0, 0.0)`.
+
+The [lines_into_pictures starting point](agent_transcripts.md#lines_into_pictures) has these boxes to change.
+
 ??? aside "The method"
 
     The map is the gradient of a convex function, which satisfies the Monge–Ampère equation

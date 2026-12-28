@@ -404,6 +404,35 @@ loop {
 Set `turns` to 0 for plain copies inside copies, or to -1 to wind the other way. For combs and swirls, and for ink over a picture, see
 [A picture in the bath](marbling.md#a-picture-in-the-bath).
 
+A map can also be worked out from a few places you want moved. `teichmullerMap` takes a mesh over the picture and says where some of its corners have
+to go, and finds the map that bends everything else [as evenly as it can](explainer_teichmuller.md). It is a plane map as well. Here the picture's edges
+stay where they are, and the corners of her mouth do not:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/plane_maps/smile.png" capture="box" open-outputs="true" wait="3.0" timeout="300" embed=true padding="12" name="plane-maps-smile" alt="Two copies of Vermeer's Girl with a Pearl Earring. In the second her mouth is wider and turns up at the corner, and her pearl hangs lower; the rest of the painting has shifted a little to make room"}
+import afield.geometry.conformal.*
+import afield.media.image.*
+
+val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(400, 470)
+
+// a mesh over the picture, which lies on the square from 0 to 1
+val mesh = PlanarMesh.grid(60)
+fun move(x: Double, y: Double, toX: Double, toY: Double) = mesh.nearest(x, y) to doubleArrayOf(toX, toY)
+val pins =
+    mesh.boundaryIdentity() +
+        mapOf(
+            move(0.17, 0.555, 0.16, 0.535), // the corners of her mouth go up and out
+            move(0.33, 0.60, 0.355, 0.562),
+            move(0.24, 0.46, 0.24, 0.46), // her nose stays
+            move(0.23, 0.62, 0.23, 0.625),
+            move(0.69, 0.62, 0.69, 0.70), // a longer earring
+        )
+val smile = teichmullerMap(mesh, pins)
+
+val unit = Rect(0.0, 0.0, 1.0, 1.0)
+val after = girl.through(smile, lies = unit, window = unit, outWidth = 400, outHeight = 470)
+showImg(montage(["Vermeer" to girl, "teichmullerMap" to after], columns = 2, cellSide = 470), maxSide = 812)
+```
+
 ### The same map in a shader
 
 `photo.through(map)` works out one picture on the CPU. A fragment shader can run the same map for every pixel of every frame, and
@@ -492,8 +521,42 @@ spiral = mapHere("spiral") {
 The film is drawn into a `RenderToTexture` with mipmaps first, and the slope picks the right one for every copy, however small. The slope is
 the formula's own derivative, so there are no seams where the map jumps from one screen to the next.
 
-Affine maps, homographies, drops, combs, waves, swirls, ring tines and hand-drawn strokes all work in a shader, joined with `then` or turned round with
-`reversed()`. Why each closure costs no compile is in [Closures on the GPU](closures_on_the_gpu.md).
+Affine maps, homographies, drops, combs, waves, swirls, ring tines, hand-drawn strokes and pictures' maps all work in a shader, joined with `then` or
+turned round with `reversed()`. Why each closure costs no compile is in [Closures on the GPU](closures_on_the_gpu.md).
+
+### A picture as a map in a shader
+
+`transportDensity` finds the map that takes an even sheet of light to a picture, and [lines carried through it draw the
+picture](optimal_transport.md#drawing-with-the-map). It can go to a shader like any other map. Here `t` goes from 0 to 1 and back, first with one
+face and then with another:
+
+```diffstatic {data-lang=kotlin}
+val girl = transportDensity(face("vermeer_face"))
+val lincoln = transportDensity(face("lincoln"))
+
+into = mapHere("into") {
+    val picture = if (turn < 1.0) girl else lincoln
+    picture.partWay(t) then Comb(vec(0, comb), spacing = 48.0)
+}
+```
+
+The shader draws an endless spiral, and has no picture in it at all. It pulls each pixel back to where it came from and asks how far that is from the
+nearest line. `d` says how much of the even sheet has been gathered into this pixel, and the line is made that much wider:
+
+```diffstatic {data-lang=glsl}
+float pixel = abs(determinant(d));
+if (!into_pull(p, d)) return;
+float crowd = abs(determinant(d)) / pixel; // bright places hold more of the sheet
+float ink = width / gap * crowd; // how much of this pixel is under a line
+```
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" video="assets/plane_maps/lines_into_pictures.mp4" wait="4" duration="20" video-width="720" embed=true hidden=true timeout="300" name="plane-maps-lines-into-pictures" alt="A spiral of fine cream lines on black, winding steadily outwards. Its lines bend and bunch until they are Vermeer's Girl with a Pearl Earring, relax into a plain spiral again, and then become Abraham Lincoln" macro-file="../../dev_docs/agents/transcripts/lines_into_pictures.yaml" capture-box="lip_lines"}
+// Built and launched from dev_docs/agents/transcripts/lines_into_pictures.yaml.
+```
+
+Open [`lines_into_pictures`](offline.html?file=assets/agent_transcripts/lines_into_pictures/metadata.edn) and drag in the window to pull a stick through
+the lines. A picture's map is a grid of numbers, two for each pixel. It is sent to the graphics card when the picture changes and not again,
+however much `t` or the comb moves.
 
 ## Content-aware resizing — seam carving and calligraphic cutting
 

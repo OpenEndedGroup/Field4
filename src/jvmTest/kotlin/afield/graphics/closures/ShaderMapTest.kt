@@ -2,6 +2,8 @@ package afield.graphics.closures
 
 import afield.document.graph.Box
 import afield.examples.four.mapCases
+import afield.geometry.conformal.PlanarMesh
+import afield.geometry.conformal.harmonicMap
 import afield.geometry.marbling.Comb
 import afield.geometry.marbling.Drop
 import afield.geometry.marbling.MarblingMap
@@ -14,6 +16,7 @@ import afield.geometry.path.PlaneMap
 import afield.geometry.path.complexMap
 import afield.geometry.path.planeMap
 import afield.geometry.path.through
+import afield.geometry.spatial.transportDensity
 import afield.graphics.render.circle
 import afield.graphics.shader.ShaderKind
 import afield.graphics.shader.ShaderSPIRVUtils
@@ -31,11 +34,13 @@ import afield.math.linalg.div
 import afield.math.linalg.minus
 import afield.math.linalg.vec
 import afield.media.image.Affine2D
+import afield.media.image.Img
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
@@ -222,6 +227,29 @@ class ShaderMapTest {
             val got = gpu.moved("t_pull", x, y)!!
             assertTrue(hypot(got[0] - want[0], got[1] - want[1]) < 0.05, "at $x, $y: ${got.toList()} and ${want.toList()}")
         }
+    }
+
+    @Test
+    fun `a picture's grid lies before the steps, once however often it is used`() {
+        val small = { seed: Int -> transportDensity(Img.generate(12, 10) { x, y -> 1f + ((x * 7 + y * 5 + seed) % 11) / 20f }) }
+        val one = small(1)
+        val two = small(2)
+        val scene = shader(one)
+        scene.pack(one)
+        val grid = 2 * 16 * 14
+        assertEquals(4 + 2 * 11, scene.packed.size, "a step each way, and the grid apart")
+        assertEquals(grid + scene.packed.size, scene.whole().size)
+        assertEquals(grid + 4, scene.whole()[0].toInt())
+        // the grid stays where it is when steps are added, which is what lets it be written once
+        val before = scene.whole().copyOfRange(4, 4 + grid)
+        scene.pack(one.partWay(0.3) then Comb(vec(0, 3), 4.0) then one.reversed())
+        assertContentEquals(before, scene.whole().copyOfRange(4, 4 + grid))
+        assertEquals(grid + scene.packed.size, scene.whole().size)
+        scene.pack(one then two)
+        assertEquals(2 * grid + scene.packed.size, scene.whole().size)
+        val mesh = PlanarMesh.grid(3)
+        val bent = harmonicMap(mesh, mesh.boundaryIdentity())
+        assertTrue("QuasiConformalMap" in assertFailsWith<UnsupportedOperationException> { scene.pack(bent) }.message!!)
     }
 
     @Test

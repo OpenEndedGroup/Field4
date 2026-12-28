@@ -3,6 +3,7 @@
 package afield.graphics.closures
 
 import afield.document.graph.Box
+import afield.geometry.conformal.QuasiConformalMap
 import afield.geometry.marbling.Comb
 import afield.geometry.marbling.Drop
 import afield.geometry.marbling.InkShape
@@ -58,8 +59,8 @@ import kotlin.math.sqrt
  * only if a different picture takes its place.
  *
  * What a shader cannot have is a map whose code Kotlin cannot see into, `planeMap { }` and `complexMap { }`. Write those with
- * [gpuMap] and [gpuComplexMap]. An [LpFanMap] runs backwards, which is what a picture needs, and not forwards, where every
- * point is the end of a search.
+ * [gpuMap] and [gpuComplexMap]. A [QuasiConformalMap] stays in Kotlin too. An [LpFanMap] runs backwards, which is what a
+ * picture needs, and not forwards, where every point is the end of a search.
  */
 class ShaderMap internal constructor(
     /** What its include and its GLSL functions are called after. */
@@ -767,6 +768,9 @@ private class StepWriter(val room: Int, val places: Map<FloatArray, Int>, val cl
             }
             is DensityTransport -> transport(map, if (forwards) 0.0 else 1.0, if (forwards) 1.0 else 0.0)
             is DensityTransport.Part -> if (forwards) transport(map.transport, map.before, map.after) else transport(map.transport, map.after, map.before)
+            is QuasiConformalMap -> throw UnsupportedOperationException(
+                "a shader cannot run a QuasiConformalMap: carry the lines or the picture through it in Kotlin instead"
+            )
             else -> throw UnsupportedOperationException(
                 "a shader cannot run this map, because Kotlin cannot see into its code. Write planeMap { } as gpuMap { }, and complexMap { } as gpuComplexMap { }"
             )
