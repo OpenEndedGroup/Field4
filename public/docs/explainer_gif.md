@@ -643,6 +643,7 @@ encoder is its own, written from the [GIF89a specification](https://www.w3.org/G
 - [Open the boxes on this page](agent_transcripts.md#explainer_gif) as one document.
 - [JPEG XL art](jxl_art.md#why-this-is-compression) looks at compression from the other end: pictures that take no
   bits for any pixel, because the decoder guesses every one.
+- [A language model built by hand](explainer_transformer.md) puts a price in bits on every letter of a sentence, and copies what it has read before.
 - [Hölder dither](holder_dither.md) dithers in lines and dots that you choose.
 - [Marbling with lines](marbling.md) makes flat colours with clean edges, which GIF likes best.
 - [Imaging and computer vision](imaging_examples.md) covers `Img`, and the [reference](reference/imaging.md#gif-kt) lists

@@ -631,7 +631,7 @@ presentation(title = "A language model built by hand") {
         }
         markdownNote("The end. [[back]] [[finish]]")
     }
-}.arrangeBoxes().present()
+}.present()
 ```
 
 ## 4. compare

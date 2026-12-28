@@ -1742,7 +1742,7 @@ operations:
                   }
                   markdownNote("The end. [[back]] [[finish]]")
               }
-          }.arrangeBoxes().present()
+          }.present()
   - execute:
       box: hand_transformer
       property: code
