@@ -17,7 +17,6 @@ import afield.app.server.broadcastWelcomeEvent
 import afield.app.server.controlUpdateId
 import afield.app.server.controlUpdateScope
 import afield.app.server.documents
-import afield.app.server.isBackPressuredOutputMessage
 import afield.app.server.noteSkippedOutputs
 import afield.app.server.outputBackPressureLog
 import afield.app.server.outputBackPressureLogEnabled

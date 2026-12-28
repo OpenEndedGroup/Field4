@@ -79,4 +79,5 @@ loop {
         sizePanel = true,
     )
     markdown("line", says)
+    delay(16)
 }

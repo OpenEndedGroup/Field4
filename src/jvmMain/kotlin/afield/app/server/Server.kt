@@ -1045,6 +1045,9 @@ var min_frame_delay = 1L
  * Messages that overflow the buffer are counted as truly skipped.
  * When pressure eases, the buffered messages are flushed after the skip notification —
  * they are never counted as skipped.
+ *
+ * A client that loses acknowledgements would otherwise hold its slots for good. When every slot is
+ * taken and none has come back for [stallMillis], the slots are taken back and output goes on.
  */
 data class OutputBackPressureSnapshot(
     val pending: Int,
@@ -1054,7 +1057,18 @@ data class OutputBackPressureSnapshot(
     val bufferSize: Int
 )
 
-class OutputBackPressure(val maxPending: Int = 8, val bufferSize: Int = 4) {
+class OutputBackPressure(
+    val maxPending: Int = 8,
+    val bufferSize: Int = 4,
+    val stallMillis: Long = 10_000,
+    private val now: () -> Long = { System.nanoTime() / 1_000_000 }
+) {
+    /** When a slot was last taken from none or given back; a full house older than [stallMillis] is a stall. */
+    @Volatile private var lastProgress = now()
+
+    /** True while a check for a stall is waiting to run, so that one session has at most one. */
+    internal val stallCheckWaiting = java.util.concurrent.atomic.AtomicBoolean(false)
+
     private val pending = java.util.concurrent.atomic.AtomicInteger(0)
     private val skipped = java.util.concurrent.atomic.AtomicInteger(0)
     /**
@@ -1078,6 +1092,7 @@ class OutputBackPressure(val maxPending: Int = 8, val bufferSize: Int = 4) {
         // Atomically increment only if below the limit, avoiding a TOCTOU race.
         val prev = pending.getAndUpdate { current -> if (current >= maxPending) current else current + 1 }
         if (prev >= maxPending) return -1
+        if (prev == 0) lastProgress = now()
         return skipped.getAndSet(0)
     }
 
@@ -1153,11 +1168,16 @@ class OutputBackPressure(val maxPending: Int = 8, val bufferSize: Int = 4) {
     fun drainFrames(): List<Drained> {
         val result = mutableListOf<Drained>()
         synchronized(this) {
+            if (pending.get() >= maxPending && now() - lastProgress >= stallMillis) {
+                pending.set(0)
+                lastProgress = now()
+            }
             while (buffer.isNotEmpty()) {
                 val head = buffer.first()
                 if (head.slotted) {
                     val prev = pending.getAndUpdate { cur -> if (cur >= maxPending) cur else cur + 1 }
                     if (prev >= maxPending) break
+                    if (prev == 0) lastProgress = now()
                 }
                 buffer.removeFirst()
                 result.add(Drained(head.frame, head.slotted))
@@ -1170,6 +1190,7 @@ class OutputBackPressure(val maxPending: Int = 8, val bufferSize: Int = 4) {
     fun release() {
         // Guard against going negative if extra ACKs arrive (e.g., duplicate messages).
         pending.updateAndGet { maxOf(0, it - 1) }
+        lastProgress = now()
     }
 
     fun releaseAndDrain(): Pair<Int, List<Drained>> {
@@ -1796,13 +1817,6 @@ internal fun noteSkippedOutputs(session: WebSocketSession, skipCount: Int) {
     }.note(skipCount)
 }
 
-internal fun isBackPressuredOutputMessage(message: Message): Boolean {
-    return message.name == "set-output" ||
-            message.name == "output" ||
-            message.name == "peer-output" ||
-            message.originalName == "output"
-}
-
 internal fun outputBackPressureMessageName(message: Message): String {
     return if (message.originalName.isNullOrBlank()) message.name else "${message.name}/${message.originalName}"
 }
@@ -1902,7 +1916,7 @@ internal fun sendWithOutputBackPressure(
         return
     }
     NetStats.sent(encoded.length) // one text frame per session; _send() fans out through here
-    if (!isBackPressuredOutputMessage(message)) {
+    if (!message.takesOutputSlot()) {
         // While outputs wait in this session's buffer, this frame waits behind them; checking and
         // sending under the pressure's lock keeps it from slipping between a drain and its send.
         val pressure = sessionOutputPressure[session]
@@ -1928,6 +1942,7 @@ internal fun sendWithOutputBackPressure(
     }
     if (toSend.isEmpty()) {
         outputBackPressureLog(session, "buffer", message, bp, detail = "encodedBytes=${encoded.length}")
+        checkForStalledOutput(session, bp)
         return
     }
     if (skipCount > 0 || toSend.size > 1) {
@@ -1972,6 +1987,25 @@ private fun sendBuffered(session: WebSocketSession, bp: OutputBackPressure, mess
                 force = true
             )
         }
+    }
+}
+
+/**
+ * Output is waiting for a slot. If the client never frees one (its acknowledgements were lost), no
+ * later message may come along to notice, so look again after the stall time until nothing waits.
+ */
+@OptIn(DelicateCoroutinesApi::class)
+private fun checkForStalledOutput(session: WebSocketSession, bp: OutputBackPressure) {
+    if (!bp.stallCheckWaiting.compareAndSet(false, true)) return
+    GlobalScope.launch {
+        delay(bp.stallMillis)
+        bp.stallCheckWaiting.set(false)
+        if (sessionOutputPressure[session] !== bp) return@launch
+        synchronized(bp) {
+            val buffered = bp.drainFrames()
+            if (buffered.isNotEmpty()) sendBuffered(session, bp, null, buffered)
+        }
+        if (bp.hasBufferedMessages()) checkForStalledOutput(session, bp)
     }
 }
 

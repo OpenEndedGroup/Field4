@@ -32,6 +32,10 @@ private fun shouldLogOutputAck(seq: Int): Boolean {
     return seq <= 20 || seq % 100 == 0
 }
 
+/**
+ * Tell the server one output message has been handled and painted, which frees its slot. Called once
+ * for each message that took one (`Message.takesOutputSlot`), where the page receives messages.
+ */
 fun acknowledgeOutputRendered(source: String = "monaco") {
     val seq = ++outputAckSequence
     if (shouldLogOutputAck(seq)) {
@@ -573,7 +577,6 @@ fun monacoHandleOutput(payload: dynamic, message: dynamic, uid: String): Boolean
         ),
         uid
     )
-    acknowledgeOutputRendered("callback-output")
     return handled
 }
 

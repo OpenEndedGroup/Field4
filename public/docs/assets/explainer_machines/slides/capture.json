@@ -1,7 +1,7 @@
 {
  "tool": "tools/presentation/capture-deck.mjs (macOS screencapture -l of this checkout's Electron audience window)",
  "transcript": "dev_docs/agents/transcripts/explainer_machines.yaml",
- "transcriptSha256": "9782ef2da2dd3134464ecfdaf2a5fc488a3ca9bec5c455a0f40aafc47b52be4a",
+ "transcriptSha256": "3a8f03da5edba20395a176ce367a60c98f809d0d762b2d76db3d6ea2f2325d67",
  "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
  "slides": [
   {
@@ -66,5 +66,5 @@
    "sha256": "bbb2b3a550c355194406d7411dd83e105907c2aa35c29e40d607864c21b369f3"
   }
  ],
- "note": "Every slide but leg.png was captured before the leg box gained its delay(16); nothing else in the transcript changed between them."
+ "note": "Every slide but leg.png was captured before the leg box gained its delay(16). Since then the other looping boxes have gained theirs, and the gallery takes eight search steps a picture instead of four; neither changes what a slide shows."
 }

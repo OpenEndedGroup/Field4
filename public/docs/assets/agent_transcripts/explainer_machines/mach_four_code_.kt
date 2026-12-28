@@ -54,4 +54,5 @@ loop {
         onDrag = ::drag,
     )
     markdown("crank", m.lock ?: "The crank goes all the way round.")
+    delay(16) // sixty pictures a second is plenty
 }

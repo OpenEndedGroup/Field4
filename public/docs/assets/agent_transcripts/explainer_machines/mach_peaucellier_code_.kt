@@ -84,4 +84,5 @@ loop {
         "product",
         "FQ × FP = ${q.length().f1} × ${p.length().f1} = **${(q.length() * p.length()).f0}** · P is ${p.x.d.f3} across from F",
     )
+    delay(16)
 }
