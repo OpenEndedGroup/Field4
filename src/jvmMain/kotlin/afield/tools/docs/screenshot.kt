@@ -162,6 +162,13 @@ private const val PLAYWRIGHT_VIDEO_FRAME_TIMEOUT_MS = 120_000.0
 private const val MIN_VIDEO_MOVED_FRACTION = 0.20
 
 /**
+ * The most moving pairs a film of a scripted drive has to show. A drive is mostly pauses, and a loaded
+ * machine lengthens those without adding motion, so [MIN_VIDEO_MOVED_FRACTION] alone refused good films
+ * (18 of 104 frames, 146 of 1030).
+ */
+private const val DRIVE_VIDEO_MOVED_ENOUGH = 12
+
+/**
  * Thumbnail width used to compare frames, chosen by measurement rather than taste.
  *
  * Too coarse and the change vanishes: an inline visualizer decoration occupies a tiny part of a
@@ -2198,8 +2205,11 @@ private fun videoCapturePreparation(
  * a coarse [SIGNATURE_WIDTH]-wide grey thumbnail and counts CONSECUTIVE pairs that differ
  * materially. The thumbnail is what makes it cheap and what makes it robust: it discards exactly the
  * high-frequency noise that made the byte comparison lie.
+ *
+ * With [scripted], a film of a UI drive, [DRIVE_VIDEO_MOVED_ENOUGH] moving pairs are enough however long
+ * the film is.
  */
-internal fun assertVideoMoved(frames: List<ByteArray>, outputPath: Path) {
+internal fun assertVideoMoved(frames: List<ByteArray>, outputPath: Path, scripted: Boolean = false) {
     if (frames.size < 4) return
     val signatures = frames.mapNotNull { coarseFrameSignature(it) }
     if (signatures.size < 4) return
@@ -2213,7 +2223,8 @@ internal fun assertVideoMoved(frames: List<ByteArray>, outputPath: Path) {
         }
         if (delta >= SIGNATURE_MOVED_CELLS) moved += 1
     }
-    val floor = maxOf(2, ((signatures.size - 1) * MIN_VIDEO_MOVED_FRACTION).toInt())
+    val share = maxOf(2, ((signatures.size - 1) * MIN_VIDEO_MOVED_FRACTION).toInt())
+    val floor = if (scripted) minOf(share, DRIVE_VIDEO_MOVED_ENOUGH) else share
     if (moved < floor) {
         throw IllegalStateException(
             "Video capture of ${outputPath.fileName} has ${frames.size} frame(s) but only $moved " +
@@ -2269,11 +2280,11 @@ private fun coarseFrameSignature(jpeg: ByteArray): IntArray? = runCatching {
  * normalized to a constant [fps] so playback duration is stable. Shared by the
  * fixed-duration poll recorder and the interactive [DocsUiRecorder].
  */
-internal fun encodeJpegFramesToMp4(frames: List<ByteArray>, outputPath: Path, fps: Int, keepHeightFraction: Double? = null) {
+internal fun encodeJpegFramesToMp4(frames: List<ByteArray>, outputPath: Path, fps: Int, keepHeightFraction: Double? = null, scripted: Boolean = false) {
     if (frames.isEmpty()) {
         throw IllegalStateException("Video capture sampled 0 frames")
     }
-    assertVideoMoved(frames, outputPath)
+    assertVideoMoved(frames, outputPath, scripted)
     val safeFps = fps.coerceAtLeast(1)
     val ffmpeg = FFMPEG
 
@@ -2916,7 +2927,7 @@ class DocsUiRecorder(
         val count = if (kept.isEmpty()) 0 else videoFrameCount((stopped - from) / 1e9, safeFps)
         val captured = framesAtPlaybackRate(kept.zip(cropped) { frame, jpeg -> TimedFrame(frame.nanos, jpeg) }, from, safeFps, count)
         outputPath.parent?.let { Files.createDirectories(it) }
-        encodeJpegFramesToMp4(captured, outputPath, fps)
+        encodeJpegFramesToMp4(captured, outputPath, fps, scripted = true)
         return captured.size
     }
 

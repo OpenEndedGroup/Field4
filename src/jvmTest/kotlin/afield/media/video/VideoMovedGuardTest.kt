@@ -73,6 +73,23 @@ class VideoMovedGuardTest {
         assertVideoMoved(moving + frozen, Paths.get("running_and_stopping.mp4"))
     }
 
+    /** 2026-12-28: `nesting.mp4`, a UI drive filmed at load 40, had 18 moving pairs in 104 frames and was refused. */
+    @Test
+    fun aScriptedDriveWithLongPausesIsKept() {
+        val drive = (0 until 104).map { i -> frame(discX = 200 + minOf(i / 5, 18) * 12, ticks = 6, stopped = false) }
+
+        assertVideoMoved(drive, Paths.get("nesting.mp4"), scripted = true)
+        assertFailsWith<IllegalStateException> { assertVideoMoved(drive, Paths.get("box.mp4")) }
+    }
+
+    /** A drive in which nothing happened is still refused, however long it ran. */
+    @Test
+    fun aScriptedDriveThatBarelyMovesIsRefused() {
+        val drive = (0 until 104).map { i -> frame(discX = 400 + (i / 35) * 12, ticks = 6, stopped = false) }
+
+        assertFailsWith<IllegalStateException> { assertVideoMoved(drive, Paths.get("still.mp4"), scripted = true) }
+    }
+
     @Test
     fun aRecordingOfOnePictureIsStillRefused() {
         // The original defect: 36 frames, 3 distinct pictures. Byte-distinct (each is separately
