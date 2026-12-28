@@ -184,7 +184,7 @@ internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds:
 
         /** whether [p] is on both edges of the band round [line], where the line runs back beside itself and the two edges meet. */
         private fun betweenTwo(line: FLine, p: Vec2, half: Double): Boolean {
-            val d = line.exactOpenChains().flatMap { (chain, _) -> chain.flatMap { b -> (0 until 16).map { hypot(b.x(it / 16.0) - p.x, b.y(it / 16.0) - p.y) } } }
+            val d = line.exactOpenChains().flatMap { (chain, _) -> chain.flatMap { b -> (0 until 256).map { hypot(b.x(it / 256.0) - p.x, b.y(it / 256.0) - p.y) } } }
             var near = 0
             for (i in d.indices) { val a = d[(i + d.size - 1) % d.size]; val c = d[(i + 1) % d.size]; if (d[i] < a && d[i] <= c && d[i] in half * 0.9..half * 1.15) near++ }
             return near >= 2
