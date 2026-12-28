@@ -530,7 +530,7 @@ Field can count how often each line of a shader runs and print the count beside 
 
 This shader draws a ring of stones standing in water, by walking a ray from each pixel until it meets something:
 
-```diffstatic_runner {data-lang=glsl screenshot="assets/field_probes/line-counts.png" capture="editor" property="fragment" execution="launch" outputs="none" line-heat=true wait="3" timeout="240" clip="0,520,842,490" embed=true hidden=true name="shader-line-counts" alt="A GLSL distance function in the editor. A grey number after each line says how often one frame reached it: tens of millions for most of the function, a few million for the line inside the first if. The line inside the second if has no number and its code is grey" macro-file="../../dev_docs/agents/transcripts/shader_line_counts.yaml" run-box="slc_stones" capture-box="slc_stones"}
+```diffstatic_runner {data-lang=glsl screenshot="assets/field_probes/line-counts.png" capture="editor" property="fragment" execution="launch" outputs="none" line-heat=true wait="3" timeout="240" clip="0,520,842,580" embed=true hidden=true name="shader-line-counts" alt="A GLSL distance function in the editor. A grey number after each line says how often one frame reached it: tens of millions for most of the function, a few million for the line inside the first if. The line inside the second if has no number and its code is grey" macro-file="../../dev_docs/agents/transcripts/shader_line_counts.yaml" run-box="slc_stones" capture-box="slc_stones"}
 // The transcript launches a renderer and the box whose fragment property is shown.
 ```
 
