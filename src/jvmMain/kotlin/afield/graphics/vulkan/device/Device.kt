@@ -6,6 +6,7 @@ package afield.graphics.vulkan.device
  * It also reports optional capabilities such as ray tracing limits and Metal object export, and offers [Device.calibratedHostGpuTimeNS] for lining GPU timestamps up with host time.
  */
 
+import afield.graphics.shader.cannotWrite
 import afield.graphics.vulkan.util.OS
 import afield.graphics.vulkan.util.OSType
 import afield.graphics.vulkan.util.Options
@@ -618,6 +619,8 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
                 if (missing.isNotEmpty()) {
                     lprintln("warning,vulkan", "${physicalDevice.driverName} lacks $missing; shaders that need them will fail to build")
                 }
+                if (!core.fragmentStoresAndAtomics()) cannotWrite += "fragment"
+                if (!core.vertexPipelineStoresAndAtomics()) cannotWrite += "vertex"
                 features().fragmentStoresAndAtomics(core.fragmentStoresAndAtomics())
                 features().vertexPipelineStoresAndAtomics(core.vertexPipelineStoresAndAtomics())
                 features().shaderInt64(core.shaderInt64())

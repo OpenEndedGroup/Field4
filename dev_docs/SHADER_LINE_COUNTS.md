@@ -82,8 +82,8 @@ the machine's load average at 20 to 30:
 With an atomic add at every block, before the tallies, exact took 23 ms: 7.3 to 7.8 times off. Hit or miss is now hardly cheaper than exact,
 and is kept for shaders whose tallies are many.
 
-Robustness: 663 GLSL files in the repository, of which 475 compile by themselves (the rest are templates and includes). All 475
-compile after counting, and `spirv-val` accepts all 475.
+Robustness: 666 GLSL files in the repository, of which 478 compile by themselves (the rest are templates and includes). All 478
+compile after counting, and `spirv-val` accepts all 478, five of them mesh and task shaders. Those five have not been run on a GPU.
 
 ## Not exact in one sense
 

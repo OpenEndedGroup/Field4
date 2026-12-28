@@ -318,6 +318,7 @@ class ShaderLineCounts(
         if (!introspection.valid || mode == LineCounting.OFF) return
         refusals.remove(stage)
         programs.remove(stage)
+        if (stage in cannotWrite) return refuse(stage, "this GPU's driver does not let a $stage shader write memory")
         try {
             if (lines === ShaderSourceLines.slang) throw CannotCountLines("it is written in Slang, and only GLSL lines are counted")
             if (Regex("""\b__LINE__\b""").containsMatchIn(lines.text)) {
@@ -380,6 +381,9 @@ internal fun shaderStageName(kind: ShaderKind): String = when (kind) {
     ShaderKind.INTERSECTION_SHADER -> "intersection"
     ShaderKind.CALLABLE_SHADER -> "callable"
 }
+
+/** Stages in which a device opened by this process has no atomics, so nothing can be counted. A device adds to it as it opens. */
+internal val cannotWrite: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
 /** [this], counted by [counts] when there are any: for a module compiling a stage from its own parameters. */
 internal fun Introspection.countedBy(counts: ShaderLineCounts?, lines: ShaderSourceLines? = null): Introspection {
