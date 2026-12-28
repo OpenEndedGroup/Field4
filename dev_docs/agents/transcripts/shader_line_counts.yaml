@@ -3,8 +3,8 @@ description: |
   **Which lines of a shader run, and how often.** A ring of stones around a pool at sunset, drawn by a fragment shader
   that walks a ray through every pixel. Open **the stones** on its fragment property and switch on **Toggle Live Line
   Heat**: each line shows how many times a frame reaches it, and a line nothing reaches goes grey. Then put the cursor on
-  a line and light the pixels that reach it. **a sum you can check** counts a compute shader from Kotlin, beside the same
-  sum done on the CPU.
+  a line and light the pixels that reach it; **which pixels, from code** does the same from a box. **a sum you can
+  check** counts a compute shader from Kotlin, beside the same sum done on the CPU.
 docs:
   - page: "field_probes.md#which-lines-ran"
     why: "Explains what the counts mean, and how to read them from a box."
@@ -262,6 +262,32 @@ operations:
           counts.count(line, "compute") says how often a line was reached in the last whole frame. The two columns agree
           exactly.
   - connect: { parent: slc_renderer, child: slc_sum }
+  - create:
+      box: slc_pixels
+      name: "which pixels, from code"
+      frame: { x: 40.0, y: 360.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.graphics.shader.*
+
+          // Light the pixels of "the stones" that reach this line of its shader. Try "inside a stone", or "light +=".
+          val find = "return GAVE_UP"
+
+          val stones = named("the stones")
+          val line = stones.fragment!!.lines().indexOfFirst { find in it } + 1
+          val counts = stones.shaderLineCountsHere(highlights = true)
+          reloadShader(stones)
+          counts.highlight(line)
+
+          loop {
+              if (renderer.frameCounter % 30 == 0L) {
+                  markdown("reached", "`$find` is reached **${counts.count(line)}** times by ${counts.runs()} pixels")
+              }
+          }
+        notes: |
+          The same as Light the Pixels That Reach This Line, from a box. To put the picture back, run
+          named("the stones").shaderLineCountsHere(LineCounting.OFF) and launch the stones again.
+  - connect: { parent: slc_renderer, child: slc_pixels }
   - launch: { box: slc_renderer, property: code, type: code }
   - wait: { frames: 3 }
   - launch: { box: slc_stones, property: code, type: code }

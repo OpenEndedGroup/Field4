@@ -27,6 +27,10 @@ a line's heat decays with a 0.8 s time constant against a reference that decays 
 that stops running cools through the ramp and is gone a few seconds later. A line that never ran is
 not painted.
 
+On a shader property (`fragment`, `vertex`, `compute`, `task`, `mesh`) the same toggle counts GLSL lines on the GPU, by other
+means: [`../SHADER_LINE_COUNTS.md`](../SHADER_LINE_COUNTS.md). It shares the watch, the publisher and the message, and adds a
+count printed after each line, grey for lines never reached, and a ramp four decades deep.
+
 ## How it works
 
 **The probe.** `LineHeatPass.wants` is true only for a watched box and property. At each

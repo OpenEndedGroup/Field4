@@ -1110,6 +1110,9 @@ object DemoTranscriptExecSmokeTest {
         // Plane maps in fragment shaders on its own native Window + Renderer, with a committed photo and film; captured by
         // imaging_examples.md. ShaderMapTest covers the records and the generated GLSL without a GPU.
         "plane_maps_gpu",
+        // A ray march and a compute dispatch with their lines counted, on its own native Window + Renderer; captured by
+        // field_probes.md. four.shader-line-counts.smoke checks the counts against known answers.
+        "shader_line_counts",
         // Two ClosureScenes drawn by one shader in their own native Window + Renderer; captured by
         // closures_on_the_gpu.md. ClosureRecordTest covers the records and the generated GLSL without a GPU.
         "closures_still_life",

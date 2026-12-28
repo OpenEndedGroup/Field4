@@ -16,7 +16,10 @@ They differ in where the statistics are computed:
 | Best for | *seeing* a distribution while you develop | *feeding stats back into the shader*, or many channels cheaply |
 | Cost | a read-back per snapshot (throttled, off-thread) | one extra compute dispatch; read-back optional |
 
-Both are wired the same way. Call one setup function on the box, add
+To see which lines of a shader run at all, and how often, you need neither:
+[Which lines ran](#which-lines-ran) counts them in the editor.
+
+Both probes are wired the same way. Call one setup function on the box, add
 `{% property "…" %}` to the shader, and call the recording function wherever the
 value is in scope. Field resolves the include, allocates the buffers and reads
 them back, so there are no descriptor sets or SSBOs to set up by hand.
@@ -518,6 +521,91 @@ frames {
 
 They work together. A common pattern is to keep `fieldStats` on permanently for the
 control loop and switch on `fieldProbe` only while you are looking.
+
+## Which lines ran
+
+Field can count how often each line of a shader runs and print the count beside the line. Open the box's
+`fragment`, `vertex`, `compute`, `task` or `mesh` property in the editor, press ++f1++ and choose
+**Toggle Live Line Heat**. Nothing in the shader changes, and the same command turns it off.
+
+This shader draws a ring of stones standing in water, by walking a ray from each pixel until it meets something:
+
+```diffstatic_runner {data-lang=glsl screenshot="assets/field_probes/line-counts.png" capture="editor" property="fragment" execution="launch" outputs="none" line-heat=true wait="3" timeout="240" clip="0,520,842,490" embed=true hidden=true name="shader-line-counts" alt="A GLSL distance function in the editor. A grey number after each line says how often one frame reached it: tens of millions for most of the function, a few million for the line inside the first if. The line inside the second if has no number and its code is grey" macro-file="../../dev_docs/agents/transcripts/shader_line_counts.yaml" run-box="slc_stones" capture-box="slc_stones"}
+// The transcript launches a renderer and the box whose fragment property is shown.
+```
+
+The number after a line is how many times the last frame reached it, across every pixel. The colours behind the line
+numbers compare lines with each other: red is the busiest, and blue is ten thousand times quieter or more. Hover over a
+line to read the count as a share of the pixels, or as so many times for each.
+
+A line that has not been reached is grey. Two lintels are meant to be missing from this ring and only one is, and the
+grey line is why: `atan` runs from −π to π, so the gaps are numbered from −5 to 4, and `gap == FALLEN` asks for the
+sixth. Lines with nothing to run, such as declarations and closing braces, are left as they are.
+
+### Which pixels reached a line
+
+Put the cursor on a line of a fragment shader, press ++f1++ and choose **Light the Pixels That Reach This Line**. The
+picture dims, and the pixels that ran the line glow. Choose it again on the same line to put the picture back.
+
+Here are the rays that used up their 45 steps and gave up. They are the ones that pass close to an edge, where the
+distance to the stone is small and so is every step:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/field_probes/line-pixels.png" capture="native-window" wait="3" timeout="240" embed=true hidden=true execution="launch" max-width="1200" name="shader-line-pixels" alt="The ring of stones, dimmed. A thin bright orange outline runs round every stone and lintel and round their reflections in the water, and fills the narrow gaps between them" macro-file="../../dev_docs/agents/transcripts/shader_line_counts.yaml" run-box="slc_pixels" capture-box="slc_renderer"}
+// The transcript's "which pixels, from code" box lights the line `return GAVE_UP`.
+```
+
+[Open the stones](agent_transcripts.md#shader_line_counts) to try both. The line `return t; // inside a stone` should
+never run. Light the hundred or so pixels that do reach it.
+
+### Counting from a box
+
+Call `shaderLineCountsHere()` before you make the module. It returns the counts, which you can read once some frames have
+been drawn. This box sends every number up to 65,536 through a compute shader that halves the even ones and triples the odd
+ones, adding one, until they reach 1:
+
+```diffstatic {data-lang=kotlin}
+import afield.graphics.shader.*
+
+val counts = shaderLineCountsHere()
+val module = computeModuleHere {}
+
+// later, once a frame has been drawn
+fun reached(text: String) = counts.count(compute!!.lines().indexOfFirst { text in it } + 1, "compute")
+println(reached("n = n / 2u"))
+```
+
+The starting point runs the same sum in Kotlin, one number at a time, and shows the two side by side:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/field_probes/line-sum.png" capture="box" open-outputs=true wait="3" wait-output=true wait-output-kind=display wait-output-channel=counts timeout="240" padding="12" embed=true hidden=true execution="launch" name="shader-line-sum" alt="A table with a row for each arm of the shader's if. The shader reached the halving line 4521797 times each frame and the tripling line 2241899 times, and Kotlin counted the same" macro-file="../../dev_docs/agents/transcripts/shader_line_counts.yaml" run-box="slc_sum" capture-box="slc_sum"}
+// The transcript's "a sum you can check" box.
+```
+
+`counts.lines("fragment")` has every line of a stage with its count, `counts.runs("fragment")` is how many pixels ran it,
+and `shaderLineCountsHere(highlights = true)` with `counts.highlight(line)` lights pixels.
+`shaderLineCountsHere(LineCounting.HIT_OR_MISS)` records only whether a line was reached, and
+`shaderLineCountsHere(LineCounting.OFF)` stops counting the next time the box makes its module.
+
+### What a count means
+
+- **Pixels, not quads.** A GPU shades pixels in two-by-two blocks, and runs the shader for a block's missing corners to work
+  out derivatives. Those extra runs are not counted.
+- **Hidden surfaces.** A pixel that something nearer has already covered is not counted. If the shader discards, writes
+  depth or writes to a buffer or image, the depth test comes after it, so covered pixels do run and are counted. Hover over
+  line 1 to see whether this shader is one of those.
+- **Partly run lines.** In `a > b ? x : y`, or a condition with `&&`, only some of the line may run. The number is for the
+  part that ran most, and the hover says when a part never did. A `for` line is counted once more than its body for each
+  time the loop finishes by its own test.
+- **Included text.** Counts for a shader you include with `{% property "…" %}` appear when you open that box's property, summed
+  over the boxes that use it.
+- **What is not counted.** Slang shaders and ray tracing pipelines are not, nor is a shader that uses `__LINE__`.
+
+Counting takes time only while it is on: with it off, the GPU runs exactly the code it did before. A ray march at
+1024 × 1024 that took 1.9 ms on an Apple laptop took 2.8 ms counted, and 2.6 ms when it recorded only hit or miss. Turn
+it off before you time a shader.
+
+For the lines of a box's Kotlin, the same command works on the `code` property:
+[Which lines ran](visualizers.md#which-lines-ran). The idea of counting shader lines this way came from
+[a talk on shader code coverage in Slang](https://www.youtube.com/watch?v=EKS-P41mt-k).
 
 ## Close the loop on a distribution
 

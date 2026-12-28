@@ -1186,6 +1186,9 @@ churn's colour is drawn over the heat, so turn churn off while you watch which l
     heat is on: a tight arithmetic loop ran about one and a half times slower in Field's own tests.
     Turn line heat off, and run the box again, before you time it.
 
+Line heat works on a shader too. Open a box's `fragment` or `compute` property, and each line shows how many times a frame
+reached it: [Which lines of a shader ran](field_probes.md#which-lines-ran).
+
 Live line heat counts executions. To measure the time taken by each line, use the profiler’s box
 gutter heatmap, described in
 [Classes, methods, and box lines](profiling_timeline.md#classes-methods-and-box-lines); for the time

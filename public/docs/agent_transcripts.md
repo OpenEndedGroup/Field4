@@ -5031,6 +5031,16 @@ here are captures of that window, taken by the docs capture pipeline from these 
 carries none, there is no such capture: run the scene yourself and grab its window with a follow-on
 `native-screenshot` backdoor command (with `--with-playwright`).
 
+### shader_line_counts
+
+**Which lines of a shader run, and how often.** A ring of stones in still water at sunset, drawn by a fragment shader that walks a
+ray from every pixel. Open "the stones" on its fragment property and turn on live line heat: each line shows how many times a
+frame reaches it, and one line that was meant to run is grey. Light the pixels that reach a line, from the editor or from the box
+"which pixels, from code". "a sum you can check" counts a compute shader beside the same sum in Kotlin. Needs a GPU.
+
+[Open ↗](offline.html?file=assets/agent_transcripts/shader_line_counts/metadata.edn) ·
+Walkthrough: [which lines ran](field_probes.md#which-lines-ran)
+
 ### plane_maps_gpu
 
 **One map for lines and for pixels, while it moves.** Vermeer's *Girl with a Pearl Earring* lies in a marbling bath. A fragment
