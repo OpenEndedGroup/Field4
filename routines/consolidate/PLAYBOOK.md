@@ -619,17 +619,16 @@ In the journal worktree (`$JOURNAL`):
   to resume, naming what its last log shows. An expired-token death (HTTP 401) is handled the
   same way as a 429: resume, don't abandon. 2026-11-15 lost six hours on two branches because a
   progress check read commits and missed the timestamps.
-- **Before reporting a branch done, run the lander's source-scanning guards in its worktree:**
-  `generateCodebaseReference` (for any new `.kt`), then `./gradlew --continue checkKDocAttachment
-  checkCodebaseReference checkBoxIdioms checkBoxCodeFormat citationGates`. 2026-11-15 branch 1 failed
-  four of five such guards on first run: raw fences, a `listOf`, an unformatted transcript and an
-  unclassified transcript. **Not `checkBoxCodeCompiles`, the smoke suite, or a full test run:** those
-  are the lander's, which runs them once per batch. On 2026-12-03 every agent ran
-  `checkBoxCodeCompiles` (an 8 GiB JVM, 15–40 minutes) in its own worktree at once; with the Kotlin
-  daemon that was 25 GiB of swap and load 150, and the lander's own tests timed out. Every
-  check or test build now waits for the machine's load slot (`tools/machine_loads.py`), so a heavy
-  guard you run yourself waits behind the lander's and holds up the other agents' after it. They run
-  when Marc lands the branch.
+- **Do not run what the lander will run again.** Marc has said so more than once (2026-12-28: "please
+  don't check things that the lander is going to check again"). That covers the source-scanning guards
+  (`checkKDocAttachment checkCodebaseReference checkBoxIdioms checkBoxCodeFormat citationGates`),
+  `checkBoxCodeCompiles`, the Python suites, the smoke suite, a full test run, `land.py precheck` and a
+  site build made only to check links. A bounce reports the problem, and is the cheap way to find one.
+  Each such run also waits for the machine's load slot and holds up the lander and the other agents.
+  Do what the lander cannot: tests of the code you are changing, every demo box run singly, every
+  picture and film looked at. Regenerate what your change obliges you to (`generateCodebaseReference`
+  after a new `.kt`), build a page once so that it can be opened, and say which checks were left to
+  the lander.
 - **A rate-limit death is NOT a failure; it is a pause.** The runner makes requests wait for a 5-hour
   limit to reset, so an agent that goes quiet for hours may only be waiting. If agents do die with `HTTP 429 … session
   limit · resets <time>`, do not end your turn and wait for the human. Arm a wakeup for reset +
