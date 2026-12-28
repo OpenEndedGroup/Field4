@@ -1657,11 +1657,12 @@ internal fun getStringCallback(controlId: String): ((String) -> Unit)? {
     return stringCallbacks[controlId]
 }
 
-private fun buildStringInputHtml(controlId: String, label: String, initialValue: String, hoverText: String? = null, rows: Int = 0): String {
+private fun buildStringInputHtml(controlId: String, label: String, initialValue: String, hoverText: String? = null, rows: Int = 0, everyKey: Boolean = false): String {
     val escapedValue = escapeHtml(initialValue)
+    val event = if (everyKey) "oninput" else "onchange"
     val editor = if (rows > 0)
-        """<textarea class="field-text-input" id="$controlId" rows="$rows" style="height:auto;resize:vertical;" onchange="handleStringInput(this)">$escapedValue</textarea>"""
-    else """<input type="text" class="field-text-input" id="$controlId" value="$escapedValue" onchange="handleStringInput(this)" />"""
+        """<textarea class="field-text-input" id="$controlId" rows="$rows" style="height:auto;resize:vertical;" $event="handleStringInput(this)">$escapedValue</textarea>"""
+    else """<input type="text" class="field-text-input" id="$controlId" value="$escapedValue" $event="handleStringInput(this)" />"""
     return """
         <div class="field-control field-text">
             <label class="field-label" for="$controlId" style="flex:0 0 auto;"${controlHoverAttribute(hoverText)}>$label</label>
@@ -3040,15 +3041,18 @@ class ControlGroupBuilder(private val box: Box, private val channel: String, pri
      * @param label text shown beside the input
      * @param initialValue text used when no cached value exists
      * @param hoverText optional Markdown help shown at the label
+     * @param everyKey when true, [onUpdate] runs at every keystroke, for a figure that follows the typing;
+     *   otherwise it runs when the edit is finished, with Return or by leaving the field
      * @param onUpdate callback invoked with the edited text
      */
     fun text(
         label: String,
         initialValue: String = "",
         hoverText: String? = null,
-            onUpdate: (String) -> Unit
+        everyKey: Boolean = false,
+        onUpdate: (String) -> Unit
     ): ControlValueHandle<String> {
-        return textControl(label, initialValue, hoverText, 0, onUpdate)
+        return textControl(label, initialValue, hoverText, 0, everyKey, onUpdate)
     }
 
     /**
@@ -3059,11 +3063,11 @@ class ControlGroupBuilder(private val box: Box, private val channel: String, pri
     fun multilineText(label: String, initialValue: String = "", rows: Int = 4,
                       hoverText: String? = null, onUpdate: (String) -> Unit): ControlValueHandle<String> {
         require(rows in 1..40) { "A multiline editor needs 1..40 rows" }
-        return textControl(label, initialValue, hoverText, rows, onUpdate)
+        return textControl(label, initialValue, hoverText, rows, false, onUpdate)
     }
 
     private fun textControl(label: String, initialValue: String, hoverText: String?, rows: Int,
-                            onUpdate: (String) -> Unit): ControlValueHandle<String> {
+                            everyKey: Boolean, onUpdate: (String) -> Unit): ControlValueHandle<String> {
         val cached = cachedControl("string", "string", label)
         val controlId = cached.id
         val value = cached.previous?.text ?: initialValue
@@ -3071,7 +3075,7 @@ class ControlGroupBuilder(private val box: Box, private val channel: String, pri
         if (cached.previous?.text != null) {
             onUpdate(value)
         }
-        val html = buildStringInputHtml(controlId, label, value, hoverText, rows)
+        val html = buildStringInputHtml(controlId, label, value, hoverText, rows, everyKey)
         val control = ControllerControl(
             id = controlId,
             type = "string",
@@ -3093,7 +3097,7 @@ class ControlGroupBuilder(private val box: Box, private val channel: String, pri
         initialValue: String = "",
         hoverText: String? = null,
             onUpdate: (String) -> Unit
-    ) = text(label, initialValue, hoverText, onUpdate)
+    ) = text(label, initialValue, hoverText, onUpdate = onUpdate)
 
     /**
      * Runs [action] once the group is registered and its markup sent — for anything a control's
