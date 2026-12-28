@@ -347,10 +347,13 @@ private class Weaver(
      * near those in [mine], where that one is on top of something else. In between it goes from one to the other, and the gap is the same all the way.
      */
     private inner class Share(val upperWall: Wall, val lowerWall: Wall, val mine: List<DoubleArray>, val theirs: List<DoubleArray>, val reaches: Double) {
+        /** the lower band has no claim on what is further from its own crossings than this. */
+        private fun fade(far: Double) = 1 - ((far / (width / 2 + reach) - 0.4) / (1.0 - 0.4)).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+
         /** how much of the place is the lower band's. */
         private fun part(x: Double, y: Double): Double {
             fun pull(from: List<DoubleArray>) = from.sumOf { p -> p[2] / ((x - p[0]).pow(2) + (y - p[1]).pow(2) + width * width * 1e-4).pow(1.0) }
-            val a = pull(mine); return a / (a + pull(theirs))
+            val a = pull(mine.map { p -> doubleArrayOf(p[0], p[1], p[2] * fade(hypot(x - p[0], y - p[1]))) }); return if (a == 0.0) 0.0 else a / (a + pull(theirs))
         }
 
         /** how far inside what the lower band has a place is, [q] from the middle of that and [far] from that of the other. */
