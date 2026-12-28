@@ -279,7 +279,7 @@ internal class FontCompiler(private val maker: FontMaker) {
         // Script and feature lists: the same steps for every script, under one feature.
         val b = Bin()
         val scripts = Bin().u16(2).tag("DFLT").u16(14).tag("latn").u16(14).u16(4).u16(0).u16(0).u16(0xFFFF).u16(1).u16(0).done()
-        val features = Bin().u16(1).tag(FEATURE).u16(8).u16(0).u16(steps.size).apply { steps.indices.forEach { u16(it) } }.done()
+        val features = Bin().u16(1).tag(maker.feature).u16(8).u16(0).u16(steps.size).apply { steps.indices.forEach { u16(it) } }.done()
         b.u16(1).u16(0).u16(10).u16(10 + scripts.size).u16(10 + scripts.size + features.size)
         b.bytes(scripts).bytes(features)
 
@@ -455,9 +455,6 @@ internal class FontCompiler(private val maker: FontMaker) {
     }
 
     companion object {
-        /** The feature the steps are filed under. */
-        const val FEATURE = "calt"
-
         /** The longest run a rule may match on one side; HarfBuzz stops at 64. */
         const val LONGEST = 64
 

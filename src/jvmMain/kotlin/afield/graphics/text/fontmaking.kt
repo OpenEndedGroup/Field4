@@ -2,8 +2,10 @@
 
 package afield.graphics.text
 
+import afield.document.graph.Box
 import afield.document.workspace.loaderFile
 import afield.geometry.path.FLine
+import afield.geometry.spatial.planeFigureHtml
 import afield.geometry.path.java2d.FLinesAndJavaShapes
 import afield.graphics.render.color
 import afield.graphics.render.filled
@@ -12,6 +14,8 @@ import afield.graphics.render.stroked
 import afield.graphics.render.thicken
 import afield.graphics.render.thickness
 import afield.math.linalg.Vec4
+import afield.math.linalg.vec
+import afield.simulation.agents.flineBounds
 import java.awt.BasicStroke
 import java.awt.Font
 import java.awt.geom.Area
@@ -87,8 +91,8 @@ class GlyphClass internal constructor(internal val maker: FontMaker, internal va
     /** One glyph of the class. */
     operator fun get(index: Int): GlyphClass = GlyphClass(maker, listOf(ids[index]))
 
-    /** Several neighbouring glyphs of the class. */
-    operator fun get(range: IntRange): GlyphClass = GlyphClass(maker, ids.slice(range))
+    /** Several glyphs of the class: a range, or every tenth with `n..99 step 10`. */
+    operator fun get(indices: Iterable<Int>): GlyphClass = GlyphClass(maker, indices.map { ids[it] })
 
     /** Any glyph of this class or of [other]. */
     infix fun or(other: GlyphClass): GlyphClass = GlyphClass(maker, (ids + other.ids).distinct())
@@ -174,6 +178,7 @@ class FontMaker internal constructor(
     val em: Int,
     private val inColour: Boolean,
     private val tolerance: Double,
+    internal val feature: String,
 ) {
     internal val glyphs = mutableListOf<GlyphShape>()
     internal val characters = sortedMapOf<Int, Int>()
@@ -313,16 +318,28 @@ class FontMaker internal constructor(
  *   text, which works from outlines, shows such a glyph in the one colour of the text.
  * @param tolerance how far, in drawing units, a curve in the file may lie from the cubic it was drawn
  *   with. TrueType has only quadratic curves, and it also rounds every point to a whole unit.
+ * @param feature the OpenType feature the rules are filed under. `rlig`, required ligatures, is the one
+ *   that every engine applies and that no setting turns off. Under `calt` a program can switch the rules
+ *   off, and some do so by default. Under `ss01` they wait until somebody asks for stylistic set 1.
  */
-fun makeFont(name: String, em: Int = 1000, colour: Boolean = false, tolerance: Double = 0.3, make: FontMaker.() -> Unit): MadeFont {
+fun makeFont(
+    name: String,
+    em: Int = 1000,
+    colour: Boolean = false,
+    tolerance: Double = 0.3,
+    feature: String = "rlig",
+    make: FontMaker.() -> Unit,
+): MadeFont {
     require(em in 16..16384) { "a TrueType em is 16 to 16384 units, not $em" }
     require(tolerance > 0) { "tolerance must be positive, got $tolerance" }
+    require(feature.length == 4 && feature.all { it.code in 33..126 }) { "an OpenType feature is four characters, like rlig or ss01, not \"$feature\"" }
     require(name.isNotBlank() && name.length <= 31) { "a font name is 1 to 31 characters, got \"$name\"" }
-    return FontMaker(name, em, colour, tolerance).apply(make).build()
+    require(name.none { it in "\"'\\<>&" }) { "a font name goes into CSS as it is, so it may not hold quotes, backslashes, < > or &: $name" }
+    return FontMaker(name, em, colour, tolerance, feature).apply(make).build()
 }
 
 /** A font made by [makeFont]: a TrueType file, and the rules that went into it. */
-class MadeFont internal constructor(private val maker: FontMaker) {
+class MadeFont internal constructor(internal val maker: FontMaker) {
     /** The family name. */
     val name: String get() = maker.name
 
@@ -336,9 +353,11 @@ class MadeFont internal constructor(private val maker: FontMaker) {
      * The font as Field's text functions take it, so `layoutText`, `toMesh`, `onCurve` and the rest work
      * on it. They follow its rules.
      */
-    fun typeface(size: Number = 64.0): Typeface {
+    fun typeface(size: Number = 64.0): Typeface = Typeface(loaded.deriveFont(size.toFloat()))
+
+    private val loaded: Font by lazy {
         Typefaces.warm()
-        return Typeface(Font.createFont(Font.TRUETYPE_FONT, bytes.inputStream()).deriveFont(size.toFloat()))
+        Font.createFont(Font.TRUETYPE_FONT, bytes.inputStream())
     }
 
     /** Write the font to [path] as a `.ttf` that other programs can open. A relative path is the document's own. */
@@ -479,7 +498,8 @@ internal fun GlyphShape.outline(): FLine = FLine().also { line ->
                 else -> { if (c != null) curve(c, mid(c, p)); control = p }
             }
         }
-        control?.let { curve(it, first) } ?: if (pen != first) line.lineTo(first.first, -first.second) else line
+        val last = control
+        if (last != null) curve(last, first) else if (pen != first) line.lineTo(first.first, -first.second)
     }
     line.filled = true
     line.stroked = false
@@ -502,4 +522,80 @@ private fun ringsFrom(lines: List<FLine>, tolerance: Double, overlaps: Boolean):
         if (inked) ink.add(Area(pen.createStrokedShape(path)))
     }
     return quadraticRings(ink, tolerance)
+}
+
+// ---- figures ----
+
+/**
+ * A piece of text going through a font's rules, one row for each step, as drawable lines.
+ *
+ * Every glyph has a cell. The cells a step wrote are tinted, and a glyph that no key types has its name
+ * underneath, which is how a glyph that draws nothing can be seen. A step that changed nothing is left
+ * out unless [everyStep] is true.
+ *
+ * @param cell the width of a cell; everything else is in proportion.
+ */
+fun ShapingTrace.toFLines(cell: Double = 60.0, everyStep: Boolean = false): List<FLine> {
+    val maker = font.maker
+    val typed = maker.characters.values.toSet()
+    val small = typeface("SansSerif", cell * 0.15)
+    val label = typeface("SansSerif", cell * 0.27)
+    val shown = stages.filterIndexed { i, s -> i == 0 || everyStep || s.changed }
+    val margin = shown.maxOf { textWidth(it.step, label) } + cell * 0.4
+    val height = cell * 1.45
+    val scale = cell * 0.62 / maker.em
+    val out = mutableListOf<FLine>()
+    fun put(line: FLine, x: Double, y: Double, scale: Double = 1.0, tint: Vec4) {
+        out += line.transform { p -> vec(x + p.x * scale, y + p.y * scale, 0.0) }.apply { color = tint; filled = true; stroked = false }
+    }
+    shown.forEachIndexed { row, stage ->
+        val top = row * height
+        val base = top + cell * 0.82
+        label.layout(stage.step).let { put(it.toFLine(), margin - cell * 0.3 - it.advanceWidth, base, tint = vec(0.62, 0.7, 0.8, 1.0)) }
+        stage.ids.forEachIndexed { i, id ->
+            val x = margin + i * cell
+            out += fline {
+                moveTo(x + 2, top + 2); lineTo(x + cell - 2, top + 2); lineTo(x + cell - 2, top + height - 6)
+                lineTo(x + 2, top + height - 6); lineTo(x + 2, top + 2)
+                val fresh = i in stage.written
+                color = if (fresh) vec(0.95, 0.6, 0.25, 0.28) else vec(0.5, 0.6, 0.7, 0.10)
+                filled = true
+                stroked = false
+            }
+            val glyph = maker.glyphs[id]
+            if (glyph.rings.isNotEmpty()) {
+                val b = glyph.rings.flatten()
+                val middle = (b.minOf { it.x } + b.maxOf { it.x }) / 2.0
+                // A glyph wider or taller than the cell is drawn smaller rather than over its neighbours.
+                val fit = minOf(scale, (cell * 0.86) / (b.maxOf { it.x } - b.minOf { it.x }).coerceAtLeast(1), (cell * 0.7) / b.maxOf { it.y }.coerceAtLeast(1))
+                put(glyph.outline(), x + cell / 2 - middle * fit, base, fit, vec(0.95, 0.97, 1.0, 1.0))
+            }
+            if (id !in typed) small.layout(glyph.name.substringBefore('.')).let {
+                val fit = minOf(1.0, cell * 0.9 / it.advanceWidth)
+                put(it.toFLine(), x + (cell - it.advanceWidth * fit) / 2, top + height - cell * 0.17, fit, vec(0.98, 0.72, 0.42, 1.0))
+            }
+        }
+    }
+    return out
+}
+
+/** Draw [ShapingTrace.toFLines] in this box's output. */
+fun Box.showTrace(trace: ShapingTrace, channel: String = "main", title: String? = null, caption: String? = null, width: Int = 900, everyStep: Boolean = false) {
+    val lines = trace.toFLines(everyStep = everyStep)
+    val b = flineBounds(lines)!!
+    val height = (width * (b[3] - b[1]) / (b[2] - b[0])).toInt() + 28
+    display(channel, planeFigureHtml(lines, title, caption, width, height))
+}
+
+/**
+ * A text field set in [font], in this box's output. Type in it and the browser applies the font's rules
+ * to every keystroke.
+ */
+fun Box.showTypeTester(font: MadeFont, text: String, size: Int = 56, channel: String = "main", rows: Int = text.lines().size) {
+    val safe = text.replace("&", "&amp;").replace("<", "&lt;")
+    display(
+        channel,
+        "<style>${font.css()}</style><textarea spellcheck=\"false\" autocomplete=\"off\" rows=\"$rows\" style=\"font-family:'${font.name}';font-size:${size}px;" +
+            "line-height:1.3;letter-spacing:0;width:100%;box-sizing:border-box;padding:.3em .4em;border:0;outline:0;resize:none;background:transparent;color:inherit\">$safe</textarea>",
+    )
 }
