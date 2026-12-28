@@ -25,6 +25,9 @@ import afield.math.linalg.vec
 import afield.media.image.Affine2D
 import afield.media.image.Homography
 import afield.media.image.Img
+import afield.media.image.imgFromFile
+import afield.media.image.resize
+import afield.media.image.toLinear
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.PI
 import kotlin.math.abs
@@ -65,7 +68,7 @@ object PlaneMapGpuSmoke {
         val renderer = Renderer(window)
         var failures = 0
         try {
-            for (case in mapCases()) failures += check(renderer, window, case)
+            for (case in mapCases() + portraits()) failures += check(renderer, window, case)
         } finally {
             renderer.cleanup()
             window.cleanup()
@@ -186,6 +189,16 @@ internal fun mapCases(): List<MapCase> {
         MapCase("the last, reversed", (Comb(vec(12, 40), 24.0) then Swirl(vec(200, 180), 3.0, 80.0) then table).reversed(), 400.0),
         MapCase("ripple, then a drop", ripple then Drop(vec(190, 210), 60.0), 400.0),
         MapCase("a bath of ${bath.steps.size} steps", MarblingSequence(bath.steps), 400.0),
+    )
+}
+
+/** Whole photographs, whose grids are too long for the interpreter that runs [mapCases] in a unit test. */
+private fun portraits(): List<MapCase> {
+    val girl = transportDensity(imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").toLinear().resize(384, 452), toWidth = 400.0, toHeight = 400.0)
+    return listOf(
+        MapCase("a photograph", girl, 400.0),
+        MapCase("a photograph, half-way", girl.partWay(0.5), 400.0),
+        MapCase("a photograph, reversed", girl.reversed(), 400.0),
     )
 }
 
