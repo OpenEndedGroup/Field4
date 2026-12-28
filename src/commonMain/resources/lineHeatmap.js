@@ -582,19 +582,32 @@ const LineHeatmap = (() => {
     function installActions(editor) {
         if (!editor || editor._afieldLineHeatmapActionsInstalled || typeof editor.addAction !== "function") return;
         editor._afieldLineHeatmapActionsInstalled = true;
+        // Monaco drops fields it does not know, so the command palette looks a command's documentation up here.
+        const addDocumentedAction = (action) => {
+            editor.addAction(action);
+            editor.afieldActionMetadata = editor.afieldActionMetadata || {};
+            editor.afieldActionMetadata[action.id] = action;
+        };
         editor.addAction({
             id: "afield.toggleHistoryEditChurnHeatmap",
             label: "Toggle History Edit Churn Heatmap",
             run: () => toggleVisible(editor, "churn")
         });
-        editor.addAction({
+        addDocumentedAction({
             id: "afield.toggleLiveLineHeat",
-            label: "Toggle Live Line Heat (counts executions from the box's next run; a shader's at once)",
+            label: "Toggle Live Line Heat",
+            docHtml: `<div class="afield-palette-doc-title">Toggle Live Line Heat</div>
+<p>Colours the editor's margin by how often each line runs. Choose it again to turn it off.</p>
+<p><b>Kotlin</b>: counting starts the next time the box runs.</p>
+<p><b>A shader</b>: counting starts at once. Each line shows how many times the last frame reached it, and lines that were never reached turn grey.</p>`,
             run: () => toggleVisible(editor, "live")
         });
-        editor.addAction({
+        addDocumentedAction({
             id: "afield.showPixelsReachingLine",
-            label: "Light the Pixels That Reach This Line (fragment shader)",
+            label: "Light Pixels Reaching This Line",
+            docHtml: `<div class="afield-palette-doc-title">Light Pixels Reaching This Line</div>
+<p>For a fragment shader: lights the pixels that reach the line the cursor is on, and dims the rest. Choose it again on the same line to put the picture back.</p>
+<p>It turns Live Line Heat on if it is off.</p>`,
             run: () => showPixels(editor, editor.getPosition()?.lineNumber || 0)
         });
         editor.addAction({

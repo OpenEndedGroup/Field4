@@ -544,7 +544,7 @@ sixth. Lines with nothing to run, such as declarations and closing braces, are l
 
 ### Which pixels reached a line
 
-Put the cursor on a line of a fragment shader, press ++f1++ and choose **Light the Pixels That Reach This Line**. The
+Put the cursor on a line of a fragment shader, press ++f1++ and choose **Light Pixels Reaching This Line**. The
 picture dims, and the pixels that ran the line glow. Choose it again on the same line to put the picture back.
 
 Here are the rays that used up their 45 steps and gave up. They are the ones that pass close to an edge, where the

@@ -40,7 +40,7 @@ From `code`
 Everything is in this box's fragment property. Open it, press F1 and choose Toggle Live Line Heat.
 
 ```edn [field-box id="slc_stones" role="properties"]
-{"id" "slc_stones" "index" 1 "name" "the stones" "parents" ["root" "slc_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "slc_renderer"} "name" "the stones" "_tombstone" false "frame" #afield/rect [40.0 200.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "slc_stones_code_.kt" "lines" 25 "characters" 750 "sha256" "f1e976b054a29987c10f1bcfa182b525aeb78c5b1d5113567ffdd4d319cc8277"} {"name" "vertex" "language" "glsl" "path" "slc_stones_vertex_.glsl" "lines" 7 "characters" 242 "sha256" "7d039eb927c1b1b4d915acea23ebeae5e3602304d00f319e6d8b9f5b0b8728ca"} {"name" "fragment" "language" "glsl" "path" "slc_stones_fragment_.glsl" "lines" 122 "characters" 4282 "sha256" "646b56718a5d0a5909a2f9f130e1b8a257649fe31e6c2242f7674ece9fe248af"} {"name" "notes" "language" "markdown" "path" "slc_stones_notes_.md" "lines" 13 "characters" 797 "sha256" "9b32d93729f45660b53ce136574dce84cc2ce68b0c277fbc8214a78122029eff"}]}
+{"id" "slc_stones" "index" 1 "name" "the stones" "parents" ["root" "slc_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "slc_renderer"} "name" "the stones" "_tombstone" false "frame" #afield/rect [40.0 200.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "slc_stones_code_.kt" "lines" 25 "characters" 750 "sha256" "f1e976b054a29987c10f1bcfa182b525aeb78c5b1d5113567ffdd4d319cc8277"} {"name" "vertex" "language" "glsl" "path" "slc_stones_vertex_.glsl" "lines" 7 "characters" 242 "sha256" "7d039eb927c1b1b4d915acea23ebeae5e3602304d00f319e6d8b9f5b0b8728ca"} {"name" "fragment" "language" "glsl" "path" "slc_stones_fragment_.glsl" "lines" 122 "characters" 4282 "sha256" "646b56718a5d0a5909a2f9f130e1b8a257649fe31e6c2242f7674ece9fe248af"} {"name" "notes" "language" "markdown" "path" "slc_stones_notes_.md" "lines" 13 "characters" 791 "sha256" "dae52a45d29ed6c635c398a209b6db6822ee6801b06d21bd884ce8da430a714d"}]}
 ```
 
 ```kotlin [field-property box="slc_stones" name="code" path="slc_stones_code_.kt"]
@@ -216,7 +216,7 @@ The grey one is a mistake. Two lintels should be missing from the ring and only 
 happens, because atan runs from -pi to pi and so numbers the gaps from -5 to 4. Change FALLEN to -3.0.
 
 `return t; // inside a stone` should never run, and does for a hundred pixels or so. Put the cursor on it, press
-F1 and choose Light the Pixels That Reach This Line. They are along the waterline, where the first step of a
+F1 and choose Light Pixels Reaching This Line. They are along the waterline, where the first step of a
 reflected ray, 0.03, is already inside the stone it stands beside.
 
 `return GAVE_UP` is a ray that ran out of steps. Light its pixels and move the steps slider.
@@ -227,7 +227,7 @@ reflected ray, 0.03, is already inside the stone it stands beside.
 <!-- field-box id="slc_pixels" index="2" -->
 
 ```edn [field-box id="slc_pixels" role="properties"]
-{"id" "slc_pixels" "index" 2 "name" "which pixels, from code" "parents" ["root" "slc_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "slc_renderer"} "name" "which pixels, from code" "_tombstone" false "frame" #afield/rect [40.0 360.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "slc_pixels_code_.kt" "lines" 16 "characters" 546 "sha256" "a52e65e33af8542af88a039d81e75203f175cc26a44f027049e032bb255b2440"} {"name" "notes" "language" "markdown" "path" "slc_pixels_notes_.md" "lines" 2 "characters" 180 "sha256" "83abfefdc95fcc3c2ade78d3067df63c1027b43bd003f99833f21e46c6b58267"}]}
+{"id" "slc_pixels" "index" 2 "name" "which pixels, from code" "parents" ["root" "slc_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "slc_renderer"} "name" "which pixels, from code" "_tombstone" false "frame" #afield/rect [40.0 360.0 340.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "slc_pixels_code_.kt" "lines" 16 "characters" 546 "sha256" "a52e65e33af8542af88a039d81e75203f175cc26a44f027049e032bb255b2440"} {"name" "notes" "language" "markdown" "path" "slc_pixels_notes_.md" "lines" 2 "characters" 174 "sha256" "cd5515b7e61be39d1b265569aeb3f03baa77afd7ef4bf4c6acab734d4b6e6ce0"}]}
 ```
 
 ```kotlin [field-property box="slc_pixels" name="code" path="slc_pixels_code_.kt"]
@@ -250,7 +250,7 @@ loop {
 ```
 
 ```markdown [field-property box="slc_pixels" name="notes" path="slc_pixels_notes_.md"]
-The same as Light the Pixels That Reach This Line, from a box. To put the picture back, run
+The same as Light Pixels Reaching This Line, from a box. To put the picture back, run
 named("the stones").shaderLineCountsHere(LineCounting.OFF) and launch the stones again.
 ```
 
