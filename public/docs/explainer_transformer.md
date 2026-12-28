@@ -442,13 +442,16 @@ fun x(j: Double) = 30 + 25.8 * j
 // A score one lower means a share e times smaller. Here one is 13 pixels.
 fun y(below: Double) = 46 + 13 * below
 
-fun picture(): List<FLine> {
-    val i = asking.roundToInt().coerceIn(1, typed.size - 1)
+// Letter i asks. `grown` runs from 0 to 1 as the question moves there from another letter.
+fun picture(from: Int, i: Int, grown: Double): List<FLine> {
     val model = Circuits.copying(sharp = sharp)
     val head = model.layers[0][back - 1] as Head
     val stream = model.streams(typed)[0]
     val scores = head.scores(stream)[i]
-    val shares = head.attention(stream)[i]
+    val before = head.attention(stream)[from]
+    val after = head.attention(stream)[i]
+    val shares = typed.indices.map { (before.getOrElse(it) { 0f } * (1 - grown) + after.getOrElse(it) { 0f } * grown) }
+    val asks = from + (i - from) * grown
     val best = scores.max()
 
     val drawn: MutableList<FLine> = [
@@ -460,7 +463,7 @@ fun picture(): List<FLine> {
         },
     ]
     // The curve the scores lie on. Its top is `back` letters before the one that asks.
-    val top = (i - back).toDouble()
+    val top = asks - back
     val curve = (0..400).map { -0.6 + (typed.size + 0.2) * it / 400 }.filter { sharp * (it - top).pow(2) < 15.6 }
     for ((wide, alpha) in [12.0 to 0.07, 5.0 to 0.13, 1.8 to 0.95]) {
         drawn += fline {
@@ -473,8 +476,10 @@ fun picture(): List<FLine> {
     }
     for (j in typed.indices) {
         val open = j <= i // a head sees only what has already been written
-        val share = if (open) shares[j].d else 0.0
-        val below = if (open) (best - scores[j]).d else 99.0
+        val share = if (open) shares[j] else 0.0
+        // While the hill is on its way, a score rides on it.
+        val riding = sharp * ((j - top).pow(2) - (j - i + back).d.pow(2))
+        val below = if (open) best - scores[j] + riding else 99.0
         if (below < 15.6) {
             // From each score a line drops to its letter, as strong as the share it won.
             drawn +=
@@ -498,11 +503,11 @@ fun picture(): List<FLine> {
     }
     // The letter that asks.
     drawn += fline {
-        circle(x(i.d), line - 7, 17.0)
+        circle(x(asks), line - 7, 17.0)
         color = sky
         thickness = 2.0
     }
-    drawn += words("asks", x(i.d), line + 52, 13.0, sky)
+    drawn += words("asks", x(asks), line + 52, 13.0, sky)
     return drawn
 }
 :::endfold
@@ -517,16 +522,29 @@ fun readout() {
 }
 :::endfold
 
+fun column() = asking.roundToInt().coerceIn(1, typed.size - 1)
+
 var last = ""
+var said = 0.0
+var from = column()
+var here = from
+var since = 0.0
 val began = AnimationClock.nowSeconds()
 loop {
+    val time = AnimationClock.nowSeconds()
     // Until you take hold of it, the question walks along the line.
-    if (!touched) asking = 14.0 + 6.0 * sin((AnimationClock.nowSeconds() - began) * 0.6)
-    val now = "${asking.roundToInt()} $sharp $back"
+    if (!touched) asking = 14.0 + 6.0 * sin((time - began) * 0.6)
+    if (column() != here) {
+        from = here
+        here = column()
+        since = time
+    }
+    val grown = ((time - since) / 0.4).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+    val now = "$here $sharp $back $grown"
     if (now != last) {
         last = now
         lines(
-            picture(),
+            picture(from, here, grown),
             channel = "picture",
             w = W,
             h = H,
@@ -534,6 +552,9 @@ loop {
             sizePanel = true,
             onDrag = ::drag,
         )
+    }
+    if (sharp != said) {
+        said = sharp
         readout()
     }
 }
@@ -1059,7 +1080,7 @@ The numbers run up to 64 letters, and there they stop. The model has no line for
 Parts only ever *add* to the stream. The big model has 463 channels for everything it wants to remember, so it has to use them again. How do you clear a cell when you don't
 know what is in it?
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/erase.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="17" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-erase" macro-file="../../dev_docs/agents/transcripts/explainer_transformer.yaml" run-box="hand_erase" capture-box="hand_erase" alt="Two rulers of binary places, the whole range above and the lowest eighteen enlarged below. A gold frame 24 places wide slides to the left. While it covers the digits of 37.625 they are green. As it leaves them behind, the ones it no longer covers turn red and drop, smallest first. The result at the bottom right goes from 37.625 to 40 and to 0."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_transformer/erase.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="17" fps="20" real-time=true timeout="300" embed=true name="explainer-transformer-erase" macro-file="../../dev_docs/agents/transcripts/explainer_transformer.yaml" run-box="hand_erase" capture-box="hand_erase" alt="Two rulers of binary places, the whole range above and the lowest eighteen enlarged below. A gold frame 24 places wide slides to the left. While it covers the digits of 37.625 they are green. As it leaves them behind, the ones it no longer covers turn red and drop, smallest first. The result at the bottom right goes from 37.625 by way of 40 to 0."}
 // A Float keeps 24 binary digits in a row. Slide them up to make room for a huge number, and the small one falls off.
 var held = 37.625
 var power = 124.0
@@ -1436,17 +1457,21 @@ val began = AnimationClock.nowSeconds()
 var a = first
 var b = second
 var last = ""
+var before = began
 loop {
+    val time = AnimationClock.nowSeconds()
     if (!touched) {
-        val (x, y) = sums[((AnimationClock.nowSeconds() - began) / 3.5).toInt() % sums.size]
+        val (x, y) = sums[((time - began) / 2.5).toInt() % sums.size]
         first = x.d
         second = y.d
         sliders[0].show(first)
         sliders[1].show(second)
     }
     // The numbers run to where the sliders are, so that you can see the dials turn.
-    a = if (abs(first - a) < 1) first else a + (first - a) * 0.08
-    b = if (abs(second - b) < 1) second else b + (second - b) * 0.08
+    val part = 1 - exp((before - time) * 3)
+    before = time
+    a = if (abs(first - a) < 0.6) first else a + (first - a) * part
+    b = if (abs(second - b) < 0.6) second else b + (second - b) * part
     val now = "${a.roundToInt()} ${b.roundToInt()} $used $wrap"
     if (now != last) {
         last = now
