@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import io
 import json
 import subprocess
 import hashlib
@@ -658,6 +659,33 @@ class SyncExitClassifiesMachineState(unittest.TestCase):
                      publications.PUBLICATION_PORT_START + publications.PUBLICATION_PORT_SPAN)
         for shared in (range(9477, 9477 + 60), range(9490, 9490 + 60)):
             self.assertFalse(set(span) & set(shared))
+
+
+class ArgumentsAreParsedBeforeTheLock(unittest.TestCase):
+    """`--help` once waited behind two docs builds for a machine slot, to print its usage."""
+
+    def test_help_and_a_bad_argument_never_take_the_lock(self):
+        for argv, code in ((['--help'], 0), (['no-such-action'], 2)):
+            with self.subTest(argv=argv), patch('verification_runtime.verification_lock') as lock, \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as stopped:
+                    publications.main(argv)
+                self.assertEqual(stopped.exception.code, code)
+                lock.assert_not_called()
+
+    def test_an_action_runs_inside_the_lock(self):
+        events = []
+
+        @contextlib.contextmanager
+        def lock(*_args, **_kwargs):
+            events.append('locked')
+            yield
+            events.append('released')
+
+        with patch('verification_runtime.verification_lock', lock), \
+                patch.object(publications, 'sync_publications', lambda **_kwargs: events.append('ran')):
+            self.assertEqual(publications.main(['check']), 0)
+        self.assertEqual(events, ['locked', 'ran', 'released'])
 
 
 class PersistentPropertyListIsNotACaptureInput(unittest.TestCase):
