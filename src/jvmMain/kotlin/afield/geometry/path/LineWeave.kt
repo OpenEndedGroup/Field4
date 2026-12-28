@@ -236,8 +236,9 @@ private class Weaver(
             fun end(strict: Boolean) = endTop?.end(pathBack, edges.turned(), from == null, strict)
             var start = start(false); var end = end(false)
             // where the two cuts run into each other, what is left is found from both at once
-            if (start != null && end != null && (start.left == null || start.right == null || end.left == null || end.right == null || start.leftAt + end.rightAt > length || start.rightAt + end.leftAt > length)) {
-                val left = left(path, pathBack, edges, startTop!!, endTop!!)
+            val meet = start != null && end != null && (start.left == null || start.right == null || end.left == null || end.right == null || start.leftAt + end.rightAt > length || start.rightAt + end.leftAt > length)
+            if (meet || startTop?.broken == true || endTop?.broken == true) {
+                val left = left(path, pathBack, edges, startTop, endTop)
                 if (left != null) { out.add(left); return }
                 // nothing is: then the middle shows, too close to its neighbours
                 start = start(true); end = end(true)
@@ -431,7 +432,7 @@ private class Weaver(
         }
 
         /** how far (x, y) is inside what this band has. There is no telling beyond the second crossing. */
-        fun room(x: Double, y: Double): Double = split.distance(x, y).let { if (split.nearest == split.curve.size - 1) 1e300 else it - (reach - width / 2) / 2 + width * 1e-3 }
+        fun room(x: Double, y: Double): Double = split.distance(x, y).let { if (split.nearest == split.curve.size - 1) 1e300 else it - (reach - width / 2) / 2 + width * 4e-3 }
 
         /** whether the bands get clear of each other between the two crossings. */
         val isWide get() = far > width / 2 + reach
@@ -487,7 +488,8 @@ private class Weaver(
                     if (d < best) { best = d; near = i; u = v }
                 }
             }
-            if (eitherSide) return sqrt(best)
+            // past its ends a line has no sides
+            if (eitherSide || near == 0 && u == 0.0 || near == of.size - 1 && u == 1.0) return sqrt(best)
             // at a point between two stretches, go by the way the line turns there
             var wx = x[near + 1] - x[near]; var wy = y[near + 1] - y[near]
             val other = if (u == 0.0) near - 1 else if (u == 1.0) near + 1 else -1
@@ -644,6 +646,9 @@ private class Weaver(
                 val most = if (inside) lens!!.length else path.length
                 shows = { at, x, y, _ -> if (at[4] > most) 1e300 else room(x, y) }
                 trace(path, edges, most, inside, shows)?.let { return it }
+                // the cut leaves the band more than once
+                broken = true
+                return End(spot(edges.left, 0.0), spot(edges.right, 0.0), emptyList(), 0.0, 0.0)
             }
             shows = ::short
             strength = if (strict) 1.0 else 0.0
@@ -661,6 +666,10 @@ private class Weaver(
 
         /** how far inside what is left of the band a place is, by this end alone, once [end] has found it. */
         var shows: (at: DoubleArray, x: Double, y: Double, q: Double) -> Double = { _, _, _, _ -> 1e300 }
+            private set
+
+        /** whether [end] found no single cut. */
+        var broken = false
             private set
 
         /** how much of the cut is called off by [room] along. */
@@ -785,9 +794,9 @@ private class Weaver(
      * What is left of a run whose two ends are cut so far that they run into each other: the largest part that both of them leave. Null when there is nothing
      * that reaches an edge of the band.
      */
-    private fun left(path: Path, pathBack: Path, edges: Edges, start: Top, end: Top): FLine? {
+    private fun left(path: Path, pathBack: Path, edges: Edges, start: Top?, end: Top?): FLine? {
         val length = path.length
-        val grid = Grid(path, length, 160, -1.0) { at, x, y, q -> minOf(start.shows(at, x, y, q), end.shows(pathBack.at(length - at[4]), x, y, -q)) }
+        val grid = Grid(path, length, 160, -1.0) { at, x, y, q -> minOf(start?.shows?.invoke(at, x, y, q) ?: 1e300, end?.shows?.invoke(pathBack.at(length - at[4]), x, y, -q) ?: 1e300) }
         // the places on the two edges where the band stops or starts, each with the one that the cut from there leads to
         class Turn(val row: Int, val column: Int, val at: DoubleArray) { var cut: List<DoubleArray> = emptyList(); var over: Turn? = null; var beside: Turn? = null }
         val turns = ArrayList<Turn>()
