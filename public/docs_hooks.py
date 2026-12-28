@@ -3715,7 +3715,7 @@ def process_markdown(*, markdown: str, page_path: Path, state: RunnerState, file
             )
         continue
 
-    return fill_captured_text("".join(out), page_path)
+    return fill_box_text(fill_captured_text("".join(out), page_path), page_path)
 
 
 def parse_runner_options(*, runner_name: str, open_line: str, page_path: Path, line_number: int, block_index: int) -> RunnerOptions:
@@ -4775,6 +4775,52 @@ def one_function(text: str, name: str, path: Path) -> str:
     if found is None:
         raise RuntimeError(f"functions= asks for {name}, and {path} has no such function")
     return found[0]
+
+
+BOX_TEXT_FENCE_RE = re.compile(CAPTURED_TEXT_FENCE_RE.pattern.replace("captured-text", "transcript-text"), CAPTURED_TEXT_FENCE_RE.flags)
+
+
+def fill_box_text(markdown: str, page_path: Path) -> str:
+    """Show a transcript box's own source in the static fences that name it, so a listing cannot drift from the box.
+
+    `transcript-text="../../x.yaml" box="uid" property="compute"` shows that property (`code` when absent).
+    `from="text"` starts at the first line containing the text, and `until="text"` stops before the
+    next line containing it. The fence's body in the page's source is a note, and is replaced.
+    """
+    def fill(match: re.Match[str]) -> str:
+        attrs = parse_attrs(match["attrs"].strip())
+        path = resolve_macro_file_path(
+            repo_root=page_path.resolve().parent, page_path=page_path, macro_file=first_attr(attrs, "transcript-text") or ""
+        )
+        text = transcript_box_property(path, first_attr(attrs, "box") or "", first_attr(attrs, "property") or "code")
+        lines = text.strip("\n").split("\n")
+        for name in ("from", "until"):
+            wanted = first_attr(attrs, name)
+            if not wanted:
+                continue
+            at = next((i for i, line in enumerate(lines) if wanted in line), None)
+            if at is None:
+                raise RuntimeError(f"{page_path}: {name}={wanted!r} is in no line of that listing in {path}")
+            lines = lines[at:] if name == "from" else lines[:at]
+        kept = re.sub(r'\s*\b(?:transcript-text|box|property|from|until)=(?:"[^"]*"|[^\s}]+)', "", match["attrs"])
+        body = "".join(f"{match['indent']}{line}\n" if line else "\n" for line in "\n".join(lines).strip("\n").split("\n"))
+        return f"{match['indent']}{match['fence']}{match['name']}{kept}\n{body}{match['indent']}{match['fence']}"
+
+    return BOX_TEXT_FENCE_RE.sub(fill, markdown)
+
+
+def transcript_box_property(path: Path, box: str, name: str) -> str:
+    """Property [name] of the box an operation transcript creates as [box]."""
+    import yaml
+
+    document = yaml.load(path.read_text(encoding="utf-8"), getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+    for operation in document.get("operations") or []:
+        created = operation.get("create") if isinstance(operation, dict) else None
+        if isinstance(created, dict) and created.get("box") == box:
+            value = (created.get("properties") or {}).get(name)
+            if isinstance(value, str):
+                return value
+    raise RuntimeError(f"{path} creates no box {box!r} with a {name!r} property")
 
 
 def digest_string(value: str) -> str:
@@ -6257,6 +6303,17 @@ SHADER_PROPERTIES = frozenset({"vertex", "fragment", "compute", "task", "mesh"})
 LINE_HEAT_STORAGE_KEY = "afield.lineHeatmap.liveLineHeat.visible"
 
 
+UI_FILM_STARTS_RE = re.compile(r"^[ \t]*// the film starts here[ \t]*\n", re.MULTILINE)
+
+
+def split_ui_setup(script: str) -> tuple[str, str]:
+    """A capture="ui" script in two: what comes before a line `// the film starts here`, which runs
+    first and is not recorded, and the rest. A film can then open on its picture rather than on the
+    editor being opened. The two are separate runs, so they share no names."""
+    parts = UI_FILM_STARTS_RE.split(script, maxsplit=1)
+    return (parts[0], parts[1]) if len(parts) == 2 else ("", script)
+
+
 def line_heat_on_commands(options: RunnerOptions) -> list[str]:
     """`line-heat=true`: after `editor-open`, before the run. Shows live line heat in the open editor
     (which watches that box, so its next run is counted) without leaving the setting stored."""
@@ -6359,8 +6416,9 @@ def build_backdoor_command(
         # Run the fence body as a single `drive` transcript op: it scripts the live
         # editor via Playwright (the `ui` driver is in scope) and produces the video
         # and/or still itself, so no separate screenshot-/record- command is appended.
+        drive_setup, drive_script = split_ui_setup(code or "")
         drive_op: dict[str, Any] = {
-            "script": code or "",
+            "script": drive_script,
             "capture": options.region,
             "fps": options.fps,
             "padding": options.padding,
@@ -6393,7 +6451,11 @@ def build_backdoor_command(
             # Unlisted (OperationTranscript.isInternalMacro): it is running while the capture is
             # taken, and must not appear in a captured macro list.
             "internal": True,
-            "operations": [{"drive": drive_op}],
+            "operations": [
+                *([{"drive": {key: value for key, value in drive_op.items() if key in ("viewport", "hideToasts")}
+                    | {"script": drive_setup}}] if drive_setup else []),
+                {"drive": drive_op},
+            ],
         }
         backdoor_commands.append(shlex.join([
             "macro", "write", transcript_name,

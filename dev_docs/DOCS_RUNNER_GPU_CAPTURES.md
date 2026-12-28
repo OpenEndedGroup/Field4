@@ -36,12 +36,24 @@ A renderer is inherited through the box graph. Attach the example beneath the re
 The [worked graphics lessons](../public/docs/assets/canonical_graphics/LESSONS.md) provide runnable
 examples of the normal box API.
 
+### A film that opens on its picture
+
+A `capture="ui"` film records everything its script does. Put a line `// the film starts here` in the script, and what
+comes before it (opening an editor, sizing it, waiting for a render) runs first and is not recorded.
+
 ### A long listing a box prints
 
 Text of more than a screenful is unreadable as a picture. Add `text="assets/page/x.glsl" text-from="box:channel"` to
 a still's fence, and the same run also saves the code blocks (`<pre>`) that box shows in that channel. A static fence
 with `captured-text="assets/page/x.glsl"` then shows the text, selectable, in the page or inside a folded `???` block;
 `functions="a,b"` picks single functions out of it. `closures_on_the_gpu.md` does this for a scene's shader.
+
+### The source of a transcript's box
+
+When a figure comes from a transcript, show the code that made it with a static fence that names the box:
+`transcript-text="../../dev_docs/agents/transcripts/x.yaml" box="uid" property="compute"` (`code` when `property` is
+absent). `from="text"` and `until="text"` pick a run of lines by what the first one, and the one after the last, contain.
+The build fails when the box or the text is gone. `field_probes.md` does this for its line counts.
 
 ## Prerequisites and retained captures
 

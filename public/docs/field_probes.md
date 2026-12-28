@@ -554,27 +554,48 @@ distance to the stone is small and so is every step:
 // The transcript's "which pixels, from code" box lights the line `return GAVE_UP`.
 ```
 
+A box can light a line too. This one made the picture. `named("the stones")` is the box that draws the ring, and
+`reloadShader` makes its shader again, this time with counting on:
+
+```diffstatic {data-lang=kotlin transcript-text="../../dev_docs/agents/transcripts/shader_line_counts.yaml" box="slc_pixels"}
+// The code of the transcript's "which pixels, from code" box.
+```
+
 [Open the stones](agent_transcripts.md#shader_line_counts) to try both. The line `return t; // inside a stone` should
 never run. Light the hundred or so pixels that do reach it.
 
 ### Counting from a box
 
-Call `shaderLineCountsHere()` before you make the module. It returns the counts, which you can read once some frames have
-been drawn. This box sends every number up to 65,536 through a compute shader that halves the even ones and triples the odd
-ones, adding one, until they reach 1:
+Take any whole number. Halve it if it is even; triple it and add one if it is odd; repeat until it reaches 1. Over every
+number up to 65,536, how many times does each of the two happen? This compute shader works through all of them, one number
+to an invocation. It is the box's `compute` property:
 
-```diffstatic {data-lang=kotlin}
-import afield.graphics.shader.*
-
-val counts = shaderLineCountsHere()
-val module = computeModuleHere {}
-
-// later, once a frame has been drawn
-fun reached(text: String) = counts.count(compute!!.lines().indexOfFirst { text in it } + 1, "compute")
-println(reached("n = n / 2u"))
+```diffstatic {data-lang=glsl transcript-text="../../dev_docs/agents/transcripts/shader_line_counts.yaml" box="slc_sum" property="compute"}
+// The compute property of the transcript's "a sum you can check" box.
 ```
 
-The starting point runs the same sum in Kotlin, one number at a time, and shows the two side by side:
+The box's `code` works out the same answer in Kotlin, where `numbers` is 65,536. `halved` goes up where the shader runs
+`n = n / 2u`, and `tripled` where it runs `n = 3u * n + 1u`:
+
+```diffstatic {data-lang=kotlin transcript-text="../../dev_docs/agents/transcripts/shader_line_counts.yaml" box="slc_sum" from="var halved" until="fun reached"}
+// The loop in the same box's code.
+```
+
+The shader has no counters of its own. Earlier in `code`, before the box makes its module, `shaderLineCountsHere()`
+switches counting on. Each frame then runs 1,024 groups of 64 invocations, one for each number:
+
+```diffstatic {data-lang=kotlin transcript-text="../../dev_docs/agents/transcripts/shader_line_counts.yaml" box="slc_sum" until="// the same, one"}
+// The start of the same box's code.
+```
+
+`counts.count(line, "compute")` is how many times the last frame reached a line. The end of `code` finds each line by its
+text and puts both answers in a table:
+
+```diffstatic {data-lang=kotlin transcript-text="../../dev_docs/agents/transcripts/shader_line_counts.yaml" box="slc_sum" from="fun reached"}
+// The end of the same box's code.
+```
+
+The first row is the halving line beside `halved`, and the second is the tripling line beside `tripled`:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/field_probes/line-sum.png" capture="box" open-outputs=true wait="3" wait-output=true wait-output-kind=display wait-output-channel=counts timeout="240" padding="12" embed=true hidden=true execution="launch" name="shader-line-sum" alt="A table with a row for each arm of the shader's if. The shader reached the halving line 4521797 times each frame and the tripling line 2241899 times, and Kotlin counted the same" macro-file="../../dev_docs/agents/transcripts/shader_line_counts.yaml" run-box="slc_sum" capture-box="slc_sum"}
 // The transcript's "a sum you can check" box.

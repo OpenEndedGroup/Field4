@@ -52,6 +52,20 @@ class DocsRunnerUiMacrosTest(unittest.TestCase):
         content = json.loads(written[written.index("--content") + 1])
         self.assertIs(content.get("internal"), True)
 
+    def test_what_comes_before_the_film_starts_is_run_but_not_recorded(self):
+        options = docs_hooks.parse_runner_options(
+            runner_name="diffstatic_runner", page_path=PAGE, line_number=1, block_index=0,
+            open_line='```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="900x520" video="assets/x.mp4" name="f"}')
+        lines = docs_hooks.build_backdoor_command(
+            repo_root=ROOT, page_path=PAGE, block_index=0, screenshot_path=Path("/tmp/ui.png"), options=options,
+            code='ui.pause(1)\n// the film starts here\nui.pause(2)\n',
+        ).backdoor_commands
+        written = next(c for c in map(shlex.split, lines) if c[:2] == ["macro", "write"])
+        setup, film = (op["drive"] for op in json.loads(written[written.index("--content") + 1])["operations"])
+        self.assertEqual({"script": "ui.pause(1)\n", "viewport": [900, 520]}, setup)
+        self.assertEqual("ui.pause(2)\n", film["script"])
+        self.assertTrue(film["video"].endswith("x.mp4"))
+
     def test_a_fence_without_setup_deletes_only_its_drive(self):
         ops = macro_ops(commands(self.FENCE.replace(
             ' transcript="../../dev_docs/agents/transcripts/docs_capture/tour_interface.yaml"', '')))
