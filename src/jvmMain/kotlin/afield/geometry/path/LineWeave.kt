@@ -509,6 +509,9 @@ private class Weaver(
      */
     private inner class Top(private val stop: Stop, away: DoubleArray, val room: Double, private val stops: Set<Int>, private val own: Set<Int>, private val lens: Lens? = null, earlier: List<Earlier> = emptyList()) {
         private val crossing = crossings[stop.crossing]
+        /** whether the line on top is the run itself further on, so that there is no keeping clear of it all the way. */
+        private var joins = false
+
         /** the line on top on the other side of the crossing from the lens. */
         private var outer: Wall? = null
         private val top = wall(crossing, upper[stop.crossing], away)
@@ -548,7 +551,13 @@ private class Weaver(
                 }
                 // a line that comes back to this crossing, or to the run further on, arrives as the line underneath, so look no further than half way
                 val far = minOf(most, loop / 2)
-                return ids.take(ends.count { it < far } + 1).map { drawing.allPieces[it].bez }
+                val used = ids.take(ends.count { it < far } + 1)
+                if (used.last() !in own) return used.map { drawing.allPieces[it].bez }
+                // the line on top turns into the run itself: only as far along that as the cut can reach
+                if (crossing === this.crossing) joins = true
+                val bez = drawing.allPieces[used.last()].bez.let { if (backwards) it.reversed() else it }
+                val before = ends.getOrElse(used.size - 2) { 0.0 }; val part = bez.sub(0.0, spot(listOf(bez), far - before).t.coerceIn(1e-6, 1.0))
+                return used.dropLast(1).map { drawing.allPieces[it].bez } + if (backwards) part.reversed() else part
             }
             val before = walk(through.piece, true).asReversed(); val after = walk(through.next, false)
             if (lens != null && crossing === this.crossing && pass == upper[stop.crossing]) outer = Wall(if (lens.backwards) after else before, 1).also { it.eitherSide = true }
@@ -651,7 +660,7 @@ private class Weaver(
                 return End(spot(edges.left, 0.0), spot(edges.right, 0.0), emptyList(), 0.0, 0.0)
             }
             shows = ::short
-            strength = if (strict) 1.0 else 0.0
+            strength = if (strict || joins) 1.0 else 0.0
             if (!leaves(path)) { // as little more of the band as makes a third of its width show
                 var lo = 0.0; var hi = 1.0
                 repeat(12) { strength = (lo + hi) / 2; if (leaves(path)) hi = strength else lo = strength }
