@@ -95,7 +95,8 @@ class ShaderMapTest {
         println("| map | points | worst, in ulps of the size moved | worst slope | nothing there | disagree on that |")
         for (case in mapCases()) {
             val scene = shader(case.map)
-            val packed = scene.pack(case.map)
+            scene.pack(case.map)
+            val packed = scene.whole()
             val gpu = run(scene, packed)
             for (forwards in listOf(false, true)) {
                 if (forwards && packed[2] < 0f) continue
@@ -103,7 +104,7 @@ class ShaderMapTest {
                 var slope = 0.0
                 var none = 0
                 var differ = 0
-                val points = if (packed.size > 400) 800 else 3000
+                val points = if (scene.steps > 20) 800 else 3000
                 repeat(points) {
                     val x = (case.from + random.nextDouble() * case.size).toFloat()
                     val y = (case.from + random.nextDouble() * case.size).toFloat()
