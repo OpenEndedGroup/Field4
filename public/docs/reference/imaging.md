@@ -1202,7 +1202,7 @@ and anything needing a model file.
 
 `src/jvmMain/kotlin/afield/media/image/imaging.kt` — [read the source](source/jvmMain/afield/media/image/imaging/)
 
-**Used in:** [Imaging and computer vision](../imaging_examples.md), [Glass that throws a picture](../glass_pictures.md), [Optimal Transport](../optimal_transport.md)
+**Used in:** [Imaging and computer vision](../imaging_examples.md), [Optimal Transport](../optimal_transport.md), [Glass that throws a picture](../glass_pictures.md)
 
 ### Top-level functions { #imaging-kt-functions }
 

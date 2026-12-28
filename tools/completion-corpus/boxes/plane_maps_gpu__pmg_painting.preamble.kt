@@ -1,4 +1,3 @@
-import afield.graphics.texture.LoadedTexture
 import afield.graphics.vulkan.buffers.*
 import afield.document.context.*
 import afield.graphics.render.*
@@ -11,9 +10,6 @@ import afield.math.linalg.Vector4f
 import afield.graphics.closures.ShaderMap
 import afield.graphics.vulkan.util.Window
 import afield.graphics.vulkan.Renderer
-var Box.photo by Inheritance<LoadedTexture>() /**/
-val Once.photo by Onceing<LoadedTexture>() /**/
-val Why.photo by Whying() /**/
 /*supermap*/ class MappedStructure {;     lateinit var tri : IntBuffer; ; }; fun Mesh.set(numVert : Int, numTriangle : Int = 0, builder : MappedStructure.() -> Unit = {}) {;     this.resize(numVert, numTriangle);     val mesh = this;     MappedStructure().apply {;          mesh.t?.mapAndWrite_ints { tri = this ; builder() } ;    }; }
 /*start*/
 /*graphics-structure-type:maps_warp:Maps_warp*/

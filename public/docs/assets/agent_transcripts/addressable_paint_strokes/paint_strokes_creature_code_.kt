@@ -4,7 +4,7 @@ fun arc(cx: Double, cy: Double, rx: Double, ry: Double, a0: Double, a1: Double, 
     [cx + rx * cos(a), cy + ry * sin(a)]
 }
 
-prop<PaintStrokes>(paintSheet) = PaintStrokes(700, aspect = 1.4, seed = 3)
+prop(paintSheet) = PaintStrokes(700, aspect = 1.4, seed = 3)
 val sheet = paintSheet
 // the body: rows of a hog flat, filling an ellipse
 for (i in -5..5) {

@@ -8,7 +8,6 @@ import afield.graphics.shader.*
 import arrow.core.left
 import arrow.core.right
 import java.nio.*
-import afield.ui.output.ShapeAscii
 import afield.graphics.vulkan.util.Window
 import afield.graphics.vulkan.Renderer
 var Box.cellsTex by Inheritance<RenderToTexture>() /**/
@@ -28,21 +27,12 @@ val Why.atlasTex by Whying() /**/
 /*graphics-pc-structure:cell*/ var Structure.cell by Structure.FromStructure<Any>()
 /*graphics-pc-binding:cell*/ var Mesh.cell by Mesh.BoundFromStructure<afield.math.linalg.Vector2f>()
 /*graphics-pc-binding-group:cell*/ var MeshGroup.cell by MeshGroup.BoundFromStructure<afield.math.linalg.Vector2f>()
-var Box.cells by Inheritance<RenderToTexture>() /*from:ascii_shape_gpu_match*/ /**/
-val Once.cells by Onceing<RenderToTexture>() /*from:ascii_shape_gpu_match*/ /**/
-val Why.cells by Whying() /*from:ascii_shape_gpu_match*/ /**/
 var Box.sceneTex by Inheritance<RenderToTexture>() /*from:ascii_shape_gpu_match*/ /**/
 val Once.sceneTex by Onceing<RenderToTexture>() /*from:ascii_shape_gpu_match*/ /**/
 val Why.sceneTex by Whying() /*from:ascii_shape_gpu_match*/ /**/
 var Box.glyphVectors by Inheritance<LoadedTexture>() /*from:ascii_shape_gpu_match*/ /**/
 val Once.glyphVectors by Onceing<LoadedTexture>() /*from:ascii_shape_gpu_match*/ /**/
 val Why.glyphVectors by Whying() /*from:ascii_shape_gpu_match*/ /**/
-var Box.ascii by Inheritance<ShapeAscii>() /*from:ascii_shape_gpu_scene*/ /**/
-val Once.ascii by Onceing<ShapeAscii>() /*from:ascii_shape_gpu_scene*/ /**/
-val Why.ascii by Whying() /*from:ascii_shape_gpu_scene*/ /**/
-var Box.scene by Inheritance<RenderToTexture>() /*from:ascii_shape_gpu_scene*/ /**/
-val Once.scene by Onceing<RenderToTexture>() /*from:ascii_shape_gpu_scene*/ /**/
-val Why.scene by Whying() /*from:ascii_shape_gpu_scene*/ /**/
 var Box.window by Inheritance<Window>() /*from:ascii_shape_renderer*/ /**/
 val Once.window by Onceing<Window>() /*from:ascii_shape_renderer*/ /**/
 val Why.window by Whying() /*from:ascii_shape_renderer*/ /**/

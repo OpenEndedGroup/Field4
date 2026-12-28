@@ -252,7 +252,9 @@ prop(routes) = walks.filter { // a List<List<Int>>
 ```
 
 Field learns that type by running the box, so boxes beneath it can use `routes` only once it has run.
-Write `prop<T>(name)` when:
+`rootProp(name) = value` works the same way, and so do the
+[reactive forms](reactive_properties.md), such as `propDown(bpm) = 120`. Write the type, as in
+`prop<T>(name)`, when:
 
 - the slot should be wider than its first value, such as a `Double` that starts at `0`, or when the
   value says too little, such as `emptyList()`;

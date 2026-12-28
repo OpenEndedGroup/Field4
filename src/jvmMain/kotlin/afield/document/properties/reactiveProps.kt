@@ -121,8 +121,9 @@ class ReactiveInheritance<T>(val mode: Reactive, val defaultValue: T? = null) {
      * from the one there (by `equals`) reruns its readers once the writing box's run has finished.
      * Assigning null erases the property.
      */
-    operator fun setValue(f: HasHierarchy, property: KProperty<*>, v: T) {
-        val name = property.name
+    operator fun setValue(f: HasHierarchy, property: KProperty<*>, v: T) = write(f, property.name, v)
+
+    internal fun write(f: HasHierarchy, name: String, v: T) {
         val old = f.getPropertyRaw(name)
         if (v == null) f.removePropertyRaw(name) else f.setPropertyRaw(name, v as Any)
         PropertyDependencies.recordWrite(f, name, ContextResolution.Mechanism.INHERITANCE)

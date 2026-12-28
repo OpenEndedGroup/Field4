@@ -1,9 +1,5 @@
-import afield.simulation.agents.ReactionDiffusionGpu
 import afield.graphics.vulkan.util.Window
 import afield.graphics.vulkan.Renderer
-var Box.rdEngine by Inheritance<ReactionDiffusionGpu>() /**/
-val Once.rdEngine by Onceing<ReactionDiffusionGpu>() /**/
-val Why.rdEngine by Whying() /**/
 var Box.window by Inheritance<Window>() /*from:rd_renderer*/ /**/
 val Once.window by Onceing<Window>() /*from:rd_renderer*/ /**/
 val Why.window by Whying() /*from:rd_renderer*/ /**/

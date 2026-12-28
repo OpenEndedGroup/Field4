@@ -1,6 +1,5 @@
 import afield.graphics.vulkan.device.CommandBuffer
 import afield.graphics.vulkan.device.Fence
-import afield.media.vision.OpticalFlowOperation
 import afield.media.vision.opticalFlow
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.vulkan.VK13.*
@@ -9,7 +8,7 @@ prop<AutoCloseable>(flowSession)
 fromContextWithNameOrNull<AutoCloseable>("flowSession")?.close()
 
 // One editable module, two retained frames. Rendering rotates the ring automatically.
-prop<PingPongRenderToTexture>(history) = PingPongRenderToTexture(renderer) {
+prop(history) = PingPongRenderToTexture(renderer) {
     width = 960
     height = 540
     useDepth = false
@@ -30,7 +29,7 @@ history += "image" to scene
 prop<HasImageView>(previousImage) = history.previousImageView
 prop<HasImageView>(currentImage) = history.latestImageView
 // The NV hardware engine where the device has one; portable pyramidal Lucas–Kanade everywhere else.
-prop<OpticalFlowOperation>(flow) = opticalFlow(renderer, previousImage, currentImage, grid = 4)
+prop(flow) = opticalFlow(renderer, previousImage, currentImage, grid = 4)
 println("Optical flow backend: ${flow.backend}")
 prop<RenderToTexture>(motion) = flow.output
 
@@ -57,7 +56,7 @@ var reset = true
 var time = 0f
 var previousTime = 0f
 // Analytical displacement of this example, useful for checking the measured texture.
-prop<Vector2f>(expectedMotion) = Vector2f()
+prop(expectedMotion) = Vector2f()
 var shaderVersion = scene.current.fi
 var closed = false
 flowSession = AutoCloseable {

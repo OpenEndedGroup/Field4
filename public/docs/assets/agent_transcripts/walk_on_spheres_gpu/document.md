@@ -180,7 +180,7 @@ delete one: the boundary is uploaded again and the sums start from zero. Running
 the two starting disks back where they began.
 
 ```edn [field-box id="wos_solve" role="properties"]
-{"id" "wos_solve" "index" 2 "name" "wos solve" "parents" ["root" "agent_graphics_context"] "children" ["wos_view"] "properties" {"children" #{#afield/box "wos_view"} "parents" #{#afield/box "root" #afield/box "agent_graphics_context"} "name" "wos solve" "_tombstone" false "frame" #afield/rect [40.0 200.0 300.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "wos_solve_vertex_.glsl" "lines" 14 "characters" 297 "sha256" "e241bbc75d66ab0ab255016805394cee8ccbac5e3f205051f57254fb6863ab28"} {"name" "fragment" "language" "glsl" "path" "wos_solve_fragment_.glsl" "lines" 80 "characters" 2579 "sha256" "01b3c8afc97b09c10a8f32b11199c73732bc4880af0007e5a6101355634c3e7d"} {"name" "code" "language" "kotlin" "path" "wos_solve_code_.kt" "lines" 175 "characters" 6479 "sha256" "650c8022280d1f00a5c07e62b1839b7b0fc73eaa994be4f5cc2892e37b9d8e10"}]}
+{"id" "wos_solve" "index" 2 "name" "wos solve" "parents" ["root" "agent_graphics_context"] "children" ["wos_view"] "properties" {"children" #{#afield/box "wos_view"} "parents" #{#afield/box "root" #afield/box "agent_graphics_context"} "name" "wos solve" "_tombstone" false "frame" #afield/rect [40.0 200.0 300.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "wos_solve_vertex_.glsl" "lines" 14 "characters" 297 "sha256" "e241bbc75d66ab0ab255016805394cee8ccbac5e3f205051f57254fb6863ab28"} {"name" "fragment" "language" "glsl" "path" "wos_solve_fragment_.glsl" "lines" 80 "characters" 2579 "sha256" "01b3c8afc97b09c10a8f32b11199c73732bc4880af0007e5a6101355634c3e7d"} {"name" "code" "language" "kotlin" "path" "wos_solve_code_.kt" "lines" 175 "characters" 6454 "sha256" "ca565dd191c837fd73ceaf9f9726ab87783e8770f48c103a26a8cc67f104c288"}]}
 ```
 
 ```glsl [field-property box="wos_solve" name="vertex" path="wos_solve_vertex_.glsl"]
@@ -301,7 +301,7 @@ import afield.simulation.pde.*
 import afield.ui.notation.*
 import org.lwjgl.vulkan.VK10.*
 
-prop<PingPongRenderToTexture>(wosTarget) = PingPongRenderToTexture {
+prop(wosTarget) = PingPongRenderToTexture {
     width = 640
     height = 640
     format = VK_FORMAT_R32G32B32A32_SFLOAT

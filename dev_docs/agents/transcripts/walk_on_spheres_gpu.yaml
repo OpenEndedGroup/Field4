@@ -177,7 +177,7 @@ operations:
         import afield.ui.notation.*
         import org.lwjgl.vulkan.VK10.*
 
-        prop<PingPongRenderToTexture>(wosTarget) = PingPongRenderToTexture {
+        prop(wosTarget) = PingPongRenderToTexture {
             width = 640
             height = 640
             format = VK_FORMAT_R32G32B32A32_SFLOAT

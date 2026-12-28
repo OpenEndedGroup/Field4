@@ -46,7 +46,7 @@ On its own it is uniform wind and shows nothing; the box beneath this one puts
 something in its way.
 
 ```edn [field-box id="lbm_fluid" role="properties"]
-{"id" "lbm_fluid" "index" 1 "name" "fluid" "parents" ["root" "lbm_renderer"] "children" ["lbm_cylinder"] "properties" {"children" #{#afield/box "lbm_cylinder"} "parents" #{#afield/box "root" #afield/box "lbm_renderer"} "name" "fluid" "_tombstone" false "frame" #afield/rect [340.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "lbm_fluid_code_.kt" "lines" 23 "characters" 949 "sha256" "5331d4ad169f31f0ef6bbaf106a697f9aca7969b5c957fe7a0cf74aa2510404e"}]}
+{"id" "lbm_fluid" "index" 1 "name" "fluid" "parents" ["root" "lbm_renderer"] "children" ["lbm_cylinder"] "properties" {"children" #{#afield/box "lbm_cylinder"} "parents" #{#afield/box "root" #afield/box "lbm_renderer"} "name" "fluid" "_tombstone" false "frame" #afield/rect [340.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "lbm_fluid_code_.kt" "lines" 23 "characters" 919 "sha256" "422aa6bdce446890dd990c35882196fcd8d4e23fdcdf2a71eb1292dd09c3570c"}]}
 ```
 
 ```kotlin [field-property box="lbm_fluid" name="code" path="lbm_fluid_code_.kt"]
@@ -56,7 +56,7 @@ lattice wraps, so what leaves on the right comes back on the left.
 On its own it is uniform wind and shows nothing; the box beneath this one puts
 something in its way.
 */
-prop<ShaderLatticeBoltzmannSystem>(lbm) = ShaderLatticeBoltzmannSystem() {
+prop(lbm) = ShaderLatticeBoltzmannSystem() {
     width = 800
     height = 480
     baseVelocity = Vector2f(0.08f, 0f)

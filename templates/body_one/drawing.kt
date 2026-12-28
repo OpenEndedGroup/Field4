@@ -12,7 +12,7 @@ val trackingModule = moduleHere {
 }
 
 // Small CPU-driven scene: push constants carry every marker/segment, no particle runtime.
-prop<MutableList<Array<Vector4f>>>(trackingMarks) = MutableList(384) {
+prop(trackingMarks) = MutableList(384) {
     arrayOf(vec(0f, 0f, 0f, .005f), vec(0f, 0f, 0f, 1f), vec(1f, 1f, 1f, 0f))
 }
 

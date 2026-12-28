@@ -21,7 +21,7 @@ val graph = readingDiagram {
 }
 graph.path("turn").properties["says"] = "the last gnomon completes the square"
 graph.dot("bead").properties["says"] = "halfway"
-prop<ReadingDiagramPlayer>(sumPlayer) =
+prop(sumPlayer) =
     ReadingDiagramPlayer.prepare(graph, Typefaces.named("Serif", 100), "field-slug".file, diagramScore(graph, 20.0) {})
 sumPlayer.gravity = 0f
 sumPlayer.wind = 0f

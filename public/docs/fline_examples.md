@@ -2358,7 +2358,9 @@ loop {
 - the drops, combs and swirls of [marbling](marbling.md#a-sheet-on-a-table);
 - `Affine2D` and `Homography` from [the imaging page](imaging_examples.md#geometry-affine-and-projective-warps),
   which put a flat drawing into perspective;
-- the [fan of central paths](lp_curves.md#the-fan-as-a-map) in a polygon.
+- the [fan of central paths](lp_curves.md#the-fan-as-a-map) in a polygon;
+- the map [`transportDensity`](reference/graphics.md#density-transport-kt--transportdensity) finds, from [an even page to a picture](optimal_transport.md#drawing-with-the-map);
+- a `QuasiConformalMap`, which [moves a few places and brings the rest along](imaging_examples.md#pictures-through-any-map).
 
 A map given its `inverse` as well can carry [pictures](imaging_examples.md#pictures-through-any-map).
 
@@ -2369,6 +2371,7 @@ A map given its `inverse` as well can carry [pictures](imaging_examples.md#pictu
 | `fun FLine.through(map: PlaneMap, tolerance: Double? = null, within: Rect? = null, maxPieces: Int = 6000): FLine` | Carries the line through `map` as cubics that stay within `tolerance` of the true curve, by default a 4000th of the result's size. `within` names the part you will look at, and the rest is worked out less finely. |
 | `fun FLine.through(tolerance: Double? = null, within: Rect? = null, map: (Vec2) -> Vec2): FLine` | The same for a plain function. |
 | `fun List<FLine>.through(...)` | Carries a whole drawing, with one tolerance for all of it. |
+| `fun FLine.inkThrough(map: PlaneMap, width: Double, tolerance: Double? = null, maxPieces: Int = 6000): FLine` | The line drawn with a pen `width` wide and carried with its ink, as a filled outline: thinner where the map stretches it and thicker where it is squeezed. See [Drawing with the map](optimal_transport.md#drawing-with-the-map). |
 | `fun planeMap(inverse: ((Vec2) -> Vec2)? = null, map: (Vec2) -> Vec2): PlaneMap` | Makes a map from a function of a point. |
 | `fun complexMap(inverse: ((Complexd) -> Complexd)? = null, map: (Complexd) -> Complexd): PlaneMap` | Makes a map from a function of `x + iy`. |
 | `infix fun PlaneMap.then(next: PlaneMap): PlaneMap` | This map, then `next`. |
@@ -4347,7 +4350,15 @@ lines(rows, w = 480.0, h = 520.0, fitToSize = true)
 
 Pass a list of `Vec3`s to `fitCurveTree`, a list of `Vec2`s to `fitCurveTree2D`, or call `fitCurveTree` directly on a single-contour `FLine`. An open polyline keeps its vertices. Other FLines are sampled first, so the ranges then refer to samples. A stroke that comes back to its start has a quadratic at the root even if you turn off quadratics. Its first and last ends stay independent.
 
-Try the [interactive construction drawing](box_output.md#portable-figures). To see your own
+Where would you cut? On **Stroke**, turn on **Source** and set **Depth** to 2.
+Follow the blue quadratic into the first dip on the left. Now go to 3. Two
+orange arcs take its place. Turn **Centres** off and on to see which radii
+belong to each arc. The pink marks show where two pieces blend.
+
+<iframe title="Curve construction" src="../assets/figures/curve-construction.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:580px;display:block;border:0"></iframe>
+
+[Open the construction sheet](offline.html?file=assets/agent_transcripts/curve_construction/metadata.edn).
+Run **Refinement** to move continuously between those two depths. To see your own
 stroke in that viewer, fit the tree and show its cuts. Pass `spatial = true` to
 `constructionFigure` to turn a 3D stroke with the mouse.
 
@@ -4513,40 +4524,62 @@ The big drawing shows where you are. The smaller one turns your patch until the 
 between its attachments runs horizontally. Drag across the thickness graph to move a
 crossbar along it. Try **Descendants** and follow a numbered child.
 
-<iframe title="Lobe garden" src="../assets/figures/lobes.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:1180px;display:block;border:0"></iframe>
+<iframe title="Lobe garden" src="../assets/figures/lobes.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:min(1540px, 740px + 130vw);display:block;border:0"></iframe>
 
-In a box, take the fattest lobe between cuts 1 and 2 and grow two rows of leaves on it.
-Change the sweep to zero to see where the leaves attach.
+[Open the Garden sheet](offline.html?file=assets/agent_transcripts/lobe_garden/metadata.edn)
+to draw inside one of these patches yourself. Run **Garden**. Click a patch on the
+left to enlarge it on the right. Click under the graph to put a crossbar through the
+drawing. The graph gives the length of that bar, all the way along the patch.
+
+Start in **Leaf**. Walk from the root to the tip and back. We visit each value of
+`u` twice, once on each side. Change `u * u` to `u` and run **Leaf** again. The
+tips stay put. Try `sin(3 * PI * u)` in place of `sin(PI * u)` to make the
+two sides cross on their way to the tip.
 
 ```diffstatic {data-lang=kotlin}
 :::static
-import afield.geometry.path.*
-import afield.ui.output.showFigure
-
-val stroke = (0..480).map { i ->
-    val t = i / 480.0
-    val a = t * 6.2831853
-    vec(460 * t + 45 * sin(3 * a), 70 * sin(a) + 36 * sin(3 * a + 0.45) + 9 * sin(8 * a), 0)
+// One lap of a leaf. x travels towards the tip, y reaches out from the spine,
+// z separates the two sides. Change the sine, then run just this box.
+val width = 0.41
+val blade = (0..48).map { i ->
+    val u = 1.0 - abs(i - 24) / 24.0
+    val side = if (i < 24) -1 else 1
+    vec(u * u, u, side * width * sin(PI * u))
 }
-val tree = stroke.fitCurveTree(CurveFit(1.05, costs = CurveCosts(quadratic = 2.5)))
-val lobes = CurvePyramid(tree).lobes(minArea = 0.01)
-val lobe = lobes.levels[1].maxBy { it.maxThickness }
-val edge = lobe.outline().apply { color = vec(0.6, 0.8, 0.9, 1) }
-val spine = lobe.axis().apply { color = vec(1, 1, 1, 1) }
-val leaves = lobe.grow(pairs = 14, sweep = 0.3, spread = 0.95).onEach {
-    it.filled = true
-    it.color = vec(1, 0.72, 0.4, 0.64)
-}
-lines(leaves + edge + spine, w = 700.0, h = 320.0, fitToSize = true)
-println(lobe.id)
-println(lobe.children.map { it.id })
-showFigure(lobes.figure(), width = 1160, height = 780)
+propUpDown(leafShape) = blade
 ```
 
-Use `lobes[1, 0]` or `lobes["1.0"]` for the first lobe at depth 1. The number after the
-dot is its position in stroke order. Refitting, filtering or changing the sampling can
-renumber them. A straight line has no lobes. Use `lobes.all.maxByOrNull { it.maxThickness }`
-when you don't know what you'll get.
+**Grow** draws the leaf in the coordinates of a patch. Here is the loop for one
+side of the spine, inside `fline`.
+
+```diffstatic {data-lang=kotlin}
+:::static
+blade.forEachIndexed { j, p ->
+    val t = root + p.x * (tip - root) + p.z / pairs
+    val v = side * p.y * spread
+    val q = lobe.point(t.coerceIn(0.0, 1.0), v.coerceIn(-1.0, 1.0))
+    if (j == 0) moveTo(q) else lineTo(q)
+}
+close()
+```
+
+The first coordinate walks along the patch and the second walks across it.
+Dividing the bend by the number of pairs keeps the leaf in proportion to the
+space between neighbours. Remove the division and see how far it travels.
+Click near either end of **pairs**, **sweep** or **spread** to change the value.
+
+Follow a click through the sheet. **Map** gives each outline an
+`onClick = { pick(lobe) }`. **Garden** supplies `pick` when it calls
+`drawMap(book, leaf) { show(book, it) }`. The same lobe is now drawn twice,
+once in the whole curve and once on its own. **Paper** fits each drawing to its
+rectangle. **Profile** takes the click position back to a fraction along the
+patch.
+
+Change **Ink** for a different stroke, or change the cost of a quadratic in
+**Fit** and see which patches survive. In **Garden**, `books.getValue("Quill")`
+gives you the fitted lobes. For a collection called `lobes`, `lobes[1, 0]` and
+`lobes["1.0"]` both give the first patch at depth 1. Refitting can renumber
+the patches. A straight line has none.
 
 - `lobe.start` and `lobe.end` each have a `coarseDistance` and a `fineDistance`.
   Both are measured along the input. Walk the same fraction `t` of each interval to
@@ -4567,9 +4600,10 @@ view. `signedArea` goes round the coarse edge forwards and the fine edge backwar
 `minArea` tests its absolute value. The crossbars still use all three coordinates, so
 a projected crossing can have nonzero thickness. The viewer always looks down Z.
 
-The viewer clips the leaves to the projected outline. `grow` returns editable FLines on the
-strip itself. If it folds over, a leaf may cross the outline. Use `point` to draw a
-different ornament in the same coordinates.
+The standalone study above clips its leaves to the projected outline. The sheet
+draws ordinary FLines on the strip. Where it folds over, a leaf may cross the
+outline. The sheet's click handlers run in Field. Editing them leaves the
+standalone study unchanged.
 
 #### Editing a join
 
@@ -5353,7 +5387,7 @@ lines(inked + tangle, w = 720.0, h = 460.0, fitToSize = true, framing = tangle.t
 
 #### Weaving
 
-`weave(gap, width)` passes the lines over and under each other. Give it a width and each line comes back as filled bands, with the ends of the lower band cut to follow the upper one and `gap` left clear between them. Leave the width out and you get the lines themselves, broken where they go under.
+`weave(gap, width)` passes the lines over and under each other. Give it a width and each line comes back as filled bands, with the ends of the lower band cut to follow the upper one and `gap` left clear between them. Two bands that stay close from one crossing to the next share the space, and each narrows towards the end where it goes under. Where three or more nearly meet there is no room for a gap, so it closes and each band stays whole where it is on top. Leave the width out and you get the lines themselves, broken where they go under.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/faces_weave.png" embed=true alt="Three knots of flat bands on black: a red trefoil, a green eight-lobed knot, and a yellow and a green five-lobed knot woven through each other"}
 :::static

@@ -1,4 +1,3 @@
-import afield.graphics.vulkan.targets.RenderToTexture
 import afield.graphics.vulkan.buffers.*
 import afield.document.context.*
 import afield.graphics.render.*
@@ -9,9 +8,6 @@ import arrow.core.right
 import java.nio.*
 import afield.graphics.vulkan.util.Window
 import afield.graphics.vulkan.Renderer
-var Box.paintSource by ReactiveInheritance<RenderToTexture>(Reactive.DOWN) /**/
-val Once.paintSource by Onceing<RenderToTexture>() /**/
-val Why.paintSource by Whying() /**/
 var Box.apertureControl by Inheritance<afield.math.linalg.Vec4>() /**/
 val Once.apertureControl by Onceing<afield.math.linalg.Vec4>() /**/
 val Why.apertureControl by Whying() /**/

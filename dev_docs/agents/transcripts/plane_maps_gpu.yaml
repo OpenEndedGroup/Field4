@@ -95,7 +95,7 @@ operations:
       frame: { x: 40.0, y: 360.0, w: 340.0, h: 110.0 }
       properties:
         code: |
-          prop<LoadedTexture>(photo) = LoadedTexture.fromFile(
+          prop(photo) = LoadedTexture.fromFile(
               "public/docs/assets/holder_dither/vermeer_face.jpg",
               renderer,
               requestedMipLevels = 0, // as many as there are
@@ -268,13 +268,13 @@ operations:
           import afield.graphics.texture.video.*
 
           // a hand-coloured serpentine dance, 1896
-          prop<VideoTexture>(film) = VideoTexture(renderer, pixelFormat = VideoDecodeFormat.RGBA8, backgroundDecode = true)
+          prop(film) = VideoTexture(renderer, pixelFormat = VideoDecodeFormat.RGBA8, backgroundDecode = true)
           film.load("public/docs/assets/particle_video/source.mp4")
           film.play()
           renderer.renderList += "film" to film
 
           // Drawn into a texture that has smaller copies of itself, for the boxes beneath to read.
-          prop<RenderToTexture>(screen) = RenderToTexture {
+          prop(screen) = RenderToTexture {
               width = 1024
               height = 768
               mipLevels = 11

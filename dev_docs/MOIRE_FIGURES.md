@@ -62,3 +62,19 @@ Moving stripes are about the hardest thing to compress: every edge moves in ever
 recorder's own quality (`video-crf` reaches native-window films only). So the patterns slide apart and then rest, the fish are filmed at 8 frames a second, and the halftone, where
 every dot moves, is a still: as a film it was 25 MB. The hill's straight sheet moves a line every two seconds; at one every four, the
 recorder refused the film as nearly a still.
+
+## The dancer in two sheets
+
+Page: `public/docs/chain_paper_dancer.md`. Boxes: `dev_docs/agents/transcripts/paper_dancer.yaml`. Library: `loops` and `closed` in
+`src/jvmMain/kotlin/afield/animation/mocap/MotionLoops.kt`, tested by `MotionLoopsTest`.
+
+- **Ink in the colour of the bars.** `1/n` of the light gets through either way. A pale figure on dark is seen as `1/n` of itself. A dark figure on
+  bright paper is joined up by the dark bars, so its outline is broken only where the slits show paper. A third choice, white bars and dark ink on white paper, is as
+  thin as the first.
+- **Rest on each drawing.** Half way between two drawings a slit shows half of each. Left to itself the sheet stands still for 70% of the time and crosses in the other 30%.
+- **Straight limbs are cheap only with few stations.** A first body of 23 limbs, with `sweptCircleStroke` at its default 24 samples a segment, gave a page of 27,000 nodes that took 7.8 s to cut. Two
+  samples describe a straight tapered limb just as well: the ten strokes on the page make 4,300 nodes in 0.1 s (six drawings, measured 2026-12-28).
+- **The best loops** at 30 poses a second, 0.8 to 3 s long: 05_07 poses 146 to 188 (gap 0.11 of the dancer's height, motion 0.29), 05_14 62 to 141 (0.12, 0.20), 05_02 121 to 197
+  (0.11, 0.20), 05_18 312 to 388 (0.15, 0.30). 05_09 has none under 0.24.
+- **The printed files.** In `dancer.svg`, 200 × 180 mm, all 826 pieces lie inside their own 0.5 mm strip. In `dancer-stripes.svg` every slit is 0.5 mm wide, every 3 mm, and lies over the
+  first drawing's strips. Laid over each other as pictures and moved 0.5 mm at a time, the two files show the six drawings in turn. Nobody has printed them yet.

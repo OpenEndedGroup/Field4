@@ -1,4 +1,3 @@
-import afield.graphics.texture.LoadedTexture
 import afield.graphics.vulkan.buffers.*
 import afield.document.context.*
 import afield.graphics.render.*
@@ -7,9 +6,6 @@ import afield.graphics.shader.*
 import arrow.core.left
 import arrow.core.right
 import java.nio.*
-var Box.photo by Inheritance<LoadedTexture>() /**/
-val Once.photo by Onceing<LoadedTexture>() /**/
-val Why.photo by Whying() /**/
 /*graphics-input:pos*/ val Mesh.pos by FromInput()
 /*supermap*/ class MappedStructure {;             lateinit var tri : IntBuffer; lateinit var pos : FloatBuffer; ;         };         fun Mesh.set(numVert : Int, numTriangle : Int = 0, builder : MappedStructure.() -> Unit = {}) {;             this.resize(numVert, numTriangle);             val mesh = this;             MappedStructure().apply {;                  mesh.write("pos") { pos = this ; mesh.t?.mapAndWrite_ints { tri = this ; builder() } } ;            };         }
 /*graphics-pc-structure:power*/ var Structure.power by Structure.FromStructure<Any>() // Hölder exponent p: high draws crossing lines, low leaves dots

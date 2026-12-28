@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-28T18:44:53.205Z",
+  "documentName": "fonts_that_compute",
+  "outputs": [
+    {
+      "uid": "font_sorting",
+      "channel": "type here",
+      "open": true,
+      "warnings": [
+        "Frame omitted: frame has not loaded or is from another origin"
+      ],
+      "kinds": [],
+      "width": 900,
+      "height": 160,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "font_sorting",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 645,
+      "height": 658,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "font_vine",
+      "channel": "type here",
+      "open": true,
+      "warnings": [
+        "Frame omitted: frame has not loaded or is from another origin"
+      ],
+      "kinds": [],
+      "width": 900,
+      "height": 355,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "font_cuttings",
+      "channel": "type here",
+      "open": true,
+      "warnings": [
+        "Frame omitted: frame has not loaded or is from another origin"
+      ],
+      "kinds": [],
+      "width": 1000,
+      "height": 240,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "font_spark",
+      "channel": "type here",
+      "open": true,
+      "warnings": [
+        "Frame omitted: frame has not loaded or is from another origin"
+      ],
+      "kinds": [],
+      "width": 1000,
+      "height": 235,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "font_adder",
+      "channel": "type here",
+      "open": true,
+      "warnings": [
+        "Frame omitted: frame has not loaded or is from another origin"
+      ],
+      "kinds": [],
+      "width": 900,
+      "height": 330,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "font_adder",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 925,
+      "height": 673,
+      "path": "outputs/6.html"
+    }
+  ]
+}

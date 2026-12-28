@@ -11,11 +11,11 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="agent_context_parent" index="0" -->
 
 ```edn [field-box id="agent_context_parent" role="properties"]
-{"id" "agent_context_parent" "index" 0 "name" "Agent Context Parent" "parents" ["root"] "children" ["agent_context_child"] "properties" {"children" #{#afield/box "agent_context_child"} "parents" #{#afield/box "root"} "name" "Agent Context Parent" "_tombstone" false "frame" #afield/rect [80.0 260.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "agent_context_parent_code_.kt" "lines" 2 "characters" 77 "sha256" "2d1a160d878af1ed1ab9ed327ddff66411730e4b58988e33eb8374a770b0fcfb"}]}
+{"id" "agent_context_parent" "index" 0 "name" "Agent Context Parent" "parents" ["root"] "children" ["agent_context_child"] "properties" {"children" #{#afield/box "agent_context_child"} "parents" #{#afield/box "root"} "name" "Agent Context Parent" "_tombstone" false "frame" #afield/rect [80.0 260.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "agent_context_parent_code_.kt" "lines" 2 "characters" 69 "sha256" "e48d4599a01025cc684ab442c326545145b0d4a7e23eaa81baca176e2c001366"}]}
 ```
 
 ```kotlin [field-property box="agent_context_parent" name="code" path="agent_context_parent_code_.kt"]
-prop<String>(greeting) = "value from parent"
+prop(greeting) = "value from parent"
 println("parent context ready")
 ```
 

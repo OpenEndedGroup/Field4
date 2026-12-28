@@ -47,7 +47,7 @@ behaving like a fluid: nothing pushes back, so it piles up instead of rolling.
 The grid is 256 x 384 cells, half the window's pixels on each side.
 
 ```edn [field-box id="sft_smoke" role="properties"]
-{"id" "sft_smoke" "index" 1 "name" "box of smoke" "parents" ["root" "sft_renderer"] "children" ["sft_topology"] "properties" {"children" #{#afield/box "sft_topology"} "parents" #{#afield/box "root" #afield/box "sft_renderer"} "name" "box of smoke" "_tombstone" false "frame" #afield/rect [340.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sft_smoke_code_.kt" "lines" 30 "characters" 1300 "sha256" "a951fac84ccc3d2e6f7e364b72d9f3bc7dd503b71e71721c0c2ceca332182ab0"}]}
+{"id" "sft_smoke" "index" 1 "name" "box of smoke" "parents" ["root" "sft_renderer"] "children" ["sft_topology"] "properties" {"children" #{#afield/box "sft_topology"} "parents" #{#afield/box "root" #afield/box "sft_renderer"} "name" "box of smoke" "_tombstone" false "frame" #afield/rect [340.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sft_smoke_code_.kt" "lines" 30 "characters" 1281 "sha256" "afa6bb2d1b7914529c0da573f68dd8517fef492c1bc12e1864b3a21264e1635a"}]}
 ```
 
 ```kotlin [field-property box="sft_smoke" name="code" path="sft_smoke_code_.kt"]
@@ -59,7 +59,7 @@ cell's net inflow or outflow. Turn the sweeps down to 0 and the smoke stops
 behaving like a fluid: nothing pushes back, so it piles up instead of rolling.
 The grid is 256 x 384 cells, half the window's pixels on each side.
 */
-prop<ShaderSmokeSystem>(smoke) = ShaderSmokeSystem() {
+prop(smoke) = ShaderSmokeSystem() {
     width = 256
     height = 384
     pressureIterations = 40

@@ -1416,9 +1416,8 @@ function disclosureInterface(container) {
                 }
         }
 
-        // Fill the window (all of it but the editor, when that is open) with one panel's live content; Escape, the close button or a click on
-        // the backdrop's margin hands it back to its output area.
-        function fullscreen(id) {
+        // Keep the live content outside the canvas so rebuilding panes cannot detach an iframe.
+        function fullscreen(id, pane = null) {
                 document.querySelector(".output-fullscreen")?.__close?.();
                 const d = disclosures.get(id);
                 if (!d || d.inline) return;
@@ -1444,26 +1443,36 @@ function disclosureInterface(container) {
                 // Leave the editor its space when it is showing; track it as it opens, closes or resizes.
                 const editor = document.querySelector(".monaco-editor-container");
                 const fit = () => {
+                        if (pane && !pane.isConnected) return close();
+                        const bounds = pane?.getBoundingClientRect();
                         const r = editor?.getBoundingClientRect();
                         const css = editor && getComputedStyle(editor);
                         const shown = r && r.width > 0 && r.height > 0 && css.display !== "none"
                                 && css.visibility !== "hidden" && Number(css.opacity) > 0.05 && r.left > 0;
-                        overlay.style.right = shown ? `${Math.max(12, window.innerWidth - r.left + 12)}px` : "12px";
+                        const right = Math.min(bounds?.right ?? window.innerWidth, shown ? r.left : window.innerWidth);
+                        overlay.style.right = `${window.innerWidth - right + 12}px`;
+                        if (bounds) {
+                                overlay.style.left = `${bounds.left + 12}px`;
+                                overlay.style.top = `${bounds.top + 12}px`;
+                                overlay.style.bottom = `${window.innerHeight - bounds.bottom + 12}px`;
+                        }
                 };
-                const editorObserver = new ResizeObserver(fit);
-                if (editor) editorObserver.observe(editor);
+                const observer = new ResizeObserver(fit);
+                if (editor) observer.observe(editor);
+                if (pane) observer.observe(pane);
                 window.addEventListener("resize", fit);
-                fit();
                 let borrowed;
                 const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
                 const close = () => {
                         window.removeEventListener("keydown", onKey, true);
                         window.removeEventListener("resize", fit);
-                        editorObserver.disconnect();
+                        observer.disconnect();
                         overlay.__close = null;
                         try { borrowed?.release(); } finally { overlay.remove(); }
                 };
                 overlay.__close = close;
+                fit();
+                if (!overlay.isConnected) return;
                 done.addEventListener("click", close);
                 window.addEventListener("keydown", onKey, true);
                 if (!ensureState(id).open) open(id);
@@ -1475,13 +1484,16 @@ function disclosureInterface(container) {
 
         function showHeaderMenu(id, e) {
                 if (typeof goMarkingMenu !== "function") return;
-                const entry = (text, angle, callback) => ({ text, angle, radius: 1.0, callback });
-                goMarkingMenu(e.clientX, e.clientY, [
+                const entry = (text, angle, callback, radius = 1) => ({ text, angle, radius, callback });
+                const pane = container.closest(".field-pane");
+                const entries = [
                         entry("Delete", 270, () => remove(id)),
                         entry("Solo", 90, () => solo(id)),
                         entry("Open all", 0, () => openAll()),
                         entry("Fullscreen", 180, () => setTimeout(() => fullscreen(id), 0)),
-                ], e, () => {});
+                ];
+                if (pane) entries.push(entry("Fill split", 180, () => setTimeout(() => fullscreen(id, pane), 0), 1.65));
+                goMarkingMenu(e.clientX, e.clientY, entries, e, () => {});
         }
 
         function upsertDisclosure(id, title, content) {
@@ -2918,7 +2930,7 @@ function ensureAiChat(container, uid, property) {
         const micButton = document.createElement("button");
         micButton.className = "ai-chat-mic";
         micButton.type = "button";
-        micButton.title = `Hold to talk (or hold ${window.fieldVoice?.hotkeyLabel || "the push-to-talk key"} anywhere)`;
+        micButton.title = `Hold to talk (or hold ${window.fieldVoice?.hotkeyLabel || "the push-to-talk keys"} anywhere)`;
         micButton.setAttribute("aria-label", "Push to talk");
         // Line-drawn like the layers panel's eye: capsule, cradle, stem, 1.3 stroke in currentColor.
         micButton.innerHTML = '<svg width="12" height="18" viewBox="0 0 12 18" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect class="ai-chat-mic-capsule" x="3.5" y="1" width="5" height="9.5" rx="2.5"/><path d="M1 8.5a5 5 0 0 0 10 0"/><path d="M6 13.5V17M3.5 17h5"/></svg>';

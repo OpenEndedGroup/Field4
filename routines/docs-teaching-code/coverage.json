@@ -152,10 +152,10 @@
       "note": "Reviewed the changed period and activity score expressions. The old and current grid renders match pixel for pixel, and a five-step target selects seed 154 and changes the grid."
     },
     "public/docs/box_output.md": {
-      "blob": "b001a558b9223f58ce00f4be4fc5e8eb63da5f61",
-      "reviewed": "2026-12-10",
-      "edited": false,
-      "note": "Reviewed the changed print-capture metadata and inspected the default and edited inline output in live Field."
+      "blob": "5e2450beca80f229822624b3912c0b8fa1de4317",
+      "reviewed": "2026-12-28",
+      "edited": true,
+      "note": "Reviewed all three portable figure bodies. Exact HTML export, width edit, doubled amplitude and slide placement edit verified. Presentation ran headless."
     },
     "public/docs/discrete_energy.md": {
       "blob": "91ae800e5322eac5de9ae2dc8ba9e3e5f5591f34",
@@ -176,10 +176,10 @@
       "note": "Reviewed the shelf completion body, checked the original and revised defaults, then reran the edited inventory and verified suggestion rows, documentation and value previews in the real popup."
     },
     "public/docs/funFeatures.md": {
-      "blob": "ca5dba107c7f67453fe4321844c7f674e6bb7317",
-      "reviewed": "2026-12-10",
-      "edited": true,
-      "note": "Ran the panel exclusion fence with both channel choices and drove the Nesting list capture from the revised transcript."
+      "blob": "43aeb1e4da24016d02f9ec7a1569fc06167ce278",
+      "reviewed": "2026-12-28",
+      "edited": false,
+      "note": "Reviewed relay capture timing. Three seconds at 20 fps gives ten hops and two holds per relay. Edited three laps gave 15 hops and three holds each."
     },
     "public/docs/interpolants_examples.md": {
       "blob": "c49eaac4f68ca1cd116b5fad0d120ac464e74db8",
@@ -200,10 +200,10 @@
       "note": "Reviewed the changed round-trip body. The original and revised defaults both echoed inspect, and rerunning the same box with measure updated the question and reply."
     },
     "public/docs/pinwheel_calculator.md": {
-      "blob": "30b79bc212e0aeff42e5ddf05e693ce482eb73e4",
-      "reviewed": "2026-12-02",
+      "blob": "9455265511fd4d34745f992d55e648eb25169826",
+      "reviewed": "2026-12-28",
       "edited": true,
-      "note": "all 10 bodies reviewed in the 2026-12-02 bounded pass (2 revised)"
+      "note": "Reviewed both clock changes. Derived cycle lengths from moves and holds. Verified both default videos and faster turns in Field."
     },
     "public/docs/reactive_properties.md": {
       "blob": "4194cc6c58f756ad25e7893c8f0cac50ca365195",

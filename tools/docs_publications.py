@@ -1007,7 +1007,9 @@ def sync_exit(run) -> int:
         return MACHINE_STATE_EXIT if machine else 1
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    """Parse the arguments, then run under the verification lock: `--help` and a mistyped argument
+    answer at once instead of queueing for a machine slot."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("capture", "sync", "catch-up", "check", "list", "prune"))
     parser.add_argument('--mode', choices=('never', 'incremental', 'strict', 'always'), default='incremental')
@@ -1019,7 +1021,13 @@ def main() -> int:
     parser.add_argument('--limit', type=int, default=12, help='catch-up: recapture at most this many deferred pages')
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--report", type=Path, default=ROOT / "build/docs-publications-report.json")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    from verification_runtime import verification_lock
+    with verification_lock(ROOT, label='Docs publication refresh', progress=lambda message: print(message, flush=True)):
+        return run_action(parser, args)
+
+
+def run_action(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     if args.action == 'check':
         sync_publications(mode='never', port=args.port)
         return 0
@@ -1045,6 +1053,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    from verification_runtime import verification_lock
-    with verification_lock(ROOT, label='Docs publication refresh', progress=lambda message: print(message, flush=True)):
-        raise SystemExit(main())
+    raise SystemExit(main())

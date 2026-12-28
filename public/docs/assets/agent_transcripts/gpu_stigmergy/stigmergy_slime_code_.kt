@@ -6,7 +6,7 @@ has pixels. Low diffusion keeps the trails sharp. The three pack the field into 
 interlocking labyrinth whose colours do not cross; one species alone, at the same
 density, closes into a net of cells instead.
 */
-prop<ShaderPhysarumSystem>(physarum) = ShaderPhysarumSystem() {
+prop(physarum) = ShaderPhysarumSystem() {
     width = 1024
     height = 1024
     agentCount = 300_000

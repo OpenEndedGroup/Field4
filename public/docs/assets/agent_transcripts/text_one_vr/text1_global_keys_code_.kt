@@ -6,7 +6,7 @@ One document-wide scope. Re-running this box replaces registrations and reads th
 restoreValues=false prevents stale slider caches from overwriting the look while building the UI.
 Stable target names and native key JSON keep saved looks usable as controls are added.
 */
-rootProp<KeyframeScope>(readingKeyframes) = KeyframeScope(schemaVersion = 1)
+rootProp(readingKeyframes) = KeyframeScope(schemaVersion = 1)
 val keys = root.readingKeyframes
 val drawingBox = thisBox.inside.boxes.getValue("text1_drawing")
 val bodyBox = thisBox.inside.boxes.getValue("text1_body")

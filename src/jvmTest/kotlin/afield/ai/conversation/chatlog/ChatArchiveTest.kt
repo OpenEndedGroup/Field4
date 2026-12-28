@@ -180,6 +180,16 @@ class ChatArchiveTest {
         }
     }
 
+    @Test fun failedEditsDoNotCountAsCompletedEdits() {
+        val run = parseAiChatBlocks("<<progress>>\nPatchBoxTextRequest finished (12 ms)\n" +
+            "<<progress>>\nPatchBoxTextRequest failed (14 ms)\nNo edits written\n" +
+            "<<progress>>\nCompileKotlinRequest failed (100 ms)\nerr")
+        val round = AiChatRound(run, ChatToolFamilies.default)
+        assertEquals("1 compile failed · 1 edit rejected", round.failedText())
+        assertTrue(round.line().endsWith(" · 1 edit"), round.line())
+        assertTrue(!round.line().contains("2 edits"), round.line())
+    }
+
     @Test fun roundsAndSourceMarkersAreShared() {
         val run = parseAiChatBlocks("<<progress>>\nWaiting for model\n<<progress>>\nDocumentGuideAppendRequest finished (1500 ms)\nok\n<<progress>>\nAttachmentRequest failed (0 ms)\nno")
         assertTrue(AiChatRound.folds(run))

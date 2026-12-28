@@ -3464,7 +3464,8 @@ def duplicate_embedded_images(markdown: str) -> list[tuple[int, str]]:
     return [(markdown.count("\n", 0, m.start()) + 1, m.group(1)) for m in IMAGE_LINE_RE.finditer(markdown) if m.group(1) in embedded]
 
 
-def process_markdown(*, markdown: str, page_path: Path, state: RunnerState, files: Any) -> str:
+def process_markdown(*, markdown: str, page_path: Path, state: RunnerState, files: Any,
+                     outputs: set[str] | None = None) -> str:
     duplicates = duplicate_embedded_images(markdown)
     if duplicates:
         raise RuntimeError(f"{page_path}: these image lines repeat a screenshot their runner fence already embeds (embed=true); "
@@ -3558,11 +3559,18 @@ def process_markdown(*, markdown: str, page_path: Path, state: RunnerState, file
             screenshot_available = False
             video_available = False
             audio_available = False
+            select_still = outputs is None or options.screenshot in outputs
+            select_video = outputs is None or options.video in outputs
+            select_audio = outputs is None or options.audio in outputs
+            reuse_reason = ("retained profile" if retained_profile else "mode=never" if reuse_only
+                            else "output filter" if outputs is not None else "media=video")
             if options.capture == "ui":
                 # One drive run produces the video and/or the still together.
                 ui_screenshot_path = resolve_output_path(page_path, options.screenshot) if options.screenshot else None
                 ui_video_path = resolve_output_path(page_path, options.video) if options.video else None
-                if reuse_only or (state.runner_media == "video" and not options.video):
+                drive = replace(options, screenshot=options.screenshot if select_still else None,
+                                video=options.video if select_video else None)
+                if reuse_only or not (drive.screenshot or drive.video) or (state.runner_media == "video" and not drive.video):
                     screenshot_available = bool(ui_screenshot_path and ui_screenshot_path.exists())
                     video_available = bool(ui_video_path and ui_video_path.exists())
                     for ok, path in ((screenshot_available, ui_screenshot_path), (video_available, ui_video_path)):
@@ -3571,11 +3579,11 @@ def process_markdown(*, markdown: str, page_path: Path, state: RunnerState, file
                         state.assets_reused += 1 if ok else 0
                         state.missing_assets += 0 if ok else 1
                 else:
-                    primary_ui_path = ui_video_path or ui_screenshot_path
+                    primary_ui_path = ui_video_path if drive.video else ui_screenshot_path
                     try:
-                        state.capture_with_environment(state.ensure_ui_drive, code=runner_code, options=options, page_path=page_path, block_index=block_index)
-                        screenshot_available = bool(options.screenshot)
-                        video_available = bool(options.video)
+                        state.capture_with_environment(state.ensure_ui_drive, code=runner_code, options=drive, page_path=page_path, block_index=block_index)
+                        screenshot_available = bool(ui_screenshot_path and ui_screenshot_path.exists())
+                        video_available = bool(ui_video_path and ui_video_path.exists())
                     except RuntimeError as exc:
                         state.handle_capture_error(page_path=page_path, output_path=primary_ui_path, error=exc, continuing=state.continue_on_error)
                         if not state.continue_on_error and not isinstance(exc, VerificationEnvironmentError):
@@ -3592,7 +3600,7 @@ def process_markdown(*, markdown: str, page_path: Path, state: RunnerState, file
                     register_generated_file(files=files, docs_dir=state.docs_dir, site_dir=site_dir, use_directory_urls=use_dir_urls, output_path=ui_video_path)
             elif options.screenshot:
                 screenshot_path = resolve_output_path(page_path, options.screenshot)
-                if reuse_only or state.runner_media == "video":
+                if reuse_only or not select_still or state.runner_media == "video":
                     screenshot_available = screenshot_path.exists()
                     if screenshot_available:
                         state.assets_reused += 1
@@ -3600,7 +3608,7 @@ def process_markdown(*, markdown: str, page_path: Path, state: RunnerState, file
                         state.missing_assets += 1
                     LOG.info(
                         "Field docs runner %s: %s screenshot asset %s",
-                        "retained profile" if retained_profile else ("mode=never" if state.runner_mode == "never" else "media=video"),
+                        reuse_reason,
                         "using existing" if screenshot_available else "skipping missing",
                         screenshot_path,
                     )
@@ -3617,14 +3625,14 @@ def process_markdown(*, markdown: str, page_path: Path, state: RunnerState, file
                     register_generated_file(files=files, docs_dir=state.docs_dir, site_dir=Path(state.config["site_dir"]).resolve(), use_directory_urls=bool(state.config["use_directory_urls"]), output_path=screenshot_path)
             if options.video and options.capture != "ui":
                 video_path = resolve_output_path(page_path, options.video)
-                if reuse_only:
+                if reuse_only or not select_video:
                     video_available = video_path.exists()
                     if video_available:
                         state.assets_reused += 1
                     else:
                         state.missing_assets += 1
                     LOG.info(
-                        "Field docs runner mode=never: %s video asset %s",
+                        "Field docs runner %s: %s video asset %s", reuse_reason,
                         "using existing" if video_available else "skipping missing",
                         video_path,
                     )
@@ -3641,7 +3649,7 @@ def process_markdown(*, markdown: str, page_path: Path, state: RunnerState, file
                     register_generated_file(files=files, docs_dir=state.docs_dir, site_dir=Path(state.config["site_dir"]).resolve(), use_directory_urls=bool(state.config["use_directory_urls"]), output_path=video_path)
             if options.audio and options.capture != "ui":
                 audio_path = resolve_output_path(page_path, options.audio)
-                if reuse_only or state.runner_media == "video":
+                if reuse_only or not select_audio or state.runner_media == "video":
                     audio_available = audio_path.exists()
                     if audio_available:
                         state.assets_reused += 1
@@ -3649,7 +3657,7 @@ def process_markdown(*, markdown: str, page_path: Path, state: RunnerState, file
                         state.missing_assets += 1
                     LOG.info(
                         "Field docs runner %s: %s audio asset %s",
-                        "mode=never" if state.runner_mode == "never" else "media=video",
+                        reuse_reason,
                         "using existing" if audio_available else "skipping missing",
                         audio_path,
                     )

@@ -1060,6 +1060,7 @@ class AaCompleter(
         val origins = mutableMapOf<TextRange, Int>()
         val names = mutableSetOf<String>()
         var inferred = false
+        val inferredRoots = mutableMapOf<String, Int>()
         fun copy(element: org.jetbrains.kotlin.psi.KtElement) {
             val start = base + locals.length
             locals.append(element.text)
@@ -1071,7 +1072,7 @@ class AaCompleter(
             val macro = call.calleeExpression?.text ?: continue
             if (macro !in propertyMacros || call.lambdaArguments.isNotEmpty()) continue
             if ((call.parent as? KtQualifiedExpression)?.selectorExpression == call) continue
-            if (macro == "prop" && call.typeArgumentList == null) {
+            if (call.typeArgumentList == null) {
                 // `prop(name) = value` takes its value's type, so it is a declaration where it stands.
                 val name = call.valueArguments.singleOrNull()?.getArgumentExpression() as? KtNameReferenceExpression ?: continue
                 val assignment = call.parent as? KtBinaryExpression ?: continue
@@ -1081,6 +1082,7 @@ class AaCompleter(
                 }
                 text.replace(range.startOffset, range.startOffset + 3, "var")
                 inferred = true
+                if (macro.startsWith("rootProp")) inferredRoots.putIfAbsent(name.getReferencedName(), range.endOffset)
                 continue
             }
             val type = call.typeArguments.singleOrNull()?.typeReference ?: continue
@@ -1104,6 +1106,13 @@ class AaCompleter(
             for (i in range.startOffset until range.endOffset) {
                 if (i !in keep.startOffset until keep.endOffset && text[i] != '\n') text[i] = ' '
             }
+        }
+        // `root.name` has no declaration until the box has run, so read it as the `var name` that now stands above it.
+        for (read in PsiTreeUtil.findChildrenOfType(file, KtQualifiedExpression::class.java)) {
+            val selector = read.selectorExpression as? KtNameReferenceExpression ?: continue
+            val declared = inferredRoots[selector.getReferencedName()] ?: continue
+            if (read.receiverExpression.text != "root" || read.textRange.startOffset < declared) continue
+            for (i in read.textRange.startOffset until selector.textRange.startOffset) if (text[i] != '\n') text[i] = ' '
         }
         if (names.isEmpty()) return EditorSource(if (inferred) text.toString() else lowered.text, base)
         return EditorSource(text.insert(base, locals).toString(), base + locals.length, origins)

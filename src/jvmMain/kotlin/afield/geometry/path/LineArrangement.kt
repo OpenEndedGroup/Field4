@@ -25,6 +25,7 @@
 package afield.geometry.path
 
 import afield.app.diagnostics.logging.lprintln
+import afield.data.collections.DisjointSets
 import afield.math.linalg.Vec2
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
@@ -320,11 +321,10 @@ class LineArrangement internal constructor(
         cycleStart = starts.toIntArray()
 
         // connected parts, and the one walk of each that goes round its outside
-        val parent = IntArray(vx.size) { it }
-        fun root(v: Int): Int { var r = v; while (parent[r] != r) { parent[r] = parent[parent[r]]; r = parent[r] }; return r }
-        for (p in pieces) parent[root(p.v0)] = root(p.v1)
+        val joined = DisjointSets(vx.size)
+        for (p in pieces) joined.union(p.v0, p.v1)
         val partOf = HashMap<Int, Int>()
-        val partOfCycle = IntArray(starts.size) { c -> root(pieces[starts[c] shr 1].v0).let { partOf.getOrPut(it) { partOf.size } } }
+        val partOfCycle = IntArray(starts.size) { c -> joined.find(pieces[starts[c] shr 1].v0).let { partOf.getOrPut(it) { partOf.size } } }
         components = partOf.size
         val outer = IntArray(components) { -1 }
         for (c in starts.indices) partOfCycle[c].let { if (outer[it] < 0 || areas[c] < areas[outer[it]]) outer[it] = c }
@@ -332,8 +332,8 @@ class LineArrangement internal constructor(
         // Euler's formula, part by part
         val balance = IntArray(components)
         for (c in starts.indices) balance[partOfCycle[c]]++
-        for (p in pieces) balance[partOf.getValue(root(p.v0))]--
-        for (v in vx.indices) if (around[v].isNotEmpty()) balance[partOf.getValue(root(v))]++
+        for (p in pieces) balance[partOf.getValue(joined.find(p.v0))]--
+        for (v in vx.indices) if (around[v].isNotEmpty()) balance[partOf.getValue(joined.find(v))]++
         var consistent = balance.all { it == 2 }
 
         // Every other walk bounds a face. A part drawn inside a face of another is a hole in it.

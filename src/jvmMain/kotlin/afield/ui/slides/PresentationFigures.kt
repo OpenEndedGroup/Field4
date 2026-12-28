@@ -147,7 +147,9 @@ internal interface FigureRunner {
 internal object FieldFigureRunner : FigureRunner {
     override fun box(host: Box, uid: String): Box? =
         if (host.isInsideInitialized()) host.inside.boxes[uid] else null
-    override fun isRunning(box: Box): Boolean = box.jobs.any { it.isActive && !it.isCancelled }
+    /** Including a box still compiling: a slide passed quickly must stop its figure before it has begun. */
+    override fun isRunning(box: Box): Boolean = box.jobs.any { it.isActive && !it.isCancelled } ||
+        box.currentRunningStates.values.any { it.mode == "launching" }
     override fun launch(boxes: List<Box>) = launchBoxesInOrder(boxes)
     override fun stop(box: Box) = Server.stop(box, "presentation-figure")
     override fun controlRegistration(box: Box, channel: String, label: String): Any? =
@@ -253,6 +255,23 @@ internal class FigureStage(private val host: Box, var runner: FigureRunner = Fie
             stopped -= box.id
         }
         if (boxes.isNotEmpty()) launching(boxes, controls)
+    }
+
+    /**
+     * Take over the figures [previous] launched: running the deck's box again builds a new talk, and a
+     * figure already running is not launched again, so without this no stage would ever stop it. A box
+     * the deck found already running was never launched by it, and is not taken over.
+     */
+    fun takeOver(previous: FigureStage) {
+        val theirs = previous.handOver()
+        synchronized(this) { launched += theirs }
+    }
+
+    @Synchronized
+    private fun handOver(): List<String> = launched.toList().also {
+        launched.clear()
+        glides.forEach { glide -> glide.cancel() }
+        glides.clear()
     }
 
     /** The slideshow stopped: stop every figure it launched that is still running. */

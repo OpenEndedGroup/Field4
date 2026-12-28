@@ -152,10 +152,6 @@ import afield.graphics.texture.*
 import afield.graphics.vulkan.util.*
 import afield.app.diagnostics.logging.lprintln
 import afield.runtime.macros.Insert
-import afield.runtime.macros.PREAMBLE_SELF_SUPPLIER
-import afield.runtime.macros.declaredExtensionName
-import afield.runtime.macros.isOwnInheritedLine
-import afield.runtime.macros.preambleSupplierTag
 import afield.runtime.macros.MacroRegistry
 import afield.runtime.macros.stripPreambleSupplierTag
 import afield.lang.stacksl.StackSLCompileOptions
@@ -3605,7 +3601,13 @@ private fun generatedPreambleGroup(key: String): String? {
  * accumulated over several runs, and the wrong one if you were hoping the newer line would win; for
  * that, go through [applyInsertToPreamble], where incoming segments do replace existing ones.
  */
-fun normalizePreambleText(preamble: String): String {
+fun normalizePreambleText(preamble: String): String = normalizedPreamble(preamble, forCompiler = true)
+
+// Keep each stage's original declarations on the box. Reloading just one stage can end a
+// collision, and must not strand another stage without its shared accessor or original name.
+internal fun storedPreambleText(preamble: String): String = normalizedPreamble(preamble, forCompiler = false)
+
+private fun normalizedPreamble(preamble: String, forCompiler: Boolean): String {
     val merged = LinkedHashMap<String, PreambleSegment>()
     splitPreambleSegments(preamble.lines()).forEach { segment ->
         val key = preambleSegmentKey(segment)
@@ -3615,7 +3617,69 @@ fun normalizePreambleText(preamble: String): String {
     }
     val imports = merged.values.filter(::isImportSegment)
     val nonImports = merged.values.filterNot(::isImportSegment)
-    return (imports + nonImports).flatMap { it.lines }.joinToString(separator = "\n")
+    val declarations = if (forCompiler && "-structure" in preamble) resolveShaderDeclarations(merged) else nonImports
+    return (imports + declarations).flatMap { it.lines }.joinToString(separator = "\n")
+}
+
+private val shaderTypeKey = Regex("""(compute|graphics|mesh|ray)-structure-type:[^:]+:(\w+)""")
+private val structurePropertyKey = Regex("""(?:compute|graphics|mesh|ray)-(?:pc-structure|ubo-member:[^:]+):(.+)""")
+
+// Only rewrite type positions and helper calls emitted by buildShaderStructurePreamble.
+// A field, a quoted layout name or a shader comment may itself have the type's spelling.
+private val generatedTypeUse = Regex("""\b\w+(?=\()|(?<=: )\w+(?= =|$)""")
+
+private fun PreambleSegment.withShaderNames(names: Map<String, String>): PreambleSegment {
+    if (names.isEmpty()) return this
+    val replacements = buildMap<String, String> {
+        for ((old, new) in names) {
+            put(old, new)
+            put("as$old", "as$new")
+            put("${old}LayoutMembers", "${new}LayoutMembers")
+            put("${old}ByteSize", "${new}ByteSize")
+        }
+    }
+    return PreambleSegment(lines.map { line ->
+        val code = line.substringBefore("//")
+        generatedTypeUse.replace(code) { replacements[it.value] ?: it.value } + line.substring(code.length)
+    })
+}
+
+private fun resolveShaderDeclarations(merged: Map<String, PreambleSegment>): List<PreambleSegment> {
+    // Stable stage order keeps the unqualified name on the same layout across one-stage reloads.
+    // Within each stage the generator emits nested types before their users.
+    val types = merged.keys.mapNotNull { shaderTypeKey.matchEntire(it) }.sortedBy { it.groupValues[1] }
+    val occupied = types.mapTo(mutableSetOf()) { it.groupValues[2] }
+    val definitions = mutableMapOf<String, List<String>>()
+    val names = mutableMapOf<String, MutableMap<String, String>>()
+    val resolved = mutableMapOf<String, PreambleSegment>()
+    val shared = mutableSetOf<String>()
+    for (type in types) {
+        val (stage, name) = type.destructured
+        val segment = merged.getValue(type.value)
+        val stageNames = names.getOrPut(stage) { mutableMapOf() }
+        val declaration = segment.withShaderNames(stageNames)
+        val body = declaration.lines.filterNot { it.startsWith("/*") }
+        val previous = definitions.putIfAbsent(name, body)
+        if (previous == null) {
+            resolved[type.value] = declaration
+        } else if (previous == body) {
+            shared.add(type.value)
+        } else {
+            val base = stage.replaceFirstChar { it.uppercase() } + name
+            var candidate = base
+            var number = 2
+            while (!occupied.add(candidate)) candidate = "$base${number++}"
+            stageNames[name] = candidate
+            resolved[type.value] = segment.withShaderNames(stageNames)
+        }
+    }
+    val properties = mutableSetOf<String>()
+    return merged.mapNotNull { (key, segment) ->
+        if (key in shared || isImportSegment(segment)) return@mapNotNull null
+        val property = structurePropertyKey.matchEntire(key)?.groupValues?.get(1)
+        if (property != null && !properties.add(property)) return@mapNotNull null
+        resolved[key] ?: segment
+    }
 }
 
 private fun prefixed(prefix: String, code: String): String = "/*$prefix*/ $code"
@@ -3875,7 +3939,9 @@ private fun mergePreambleSegments(existing: List<String>, incoming: List<String>
  * incoming segment from a generated family — `graphics-`, `compute-`, `mesh-`, `ray-`, `stack-auto` —
  * causes *every* existing segment of that family to be dropped first, so bindings for a uniform you
  * just deleted from the shader disappear instead of lingering. `import` lines are hoisted above
- * everything else. An Insert with no preamble content is a no-op; the Insert's `here` text is not this
+ * everything else. The declarations of the `prop` family are the exception: they are matched by property name
+ * (`afield.document.properties.mergePropDeclarations`), so a new type replaces the old one.
+ * An Insert with no preamble content is a no-op; the Insert's `here` text is not this
  * function's business.
  *
  * What it does *not* do is re-run the box. New accessors are in the preamble but the box's Kotlin has
@@ -3890,15 +3956,14 @@ fun applyInsertToPreamble(box: Box, e: Insert) {
 
     if (incomingLines.isEmpty()) return
 
-    // `prop<T>(x)` replaces what an earlier `prop(x) = value` published: its `from:self` line would win otherwise.
-    val incomingNames = incomingLines.filter(::isOwnInheritedLine).mapNotNull(::declaredExtensionName).toSet()
-    val existingLines = b.preamble.lines().map { it.trimEnd() }.filter { it.isNotBlank() }.filterNot {
-        preambleSupplierTag(it) == PREAMBLE_SELF_SUPPLIER && declaredExtensionName(it) in incomingNames
-    }
-    val merged = mergePreambleSegments(existingLines, incomingLines)
+    // Keyed by its text, `prop<Int>(x)` would outlive an edit to `prop<String>(x)`; see `mergePropDeclarations`.
+    val (existingLines, declarations) = mergePropDeclarations(
+        b.preamble.lines().map { it.trimEnd() }.filter { it.isNotBlank() }, incomingLines
+    )
+    val merged = mergePreambleSegments(existingLines, declarations)
     val imports = merged.filter(::isImportSegment)
     val nonImports = merged.filterNot(::isImportSegment)
-    b.preamble = normalizePreambleText((imports + nonImports).flatMap { it.lines }.joinToString(separator = "\n"))
+    b.preamble = storedPreambleText((imports + nonImports).flatMap { it.lines }.joinToString(separator = "\n"))
 
 }
 

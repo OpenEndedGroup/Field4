@@ -6,9 +6,6 @@ import afield.graphics.shader.*
 import arrow.core.left
 import arrow.core.right
 import java.nio.*
-import afield.graphics.vulkan.util.Window
-import afield.graphics.vulkan.Renderer
-import afield.graphics.vulkan.targets.MultiviewStereoTarget
 var Box.compositeModuleFactory by Inheritance<afield.graphics.scene.reading.DiagramModuleFactory>() /**/
 val Once.compositeModuleFactory by Onceing<afield.graphics.scene.reading.DiagramModuleFactory>() /**/
 val Why.compositeModuleFactory by Whying() /**/
@@ -87,15 +84,3 @@ fun BufferParameters.asCompositeGrade(): CompositeGrade =
 /*graphics-ubo-member:CompositeGrade:fxaa*/ var Structure.fxaa by Structure.FromStructure<afield.math.linalg.Vector4f>() // overall mix, relative edge threshold, absolute threshold, span pixels
 /*graphics-ubo-member:CompositeGrade:subpixel*/ var Structure.subpixel by Structure.FromStructure<afield.math.linalg.Vector4f>() // subpixel smoothing, output-eye width/height, linear-light FXAA flag
 /*graphics-ubo-member:CompositeGrade:supersampling*/ var Structure.supersampling by Structure.FromStructure<afield.math.linalg.Vector4f>() // per-pixel rotation mix, footprint radius, stable integer seed, display dither in 8-bit code steps
-var Box.window by Inheritance<Window>() /*from:text1_context*/ /**/
-val Once.window by Onceing<Window>() /*from:text1_context*/ /**/
-val Why.window by Whying() /*from:text1_context*/ /**/
-var Box.renderer by Inheritance<Renderer>() /*from:text1_context*/ /**/
-val Once.renderer by Onceing<Renderer>() /*from:text1_context*/ /**/
-val Why.renderer by Whying() /*from:text1_context*/ /**/
-var Box.stereo by Inheritance<MultiviewStereoTarget>() /*from:text1_context*/ /**/
-val Once.stereo by Onceing<MultiviewStereoTarget>() /*from:text1_context*/ /**/
-val Why.stereo by Whying() /*from:text1_context*/ /**/
-var Box.showStereoPair by Inheritance<Boolean>() /*from:text1_context*/ /**/
-val Once.showStereoPair by Onceing<Boolean>() /*from:text1_context*/ /**/
-val Why.showStereoPair by Whying() /*from:text1_context*/ /**/

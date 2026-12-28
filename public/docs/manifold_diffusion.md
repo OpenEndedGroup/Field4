@@ -1,0 +1,369 @@
+# Splitting Diffusion on Manifolds
+
+`manifoldDiffusion` learns a distribution whose samples stay on a curved manifold. It reuses Field's
+`VectorMLP`, but trains a tangent score instead of the Euclidean velocity field in
+[Flow Matching](flow_matching.md). The complete implementations here are the round sphere and the
+intrinsic flat two-torus: both have exact exponential and logarithm maps, tangent sampling, forward
+split paths, and reverse SDE or probability-flow sampling.
+
+The construction follows Lingkai Kong, Yuchen Zhu and Molei Tao,
+[“Enabling Denoising Score Matching Type Training for Manifold Diffusion Model via Momentum and
+Splitting”](https://arxiv.org/abs/2612.02640) (2026). It alternates a tangent Ornstein–Uhlenbeck
+update with deterministic geodesic transport. The OU transition is Gaussian in the current tangent
+fibre, so denoising score matching needs no simulated Brownian bridge and no heat-kernel expansion.
+The process itself never evaluates a logarithm map.
+
+The short form of a model is:
+
+```diffstatic {data-lang=kotlin}
+val sphere = SphereManifold()
+val target = SphereMixtureTarget(
+    sphere,
+    [SphereMode(doubleArrayOf(0.0, 0.0, 1.0), concentration = 4.0)],
+)
+val model = manifoldDiffusion(sphere, target.samples(600, seed = 70))
+val samples = model.sample(500, seed = 74) // every point has norm one
+```
+
+The default eight reverse refinements per interval matter; the measurements below show why. To run
+the complete three-box scene, open
+[manifold_diffusion on the transcript gallery](agent_transcripts.md#manifold_diffusion). Every
+figure on this page is drawn by that same box code.
+
+## Forward splitting
+
+Each interval first refreshes velocity while the base point is fixed,
+\(v' = e^{-\gamma h}v + \sigma\sqrt{1-e^{-2\gamma h}}\,\eta\), then follows the exponential map for
+time \(h\), transporting the velocity with it. Violet points are exact target draws, gold threads are
+the boundary states of the split paths, and cyan points are terminal states. The wireframes are faded
+so the paths remain visible against them.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/manifold_diffusion/forward.png" scale=1 wait="3" capture="box" open-outputs="true" timeout="240" w="1160" padding="18" name="manifold-forward" alt="Two Three.js panels. Violet target points on a sphere and torus spread through gold split trajectories into cyan terminal clouds over faint wireframes, with constraint residuals printed below."}
+:::static
+import afield.ai.learning.*
+import kotlin.random.Random
+
+val schedule = SplittingSchedule(
+    steps = 24,
+    totalTime = 3.0,
+    friction = 0.8,
+    noise = 0.65,
+)
+
+val sphere = SphereManifold()
+val sphereTarget = SphereMixtureTarget(
+    sphere,
+    listOf(
+        SphereMode(
+            doubleArrayOf(0.0, 0.0, 1.0),
+            concentration = 5.0,
+        ),
+    ),
+)
+val sphereStarts = sphereTarget.samples(24, 101)
+val spherePaths = sphereStarts.mapIndexed { i, start ->
+    forwardSplit(sphere, start, schedule, Random(110L + i))
+}
+
+val torus = FlatTorusManifold()
+val torusTarget = TorusMixtureTarget(
+    torus,
+    listOf(
+        TorusMode(
+            doubleArrayOf(0.0, 0.0),
+            doubleArrayOf(0.22, 0.22),
+        ),
+    ),
+)
+val torusStarts = torusTarget.samples(24, 102)
+val torusPaths = torusStarts.mapIndexed { i, start ->
+    forwardSplit(torus, start, schedule, Random(140L + i))
+}
+
+showForwardSplittingFigure(
+    sphere,
+    sphereStarts,
+    spherePaths,
+    torus,
+    torusStarts,
+    torusPaths,
+)
+
+val sphereError = spherePaths.maxOf { path ->
+    maximumConstraintError(sphere, path.map { it.point })
+}
+val torusError = torusPaths.maxOf { path ->
+    maximumConstraintError(torus, path.map { it.point })
+}
+manifoldMetrics(
+    "checks",
+    "24 paths per manifold · 24 split intervals per path",
+    "violet target · gold paths · cyan endpoints" to "",
+    "max residual: sphere $sphereError · torus $torusError" to "",
+)
+println(
+    "forward: sphere $sphereError · torus $torusError",
+)
+```
+
+![Two Three.js panels. Violet target points on a sphere and torus spread through gold split trajectories into cyan terminal clouds over faint wireframes, with constraint residuals printed below.](assets/manifold_diffusion/forward.png)
+
+## A sphere, against a flat-space model
+
+The target here is a von Mises–Fisher law of concentration four around the north pole. Its training
+cloud and held-out cloud are independent exact draws. On the left, grey is target and cyan is the
+learned reverse SDE; on the right, orange is the Euclidean `flowMatch` model trained on the same
+ambient points.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/manifold_diffusion/sphere.png" scale=1 wait="3" capture="box" open-outputs="true" timeout="240" w="1160" padding="18" name="manifold-sphere" alt="Two sphere panels: grey target and cyan manifold-generated points with faint reverse paths on the left; grey target and off-surface orange Euclidean-flow points on the right. Held-out metrics appear below."}
+:::static
+import afield.ai.learning.*
+
+val sphere = SphereManifold()
+val target = SphereMixtureTarget(
+    sphere,
+    listOf(
+        SphereMode(doubleArrayOf(0.0, 0.0, 1.0), 4.0),
+    ),
+)
+val training = target.samples(600, 70)
+val model = manifoldDiffusion(
+    sphere,
+    training,
+    ManifoldDiffusionOptions(
+        steps = 5000,
+        batch = 32,
+        schedule = SplittingSchedule(
+            steps = 16,
+            totalTime = 3.0,
+            noise = 0.8,
+        ),
+        seed = 71,
+    ),
+)
+// Eight reverse refinements per interval.
+val generated = model.sample(450, seed = 74)
+val generatedOde = model.sample(
+    260,
+    sampler = ReverseSampler.ODE,
+    seed = 74,
+)
+val heldOut = target.samples(260, 72)
+val exactReference = target.samples(260, 73)
+val uniform = UniformManifoldTarget(sphere).samples(260, 75)
+
+fun energy(points: List<DoubleArray>): Double {
+    return manifoldEnergyDistance(sphere, points, heldOut)
+}
+
+val learnedDistance = energy(generated.take(260))
+val odeDistance = energy(generatedOde)
+val uniformDistance = energy(uniform)
+val finiteFloor = energy(exactReference)
+check(learnedDistance < uniformDistance) {
+    "learned reverse model did not beat uniform"
+}
+
+val flat = flowMatch(
+    training.map { sphere.embed(it) },
+    options = FlowMatchOptions(steps = 3000, batch = 32, seed = 76),
+)
+val flatSamples = flat.sample(450, seed = 77)
+val flatArrays = flatSamples.map {
+    doubleArrayOf(it.x.toDouble(), it.y.toDouble(), it.z.toDouble())
+}
+val flatResidual = maximumConstraintError(sphere, flatArrays)
+val projectedFlat = flatArrays.take(260).map { sphere.canonical(it) }
+val flatDistance = energy(projectedFlat)
+
+val reversePaths = model.reversePaths(28, seed = 90)
+showSphereReverseComparison(
+    sphere,
+    training,
+    generated,
+    flatSamples,
+    reversePaths,
+)
+
+val targetZ = training.sumOf { it[2] } / training.size
+val sampleZ = generated.sumOf { it[2] } / generated.size
+manifoldMetrics(
+    "metrics",
+    "held-out geodesic energy · 260 target draws · lower is better",
+    "splitting SDE (8 refinements)" to learnedDistance.f5,
+    "splitting ODE (8 refinements)" to odeDistance.f5,
+    "exact uniform baseline" to uniformDistance.f5,
+    "projected Euclidean flow" to flatDistance.f5,
+    "independent exact-target pair" to finiteFloor.f5,
+    "mean z: target / generated" to "${targetZ.f4} / ${sampleZ.f4}",
+    "maximum flat radial residual" to "${(100 * flatResidual).f2}%",
+    "manifold residual" to "0",
+    "denoising loss" to model.loss(200).f4,
+    "parameters" to "${model.parameterCount}",
+)
+println(
+    "sphere $learnedDistance / $uniformDistance; flat $flatResidual",
+)
+```
+
+![Two sphere panels: grey target and cyan manifold-generated points with faint reverse paths on the left; grey target and off-surface orange Euclidean-flow points on the right. Held-out metrics appear below.](assets/manifold_diffusion/sphere.png)
+
+## A flat torus, against an analytic density
+
+This target mixes two wrapped-normal components with weights 0.65 and 0.35. The diffusion coordinates
+are two periodic angles. Their ring-torus drawing in 3D is only a display chart: it bends the surface
+and is not an isometry. Distances, OU noise and geodesics all use the flat angular metric.
+
+The chart below the 3D view integrates the exact two-dimensional density over the second angle and
+compares that marginal with the generated first-angle histogram. This checks the density shape, not
+merely whether samples lie somewhere on the torus.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/manifold_diffusion/torus.png" scale=1 wait="3" capture="box" open-outputs="true" timeout="240" w="1160" padding="18" name="manifold-torus" alt="A torus with grey target and cyan generated clouds and faint reverse paths, an angular-density chart comparing the exact curve with the generated histogram, and held-out metrics below."}
+:::static
+import afield.ai.learning.*
+
+val torus = FlatTorusManifold()
+val target = TorusMixtureTarget(
+    torus,
+    listOf(
+        TorusMode(
+            doubleArrayOf(-1.2, -0.7),
+            doubleArrayOf(0.32, 0.45),
+            0.65,
+        ),
+        TorusMode(
+            doubleArrayOf(1.3, 0.9),
+            doubleArrayOf(0.40, 0.28),
+            0.35,
+        ),
+    ),
+)
+val training = target.samples(800, 80)
+val model = manifoldDiffusion(
+    torus,
+    training,
+    ManifoldDiffusionOptions(
+        steps = 6000,
+        batch = 32,
+        schedule = SplittingSchedule(
+            steps = 16,
+            totalTime = 3.0,
+            noise = 0.8,
+        ),
+        seed = 81,
+    ),
+)
+val generated = model.sample(500, seed = 84)
+val ode = model.sample(300, sampler = ReverseSampler.ODE, seed = 84)
+val heldOut = target.samples(300, 82)
+val exactReference = target.samples(300, 83)
+val uniform = UniformManifoldTarget(torus).samples(300, 85)
+fun energy(points: List<DoubleArray>): Double {
+    return manifoldEnergyDistance(torus, points, heldOut)
+}
+
+val learnedDistance = energy(generated.take(300))
+val odeDistance = energy(ode)
+val uniformDistance = energy(uniform)
+val finiteFloor = energy(exactReference)
+check(learnedDistance < uniformDistance) { "did not beat uniform" }
+val reversePaths = model.reversePaths(24, seed = 91)
+showTorusReverseFigure(torus, training, generated, reversePaths)
+
+// Exact u marginal: integrate v; compare on the same wrapped domain.
+val generatedDensity = angularHistogram(generated)
+val xs = generatedDensity.x
+val integration = 96
+val analyticDensity = DensityCurve(
+    xs,
+    xs.map { u ->
+        (0 until integration).sumOf { j ->
+            val v = -PI + (j + 0.5) * 2.0 * PI / integration
+            target.density(doubleArrayOf(u, v))
+        } * (2.0 * PI / integration)
+    },
+)
+val secondPeak = generatedDensity.peakBetween(0.6, 1.9)
+val exactPeak = analyticDensity.peakBetween(0.6, 1.9)
+val tail = generatedDensity.tailMass(2.4)
+val exactTail = analyticDensity.tailMass(2.4)
+val peakComparison = "${secondPeak.f3} / ${exactPeak.f3}"
+val tailComparison = "${tail.f3} / ${exactTail.f3}"
+val chart = Chart(
+    title = "Angular marginal · exact curve and generated histogram",
+    xLabel = "u (wrapped radians)",
+    yLabel = "density",
+).densityComparison(analyticDensity, generatedDensity)
+showChart(chart, channel = "density")
+
+manifoldMetrics(
+    "metrics",
+    "held-out geodesic energy · 300 target draws · lower is better",
+    "splitting SDE (8 refinements)" to learnedDistance.f5,
+    "splitting ODE (8 refinements)" to odeDistance.f5,
+    "exact uniform baseline" to uniformDistance.f5,
+    "independent exact-target pair" to finiteFloor.f5,
+    "second-mode peak: generated / exact" to peakComparison,
+    "tail mass |u| > 2.4: generated / exact" to tailComparison,
+    "denoising loss" to model.loss(200).f4,
+    "parameters" to "${model.parameterCount}",
+)
+println("torus $learnedDistance / $uniformDistance")
+```
+
+![A torus with grey target and cyan generated clouds and faint reverse paths, an angular-density chart comparing the exact curve with the generated histogram, and held-out metrics below.](assets/manifold_diffusion/torus.png)
+
+The fit is visibly imperfect: the generated second mode peaks at about **0.22**, against the exact
+curve's **0.35**, and the generated histogram has heavier tails near \(\pm\pi\). This is an underfitted
+minority mode, not a drawing artifact.
+
+## What the numbers say
+
+`manifoldEnergyDistance` compares a generated cloud with fresh held-out target draws using
+\(2E d(X,Y)-E d(X,X')-E d(Y,Y')\), where \(d\) is geodesic distance. The independent exact-target pair
+is a finite-sample reference, not a threshold that every good model must beat.
+
+| Held-out energy | Two reverse refinements | Eight refinements | Uniform baseline | Exact-target pair |
+| --- | ---: | ---: | ---: | ---: |
+| Sphere SDE | 0.04327 | **0.00858** | 0.80008 | 0.01438 |
+| Torus SDE | 0.03005 | **0.02063** | 0.66047 | 0.01706 |
+
+The sphere comparison has an instructive negative result. The projected Euclidean flow scores
+**0.00449**, better than the manifold model's 0.00858 on this easy unimodal target. But the raw
+Euclidean samples leave the sphere: their maximum radial residual is 18.9%, while every manifold
+sample has the constraint satisfied to floating-point roundoff. Projection hides that defect in the
+energy calculation, so the figure and the residual are both necessary. The manifold model is not the
+better density fit here; it is the model whose reverse process is valid on the manifold by
+construction.
+
+The torus energy improves substantially on uniform, but it does not certify a correct marginal. The
+second generated peak is about **0.22 rather than 0.35**, with excess density in the tails near
+\(\pm\pi\): the minority mode is underfitted and the tails are too heavy. Those visible defects qualify
+the aggregate energy score.
+
+Eight-refinement sphere ODE scores 0.02520 and torus ODE 0.03259. Both improve on their two-step
+versions, but the SDE is better on these runs. Denoising loss is not used as evidence of sample
+quality.
+
+## Geometry and limits
+
+`SphereManifold` stores ambient points in `R³` and projects every tangent update onto the tangent
+plane. Its exponential map is the exact great-circle solution; `log` chooses a deterministic answer
+at the antipodal cut locus. `FlatTorusManifold` stores two angles, wraps geodesics exactly, and takes
+the shortest wrapped displacement for `log`.
+
+This is deliberately not an arbitrary-mesh implementation. `HeatGeodesics` computes scalar distances
+on a triangle mesh, not the exponential-map tangent dynamics required here. There is no boundary,
+potential, non-compact manifold, learned metric, or general mesh transport in this API. The network
+is a small CPU model for low-dimensional target laws, and finite reverse steps still introduce
+integration error.
+
+The module tests check exp/log and inverse-transport round trips, tangent residuals, periodic seams,
+OU mean and variance, analytic target moments and normalized densities, deterministic training, and
+held-out generation against exact-uniform baselines. The sphere and torus training tests use 5,000 and
+6,000 gradient steps respectively; the energy populations are 260 and 300 points per cloud.
+
+For the API, see [Machine learning](reference/machine-learning.md). For the Euclidean counterpart,
+see [Flow Matching](flow_matching.md); for heat-method mesh distances,
+[Mesh examples](mesh_examples.md#distance-along-the-surface-and-carving-toolpaths); and for the
+surface-drawing conventions, [Spectral Geometry](spectral_geometry.md).

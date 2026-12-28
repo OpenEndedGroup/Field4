@@ -22,7 +22,7 @@ val searches = shapes.map { LinkageSearch(it.second) }
 var steps = 0
 loop {
     // Each search does a little every frame, one after another, until all have had 300 goes.
-    if (steps < 8 * 300) repeat(4) { searches[steps++ % 8].step() }
+    if (steps < 8 * 300) repeat(8) { searches[steps++ % 8].step() }
 
     val drawn: MutableList<FLine> = []
     for ((i, shape) in shapes.withIndex()) {
@@ -56,4 +56,5 @@ loop {
         framing = LinesFraming.fixed(0.0, 0.0, 425.0, 443.0),
         sizePanel = true,
     )
+    delay(16)
 }

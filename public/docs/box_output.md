@@ -121,12 +121,15 @@ With the mouse, on a panel's title bar:
 |---|---|
 | click | opens or closes the panel |
 | ++shift++-click | opens this panel and closes all the others |
-| ++alt++-click | removes this panel |
+| ++alt++-press | opens the marking menu for this panel |
 | ++alt+shift++-click | removes every other panel |
 
-Holding alt/option or alt/option-Shift while the pointer is over a title marks the panels that a click would
-remove. Removing a panel with the mouse is the same as `displayClear`: it comes back the next time
-the code displays into that channel.
+Hold ++alt++ (Option on Mac) and drag up from the title to **Fullscreen**. On a split canvas,
+drag a little farther up to **Fill split** to keep the other panes visible. The panel follows
+the divider as you move it. Press ++esc++ or click × to return the live output to its box.
+
+Choose **Delete** from the same menu to remove the panel. Like `displayClear`, this leaves the
+channel available. The panel comes back the next time the code displays into that channel.
 
 ## One-line channels
 
@@ -176,7 +179,12 @@ the first arc appear? Pick **Helix** and drag on the drawing to turn it.
 to keep a working copy. **Save SVG** inside the drawing gives you the lines at the current
 setting, in groups you can edit separately.
 
-To put that same drawing in Field, make a box called `Construction` and run this in it.
+[Open the construction sheet](offline.html?file=assets/agent_transcripts/curve_construction/metadata.edn)
+to try the two boxes below. Run **Construction** first, then **Presentation** in Electron.
+
+In a box called `Construction`, use [`curveConstructionFigure`](reference/graphics.md#curveconstructionfigure-kt--curveconstructionfigure)
+to make a [`PortableFigure`](reference/visualization.md#portablefigure-kt-portablefigure)
+and [`showFigure`](reference/visualization.md#portablefigure-kt--showfigure) to display it.
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -187,7 +195,9 @@ val drawing = curveConstructionFigure()
 showFigure(drawing)
 ```
 
-The box has a panel called `figure`. In a second box, put it beside the text of an
+The box has a panel called `figure`. In a second box, use
+[`AudienceBuilder`](reference/visualization.md#audiencebuilder-kt-audiencebuilder)'s
+[`figureBeside`](reference/visualization.md#presentationfigures-kt--figurebeside) to put it beside the text of an
 [explainer slide](presentation_studio.md#live-figures-beside-prose) in Field's Electron app.
 
 ```diffstatic {data-lang=kotlin}
@@ -212,7 +222,7 @@ the initial settings. You can embed it in another page with an ordinary iframe.
 ### Make your own figure
 
 Here Kotlin computes a list of numbers once. The browser lets you pick one by moving a
-slider. Try changing the expression in the loop and running the box again.
+slider. Try doubling the amplitude and running the box again.
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -220,8 +230,10 @@ import afield.ui.output.portableFigure
 import afield.ui.output.showFigure
 import kotlinx.serialization.json.*
 
+val amplitude = 40.0
+val radiansPerSample = 0.1
 val readings = buildJsonArray {
-    for (i in 0..100) add(40 * sin(i * 0.1))
+    for (i in 0..100) add(amplitude * sin(i * radiansPerSample))
 }
 val viewer = """
     <!doctype html><meta charset="utf-8">
@@ -247,7 +259,7 @@ showFigure(meter, width = 480, height = 120)
 ```
 
 The viewer is a complete HTML document with one `FIELD_DATA` marker in a JSON script.
-`portableFigure` fills it with your data. For a drawing with no separate data, use
+[`portableFigure`](reference/visualization.md#portablefigure-kt--portablefigure) fills it with your data. For a drawing with no separate data, use
 `PortableFigure(title, html)`. Keep the styles, scripts and data inside the document for
 offline use. The panel runs in a sandboxed iframe with scripts and downloads enabled.
 

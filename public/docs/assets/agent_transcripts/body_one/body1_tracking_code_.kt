@@ -46,7 +46,7 @@ controlGroup("tracking view") {
 }
 
 // Geometric queries. Radii zero reduce the volume model to joint centres and limb segments.
-prop<BodyGeometry>(trackedBody) = xr.bodyGeometry()
+prop(trackedBody) = xr.bodyGeometry()
 var showBounds = true
 var showClosestPoint = true
 var roundedQueries = true

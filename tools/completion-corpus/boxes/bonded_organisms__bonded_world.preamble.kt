@@ -1,4 +1,3 @@
-import afield.simulation.agents.BondedWorld
 import afield.graphics.vulkan.buffers.*
 import afield.document.context.*
 import afield.graphics.render.*
@@ -7,15 +6,8 @@ import afield.graphics.shader.*
 import arrow.core.left
 import arrow.core.right
 import afield.graphics.vulkan.buffers.FrameBufferGroup
-import afield.simulation.agents.BondedClock
 import afield.graphics.vulkan.util.Window
 import afield.graphics.vulkan.Renderer
-var Box.bonded by Inheritance<BondedWorld>() /**/
-val Once.bonded by Onceing<BondedWorld>() /**/
-val Why.bonded by Whying() /**/
-var Box.bondedFactory by Inheritance<() -> BondedWorld>() /**/
-val Once.bondedFactory by Onceing<() -> BondedWorld>() /**/
-val Why.bondedFactory by Whying() /**/
 /*start*/
 /*compute-structure-type:Cell:Cell*/
 class Cell(
@@ -181,9 +173,6 @@ val Why.bondedCells by Whying() /**/
 var Box.bondedBonds by Inheritance<FrameBufferGroup>() /**/
 val Once.bondedBonds by Onceing<FrameBufferGroup>() /**/
 val Why.bondedBonds by Whying() /**/
-var Box.bondedClock by Inheritance<BondedClock>() /**/
-val Once.bondedClock by Onceing<BondedClock>() /**/
-val Why.bondedClock by Whying() /**/
 var Box.bondedUpload by Inheritance<() -> Unit>() /**/
 val Once.bondedUpload by Onceing<() -> Unit>() /**/
 val Why.bondedUpload by Whying() /**/

@@ -2584,7 +2584,7 @@ loop {
 }
 ```
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="record_toggle" clip-at-end="true" video="assets/visualizers-record-toggle.mp4" fps="20" transcript="../../dev_docs/agents/transcripts/docs_capture/record_toggle.yaml" padding="8" wait="0" timeout="240" embed=true hidden=true name="record-toggle" alt="The presets panel. The pointer presses rec size, sweeps the size slider up, back down and up again while the blue circle grows and shrinks, presses rec size again, and a keyframe curve named size opens under the panel with its keys along the up-down-up sweep."}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="record_toggle" clip-at-end="true" video="assets/visualizers-record-toggle.mp4" fps="12" transcript="../../dev_docs/agents/transcripts/docs_capture/record_toggle.yaml" padding="8" wait="0" timeout="240" embed=true hidden=true name="record-toggle" alt="The presets panel. The pointer presses rec size, sweeps the size slider up, back down and up again while the blue circle grows and shrinks, presses rec size again, and a keyframe curve named size opens under the panel with its keys along the up-down-up sweep."}
 ui.waitForSelector(".field-slider-visual", 8000.0)
 ui.eval("document.body.classList.add('mode-no-editor'); return true")
 ui.pause(300)
@@ -2637,18 +2637,20 @@ val hit =
         )
         .toString()
 check("true" in hit) { "slider start is covered at $start: $hit" }
+val span = point(0.88).first - start.first
 ui.moveMouse(start.first, start.second, 8)
 ui.mouseDown()
-for (step in 0..60) {
-    val f = 0.33 + 0.55 * sin(step / 60.0 * 1.5 * Math.PI).let { it * it }
-    val p = point(f)
-    ui.moveMouse(p.first, p.second, 1)
-    ui.pause(40)
+for (step in 1..36) {
+    val t = sin(step / 36.0 * 1.5 * Math.PI)
+    ui.moveMouse(start.first + span * t * t, start.second, 1)
+    ui.pause(70)
 }
 ui.mouseUp()
 ui.pause(200)
 press("rec size")
+ui.moveMouse(8.0, 8.0, 6)
 ui.pause(4000)
+check(ui.eval("return !document.querySelector('.field-control-tooltip:not([hidden])')").toString() == "true")
 val after =
     ui.eval(
             "return [...document.querySelectorAll('.field-slider')].find(e => e.getBoundingClientRect().width > 0).dataset.value",

@@ -13,7 +13,7 @@ for (k in 0 until 9) {
     sudoku.allDifferent((0 until 9).map { (blockRow + it / 3) * 9 + blockColumn + it % 3 }) // box k
 }
 clues.forEachIndexed { cell, ch -> if (ch != '0') sudoku.fix(cell, ch - '1') }
-prop<DiscreteEnergy>(sudokuEnergy) = sudoku
+prop(sudokuEnergy) = sudoku
 
 // a board drawn from beliefs: each free cell shows its strongest digit, brighter as it sharpens
 val board = { s: EnergyState, caption: String ->
@@ -33,7 +33,7 @@ val board = { s: EnergyState, caption: String ->
         "<div style='display:grid;grid-template-columns:repeat(9,24px);grid-auto-rows:24px;" +
         "font-size:16px;border:2px solid #888;width:max-content'>$cells</div>"
 }
-prop<(EnergyState, String) -> String>(sudokuBoard) = board
+prop(sudokuBoard) = board
 
 showHeatmap(
     sudoku.sameValueImage(),

@@ -28,6 +28,24 @@ A second, coupled map gives 7.4e-5, 1.9e-5, 4.6e-6 at 32, 64, 128. BiCGStab take
 restarts its search from the nearest pixel when it sticks. A hard-edged disc as the *source* with `floor = 0.05` throws
 "no fold-free map found"; at `floor = 0.3` it solves. `DensityTransportTest` pins both.
 
+## As a plane map
+
+`DensityTransport` is a [`PlaneMap`](../PLANE_MAPS.md) from the source rectangle to the target's. `partWay(t)` stops it early. With `q` the place light lands and
+`S(q)` where it came from, light a fraction `t` of the way is at `(1 − t) S(q) + t q`. Every direction and every `t` is then one search: find the `q` whose
+place at time `a` is the point given, and return its place at time `b`. Its derivative is `(1 − a) H + a I`, a symmetric positive matrix (`H` is the
+spline's own Hessian), so the search is the damped Newton that `toTarget` always was. Going back from `t = 1` needs no search. The shader runs the same code.
+
+- **Exact derivative.** Against the coupled closed form at 128²: places 4.9e-6 of the square out (the solver's own error), derivatives 4.6e-5, there and back 1.4e-11.
+- **Outside the rectangle there is nothing**, and a line stops at the edge. The spline does continue there, as mirror images, but that is not
+  an answer about the picture. A point within 1e-6 of the edge counts as on it, because lines hold floats.
+- **Equal light between lines.** 40 upright bands across the Vermeer at 160 × 188 each hold a 40th of the light, to 0.56 % at worst, counted from
+  the density at 36 places a pixel.
+- **How finely to look.** A per-pixel table of how much the slope of `S` changes within two pixels goes to `MapPoint.detail`. Carried lines are within half their
+  tolerance of the truth forwards, and 0.045 for 0.05 backwards.
+- **In a crease** (between two pixels on a hard edge) the Hessian can have a negative eigenvalue; it is lifted to 1e-4 of the average so that there is a direction.
+- `net()` is an even grid carried through `partWay(t)`: curves now, not chords.
+- Rectangles start at 0. `Affine2D` on either side with `then` puts them elsewhere, so there is no second way to say so.
+
 ## The glass
 
 Snell's law gives the normal that sends light from a point on the glass to its place on the wall. The slopes

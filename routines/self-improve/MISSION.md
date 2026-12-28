@@ -56,12 +56,11 @@ enqueue, or touch the primary checkout or another worktree. If a broken base for
    in the K2 REPL against different imports from `jvmMain`, so a box can fail where the library
    compiles, and no Gradle gate sees it. The human asks for this demo every morning; name any box
    you could not run as unrun.
-5. **Run the lander's source-scanning guards** in your worktree before you call it done:
-   `./gradlew generateCodebaseReference` if you added a `.kt` file, then `./gradlew --continue
-   checkKDocAttachment checkCodebaseReference checkBoxIdioms checkBoxCodeFormat citationGates`, and
-   `uv run python tools/check_doc_assets.py` for any new or recaptured docs asset. Fix what they
-   report. **Not** `checkBoxCodeCompiles`, the smoke suite or a full test run: those are the
-   lander's, they hold the machine's load slots, and three agents running them at once swamp it.
+5. **Do not run what the lander will run again:** its source-scanning guards, the Python suites,
+   `checkBoxCodeCompiles`, the smoke suite, a full test run or `land.py precheck`. They hold the
+   machine's load slots, and a bounce reports what they find. Run the tests of the code you changed,
+   and regenerate what your change obliges you to (`./gradlew generateCodebaseReference` if you added
+   a `.kt` file). Say in your summary which checks you left to the lander.
 6. **Write the worklog.** Finish `NIGHTLY_WORKLOG.md` with what changed (files), why, verification
    (how, or not verified), risks and unknowns, and your recommendation (merge / continue / delete,
    with or without prejudice) and why. It is gitignored: write it, never `git add` it (not even with

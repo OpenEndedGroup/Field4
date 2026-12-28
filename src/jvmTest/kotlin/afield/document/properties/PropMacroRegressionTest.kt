@@ -26,6 +26,9 @@ import afield.runtime.lifecycle.Onceing
 
 import afield.geometry.mesh.contains
 import afield.document.graph.Box
+import afield.document.graph.preamble
+import afield.graphics.shader.applyInsertToPreamble
+import afield.runtime.macros.Insert
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -94,5 +97,76 @@ class PropMacroRegressionTest {
         assertEquals("bpm", down.here)
         assertTrue(down.preambleAfterImports.contains("ReactiveInheritance<Int>(Reactive.DOWN, 120)"))
         assertTrue(up.preambleAfterImports.contains("ReactiveInheritance<Double>(Reactive.UP, 1.0)"))
+    }
+
+    /** The preamble of [box] after the macro calls in [inserts] have been applied, in order. */
+    private fun applied(box: Box, vararg inserts: Insert?): String {
+        inserts.forEach { applyInsertToPreamble(box, it!!) }
+        return box.preamble
+    }
+
+    private fun String.declarationOf(name: String) = lines().filter { "Box.$name by" in it }
+
+    @Test
+    fun aNewTypeReplacesTheOldDeclarationInPlace() {
+        val box = Box("test")
+        applied(box, box.macro_prop(listOf("<Int>", "(v, 3)")), box.macro_prop(listOf("<Int>", "(w)")))
+        assertEquals(
+            """
+            var Box.v by Inheritance<String>() /**/
+            val Once.v by Onceing<String>() /**/
+            val Why.v by Whying() /**/
+            var Box.w by Inheritance<Int>() /**/
+            val Once.w by Onceing<Int>() /**/
+            val Why.w by Whying() /**/
+            """.trimIndent(),
+            applied(box, box.macro_prop(listOf("<String>", "(v)")))
+        )
+    }
+
+    @Test
+    fun aRepeatedDeclarationKeepsTheDefaultAndSettles() {
+        val box = Box("test")
+        fun run() = applied(box, box.macro_prop(listOf("<Int>", "(runs, 0)")), box.macro_prop(listOf("<Int>", "(runs)")))
+        val first = run()
+        assertEquals(listOf("var Box.runs by Inheritance<Int>(0) /**/"), first.declarationOf("runs"))
+        assertEquals(first, run())
+        assertEquals(
+            listOf("var Box.runs by Inheritance<Int>(5) /**/"),
+            applied(box, box.macro_prop(listOf("<Int>", "(runs, 5)"))).declarationOf("runs"),
+            "an edited default takes effect"
+        )
+    }
+
+    @Test
+    fun aRepeatedDeclarationKeepsTheMode() {
+        val box = Box("test")
+        val type = "<(List<Int>) -> Int>"
+        val default = "{ it.sum() + maxOf(1, 2) }"
+        val both = listOf("var Box.f by ReactiveInheritance$type(Reactive.UP_DOWN, $default) /**/")
+        fun run() = applied(
+            box,
+            box.macro_reactive_prop(listOf(type, "(f)"), Reactive.UP, "propUp"),
+            box.macro_prop(listOf(type, "(f, $default)")),
+            box.macro_reactive_prop(listOf(type, "(f)"), Reactive.DOWN, "propDown"),
+        )
+        assertEquals(both, run().declarationOf("f"))
+        assertEquals(both, run().declarationOf("f"))
+        assertEquals(
+            listOf("var Box.f by Inheritance<Int>() /**/"),
+            applied(box, box.macro_prop(listOf("<Int>", "(f)"))).declarationOf("f"),
+            "a new type starts afresh"
+        )
+    }
+
+    @Test
+    fun aDeclarationCopiedFromAnAncestorIsLeftAlone() {
+        val box = Box("test")
+        val copy = "var Box.v by Inheritance<Int>() /*from:parent*/ /**/"
+        box.preamble = copy
+        assertEquals(
+            listOf(copy, "var Box.v by Inheritance<String>() /**/"),
+            applied(box, box.macro_prop(listOf("<String>", "(v)"))).declarationOf("v")
+        )
     }
 }

@@ -1,7 +1,7 @@
 import org.lwjgl.vulkan.VK10.*
 
 // One texel per character cell; the fragment shader writes the chosen glyph's index into red.
-prop<RenderToTexture>(cells) = RenderToTexture {
+prop(cells) = RenderToTexture {
     width = scene.parameters.width / ascii.cellWidth
     height = scene.parameters.height / ascii.cellHeight
     format = VK_FORMAT_R8G8B8A8_UNORM

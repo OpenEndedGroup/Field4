@@ -29,7 +29,7 @@ val passes = mapOf(
     "reading-composite" to compositeModuleFactory,
 )
 
-prop<StereoDiagramRenderer>(drawing) =
+prop(drawing) =
     StereoDiagramRenderer(renderer, stereo, poem, textBlurConfig = pendingTextCacheQuality(), moduleFactories = passes)
 val ownedDrawing = drawing
 

@@ -43,6 +43,15 @@ check(!popup.hidden, 'Pressing a help link does not dismiss the popup');
 popup.dispatchEvent(new PointerEvent('pointerout', {bubbles:true, relatedTarget:document.body}));
 await delay(300);
 check(popup.hidden, 'Leaving the label hides the popup');
+const reset = labels.find(el => el.textContent === 'Reset');
+reset.dispatchEvent(new PointerEvent('pointerover', {bubbles:true, pointerType:'mouse'}));
+await delay(550);
+const rowRect = reset.closest('.field-button').getBoundingClientRect();
+const helpRect = popup.getBoundingClientRect();
+check(!popup.hidden && (helpRect.top >= rowRect.bottom + 7 || helpRect.bottom <= rowRect.top - 7),
+    'Button help clears the entire button row');
+reset.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true}));
+check(popup.hidden, 'Pressing the button label dismisses help');
 const checkboxLabel = labels.find(el => el.textContent === 'Enabled');
 const checkbox = checkboxLabel.closest('.field-control').querySelector('input');
 checkboxLabel.click();

@@ -50,7 +50,7 @@ val player = try {
 } finally {
         progress.close()
     }
-prop<ReadingExample>(exampleOne) = ReadingExample(
+prop(exampleOne) = ReadingExample(
     "1 · Marked breath",
     "Whole-run spans, a dot beside a word, and dots on an underline and an arc. Two baselines sit 5 cm apart in depth.",
     player,

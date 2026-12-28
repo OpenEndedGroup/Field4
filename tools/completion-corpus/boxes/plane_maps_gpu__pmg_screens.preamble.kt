@@ -7,8 +7,6 @@ import arrow.core.left
 import arrow.core.right
 import java.nio.*
 import afield.graphics.closures.ShaderMap
-import afield.graphics.texture.video.VideoTexture
-import afield.graphics.vulkan.targets.RenderToTexture
 import afield.graphics.vulkan.util.Window
 import afield.graphics.vulkan.Renderer
 /*supermap*/ class MappedStructure {;     lateinit var tri : IntBuffer; ; }; fun Mesh.set(numVert : Int, numTriangle : Int = 0, builder : MappedStructure.() -> Unit = {}) {;     this.resize(numVert, numTriangle);     val mesh = this;     MappedStructure().apply {;          mesh.t?.mapAndWrite_ints { tri = this ; builder() } ;    }; }
@@ -37,12 +35,6 @@ fun BufferParameters.asMaps_spiral(): Maps_spiral =
 var Box.spiral by Inheritance<ShaderMap>() /*from:pmg_inside*/ /**/
 val Once.spiral by Onceing<ShaderMap>() /*from:pmg_inside*/ /**/
 val Why.spiral by Whying() /*from:pmg_inside*/ /**/
-var Box.film by Inheritance<VideoTexture>() /*from:pmg_film*/ /**/
-val Once.film by Onceing<VideoTexture>() /*from:pmg_film*/ /**/
-val Why.film by Whying() /*from:pmg_film*/ /**/
-var Box.screen by Inheritance<RenderToTexture>() /*from:pmg_film*/ /**/
-val Once.screen by Onceing<RenderToTexture>() /*from:pmg_film*/ /**/
-val Why.screen by Whying() /*from:pmg_film*/ /**/
 var Box.window by Inheritance<Window>() /*from:pmg_renderer*/ /**/
 val Once.window by Onceing<Window>() /*from:pmg_renderer*/ /**/
 val Why.window by Whying() /*from:pmg_renderer*/ /**/

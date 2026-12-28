@@ -11,6 +11,7 @@ Fix a failure:  `uv run --project . --group backdoor --frozen python tools/gen_c
 """
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -103,6 +104,21 @@ class IndexContentTests(unittest.TestCase):
         for symbol in ("RenderToTexture", "LoadedTexture", "computeModuleHere", "GpuRadixSort"):
             with self.subTest(symbol=symbol):
                 self.assertIn(f"- `{symbol}` — ", self.index)
+
+    def test_an_inferred_prop_is_indexed_by_its_value(self):
+        # `prop(name) = value` has no type argument for `prop<T>` to match.
+        for source, symbol in (
+            ("prop<LoadedTexture>(bbc) = other", "LoadedTexture"),
+            ('prop(bbc) = LoadedTexture("a.png")', "LoadedTexture"),
+            ('prop(bbc) = LoadedTexture.fromFile("a.png")', "LoadedTexture"),
+        ):
+            with self.subTest(source=source), tempfile.TemporaryDirectory() as folder:
+                sidecar = Path(folder) / "a_code_.kt"
+                sidecar.write_text(source, encoding="utf-8")
+                box = next(iter(gen.read_boxes().values()))
+                box.files, box.symbols = {"code": sidecar}, set()
+                gen.scan_symbols(box)
+                self.assertIn(symbol, box.symbols)
 
     def test_stoplisted_jvm_noise_is_not_indexed(self):
         for symbol in ("Math", "String", "ArrayList"):

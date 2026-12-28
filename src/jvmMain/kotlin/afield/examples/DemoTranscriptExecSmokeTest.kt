@@ -5,6 +5,8 @@ import afield.tools.automation.OperationTranscript
 import afield.app.protocol.Rect
 import afield.document.graph.box
 import afield.document.graph.isTrue
+import afield.document.properties.InferredSlot
+import afield.document.properties.publishInferredProp
 import afield.runtime.macros.checkAtticAndExecute
 import afield.runtime.macros.checkIntroductionAndExecute
 import afield.runtime.macros.checkPreambleAndExecute
@@ -329,6 +331,7 @@ object DemoTranscriptExecSmokeTest {
         "marbling",
         // The same bath driven by recorded dances (committed BVH takes); CPU only.
         "danced_marbling",
+        "paper_dancer",
         // Lines and pictures carried through maps of the plane (FLine.through); CPU only, reads one committed photo.
         "plane_maps",
         // Shaded relief of Corsica (Relief.kt): CPU shadows and AO into a PNG output; same tiles cache.
@@ -348,6 +351,8 @@ object DemoTranscriptExecSmokeTest {
         // Two sheets whose assertions are solved by Ceres on open; replaying them runs the real solve.
         "spreadsheet_constraints",
         "two_box_context",
+        "curve_construction", // Run the drawing and refinement. Presentation opens on demand.
+        "lobe_garden", // Paper and the drawing interfaces are declared in the sheet.
         "shared_kotlin_garden", // Document-scoped class, passed through a parent's prop.
         // Kotlin DataFrame's compiler plugin. All FOUR boxes are executed. This comment used to say
         // three were, with the fourth created and deliberately not executed because it documented a
@@ -682,6 +687,7 @@ object DemoTranscriptExecSmokeTest {
         // ends in `animate { }`, which registers an animation rather than blocking, as with the two
         // parameter sweeps in spatial_geometry_examples.
         "typography_worked_example",
+        "fonts_that_compute",
         // The companion to animation_time_model.md: four pure-CPU boxes that start, stop, re-run and
         // clean up a frame loop through lines() and markdown(). The three it launches end in
         // `animate { }`, which registers an animation rather than blocking; box 4 is left for the
@@ -715,6 +721,9 @@ object DemoTranscriptExecSmokeTest {
         "keyframer_code_blend_modes",
         // optimal_transport.md's exact matching: stipples, matchPointsExact and a showImage loop. CPU only.
         "optimal_transport_exact",
+        // manifold_diffusion.md's tangent OU / exponential-map splitting on a sphere and flat torus;
+        // three CPU-trained models drawn through three { } and showChart. No native window.
+        "manifold_diffusion",
         // walk_on_spheres.md's coupled walks: heatmaps, a chart and two loops. CPU only.
         "walk_on_spheres_coupled",
         // eigendrum.md's starting point: FEM drum modes (afield.audio.modal) drawn through lines()
@@ -903,6 +912,9 @@ object DemoTranscriptExecSmokeTest {
         "evieve_filters",
         // ZdfLadder/ZdfSvf/AdaaShaper with sliders; every box opens the audio device
         "nonlinear_filters",
+        // The law and measured-spectrum boxes are pure computation; the live box opens audio.
+        // SineLoomTest and SineLoomDocsTest cover the bank and its deterministic artifact.
+        "sineloom_partials",
         // Requires a connected OpenXR runtime and real tracking; geometry math is covered by BodyGeometryTest.
         "body_one",
         "text_one_vr",
@@ -1113,6 +1125,9 @@ object DemoTranscriptExecSmokeTest {
         // A ray march and a compute dispatch with their lines counted, on its own native Window + Renderer; captured by
         // field_probes.md. four.shader-line-counts.smoke checks the counts against known answers.
         "shader_line_counts",
+        // A density transport in a fragment shader on its own native Window + Renderer, with committed photos; captured by
+        // imaging_examples.md. DensityTransportTest, ShaderMapTest and four.plane-map.smoke cover the maps.
+        "lines_into_pictures",
         // Two ClosureScenes drawn by one shader in their own native Window + Renderer; captured by
         // closures_on_the_gpu.md. ClosureRecordTest covers the records and the generated GLSL without a GPU.
         "closures_still_life",
@@ -1805,13 +1820,17 @@ object DemoTranscriptExecSmokeTest {
             checkIntroductionAndExecute(box, swallow, swallow, swallowEx)
             checkAtticAndExecute(box, swallow, swallow, swallowEx)
 
-            box.ki.compileSnippetAndWait(expanded, implicits = listOf(box)) { diagnostics ->
+            val compiled = box.ki.compileSnippetAndWait(expanded, implicits = listOf(box)) { diagnostics ->
                 diagnostics
                     .filter { it.severity.ordinal >= ScriptDiagnostic.Severity.ERROR.ordinal }
                     .forEach { d ->
                         val loc = d.location?.start?.let { " (${it.line}:${it.col})" } ?: ""
                         errors.add("${d.message}$loc".trim())
                     }
+            }
+            // A run would publish the types of this box's `prop(name) = value` lines to the boxes beneath it.
+            compiled?.inferredPropTypes()?.forEach { (name, type) ->
+                publishInferredProp(box, name, type, InferredSlot.declaredIn(expanded, name))
             }
         }
         errors

@@ -1,15 +1,17 @@
 // Push-to-talk into AI4 chat.
 //
-// Hold the push-to-talk key (anywhere), or hold a chat's microphone button, and speak. The key is
-// Right Option on macOS and Right Ctrl elsewhere: on Windows and on most non-US Linux layouts Right
-// Alt is AltGr, which types characters. Set another with
-// `localStorage.setItem("fieldVoiceKey", "<KeyboardEvent.code>")`, e.g. "F13" or "Pause". On release the clip
+// Hold the push-to-talk keys (anywhere), or hold a chat's microphone button, and speak. They are
+// Right Option + Right Shift on macOS (Right Option alone is too easy to press by accident) and
+// Right Ctrl elsewhere: on Windows and on most non-US Linux layouts Right Alt is AltGr, which types
+// characters. Set others with `localStorage.setItem("fieldVoiceKey", "<KeyboardEvent.code>")`, e.g.
+// "F13", or several joined with "+", e.g. "ControlRight+ShiftRight". On release the clip
 // goes to the server as `ai-transcribe` (local Whisper large-v3-turbo, `VoiceTranscriber.kt`), the
 // transcript lands in the target chat and is sent as a dictated prompt, which tells the model to
 // repair misheard identifiers from context.
 //
 // The target is `aiChatVoiceTarget()` in outputareas2.js: the last selected box with a chat, or the
-// last chat used. Release with Shift held to put the transcript in the box without sending it.
+// last chat used. Release with the other Shift held (Left Shift, by default) to put the transcript in
+// the box without sending it.
 //
 // Whisper is primed with the conversation's own vocabulary (identifiers from the chat and the box's
 // code, box names, and anything listed in localStorage `fieldVoiceVocabulary`), which is what turns
@@ -23,7 +25,11 @@ const TAIL_MS = 150;              // keep recording briefly after release so the
 const KEEP_MIC_OPEN_MS = 60000;   // reuse the stream for quick follow-ups, then release the mic
 const IS_MAC = /Mac/.test(navigator.platform || navigator.userAgent);
 const IS_WINDOWS = /Win/.test(navigator.platform || navigator.userAgent);
-const HOTKEY_CODE = localStorage.getItem("fieldVoiceKey") || (IS_MAC ? "AltRight" : "ControlRight");
+const HOTKEY_CODES = (localStorage.getItem("fieldVoiceKey") || (IS_MAC ? "AltRight+ShiftRight" : "ControlRight"))
+        .split("+").map((code) => code.trim()).filter(Boolean);
+const HOTKEY_LABELS = { AltRight: "Right Option", ShiftRight: "Right Shift", ControlRight: "Right Ctrl" };
+// The Shifts left over to mean "insert without sending".
+const INSERT_CODES = ["ShiftLeft", "ShiftRight"].filter((code) => !HOTKEY_CODES.includes(code));
 const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "AltGraph", "Meta", "OS"]);
 const HOTKEY_MIN_HOLD_MS = 250;
 
@@ -48,6 +54,7 @@ const state = {
         target: null,
         releaseTimer: 0,
         warmed: false,
+        heldKeys: new Set(),       // which of HOTKEY_CODES and INSERT_CODES are down
         hotkeyDownAt: 0,
         hotkeyChorded: false,
         opening: null
@@ -292,16 +299,19 @@ function deliver(target, text, options) {
         chat.submit({ dictated: true });
 }
 
-// ---- hotkey: hold Right Option ----------------------------------------------
+// ---- hotkey: hold every key in HOTKEY_CODES ---------------------------------
 //
-// Recording starts on key-down so the first word isn't lost. Any other non-modifier key pressed while
-// it is held means it was a chord (Option-letter, Ctrl-C), so the take is dropped; so is a tap
+// Recording starts when the last of them goes down, so the first word isn't lost, and ends when the
+// first of them comes up. Any other non-modifier key pressed while they are held means it was a chord (Option-letter, Ctrl-C), so the take is dropped; so is a tap
 // shorter than HOTKEY_MIN_HOLD_MS. Modifiers alone never cancel: Windows sends a synthetic Left Ctrl
-// with AltGr, and Shift is how you ask for insert-without-sending.
+// with AltGr, and a spare Shift is how you ask for insert-without-sending.
 
 window.addEventListener("keydown", (event) => {
-        if (event.code === HOTKEY_CODE) {
+        if (INSERT_CODES.includes(event.code)) state.heldKeys.add(event.code);
+        if (HOTKEY_CODES.includes(event.code)) {
+                state.heldKeys.add(event.code);
                 if (event.repeat || state.hotkeyDownAt) return;
+                if (!HOTKEY_CODES.every((code) => state.heldKeys.has(code))) return;
                 state.hotkeyDownAt = performance.now();
                 state.hotkeyChorded = false;
                 start();
@@ -314,7 +324,8 @@ window.addEventListener("keydown", (event) => {
 }, true);
 
 window.addEventListener("keyup", (event) => {
-        if (event.code !== HOTKEY_CODE || !state.hotkeyDownAt) return;
+        state.heldKeys.delete(event.code);
+        if (!HOTKEY_CODES.includes(event.code) || !state.hotkeyDownAt) return;
         const held = performance.now() - state.hotkeyDownAt;
         state.hotkeyDownAt = 0;
         if (state.hotkeyChorded || held < HOTKEY_MIN_HOLD_MS) {
@@ -322,10 +333,11 @@ window.addEventListener("keyup", (event) => {
                 return;
         }
         event.preventDefault();
-        stop({ insertOnly: event.shiftKey });
+        stop({ insertOnly: INSERT_CODES.some((code) => state.heldKeys.has(code)) });
 }, true);
 
 window.addEventListener("blur", () => {
+        state.heldKeys.clear();
         state.hotkeyDownAt = 0;
         cancel();
 });
@@ -335,5 +347,5 @@ window.fieldVoice = {
         stop: (options) => stop(options || {}),
         cancel,
         vocabularyFor,
-        hotkeyLabel: { AltRight: "Right Option", ControlRight: "Right Ctrl" }[HOTKEY_CODE] || HOTKEY_CODE
+        hotkeyLabel: HOTKEY_CODES.map((code) => HOTKEY_LABELS[code] || code).join(" + ")
 };

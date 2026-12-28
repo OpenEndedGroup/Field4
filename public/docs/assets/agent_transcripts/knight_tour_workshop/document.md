@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="73b2ad1a-50a9-40ed-bef3-9456d8cf0d91" index="0" -->
 
 ```edn [field-box id="73b2ad1a-50a9-40ed-bef3-9456d8cf0d91" role="properties"]
-{"id" "73b2ad1a-50a9-40ed-bef3-9456d8cf0d91" "index" 0 "name" "knight tours" "parents" ["root"] "children" ["cc20e577-5142-4a8b-8083-3c737fc5b084" "756af284-5020-45dd-baf4-7b3bc777e681" "2685e17b-ada6-4ad7-8de3-b127719b87d2" "0046694c-4358-43c9-913e-a17d8e55c785"] "properties" {"children" #{#afield/box "cc20e577-5142-4a8b-8083-3c737fc5b084" #afield/box "756af284-5020-45dd-baf4-7b3bc777e681" #afield/box "2685e17b-ada6-4ad7-8de3-b127719b87d2" #afield/box "0046694c-4358-43c9-913e-a17d8e55c785"} "parents" #{#afield/box "root"} "name" "knight tours" "_tombstone" false "frame" #afield/rect [60.0 60.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "73b2ad1a-50a9-40ed-bef3-9456d8cf0d91_code_.kt" "lines" 255 "characters" 8975 "sha256" "542d2214ea63c0ee981517d3a77ba58da471dfe1a28f64585693f329b830b687"} {"name" "preamble" "language" "text" "lines" 15 "characters" 818 "sha256" "09c867bc9bfcc70225ff505869ec5376a2aba697d306780ce2ef86693c146d7b"}]}
+{"id" "73b2ad1a-50a9-40ed-bef3-9456d8cf0d91" "index" 0 "name" "knight tours" "parents" ["root"] "children" ["cc20e577-5142-4a8b-8083-3c737fc5b084" "756af284-5020-45dd-baf4-7b3bc777e681" "2685e17b-ada6-4ad7-8de3-b127719b87d2" "0046694c-4358-43c9-913e-a17d8e55c785"] "properties" {"children" #{#afield/box "cc20e577-5142-4a8b-8083-3c737fc5b084" #afield/box "756af284-5020-45dd-baf4-7b3bc777e681" #afield/box "2685e17b-ada6-4ad7-8de3-b127719b87d2" #afield/box "0046694c-4358-43c9-913e-a17d8e55c785"} "parents" #{#afield/box "root"} "name" "knight tours" "_tombstone" false "frame" #afield/rect [60.0 60.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "73b2ad1a-50a9-40ed-bef3-9456d8cf0d91_code_.kt" "lines" 255 "characters" 8889 "sha256" "de701d05b9db69736b8f9af425d43c1900f19723c28494932d262c3b256713d8"} {"name" "preamble" "language" "text" "lines" 15 "characters" 818 "sha256" "09c867bc9bfcc70225ff505869ec5376a2aba697d306780ce2ef86693c146d7b"}]}
 ```
 
 ```kotlin [field-property box="73b2ad1a-50a9-40ed-bef3-9456d8cf0d91" name="code" path="73b2ad1a-50a9-40ed-bef3-9456d8cf0d91_code_.kt"]
@@ -248,11 +248,11 @@ val arcRows = rows.map { row ->
     }
 }
 // Typed graph properties, inherited by the connected growth view.
-prop<List<List<IntArray>>>(knightTourRows) = rows
-prop<List<List<List<List<Pair<Double, Double>>>>>>(knightArcRows) = arcRows
-prop<Int>(knightBoardWidth) = w
-prop<Int>(knightBoardHeight) = w
-prop<Double>(knightCellSize) = cell
+prop(knightTourRows) = rows
+prop(knightArcRows) = arcRows
+prop(knightBoardWidth) = w
+prop(knightBoardHeight) = w
+prop(knightCellSize) = cell
 
 val gap = 12.0
 val tiles = rows.flatMapIndexed { r, row ->

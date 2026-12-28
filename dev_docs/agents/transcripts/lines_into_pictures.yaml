@@ -1,0 +1,312 @@
+name: lines_into_pictures
+description: |
+  **A spiral that turns into a portrait.** A window shows one long spiral of light on dark paper. A map of the plane moves it until its
+  lines have crowded together wherever Vermeer's *Girl with a Pearl Earring* is bright, and there she is; then it lets go, and the next time
+  the same spiral becomes Abraham Lincoln. **the map** works out the two maps from the photographs and gives them to the
+  shader with `mapHere`; **the lines** is the shader, which knows nothing about either picture. Drag in the window to pull a stick through
+  the lines, and right-click to undo. **on paper** draws the same thing with FLines in dark ink, **after another map** joins two more maps on the end,
+  and **a page of words** does it with a page of writing.
+docs:
+  - page: "optimal_transport.md#drawing-with-the-map"
+    why: "Explains why evenly spaced lines become the picture, and what the ink has to do with it."
+  - page: "imaging_examples.md#a-picture-as-a-map-in-a-shader"
+    why: "Explains the shader."
+operations:
+  - create:
+      box: lip_renderer
+      name: "renderer"
+      frame: { x: 40.0, y: 40.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+
+          Options.enableHDR = false
+          Options.profiling = false
+
+          once.renderer {
+              window = Window("Field", initialDimensions = Rect(80.0, 60.0, 720.0, 848.0))
+              Renderer(window)
+          }
+          start(renderer::run)
+  - create:
+      box: lip_map
+      name: "the map"
+      frame: { x: 40.0, y: 200.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.geometry.marbling.*
+          import afield.graphics.closures.*
+          import afield.graphics.vulkan.util.*
+          import afield.media.image.*
+
+          // The picture is 384 across and 452 down, and the window shows a little more than that.
+          prop<Vector4f>(shown) = vec(-12, -14, 408, 480)
+          prop<ShaderMap>(into)
+
+          fun face(name: String) = imgFromFile("public/docs/assets/holder_dither/$name.jpg").toLinear()
+
+          // From an even sheet of light to each face. This takes a few seconds.
+          val girl = transportDensity(face("vermeer_face").resize(384, 452))
+          val lincoln = transportDensity(face("lincoln").resize(384, 518).crop(0, 40, 384, 452))
+
+          var hold = false
+          var part = 1.0
+          var comb = 0.0
+          controlGroup("map") {
+              checkbox("hold", initialValue = hold) { hold = it }
+              slider("part", min = 0.0, max = 1.0, initialValue = part) { part = it }
+              slider("comb", min = 0.0, max = 40.0, initialValue = comb) { comb = it }
+          }
+
+          // what you do by hand, oldest first
+          var byHand = listOf<Stylus>()
+
+          into = mapHere("into") {
+              // ten seconds each: out to the picture, wait there, and back
+              val seconds = renderer.frameCounter / 60.0
+              val turn = (seconds / 10.0) % 2.0
+              val along = turn % 1.0
+              val rise = (1.6 * sin(PI * along)).coerceIn(0.0, 1.0)
+              val t = if (hold) part else rise * rise * (3 - 2 * rise)
+              val picture = if (turn < 1.0) girl else lincoln
+              var map = picture.partWay(t) then Comb(vec(0, comb), spacing = 48.0)
+              for (s in byHand) map = map then s
+              map
+          }
+
+          // Drag to pull a stick through the lines. Right-click takes the last one back.
+          fun place(at: Vec2) = vec(shown.x + at.x * shown.z, shown.y + at.y * shown.w)
+          var path = listOf<Vec2>()
+          var before = byHand
+          val mouse = MouseEvents(renderer)
+          mouse.onDown("left", "stick") { e: MouseEvent ->
+              before = byHand
+              path = [place(e.uv)]
+              DownResult.Keep
+          }
+          mouse.onDrag("left", "stick") { e ->
+              path += place(e.uv)
+              byHand = before + Stylus(path, radius = 16.0)
+              true
+          }
+          mouse.onDown("right", "stick") { e: MouseEvent ->
+              byHand = byHand.dropLast(1)
+              DownResult.Keep
+          }
+
+          loop {
+              if (renderer.frameCounter % 30 == 0L) markdown("into", "$into")
+          }
+  - connect: { parent: lip_renderer, child: lip_map }
+  - create:
+      box: lip_lines
+      name: "the lines"
+      frame: { x: 660.0, y: 200.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          val module = moduleHere {
+              depthTest = false
+              depthWrite = false
+              blend = false
+          }
+
+          // 0 for rows, 1 for rings, 2 for a spiral
+          var pattern = 2.0
+          var gap = 3.6
+          var width = 0.8
+          var speed = 0.5
+          controlGroup("lines") {
+              slider("pattern", min = 0.0, max = 2.0, step = 1.0, initialValue = pattern) { pattern = it }
+              slider("gap", min = 2.0, max = 12.0, initialValue = gap) { gap = it }
+              slider("width", min = 0.1, max = 3.0, initialValue = width) { width = it }
+              slider("speed", min = 0.0, max = 3.0, initialValue = speed) { speed = it }
+          }
+
+          val sheet = fullscreenTriangle(module)
+          sheet.view = { shown }
+          sheet.ruling = { vec(pattern, gap, width, (renderer.frameCounter / 60.0 * speed) % 1.0) }
+          module += "sheet" to sheet
+          renderer += "lines" to module
+        vertex: |
+          #version 450
+          // one triangle that covers the window; uv is 0..1 across it, y up
+          layout(location = 0) out vec2 uv;
+          void main() {
+              uv = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
+              gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+          }
+        fragment: |
+          #version 450
+          #include "maps/into"
+
+          layout(push_constant) uniform Push {
+              vec4 view;
+              vec4 ruling; // pattern, gap, width, and how far the lines have moved, in gaps
+          } pc;
+          layout(location = 0) in vec2 uv;
+          layout(location = 0) out vec4 color;
+
+          void main() {
+              // where this pixel is on the plane, and how far it is to the next one across and down
+              vec2 p = pc.view.xy + vec2(uv.x, 1.0 - uv.y) * pc.view.zw;
+              mat2 d = mat2(dFdx(p), dFdy(p));
+              float pixel = abs(determinant(d));
+              vec3 paper = vec3(0.004, 0.004, 0.007);
+              color = vec4(paper, 1.0);
+
+              // back to where the light came from, on the sheet of even lines
+              if (!into_pull(p, d)) return;
+
+              // u counts lines, and across is how it grows from place to place
+              float gap = pc.ruling.y;
+              vec2 q = p - vec2(192.0, 226.0);
+              float r = max(length(q), 1e-3);
+              vec2 across = vec2(0.0, 1.0) / gap;
+              float u = p.y / gap;
+              if (pc.ruling.x > 0.5) {
+                  across = q / (r * gap);
+                  u = r / gap;
+              }
+              if (pc.ruling.x > 1.5) {
+                  across -= vec2(-q.y, q.x) / (6.2831853 * r * r);
+                  u -= atan(q.y, q.x) / 6.2831853;
+              }
+              u -= pc.ruling.w;
+
+              // A pixel holds this many times the paper it would have without the map, and so this many times the ink.
+              float crowd = abs(determinant(d)) / pixel;
+              float ink = pc.ruling.z / gap * crowd;
+
+              // How much of the pixel is under a line, when lines are `wide` pixels apart and `ink` of that is covered.
+              float wide = 1.0 / max(length(across * d), 1e-6);
+              float from = abs(fract(u + 0.5) - 0.5) * wide;
+              float half_ = 0.5 * min(ink, 1.0) * wide;
+              float cover = clamp(min(from + 0.5, half_) - max(from - 0.5, -half_), 0.0, 1.0);
+              // too close together to see one by one
+              cover = mix(min(ink, 1.0), cover, smoothstep(1.0, 2.5, wide));
+              color = vec4(mix(paper, vec3(1.0, 0.88, 0.70), cover), 1.0);
+          }
+  - connect: { parent: lip_map, child: lip_lines }
+  - create:
+      box: lip_paper
+      name: "on paper"
+      frame: { x: 1300.0, y: 40.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.media.image.*
+
+          // Dark ink on light paper has to crowd where the picture is dark, so turn the picture's light round.
+          val photo = imgFromFile("public/docs/assets/holder_dither/lincoln.jpg").toLinear().luma().resize(384, 518)
+          val lincoln = transportDensity(photo.map { 1 - it })
+
+          // one line from the middle to beyond the corners
+          val gap = 3.0
+          val start = lincoln.inverse(vec(174, 282))!! // the place that will land on the tip of his nose
+          val spiral = fline {
+              val step = PI / 4
+              val z = { a: Double -> Complexd(start.x, start.y) + Complexd(0.0, a).exp() * (gap * a / (2 * PI)) }
+              val slope = { a: Double -> Complexd(0.0, a).exp() * Complexd(1.0, a) * (gap / (2 * PI)) }
+              moveTo(start.x, start.y)
+              for (k in 0 until 1200) {
+                  val a = z(k * step) + slope(k * step) * (step / 3)
+                  val b = z((k + 1) * step) - slope((k + 1) * step) * (step / 3)
+                  val c = z((k + 1) * step)
+                  cubicTo(a.re, a.im, b.re, b.im, c.re, c.im)
+              }
+          }
+
+          val drawn = spiral.inkThrough(lincoln, width = 1.4, tolerance = 0.15)
+          drawn.color = vec(0.08, 0.07, 0.1, 1.0)
+          val sheet = fline {
+              rect(0.0, 0.0, 384.0, 518.0)
+              filled = true
+              stroked = false
+              color = vec(0.96, 0.94, 0.9, 1.0)
+          }
+          showPlane([sheet, drawn], window = Rect(0.0, 0.0, 384.0, 518.0), width = 760, height = 1026, padding = 0.0)
+  - create:
+      box: lip_then
+      name: "after another map"
+      frame: { x: 2160.0, y: 40.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.geometry.marbling.*
+          import afield.media.image.*
+
+          val girl =
+              transportDensity(imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").toLinear().resize(384, 452))
+          val rows =
+              (0 until 150).map { k ->
+                  fline {
+                      moveTo(0, (k + 0.5) * 452 / 150)
+                      lineTo(384, (k + 0.5) * 452 / 150)
+                      color = vec(1.0, 0.94, 0.84, 1.0)
+                  }
+              }
+
+          var twist = 2.4
+          var pull = 26.0
+          fun draw() {
+              // The picture is one map among others: wind up her turban, then draw a comb down through everything.
+              val swirl = Swirl(vec(235, 70), angle = twist, radius = 70.0)
+              val comb = Comb(vec(0, pull), spacing = 64.0)
+              val drawn = rows.inkThrough(girl then swirl then comb, width = 0.62, tolerance = 0.15)
+              val sheet = fline {
+                  rect(-10.0, -40.0, 404.0, 532.0)
+                  filled = true
+                  stroked = false
+                  color = vec(0.04, 0.04, 0.06, 1.0)
+              }
+              showPlane([sheet] + drawn, window = Rect(-10.0, -40.0, 404.0, 532.0), width = 760, height = 1000, padding = 0.0)
+          }
+          controlGroup("then") {
+              slider("twist", min = -6.0, max = 6.0, initialValue = twist) {
+                  twist = it
+                  draw()
+              }
+              slider("pull", min = 0.0, max = 60.0, initialValue = pull) {
+                  pull = it
+                  draw()
+              }
+          }
+          draw()
+  - create:
+      box: lip_words
+      name: "a page of words"
+      frame: { x: 3020.0, y: 40.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.ai.learning.pen.HersheyFont
+          import afield.media.image.*
+
+          val girl =
+              transportDensity(imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").toLinear().resize(384, 452))
+
+          // A page set solid in an engraver's alphabet, where every letter is a few strokes of a pen.
+          val font = HersheyFont.load("futural")
+          val words = "SHE TURNS AND LOOKS AT YOU AND THE LIGHT IS ON HER CHEEK "
+          val size = 6.0
+          val lines =
+              (0 until 76).map { k ->
+                  val from = (k * 17) % words.length
+                  font.text(words.repeat(4).substring(from, from + 120), size = size, at = vec(1, 5 + k * 6, 0))
+              }
+
+          val drawn = lines.inkThrough(girl, width = 0.62, tolerance = 0.1)
+          for (line in drawn) line.color = vec(1.0, 0.94, 0.84, 1.0)
+          val sheet = fline {
+              rect(0.0, 0.0, 384.0, 452.0)
+              filled = true
+              stroked = false
+              color = vec(0.04, 0.04, 0.06, 1.0)
+          }
+          showPlane([sheet] + drawn, window = Rect(0.0, 0.0, 384.0, 452.0), width = 760, height = 895, padding = 0.0)
+  - launch: { box: lip_renderer, property: code }
+  - wait: { frames: 3 }
+  - launch: { box: lip_map, property: code }
+  - await: {}
+  - launch: { box: lip_lines, property: code }
+  - await: {}

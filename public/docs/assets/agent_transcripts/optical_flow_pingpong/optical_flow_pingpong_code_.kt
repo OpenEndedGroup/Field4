@@ -8,7 +8,7 @@ prop<AutoCloseable>(flowSession)
 fromContextWithNameOrNull<AutoCloseable>("flowSession")?.close()
 
 // One editable module, two retained frames. Rendering rotates the ring automatically.
-propDown<PingPongRenderToTexture>(history) = PingPongRenderToTexture(renderer) {
+propDown(history) = PingPongRenderToTexture(renderer) {
     width = 960
     height = 540
     useDepth = false
@@ -30,7 +30,7 @@ propDown<HasImageView>(previousImage) = history.previousImageView
 propDown<HasImageView>(currentImage) = history.latestImageView
 // The NV hardware engine where the device has one; portable pyramidal Lucas–Kanade everywhere else.
 // Fully qualified: prop<T> finds T's import in a classpath index that lists classes, not interfaces.
-prop<afield.media.vision.OpticalFlowOperation>(flow) = opticalFlow(renderer, previousImage, currentImage, grid = 4)
+prop(flow) = opticalFlow(renderer, previousImage, currentImage, grid = 4)
 println("Optical flow backend: ${flow.backend}")
 propDown<RenderToTexture>(motion) = flow.output
 
@@ -57,7 +57,7 @@ var reset = true
 var time = 0f
 var previousTime = 0f
 // Analytical displacement of this example, useful for checking the measured texture.
-prop<Vector2f>(expectedMotion) = Vector2f()
+prop(expectedMotion) = Vector2f()
 var shaderVersion = scene.current.fi
 var closed = false
 flowSession = AutoCloseable {

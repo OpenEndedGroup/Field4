@@ -33,7 +33,7 @@ start(renderer::run)
 <!-- field-box id="flow_resources" index="1" -->
 
 ```edn [field-box id="flow_resources" role="properties"]
-{"id" "flow_resources" "index" 1 "name" "2. Resident tiles and resources" "parents" ["root" "flow_renderer"] "children" ["flow_inputs" "flow_helpers" "flow_advect" "flow_divergence" "flow_pressure" "flow_project" "flow_particles" "flow_grain" "flow_resolve" "flow_strokes" "flow_controls" "flow_reset" "flow_profile"] "properties" {"children" #{#afield/box "flow_inputs" #afield/box "flow_helpers" #afield/box "flow_advect" #afield/box "flow_divergence" #afield/box "flow_pressure" #afield/box "flow_project" #afield/box "flow_particles" #afield/box "flow_grain" #afield/box "flow_resolve" #afield/box "flow_strokes" #afield/box "flow_controls" #afield/box "flow_reset" #afield/box "flow_profile"} "parents" #{#afield/box "root" #afield/box "flow_renderer"} "name" "2. Resident tiles and resources" "_tombstone" false "frame" #afield/rect [80.0 230.0 370.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "flow_resources_code_.kt" "lines" 90 "characters" 3291 "sha256" "1f36a6740486755aeace6b3c91f9b29a0648efc6d38c1a64b2752b222ff45be3"}]}
+{"id" "flow_resources" "index" 1 "name" "2. Resident tiles and resources" "parents" ["root" "flow_renderer"] "children" ["flow_inputs" "flow_helpers" "flow_advect" "flow_divergence" "flow_pressure" "flow_project" "flow_particles" "flow_grain" "flow_resolve" "flow_strokes" "flow_controls" "flow_reset" "flow_profile"] "properties" {"children" #{#afield/box "flow_inputs" #afield/box "flow_helpers" #afield/box "flow_advect" #afield/box "flow_divergence" #afield/box "flow_pressure" #afield/box "flow_project" #afield/box "flow_particles" #afield/box "flow_grain" #afield/box "flow_resolve" #afield/box "flow_strokes" #afield/box "flow_controls" #afield/box "flow_reset" #afield/box "flow_profile"} "parents" #{#afield/box "root" #afield/box "flow_renderer"} "name" "2. Resident tiles and resources" "_tombstone" false "frame" #afield/rect [80.0 230.0 370.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "flow_resources_code_.kt" "lines" 68 "characters" 2777 "sha256" "8c2c89ba5642f510fb24a1165e2c2803f9a969b2d3d980738279a87b9dd661df"}]}
 ```
 
 ```kotlin [field-property box="flow_resources" name="code" path="flow_resources_code_.kt"]
@@ -43,71 +43,49 @@ fun grid() = defaultBuffer {
     size = 14400.vec4s
     zeroInit()
 }.buffer
-propDown<FrameBufferGroup>(flowA)
-flowA = grid()
-propDown<FrameBufferGroup>(flowB)
-flowB = grid()
-propDown<FrameBufferGroup>(advected)
-advected = grid()
-propDown<FrameBufferGroup>(divergence)
-divergence = grid()
-propDown<FrameBufferGroup>(pressureA)
-pressureA = grid()
-propDown<FrameBufferGroup>(pressureB)
-pressureB = grid()
-propDown<FrameBufferGroup>(particleA)
-particleA = defaultBuffer {
+propDown<FrameBufferGroup>(flowA) = grid()
+propDown<FrameBufferGroup>(flowB) = grid()
+propDown<FrameBufferGroup>(advected) = grid()
+propDown<FrameBufferGroup>(divergence) = grid()
+propDown<FrameBufferGroup>(pressureA) = grid()
+propDown<FrameBufferGroup>(pressureB) = grid()
+propDown<FrameBufferGroup>(particleA) = defaultBuffer {
     size = 32000.vec4s
     zeroInit()
 }.buffer
-propDown<FrameBufferGroup>(particleB)
-particleB = defaultBuffer {
+propDown<FrameBufferGroup>(particleB) = defaultBuffer {
     size = 32000.vec4s
     zeroInit()
 }.buffer
-propDown<FrameBufferGroup>(tileHeaders)
-tileHeaders = defaultBuffer {
+propDown<FrameBufferGroup>(tileHeaders) = defaultBuffer {
     perFrame = true
     size = 25.vec4s
 }.buffer
-propDown<FrameBufferGroup>(cameraHistory)
-cameraHistory = defaultBuffer {
+propDown<FrameBufferGroup>(cameraHistory) = defaultBuffer {
     perFrame = true
     size = 17.vec4s
 }.buffer
-propDown<FrameBufferGroup>(itemHistory)
-itemHistory = defaultBuffer {
+propDown<FrameBufferGroup>(itemHistory) = defaultBuffer {
     perFrame = true
     size = 3.vec4s
 }.buffer
-propDown<SimulationReset>(resetFlow)
-resetFlow = SimulationReset()
-propDown<EffectiveParameter>(force)
-force = EffectiveParameter("Force", 2.5, 0.0, 12.0, "world/s²", "Vortex impulse")
-propDown<EffectiveParameter>(grainCell)
-grainCell = EffectiveParameter("Grain cell", .018, .006, .12, "world", "Fixed world noise scale")
-propDown<EffectiveParameter>(strokeTime)
-strokeTime = EffectiveParameter("Stroke time", .15, .01, .6, "s", "Noise integration interval")
-propDown<afield.math.linalg.Vec4>(flowLook)
-flowLook = vec(.018, .15, .45, 0) // Grain cell, integration seconds, gain, debug view.
-propDown<afield.math.linalg.Vec4>(flowClock)
-flowClock = vec(0, 1.0 / 60, 0, 0) // Time, fixed step, reset generation, reserved.
-propDown<afield.math.linalg.Vec4>(flowEmitter)
-flowEmitter = vec(0, 0, 2.5, 0) // World position and force strength.
-propDown<ComputeTarget>(flowSimulation)
-flowSimulation = ComputeTarget(renderer)
-propDown<java.util.concurrent.atomic.AtomicLong>(flowStep)
-flowStep = java.util.concurrent.atomic.AtomicLong()
-propDown<java.util.concurrent.atomic.AtomicBoolean>(travel)
-travel = java.util.concurrent.atomic.AtomicBoolean(false) // Move across tile boundaries and exercise zoom history.
-propDown<EffectiveParameter>(flowWidth)
-flowWidth =
+propDown(resetFlow) = SimulationReset()
+propDown(force) = EffectiveParameter("Force", 2.5, 0.0, 12.0, "world/s²", "Vortex impulse")
+propDown(grainCell) = EffectiveParameter("Grain cell", .018, .006, .12, "world", "Fixed world noise scale")
+propDown(strokeTime) = EffectiveParameter("Stroke time", .15, .01, .6, "s", "Noise integration interval")
+propDown(flowLook) = vec(.018, .15, .45, 0) // Grain cell, integration seconds, gain, debug view.
+propDown(flowClock) = vec(0, 1.0 / 60, 0, 0) // Time, fixed step, reset generation, reserved.
+propDown(flowEmitter) = vec(0, 0, 2.5, 0) // World position and force strength.
+propDown(flowSimulation) = ComputeTarget(renderer)
+propDown(flowStep) = java.util.concurrent.atomic.AtomicLong()
+propDown(travel) =
+    java.util.concurrent.atomic.AtomicBoolean(false) // Move across tile boundaries and exercise zoom history.
+propDown(flowWidth) =
     EffectiveParameter("View half-height", 8.0, 3.0, 10.0, "world") // Visible vertical half-height in world units.
 
 // A color surface and a correspondence attachment. The latter stores previous UV,
 // validity, and coverage; it is a sampling coordinate, not a velocity in pixels/s.
-propDown<RenderToTexture>(flowSurface)
-flowSurface = RenderToTexture {
+propDown(flowSurface) = RenderToTexture {
     width = 960
     height = 720
     colorAttachments = 2

@@ -343,4 +343,41 @@ class PlaneMapTest {
         }
         assertNull(fan.inverse(vec(9, 9)), "outside the polygon")
     }
+
+    @Test
+    fun `a line carried with its ink keeps its area`() {
+        fun area(line: FLine): Double {
+            // each subpath's own signed area: an inner loop runs the other way round and takes its own off
+            var sum = 0.0
+            var sx = 0.0
+            var sy = 0.0
+            var px = 0.0
+            var py = 0.0
+            line.uniform_linearize(64) { p, instr ->
+                val x = p.x.toDouble()
+                val y = p.y.toDouble()
+                if (instr < 0) {
+                    sum += px * sy - sx * py
+                    sx = x
+                    sy = y
+                } else sum += px * y - x * py
+                px = x
+                py = y
+            }
+            sum += px * sy - sx * py
+            return abs(sum) / 2
+        }
+        val swell = planeMap { p -> vec(p.x + 20 * sin(p.x / 15), p.y + 12 * sin(p.x / 25)) }
+        val long = FLine().moveTo(0, 0).lineTo(200, 0)
+        assertEquals(200 * 2.0, area(long.inkThrough(Affine2D.rotation(0.4), 2.0)), 0.5)
+        assertEquals(200 * 2.0, area(long.inkThrough(Affine2D(3.0, 0.0, 0.0, 0.5, 0.0, 0.0), 2.0)), 0.5)
+        assertEquals(200 * 2.0, area(long.inkThrough(swell, 2.0)), 4.0)
+        // a closed line is two loops, and one that meets a break is open pieces
+        val ring = FLine().circle(100, 100, 50)
+        val inked = ring.inkThrough(Affine2D(2.0, 0.0, 0.0, 2.0, 0.0, 0.0), 3.0)
+        assertEquals(2, inked.nodes.count { it is FLine.MoveTo })
+        assertEquals(2 * PI * 50 * 3.0, area(inked), 3.0)
+        val cut = FLine().circle(0, 0, 50).inkThrough(complexMap { z -> z.ln() }, 1.0)
+        assertTrue(cut.nodes.all { val q = it.toOrNull; q == null || (q.x.isFinite() && q.y.isFinite()) })
+    }
 }

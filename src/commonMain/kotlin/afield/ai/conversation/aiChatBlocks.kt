@@ -299,7 +299,8 @@ fun AiChatBlock.toolCall(): AiChatToolCall? {
     if (!isProgress) return null
     val m = toolTitle.find(title) ?: return null
     val tool = m.groupValues[1]
-    return AiChatToolCall(tool, aiChatToolName(tool), m.groupValues[2] == "finished", m.groupValues[3].toLongOrNull())
+    return AiChatToolCall(tool, aiChatToolName(tool), m.groupValues[2] == "finished", m.groupValues[3].toLongOrNull(),
+        body.takeIf { m.groupValues[2] == "failed" })
 }
 
 /** The calls a tool program made, from the `- ✓ …` / `- ✗ …` lines of its block body, before its output and code. */

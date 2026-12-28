@@ -43,6 +43,11 @@ import afield.runtime.macros.Insert
 import afield.runtime.macros.MacroRegistry
 import afield.runtime.macros.declaredExtensionName
 import afield.runtime.macros.isOwnInheritedLine
+import afield.runtime.macros.withoutPackages
+import afield.runtime.macros.withPreambleSupplierTag
+import afield.runtime.macros.stripPreambleSupplierTag
+import afield.runtime.macros.PREAMBLE_SELF_SUPPLIER
+import afield.runtime.macros.preambleSupplierTag
 import kotlin.reflect.KProperty
 
 /**
@@ -71,7 +76,7 @@ import kotlin.reflect.KProperty
  * it is a name, not a string.
  *
  * Assigned to at the top level of a box, the type can be left out: `prop(routes) = walks.filter { it.size >= 3 }`
- * takes the type of its value (see [inferredProp]). Boxes beneath this one see the property once this box has run.
+ * takes the type of its value (see [inferredProp]), and so do [rootProp] and the reactive forms, such as [propUp]. Boxes beneath this one see the property once this box has run.
  *
  * A **macro placeholder**: it throws `MacroRegistry.MacroNotExpandedException` if it is ever really called,
  * which is what you see if the macro registry did not get a chance to rewrite the call.
@@ -176,56 +181,209 @@ internal fun Box.propTypeImports(typeArgument: String): String {
 private val PROP_IMPORT = Regex("""import\s+([\w.]+)(?:\s+as\s+(\w+))?\s*;?""")
 
 /**
+ * Which declaration an inferred slot stands for: `prop`, `propUp`, `propDown` and `propUpDown` by [mode], and
+ * their `rootProp` counterparts when [onRoot].
+ */
+internal data class InferredSlot(val mode: Reactive? = null, val onRoot: Boolean = false) {
+    /** The start of the call that declares [name] this way, up to its value. */
+    fun callFor(name: String): String =
+        (if (onRoot) "inferredRootProp" else "inferredProp") + "(\"$name\", " + (mode?.let { "Reactive.${it.name}, " } ?: "")
+
+    companion object {
+        /** The slot each macro declares, by the macro's name. */
+        val byMacro: Map<String, InferredSlot> = mapOf(
+            "prop" to InferredSlot(),
+            "propUp" to InferredSlot(Reactive.UP),
+            "propDown" to InferredSlot(Reactive.DOWN),
+            "propUpDown" to InferredSlot(Reactive.UP_DOWN),
+            "rootProp" to InferredSlot(onRoot = true),
+            "rootPropUp" to InferredSlot(Reactive.UP, onRoot = true),
+            "rootPropDown" to InferredSlot(Reactive.DOWN, onRoot = true),
+            "rootPropUpDown" to InferredSlot(Reactive.UP_DOWN, onRoot = true),
+        )
+
+        /** How [expanded], a box's code after its macros have run, declares [name]. */
+        fun declaredIn(expanded: String, name: String): InferredSlot =
+            byMacro.values.sortedByDescending { it.callFor(name).length }
+                .firstOrNull { "var Box.$name by ${it.callFor(name)}" in expanded } ?: InferredSlot()
+    }
+}
+
+/**
  * What `prop(name) = value`, written without a type, becomes: `var Box.name by inferredProp("name", value)`.
  *
  * Stores [value] in this box's property straight away, as the assignment would, and leaves the compiler to infer
  * `T`. After the snippet has run, Field reads that type back and writes the declarations `prop<T>(name)` would
  * have written into the box's preamble, which is how boxes beneath this one get them.
  */
-fun <T> Box.inferredProp(name: String, value: T): InferredInheritance<T> {
-    val delegate = InferredInheritance<T>(this, name)
-    delegate.store(this, value)
+fun <T> Box.inferredProp(name: String, value: T): InferredInheritance<T> = inferred(name, value, InferredSlot())
+
+/** [inferredProp] for `propUp(name) = value`, `propDown(name) = value` and `propUpDown(name) = value`, by [mode]. */
+fun <T> Box.inferredProp(name: String, mode: Reactive, value: T): InferredInheritance<T> =
+    inferred(name, value, InferredSlot(mode))
+
+/** [inferredProp] for `rootProp(name) = value`: the value and the declarations go to the document root. */
+fun <T> Box.inferredRootProp(name: String, value: T): InferredInheritance<T> =
+    inferred(name, value, InferredSlot(onRoot = true))
+
+/** [inferredRootProp] for `rootPropUp`, `rootPropDown` and `rootPropUpDown`, by [mode]. */
+fun <T> Box.inferredRootProp(name: String, mode: Reactive, value: T): InferredInheritance<T> =
+    inferred(name, value, InferredSlot(mode, onRoot = true))
+
+private fun <T> Box.inferred(name: String, value: T, slot: InferredSlot): InferredInheritance<T> {
+    val delegate = InferredInheritance<T>(this, name, slot)
+    delegate.store(if (slot.onRoot) root else this, value)
     return delegate
 }
 
-/** [Inheritance] for a `prop(name) = value` whose type the compiler inferred, made by [inferredProp]. */
-class InferredInheritance<T> internal constructor(internal val declaredBy: Box, internal val name: String) {
+/**
+ * [Inheritance], or [ReactiveInheritance], for a `prop(name) = value` whose type the compiler inferred, made by
+ * [inferredProp] and [inferredRootProp].
+ */
+class InferredInheritance<T> internal constructor(
+    internal val declaredBy: Box,
+    internal val name: String,
+    internal val slot: InferredSlot,
+) {
     private val inherited = Inheritance<T>()
+    private val reactive = slot.mode?.let { ReactiveInheritance<T>(it) }
 
     /** The value from this box or the nearest ancestor that has it, as [Inheritance.getValue]. */
-    operator fun getValue(f: Box, property: KProperty<*>): T = inherited.getValue(f, property)
+    operator fun getValue(f: Box, property: KProperty<*>): T =
+        if (reactive != null) reactive.getValue(f, property) else inherited.getValue(f, property)
 
     /** Writes the value locally, as [Inheritance.setValue]. */
-    operator fun setValue(f: HasHierarchy, property: KProperty<*>, v: T) = inherited.setValue(f, property, v)
+    operator fun setValue(f: HasHierarchy, property: KProperty<*>, v: T) =
+        if (reactive != null) reactive.setValue(f, property, v) else inherited.setValue(f, property, v)
 
     internal fun store(f: HasHierarchy, v: T) {
+        if (reactive != null) return reactive.write(f, name, v)
         f.setPropertyRaw(name, requireNotNull(v) { "prop($name) = null: a property cannot hold null" })
         PropertyDependencies.recordWrite(f, name, ContextResolution.Mechanism.INHERITANCE)
     }
 }
 
 /**
- * Writes `prop<[type]>([name])`'s declarations into [box]'s preamble, replacing any it already has for [name].
+ * Writes the declarations that `prop<[type]>([name])`, or the macro [slot] stands for, would have written into the
+ * preamble of [box] or of its root, replacing any already there for [name].
  *
- * The `Box.name` line also goes into `_preamble`, the record of what this box has already compiled: the snippet
+ * A declaration of the same type that was written out by hand stays, with its default and with any `Up` or `Down`
+ * that [slot] adds. On the root, which several boxes may write, an inferred one keeps those from the last too.
+ *
+ * The `Box.name` line also goes into `_preamble`, the record of what [box] has already compiled: the snippet
  * that declared the property is in force here, and running the line again would hide it behind [type], which is
  * less precise when the value's class has no name outside this box.
  */
-internal fun publishInferredProp(box: Box, name: String, type: String) {
+internal fun publishInferredProp(box: Box, name: String, type: String, slot: InferredSlot = InferredSlot()) {
+    val holder = if (slot.onRoot) box.root else box
+    val current = (holder.getPropertyRaw("preamble") as? String).orEmpty().lines().filter { it.isNotBlank() }
+    val delegate = if (slot.mode == null) "Inheritance<$type>()" else "ReactiveInheritance<$type>(Reactive.${slot.mode.name})"
+    val plain = "var Box.$name by $delegate /**/"
+    val own = current.filter { isOwnInheritedLine(it) && declaredExtensionName(it) == "Box.$name" }
+    // Written out by hand with this type: that line stands, so that its macro and this one agree on every run.
+    val byHand = own.firstOrNull { preambleSupplierTag(it) == null && declareSameType(it, plain) }
+    val accessor = if (byHand != null) keepDefaultAndMode(byHand, plain)
+        else withPreambleSupplierTag(own.filter { slot.onRoot }.fold(plain, ::keepDefaultAndMode), PREAMBLE_SELF_SUPPLIER)
+    val tag = if (byHand != null) "" else " /*from:self*/"
+    val handType = byHand?.let { propDeclaration(it) }?.type ?: "<$type>"
     val declarations = listOf(
-        "var Box.$name by Inheritance<$type>() /*from:self*/ /**/",
-        "val Once.$name by Onceing<$type>() /*from:self*/ /**/",
-        "val Why.$name by Whying() /*from:self*/ /**/",
+        accessor,
+        "val Once.$name by Onceing$handType()$tag /**/",
+        "val Why.$name by Whying()$tag /**/",
     )
-    fun update(property: String, replacing: List<String>) {
-        val current = (box.getPropertyRaw(property) as? String).orEmpty()
-        val receivers = replacing.map { declaredExtensionName(it) }
-        val kept = current.lines().filter { line ->
-            line.isNotBlank() && !(isOwnInheritedLine(line) && declaredExtensionName(line) in receivers)
-        }
-        val next = (kept + replacing).joinToString("\n")
-        if (next != current) box.setPropertyRaw(property, next)
+    if (declarations.any { it !in current }) {
+        val names = declarations.map(::declaredExtensionName)
+        val kept = current.filterNot { isOwnInheritedLine(it) && declaredExtensionName(it) in names }
+        holder.setPropertyRaw("preamble", (kept + declarations).joinToString("\n"))
     }
-    if (declarations.any { it !in (box.getPropertyRaw("preamble") as? String).orEmpty().lines() }) update("preamble", declarations)
-    update("_preamble", declarations.take(1))
+    val compiled = (box.getPropertyRaw("_preamble") as? String).orEmpty()
+    val here = if (holder === box) declarations[0] else withPreambleSupplierTag(accessor, holder.id)
+    val next = (compiled.lines().filter { it.isNotBlank() && declaredExtensionName(it) != "Box.$name" } + here).joinToString("\n")
+    if (next != compiled) box.setPropertyRaw("_preamble", next)
+}
+
+/**
+ * [existing], a preamble, and [incoming], the lines a `prop`, `rootProp`, `propUp` or `propDown` call wants in it,
+ * made to agree on one declaration for each property, so that editing `prop<Int>(v)` to `prop<String>(v)` replaces it.
+ *
+ * With a new type, the incoming declaration stands alone. With the same type, it keeps what the one already there
+ * says and it does not: a default, and `Up` or `Down`. A box may write `prop<Int>(runs, 0)` and later
+ * `prop<Int>(runs) = 3`, and several boxes may write one `rootProp`; if each call replaced the last one's
+ * declaration outright, the preamble would change on every run.
+ *
+ * The replacement takes the old declaration's place, so the order of the lines settles too. Lines copied from an
+ * ancestor are left alone.
+ */
+internal fun mergePropDeclarations(existing: List<String>, incoming: List<String>): Pair<List<String>, List<String>> {
+    fun ownName(line: String) = if (isOwnInheritedLine(line)) declaredExtensionName(line) else null
+    val old = existing.filter { ownName(it) != null }.groupBy { ownName(it)!! }
+    val merged = incoming.map { line ->
+        old[ownName(line)].orEmpty()
+            // What `prop(x) = value` published says nothing that a declaration with a type should keep.
+            .filter { preambleSupplierTag(it) == null }
+            .fold(line, ::keepDefaultAndMode)
+    }
+    val replacements = merged.filter { ownName(it) != null }.associateBy { ownName(it)!! }
+    val placed = HashSet<String>()
+    val kept = existing.mapNotNull { line ->
+        val name = ownName(line)
+        val replacement = replacements[name]
+        when {
+            name == null || replacement == null -> line
+            placed.add(name) -> replacement
+            else -> null
+        }
+    }
+    return kept to merged
+}
+
+/** The parts of a `var Box.x by Inheritance<T>(default)` or `ReactiveInheritance<T>(Reactive.UP, default)` line. */
+private class PropDeclaration(val head: String, val type: String, val mode: Reactive?, val default: String?) {
+    override fun toString(): String {
+        val arguments = listOfNotNull(mode?.let { "Reactive.${it.name}" }, default).joinToString(", ")
+        return "$head by ${if (mode == null) "Inheritance" else "ReactiveInheritance"}$type($arguments) /**/"
+    }
+}
+
+private val PROP_DECLARATION = Regex("""^\s*(var\s+Box\.\w+)\s+by\s+(Reactive)?Inheritance(?=<)""")
+private val REACTIVE_ARGUMENT = Regex("""^Reactive\.(\w+)\s*(?:,\s*(.*))?$""")
+
+private fun propDeclaration(line: String): PropDeclaration? {
+    val start = PROP_DECLARATION.find(line) ?: return null
+    val rest = stripPreambleSupplierTag(line).substring(start.range.last + 1).trimEnd().removeSuffix("/**/").trimEnd()
+    var depth = 0
+    val close = rest.indices.firstOrNull { i ->
+        when {
+            rest[i] == '<' -> depth++
+            rest[i] == '>' && rest.getOrNull(i - 1) != '-' -> depth-- // not the arrow of a function type
+        }
+        depth == 0
+    } ?: return null
+    val call = rest.substring(close + 1).trim()
+    if (!call.startsWith("(") || !call.endsWith(")")) return null
+    val arguments = call.substring(1, call.length - 1).trim()
+    val type = rest.substring(0, close + 1)
+    val head = start.groupValues[1]
+    if (start.groupValues[2].isEmpty()) return PropDeclaration(head, type, null, arguments.ifEmpty { null })
+    val reactive = REACTIVE_ARGUMENT.find(arguments) ?: return null
+    val mode = Reactive.entries.firstOrNull { it.name == reactive.groupValues[1] } ?: return null
+    return PropDeclaration(head, type, mode, reactive.groupValues[2].ifEmpty { null })
+}
+
+/** Whether [a] and [b] declare properties of one type, however fully each names it. */
+private fun declareSameType(a: String, b: String): Boolean {
+    fun type(line: String) = propDeclaration(line)?.type?.let(::withoutPackages)?.filterNot(Char::isWhitespace)
+    return type(a) != null && type(a) == type(b)
+}
+
+/** [line] with the default and mode of [old], where they declare one property at one type and [line] has none. */
+private fun keepDefaultAndMode(line: String, old: String): String {
+    val new = propDeclaration(line) ?: return line
+    val was = propDeclaration(old) ?: return line
+    if (!declareSameType(line, old)) return line
+    val mode = Reactive.entries.firstOrNull {
+        it.up == (new.mode?.up == true || was.mode?.up == true) && it.down == (new.mode?.down == true || was.mode?.down == true)
+    }
+    if (mode == new.mode && (new.default != null || was.default == null)) return line
+    return PropDeclaration(new.head, new.type, mode, new.default ?: was.default).toString()
 }

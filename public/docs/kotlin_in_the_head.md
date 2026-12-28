@@ -220,6 +220,10 @@ box builds a ring of little boxes and spins each one on the head's frame clock:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/kotlin_in_the_head/ring.png" macro-file="../../dev_docs/agents/transcripts/docs_capture/kith_ring.yaml" run-box="kith_ring_box" capture-box="kith_ring_root" open-outputs="true" wait="3" timeout="240" padding="18" embed=true name="kith-ring" alt="The browser head's view: twelve white boxes in a ring in front of the camera, each turned about its vertical axis a little further than its neighbour"}
 // {{ remoteAR }}
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
 clearAll()
 val n = 12
 val ring =

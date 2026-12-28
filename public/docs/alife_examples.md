@@ -1637,7 +1637,7 @@ follow their own channel and avoid the other two, with Jones' exclusion on and l
 trails stay sharp:
 
 ```diffstatic {data-lang=kotlin}
-prop<ShaderPhysarumSystem>(physarum) = ShaderPhysarumSystem() {
+prop(physarum) = ShaderPhysarumSystem() {
     width = 1024
     height = 1024
     agentCount = 300_000
@@ -1874,7 +1874,7 @@ val map = notation.space("network", x = 0.0..side.toDouble(), y = side.toDouble(
 
 fun dots() = map.marks.filter { it.kind == MarkType.ELLIPSE }.map { map.toSpace(it.center) }
 
-prop<ShaderPhysarumSystem>(physarum) = ShaderPhysarumSystem() {
+prop(physarum) = ShaderPhysarumSystem() {
     width = side
     height = side
     agentCount = 4000

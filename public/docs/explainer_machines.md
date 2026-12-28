@@ -79,6 +79,7 @@ loop {
         onDrag = ::drag,
     )
     markdown("crank", m.lock ?: "The crank goes all the way round.")
+    delay(16) // sixty pictures a second is plenty
 }
 ```
 
@@ -194,6 +195,7 @@ loop {
         handles = ["O", "A", "B", "C"].map { LinesHandle.xy(it, pose.x(it), pose.y(it), radius = 14.0) },
         onDrag = ::drag,
     )
+    delay(16)
 }
 ```
 
@@ -295,6 +297,7 @@ loop {
         sizePanel = true,
     )
     markdown("line", says)
+    delay(16)
 }
 ```
 
@@ -422,6 +425,7 @@ loop {
         if (throughF) "The circle goes **through F**, and P draws a straight line."
         else "The circle misses F, and P draws another circle.",
     )
+    delay(16)
 }
 ```
 
@@ -528,6 +532,7 @@ loop {
         "product",
         "FQ × FP = ${q.length().f1} × ${p.length().f1} = **${(q.length() * p.length()).f0}** · P is ${p.x.d.f3} across from F",
     )
+    delay(16)
 }
 ```
 
@@ -785,6 +790,7 @@ loop {
         framing = LinesFraming.fixed(30.0, 30.0, 580.0, 340.0),
         sizePanel = true,
     )
+    delay(16)
 }
 ```
 
@@ -856,10 +862,10 @@ val began = AnimationClock.nowSeconds()
 loop {
     val now = AnimationClock.nowSeconds()
     // Seven seconds of looking, a little at a time, so that you can watch it.
-    if (steps < 200 && stroke.isEmpty() && now - stepped > 0.035) {
+    while (steps < 200 && stroke.isEmpty() && now - stepped > 0.035) {
         search.step(throws = 100)
         steps++
-        stepped = now
+        stepped = max(stepped + 0.035, now - 0.1)
     }
     // Until you draw something, go on to the next shape three seconds after finishing this one.
     if (touring && steps == 200 && now - stepped > 3) find(shapes[(shapes.indexOf(curve) + 1) % 4])
@@ -892,6 +898,7 @@ loop {
         "search",
         "${search.tried} machines tried · typical miss **${(100 * best.error).f2}%**, worst ${(100 * best.worst).f1}%",
     )
+    delay(16)
 }
 ```
 
@@ -943,7 +950,7 @@ val searches = shapes.map { LinkageSearch(it.second) }
 var steps = 0
 loop {
     // Each search does a little every frame, one after another, until all have had 300 goes.
-    if (steps < 8 * 300) repeat(4) { searches[steps++ % 8].step() }
+    if (steps < 8 * 300) repeat(8) { searches[steps++ % 8].step() }
 
     val drawn: MutableList<FLine> = []
     for ((i, shape) in shapes.withIndex()) {
@@ -977,6 +984,7 @@ loop {
         framing = LinesFraming.fixed(0.0, 0.0, 425.0, 443.0),
         sizePanel = true,
     )
+    delay(16)
 }
 ```
 
@@ -1105,6 +1113,7 @@ loop {
         "lengths",
         "From the third pivot: **${pose["B2"].distance(g).f3}** to orange, **${pose["B3"].distance(g).f3}** to green.",
     )
+    delay(16)
 }
 ```
 

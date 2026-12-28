@@ -1,4 +1,4 @@
-prop<LoadedTexture>(photo) = LoadedTexture.fromFile(
+prop(photo) = LoadedTexture.fromFile(
     "public/docs/assets/holder_dither/vermeer_face.jpg",
     renderer,
     requestedMipLevels = 0, // as many as there are

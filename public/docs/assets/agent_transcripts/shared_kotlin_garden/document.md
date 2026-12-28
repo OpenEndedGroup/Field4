@@ -11,11 +11,11 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="garden_settings" index="0" -->
 
 ```edn [field-box id="garden_settings" role="properties"]
-{"id" "garden_settings" "index" 0 "name" "Garden settings" "parents" ["root"] "children" ["garden_view"] "properties" {"children" #{#afield/box "garden_view"} "parents" #{#afield/box "root"} "name" "Garden settings" "_tombstone" false "frame" #afield/rect [370.0 40.0 260.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "garden_settings_code_.kt" "lines" 1 "characters" 58 "sha256" "8156e642dfc8608190ab6d63ade2db0acafe7478a3f5978170197670880a35f7"}]}
+{"id" "garden_settings" "index" 0 "name" "Garden settings" "parents" ["root"] "children" ["garden_view"] "properties" {"children" #{#afield/box "garden_view"} "parents" #{#afield/box "root"} "name" "Garden settings" "_tombstone" false "frame" #afield/rect [370.0 40.0 260.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "garden_settings_code_.kt" "lines" 1 "characters" 50 "sha256" "73ccba89f796b8bf9861f4f5c6e6eb4e82939e775475b8d4fdb160ea19a6ba8e"}]}
 ```
 
 ```kotlin [field-property box="garden_settings" name="code" path="garden_settings_code_.kt"]
-prop<Flower>(flower) = Flower(petals = 5, color = "pink")
+prop(flower) = Flower(petals = 5, color = "pink")
 ```
 
 ## 2. Garden types

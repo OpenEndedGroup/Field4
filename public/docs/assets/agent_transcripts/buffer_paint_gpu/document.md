@@ -34,7 +34,7 @@ start(renderer::run)
 <!-- field-box id="bpg_sim" index="1" -->
 
 ```edn [field-box id="bpg_sim" role="properties"]
-{"id" "bpg_sim" "index" 1 "name" "Gray-Scott on the GPU, paintable" "parents" ["root" "bpg_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "bpg_renderer"} "name" "Gray-Scott on the GPU, paintable" "_tombstone" false "frame" #afield/rect [40.0 200.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bpg_sim_code_.kt" "lines" 99 "characters" 4174 "sha256" "59f13d419338929f4038b73c2cc9249740b0ead3be8d78f7475fdd241bcaff6a"}]}
+{"id" "bpg_sim" "index" 1 "name" "Gray-Scott on the GPU, paintable" "parents" ["root" "bpg_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "bpg_renderer"} "name" "Gray-Scott on the GPU, paintable" "_tombstone" false "frame" #afield/rect [40.0 200.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bpg_sim_code_.kt" "lines" 99 "characters" 4152 "sha256" "6309fe764e90ac65fee979ebbc6b083d05c05d1c20829ead8f5b9f35d5692efb"}]}
 ```
 
 ```kotlin [field-property box="bpg_sim" name="code" path="bpg_sim_code_.kt"]
@@ -48,7 +48,7 @@ rd.preset("worms")
 rd.substeps = 8
 rd.upload(FloatArray(W * H * 4) { if (it % 4 == 0) 1f else 0f }) // u = 1, v = 0 everywhere
 rd.installInto()
-prop<ReactionDiffusionGpu>(bpEngine) = rd
+prop(bpEngine) = rd
 
 /*
 Editing the live state. rd.edit { } queues an edit; the engine pauses stepping until every

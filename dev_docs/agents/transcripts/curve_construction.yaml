@@ -1,0 +1,85 @@
+name: curve_construction
+description: >
+  Fit a stroke one cut at a time. Sweep between two cuts and draw the space
+  between them. Run Presentation in Electron for the audience slide.
+docs:
+  - page: "fline_examples.md#a-tree-of-lines-arcs-and-quadratics"
+    why: "See which pieces change when the stroke is split."
+  - page: "box_output.md#portable-figures"
+    why: "Take the figure from the Construction box into the audience window."
+operations:
+  - create:
+      box: cc_drawing
+      name: Construction
+      frame: { x: 20.0, y: 20.0, w: 220.0, h: 70.0 }
+      properties:
+        autorun: true
+        code: |
+          import afield.geometry.path.curveConstructionFigure
+          import afield.ui.output.showFigure
+
+          val drawing = curveConstructionFigure()
+          showFigure(drawing)
+  - create:
+      box: cc_slide
+      name: Presentation
+      frame: { x: 1030.0, y: 20.0, w: 220.0, h: 70.0 }
+      properties:
+        code: |
+          presentation(title = "How many curves?") {
+              step("The first cut") {
+                  audience {
+                      figureBeside("Construction", "figure") {
+                          +"## Where would you cut?".md
+                          +"Move **Depth** back to zero, then add one level at a time. Watch the turns where the white lines give way to orange arcs."
+                              .md
+                      }
+                  }
+              }
+          }.present()
+  - create:
+      box: cc_refine
+      name: Refinement
+      frame: { x: 20.0, y: 830.0, w: 220.0, h: 70.0 }
+      properties:
+        code: |
+          import afield.geometry.path.*
+
+          // The same 361 samples as Stroke. Compare Depth 2 with Depth 3.
+          val ink =
+              (0..360).map { i ->
+                  val t = i / 360.0
+                  val y = 32 * StrictMath.sin(10 * t) + 12 * StrictMath.sin(27 * t) + 2 * StrictMath.sin(91 * t)
+                  vec(i, y, 0)
+              }
+          val drawingTree = ink.fitCurveTree(CurveFit(1.5))
+          val change = drawingTree.refinement(2)
+          val bands = change.shapes().onEach {
+              it.filled = true
+              it.stroked = false
+              it.color = vec(0.4, 0.7, 1, 0.4)
+          }
+          val edges = change.blend(0.0).apply { color = vec(0.6, 0.8, 1, 0.7) }
+          val marks =
+              change.coarse.errors(96).map { e ->
+                  fline {
+                      moveTo(e.approximation)
+                      lineTo(e.source)
+                      color = if ((e.lateral ?: 0.0) > 0) vec(1, 0.6, 0.2, 0.8) else vec(0.5, 0.8, 1, 0.8)
+                  }
+              }
+          fun redraw(amount: Double) {
+              val stroke = change.blend(amount).apply {
+                  color = vec(1, 1, 1, 1)
+                  thickness = 1.8
+              }
+              lines(bands + edges + marks + stroke, w = 720.0, h = 250.0, fitToSize = true)
+          }
+          redraw(1.0)
+          controlGroup {
+              slider("refinement", -1.0, 2.0, step = 0.01, initialValue = 1.0) { redraw(it) }
+          }
+  # The offline gallery can freeze the native drawing. Construction opens
+  # its sandboxed PortableFigure on autorun in Field and Presentation is manual.
+  - execute: { box: cc_refine, property: code, type: fragment }
+  - wait: pending

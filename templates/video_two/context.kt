@@ -10,13 +10,13 @@ val withFieldBrowser = true // optional Field-in-headset and its desktop compani
 Options.enableVR = headsetMode
 Options.enableHDR = false // SDR content; high precision is independent of HDR output
 
-prop<Window>(window) = Window("video_two · Field", initialDimensions = Rect(40.0, 50.0, 1100.0, 850.0))
+prop(window) = Window("video_two · Field", initialDimensions = Rect(40.0, 50.0, 1100.0, 850.0))
 val preview =
     if (withFieldBrowser) Window("video_two · headset preview", initialDimensions = Rect(1180.0, 50.0, 1100.0, 850.0))
     else null
 preview?.bestEffortPresentation = true
 
-prop<Renderer>(renderer) = Renderer(window, additionalWindows = listOfNotNull(preview))
+prop(renderer) = Renderer(window, additionalWindows = listOfNotNull(preview))
 val ownedRenderer = renderer
 
 // Bootstrap OpenXR before reading its recommended eye dimensions.
@@ -48,7 +48,7 @@ if (xr != null)
         "The runtime selected an eight-bit eye format; inspect the offered OpenXR formats before continuing"
     }
 val eyeSize = xr?.let { renderer.runOnQueueThread { it.sideBySideRTTParameters() } }
-prop<MultiviewStereoTarget>(stereo) =
+prop(stereo) =
     workspace?.stereo
         ?: MultiviewStereoTarget(
             renderer,

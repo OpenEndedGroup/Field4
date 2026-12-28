@@ -104,6 +104,11 @@ hand-merging generated files.
   diagnostic comparison, never evidence of green.
 - Runner modes: `incremental` reuses valid captures, `strict` also invalidates them when runner
   logic changes (`public/docs_hooks.py` digests), `always` regenerates, `never` skips capture.
+- To recapture one asset, run
+  `FIELD_DOCS_RUNNER_MODE=always uv run --group docs python tools/build_zensical_docs.py --output visualizers-record-toggle.mp4`.
+  Repeat `--output` for more files or quote a glob such as `'visualizers-mixed-*.png'`.
+  It matches filenames and paths as written in runner fences, within `--page` when supplied.
+  Every pattern must match. Other assets stay embedded and publication refresh is skipped.
 - The docs runner reuses a server only when its identity proves the same checkout and no runtime
   source changed since it started; otherwise it fails closed.
 - A docs screenshot showing the red Field error marker, or empty/incorrect output, is a real

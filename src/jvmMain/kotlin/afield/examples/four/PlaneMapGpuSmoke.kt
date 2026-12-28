@@ -11,8 +11,10 @@ import afield.geometry.marbling.marbling
 import afield.geometry.marbling.wavyComb
 import afield.geometry.path.MapPoint
 import afield.geometry.path.PlaneMap
+import afield.geometry.spatial.DensityTransport
 import afield.geometry.spatial.LpFanMap
 import afield.geometry.spatial.LpPolygon
+import afield.geometry.spatial.transportDensity
 import afield.graphics.closures.*
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.util.Options
@@ -22,6 +24,10 @@ import afield.math.linalg.Complexd
 import afield.math.linalg.vec
 import afield.media.image.Affine2D
 import afield.media.image.Homography
+import afield.media.image.Img
+import afield.media.image.imgFromFile
+import afield.media.image.resize
+import afield.media.image.toLinear
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.PI
 import kotlin.math.abs
@@ -62,7 +68,7 @@ object PlaneMapGpuSmoke {
         val renderer = Renderer(window)
         var failures = 0
         try {
-            for (case in mapCases()) failures += check(renderer, window, case)
+            for (case in mapCases() + portraits()) failures += check(renderer, window, case)
         } finally {
             renderer.cleanup()
             window.cleanup()
@@ -75,7 +81,7 @@ object PlaneMapGpuSmoke {
         gpuProbe(renderer, "plane-map", pump = { window.pollEvents(); renderer.render() }) { probe ->
             // a buffer that starts too small for most of them, so it has to grow
             val scene = ShaderMap("m", null, 16, 57) { case.map }
-            val packed = scene.pack(case.map)
+            scene.pack(case.map)
             val random = Random(5)
             val points = FloatArray(2 * POINTS) { (case.from + random.nextDouble() * case.size).toFloat() }
             val input = probe.fixture("points", points.size)
@@ -152,6 +158,7 @@ internal fun mapCases(): List<MapCase> {
     val droste = drosteBack(1.0, 0.7)
     val square = gpuComplexMap(inverse = { it.sqrt() }) { z -> z * z }
     val ripple = gpuMap(inverse = { p -> vec(p.x, p.y - 8 * sin(p.x / 20)) }) { p -> vec(p.x, p.y + 8 * sin(p.x / 20)) }
+    val picture = picture()
     val bath = marbling(400, 400) {
         sprinkle(60, radius = 18, colors = listOf(vec(0.1, 0.2, 0.4, 1.0), vec(0.8, 0.2, 0.1, 1.0)), seed = 4)
         thereAndBack(vec(90, 0), spacing = 44)
@@ -174,12 +181,32 @@ internal fun mapCases(): List<MapCase> {
         MapCase("Droste", droste.reversed(), 2.0, -1.0),
         MapCase("a lens with an edge", lens(), 3.0, -1.5),
         MapCase("LpFanMap", LpFanMap(LpPolygon(listOf(vec(-1, -1), vec(1.2, -0.8), vec(0.9, 1), vec(-0.7, 1.1)))), 3.0, -1.5),
+        MapCase("a picture", picture, 400.0),
+        MapCase("a picture, half-way", picture.partWay(0.5), 400.0),
+        MapCase("a picture, reversed", picture.reversed(), 400.0),
+        MapCase("comb, a picture, table", Comb(vec(12, 40), 24.0) then picture then table, 400.0),
         MapCase("comb, swirl, table", Comb(vec(12, 40), 24.0) then Swirl(vec(200, 180), 3.0, 80.0) then table, 400.0),
         MapCase("the last, reversed", (Comb(vec(12, 40), 24.0) then Swirl(vec(200, 180), 3.0, 80.0) then table).reversed(), 400.0),
         MapCase("ripple, then a drop", ripple then Drop(vec(190, 210), 60.0), 400.0),
         MapCase("a bath of ${bath.steps.size} steps", MarblingSequence(bath.steps), 400.0),
     )
 }
+
+/** Whole photographs, whose grids are too long for the interpreter that runs [mapCases] in a unit test. */
+private fun portraits(): List<MapCase> {
+    val girl = transportDensity(imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").toLinear().resize(384, 452), toWidth = 400.0, toHeight = 400.0)
+    return listOf(
+        MapCase("a photograph", girl, 400.0),
+        MapCase("a photograph, half-way", girl.partWay(0.5), 400.0),
+        MapCase("a photograph, reversed", girl.reversed(), 400.0),
+    )
+}
+
+/** A portrait-like picture, smooth but for one hard edge: 48 by 40 pixels made into 380 by 390. */
+private fun picture(): DensityTransport = transportDensity(
+    Img.generate(48, 40) { x, y -> (0.3 + sin(x / 7.0) * sin(y / 9.0) * 0.25 + if (hypot(x - 30.0, y - 16.0) < 9) 0.8 else 0.0).toFloat() },
+    fromWidth = 400.0, fromHeight = 380.0, toWidth = 380.0, toHeight = 390.0,
+)
 
 /** Where on the painting each place in the picture inside itself comes from. */
 internal fun drosteBack(turns: Double, zoom: Double): PlaneMap {

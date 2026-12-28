@@ -105,4 +105,5 @@ loop {
         if (throughF) "The circle goes **through F**, and P draws a straight line."
         else "The circle misses F, and P draws another circle.",
     )
+    delay(16)
 }

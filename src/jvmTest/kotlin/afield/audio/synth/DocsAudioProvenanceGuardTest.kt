@@ -63,7 +63,7 @@ class DocsAudioProvenanceGuardTest {
             Origin.STAND_IN_SYNTH to 32,
             Origin.DIRT_SAMPLES to 44,
             Origin.MIXED_SAMPLES_AND_STAND_IN to 1,
-            Origin.DOUGH_DSP to 39,
+            Origin.DOUGH_DSP to 40,
             Origin.FAUST to 6,
             Origin.FM1_SIM to 9,
             Origin.DOUGH_WASM to 2,
@@ -443,9 +443,12 @@ class DocsAudioProvenanceGuardTest {
          * rank and by shape, a near miss taken slowly and quickly, and a drum struck as it changes shape.
          * Two more (2026-12-24): one pattern on a round drum, and on a drum a second pattern bends.
          *
+         * `spectral_examples.md` added one (2026-12-25), [Origin.DOUGH_DSP]: [SineLoomDocs] renders
+         * the 101-phase bank while its endpoint-preserving spacing law moves from geometric to arithmetic.
+         *
          * `spectral_examples.md` added two (2026-12-26), [Origin.RECORDED_VOICE]: [HearSoundDocs] plays a
          * LibriVox reading as the soundtrack of its lettering film, and with a piano on its words.
          */
-        const val EXPECTED_FENCE_COUNT = 229
+        const val EXPECTED_FENCE_COUNT = 230
     }
 }

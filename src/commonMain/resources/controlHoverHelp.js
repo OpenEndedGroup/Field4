@@ -94,7 +94,8 @@ function addControlHoverHelp() {
             popup.hidden = false;
             popup.style.left = '0px';
             popup.style.top = '0px';
-            const r = label.getBoundingClientRect();
+            const row = label.closest('.field-button') || label;
+            const r = row.getBoundingClientRect();
             const tip = popup.getBoundingClientRect();
             const left = Math.max(8, Math.min(r.left, window.innerWidth - tip.width - 8));
             const below = r.bottom + 8;
@@ -113,6 +114,8 @@ function addControlHoverHelp() {
             !anchor.contains(event.relatedTarget) && !popup?.contains(event.relatedTarget)) scheduleHide();
     });
     document.addEventListener('focusin', (event) => {
+        // Clicking a button dismisses help. Only keyboard focus should reopen it.
+        if (event.target.matches('button:not(:focus-visible)')) return;
         const label = event.target.matches('[data-hover-text]') ? event.target
             : event.target.closest?.('.field-control, .phone-control')?.querySelector('[data-hover-text]');
         if (label) show(label);

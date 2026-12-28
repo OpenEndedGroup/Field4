@@ -248,9 +248,15 @@ data class PreambleConflict(
 
 /**
  * [gatherPreambleUpwards]'s text plus what it left out: inherited lines whose supplier is no longer
- * this box or one of its ancestors ([stale]) and conflicting declarations ([conflicts]).
+ * this box or one of its ancestors ([stale]), conflicting declarations ([conflicts]), and copies of a
+ * declaration its own supplier has since changed ([superseded]).
  */
-class GatheredPreamble(val text: String, val stale: List<String>, val conflicts: List<PreambleConflict>)
+class GatheredPreamble(
+    val text: String,
+    val stale: List<String>,
+    val conflicts: List<PreambleConflict>,
+    val superseded: Set<String> = emptySet(),
+)
 
 /**
  * The walk behind [gatherPreambleUpwards], reporting what it dropped.
@@ -368,6 +374,7 @@ fun gatherPreambleUpwardsReport(startingAt: Box): GatheredPreamble {
     val byName = LinkedHashMap<String, MutableList<Pair<String, Int>>>()
     entries.forEach { e -> declaredExtensionName(e.first)?.let { byName.getOrPut(it) { mutableListOf() } += e } }
     val losers = HashSet<String>()
+    val superseded = HashSet<String>()
     byName.forEach { (name, lines) ->
         if (lines.distinctBy { normalizeDeclaration(it.first) }.size < 2) return@forEach
         val winner = lines.minByOrNull { it.second }!!
@@ -376,6 +383,7 @@ fun gatherPreambleUpwardsReport(startingAt: Box): GatheredPreamble {
         lost.forEach { losers += it.first }
         // A copy of the winning supplier's own earlier line is superseded, not a conflict: say nothing.
         val winnerSupplier = preambleSupplierTag(winner.first)
+        if (winnerSupplier != null) lost.forEach { if (preambleSupplierTag(it.first) == winnerSupplier) superseded += it.first.trimEnd() }
         val others = lost.filter {
             (winnerSupplier == null || preambleSupplierTag(it.first) != winnerSupplier) &&
                 !sameButForQualifiers(it.first, winner.first)
@@ -395,7 +403,7 @@ fun gatherPreambleUpwardsReport(startingAt: Box): GatheredPreamble {
     total = imports.joinToString("") { it + "\n" } + total
     total = total.replace("var Mesh.dim by Mesh.BoundFromStructure<afield.math.linalg.Vector2f>()", "\n")
 
-    return GatheredPreamble(total, stale, conflicts)
+    return GatheredPreamble(total, stale, conflicts, superseded)
 }
 
 private val propFamilyCall = Regex("""(?m)^\s*(prop|propUp|propDown|propUpDown)\s*(<.*>)\s*(\([^)\n]*\))""")
@@ -454,9 +462,12 @@ internal fun declaredExtensionName(line: String): String? =
 
 private val packageQualifier = Regex("""\b(?:[a-z_]\w*\.)+(?=[A-Z])""")
 
+/** [text] with its types' package names removed: `kotlin.Int` becomes `Int`. */
+internal fun withoutPackages(text: String): String = text.replace(packageQualifier, "")
+
 /** Whether two declarations differ only in how fully they name a type: `prop<Int>(x)` and an inferred `kotlin.Int`. */
 private fun sameButForQualifiers(a: String, b: String): Boolean =
-    normalizeDeclaration(a).replace(packageQualifier, "") == normalizeDeclaration(b).replace(packageQualifier, "")
+    withoutPackages(normalizeDeclaration(a)) == withoutPackages(normalizeDeclaration(b))
 
 private fun normalizeDeclaration(line: String): String =
     stripPreambleSupplierTag(line).replace(Regex("\\s+"), " ").trim()
@@ -550,9 +561,13 @@ suspend fun checkPreambleAndExecute(
 
     // remove duplicate lines in the order that they arrive
 
-    val raw = normalizePreambleText(dropStaleSuppliedLines(inside.getPropertyRaw("preamble", "") as String, inside))
-    val next = normalizePreambleText((extra + raw.preambleSegments().prefixAwareMap()).values.joinToString(separator = "\n"))
-    inside.setPropertyRaw("_preamble", next)
+    // Without the superseded copies too: `_preamble` would list one as executed, and a supplier that went back
+    // to that type would find it there and leave the other declaration, executed since, in force.
+    val current = dropStaleSuppliedLines(inside.getPropertyRaw("preamble", "") as String, inside)
+        .lines().filterNot { it.trimEnd() in gathered.superseded }.joinToString("\n")
+    val raw = storedPreambleText(current)
+    val next = storedPreambleText((extra + raw.preambleSegments().prefixAwareMap()).values.joinToString(separator = "\n"))
+    inside.setPropertyRaw("_preamble", normalizePreambleText(next))
     inside.setPropertyRaw("preamble", next)
 }
 

@@ -99,6 +99,15 @@ data class Message(
     fun toName(replyTo: String): Message {
         return Message(name = replyTo, uid = uid, replyTo = replyTo, originalName = this.name, payload = payload)
     }
+
+    /**
+     * Whether this is box output the server counts as in flight until the client answers `output-ack`.
+     * A client answers each of these exactly once, whatever becomes of it, and answers nothing else:
+     * an ack for any other message frees a place that message never took, and the limit on output in
+     * flight stops limiting. `field_backdoor.py` keeps the same list (`_is_backpressured_output`).
+     */
+    fun takesOutputSlot(): Boolean =
+        name == "set-output" || name == "output" || name == "peer-output" || originalName == "output"
 }
 
 @Serializable

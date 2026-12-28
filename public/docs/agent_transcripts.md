@@ -321,6 +321,18 @@ pirouette, with a slider to walk round it.
 [Open ↗](offline.html?file=assets/agent_transcripts/danced_marbling/metadata.edn) ·
 [Walkthrough](chain_danced_marbling.md)
 
+### paper_dancer
+
+**A dancer in two sheets.** Four CPU-only boxes. `two sheets` prints six moments of a recorded turn on one page and slides a striped sheet over
+it, so that the dancer turns for as long as the sheet moves: drag the sheet, change the dance or the figure, and save both sheets to print.
+`one turn` shows how a stretch of the dance was found that ends where it began, `two inks` why the figure is printed in the colour of the bars,
+and `four dances` the same search in four recordings.
+
+![Four rows of six dark dancers on yellow, orange, green and cream paper](assets/chain_paper_dancer/dances.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/paper_dancer/metadata.edn) ·
+[Walkthrough](chain_paper_dancer.md)
+
 ### plane_maps
 
 **Lines and pictures through maps of the plane.** Six CPU-only boxes: a line and a circle bent by a function; one grid
@@ -475,6 +487,18 @@ the two pairings move the dots back and forth. See [Optimal transport](optimal_t
 ![Two rows of six frames of coloured dots turning a stippled sphere into a five-petalled flower, evenly spaced in the exact top row and clumped in the middle frames of the bottom row, above a line falling steadily as the gap closes](assets/optimal_transport/exact_morph.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/optimal_transport_exact/metadata.edn)
+
+### manifold_diffusion
+
+**Denoising score matching without leaving the manifold.** Forward tangent-OU and geodesic paths on
+a sphere and flat torus, then learned reverse samples against exact target laws. The sphere box
+compares an ambient Euclidean flow, including its radial residual; the torus box plots the exact
+angular marginal against generated samples. See
+[Splitting Diffusion on Manifolds](manifold_diffusion.md).
+
+![Grey target and cyan generated samples on a sphere and a torus, with forward split trajectories between violet initial points and cyan terminal points](assets/manifold_diffusion/forward.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/manifold_diffusion/metadata.edn)
 
 ### walk_on_spheres_coupled
 
@@ -1145,6 +1169,49 @@ child reads the fields. See [Connecting boxes](tour_connecting_boxes.md#share-a-
 
 [Open →](offline.html?file=assets/agent_transcripts/shared_kotlin_garden/metadata.edn)
 
+### curve_construction
+
+Where would you cut this stroke in two? [Try the drawing](assets/figures/curve-construction.html).
+Turn on **Source**. Take **Depth** to zero, then add one level at a time. The grey stroke
+stays put. At depth 2 you have four pieces. At depth 3 you have eight. The orange
+radii point to the centres of the arcs. Turn up **Overstep** to see where each
+piece would have gone if it had carried on past the join.
+
+![The audience slide at depth 3, with the eight fitted pieces, arc centres and pink blend zones](assets/figures/curve-slide.png)
+
+Run **Construction** in Field, then **Refinement**. Move the refinement slider from
+`0` to `1`. The white line moves from four pieces to eight, sweeping out the blue
+patches. In [Garden](#lobe_garden) we'll take one of those patches and draw inside it.
+
+For the slide, run **Presentation** in Electron after **Construction**.
+[How the figure gets onto the slide](box_output.md#portable-figures).
+
+[Open →](offline.html?file=assets/agent_transcripts/curve_construction/metadata.edn)
+
+### lobe_garden
+
+Start with [the construction drawing](#curve_construction) and switch between depths 2 and 3.
+You’ve drawn the same stroke twice, once with four pieces and once with eight.
+Where the two drawings part company and meet again they enclose a patch, a *lobe*.
+What could you draw in the space you gain by getting a curve slightly wrong?
+
+Run **Garden** in Field. Pick a patch on **Quill** and look at the enlargement on the
+right. Click inside the blue graph below it. The white crossbar moves along the patch
+and the height of the graph tells you how long that bar is. Follow a down arrow to
+see what happens to this part of the stroke at the next refinement.
+
+**Grow** uses that moving bar as a coordinate system. In `lobe.point(t, v)`, `t`
+chooses the bar and `v` takes you along it, from one edge at `-1`, through the spine
+at `0`, to the other edge at `1`. The same little drawing can now fit a long sliver
+on **Quill** or turn a corner on **Scroll**.
+
+Try changing `width` from `0.41` to `0.15` in **Leaf** and run just that box.
+The leaves get narrower while their roots and tips stay put. Now replace
+`sin(PI * u)` with `sin(3 * PI * u)`. How many times do the sides of each leaf cross?
+[Walk through the sheet](fline_examples.md#a-lobe-of-its-own).
+
+[Open →](offline.html?file=assets/agent_transcripts/lobe_garden/metadata.edn)
+
 ### dataframe_typed_columns
 
 Kotlin DataFrame's compiler plugin, which types a DataFrame by the
@@ -1757,6 +1824,18 @@ the first box to a mesh file of your own; boxes two and three clean up the temp 
 ![The Khronos ToyCar GLB in Field's Three.js viewer: a 1950s saloon model sitting on a heavily draped cloth, correctly shaded with soft folds, above a caption reading 77429 verts, 108936 tris, extent 0.073 x 0.029 x 0.074, chi=1909, open](assets/geometry_from_disk/toycar.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/geometry_from_disk/metadata.edn)
+
+### fonts_that_compute
+
+Five fonts from [Making a font](typography_examples.md#making-a-font), one to a box, each with a text field
+to type in. *Digits that draw themselves* sets `[02590431]` as a bar chart inside a sentence and `{13578}` as
+a line. *Letters that take turns* cycles each word through three faces. In *An ornament you can type*, `~`
+grows a vine. *A font that adds* answers a sum ending in `=`, with a table under it of the glyphs after every
+step. *Letters that sort themselves* sets four anagrams as the same six letters.
+
+![27+58=85, 999+1=1000 and 0+0=0 in a text field, above a table of glyphs with one row for each step of the addition](assets/typography_examples/font_adder.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/fonts_that_compute/metadata.edn)
 
 ### typography_worked_example
 
@@ -3990,6 +4069,18 @@ the audio device; stop one before running the next.
 
 [Open →](offline.html?file=assets/agent_transcripts/nonlinear_filters/metadata.edn)
 
+### sineloom_partials
+
+[SineLoom: 101 continuous partial spacings](spectral_examples.md#sineloom-101-continuous-partial-spacings):
+geometric and arithmetic spacing as one continuously morphable source. Box 1 draws the shared law at
+three shapes. Box 2 plays the bank with smoothed root, ratio, morph and roll-off sliders, and draws
+frequencies and gains from its latest audio-published snapshot; it needs the audio device. Box 3
+renders the deterministic morph offline and plots early and late measured spectra.
+
+![Three partial-spacing curves meeting at the root and highest partial, with geometric spacing below the halfway curve and arithmetic spacing above it on the upper side](assets/sineloom/law.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/sineloom_partials/metadata.edn)
+
 ### datalog_rhythm_drawn
 
 [Rules that listen to the drawing](datalog.md#rules-that-listen-to-the-drawing): Datalog rhythm
@@ -5050,6 +5141,19 @@ ever: run "the film", "inside itself" and "the screens". Needs a GPU.
 
 [Open ↗](offline.html?file=assets/agent_transcripts/plane_maps_gpu/metadata.edn) ·
 Walkthrough: [the same map in a shader](imaging_examples.md#the-same-map-in-a-shader)
+
+### lines_into_pictures
+
+**A spiral that turns into a portrait.** One long spiral of light winds outwards in a window. Its lines bend until they have crowded together wherever
+Vermeer's *Girl with a Pearl Earring* is bright, let go, and do it again for Abraham Lincoln. The shader draws only the spiral; the pictures are in the map.
+Drag in the window to pull a stick through the lines, and right-click to take it back. Three more boxes draw portraits as FLines: run "on paper" for
+one line of dark ink, "after another map" for a combed one with sliders, and "a page of words" for a page of writing. The window needs a GPU.
+
+<video controls muted loop playsinline preload="metadata" src="assets/plane_maps/lines_into_pictures.mp4" width="720" height="848" style="max-width:100%;height:auto;aspect-ratio:720/848" aria-label="A spiral of fine cream lines on black bends and bunches until it is Vermeer's Girl with a Pearl Earring, relaxes into a plain spiral, and then becomes Abraham Lincoln"></video>
+
+[Open ↗](offline.html?file=assets/agent_transcripts/lines_into_pictures/metadata.edn) ·
+Walkthrough: [drawing with the map](optimal_transport.md#drawing-with-the-map) and
+[the shader](imaging_examples.md#a-picture-as-a-map-in-a-shader)
 
 ### keyframe_shader_mix
 

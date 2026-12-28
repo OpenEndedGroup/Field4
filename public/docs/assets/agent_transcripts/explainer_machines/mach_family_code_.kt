@@ -77,4 +77,5 @@ loop {
         handles = ["O", "A", "B", "C"].map { LinesHandle.xy(it, pose.x(it), pose.y(it), radius = 14.0) },
         onDrag = ::drag,
     )
+    delay(16)
 }

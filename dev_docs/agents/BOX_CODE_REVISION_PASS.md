@@ -98,7 +98,8 @@ remaining work as further batches land.
 
 Use Field's public box language rather than rebuilding it with reflection or persistence APIs.
 
-- Publish inherited context with `prop<T>(name)`; use `@exported` for exported script values.
+- Publish inherited context with `prop(name) = value`, or `prop<T>(name)` when the
+  [type has to be written](BOX_CODE_HOUSE_STYLE.md); use `@exported` for exported script values.
   A child then reads the value on its implicit box receiver. Prefer that to a cached
   `fromContext` lookup when an ordinary inherited property expresses the relationship.
 - Shader sources already have typed inherited properties: `Box.vertex`, `Box.fragment`,
@@ -180,7 +181,7 @@ fragment, and see the result soon? In particular:
   registered. Cleanup comes from Field's lifecycle (`RunScope` ownership, a module replaced on
   re-run), not from a teardown block the user has to maintain.
 - **Teach the normal API.** `setPropertyRaw` is an escape hatch, and almost always a code
-  smell in teaching code. Declare a typed property with `prop<T>(name)`, assign it by name,
+  smell in teaching code. Declare a typed property with `prop(name) = value` or `prop<T>(name)`, assign it by name,
   and let children read the inherited property directly. Raw reads and writes need a specific
   reason to remain. Shortening a raw call is not a successful revision. If a normal task
   requires an escape hatch, report the missing API or convention as a helper idea.

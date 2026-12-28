@@ -133,8 +133,10 @@ it shared.
 Now every Kotlin box in this document can use `Flower`. In **Garden settings**, publish one:
 
 ```diffstatic {data-lang=kotlin}
-prop<Flower>(flower) = Flower(petals = 5, color = "pink")
+prop(flower) = Flower(petals = 5, color = "pink")
 ```
+
+There is no `<Flower>` here because Kotlin can see the type from the value.
 
 Connect **Garden view** beneath Garden settings. It reads the same `Flower`, including its fields:
 

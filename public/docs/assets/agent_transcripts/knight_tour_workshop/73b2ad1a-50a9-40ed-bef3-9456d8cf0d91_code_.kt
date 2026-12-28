@@ -231,11 +231,11 @@ val arcRows = rows.map { row ->
     }
 }
 // Typed graph properties, inherited by the connected growth view.
-prop<List<List<IntArray>>>(knightTourRows) = rows
-prop<List<List<List<List<Pair<Double, Double>>>>>>(knightArcRows) = arcRows
-prop<Int>(knightBoardWidth) = w
-prop<Int>(knightBoardHeight) = w
-prop<Double>(knightCellSize) = cell
+prop(knightTourRows) = rows
+prop(knightArcRows) = arcRows
+prop(knightBoardWidth) = w
+prop(knightBoardHeight) = w
+prop(knightCellSize) = cell
 
 val gap = 12.0
 val tiles = rows.flatMapIndexed { r, row ->

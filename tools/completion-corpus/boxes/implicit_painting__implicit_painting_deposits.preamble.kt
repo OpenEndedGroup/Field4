@@ -1,4 +1,3 @@
-import afield.graphics.vulkan.targets.RenderToTexture
 import afield.graphics.vulkan.buffers.*
 import afield.document.context.*
 import afield.graphics.render.*
@@ -10,9 +9,6 @@ import java.nio.*
 import afield.graphics.vulkan.buffers.FrameBufferGroup
 import afield.graphics.vulkan.util.Window
 import afield.graphics.vulkan.Renderer
-var Box.loads by Inheritance<RenderToTexture>() /**/
-val Once.loads by Onceing<RenderToTexture>() /**/
-val Why.loads by Whying() /**/
 /*supermap*/ class MappedStructure {;     lateinit var tri : IntBuffer; ; }; fun Mesh.set(numVert : Int, numTriangle : Int = 0, builder : MappedStructure.() -> Unit = {}) {;     this.resize(numVert, numTriangle);     val mesh = this;     MappedStructure().apply {;          mesh.t?.mapAndWrite_ints { tri = this ; builder() } ;    }; }
 /*start*/
 /*graphics-structure-type:Paths:Paths*/
@@ -41,9 +37,6 @@ fun BufferParameters.asPaths(): Paths =
 /*graphics-pc-structure:aspectRatio*/ var Structure.aspectRatio by Structure.FromStructure<Any>()
 /*graphics-pc-binding:aspectRatio*/ var Mesh.aspectRatio by Mesh.BoundFromStructure<Number>()
 /*graphics-pc-binding-group:aspectRatio*/ var MeshGroup.aspectRatio by MeshGroup.BoundFromStructure<Number>()
-var Box.paints by Inheritance<String>() /**/
-val Once.paints by Onceing<String>() /**/
-val Why.paints by Whying() /**/
 var Box.nStrokes by Inheritance<Int>() /*from:implicit_painting_currents*/ /**/
 val Once.nStrokes by Onceing<Int>() /*from:implicit_painting_currents*/ /**/
 val Why.nStrokes by Whying() /*from:implicit_painting_currents*/ /**/

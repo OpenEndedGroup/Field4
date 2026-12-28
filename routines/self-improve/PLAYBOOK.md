@@ -218,12 +218,10 @@ for this; it is worth more than a fourth agent pass. For each branch, you yourse
 Servers started through `preview_server.py` last through the morning and are stopped by the next
 Step 0 or the 4-hourly reaper.
 
-**Guards before "done".** A branch is reported done only if the lander's source-scanning guards ran
-in its worktree (`MISSION.md` step 5). If an agent skipped them, run them there yourself:
-`./gradlew generateCodebaseReference` for any new `.kt`, then `./gradlew --continue
-checkKDocAttachment checkCodebaseReference checkBoxIdioms checkBoxCodeFormat citationGates`, and
-`uv run python tools/check_doc_assets.py` for any new or recaptured docs asset. Never run
-`checkBoxCodeCompiles`, the smoke suite or a full test run: those are the lander's.
+**Leave the lander's checks to the lander.** Do not run its guards, the Python suites,
+`checkBoxCodeCompiles`, the smoke suite or a full test run before calling a branch done, and do not
+send an agent back for skipping them (`MISSION.md` step 5; Marc, 2026-12-28). A bounce reports what
+they find.
 
 ## Step 7 — Record and close out
 

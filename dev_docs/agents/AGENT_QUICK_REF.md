@@ -140,7 +140,8 @@ explicitly, or use the opt-in. All four cases are staged live and asserted in
 
 Read [Box code revision pass](BOX_CODE_REVISION_PASS.md#authoring-shader-boxes) before adding
 an editable GPU example. The box is an implicit receiver; inherited values belong in
-`prop<T>(name)` or `@exported` declarations. Use the existing typed shader properties
+`prop(name) = value`, `prop<T>(name)` or `@exported` declarations; the
+[house style](BOX_CODE_HOUSE_STYLE.md) says when `prop` needs its type. Use the existing typed shader properties
 `vertex`, `fragment`, `compute`, `task` and `mesh`; `getPropertyRaw("fragment") as String`
 is persistence plumbing, not the ordinary way to read a shader in a box.
 

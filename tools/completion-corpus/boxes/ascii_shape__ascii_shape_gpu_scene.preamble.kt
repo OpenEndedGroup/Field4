@@ -1,5 +1,3 @@
-import afield.ui.output.ShapeAscii
-import afield.graphics.vulkan.targets.RenderToTexture
 import afield.graphics.vulkan.buffers.*
 import afield.document.context.*
 import afield.graphics.render.*
@@ -10,12 +8,6 @@ import arrow.core.right
 import java.nio.*
 import afield.graphics.vulkan.util.Window
 import afield.graphics.vulkan.Renderer
-var Box.ascii by Inheritance<ShapeAscii>() /**/
-val Once.ascii by Onceing<ShapeAscii>() /**/
-val Why.ascii by Whying() /**/
-var Box.scene by Inheritance<RenderToTexture>() /**/
-val Once.scene by Onceing<RenderToTexture>() /**/
-val Why.scene by Whying() /**/
 /*graphics-input:pos*/ val Mesh.pos by FromInput()
 /*graphics-input:normal*/ val Mesh.normal by FromInput()
 /*supermap*/ class MappedStructure {;             lateinit var tri : IntBuffer; lateinit var pos : FloatBuffer; lateinit var normal : FloatBuffer; ;         };         fun Mesh.set(numVert : Int, numTriangle : Int = 0, builder : MappedStructure.() -> Unit = {}) {;             this.resize(numVert, numTriangle);             val mesh = this;             MappedStructure().apply {;                  mesh.write("normal") { normal = this ; mesh.write("pos") { pos = this ; mesh.t?.mapAndWrite_ints { tri = this ; builder() } } } ;            };         }

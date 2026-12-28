@@ -47,7 +47,7 @@ The forest is 768 trees high and as wide as the window's shape needs, so it fill
 the window without being stretched.
 
 ```edn [field-box id="fire_forest" role="properties"]
-{"id" "fire_forest" "index" 1 "name" "forest" "parents" ["root" "fire_renderer"] "children" ["fire_starter"] "properties" {"children" #{#afield/box "fire_starter"} "parents" #{#afield/box "root" #afield/box "fire_renderer"} "name" "forest" "_tombstone" false "frame" #afield/rect [340.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fire_forest_code_.kt" "lines" 17 "characters" 655 "sha256" "4c6e9946df4151b615c288bc2ea1f880430058a48e6e4a9f80fab1ef88e879bf"}]}
+{"id" "fire_forest" "index" 1 "name" "forest" "parents" ["root" "fire_renderer"] "children" ["fire_starter"] "properties" {"children" #{#afield/box "fire_starter"} "parents" #{#afield/box "root" #afield/box "fire_renderer"} "name" "forest" "_tombstone" false "frame" #afield/rect [340.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fire_forest_code_.kt" "lines" 17 "characters" 631 "sha256" "e163ad66da22edafebd385a66e67481fbc7fde6b2cad385055f841d76e118e90"}]}
 ```
 
 ```kotlin [field-property box="fire_forest" name="code" path="fire_forest_code_.kt"]
@@ -60,7 +60,7 @@ The forest is 768 trees high and as wide as the window's shape needs, so it fill
 the window without being stretched.
 */
 val treesHigh = 768
-prop<ShaderForestFireSystem>(fire) = ShaderForestFireSystem() {
+prop(fire) = ShaderForestFireSystem() {
     height = treesHigh
     width = treesHigh * window.width / window.height
     treeDensity = 0.6f

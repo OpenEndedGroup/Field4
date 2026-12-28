@@ -271,9 +271,8 @@ class ReactivePropsTest {
     }
 
     /**
-     * Kotlin `propDown` always carries its type: without one the macro refuses to expand, so
-     * the code check in [ReactiveRuns.isDeclaredDown] only needs the `<T>(name...)` form, with
-     * any spacing and an optional default.
+     * A bare `propDown(name)` has nowhere to get its type, so the macro refuses to expand and nothing is
+     * recorded. The code check in [ReactiveRuns.isDeclaredDown] takes any spacing and an optional default.
      */
     @Test
     fun aDownDeclarationNeedsItsTypeAndToleratesSpacingAndDefaults() {
@@ -288,6 +287,18 @@ class ReactivePropsTest {
         assertTrue(ReactiveRuns.isDeclaredDown(b, "gain"))
         b.setPropertyRaw("code", "propDown<Double>(gainTrim)")
         assertFalse(ReactiveRuns.isDeclaredDown(b, "gain"), "a longer name is not the same declaration")
+    }
+
+    @Test
+    fun aDownDeclarationMayTakeItsTypeFromItsValue() {
+        val s = session("inferred")
+        val a = boxIn(s, "a", "propDown(gain) = 1.0")
+        ReactiveRuns.declaredDown(a, "gain")
+        assertTrue(ReactiveRuns.isDeclaredDown(a, "gain"))
+        a.setPropertyRaw("code", "prop(gain) = 1.0")
+        assertFalse(ReactiveRuns.isDeclaredDown(a, "gain"))
+        val supplier = boxIn(s, "supplier", "rootPropUp(level) = 3.0")
+        assertEquals(listOf(supplier), ReactiveRuns.suppliersFor(s.root, a, "level"))
     }
 
     @Test
