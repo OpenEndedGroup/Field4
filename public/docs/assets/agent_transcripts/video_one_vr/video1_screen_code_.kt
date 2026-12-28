@@ -1,7 +1,7 @@
 import afield.graphics.scene.video.*
 
 // One movie owns decoding and uploads; box 4 owns its editable graphics pipeline.
-prop<StereoVideoSurface>(movie) = StereoVideoSurface(renderer, stereo, automaticDrawing = false)
+prop(movie) = StereoVideoSurface(renderer, stereo, automaticDrawing = false)
 // Capture this launch's instance for cleanup if the inherited property is replaced.
 val ownedMovie = movie
 

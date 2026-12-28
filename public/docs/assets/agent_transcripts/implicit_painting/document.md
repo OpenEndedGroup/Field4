@@ -255,7 +255,7 @@ void main() {
 <!-- field-box id="implicit_painting_deposits" index="3" -->
 
 ```edn [field-box id="implicit_painting_deposits" role="properties"]
-{"id" "implicit_painting_deposits" "index" 3 "name" "deposits" "parents" ["root" "implicit_painting_currents"] "children" ["implicit_painting_wash"] "properties" {"children" #{#afield/box "implicit_painting_wash"} "parents" #{#afield/box "root" #afield/box "implicit_painting_currents"} "name" "deposits" "_tombstone" false "frame" #afield/rect [45.0 310.0 210.0 68.0]} "blockProperties" [{"name" "paints" "language" "text" "lines" 3 "characters" 314 "sha256" "a4d1a0c6cbaed0838d54ed03e9a9d8b63e7fb2a0850fabb89cf91cd347a87b5e"} {"name" "code" "language" "kotlin" "path" "implicit_painting_deposits_code_.kt" "lines" 35 "characters" 984 "sha256" "a1267470d41c030f9cee615a37985d14ea6bb0626bb5632cf927e9afb356990f"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_deposits_vertex_.glsl" "lines" 29 "characters" 1137 "sha256" "6576046f09081b9221a28ad720181576e77194d16d24f50e7e36b96f25d65eb6"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_deposits_fragment_.glsl" "lines" 9 "characters" 300 "sha256" "6ec789074add93662e9d565164b8a6d13745a487151bc41e3e1a93b940f6a004"}]}
+{"id" "implicit_painting_deposits" "index" 3 "name" "deposits" "parents" ["root" "implicit_painting_currents"] "children" ["implicit_painting_wash"] "properties" {"children" #{#afield/box "implicit_painting_wash"} "parents" #{#afield/box "root" #afield/box "implicit_painting_currents"} "name" "deposits" "_tombstone" false "frame" #afield/rect [45.0 310.0 210.0 68.0]} "blockProperties" [{"name" "paints" "language" "text" "lines" 3 "characters" 314 "sha256" "a4d1a0c6cbaed0838d54ed03e9a9d8b63e7fb2a0850fabb89cf91cd347a87b5e"} {"name" "code" "language" "kotlin" "path" "implicit_painting_deposits_code_.kt" "lines" 35 "characters" 967 "sha256" "c60e852a994915217b9b569a9a1e31a288cfbbef71d5ea32713221afd7a13d79"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_deposits_vertex_.glsl" "lines" 29 "characters" 1137 "sha256" "6576046f09081b9221a28ad720181576e77194d16d24f50e7e36b96f25d65eb6"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_deposits_fragment_.glsl" "lines" 9 "characters" 300 "sha256" "6ec789074add93662e9d565164b8a6d13745a487151bc41e3e1a93b940f6a004"}]}
 ```
 
 ```text [field-property box="implicit_painting_deposits" name="paints"]
@@ -268,7 +268,7 @@ const vec4 rose = vec4(0.04365753009915352,4.192869663238525,0.5634731650352478,
 import org.lwjgl.vulkan.VK10.*
 
 // One channel per pigment. Overlapping ribbons add their loads.
-prop<RenderToTexture>(loads) = RenderToTexture {
+prop(loads) = RenderToTexture {
     width = 1620
     height = 1080
     format = VK_FORMAT_R16G16B16A16_SFLOAT
@@ -357,7 +357,7 @@ From `code`
 Follow the flow both ways, averaging quantities before resolving the wash.
 
 ```edn [field-box id="implicit_painting_wash" role="properties"]
-{"id" "implicit_painting_wash" "index" 4 "name" "wash" "parents" ["root" "implicit_painting_deposits"] "children" ["implicit_painting_compare"] "properties" {"children" #{#afield/box "implicit_painting_compare"} "parents" #{#afield/box "root" #afield/box "implicit_painting_deposits"} "name" "wash" "_tombstone" false "frame" #afield/rect [45.0 445.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_wash_code_.kt" "lines" 31 "characters" 1060 "sha256" "72adcdfd9af41c434c17a2b668a8b104fe6fc33f7bc19f066c43c5e11e48705d"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_wash_vertex_.glsl" "lines" 6 "characters" 171 "sha256" "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_wash_fragment_.glsl" "lines" 76 "characters" 2772 "sha256" "beb6a30094b99295555ad18e0a92a9613b08daf9764f21c621cf99117e91f829"}]}
+{"id" "implicit_painting_wash" "index" 4 "name" "wash" "parents" ["root" "implicit_painting_deposits"] "children" ["implicit_painting_compare"] "properties" {"children" #{#afield/box "implicit_painting_compare"} "parents" #{#afield/box "root" #afield/box "implicit_painting_deposits"} "name" "wash" "_tombstone" false "frame" #afield/rect [45.0 445.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_wash_code_.kt" "lines" 31 "characters" 1046 "sha256" "45a873b691e2b1d4ec6356c1651d50da6eb22c964392ff56b6beae460e2f9529"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_wash_vertex_.glsl" "lines" 6 "characters" 171 "sha256" "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_wash_fragment_.glsl" "lines" 76 "characters" 2772 "sha256" "beb6a30094b99295555ad18e0a92a9613b08daf9764f21c621cf99117e91f829"}]}
 ```
 
 ```kotlin [field-property box="implicit_painting_wash" name="code" path="implicit_painting_wash_code_.kt"]
@@ -374,7 +374,7 @@ controlGroup("watercolor") {
 }
 
 prop<RenderToTexture>(sourcePaint) = loads
-prop<BooleanArray>(splitView) = BooleanArray(1)
+prop(splitView) = BooleanArray(1)
 val washPass = moduleHere {
     primitiveType = triangles
     depthTest = false

@@ -3129,6 +3129,16 @@ class KotlinInterface2(
         private val compiled: LinkedSnippet<out CompiledScript>,
         private val defaultImplicits: List<Any>
     ) : afield.runtime.kotlin.PreparedSnippet {
+        override suspend fun inferredPropTypes(): Map<String, String> {
+            // The snippets this one was compiled against are visible through the last one evaluated.
+            val visible = evaluator.lastEvaluatedSnippet?.get()?.result?.scriptClass?.java?.classLoader ?: classLoader!!
+            val loaded = compiled.get().getClass(ScriptEvaluationConfiguration { jvm { baseClassLoader(visible) } })
+            return when (loaded) {
+                is ResultWithDiagnostics.Success -> inferredPropTypes(loaded.value, classLoader)
+                is ResultWithDiagnostics.Failure -> error("Cannot load the compiled snippet: ${loaded.reports}")
+            }
+        }
+
         override suspend fun eval(
             updateContext: Boolean,
             implicits: List<Any>,

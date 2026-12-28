@@ -1,7 +1,7 @@
 import org.lwjgl.vulkan.VK10.*
 
 // One channel per pigment. Overlapping ribbons add their loads.
-prop<RenderToTexture>(loads) = RenderToTexture {
+prop(loads) = RenderToTexture {
     width = 1620
     height = 1080
     format = VK_FORMAT_R16G16B16A16_SFLOAT

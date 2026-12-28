@@ -47,7 +47,7 @@ interlocking labyrinth whose colours do not cross; one species alone, at the sam
 density, closes into a net of cells instead.
 
 ```edn [field-box id="stigmergy_slime" role="properties"]
-{"id" "stigmergy_slime" "index" 1 "name" "three species" "parents" ["root" "stigmergy_renderer"] "children" ["stigmergy_followers" "stigmergy_chase" "stigmergy_reset"] "properties" {"children" #{#afield/box "stigmergy_followers" #afield/box "stigmergy_chase" #afield/box "stigmergy_reset"} "parents" #{#afield/box "root" #afield/box "stigmergy_renderer"} "name" "three species" "_tombstone" false "frame" #afield/rect [340.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "stigmergy_slime_code_.kt" "lines" 26 "characters" 1010 "sha256" "8bd71849e3f9f3da5089f2e866cd0933a96634f20bfa59dbc82cbb6b3126a63e"}]}
+{"id" "stigmergy_slime" "index" 1 "name" "three species" "parents" ["root" "stigmergy_renderer"] "children" ["stigmergy_followers" "stigmergy_chase" "stigmergy_reset"] "properties" {"children" #{#afield/box "stigmergy_followers" #afield/box "stigmergy_chase" #afield/box "stigmergy_reset"} "parents" #{#afield/box "root" #afield/box "stigmergy_renderer"} "name" "three species" "_tombstone" false "frame" #afield/rect [340.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "stigmergy_slime_code_.kt" "lines" 26 "characters" 988 "sha256" "de07b595bef3ed94eb0afaba00c6c6d467d88459cbac0fe18bcd9a15c763880f"}]}
 ```
 
 ```kotlin [field-property box="stigmergy_slime" name="code" path="stigmergy_slime_code_.kt"]
@@ -59,7 +59,7 @@ has pixels. Low diffusion keeps the trails sharp. The three pack the field into 
 interlocking labyrinth whose colours do not cross; one species alone, at the same
 density, closes into a net of cells instead.
 */
-prop<ShaderPhysarumSystem>(physarum) = ShaderPhysarumSystem() {
+prop(physarum) = ShaderPhysarumSystem() {
     width = 1024
     height = 1024
     agentCount = 300_000

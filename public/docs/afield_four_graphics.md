@@ -1963,7 +1963,7 @@ cell's net inflow or outflow. Turn the sweeps down to 0 and the smoke stops
 behaving like a fluid: nothing pushes back, so it piles up instead of rolling.
 The grid is 256 x 384 cells, half the window's pixels on each side.
 */
-prop<ShaderSmokeSystem>(smoke) = ShaderSmokeSystem() {
+prop(smoke) = ShaderSmokeSystem() {
     width = 256
     height = 384
     pressureIterations = 40

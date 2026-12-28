@@ -3,6 +3,7 @@ package afield.runtime.kotlin
 import afield.document.graph.Box
 import afield.document.graph.intro
 import afield.document.graph.preamble
+import afield.examples.DemoTranscriptExecSmokeTest
 import afield.runtime.macros.gatherPreambleUpwardsReport
 import afield.runtime.macros.standardExecutionPractice
 import kotlinx.coroutines.runBlocking
@@ -133,6 +134,19 @@ object InferredPropSmokeTest {
 
         expect("a collection literal", run(shapes, "prop(rows) = [[1, 2, 3], [4, 5]]\nrows[0].size + rows.size"), "5")
         expect("a filtered collection literal", run(shapes, "val w = [[1, 2, 3], [4, 5]]\nprop(long) = w.filter { it.size >= 3 }\nlong[0].sum()"), "6")
+
+        println("-- compiled, never run --")
+        val unrun = box("unrun")
+        unrun.setPropertyRaw("code", "error(\"evaluated\")\nprop(paths) = listOf(listOf(1, 2))\nprop(label) = \"a\"")
+        val beneath = box("beneath", unrun)
+        beneath.setPropertyRaw("code", "paths[0][0] + label.length")
+        fun compileOnly(box: Box) = DemoTranscriptExecSmokeTest.compileBoxOnly(box).toString()
+        expect("the parent compiles", compileOnly(unrun), "[]")
+        expect("its type is published", declarationOf(unrun, "paths"),
+            "Inheritance<kotlin.collections.List<kotlin.collections.List<kotlin.Int>>>")
+        expect("a box beneath compiles against it", compileOnly(beneath), "[]")
+        beneath.setPropertyRaw("code", "paths[0][0].badMember")
+        expect("with its real type", compileOnly(beneath), "badMember")
 
         println("-- errors --")
         val errors = box("errors")

@@ -34,8 +34,8 @@ operations:
         // Disable that layer for body tracking; Vulkan validation remains independently available.
         if (headsetMode) Options.validateOpenXR = false
         Options.enableHDR = false
-        prop<Window>(window) = Window("text_one · a reading space", initialDimensions = Rect(60.0, 60.0, 1440.0, 1000.0))
-        prop<Renderer>(renderer) = Renderer(window)
+        prop(window) = Window("text_one · a reading space", initialDimensions = Rect(60.0, 60.0, 1440.0, 1000.0))
+        prop(renderer) = Renderer(window)
         val ownedRenderer = renderer
         var workspace: FieldVrWorkspace? = null
         if (headsetMode) {
@@ -56,8 +56,7 @@ operations:
         }
         // FieldVrWorkspace takes eye dimensions from OpenXR, exactly as dust_six does.
         // Only the disconnected desktop preview uses this fixed fallback.
-        prop<MultiviewStereoTarget>(stereo) =
-            workspace?.stereo ?: MultiviewStereoTarget(renderer, 1600, 1200, withDepth = false)
+        prop(stereo) = workspace?.stereo ?: MultiviewStereoTarget(renderer, 1600, 1200, withDepth = false)
         val ownedStereo = stereo
         if (!headsetMode) {
             stereo.stereoCamera.base.at = vec(0f, 0f, 2.35f)
@@ -68,7 +67,7 @@ operations:
             "resolution",
             "${if (headsetMode) "OpenXR runtime" else "Desktop fallback"}: ${stereo.eyeWidth} × ${stereo.eyeHeight} per eye. Browser: 2560 × 1600. Restart Field after changing WiVRn resolution.",
         )
-        prop<Boolean>(showStereoPair) = false
+        prop(showStereoPair) = false
         val mirror = stereo.mirrorToScreen(name = "reading-preview", stereoPair = { showStereoPair })
 
         markdown(
@@ -144,7 +143,7 @@ operations:
         } finally {
                 progress.close()
             }
-        prop<ReadingExample>(exampleOne) = ReadingExample(
+        prop(exampleOne) = ReadingExample(
             "1 · Marked breath",
             "Whole-run spans, a dot beside a word, and dots on an underline and an arc. Two baselines sit 5 cm apart in depth.",
             player,
@@ -298,7 +297,7 @@ operations:
                 progress.close()
             }
         player.wind = .012f
-        prop<ReadingExample>(exampleTwo) = ReadingExample(
+        prop(exampleTwo) = ReadingExample(
             "2 · Constituency canopy",
             "The complete constituent tree and word stems, with collapsed dependencies beneath the passage’s words. Curves follow their moving anchors.",
             player,
@@ -392,7 +391,7 @@ operations:
                 progress.close()
             }
         player.wind = .010f
-        prop<ReadingExample>(exampleThree) = ReadingExample(
+        prop(exampleThree) = ReadingExample(
             "3 · Dependency undertow",
             "The real collapsed dependencies form nested undercurrents. Beads and small endpoint dots follow the moving arcs.",
             player,
@@ -488,7 +487,7 @@ operations:
                 progress.close()
             }
         player.wind = .012f
-        prop<ReadingExample>(exampleFour) = ReadingExample(
+        prop(exampleFour) = ReadingExample(
             "4 · Sentence furniture",
             "A Reed-Kellogg structure with gently separated shelves, a softened slant angle, then a scored crossfade into one complete reading run.",
             player,
@@ -587,7 +586,7 @@ operations:
         } finally {
                 progress.close()
             }
-        prop<ReadingExample>(exampleFive) = ReadingExample(
+        prop(exampleFive) = ReadingExample(
             "5 · A room for words",
             "Inline italic, bold and alternate faces; repeated words in different fonts; numeric weights; live ink and body boxes, baseline attachments and a cap-height ruler.",
             player,
@@ -627,7 +626,7 @@ operations:
         } finally {
                 progress.close()
             }
-        prop<ReadingExample>(exampleSix) = ReadingExample(
+        prop(exampleSix) = ReadingExample(
             "6 · Words becoming weather",
             "Slow word-local Gaussian blur: emerge from a soft cloud, hold in focus, then dissolve again. Structural lines and other words stay sharp.",
             player,
@@ -755,7 +754,7 @@ operations:
         } finally {
                 preparation.close()
             }
-        prop<ReadingExample>(exampleSeven) = ReadingExample(
+        prop(exampleSeven) = ReadingExample(
             "7 · Elastic sentences",
             "Six independently facing text planes in a shallow volume, endpoint dots and fading elastic links. The passage’s nonexistence is lighter; sipping is italic.",
             player,
@@ -883,7 +882,7 @@ operations:
         } finally {
                 progress.close()
             }
-        prop<ReadingExample>(exampleEight) = ReadingExample(
+        prop(exampleEight) = ReadingExample(
             "8 · A dropped initial",
             "An ink-fitted three-line initial, body text returning to the left margin, and an elastic connection anchored to the initial itself.",
             player,
@@ -1001,7 +1000,7 @@ operations:
         player.dampingRate = 3f
         player.wind = 0f
         player.gravity = 0f
-        prop<ReadingExample>(exampleNine) = ReadingExample(
+        prop(exampleNine) = ReadingExample(
             "9 · Two readings",
             "Staggered blur/fade entrances, overlapping frosted rectlet surrounds, a dotted elastic thread and body-responsive text. Both runs sharpen by 14 seconds; they dissolve separately from 22 seconds.",
             player,
@@ -1084,7 +1083,7 @@ operations:
         player.dampingRate = 4f
         player.gravity = 0f
         player.wind = 0f
-        prop<ReadingExample>(exampleTen) = ReadingExample(
+        prop(exampleTen) = ReadingExample(
             "10 · Extended rectangle",
             "Eight outward corner extensions of a rectangular frame; a seekable score lengthens these mechanical marks.",
             player,
@@ -1152,7 +1151,7 @@ operations:
         player.dampingRate = 4f
         player.gravity = 0f
         player.wind = 0f
-        prop<ReadingExample>(exampleEleven) = ReadingExample(
+        prop(exampleEleven) = ReadingExample(
             "11 · Union with corner extensions",
             "Eight outer extensions surround a frosted rectlet union; the union and sliding boundary remain unchanged.",
             player,
@@ -1218,7 +1217,7 @@ operations:
         player.dampingRate = 4f
         player.gravity = 0f
         player.wind = 0f
-        prop<ReadingExample>(exampleTwelve) = ReadingExample(
+        prop(exampleTwelve) = ReadingExample(
             "12 · A transparent text frustum",
             "Two frosted, text-fitted rectangular ends share an aspect and four rails; a whole-holder cue moves both ends.",
             player,
@@ -1294,7 +1293,7 @@ operations:
         player.dampingRate = 4f
         player.gravity = 0f
         player.wind = 0f
-        prop<ReadingExample>(exampleThirteen) = ReadingExample(
+        prop(exampleThirteen) = ReadingExample(
             "13 · A holder with two faces",
             "Walk around to read the outward-facing back; its scored movement and scale open and taper the device.",
             player,
@@ -2463,7 +2462,7 @@ operations:
             "reading-composite" to compositeModuleFactory,
         )
 
-        prop<StereoDiagramRenderer>(drawing) =
+        prop(drawing) =
             StereoDiagramRenderer(renderer, stereo, poem, textBlurConfig = pendingTextCacheQuality(), moduleFactories = passes)
         val ownedDrawing = drawing
 

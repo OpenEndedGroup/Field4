@@ -45,7 +45,7 @@ reaches it re-enters at a random food source, so the 4000 agents are a budget of
 fewer give a tree between the dots, more give loops.
 
 ```edn [field-box id="net_slime" role="properties"]
-{"id" "net_slime" "index" 1 "name" "slime" "parents" ["root" "net_renderer"] "children" ["net_measure" "net_reset"] "properties" {"children" #{#afield/box "net_measure" #afield/box "net_reset"} "parents" #{#afield/box "root" #afield/box "net_renderer"} "name" "slime" "_tombstone" false "frame" #afield/rect [400.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "net_slime_code_.kt" "lines" 27 "characters" 1070 "sha256" "a84d25833d71cbeb0afa0fe74c9b5eca390b8ff971fd8952af05f5489194911f"}]}
+{"id" "net_slime" "index" 1 "name" "slime" "parents" ["root" "net_renderer"] "children" ["net_measure" "net_reset"] "properties" {"children" #{#afield/box "net_measure" #afield/box "net_reset"} "parents" #{#afield/box "root" #afield/box "net_renderer"} "name" "slime" "_tombstone" false "frame" #afield/rect [400.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "net_slime_code_.kt" "lines" 27 "characters" 1048 "sha256" "e5f27149c4a0d14f853610f44dc01657099eaa14a2e2098458d8d6319f8e388f"}]}
 ```
 
 ```kotlin [field-property box="net_slime" name="code" path="net_slime_code_.kt"]
@@ -61,7 +61,7 @@ val map = notation.space("network", x = 0.0..side.toDouble(), y = side.toDouble(
 
 fun dots() = map.marks.filter { it.kind == MarkType.ELLIPSE }.map { map.toSpace(it.center) }
 
-prop<ShaderPhysarumSystem>(physarum) = ShaderPhysarumSystem() {
+prop(physarum) = ShaderPhysarumSystem() {
     width = side
     height = side
     agentCount = 4000

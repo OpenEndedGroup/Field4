@@ -54,7 +54,7 @@ val player = try {
 } finally {
         progress.close()
     }
-prop<ReadingExample>(exampleEight) = ReadingExample(
+prop(exampleEight) = ReadingExample(
     "8 · A dropped initial",
     "An ink-fitted three-line initial, body text returning to the left margin, and an elastic connection anchored to the initial itself.",
     player,

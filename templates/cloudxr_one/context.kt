@@ -9,13 +9,13 @@ val withFieldBrowser = System.getenv("FIELD_CLOUDXR_IDE") == "1"
 Options.enableVR = headsetMode
 Options.enableHDR = false
 
-prop<Window>(window) = Window(
+prop(window) = Window(
     (if (withFieldBrowser) "cloudxr_one · Field" else "cloudxr_one · red cube"), initialDimensions = Rect(60.0, 60.0, 1200.0, 900.0))
 val companionWindow = if (withFieldBrowser)
     Window("cloudxr_one · red cube", initialDimensions = Rect(1280.0, 60.0, 1100.0, 900.0))
 else null
 
-prop<Renderer>(renderer) = Renderer(window, additionalWindows = listOfNotNull(companionWindow))
+prop(renderer) = Renderer(window, additionalWindows = listOfNotNull(companionWindow))
 val ownedRenderer = renderer
 
 // Bootstrap the runtime first, then use its actual recommended eye dimensions.
@@ -43,7 +43,7 @@ var messageReady = false
 var messageFailed = false
 
 val eye = xr?.let { renderer.runOnQueueThread { it.sideBySideRTTParameters() } }
-prop<MultiviewStereoTarget>(stereo) = workspace?.stereo ?: MultiviewStereoTarget(
+prop(stereo) = workspace?.stereo ?: MultiviewStereoTarget(
     renderer, eyeWidth = eye?.width?.div(2) ?: 1600,
     eyeHeight = eye?.height ?: 1200, openXR = xr)
 val ownedStereo = stereo

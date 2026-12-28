@@ -81,7 +81,7 @@ player.spring = 3f
 player.dampingRate = 3f
 player.wind = 0f
 player.gravity = 0f
-prop<ReadingExample>(exampleNine) = ReadingExample(
+prop(exampleNine) = ReadingExample(
     "9 · Two readings",
     "Staggered blur/fade entrances, overlapping frosted rectlet surrounds, a dotted elastic thread and body-responsive text. Both runs sharpen by 14 seconds; they dissolve separately from 22 seconds.",
     player,

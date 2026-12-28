@@ -5,6 +5,7 @@ import afield.tools.automation.OperationTranscript
 import afield.app.protocol.Rect
 import afield.document.graph.box
 import afield.document.graph.isTrue
+import afield.document.properties.publishInferredProp
 import afield.runtime.macros.checkAtticAndExecute
 import afield.runtime.macros.checkIntroductionAndExecute
 import afield.runtime.macros.checkPreambleAndExecute
@@ -1803,7 +1804,7 @@ object DemoTranscriptExecSmokeTest {
             checkIntroductionAndExecute(box, swallow, swallow, swallowEx)
             checkAtticAndExecute(box, swallow, swallow, swallowEx)
 
-            box.ki.compileSnippetAndWait(expanded, implicits = listOf(box)) { diagnostics ->
+            val compiled = box.ki.compileSnippetAndWait(expanded, implicits = listOf(box)) { diagnostics ->
                 diagnostics
                     .filter { it.severity.ordinal >= ScriptDiagnostic.Severity.ERROR.ordinal }
                     .forEach { d ->
@@ -1811,6 +1812,8 @@ object DemoTranscriptExecSmokeTest {
                         errors.add("${d.message}$loc".trim())
                     }
             }
+            // A run would publish the types of this box's `prop(name) = value` lines to the boxes beneath it.
+            compiled?.inferredPropTypes()?.forEach { (name, type) -> publishInferredProp(box, name, type) }
         }
         errors
     }

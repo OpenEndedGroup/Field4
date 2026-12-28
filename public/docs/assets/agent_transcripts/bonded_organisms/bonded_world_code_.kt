@@ -25,8 +25,8 @@ val makeWorld = {
     }
 }
 val world = makeWorld()
-prop<BondedWorld>(bonded) = world
-prop<() -> BondedWorld>(bondedFactory) = makeWorld
+prop(bonded) = world
+prop(bondedFactory) = makeWorld
 
 var module = computeModuleHere {}
 var m = ComputeMesh()
@@ -47,7 +47,7 @@ val upload = {
 upload()
 prop<FrameBufferGroup>(bondedCells) = cells
 prop<FrameBufferGroup>(bondedBonds) = bonds
-prop<BondedClock>(bondedClock) = clock
+prop(bondedClock) = clock
 prop<() -> Unit>(bondedUpload) = upload
 
 // push constants, in the order the compute tab declares them

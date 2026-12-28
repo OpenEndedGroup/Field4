@@ -30,7 +30,7 @@ propDown<HasImageView>(previousImage) = history.previousImageView
 propDown<HasImageView>(currentImage) = history.latestImageView
 // The NV hardware engine where the device has one; portable pyramidal Lucas–Kanade everywhere else.
 // Fully qualified: prop<T> finds T's import in a classpath index that lists classes, not interfaces.
-prop<afield.media.vision.OpticalFlowOperation>(flow) = opticalFlow(renderer, previousImage, currentImage, grid = 4)
+prop(flow) = opticalFlow(renderer, previousImage, currentImage, grid = 4)
 println("Optical flow backend: ${flow.backend}")
 propDown<RenderToTexture>(motion) = flow.output
 

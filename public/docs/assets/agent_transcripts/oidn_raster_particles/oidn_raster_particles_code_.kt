@@ -1,7 +1,7 @@
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R32G32B32A32_SFLOAT
 
 // A 640 x 360 float target, drawn every frame.
-prop<RenderToTexture>(particleImage) = RenderToTexture {
+prop(particleImage) = RenderToTexture {
     width = 640
     height = 360
     useDepth = false

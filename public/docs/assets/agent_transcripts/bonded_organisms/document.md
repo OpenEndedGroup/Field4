@@ -43,7 +43,7 @@ curve the body left or right (so it swims in circles), S stiff, W weak (tears fi
 Edit them and re-run this box: the world is rebuilt and uploaded again.
 
 ```edn [field-box id="bonded_world" role="properties"]
-{"id" "bonded_world" "index" 1 "name" "organisms" "parents" ["root" "bonded_renderer"] "children" ["bonded_draw" "bonded_check"] "properties" {"children" #{#afield/box "bonded_draw" #afield/box "bonded_check"} "parents" #{#afield/box "root" #afield/box "bonded_renderer"} "name" "organisms" "_tombstone" false "frame" #afield/rect [360.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bonded_world_code_.kt" "lines" 77 "characters" 2700 "sha256" "6760a967e389ffb9df70f81bdc4a2ff2c12087ff35ae54002224ea6c8958fd65"} {"name" "compute" "language" "glsl" "path" "bonded_world_compute_.glsl" "lines" 104 "characters" 3679 "sha256" "1a53e2c32438d2883a33cf53e1ef007b9ec7504f70b3f007007bca9e9403ceea"}]}
+{"id" "bonded_world" "index" 1 "name" "organisms" "parents" ["root" "bonded_renderer"] "children" ["bonded_draw" "bonded_check"] "properties" {"children" #{#afield/box "bonded_draw" #afield/box "bonded_check"} "parents" #{#afield/box "root" #afield/box "bonded_renderer"} "name" "organisms" "_tombstone" false "frame" #afield/rect [360.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bonded_world_code_.kt" "lines" 77 "characters" 2655 "sha256" "fd588475a6e6aab6e17c1999967de143e19bc88fa8f487e184eb6eadaebb0fbf"} {"name" "compute" "language" "glsl" "path" "bonded_world_compute_.glsl" "lines" 104 "characters" 3679 "sha256" "1a53e2c32438d2883a33cf53e1ef007b9ec7504f70b3f007007bca9e9403ceea"}]}
 ```
 
 ```kotlin [field-property box="bonded_world" name="code" path="bonded_world_code_.kt"]
@@ -74,8 +74,8 @@ val makeWorld = {
     }
 }
 val world = makeWorld()
-prop<BondedWorld>(bonded) = world
-prop<() -> BondedWorld>(bondedFactory) = makeWorld
+prop(bonded) = world
+prop(bondedFactory) = makeWorld
 
 var module = computeModuleHere {}
 var m = ComputeMesh()
@@ -96,7 +96,7 @@ val upload = {
 upload()
 prop<FrameBufferGroup>(bondedCells) = cells
 prop<FrameBufferGroup>(bondedBonds) = bonds
-prop<BondedClock>(bondedClock) = clock
+prop(bondedClock) = clock
 prop<() -> Unit>(bondedUpload) = upload
 
 // push constants, in the order the compute tab declares them

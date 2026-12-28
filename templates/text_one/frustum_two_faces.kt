@@ -59,7 +59,7 @@ player.spring = 8f
 player.dampingRate = 4f
 player.gravity = 0f
 player.wind = 0f
-prop<ReadingExample>(exampleThirteen) = ReadingExample(
+prop(exampleThirteen) = ReadingExample(
     "13 · A holder with two faces",
     "Walk around to read the outward-facing back; its scored movement and scale open and taper the device.",
     player,

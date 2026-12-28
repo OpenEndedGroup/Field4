@@ -1,6 +1,5 @@
 import afield.graphics.vulkan.device.CommandBuffer
 import afield.graphics.vulkan.device.Fence
-import afield.media.vision.OpticalFlowOperation
 import afield.media.vision.opticalFlow
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.vulkan.VK13.*
@@ -30,7 +29,7 @@ history += "image" to scene
 prop<HasImageView>(previousImage) = history.previousImageView
 prop<HasImageView>(currentImage) = history.latestImageView
 // The NV hardware engine where the device has one; portable pyramidal Lucas–Kanade everywhere else.
-prop<OpticalFlowOperation>(flow) = opticalFlow(renderer, previousImage, currentImage, grid = 4)
+prop(flow) = opticalFlow(renderer, previousImage, currentImage, grid = 4)
 println("Optical flow backend: ${flow.backend}")
 prop<RenderToTexture>(motion) = flow.output
 

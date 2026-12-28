@@ -51,7 +51,7 @@ player.spring = 8f
 player.dampingRate = 4f
 player.gravity = 0f
 player.wind = 0f
-prop<ReadingExample>(exampleEleven) = ReadingExample(
+prop(exampleEleven) = ReadingExample(
     "11 · Union with corner extensions",
     "Eight outer extensions surround a frosted rectlet union; the union and sliding boundary remain unchanged.",
     player,

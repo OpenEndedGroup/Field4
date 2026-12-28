@@ -71,9 +71,7 @@ For mechanics and exceptions, see [Box code revision pass](BOX_CODE_REVISION_PAS
   - the value is computed from the slot itself, or the box reads the slot or uses `once.name` higher up;
   - a lambda's parameters take their types from it, or the value hides a type the reader needs
     (`prop<FrameBufferGroup>(positions) = outData`);
-  - a box beneath must compile before this one has run. A `COMPILE_ONLY` transcript is always in that case:
-    `checkBoxCodeCompiles` never runs the parent, so a child's Kotlin sees only `prop<T>` slots. This item
-    retires when that guard publishes inferred types.
+  - a box beneath must compile before this one has ever run: its type is published by the run.
 
   `rootProp` and `propUp`/`propDown` always take a type. See [`prop`](../../public/docs/running_code.md#prop-a-typed-slot-that-children-inherit).
 

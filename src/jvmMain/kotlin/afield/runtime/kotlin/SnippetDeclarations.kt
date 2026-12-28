@@ -8,6 +8,7 @@ import afield.document.graph.HasProperties
 import afield.document.graph.metaroot
 import java.lang.reflect.Field
 import java.lang.reflect.Proxy
+import kotlin.reflect.KClass
 import kotlin.reflect.KFunction
 import kotlin.reflect.KMutableProperty
 import kotlin.reflect.KParameter
@@ -17,6 +18,17 @@ import kotlin.reflect.full.memberProperties
 import kotlin.reflect.jvm.isAccessible
 import kotlin.reflect.jvm.kotlinFunction
 import kotlin.reflect.jvm.kotlinProperty
+
+/** The type another box can write for the `prop([name]) = value` that [snippet] declares. */
+private fun inferredPropType(snippet: KClass<*>, name: String, loader: ClassLoader?): String =
+    ExportedTypeNames.render(snippet.memberExtensionProperties.first { it.name == name }.returnType, loader)
+
+/** Every `prop(name) = value` that [snippet] declares, with its type. The snippet need not have been evaluated. */
+internal fun inferredPropTypes(snippet: KClass<*>, loader: ClassLoader?): Map<String, String> =
+    snippet.java.declaredFields
+        .filter { InferredInheritance::class.java.isAssignableFrom(it.type) }
+        .map { it.name.removeSuffix("\$delegate") }
+        .associateWith { inferredPropType(snippet, it, loader) }
 
 /**
  * Reads what evaluated snippet lines declare into [context], and publishes the `@exported`,
@@ -303,8 +315,7 @@ internal class SnippetDeclarations(
             field.isAccessible = true
             val delegate = field.get(line) as? InferredInheritance<*> ?: continue
             try {
-                val property = line::class.memberExtensionProperties.first { it.name == delegate.name }
-                publishInferredProp(delegate.declaredBy, delegate.name, ExportedTypeNames.render(property.returnType, engine.classLoader))
+                publishInferredProp(delegate.declaredBy, delegate.name, inferredPropType(line::class, delegate.name, engine.classLoader))
             } catch (e: Exception) {
                 lprintln("error,kotlin", "Failed to publish prop(${delegate.name}): ${e.message}")
             }
