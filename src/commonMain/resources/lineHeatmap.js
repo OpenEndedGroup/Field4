@@ -2,6 +2,7 @@ import { send, sendWithReply } from "./afield.mjs";
 import { profileHeatLines } from "./profileTimelineModel.js";
 
 const LineHeatmap = (() => {
+    let nextCountClass = 1; // each editor writes its own counts
     const STATE = new WeakMap();
     let requestSerial = 0;
 
@@ -102,9 +103,6 @@ const LineHeatmap = (() => {
     --afield-line-heatmap-inset: ${HEATMAP_INSET_PX}px;
     --afield-line-heat-color: transparent;
     position: relative;
-    width: 25px !important;
-    padding-right: 10px;
-    overflow: hidden;
     border-radius: 0;
     background: transparent;
 }
@@ -135,10 +133,14 @@ const LineHeatmap = (() => {
     opacity: 0.38;
     filter: grayscale(1);
 }
-.monaco-editor .afield-line-heat-count {
+.monaco-editor .afield-line-heat-count::after {
+    position: absolute;
+    padding-left: 1em;
+    white-space: pre;
     opacity: 0.62;
     font-size: 85%;
     font-style: normal;
+    pointer-events: none;
 }
 .monaco-editor .afield-line-heat-pixels {
     background: rgba(255, 122, 24, 0.20);
@@ -184,7 +186,7 @@ const LineHeatmap = (() => {
                 profileDecorations: editor.createDecorationsCollection([]),
                 liveDecorations: editor.createDecorationsCollection([]),
                 profile: null,
-                live: { key: null, lines: new Map(), unreached: new Set(), absent: new Set(), note: "", ref: 0, last: 0, timer: null },
+                live: { countClass: `afield-line-heat-count-${nextCountClass++}`, style: null, key: null, lines: new Map(), unreached: new Set(), absent: new Set(), note: "", ref: 0, last: 0, timer: null },
                 pixelLine: 0,
                 liveWatchKey: null,
                 liveWatchSentAt: 0,
@@ -448,6 +450,7 @@ const LineHeatmap = (() => {
         }
         live.ref = Math.max(peak, live.ref * Math.exp(-dt / LIVE_REF_TAU_MS));
         const decorations = [];
+        const counts = [];
         const model = editor.getModel();
         const lineCount = model ? model.getLineCount() : 0;
         for (const [line, entry] of live.lines) {
@@ -462,7 +465,7 @@ const LineHeatmap = (() => {
                     hoverMessage: heatmapHoverLabel(entry.detail || `line heat: ${entry.total} executions since watching (+${entry.delta} last update)`)
                 }
             });
-            if (entry.label && line <= lineCount) decorations.push(countAfter(model, line, entry.label));
+            if (entry.label && line <= lineCount) counts.push([line, entry.label]);
         }
         for (const [lines, why] of [[live.unreached, "never reached"], [live.absent, "not in the compiled shader: nothing calls this function, or an #if leaves it out"]]) {
             for (const line of lines) {
@@ -475,7 +478,7 @@ const LineHeatmap = (() => {
         }
         if (live.note && lineCount > 0) {
             decorations.push({ range: new monaco.Range(1, 1, 1, 1), options: { isWholeLine: true, hoverMessage: heatmapHoverLabel(live.note) } });
-            if (live.lines.size === 0) decorations.push(countAfter(model, 1, live.note));
+            if (live.lines.size === 0) counts.push([1, live.note]);
         }
         if (state.pixelLine > 0 && state.pixelLine <= lineCount) {
             decorations.push({
@@ -483,20 +486,30 @@ const LineHeatmap = (() => {
                 options: { isWholeLine: true, className: "afield-line-heat-pixels" }
             });
         }
+        writeCounts(state, counts);
+        for (const [line] of counts) decorations.push(countAfter(model, line, live.countClass));
         state.liveDecorations.set(decorations);
         if (peak < LIVE_FLOOR && live.timer != null) { clearInterval(live.timer); live.timer = null; }
     }
 
-    // A count printed after the end of a line, out of the way of the cursor.
-    function countAfter(model, line, text) {
+    // A count drawn after the end of a line, out of the way of the cursor. It is CSS content and not Monaco's injected
+    // text: word wrap counts injected text as part of the line, so lines would reflow as counts come and go while typing.
+    function countAfter(model, line, name) {
         const end = model.getLineMaxColumn(line);
         return {
             range: new monaco.Range(line, end, line, end),
-            options: {
-                showIfCollapsed: true,
-                after: { content: `\u2003${text}`, inlineClassName: "afield-line-heat-count", cursorStops: monaco.editor.InjectedTextCursorStops.None }
-            }
+            options: { showIfCollapsed: true, afterContentClassName: `afield-line-heat-count ${name}-${line}` }
         };
+    }
+
+    function writeCounts(state, counts) {
+        const live = state.live;
+        if (!live.style) {
+            live.style = document.createElement("style");
+            document.head.appendChild(live.style);
+        }
+        const css = counts.map(([line, text]) => `.${live.countClass}-${line}::after { content: ${JSON.stringify(text)}; }`).join("\n");
+        if (live.style.textContent !== css) live.style.textContent = css;
     }
 
     // Light the pixels whose fragment shader reaches `line`; the same line again, or 0, puts the picture back.
