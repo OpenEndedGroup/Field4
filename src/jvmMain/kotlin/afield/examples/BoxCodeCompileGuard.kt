@@ -49,6 +49,9 @@ object BoxCodeCompileGuard {
         // build/completion-corpus/rank-spec.json is missing. That build deleted the classes this guard
         // was compiling against, and every later transcript failed (2026-12-24, 22,977 problems).
         "completion_rank_at_scale" to "independent boxes; sweep can start a Gradle build of this checkout",
+        // Three boxes that each run their own structure search for 10-30 s; on 2026-12-28 at load 22
+        // `curves` used 24.5 s of CPU in 30 s of wall time and the watchdog interrupted it.
+        "solidsl_structure_search" to "independent boxes; curves holds the Runloop 24 s of CPU, 30 s at load 22",
     )
 
     // These transcripts also have independent boxes. Execute them here when their
