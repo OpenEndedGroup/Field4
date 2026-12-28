@@ -5048,6 +5048,8 @@ Vermeer's *Girl with a Pearl Earring* is bright, let go, and do it again for Abr
 Drag in the window to pull a stick through the lines, and right-click to take it back. Three more boxes draw portraits as FLines: run "on paper" for
 one line of dark ink, "after another map" for a combed one with sliders, and "a page of words" for a page of writing. The window needs a GPU.
 
+<video controls muted loop playsinline preload="metadata" src="assets/plane_maps/lines_into_pictures.mp4" width="720" height="848" style="max-width:100%;height:auto;aspect-ratio:720/848" aria-label="A spiral of fine cream lines on black bends and bunches until it is Vermeer's Girl with a Pearl Earring, relaxes into a plain spiral, and then becomes Abraham Lincoln"></video>
+
 [Open ↗](offline.html?file=assets/agent_transcripts/lines_into_pictures/metadata.edn) ·
 Walkthrough: [drawing with the map](optimal_transport.md#drawing-with-the-map) and
 [the shader](imaging_examples.md#a-picture-as-a-map-in-a-shader)

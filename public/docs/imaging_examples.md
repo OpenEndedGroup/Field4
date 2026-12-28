@@ -408,7 +408,7 @@ A map can also be worked out from a few places you want moved. `teichmullerMap` 
 to go, and finds the map that bends everything else [as evenly as it can](explainer_teichmuller.md). It is a plane map as well. Here the picture's edges
 stay where they are, and the corners of her mouth do not:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/plane_maps/smile.png" capture="box" open-outputs="true" wait="3.0" timeout="300" embed=true padding="12" name="plane-maps-smile" alt="Two copies of Vermeer's Girl with a Pearl Earring. In the second her mouth is wider and turns up at the corner, and her pearl hangs lower; the rest of the painting has shifted a little to make room"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/plane_maps/smile.png" capture="box" scale="2" open-outputs="true" wait="3.0" timeout="300" embed=true padding="12" name="plane-maps-smile" alt="Two copies of Vermeer's Girl with a Pearl Earring. In the second her mouth is wider and turns up at the corner, and her pearl hangs lower; the rest of the painting has shifted a little to make room"}
 import afield.geometry.conformal.*
 import afield.media.image.*
 
@@ -550,7 +550,7 @@ float crowd = abs(determinant(d)) / pixel; // bright places hold more of the she
 float ink = width / gap * crowd; // how much of this pixel is under a line
 ```
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" video="assets/plane_maps/lines_into_pictures.mp4" wait="4" duration="20" video-width="720" embed=true hidden=true timeout="300" name="plane-maps-lines-into-pictures" alt="A spiral of fine cream lines on black, winding steadily outwards. Its lines bend and bunch until they are Vermeer's Girl with a Pearl Earring, relax into a plain spiral again, and then become Abraham Lincoln" macro-file="../../dev_docs/agents/transcripts/lines_into_pictures.yaml" capture-box="lip_lines"}
+```diffstatic_runner {data-lang=kotlin capture="native-window" video="assets/plane_maps/lines_into_pictures.mp4" wait="4" duration="20" video-width="720" video-crf="32" embed=true hidden=true timeout="300" name="plane-maps-lines-into-pictures" alt="A spiral of fine cream lines on black, winding steadily outwards. Its lines bend and bunch until they are Vermeer's Girl with a Pearl Earring, relax into a plain spiral again, and then become Abraham Lincoln" macro-file="../../dev_docs/agents/transcripts/lines_into_pictures.yaml" capture-box="lip_lines"}
 // Built and launched from dev_docs/agents/transcripts/lines_into_pictures.yaml.
 ```
 
