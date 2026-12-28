@@ -404,7 +404,7 @@ loop {
 Set `turns` to 0 for plain copies inside copies, or to -1 to wind the other way. For combs and swirls, and for ink over a picture, see
 [A picture in the bath](marbling.md#a-picture-in-the-bath).
 
-A map can also be worked out from a few places you want moved. `teichmullerMap` takes a mesh over the picture and says where some of its corners have
+A map can also be worked out from a few places you want moved. [`teichmullerMap`](reference/math.md#beltrami-kt--teichmullermap) takes a mesh over the picture and says where some of its corners have
 to go, and finds the map that bends everything else [as evenly as it can](explainer_teichmuller.md). It is a plane map as well. Here the picture's edges
 stay where they are, and the corners of her mouth do not:
 
@@ -526,7 +526,7 @@ turned round with `reversed()`. Why each closure costs no compile is in [Closure
 
 ### A picture as a map in a shader
 
-`transportDensity` finds the map that takes an even sheet of light to a picture, and [lines carried through it draw the
+[`transportDensity`](reference/graphics.md#density-transport-kt--transportdensity) finds the map that takes an even sheet of light to a picture, and [lines carried through it draw the
 picture](optimal_transport.md#drawing-with-the-map). It can go to a shader like any other map. Here `t` goes from 0 to 1 and back, first with one
 face and then with another:
 

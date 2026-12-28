@@ -384,9 +384,9 @@ takes fewer sweeps over the full-size cost matrix to get there.
 
 ## Reshaping one picture into another
 
-The solvers above move points. `transportDensity` moves brightness: it treats a picture as light spread over a
+The solvers above move points. [`transportDensity`](reference/graphics.md#density-transport-kt--transportdensity) moves brightness: it treats a picture as light spread over a
 rectangle, and finds how to push that light about, without tearing or overlapping, until it makes a second picture. The result is a smooth map
-from one rectangle to the other. `morph(t)` stops it part-way:
+from one rectangle to the other. [`morph(t)`](reference/graphics.md#density-transport-kt--densitytransport--morph) stops it part-way:
 
 ```diffstatic_runner {data-lang=kotlin video="assets/optimal_transport/picture_morph.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="9" fps="20" timeout="300" embed=true name="optimal-transport-picture-morph" alt="Vermeer's Girl with a Pearl Earring flows into a portrait of Abraham Lincoln and back. Edges slide from one face towards the other, and half-way there the two show through each other"}
 import afield.media.image.*
@@ -404,7 +404,7 @@ loop {
 
 Nothing fades: every bit of light travels in a straight line from where it was to where it is needed. These two pictures are bright in
 much the same places, so most of it has only a short way to go. Leave `from` out and the
-light starts out even, which makes the map easy to see. `net()` lays a regular net over the even light and carries it along. Every
+light starts out even, which makes the map easy to see. [`net()`](reference/graphics.md#density-transport-kt--densitytransport--net) lays a regular net over the even light and carries it along. Every
 cell of it still holds the same amount of light, so the net crowds together where the picture is bright:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/optimal_transport/picture_net.png" capture="box" open-outputs="true" wait-output="true" embed="true" padding="12" name="optimal-transport-picture-net" alt="A net of fine lines pulled into the shape of a face: tight and bright over the cheek, collar and turban, wide open over the dark background"}
@@ -421,7 +421,7 @@ lines(net, w = 700.0, h = 824.0, fitToSize = true)
 displayOpen("lines")
 ```
 
-`toSource(x, y)` and `toTarget(x, y)` give the map at a point, in either direction. `floor` adds a little even light to both
+[`toSource(x, y)`](reference/graphics.md#density-transport-kt--densitytransport--tosource) and [`toTarget(x, y)`](reference/graphics.md#density-transport-kt--densitytransport--totarget) give the map at a point, in either direction. `floor` adds a little even light to both
 pictures, because a map cannot be smooth across a completely black area. If a picture has very hard edges and the solver says it
 found no fold-free map, raise it.
 
@@ -464,7 +464,7 @@ showPlaneGrid(
 ```
 
 The strips *between* the lines all hold the same light, but a line drawn at one width does not. Where the map stretches the paper it stretches the
-lines as well, and longer lines put more light in the places that should have least. `inkThrough` gives every bit of a line the
+lines as well, and longer lines put more light in the places that should have least. [`inkThrough`](reference/graphics.md#planemap-kt--inkthrough) gives every bit of a line the
 ink it started with. Where the line gets longer it gets thinner, and where it is squeezed up it gets fatter. The ink then lands exactly
 where the picture has light, as on the right.
 
@@ -585,7 +585,7 @@ controlGroup("then") {
 draw()
 ```
 
-`map.partWay(t)` is the map with everything stopped a fraction `t` of the way, and lines carried through it lie on the picture `morph(t)`
+[`map.partWay(t)`](reference/graphics.md#density-transport-kt--densitytransport--partway) is the map with everything stopped a fraction `t` of the way, and lines carried through it lie on the picture `morph(t)`
 makes. A shader can run these maps too, and then the lines can [move into place while you watch](imaging_examples.md#a-picture-as-a-map-in-a-shader).
 
 A picture's map covers its own rectangle, from 0 to its width and height, and lines stop at the edge. To put the picture somewhere else, join an

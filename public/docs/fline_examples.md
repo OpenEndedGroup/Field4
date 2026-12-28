@@ -2359,7 +2359,7 @@ loop {
 - `Affine2D` and `Homography` from [the imaging page](imaging_examples.md#geometry-affine-and-projective-warps),
   which put a flat drawing into perspective;
 - the [fan of central paths](lp_curves.md#the-fan-as-a-map) in a polygon;
-- a `DensityTransport`, the map from [an even page to a picture](optimal_transport.md#drawing-with-the-map);
+- the map [`transportDensity`](reference/graphics.md#density-transport-kt--transportdensity) finds, from [an even page to a picture](optimal_transport.md#drawing-with-the-map);
 - a `QuasiConformalMap`, which [moves a few places and brings the rest along](imaging_examples.md#pictures-through-any-map).
 
 A map given its `inverse` as well can carry [pictures](imaging_examples.md#pictures-through-any-map).
