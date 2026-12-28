@@ -1,12 +1,4 @@
 {
-  "deferred": {
-    "assets/agent_transcripts/manifold_diffusion/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-28"
-    }
-  },
   "documents": {
     "assets/agent_transcripts/a_pen_that_sees/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
@@ -4672,19 +4664,19 @@
       }
     },
     "assets/agent_transcripts/manifold_diffusion/metadata.edn": {
-      "captureDigest": "d427f319ac4b830e854321d6d40d5ae2c6fff81d85de3b7926270c53d7f4d42b",
-      "capturedAt": "2026-12-26T12:56:27.208Z",
+      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
+      "capturedAt": "2026-12-28T21:03:58.282Z",
       "channels": 7,
       "file": "assets/web_publications/manifold_diffusion/document/metadata.edn",
       "files": {
         "assets/web_publications/manifold_diffusion/document/metadata.edn": "979357ce67bd992b39d1a1d15dc4072abe5f299a3104cbdcfcfeeddc83290466",
-        "assets/web_publications/manifold_diffusion/document/outputs.json": "503db5a880bb6f5c363a7063537837b5226b5301142ccb5e3cfe087400a98b4e",
-        "assets/web_publications/manifold_diffusion/outputs/0.html": "c47ed71f2ff62d6a21a09c7842e2b233bcd325b9a59b281c077449365edb3fde",
+        "assets/web_publications/manifold_diffusion/document/outputs.json": "64a63446ab9c88bfba5aa53766eb05d5cd4c2e038cd525cda188b8cd0bd0b90b",
+        "assets/web_publications/manifold_diffusion/outputs/0.html": "dd987d7fd60fcce5dfb1c400aaa4adb8583d8579649c418f93e373368c548ec9",
         "assets/web_publications/manifold_diffusion/outputs/1.html": "19e829a6b80a03d3c64375145ef1b1863496debfa5a08405d31092f2e038c4fa",
-        "assets/web_publications/manifold_diffusion/outputs/2.html": "f338aeed6d95b8233289dd8af438abcfc3d953ef34674b8a1c198e37c754581c",
+        "assets/web_publications/manifold_diffusion/outputs/2.html": "da31d0191a43eed689315eae2378d6ee6ab039da2df06ce5e41da1c3dde2958f",
         "assets/web_publications/manifold_diffusion/outputs/3.html": "1946ae9bb4b2c48d00b5ec90bed45e7a40c9ce533a153f49ad99d24f08ac9648",
-        "assets/web_publications/manifold_diffusion/outputs/4.html": "302a23476810ee4250f0790ad9f62dd3bb0bb67c8d9372b7edc3191d32b753c6",
-        "assets/web_publications/manifold_diffusion/outputs/5.html": "41f8984434cf3509cd58d2904f6e8dc6eed0893ea8eed8a64b59eca86684db51",
+        "assets/web_publications/manifold_diffusion/outputs/4.html": "14103362d72318cab953ba4d0c0f17e0d7360ca888e2f34c22f63b345967f1de",
+        "assets/web_publications/manifold_diffusion/outputs/5.html": "cc3828f5ddb1fb6d4d7a8401c7100c4529f01e2fd3fc823ad7c857819613f3e0",
         "assets/web_publications/manifold_diffusion/outputs/6.html": "e571cf6c2e6ce5748cd0bc242e8c2d9574488ec7c96637fe51ca1ab250e63ec7"
       },
       "kinds": [
