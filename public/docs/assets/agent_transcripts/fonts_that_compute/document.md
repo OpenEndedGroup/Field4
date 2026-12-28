@@ -11,14 +11,14 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="font_sorting" index="0" -->
 
 ```edn [field-box id="font_sorting" role="properties"]
-{"id" "font_sorting" "index" 0 "name" "5 — letters that sort themselves" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — letters that sort themselves" "_tombstone" false "frame" #afield/rect [60.0 1120.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_sorting_code_.kt" "lines" 13 "characters" 511 "sha256" "44d51458f97eb35927bf42106f4249863b70403db13fdda0df6a1b3284abe032"}]}
+{"id" "font_sorting" "index" 0 "name" "5 — letters that sort themselves" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — letters that sort themselves" "_tombstone" false "frame" #afield/rect [60.0 1120.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_sorting_code_.kt" "lines" 13 "characters" 511 "sha256" "10e45b75195173f0b0563e2093d653e9deb63d2f486ea94a600b565b0ecea61b"}]}
 ```
 
 ```kotlin [field-property box="font_sorting" name="code" path="font_sorting_code_.kt"]
 val sorted = makeFont("Sorted") {
     take(typeface("SansSerif"), " ")
     val letter = take(typeface("SansSerif"), 'a'..'z')
-    repeat(10) { pass ->
+    repeat(12) { pass ->
         step("pass ${pass + 1}") {
             for (n in 0..24) letter[n + 1..25] + letter[n] becomes letter[n] + letter[n + 1..25]
         }
@@ -35,7 +35,7 @@ println(sorted)
 <!-- field-box id="font_vine" index="1" -->
 
 ```edn [field-box id="font_vine" role="properties"]
-{"id" "font_vine" "index" 1 "name" "3 — an ornament you can type" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — an ornament you can type" "_tombstone" false "frame" #afield/rect [60.0 560.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_vine_code_.kt" "lines" 64 "characters" 2473 "sha256" "a76907a925839bf1c5b8031ff32d2b0b09ad12df3c1080bbfc10374db45eaa99"}]}
+{"id" "font_vine" "index" 1 "name" "3 — an ornament you can type" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — an ornament you can type" "_tombstone" false "frame" #afield/rect [60.0 560.0 300.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "font_vine_code_.kt" "lines" 64 "characters" 2473 "sha256" "c7a9d45e1096b2dffa524f50ecad0793322814a22cd1d6cf61d38f11d397361e"}]}
 ```
 
 ```kotlin [field-property box="font_vine" name="code" path="font_vine_code_.kt"]
@@ -102,7 +102,7 @@ val vine = makeFont("Vine", colour = true) {
         key becomes root before key
     }
 }
-showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), width = 900, height = 420)
+showFigure(typeTester(vine to "~~~~~~~~\n~~~~\n~~", size = 72), width = 900, height = 345)
 ```
 
 ## 3. 2 — letters that take turns

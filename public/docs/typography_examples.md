@@ -738,7 +738,7 @@ Rules that see what earlier rules wrote can carry a number, so a font can do ari
 [Shellvetica](https://eieio.games/shellvetica/) a font holds a small Unix-like shell; this one does
 column addition. Type `27+58=` and the answer appears after the equals sign.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/typography_examples/font_adder.png" wait="4.0" capture="box" open-outputs="true" w="1080" h="1500" padding="14"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/typography_examples/font_adder.png" scale="2" wait="4.0" capture="box" open-outputs="true" w="1080" h="1500" padding="14"}
 :::static
 // Ten digits and two signs, each drawn as one or two strokes.
 fun pen(draw: FLine.() -> Unit) = fline(draw).also { it.thickness = 64.0 }
