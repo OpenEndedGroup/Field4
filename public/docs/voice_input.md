@@ -1,6 +1,6 @@
 # Talking to AI4
 
-You can speak a prompt to an AI chat instead of typing it. Hold the push-to-talk key, say what you
+You can speak a prompt to an AI chat instead of typing it. Hold the push-to-talk keys, say what you
 want, and let go. Field transcribes the clip on your own machine with Whisper, puts the text in
 the chat and sends it. Nothing you say leaves the computer until it is text in the chat, and from
 there it goes wherever your typed prompts go ([AI Overview](aiFeatures.md)).
@@ -22,27 +22,28 @@ and cuDNN 9 runtimes) it runs `large-v3-turbo`; on a CPU it uses the smaller Eng
 The first time you talk, the model is downloaded from Hugging Face (about 1.6 GB for
 `large-v3-turbo`). After that it is cached and works offline.
 
-## Hold the key and speak
+## Hold the keys and speak
 
-| Platform | Push-to-talk key |
+| Platform | Push-to-talk keys |
 | --- | --- |
-| macOS | Right Option |
+| macOS | Right Option + Right Shift, together |
 | Windows, Linux | Right Ctrl |
 
-Hold the key anywhere in Field, speak, and release. Recording starts the moment you press, so you
+Hold them anywhere in Field, speak, and release. Recording starts the moment they are all down, so you
 can start talking straight away, and keeps going for a moment after release so the last word is
 not cut off.
 
-- **Release with Shift held** to put the transcript in the chat input without sending it, so you
+- **Release with Left Shift held** to put the transcript in the chat input without sending it, so you
   can edit it first.
 - **A quick tap** (under a quarter of a second) is ignored, and so is any take where you press
-  another key while holding the push-to-talk key. ++alt++ with a letter, and ++ctrl+c++, keep working.
+  another key while holding the push-to-talk keys. ++alt++ with a letter, and ++ctrl+c++, keep working.
 - Each chat also has a **microphone button** beside its input. Hold it to talk into that chat
   specifically.
 
 Right Alt is not the default outside macOS because on Windows and on most non-US Linux keyboard
 layouts it is AltGr, which types characters. To use another key, set it from the browser console
-(or the Electron developer tools) with its `KeyboardEvent.code`:
+(or the Electron developer tools) with its `KeyboardEvent.code`, or join several with `+`
+(`"ControlRight+ShiftRight"`):
 
 ```diffstatic {data-lang=js}
 localStorage.setItem("fieldVoiceKey", "F13")
@@ -52,7 +53,7 @@ and reload the page.
 
 ## Which chat hears you
 
-The push-to-talk key sends your words to the most recently chosen chat: either the chat in the
+Push-to-talk sends your words to the most recently chosen chat: either the chat in the
 last box you **selected**, if it has one open, or the last chat you **typed into**. Selecting a box with no chat leaves the target where it was.
 If no chat is open at all, Field opens one for the selected box. With nothing selected and no
 chat, Field asks you to select a box first. While a chat is recording or transcribing, its
@@ -91,7 +92,7 @@ what it would do, it should say how it understood you. The chat history keeps Wh
 
 On an M1 Max with `mlx-whisper`, a five-second clip took about 0.37 s to transcribe once the model
 was loaded. Loading the model from the local cache took about 4 s. Field starts loading it as soon
-as you first press the key, so most of that happens while you are still talking. The first use on
+as you first press the keys, so most of that happens while you are still talking. The first use on
 a new machine also waits for the download.
 
 Clips are transcribed one at a time, so a second take started while the first is being
