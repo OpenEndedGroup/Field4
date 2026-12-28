@@ -41,8 +41,8 @@ fun x(j: Int) = 108 + 27.8 * j
 val rows = [50.0, 112.0, 162.0, 212.0]
 val floor = 378.0
 
-fun picture(): List<FLine> {
-    val i = asking.roundToInt().coerceIn(1, typed.size - 1)
+// The picture of letter i asking. `grown` runs from 0 to 1 as the question moves there from another letter.
+fun picture(from: Int, i: Int, grown: Double): List<FLine> {
     val model = Circuits.copying(sharp = sharp)
     val stream = model.streams(typed)[1]
     val head = model.layers[1][0] as Head
@@ -75,16 +75,16 @@ fun picture(): List<FLine> {
                     cubicTo(x(i), gap, x(i), gap, x(i) - bend, gap)
                     lineTo(x(j) + bend, gap)
                     cubicTo(x(j), gap, x(j), gap, x(j), rows[k + 1] - 14.5)
-                    color = mint.faded(alpha * sqrt(shares[j]))
+                    color = mint.faded(alpha * grown * sqrt(shares[j]))
                     thickness = wide
                 }
             }
-            drawn += ring(x(j), rows[k + 1], mint.faded(0.22 * shares[j]), true)
-            drawn += ring(x(j), rows[k + 1], mint.faded(shares[j].d), false)
+            drawn += ring(x(j), rows[k + 1], mint.faded(0.22 * grown * shares[j]), true)
+            drawn += ring(x(j), rows[k + 1], mint.faded(grown * shares[j]), false)
         }
-        drawn += ring(x(j), rows[0], gold.faded(0.95 * shares[j]), true)
+        drawn += ring(x(j), rows[0], gold.faded(0.95 * grown * shares[j]), true)
     }
-    for (k in 0..2) drawn += ring(x(i), rows[k], sky, false)
+    for (k in 0..2) drawn += ring(x(from) + (x(i) - x(from)) * grown, rows[k], sky, false)
 
     // Every letter is drawn as strongly as its channel is lit, so a blurred look back shows as letters on top of each
     // other.
@@ -92,7 +92,7 @@ fun picture(): List<FLine> {
         val lit = stream[j][4 + r * size + c].toDouble()
         if (lit < 0.05) continue
         val open = if (j <= i) 1.0 else 0.25
-        val bet = r == 0 && j in 1..i && shares[j] > 0.5f
+        val bet = r == 0 && j in 1..i && shares[j] > 0.5f && grown > 0.5
         val ink =
             if (bet) vec(0.05, 0.05, 0.1, 1.0)
             else if (c == 0) gold.faded(lit * open) else vec(0.95, 0.96, 1.0, lit * open * if (r == 0) 1.0 else 0.8)
@@ -102,7 +102,7 @@ fun picture(): List<FLine> {
 
     // The scores: 4 for the nearest letter, 2 for the next, 1 for the third. The start of the page always offers 5.5.
     for (j in 0..i) {
-        val tall = 17.0 * scores[j]
+        val tall = 17.0 * scores[j] * if (j == 0) 1.0 else grown
         if (tall < 1) continue
         val ink = if (j == 0) gold else if (shares[j] > 0.03f) mint else vec(0.45, 0.5, 0.8, 1.0)
         drawn += fline {
@@ -124,16 +124,28 @@ fun picture(): List<FLine> {
     return drawn
 }
 
+fun column() = asking.roundToInt().coerceIn(1, typed.size - 1)
+
 var last = ""
+var from = column()
+var here = from
+var since = 0.0
 val began = AnimationClock.nowSeconds()
 loop {
+    val time = AnimationClock.nowSeconds()
     // Until you take hold of it, the question steps along the last word.
-    if (!touched) asking = 17.0 + ((AnimationClock.nowSeconds() - began) * 1.1) % 9
-    val now = "${asking.roundToInt()} $sharp"
+    if (!touched) asking = 17.0 + ((time - began) * 0.9) % 9
+    if (column() != here) {
+        from = here
+        here = column()
+        since = time
+    }
+    val grown = ((time - since) / 0.6).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+    val now = "$here $sharp $grown"
     if (now != last) {
         last = now
         lines(
-            picture(),
+            picture(from, here, grown),
             channel = "picture",
             w = W,
             h = H,

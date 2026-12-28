@@ -1,35 +1,39 @@
 // Type, and rings grow outwards, one for each letter. The gold slice is all the head needs in order to count.
 var text = "how many letters is this"
 var pull = 0.0
+var touched = false
 
 // What the model made of the text, and when each letter was typed. The loop at the bottom draws `page`.
 class Page(val typed: List<Int>, val born: List<Double>, val shares: List<FloatArray>, val chances: List<FloatArray>)
 
 var page = Page([], [], [], [])
-val beganAt = AnimationClock.nowSeconds() + 0.5
 
-fun read(slowly: Boolean = false) {
+fun read(again: Boolean = false) {
     val now = AnimationClock.nowSeconds()
     val typed = Circuits.letters(text.take(64))
     val born = typed.indices.map {
-        if (it < page.typed.size) min(page.born[it], now) else if (slowly) beganAt + it * 0.22 else now
+        if (again) now + 0.5 + it * 0.22 else if (it < page.typed.size) min(page.born[it], now) else now
     }
     val model = Circuits.counting(pull)
     page = Page(typed, born, (model.layers[0][0] as Head).attention(model.streams(typed)[0]), model.predict(typed))
 }
 
-read(slowly = true)
+read(again = true)
 
 controlGroup {
     text("text", text, everyKey = true) {
         text = it
+        touched = true
         read()
     }
     slider("extra pull", -2.0, 2.0, step = 0.01, initialValue = 0.0) {
         pull = it
+        touched = true
         read()
     }
 }
+// Setting up a control calls it with the value it had last time. Only what you do from here on counts.
+touched = false
 
 val W = 860.0
 val H = 470.0
@@ -118,6 +122,8 @@ fun Page.picture(now: Double): List<FLine> {
 var last: Page? = null
 loop {
     val now = AnimationClock.nowSeconds()
+    // Until you change something, the line is typed again every so often.
+    if (!touched && now > page.born.last() + 4) read(again = true)
     val here = page
     // There is nothing to redraw once the last ring has grown.
     if (here !== last || now < here.born.last() + 1) {

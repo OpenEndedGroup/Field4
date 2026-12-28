@@ -22,6 +22,8 @@ controlGroup(columns = 2) {
     checkbox("dial of 13", initialValue = true) { used[2] = it }
     checkbox("take off full turns", initialValue = true) { wrap = it }
 }
+// Setting up a control calls it with the value it had last time. Only what you do from here on counts.
+touched = false
 
 val W = 860.0
 val H = 470.0
@@ -173,17 +175,21 @@ val began = AnimationClock.nowSeconds()
 var a = first
 var b = second
 var last = ""
+var before = began
 loop {
+    val time = AnimationClock.nowSeconds()
     if (!touched) {
-        val (x, y) = sums[((AnimationClock.nowSeconds() - began) / 3.5).toInt() % sums.size]
+        val (x, y) = sums[((time - began) / 2.5).toInt() % sums.size]
         first = x.d
         second = y.d
         sliders[0].show(first)
         sliders[1].show(second)
     }
     // The numbers run to where the sliders are, so that you can see the dials turn.
-    a = if (abs(first - a) < 1) first else a + (first - a) * 0.15
-    b = if (abs(second - b) < 1) second else b + (second - b) * 0.15
+    val part = 1 - exp((before - time) * 3)
+    before = time
+    a = if (abs(first - a) < 0.6) first else a + (first - a) * part
+    b = if (abs(second - b) < 0.6) second else b + (second - b) * part
     val now = "${a.roundToInt()} ${b.roundToInt()} $used $wrap"
     if (now != last) {
         last = now

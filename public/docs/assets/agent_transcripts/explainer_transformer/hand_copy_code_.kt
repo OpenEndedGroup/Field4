@@ -2,19 +2,19 @@
 var text = "we sailed to ozravell at dawn. by noon ozravell was far behind."
 var bet = 10.0
 var need = 2
+var touched = false
 
 // What the model made of the text, and when each letter was typed. The loop at the bottom draws `page`.
 class Page(val typed: List<Int>, val born: List<Double>, val attention: List<FloatArray>, val chances: List<FloatArray>)
 
 var page = Page([], [], [], [])
-val beganAt = AnimationClock.nowSeconds() + 0.5
 
-fun read(slowly: Boolean = false) {
+fun read(again: Boolean = false) {
     val now = AnimationClock.nowSeconds()
     val typed = Circuits.letters(text.take(72))
-    val same = typed.zip(page.typed).takeWhile { it.first == it.second }.size
+    val same = if (again) 0 else typed.zip(page.typed).takeWhile { it.first == it.second }.size
     val born = typed.indices.map {
-        if (it < same) page.born[it] else if (slowly) beganAt + it * 0.11 else now + (it - same) * 0.03
+        if (it < same) page.born[it] else if (again) now + 0.5 + it * 0.11 else now + (it - same) * 0.03
     }
     val model = Circuits.copying(bet, need)
     page = Page(typed, born, (model.layers[1][0] as Head).attention(model.streams(typed)[1]), model.predict(typed))
@@ -23,22 +23,27 @@ fun read(slowly: Boolean = false) {
 // What letter i cost: the bits needed to say it, given the chances the model gave before seeing it.
 fun Page.bits(i: Int) = -log2(chances[i - 1][typed[i]].toDouble())
 
-read(slowly = true)
+read(again = true)
 
 controlGroup {
     text("text", text, everyKey = true) {
         text = it
+        touched = true
         read()
     }
     slider("bet", 0.0, 16.0, step = 0.5, initialValue = bet) {
         bet = it
+        touched = true
         read()
     }
     slider("must match", 1.0, 3.0, step = 1.0, initialValue = 2.0) {
         need = it.toInt()
+        touched = true
         read()
     }
 }
+// Setting up a control calls it with the value it had last time. Only what you do from here on counts.
+touched = false
 
 val W = 860.0
 val H = 450.0
@@ -164,6 +169,8 @@ fun Page.readout() {
 var last: Page? = null
 loop {
     val now = AnimationClock.nowSeconds()
+    // Until you change something, the line is typed again every so often.
+    if (!touched && now > page.born.last() + 4) read(again = true)
     val here = page
     // There is nothing to redraw once the last letter has settled.
     if (here !== last || now < here.born.last() + 1) {

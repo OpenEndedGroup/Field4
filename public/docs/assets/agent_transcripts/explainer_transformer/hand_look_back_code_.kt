@@ -43,13 +43,16 @@ fun x(j: Double) = 30 + 25.8 * j
 // A score one lower means a share e times smaller. Here one is 13 pixels.
 fun y(below: Double) = 46 + 13 * below
 
-fun picture(): List<FLine> {
-    val i = asking.roundToInt().coerceIn(1, typed.size - 1)
+// Letter i asks. `grown` runs from 0 to 1 as the question moves there from another letter.
+fun picture(from: Int, i: Int, grown: Double): List<FLine> {
     val model = Circuits.copying(sharp = sharp)
     val head = model.layers[0][back - 1] as Head
     val stream = model.streams(typed)[0]
     val scores = head.scores(stream)[i]
-    val shares = head.attention(stream)[i]
+    val before = head.attention(stream)[from]
+    val after = head.attention(stream)[i]
+    val shares = typed.indices.map { (before.getOrElse(it) { 0f } * (1 - grown) + after.getOrElse(it) { 0f } * grown) }
+    val asks = from + (i - from) * grown
     val best = scores.max()
 
     val drawn: MutableList<FLine> = [
@@ -61,7 +64,7 @@ fun picture(): List<FLine> {
         },
     ]
     // The curve the scores lie on. Its top is `back` letters before the one that asks.
-    val top = (i - back).toDouble()
+    val top = asks - back
     val curve = (0..400).map { -0.6 + (typed.size + 0.2) * it / 400 }.filter { sharp * (it - top).pow(2) < 15.6 }
     for ((wide, alpha) in [12.0 to 0.07, 5.0 to 0.13, 1.8 to 0.95]) {
         drawn += fline {
@@ -74,8 +77,10 @@ fun picture(): List<FLine> {
     }
     for (j in typed.indices) {
         val open = j <= i // a head sees only what has already been written
-        val share = if (open) shares[j].d else 0.0
-        val below = if (open) (best - scores[j]).d else 99.0
+        val share = if (open) shares[j] else 0.0
+        // While the hill is on its way, a score rides on it.
+        val riding = sharp * ((j - top).pow(2) - (j - i + back).d.pow(2))
+        val below = if (open) best - scores[j] + riding else 99.0
         if (below < 15.6) {
             // From each score a line drops to its letter, as strong as the share it won.
             drawn +=
@@ -99,11 +104,11 @@ fun picture(): List<FLine> {
     }
     // The letter that asks.
     drawn += fline {
-        circle(x(i.d), line - 7, 17.0)
+        circle(x(asks), line - 7, 17.0)
         color = sky
         thickness = 2.0
     }
-    drawn += words("asks", x(i.d), line + 52, 13.0, sky)
+    drawn += words("asks", x(asks), line + 52, 13.0, sky)
     return drawn
 }
 
@@ -115,16 +120,29 @@ fun readout() {
     markdown("readout", "With all three look-back heads this sharp, the second *ozravell* costs **${name.f1} bits**.")
 }
 
+fun column() = asking.roundToInt().coerceIn(1, typed.size - 1)
+
 var last = ""
+var said = 0.0
+var from = column()
+var here = from
+var since = 0.0
 val began = AnimationClock.nowSeconds()
 loop {
+    val time = AnimationClock.nowSeconds()
     // Until you take hold of it, the question walks along the line.
-    if (!touched) asking = 14.0 + 6.0 * sin((AnimationClock.nowSeconds() - began) * 0.6)
-    val now = "${asking.roundToInt()} $sharp $back"
+    if (!touched) asking = 14.0 + 6.0 * sin((time - began) * 0.6)
+    if (column() != here) {
+        from = here
+        here = column()
+        since = time
+    }
+    val grown = ((time - since) / 0.4).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+    val now = "$here $sharp $back $grown"
     if (now != last) {
         last = now
         lines(
-            picture(),
+            picture(from, here, grown),
             channel = "picture",
             w = W,
             h = H,
@@ -132,6 +150,9 @@ loop {
             sizePanel = true,
             onDrag = ::drag,
         )
+    }
+    if (sharp != said) {
+        said = sharp
         readout()
     }
 }

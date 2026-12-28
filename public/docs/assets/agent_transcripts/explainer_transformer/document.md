@@ -17,7 +17,7 @@ From `code`
 Four circuits, written by hand. None of these numbers was trained: each has a reason, given beside it.
 
 ```edn [field-box id="hand_circuits" role="properties"]
-{"id" "hand_circuits" "index" 0 "name" "circuits" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "circuits" "_tombstone" false "frame" #afield/rect [1060.0 80.0 440.0 100.0] "box_kind" "shared-kotlin"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_circuits_code_.kt" "lines" 157 "characters" 7197 "sha256" "63350b1bc3881932ba568bb5f1c0a711d796f5cd7b0001c2a2399b80cb082cc5"}]}
+{"id" "hand_circuits" "index" 0 "name" "circuits" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "circuits" "_tombstone" false "frame" #afield/rect [1280.0 80.0 440.0 100.0] "box_kind" "shared-kotlin"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_circuits_code_.kt" "lines" 157 "characters" 7197 "sha256" "63350b1bc3881932ba568bb5f1c0a711d796f5cd7b0001c2a2399b80cb082cc5"}]}
 ```
 
 ```kotlin [field-property box="hand_circuits" name="code" path="hand_circuits_code_.kt"]
@@ -191,7 +191,7 @@ From `code`
 A Float keeps 24 binary digits in a row. Slide them up to make room for a huge number, and the small one falls off.
 
 ```edn [field-box id="hand_erase" role="properties"]
-{"id" "hand_erase" "index" 1 "name" "erase" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "erase" "_tombstone" false "frame" #afield/rect [3020.0 1040.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_erase_code_.kt" "lines" 168 "characters" 6347 "sha256" "6a36638e4a88ef5a52a1a6b8e2e6bc960e4027cbf1ce8fed2054a480244d815d"}]}
+{"id" "hand_erase" "index" 1 "name" "erase" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "erase" "_tombstone" false "frame" #afield/rect [3680.0 1040.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_erase_code_.kt" "lines" 170 "characters" 6468 "sha256" "1626036aca5a0dd86eb2cab21ba1937526b379f0ab77b1ede509d34e84b09211"}]}
 ```
 
 ```kotlin [field-property box="hand_erase" name="code" path="hand_erase_code_.kt"]
@@ -208,6 +208,8 @@ controlGroup {
         touched = true
     }
 }
+// Setting up a control calls it with the value it had last time. Only what you do from here on counts.
+touched = false
 
 val W = 860.0
 val H = 450.0
@@ -348,7 +350,7 @@ loop {
         power = floor(if (time < 10) 18 + time * 1.6 else min(124.0, 34 + (time - 10) * 32))
         powerSlider?.show(power)
     }
-    at += (power - at) * 0.2
+    at += (power - at) * 0.08
     if (abs(power - at) < 0.02) at = power
     val now = "$at $held"
     if (now != last) {
@@ -370,7 +372,7 @@ loop {
 <!-- field-box id="hand_deck" index="2" -->
 
 ```edn [field-box id="hand_deck" role="properties"]
-{"id" "hand_deck" "index" 2 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [2040.0 2000.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_deck_code_.kt" "lines" 258 "characters" 13033 "sha256" "5c009006cca56d7d1ad3689a5ad059dea2f3a6cdc0ef69f5d22e0e9b6e732081"}]}
+{"id" "hand_deck" "index" 2 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [2480.0 2000.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_deck_code_.kt" "lines" 258 "characters" 13018 "sha256" "acfec683e643eb31990eb0915949de31bf8a547708520278ee1be49c6a3a5aaa"}]}
 ```
 
 ```kotlin [field-property box="hand_deck" name="code" path="hand_deck_code_.kt"]
@@ -646,7 +648,7 @@ What is in the stream after the first layer: the text, and the text slid along b
 Drag along the text to ask on behalf of another letter.
 
 ```edn [field-box id="hand_compare" role="properties"]
-{"id" "hand_compare" "index" 3 "name" "compare" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "compare" "_tombstone" false "frame" #afield/rect [80.0 1040.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_compare_code_.kt" "lines" 145 "characters" 5758 "sha256" "c77f6a19be0c00591cef7b304b9614ebca0a5b4ff8bc647c5047aefc7bca5b1d"}]}
+{"id" "hand_compare" "index" 3 "name" "compare" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "compare" "_tombstone" false "frame" #afield/rect [80.0 1040.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_compare_code_.kt" "lines" 157 "characters" 6274 "sha256" "cb361d413aa0dc2740cf462499939a51db1f10f30fb555f6e4e49f53e0c1edfd"}]}
 ```
 
 ```kotlin [field-property box="hand_compare" name="code" path="hand_compare_code_.kt"]
@@ -693,8 +695,8 @@ fun x(j: Int) = 108 + 27.8 * j
 val rows = [50.0, 112.0, 162.0, 212.0]
 val floor = 378.0
 
-fun picture(): List<FLine> {
-    val i = asking.roundToInt().coerceIn(1, typed.size - 1)
+// The picture of letter i asking. `grown` runs from 0 to 1 as the question moves there from another letter.
+fun picture(from: Int, i: Int, grown: Double): List<FLine> {
     val model = Circuits.copying(sharp = sharp)
     val stream = model.streams(typed)[1]
     val head = model.layers[1][0] as Head
@@ -727,16 +729,16 @@ fun picture(): List<FLine> {
                     cubicTo(x(i), gap, x(i), gap, x(i) - bend, gap)
                     lineTo(x(j) + bend, gap)
                     cubicTo(x(j), gap, x(j), gap, x(j), rows[k + 1] - 14.5)
-                    color = mint.faded(alpha * sqrt(shares[j]))
+                    color = mint.faded(alpha * grown * sqrt(shares[j]))
                     thickness = wide
                 }
             }
-            drawn += ring(x(j), rows[k + 1], mint.faded(0.22 * shares[j]), true)
-            drawn += ring(x(j), rows[k + 1], mint.faded(shares[j].d), false)
+            drawn += ring(x(j), rows[k + 1], mint.faded(0.22 * grown * shares[j]), true)
+            drawn += ring(x(j), rows[k + 1], mint.faded(grown * shares[j]), false)
         }
-        drawn += ring(x(j), rows[0], gold.faded(0.95 * shares[j]), true)
+        drawn += ring(x(j), rows[0], gold.faded(0.95 * grown * shares[j]), true)
     }
-    for (k in 0..2) drawn += ring(x(i), rows[k], sky, false)
+    for (k in 0..2) drawn += ring(x(from) + (x(i) - x(from)) * grown, rows[k], sky, false)
 
     // Every letter is drawn as strongly as its channel is lit, so a blurred look back shows as letters on top of each
     // other.
@@ -744,7 +746,7 @@ fun picture(): List<FLine> {
         val lit = stream[j][4 + r * size + c].toDouble()
         if (lit < 0.05) continue
         val open = if (j <= i) 1.0 else 0.25
-        val bet = r == 0 && j in 1..i && shares[j] > 0.5f
+        val bet = r == 0 && j in 1..i && shares[j] > 0.5f && grown > 0.5
         val ink =
             if (bet) vec(0.05, 0.05, 0.1, 1.0)
             else if (c == 0) gold.faded(lit * open) else vec(0.95, 0.96, 1.0, lit * open * if (r == 0) 1.0 else 0.8)
@@ -754,7 +756,7 @@ fun picture(): List<FLine> {
 
     // The scores: 4 for the nearest letter, 2 for the next, 1 for the third. The start of the page always offers 5.5.
     for (j in 0..i) {
-        val tall = 17.0 * scores[j]
+        val tall = 17.0 * scores[j] * if (j == 0) 1.0 else grown
         if (tall < 1) continue
         val ink = if (j == 0) gold else if (shares[j] > 0.03f) mint else vec(0.45, 0.5, 0.8, 1.0)
         drawn += fline {
@@ -776,16 +778,28 @@ fun picture(): List<FLine> {
     return drawn
 }
 
+fun column() = asking.roundToInt().coerceIn(1, typed.size - 1)
+
 var last = ""
+var from = column()
+var here = from
+var since = 0.0
 val began = AnimationClock.nowSeconds()
 loop {
+    val time = AnimationClock.nowSeconds()
     // Until you take hold of it, the question steps along the last word.
-    if (!touched) asking = 17.0 + ((AnimationClock.nowSeconds() - began) * 1.1) % 9
-    val now = "${asking.roundToInt()} $sharp"
+    if (!touched) asking = 17.0 + ((time - began) * 0.9) % 9
+    if (column() != here) {
+        from = here
+        here = column()
+        since = time
+    }
+    val grown = ((time - since) / 0.6).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+    val now = "$here $sharp $grown"
     if (now != last) {
         last = now
         lines(
-            picture(),
+            picture(from, here, grown),
             channel = "picture",
             w = W,
             h = H,
@@ -808,42 +822,46 @@ From `code`
 Type, and rings grow outwards, one for each letter. The gold slice is all the head needs in order to count.
 
 ```edn [field-box id="hand_count" role="properties"]
-{"id" "hand_count" "index" 4 "name" "count" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "count" "_tombstone" false "frame" #afield/rect [1060.0 1040.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_count_code_.kt" "lines" 134 "characters" 4765 "sha256" "565a5b1b40e0ae4a11f15993c4d6e9607ffd6d72778bc48638a88b38d738b8f5"}]}
+{"id" "hand_count" "index" 4 "name" "count" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "count" "_tombstone" false "frame" #afield/rect [1280.0 1040.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_count_code_.kt" "lines" 140 "characters" 5044 "sha256" "2d872d26808158367d4ce6f0b9a622b0ee754e164306e8c131ad74f02bf6ddb0"}]}
 ```
 
 ```kotlin [field-property box="hand_count" name="code" path="hand_count_code_.kt"]
 // Type, and rings grow outwards, one for each letter. The gold slice is all the head needs in order to count.
 var text = "how many letters is this"
 var pull = 0.0
+var touched = false
 
 // What the model made of the text, and when each letter was typed. The loop at the bottom draws `page`.
 class Page(val typed: List<Int>, val born: List<Double>, val shares: List<FloatArray>, val chances: List<FloatArray>)
 
 var page = Page([], [], [], [])
-val beganAt = AnimationClock.nowSeconds() + 0.5
 
-fun read(slowly: Boolean = false) {
+fun read(again: Boolean = false) {
     val now = AnimationClock.nowSeconds()
     val typed = Circuits.letters(text.take(64))
     val born = typed.indices.map {
-        if (it < page.typed.size) min(page.born[it], now) else if (slowly) beganAt + it * 0.22 else now
+        if (again) now + 0.5 + it * 0.22 else if (it < page.typed.size) min(page.born[it], now) else now
     }
     val model = Circuits.counting(pull)
     page = Page(typed, born, (model.layers[0][0] as Head).attention(model.streams(typed)[0]), model.predict(typed))
 }
 
-read(slowly = true)
+read(again = true)
 
 controlGroup {
     text("text", text, everyKey = true) {
         text = it
+        touched = true
         read()
     }
     slider("extra pull", -2.0, 2.0, step = 0.01, initialValue = 0.0) {
         pull = it
+        touched = true
         read()
     }
 }
+// Setting up a control calls it with the value it had last time. Only what you do from here on counts.
+touched = false
 
 val W = 860.0
 val H = 470.0
@@ -932,6 +950,8 @@ fun Page.picture(now: Double): List<FLine> {
 var last: Page? = null
 loop {
     val now = AnimationClock.nowSeconds()
+    // Until you change something, the line is typed again every so often.
+    if (!touched && now > page.born.last() + 4) read(again = true)
     val here = page
     // There is nothing to redraw once the last ring has grown.
     if (here !== last || now < here.born.last() + 1) {
@@ -959,7 +979,7 @@ From `code`
 How a head finds the letter before. Drag along the line to ask on behalf of another letter.
 
 ```edn [field-box id="hand_look_back" role="properties"]
-{"id" "hand_look_back" "index" 5 "name" "look_back" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "look_back" "_tombstone" false "frame" #afield/rect [3020.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_look_back_code_.kt" "lines" 137 "characters" 4824 "sha256" "bad4bd12810c0ce4efc05deb755f7879d85bdbf20bea062542f15049a9b566a6"}]}
+{"id" "hand_look_back" "index" 5 "name" "look_back" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "look_back" "_tombstone" false "frame" #afield/rect [3680.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_look_back_code_.kt" "lines" 158 "characters" 5623 "sha256" "d50c4c8fc7d8e53358c70555374074b9dd06b31e47638d7394889eec89fc1244"}]}
 ```
 
 ```kotlin [field-property box="hand_look_back" name="code" path="hand_look_back_code_.kt"]
@@ -1008,13 +1028,16 @@ fun x(j: Double) = 30 + 25.8 * j
 // A score one lower means a share e times smaller. Here one is 13 pixels.
 fun y(below: Double) = 46 + 13 * below
 
-fun picture(): List<FLine> {
-    val i = asking.roundToInt().coerceIn(1, typed.size - 1)
+// Letter i asks. `grown` runs from 0 to 1 as the question moves there from another letter.
+fun picture(from: Int, i: Int, grown: Double): List<FLine> {
     val model = Circuits.copying(sharp = sharp)
     val head = model.layers[0][back - 1] as Head
     val stream = model.streams(typed)[0]
     val scores = head.scores(stream)[i]
-    val shares = head.attention(stream)[i]
+    val before = head.attention(stream)[from]
+    val after = head.attention(stream)[i]
+    val shares = typed.indices.map { (before.getOrElse(it) { 0f } * (1 - grown) + after.getOrElse(it) { 0f } * grown) }
+    val asks = from + (i - from) * grown
     val best = scores.max()
 
     val drawn: MutableList<FLine> = [
@@ -1026,7 +1049,7 @@ fun picture(): List<FLine> {
         },
     ]
     // The curve the scores lie on. Its top is `back` letters before the one that asks.
-    val top = (i - back).toDouble()
+    val top = asks - back
     val curve = (0..400).map { -0.6 + (typed.size + 0.2) * it / 400 }.filter { sharp * (it - top).pow(2) < 15.6 }
     for ((wide, alpha) in [12.0 to 0.07, 5.0 to 0.13, 1.8 to 0.95]) {
         drawn += fline {
@@ -1039,8 +1062,10 @@ fun picture(): List<FLine> {
     }
     for (j in typed.indices) {
         val open = j <= i // a head sees only what has already been written
-        val share = if (open) shares[j].d else 0.0
-        val below = if (open) (best - scores[j]).d else 99.0
+        val share = if (open) shares[j] else 0.0
+        // While the hill is on its way, a score rides on it.
+        val riding = sharp * ((j - top).pow(2) - (j - i + back).d.pow(2))
+        val below = if (open) best - scores[j] + riding else 99.0
         if (below < 15.6) {
             // From each score a line drops to its letter, as strong as the share it won.
             drawn +=
@@ -1064,11 +1089,11 @@ fun picture(): List<FLine> {
     }
     // The letter that asks.
     drawn += fline {
-        circle(x(i.d), line - 7, 17.0)
+        circle(x(asks), line - 7, 17.0)
         color = sky
         thickness = 2.0
     }
-    drawn += words("asks", x(i.d), line + 52, 13.0, sky)
+    drawn += words("asks", x(asks), line + 52, 13.0, sky)
     return drawn
 }
 
@@ -1080,16 +1105,29 @@ fun readout() {
     markdown("readout", "With all three look-back heads this sharp, the second *ozravell* costs **${name.f1} bits**.")
 }
 
+fun column() = asking.roundToInt().coerceIn(1, typed.size - 1)
+
 var last = ""
+var said = 0.0
+var from = column()
+var here = from
+var since = 0.0
 val began = AnimationClock.nowSeconds()
 loop {
+    val time = AnimationClock.nowSeconds()
     // Until you take hold of it, the question walks along the line.
-    if (!touched) asking = 14.0 + 6.0 * sin((AnimationClock.nowSeconds() - began) * 0.6)
-    val now = "${asking.roundToInt()} $sharp $back"
+    if (!touched) asking = 14.0 + 6.0 * sin((time - began) * 0.6)
+    if (column() != here) {
+        from = here
+        here = column()
+        since = time
+    }
+    val grown = ((time - since) / 0.4).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+    val now = "$here $sharp $back $grown"
     if (now != last) {
         last = now
         lines(
-            picture(),
+            picture(from, here, grown),
             channel = "picture",
             w = W,
             h = H,
@@ -1097,6 +1135,9 @@ loop {
             sizePanel = true,
             onDrag = ::drag,
         )
+    }
+    if (sharp != said) {
+        said = sharp
         readout()
     }
 }
@@ -1113,7 +1154,7 @@ From `code`
 An adder with nothing to carry. Each dial knows only a remainder; together they point at one seat of 1001.
 
 ```edn [field-box id="hand_add" role="properties"]
-{"id" "hand_add" "index" 6 "name" "add" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "add" "_tombstone" false "frame" #afield/rect [80.0 2000.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_add_code_.kt" "lines" 199 "characters" 7316 "sha256" "469871343f2f2d5cb6fbbc022b1f297b0e81c3a97ee51d0251d55331880e6312"}]}
+{"id" "hand_add" "index" 6 "name" "add" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "add" "_tombstone" false "frame" #afield/rect [80.0 2000.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_add_code_.kt" "lines" 205 "characters" 7541 "sha256" "017fe331a6ba00b1c003291b5c6875fae8f855c7220873bad448744769e30b18"}]}
 ```
 
 ```kotlin [field-property box="hand_add" name="code" path="hand_add_code_.kt"]
@@ -1141,6 +1182,8 @@ controlGroup(columns = 2) {
     checkbox("dial of 13", initialValue = true) { used[2] = it }
     checkbox("take off full turns", initialValue = true) { wrap = it }
 }
+// Setting up a control calls it with the value it had last time. Only what you do from here on counts.
+touched = false
 
 val W = 860.0
 val H = 470.0
@@ -1292,17 +1335,21 @@ val began = AnimationClock.nowSeconds()
 var a = first
 var b = second
 var last = ""
+var before = began
 loop {
+    val time = AnimationClock.nowSeconds()
     if (!touched) {
-        val (x, y) = sums[((AnimationClock.nowSeconds() - began) / 3.5).toInt() % sums.size]
+        val (x, y) = sums[((time - began) / 2.5).toInt() % sums.size]
         first = x.d
         second = y.d
         sliders[0].show(first)
         sliders[1].show(second)
     }
     // The numbers run to where the sliders are, so that you can see the dials turn.
-    a = if (abs(first - a) < 1) first else a + (first - a) * 0.15
-    b = if (abs(second - b) < 1) second else b + (second - b) * 0.15
+    val part = 1 - exp((before - time) * 3)
+    before = time
+    a = if (abs(first - a) < 0.6) first else a + (first - a) * part
+    b = if (abs(second - b) < 0.6) second else b + (second - b) * part
     val now = "${a.roundToInt()} ${b.roundToInt()} $used $wrap"
     if (now != last) {
         last = now
@@ -1329,7 +1376,7 @@ From `code`
 The last step of counting: one straight line for each answer. Drag the gold line to change the share.
 
 ```edn [field-box id="hand_answers" role="properties"]
-{"id" "hand_answers" "index" 7 "name" "answers" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "answers" "_tombstone" false "frame" #afield/rect [2040.0 1040.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_answers_code_.kt" "lines" 98 "characters" 3332 "sha256" "b325596831141a9d502e15db1126cee6d905b4af5f260512077191634df40a79"}]}
+{"id" "hand_answers" "index" 7 "name" "answers" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "answers" "_tombstone" false "frame" #afield/rect [2480.0 1040.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_answers_code_.kt" "lines" 98 "characters" 3332 "sha256" "b325596831141a9d502e15db1126cee6d905b4af5f260512077191634df40a79"}]}
 ```
 
 ```kotlin [field-property box="hand_answers" name="code" path="hand_answers_code_.kt"]
@@ -1577,7 +1624,7 @@ class Transformer(
 <!-- field-box id="hand_checks" index="9" -->
 
 ```edn [field-box id="hand_checks" role="properties"]
-{"id" "hand_checks" "index" 9 "name" "checks" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "checks" "_tombstone" false "frame" #afield/rect [1060.0 2000.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_checks_code_.kt" "lines" 60 "characters" 2782 "sha256" "9c0a657ee2cf2b5b1f66cdc9ca1498beb2d395aa851639b34c13c09468e0f4c7"}]}
+{"id" "hand_checks" "index" 9 "name" "checks" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "checks" "_tombstone" false "frame" #afield/rect [1280.0 2000.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_checks_code_.kt" "lines" 60 "characters" 2782 "sha256" "9c0a657ee2cf2b5b1f66cdc9ca1498beb2d395aa851639b34c13c09468e0f4c7"}]}
 ```
 
 ```kotlin [field-property box="hand_checks" name="code" path="hand_checks_code_.kt"]
@@ -1654,7 +1701,7 @@ From `code`
 Type in the text field. A name costs a lot the first time and almost nothing the second.
 
 ```edn [field-box id="hand_copy" role="properties"]
-{"id" "hand_copy" "index" 10 "name" "copy" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "copy" "_tombstone" false "frame" #afield/rect [2040.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_copy_code_.kt" "lines" 181 "characters" 6841 "sha256" "120e174e1e08ce99137f09d416445402adf287875d96a32107658075ec635f73"}]}
+{"id" "hand_copy" "index" 10 "name" "copy" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "copy" "_tombstone" false "frame" #afield/rect [2480.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "hand_copy_code_.kt" "lines" 188 "characters" 7161 "sha256" "1b29e83a07541fbb4f3880e33905dd8b855abd4bb785064cc9e7f231152fd447"}]}
 ```
 
 ```kotlin [field-property box="hand_copy" name="code" path="hand_copy_code_.kt"]
@@ -1662,19 +1709,19 @@ Type in the text field. A name costs a lot the first time and almost nothing the
 var text = "we sailed to ozravell at dawn. by noon ozravell was far behind."
 var bet = 10.0
 var need = 2
+var touched = false
 
 // What the model made of the text, and when each letter was typed. The loop at the bottom draws `page`.
 class Page(val typed: List<Int>, val born: List<Double>, val attention: List<FloatArray>, val chances: List<FloatArray>)
 
 var page = Page([], [], [], [])
-val beganAt = AnimationClock.nowSeconds() + 0.5
 
-fun read(slowly: Boolean = false) {
+fun read(again: Boolean = false) {
     val now = AnimationClock.nowSeconds()
     val typed = Circuits.letters(text.take(72))
-    val same = typed.zip(page.typed).takeWhile { it.first == it.second }.size
+    val same = if (again) 0 else typed.zip(page.typed).takeWhile { it.first == it.second }.size
     val born = typed.indices.map {
-        if (it < same) page.born[it] else if (slowly) beganAt + it * 0.11 else now + (it - same) * 0.03
+        if (it < same) page.born[it] else if (again) now + 0.5 + it * 0.11 else now + (it - same) * 0.03
     }
     val model = Circuits.copying(bet, need)
     page = Page(typed, born, (model.layers[1][0] as Head).attention(model.streams(typed)[1]), model.predict(typed))
@@ -1683,22 +1730,27 @@ fun read(slowly: Boolean = false) {
 // What letter i cost: the bits needed to say it, given the chances the model gave before seeing it.
 fun Page.bits(i: Int) = -log2(chances[i - 1][typed[i]].toDouble())
 
-read(slowly = true)
+read(again = true)
 
 controlGroup {
     text("text", text, everyKey = true) {
         text = it
+        touched = true
         read()
     }
     slider("bet", 0.0, 16.0, step = 0.5, initialValue = bet) {
         bet = it
+        touched = true
         read()
     }
     slider("must match", 1.0, 3.0, step = 1.0, initialValue = 2.0) {
         need = it.toInt()
+        touched = true
         read()
     }
 }
+// Setting up a control calls it with the value it had last time. Only what you do from here on counts.
+touched = false
 
 val W = 860.0
 val H = 450.0
@@ -1824,6 +1876,8 @@ fun Page.readout() {
 var last: Page? = null
 loop {
     val now = AnimationClock.nowSeconds()
+    // Until you change something, the line is typed again every so often.
+    if (!touched && now > page.born.last() + 4) read(again = true)
     val here = page
     // There is nothing to redraw once the last letter has settled.
     if (here !== last || now < here.born.last() + 1) {

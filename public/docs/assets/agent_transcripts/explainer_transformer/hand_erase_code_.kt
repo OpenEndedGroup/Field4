@@ -11,6 +11,8 @@ controlGroup {
         touched = true
     }
 }
+// Setting up a control calls it with the value it had last time. Only what you do from here on counts.
+touched = false
 
 val W = 860.0
 val H = 450.0
@@ -151,7 +153,7 @@ loop {
         power = floor(if (time < 10) 18 + time * 1.6 else min(124.0, 34 + (time - 10) * 32))
         powerSlider?.show(power)
     }
-    at += (power - at) * 0.2
+    at += (power - at) * 0.08
     if (abs(power - at) < 0.02) at = power
     val now = "$at $held"
     if (now != last) {
