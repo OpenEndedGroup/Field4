@@ -315,7 +315,8 @@ internal class SnippetDeclarations(
             field.isAccessible = true
             val delegate = field.get(line) as? InferredInheritance<*> ?: continue
             try {
-                publishInferredProp(delegate.declaredBy, delegate.name, inferredPropType(line::class, delegate.name, engine.classLoader))
+                val type = inferredPropType(line::class, delegate.name, engine.classLoader)
+                publishInferredProp(delegate.declaredBy, delegate.name, type, delegate.slot)
             } catch (e: Exception) {
                 lprintln("error,kotlin", "Failed to publish prop(${delegate.name}): ${e.message}")
             }

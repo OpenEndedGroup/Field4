@@ -462,9 +462,12 @@ internal fun declaredExtensionName(line: String): String? =
 
 private val packageQualifier = Regex("""\b(?:[a-z_]\w*\.)+(?=[A-Z])""")
 
+/** [text] with its types' package names removed: `kotlin.Int` becomes `Int`. */
+internal fun withoutPackages(text: String): String = text.replace(packageQualifier, "")
+
 /** Whether two declarations differ only in how fully they name a type: `prop<Int>(x)` and an inferred `kotlin.Int`. */
 private fun sameButForQualifiers(a: String, b: String): Boolean =
-    normalizeDeclaration(a).replace(packageQualifier, "") == normalizeDeclaration(b).replace(packageQualifier, "")
+    withoutPackages(normalizeDeclaration(a)) == withoutPackages(normalizeDeclaration(b))
 
 private fun normalizeDeclaration(line: String): String =
     stripPreambleSupplierTag(line).replace(Regex("\\s+"), " ").trim()

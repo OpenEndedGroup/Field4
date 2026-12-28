@@ -1,8 +1,10 @@
 package afield.runtime.kotlin
 
 import afield.document.graph.Box
+import afield.document.properties.InferredSlot
 import afield.app.diagnostics.logging.lblock
 import afield.app.diagnostics.logging.lprintln
+import afield.runtime.lifecycle.ReactiveRuns
 import afield.runtime.macros.ContainingFunction
 import afield.runtime.macros.MacroRegistry
 import afield.graphics.shader.applyInsertToPreamble
@@ -47,8 +49,9 @@ internal fun KotlinScriptEngine.expandBuiltinMacros(
                     "child (named): ${it} ${it.text} ${it.javaClass} ${it.startOffset} -> ${it.endOffset} ${it.reference}"
                 )
 
-                if (it.text == "prop" && expression.typeArgumentList == null) {
-                    edits += inferredPropEdits(expression, rewritten)
+                val slot = InferredSlot.byMacro[it.text]
+                if (slot != null && expression.typeArgumentList == null) {
+                    edits += inferredPropEdits(box, it.text, slot, expression, rewritten)
                     return@forEach
                 }
 
@@ -122,23 +125,29 @@ internal fun KotlinScriptEngine.expandBuiltinMacros(
 
 /**
  * The edits that turn `prop(routes) = value`, with no type argument, into
- * `var Box.routes by inferredProp("routes", value)`, so that the compiler infers the type. The value's own
- * text is left in place, because it may hold macros with edits of their own, and so are its line numbers.
+ * `var Box.routes by inferredProp("routes", value)`, so that the compiler infers the type; [macro] and [slot] say
+ * which of the `prop` family it is. The value's own text is left in place, because it may hold macros with edits
+ * of their own, and so are its line numbers.
  *
  * @throws MacroRegistry.MacroExpansionProblem unless [call] is assigned to, as a statement at the top level of the box
  */
-private fun inferredPropEdits(call: KtCallExpression, source: String): List<Pair<Pair<Int, Int>, String>> {
+private fun inferredPropEdits(
+    box: Box, macro: String, slot: InferredSlot, call: KtCallExpression, source: String
+): List<Pair<Pair<Int, Int>, String>> {
     val name = (call.valueArguments.singleOrNull()?.getArgumentExpression() as? KtNameReferenceExpression)?.text
-        ?: throw MacroRegistry.MacroExpansionProblem("prop should be called like prop<Int>(foo), or prop(foo) = value")
+        ?: throw MacroRegistry.MacroExpansionProblem("$macro should be called like $macro<Int>(foo), or $macro(foo) = value")
     val assignment = (call.parent as? KtBinaryExpression)
         ?.takeIf { it.operationToken == KtTokens.EQ && it.left === call && it.parent is KtScriptInitializer }
     val value = assignment?.right ?: throw MacroRegistry.MacroExpansionProblem(
-        "prop($name) needs a type: its type is only inferred from prop($name) = value at the top level of a box. " +
-            "Write prop<Int>($name), with your type in place of Int"
+        "$macro($name) needs a type: its type is only inferred from $macro($name) = value at the top level of a box. " +
+            "Write $macro<Int>($name), with your type in place of Int"
     )
+    if (slot.mode?.down == true) {
+        if (slot.onRoot) ReactiveRuns.declaredDownOnRoot(box, box.root, name) else ReactiveRuns.declaredDown(box, name)
+    }
     val newlines = "\n".repeat(source.substring(call.startOffset, value.startOffset).count { it == '\n' })
     return listOf(
-        (call.startOffset to value.startOffset) to "var Box.$name by inferredProp(\"$name\", $newlines",
+        (call.startOffset to value.startOffset) to "var Box.$name by ${slot.callFor(name)}$newlines",
         (value.endOffset to value.endOffset) to ")",
     )
 }

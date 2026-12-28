@@ -119,6 +119,37 @@ def scenario(fn):
     return fn
 
 
+# --- Types taken from the value ------------------------------------------------------------------
+
+@scenario
+def inferred_down(s: Scenario):
+    """`propDown(a) = value` and `rootPropDown(level) = value` rerun their readers on a change, and only then."""
+    s.box("A", "B").connect("A", "B")
+    s.run("A", "propDown(a) = listOf(1)\nrootPropDown(level) = 10")
+    s.run("B", "setPropertyRaw(\"result\", a.sum() + root.level)").clear()
+    s.run("A", "propDown(a) = listOf(1)\nrootPropDown(level) = 10").sleep(1.0)
+    s.ctl('check(afield.runtime.lifecycle.ReactiveRuns.recentEvents().none { it.contains("start inferred_down_B") })')
+    s.run("A", "propDown(a) = listOf(2, 3)\nrootPropDown(level) = 10").sleep(1.5)
+    s.run("A", "propDown(a) = listOf(2, 3)\nrootPropDown(level) = 20").sleep(1.5)
+    s.check('''
+expectResult(B, 25)
+check(times("start $B") == 2) { "B ran ${times("start $B")} times\\n$evText" }
+''')
+
+
+@scenario
+def inferred_up(s: Scenario):
+    """Once its box has run, `propUp(a) = value` supplies a missing value like `propUp<T>`."""
+    s.box("A", "B").connect("A", "B")
+    s.run("A", "propUp(a) = listOf(4)")
+    s.ctl('thisBox.named("inferred_up_A").removePropertyRaw("a")').clear()
+    s.run("B", "setPropertyRaw(\"result\", a.sum() + 1)")
+    s.check('''
+expectResult(B, 5)
+before("pull $A for $B.a", "start $A launch")
+''')
+
+
 # --- Up ------------------------------------------------------------------------------------------
 
 @scenario

@@ -73,7 +73,7 @@ For mechanics and exceptions, see [Box code revision pass](BOX_CODE_REVISION_PAS
     (`prop<FrameBufferGroup>(positions) = outData`);
   - a box beneath must compile before this one has ever run: its type is published by the run.
 
-  `rootProp` and `propUp`/`propDown` always take a type. See [`prop`](../../public/docs/running_code.md#prop-a-typed-slot-that-children-inherit).
+  The same goes for `rootProp` and `propUp`/`propDown`; a `propUp` that must run a box for the first time takes a type. See [`prop`](../../public/docs/running_code.md#prop-a-typed-slot-that-children-inherit).
 
 For a type that several Kotlin boxes use, prefer a shared Kotlin declarations box. Its code is
 ordinary declarations, and `prop(name) = value` or `@exported` can then pass typed instances between boxes.

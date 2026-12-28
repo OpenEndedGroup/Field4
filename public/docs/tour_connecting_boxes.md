@@ -136,6 +136,8 @@ Now every Kotlin box in this document can use `Flower`. In **Garden settings**, 
 prop(flower) = Flower(petals = 5, color = "pink")
 ```
 
+There is no `<Flower>` here because Kotlin can see the type from the value.
+
 Connect **Garden view** beneath Garden settings. It reads the same `Flower`, including its fields:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/tour_connecting_boxes/shared-flower.png" capture="box" open-outputs="true" wait="1.5" timeout="180" embed=true name="tour-connect-shared-flower" macro-file="../../dev_docs/agents/transcripts/shared_kotlin_garden.yaml" capture-box="garden_view" w="560" h="80" alt="Garden view's output: A pink flower with 5 petals"}

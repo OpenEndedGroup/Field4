@@ -5,6 +5,7 @@ import afield.tools.automation.OperationTranscript
 import afield.app.protocol.Rect
 import afield.document.graph.box
 import afield.document.graph.isTrue
+import afield.document.properties.InferredSlot
 import afield.document.properties.publishInferredProp
 import afield.runtime.macros.checkAtticAndExecute
 import afield.runtime.macros.checkIntroductionAndExecute
@@ -1813,7 +1814,9 @@ object DemoTranscriptExecSmokeTest {
                     }
             }
             // A run would publish the types of this box's `prop(name) = value` lines to the boxes beneath it.
-            compiled?.inferredPropTypes()?.forEach { (name, type) -> publishInferredProp(box, name, type) }
+            compiled?.inferredPropTypes()?.forEach { (name, type) ->
+                publishInferredProp(box, name, type, InferredSlot.declaredIn(expanded, name))
+            }
         }
         errors
     }
