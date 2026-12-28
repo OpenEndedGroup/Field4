@@ -64,6 +64,8 @@ for (i in 0 until 80) {
                 const panel = d && d.getElementById("ai-settings-details")
                 if (!panel) return "loading"
                 if (!panel.open) panel.querySelector("summary").click()
+                const splash = d.getElementById("splash-screen")
+                if (splash && !splash.classList.contains("hidden")) return "splash"
                 const pending = [...panel.querySelectorAll("[id$='-state'], #ai-settings-summary")].filter(e => /checking/i.test(e.textContent)).length +
                     (/Gathering/.test(panel.textContent) ? 1 : 0)
                 return pending === 0 ? "ready" : "pending:" + pending""".trimIndent(),
