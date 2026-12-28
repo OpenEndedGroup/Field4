@@ -113,7 +113,9 @@ internal object ShaderLineHeat {
             told.totals.clear(); told.seenFrames.clear(); told.shown.clear()
         }
 
-        val stages = counts.flatMap { it.stages.values }.distinct()
+        // A box's vertex shader is counted along with its fragment shader, and has nothing to say about this text.
+        val every = counts.flatMap { it.stages.values }.distinct()
+        val stages = every.filter { it.lines(key).isNotEmpty() }.ifEmpty { every }
         stages.forEach { it.drainIfStopped() }
         val fresh = stages.filter { it.frames > (told.seenFrames[it] ?: 0L) }
         val refusal = counts.firstNotNullOfOrNull { c -> c.refusals.entries.firstOrNull { it.key == property.removeSuffix("_s") || property == "vertex_fragment" } }
@@ -140,7 +142,7 @@ internal object ShaderLineHeat {
             }
         }
         val exact = fresh.all { it.mode == LineCounting.EXACT }
-        val unit = when (fresh.first().stage) {
+        val unit = when (fresh.map { it.stage }.distinct().singleOrNull()) {
             "fragment" -> "pixels"
             "vertex" -> "vertices"
             else -> "invocations"
@@ -162,7 +164,7 @@ internal object ShaderLineHeat {
 
     private fun detail(count: Long, total: Long, runs: Long, least: Long, exact: Boolean, unit: String): String {
         if (!exact) return if (count > 0) "reached in the last frame" else if (total > 0) "not reached in the last frame" else "never reached"
-        if (total == 0L) return "never reached, in $runs $unit"
+        if (total == 0L) return "never reached, in ${grouped(runs)} $unit"
         val share = when {
             runs == 0L -> ""
             count <= runs -> ": ${percent(count.toDouble() / runs)} of ${grouped(runs)} $unit"
