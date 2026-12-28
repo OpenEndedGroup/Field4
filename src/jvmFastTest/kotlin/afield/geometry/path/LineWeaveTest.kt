@@ -184,20 +184,42 @@ class LineWeaveTest {
         assertTrue(worst < 1.2, "$worst")
     }
 
-    /** What is wrong with the ends over a fixed set of drawings, by the kind of drawing. The old way of cutting got 816 wrong of 1089 crossings. */
+    /** What is wrong with the ends over a fixed set of drawings, by the kind of drawing. The first way of cutting got 402 wrong of 1089 crossings, not counting narrow gaps. */
     @Test
     fun bandsHaveCleanEnds() {
-        // what is left: bands with no room at all, and tangles with lines nearly on top of each other
-        val most = mapOf("angle" to 0, "lens" to 2, "tangent" to 0, "three" to 0, "close" to 0, "bend" to 7, "page" to 18, "glass" to 10, "tangle" to 43)
+        // what is left: bends far tighter than the band, and tangles with lines nearly on top of each other
+        val most = mapOf("angle" to 0, "lens" to 0, "tangent" to 0, "three" to 0, "close" to 0, "bend" to 4, "page" to 0, "glass" to 0, "tangle" to 45)
         val found = WeaveFaults.cases.groupBy { it.family }.mapValues { (_, cases) ->
             cases.map { c -> c.lines.arrangement().let { WeaveFaults.of(it, it.weave(c.gap, c.width), c.gap, c.width) } }.reduce { a, b -> a + b }
         }
         for ((family, faults) in found) println("WEAVE $family $faults")
         assertEquals(most.keys, found.keys)
-        for ((family, faults) in found) assertTrue(faults.bad <= most.getValue(family), "$family: $faults")
-        // a band is whole where nothing is near it, but in the tangles
-        assertEquals(0, found.filterKeys { it != "tangle" }.values.sumOf { it.lost.size })
-        assertTrue(found.getValue("tangle").lost.size <= 13)
+        for ((family, faults) in found) {
+            assertTrue(faults.bad <= most.getValue(family), "$family: $faults")
+            assertEquals(0, faults.hidden, "$family: the line on top is always there")
+        }
+        // a gap closes only where lines are too close for one, and before it took 414 of them
+        assertTrue(found.values.sumOf { it.narrow.size } <= 170)
+    }
+
+    /** Three bands that nearly meet in a point are each on top at one crossing, however small the triangle between them. */
+    @Test
+    fun threeBandsThatNearlyMeetAreAllThere() {
+        for (side in 1..20) {
+            val drawing = WeaveFaults.three(side.toDouble()).arrangement(); val weave = drawing.weave(3.0, width = 10.0)
+            val faults = WeaveFaults.of(drawing, weave, 3.0, 10.0)
+            assertEquals(3, faults.crossings); assertEquals(0, faults.hidden, "side $side: $faults"); assertEquals(0, faults.bad, "side $side: $faults")
+        }
+    }
+
+    /** The leading of the glass in A Machine Ties a Knot is woven with no gap, so nothing may show through it, wherever the pin has wandered to. */
+    @Test
+    fun withNoGapNothingShowsThrough() {
+        for (k in 0 until 24) {
+            val drawing = WeaveFaults.glassRopes(k / 48.0).arrangement()
+            val (bare, all) = WeaveFaults.bare(drawing, drawing.weave(0.0, width = 11.0), 11.0)
+            assertEquals(0, bare, "$k of 48: $bare of $all places are bare")
+        }
     }
 
     /** Two bands that cross twice share the space between, and do so steadily as the space grows. */
@@ -209,7 +231,7 @@ class LineWeaveTest {
             val drawing = WeaveFaults.lens(120.0, high).arrangement(); val weave = drawing.weave(3.0, width = 10.0)
             val faults = WeaveFaults.of(drawing, weave, 3.0, 10.0)
             assertEquals(2, faults.crossings)
-            assertEquals(0, faults.bad, "$high high: $faults"); assertEquals(0, faults.hidden, "$high high: $faults")
+            assertEquals(0, faults.bad, "$high high: $faults"); assertEquals(0, faults.narrow.size, "$high high: $faults")
             val areas = weave.lines.map { kotlin.math.abs(it.area2D()).toDouble() }
             before?.let { b -> for ((p, q) in b.zip(areas)) assertTrue(kotlin.math.abs(p - q) < 100, "$high high: a band went from $p to $q") }
             before = areas

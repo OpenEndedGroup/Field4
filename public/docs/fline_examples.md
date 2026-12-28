@@ -5353,7 +5353,7 @@ lines(inked + tangle, w = 720.0, h = 460.0, fitToSize = true, framing = tangle.t
 
 #### Weaving
 
-`weave(gap, width)` passes the lines over and under each other. Give it a width and each line comes back as filled bands, with the ends of the lower band cut to follow the upper one and `gap` left clear between them. Two bands that stay close from one crossing to the next share the space, and each narrows towards the end where it goes under. Leave the width out and you get the lines themselves, broken where they go under.
+`weave(gap, width)` passes the lines over and under each other. Give it a width and each line comes back as filled bands, with the ends of the lower band cut to follow the upper one and `gap` left clear between them. Two bands that stay close from one crossing to the next share the space, and each narrows towards the end where it goes under. Where three or more nearly meet there is no room for a gap, so it closes and each band stays whole where it is on top. Leave the width out and you get the lines themselves, broken where they go under.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/faces_weave.png" embed=true alt="Three knots of flat bands on black: a red trefoil, a green eight-lobed knot, and a yellow and a green five-lobed knot woven through each other"}
 :::static

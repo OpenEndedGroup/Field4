@@ -81,9 +81,9 @@ class LineWeave internal constructor(
  * on another line, or that run along each other are left alone.
  *
  * There is not always room for a band and its gap. Two bands that cross, and cross back with the other one on top, share out the space between
- * them: each gets narrower towards the crossing where it goes under, and the gap stays the same all the way. Where lines are closer still, the gap is
- * kept and the bands give way: one may shrink to a sliver, or be missing at a crossing where it should be on top. A band is only
- * allowed into the gap when nothing would be left of it otherwise. Without a width, a cut takes less than half of the way to the next crossing.
+ * them: each gets narrower towards the crossing where it goes under, and the gap stays the same all the way. Where three or more bands
+ * nearly meet, each is whole at the crossing where it is on top, and the gap closes: there the bands touch or overlap. A band that is underneath at both ends
+ * of a stretch with another close beside it may shrink to a sliver. Without a width, a cut takes less than half of the way to the next crossing.
  *
  * [mirrored] swaps over and under everywhere. [top] decides a crossing yourself: return the position in
  * [LineArrangement.Crossing.passes] of the line to put on top, or `null` to leave it to the alternation.
@@ -245,10 +245,12 @@ private class Weaver(
             // how far inside what both cuts leave a place is
             fun kept(at: DoubleArray, x: Double, y: Double, q: Double) = minOf(startTop?.shows?.invoke(at, x, y, q) ?: 1e300, endTop?.shows?.invoke(pathBack.at(length - at[4]), x, y, -q) ?: 1e300)
             // Where the run is on top it has to be there. If the cuts reach the middle of such a crossing, or one side of it, they stop short of it, and the gap closes.
+            // With next to no gap to lose that happens sooner.
+            val spare = 0.8 * (1 - (reach - width / 2) / (width * 0.1)).coerceAtLeast(0.0)
             val whole = met.mapNotNull { k ->
                 val at = path.at(along[k + 1])
                 val edge = doubleArrayOf(-0.5, 0.5).minOf { kept(at, at[0] + at[2] * it * width, at[1] + at[3] * it * width, it * width) }
-                val short = maxOf(smooth((0.1 - kept(at, at[0], at[1], 0.0) / width) / 0.3), smooth(-edge / width / 0.15))
+                val short = maxOf(smooth((0.1 - kept(at, at[0], at[1], 0.0) / width) / 0.3), smooth((spare - edge / width) / 0.15))
                 if (short == 0.0) null else doubleArrayOf(along[k + 1], short)
             }
             if (meet || startTop?.broken == true || endTop?.broken == true || whole.isNotEmpty()) {
