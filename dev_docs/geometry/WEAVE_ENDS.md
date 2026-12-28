@@ -40,7 +40,10 @@ Over 61 moments of the glass film it is 0.60 (0.62 before).
 
 - Nearly parallel lines in the random tangles leave steps, slivers and stretches of band that are missing with nothing in the way.
 - Three lines that nearly meet in a point leave a small hole with a scrap in it (step 5 of `steps.png`, and one moment of the glass film).
-- With a gap of 0, a scrap of background can show at such a point.
+  In `steps.png` these holes are easier to see than the overlapping bands the old code left there.
+- With a gap of 0 a chip of background shows at such a point. The glass film uses a gap of 0 for its leading, so coloured chips show at the five inner
+  crossings at about 2 s and from 8 to 10 s.
+- Letting a short run show wherever it goes over something, at the price of the gap, was tried: hidden 98 to 65, bad 80 to 97, and no better to look at.
 - Folds at bends tighter than the band are much as they were (13 and 11). Most are a band running back against itself, which does not show in one colour.
 
 ## Traps
