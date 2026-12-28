@@ -176,6 +176,9 @@ the first arc appear? Pick **Helix** and drag on the drawing to turn it.
 to keep a working copy. **Save SVG** inside the drawing gives you the lines at the current
 setting, in groups you can edit separately.
 
+[Open the construction sheet](offline.html?file=assets/agent_transcripts/curve_construction/metadata.edn)
+to try the two boxes below. Run **Construction** first, then **Presentation** in Electron.
+
 In a box called `Construction`, use [`curveConstructionFigure`](reference/graphics.md#curveconstructionfigure-kt--curveconstructionfigure)
 to make a [`PortableFigure`](reference/visualization.md#portablefigure-kt-portablefigure)
 and [`showFigure`](reference/visualization.md#portablefigure-kt--showfigure) to display it.

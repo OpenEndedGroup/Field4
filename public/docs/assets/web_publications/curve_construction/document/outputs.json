@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-28T11:53:27.339Z",
+  "documentName": "curve_construction",
+  "outputs": [
+    {
+      "uid": "cc_refine",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "cc_refine",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/1.html"
+    }
+  ]
+}
