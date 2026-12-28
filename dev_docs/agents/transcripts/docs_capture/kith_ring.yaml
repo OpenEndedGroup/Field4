@@ -43,6 +43,10 @@ operations:
     properties:
       code: |
         // {{ remoteAR }}
+        import kotlin.math.PI
+        import kotlin.math.cos
+        import kotlin.math.sin
+
         clearAll()
         val n = 12
         val ring =
