@@ -24,16 +24,17 @@ import kotlin.random.Random
  * back beside itself and the edges meet. [folds] are bands whose
  * outline crosses itself. [narrow] are crossings with less than nine tenths of the gap asked for between the bands of the lines
  * that cross there, as far from it as straight lines would need. Lines that only come close to each other do not count.
+ * [lost] are stretches of a line with no other within a band and a gap of it, where its band is not at its full width all the same.
  * [hidden] are crossings where the line on top is not there at all, for want of room. That is not a bad end, but it says
  * what the clean ends cost.
  */
-internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds: Int, val narrow: List<Vec2>, val hidden: Int,
+internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds: Int, val narrow: List<Vec2>, val hidden: Int, val lost: List<Vec2>,
                            /** for each of [narrow], how much of the gap asked for is there: 0 where the bands overlap. */ val left: List<Double>) {
-    val bad: Int get() = steps.size + folds + narrow.size
+    val bad: Int get() = steps.size + folds + narrow.size + lost.size
 
-    operator fun plus(o: WeaveFaults) = WeaveFaults(crossings + o.crossings, steps + o.steps, folds + o.folds, narrow + o.narrow, hidden + o.hidden, left + o.left)
+    operator fun plus(o: WeaveFaults) = WeaveFaults(crossings + o.crossings, steps + o.steps, folds + o.folds, narrow + o.narrow, hidden + o.hidden, lost + o.lost, left + o.left)
 
-    override fun toString() = "$bad bad of $crossings crossings: ${steps.size} steps, ${folds} folds, ${narrow.size} narrow gaps (${left.count { it < 0.5 }} by more than half); $hidden hidden"
+    override fun toString() = "$bad bad of $crossings crossings: ${steps.size} steps, ${folds} folds, ${narrow.size} narrow gaps (${left.count { it < 0.5 }} by more than half), ${lost.size} lost; $hidden hidden"
 
     /** One drawing of the fixed set. */
     class Case(val family: String, val name: String, val lines: List<FLine>, val gap: Double, val width: Double)
@@ -178,8 +179,32 @@ internal class WeaveFaults(val crossings: Int, val steps: List<Vec2>, val folds:
             val hidden = weave.crossings.count { c ->
                 shapes.indices.none { weave.sources[it] == c.top.line && shapes[it].count { o -> o.holds(c.point.x.toDouble(), c.point.y.toDouble()) } % 2 == 1 }
             }
+            // places along every line, and whether the band is all there at each
+            class Place(val strand: Int, val at: Double, val x: Double, val y: Double, val nx: Double, val ny: Double)
+            val along = drawing.strands.indices.map { s ->
+                var gone = 0.0; val strand = drawing.strands[s]
+                (strand.first..strand.last).flatMap { p ->
+                    val b = drawing.allPieces[p].bez; val n = max(1, (lengths[p] / (width / 3)).toInt()); val from = gone; gone += lengths[p]
+                    (0 until n).map { k -> val u = (k + 0.5) / n; val t = b.tangent(u); Place(s, from + lengths[p] * u, b.x(u), b.y(u), -t[1], t[0]) }
+                }
+            }
+            val lost = ArrayList<Vec2>()
+            for ((s, line) in along.withIndex()) {
+                val whole = (drawing.strands[s].first..drawing.strands[s].last).sumOf { lengths[it] }; val closed = drawing.strands[s].closed
+                val own = shapes.indices.filter { weave.sources[it] == drawing.strands[s].line }
+                var before = false
+                for (p in line) {
+                    val open = (closed || p.at in width / 4..whole - width / 4) && along.all { l -> l.all { q ->
+                        val apart = abs(q.at - p.at).let { if (closed) min(it, whole - it) else it }
+                        (q.strand == s && apart < 2 * (width + gap)) || hypot(q.x - p.x, q.y - p.y) > 1.1 * (width + gap)
+                    } } && bends.none { hypot(it.x - p.x, it.y - p.y) < width + reach }
+                    val gone = open && listOf(-0.4, 0.0, 0.4).any { q -> val x = p.x + p.nx * q * width; val y = p.y + p.ny * q * width; own.none { k -> shapes[k].count { it.holds(x, y) } % 2 == 1 } }
+                    if (gone && !before) lost.add(Vec2(p.x.toFloat(), p.y.toFloat()))
+                    before = gone
+                }
+            }
             val narrow = least.indices.filter { least[it] < 0.9 }
-            return WeaveFaults(drawing.crossings.size, steps, folds, narrow.map { drawing.crossings[it].point }, hidden, narrow.map { least[it] })
+            return WeaveFaults(drawing.crossings.size, steps, folds, narrow.map { drawing.crossings[it].point }, hidden, lost, narrow.map { least[it] })
         }
 
         /** whether [p] is on both edges of the band round [line], where the line runs back beside itself and the two edges meet. */

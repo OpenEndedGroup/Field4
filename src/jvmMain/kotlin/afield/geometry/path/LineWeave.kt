@@ -681,7 +681,10 @@ private class Weaver(
             if (part >= 1) return width / 2
             // how fast the distance to the top line grows towards the left edge
             val slope = if (part == 0.0) 0.0 else ((top.distance(at[0] + at[2] * width * 0.01, at[1] + at[3] * width * 0.01) - top.distance(at[0], at[1])) / (width * 0.01)).coerceIn(-1.0, 1.0)
-            return (1 - part) * room(x, y) + part * (width / 2 + slope * q)
+            var cut = room(x, y)
+            // which side of the top line this is only means something near it, and the run may go on far past that
+            if (at[4] > room && cut < 0) cut += (minOf(abs(top.distance(x, y)) - reach, others(x, y)) - cut).coerceAtLeast(0.0) * smooth((at[4] - room) / (2 * width))
+            return (1 - part) * cut + part * (width / 2 + slope * q)
         }
 
         /**
@@ -847,7 +850,7 @@ private class Weaver(
             val u = apart(a, b); val v = apart(b, c)
             val ux = (b[0] - a[0]) / u; val uy = (b[1] - a[1]) / u; val vx = (c[0] - b[0]) / v; val vy = (c[1] - b[1]) / v
             val mx = (ux * v + vx * u) / (u + v); val my = (uy * v + vy * u) / (u + v)
-            return if (at == 1) doubleArrayOf(mx, my) else if (at == 0) doubleArrayOf(2 * ux - mx, 2 * uy - my) else doubleArrayOf(2 * vx - mx, 2 * vy - my)
+            return if (at == 1) doubleArrayOf(mx, my) else if (at == 0) doubleArrayOf(ux, uy) else doubleArrayOf(vx, vy)
         }
         val ways = p.indices.map { k -> val m = k.coerceIn(1, p.size - 2); way(p[m - 1], p[m], p[m + 1], k - m + 1) }
         return (0 until p.size - 1).map { k ->
