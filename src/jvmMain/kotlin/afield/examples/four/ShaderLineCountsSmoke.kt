@@ -91,7 +91,7 @@ void main() {
 #extension GL_EXT_buffer_reference : require
 layout(local_size_x = 64) in;
 layout(buffer_reference, std430) buffer Out { float v[]; };
-layout(push_constant) uniform P { Out trips; } p;
+layout(push_constant) uniform P { Out trips; Out inner; } p;
 float half_(float x) {
     if (x < 8.0)
         return 0.5 * x;
@@ -119,6 +119,17 @@ void main() {
         z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c; // step
         n += 1.0;
     }
+    // Loops in loops, left at different times by neighbours: the case where Apple's compiler merges tallies it should not.
+    float inner = 0.0;
+    for (uint k = 0u; k < 3u + (i * 7u) % 11u; k++) {
+        uint m = i * 31u + k * 17u + 1u;
+        while (m != 1u) {
+            m = (m & 1u) == 0u ? m / 2u : 3u * m + 1u; // collatz
+            inner += 1.0;
+            if (inner > 400.0) break; // tired
+        }
+    }
+    p.inner.v[i] = inner;
     p.trips.v[i] = n + a * 0.0;
 }"""
         val ids = 0 until 1024
@@ -127,22 +138,25 @@ void main() {
             val counts = ShaderLineCounts(mode)
             GpuProbe(renderer, "lines-$mode", pump = { window.pollEvents(); renderer.render() }).use { probe ->
                 val out = probe.fixture("trips", 1024)
-                probe.stage("known", glsl) { lineCounts = counts }.dispatch(groups = 16) { bind("trips") { out } }
+                val inner = probe.fixture("inner", 1024)
+                probe.stage("known", glsl) { lineCounts = counts }.dispatch(groups = 16) { bind("trips") { out }; bind("inner") { inner } }
                 probe.settle(out)
                 probe.pumpFrames(8)
                 renderer.waitForSubmittedFrames()
                 counts.stages.getValue("compute").drain()
                 val trips = probe.read(out).sumOf { it.toLong() }
+                val collatz = probe.read(inner).sumOf { it.toLong() }
+                check(collatz == ids.sumOf { innerSteps(it) }) { "the shader took $collatz inner steps" }
                 val expected = linkedMapOf(
                     "uint i =" to 1024L, "// even" to 1024L, "// fifth" to ids.count { it % 5 == 0 }.toLong(),
                     "// rest" to ids.count { it % 5 != 0 }.toLong(), "// header" to ids.sumOf { it % 7 + 1L },
                     "// body" to body.toLong(), "return 0.5" to body.toLong(), "return x * 0.25" to 0L, "// never" to 0L,
-                    "// step" to trips, "while (dot" to trips + 1024L,
+                    "// step" to trips, "// collatz" to collatz, "while (dot" to trips + 1024L,
                 )
                 expected.forEach { (text, want) ->
                     val got = counts.count(lineOf(glsl, text))
                     val wanted = if (mode == LineCounting.EXACT) want else if (want > 0) 1L else 0L
-                    check(got == wanted) { "$mode: `$text` was counted $got times in a frame, not $wanted" }
+                    check(got == wanted) { "$mode: `$text` was counted $got times in a frame, not $wanted; ${counts.stages.getValue("compute").let { s -> "${s.frames} frames, " + s.lines().joinToString { "${it.line}: ${it.count}/${it.total}" } }}" }
                 }
                 val stage = counts.stages.getValue("compute")
                 val step = stage.lines().single { it.line == lineOf(glsl, "// step") }
@@ -152,6 +166,19 @@ void main() {
                 if (mode == LineCounting.EXACT) println("compute: ${expected.size} lines exact, the loop's $trips trips among them, over ${stage.frames} frames")
             }
         }
+    }
+
+    /** What the nested loops of [compute]'s shader do for one invocation, in Kotlin. */
+    private fun innerSteps(i: Int): Long {
+        var inner = 0L
+        for (k in 0 until 3 + i * 7 % 11) {
+            var m = i * 31L + k * 17L + 1L
+            while (m != 1L) {
+                m = if (m % 2L == 0L) m / 2L else 3L * m + 1L
+                if (++inner > 400L) break
+            }
+        }
+        return inner
     }
 
     private class Scene(val target: RenderToTexture, val name: String)
@@ -255,6 +282,29 @@ void main() {
             check(stage.runs == want * SIZE * SIZE && stage.afterDepthTest == (want == 1L)) { "two layers counted ${stage.runs} fragments, not ${want * SIZE * SIZE}" }
             renderer.renderList.preTargets.remove("lines-hidden-$want")
         }
+        // Early ways out: the counts of a pixel that is thrown away, here or in a function, still arrive.
+        val cut = """#version 450
+layout(location = 0) in vec2 uv;
+layout(location = 0) out vec4 o;
+void half_() {
+    if (uv.x < 0.5)
+        discard; // left
+}
+void main() {
+    if (uv.y < 0.25)
+        discard; // top
+    half_();
+    o = vec4(1.0); // kept
+}"""
+        val c = ShaderLineCounts()
+        draw(renderer, Scene(target(renderer, "lines-cut"), "cut"), FULL, cut, c, 3)
+        frames(10)
+        renderer.waitForSubmittedFrames()
+        c.stages.getValue("fragment").drain()
+        val all = SIZE.toLong() * SIZE
+        for ((text, want) in mapOf("if (uv.y" to all, "// top" to all / 4, "// left" to all * 3 / 8, "// kept" to all * 3 / 8))
+            check(c.count(lineOf(cut, text)) == want) { "`$text` counted ${c.count(lineOf(cut, text))} pixels, not $want" }
+        renderer.renderList.preTargets.remove("lines-cut")
         println("depth: a hidden layer is left out, and counted where the shader discards")
     }
 

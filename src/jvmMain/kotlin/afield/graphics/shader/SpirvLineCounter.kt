@@ -20,10 +20,10 @@ enum class LineCounting {
     /** No counting: the shader is compiled as it would be without any of this. */
     OFF,
 
-    /** An atomic add each time: how many times each line was reached. */
+    /** How many times each line was reached, added up as each invocation ends. */
     EXACT,
 
-    /** A flag, written the first time in a frame: whether each line was reached at all. */
+    /** Whether each line was reached at all: a flag, written the first time in a frame. */
     HIT_OR_MISS
 }
 
@@ -47,8 +47,8 @@ internal class CountedSpirv(
     /** The names of the functions that have code. A function nothing calls is dropped by the compiler. */
     val functions: Set<String>,
 ) {
-    /** `data[]`: one flag, then the low words, the high words and the highlight flags. */
-    val dataWords: Int get() = 1 + 3 * slots.size
+    /** `data[]`: one flag, then the low words, the high words and the highlight flags, then arrivals and a word that stays 0. */
+    val dataWords: Int get() = 3 + 3 * slots.size
 }
 
 /** A module this pass will not touch, with the reason in words for the person who asked for counts. */
@@ -114,6 +114,9 @@ internal object SpirvLineCounter {
     private const val IgnoreIntersection = 4448
     private const val TerminateRay = 4449
     private const val Demote = 5380
+    private const val EmitMeshTasks = 5294
+    private const val ULessThan = 176
+    private const val BitwiseAnd = 199
 
     private const val StorageBuffer = 12
     private const val Private = 6
@@ -140,7 +143,7 @@ internal object SpirvLineCounter {
     }
 
     /** Ends the invocation wherever it stands, so what follows it, here or in a caller, may not run. */
-    private val ending = intArrayOf(Kill, TerminateInvocation, IgnoreIntersection, TerminateRay, Demote).toHashSet()
+    private val ending = intArrayOf(Kill, TerminateInvocation, IgnoreIntersection, TerminateRay, Demote, EmitMeshTasks).toHashSet()
 
     /** Growable list of words. */
     private class Words(capacity: Int = 256) {
@@ -352,7 +355,7 @@ internal object SpirvLineCounter {
         fun constant(v: Int): Int = constants.getOrPut(v) { id().also { globals.op(Constant, uint, it, v) } }
 
         val array = id()
-        globals.op(TypeArray, array, uint, constant(1 + 3 * count))
+        globals.op(TypeArray, array, uint, constant(3 + 3 * count))
         annotations.op(Decorate, array, ArrayStrideDecoration, 4)
         val struct = id()
         globals.op(TypeStruct, struct, array)
@@ -393,20 +396,41 @@ internal object SpirvLineCounter {
         val one = constant(1)
         val bodies = Words()
 
-        val hit = id()
+        // Each invocation keeps its own tally, in variables the compiler can hold in registers, and adds it to the buffer as
+        // it ends. An atomic add at every step of a loop costs many times what the loop does.
+        //
+        // The tallies start from `begin`, not from 0. Apple's shader compiler takes a count that rises from a constant in a
+        // loop to be equal across a SIMD group, though its members leave the loop at different times, and adds the first
+        // one's 32 times over. What an atomic add returns differs between them, so a count that starts there is not merged.
+        val tallies = IntArray(count) {
+            id().also { tally ->
+                globals.op(Variable, pointer(Private, uint), tally, Private, zero)
+                interfaceIds += tally
+            }
+        }
+
+        val settle = id()
         run {
-            val slot = id()
-            bodies.op(Function, void, hit, 0, functionType(uint))
+            val slot = id(); val times = id()
+            bodies.op(Function, void, settle, 0, functionType(uint, uint))
             bodies.op(FunctionParameter, uint, slot)
+            bodies.op(FunctionParameter, uint, times)
             bodies.op(Label, id())
+            val any = id(); val some = id(); val none = id()
+            bodies.op(INotEqual, bool, any, times, zero)
+            bodies.op(SelectionMerge, none, 0)
+            bodies.op(BranchConditional, any, some, none)
+            bodies.op(Label, some)
             val low = id(); val lowAt = id()
             bodies.op(IAdd, uint, low, slot, one)
             bodies.op(AccessChain, wordPointer, lowAt, counters, zero, low)
             val old = id(); val test = id(); val then = id(); val done = id()
             if (mode == LineCounting.EXACT) {
                 // 64 bits: a full-window shader with a long loop passes 2^32 in one frame.
-                bodies.op(AtomicIAdd, uint, old, lowAt, scope, relaxed, one)
-                bodies.op(IEqual, bool, test, old, constant(-1))
+                val now = id()
+                bodies.op(AtomicIAdd, uint, old, lowAt, scope, relaxed, times)
+                bodies.op(IAdd, uint, now, old, times)
+                bodies.op(ULessThan, bool, test, now, old)
             } else {
                 bodies.op(AtomicLoad, uint, old, lowAt, scope, relaxed)
                 bodies.op(IEqual, bool, test, old, zero)
@@ -437,9 +461,37 @@ internal object SpirvLineCounter {
                 bodies.op(Branch, end)
                 bodies.op(Label, end)
             }
+            bodies.op(Branch, none)
+            bodies.op(Label, none)
             bodies.op(Return)
             bodies.op(FunctionEnd)
         }
+
+        val begin = id()
+        run {
+            bodies.op(Function, void, begin, 0, functionType())
+            bodies.op(Label, id())
+            val arrivalsAt = id(); val nothingAt = id(); val arrival = id(); val nothing = id(); val start = id()
+            bodies.op(AccessChain, wordPointer, arrivalsAt, counters, zero, constant(1 + 3 * count))
+            bodies.op(AccessChain, wordPointer, nothingAt, counters, zero, constant(2 + 3 * count))
+            bodies.op(AtomicIAdd, uint, arrival, arrivalsAt, scope, relaxed, one)
+            bodies.op(Load, uint, nothing, nothingAt)
+            bodies.op(BitwiseAnd, uint, start, arrival, nothing)
+            tallies.forEach { bodies.op(Store, it, start) }
+            bodies.op(Return)
+            bodies.op(FunctionEnd)
+        }
+
+        val finish = id()
+        bodies.op(Function, void, finish, 0, functionType())
+        bodies.op(Label, id())
+        tallies.forEachIndexed { slot, tally ->
+            val times = id()
+            bodies.op(Load, uint, times, tally)
+            bodies.op(FunctionCall, void, id(), settle, constant(slot), times)
+        }
+        bodies.op(Return)
+        bodies.op(FunctionEnd)
 
         var tint = 0
         if (lights) {
@@ -481,7 +533,6 @@ internal object SpirvLineCounter {
             bodies.op(Return)
             bodies.op(FunctionEnd)
         }
-        counted.forEach { constant(it.slot) }
 
         // A shader that writes memory is run for hidden fragments too, unless it asks for its depth test first. Asking is
         // safe when nothing it does could tell: no discard, no depth or coverage output, no writes of its own.
@@ -500,7 +551,14 @@ internal object SpirvLineCounter {
             val n = w[i] ushr 16
             if (i == typesAt) out.copy(annotations.a, 0, annotations.n)
             if (i == functionsAt) out.copy(globals.a, 0, globals.n)
-            insertions[i]?.let { out.op(FunctionCall, void, id(), hit, constants.getValue(it)) }
+            insertions[i]?.let { slot ->
+                if (slot == entry) out.op(FunctionCall, void, id(), begin)
+                val was = id(); val now = id()
+                out.op(Load, uint, was, tallies[slot])
+                out.op(IAdd, uint, now, was, one)
+                out.op(Store, tallies[slot], now)
+            }
+            if (i in returnSet || op in ending) out.op(FunctionCall, void, id(), finish)
             if (tint != 0 && i in returnSet) out.op(FunctionCall, void, id(), tint)
             when {
                 // Debug lines and the embedded source have done their work.
