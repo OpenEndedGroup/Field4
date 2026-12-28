@@ -774,7 +774,7 @@ For the extra curious, this slider is just a regular box with some customization
 
 ```diffstatic {data-lang=kotlin}
 // export this box so that any box can now write 'execution' to talk about this box
-rootProp<Box>(execution) = thisBox
+rootProp(execution) = thisBox
 
 fun launchFrom(was: Double, now: Double) {
 

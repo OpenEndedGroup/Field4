@@ -117,7 +117,7 @@ Open the [optical_flow_pingpong](agent_transcripts.md#optical_flow_pingpong) sta
 ![One editable shader, retained previous/current frames, and the motion texture sampled by another module](assets/optical_flow/pingpong.png)
 
 ```diffstatic {data-lang=kotlin}
-propDown<PingPongRenderToTexture>(history) = PingPongRenderToTexture(renderer) {
+propDown(history) = PingPongRenderToTexture(renderer) {
     width = 960
     height = 540
     useDepth = false
