@@ -395,7 +395,7 @@ them along the way:
 val dragon = named("dragon")
 if (dragon.logoLines.isEmpty()) dragon.logo.run(dragon.code!!)
 
-// One FLine of 1,025 points, cut into strands and turned about its middle.
+// One FLine of 1,025 points, cut into overlapping strands.
 val curve = dragon.logoLines.first()
 val points = curve.nodes.map { it.to }
 lines(points.windowed(40, 8).mapIndexed { i, run ->
