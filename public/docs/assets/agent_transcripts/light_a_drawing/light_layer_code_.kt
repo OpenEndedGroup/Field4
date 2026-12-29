@@ -5,7 +5,7 @@ turned down are glass.
 */
 import afield.ui.notation.NotationBuilder
 
-val sheet = Rect(960.0, 40.0, 900.0, 600.0)
+val sheet = Rect(1240.0, 40.0, 900.0, 600.0)
 
 // something to start from: a tree under a moon, with a lantern in its branches
 fun NotationBuilder.branch(at: Vec2, angle: Double, length: Double, depth: Int) {
@@ -18,12 +18,12 @@ fun NotationBuilder.branch(at: Vec2, angle: Double, length: Double, depth: Int) 
     branch(end, angle + 0.38 + 0.04 * depth, length * 0.7, depth - 1)
 }
 notation {
-    branch(vec(1350, 600), -1.62, 140.0, 4)
+    branch(vec(1630, 600), -1.62, 140.0, 4)
     strokeWidth = 3.0
-    line([vec(990, 604), vec(1830, 604)])
-    ellipse(1690, 90, 70, 70, stroke = "#ffd8a8", fill = "#ffd8a8")
-    ellipse(1290, 470, 18, 24, stroke = "#ff6b6b", fill = "#ff6b6b")
-    rect(1500, 330, 14, 200, stroke = "#4dabf7", fill = "#4dabf7", opacity = 40)
+    line([vec(1270, 604), vec(2110, 604)])
+    ellipse(1970, 90, 70, 70, stroke = "#ffd8a8", fill = "#ffd8a8")
+    ellipse(1570, 470, 18, 24, stroke = "#ff6b6b", fill = "#ff6b6b")
+    rect(1780, 330, 14, 200, stroke = "#4dabf7", fill = "#4dabf7", opacity = 40)
 }
 
 // a little light from the sky, so that a shadow is not black

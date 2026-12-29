@@ -42,7 +42,7 @@ The light. Every box beneath this one can draw into it with light.draw { } and
 ask it how bright a place is with light.at(x, y).
 
 ```edn [field-box id="light_light" role="properties"]
-{"id" "light_light" "index" 1 "name" "light" "parents" ["root" "light_renderer"] "children" ["light_house" "light_layer"] "properties" {"children" #{#afield/box "light_house" #afield/box "light_layer"} "parents" #{#afield/box "root" #afield/box "light_renderer"} "name" "light" "_tombstone" false "frame" #afield/rect [340.0 40.0 260.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "light_light_code_.kt" "lines" 15 "characters" 684 "sha256" "b7f8b925932197e472b1b0920695eea4f92e856863bafc26c3e31555a800f606"}]}
+{"id" "light_light" "index" 1 "name" "light" "parents" ["root" "light_renderer"] "children" ["light_house" "light_layer"] "properties" {"children" #{#afield/box "light_house" #afield/box "light_layer"} "parents" #{#afield/box "root" #afield/box "light_renderer"} "name" "light" "_tombstone" false "frame" #afield/rect [40.0 200.0 260.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "light_light_code_.kt" "lines" 17 "characters" 740 "sha256" "06374b42639ca6071203a6c445235070a5dfb0e512f9549f5a46b6d70a0476cc"}]}
 ```
 
 ```kotlin [field-property box="light_light" name="code" path="light_light_code_.kt"]
@@ -57,10 +57,12 @@ light = LitDrawing(900, 600)
 light.scene.paper = vec(0.46, 0.43, 0.4)
 light.installInto()
 
-slider("exposure", min = 0.2, max = 4.0, step = 0.05, initialValue = 1.6) { light.exposure = it }
-slider("bounces", min = 0.0, max = 3.0, step = 1.0, initialValue = 1.0) { light.bounces = it.toInt() }
-// how far neighbouring directions blur into each other: at 0 the shadows break into steps
-slider("softness", min = 0.0, max = 3.0, step = 0.05, initialValue = 1.0) { light.softness = it }
+controlGroup {
+    slider("exposure", min = 0.2, max = 4.0, step = 0.05, initialValue = light.exposure) { light.exposure = it }
+    slider("bounces", min = 0.0, max = 3.0, step = 1.0, initialValue = 0.0) { light.bounces = it.toInt() }
+    // how far neighbouring directions blur into each other: at 0 the light breaks into streaks
+    slider("softness", min = 0.0, max = 3.0, step = 0.05, initialValue = light.softness) { light.softness = it }
+}
 ```
 
 ## 3. light the drawing layer
@@ -76,7 +78,7 @@ grey marks are walls, coloured ones are lamps, and coloured ones with their opac
 turned down are glass.
 
 ```edn [field-box id="light_layer" role="properties"]
-{"id" "light_layer" "index" 2 "name" "light the drawing layer" "parents" ["root" "light_light"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "light_light"} "name" "light the drawing layer" "_tombstone" false "frame" #afield/rect [640.0 160.0 260.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "light_layer_code_.kt" "lines" 31 "characters" 1391 "sha256" "1c452aae3ff60dd36316516c4c013545a985534265e29ded445b5b5f4c7e8456"}]}
+{"id" "light_layer" "index" 2 "name" "light the drawing layer" "parents" ["root" "light_light"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "light_light"} "name" "light the drawing layer" "_tombstone" false "frame" #afield/rect [640.0 320.0 260.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "light_layer_code_.kt" "lines" 31 "characters" 1393 "sha256" "a20d3dcd79cbb44a517a727028a1fc552ca54fc821bd3dd021e51d0bfe5c3da3"}]}
 ```
 
 ```kotlin [field-property box="light_layer" name="code" path="light_layer_code_.kt"]
@@ -87,7 +89,7 @@ turned down are glass.
 */
 import afield.ui.notation.NotationBuilder
 
-val sheet = Rect(960.0, 40.0, 900.0, 600.0)
+val sheet = Rect(1240.0, 40.0, 900.0, 600.0)
 
 // something to start from: a tree under a moon, with a lantern in its branches
 fun NotationBuilder.branch(at: Vec2, angle: Double, length: Double, depth: Int) {
@@ -100,12 +102,12 @@ fun NotationBuilder.branch(at: Vec2, angle: Double, length: Double, depth: Int) 
     branch(end, angle + 0.38 + 0.04 * depth, length * 0.7, depth - 1)
 }
 notation {
-    branch(vec(1350, 600), -1.62, 140.0, 4)
+    branch(vec(1630, 600), -1.62, 140.0, 4)
     strokeWidth = 3.0
-    line([vec(990, 604), vec(1830, 604)])
-    ellipse(1690, 90, 70, 70, stroke = "#ffd8a8", fill = "#ffd8a8")
-    ellipse(1290, 470, 18, 24, stroke = "#ff6b6b", fill = "#ff6b6b")
-    rect(1500, 330, 14, 200, stroke = "#4dabf7", fill = "#4dabf7", opacity = 40)
+    line([vec(1270, 604), vec(2110, 604)])
+    ellipse(1970, 90, 70, 70, stroke = "#ffd8a8", fill = "#ffd8a8")
+    ellipse(1570, 470, 18, 24, stroke = "#ff6b6b", fill = "#ff6b6b")
+    rect(1780, 330, 14, 200, stroke = "#4dabf7", fill = "#4dabf7", opacity = 40)
 }
 
 // a little light from the sky, so that a shadow is not black
@@ -126,7 +128,7 @@ Moths fly toward the light and beetles away from it, and all they know is what
 light.at() says where they are.
 
 ```edn [field-box id="light_house" role="properties"]
-{"id" "light_house" "index" 3 "name" "a dark house" "parents" ["root" "light_light"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "light_light"} "name" "a dark house" "_tombstone" false "frame" #afield/rect [640.0 40.0 260.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "light_house_code_.kt" "lines" 129 "characters" 4904 "sha256" "5e7ccb5fdeaec913efba3a97c01bf028df06b51b482e46a62ea0cfa7d673210c"}]}
+{"id" "light_house" "index" 3 "name" "a dark house" "parents" ["root" "light_light"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "light_light"} "name" "a dark house" "_tombstone" false "frame" #afield/rect [640.0 40.0 260.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "light_house_code_.kt" "lines" 134 "characters" 4948 "sha256" "2da9c2677c53972c5df6aec76de03883cb5314b2ad74949fb81a8368f8c21630"}]}
 ```
 
 ```kotlin [field-property box="light_house" name="code" path="light_house_code_.kt"]
@@ -170,8 +172,13 @@ var touched = false
 var holding = false
 var pen: FLine? = null
 var drawGlass = false
-checkbox("draw coloured glass", false) { drawGlass = it }
-button("clear what I drew") { drawnWalls.clear(); while (glass.size > 4) glass.removeLast() }
+controlGroup {
+    checkbox("draw coloured glass", false) { drawGlass = it }
+    button("clear what I drew") {
+        drawnWalls.clear()
+        while (glass.size > 4) glass.removeLast()
+    }
+}
 
 var wasDown = false
 fun hand(at: Vec2, down: Boolean) {

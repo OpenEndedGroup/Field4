@@ -289,7 +289,8 @@ lower `softness`; if you see spokes, raise it or add directions.
 
 The blur cannot cross from one pass to the next, so along the diagonals, where the rightward pass
 hands over to the downward one, a gap between two directions stays a gap. Packing the directions
-more closely there closes it. With four directions to each eighth, against light found by following 2048 rays from each point:
+more closely there closes it. With four directions to each eighth, against light
+found by following 2048 rays from each point:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_light/refinement.png" open-outputs="true" wait-output="true" wait-output-kind="display" wait="1" timeout="300" w="980" h="60" embed=true name="drawn-light-refinement" alt="A lamp shining through a gap between two walls, three times. With evenly spaced directions a black wedge splits the diagonal beam in two. With directions packed to the edge the wedge is filled, though streaks remain. The third picture, from 2048 rays, is one smooth beam with soft edges."}
 import afield.graphics.lighting.*
@@ -335,16 +336,15 @@ M1 Max laptop, one sweep took:
 | 1920 × 1080 | 8 | 29 ms |
 
 Every bounce is one more sweep. When nothing moves nothing is computed. If a big window is too slow, make
-the grid smaller: `LitDrawing(450, 300, view = Rect(0.0, 0.0, 900.0, 600.0))` lights the same drawing with a quarter of the cells.
+the grid smaller: `LitDrawing(450, 300, view = Rect(0.0, 0.0, 900.0, 600.0))` lights the
+same drawing with a quarter of the cells.
 
 With eight directions the light is typically within 4% of the true answer, measured against the average
 brightness of a test room. Its worst places were out by a quarter to two fifths of that average.
 
-Three things to know when a picture looks wrong:
+Two things to know when a picture looks wrong:
 
-* **Light leaks through a thin wall.** A diagonal wall one cell thick has gaps between its cells. Make
-  walls two cells or thicker.
-* **Streaks near a lamp, or far from it.** A small lamp far away can fall between two directions. Use a
+* **There are streaks.** A small lamp far away can fall between two directions. Use a
   bigger, dimmer lamp, more directions, or more `softness`.
 * **A shadow is softer than it should be.** Light spreads a little at every column, so the edge of a
   shadow that has crossed the whole drawing is blurred even with `softness = 0`. A larger grid makes

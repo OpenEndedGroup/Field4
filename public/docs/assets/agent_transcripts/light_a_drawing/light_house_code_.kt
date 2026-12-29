@@ -38,8 +38,13 @@ var touched = false
 var holding = false
 var pen: FLine? = null
 var drawGlass = false
-checkbox("draw coloured glass", false) { drawGlass = it }
-button("clear what I drew") { drawnWalls.clear(); while (glass.size > 4) glass.removeLast() }
+controlGroup {
+    checkbox("draw coloured glass", false) { drawGlass = it }
+    button("clear what I drew") {
+        drawnWalls.clear()
+        while (glass.size > 4) glass.removeLast()
+    }
+}
 
 var wasDown = false
 fun hand(at: Vec2, down: Boolean) {
