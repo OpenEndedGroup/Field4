@@ -3,7 +3,6 @@ name: weekly-changelog
 title: Weekly What's New
 summary: Writes the week's entries for the public What's New page from main's landings, refreshes the lines-of-code graph on the reference index, checks them, and sends them through the landing queue.
 kind: agent
-runner: claude
 schedule: 30 21 * * 0
 runtime-hours: 1
 disk-gib: 3
