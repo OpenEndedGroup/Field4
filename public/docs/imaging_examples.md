@@ -521,8 +521,8 @@ spiral = mapHere("spiral") {
 The film is drawn into a `RenderToTexture` with mipmaps first, and the slope picks the right one for every copy, however small. The slope is
 the formula's own derivative, so there are no seams where the map jumps from one screen to the next.
 
-Affine maps, homographies, drops, combs, waves, swirls, ring tines, hand-drawn strokes and pictures' maps all work in a shader, joined with `then` or
-turned round with `reversed()`. Why each closure costs no compile is in [Closures on the GPU](closures_on_the_gpu.md).
+Affine maps, homographies, drops, combs, waves, swirls, ring tines, hand-drawn strokes, pictures' maps and
+[meshes](#a-sheet-held-by-pins) all work in a shader, joined with `then` or turned round with `reversed()`. Why each closure costs no compile is in [Closures on the GPU](closures_on_the_gpu.md).
 
 ### A picture as a map in a shader
 
@@ -557,6 +557,64 @@ float ink = width / gap * crowd; // how much of this pixel is under a line
 Open [`lines_into_pictures`](offline.html?file=assets/agent_transcripts/lines_into_pictures/metadata.edn) and drag in the window to pull a stick through
 the lines. A picture's map is a grid of numbers, two for each pixel. It is sent to the graphics card when the picture changes and not again,
 however much `t` or the comb moves.
+
+### A sheet held by pins
+
+`teichmullerMap` [above](#pictures-through-any-map) has to be told where the whole edge of the picture goes. A
+[`PinnedMesh`](reference/math.md#meshmap-kt-pinnedmesh) needs only a few places. It treats the picture as a sheet of card with pins through it. When a pin moves, the rest
+of the sheet turns and bends to follow, and each part of it stays as near its own shape and size as the pins allow:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/plane_maps/pins.png" capture="box" scale="2" open-outputs="true" wait="3.0" timeout="300" embed=true padding="12" name="plane-maps-pins" alt="Vermeer's Girl with a Pearl Earring on a sheet that has been bent: the bottom corners are where they were, her head leans to the right, and the straight edges of the painting have become curves"}
+import afield.geometry.conformal.*
+import afield.media.image.*
+
+// the picture is 544 across and 640 down, with a triangle about every 16
+val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg")
+val mesh = PlanarMesh.outline([0.0, 544.0, 544.0, 0.0], [0.0, 0.0, 640.0, 640.0], h = 16.0)
+
+// two pins stay where they are, one in her turban moves to the right, and one in her chin moves back
+val pins =
+    mesh.pin(vec(60, 610)) +
+        mesh.pin(vec(500, 610)) +
+        mesh.pin(vec(300, 90), vec(400, 120)) +
+        mesh.pin(vec(150, 420), vec(110, 440))
+val sheet = PinnedMesh(mesh, pins.keys).rigid(pins, rounds = 60)
+
+val lies = Rect(0.0, 0.0, 544.0, 640.0)
+val window = Rect(-60.0, -50.0, 720.0, 720.0)
+showImg(girl.through(sheet, lies, window, outWidth = 720, outHeight = 720), maxSide = 720)
+```
+
+`pin(from, to)` holds the few corners of the mesh around `from`. `rigid` gives a [`MeshMap`](reference/math.md#meshmap-kt-meshmap), which is a plane map like the others, so
+it bends lines, runs backwards, and works in a shader.
+
+It is also quick enough to solve again in every frame. The slow part of the work depends on the mesh and on which corners are held, and
+`PinnedMesh` does that once. Each call to `rigid` starts from where the sheet was last time, so a few rounds a frame keep up with a pin that is moving:
+
+```diffstatic {data-lang=kotlin}
+val shoulders = mesh.pin(vec(60, 610)) + mesh.pin(vec(500, 610))
+val turban = vec(300, 90)
+val sheet = PinnedMesh(mesh, (shoulders + mesh.pin(turban)).keys)
+
+prop<ShaderMap>(bend)
+bend = mapHere("bend") {
+    val seconds = renderer.frameCounter / 60.0
+    val at = turban + vec(95 * sin(seconds * 1.1), 34 * sin(seconds * 2.2))
+    sheet.rigid(shoulders + mesh.pin(turban, at), rounds = 4)
+}
+```
+
+The shader is the one [above](#the-same-map-in-a-shader), with `bend_pull` in place of `warp_pull`. For each pixel it finds the triangle that has come to lie
+there. The gold lines are carried through the same map in Kotlin:
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" video="assets/plane_maps/pins.mp4" wait="4" duration="12" video-width="720" embed=true hidden=true timeout="240" name="plane-maps-pins-shader" alt="Vermeer's Girl with a Pearl Earring on a sheet of card held by three pins. The pin in her turban swings from side to side, and her head leans one way and then the other; the edges of the painting bend, and the gold lines traced round her face stay on it" macro-file="../../dev_docs/agents/transcripts/pins_in_a_picture.yaml" capture-box="pin_painting"}
+// Built and launched from dev_docs/agents/transcripts/pins_in_a_picture.yaml.
+```
+
+Open [`pins_in_a_picture`](offline.html?file=assets/agent_transcripts/pins_in_a_picture/metadata.edn) and drag the pins. Click anywhere else on the painting to put in another, and
+right-click a pin to take it out. "a film" puts a dancer on the sheet in place of the painting.
+
+If you know where the corners of a mesh should go, from a simulation or a formula, `MeshMap(mesh, u, v)` makes the map directly.
 
 ## Content-aware resizing — seam carving and calligraphic cutting
 

@@ -2,9 +2,14 @@
 
 package afield.geometry.mesh
 
+import org.ejml.data.DMatrixRMaj
 import org.ejml.data.DMatrixSparseCSC
 import org.ejml.data.DMatrixSparseTriplet
+import org.ejml.interfaces.linsol.LinearSolverSparse
 import org.ejml.ops.DConvertMatrixStruct
+import org.ejml.sparse.FillReducing
+import org.ejml.sparse.csc.CommonOps_DSCC
+import org.ejml.sparse.csc.factory.LinearSolverFactory_DSCC
 import kotlin.math.sqrt
 
 /**
@@ -119,4 +124,65 @@ fun MeshTopology.cotangentLaplacianMatrix(
     }
     for (i in 0 until n) trip.addItem(i, i, if (i in fixed) 1.0 else diag[i])
     return DConvertMatrixStruct.convert(trip, null as DMatrixSparseCSC?)
+}
+
+/**
+ * Sparse Cholesky on systems with a mesh's connectivity. Numbering the vertices outward from one of
+ * them (reverse Cuthill–McKee) keeps the factor narrow, where a scan's own order would fill it in.
+ */
+internal class MeshSolver(topology: MeshTopology) {
+    private val order: IntArray
+    private val rank: IntArray
+
+    init {
+        val n = topology.mesh.vertexCount
+        val neighbours = Array(n) { topology.neighbors(it) }
+        val seen = BooleanArray(n)
+        val visited = ArrayList<Int>(n)
+        // The far end of one sweep starts the second, which makes the bands narrower.
+        var start = 0
+        repeat(2) {
+            seen.fill(false)
+            visited.clear()
+            visited += start
+            seen[start] = true
+            var head = 0
+            for (next in 0..n) {
+                while (head < visited.size) {
+                    for (v in neighbours[visited[head++]].sortedBy { neighbours[it].size }) if (!seen[v]) {
+                        seen[v] = true
+                        visited += v
+                    }
+                }
+                // then any piece of the mesh that this one does not touch
+                if (next < n && !seen[next]) {
+                    seen[next] = true
+                    visited += next
+                }
+            }
+            start = visited.last()
+        }
+        order = visited.asReversed().toIntArray()
+        rank = IntArray(n).also { for (i in order.indices) it[order[i]] = i }
+    }
+
+    /** Replace the system. False if it is not positive definite. */
+    fun factor(matrix: DMatrixSparseCSC): Boolean {
+        val permuted = DMatrixSparseCSC(matrix.numRows, matrix.numCols, matrix.nz_length)
+        CommonOps_DSCC.permute(rank, matrix, order, permuted)
+        permuted.sortIndices(null)
+        solver = LinearSolverFactory_DSCC.cholesky(FillReducing.NONE)
+        return solver!!.setA(permuted)
+    }
+
+    private var solver: LinearSolverSparse<DMatrixSparseCSC, DMatrixRMaj>? = null
+
+    /** Solve for several [columns] at once, with [right] and the answer interleaved. */
+    fun solve(right: DoubleArray, columns: Int): DoubleArray {
+        val b = DMatrixRMaj(order.size, columns)
+        val x = DMatrixRMaj(order.size, columns)
+        for (i in order.indices) for (k in 0 until columns) b.data[columns * i + k] = right[columns * order[i] + k]
+        checkNotNull(solver).solve(b, x)
+        return DoubleArray(right.size) { x.data[columns * rank[it / columns] + it % columns] }
+    }
 }

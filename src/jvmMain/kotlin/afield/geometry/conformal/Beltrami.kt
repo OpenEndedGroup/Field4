@@ -48,9 +48,7 @@ package afield.geometry.conformal
 
 import afield.geometry.mesh.TriMesh
 import afield.geometry.mesh.topology
-import afield.geometry.path.Bending
-import afield.geometry.path.MapPoint
-import afield.geometry.path.PlaneMap
+import afield.math.linalg.Vec2
 
 import kotlin.math.PI
 import kotlin.math.abs
@@ -87,6 +85,26 @@ class PlanarMesh(val x: DoubleArray, val y: DoubleArray, val triangles: IntArray
         0.5 * abs((x[b] - x[a]) * (y[c] - y[a]) - (x[c] - x[a]) * (y[b] - y[a]))
     }
 
+    /** Finds the triangle a place is in. */
+    internal val finder by lazy { TriangleFinder(x, y, triangles) }
+
+    /** [triangles] as a shader reads them. */
+    internal val corners by lazy { FloatArray(triangles.size) { triangles[it].toFloat() } }
+
+    /** The triangles on the two sides of each inside edge, in pairs. */
+    internal val beside: IntArray by lazy {
+        val first = HashMap<Long, Int>()
+        val pairs = ArrayList<Int>()
+        for (t in 0 until triangleCount) for (k in 0..2) {
+            val a = triangles[3 * t + k]
+            val b = triangles[3 * t + (k + 1) % 3]
+            val other = first.put(min(a, b).toLong() * vertexCount + max(a, b), t) ?: continue
+            pairs += t
+            pairs += other
+        }
+        pairs.toIntArray()
+    }
+
     /** The vertex closest to `(px, py)`. */
     fun nearest(px: Double, py: Double): Int {
         var best = 0
@@ -100,6 +118,22 @@ class PlanarMesh(val x: DoubleArray, val y: DoubleArray, val triangles: IntArray
         }
         return best
     }
+
+    /** About how far apart the vertices are. */
+    private val spacing by lazy { sqrt(2 * areas.average()) }
+
+    /**
+     * A pin through [from] that is moved to [to], for [PinnedMesh] or [harmonicMap]: vertices, and where each of them goes. Add the maps of
+     * several pins together.
+     *
+     * It holds every vertex within [radius], and at least one. A few together keep the mesh from being drawn out to a point.
+     */
+    fun pin(from: Vec2, to: Vec2 = from, radius: Number = 1.5 * spacing): Map<Int, DoubleArray> =
+        near(from.x.toDouble(), from.y.toDouble(), radius.toDouble()).associateWith { doubleArrayOf(x[it] + to.x - from.x, y[it] + to.y - from.y) }
+
+    /** The vertices within [radius] of `(px, py)`, or the closest one if there are none. */
+    internal fun near(px: Double, py: Double, radius: Double): List<Int> =
+        (0 until vertexCount).filter { hypot(x[it] - px, y[it] - py) <= radius }.ifEmpty { listOf(nearest(px, py)) }
 
     /**
      * A copy with each interior vertex moved, [passes] times, to the mean of its neighbours, which
@@ -254,7 +288,7 @@ fun dilatation(k: Double) = (1 + k) / (1 - k)
 fun teichmullerDistance(k: Double) = 0.5 * ln(dilatation(k))
 
 /** The gradients of the three hat functions of triangle [t], `(gx0, gy0, gx1, gy1, gx2, gy2)`. */
-private fun gradients(mesh: PlanarMesh, t: Int, out: DoubleArray) {
+internal fun gradients(mesh: PlanarMesh, t: Int, out: DoubleArray) {
     val x = mesh.x
     val y = mesh.y
     val a = mesh.triangles[3 * t]
@@ -399,9 +433,7 @@ class LinearBeltramiSolver(val mesh: PlanarMesh) {
 /**
  * A map found by [teichmullerMap] or [harmonicMap].
  *
- * It is a [PlaneMap], so lines and pictures on the mesh's region go `through` it, both ways. A point moves with the triangle it is in, by
- * the affine map of that triangle, and there is nothing outside the mesh. Where the map turns triangles over ([flipped]), several
- * places land on the same one and going back finds one of them.
+ * It is a [MeshMap], so lines and pictures on the mesh's region go `through` it, both ways, and a shader can run it.
  *
  * ```kotlin
  * val t = teichmullerMap(mesh, fixed)
@@ -414,60 +446,7 @@ class LinearBeltramiSolver(val mesh: PlanarMesh) {
  * @param mu the Beltrami coefficient of the map, interleaved, one pair per triangle.
  * @param iterations how many quasi-conformal iterations ran.
  */
-class QuasiConformalMap(val mesh: PlanarMesh, val u: DoubleArray, val v: DoubleArray, val mu: DoubleArray, val iterations: Int) : PlaneMap {
-    private val here by lazy { TriangleFinder(mesh.x, mesh.y, mesh.triangles) }
-    private val there by lazy { TriangleFinder(u, v, mesh.triangles) }
-
-    /** For each triangle, how far the map strays from its own affine one a triangle away. */
-    private val kinks: DoubleArray by lazy {
-        val g = DoubleArray(6)
-        val slopes = Array(mesh.triangleCount) { t ->
-            gradients(mesh, t, g)
-            DoubleArray(4).also { s ->
-                for (k in 0..2) {
-                    val i = mesh.triangles[3 * t + k]
-                    s[0] += u[i] * g[2 * k]
-                    s[1] += u[i] * g[2 * k + 1]
-                    s[2] += v[i] * g[2 * k]
-                    s[3] += v[i] * g[2 * k + 1]
-                }
-            }
-        }
-        val most = DoubleArray(mesh.triangleCount)
-        val beside = HashMap<Long, Int>()
-        for (t in 0 until mesh.triangleCount) for (k in 0..2) {
-            val a = mesh.triangles[3 * t + k]
-            val b = mesh.triangles[3 * t + (k + 1) % 3]
-            val other = beside.put(min(a, b).toLong() * mesh.vertexCount + max(a, b), t) ?: continue
-            val turn = sqrt((0..3).sumOf { (slopes[t][it] - slopes[other][it]) * (slopes[t][it] - slopes[other][it]) })
-            most[t] = max(most[t], turn * here.size[t])
-            most[other] = max(most[other], turn * here.size[other])
-        }
-        most
-    }
-
-    override val bending get() = Bending.HINTED
-
-    override fun push(p: MapPoint) {
-        val t = here.find(p.x, p.y)
-        if (t < 0) {
-            p.x = Double.NaN
-            p.y = Double.NaN
-            return
-        }
-        val size = here.size[t]
-        p.detail(kinks[t], size / 2)
-        p.detail(Double.MAX_VALUE, 8 * size)
-        here.carry(t, p, u, v)
-    }
-
-    override fun pull(p: MapPoint): Boolean {
-        val t = there.find(p.x, p.y)
-        if (t < 0) return false
-        there.carry(t, p, mesh.x, mesh.y)
-        return true
-    }
-
+class QuasiConformalMap(mesh: PlanarMesh, u: DoubleArray, v: DoubleArray, val mu: DoubleArray, val iterations: Int) : MeshMap(mesh, u, v) {
     /** `|μ|` per triangle. */
     val moduli = modulus(mu)
 
@@ -491,104 +470,11 @@ class QuasiConformalMap(val mesh: PlanarMesh, val u: DoubleArray, val v: DoubleA
     /** The smallest `|μ|`. */
     val minModulus = moduli.min()
 
-    /** The number of triangles the map turns over (`|μ| ≥ 1`); zero for a bijective map. */
-    val flipped = moduli.count { it >= 1 }
-
     /** `K` of the mean modulus: for a Teichmüller map, the dilatation it has everywhere. */
     val dilatation get() = dilatation(min(meanModulus, 0.999))
 
     /** The Teichmüller distance `½ log K` of the mean modulus. */
     val distance get() = teichmullerDistance(min(meanModulus, 0.999))
-}
-
-/** Says which of the [triangles] a point is in, by way of a grid of squares that each list the triangles touching them. */
-private class TriangleFinder(val x: DoubleArray, val y: DoubleArray, val triangles: IntArray) {
-    private val count = triangles.size / 3
-
-    /** The longest side of each triangle's box. */
-    val size = DoubleArray(count) { max(high(x, it) - low(x, it), high(y, it) - low(y, it)) }
-    private val x0 = x.min()
-    private val y0 = y.min()
-    private val wide = max(x.max() - x0, 1e-300)
-    private val tall = max(y.max() - y0, 1e-300)
-    private val columns = sqrt(count * wide / tall).toInt().coerceIn(1, 2000)
-    private val rows = (count / columns).coerceIn(1, 2000)
-
-    /** Where each square's triangles start in [listed]. */
-    private val starts = IntArray(columns * rows + 1)
-    private val listed: IntArray
-
-    init {
-        eachSquare { square, _ -> starts[square + 1]++ }
-        for (k in 1..columns * rows) starts[k] += starts[k - 1]
-        val next = starts.copyOf()
-        listed = IntArray(starts.last())
-        eachSquare { square, t -> listed[next[square]++] = t }
-    }
-
-    private fun low(at: DoubleArray, t: Int) = min(at[triangles[3 * t]], min(at[triangles[3 * t + 1]], at[triangles[3 * t + 2]]))
-    private fun high(at: DoubleArray, t: Int) = max(at[triangles[3 * t]], max(at[triangles[3 * t + 1]], at[triangles[3 * t + 2]]))
-    private fun column(px: Double) = ((px - x0) / wide * columns).toInt().coerceIn(0, columns - 1)
-    private fun row(py: Double) = ((py - y0) / tall * rows).toInt().coerceIn(0, rows - 1)
-
-    private inline fun eachSquare(each: (square: Int, triangle: Int) -> Unit) {
-        for (t in 0 until count) {
-            val slack = SLACK * size[t]
-            for (j in row(low(y, t) - slack)..row(high(y, t) + slack)) for (i in column(low(x, t) - slack)..column(high(x, t) + slack)) each(j * columns + i, t)
-        }
-    }
-
-    /** The triangle with ([px], [py]) in it, or -1. */
-    fun find(px: Double, py: Double): Int {
-        if (!(px.isFinite() && py.isFinite())) return -1
-        val square = row(py) * columns + column(px)
-        var best = -1
-        var most = -SLACK
-        for (k in starts[square] until starts[square + 1]) {
-            val t = listed[k]
-            val a = triangles[3 * t]
-            val b = triangles[3 * t + 1]
-            val c = triangles[3 * t + 2]
-            val area = (x[b] - x[a]) * (y[c] - y[a]) - (x[c] - x[a]) * (y[b] - y[a])
-            if (area == 0.0) continue
-            val wb = ((px - x[a]) * (y[c] - y[a]) - (x[c] - x[a]) * (py - y[a])) / area
-            val wc = ((x[b] - x[a]) * (py - y[a]) - (px - x[a]) * (y[b] - y[a])) / area
-            val inside = min(min(wb, wc), 1 - wb - wc)
-            if (inside >= 0) return t
-            if (inside > most) {
-                most = inside
-                best = t
-            }
-        }
-        return best
-    }
-
-    /** Move [p] and its derivative by the affine map that takes triangle [t]'s corners to ([u], [v]). */
-    fun carry(t: Int, p: MapPoint, u: DoubleArray, v: DoubleArray) {
-        val a = triangles[3 * t]
-        val b = triangles[3 * t + 1]
-        val c = triangles[3 * t + 2]
-        val bx = x[b] - x[a]
-        val by = y[b] - y[a]
-        val cx = x[c] - x[a]
-        val cy = y[c] - y[a]
-        val area = bx * cy - cx * by
-        fun first(dx: Double, dy: Double) = (dx * cy - cx * dy) / area
-        fun second(dx: Double, dy: Double) = (bx * dy - dx * by) / area
-        val wb = first(p.x - x[a], p.y - y[a])
-        val wc = second(p.x - x[a], p.y - y[a])
-        val sb = first(p.dx, p.dy)
-        val sc = second(p.dx, p.dy)
-        p.x = u[a] + wb * (u[b] - u[a]) + wc * (u[c] - u[a])
-        p.y = v[a] + wb * (v[b] - v[a]) + wc * (v[c] - v[a])
-        p.dx = sb * (u[b] - u[a]) + sc * (u[c] - u[a])
-        p.dy = sb * (v[b] - v[a]) + sc * (v[c] - v[a])
-    }
-
-    private companion object {
-        /** How far outside a triangle counts as on its edge, as a fraction of it: lines hold their points as floats. */
-        const val SLACK = 1e-5
-    }
 }
 
 /** The harmonic map with the given constraints: the linear Beltrami solver with `μ = 0`. */
@@ -763,6 +649,9 @@ class RectangleMap(val mesh: PlanarMesh, val landmarks: IntArray, solver: Linear
         if (det < 0) w = DoubleArray(w.size) { 1 - w[it] }
         y = DoubleArray(w.size) { modulus * w[it] }
     }
+
+    /** The region onto its rectangle, for lines and pictures: `line.through(rectangle.map)`, and `reversed()` brings them back. */
+    val map: MeshMap by lazy { MeshMap(mesh, x, y) }
 
     /** The boundary vertices from landmark [k] to landmark k + 1, both included. */
     private fun side(k: Int): IntArray {

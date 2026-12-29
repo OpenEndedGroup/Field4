@@ -2360,7 +2360,8 @@ loop {
   which put a flat drawing into perspective;
 - the [fan of central paths](lp_curves.md#the-fan-as-a-map) in a polygon;
 - the map [`transportDensity`](reference/graphics.md#density-transport-kt--transportdensity) finds, from [an even page to a picture](optimal_transport.md#drawing-with-the-map);
-- a `QuasiConformalMap`, which [moves a few places and brings the rest along](imaging_examples.md#pictures-through-any-map).
+- a [`MeshMap`](reference/math.md#meshmap-kt-meshmap), a mesh of triangles whose corners have moved. [`teichmullerMap`](imaging_examples.md#pictures-through-any-map) and
+  [a sheet held by pins](imaging_examples.md#a-sheet-held-by-pins) move a few places and bring the rest along.
 
 A map given its `inverse` as well can carry [pictures](imaging_examples.md#pictures-through-any-map).
 

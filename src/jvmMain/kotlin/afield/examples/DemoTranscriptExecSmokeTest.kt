@@ -1129,6 +1129,9 @@ object DemoTranscriptExecSmokeTest {
         // A density transport in a fragment shader on its own native Window + Renderer, with committed photos; captured by
         // imaging_examples.md. DensityTransportTest, ShaderMapTest and four.plane-map.smoke cover the maps.
         "lines_into_pictures",
+        // A sheet held by pins, solved in each frame and drawn by a fragment shader on its own native Window + Renderer; captured by
+        // imaging_examples.md. MeshMapTest, ShaderMapTest and four.plane-map.smoke cover the solve, the records and the shader.
+        "pins_in_a_picture",
         // Two ClosureScenes drawn by one shader in their own native Window + Renderer; captured by
         // closures_on_the_gpu.md. ClosureRecordTest covers the records and the generated GLSL without a GPU.
         "closures_still_life",
