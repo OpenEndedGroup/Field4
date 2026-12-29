@@ -356,6 +356,32 @@ display("main", view.html())
 `view += ...` attaches the module to it, and `display` puts the view in the box's `main` output.
 A web browser, including Field's HTTP mirror, shows a message in place of the frames.
 
+## Lighting a flat drawing
+
+Not everything on the GPU needs a shader from you. `LitDrawing` takes lines, some of them lamps, some
+walls and some coloured glass, and lights them again every frame. Beneath the same renderer box:
+
+```diffstatic {data-lang=kotlin}
+val light = LitDrawing(900, 600)
+light.installInto()
+
+loop {
+    val t = AnimationClock.nowSeconds()
+    light.draw {
+        wall(FLine().moveTo(450, 100).lineTo(450, 500))
+        lamp(450 + 300 * cos(t), 300 + 200 * sin(t), radius = 12, brightness = 30)
+    }
+}
+```
+
+With a house for a drawing, and some insects that ask it how bright they are:
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/drawn_light/house.mp4" type="video/mp4">
+</video>
+
+[Light a Drawing](drawn_light.md) has the house, and how the light is found.
+
 ## Where to go from here
 
 - [Field 4 Graphics](afield_four_graphics.md) is the full walkthrough: buffers, cameras, compute

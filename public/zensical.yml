@@ -515,6 +515,8 @@ nav:
       - Stroke Studio: stroke_studio.md
       - Puppet Browser: puppet_browser.md
       - Fabricate Renderer: fabricate_renderer.md
+      # The flat counterpart of the page after it: lamps, walls and glass drawn with FLines.
+      - Light a Drawing: drawn_light.md
       - Direct Lighting: direct_lighting.md
       - Neural Image Rendering: open_dlss_nr.md
       - Neural Reconstruction: neural_reconstruction.md
