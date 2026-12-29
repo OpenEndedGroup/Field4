@@ -657,7 +657,8 @@ fun Box.showTrace(trace: ShapingTrace, channel: String = "main", title: String? 
 
 /**
  * A text field for each font, to type in. Show it with `showFigure(typeTester(font to "text"))`, or keep
- * the page it makes: the fonts are inside it, and the browser alone applies their rules.
+ * the page it makes: the fonts are inside it, and the browser alone applies their rules. A short script in the page
+ * only keeps each field's text in one piece when two lines are joined.
  *
  * @param fonts each font with the text its field starts with.
  * @param size the type size, in pixels.
@@ -687,6 +688,22 @@ fun typeTester(vararg fonts: Pair<MadeFont, String>, size: Int = 64, lineHeight:
         textarea:focus{border-color:#f0a35c}
         </style></head><body>
         $fields
+        <script>
+        // Deleting a line break leaves two pieces of text on one line, and a browser starts the rules again at the second. Put the text back whole.
+        document.querySelectorAll('textarea').forEach(t => {
+          let lines = t.value.split('\n').length
+          t.addEventListener('input', () => {
+            const now = t.value.split('\n').length
+            if (now < lines) {
+              const [text, from, to] = [t.value, t.selectionStart, t.selectionEnd]
+              t.value = ''
+              t.value = text
+              t.setSelectionRange(from, to)
+            }
+            lines = now
+          })
+        })
+        </script>
         </body></html>
         """.trimIndent(),
     )

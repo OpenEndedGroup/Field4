@@ -246,13 +246,13 @@ class MarblingTest {
         assertEquals(length(without.outlines()), length(pens.filter { it.color == red }), 12.0)
     }
 
-    /** [groups] drawn one after another with soft edges, at a scale that puts the joins between pixels. */
-    private fun drawn(vararg groups: List<FLine>): BufferedImage {
-        val image = BufferedImage(170, 170, BufferedImage.TYPE_INT_RGB)
+    /** [groups] drawn one after another, [times] larger; at 1 the edges are soft and the joins fall between pixels. */
+    private fun drawn(times: Int, vararg groups: List<FLine>): BufferedImage {
+        val image = BufferedImage(170 * times, 170 * times, BufferedImage.TYPE_INT_RGB)
         val g = image.createGraphics()
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        if (times == 1) g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE)
-        g.scale(0.83, 0.83)
+        g.scale(0.83 * times, 0.83 * times)
         for (line in groups.flatMap { it }) {
             g.color = java.awt.Color(line.color.x, line.color.y, line.color.z)
             g.fill(FLinesAndJavaShapes.flineToJavaShape_notThickened(line))
@@ -270,21 +270,29 @@ class MarblingTest {
             comb(vec(0, 30), 25)
         }
         val quarters = listOf(Rect(0.0, 0.0, 97.0, 91.0), Rect(97.0, 0.0, 103.0, 91.0), Rect(0.0, 91.0, 97.0, 109.0), Rect(97.0, 91.0, 103.0, 109.0))
-        val whole = drawn(bath.lines())
+        val column = (97 * 0.83).toInt()
+        val row = (91 * 0.83).toInt()
+        val joins = (3 until 163).flatMap { listOf(column to it, it to row) }
 
-        // the worst difference from the sheet drawn in one go, over the pixels the cuts run through
-        fun worst(pieces: BufferedImage): Int {
-            fun apart(x: Int, y: Int) = listOf(0, 8, 16).maxOf { abs((whole.getRGB(x, y) shr it and 255) - (pieces.getRGB(x, y) shr it and 255)) }
-            val column = (97 * 0.83).toInt()
-            val row = (91 * 0.83).toInt()
-            return maxOf((3 until 163).maxOf { apart(column, it) }, (3 until 163).maxOf { apart(it, row) })
+        // each of those pixels as the average of 16 by 16 from the sheet drawn whole
+        val fine = drawn(16, bath.lines(tolerance = 0.02))
+        val truth = joins.map { (x, y) ->
+            listOf(0, 8, 16).map { c -> (0 until 256).sumOf { fine.getRGB(x * 16 + it % 16, y * 16 + it / 16) shr c and 255 } / 256.0 }
         }
-        val cut = worst(drawn(*quarters.map { bath.lines(within = it) }.toTypedArray()))
-        val lapped = worst(drawn(*quarters.map { q -> bath.lines(within = Rect(q.x, q.y, q.w + 4, q.h + 4)) }.toTypedArray()))
-        val tiled = worst(drawn(*quarters.map { bath.tile(it, lap = 4.0) }.toTypedArray()))
-        assertTrue(cut > 60, "pieces that only touch let the background through: $cut")
-        assertTrue(lapped > 40, "pieces that overlap let the lower inks through: $lapped")
-        assertTrue(tiled < 25, "tiles should match the whole sheet: $tiled")
+        // how far the joins are from it on average, out of 255
+        fun off(vararg pieces: List<FLine>): Double {
+            val image = drawn(1, *pieces)
+            return joins.indices.map { i ->
+                val (x, y) = joins[i]
+                (0..2).maxOf { abs((image.getRGB(x, y) shr (8 * it) and 255) - truth[i][it]) }
+            }.average()
+        }
+        val cut = off(*quarters.map { bath.lines(within = it) }.toTypedArray())
+        val lapped = off(*quarters.map { q -> bath.lines(within = Rect(q.x, q.y, q.w + 4, q.h + 4)) }.toTypedArray())
+        val tiled = off(*quarters.map { bath.tile(it, lap = 4.0) }.toTypedArray())
+        assertTrue(cut > 20, "pieces that only touch let the background through: $cut")
+        assertTrue(lapped > 20, "pieces that overlap let the lower inks through: $lapped")
+        assertTrue(tiled < 2, "tiles should match the whole sheet: $tiled")
     }
 
     @Test

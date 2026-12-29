@@ -3,7 +3,7 @@
 Put your cursor in this field and type. The paper grows under the letters, and the pattern runs on from one
 letter to the next and from line to line.
 
-<iframe title="Type on marbled paper" src="../assets/figures/font-night-marble.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:370px;display:block;border:0"></iframe>
+<iframe title="Type on marbled paper" src="../assets/figures/font-night-marble.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:300px;display:block;border:0"></iframe>
 
 There is no program behind the field, only a font. It was drawn in Field's [marbling bath](marbling.md): ink
 on water, letters laid on the ink, then combs pulled through both.
@@ -31,9 +31,10 @@ val bath = marbling(cells * cell, 1200, paper = hexColor("#f6efdf")) {
     add(comb)
 }
 // the sheet cut into cells, each moved so that its letter stands at 0, 0
-val paper = List(cells) { k ->
-    bath.tile(Rect(k * cell, 0.0, cell, 1200.0), lap = 60.0).map { it - vec(k * cell, 800) }
-}
+val paper =
+    List(cells) { k ->
+        bath.tile(Rect(k * cell, 0.0, cell, 1200.0), lap = 60.0).map { it - vec(k * cell, 800) }
+    }
 
 // a letter as the comb leaves it in cell k
 val face = typeface("Monospaced", 1000, bold = true)
@@ -50,9 +51,12 @@ val keys = ' '..'~'
 val marbled = makeFont("Marbled", colour = true) {
     ascent = 800
     descent = 400
-    val typed = keys.map { glyph(it, paper[0] + letter(it, 0), cell, plain = letter(it, 0)) }.reduce { a, b -> a or b }
-    val second = keys.map { glyph("$it 2", paper[1] + letter(it, 1), cell, plain = letter(it, 1)) }.reduce { a, b -> a or b }
-    val third = keys.map { glyph("$it 3", paper[2] + letter(it, 2), cell, plain = letter(it, 2)) }.reduce { a, b -> a or b }
+    val typed =
+        keys.map { glyph(it, paper[0] + letter(it, 0), cell, plain = letter(it, 0)) }.reduce { a, b -> a or b }
+    val second =
+        keys.map { glyph("$it 2", paper[1] + letter(it, 1), cell, plain = letter(it, 1)) }.reduce { a, b -> a or b }
+    val third =
+        keys.map { glyph("$it 3", paper[2] + letter(it, 2), cell, plain = letter(it, 2)) }.reduce { a, b -> a or b }
 
     step("take turns") {
         typed becomes second after typed
@@ -169,16 +173,21 @@ fun marbledFont(
 
         fun letter(key: Char, k: Int): FLine {
             val at = vec(k * cell, 800)
-            return (face.glyph(key).outline + at).marbled(after, tolerance = 1.0).copy { color = hexColor(letters) } - at
+            return (face.glyph(key).outline + at).marbled(after, tolerance = 1.0).copy { color = hexColor(letters) } -
+                at
         }
 
         // every glyph brings the paper for the letter after it, and the first on a line its own as well
         val next = List(cells) { k -> paper((k + 1) % cells, cell) }
         val own = paper(0, 0.0)
-        val typed = keys.map { glyph(it, own + next[0] + letter(it, 0), cell, plain = letter(it, 0)) }.reduce { a, b -> a or b }
-        val version = List(cells) { k ->
-            keys.map { glyph("$it $k", next[k] + letter(it, k), cell, plain = letter(it, k)) }.reduce { a, b -> a or b }
-        }
+        val typed =
+            keys.map { glyph(it, own + next[0] + letter(it, 0), cell, plain = letter(it, 0)) }.reduce { a, b -> a or b }
+        val version =
+            List(cells) { k ->
+                keys
+                    .map { glyph("$it $k", next[k] + letter(it, k), cell, plain = letter(it, k)) }
+                    .reduce { a, b -> a or b }
+            }
         step("take turns") {
             typed becomes version[1] after typed
             for (k in 0 until cells) typed becomes version[(k + 1) % cells] after version[k]
@@ -196,9 +205,11 @@ val night = marbledFont(
         spots(16, 80.0, seed = 4) to "#c8402f",
     ],
     // a wide comb, there and back again
-    before = [Comb(vec(420, 0), spacing = tall / 3), Comb(vec(-420, 0), spacing = tall / 3, through = vec(0, tall / 6))],
+    before =
+        [Comb(vec(420, 0), spacing = tall / 3), Comb(vec(-420, 0), spacing = tall / 3, through = vec(0, tall / 6))],
     // a fine comb, then the whole bath swayed up and down and from side to side
-    after = [Comb(vec(0, 90), spacing = wide / 16), Wave(vec(0, 60), length = wide / 2), Wave(vec(60, 0), length = tall)],
+    after =
+        [Comb(vec(0, 90), spacing = wide / 16), Wave(vec(0, 60), length = wide / 2), Wave(vec(60, 0), length = tall)],
     letters = "#f7e3a8",
 )
 showFigure(
@@ -348,7 +359,7 @@ showFigure(
     typeTester(nonpareil to "a comb goes down", shell to "then the bath sways", water to "ink lies on still water", taffy to "pulled down and back up", size = 70, lineHeight = 1.2),
     channel = "type here",
     width = 1040,
-    height = 600,
+    height = 570,
 )
 for (font in [nonpareil, shell, water, taffy]) println(font)
 ```
