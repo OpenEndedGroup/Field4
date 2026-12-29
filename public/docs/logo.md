@@ -446,7 +446,7 @@ setpensize 2
 star
 ```
 
-```diffstatic_runner {data-lang=kotlin video="assets/logo/lent.mp4" capture="box" open-outputs="true" duration="10" fps="20" real-time=true wait="1" timeout="180" embed=true hidden=true name="logo-lent" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_with_kotlin.yaml" capture-box="logo_lent" alt="A turtle draws the same long line over and over, turning a little less than a full star's point each time, so that the lines build up a many-pointed star. Their color changes along the way, and the turtle speeds up and slows down."}
+```diffstatic_runner {data-lang=kotlin video="assets/logo/lent.mp4" capture="box" open-outputs="true" duration="10" fps="20" real-time=true wait="1" timeout="180" embed=true hidden=true name="logo-lent" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_with_kotlin.yaml" capture-box="logo_lent" alt="A turtle draws a five-pointed star again and again, each time turned a little further round, while its color changes along the way and it speeds up and slows down."}
 // The Logo box above, with the Kotlin box running over it.
 ```
 
