@@ -7,7 +7,7 @@ description: >
   window; capture it with a follow-on `native-screenshot <path> --uid light_renderer`.
 docs:
   - page: drawn_light.md
-    why: "The page's opening film and its two live figures are this document."
+    why: "The page's opening film is this document, and its section on the drawing layer is the fourth box."
 operations:
   - create:
       box: light_renderer
