@@ -50,7 +50,7 @@ import kotlin.test.assertTrue
 
 /**
  * Two documents open at once whose boxes have the same ids, as a copied document's do: neither may reach the other's
- * state. Every test here fails when [openKey] leaves the document out. `dev_docs/workspace/BOX_IDENTITY.md` has the rule.
+ * state. `dev_docs/workspace/BOX_IDENTITY.md` has the rule.
  */
 class TwoCopiesOfADocumentTest {
     private class Page : WebSocketSession {
