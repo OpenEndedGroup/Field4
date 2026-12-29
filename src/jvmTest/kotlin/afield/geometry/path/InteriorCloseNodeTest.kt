@@ -631,6 +631,14 @@ class InteriorCloseNodeTest {
                 "length and strokes test only `is FLine.MoveTo` and read every point through FLine.endPointOf, " +
                     "which resolves a Close to the start of its subpath, so closed hatch lines are measured and " +
                     "stroked correctly.",
+            "ManifoldFiguresTest.kt" to
+                "asserts that a point cloud's nodes are all MoveTo; it reads no endpoint, and a cloud has no Close.",
+            "BeltramiTest.kt" to
+                "counts MoveTo nodes to prove a warped line stays in one piece; the line whose .to it reads is " +
+                    "built with only moveTo/lineTo, so it has no Close.",
+            "DensityTransportTest.kt" to
+                "counts MoveTo nodes on two lines built with only moveTo/lineTo and reads the ends of one of " +
+                    "them; its closed bands are measured by lightInside, which does not branch on node type.",
         )
 
         val root = repoRoot()

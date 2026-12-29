@@ -58,8 +58,9 @@ object MojoLsp {
         Thread(r, "mojo-completion").apply { isDaemon = true }
     }
 
-    /** How long a completion may take before the catalog answers instead. */
-    private const val TIMEOUT_MS = 1500L
+    /** How long a completion may take before the catalog answers instead. A test on a busy machine raises it. */
+    @Volatile
+    internal var answerWithinMs = 1500L
 
     private var process: Process? = null
     private var out: OutputStream? = null
@@ -288,7 +289,7 @@ object MojoLsp {
     }
 
     private fun awaitParsed(uri: String, version: Int) {
-        val until = System.currentTimeMillis() + TIMEOUT_MS
+        val until = System.currentTimeMillis() + answerWithinMs
         parsedLock.lock()
         try {
             while ((parsed[uri] ?: 0) < version && process?.isAlive == true) {
@@ -381,7 +382,7 @@ object MojoLsp {
         return started.outputStream
     }
 
-    private fun request(out: OutputStream, method: String, params: JsonObject, timeoutMs: Long = TIMEOUT_MS): JsonElement? {
+    private fun request(out: OutputStream, method: String, params: JsonObject, timeoutMs: Long = answerWithinMs): JsonElement? {
         val id = nextId.getAndIncrement()
         val answer = CompletableFuture<JsonElement?>()
         pending[id] = answer

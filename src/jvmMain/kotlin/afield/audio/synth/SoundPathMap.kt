@@ -684,6 +684,8 @@ object SoundPathMap {
                 "src/jvmMain/kotlin/afield/audio/synth/SpeechSoundDocs.kt" to "speech",
                 // A recording read by hear(...), and Piano following it: neither is a new way to make samples.
                 "src/jvmMain/kotlin/afield/audio/synth/HearSoundDocs.kt" to "signal-graph",
+                // SineLoom is a Signal: one clip, renderSignalsOffline over the loom and a gate.
+                "src/jvmMain/kotlin/afield/audio/synth/SineLoomDocs.kt" to "signal-graph",
             ),
         ),
         Marker(
