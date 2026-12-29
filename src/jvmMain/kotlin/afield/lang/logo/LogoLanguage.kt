@@ -295,7 +295,10 @@ internal fun logoCompletions(logo: LogoInterpreter, code: String, prefix: String
 
 /** This Logo box's interpreter: its variables (`logo["angle"] = 30.0`), its [LogoInterpreter.lines], and `run`. */
 val Box.logo: LogoInterpreter
-    get() = (ke as? LogoExecution)?.logo ?: throw IllegalStateException("'$name' is not a Logo box (give its parent Logo as its Main Language)")
+    get() = (ke as? LogoExecution)?.logo ?: throw IllegalStateException(
+        "'$name' is not a Logo box. To get one, run Set Main Language: Logo on a box, connect another box beneath it " +
+            "and write Logo there. From Kotlin, ask for that box by name: named(\"dragon\").logo",
+    )
 
 /** Everything this Logo box's turtles have drawn, as FLines to change and draw again. */
 val Box.logoLines: List<FLine> get() = logo.lines

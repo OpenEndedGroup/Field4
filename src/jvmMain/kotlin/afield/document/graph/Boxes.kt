@@ -2116,7 +2116,8 @@ import afield.io.osc.*
 import afield.io.process.*
 import afield.io.resolve.*
 import afield.lang.lambda.*
-import afield.lang.logo.*
+import afield.lang.logo.logo
+import afield.lang.logo.logoLines
 import afield.lang.mojo.*
 import afield.lang.nano.*
 import afield.lang.python.*

@@ -56,6 +56,8 @@ class LogoBoxTest {
     @Test
     fun `a box that isn't Logo says so`() {
         val plain = Box("plain").also { it.name = "plain" }
-        assertTrue("'plain' is not a Logo box" in assertFailsWith<IllegalStateException> { plain.logoLines }.message!!)
+        val said = assertFailsWith<IllegalStateException> { plain.logoLines }.message!!
+        assertTrue("'plain' is not a Logo box" in said)
+        assertTrue("Set Main Language: Logo" in said && "named(" in said)
     }
 }
