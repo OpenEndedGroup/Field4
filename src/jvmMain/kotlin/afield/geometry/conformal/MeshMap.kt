@@ -252,7 +252,9 @@ internal class TriangleFinder(val x: DoubleArray, val y: DoubleArray, val triang
  */
 class PinnedMesh(val mesh: PlanarMesh, pins: Collection<Int>) {
     /** The vertices that are held. */
-    val pins: Set<Int> = pins.toSet()
+    val pins: Set<Int> = pins.toSet().also { all ->
+        require(all.all { it in 0 until mesh.vertexCount }) { "a pin has to be one of the mesh's ${mesh.vertexCount} vertices" }
+    }
 
     private val topology = mesh.toTriMesh().topology()
     private val weights = topology.cotangentWeights(DoubleArray(3 * mesh.vertexCount) { if (it % 3 == 0) mesh.x[it / 3] else if (it % 3 == 1) mesh.y[it / 3] else 0.0 })
@@ -273,7 +275,6 @@ class PinnedMesh(val mesh: PlanarMesh, pins: Collection<Int>) {
     private var last: MeshMap? = null
 
     init {
-        require(this.pins.all { it in 0 until mesh.vertexCount }) { "a pin has to be one of the mesh's ${mesh.vertexCount} vertices" }
         require(everythingIsHeld()) { "each separate piece of the mesh needs a pin" }
         require(solver.factor(topology.cotangentLaplacianMatrix(weights, fixed = this.pins))) { "the mesh has triangles with no area" }
     }
