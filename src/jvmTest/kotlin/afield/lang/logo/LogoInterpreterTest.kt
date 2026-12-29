@@ -236,6 +236,7 @@ class LogoInterpreterTest {
         val deep = error("to f :n\nprint_nothing f :n + 1\nend\nto print_nothing :x\nend\nf 1")
         assertTrue(deep.message!!.startsWith("f has called itself 10,00"), deep.message)
         assertEquals("f", deep.procedure)
+        assertTrue(deep.full.endsWith("like if :n < 1 [stop]"), deep.full)
         val logo = LogoInterpreter().also { it.stepLimit = 100_000 }
         assertTrue(assertFailsWith<LogoError> { logo.run("forever [rt 1]") }.message!!.startsWith("still going after 100,000 steps"))
         assertTrue(assertFailsWith<LogoError> { LogoInterpreter().also { it.stepLimit = 100_000 }.run("to spin\nrt 1\nspin\nend\nspin") }.message!!.contains("Launch"))

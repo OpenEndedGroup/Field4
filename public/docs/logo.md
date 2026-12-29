@@ -21,7 +21,7 @@ to flower :size
   ]
 end
 
-setspeed 400
+setspeed 500
 flower 2.5
 ```
 
@@ -34,6 +34,7 @@ Set a box's Main Language to **Logo** (the command palette's *Set Main Language:
 boxes connected under it are Logo boxes. The root itself stays Kotlin.
 
 **Launch** a Logo box to watch: the turtle walks at 300 units a second, or whatever `setspeed` says,
+and turns ten degrees in the time it takes to walk one,
 until the program ends or you stop the box. **Run** it and the whole drawing appears at once. Both
 start with a clean sheet and one turtle in the middle, facing up. **Running a selection** clears
 nothing, so select `fd 50` to push the turtle on by hand, or `sum 3 4` to see `7`.
@@ -148,7 +149,7 @@ end
 
 showstack
 setpc "orange
-setspeed 900
+setspeed 2000
 dragon 10 90
 ```
 
@@ -184,12 +185,12 @@ drawing, select the procedure from `to` to `end`, and run the selection: the tur
 version up at its next step, from where it stands. The same goes for a variable, by running a new `make`, and for
 the turtle itself, by running `rt 45` or `setpc "red`.
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1200x600" hide-toasts=true video="assets/logo/live.mp4" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_live.yaml" capture-box="logo_spiral" fps="15" padding="0" wait="0" timeout="180" embed=true hidden=true name="logo-live" alt="Field's editor beside a running Logo box. A turtle spirals out in nearly square turns. The number after rt is changed from 89 to 121, the procedure is selected and run with Alt+Enter, and the turtle carries on from where it is in triangles; changed again to 91, it goes back to squares."}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1200x760" hide-toasts=true video="assets/logo/live.mp4" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_live.yaml" capture-box="logo_spiral" fps="15" padding="0" wait="0" timeout="180" embed=true hidden=true name="logo-live" alt="Field's editor beside a running Logo box. A turtle spirals out in nearly square turns. The number after rt is changed from 89 to 121, the procedure is selected and run with Alt+Enter, and the turtle carries on from where it is in triangles; changed again to 91, it goes back to squares."}
 ui.openEditor("logo_spiral")
 ui.eval(
     """
     const c = document.querySelector(".monaco-editor-container")
-    Object.assign(c.style, {width:"600px", height:"590px", top:"0px", right:"0px", left:"auto", bottom:"auto", transform:"none"})
+    Object.assign(c.style, {width:"600px", height:"750px", top:"0px", right:"0px", left:"auto", bottom:"auto", transform:"none"})
     window.globalEditor.layout()
     return true""".trimIndent(),
 )
@@ -344,6 +345,7 @@ end
 ht
 setpc "salmon
 pu setpos [0 -120] pd
+setspeed 2000
 tree 80
 ```
 
@@ -402,7 +404,7 @@ lines(points.windowed(40, 8).mapIndexed { i, run ->
     color = vec(1.0, 0.3 + i / 200.0, 0.2, 0.35)
     thickness = 1.0 + 4.0 * i / 124.0
   }
-}, w = 400.0, h = 300.0, fitToSize = true, sizePanel = true)
+}, w = 400.0, h = 300.0, fitToSize = true, sizePanel = true, framing = LinesFraming.fixed(-75.0, -150.0, 312.0, 234.0))
 ```
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/logo/dragon-kotlin.png" capture="box" open-outputs="true" trim=true wait="2" timeout="180" embed=true hidden=true name="logo-dragon-kotlin" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_with_kotlin.yaml" capture-box="kt_edit" alt="The dragon curve drawn by the Kotlin box in overlapping strands, thin and dim red at one end, thick and yellow at the other."}
@@ -466,7 +468,7 @@ square 100
 
 A recursion that never ends stops at ten thousand calls deep and says so, and what was drawn stays:
 
-```diffstatic_runner {data-lang=logo screenshot="assets/logo/runaway.png" capture="editor" outputs="inline" expect-error=true wait="3" padding="10" timeout="180" embed=true name="logo-runaway" w="900" h="260" alt="A Logo box whose tree procedure has no stop rule. A red band reads: tree has called itself 10,001 deep without stopping, so it was stopped. It needs a stop rule, like if :n less than 1 stop."}
+```diffstatic_runner {data-lang=logo screenshot="assets/logo/runaway.png" capture="editor" outputs="inline" expect-error=true wait="3" padding="10" timeout="180" embed=true name="logo-runaway" w="900" h="260" alt="A Logo box whose tree procedure has no stop rule. A red band reads: tree has called itself 10,000 deep without stopping, so it was stopped. It needs a stop rule, like if :size less than 1 stop."}
 to tree :size
   fd :size
   lt 30 tree :size / 2

@@ -89,8 +89,9 @@ internal object LogoPrimitives {
     }
 
     /** A turtle turns three degrees in the time it walks one unit. */
+    /** Ten degrees take as long as one step, so a turn can be seen without a curve of many turns crawling. */
     private fun turnTo(p: LogoProcess, heading: (LogoTurtle) -> Double) =
-        move(p, { abs(heading(it) - it.heading) / (3 * it.speed) }) { t, a, b -> p.logo.world.turn(t, heading(t), a, b) }
+        move(p, { abs(heading(it) - it.heading) / (10 * it.speed) }) { t, a, b -> p.logo.world.turn(t, heading(t), a, b) }
 
     private fun turtlesNamed(p: LogoProcess, v: Any): List<LogoTurtle> =
         (if (v is LogoList) v.values else listOf(v)).map { val n = int(it); if (n !in 0..999) throw BadInput(it, "turtles are numbered from 0 to 999"); p.logo.world.turtle(n) }

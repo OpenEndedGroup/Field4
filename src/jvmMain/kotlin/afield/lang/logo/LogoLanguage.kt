@@ -210,6 +210,8 @@ class LogoExecution(val inside: Box) : BoxExecution {
     private suspend fun moved(name: String, value: Double) {
         logo.globals[name] = value
         if (watching || rerunning) { again = true; return }
+        // Only a selection has been run, so there is no program to run again.
+        if (program.isBlank()) return
         rerunning = true
         try {
             do {

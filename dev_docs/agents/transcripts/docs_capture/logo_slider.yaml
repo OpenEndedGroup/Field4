@@ -36,9 +36,10 @@ operations:
           ht
           setpc "salmon
           pu setpos [0 -120] pd
+          setspeed 2000
           tree 80
   - connect: { parent: logo_root, child: logo_slider }
   - wait: { frames: 30 }
+  # Once the tree is drawn, moving a slider runs the box again and shows the whole of it at once.
   - launch: { box: logo_slider }
-  - await: {}
-  - wait: { frames: 30 }
+  - wait: { seconds: 10 }

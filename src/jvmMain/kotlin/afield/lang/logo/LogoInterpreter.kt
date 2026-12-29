@@ -397,8 +397,8 @@ internal class LogoProcess(val logo: LogoInterpreter, private val base: ScopeFra
         stack += f
         if (f is ProcFrame) procedureDepth++
         if (stack.size > logo.depthLimit * 6 || procedureDepth > logo.depthLimit) throw LogoError(
-            "${procedureName ?: "this"} has called itself ${"%,d".format(procedureDepth)} deep without stopping, so it was stopped. " +
-                "It needs a stop rule, like if :n < 1 [stop]", place, procedureName)
+            "${procedureName ?: "this"} has called itself ${"%,d".format(logo.depthLimit)} deep without stopping, so it was stopped. " +
+                "It needs a stop rule, like if :${procedure?.proc?.inputs?.firstOrNull() ?: "n"} < 1 [stop]", place, procedureName)
     }
 
     fun pop() {

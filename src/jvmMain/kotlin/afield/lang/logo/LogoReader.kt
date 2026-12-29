@@ -18,7 +18,7 @@ data class LogoPlace(val line: Int, val col: Int, val len: Int)
 /** A Logo error, with the word it is about, where that word is, and the procedure being run. */
 class LogoError(message: String, val place: LogoPlace? = null, var procedure: String? = null) : RuntimeException(message) {
     /** The message with ` in <procedure>` after it, as Logo writes it. */
-    val full: String get() = (message ?: "error") + (procedure?.let { "  in $it" } ?: "")
+    val full: String get() = (message ?: "error") + (procedure?.takeIf { message?.startsWith("$it ") != true }?.let { "  in $it" } ?: "")
 }
 
 /**
