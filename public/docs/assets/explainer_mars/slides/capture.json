@@ -1,0 +1,69 @@
+{
+ "tool": "tools/presentation/capture-deck.mjs (macOS screencapture -l of this checkout's Electron audience window)",
+ "transcript": "dev_docs/agents/transcripts/explainer_mars.yaml",
+ "transcriptSha256": "dca24c58e0ecdc2909cf3cf2af312af0d288a1d2f468a02ca0301ba2cf20a1b6",
+ "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
+ "slides": [
+  {
+   "file": "loops.png",
+   "capture": "02-loops.png",
+   "captureSha256": "ad08cba82a6bd80e21c7cdaaea506f4458d620c19a6fe11ade678cb1f7e88033",
+   "sha256": "4152c7252a57799512d25cd025ee1e8fd69f484e857168c4feaa8e577b7e240f"
+  },
+  {
+   "file": "ptolemy.png",
+   "capture": "06-ptolemy-cue2.png",
+   "captureSha256": "eb7e3f50b5c3a3667493f957172c8c512b2da67672bdc214bc73a5d609a495c9",
+   "sha256": "da11a87249f545ce08df56face3f6caa1ec0238977cef350b59c700aa482299a"
+  },
+  {
+   "file": "swap.png",
+   "capture": "09-swap-cue2.png",
+   "captureSha256": "a4dfac90799db73d1273750ab41e9a0410c20a5ea2cf170b5b94ffcf2a023e50",
+   "sha256": "e65fada850910d3c93087e061c7742ad5a5dfb55844744d5303843565ce6f1bf"
+  },
+  {
+   "file": "fifteen.png",
+   "capture": "11-fifteen-cue1.png",
+   "captureSha256": "216415c49835d69320a4e4cf6afa7d990cc3abfde1cab8dc2e73d51eff898338",
+   "sha256": "2d46d1c1f31304b619f51e4ac0e51f24f5b28957ef46ddfd02b19fe90d8e7593"
+  },
+  {
+   "file": "copernicus.png",
+   "capture": "12-copernicus.png",
+   "captureSha256": "1e839998ded375b4571adeff3c7af350528f24cae49da69798e747c00257c9a4",
+   "sha256": "db553d82b01cbc03df64eb14c0e20a7d8bf21ac8f0414c817418ece156ce96d8"
+  },
+  {
+   "file": "triangles.png",
+   "capture": "15-triangles-later.png",
+   "captureSha256": "389796831d69694892ab73012da0a9dc35ef0842380d4809ef8d4e463dd1f138",
+   "sha256": "dceb7ff05301400db908d2740eb02e8a47d7720e25684f918bdb2c4289912e57",
+   "note": "same window and screencapture -l, taken once the four nights and the circle through them were drawn"
+  },
+  {
+   "file": "orbit.png",
+   "capture": "17-orbit.png",
+   "captureSha256": "4fe071f2e93583b2b980e430b1adff9a3fc2f5b6b057b0d6b31e49a161dfbd3a",
+   "sha256": "490ee94e04723d89ec86f005d3569d9fa6bdf8353fb96eb4004f0b2e8f6714e2"
+  },
+  {
+   "file": "kepler.png",
+   "capture": "20-kepler-cue1.png",
+   "captureSha256": "f816b6a39da9236b2378e59217de92617b59c9912c3a47b2552818211c1074ee",
+   "sha256": "6edf1cd9bfad8118724e8a2f50b4e11af4d7d2ec5bfc0757a3b4720a63b3af20"
+  },
+  {
+   "file": "moons.png",
+   "capture": "22-moons-cue1.png",
+   "captureSha256": "b038152b8093d088d4d73095e86723f4802e0dbd111442cefda836251ba9e0f0",
+   "sha256": "d1012f21c9a81e4c3bf30f656142c61b466315ef8ed459b2c784c514e9370724"
+  },
+  {
+   "file": "tonight.png",
+   "capture": "24-tonight.png",
+   "captureSha256": "9203e961114cd7f0c4408d048c6c411aa980a56927199e539c802a6ad67f92db",
+   "sha256": "2da0f4d9af14298183b49e5727eca1a8f5e3bd0d3f2baddb9f0239272368e2d1"
+  }
+ ]
+}
