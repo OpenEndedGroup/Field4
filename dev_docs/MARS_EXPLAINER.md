@@ -37,7 +37,12 @@ calendar). Lengths are not fitted. The population of every number below is those
 
 | machine | lengths | average miss | worst |
 | --- | --- | --- | --- |
-@@LADDER@@
+| two wheels, no offset (`two wheels`) | 60, 39.5 | 376.1' | 2245' |
+| Earth off centre, even about the centre (`off centre`) | 60, 39.5, 12 | 112.0' | 795' |
+| Copernicus | 10,000, 1,460, 500, 6,580 | 16.9' | 94' |
+| Ptolemy | 60, 39.5, 6, and an equant | 14.5' | 52' |
+| the best circles, both with a second point | 1.52, 0.141; 1, 0.0174 | 5.7' | 21' |
+| Kepler | 1.5237, e 0.093; 1, e 0.0169 | 0.7' | 3' |
 
 Fitting the lengths as well over 1580 to 1600 moves Ptolemy's from 14.5' to 14.4', with an epicycle of 60/1.520 = 39.5 and an eccentricity of
 5.94. His values are 39½ and 6.
@@ -47,7 +52,7 @@ By their own constants, nothing fitted, one night in five for twelve years:
 | | years | mean of absolute misses | mean miss | after taking the mean out |
 | --- | --- | --- | --- | --- |
 | Ptolemy | 128-140 | 65' | -65' | 18' |
-| Copernicus | 1518-1530 | 47' | -39' | 33' |
+| Copernicus | 1518-1530 | 48' | -39' | 34' |
 
 The essay gives 64' and 47' and says it removed Ptolemy's constant of 1.1 degrees. By this calculation 64' is the figure before removing it.
 Ptolemy's longitudes are counted from the equinox of date, Copernicus's from the first star of Aries (gamma Arietis, HIP 8832).

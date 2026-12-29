@@ -1414,6 +1414,7 @@ by adding bars end to end, each turning at its own steady speed. They need a mot
 - [Physics](physics.md#rigid-bodies-in-the-plane) gives shapes weight and lets them fall, which is where a walker that can trip would start.
 - [Moving parts and clearance](swept_clearance.md) measures how close one swinging or sliding solid comes to what is around it.
 - [Hinged cubes](hinged_cubes.md) folds solid pieces about hinges in three dimensions.
+- [Where is Mars?](explainer_mars.md) turns the wheels that astronomers used before bars and pivots, and finds out how far off they were.
 - [Drawing with FLines](fline_examples.md) covers what you can do with a traced curve once you have it.
 - [When patterns meet](explainer_moire.md#a-picture-that-walks) cuts the walker into strips, and a sheet of stripes makes it walk on paper.
 - The [reference](reference/graphics.md#linkage-kt) lists everything a `Linkage` can tell you. `trace(name, whole = true)` follows a machine

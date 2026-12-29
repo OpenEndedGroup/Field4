@@ -2280,6 +2280,20 @@ machines of flat plates and pins, stacked so that nothing collides, and lay the 
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_machines/metadata.edn)
 
+### explainer_mars
+
+**A talk on where Mars will be, with eleven figures.** One box, `deck`, is a presentation that goes from Ptolemy's wheels to
+Kepler's ellipse. Each answer is a machine beside the real sky, with fifteen years of its misses in a strip you can drag along. `mars_loops` shows five times
+that Mars turned back. `mars_ptolemy`, `mars_copernicus` and `mars_kepler` are the machines; change a wheel and it is set again as well as it can be.
+`mars_swap` puts Ptolemy's two wheels in the other order, and `mars_fifteen` lets go of the Earth. `mars_own` tries the two books' own numbers. `mars_triangles`
+surveys the Earth's path from four of Tycho Brahe's nights, and `mars_orbit` does the same for Mars. `mars_moons` compares every machine with the width of the Moon,
+and `mars_tonight` shows Mars where you are. No renderer needed. Run `deck` in Field's Electron app. The page is
+[Where is Mars?](explainer_mars.md).
+
+![The slide "Fifteen years": prose on the left, and on the right two circles round the Sun beside a strip of stars](assets/explainer_mars/slides/fifteen.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_mars/metadata.edn)
+
 ### explainer_moire
 
 **A talk on moiré, with ten live figures.** One box, `deck`, is a presentation about what appears when one sheet of lines lies

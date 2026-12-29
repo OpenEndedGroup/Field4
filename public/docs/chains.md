@@ -351,4 +351,9 @@ is a page to read and play with.
     **[A Language Model Built by Hand](explainer_transformer.md).** A transformer small enough to read, with every number
     written out: a head that copies, one that counts, a rounding error used as an eraser, and an adder with nothing to carry.
 
+-   ![The slide "An ellipse": prose on the left, and on the right two ellipses round the Sun with pale slices, beside a patch of stars](assets/explainer_mars/slides/kepler.png)
+
+    **[Where Is Mars?](explainer_mars.md).** Wheels on wheels, a moving Earth, four nights of Tycho Brahe's and an ellipse: each
+    answer is a machine you can turn, with its misses measured against the width of the Moon.
+
 </div>
