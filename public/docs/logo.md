@@ -21,7 +21,7 @@ to flower :size
   ]
 end
 
-setspeed 1200
+setspeed 400
 flower 2.5
 ```
 
@@ -138,7 +138,7 @@ finds the turtle where they left it.
 The dragon curve is two copies of itself at a right angle, one of them turned the other way.
 Eleven levels of that fit in six lines:
 
-```diffstatic_runner {data-lang=logo screenshot="assets/logo/dragon.png" capture="box" open-outputs=true trim=true execution="launch" wait="6" wait-output=true wait-output-kind="display" timeout="180" embed=true name="logo-dragon" w="820" h="80" alt="Part of an orange dragon curve, its turtle at the tip, above the program panel. The word fd is lit in the text of dragon, and the calls list a stack of dragons whose level falls to 0 and whose turn is 90 or minus 90."}
+```diffstatic_runner {data-lang=logo video="assets/logo/dragon.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="20" real-time=true timeout="300" embed=true name="logo-dragon" w="820" h="80" alt="A turtle draws a dragon curve in orange, folding back on itself in square steps while the view widens to hold it. In the program panel below, the lit word jumps about the text of dragon and the calls list grows and shrinks, until the curve is complete and it says finished."}
 to dragon :level :turn
   if :level = 0 [fd 6 stop]
   dragon :level - 1 90
@@ -151,6 +151,9 @@ setpc "orange
 setspeed 900
 dragon 10 90
 ```
+
+Here `round 2` beside a call says that it is that call's second time through, for the reason in
+[the next section](#a-procedure-whose-last-act-is-to-call-itself).
 
 Field's tests draw the dragon a second way, from its L-system rules, with Logo and with
 [the L-system turtle](alife_examples.md#the-turtle-walking), and compare the two point by point.
@@ -168,7 +171,7 @@ to spiral :length
   spiral :length + 1
 end
 
-setspeed 1500
+setspeed 3000
 spiral 1
 ```
 
@@ -181,12 +184,12 @@ drawing, select the procedure from `to` to `end`, and run the selection: the tur
 version up at its next step, from where it stands. The same goes for a variable, by running a new `make`, and for
 the turtle itself, by running `rt 45` or `setpc "red`.
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1200x700" hide-toasts=true video="assets/logo/live.mp4" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_live.yaml" capture-box="logo_spiral" fps="15" padding="0" wait="0" timeout="180" embed=true hidden=true name="logo-live" alt="PENDING"}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1200x600" hide-toasts=true video="assets/logo/live.mp4" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_live.yaml" capture-box="logo_spiral" fps="15" padding="0" wait="0" timeout="180" embed=true hidden=true name="logo-live" alt="Field's editor beside a running Logo box. A turtle spirals out in nearly square turns. The number after rt is changed from 89 to 121, the procedure is selected and run with Alt+Enter, and the turtle carries on from where it is in triangles; changed again to 91, it goes back to squares."}
 ui.openEditor("logo_spiral")
 ui.eval(
     """
     const c = document.querySelector(".monaco-editor-container")
-    Object.assign(c.style, {width:"600px", height:"690px", top:"0px", right:"0px", left:"auto", bottom:"auto", transform:"none"})
+    Object.assign(c.style, {width:"600px", height:"590px", top:"0px", right:"0px", left:"auto", bottom:"auto", transform:"none"})
     window.globalEditor.layout()
     return true""".trimIndent(),
 )
@@ -234,9 +237,9 @@ with `who` giving its number, and `launch` starts a list running alongside every
 a question to one turtle and goes back to the others. `distance` and `towards` take a turtle's number as well as a
 position, which is all a chase needs:
 
-```diffstatic_runner {data-lang=logo video="assets/logo/chase.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="9" fps="20" real-time=true timeout="300" w="820" h="80" embed=true name="logo-chase" alt="Four turtles start at the corners of a square, each walking straight at the next. Their four colored lines curve inwards as four matching spirals and meet in the middle, where the turtles say got you!"}
+```diffstatic_runner {data-lang=logo video="assets/logo/chase.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="7" fps="20" real-time=true timeout="300" w="820" h="80" embed=true name="logo-chase" alt="Four turtles start at the corners of a square, each walking straight at the next. Their four colored lines curve inwards as four matching spirals and meet in the middle, where the turtles say got you!"}
 to chase :who
-  if (distance :who) < 3 [say "|got you!| stop]
+  if (distance :who) < 6 [say "|got you!| stop]
   seth towards :who
   fd 2
   chase :who
@@ -250,11 +253,11 @@ each [
   pd
   setpc hue 90 * who
 ]
-setspeed 150
+setspeed 80
 each [launch [chase modulo who + 1 4]]
 ```
 
-Speeds are real: four turtles at 150 units a second stay level, and one told `setspeed 200` gains on the rest. The
+Speeds are real: four turtles at 80 units a second stay level, and one told `setspeed 100` gains on the rest. The
 timing doesn't depend on how fast the computer is, so running the box gives the same picture as
 watching it.
 
@@ -324,7 +327,7 @@ it, from 0 to 120 and starting at 25. In a launched program the turtle sees each
 happens. In one that has finished, moving the slider runs it again and the drawing changes under
 your hand.
 
-```diffstatic_runner {data-lang=logo screenshot="assets/logo/slider.png" capture="box" open-outputs=true trim=true wait="3" wait-output=true wait-output-kind="display" timeout="180" embed=true name="logo-slider" w="820" h="80" alt="A Logo box's output: a controls panel with two sliders, angle at 25 and shrink at 0.7, and under it a salmon-colored tree whose branches thin towards the tips."}
+```diffstatic {data-lang=logo}
 slider "angle 0 120 25
 slider "shrink 0.5 0.75 0.7
 
@@ -342,6 +345,41 @@ ht
 setpc "salmon
 pu setpos [0 -120] pd
 tree 80
+```
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="logo_slider" video="assets/logo/slider.mp4" fps="15" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_slider.yaml" hide-toasts=true padding="8" wait="0" timeout="180" embed=true hidden=true name="logo-slider" alt="The Logo box's two sliders, angle and shrink, over a salmon-colored tree. The angle slider is dragged to the right and the branches spread until they fold into nested right angles, then back until they close up into a narrow tree. Then shrink is dragged, and the tree gets smaller and larger."}
+fun drag(slider: Int, vararg stops: Double) {
+    // Where the thumb is, then the track's left edge and width.
+    val at = ui.eval(
+        """
+        const v = document.querySelectorAll("[data-slider-id] .field-slider-visual")[$slider]
+        const t = v.querySelector(".slider-thumb").getBoundingClientRect()
+        const b = v.getBoundingClientRect()
+        return [t.x + t.width / 2, t.y + t.height / 2, b.x, b.width].join(",")""".trimIndent(),
+    )
+    val (x, y, left, wide) = at.toString().trim('"').split(",").map { it.toDouble() }
+    ui.moveMouse(x, y)
+    ui.mouseDown()
+    var from = x
+    for (stop in stops) {
+        val to = left + wide * stop
+        repeat(40) { i ->
+            ui.moveMouse(from + (to - from) * (i + 1) / 40, y)
+            ui.pause(40)
+        }
+        from = to
+        ui.pause(500)
+    }
+    ui.mouseUp()
+    ui.pause(300)
+}
+
+ui.eval("return window.fieldBackdoorPrepareBoxScreenshot({ uid: 'logo_slider', openOutputs: true, expectOutputs: 'panel' });")
+ui.waitForSelector("[data-slider-id] .field-slider-visual .slider-thumb", 15000.0)
+ui.pause(2500)
+drag(0, 0.75, 0.1, 0.25)
+drag(1, 0.2, 0.8)
+ui.pause(700)
 ```
 
 ### Taking the drawing to Kotlin
@@ -367,7 +405,8 @@ lines(points.windowed(40, 8).mapIndexed { i, run ->
 }, w = 400.0, h = 300.0, fitToSize = true, sizePanel = true)
 ```
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/logo/dragon-kotlin.png" capture="box" open-outputs="true" trim=true wait="2" timeout="180" embed=true hidden=true name="logo-dragon-kotlin" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_with_kotlin.yaml" capture-box="kt_edit" alt="PENDING"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/logo/dragon-kotlin.png" capture="box" open-outputs="true" trim=true wait="2" timeout="180" embed=true hidden=true name="logo-dragon-kotlin" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_with_kotlin.yaml" capture-box="kt_edit" alt="The dragon curve drawn by the Kotlin box in overlapping strands, thin and dim red at one end, thick and yellow at the other."}
+// The Kotlin box above, once it has taken the dragon's line.
 ```
 
 `box.logo` is the Logo itself: `named("dragon").logo.run("fd 100")` pushes the turtle on,
@@ -405,7 +444,8 @@ setpensize 2
 star
 ```
 
-```diffstatic_runner {data-lang=kotlin video="assets/logo/lent.mp4" capture="box" open-outputs="true" duration="10" fps="20" real-time=true wait="1" timeout="180" embed=true hidden=true name="logo-lent" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_with_kotlin.yaml" capture-box="logo_lent" alt="PENDING"}
+```diffstatic_runner {data-lang=kotlin video="assets/logo/lent.mp4" capture="box" open-outputs="true" duration="10" fps="20" real-time=true wait="1" timeout="180" embed=true hidden=true name="logo-lent" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_with_kotlin.yaml" capture-box="logo_lent" alt="A turtle draws the same long line over and over, turning a little less than a full star's point each time, so that the lines build up a many-pointed star. Their color changes along the way, and the turtle speeds up and slows down."}
+// The Logo box above, with the Kotlin box running over it.
 ```
 
 A Kotlin color arrives as `[red green blue]` out of 100, which is what `setpc` takes; numbers, words and lists come over as

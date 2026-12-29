@@ -49,7 +49,7 @@ operations:
             ]
           end
 
-          setspeed 1200
+          setspeed 400
           flower 2.5
   - create:
       box: logo_words
@@ -133,7 +133,7 @@ operations:
             spiral :length + 1
           end
 
-          setspeed 1500
+          setspeed 3000
           spiral 1
   - create:
       box: logo_chase
@@ -143,7 +143,7 @@ operations:
         code_language: Logo
         code: |
           to chase :who
-            if (distance :who) < 3 [say "|got you!| stop]
+            if (distance :who) < 6 [say "|got you!| stop]
             seth towards :who
             fd 2
             chase :who
@@ -157,7 +157,7 @@ operations:
             pd
             setpc hue 90 * who
           ]
-          setspeed 150
+          setspeed 80
           each [launch [chase modulo who + 1 4]]
   - create:
       box: logo_fox

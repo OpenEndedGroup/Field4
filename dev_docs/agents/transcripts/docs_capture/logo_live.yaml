@@ -27,6 +27,6 @@ operations:
             spiral :length + 1
           end
 
-          setspeed 1500
+          setspeed 3000
           spiral 1
   - connect: { parent: logo_root, child: logo_spiral }
