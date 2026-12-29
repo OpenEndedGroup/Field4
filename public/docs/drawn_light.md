@@ -324,15 +324,15 @@ takes away two fifths of the error across this beam.
 ## What it costs, and where it goes wrong
 
 The work depends on the size of the grid and the number of directions, and not on what you draw. On an
-M1 Max laptop that was busy with other work, one sweep took:
+M1 Max laptop, one sweep took:
 
 | Grid | Directions in each eighth | Time on the GPU |
 | --- | --- | --- |
 | 512 × 512 | 8 | 3.4 ms |
-| 900 × 600 | 3 | 2.2 ms |
-| 900 × 600 | 8 | 6.9 ms |
-| 900 × 600 | 16 | 31 ms |
-| 1920 × 1080 | 8 | 25 ms |
+| 900 × 600 | 3 | 2.5 ms |
+| 900 × 600 | 8 | 7.9 ms |
+| 900 × 600 | 16 | 33 ms |
+| 1920 × 1080 | 8 | 29 ms |
 
 Every bounce is one more sweep. When nothing moves nothing is computed. If a big window is too slow, make
 the grid smaller: `LitDrawing(450, 300, view = Rect(0.0, 0.0, 900.0, 600.0))` lights the same drawing with a quarter of the cells.

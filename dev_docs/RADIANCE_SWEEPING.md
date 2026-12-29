@@ -52,25 +52,26 @@ it fails its threshold.
 ## Cost
 
 `LitDrawingSmoke --time`, one sweep without bounces, median of five; the CPU column is clearing and drawing the
-smoke's scene. An M1 Max laptop with a load average near 100 and other programs using the GPU, KosmicKrisp driver.
+smoke's scene. An M1 Max laptop on battery, load average 18, KosmicKrisp driver.
 A bounce is another whole sweep.
 
 | cells | K | columns a dispatch | GPU ms (five runs) | CPU ms |
 | --- | --- | --- | --- | --- |
-| 512 × 512 | 8 | 16 | 3.4 (3.2 to 3.6) | 1.2 |
-| 900 × 600 | 8 | 16 | 6.9 (6.1 to 7.2) | 1.5 |
-| 1024 × 1024 | 8 | 16 | 14.1 (2.1 to 15.0) | 4.0 |
-| 1920 × 1080 | 8 | 16 | 24.9 (23.0 to 28.5) | 5.5 |
-| 900 × 600 | 3 | 16 | 2.2 | 1.9 |
-| 900 × 600 | 16 | 16 | 30.7 (29.1 to 32.4) | 1.4 |
-| 900 × 600 | 8 | 1 | 20.7 (19.3 to 22.4) | |
-| 900 × 600 | 8 | 4 | 9.1 (7.3 to 9.1) | |
-| 900 × 600 | 8 | 8 | 8.1 (7.8 to 8.5) | |
-| 900 × 600 | 8 | 32 | 10.1 (9.6 to 11.8) | |
+| 512 × 512 | 8 | 16 | 3.4 (3.4 to 3.4) | 1.9 |
+| 900 × 600 | 8 | 16 | 7.9 (7.2 to 8.0) | 1.5 |
+| 1024 × 1024 | 8 | 16 | 15.3 (14.7 to 15.5) | 3.9 |
+| 1920 × 1080 | 8 | 16 | 28.8 (26.9 to 30.7) | 5.4 |
+| 900 × 600 | 3 | 16 | 2.5 (2.4 to 2.7) | 1.6 |
+| 900 × 600 | 16 | 16 | 32.6 (32.3 to 32.8) | 1.7 |
+| 900 × 600 | 8 | 1 | 20.7 (19.8 to 21.0) | |
+| 900 × 600 | 8 | 4 | 9.7 (9.3 to 9.9) | |
+| 900 × 600 | 8 | 8 | 8.2 (8.1 to 8.4) | |
+| 900 × 600 | 8 | 32 | 10.8 (10.8 to 11.8) | |
 
-So one dispatch per column, the obvious way to write it, is three times slower than 16 columns to a
-dispatch. K = 16 costs 4.5 times K = 8 rather than twice; why was not looked into. An
-earlier run the same day read within about 30% of these, except 1920 × 1080 (17.5).
+So one dispatch per column, the obvious way to write it, is 2.6 times slower than 16 columns to a
+dispatch. K = 16 costs four times K = 8 rather than twice; why was not looked into. A run two hours
+earlier, with a load average near 100, agreed within about 15% on every row. The house demo, with 34 insects and no
+bounce, drew and lit 108 frames a second (300 frames), 4 ms of each on the CPU; under heavy load it fell to about 25.
 
 ## Traps
 
@@ -87,6 +88,9 @@ earlier run the same day read within about 30% of these, except 1920 × 1080 (17
   hidden there by the member of the same name. Field warns about the function case; `paper` fails to compile.
 - **A room with closed, glowing walls fills with their glow**, to about the brightness of the walls themselves.
   Keep `glow` under 0.1 and the paper darker than the walls.
+
+- **Controls that share a channel replace each other** unless they are in one `controlGroup`. The demo's sliders
+  showed only the last one until they were.
 
 ## Measure it again
 
