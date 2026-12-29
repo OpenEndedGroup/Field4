@@ -605,6 +605,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
     - [type](languages.md#fieldmltypeprelude-kt)
 - [forth](languages.md#forthinterface-kt)
 - [lambda](visualization.md#lambdaterms-kt)
+- [logo](languages.md#logointerpreter-kt)
 - [lua](languages.md#luacatalog-kt)
 - [mojo](languages.md#mojobindings-kt)
 - [morpho](languages.md#morphocircuit-kt)
@@ -746,7 +747,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**48863 public symbols across 2191 source files**, 29978 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**48921 public symbols across 2197 source files**, 30019 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -773,7 +774,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Patterns](patterns.md) | 42 | 1410 | 781 (55%) | Musical time, as a value. |
 | [Audio](audio.md) | 114 | 2866 | 1559 (54%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
-| [Languages](languages.md) | 148 | 3608 | 1869 (51%) | Field's small languages, from the host side. |
+| [Languages](languages.md) | 154 | 3666 | 1910 (52%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 278 | 3810 | 1654 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 115 | 2495 | 942 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 42 | 1099 | 701 (63%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
@@ -1811,6 +1812,12 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>models/<wbr></small> [LocalAiFeedback.kt](ai4.md#localaifeedback-kt) | AI4 | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>diagnostics/<wbr>logging/<wbr></small> [logger.kt](workspace.md#logger-kt) | Workspace | 9 | 2 | The `lprintln` / `lprint` / `lblock` logging calls, which send a message to the server log on a named channel such as `"info,startup"`. | [Logging: channels, sinks and the console](../logging.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>diagnostics/<wbr></small> [Logging.kt](ai4.md#logging-kt) | AI4 | 39 | 5 | The channel-tagged log events the AI tooling writes, and the sinks that receive them. | [Logging: channels, sinks and the console](../logging.md), [Visualizers, Displays, and Little Instruments](../visualizers.md), [Agent transcript gallery](../agent_transcripts.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>logo/<wbr></small> [LogoInterpreter.kt](languages.md#logointerpreter-kt) | Languages | 19 | 19 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>logo/<wbr></small> [LogoLanguage.kt](languages.md#logolanguage-kt) | Languages | 14 | 8 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>logo/<wbr></small> [LogoPrimitives.kt](languages.md#logoprimitives-kt) | Languages | 0 | 0 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>logo/<wbr></small> [LogoReader.kt](languages.md#logoreader-kt) | Languages | 10 | 6 | Logo source as data: how text becomes words, numbers and `LogoList`s, and how a list becomes instructions (`LogoExpr`) once it is known how many inputs each procedure takes. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>logo/<wbr></small> [LogoStackView.kt](languages.md#logostackview-kt) | Languages | 0 | 0 | The `program` panel of a Logo box: the procedure being run with the word it has got to lit, the calls that led there with their inputs, and the value every variable has now. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>logo/<wbr></small> [LogoTurtle.kt](languages.md#logoturtle-kt) | Languages | 15 | 8 | Turtles and the drawing they leave. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>server/<wbr></small> [logstream.kt](workspace.md#logstream-kt) | Workspace · internal | 14 | 1 | The log archive behind the `/logs` iframe: `LogStream` keeps recent log records (still printing them to stdout) and streams them to the page. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>keyframes/<wbr></small> [LookDistance.kt](graphics.md#lookdistance-kt) | Graphics | 9 | 9 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>loris/<wbr></small> [Loris.kt](audio.md#loris-kt) | Audio | 52 | 19 | Loris reassigned-bandwidth-enhanced analysis and resynthesis, run as an optional native process. | [Loris: partial tracks and resynthesis](../loris.md) |

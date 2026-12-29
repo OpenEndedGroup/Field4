@@ -4,7 +4,7 @@
 
 Field's small languages, from the host side. A box can be *written* in one of them — a per-box property picks the language and a `BoxExecution` runs it, which is how `datalog`, `forth`, `nano`, `morpho`, `clojure`, `python`, FieldML and the two `remotejs` runtimes work — or a program can be *embedded*, a triple-quoted Kotlin string whose first line names the language and whose contents are compiled on the JVM, which is how RectSL and StackSL work. What is documented below is the Kotlin that either shape hands you: the compiler you give a program to, the result and the diagnostics it gives back, and the bridge a running program calls host values through. The notation itself is on the cheatsheets, and that is where the pictures are. Read `Datalog.kt` first — it is the smallest complete example of the shape all of these have, a value you add source to, query, and then ask `why` of — then `DatalogEngine.kt` for what the implementation underneath actually costs, `StackSL.kt` for the compile-and-diagnose surface both embedded languages share, `ForthInterpreter.kt` and `NanoVM.kt` for the two implementations you can read end to end in a sitting, and `HostBridge.kt` for FieldML's reflective JVM bridge — the file to read before wiring any language to Kotlin values. `dev_docs/` carries the map of what a new language has to touch on the way in, in `small_language_anatomy.md`, which is also the guarded list of which languages exist. The prose, with pictures: [Language extensions](../language_extensions.md) for the route decision, then [Datalog](../datalog.md), [RectSL](../rectsl_cheatsheet.md), [StackSL](../stacksl_cheatsheet.md), [FieldML](../fieldml_cheatsheet.md), [MorphoHDL](../morpho_examples.md), [Nano](../nano_examples.md), [Forth](../forth_examples.md) and [Python](../python.md).
 
-148 source file(s), 3608 public symbol(s), 1869 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+154 source file(s), 3666 public symbol(s), 1910 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -3431,6 +3431,183 @@ The Dirt-Samples scene of `forth_examples.md`, kept apart so its provenance is t
 | Declaration | Summary |
 | --- | --- |
 | <a id="forthstepsdocs-kt--forthstepsdirtdocs--renderwav"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">renderWav</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">outPath</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/lang/forth/ForthStepsDocs/#L72) |  |
+
+## LogoInterpreter.kt { #logointerpreter-kt }
+
+`src/jvmMain/kotlin/afield/lang/logo/LogoInterpreter.kt` — [read the source](source/jvmMain/afield/lang/logo/LogoInterpreter/)
+
+### LogoInterpreter { #logointerpreter-kt-logointerpreter }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">LogoInterpreter</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L25)
+
+A Logo interpreter whose turtles leave [`afield.geometry.path.FLine`](graphics.md#fline-kt-fline)s.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="logointerpreter-kt--logointerpreter--onoutput"></a>[<code class="highlight"><span class="k">var</span> <span class="n">onOutput</span><span class="p">:</span> <span class="p">(</span><span class="nc">String</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L28) | Where `print`, `show` and `type` write. |
+| <a id="logointerpreter-kt--logointerpreter--world"></a>[<code class="highlight"><span class="k">val</span> <span class="n">world</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L31) | The turtles and what they have drawn. |
+| <a id="logointerpreter-kt--logointerpreter--host"></a>[<code class="highlight"><span class="k">var</span> <span class="n">host</span><span class="p">:</span> <span class="nc">LogoHost</span><span class="o">?</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L34) | What a Logo box adds: a slider, the box's properties. Null outside a box, where those procedures say so. |
+| <a id="logointerpreter-kt--logointerpreter--depthlimit"></a>[<code class="highlight"><span class="k">var</span> <span class="n">depthLimit</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L51) | Frames a recursion may pile up before it is stopped. |
+| <a id="logointerpreter-kt--logointerpreter--steplimit"></a>[<code class="highlight"><span class="k">var</span> <span class="n">stepLimit</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L54) | Steps [`run`](languages.md#logointerpreter-kt--logointerpreter--run) may take before it stops a program that has no end. |
+| <a id="logointerpreter-kt--logointerpreter--now"></a>[<code class="highlight"><span class="k">var</span> <span class="n">now</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L57) | The clock the processes are being run towards, in seconds since the program started. |
+| <a id="logointerpreter-kt--logointerpreter--running"></a>[<code class="highlight"><span class="k">val</span> <span class="n">running</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L61) | Whether any program is still running. |
+| <a id="logointerpreter-kt--logointerpreter--get"></a>[<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">get</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">Any</span><span class="o">?</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L66) | The value of global `name`: a `String`, a `Double`, a [`LogoList`](languages.md#logoreader-kt-logolist), or null when it has none. |
+| <a id="logointerpreter-kt--logointerpreter--set"></a>[<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">set</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">value</span><span class="p">:</span> <span class="nc">Any</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L69) | Give global `name` a value: a number, a string, a boolean, a color, or a list of them. |
+| <a id="logointerpreter-kt--logointerpreter--lines"></a>[<code class="highlight"><span class="k">val</span> <span class="n">lines</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="n">afield</span><span class="p">.</span><span class="n">geometry</span><span class="p">.</span><span class="n">path</span><span class="p">.</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L72) | Everything the turtles have drawn, as copies: FLines with y going down and the middle of the sheet at 0, 0. |
+| <a id="logointerpreter-kt--logointerpreter--procedurenames"></a>[<code class="highlight"><span class="k">val</span> <span class="n">procedureNames</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L75) | The names of the procedures defined with `to`. |
+| <a id="logointerpreter-kt--logointerpreter--sourceof"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">sourceOf</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L78) | The text a procedure was defined with, or null when there is none by that name. |
+| <a id="logointerpreter-kt--logointerpreter--reset"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">reset</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L83) | Clear the drawing, send one turtle home, and stop whatever is running. Procedures and variables stay. |
+| <a id="logointerpreter-kt--logointerpreter--run"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">run</span><span class="p">(</span><span class="n">src</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">firstLine</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">)</span><span class="p">:</span> <span class="nc">Any</span><span class="o">?</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L108) | Run `src` to its end and return the value its last expression left, if any. Throws [`LogoError`](languages.md#logoreader-kt-logoerror). When a program is already running it waits while `src` runs, so a Kotlin box can speak to a moving turtle. |
+
+### LogoHost { #logointerpreter-kt-logohost }
+
+[<code class="highlight"><span class="k">interface</span> <span class="nc">LogoHost</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L224)
+
+What a box gives its Logo beyond the language.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="logointerpreter-kt--logohost--slider"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">slider</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">from</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">to</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">value</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L226) | Show a slider for the global `name`, now at `value`; moving it changes the variable. |
+| <a id="logointerpreter-kt--logohost--property"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">property</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">Any</span><span class="o">?</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L228) | The box's property `name`, looked for up its parents, or null. |
+| <a id="logointerpreter-kt--logohost--setproperty"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">setProperty</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">value</span><span class="p">:</span> <span class="nc">Any</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoInterpreter/#L230) | Set the box's own property `name`. |
+
+## LogoLanguage.kt { #logolanguage-kt }
+
+`src/jvmMain/kotlin/afield/lang/logo/LogoLanguage.kt` — [read the source](source/jvmMain/afield/lang/logo/LogoLanguage/)
+
+### Top-level functions { #logolanguage-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="logolanguage-kt--installlogolanguage"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">installLogoLanguage</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoLanguage/#L308) | Register Logo as a main language. |
+| <a id="logolanguage-kt--installlogolanguageplugin"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">installLogoLanguagePlugin</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoLanguage/#L323) | Start the watcher that keeps Logo roots' children running Logo. |
+| <a id="logolanguage-kt--logotopologyneedsupdating"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">logoTopologyNeedsUpdating</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="nc">Collection</span><span class="p">&lt;</span><span class="nc">Box</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoLanguage/#L328) | Give every child of a Logo root a [`LogoExecution`](languages.md#logolanguage-kt-logoexecution), and take it back when the root goes. |
+
+### Top-level values { #logolanguage-kt-values }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="logolanguage-kt--logo"></a>[<code class="highlight"><span class="k">val</span> <span class="nc">Box</span><span class="p">.</span><span class="n">logo</span><span class="p">:</span> <span class="nc">LogoInterpreter</span></code>](source/jvmMain/afield/lang/logo/LogoLanguage/#L297) | This Logo box's interpreter: its variables (`logo["angle"] = 30.0`), its [`LogoInterpreter.lines`](languages.md#logointerpreter-kt--logointerpreter--lines), and `run`. |
+| <a id="logolanguage-kt--logolines"></a>[<code class="highlight"><span class="k">val</span> <span class="nc">Box</span><span class="p">.</span><span class="n">logoLines</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/logo/LogoLanguage/#L301) | Everything this Logo box's turtles have drawn, as FLines to change and draw again. |
+| <a id="logolanguage-kt--islogoroot"></a>[<code class="highlight"><span class="k">var</span> <span class="nc">Box</span><span class="p">.</span><span class="n">isLogoRoot</span><span class="p">:</span> <span class="nc">Boolean</span><span class="o">?</span></code>](source/jvmMain/afield/lang/logo/LogoLanguage/#L304) | Marks a box as a Logo root; persisted, and set alongside `mainLanguage` by Set Main Language. |
+
+### LogoExecution { #logolanguage-kt-logoexecution }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">LogoExecution</span><span class="p">(</span><span class="k">val</span> <span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">)</span> <span class="p">:</span> <span class="nc">BoxExecution</span></code>](source/jvmMain/afield/lang/logo/LogoLanguage/#L59)
+
+Logo as a Field box language: set a box's Main Language to Logo and its children hold Logo, run by [`LogoInterpreter`](languages.md#logointerpreter-kt-logointerpreter).
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="logolanguage-kt--logoexecution--logo"></a>[<code class="highlight"><span class="k">val</span> <span class="n">logo</span></code>](source/jvmMain/afield/lang/logo/LogoLanguage/#L62) | This box's Logo; its procedures and variables outlive each run. |
+| <a id="logolanguage-kt--logoexecution--languagename"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">languageName</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/logo/LogoLanguage/#L64) |  |
+| <a id="logolanguage-kt--logoexecution--executeall"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">executeAll</span><span class="p">(</span><span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="n">execute</span><span class="p">:</span> <span class="nc">Execute</span><span class="p">,</span> <span class="n">reply</span><span class="p">:</span> <span class="p">(</span><span class="nc">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoLanguage/#L93) |  |
+| <a id="logolanguage-kt--logoexecution--launchall"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">launchAll</span><span class="p">(</span><span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="n">execute</span><span class="p">:</span> <span class="nc">Execute</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">strand</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">reply</span><span class="p">:</span> <span class="p">(</span><span class="nc">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoLanguage/#L95) |  |
+| <a id="logolanguage-kt--logoexecution--executefragment"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">executeFragment</span><span class="p">(</span><span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="n">execute</span><span class="p">:</span> <span class="nc">Execute</span><span class="p">,</span> <span class="n">reply</span><span class="p">:</span> <span class="p">(</span><span class="nc">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoLanguage/#L98) |  |
+| <a id="logolanguage-kt--logoexecution--stop"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">stop</span><span class="p">(</span><span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoLanguage/#L257) |  |
+| <a id="logolanguage-kt--logoexecution--complete"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">complete</span><span class="p">(</span><span class="n">inside</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="n">completionRequest</span><span class="p">:</span> <span class="nc">CompletionRequest</span><span class="p">,</span> <span class="n">reply</span><span class="p">:</span> <span class="p">(</span><span class="nc">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoLanguage/#L262) |  |
+
+## LogoPrimitives.kt { #logoprimitives-kt }
+
+`src/jvmMain/kotlin/afield/lang/logo/LogoPrimitives.kt` — [read the source](source/jvmMain/afield/lang/logo/LogoPrimitives/)
+
+## LogoReader.kt { #logoreader-kt }
+
+Logo source as data: how text becomes words, numbers and [`LogoList`](languages.md#logoreader-kt-logolist)s, and how a list becomes
+instructions (`LogoExpr`) once it is known how many inputs each procedure takes.
+
+Everything a program is made of is a list, a line included, so a list read from the page and one a
+program builds are run by the same path. Items read from the page remember their [`LogoPlace`](languages.md#logoreader-kt-logoplace), which is
+how an error, or the running program's display, points at the word it is about.
+
+`src/jvmMain/kotlin/afield/lang/logo/LogoReader.kt` — [read the source](source/jvmMain/afield/lang/logo/LogoReader/)
+
+### LogoPlace { #logoreader-kt-logoplace }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">LogoPlace</span><span class="p">(</span><span class="k">val</span> <span class="n">line</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">col</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">len</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoReader/#L16)
+
+Where a word sits in the box: [`line`](visualization.md#notation-kt--line) from 1, `col` from 0, `len` characters.
+
+### LogoError { #logoreader-kt-logoerror }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">LogoError</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">place</span><span class="p">:</span> <span class="nc">LogoPlace</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="k">var</span> <span class="n">procedure</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span> <span class="p">:</span> <span class="nc">RuntimeException</span><span class="p">(</span><span class="n">message</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoReader/#L19)
+
+A Logo error, with the word it is about, where that word is, and the procedure being run.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="logoreader-kt--logoerror--full"></a>[<code class="highlight"><span class="k">val</span> <span class="n">full</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/logo/LogoReader/#L21) | The message with ` in <procedure>` after it, as Logo writes it. |
+
+### LogoList { #logoreader-kt-logolist }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">LogoList</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">internal</span> <span class="k">val</span> <span class="n">raw</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Any</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">internal</span> <span class="k">val</span> <span class="n">places</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">LogoPlace</span><span class="o">?</span><span class="p">&gt;</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoReader/#L28)
+
+A Logo list. Items are `String` (a word), `Double` (a number), [`LogoList`](languages.md#logoreader-kt-logolist) or [`LogoArray`](languages.md#logoreader-kt-logoarray); read them with [`get`](languages.md#logoreader-kt--logolist--get) or [`values`](languages.md#logoreader-kt--logolist--values). Immutable, like Logo's own: `fput` makes a new one.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="logoreader-kt--logolist--size"></a>[<code class="highlight"><span class="k">val</span> <span class="n">size</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/lang/logo/LogoReader/#L31) |  |
+| <a id="logoreader-kt--logolist--get"></a>[<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">get</span><span class="p">(</span><span class="n">i</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Any</span></code>](source/jvmMain/afield/lang/logo/LogoReader/#L32) |  |
+| <a id="logoreader-kt--logolist--values"></a>[<code class="highlight"><span class="k">val</span> <span class="n">values</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Any</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/logo/LogoReader/#L35) | The items, as Kotlin values. |
+| <a id="logoreader-kt--logolist--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoReader/#L43) |  |
+
+### LogoArray { #logoreader-kt-logoarray }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">LogoArray</span><span class="p">(</span><span class="k">val</span> <span class="n">items</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">Any</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">origin</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoReader/#L49)
+
+A Logo array: fixed length, changed in place by `setitem`, and indexed from `origin`.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="logoreader-kt--logoarray--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoReader/#L50) |  |
+
+## LogoStackView.kt { #logostackview-kt }
+
+The `program` panel of a Logo box: the procedure being run with the word it has got to lit, the calls
+that led there with their inputs, and the value every variable has now.
+
+`src/jvmMain/kotlin/afield/lang/logo/LogoStackView.kt` — [read the source](source/jvmMain/afield/lang/logo/LogoStackView/)
+
+## LogoTurtle.kt { #logoturtle-kt }
+
+Turtles and the drawing they leave.
+
+Logo's sheet has its origin in the middle and y going up, with heading 0 up the page and headings
+growing clockwise. The [`FLine`](graphics.md#fline-kt-fline)s it turns into have y going down, as all of Field's 2D output does, so
+they read the right way up in a box's panel or beside anything else a Kotlin box draws.
+
+`src/jvmMain/kotlin/afield/lang/logo/LogoTurtle.kt` — [read the source](source/jvmMain/afield/lang/logo/LogoTurtle/)
+
+### LogoTurtle { #logoturtle-kt-logoturtle }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">LogoTurtle</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">val</span> <span class="n">number</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L80)
+
+One turtle. Positions are Logo's: the middle of the sheet is 0 0 and y goes up.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="logoturtle-kt--logoturtle--x"></a>[<code class="highlight"><span class="k">var</span> <span class="n">x</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L81) |  |
+| <a id="logoturtle-kt--logoturtle--y"></a>[<code class="highlight"><span class="k">var</span> <span class="n">y</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L83) |  |
+| <a id="logoturtle-kt--logoturtle--heading"></a>[<code class="highlight"><span class="k">var</span> <span class="n">heading</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L86) | Degrees clockwise from straight up, 0 to 360. |
+| <a id="logoturtle-kt--logoturtle--pendown"></a>[<code class="highlight"><span class="k">var</span> <span class="n">penDown</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L88) |  |
+| <a id="logoturtle-kt--logoturtle--visible"></a>[<code class="highlight"><span class="k">var</span> <span class="n">visible</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L90) |  |
+| <a id="logoturtle-kt--logoturtle--pensize"></a>[<code class="highlight"><span class="k">var</span> <span class="n">penSize</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L92) |  |
+| <a id="logoturtle-kt--logoturtle--color"></a>[<code class="highlight"><span class="k">var</span> <span class="n">color</span><span class="p">:</span> <span class="nc">Vector4f</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L94) |  |
+| <a id="logoturtle-kt--logoturtle--speed"></a>[<code class="highlight"><span class="k">var</span> <span class="n">speed</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L97) | Units a second when it is watched. |
+
+### LogoWorld { #logoturtle-kt-logoworld }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">LogoWorld</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L119)
+
+Every turtle, what they drew, and the sheet they are on.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="logoturtle-kt--logoworld--width"></a>[<code class="highlight"><span class="k">var</span> <span class="n">width</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L131) | The sheet, [`width`](languages.md#logoturtle-kt--logoworld--width) by [`height`](languages.md#logoturtle-kt--logoworld--height) around the middle. A drawing that leaves it makes the view larger. |
+| <a id="logoturtle-kt--logoworld--height"></a>[<code class="highlight"><span class="k">var</span> <span class="n">height</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L133) |  |
+| <a id="logoturtle-kt--logoworld--turtles"></a>[<code class="highlight"><span class="k">val</span> <span class="n">turtles</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">LogoTurtle</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L150) | The turtles, in order of number. |
+| <a id="logoturtle-kt--logoworld--lines"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">lines</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L292) | Everything drawn so far, y down, in the order it was drawn. The lines are the box's own to change. |
+| [<code class="highlight"><span class="k">fun</span> <span class="nf">lines</span><span class="p">(</span><span class="n">number</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/logo/LogoTurtle/#L295) | What turtle `number` alone has drawn. |
 
 ## LuaCatalog.kt { #luacatalog-kt }
 
