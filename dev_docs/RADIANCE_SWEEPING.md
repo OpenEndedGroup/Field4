@@ -16,7 +16,8 @@ measure it again, and what went wrong on the way.
   which is the price of one barrier per 16 columns instead of one per column.
 - The blur between directions runs once per block, not per column, and its strength is scaled by the longer
   side, so `softness` means the same at any resolution.
-- Nothing runs when neither the scene nor a setting has changed.
+- `publish()` compares the packed scene with the last one it sent, so drawing the same thing every frame costs the
+  drawing and the comparison but no sweep. A new setting sweeps again.
 
 ## Accuracy
 
@@ -91,6 +92,14 @@ bounce, drew and lit 108 frames a second (300 frames), 4 ms of each on the CPU; 
 
 - **Controls that share a channel replace each other** unless they are in one `controlGroup`. The demo's sliders
   showed only the last one until they were.
+
+- **The film's codec draws a grid of 16.** H.264 works in blocks of 16 pixels, and a 900-pixel film of a 900-cell
+  drawing puts them 16 cells apart, which is also `SWEEP_BLOCK`. In the house film at crf 26 the small steps between
+  neighbouring pixels were 1.6 to 1.8 times larger at every 16th; at every 15th or 17th, no more than 1.07. The sweep is not the cause: the GPU's own light read
+  back has no such grid, and blurring every column instead of every 16 changed no pixel by more than one 8-bit level.
+  Film wide and at a low crf.
+- **A box beneath `LitDrawing` inherits its scene's settings** from whichever box ran last, `ambient` among them.
+  `draw { }` clears the shapes only.
 
 ## Measure it again
 

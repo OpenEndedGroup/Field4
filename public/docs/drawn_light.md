@@ -4,7 +4,7 @@ Draw a lamp, a wall and a strip of coloured glass, and Field lights the drawing:
 edges, colour thrown across the floor, all of it worked out again every frame. Here it is as a house
 in the dark. The lamp wanders from room to room; moths fly to it, and green beetles run from it.
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="light_renderer" transcript="dev_docs/agents/transcripts/light_a_drawing.yaml" video="assets/drawn_light/house.mp4" video-width="900" video-crf="26" duration="20" wait="2" timeout="400" embed=true hidden=true name="drawn-light-house" alt="A house plan drawn in dim blue lines. A bright lamp moves from room to room, throwing long soft shadows through the doorways. Beside four strips of stained glass the light turns red, amber, green and blue. Orange moths gather round the lamp and cast orange shadows; small green beetles glow in the dark rooms."}
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="light_renderer" transcript="dev_docs/agents/transcripts/light_a_drawing.yaml" video="assets/drawn_light/house.mp4" video-width="1200" video-crf="20" duration="20" wait="2" timeout="400" embed=true hidden=true name="drawn-light-house" alt="A house plan drawn in dim blue lines. A bright lamp moves from room to room, throwing long soft shadows through the doorways. Beside four strips of stained glass the light turns red, amber, green and blue. Orange moths gather round the lamp and cast orange shadows; small green beetles glow in the dark rooms."}
 // The transcript builds the window, the light and the house, and launches them.
 ```
 
@@ -26,7 +26,7 @@ drawn by hand on [the drawing layer](#light-what-you-drew-by-hand).
 ```diffstatic_runner {data-lang=kotlin capture="native-window" screenshot="assets/drawn_light/three-kinds.png" native-wait-frames="20" wait="1" timeout="200" trim-native=true graphics-context=true embed=true name="drawn-light-three-kinds" alt="A curved orange lamp on the left and a round blue one at the upper right, with a vertical wall between them. The lower half of the wall is a strip of red glass; orange light passes through it as a red fan, and the wall above keeps the orange and the blue apart."}
 import afield.graphics.lighting.*
 
-val light = LitDrawing(900, 600)
+val light = LitDrawing(980, 600)
 light.installInto()
 light.exposure = 1.6
 
@@ -121,13 +121,13 @@ around the tree; the window follows the pen.
 import afield.graphics.lighting.*
 import afield.ui.notation.NotationBuilder
 
-val light = LitDrawing(900, 600)
+val light = LitDrawing(980, 600)
 light.installInto()
 light.exposure = 1.6
 light.scene.paper = vec(0.46, 0.43, 0.4)
 
 // the part of the canvas to light
-val sheet = Rect(960.0, 40.0, 900.0, 600.0)
+val sheet = Rect(920.0, 40.0, 980.0, 600.0)
 
 // something to start from: a tree under a moon, with a lantern in its branches
 fun NotationBuilder.branch(at: Vec2, angle: Double, length: Double, depth: Int) {
@@ -142,7 +142,7 @@ fun NotationBuilder.branch(at: Vec2, angle: Double, length: Double, depth: Int) 
 notation {
     branch(vec(1350, 600), -1.62, 140.0, 4)
     strokeWidth = 3.0
-    line([vec(990, 604), vec(1830, 604)])
+    line([vec(950, 604), vec(1870, 604)])
     ellipse(1690, 90, 70, 70, stroke = "#ffd8a8", fill = "#ffd8a8")
     ellipse(1290, 470, 18, 24, stroke = "#ff6b6b", fill = "#ff6b6b")
     rect(1500, 330, 14, 200, stroke = "#4dabf7", fill = "#4dabf7", opacity = 40)
