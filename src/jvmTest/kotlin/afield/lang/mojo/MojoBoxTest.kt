@@ -7,6 +7,8 @@ import afield.document.graph.stopTrackedJobs
 import afield.runtime.lifecycle.Runloop
 import afield.tools.docs.relaunchedVideoTargetReady
 import org.junit.Assume
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -26,6 +28,19 @@ import kotlin.test.assertTrue
  * exercised through the backdoor; see `public/docs/mojo.md`.
  */
 class MojoBoxTest {
+
+    private val typingDeadline = MojoLsp.answerWithinMs
+
+    /** The editor's 1.5 s is for typing; what the server answers is tested here, not how fast. */
+    @BeforeTest
+    fun waitForTheLanguageServer() {
+        MojoLsp.answerWithinMs = 30_000L
+    }
+
+    @AfterTest
+    fun restoreTheTypingDeadline() {
+        MojoLsp.answerWithinMs = typingDeadline
+    }
 
     private fun needsMojo() = Assume.assumeTrue("Mojo is not installed: ${MojoToolchain.describe()}", MojoToolchain.isAvailable)
 
