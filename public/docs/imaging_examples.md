@@ -581,8 +581,8 @@ val pins =
 val sheet = PinnedMesh(mesh, pins.keys).rigid(pins, rounds = 60)
 
 val lies = Rect(0.0, 0.0, 544.0, 640.0)
-val window = Rect(-60.0, -20.0, 720.0, 700.0)
-showImg(girl.through(sheet, lies, window, outWidth = 720, outHeight = 700), maxSide = 720)
+val window = Rect(-60.0, -50.0, 720.0, 720.0)
+showImg(girl.through(sheet, lies, window, outWidth = 720, outHeight = 720), maxSide = 720)
 ```
 
 `pin(from, to)` holds the few corners of the mesh around `from`. `rigid` gives a [`MeshMap`](reference/math.md#meshmap-kt-meshmap), which is a plane map like the others, so
