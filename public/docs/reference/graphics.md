@@ -20173,6 +20173,8 @@ earlier frame has finished, so reading the difference then gives that frame's ex
 
 `src/jvmMain/kotlin/afield/graphics/shader/ShaderLineCounts.kt` — [read the source](source/jvmMain/afield/graphics/shader/ShaderLineCounts/)
 
+**Used in:** [Field Probes: instrumenting shaders](../field_probes.md)
+
 ### Top-level functions { #shaderlinecounts-kt-functions }
 
 | Declaration | Summary |
