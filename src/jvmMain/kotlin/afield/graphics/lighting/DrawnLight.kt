@@ -159,11 +159,12 @@ class LightScene(
 
     /**
      * A line that stops light. [color] is what it shows and reflects where light falls on it. At
-     * least two cells thick, since light could pass between the cells of a thinner diagonal.
+     * least two cells thick, since light could pass between the cells of a thinner diagonal. A
+     * little [glow], light of its own in that colour, keeps a wall visible in the dark.
      */
-    fun wall(line: FLine, thickness: Number = 6, color: Vec3 = vec(0.55, 0.52, 0.5)) {
+    fun wall(line: FLine, thickness: Number = 6, color: Vec3 = vec(0.55, 0.52, 0.5), glow: Number = 0) {
         val t = 2f.pow(-OPAQUE)
-        paint(line, LightMaterial(vec(0.0, 0.0, 0.0), vec(t, t, t), Vec3(color)), thickness.toDouble())
+        paint(line, LightMaterial(Vec3(color).mul(glow.toFloat()), vec(t, t, t), Vec3(color)), thickness.toDouble())
     }
 
     /**
