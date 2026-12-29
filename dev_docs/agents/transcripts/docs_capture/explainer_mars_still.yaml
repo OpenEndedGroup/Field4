@@ -200,7 +200,7 @@ operations:
               fun strip(misses: List<Double>, day: Double): List<FLine> {
                   val tall = max(1.25 * moon, 1.1 * misses.maxOf { abs(it) })
                   val middle = strip.y + 86
-                  val scale = 60 / tall
+                  val scale = 47 / tall
                   fun x(d: Double) = strip.x + 14 + (strip.w - 28) * d / Clock.DAYS
                   val years = (0..15 step 5).map { y ->
                       Pen.words("${1580 + y}", x(y * 365.25), strip.y + strip.h - 1, 14.0, Pen.faded(Pen.white, 0.6), if (y == 0) "start" else if (y == 15) "end" else "middle")
@@ -403,17 +403,19 @@ operations:
 
           // The same two arms, end to end, in either order. `step` goes from 0, Ptolemy's order, to 1, the other order, to 2, with the Sun held still.
           var step = 0.0
-          var touched = false
+          // It moves its own slider until you take hold of it.
+          var byItself = true
+          var moving = false
 
           controlGroup {
               slider("swap, then hold the Sun", 0.0, 2.0, initialValue = 0.0) {
                   step = it
-                  touched = true
+                  if (!moving) byItself = false
               }
           }
           displayOpen("controls")
           // Setting up a slider calls it once. Only what you do from here on counts.
-          touched = false
+          byItself = true
 
           // Ptolemy's lengths, and the angles that suit them best (see the machine's own box).
           fun long(day: Double) = Truth.toward(150.5, 6.0).let { centre ->
@@ -430,7 +432,11 @@ operations:
           loop {
               val t = AnimationClock.nowSeconds() - began
               // Until you take the slider it goes there and back by itself, waiting at each stop.
-              if (!touched) step = (0.5 - 1.6 * cos(2 * PI * t / 24)).coerceIn(-1.0, 1.0) + 1
+              if (byItself) {
+                  moving = true
+                  setControl("swap, then hold the Sun", (0.5 - 1.6 * cos(2 * PI * t / 24)).coerceIn(-1.0, 1.0) + 1)
+                  moving = false
+              }
               val swapped = step.coerceIn(0.0, 1.0)
               val held = (step - 1).coerceIn(0.0, 1.0)
               val day = t * 45
@@ -496,16 +502,19 @@ operations:
 
           // Fifteen years of the real Mars, 1580 to 1595. `held` is 0 with the Earth nailed to the page, 1 with the Sun.
           var held = 0.0
-          var touched = false
+          // It moves its own slider until you take hold of it.
+          var byItself = true
+          var moving = false
 
           controlGroup {
-              slider("Earth still, or Sun still", 0.0, 1.0, initialValue = 0.0) {
+              slider("hold the Sun", 0.0, 1.0, initialValue = 0.0) {
                   held = it
-                  touched = true
+                  if (!moving) byItself = false
               }
           }
           displayOpen("controls")
-          touched = false
+          // Setting up a slider calls it once. Only what you do from here on counts.
+          byItself = true
 
           val W = 860.0
           val H = 560.0
@@ -521,8 +530,12 @@ operations:
               val t = AnimationClock.nowSeconds() - began
               // Draw for fourteen seconds, then let go of the Earth and take hold of the Sun, and back.
               val turn = t.mod(24.0)
-              if (!touched) held = (0.5 - 0.5 * cos(PI * ((turn - 15) / 3).coerceIn(0.0, 1.0))) * (1 - ((turn - 23) / 1).coerceIn(0.0, 1.0))
-              val far = if (touched) nights.size else min(nights.size, 2 + (turn / 14 * nights.size).toInt())
+              if (byItself) {
+                  moving = true
+                  setControl("hold the Sun", (0.5 - 0.5 * cos(PI * ((turn - 15) / 3).coerceIn(0.0, 1.0))) * (1 - ((turn - 23) / 1).coerceIn(0.0, 1.0)))
+                  moving = false
+              }
+              val far = if (!byItself) nights.size else min(nights.size, 2 + (turn / 14 * nights.size).toInt())
               val now = far - 1
 
               // The page is drawn around the Earth, around the Sun, or around a point between them.
@@ -685,19 +698,18 @@ operations:
           ]
 
           var taken = 0.0
-          controlGroup { slider("take out each one's constant shift", 0.0, 1.0, initialValue = 0.0) { taken = it; draw() } }
+          controlGroup { slider("without the constant", 0.0, 1.0, initialValue = 0.0) { taken = it; draw() } }
           displayOpen("controls")
 
           fun draw() {
               val W = 860.0
               val H = 470.0
-              val scale = 0.75
-              val drawn = both.flatMapIndexed { k, who ->
+              val scale = 0.55
+              val drawn = both.mapIndexed { k, who ->
                   val r = Rect(0.0, k * 238.0, W, 228.0)
-                  val zero = r.y + 128
+                  val zero = r.y + 110
                   val misses = who.misses.map { it - taken * who.shift }
-                  // The part of a curve that would leave the panel is cut at its edge.
-                  val curve = misses.mapIndexed { i, m -> vec(14 + (W - 28) * i / misses.size, (zero - m * scale).coerceIn(r.y + 34, r.y + r.h - 22)) }
+                  val curve = misses.mapIndexed { i, m -> vec(14 + (W - 28) * i / misses.size, zero - m * scale) }
                   [
                       Pen.panel(r),
                       Pen.panel(Rect(0.0, zero - 15.5 * scale, W, 31 * scale), vec(0.9, 0.9, 0.86, 0.17)),
@@ -708,7 +720,7 @@ operations:
                       Pen.words("${who.year + 12}", W - 14, r.y + r.h - 6, 14.0, Pen.faded(Pen.white, 0.6), "end"),
                       Pen.words("the Moon's width", W - 14, zero + 5, 14.0, Pen.faded(Pen.white, 0.6), "end"),
                   ]
-              }
+              }.flatten()
               lines(drawn, channel = "own", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
           }
           draw()
@@ -773,8 +785,8 @@ operations:
 
           val W = 860.0
           val H = 560.0
-          val size = 340.0
-          fun page(v: Vec2) = vec(380 + size * v.x, 300 - size * v.y)
+          val size = 295.0
+          fun page(v: Vec2) = vec(360 + size * v.x, 255 - size * v.y)
           val origin = vec(0.0, 0.0)
 
           loop {
@@ -873,20 +885,23 @@ operations:
           val ellipseMisses = best(::onEllipse)
 
           var times = 25.0
-          var touched = false
+          // It moves its own slider until you take hold of it.
+          var byItself = true
+          var moving = false
           controlGroup {
               slider("stretch the difference", 1.0, 25.0, step = 1.0, initialValue = 25.0) {
                   times = it
-                  touched = true
+                  if (!moving) byItself = false
               }
           }
           displayOpen("controls")
-          touched = false
+          // Setting up a slider calls it once. Only what you do from here on counts.
+          byItself = true
 
           val W = 860.0
           val H = 560.0
           val size = 125.0
-          fun spot(v: Vec2) = vec(255 + size * v.x, 210 - size * v.y)
+          fun spot(v: Vec2) = vec(290 + size * v.x, 210 - size * v.y)
           // How far a point lies inside the circle is drawn `times` larger than it is.
           fun page(p: Vec2, by: Double) = spot(centre + (p - centre).normalize() * (a - by * inward(p)))
           val chart = Rect(0.0, 416.0, W, H - 416.0)
@@ -896,7 +911,11 @@ operations:
           val began = AnimationClock.nowSeconds()
           loop {
               val t = AnimationClock.nowSeconds() - began
-              if (!touched) times = 13 - 12 * cos(2 * PI * t / 12).let { (1.5 * it).coerceIn(-1.0, 1.0) }
+              if (byItself) {
+                  moving = true
+                  setControl("stretch the difference", 13 - 12 * cos(2 * PI * t / 12).let { (1.5 * it).coerceIn(-1.0, 1.0) })
+                  moving = false
+              }
               val path = 181 { ellipse(2 * PI * it / 180) }
               lines(
                   Pen.together(
@@ -905,11 +924,11 @@ operations:
                       places.map { Pen.dot(page(it, times), 2.6, Pen.mars) },
                       Pen.lamp(spot(vec(0, 0)), 8.0, Pen.sun),
                       [
-                          Pen.words("a circle", 490.0, 60.0, 18.0, Pen.white),
-                          Pen.words("an ellipse", 490.0, 90.0, 18.0, Pen.model),
-                          Pen.words("Mars, from pairs of nights", 490.0, 120.0, 18.0, Pen.mars),
-                          Pen.words("difference drawn ×${times.f0}", 490.0, 170.0, 18.0),
-                          Pen.words("at its widest, ${(100 * (1 - sqrt(1 - e * e))).f2}% of the radius", 490.0, 200.0, 18.0, Pen.faded(Pen.white, 0.7)),
+                          Pen.words("a circle", 560.0, 60.0, 18.0, Pen.white),
+                          Pen.words("an ellipse", 560.0, 90.0, 18.0, Pen.model),
+                          Pen.words("Mars, from pairs of nights", 560.0, 120.0, 18.0, Pen.mars),
+                          Pen.words("difference drawn ×${times.f0}", 560.0, 170.0, 18.0),
+                          Pen.words("at its widest, ${(100 * (1 - sqrt(1 - e * e))).f2}% of the radius", 560.0, 200.0, 18.0, Pen.faded(Pen.white, 0.7)),
                           Pen.path([vec(14, 494), vec(W - 14, 494)], Pen.faded(Pen.white, 0.3), 1.0),
                           curve(circleMisses, Pen.white, 1.6),
                           curve(ellipseMisses, Pen.model, 2.0),
@@ -1004,7 +1023,7 @@ operations:
                   Pen.lamp(page(origin), 8.0, Pen.sun),
                   Pen.lamp(page(now.earth), 5.5, Pen.earth),
                   Pen.lamp(page(now.mars), 5.0, Pen.model),
-                  [Pen.words(if (ellipse) "Kepler's ellipses" else "the best circles", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7))],
+                  [Pen.words(if (ellipse) "Kepler's ellipses" else "circles instead", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7))],
               )
               lines(
                   space + Desk.sky(day) { d -> Pose(angles, d).let { it.mars - it.earth } } + Desk.strip(misses, day),
@@ -1058,20 +1077,20 @@ operations:
                   },
               ]
           }
-          markdown("table", machines.joinToString("\n", "| machine | average miss | worst |\n|---|---|---|\n") {
-              "| ${it.name} | ${it.average.f1}′ | ${it.misses.maxOf { m -> abs(m) }.f0}′ |"
-          })
 
           var zoom = 0.0
-          var touched = false
+          // It moves its own slider until you take hold of it.
+          var byItself = true
+          var moving = false
           controlGroup {
               slider("zoom", 0.0, 1.0, initialValue = 0.0) {
                   zoom = it
-                  touched = true
+                  if (!moving) byItself = false
               }
           }
           displayOpen("controls")
-          touched = false
+          // Setting up a slider calls it once. Only what you do from here on counts.
+          byItself = true
 
           val W = 860.0
           val H = 560.0
@@ -1080,7 +1099,11 @@ operations:
           val began = AnimationClock.nowSeconds()
           loop {
               val t = (AnimationClock.nowSeconds() - began).mod(26.0)
-              if (!touched) zoom = ((t - 2) / 16).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) } * (1 - ((t - 24) / 2).coerceIn(0.0, 1.0))
+              if (byItself) {
+                  moving = true
+                  setControl("zoom", ((t - 2) / 16).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) } * (1 - ((t - 24) / 2).coerceIn(0.0, 1.0)))
+                  moving = false
+              }
               // Minutes of arc from the middle to the top of the picture: 480 to begin with, 2 at the end.
               val reach = 480 * (2.0 / 480).pow(zoom)
               val scale = 270 / reach
@@ -1088,20 +1111,33 @@ operations:
               // The full Moon, centred on Mars, at the scale of everything else.
               drawn += Pen.dot(middle, moon / 2 * scale, vec(0.9, 0.9, 0.86, 0.13))
               drawn += Pen.ring(middle, moon / 2 * scale, vec(0.9, 0.9, 0.86, 0.6), 1.2)
-              val names = machines.mapIndexedNotNull { k, m ->
+              // Names sit beside their circles, or under the small ones, and leave with them.
+              machines.forEachIndexed { k, m ->
                   val r = m.average * scale
-                  if (r > 900) return@mapIndexedNotNull null
+                  if (r > 900) return@forEachIndexed
                   drawn += Pen.ring(middle, r, m.c, 2.6)
-                  // Names sit on their circles, spread round the right-hand side, and leave with them.
-                  val at = middle + Truth.toward(38.0 - 15 * k, r)
-                  if (r < 14 || at.x > W - 175 || at.y < 26 || at.y > H - 12) null
-                  else Pen.words("${m.name}  ${m.average.let { if (it < 9.95) it.f1 else it.f0 }}′", at.x + 10.0, at.y + 5.0, 18.0, m.c)
+                  val name = "${m.name}  ${m.average.let { if (it < 9.95) it.f1 else it.f0 }}′"
+                  // Ptolemy's circle is just inside Copernicus's, so his name goes outside both.
+                  val beside = middle + Truth.toward(-24.0 + 12 * k, max(r, if (m.name == "Ptolemy") machines[k - 1].average * scale else 0.0))
+                  if (k >= 4 && r > 34 && r < 220) drawn += Pen.words(name, 430.0, 280 + r + 24, 18.0, m.c, "middle")
+                  if (k < 4 && r > 60 && beside.x < W - 160 && beside.y > 60) drawn += Pen.words(name, beside.x + 10.0, beside.y + 5.0, 18.0, m.c)
               }
-              drawn += names
-              val edge = middle + Truth.toward(215.0, moon / 2 * scale)
-              if (edge.x > 130 && edge.y < H - 10 && moon * scale > 26) drawn += Pen.words("the full Moon", edge.x - 10.0, edge.y + 12.0, 18.0, vec(0.9, 0.9, 0.86, 0.9), "end")
+              if (scale in 8.0..22.0) drawn += Pen.words("the full Moon", 430.0, 280 - 10 * scale, 18.0, vec(0.9, 0.9, 0.86, 0.9), "middle")
               drawn += Pen.lamp(middle, 4.0, Pen.mars)
+              drawn += Pen.panel(Rect(0.0, 0.0, W, 42.0))
               drawn += Pen.words("Mars, and how far from it each machine points on average", 16.0, 30.0, 18.0)
+              // Every machine's average miss, and its worst.
+              drawn += Pen.panel(Rect(W - 270, H - 162, 270.0, 162.0), vec(0.028, 0.032, 0.075, 0.75))
+              drawn += Pen.words("average", W - 76, H - 142, 14.0, Pen.faded(Pen.white, 0.6), "end")
+              drawn += Pen.words("worst", W - 16, H - 142, 14.0, Pen.faded(Pen.white, 0.6), "end")
+              drawn += machines.flatMapIndexed { k, m ->
+                  val y = H - 120 + 21 * k
+                  listOf(
+                      Pen.words(m.name, W - 260, y, 15.0, m.c),
+                      Pen.words("${m.average.f1}′", W - 76, y, 15.0, Pen.white, "end"),
+                      Pen.words("${m.misses.maxOf { abs(it) }.f0}′", W - 16, y, 15.0, Pen.white, "end"),
+                  )
+              }
               // A ruler for the corner.
               val ruler = [600.0, 300.0, 60.0, 30.0, 10.0, 5.0, 1.0].first { it * scale < 260 }
               drawn += Pen.path([vec(16, H - 20), vec(16 + ruler * scale, H - 20)], Pen.white, 2.0)
@@ -1123,7 +1159,9 @@ operations:
           var north = 55.9
           var east = 12.7
           var hours = 0.0
-          var touched = false
+          // It moves its own slider until you take hold of it.
+          var byItself = true
+          var moving = false
 
           val now = Frames.julianOf(Instant.now())
           fun look(v: Xyz, t: Double) = Observer(north, east).look(Frames.temeToEcef(Ecliptic.toEquator(v, t) * Sun.AU_KM, t))
@@ -1135,12 +1173,22 @@ operations:
           var highest = best()
 
           controlGroup {
-              slider("latitude", -65.0, 65.0, initialValue = north) { north = it; highest = best() }
-              slider("longitude", -180.0, 180.0, initialValue = east) { east = it; highest = best() }
-              slider("hours before or after", -8.0, 8.0, initialValue = 0.0) { hours = it; touched = true }
+              slider("latitude", -65.0, 65.0, initialValue = north) {
+                  north = it
+                  highest = best()
+              }
+              slider("longitude", -180.0, 180.0, initialValue = east) {
+                  east = it
+                  highest = best()
+              }
+              slider("hours before or after", -8.0, 8.0, initialValue = 0.0) {
+                  hours = it
+                  if (!moving) byItself = false
+              }
           }
           displayOpen("controls")
-          touched = false
+          // Setting up a slider calls it once. Only what you do from here on counts.
+          byItself = true
 
           val W = 860.0
           val H = 560.0
@@ -1164,11 +1212,15 @@ operations:
           val began = AnimationClock.nowSeconds()
           loop {
               val s = AnimationClock.nowSeconds() - began
-              if (!touched) hours = 5 * sin(2 * PI * s / 30)
+              if (byItself) {
+                  moving = true
+                  setControl("hours before or after", 3.5 * sin(2 * PI * s / 30) - 1)
+                  moving = false
+              }
               val t = highest + hours / 24
               val mars = look(Planet.MARS.fromEarth(t), t)
               val facing = look(Planet.MARS.fromEarth(highest), highest).azimuthDeg
-              val degree = 5.6
+              val degree = 4.8
               // Height is drawn evenly, and the ground is at the bottom.
               fun at(l: LookAngles) = vec(W / 2 + Truth.apart(l.azimuthDeg, facing) * degree * cos(Math.toRadians(min(l.elevationDeg, 60.0) * 0.6)), 282 - l.elevationDeg * 4.0)
               fun up(p: Vec2) = p.x > 4 && p.x < W - 4 && p.y > 4 && p.y < 280
@@ -1180,12 +1232,13 @@ operations:
                   val p = at(l)
                   if (l.elevationDeg < 0 || !up(p)) continue
                   drawn += Pen.dot(p, 0.7 + 0.6 * (4.4 - star.magnitude).coerceIn(0.0, 5.0), Pen.faded(Pen.white, 0.85 * dark))
-                  if (star.name != "" && p.x < W - 100) drawn += Pen.words(star.name, p.x + 8.0, p.y + 5.0, 14.0, Pen.faded(Pen.white, 0.5 * dark))
+                  if (star.name != "" && p.x < W - 100 && p.y > 40) drawn += Pen.words(star.name, p.x + 8.0, p.y + 5.0, 14.0, Pen.faded(Pen.white, 0.5 * dark))
               }
-              if (mars.elevationDeg > 0) {
+              if (mars.elevationDeg > 0 && up(at(mars))) {
                   val p = at(mars)
+                  val right = p.x < W - 80
                   drawn += Pen.lamp(p, 6.5, Pen.mars)
-                  drawn += Pen.words("Mars", p.x + 14.0, p.y + 6.0, 17.0, Pen.mars)
+                  drawn += Pen.words("Mars", p.x + (if (right) 14.0 else -14.0), p.y + 6.0, 17.0, Pen.mars, if (right) "start" else "end")
               }
               drawn += Pen.panel(Rect(0.0, 282.0, W, 38.0), vec(0.02, 0.03, 0.035, 1.0))
               val points = ["north" to 0, "north-east" to 45, "east" to 90, "south-east" to 135, "south" to 180, "south-west" to 225, "west" to 270, "north-west" to 315]
@@ -1203,14 +1256,16 @@ operations:
               for (run in map.runs(months.map { it.second })) drawn += Pen.path(run, Pen.faded(Pen.mars, 0.45), 1.8)
               for ((p, words, _) in dated) {
                   drawn += Pen.ring(p, 4.5, Pen.white, 1.4)
-                  val low = words.contains("goes")
-                  drawn += Pen.words(words, p.x.d, p.y.d + (if (low) 24 else -14), 15.0, Pen.white, "middle")
+                  val beside = if (words.contains("goes")) 24 else if (words.contains("Sun")) -28 else -14
+                  drawn += Pen.words(words, p.x.d, p.y.d + beside, 15.0, Pen.white, "middle")
               }
               // A light runs along the path, a month in two seconds.
               val runner = now + (s * 15).mod(loop.end + 30 - now)
               val here = map.at(Planet.MARS.fromEarth(runner))
               if (map.holds(here)) drawn += Pen.lamp(here, 5.0, Pen.mars)
-              drawn += Pen.ring(map.at(Planet.MARS.fromEarth(now)), 9.0, Pen.mars, 1.6)
+              val today = map.at(Planet.MARS.fromEarth(now))
+              drawn += Pen.ring(today, 9.0, Pen.mars, 1.6)
+              drawn += Pen.words("now", today.x.d, today.y.d + 28, 15.0, Pen.mars, "middle")
               drawn += Pen.words("the months ahead: ${Frames.calendarDate(runner)}", 14.0, ahead.y + 24, 17.0)
               val distance = Planet.MARS.fromEarth(now).length
               drawn += Pen.words("tonight it is ${(distance * Sun.AU_KM / 1e6).f0} million km away", W - 14, ahead.y + ahead.h - 12, 16.0, Pen.faded(Pen.white, 0.75), "end")
