@@ -23,17 +23,14 @@ import afield.geometry.path.Reversed
 import afield.geometry.spatial.DensityTransport
 import afield.geometry.spatial.LpFanMap
 import afield.graphics.render.FLineContentKey
-import afield.graphics.shader.requestShaderUpdate
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.buffers.BufferParameters
-import afield.graphics.vulkan.buffers.defaultBuffer
 import afield.math.linalg.Vec2
 import afield.math.linalg.Vec4
 import afield.media.image.Affine2D
 import afield.media.image.Homography
 import afield.runtime.lifecycle.Runloop
 import java.util.IdentityHashMap
-import java.util.WeakHashMap
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.hypot
@@ -89,19 +86,15 @@ class ShaderMap internal constructor(
     /** The grids of numbers that [packed] refers to, in the order they lie in the buffer. */
     private var grids = listOf<FloatArray>()
 
-    /** The grids each image's buffer holds already, and where. */
-    private val held = WeakHashMap<Any, Map<FloatArray, Int>>()
-
     private val closures = LinkedHashMap<String, Int>()
     private var live = emptySet<Int>()
+    private val served = Served()
 
-    /** The closures each shader box was last given. */
-    private val served = WeakHashMap<Box, Set<Int>>()
-    private val buffers = WeakHashMap<Renderer, BufferParameters>()
+    // Until its first frame is written, a shader finds a map of no steps.
+    private val records = RecordBuffer(PREFIX + name, capacity, { floatArrayOf(4f, 4f, 4f, 4f) }) { frame(it) }
 
     /** How many times a shader has been compiled for this map, the first time included. */
-    @Volatile var compiles = 0
-        private set
+    val compiles: Int get() = served.compiles
 
     /** How many steps the last frame's map had. */
     @Volatile var steps = 0
@@ -116,8 +109,7 @@ class ShaderMap internal constructor(
         private set
 
     /** How many times a grid has been written: once in each image for a picture, and in every frame for a mesh that moves. */
-    @Volatile var gridWrites = 0L
-        private set
+    val gridWrites: Long get() = records.keyed
 
     /**
      * The map this frame. The block given to [mapHere] runs once in each tick of Field's run loop, so lines carried through
@@ -195,56 +187,24 @@ class ShaderMap internal constructor(
             failure = message
         }
         val (now, tables) = synchronized(lock) { packed to grids }
-        val room = tables.sumOf { it.size }
-        val size = room + now.size
-        val buffer = buffers[renderer]!!.toBuffer(renderer)
-        val image = buffer.get()
-        // The old memory lives until the frames that read it are done, and a shader finds the new one when it next draws.
-        if (image.requestedSize < size * 4L) {
-            image.realloc((room + now.size + now.size / 2) * 4L)
-            held.remove(image)
-        }
-        val known = held[image].orEmpty()
-        val holds = IdentityHashMap<FloatArray, Int>()
-        buffer.mapAndWrite {
-            put(now, 0, StepWriter.FIRST)
-            var at = StepWriter.FIRST
-            for (table in tables) {
-                if (known[table] != at) {
-                    position(at)
-                    put(table)
-                    gridWrites++
-                }
-                holds[table] = at
-                at += table.size
-            }
-            position(at)
-            put(now, StepWriter.FIRST, now.size - StepWriter.FIRST)
-        }
-        held[image] = holds
+        records.write(
+            renderer,
+            buildList {
+                add(Piece(null, now, size = StepWriter.FIRST))
+                for (table in tables) add(Piece(table, table))
+                add(Piece(null, now, from = StepWriter.FIRST))
+            },
+        )
         writes++
-        synchronized(lock) { served.entries.filter { !it.value.containsAll(live) }.map { it.key } }.forEach { requestShaderUpdate(it) }
+        served.refresh(synchronized(lock) { live })
     }
 
     /** The buffer the include reads, for a shader on [renderer]; writing it every frame starts here. */
-    internal fun bufferFor(renderer: Renderer): BufferParameters = synchronized(lock) {
-        buffers.getOrPut(renderer) {
-            defaultBuffer(name = PREFIX + name) {
-                size = max(capacity, 4).floats
-                // One buffer for each image in flight, so the GPU never reads one that is being written.
-                perFrame = true
-            }.also { parameters ->
-                // A shader may be bound before its first frame is written, and would walk whatever was there.
-                parameters.toBuffer(renderer).buffers.forEach { it.mapAndWrite { put(floatArrayOf(4f, 4f, 4f, 4f)) } }
-            }
-        }
-    }.also { renderer.geometryProducers["maps-$name-${System.identityHashCode(this)}"] = { frame(renderer) } }
+    internal fun bufferFor(renderer: Renderer): BufferParameters = records.on(renderer)
 
     /** The include's text for a shader of [box]. */
     internal fun sourceFor(box: Box): String = synchronized(lock) {
-        val which = if (closures.size <= KEEP) closures.values.toSet() else live
-        if (served.put(box, which) != which) compiles++
-        glsl(which)
+        glsl(Served.choose(closures.size, live).also { served.give(box, it) })
     }
 
     /** What `#include "maps/<name>"` becomes, with every closure seen so far. */
@@ -252,8 +212,7 @@ class ShaderMap internal constructor(
 
     private fun glsl(which: Set<Int>) = buildString {
         append("#ifndef MAPS_$name\n#define MAPS_$name\n")
-        append("layout(std430, set = 0, binding = $binding) readonly buffer $PREFIX$name { float k[]; } ${name}_records;\n")
-        append("float ${name}_k(int at) { return ${name}_records.k[at]; }\n")
+        append(records.glsl(name, binding))
         append((FINE + ORIGIN + TRIANGLE).replace("N_", "${name}_"))
         for (slopes in listOf(true, false)) {
             for ((shape, tag) in closures) if (tag in which) append(closure(shape, tag, slopes))
@@ -297,39 +256,22 @@ class ShaderMap internal constructor(
         "$name: $steps steps, $floats floats${if (gridWrites > 0) " (grids written $gridWrites times)" else ""}, ${if (compiles == 1) "compiled once" else "compiled $compiles times"}, $writes frames"
 
     internal companion object {
-        /** With more closures than this, a compile leaves out the ones the map does not have. */
-        private const val KEEP = 64
         private const val PREFIX = "maps_"
 
         /** The most floats a map can take: 2 to the 24. */
         private const val LARGEST = 1 shl 24
 
-        val NAME = Regex("[A-Za-z][A-Za-z0-9_]*")
-        private val PLACE = Regex("""\bk\[(\d+)]""")
         private val MARKED = Regex("""/\*d\*/.*?/\*\.\*/""", RegexOption.DOT_MATCHES_ALL)
-        private val byBox = WeakHashMap<Box, MutableMap<String, ShaderMap>>()
-
-        @Synchronized
-        fun here(box: Box, name: String, capacity: Int, binding: Int, block: () -> PlaneMap): ShaderMap {
-            require(NAME.matches(name)) { "'$name' has to work as a GLSL name: a letter, then letters, digits or _" }
-            val maps = byBox.getOrPut(box) { HashMap() }
-            val old = maps[name]?.takeIf { it.capacity == capacity && it.binding == binding }
-            return (old ?: ShaderMap(name, box, capacity, binding, block)).also {
-                it.use(block)
-                maps[name] = it
-            }
-        }
+        private val maps = Named<ShaderMap>()
 
         /** The map called [name] in [inside] or the nearest box above it. */
-        @Synchronized
-        fun find(inside: Box, name: String): ShaderMap? {
-            val seen = hashSetOf(inside)
-            var frontier = listOf(inside)
-            while (frontier.isNotEmpty()) {
-                frontier.firstNotNullOfOrNull { byBox[it]?.get(name) }?.let { return it }
-                frontier = frontier.flatMap { it.parents }.filter { seen.add(it) }
-            }
-            return null
+        fun find(inside: Box, name: String): ShaderMap? = maps.find(inside, name)
+
+        fun here(box: Box, name: String, capacity: Int, binding: Int, block: () -> PlaneMap): ShaderMap = maps.put(box, name) { old ->
+            val map = old?.takeIf { it.capacity == capacity && it.binding == binding } ?: ShaderMap(name, box, capacity, binding, block)
+            map.use(block)
+            if (old !== map) old?.records?.retire()
+            map
         }
 
         /** Not infinite and a number, asked of the bits: a compiler may assume that nothing else ever happens, and fold `isnan` away. */
@@ -976,7 +918,7 @@ internal fun mapsIncludeSource(inside: Box, name: String): String {
 /** An include with the same functions, for a map called [name] that no box has made yet. Null when there is one, or could never be. */
 internal fun missingMapSource(inside: Box, name: String): String? {
     val key = name.removeSuffix(".glsl")
-    if (!ShaderMap.NAME.matches(key) || ShaderMap.find(inside, key) != null) return null
+    if (!Named.isName(key) || ShaderMap.find(inside, key) != null) return null
     return ShaderMap(key, null, 4, 57) { planeMap { it } }.glsl()
 }
 

@@ -3,17 +3,13 @@
 package afield.graphics.closures
 
 import afield.document.graph.Box
-import afield.graphics.shader.requestShaderUpdate
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.buffers.BufferParameters
-import afield.graphics.vulkan.buffers.VulkanBuffer
-import afield.graphics.vulkan.buffers.defaultBuffer
 import afield.lang.solidsl.SolidExpr
 import afield.lang.solidsl.bounds
 import afield.lang.solidsl.slope
 import afield.math.linalg.Vector2fc
 import afield.math.linalg.Vector3fc
-import java.util.WeakHashMap
 import kotlin.math.sqrt
 
 /**
@@ -79,8 +75,8 @@ fun DrawList<GVec3>.draw(solid: SolidExpr, shade: (GVec3) -> GVec3, opacity: Num
     draw({ p -> solid.distance(p) }, shade, opacity, around, solid.slope().stepScale)
 }
 
-/** The shapes one `switch` has seen, by number. Numbers are never reused. */
-private class Tags(val returns: String, val otherwise: String) {
+/** The shapes one `switch` has seen, by number. Numbers are never reused. Among those a shader was [Served], these begin at [first]. */
+private class Tags(val returns: String, val otherwise: String, val first: Int) {
     private val numbers = HashMap<String, Int>()
     val shapes = ArrayList<String>()
     fun of(shape: String): Int = numbers.getOrPut(shape) { shapes.add(shape); shapes.size - 1 }
@@ -114,8 +110,8 @@ sealed class ClosureScene<P : GVec<P>>(
 
     /** A frame's records: the first [size] of [floats], which is kept and written over by the next frame. */
     private class Packed(var floats: FloatArray = FloatArray(0), var size: Int = 0) {
-        /** Goes up when [floats] changes, and what it was made from. */
-        var version = 0L
+        /** Another one whenever [floats] changes, and what it was made from. */
+        var version = Any()
         var from: List<List<Traced>> = emptyList()
     }
 
@@ -123,21 +119,20 @@ sealed class ClosureScene<P : GVec<P>>(
 
     private val lock = Any()
     private val parts = LinkedHashMap<Box?, Part>()
-    private val shapes = Tags("float", "1.0E18")
-    private val shades = Tags("vec3", "vec3(0.0)")
+    private val shapes = Tags("float", "1.0E18", first = 0)
+    private val shades = Tags("vec3", "vec3(0.0)", first = 1 shl 24)
     private var liveShapes = emptySet<Int>()
     private var liveShades = emptySet<Int>()
 
-    /** The tags each shader box was last given, shapes then shades. */
-    private val served = WeakHashMap<Box, Pair<Set<Int>, Set<Int>>>()
-    private val buffers = WeakHashMap<Renderer, BufferParameters>()
+    private val served = Served()
 
-    /** The [Packed.version] each buffer was last given. */
-    private val written = WeakHashMap<VulkanBuffer, Long>()
+    // Until its first frame is written, a shader finds a scene with nothing in it.
+    private val records = RecordBuffer(
+        bufferName(name), capacity, { ClosureIndex(dimensions, FloatArray(0)).let { none -> FloatArray(1 + none.size).also { none.put(it, 1) } } },
+    ) { frame(it) }
 
     /** How many times a shader has been compiled because it needed a shape it did not have, the first time included. */
-    @Volatile var compiles = 0
-        private set
+    val compiles: Int get() = served.compiles
 
     /** How many drawings the last frame had. */
     @Volatile var drawings = 0
@@ -280,7 +275,7 @@ sealed class ClosureScene<P : GVec<P>>(
         drawings = traced.size
         floats = size
         packed.size = size
-        packed.version++
+        packed.version = Any()
         packed.from = lists
         milliseconds = (System.nanoTime() - began) / 1e6
         return packed
@@ -293,8 +288,7 @@ sealed class ClosureScene<P : GVec<P>>(
     private fun frame(renderer: Renderer) {
         synchronized(packed) { write(renderer) }
         writes++
-        synchronized(lock) { served.entries.filter { (_, has) -> !has.first.containsAll(liveShapes) || !has.second.containsAll(liveShades) }.map { it.key } }
-            .forEach { requestShaderUpdate(it) }
+        served.refresh(synchronized(lock) { all(liveShapes, liveShades) })
     }
 
     private fun write(renderer: Renderer) {
@@ -306,44 +300,21 @@ sealed class ClosureScene<P : GVec<P>>(
             if (packed.size == 0) return
             packed
         }
-        val buffer = buffers[renderer]!!.toBuffer(renderer)
-        val image = buffer.get()
-        if (written[image] != now.version) {
-            // The old memory lives until the frames that read it are done, and a shader finds the new one when it next draws.
-            if (image.requestedSize < now.size * 4L) image.realloc((now.size + now.size / 2) * 4L)
-            buffer.mapAndWrite { put(now.floats, 0, now.size) }
-            written[image] = now.version
-        }
+        records.write(renderer, listOf(Piece(now.version, now.floats, size = now.size)))
     }
 
-    /** Stop writing: another scene has taken this one's name. */
-    private fun retire() = synchronized(lock) { buffers.keys.forEach { it.geometryProducers.remove(producer) } }
-    private val producer = "closures-$name-${System.identityHashCode(this)}"
-
     /** The buffer the include reads, for a shader on [renderer]; writing it every frame starts here. */
-    internal fun bufferFor(renderer: Renderer): BufferParameters = synchronized(lock) {
-        buffers.getOrPut(renderer) {
-            defaultBuffer(name = bufferName(name)) {
-                size = capacity.floats
-                // One buffer for each image in flight, so the GPU never reads one that is being written.
-                perFrame = true
-            }.also { parameters ->
-                // A shader may be bound before its first frame of records is written, and would walk whatever was there.
-                val nothing = FloatArray(1 + ClosureIndex(dimensions, FloatArray(0)).size)
-                ClosureIndex(dimensions, FloatArray(0)).put(nothing, 1)
-                parameters.toBuffer(renderer).buffers.forEach { it.mapAndWrite { put(nothing) } }
-            }
-        }
-    }.also { renderer.geometryProducers[producer] = { frame(renderer) } }
+    internal fun bufferFor(renderer: Renderer): BufferParameters = records.on(renderer)
+
+    private fun all(s: Set<Int>, c: Set<Int>): Set<Int> = (s.map { shapes.first + it } + c.map { shades.first + it }).toSet()
 
     /** The include's text for a shader of [box]. */
     internal fun sourceFor(box: Box?): String {
         // A list of shapes that no box draws any more would only make the compile slower.
         if (box != null && synchronized(lock) { shapes.shapes.size + shades.shapes.size } == 0) pack()
         return synchronized(lock) {
-            fun choose(tags: Tags, live: Set<Int>) = if (tags.shapes.size <= KEEP) tags.shapes.indices.toSet() else live
-            val s = choose(shapes, liveShapes); val c = choose(shades, liveShades)
-            if (box != null && served.put(box, s to c) != (s to c)) compiles++
+            val s = Served.choose(shapes.shapes.size, liveShapes); val c = Served.choose(shades.shapes.size, liveShades)
+            if (box != null) served.give(box, all(s, c))
             glsl(s, c)
         }
     }
@@ -366,8 +337,7 @@ sealed class ClosureScene<P : GVec<P>>(
             append("        default: return ${tags.otherwise};\n    }\n}\n")
         }
         append("#ifndef CLOSURES_$name\n#define CLOSURES_$name\n")
-        append("layout(std430, set = 0, binding = $binding) readonly buffer ${bufferName(name)} { float k[]; } ${name}_records;\n")
-        append("float ${name}_k(int at) { return ${name}_records.k[at]; }\n")
+        append(records.glsl(name, binding))
         append("float ${name}_head(int i, int n) { return ${name}_k(1 + i * $HEADER + n); }\n")
         append("int ${name}_count() { return int(${name}_k(0)); }\n")
         append("float ${name}_opacity(int i) { return ${name}_head(i, 4); }\n")
@@ -505,39 +475,22 @@ sealed class ClosureScene<P : GVec<P>>(
         /** Floats in a drawing's header: tag and place for shape and shade, opacity, step, and its ball. */
         const val HEADER = 10
 
-        /** With more shapes than this, a compile leaves out the ones nothing draws. */
-        const val KEEP = 64
-
         /** With this many drawings or more, a box's closures are taken apart by several threads. */
         internal var shared = 512
-        private val PLACE = Regex("""\bk\[(\d+)]""")
         private const val PREFIX = "closures_"
 
         fun bufferName(scene: String) = PREFIX + scene
 
-        private val byBox = WeakHashMap<Box, MutableMap<String, ClosureScene<*>>>()
-
-        @Synchronized
-        fun here(box: Box, name: String, dimensions: Int, capacity: Int, binding: Int, along: Int): ClosureScene<*> {
-            require(Regex("[A-Za-z][A-Za-z0-9_]*").matches(name)) { "'$name' has to work as a GLSL name: a letter, then letters, digits or _" }
-            require(along > 0) { "along = $along: a ray's list needs room for at least one drawing" }
-            val scenes = byBox.getOrPut(box) { HashMap() }
-            val old = scenes[name]
-            if (old != null && old.dimensions == dimensions && old.binding == binding && old.along == along) return old
-            old?.retire()
-            return (if (dimensions == 2) Closures2D(name, box, capacity, binding, along) else Closures3D(name, box, capacity, binding, along)).also { scenes[name] = it }
-        }
+        private val scenes = Named<ClosureScene<*>>()
 
         /** The scene called [name] in [inside] or the nearest box above it. */
-        @Synchronized
-        fun find(inside: Box, name: String): ClosureScene<*>? {
-            val seen = hashSetOf(inside)
-            var frontier = listOf(inside)
-            while (frontier.isNotEmpty()) {
-                frontier.firstNotNullOfOrNull { byBox[it]?.get(name) }?.let { return it }
-                frontier = frontier.flatMap { it.parents }.filter { seen.add(it) }
-            }
-            return null
+        fun find(inside: Box, name: String): ClosureScene<*>? = scenes.find(inside, name)
+
+        fun here(box: Box, name: String, dimensions: Int, capacity: Int, binding: Int, along: Int): ClosureScene<*> = scenes.put(box, name) { old ->
+            require(along > 0) { "along = $along: a ray's list needs room for at least one drawing" }
+            if (old != null && old.dimensions == dimensions && old.binding == binding && old.along == along) return@put old
+            old?.records?.retire()
+            if (dimensions == 2) Closures2D(name, box, capacity, binding, along) else Closures3D(name, box, capacity, binding, along)
         }
     }
 }
