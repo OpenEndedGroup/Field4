@@ -216,6 +216,13 @@ uv run --project . --group backdoor python tools/field_backdoor.py --json --port
 
 ## 5. Architecture
 
+### Box ids and open documents
+
+A box id is unique inside its document only: a copied document keeps its ids, both copies can be open, and every root is `root`.
+Per-box state in a process-wide map is keyed by `box.openKey`, an id that reaches a page has `box.documentScope` in it, and a
+message about a box goes out with `sendToDocument(box, message)`. The helpers are in `afield/document/graph/BoxIdentity.kt`; the
+rule, and what is still shared, are in [`BOX_IDENTITY.md`](../workspace/BOX_IDENTITY.md).
+
 ### Runloop vs audio loop
 
 Field has more than one main loop, and conflating them makes bugs hard fast.

@@ -197,7 +197,8 @@ out retires it, as it retires the macro expansion. A declaration always carries 
 macro refuses `propDown(name)`, so no record is ever made for that spelling.
 
 Every per-box record in `ReactiveRuns` (Down declarations, the last run start, pull repeat
-windows, a successful pull's stamp) is keyed by document file *and* uid (`ReactiveRuns.docKey`).
+windows, a successful pull's stamp) is keyed by document file *and* uid (`Box.openKey`,
+[`workspace/BOX_IDENTITY.md`](workspace/BOX_IDENTITY.md)).
 Two open documents can hold the same uid — a copied document keeps its uids — and keyed by uid
 alone, asking one document's box forgot the other's declaration, and a run in one made the
 other's reader look up to date.
