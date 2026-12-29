@@ -147,15 +147,17 @@ class MeshMapTest {
         val pins = listOf(mesh.nearest(0.0, 0.0), mesh.nearest(1.0, 0.0), mesh.nearest(0.5, 1.0))
         val to = mapOf(pins[0] to doubleArrayOf(0.0, 0.0), pins[1] to doubleArrayOf(1.0, 0.0), pins[2] to doubleArrayOf(1.2, 0.8))
         val sheet = PinnedMesh(mesh, pins)
-        var last = strain(sheet.harmonic(to))
-        val first = last
+        val rubber = strain(sheet.harmonic(to))
+        var last = strain(sheet.rigid(to, rounds = 1))
         repeat(12) {
             val now = strain(sheet.rigid(to, rounds = 1))
             assertTrue(now <= last * (1 + 1e-9), "$now after $last")
             last = now
         }
-        println("strain %.4f harmonic, %.4f rigid".format(first, last))
-        assertTrue(last < first / 2)
+        println("strain %.4f harmonic, %.4f rigid".format(rubber, last))
+        assertTrue(last < rubber / 5)
+        // the outline is free, and only the harmonic map draws it in
+        assertTrue(sheet.harmonic(to).let { it.there.wide * it.there.tall } < 0.98 * sheet.rigid(to).let { it.there.wide * it.there.tall })
     }
 
     @Test

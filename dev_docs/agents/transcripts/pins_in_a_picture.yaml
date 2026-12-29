@@ -48,7 +48,7 @@ operations:
 
           // A pin holds the few corners around it, so that the sheet does not rise to a point.
           class Pin(val home: Vec2, var at: Vec2) {
-              val corners = mesh.near(home.x, home.y, 24.0)
+              val corners = mesh.near(home.x.d, home.y.d, 24.0)
               fun places() = corners.map { it to doubleArrayOf(mesh.x[it] + at.x - home.x, mesh.y[it] + at.y - home.y) }
           }
 

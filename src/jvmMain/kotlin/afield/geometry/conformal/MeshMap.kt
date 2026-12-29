@@ -259,6 +259,9 @@ class PinnedMesh(val mesh: PlanarMesh, pins: Collection<Int>) {
     private val solver = MeshSolver(topology)
     private val pinned = BooleanArray(mesh.vertexCount).also { b -> this.pins.forEach { b[it] = true } }
 
+    /** The edges with a pin at one end only. */
+    private val holds = topology.edges.indices.filter { e -> topology.edges[e].let { (a, b) -> pinned[a] != pinned[b] } }.toIntArray()
+
     /** The slopes of each triangle's three hat functions. */
     private val slopes = DoubleArray(6 * mesh.triangleCount).also { all ->
         val g = DoubleArray(6)
@@ -287,7 +290,7 @@ class PinnedMesh(val mesh: PlanarMesh, pins: Collection<Int>) {
 
     /**
      * The harmonic map: each coordinate is as even as it can be on its own. It takes one solve and does not depend on what came before.
-     * Around a pin inside the mesh it rises to a point, like a sheet of rubber.
+     * Pin the whole outline: where it is free it draws in towards the pins like stretched rubber, and [rigid] is what you want.
      *
      * @param to where each pin goes.
      */
@@ -303,8 +306,9 @@ class PinnedMesh(val mesh: PlanarMesh, pins: Collection<Int>) {
      * @param from start from this map of the same mesh instead: what another [PinnedMesh] last said, when a pin has been added.
      */
     fun rigid(to: Map<Int, DoubleArray>, rounds: Int = 4, from: MeshMap? = null): MeshMap {
+        require(rounds > 0) { "it takes a round to move anything" }
         require(from == null || from.mesh === mesh) { "`from` is a map of another mesh" }
-        var at = from ?: last ?: harmonic(to)
+        var at = from ?: last ?: MeshMap(mesh, mesh.x, mesh.y)
         repeat(rounds) { at = solve(turned(at), to) }
         last = at
         return at
@@ -353,13 +357,12 @@ class PinnedMesh(val mesh: PlanarMesh, pins: Collection<Int>) {
 
     private fun solve(right: DoubleArray, to: Map<Int, DoubleArray>): MeshMap {
         require(to.keys == pins) { "say where each pin goes, and nothing else: the pins are $pins, and these are ${to.keys}" }
-        for ((e, edge) in topology.edges.withIndex()) {
-            val (a, b) = edge
-            for ((free, pin) in arrayOf(a to b, b to a)) if (pinned[pin] && !pinned[free]) {
-                val p = to.getValue(pin)
-                right[2 * free] += weights[e] * p[0]
-                right[2 * free + 1] += weights[e] * p[1]
-            }
+        for (e in holds) {
+            val (a, b) = topology.edges[e]
+            val free = if (pinned[a]) b else a
+            val p = to.getValue(if (pinned[a]) a else b)
+            right[2 * free] += weights[e] * p[0]
+            right[2 * free + 1] += weights[e] * p[1]
         }
         for ((pin, p) in to) {
             right[2 * pin] = p[0]
