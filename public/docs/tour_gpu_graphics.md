@@ -212,7 +212,6 @@ ui.eval("""
 ui.pause(1500)
 // the film starts here
 val began = turned
-val start = System.nanoTime()
 fun until(frame: Int) { while (turned - began < frame) ui.pause(8) }
 fun change(from: String, to: String, at: Int) {
     until(at)
@@ -229,8 +228,9 @@ fun change(from: String, to: String, at: Int) {
 }
 change("8", "2", at = 60)
 change("2", "8", at = 430)
-// once round from the film's first frame, which is half a second before this script began
-val first = drawnAt.count { it < start - 500_000_000L }
+// once round from the film's first frame, which is a little before this script began
+val opened = checkNotNull(ui.filmStartNanos())
+val first = drawnAt.count { it < opened }
 while (turned < first + 754) ui.pause(8)
 ```
 

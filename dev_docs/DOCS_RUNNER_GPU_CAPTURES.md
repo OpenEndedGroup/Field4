@@ -41,6 +41,10 @@ examples of the normal box API.
 A `capture="ui"` film records everything its script does. Put a line `// the film starts here` in the script, and what
 comes before it (opening an editor, sizing it, waiting for a render) runs first and is not recorded.
 
+A film that loops has to end where it began, and it begins up to half a second before the script's first statement.
+`ui.filmStartNanos()` gives that moment as a `System.nanoTime()`. `tour_gpu_graphics.md` uses it to stop after exactly
+one turn.
+
 ### A long listing a box prints
 
 Text of more than a screenful is unreadable as a picture. Add `text="assets/page/x.glsl" text-from="box:channel"` to
