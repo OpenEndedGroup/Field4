@@ -68,7 +68,7 @@ A few settings change the look:
 colour, and `toward` points to where most of it comes from. Drawn as needles, one every fifteen
 units:
 
-```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_light/needles.png" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="needles" wait="0.5" timeout="200" w="760" h="60" embed=true name="drawn-light-needles" alt="Rows of short needles. Those near the lamp are long and point straight to it; below the bent wall they still point to the lamp past its end, and in the shadow behind it they fade to dots."}
+```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_light/needles.png" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="needles" wait="0.5" timeout="200" w="760" h="60" embed=true name="drawn-light-needles" alt="Rows of short needles. In the open they all point straight to the lamp; below the bent wall they still point to the lamp past its end, and in the shadow behind it they fade to dots."}
 import afield.graphics.lighting.*
 
 val scene = LightScene(480, 300)
@@ -318,8 +318,8 @@ showImgGrid(
 )
 ```
 
-`light.refinement` sets how closely, from 0 to 1. At the usual eight directions the wedge is gone at 0.5,
-the default.
+`light.refinement` sets how closely, from 0 to 1. At the usual eight directions the default, 0.5,
+takes away two fifths of the error across this beam.
 
 ## What it costs, and where it goes wrong
 
