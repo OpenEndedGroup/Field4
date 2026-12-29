@@ -1,9 +1,9 @@
 import afield.simulation.orbits.*
 
 /*
-Four nights on which Mars was back at the same place in its orbit: Tycho's readings, from Kepler's Astronomia nova,
-chapter 26. Each night has three directions, in degrees: Mars from the Earth, the Sun from the Earth, and Mars from
-the Sun.
+Four nights on which Mars was back at the same place in its orbit, from Kepler's Astronomia nova, chapter 26. Each has
+three directions, in degrees. Mars from the Earth is Tycho's reading, which Kepler moved to the moment of the return.
+The Sun from the Earth is Tycho's calculation, and Mars from the Sun is Kepler's, from his earlier theory of Mars.
 */
 class Night(val julian: Double, val mars: Double, val sun: Double, val fromSun: Double)
 

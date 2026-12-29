@@ -82,8 +82,8 @@ loop {
     for (run in sky.runs(seen)) drawn += Pen.trail(run, Pen.mars, 3.0)
     drawn += Pen.lamp(sky.at(Planet.MARS.fromEarth(Clock.first + nights[now])), 6.0, Pen.mars)
     drawn += Pen.words("the sky", W - 14, H - 16, 17.0, Pen.faded(Pen.white, 0.7), "end")
-    drawn +=
-        Pen.words("${loops.count { it.start < Clock.first + nights[now] }} loops", W - 14, 28.0, 17.0, Pen.mars, "end")
+    val turns = loops.count { it.start < Clock.first + nights[now] }
+    drawn += Pen.words(if (turns == 1) "1 loop" else "$turns loops", W - 14, 28.0, 17.0, Pen.mars, "end")
 
     lines(drawn, channel = "years", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
     delay(16)

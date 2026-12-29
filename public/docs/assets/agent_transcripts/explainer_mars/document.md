@@ -352,16 +352,16 @@ object Desk {
 <!-- field-box id="mars_triangles" index="2" -->
 
 ```edn [field-box id="mars_triangles" role="properties"]
-{"id" "mars_triangles" "index" 2 "name" "triangles" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "triangles" "_tombstone" false "frame" #afield/rect [3680.0 1040.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mars_triangles_code_.kt" "lines" 161 "characters" 7060 "sha256" "9dba02852051f949989f828658a133b37865c16016f779685a30c7ebf9a6cb98"}]}
+{"id" "mars_triangles" "index" 2 "name" "triangles" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "triangles" "_tombstone" false "frame" #afield/rect [3680.0 1040.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mars_triangles_code_.kt" "lines" 161 "characters" 7171 "sha256" "8788bf90f54914836538e59920806973043cbff3f682dc0298ac6c9660804259"}]}
 ```
 
 ```kotlin [field-property box="mars_triangles" name="code" path="mars_triangles_code_.kt"]
 import afield.simulation.orbits.*
 
 /*
-Four nights on which Mars was back at the same place in its orbit: Tycho's readings, from Kepler's Astronomia nova,
-chapter 26. Each night has three directions, in degrees: Mars from the Earth, the Sun from the Earth, and Mars from
-the Sun.
+Four nights on which Mars was back at the same place in its orbit, from Kepler's Astronomia nova, chapter 26. Each has
+three directions, in degrees. Mars from the Earth is Tycho's reading, which Kepler moved to the moment of the return.
+The Sun from the Earth is Tycho's calculation, and Mars from the Sun is Kepler's, from his earlier theory of Mars.
 */
 class Night(val julian: Double, val mars: Double, val sun: Double, val fromSun: Double)
 
@@ -625,7 +625,7 @@ loop {
 <!-- field-box id="mars_deck" index="4" -->
 
 ```edn [field-box id="mars_deck" role="properties"]
-{"id" "mars_deck" "index" 4 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [80.0 2960.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mars_deck_code_.kt" "lines" 322 "characters" 14640 "sha256" "10d5c4ba62624b90fb6240f2911be0a9b281335820cec6bbf68f99455d479bfa"}]}
+{"id" "mars_deck" "index" 4 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [80.0 2960.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mars_deck_code_.kt" "lines" 322 "characters" 14769 "sha256" "bbd8cb366c34d0b836572cbb5f2693f0d07cd852a63237fcaa3ac7bb0830ce1a"}]}
 ```
 
 ```kotlin [field-property box="mars_deck" name="code" path="mars_deck_code_.kt"]
@@ -835,13 +835,13 @@ presentation(title = "Where is Mars?") {
                         Mars is back in the same place every 687 days. So choose nights 687 days apart. Mars has
                         not moved, but we have, and each night gives a triangle.
 
-                        These are four of Tycho's nights. The Sun is off the centre.""".md
+                        These are four of Tycho's readings of Mars. The Sun is off the centre.""".md
                 }
             }
             control("triangles", "seventeen returns, calculated", false)
             cue("More nights") { control("triangles", "seventeen returns, calculated", true) }
             markdownNote(
-                "The four nights are real readings, printed in Kepler's book. Next uses seventeen returns with calculated directions. [[back]] [[next]]",
+                "The lines from the Earth to Mars are Tycho's readings, moved by Kepler to the moment of each return. The Sun's direction is Tycho's calculation, and Mars from the Sun is Kepler's. Next uses seventeen returns with calculated directions. [[back]] [[next]]",
             )
         }
         step("Eight minutes", id = "orbit") {
@@ -1444,7 +1444,7 @@ loop {
 <!-- field-box id="mars_fifteen" index="9" -->
 
 ```edn [field-box id="mars_fifteen" role="properties"]
-{"id" "mars_fifteen" "index" 9 "name" "fifteen" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "fifteen" "_tombstone" false "frame" #afield/rect [80.0 1040.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mars_fifteen_code_.kt" "lines" 90 "characters" 4031 "sha256" "75a3cbfd456330731277e87033c7241870ee5b3b3a0927d5319441bd38b7a903"}]}
+{"id" "mars_fifteen" "index" 9 "name" "fifteen" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "fifteen" "_tombstone" false "frame" #afield/rect [80.0 1040.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mars_fifteen_code_.kt" "lines" 90 "characters" 4073 "sha256" "e4aace83526e8bd5377445cb50ca40466e3fe07a582ef10e49e3e328cc9e6c11"}]}
 ```
 
 ```kotlin [field-property box="mars_fifteen" name="code" path="mars_fifteen_code_.kt"]
@@ -1532,8 +1532,8 @@ loop {
     for (run in sky.runs(seen)) drawn += Pen.trail(run, Pen.mars, 3.0)
     drawn += Pen.lamp(sky.at(Planet.MARS.fromEarth(Clock.first + nights[now])), 6.0, Pen.mars)
     drawn += Pen.words("the sky", W - 14, H - 16, 17.0, Pen.faded(Pen.white, 0.7), "end")
-    drawn +=
-        Pen.words("${loops.count { it.start < Clock.first + nights[now] }} loops", W - 14, 28.0, 17.0, Pen.mars, "end")
+    val turns = loops.count { it.start < Clock.first + nights[now] }
+    drawn += Pen.words(if (turns == 1) "1 loop" else "$turns loops", W - 14, 28.0, 17.0, Pen.mars, "end")
 
     lines(drawn, channel = "years", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
     delay(16)

@@ -204,13 +204,13 @@ presentation(title = "Where is Mars?") {
                         Mars is back in the same place every 687 days. So choose nights 687 days apart. Mars has
                         not moved, but we have, and each night gives a triangle.
 
-                        These are four of Tycho's nights. The Sun is off the centre.""".md
+                        These are four of Tycho's readings of Mars. The Sun is off the centre.""".md
                 }
             }
             control("triangles", "seventeen returns, calculated", false)
             cue("More nights") { control("triangles", "seventeen returns, calculated", true) }
             markdownNote(
-                "The four nights are real readings, printed in Kepler's book. Next uses seventeen returns with calculated directions. [[back]] [[next]]",
+                "The lines from the Earth to Mars are Tycho's readings, moved by Kepler to the moment of each return. The Sun's direction is Tycho's calculation, and Mars from the Sun is Kepler's. Next uses seventeen returns with calculated directions. [[back]] [[next]]",
             )
         }
         step("Eight minutes", id = "orbit") {
