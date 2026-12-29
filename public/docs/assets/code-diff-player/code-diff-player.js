@@ -260,6 +260,62 @@
     postscriptRegistered = true;
   }
 
+  // Logo, for `data-lang=logo` fences: `;` comments, `"word`, `:variable`. The word lists match the
+  // editor grammar (src/commonMain/resources/logo.js).
+  let logoRegistered = false;
+  function registerLogoLanguage() {
+    if (!window.hljs || logoRegistered || hljs.getLanguage("logo")) {
+      logoRegistered = true;
+      return;
+    }
+
+    hljs.registerLanguage("logo", function(hljs) {
+      const LOGO_WORD = /[^\s\[\](){}":;+\-*\/=<>]+/;
+      return {
+        name: "Logo",
+        aliases: ["lgo"],
+        case_insensitive: true,
+        keywords: {
+          $pattern: LOGO_WORD,
+          keyword: "to end if ifelse test iftrue ift iffalse iff repeat forever for dotimes while until " +
+            "do.while do.until stop output op run runresult catch throw error make name local " +
+            "localmake launch instant wait stopall ignore define erase er map map.se filter reduce " +
+            "foreach cascade apply invoke",
+          built_in:
+            "forward fd back bk backward right rt left lt setpos setxy setx sety setheading seth home " +
+            "arc circle pos xcor ycor heading towards distance mousepos buttonp button? penup pu " +
+            "pendown pd setpencolor setpc setpensize hue pencolor pc pensize pendownp pendown? filled " +
+            "label setlabelheight showturtle st hideturtle ht shownp shown? clean clearscreen cs " +
+            "setbackground setbg background bg setscreen window wrap fence setspeed speed timer tell " +
+            "ask each who turtles say said slider boxprop setboxprop showstack hidestack print pr " +
+            "show type word list sentence se fput lput first last butfirst bf butlast bl item count " +
+            "pick reverse remove remdup iseq rseq member uppercase lowercase char ascii gensym array " +
+            "setitem listtoarray arraytolist equalp equal? notequalp notequal? lessp less? greaterp " +
+            "greater? lessequalp lessequal? greaterequalp greaterequal? emptyp empty? wordp word? " +
+            "listp list? arrayp array? numberp number? memberp member? substringp substring? beforep " +
+            "before? and or not sum difference product quotient minus remainder modulo int round abs " +
+            "sqrt power exp ln log10 sin cos arctan pi random rerandom thing namep name? names " +
+            "procedures procedurep procedure? definedp defined? primitivep primitive? text copydef " +
+            "ern erall pprop gprop remprop plist repcount",
+          literal: "true false"
+        },
+        contains: [
+          hljs.COMMENT(";", "$", { relevance: 0 }),
+          { scope: "string", begin: /"\|[^|]*\|/, relevance: 0 },
+          { scope: "string", begin: /"[^\s\[\](){};]*/, relevance: 0 },
+          { scope: "variable", begin: /:[^\s\[\](){}":;+\-*\/=<>]+/, relevance: 0 },
+          {
+            begin: [/^[ \t]*to/, /[ \t]+/, LOGO_WORD],
+            beginScope: { 1: "keyword", 3: "title.function" },
+            relevance: 0
+          },
+          { scope: "number", begin: /(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?(?![^\s\[\](){};+\-*\/=<>])/, relevance: 0 }
+        ]
+      };
+    });
+    logoRegistered = true;
+  }
+
   // MorphoHDL, for `data-lang=morpho` fences. Python-shaped but not Python: `@morpho` is the only
   // decorator, SPLIT/CAT/LSLICE are language primitives rather than library calls, and truth tables
   // are written as underscore-grouped binary (0b1001_0110) that a Python lexer breaks in half.
@@ -733,6 +789,7 @@
   function registerFieldLanguages() {
     registerForthLanguage();
     registerPostScriptLanguage();
+    registerLogoLanguage();
     registerMorphoLanguage();
     registerClojureLanguage();
     registerRectSLLanguage();

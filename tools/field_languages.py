@@ -26,7 +26,7 @@ says how to install it into `~/.afield/mojo`.
 
 from __future__ import annotations
 
-MAIN_LANGUAGE_ROOT_LANGUAGES: tuple[str, ...] = ("fieldml", "python", "datalog", "clojure", "pd", "lua", "csound", "postscript", "mojo")
+MAIN_LANGUAGE_ROOT_LANGUAGES: tuple[str, ...] = ("fieldml", "python", "datalog", "clojure", "pd", "lua", "csound", "postscript", "mojo", "logo")
 
 
 def needs_language_root(language: str | None) -> bool:

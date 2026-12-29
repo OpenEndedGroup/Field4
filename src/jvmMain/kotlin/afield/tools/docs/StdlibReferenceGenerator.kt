@@ -289,6 +289,7 @@ object StdlibReferenceGenerator {
         "src/jvmMain/kotlin/afield/lang/lua/" to LANGUAGES,
         "src/jvmMain/kotlin/afield/lang/mojo/" to LANGUAGES,
         "src/jvmMain/kotlin/afield/lang/postscript/" to LANGUAGES,
+        "src/jvmMain/kotlin/afield/lang/logo/" to LANGUAGES,
         "src/jvmMain/kotlin/afield/lang/brief/" to "Solvers",
         "src/jvmMain/kotlin/afield/lang/solidsl/" to "Graphics",
         "src/jvmMain/kotlin/afield/lang/lambda/" to "Function",
