@@ -1559,6 +1559,8 @@ the browser's inspector page talks to.
 
 `src/jvmMain/kotlin/afield/app/server/browsing.kt` — [read the source](source/jvmMain/afield/app/server/browsing/)
 
+**Used in:** [Where is Mars?](../explainer_mars.md)
+
 ### Top-level functions { #browsing-kt-functions }
 
 | Declaration | Summary |

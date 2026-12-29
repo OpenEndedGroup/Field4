@@ -3972,6 +3972,8 @@ rather than failing. Non-finite initial residuals throw.
 
 `src/jvmMain/kotlin/afield/math/optimization/LeastSquares.kt` — [read the source](source/jvmMain/afield/math/optimization/LeastSquares/)
 
+**Used in:** [Where is Mars?](../explainer_mars.md)
+
 ### Top-level functions { #leastsquares-kt-functions }
 
 | Declaration | Summary |
