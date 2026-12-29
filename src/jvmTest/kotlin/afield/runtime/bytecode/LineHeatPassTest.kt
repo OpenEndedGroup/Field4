@@ -178,6 +178,7 @@ class LineHeatPassTest {
             assertTrue(LineHeatPass.wants(from("/original")))
             assertFalse(LineHeatPass.wants(from("/copy")), "nobody watches the copy's box")
             val (original, copy) = load(uid, from("/original")) to load(uid, from("/copy"))
+            LineHeat.publish() // making the object runs its constructor's line
             call(copy, "loop", 10)
             assertTrue(LineHeat.publish().none { it.first === key }, "the copy's run reached this editor")
             call(original, "loop", 3)

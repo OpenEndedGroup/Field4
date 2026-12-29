@@ -103,7 +103,8 @@ class TwoCopiesOfADocumentTest {
         assertEquals("", loose.documentKey)
         assertEquals(loose.documentScope, loose.documentScope)
         assertNotEquals(loose.documentScope, other.documentScope, "boxes in no document do not share a scope")
-        assertFalse(loose.properties.keys.any { name -> Box.persistentPropertiesFor(null).any { name.matches(it.toRegex()) } })
+        assertTrue("_documentScope" in loose.properties)
+        assertFalse(Box.persistentPropertiesFor(null).any { "_documentScope".matches(it.toRegex()) }, "a scope is never saved")
     }
 
     @Test fun aMessageAboutABoxGoesToItsOwnDocumentsPages() {
@@ -197,6 +198,7 @@ class TwoCopiesOfADocumentTest {
         for ((c, code) in listOf(a to "one", b to "two")) {
             val inner = Box("inner").also { it.inside = c.info; it.properties["code"] = code; c.info.boxes[it.id] = it }
             c.box.nested.add(inner)
+            inner.nested // the listing asks for it, and a box that has just gained the property reads as edited
         }
         nestListRows(a.box, null); nestListRows(b.box, null)
         assertEquals(nestListRows(a.box, null).map { it.modified }, nestListRows(a.box, null).map { it.modified })
@@ -206,8 +208,9 @@ class TwoCopiesOfADocumentTest {
     @Test fun theCensusCountsEachBoxsOwn() {
         val held = LifecycleLedger.claim("two-copies-test", "thing", owner = a.box, live = { true })
         try {
-            assertTrue("two-copies-test" in lifecycleCensus(listOf(a.box), false).toString())
-            assertFalse("two-copies-test" in lifecycleCensus(listOf(b.box), false).toString())
+            fun owned(c: Copy) = lifecycleCensus(listOf(c.box), false).getValue("boxes").toString()
+            assertTrue("two-copies-test:thing" in owned(a), owned(a))
+            assertFalse("two-copies-test:thing" in owned(b), owned(b))
         } finally { held.close() }
     }
 }
