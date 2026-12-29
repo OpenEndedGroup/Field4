@@ -844,9 +844,9 @@ Only one of the three was observed: the direction from the Earth to Mars. Tycho 
 direction of the Sun is calculated, from Tycho's theory of the Sun. The direction from the Sun to Mars is calculated too, from a theory of Mars that Kepler had
 already fitted to other nights of Tycho's, when Mars stood opposite the Sun. Kepler sets out all three in chapter 26 of the *Astronomia nova* (1609).
 
-Nobody had looked at Mars at the exact moment of each return. The readings are from 4 March 1590, 23 January 1592, 7 December 1593 and
-25 October 1595. Kepler worked out when Mars would be back, and moved the last three readings to those moments by the rate at which Mars was moving. That was three days for the
-second and an hour or two for the others. The dates in the picture are his, in the old calendar.
+The first reading, on 4 March 1590, sets the moment, and nobody was watching at exactly the right time after that. The others are from
+23 January 1592, 7 December 1593 and 25 October 1595. Kepler worked out when Mars would be back, and moved these three to those moments by the rate at which Mars was moving:
+by three days for 1592, and by about two hours for the others. The dates in the picture are his, in the old calendar.
 
 The four places of the Earth that come out are within 0.3% of the true ones, and the circle through them does not have the Sun at its
 centre. It is off by 2.3% of the radius. The true figure is 1.7%. Tycho had made it 3.6% from his observations of the Sun, as Kepler says in the same
@@ -1725,7 +1725,7 @@ the Hipparcos catalogue's (ESA, 1997).
 | what | from |
 | --- | --- |
 | Ptolemy's lengths, daily motions and starting angles | *Ptolemy's Almagest*, translated by G. J. Toomer, 1984, Books IX to XI |
-| Copernicus's lengths and motions, and his 1523 opposition | *De revolutionibus* V, chapters 1 and 15 to 19, in a machine translation (Source Library, 2026) that no human translator has reviewed. We checked each number we use against the arithmetic of his own worked examples |
+| Copernicus's lengths and motions, and his 1523 opposition | *De revolutionibus* V, chapters 1 and 15 to 19, in a machine translation (Source Library, 2026) that no human translator has reviewed. We checked the numbers we use against the arithmetic of his own worked examples |
 | Tycho's four readings of Mars, the two calculated directions that go with them, his 3.6%, and the 8′ | Johannes Kepler, *New Astronomy*, translated by W. H. Donahue, 1992, chapters 18, 19 and 26 |
 
 Three things are ours and not theirs. In `ptolemy`, `copernicus` and `kepler` the starting angles and daily motions are fitted to the
