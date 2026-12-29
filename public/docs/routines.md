@@ -125,7 +125,7 @@ journal:
 ### Picking a run up again
 
 Open a running Claude routine's log and choose **Join in Claude Code**. You can see its
-work, answer a question or change direction in the same session. Press **Ctrl+Z** to detach
+work, answer a question or change direction in the same session. Press ++ctrl+z++ to detach
 and leave it running. **Stop** ends the routine. Older runs started in print mode can only
 be reopened after they finish.
 
