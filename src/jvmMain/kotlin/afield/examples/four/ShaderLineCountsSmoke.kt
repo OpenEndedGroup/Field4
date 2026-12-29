@@ -10,6 +10,8 @@ import afield.graphics.render.pointer
 import afield.graphics.shader.LineCounting
 import afield.graphics.shader.ShaderLineCounts
 import afield.graphics.shader.ShaderTexts
+import afield.graphics.shader._moduleHere
+import afield.graphics.shader._shader
 import afield.graphics.shader._shaderLineCounts
 import afield.graphics.shader._watchedLineCounts
 import afield.graphics.shader.attachShader
@@ -368,6 +370,23 @@ void main() {
             ShaderLineHeat.refresh(ShaderTexts.textId(user.documentKey, "$uid/fragment"))
             check(user._watchedLineCounts == null && code().contentEquals(before))
         }
+        // A module that names its own counts in `moduleHere { }` keeps them, when it is built and when it is reloaded.
+        val own = ShaderLineCounts()
+        user.setPropertyRaw("vertex", FULL)
+        val named = user._moduleHere(parameters(renderer) {
+            +scene.target
+            depthTest = false; depthWrite = false; blend = false
+            lineCounts = own
+        })
+        repeat(2) { reloaded ->
+            check(named.current.parameters.lineCounts === own) { "moduleHere's lineCounts were overwritten (reload $reloaded)" }
+            check("fragment" in own.stages) { "the counts moduleHere named were not used" }
+            check(reloadShader(user)) { "$errors" }
+        }
+        user._moduleHere(parameters(renderer) { +scene.target; depthTest = false; depthWrite = false; blend = false })
+        check(user._shaderLineCounts == null) { "a run that no longer names counts still counts" }
+        user._shader = module
+
         check(errors.isEmpty()) { "$errors" }
         renderer.renderList.preTargets.remove("lines-box")
         println("box: lines found through a template and in the text it includes; the watch counts and leaves the same code behind")

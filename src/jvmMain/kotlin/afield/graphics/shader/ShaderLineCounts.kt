@@ -292,6 +292,9 @@ class ShaderLineCounts(
     /** The document of the box these counts are for ([afield.document.graph.documentKey]); blank for a module of its own. */
     internal var document: String = ""
 
+    /** `graphics`, `compute` or `mesh` when that module's own parameters named these counts; null from `shaderLineCountsHere()`. */
+    internal var givenBy: String? = null
+
     @Volatile
     private var lit: Triple<String, String?, Int>? = null
 
