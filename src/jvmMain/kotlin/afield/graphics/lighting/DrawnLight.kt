@@ -100,7 +100,7 @@ class LightScene(
     /** The rectangle of the drawing the grid covers. Changing it affects shapes drawn afterwards. */
     var view: Rect = view
 
-    /** The colour of empty space where light falls on it. */
+    /** The colour of empty space where light falls on it. Set it before drawing: it takes effect at the next [clear]. */
     var paper: Vec3 = vec(0.92, 0.9, 0.86)
 
     /** The light that arrives from outside the drawing, equally from every side. */
@@ -112,6 +112,14 @@ class LightScene(
     internal val surface = FloatArray(width * height * 3)
     private val coverage = FloatArray(width * height)
 
+    // The packed scene is kept up to date cell by cell, so a frame pays for what is drawn on it rather than for
+    // the grid: `drawn` lists the cells something has been painted on since the last clear.
+    private val words = IntArray(width * height * 3)
+    private val isDrawn = BooleanArray(width * height)
+    private var drawn = IntArray(1024)
+    private var drawnCount = 0
+    private var cleared: Vec3? = null
+
     init { clear() }
 
     /** Cells per drawing unit. */
@@ -119,12 +127,19 @@ class LightScene(
 
     /** Empties the drawing. */
     fun clear() {
-        emitted.fill(0f)
-        through.fill(1f)
-        val p = paper
-        for (i in 0 until width * height) {
+        val p = Vec3(paper)
+        val word = packLight(p.x, p.y, p.z)
+        fun empty(i: Int) {
+            for (c in 0 until 3) { emitted[i * 3 + c] = 0f; through[i * 3 + c] = 1f }
             surface[i * 3] = p.x; surface[i * 3 + 1] = p.y; surface[i * 3 + 2] = p.z
+            words[i] = 0
+            words[width * height + i] = 0
+            words[2 * width * height + i] = word
+            isDrawn[i] = false
         }
+        if (cleared == p) for (j in 0 until drawnCount) empty(drawn[j]) else for (i in 0 until width * height) empty(i)
+        drawnCount = 0
+        cleared = p
     }
 
     /**
@@ -165,8 +180,16 @@ class LightScene(
      * Marks from the drawing layer, read by how they are drawn: a mark in a grey or black colour is
      * a wall, a coloured one is a lamp, and a coloured one with its opacity turned down is a filter.
      * A filled shape fills. Text is ignored.
+     *
+     * @param within the part of the drawing layer to light, stretched over the whole grid
      */
-    fun marks(marks: Iterable<Mark>, brightness: Number = 10) {
+    fun marks(marks: Iterable<Mark>, brightness: Number = 10, within: Rect = view) {
+        val outer = view
+        view = within
+        try { drawMarks(marks, brightness) } finally { view = outer }
+    }
+
+    private fun drawMarks(marks: Iterable<Mark>, brightness: Number) {
         for (m in marks) {
             if (m.text != null) continue
             val line = m.toFLine()
@@ -184,6 +207,13 @@ class LightScene(
                 else -> lamp(line, c, brightness, thickness)
             }
         }
+    }
+
+    /** Whether nothing has been drawn at this place, which is inside the grid: somewhere to walk. */
+    fun isClear(x: Number, y: Number): Boolean {
+        val cx = floor((x.toDouble() - view.x) * scale).toInt()
+        val cy = floor((y.toDouble() - view.y) * scale).toInt()
+        return cx in 0 until width && cy in 0 until height && !isDrawn[cy * width + cx]
     }
 
     /** Paints [line] with any [material], as [lamp], [wall] and [filter] do. */
@@ -205,7 +235,13 @@ class LightScene(
         for (y in y0..y1) for (x in x0..x1) {
             val a = coverage[y * width + x]
             if (a <= 0f) continue
-            val i = (y * width + x) * 3
+            val cell = y * width + x
+            if (!isDrawn[cell]) {
+                isDrawn[cell] = true
+                if (drawnCount == drawn.size) drawn = drawn.copyOf(drawnCount * 2)
+                drawn[drawnCount++] = cell
+            }
+            val i = cell * 3
             for (c in 0 until 3) {
                 emitted[i + c] += (e[c] * (1f - t[c]) - emitted[i + c]) * a
                 through[i + c] += (t[c] - through[i + c]) * a
@@ -278,23 +314,18 @@ class LightScene(
      */
     fun packed(into: IntArray = IntArray(width * height * 3)): IntArray {
         val n = width * height
-        IntStream.range(0, height).parallel().forEach { y ->
-            for (i in y * width until (y + 1) * width) {
-                var dense = false
+        IntStream.range(0, (drawnCount + 4095) / 4096).parallel().forEach { part ->
+            for (j in part * 4096 until min(drawnCount, (part + 1) * 4096)) {
+                val i = drawn[j]
                 val t0 = through[i * 3]; val t1 = through[i * 3 + 1]; val t2 = through[i * 3 + 2]
-                if (t0 < 1f || t1 < 1f || t2 < 1f) dense = true
-                if (dense) {
-                    into[i] = packLight(-log2(max(t0, 1e-6f)), -log2(max(t1, 1e-6f)), -log2(max(t2, 1e-6f)))
-                    into[n + i] = packLight(
-                        emitted[i * 3] / max(1f - t0, 1e-4f), emitted[i * 3 + 1] / max(1f - t1, 1e-4f), emitted[i * 3 + 2] / max(1f - t2, 1e-4f)
-                    )
-                } else {
-                    into[i] = 0
-                    into[n + i] = 0
-                }
-                into[2 * n + i] = packLight(surface[i * 3], surface[i * 3 + 1], surface[i * 3 + 2])
+                words[i] = packLight(-log2(max(t0, 1e-6f)), -log2(max(t1, 1e-6f)), -log2(max(t2, 1e-6f)))
+                words[n + i] = packLight(
+                    emitted[i * 3] / max(1f - t0, 1e-4f), emitted[i * 3 + 1] / max(1f - t1, 1e-4f), emitted[i * 3 + 2] / max(1f - t2, 1e-4f)
+                )
+                words[2 * n + i] = packLight(surface[i * 3], surface[i * 3 + 1], surface[i * 3 + 2])
             }
         }
+        words.copyInto(into)
         return into
     }
 }
@@ -311,9 +342,9 @@ private fun lightColorOf(css: String): Vec3? {
 internal fun packLight(r: Float, g: Float, b: Float): Int {
     val cr = r.coerceIn(0f, 65408f); val cg = g.coerceIn(0f, 65408f); val cb = b.coerceIn(0f, 65408f)
     val m = max(max(cr, cg), max(cb, 1.6e-5f))
-    var e = max(-16, floor(log2(m)).toInt()) + 16
-    if (floor(m / 2f.pow(e - 24) + 0.5f) >= 512f) e++
-    val d = 2f.pow(24 - e)
+    var e = max(-16, Math.getExponent(m)) + 16
+    if (m * Math.scalb(1f, 24 - e) + 0.5f >= 512f) e++
+    val d = Math.scalb(1f, 24 - e)
     return floor(cr * d + 0.5f).toInt() or (floor(cg * d + 0.5f).toInt() shl 9) or (floor(cb * d + 0.5f).toInt() shl 18) or (e shl 27)
 }
 
@@ -465,7 +496,7 @@ class LightField(val width: Int, val height: Int, val view: Rect, val bins: Floa
 fun sweepLight(
     scene: LightScene,
     directions: SweepDirections = SweepDirections(8),
-    softness: Double = 1.0,
+    softness: Double = 2.0,
     bounces: Int = 0,
     trace: SweepTrace? = null,
 ): LightField {

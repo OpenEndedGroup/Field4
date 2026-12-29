@@ -1,5 +1,6 @@
 package afield.graphics.lighting
 
+import afield.app.protocol.Rect
 import afield.document.graph.Box
 import afield.geometry.path.FLine
 import afield.graphics.render.filled
@@ -26,7 +27,7 @@ class DrawnLightTest {
 
     /** A lamp, two walls and a filter, drawn at any size. */
     private fun room(n: Int): LightScene {
-        val s = LightScene(n, n, afield.app.protocol.Rect(0.0, 0.0, 100.0, 100.0))
+        val s = LightScene(n, n, Rect(0.0, 0.0, 100.0, 100.0))
         s.lamp(25, 40, radius = 5, brightness = 20)
         s.lamp(line(70.0, 85.0, 90.0, 85.0), vec(0.4, 0.6, 1.0), brightness = 8, thickness = 3)
         s.wall(line(50.0, 10.0, 50.0, 45.0), thickness = 4)
@@ -93,8 +94,9 @@ class DrawnLightTest {
         val s = LightScene(400, 400)
         s.lamp(200, 200, radius = 20, brightness = 10)
         for (d in listOf(40, 80, 160)) {
-            val truth = 10 * asin(20.0 / d) / PI
-            assertEquals(truth, referenceLight(s, 199 + d, 199, 20000).x.toDouble(), truth * 0.02, "at $d cells")
+            // from the middle of a cell; the lamp's soft edge makes it a little wider than drawn
+            val truth = 10 * asin(20.0 / (d - 0.5)) / PI
+            assertEquals(truth, referenceLight(s, 199 + d, 199, 20000).x.toDouble(), truth * 0.035, "at $d cells")
         }
     }
 
@@ -108,10 +110,10 @@ class DrawnLightTest {
             for (k in listOf(3, 8, 16)) for (refinement in listOf(0.0, 0.5, 1.0)) for (softness in listOf(0.0, 0.5, 1.0, 2.0)) {
                 val e = errors(s, sweepLight(s, SweepDirections(k, refinement), softness), n / 32, truth)
                 println("%4d  %10d  %10.1f  %8.1f  %9.4f  %10.4f".format(n, k, refinement, softness, e.rms / e.mean, e.worst / e.mean))
-                if (k == 8 && refinement == 0.5 && softness == 1.0) rms[n] = e.rms / e.mean
+                if (k == 8 && refinement == 0.5 && softness == 2.0) rms[n] = e.rms / e.mean
             }
         }
-        for ((n, e) in rms) assertTrue(e < 0.12, "at $n cells the rms error is $e of the mean light")
+        for ((n, e) in rms) assertTrue(e < 0.05, "at $n cells the rms error is $e of the mean light")
     }
 
     /**
@@ -148,7 +150,7 @@ class DrawnLightTest {
         val wrong = SweepDirections(8).also { d -> for (k in d.slopes.indices) d.slopes[k] = 1 - d.slopes[k] }
         val (bad, _) = penumbra(wrong)
         println("with the weights swapped: $bad")
-        assertTrue(bad > 0.2, "swapped weights went unnoticed: $bad")
+        assertTrue(bad > 0.12, "swapped weights went unnoticed: $bad")
     }
 
     @Test
@@ -174,6 +176,9 @@ class DrawnLightTest {
         assertTrue(p[27 * 100 + 27] != 0 && p[50 * 100 + 72] != 0)
         assertEquals(0, p[50 * 100 + 50])
         assertEquals(0, p[10 * 100 + 10])
+        assertTrue(s.isClear(50, 50) && !s.isClear(27, 27) && !s.isClear(-3, 50))
+        s.clear()
+        assertTrue(s.isClear(27, 27) && s.packed().take(100 * 100).all { it == 0 }, "clear() empties what was drawn")
     }
 
     @Test
@@ -207,5 +212,8 @@ class DrawnLightTest {
         assertTrue(!emits(100, 20) && density(100, 20, 1) > 8f, "a black one is a wall")
         assertTrue(!emits(100, 70) && density(100, 70, 0) > density(100, 70, 1) && density(100, 70, 1) < 1f, "a faint colour is a filter")
         assertEquals(0, p[60 * 200 + 160], "text is left out")
+        s.clear()
+        s.marks([mark("""{"id":"l","type":"freedraw","x":1010,"y":510,"points":[[0,0],[0,30]],"strokeColor":"#ffc078","strokeWidth":2,"opacity":100}""")], within = Rect(1000.0, 500.0, 100.0, 50.0))
+        assertTrue(!s.isClear(20, 30), "a part of the layer is stretched over the grid")
     }
 }

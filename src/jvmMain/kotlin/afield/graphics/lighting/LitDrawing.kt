@@ -100,7 +100,7 @@ class LitDrawing(
 
     /** How many directions the light spreads over in crossing the drawing; 0 turns the blur off. See [sweepLight]. */
     @Volatile
-    var softness: Double = 1.0
+    var softness: Double = 2.0
 
     /** How far directions are packed toward the edges of the bins, 0 to 1. See [SweepDirections]. */
     @Volatile
