@@ -6,6 +6,7 @@ import afield.ai.conversation.Stability
 import afield.ai.conversation.isAiTurnCancellation
 import afield.document.graph.Box
 import afield.app.diagnostics.logging.lprintln
+import afield.document.graph.documentKey
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -178,7 +179,7 @@ object AgentExtensionRegistry {
 
     /** Upsert by key; the ledger owns it, released by identity so a newer registration is never removed. */
     internal fun register(box: Box, hook: Hook) {
-        val documentKey = documentKeyFor(box)
+        val documentKey = box.documentKey
         val hooks = byDocument.computeIfAbsent(documentKey) { ConcurrentHashMap() }
         val first = hooks.put(hook.key, hook) == null
         if (first && hook is BranchStateHook && hook.resumeOnOpen) resumeBranchState(hook)
@@ -266,7 +267,7 @@ object AgentExtensionRegistry {
 
     /** Run `/name args` for the chat in [chatBox]'s document; null when no extension defines it. */
     fun runCommand(chatBox: Box, name: String, args: String): String? {
-        val hook = hooksFor(documentKeyFor(chatBox)).filterIsInstance<CommandHook>().firstOrNull { it.name == name } ?: return null
+        val hook = hooksFor(chatBox.documentKey).filterIsInstance<CommandHook>().firstOrNull { it.name == name } ?: return null
         val future = runner.submit<String> { hook.body(CommandScope(args, chatBox)) }
         return try {
             future.get(10, TimeUnit.SECONDS)
@@ -282,7 +283,7 @@ object AgentExtensionRegistry {
      * that fails is reported and left out.
      */
     fun snapshotBranchStates(chatBox: Box): Map<String, String> =
-        hooksFor(documentKeyFor(chatBox)).filterIsInstance<BranchStateHook>()
+        hooksFor(chatBox.documentKey).filterIsInstance<BranchStateHook>()
             .mapNotNull { hook -> (snapshotOne(hook, chatBox) as? Snapshot.Saved)?.let { hook.key to it.sha } }.toMap()
 
     /** What [restoreBranchStates] did: a line per state it did not simply restore, and the state each hook now has. */
@@ -294,7 +295,7 @@ object AgentExtensionRegistry {
      * state as it is now is saved first, so a conflict never loses it.
      */
     fun restoreBranchStates(chatBox: Box, states: Map<String, String>, expected: Map<String, String> = emptyMap()): BranchRestore {
-        val hooks = hooksFor(documentKeyFor(chatBox)).filterIsInstance<BranchStateHook>()
+        val hooks = hooksFor(chatBox.documentKey).filterIsInstance<BranchStateHook>()
         val notes = mutableListOf<String>()
         val effective = LinkedHashMap<String, String>()
         val restored = mutableListOf<String>()
@@ -405,7 +406,7 @@ object AgentExtensionRegistry {
 
     /** The commands extensions add in [chatBox]'s document, as `/help` lines. */
     fun commandHelp(chatBox: Box): List<String> =
-        hooksFor(documentKeyFor(chatBox)).filterIsInstance<CommandHook>()
+        hooksFor(chatBox.documentKey).filterIsInstance<CommandHook>()
             .map { "- `/${it.name}` ${it.help.ifBlank { "(from ${it.label})" }}" }
 }
 

@@ -79,7 +79,7 @@ internal fun constrainHandle(handle: ThreeHandle, p: List<Double>): List<Double>
  * lane of the box that owns the view. Moves coalesce, newest winning; a press and a release never do.
  * Returns the constrained position, for relaying, or `null` when no such handle is bound.
  */
-internal fun deliverThreeHandle(viewUid: String, ownerBoxId: String?, id: String, position: List<Double>, phase: String): List<Double>? {
+internal fun deliverThreeHandle(viewUid: String, lane: String?, id: String, position: List<Double>, phase: String): List<Double>? {
     val binding = handleBindings[viewUid]?.get(id) ?: return null
     if (position.size < 3 || position.any { !it.isFinite() }) return null
     val placed = constrainHandle(binding.handle, position)
@@ -90,6 +90,6 @@ internal fun deliverThreeHandle(viewUid: String, ownerBoxId: String?, id: String
     }
     val event = ThreeHandleDrag(id, vec(placed[0], placed[1], placed[2]), p)
     val key = "three-handle:$viewUid:$id"
-    ControlCallbackLanes.submit(ownerBoxId ?: key, key, p != ThreeHandleDrag.Phase.MOVE) { binding.onDrag(event) }
+    ControlCallbackLanes.submit(lane ?: key, key, p != ThreeHandleDrag.Phase.MOVE) { binding.onDrag(event) }
     return placed
 }

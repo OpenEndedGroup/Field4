@@ -17,17 +17,17 @@ import afield.document.graph.Box
  * is still running. Evaluating there would run the body again (see `SourceBackedBlockSelfBoxReentry`).
  */
 object BoxBodyRun {
-    private val running = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val running = java.util.concurrent.ConcurrentHashMap<Box, Int>()
 
     /** Run [block] as the body of [box]. */
     inline fun <T> during(box: Box, block: () -> T): T {
-        enter(box.id)
-        try { return block() } finally { exit(box.id) }
+        enter(box)
+        try { return block() } finally { exit(box) }
     }
 
-    @PublishedApi internal fun enter(id: String) { running.merge(id, 1, Int::plus) }
-    @PublishedApi internal fun exit(id: String) { running.computeIfPresent(id) { _, n -> (n - 1).takeIf { it > 0 } } }
+    @PublishedApi internal fun enter(box: Box) { running.merge(box, 1, Int::plus) }
+    @PublishedApi internal fun exit(box: Box) { running.computeIfPresent(box) { _, n -> (n - 1).takeIf { it > 0 } } }
 
-    /** Whether the box with [id] is running its body (rather than a frame loop or a callback). */
-    fun isRunning(id: String): Boolean = running.containsKey(id)
+    /** Whether [box] is running its body (rather than a frame loop or a callback). */
+    fun isRunning(box: Box): Boolean = running.containsKey(box)
 }

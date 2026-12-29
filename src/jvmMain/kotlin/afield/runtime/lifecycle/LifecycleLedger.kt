@@ -6,6 +6,7 @@ import afield.data.table.minus
 import afield.data.table.plus
 import afield.data.table.rem
 import afield.data.table.times
+import afield.document.graph.openKey
 import afield.runtime.execution.plus
 import afield.ui.notation.with
 import afield.ui.output.slider
@@ -52,7 +53,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [ownerId] is the box that was executing when the registration happened, [strand] the strand of
  * the run that owned it, if any. [policy] says which box event — stop, re-run, retire — its owning
  * [RunScope] releases it on; see [ReleasePolicy]. [describe], when the subsystem gives one, says what
- * the thing is doing now (an audio patch's level), and the census reports it under `details`.
+ * the thing is doing now (an audio patch's level), and the census reports it under `details`. [ownerKey] is the
+ * same box among all open documents ([openKey]), which the census counts by.
  */
 class Ownership internal constructor(
     val kind: String,
@@ -64,6 +66,7 @@ class Ownership internal constructor(
     live: (() -> Boolean)?,
     release: (() -> Unit)?,
     describe: (() -> JsonElement?)? = null,
+    internal val ownerKey: String? = null,
 ) : AutoCloseable {
     private val closed = AtomicBoolean(false)
 
@@ -155,7 +158,7 @@ object LifecycleLedger {
         release: (() -> Unit)? = null,
         describe: (() -> JsonElement?)? = null,
     ): Ownership {
-        val ownership = Ownership(kind, key, owner?.id, scope?.strand, policy, slot, live, release, describe)
+        val ownership = Ownership(kind, key, owner?.id, scope?.strand, policy, slot, live, release, describe, owner?.openKey)
         this.live.add(ownership)
         if (slot != null) slots.put(slot, ownership)?.supersede()
         // Last, so a scope that has already ended releases this at once if the event that ended it
@@ -261,12 +264,12 @@ class OwnedCallbackRegistry<T : Any>(private val name: String) {
  */
 fun lifecycleCensus(boxes: Collection<Box>, includeUnattributed: Boolean = true): JsonObject {
     val entries = LifecycleLedger.entries()
-    val byOwner = entries.groupBy { it.ownerId }
-    val ids = boxes.map { it.id }.toSet()
+    val byOwner = entries.groupBy { it.ownerKey }
+    val keys = boxes.map { it.openKey }.toSet()
     return buildJsonObject {
         put("boxes", buildJsonArray {
             boxes.forEach { box ->
-                val owned = byOwner[box.id].orEmpty()
+                val owned = byOwner[box.openKey].orEmpty()
                 val jobs = box.jobs.toList()
                 val strands = box.currentRunningStates.keys.sorted()
                 val hooks = box.stopHooks.size
@@ -311,7 +314,7 @@ fun lifecycleCensus(boxes: Collection<Box>, includeUnattributed: Boolean = true)
             kinds.forEach { (kind, policy) -> put(kind, policy.name) }
         })
         if (includeUnattributed) {
-            put("unattributed", ownedCounts(entries.filter { it.ownerId == null || it.ownerId !in ids }))
+            put("unattributed", ownedCounts(entries.filter { it.ownerKey == null || it.ownerKey !in keys }))
         }
     }
 }

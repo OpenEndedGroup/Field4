@@ -17,6 +17,7 @@ import afield.data.table.minus
 import afield.data.table.rem
 import afield.data.table.times
 import afield.document.graph.box
+import afield.document.graph.sendToDocument
 import afield.runtime.lifecycle.end
 import afield.runtime.lifecycle.rem
 
@@ -281,7 +282,7 @@ fun registerFramesReturnValue() {
             val holder = inside.currentRunningStates[strand]
             if (holder == null || holder.watermark <= generation) {
                 inside.currentRunningStates[strand] = RunningState(generation, "ending")
-                send(Message("is-running").payload(IsRunning(inside.id, true, generation, strand, "ending")))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(inside.id, true, generation, strand, "ending")))
             }
         }
         returnValue.onAtEndFinish = { endJob ->

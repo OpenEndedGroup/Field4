@@ -2,6 +2,7 @@
 
 package afield.app.server
 
+import afield.document.graph.openKey
 import afield.math.statistics.sortedQuantile
 import afield.math.statistics.QuantileMethod
 import afield.document.text.TEXT_FRAME_REVIEW
@@ -2880,7 +2881,7 @@ class Server {
                 val boxes = (info.boxes.values + info.root).distinctBy { it.id }
                     .filterNot { it.getPropertyRaw("_tombstone").isTrue() }
                 val messages = boxes.flatMap { box ->
-                    box.output.retainedAreas.snapshot(box.id) + controllerControlsForBox(box.id).map {
+                    box.output.retainedAreas.snapshot(box.id) + controllerControlsForBox(box).map {
                         Message("control-value-update").payload(it)
                     }
                 } + listOfNotNull(
@@ -3430,9 +3431,9 @@ class Server {
             handlers["line-note"] = mutableSetOf({ message, reply ->
                 val request = Json.decodeFromJsonElement<LineNoteRequest>(message.payload!!)
                 val box = box(request.uid, createIfMissing = false)
-                lineNoteRequests[box.id] = request
+                lineNoteRequests[box.openKey] = request
                 lineNoteWorker.execute {
-                    if (lineNoteRequests[box.id] !== request) {
+                    if (lineNoteRequests[box.openKey] !== request) {
                         reply(Message("line-note").payload(LineNoteReply(request.uid, request.property, request.line)))
                         return@execute
                     }

@@ -217,7 +217,7 @@ class ControlSurfaceProbeTest {
         box.controlGroup("controls", block)
         val html = seen.singleOrNull()?.second as? String
             ?: fail("controlGroup emitted ${seen.size} display payload(s), expected exactly one string")
-        return html to controllerControlsForBox(box.id)
+        return html to controllerControlsForBox(box)
     }
 
     @Test fun `slider units use Field formatting and travel to the controller surface`() {

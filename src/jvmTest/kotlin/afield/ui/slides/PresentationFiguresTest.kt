@@ -364,7 +364,7 @@ class PresentationFiguresTest {
         assertEquals(600.0, seen.last(), "a rerun keeps the audience's value")
         show.command("reset-checkpoint")
         assertEquals(0, show.currentCueIndex)
-        assertEquals(220.0, afield.ui.output.controllerControlsForBox(tone.id).single().value,
+        assertEquals(220.0, afield.ui.output.controllerControlsForBox(tone).single().value,
             "after a reset the figure starts at its initial value")
         assertTrue(runner.relaunched >= 1)
     }

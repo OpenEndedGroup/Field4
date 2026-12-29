@@ -630,14 +630,14 @@ class ThreeGeometryViewState(val uid: String) {
     internal val reviewInbox = ThreeReviewInbox(uid)
     internal fun bindSource(box: Box, localViewId: String? = null) {
         val old = reviewInbox.owner
-        require(old == null || (old.id == box.id && threeDocumentScope(old) == threeDocumentScope(box))) {
+        require(old == null || (old.id == box.id && old.documentScope == box.documentScope)) {
             "A Three.js view cannot be rebound to another document or source box"
         }
         reviewInbox.owner = box
         reviewInbox.localViewId = localViewId
     }
-    /** The box that draws this view, whose callback lane its handle drags run in. */
-    internal fun sourceBoxId(): String? = reviewInbox.owner?.id
+    /** The callback lane this view's handle drags run in: that of the box that draws it (see `controlLane`). */
+    internal fun sourceLane(): String? = reviewInbox.owner?.openKey
     /** Most recent human selection and unresolved notes. Set [includeResolved] for completed notes and their history. */
     fun reviews(includeResolved: Boolean = false): kotlinx.serialization.json.JsonObject = reviewInbox.snapshot(includeResolved)
 
@@ -954,7 +954,7 @@ class ThreeGeometryViewState(val uid: String) {
         runCatching { java.util.Base64.getDecoder().decode(b64) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { answer.complete(it) }
     }
 
-    internal fun cameraLinkScope(): String? = reviewInbox.owner?.let(::threeDocumentScope)
+    internal fun cameraLinkScope(): String? = reviewInbox.owner?.documentScope
 
     override fun toString(): String = prettySummary(
         "ThreeGeometryViewState",
@@ -966,15 +966,7 @@ class ThreeGeometryViewState(val uid: String) {
 
 private val knownThreeViews = ConcurrentHashMap<String, ThreeGeometryViewState>()
 
-// Document duplication preserves box IDs. They are local identities, not global viewer keys.
-// Canonical document paths match the existing custom-canvas review surface contract.
-internal fun threeDocumentScope(box: Box): String = if (box.isInsideInitialized()) {
-    UUID.nameUUIDFromBytes(java.io.File(box.inside.filename).canonicalPath.toByteArray(Charsets.UTF_8)).toString()
-} else synchronized(box) {
-    box.properties.getOrPut("_threeDocumentScope") { UUID.randomUUID().toString() }.toString()
-}
-
-internal fun threeViewerUid(box: Box, name: String): String = "${threeDocumentScope(box)}_${box.id}_$name"
+internal fun threeViewerUid(box: Box, name: String): String = "${box.documentScope}_${box.id}_$name"
 
 /**
  * Let the viewer [uid] shown in [channel] describe itself to the agent ([afield.ui.output.OutputAreaNote]):
@@ -1272,7 +1264,7 @@ fun installThreeJsHandler() {
                     ?.mapNotNull { it.jsonPrimitive.doubleOrNull } ?: return@add Handled.no
                 val phase = payload["phase"]?.jsonPrimitive?.contentOrNull ?: "move"
                 val view = knownThreeViews[uid]
-                val placed = deliverThreeHandle(uid, view?.sourceBoxId(), id, position, phase) ?: return@add Handled.no
+                val placed = deliverThreeHandle(uid, view?.sourceLane(), id, position, phase) ?: return@add Handled.no
                 view?.relayHandle(session, id, placed, phase)
             }
             "three-view-command" -> {

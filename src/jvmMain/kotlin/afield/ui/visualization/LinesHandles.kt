@@ -24,6 +24,7 @@ import afield.app.diagnostics.logging.lprintln
 import afield.app.protocol.LinesDrag
 import afield.app.protocol.LinesView
 import afield.document.graph.Box
+import afield.document.graph.documentScope
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
@@ -129,7 +130,7 @@ private val linesDragLocks = ConcurrentHashMap<String, Any>()
 private fun lockFor(id: String) = linesDragLocks.computeIfAbsent(id) { Any() }
 
 /** The id a drawing's drags are sent under: its box and channel, so a redisplay replaces the callback. */
-internal fun linesDragId(box: Box, channel: String) = "lines-drag:${box.id}:$channel"
+internal fun linesDragId(box: Box, channel: String) = "lines-drag:${box.documentScope}:${box.id}:$channel"
 
 /**
  * Register [callback] for drags on [box]'s [channel] and return the id the viewer sends back. The id
@@ -153,12 +154,12 @@ internal fun deliverLinesDrag(drag: LinesDrag): Boolean {
 }
 
 /**
- * Drag [channel]'s drawing on the box [boxUid] at ([x], [y]) in the lines' own coordinates, with [phase] `start`,
+ * Drag [channel]'s drawing on [box] at ([x], [y]) in the lines' own coordinates, with [phase] `start`,
  * `move` or `end`, holding [handle] (a [LinesHandle] name) or none: the callback a pointer reaches, with no pixels
- * in between. For a timeline film, which names boxes by uid. False when that drawing takes no drags.
+ * in between. For a timeline film. False when that drawing takes no drags.
  */
-internal fun dragLines(boxUid: String, channel: String, phase: String, x: Double, y: Double, handle: String? = null): Boolean =
-    deliverLinesDrag(LinesDrag("lines-drag:$boxUid:$channel", phase, x, y, handle = handle, own = true))
+internal fun dragLines(box: Box, channel: String, phase: String, x: Double, y: Double, handle: String? = null): Boolean =
+    deliverLinesDrag(LinesDrag(linesDragId(box, channel), phase, x, y, handle = handle, own = true))
 
 private class DragLane {
     val pending = ArrayDeque<LinesDrag>()
@@ -277,7 +278,7 @@ private val linesViewTargets = afield.runtime.lifecycle.OwnedCallbackRegistry<Li
 
 /** Register [callback] for view changes on [box]'s [channel] drawing; the id is box and channel, so a redisplay replaces it. */
 internal fun registerLinesView(box: Box, channel: String, fit: FitTransform?, callback: (LinesViewEvent) -> Unit): String {
-    val id = "lines-view:${box.id}:$channel"
+    val id = "lines-view:${box.documentScope}:${box.id}:$channel"
     linesViewTargets.register(id, LinesViewTarget(callback, fit))
     return id
 }

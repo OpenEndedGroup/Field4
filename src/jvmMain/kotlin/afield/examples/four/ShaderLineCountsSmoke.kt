@@ -1,6 +1,7 @@
 package afield.examples.four
 
 import afield.document.graph.Box
+import afield.document.graph.documentKey
 import afield.graphics.render.Mesh
 import afield.graphics.render.Module
 import afield.graphics.render.ModulePointer
@@ -8,6 +9,7 @@ import afield.graphics.render.parameters
 import afield.graphics.render.pointer
 import afield.graphics.shader.LineCounting
 import afield.graphics.shader.ShaderLineCounts
+import afield.graphics.shader.ShaderTexts
 import afield.graphics.shader._shaderLineCounts
 import afield.graphics.shader._watchedLineCounts
 import afield.graphics.shader.attachShader
@@ -354,8 +356,8 @@ void main() {
         // The editor's way: a watch rebuilds the shader, counts come out of the publisher, and unwatching undoes it.
         for ((uid, line) in listOf("lines-user" to lineOf(text, "// quarter"), "lines-library" to 2)) {
             val editor = Any()
-            LineHeat.watch(editor, uid, "fragment")
-            ShaderLineHeat.refresh("$uid/fragment")
+            LineHeat.watch(editor, uid, "fragment", user.documentKey)
+            ShaderLineHeat.refresh(ShaderTexts.textId(user.documentKey, "$uid/fragment"))
             check(user._watchedLineCounts != null)
             frames(10)
             val update = LineHeat.publish().single { it.first === editor }.second
@@ -363,7 +365,7 @@ void main() {
             check(got.label == "16.4k") { "$got" }
             check("25.0% of 65,536 pixels" in got.detail) { got.detail }
             LineHeat.unwatch(editor)
-            ShaderLineHeat.refresh("$uid/fragment")
+            ShaderLineHeat.refresh(ShaderTexts.textId(user.documentKey, "$uid/fragment"))
             check(user._watchedLineCounts == null && code().contentEquals(before))
         }
         check(errors.isEmpty()) { "$errors" }
@@ -375,12 +377,12 @@ void main() {
     /** A box outlives its renderer, and an editor can still ask to watch its shader. Rebuilding it would abort the JVM. */
     private fun watchedAfterClosing(user: Box) {
         val editor = Any()
-        LineHeat.watch(editor, user.id, "fragment")
-        ShaderLineHeat.refresh("${user.id}/fragment")
+        LineHeat.watch(editor, user.id, "fragment", user.documentKey)
+        ShaderLineHeat.refresh(ShaderTexts.textId(user.documentKey, "${user.id}/fragment"))
         check(user._watchedLineCounts != null) { "the watch did not reach the box" }
         check(!reloadShader(user)) { "a shader was reloaded on a closed renderer" }
         LineHeat.unwatch(editor)
-        ShaderLineHeat.refresh("${user.id}/fragment")
+        ShaderLineHeat.refresh(ShaderTexts.textId(user.documentKey, "${user.id}/fragment"))
         println("closed: a watch on a shader whose renderer has gone rebuilds nothing")
     }
 

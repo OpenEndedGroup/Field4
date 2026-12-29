@@ -66,7 +66,6 @@ import afield.ui.output.onFrameChange
 import afield.ui.output.onNameChange
 import afield.ui.output.onTopologyChange
 import afield.ui.output.onViewportChange
-import afield.ui.output.outputDocument
 import afield.ui.output.templates.filter
 
 import afield.ui.layout.BoxLayout
@@ -1248,7 +1247,7 @@ open class Box(val id: String, val output: DefaultOutput = DefaultOutput()) : Ha
                         // Likewise its last-run line notes (Forth, Clojure, Python), never evicted before.
                         afield.ui.output.LastRunNotes.forgetBox(target)
                         // And its output history, which nothing will read again (review, 2026-09-29).
-                        BoxOutputLog.clear(target.id, outputDocument(target))
+                        BoxOutputLog.clear(target.id, target.documentKey)
                     }
 
                     val countMessage = formatBoxCountMessage(selected.size, targets.size, "Deleted")
@@ -1799,12 +1798,12 @@ private fun Box.syncJobRunningState() {
         runGeneration[JOBS_RUNNING_STRAND] = generation
         currentRunningStates[JOBS_RUNNING_STRAND] = RunningState(generation, JOBS_RUNNING_MODE)
         if (isInsideInitialized()) {
-            send(Message("is-running").payload(IsRunning(id, true, generation, JOBS_RUNNING_STRAND, JOBS_RUNNING_MODE)))
+            sendToDocument(this, Message("is-running").payload(IsRunning(id, true, generation, JOBS_RUNNING_STRAND, JOBS_RUNNING_MODE)))
         }
     } else if (!hasActiveJobs && state != null) {
         currentRunningStates.remove(JOBS_RUNNING_STRAND)
         if (isInsideInitialized()) {
-            send(Message("is-running").payload(IsRunning(id, false, state.watermark, JOBS_RUNNING_STRAND, JOBS_RUNNING_MODE)))
+            sendToDocument(this, Message("is-running").payload(IsRunning(id, false, state.watermark, JOBS_RUNNING_STRAND, JOBS_RUNNING_MODE)))
         }
     }
 }
@@ -1813,7 +1812,7 @@ private fun Box.syncJobRunningState() {
 internal fun Box.publishGoJobs() {
     if (!isInsideInitialized()) return
     val live = goJobs.filterKeys { it.isActive }
-    send(Message("go-jobs").payload(GoJobs(id, live.size, live.values.distinct())))
+    sendToDocument(this, Message("go-jobs").payload(GoJobs(id, live.size, live.values.distinct())))
 }
 
 // Concurrent writers can remove the last entry after size was observed. Map.toMap()'s
@@ -1825,7 +1824,7 @@ internal fun Box.clearRunningStates() {
     currentRunningStates.clear()
     if (!isInsideInitialized()) return
     states.forEach { (strand, state) ->
-        send(Message("is-running").payload(IsRunning(id, false, state.watermark, strand, state.mode)))
+        sendToDocument(this, Message("is-running").payload(IsRunning(id, false, state.watermark, strand, state.mode)))
     }
 }
 

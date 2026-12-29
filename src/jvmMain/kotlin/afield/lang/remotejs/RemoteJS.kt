@@ -393,8 +393,8 @@ fun executeFragment(b: Box, code: String, lineOffset: Int = 0, onComplete: (() -
 
             // launch(...) inside a run reports its task starting and stopping; that is the
             // running stripe, not output (it used to print a stray "OK").
-            "RUN-START" -> send(Message("is-running").payload(IsRunning(b.id, true, -1)))
-            "RUN-STOP" -> send(Message("is-running").payload(IsRunning(b.id, false, -1)))
+            "RUN-START" -> sendToDocument(b, Message("is-running").payload(IsRunning(b.id, true, -1)))
+            "RUN-STOP" -> sendToDocument(b, Message("is-running").payload(IsRunning(b.id, false, -1)))
 
             else -> b.output.proxy(message, true, line)
         }
@@ -457,7 +457,7 @@ fun compileAndSendKotlin(
     }
 
     KotlinJsSourceMap.remember(
-        b.id,
+        b,
         result.sourceMap?.let { map ->
             runCatching { KotlinJsSourceMap(map, "$moduleName.kt", preparedSource::userLineFor) }.getOrNull()
         },
@@ -501,11 +501,11 @@ fun launchAll(b: Box, code: String, lineOffset: Int = 0) {
             }
 
             "RUN-START" -> {
-                send(Message("is-running").payload(IsRunning(b.id, true, -1)))
+                sendToDocument(b, Message("is-running").payload(IsRunning(b.id, true, -1)))
             }
 
             "RUN-STOP" -> {
-                send(Message("is-running").payload(IsRunning(b.id, false, -1)))
+                sendToDocument(b, Message("is-running").payload(IsRunning(b.id, false, -1)))
             }
 
             else -> b.output.proxy(message, true, line)
@@ -531,7 +531,7 @@ fun stop(b: Box) {
     }
     // A task launch() started inside a run reports RUN-STOP to that run's reply channel, which has
     // closed by now; lower the stripe here so Stop always ends "running".
-    send(Message("is-running").payload(IsRunning(b.id, false, -1)))
+    sendToDocument(b, Message("is-running").payload(IsRunning(b.id, false, -1)))
 }
 
 fun complete(inside: Box, file: String, position: Int, success: (Completion) -> Unit) = runBlocking {
@@ -609,10 +609,10 @@ class RemoteJSExectution : BoxExecution {
         val trace = ExecutionTrace.forEngine(inside, execute, mode, reply)
         configureOutputProxies(inside, trace.reply)
         val watermark = if (stripe) ++inside.fragmentGeneration else 0
-        if (stripe) send(Message("is-running").payload(IsRunning(execute.uid, true, watermark, "__fragment__")))
+        if (stripe) sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, watermark, "__fragment__")))
 
         fun settle(success: Boolean, reason: String = "") {
-            if (stripe) send(Message("is-running").payload(IsRunning(execute.uid, false, watermark, "__fragment__")))
+            if (stripe) sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, watermark, "__fragment__")))
             trace.finish(success, reason)
         }
 

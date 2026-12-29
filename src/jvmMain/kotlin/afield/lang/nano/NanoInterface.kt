@@ -134,7 +134,7 @@ class NanoExecution(val inside: Box) : BoxExecution {
         val trace = ExecutionTrace.forEngine(inside, execute, mode, reply)
         inMain {
             val wm = ++inside.fragmentGeneration
-            send(Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
             clearStepDecoration()
             configureOutput(inside, execute.line, trace.reply, originSession)
             var ok = false
@@ -143,7 +143,7 @@ class NanoExecution(val inside: Box) : BoxExecution {
                 ok = true
             } finally {
                 trace.finish(ok)
-                send(Message("is-running").payload(IsRunning(execute.uid, false, wm, "__fragment__")))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, wm, "__fragment__")))
             }
         }
     }
@@ -180,7 +180,7 @@ class NanoExecution(val inside: Box) : BoxExecution {
                     inside.displayError(e.message, line = execute.line + e.line - 1, property = "code")
                 }
                 trace.finish(false, "the program did not assemble")
-                send(Message("is-running").payload(IsRunning(execute.uid, false, wm, strand)))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, wm, strand)))
                 return@inMain
             }
 
@@ -192,7 +192,7 @@ class NanoExecution(val inside: Box) : BoxExecution {
 
             val generation = inside.runGeneration.getOrPut(strand) { -1 } + 1
             inside.runGeneration[strand] = generation
-            send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
 
             val memoryBefore = loadProgramIntoVm(vm, program)
             inside.displayOpen("nano")
@@ -209,8 +209,8 @@ class NanoExecution(val inside: Box) : BoxExecution {
                 }
                 inside.nanoMemoryBefore = memoryBefore
                 inside.nanoMemoryAfter = vm.ram.toList()
-                send(
-                    Message("set-output").payload(
+                sendToDocument(
+                    inside, Message("set-output").payload(
                         Set_output(
                             inside.id,
                             "outputarea",
@@ -261,7 +261,7 @@ class NanoExecution(val inside: Box) : BoxExecution {
                         )
                     }
                 } finally {
-                    send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
+                    sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
                 }
             }
         }
@@ -527,7 +527,7 @@ class NanoExecution(val inside: Box) : BoxExecution {
         if (originSession != null) {
             _send(originSession, message)
         } else {
-            send(message)
+            sendToDocument(inside, message)
         }
     }
 }

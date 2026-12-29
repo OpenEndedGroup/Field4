@@ -92,7 +92,7 @@ internal object ControlCallbackLanes {
 }
 
 /** The lane a control's callbacks run in: its box, or the control itself when no box claims it. */
-internal fun controlLane(controlId: String): String = controlOwnerBoxId(controlId) ?: controlId
+internal fun controlLane(controlId: String): String = controlOwnerKey(controlId) ?: controlId
 
 /**
  * The one way a person's change to a control reaches its callback: every `*-update` handler (slider,

@@ -289,7 +289,7 @@ class MorphoExecution(val inside: Box) : BoxExecution {
         val trace = ExecutionTrace.forEngine(inside, execute, mode, reply)
         inMain {
             val generation = ++inside.fragmentGeneration
-            send(Message("is-running").payload(IsRunning(execute.uid, true, generation, "__fragment__")))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, generation, "__fragment__")))
             configureOutputProxies(inside, trace.reply, originSession)
             var ok = false
             try {
@@ -319,7 +319,7 @@ class MorphoExecution(val inside: Box) : BoxExecution {
                 }
             } finally {
                 trace.finish(ok)
-                send(Message("is-running").payload(IsRunning(execute.uid, false, generation, "__fragment__")))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, "__fragment__")))
             }
         }
     }
@@ -368,7 +368,7 @@ class MorphoExecution(val inside: Box) : BoxExecution {
             strandJobs[strand]?.cancel()
             val generation = inside.runGeneration.getOrPut(strand) { -1 } + 1
             inside.runGeneration[strand] = generation
-            send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
 
             // Compiled, installed and the growth strand started. Whether the layout settles
             // prettily over the next few hundred frames is not something a setup receipt claims.
@@ -399,7 +399,7 @@ class MorphoExecution(val inside: Box) : BoxExecution {
                         kotlinx.coroutines.yield()
                     }
                 } finally {
-                    send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
+                    sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
                 }
             }
         }

@@ -7,6 +7,7 @@ import afield.ai.inference.onnx.clipEncode
 import afield.ai.inference.onnx.clipEncodeImage
 import afield.document.graph.Box
 import afield.app.diagnostics.logging.lprintln
+import afield.document.graph.openKey
 import afield.study.source.BoxStudies
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -71,7 +72,7 @@ import afield.ui.escapeHtml
  */
 class MediaSlots internal constructor(private val box: Box, private val channel: String, private val defaults: List<MediaSlot>) {
 
-    private val key = "${box.id}/$channel"
+    private val key = "${box.openKey}/$channel"
     private val state: SlotState = slotStates.getOrPut(key) { SlotState() }
     private val actionId = "media-slots-${UUID.randomUUID()}"
     private val worker get() = state.worker

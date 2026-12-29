@@ -3,6 +3,7 @@ package afield.app.server
 import afield.app.protocol.NestListRow
 import afield.document.graph.Box
 import afield.document.graph.nested
+import afield.document.graph.openKey
 import java.io.File
 
 /**
@@ -32,14 +33,14 @@ fun nestListRows(nest: Box, documentDir: File?): List<NestListRow> {
                 value != null && persistent.any { name.matches(it) } && !Box.isNeverPersisted(name)
             }
             val fingerprint = persisted.sumOf { (name, value) -> 31L * name.hashCode() + value.hashCode() }
-            val seen = lastSeen[box.id]
+            val seen = lastSeen[box.openKey]
             val now = System.currentTimeMillis()
             val editedAt = when {
                 seen == null -> null
                 seen.first != fingerprint -> now
                 else -> seen.second
             }
-            lastSeen[box.id] = fingerprint to editedAt
+            lastSeen[box.openKey] = fingerprint to editedAt
             val size = persisted.sumOf { (_, value) ->
                 (value as? String)?.toByteArray(Charsets.UTF_8)?.size?.toLong() ?: 0L
             }
@@ -61,7 +62,7 @@ fun nestListRows(nest: Box, documentDir: File?): List<NestListRow> {
         }
 }
 
-/** Box id → (fingerprint of its persisted properties, when that fingerprint was last seen to change). */
+/** Box ([openKey]) → (fingerprint of its persisted properties, when that fingerprint was last seen to change). */
 private val lastSeen = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Long?>>()
 
 /** Bookkeeping every box has (geometry, topology, editor state) says nothing about what it is. */

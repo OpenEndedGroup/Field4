@@ -7,6 +7,7 @@ import afield.data.table.minus
 import afield.data.table.plus
 import afield.data.table.rem
 import afield.data.table.times
+import afield.document.graph.openKey
 import afield.runtime.execution.plus
 import afield.runtime.lifecycle.plus
 import afield.runtime.lifecycle.rem
@@ -98,7 +99,11 @@ class KeyInterpolant internal constructor(
     @Volatile private var block: (KeySegment.() -> Double)?,
     /** Where the type sits in the key menu; [KeyTypeLibrary] entries say, a box's own are "This box". */
     val entry: KeyTypeEntry? = null,
+    owner: Box? = null,
 ) {
+    // The box itself: [boxId] alone would find whichever open copy of the document came first.
+    private val owner = owner?.let { java.lang.ref.WeakReference(it) }
+
     /** The value of segment [s] under this type. A definition that cannot run gives the straight line. */
     fun evaluate(s: KeySegment): Double {
         val f = block ?: hydrate() ?: return s.lerp(s.u)
@@ -119,7 +124,7 @@ class KeyInterpolant internal constructor(
         if (Box.context.get()?.id == boxId) return null
         synchronized(this) {
             block?.let { return it }
-            val box = sourceBackedBlockBox(boxId) ?: return null
+            val box = owner?.get() ?: sourceBackedBlockBox(boxId) ?: return null
             // The same guard SourceBackedBlock uses: compiling into a box whose body is running re-runs it.
             if (!hydratingBoxes.get().add(boxId)) return null
             try {
@@ -171,8 +176,8 @@ fun Box.interpolant(name: String, block: KeySegment.() -> Double) = registerInte
 
 /** What the `interpolant` macro rewrites a definition to: the lambda, and its [source] to save. */
 fun Box.registerInterpolant(name: String, source: String, block: KeySegment.() -> Double): KeyInterpolant {
-    val defined = KeyInterpolant(name, id, source, block)
-    liveInterpolants.getOrPut(id) { java.util.concurrent.ConcurrentHashMap() }[name] = defined
+    val defined = KeyInterpolant(name, id, source, block, owner = this)
+    liveInterpolants.getOrPut(openKey) { java.util.concurrent.ConcurrentHashMap() }[name] = defined
     if (source.isNotBlank()) saveInterpolantSource(this, name, source)
     return defined
 }
@@ -192,23 +197,23 @@ private fun saveInterpolantSource(box: Box, name: String, source: String) {
  */
 internal fun interpolantsFor(box: Box?): Map<String, KeyInterpolant> {
     if (box == null) return emptyMap()
-    val live = liveInterpolants[box.id] ?: java.util.concurrent.ConcurrentHashMap()
+    val live = liveInterpolants[box.openKey] ?: java.util.concurrent.ConcurrentHashMap()
     val saved = (box.getPropertyRaw(INTERPOLANTS_PROPERTY) as? String)
         ?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
         ?: return live
     saved.keys().forEach { name ->
         if (!live.containsKey(name)) {
-            live.getOrPut(name) { KeyInterpolant(name, box.id, saved.getString(name), null) }
+            live.getOrPut(name) { KeyInterpolant(name, box.id, saved.getString(name), null, owner = box) }
         }
     }
-    liveInterpolants[box.id] = live
+    liveInterpolants[box.openKey] = live
     return live
 }
 
 /** The key type [name] in [box]: this run's definition, else one saved with the box. */
 internal fun interpolantNamed(box: Box?, name: String): KeyInterpolant? {
     if (box != null) {
-        liveInterpolants[box.id]?.get(name)?.let { return it }
+        liveInterpolants[box.openKey]?.get(name)?.let { return it }
         interpolantsFor(box)[name]?.let { return it }
     }
     return libraryInterpolants[name]

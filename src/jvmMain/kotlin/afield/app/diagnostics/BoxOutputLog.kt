@@ -14,6 +14,7 @@ import afield.data.table.minus
 import afield.data.table.plus
 import afield.data.table.rem
 import afield.data.table.times
+import afield.document.graph.documentKey
 import afield.runtime.execution.ExecutionTrace
 import afield.runtime.execution.dispatchExecutionOutput
 import afield.runtime.execution.plus
@@ -37,7 +38,6 @@ import afield.document.workspace.Entry
 import afield.graphics.vulkan.*
 import afield.media.stream.*
 import afield.media.video.*
-import afield.ui.output.outputDocument
 import afield.ui.output.templates.filter
 import java.util.concurrent.atomic.AtomicLong
 
@@ -169,7 +169,7 @@ object BoxOutputLog {
     /** Entries for [uid] with `seq > marker`, oldest first. */
     private fun key(uid: String, document: String) = if(document.isBlank()) uid else document+"\u0000"+uid
 
-    fun since(box: Box, marker: Long, limit: Int = maxEntriesPerBox) = since(box.id,marker,limit,outputDocument(box))
+    fun since(box: Box, marker: Long, limit: Int = maxEntriesPerBox) = since(box.id,marker,limit,box.documentKey)
 
     fun since(uid: String, marker: Long, limit: Int = maxEntriesPerBox, document: String = ""): Page = synchronized(lock) {
         val storageKey=key(uid,document)

@@ -11,6 +11,7 @@ import afield.app.server.thisSessionInfo
 import afield.app.server.openScratchSession
 import afield.app.server.startHarnessRunloop
 import afield.document.graph.Box
+import afield.document.graph.documentKey
 import afield.runtime.lifecycle.Runloop
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -109,12 +110,12 @@ object LineHeatSmokeTest {
 
             val a = run(info, box, code)
             check("A unwatched run succeeds", a.ok, a.error.ifBlank { "succeeded" })
-            check("A unwatched box has no line-heat sites", LineHeat.sitesOf(box.id).isEmpty(), "${LineHeat.sitesOf(box.id).size} sites")
+            check("A unwatched box has no line-heat sites", LineHeat.sitesOf(box.id, box.documentKey).isEmpty(), "${LineHeat.sitesOf(box.id, box.documentKey).size} sites")
 
-            LineHeat.watch(key, box.id)
+            LineHeat.watch(key, box.id, document = box.documentKey)
             val b1 = run(info, box, code)
             check("B first watched run succeeds", b1.ok && "s=21" in b1.stdout, b1.error.ifBlank { b1.stdout.lineSequence().filter { "s=" in it }.joinToString(" | ") })
-            check("B the run carries sites", LineHeat.sitesOf(box.id).isNotEmpty(), "${LineHeat.sitesOf(box.id).size} sites")
+            check("B the run carries sites", LineHeat.sitesOf(box.id, box.documentKey).isNotEmpty(), "${LineHeat.sitesOf(box.id, box.documentKey).size} sites")
             val first = waitFor(3000) { totals(updates)[6] == 7L }
             check("B counts arrive for box line 6 after one run", first, totals(updates).toString())
 
@@ -152,7 +153,7 @@ object LineHeatSmokeTest {
             }
             val tightKey = Any()
             val off = best()
-            LineHeat.watch(tightKey, tight.id)
+            LineHeat.watch(tightKey, tight.id, document = tight.documentKey)
             val on = best()
             LineHeat.unwatch(tightKey)
             val offAgain = best()

@@ -3,6 +3,8 @@
 package afield.io.mqtt
 
 import afield.document.graph.Box
+import afield.document.graph.openKey
+import afield.document.graph.openKeyOf
 import afield.runtime.lifecycle.Runloop
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -145,7 +147,7 @@ object MqttConnections {
         histories[url]?.get(if (path == null) topic else "$topic|$path")?.toList() ?: emptyList()
 
     internal fun subscribe(box: Box, client: MqttClient, key: String, filter: String, qos: QoS, handler: (String, MqttMessage) -> Unit) {
-        val k = "${box.id}|${client.url}|$key"
+        val k = "${box.openKey}\u0000${client.url}\u0000$key"
         slots.compute(k) { _, old ->
             if (old != null && old.filter == filter && old.client === client && !old.subscription.isClosed) {
                 old.handler = handler; old
@@ -168,14 +170,14 @@ object MqttConnections {
 
     internal fun unsubscribe(box: Box, url: String?, key: String?) {
         slots.entries.removeIf { (k, slot) ->
-            val parts = k.split('|', limit = 3)
-            val hit = parts[0] == box.id && (url == null || parts[1] == url) && (key == null || parts[2] == key)
+            val (document, id, u, name) = k.split('\u0000', limit = 4)
+            val hit = openKeyOf(document, id) == box.openKey && (url == null || u == url) && (key == null || name == key)
             if (hit) slot.subscription.close()
             hit
         }
     }
 
-    internal fun subscriptionKeys(box: Box): List<String> = slots.keys.filter { it.startsWith("${box.id}|") }.map { it.split('|', limit = 3)[2] }
+    internal fun subscriptionKeys(box: Box): List<String> = slots.keys.filter { it.startsWith("${box.openKey}\u0000") }.map { it.split('\u0000', limit = 4)[3] }
 
     fun closeClient(url: String) {
         clients.remove(url)?.close()

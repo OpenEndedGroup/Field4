@@ -1992,7 +1992,7 @@ class ShaderFieldAutoController(
     val config: ShaderProbeAutoControlConfig,
     private val apply: (params: DoubleArray, output: ControlOutput, batch: FieldProbeScalarBatch) -> Unit
 ) {
-    private val hookKey = "${config.runloopKeySuffix}:${box.id}"
+    private val hookKey = "${config.runloopKeySuffix}:${box.openKey}"
     private var installed = false
     private var lastSnapshot: FieldProbeSnapshot? = null
 
@@ -2065,7 +2065,7 @@ class ShaderFieldAutoController(
      * Install a `preRun` hook that calls [tick] once per frame, and return `this` for chaining.
      * Idempotent — a second call while already installed does nothing.
      *
-     * The hook is keyed `"${config.runloopKeySuffix}:${box.id}"`, so one box gets one controller per
+     * The hook is keyed by the suffix and the box, so one box gets one controller per
      * suffix. Note that the runloop is *not* remembered: if you install into a non-default runloop you
      * must pass the same one to [stop], or the hook is never removed and keeps ticking.
      */

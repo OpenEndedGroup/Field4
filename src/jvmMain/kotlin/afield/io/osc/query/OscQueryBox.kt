@@ -3,6 +3,7 @@
 package afield.io.osc.query
 
 import afield.document.graph.Box
+import afield.document.graph.openKey
 import afield.ui.output.ControlGroupBuilder
 import afield.ui.output.ControlValueHandle
 import afield.runtime.lifecycle.Runloop
@@ -71,7 +72,7 @@ object OscQueryServices {
         remotes.compute("$host:$port") { _, existing -> existing?.refresh() ?: OscQueryRemote(host, port, ::dispatch) }!!
 
     internal fun own(box: Box, server: OscQueryServer, path: String) {
-        val key = "${box.id}|${server.httpPort}|$path"
+        val key = "${box.openKey}|${server.httpPort}|$path"
         if (!owned.add(key)) return
         box.runScopes.parent.own(afield.runtime.lifecycle.ReleasePolicy.KEYED) {
             if (owned.remove(key)) server.remove(path)

@@ -11,6 +11,7 @@ import afield.app.server.terminalInfo
 import afield.app.server.terminalOutputMark
 import afield.app.server.terminalOutputSince
 import afield.app.server.terminalSettled
+import afield.document.graph.openKey
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import afield.app.server.writeToTerminal
@@ -172,7 +173,7 @@ fun Box.terminal(
     height: Int = 420,
     keep: Boolean = false,
 ): FieldTerminal {
-    val key = "$id\u0000$channel"
+    val key = "$openKey\u0000$channel"
     val previous = boxTerminals[key]
     val reuse = previous?.takeIf { keep && terminalInfo(it)?.running == true }
     val terminalId = reuse ?: run {

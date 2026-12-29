@@ -115,6 +115,33 @@ class BoxCostPassTest {
         assertEquals(lineOf("inner"), inner.line, "a function's line is its first statement's")
     }
 
+    /** A copied document's boxes have the same ids; the Profiling panel of one listed the other's calls as its own. */
+    @Test
+    fun aCopyOfTheDocumentIsMeasuredApart() {
+        val uid = freshBox()
+        val text = BoxBytecodeTestSupport.testSource(path)
+        fun from(document: String) = SnippetOrigin(uid, "code", "'cost' ($uid)", text, shapes.classLoader, document = document) { text }
+        BoxCost.measure(uid, true, "/original")
+        try {
+            assertTrue(BoxCost.isMeasured(from("/original")))
+            assertFalse(BoxCost.isMeasured(from("/copy")))
+            for ((document, calls) in listOf("/original" to 1, "/copy" to 4)) {
+                val o = BoxBytecodeTestSupport.rewriteAndLoad(shapes, listOf(BoxCostPass), from(document)).getDeclaredConstructor().newInstance()
+                repeat(calls) { call(o, "outer", 10) }
+            }
+            fun calls(document: String?) = BoxCost.snapshot(document = document) { it == uid }.functions.filter { it.function == "outer" }.sumOf { it.calls }
+            assertEquals(1L, calls("/original"))
+            assertEquals(4L, calls("/copy"))
+            assertEquals(5L, calls(null))
+            assertEquals(setOf(uid), BoxCost.measuredBoxes().filter { it == uid }.toSet(), "ids, not keys")
+        } finally { BoxCost.measure(uid, false, "/original") }
+        // Asked for by id alone, as box code does, it means the box in whichever document.
+        BoxCost.measure(uid)
+        assertTrue(BoxCost.isMeasured(from("/copy")))
+        BoxCost.measure(uid, false)
+        assertFalse(BoxCost.isMeasured(uid))
+    }
+
     @Test
     fun aLeafMethodIsNotInstrumented() {
         val uid = freshBox()

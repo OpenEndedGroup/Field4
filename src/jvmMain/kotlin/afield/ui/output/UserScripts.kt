@@ -2,6 +2,7 @@ package afield.ui.output
 
 import afield.app.server.SessionInformation
 import afield.document.graph.Box
+import afield.document.graph.documentScope
 import afield.runtime.execution.go
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.future.await
@@ -15,7 +16,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 
 /** The registration each box and name holds, so a box run again replaces its own. */
-private val userScriptJobs = ConcurrentHashMap<Pair<String, String>, kotlinx.coroutines.Job>()
+private val userScriptJobs = ConcurrentHashMap<Pair<Box, String>, kotlinx.coroutines.Job>()
 
 /**
  * Run [source], Javascript, in every `web(...)` page whose address matches [match], from now on:
@@ -84,7 +85,7 @@ private fun Box.registerUserScript(name: String, kind: String, pattern: String, 
     require(runAt in setOf("start", "end", "idle")) { "userScript: runAt must be \"start\", \"end\" or \"idle\"" }
     runCatching { Regex(pattern) }.onFailure { throw IllegalArgumentException("userScript: bad pattern: ${it.message}") }
     val document = inside
-    val key = "$id:$name"
+    val key = "$documentScope:$id:$name"
     val token = UUID.randomUUID().toString()
     val profileDirectory = profile?.let { webProfileDirectory(it).absolutePath }
     val params = JsonObject(buildMap {
@@ -100,12 +101,12 @@ private fun Box.registerUserScript(name: String, kind: String, pattern: String, 
     val added = userScriptRequest(document, "userscript-add", params)
     go {
         val job = coroutineContext.job
-        userScriptJobs.put(id to name, job)?.takeIf { it !== job }?.cancel()
+        userScriptJobs.put(this@registerUserScript to name, job)?.takeIf { it !== job }?.cancel()
         try {
             added.await()
             awaitCancellation()
         } finally {
-            userScriptJobs.remove(id to name, job)
+            userScriptJobs.remove(this@registerUserScript to name, job)
             userScriptRequest(document, "userscript-remove",
                 JsonObject(mapOf("key" to JsonPrimitive(key), "token" to JsonPrimitive(token))))
         }

@@ -11,7 +11,10 @@ import afield.app.protocol.handlers
 import afield.app.protocol.payload
 import afield.app.server.sessions
 import afield.app.server.thisSession
+import afield.document.graph.documentKeyHere
+import afield.document.graph.openKeyOf
 import afield.graphics.shader.ShaderLineHeat
+import afield.graphics.shader.ShaderTexts
 import afield.runtime.lifecycle.RunsAt
 import afield.runtime.lifecycle.Runloop
 import afield.runtime.lifecycle.installHandlers
@@ -195,17 +198,19 @@ object LineHeat {
     /** Called by [LineHeatPass] for each new site: makes its counter and files it under its box. */
     internal fun register(site: Site) {
         chunkFor(site.id)
-        val box = site.origin.boxId ?: return
+        val box = site.origin.boxKey ?: return
         sitesByBox.computeIfAbsent(box) { SiteList() }.add(site.id)
     }
 
-    /** Every line-heat site made for box [uid], oldest first. */
-    fun sitesOf(uid: String): List<Site> =
-        sitesByBox[uid]?.snapshot()?.asList()?.mapNotNull { id -> SnippetSites[id] } ?: emptyList()
+    /** Every line-heat site made for box [uid] of the open [document], oldest first. */
+    fun sitesOf(uid: String, document: String = ""): List<Site> =
+        sitesByBox[openKeyOf(document, uid)]?.snapshot()?.asList()?.mapNotNull { id -> SnippetSites[id] } ?: emptyList()
 
     // ---- watches ------------------------------------------------------------------------------
 
-    private class Watch(val key: Any, val uid: String, val property: String) {
+    private class Watch(val key: Any, val uid: String, val property: String, val document: String) {
+        val boxKey = openKeyOf(document, uid)
+
         /** Counter values this watch has accounted for, by site id. */
         var seen = IntArray(0)
         var codeHash: Int? = null
@@ -224,50 +229,51 @@ object LineHeat {
 
     private val watches = ConcurrentHashMap<Any, Watch>()
 
-    /** `uid\u001fproperty` of every watched box: what [LineHeatPass.wants] reads at evaluation. */
+    /** `boxKey\u001fproperty` of every watched box: what [LineHeatPass.wants] reads at evaluation. */
     @Volatile private var watched: Set<String> = emptySet()
 
-    private fun watchKey(uid: String, property: String) = "$uid\u001f$property"
+    private fun watchKey(boxKey: String, property: String) = "$boxKey\u001f$property"
 
     /**
-     * [key] now watches box [uid]'s [property]: its next run is instrumented and its counts are
+     * [key] now watches the [property] of box [uid] in the open [document]: its next run is instrumented and its counts are
      * published. Executions before this call are not counted. Replaces [key]'s previous watch; a
      * repeat of the watch [key] already has (the editor re-sends it as it runs the box) keeps its
      * running totals.
      */
-    fun watch(key: Any, uid: String, property: String = "code") {
-        watches[key]?.let { if (it.uid == uid && it.property == property) return }
-        val w = Watch(key, uid, property)
-        sitesByBox[uid]?.snapshot()?.forEach { w.see(it, count(it)) }
+    fun watch(key: Any, uid: String, property: String = "code", document: String = "") {
+        val w = Watch(key, uid, property, document)
+        watches[key]?.let { if (it.boxKey == w.boxKey && it.property == property) return }
+        sitesByBox[w.boxKey]?.snapshot()?.forEach { w.see(it, count(it)) }
         val old = watches.put(key, w)
-        if (old == null || old.uid != uid || old.property != property)
+        if (old == null || old.boxKey != w.boxKey || old.property != property)
             lprintln("debug,execution,bytecode", "line heat: watching $uid/$property")
         refreshWatched()
         ensurePublisher()
-        old?.let { ShaderLineHeat.watchChanged(it.uid, it.property) }
-        ShaderLineHeat.watchChanged(uid, property)
+        old?.let { ShaderLineHeat.watchChanged(it.document, it.uid, it.property) }
+        ShaderLineHeat.watchChanged(document, uid, property)
     }
 
     /** [key] watches nothing; a box no key watches is not instrumented from its next run. */
     fun unwatch(key: Any) {
         val old = watches.remove(key) ?: return
         refreshWatched()
-        ShaderLineHeat.watchChanged(old.uid, old.property)
+        ShaderLineHeat.watchChanged(old.document, old.uid, old.property)
     }
 
     private fun refreshWatched() {
-        watched = watches.values.mapTo(HashSet()) { watchKey(it.uid, it.property) }
+        watched = watches.values.mapTo(HashSet()) { watchKey(it.boxKey, it.property) }
     }
 
     /** Whether some editor watches [origin]'s box and property (the pass's gate). */
     fun isWatched(origin: SnippetOrigin): Boolean {
-        val box = origin.boxId ?: return false
+        val box = origin.boxKey ?: return false
         val w = watched
         return w.isNotEmpty() && watchKey(box, origin.property) in w
     }
 
-    /** Every box and property some editor watches. */
-    internal fun watchedTexts(): Set<Pair<String, String>> = watches.values.mapTo(HashSet()) { it.uid to it.property }
+    /** Every shader text some editor watches, as [ShaderTexts] files it. */
+    internal fun watchedShaderTexts(): Set<String> =
+        watches.values.filter { ShaderLineHeat.isShader(it.property) }.mapTo(HashSet()) { ShaderTexts.textId(it.document, ShaderTexts.key(it.uid, it.property)) }
 
     /** The box and property [key] watches, or null. */
     fun watchedBy(key: Any): Pair<String, String>? = watches[key]?.let { it.uid to it.property }
@@ -329,8 +335,8 @@ object LineHeat {
     }
 
     private fun step(w: Watch): LineHeatUpdate? {
-        if (ShaderLineHeat.isShader(w.property)) return ShaderLineHeat.step(w.uid, w.property, w.shader)
-        val ids = sitesByBox[w.uid]?.snapshot() ?: return null
+        if (ShaderLineHeat.isShader(w.property)) return ShaderLineHeat.step(w.document, w.uid, w.property, w.shader)
+        val ids = sitesByBox[w.boxKey]?.snapshot() ?: return null
         if (ids.isEmpty()) return null
         var code: String? = null
         val deltas = HashMap<Int, Int>()
@@ -448,7 +454,7 @@ fun installLineHeatHandlers() {
         val req = Json.decodeFromJsonElement<LineHeatWatch>(message.payload!!)
         val key = thisSession.get()
         if (key != null) {
-            if (req.on && req.uid.isNotBlank()) LineHeat.watch(key, req.uid, req.property) else LineHeat.unwatch(key)
+            if (req.on && req.uid.isNotBlank()) LineHeat.watch(key, req.uid, req.property, documentKeyHere(req.uid)) else LineHeat.unwatch(key)
         }
         Handled.yes
     })

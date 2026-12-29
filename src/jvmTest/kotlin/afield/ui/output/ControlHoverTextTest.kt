@@ -25,14 +25,14 @@ class ControlHoverTextTest {
             keyframeCheckbox(keys, "flag", "keyed checkbox", { false }, callback)
         }
         draw("**Strong** & `code`")
-        val controls = controllerControlsForBox(box.id).associateBy { it.label }
+        val controls = controllerControlsForBox(box).associateBy { it.label }
         assertEquals("**Strong** & `code`", controls.getValue("gain").hoverText)
         assertTrue(controls.getValue("gain").hoverHtml!!.contains("<strong>Strong</strong>"))
         assertTrue(html.last().contains("data-hover-html="))
         assertTrue(html.last().contains("&lt;strong&gt;Strong&lt;/strong&gt;"))
         assertEquals(null, controls.getValue("enabled").hoverText)
         draw("Updated **help**")
-        val updated = controllerControlsForBox(box.id).first { it.label == "gain" }
+        val updated = controllerControlsForBox(box).first { it.label == "gain" }
         assertEquals("Updated **help**", updated.hoverText)
         assertTrue(updated.hoverHtml!!.contains("<strong>help</strong>"))
     }
@@ -50,7 +50,7 @@ class ControlHoverTextTest {
         val inputs = Regex("<input type=\"text\"[^>]*>").findAll(html.last()).map { it.value }.toList()
         assertEquals([false, true, false], inputs.map { "oninput=" in it })
         assertEquals([true, false, true], inputs.map { "onchange=" in it })
-        val ids = controllerControlsForBox(box.id).associate { it.label to it.id }
+        val ids = controllerControlsForBox(box).associate { it.label to it.id }
         getStringCallback(ids.getValue("line"))!!("bc")
         assertEquals(["line bc"], typed)
     }
