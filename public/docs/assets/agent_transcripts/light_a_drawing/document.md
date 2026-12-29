@@ -128,7 +128,7 @@ Moths fly toward the light and beetles away from it, and all they know is what
 light.at() says where they are.
 
 ```edn [field-box id="light_house" role="properties"]
-{"id" "light_house" "index" 3 "name" "a dark house" "parents" ["root" "light_light"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "light_light"} "name" "a dark house" "_tombstone" false "frame" #afield/rect [640.0 40.0 260.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "light_house_code_.kt" "lines" 134 "characters" 4948 "sha256" "2da9c2677c53972c5df6aec76de03883cb5314b2ad74949fb81a8368f8c21630"}]}
+{"id" "light_house" "index" 3 "name" "a dark house" "parents" ["root" "light_light"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "light_light"} "name" "a dark house" "_tombstone" false "frame" #afield/rect [640.0 40.0 260.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "light_house_code_.kt" "lines" 137 "characters" 5080 "sha256" "dcddfc1e23acf8f4c2678c67520e4a4453b81dc7b5c627cde66bfeb57d16d109"}]}
 ```
 
 ```kotlin [field-property box="light_house" name="code" path="light_house_code_.kt"]
@@ -165,6 +165,9 @@ val glass = mutableListOf(
     line(560, 222, 560, 272) to blue,
 )
 val drawnWalls = mutableListOf<FLine>()
+
+// no light from outside; the drawing layer's box, if it ran first, left its night sky on
+light.scene.ambient = vec(0.0, 0.0, 0.0)
 
 // --- the hand: hold the lamp, or draw
 var bulb = vec(180, 160)

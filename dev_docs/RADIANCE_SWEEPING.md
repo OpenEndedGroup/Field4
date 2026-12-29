@@ -96,7 +96,8 @@ bounce, drew and lit 108 frames a second (300 frames), 4 ms of each on the CPU; 
 - **The film's codec draws a grid of 16.** H.264 works in blocks of 16 pixels, and a 900-pixel film of a 900-cell
   drawing puts them 16 cells apart, which is also `SWEEP_BLOCK`. In the house film at crf 26 the small steps between
   neighbouring pixels were 1.6 to 1.8 times larger at every 16th; at every 15th or 17th, no more than 1.07. The sweep is not the cause: the GPU's own light read
-  back has no such grid, and blurring every column instead of every 16 changed no pixel by more than one 8-bit level.
+  back has no such grid, and in a NumPy copy of the sweep with one lamp, blurring every column instead of every 16
+  changed no pixel by more than one 8-bit level.
   Film wide and at a low crf.
 - **A box beneath `LitDrawing` inherits its scene's settings** from whichever box ran last, `ambient` among them.
   `draw { }` clears the shapes only.

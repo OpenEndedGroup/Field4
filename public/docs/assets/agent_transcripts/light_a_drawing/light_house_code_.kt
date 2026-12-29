@@ -32,6 +32,9 @@ val glass = mutableListOf(
 )
 val drawnWalls = mutableListOf<FLine>()
 
+// no light from outside; the drawing layer's box, if it ran first, left its night sky on
+light.scene.ambient = vec(0.0, 0.0, 0.0)
+
 // --- the hand: hold the lamp, or draw
 var bulb = vec(180, 160)
 var touched = false
