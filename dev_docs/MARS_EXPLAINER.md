@@ -44,6 +44,10 @@ calendar). Lengths are not fitted. The population of every number below is those
 | the best circles, both with a second point | 1.52, 0.141; 1, 0.0174 | 5.7' | 21' |
 | Kepler | 1.5237, e 0.093; 1, e 0.0169 | 0.7' | 3' |
 
+Copernicus converts Ptolemy's lengths to 1,500 and 500 (V.15), then finds 1,460 from his own oppositions of 1512, 1518 and 1523 (V.16). With 1,500
+in place of 1,460 and the angles fitted again, his machine misses by 15.4' on average and 63' at worst. That is most of the gap to Ptolemy's 14.5'; the rest is
+the epicyclet standing in for the equant.
+
 Fitting the lengths as well over 1580 to 1600 moves Ptolemy's from 14.5' to 14.4', with an epicycle of 60/1.520 = 39.5 and an eccentricity of
 5.94. His values are 39½ and 6.
 
@@ -64,6 +68,11 @@ translation used for Copernicus is a machine one (Source Library, 2026); its wor
 that way.
 
 ## Tycho's four nights
+
+Only the longitude of Mars from the Earth is an observation. The Sun's is "from Tycho's calculation", and Mars from the Sun is Kepler's hypothesis of
+chapter 16, fitted to oppositions. The readings are from 4 March 1590 (7:10), 23 January 1592 (7:20), 7 December 1593 (8:00) and 25 October 1595 (8:10); Kepler
+moves the last three to 20 January 6:45, 7 December 6:15 and 25 October 5:45 with Mars's daily motion, and takes 3' off the first for refraction. The 3600 (3.6%)
+that he quotes as Brahe's is in the same chapter; "at least two minutes" for the readings is in chapter 18.
 
 Donahue's translation of the *Astronomia nova*, chapter 26, gives for each night the observed longitude of Mars, Tycho's longitude of
 the Sun and the heliocentric longitude of Mars from the hypothesis of chapter 16. The dates are the "reduced" ones of 4 March 1590, 20 January 1592, 7 December 1593 and

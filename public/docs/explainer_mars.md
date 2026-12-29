@@ -453,8 +453,8 @@ loop {
     for (run in sky.runs(seen)) drawn += Pen.trail(run, Pen.mars, 3.0)
     drawn += Pen.lamp(sky.at(Planet.MARS.fromEarth(Clock.first + nights[now])), 6.0, Pen.mars)
     drawn += Pen.words("the sky", W - 14, H - 16, 17.0, Pen.faded(Pen.white, 0.7), "end")
-    drawn +=
-        Pen.words("${loops.count { it.start < Clock.first + nights[now] }} loops", W - 14, 28.0, 17.0, Pen.mars, "end")
+    val turns = loops.count { it.start < Clock.first + nights[now] }
+    drawn += Pen.words(if (turns == 1) "1 loop" else "$turns loops", W - 14, 28.0, 17.0, Pen.mars, "end")
 
     lines(drawn, channel = "years", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
     delay(16)
@@ -555,8 +555,12 @@ loop {
 }
 ```
 
-It misses by about as much as Ptolemy's, and a little more. It has to: this is the same machine with the wheels swapped,
-and the small wheel does the work of Ptolemy's second point. Take **little wheel** to 0 to see what it was for.
+It misses by about as much as Ptolemy's. It has to: this is nearly the same machine with the wheels swapped,
+and the very small wheel does the work of Ptolemy's second point. Take **little wheel** to 0 to see what it was for.
+
+It is in fact a little worse, 16.9′ against 14.5′, and most of that is one number. In Copernicus's units Ptolemy's lengths come to 1,500 off centre and 500 for the little
+wheel, and he starts from those. Then he watched Mars himself on three more nights, and changed the 1,500 to 1,460. Slide **off centre** back to 1,500 and the
+miss falls to 15.4′.
 
 What Copernicus gained was a reason. Ptolemy needed a wheel that turned once a year in every planet's machine, and could not say why. Copernicus
 needed only one yearly motion, ours.
@@ -676,9 +680,9 @@ not moved, and the Earth has. On each night you know three directions: from the 
 import afield.simulation.orbits.*
 
 /*
-Four nights on which Mars was back at the same place in its orbit: Tycho's readings, from Kepler's Astronomia nova,
-chapter 26. Each night has three directions, in degrees: Mars from the Earth, the Sun from the Earth, and Mars from
-the Sun.
+Four nights on which Mars was back at the same place in its orbit, from Kepler's Astronomia nova, chapter 26. Each has
+three directions, in degrees. Mars from the Earth is Tycho's reading, which Kepler moved to the moment of the return.
+The Sun from the Earth is Tycho's calculation, and Mars from the Sun is Kepler's, from his earlier theory of Mars.
 */
 class Night(val julian: Double, val mars: Double, val sun: Double, val fromSun: Double)
 
@@ -836,11 +840,17 @@ loop {
 }
 ```
 
-The angles are readings, not calculations. Tycho Brahe took them by eye, before there were telescopes, and Kepler prints them in chapter 26
-of the *Astronomia nova* (1609). The four places of the Earth they give are within 0.3% of the true ones, and the circle through them does not have the Sun at its
-centre.
+Only one of the three was observed: the direction from the Earth to Mars. Tycho Brahe measured it by eye, before there were telescopes. The
+direction of the Sun is calculated, from Tycho's theory of the Sun. The direction from the Sun to Mars is calculated too, from a theory of Mars that Kepler had
+already fitted to other nights of Tycho's, when Mars stood opposite the Sun. Kepler sets out all three in chapter 26 of the *Astronomia nova* (1609).
 
-It is off by 2.3% of the radius. The true figure is 1.7%, and until then it was thought to be 3.6%. Kepler saw what that meant: the
+Nobody had looked at Mars at the exact moment of each return. The readings are from 4 March 1590, 23 January 1592, 7 December 1593 and
+25 October 1595. Kepler worked out when Mars would be back, and moved the last three readings to those moments by the rate at which Mars was moving. That was three days for the
+second and an hour or two for the others. The dates in the picture are his, in the old calendar.
+
+The four places of the Earth that come out are within 0.3% of the true ones, and the circle through them does not have the Sun at its
+centre. It is off by 2.3% of the radius. The true figure is 1.7%. Tycho had made it 3.6% from his observations of the Sun, as Kepler says in the same
+chapter. Kepler saw what the smaller number meant: the
 Earth speeds up and slows down like every other planet. Tick **seventeen returns** to do it with more nights and
 calculated directions. The offset comes out at 1.6%.
 
@@ -851,7 +861,7 @@ calculated directions. The offset comes out at 1.6%.
 </figure>
 
 Now that the Earth's place is known, the same trick gives the path of Mars. Two nights 687 days apart are two lines of sight, and Mars
-is where they cross. Each small orange dot is one pair:
+is where they cross. Each small orange dot is one pair. These sight lines are calculated for the years of Tycho's readings, not read from his books:
 
 ```diffstatic_runner {data-lang=kotlin video="assets/explainer_mars/orbit.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="20" real-time=true timeout="300" embed=true name="explainer-mars-orbit" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mars_still.yaml" run-box="mars_orbit" capture-box="mars_orbit" alt="Mars runs round a green oval inside a pale circle, past small orange dots. The gap between oval and circle shrinks until they cannot be told apart, while the label goes from 25 times to 1. Below, the circle is wrong by up to 9 minutes of arc and the ellipse by 2."}
 import afield.simulation.orbits.*
@@ -1018,8 +1028,8 @@ The dots lie inside the circle at the sides, by less than half a percent. The dr
 true size nobody could see it.
 
 The strip below is the direction of Mars from the Sun, with a mark that keeps up with the planet above. The best circle that turns evenly about a second point gets it wrong by up to 9′. Kepler, with Tycho's nights, found 8′. A quarter
-of the Moon's width had never mattered to anyone. But Tycho's readings were good to two or three minutes, so Kepler could not call it an
-error in them. "These eight minutes alone", he wrote, would lead the way to reforming all of astronomy.
+of the Moon's width had never mattered to anyone. But Kepler had put the uncertainty in Tycho's readings of Mars at "at least two minutes" (chapter 18), and
+eight was too many to blame on them. "These eight minutes alone", he wrote, would lead the way to reforming all of astronomy.
 
 ## An ellipse
 
@@ -1715,8 +1725,8 @@ the Hipparcos catalogue's (ESA, 1997).
 | what | from |
 | --- | --- |
 | Ptolemy's lengths, daily motions and starting angles | *Ptolemy's Almagest*, translated by G. J. Toomer, 1984, Books IX to XI |
-| Copernicus's lengths and motions, and his 1523 opposition | *De revolutionibus* V, chapters 1 and 15 to 19, checked against the arithmetic of his own worked examples |
-| Tycho's four nights, and the 8′ | Johannes Kepler, *New Astronomy*, translated by W. H. Donahue, 1992, chapters 26 and 19 |
+| Copernicus's lengths and motions, and his 1523 opposition | *De revolutionibus* V, chapters 1 and 15 to 19, in a machine translation (Source Library, 2026) that no human translator has reviewed. We checked each number we use against the arithmetic of his own worked examples |
+| Tycho's four readings of Mars, the two calculated directions that go with them, his 3.6%, and the 8′ | Johannes Kepler, *New Astronomy*, translated by W. H. Donahue, 1992, chapters 18, 19 and 26 |
 
 Three things are ours and not theirs. In `ptolemy`, `copernicus` and `kepler` the starting angles and daily motions are fitted to the
 real sky of 1580 to 1595; the lengths are the astronomers' own, except that Kepler's box has today's values. The machines
