@@ -230,6 +230,71 @@ class FontMakingTest {
         assertEquals("Colours", Typefaces.fromFile(saved.path, 20).familyName)
     }
 
+    /** A letter on a painted ground: [grounds] shared by every letter, and an outline to use where there is no colour. */
+    private fun onPaper(grounds: Boolean) = makeFont("Paper", colour = true) {
+        ascent = 800
+        descent = 200
+        ('a'..'z').forEachIndexed { i, c ->
+            val ground = bar(0.0, if (grounds) 600.0 else 600.0 + i, 800.0).apply { color = vec(0.9, 0.8, 0.7, 1) }
+            val letter = bar(100.0 + i, 80.0, 500.0).apply { color = vec(0.1, 0.1, 0.3, 1) }
+            glyph(c, listOf(ground, letter), advance = 600, plain = letter)
+        }
+        step("double") { anyOf("b") becomes anyOf("b") * 2 }
+    }
+
+    @Test
+    fun aLayerThatGlyphsShareIsInTheFileOnce() {
+        fun glyphsInFile(font: MadeFont): Int {
+            val file = ByteBuffer.wrap(font.bytes)
+            val maxp = (0 until file.getShort(4)).first { String(font.bytes, 12 + 16 * it, 4) == "maxp" }
+            return file.getShort(file.getInt(12 + 16 * maxp + 8) + 4).toInt()
+        }
+        // .notdef, the space and 26 letters, then .notdef's layer and 26 letters' with either one ground or 26.
+        assertEquals(28 + 1 + 26 + 1, glyphsInFile(onPaper(true)))
+        assertEquals(28 + 1 + 26 + 26, glyphsInFile(onPaper(false)))
+    }
+
+    @Test
+    fun aColourGlyphHasAPlainOutlineForProgramsWithoutColour() {
+        val bounds = onPaper(true).typeface(1000).glyph('c').bounds
+        assertEquals(102.0, bounds.x, 0.5)
+        assertEquals(80.0, bounds.w, 0.5)
+    }
+
+    @Test
+    fun textComesBackAsLinesInTheFontsColours() {
+        val lines = onPaper(true).toFLines("ab\nc", size = 100)
+        // a, b, b and c, each a ground and a letter
+        assertEquals(8, lines.size)
+        assertEquals(listOf(0.9f, 0.1f, 0.9f, 0.1f, 0.9f, 0.1f, 0.9f, 0.1f), lines.map { it.color.x })
+        assertTrue(lines.all { it.filled })
+        fun corner(k: Int) = lines[k].fast2DBounds().let { listOf(it.x.toDouble(), it.y.toDouble() + it.h.toDouble()) }
+        val expected = listOf(0.0 to 0.0, 10.0 to 0.0, 60.0 to 0.0, 70.1 to 0.0, 120.0 to 0.0, 130.1 to 0.0, 0.0 to 100.0, 10.2 to 100.0)
+        expected.forEachIndexed { k, (x, y) ->
+            assertEquals("x of line $k", x, corner(k)[0], 0.02)
+            assertEquals("y of line $k", y, corner(k)[1], 0.02)
+        }
+        assertEquals(2, makeFont("Black") { glyph('a', listOf(bar(0.0, 100.0, 500.0)), advance = 200) }.toFLines("a a").size)
+    }
+
+    @Test
+    fun aLineThatIsChangedBetweenGlyphsIsDrawnAsItStands() {
+        val line = bar(0.0, 200.0, 500.0)
+        val font = makeFont("Reused") {
+            glyph('a', listOf(line), advance = 600)
+            glyph('b', listOf(line.apply { thickness = 40.0; stroked = true; filled = true }), advance = 600)
+            line.lineTo(-300, 0)
+            glyph('c', listOf(line), advance = 600)
+        }
+        assertEquals(listOf(200L, 240L, 540L), listOf('a', 'b', 'c').map { Math.round(font.typeface(1000).glyph(it).bounds.w) })
+    }
+
+    @Test
+    fun theTesterTakesALineHeight() {
+        assertTrue("line-height:1.3;" in typeTester(onPaper(true) to "a").html)
+        assertTrue("line-height:1.2;" in typeTester(onPaper(true) to "a", lineHeight = 1.2).html)
+    }
+
     @Test
     fun theLongestRulesReachAsFarAsTheyMay() {
         val font = makeFont("Far") {

@@ -781,7 +781,10 @@ Fonts are small programs, if you let them be. `makeFont` takes glyphs you draw i
 
 ![A typing field headed Vine with three curling green stems of different lengths, each with leaves along it and a red flower at the end](assets/typography_examples/font_vine.png)
 
-[Making a font](typography_examples.md#making-a-font) builds all of them.
+[Making a font](typography_examples.md#making-a-font) builds all of them. And in [An Alphabet in Marbled Ink](chain_marbled_alphabet.md) every letter
+brings its own piece of marbled paper, so the sheet grows as you type:
+
+![Pale yellow letters swaying on dark marbled paper, the pattern unbroken from letter to letter and line to line](assets/chain_marbled_alphabet/night.png)
 
 # Keyframes and timelines
 

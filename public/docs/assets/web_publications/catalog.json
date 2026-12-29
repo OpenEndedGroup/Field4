@@ -4788,6 +4788,40 @@
         "public/docs/assets/agent_transcripts/mapper_explorer/metadata.edn": "1d2ae92449a8867a0fc4d90f2f1b1067bb68b8f5fa397b1158516f3e0b461e72"
       }
     },
+    "assets/agent_transcripts/marbled_alphabet/metadata.edn": {
+      "captureDigest": "5d13aaa220b000d4a49b024769cccb92e3790ca413aae6eda3e793fa31096ffb",
+      "capturedAt": "2026-12-29T17:06:46.810Z",
+      "channels": 7,
+      "file": "assets/web_publications/marbled_alphabet/document/metadata.edn",
+      "files": {
+        "assets/web_publications/marbled_alphabet/document/metadata.edn": "685ca96f86eeec48c5dfe1f10c8a06cbf13f270a7879f5222426dc83439e8203",
+        "assets/web_publications/marbled_alphabet/document/outputs.json": "a497d3f67161d86bce42236aee0abcd4a7bffa787ee663d3a4d496b782f68bfd",
+        "assets/web_publications/marbled_alphabet/outputs/0.html": "90ae2990a963cd71a002a36bdf03f1e3306c1c5661b4ee2c629afaea41de3a0b",
+        "assets/web_publications/marbled_alphabet/outputs/1.html": "92d9f2a40dc46b5ce57508b51905c3790c0bce2533fb52e82709d88dc00b57f2",
+        "assets/web_publications/marbled_alphabet/outputs/2.html": "3d8b365ee966d1c8c1fd7876da8d7675ceaa81d6ea7443102c927ce848854460",
+        "assets/web_publications/marbled_alphabet/outputs/3.html": "e3150b46c8abd5e4ae0cc967f4597a5cb5de9ba5969e9e6b949e202ebbb35d03",
+        "assets/web_publications/marbled_alphabet/outputs/4.html": "6cc2f3693f934289d63512d1233b43c42d7618835461613951af7ed31603b1c5",
+        "assets/web_publications/marbled_alphabet/outputs/5.html": "90ae2990a963cd71a002a36bdf03f1e3306c1c5661b4ee2c629afaea41de3a0b",
+        "assets/web_publications/marbled_alphabet/outputs/6.html": "9e81751ba73f69f067e14d70959446c54eb64b8ff9b8ced8bf786f5a90042631"
+      },
+      "kinds": [
+        "svg",
+        "three"
+      ],
+      "outputs": "assets/web_publications/marbled_alphabet/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/marbled_alphabet.yaml": "5f61108f05babf60f30088fd4e57c72dfe1dba8b9ffa1eeb4dd8c6adda8a67fa",
+        "public/docs/assets/agent_transcripts/marbled_alphabet/guides/chain_marbled_alphabet.md": "80d914e751870091b06740c3eb352f7e46de08554da706f6bdf73a603cc982d2",
+        "public/docs/assets/agent_transcripts/marbled_alphabet/marbled_apart_code_.kt": "0e0ec797b838c40d292de2bd3b30b61c9ee7e524850eb4a8e7c758e9773620c8",
+        "public/docs/assets/agent_transcripts/marbled_alphabet/marbled_dip_code_.kt": "5551db4cf7b05db79129f9ec4b9b483536f16171ee97db51e135a89dc42d9f0b",
+        "public/docs/assets/agent_transcripts/marbled_alphabet/marbled_first_code_.kt": "b051188ed4d003bfb164eca304d6fab81d49f3e2532815d7cd9cc7230b8a2502",
+        "public/docs/assets/agent_transcripts/marbled_alphabet/marbled_night_code_.kt": "b15718fae33b0a2cbe421f0ac0bb58f6cf56c3d9dc59a49fb42958e9da0c85c7",
+        "public/docs/assets/agent_transcripts/marbled_alphabet/marbled_papers_code_.kt": "3fb7b45c85301540e2497a34cea4ddd46eb8d336d2ebbdc0899ad69ae859bb26",
+        "public/docs/assets/agent_transcripts/marbled_alphabet/marbled_relief_code_.kt": "79d3ee42c9036c5cf2b4de0a1ff627cc4a6d8c1e87ba7850d905b19d28105a44",
+        "public/docs/assets/agent_transcripts/marbled_alphabet/marbled_words_code_.kt": "d4f81e3a990683f2513a1a7908e3395480d58bef07160a6a3a8ffb97c4515e7b",
+        "public/docs/assets/agent_transcripts/marbled_alphabet/metadata.edn": "14a541455d45b855445623efaa138934f7d548c731ba09719df11d2799fb2129"
+      }
+    },
     "assets/agent_transcripts/marbling/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-24T13:18:56.828Z",

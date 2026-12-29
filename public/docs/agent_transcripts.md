@@ -1837,6 +1837,18 @@ step. *Letters that sort themselves* sets four anagrams as the same six letters.
 
 [Open →](offline.html?file=assets/agent_transcripts/fonts_that_compute/metadata.edn)
 
+### marbled_alphabet
+
+Seven boxes from [An Alphabet in Marbled Ink](chain_marbled_alphabet.md), which combs letters in a marbling bath and
+makes fonts of them. *A first sheet* is the smallest version, and *Six letters pulled apart* shows its pieces. *A night
+sheet* is the font at the top of the page and saves it as `night-marble.ttf`. *Four other papers* has a field to type in
+for each, and *Every word in another ink* changes colour at a space. *Back in the bath* sets a text and draws swirls and
+drops through it. *Cut it out* turns a combed word into a solid. The boxes are independent, so start with any of them.
+
+![Pale yellow letters swaying on one unbroken sheet of dark marbled paper](assets/chain_marbled_alphabet/night.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/marbled_alphabet/metadata.edn)
+
 ### typography_worked_example
 
 [Typography as geometry](typography_examples.md) as eight boxes, none of

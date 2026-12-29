@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-29T17:06:46.810Z",
+  "documentName": "marbled_alphabet",
+  "outputs": [
+    {
+      "uid": "marbled_words",
+      "channel": "type here",
+      "open": true,
+      "warnings": [
+        "Frame omitted: frame has not loaded or is from another origin"
+      ],
+      "kinds": [],
+      "width": 1000,
+      "height": 370,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "marbled_first",
+      "channel": "type here",
+      "open": true,
+      "warnings": [
+        "Frame omitted: frame has not loaded or is from another origin"
+      ],
+      "kinds": [],
+      "width": 1000,
+      "height": 270,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "marbled_apart",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 1026,
+      "height": 360,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "marbled_papers",
+      "channel": "type here",
+      "open": true,
+      "warnings": [
+        "Frame omitted: frame has not loaded or is from another origin"
+      ],
+      "kinds": [],
+      "width": 1040,
+      "height": 570,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "marbled_dip",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 663,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "marbled_night",
+      "channel": "type here",
+      "open": true,
+      "warnings": [
+        "Frame omitted: frame has not loaded or is from another origin"
+      ],
+      "kinds": [],
+      "width": 1000,
+      "height": 370,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "marbled_relief",
+      "channel": "relief",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 720,
+      "height": 420,
+      "path": "outputs/6.html"
+    }
+  ]
+}

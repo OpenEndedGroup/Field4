@@ -172,7 +172,22 @@ after it, so the larger letter moves one place a pass and not to the end. The pa
 ### Not made
 
 No kerning or other positioning (`GPOS`), so letters taken from a typeface lose its kerning. Characters
-above U+FFFF are not mapped. `showText` draws outlines, so it does not show a font's colours; `typeTester` does.
+above U+FFFF are not mapped. `showText` draws outlines, so it does not show a font's colours; `typeTester` and `MadeFont.toFLines` do.
+
+### Glyphs that carry a ground
+
+`chain_marbled_alphabet.md` makes fonts whose glyphs are cells of one repeating picture. What it needed:
+
+- **Shared layers.** The compiler writes a colour layer once however many glyphs use it (`COLR` layers are only glyph numbers), and `FontMaker`
+  works out each distinct shape once. Without the second, 570 glyphs with a ground of four combed inks took 100 s of Java `Area`
+  unions on a busy machine.
+- **`plain`.** The base glyph of a `COLR` glyph is what a program without colour draws. The union of the layers is a solid block for a
+  glyph with a ground, so the letter alone is passed instead.
+- **Edges.** With glyphs cut exactly at the cell, the background shows as a hairline wherever a cell edge falls between pixels. Letting each
+  cell run on under the next removes that and leaves a fainter line: where ink B lies on ink A, both are half covered at the cut, so
+  a quarter of A comes through B. `MarblingBath.tile` leaves A out under B close to the cut. `MarblingTest.tilesMeetWithoutALine` compares
+  the three with the sheet drawn whole.
+- **Firefox crops the overhang at the end of a line** to the advance width and the plain outline. Between letters nothing is lost.
 
 ## The mesh bridge, and why it is not `extrudeMesh`
 

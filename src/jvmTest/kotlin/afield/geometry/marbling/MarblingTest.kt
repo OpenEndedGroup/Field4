@@ -3,6 +3,7 @@ package afield.geometry.marbling
 import afield.app.protocol.Rect
 import afield.geometry.path.FLine
 import afield.geometry.path.MapPoint
+import afield.geometry.path.java2d.FLinesAndJavaShapes
 import afield.geometry.path.polylineFrom
 import afield.graphics.render.circle
 import afield.graphics.render.color
@@ -10,6 +11,8 @@ import afield.math.linalg.Vec2
 import afield.math.linalg.Vec4
 import afield.math.linalg.vec
 import afield.media.image.Img
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -241,6 +244,55 @@ class MarblingTest {
         fun length(lines: List<FLine>) = lines.sumOf { l -> flat(l, 24).zipWithNext { a, b -> if (inside(a, shape)) 0.0 else a.distance(b).toDouble() }.sum() }
         val without = marbling(200, 200) { steps += bath.steps.filter { it !is InkShape } }
         assertEquals(length(without.outlines()), length(pens.filter { it.color == red }), 12.0)
+    }
+
+    /** [groups] drawn one after another, [times] larger; at 1 the edges are soft and the joins fall between pixels. */
+    private fun drawn(times: Int, vararg groups: List<FLine>): BufferedImage {
+        val image = BufferedImage(170 * times, 170 * times, BufferedImage.TYPE_INT_RGB)
+        val g = image.createGraphics()
+        if (times == 1) g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE)
+        g.scale(0.83 * times, 0.83 * times)
+        for (line in groups.flatMap { it }) {
+            g.color = java.awt.Color(line.color.x, line.color.y, line.color.z)
+            g.fill(FLinesAndJavaShapes.flineToJavaShape_notThickened(line))
+        }
+        g.dispose()
+        return image
+    }
+
+    @Test
+    fun tilesMeetWithoutALine() {
+        val bath = marbling(200, 200) {
+            sprinkle(40, 30, listOf(red), seed = 1)
+            sprinkle(40, 24, listOf(blue), seed = 2)
+            sprinkle(40, 18, listOf(vec(1.0, 0.8, 0.1, 1.0)), seed = 3)
+            comb(vec(0, 30), 25)
+        }
+        val quarters = listOf(Rect(0.0, 0.0, 97.0, 91.0), Rect(97.0, 0.0, 103.0, 91.0), Rect(0.0, 91.0, 97.0, 109.0), Rect(97.0, 91.0, 103.0, 109.0))
+        val column = (97 * 0.83).toInt()
+        val row = (91 * 0.83).toInt()
+        val joins = (3 until 163).flatMap { listOf(column to it, it to row) }
+
+        // each of those pixels as the average of 16 by 16 from the sheet drawn whole
+        val fine = drawn(16, bath.lines(tolerance = 0.02))
+        val truth = joins.map { (x, y) ->
+            listOf(0, 8, 16).map { c -> (0 until 256).sumOf { fine.getRGB(x * 16 + it % 16, y * 16 + it / 16) shr c and 255 } / 256.0 }
+        }
+        // how far the joins are from it on average, out of 255
+        fun off(vararg pieces: List<FLine>): Double {
+            val image = drawn(1, *pieces)
+            return joins.indices.map { i ->
+                val (x, y) = joins[i]
+                (0..2).maxOf { abs((image.getRGB(x, y) shr (8 * it) and 255) - truth[i][it]) }
+            }.average()
+        }
+        val cut = off(*quarters.map { bath.lines(within = it) }.toTypedArray())
+        val lapped = off(*quarters.map { q -> bath.lines(within = Rect(q.x, q.y, q.w + 4, q.h + 4)) }.toTypedArray())
+        val tiled = off(*quarters.map { bath.tile(it, lap = 4.0) }.toTypedArray())
+        assertTrue(cut > 20, "pieces that only touch let the background through: $cut")
+        assertTrue(lapped > 20, "pieces that overlap let the lower inks through: $lapped")
+        assertTrue(tiled < 2, "tiles should match the whole sheet: $tiled")
     }
 
     @Test
