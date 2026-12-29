@@ -562,10 +562,11 @@ val night = marbledFont(
 )
 :::endfold
 
-// a line of type as filled shapes, and room for four lines of it
-val typed = night.toFLines("  the bath\nremembers \nevery hand\n put in it", size = 100)
+// type as filled shapes, with blank paper all round it for the strokes to pull in
+val words = ["", "  the bath", "remembers", "every hand", " put in it", ""]
+val typed = night.toFLines(words.joinToString("\n") { "  " + it.padEnd(13) }, size = 100)
 val sheet = marbling(660, 480, paper = hexColor("#141a2b")) {
-    for (shape in typed) ink(shape + vec(0, 80))
+    for (shape in typed) ink(shape + vec(-120, -40))
     // none of these repeat, so none of them could have gone into the font
     swirl(150, 60, angle = 2.4, radius = 60)
     drop(560, 236, 36, hexColor("#c8402f"))
