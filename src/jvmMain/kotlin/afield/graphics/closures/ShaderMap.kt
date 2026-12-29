@@ -3,7 +3,8 @@
 package afield.graphics.closures
 
 import afield.document.graph.Box
-import afield.geometry.conformal.QuasiConformalMap
+import afield.geometry.conformal.MeshMap
+import afield.geometry.conformal.TriangleFinder
 import afield.geometry.marbling.Comb
 import afield.geometry.marbling.Drop
 import afield.geometry.marbling.InkShape
@@ -56,11 +57,12 @@ import kotlin.math.sqrt
  * that map finds nothing.
  *
  * A [DensityTransport] brings a grid of numbers as large as its picture. The grid goes to the graphics card once, and again
- * only if a different picture takes its place.
+ * only if a different picture takes its place. A [MeshMap] brings its triangles, which go once as well, and the places their corners
+ * have moved to, which go in every frame that they move.
  *
  * What a shader cannot have is a map whose code Kotlin cannot see into, `planeMap { }` and `complexMap { }`. Write those with
- * [gpuMap] and [gpuComplexMap]. A [QuasiConformalMap] stays in Kotlin too. An [LpFanMap] runs backwards, which is what a
- * picture needs, and not forwards, where every point is the end of a search.
+ * [gpuMap] and [gpuComplexMap]. An [LpFanMap] runs backwards, which is what a picture needs, and not forwards, where every point
+ * is the end of a search.
  */
 class ShaderMap internal constructor(
     /** What its include and its GLSL functions are called after. */
@@ -87,8 +89,8 @@ class ShaderMap internal constructor(
     /** The grids of numbers that [packed] refers to, in the order they lie in the buffer. */
     private var grids = listOf<FloatArray>()
 
-    /** The grids each image's buffer holds already. */
-    private val held = WeakHashMap<Any, List<FloatArray>>()
+    /** The grids each image's buffer holds already, and where. */
+    private val held = WeakHashMap<Any, Map<FloatArray, Int>>()
 
     private val closures = LinkedHashMap<String, Int>()
     private var live = emptySet<Int>()
@@ -113,7 +115,7 @@ class ShaderMap internal constructor(
     @Volatile var writes = 0L
         private set
 
-    /** How many of those frames had to write the grids of a [DensityTransport] as well. */
+    /** How many times a grid has been written: once in each image for a picture, and in every frame for a mesh that moves. */
     @Volatile var gridWrites = 0L
         private set
 
@@ -202,16 +204,24 @@ class ShaderMap internal constructor(
             image.realloc((room + now.size + now.size / 2) * 4L)
             held.remove(image)
         }
-        val known = held[image].orEmpty() == tables
+        val known = held[image].orEmpty()
+        val holds = IdentityHashMap<FloatArray, Int>()
         buffer.mapAndWrite {
             put(now, 0, StepWriter.FIRST)
-            if (known) position(StepWriter.FIRST + room) else for (table in tables) put(table)
+            var at = StepWriter.FIRST
+            for (table in tables) {
+                if (known[table] != at) {
+                    position(at)
+                    put(table)
+                    gridWrites++
+                }
+                holds[table] = at
+                at += table.size
+            }
+            position(at)
             put(now, StepWriter.FIRST, now.size - StepWriter.FIRST)
         }
-        if (!known) {
-            held[image] = tables
-            gridWrites++
-        }
+        held[image] = holds
         writes++
         synchronized(lock) { served.entries.filter { !it.value.containsAll(live) }.map { it.key } }.forEach { requestShaderUpdate(it) }
     }
@@ -244,7 +254,7 @@ class ShaderMap internal constructor(
         append("#ifndef MAPS_$name\n#define MAPS_$name\n")
         append("layout(std430, set = 0, binding = $binding) readonly buffer $PREFIX$name { float k[]; } ${name}_records;\n")
         append("float ${name}_k(int at) { return ${name}_records.k[at]; }\n")
-        append((FINE + ORIGIN).replace("N_", "${name}_"))
+        append((FINE + ORIGIN + TRIANGLE).replace("N_", "${name}_"))
         for (slopes in listOf(true, false)) {
             for ((shape, tag) in closures) if (tag in which) append(closure(shape, tag, slopes))
             fun case(tag: Int, call: String) = "        case $tag: return $call;\n"
@@ -367,6 +377,48 @@ vec2 N_origin(vec2 q, int o, inout vec3 h) {
     }
     h = h * vec3(inv.x * inv.x, inv.x * inv.y, inv.y * inv.y) + vec3(scale.x, 0.0, scale.y);
     return scale * q + u * inv;
+}
+"""
+
+        /** Which triangle a place is in: the same with slopes as without, so it is written once. */
+        private const val TRIANGLE = """
+vec2 N_corner(int from, int triangle, int which) {
+    int i = from + 2 * int(N_k(triangle + which));
+    return vec2(N_k(i), N_k(i + 1));
+}
+// Where the first triangle around p is written, or -1, and how far along its two sides p is. The numbers are at o, as below.
+int N_triangle(vec2 p, int o, out vec2 along) {
+    along = vec2(0.0);
+    int from = int(N_k(o + 1));
+    int columns = int(N_k(o + 5));
+    int rows = int(N_k(o + 6));
+    vec2 g = (p - vec2(N_k(o + 7), N_k(o + 8))) * vec2(N_k(o + 9), N_k(o + 10));
+    if (!N_fine(g)) return -1;
+    int square = int(N_k(o + 3)) + int(clamp(g.y, 0.0, float(rows - 1))) * columns + int(clamp(g.x, 0.0, float(columns - 1)));
+    int first = int(N_k(square));
+    int last = min(int(N_k(square + 1)), first + 4096); // so the loop ends whatever the buffer holds
+    int best = -1;
+    float most = -1.0E30;
+    for (int e = first; e < last; e++) {
+        int t = int(N_k(o)) + 3 * int(N_k(int(N_k(o + 4)) + e));
+        vec2 a = N_corner(from, t, 0);
+        vec2 b = N_corner(from, t, 1) - a;
+        vec2 c = N_corner(from, t, 2) - a;
+        vec2 q = p - a;
+        float area = b.x * c.y - c.x * b.y;
+        if (area == 0.0) continue;
+        vec2 s = vec2(q.x * c.y - c.x * q.y, b.x * q.y - q.x * b.y) / area;
+        float inside = min(min(s.x, s.y), 1.0 - s.x - s.y);
+        // on an edge, rounding can put p outside the triangles on both sides of it
+        float slack = 1.0E-5 + N_k(o + 11) * (length(b) + length(c)) / abs(area);
+        if (inside > max(most, -slack)) {
+            best = t;
+            most = inside;
+            along = s;
+        }
+        if (inside >= 0.0) break;
+    }
+    return best;
 }
 """
 
@@ -536,6 +588,23 @@ bool N_transport(inout vec2 p/*d*/, inout mat2 d/*.*/, int o) {
     d = mat2(n.x, n.y, n.y, n.z) * (mat2(m.z, -m.y, -m.y, m.x) * d) / det;/*.*/
     return true;
 }
+// where the triangles are, their corners now and afterwards, where each square's triangles start and where they are listed; how many
+// squares there are (2), the corner of the first (2), how many to a unit (2), and how far off a float can be
+bool N_mesh(inout vec2 p/*d*/, inout mat2 d/*.*/, int o) {
+    vec2 s;
+    int t = N_triangle(p, o, s);
+    if (t < 0) return false; // outside the mesh
+    int to = int(N_k(o + 2));
+    vec2 u = N_corner(to, t, 0);
+    mat2 sides = mat2(N_corner(to, t, 1) - u, N_corner(to, t, 2) - u);
+    p = u + sides * s;
+    /*d*/int from = int(N_k(o + 1));
+    vec2 a = N_corner(from, t, 0);
+    vec2 b = N_corner(from, t, 1) - a;
+    vec2 c = N_corner(from, t, 2) - a;
+    d = sides * (mat2(c.y, -b.y, -c.x, b.x) * d) / (b.x * c.y - c.x * b.y);/*.*/
+    return true;
+}
 bool N_nothing(inout vec2 p/*d*/, inout mat2 d/*.*/, int o) { return false; }
 bool N_same(inout vec2 p/*d*/, inout mat2 d/*.*/, int o) { return true; }
 bool N_step(inout vec2 p/*d*/, inout mat2 d/*.*/, int kind, int o) {
@@ -635,9 +704,10 @@ vec4 N_ink(inout vec2 p, inout mat2 d) {
     }
 }
 
-/** The grids of numbers in [map], each once, in the order they are met. */
+/** The grids of numbers in [map], each once: first those that stay as they are, so that ones that change size do not move them. */
 private fun gridsOf(map: PlaneMap): List<FloatArray> {
     val found = LinkedHashSet<FloatArray>()
+    val moving = LinkedHashSet<FloatArray>()
     fun look(at: PlaneMap) {
         when (at) {
             is ShaderMap -> look(at.map)
@@ -645,10 +715,16 @@ private fun gridsOf(map: PlaneMap): List<FloatArray> {
             is Reversed -> look(at.map)
             is DensityTransport -> found += at.steps
             is DensityTransport.Part -> found += at.transport.steps
+            is MeshMap -> {
+                found += at.mesh.corners
+                found += at.here.numbers
+                moving += at.there.numbers
+            }
+            is MeshMap.Back -> look(at.map)
         }
     }
     look(map)
-    return found.toList()
+    return (found + moving).toList()
 }
 
 /**
@@ -768,9 +844,8 @@ private class StepWriter(val room: Int, val places: Map<FloatArray, Int>, val cl
             }
             is DensityTransport -> transport(map, if (forwards) 0.0 else 1.0, if (forwards) 1.0 else 0.0)
             is DensityTransport.Part -> if (forwards) transport(map.transport, map.before, map.after) else transport(map.transport, map.after, map.before)
-            is QuasiConformalMap -> throw UnsupportedOperationException(
-                "a shader cannot run a QuasiConformalMap: carry the lines or the picture through it in Kotlin instead"
-            )
+            is MeshMap -> if (forwards) mesh(map, map.here, map.there) else mesh(map, map.there, map.here)
+            is MeshMap.Back -> put(map.map, !forwards)
             else -> throw UnsupportedOperationException(
                 "a shader cannot run this map, because Kotlin cannot see into its code. Write planeMap { } as gpuMap { }, and complexMap { } as gpuComplexMap { }"
             )
@@ -794,6 +869,17 @@ private class StepWriter(val room: Int, val places: Map<FloatArray, Int>, val cl
         TRANSPORT, a, b, places.getValue(map.steps).toDouble(), map.width.toDouble(), map.height.toDouble(),
         map.fromWidth, map.fromHeight, map.toWidth, map.toHeight,
     )
+
+    /** From the triangle a place is in, with its corners as [from] has them, to where [to] has them. */
+    private fun mesh(map: MeshMap, from: TriangleFinder, to: TriangleFinder) {
+        val start = places.getValue(from.numbers)
+        val squares = start + 2 * from.x.size
+        step(
+            MESH, places.getValue(map.mesh.corners).toDouble(), start.toDouble(), places.getValue(to.numbers).toDouble(),
+            squares.toDouble(), (squares + from.columns * from.rows + 1).toDouble(), from.columns.toDouble(), from.rows.toDouble(),
+            from.x0, from.y0, from.columns / from.wide, from.rows / from.tall, from.reach / (1 shl 22),
+        )
+    }
 
     private fun swirl(map: Swirl, way: Double) =
         step(SWIRL, map.center.x.toDouble(), map.center.y.toDouble(), way * map.angle, 1 / (map.radius * map.radius))
@@ -838,6 +924,7 @@ private class StepWriter(val room: Int, val places: Map<FloatArray, Int>, val cl
         private const val FAN = 10
         private const val NOTHING = 11
         private const val TRANSPORT = 12
+        private const val MESH = 13
 
         /** Closures are numbered from here. */
         const val CLOSURE = 16
@@ -846,7 +933,7 @@ private class StepWriter(val room: Int, val places: Map<FloatArray, Int>, val cl
         val KINDS = mapOf(
             AFFINE to "affine", HOMOGRAPHY to "homography", DROP to "drop", TINE to "tine", COMB to "comb", WAVE to "wave", SWIRL to "swirl",
             RING to "ring", SHAPE to "same", FAN to "fan", NOTHING to "nothing",
-            TRANSPORT to "transport",
+            TRANSPORT to "transport", MESH to "mesh",
         )
 
         /** Outlines already cut into strips, by what the line looks like. */

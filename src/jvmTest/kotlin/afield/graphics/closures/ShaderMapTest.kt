@@ -121,11 +121,10 @@ class ShaderMapTest {
                         return@repeat
                     }
                     if (want == null || got == null) return@repeat
-                    // An error in p of one part in 2^24 is stretched as much as the map stretches there.
-                    val stretch = max(1.0, maxOf(hypot(want[2], want[3]), hypot(want[4], want[5])))
-                    val size = max(abs(case.from) + case.size, max(abs(want[0]), abs(want[1])))
-                    worst = max(worst, hypot(got[0] - want[0], got[1] - want[1]) / (size * stretch) * (1 shl 24))
-                    slope = max(slope, (2..5).maxOf { abs(got[it] - want[it]) } / (stretch * stretch))
+                    val way = if (forwards) case.map else case.map.reversed()
+                    val error = case.compare(way, x.toDouble(), y.toDouble(), DoubleArray(6) { got[it].toDouble() })
+                    worst = max(worst, error.ulps)
+                    slope = max(slope, error.slope)
                 }
                 println("| ${case.name}, ${if (forwards) "push" else "pull"} | $points | %.1f | %.1e | $none | $differ |".format(worst, slope))
                 val steps = scene.steps
@@ -247,9 +246,26 @@ class ShaderMapTest {
         assertEquals(grid + scene.packed.size, scene.whole().size)
         scene.pack(one then two)
         assertEquals(2 * grid + scene.packed.size, scene.whole().size)
-        val mesh = PlanarMesh.grid(3)
-        val bent = harmonicMap(mesh, mesh.boundaryIdentity())
-        assertTrue("QuasiConformalMap" in assertFailsWith<UnsupportedOperationException> { scene.pack(bent) }.message!!)
+    }
+
+    @Test
+    fun `a mesh that moves leaves its triangles where they are in the buffer`() {
+        val mesh = PlanarMesh.grid(5)
+        fun bent(by: Double) = harmonicMap(mesh, mesh.boundaryIdentity() + (mesh.nearest(0.4, 0.4) to doubleArrayOf(0.4 + by, 0.4)))
+        val picture = transportDensity(Img.generate(12, 10) { x, y -> 1f + ((x * 7 + y * 5) % 11) / 20f })
+        val first = bent(0.1)
+        val scene = shader(first)
+        // the mesh comes first in the map, and still last in the buffer, where a change of size moves nothing else
+        scene.pack(first then picture)
+        val still = mesh.corners.size + mesh.finder.numbers.size + picture.steps.size
+        val before = scene.whole()
+        scene.pack(bent(0.35) then Comb(vec(0, 1), 4.0) then picture)
+        val after = scene.whole()
+        assertContentEquals(before.copyOfRange(4, 4 + still), after.copyOfRange(4, 4 + still))
+        assertNotEquals(before.copyOfRange(4 + still, before.size).toList(), after.copyOfRange(4 + still, after.size).toList())
+        // the same mesh moved in two ways shares what does not move
+        scene.pack(first then bent(0.2))
+        assertEquals(4 + mesh.corners.size + mesh.finder.numbers.size + first.there.numbers.size + bent(0.2).there.numbers.size, scene.whole().size - scene.packed.size + 4)
     }
 
     @Test
