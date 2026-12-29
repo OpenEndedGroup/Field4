@@ -20,6 +20,7 @@ import afield.simulation.agents.flineBounds
 import java.awt.BasicStroke
 import java.awt.Font
 import java.awt.geom.Area
+import java.awt.geom.PathIterator
 import java.io.File
 import java.util.Base64
 
@@ -186,6 +187,9 @@ class FontMaker internal constructor(
     internal val steps = mutableListOf<GlyphStep>()
     private val byName = HashMap<String, Int>()
 
+    /** Shapes already turned into rings, by what they look like: a ground that every glyph stands on is worked out once. */
+    private val worked = HashMap<List<Any?>, List<List<OutlinePoint>>>()
+
     /** Height above the baseline that a line of this font reserves. */
     var ascent: Number = em * 0.8
 
@@ -207,14 +211,25 @@ class FontMaker internal constructor(
     /** Draw the glyph for the character [char]. Without an [advance], the space after it matches the space before it. */
     fun glyph(char: Char, advance: Number? = null, draw: FLine.() -> Unit): GlyphClass = glyph(char, listOf(fline(draw)), advance)
 
-    /** The glyph for the character [char], from lines you already have. */
-    fun glyph(char: Char, lines: List<FLine>, advance: Number? = null): GlyphClass = typed(char, add(nameOf(char), advance, lines))
+    /**
+     * The glyph for the character [char], from lines you already have.
+     *
+     * @param plain in a font with colours, what a program that cannot show them draws instead. Without it, that
+     *   is all of [lines] together, which for a letter on a painted ground is a solid block.
+     */
+    fun glyph(char: Char, lines: List<FLine>, advance: Number? = null, plain: FLine? = null): GlyphClass =
+        typed(char, add(nameOf(char), advance, lines, plain = plain))
 
     /** Draw a glyph that no key types, for the rules to use. */
     fun glyph(name: String, advance: Number? = null, draw: FLine.() -> Unit): GlyphClass = glyph(name, listOf(fline(draw)), advance)
 
-    /** A glyph that no key types, from lines you already have. */
-    fun glyph(name: String, lines: List<FLine>, advance: Number? = null): GlyphClass = one(add(name, advance, lines))
+    /**
+     * A glyph that no key types, from lines you already have.
+     *
+     * @param plain what a program that cannot show colours draws instead of [lines], as for a typed glyph.
+     */
+    fun glyph(name: String, lines: List<FLine>, advance: Number? = null, plain: FLine? = null): GlyphClass =
+        one(add(name, advance, lines, plain = plain))
 
     /** A glyph for each of [chars], in that order. */
     fun glyphs(chars: Iterable<Char>, advance: Number? = null, draw: (Char) -> FLine): GlyphClass =
@@ -292,20 +307,24 @@ class FontMaker internal constructor(
         else -> "uni%04X".format(char.code)
     }
 
-    private fun add(name: String, advance: Number?, lines: List<FLine>, overlaps: Boolean = true): Int {
+    private fun add(name: String, advance: Number?, lines: List<FLine>, overlaps: Boolean = true, plain: FLine? = null): Int {
         require(name !in byName) { "\"${this.name}\" already has a glyph called $name" }
         require(glyphs.size < 65535) { "a font holds at most 65,535 glyphs" }
-        val rings = ringsFrom(lines, tolerance, overlaps)
+        val rings = inkOf(if (plain != null) listOf(plain) else lines, overlaps)
         val points = rings.flatten()
         val width = advance?.toDouble() ?: if (points.isEmpty()) 0.0 else points.maxOf { it.x } + maxOf(0, points.minOf { it.x }).toDouble()
         require(width in 0.0..65535.0) { "glyph $name has an advance of $width; a font needs 0 to 65535" }
-        val layers = if (!inColour) emptyList() else lines.map { Vec4(it.color) to ringsFrom(listOf(it), tolerance, overlaps) }.filter { it.second.isNotEmpty() }
+        val layers = if (!inColour) emptyList() else lines.map { Vec4(it.color) to inkOf(listOf(it), overlaps) }.filter { it.second.isNotEmpty() }
         glyphs += GlyphShape(name, Math.round(width).toInt(), rings, layers)
         byName[name] = glyphs.lastIndex
         return glyphs.lastIndex
     }
 
+    private fun inkOf(lines: List<FLine>, overlaps: Boolean) =
+        worked.getOrPut(lines.flatMap { inkKey(it) } + overlaps) { ringsFrom(lines, tolerance, overlaps) }
+
     internal fun build(): MadeFont {
+        worked.clear()
         if (' '.code !in characters) typed(' ', add("space", em * 0.28, emptyList()))
         return MadeFont(this)
     }
@@ -321,8 +340,8 @@ class FontMaker internal constructor(
  *
  * @param name the family name, as a font menu shows it.
  * @param em how many drawing units make up the type size.
- * @param colour keep the colours of the lines. Browsers and most current programs show them; Field's own
- *   text, which works from outlines, shows such a glyph in the one colour of the text.
+ * @param colour keep the colours of the lines. Browsers and most current programs show them. Field's own
+ *   text works from outlines and shows such a glyph in the one colour of the text; [MadeFont.toFLines] keeps them.
  * @param tolerance how far, in drawing units, a curve in the file may lie from the cubic it was drawn
  *   with. TrueType has only quadratic curves, and it also rounds every point to a whole unit.
  * @param feature the OpenType feature the rules are filed under. `rlig`, required ligatures, is the one
@@ -373,6 +392,29 @@ class MadeFont internal constructor(internal val maker: FontMaker) {
     /** A CSS `@font-face` rule holding the whole font, which makes `font-family: "[name]"` work in an output. */
     fun css(): String =
         "@font-face{font-family:\"$name\";src:url(data:font/ttf;base64,${Base64.getEncoder().encodeToString(bytes)}) format(\"truetype\")}"
+
+    /**
+     * [text] set in this font as filled lines in the font's own colours, with its rules followed. A glyph without
+     * colours is left for you to colour. The first baseline is at y = 0 and starts at x = 0; a line break in [text]
+     * starts a new line.
+     *
+     * @param size the type size.
+     */
+    fun toFLines(text: String, size: Number = 64.0): List<FLine> {
+        val scale = size.toDouble() / maker.em
+        val down = (maker.ascent.toDouble() + maker.descent.toDouble() + maker.leading.toDouble()) * scale
+        return text.lines().flatMapIndexed { row, words ->
+            var pen = 0.0
+            trace(words).stages.last().ids.flatMap { id ->
+                val glyph = maker.glyphs[id]
+                val x = pen
+                pen += glyph.advance * scale
+                val drawn = if (glyph.layers.isEmpty()) listOf(glyph.outline())
+                    else glyph.layers.map { (tint, rings) -> outlineOf(rings).also { it.color = tint } }
+                drawn.filter { it.nodes.isNotEmpty() }.map { line -> line.transform { p -> vec(x + p.x * scale, row * down + p.y * scale, 0.0) } }
+            }
+        }
+    }
 
     /** The outline of the glyph called [glyphName], as the file holds it. */
     fun outline(glyphName: String): FLine = maker.glyphs[numberOf(glyphName)].outline()
@@ -481,7 +523,9 @@ private fun GlyphRule.write(read: List<Int>): List<Int> {
 }
 
 /** This glyph's rings as a drawable line in text space, y down. */
-internal fun GlyphShape.outline(): FLine = FLine().also { line ->
+internal fun GlyphShape.outline(): FLine = outlineOf(rings)
+
+private fun outlineOf(rings: List<List<OutlinePoint>>): FLine = FLine().also { line ->
     rings.forEach { ring ->
         // Start on the curve, so that every quadratic below has both of its ends.
         val at = ring.indexOfFirst { it.on }
@@ -513,6 +557,23 @@ internal fun GlyphShape.outline(): FLine = FLine().also { line ->
 }
 
 private fun mid(a: OutlinePoint, b: OutlinePoint) = (a.x + b.x) / 2.0 to (a.y + b.y) / 2.0
+
+/** Everything about [line] that decides which points its ink covers. */
+private fun inkKey(line: FLine): List<Any?> {
+    val path = FLinesAndJavaShapes.flineToJavaShape_notThickened(line).getPathIterator(null)
+    val points = java.io.ByteArrayOutputStream()
+    val out = java.io.DataOutputStream(points)
+    val c = FloatArray(6)
+    out.writeInt(path.windingRule)
+    while (!path.isDone) {
+        val kind = path.currentSegment(c)
+        out.writeByte(kind)
+        val used = when (kind) { PathIterator.SEG_CLOSE -> 0; PathIterator.SEG_QUADTO -> 4; PathIterator.SEG_CUBICTO -> 6; else -> 2 }
+        for (i in 0 until used) out.writeFloat(c[i])
+        path.next()
+    }
+    return listOf(java.nio.ByteBuffer.wrap(points.toByteArray()), line.filled, line.stroked, line.thickness, line.thicken)
+}
 
 /**
  * The ink of [lines] as TrueType rings. Overlapping parts are joined first, because a font fills by
@@ -600,8 +661,9 @@ fun Box.showTrace(trace: ShapingTrace, channel: String = "main", title: String? 
  *
  * @param fonts each font with the text its field starts with.
  * @param size the type size, in pixels.
+ * @param lineHeight the distance from one line to the next, in type sizes.
  */
-fun typeTester(vararg fonts: Pair<MadeFont, String>, size: Int = 64): PortableFigure {
+fun typeTester(vararg fonts: Pair<MadeFont, String>, size: Int = 64, lineHeight: Number = 1.3): PortableFigure {
     require(fonts.isNotEmpty()) { "typeTester needs at least one font" }
     val labels = Base64.getEncoder().encodeToString(Typefaces.fieldFontFile)
     fun safe(text: String) = text.replace("&", "&amp;").replace("<", "&lt;")
@@ -621,7 +683,7 @@ fun typeTester(vararg fonts: Pair<MadeFont, String>, size: Int = 64): PortableFi
         ${fonts.joinToString("\n") { it.first.css() }}
         body{margin:0;padding:6px 18px 14px;background:#0a0d12;color:#8fa1b5;font:15px "Field label",monospace}
         p{margin:14px 0 4px}a{color:#f0a35c;margin-left:1em}
-        textarea{display:block;width:100%;box-sizing:border-box;padding:.1em .2em;border:1px solid #2a3542;border-radius:6px;outline:0;resize:none;overflow-x:auto;overflow-y:hidden;background:#10151c;color:#eef4ff;font-size:${size}px;line-height:1.3;letter-spacing:0}
+        textarea{display:block;width:100%;box-sizing:border-box;padding:.1em .2em;border:1px solid #2a3542;border-radius:6px;outline:0;resize:none;overflow-x:auto;overflow-y:hidden;background:#10151c;color:#eef4ff;font-size:${size}px;line-height:$lineHeight;letter-spacing:0;caret-color:#f0a35c}
         textarea:focus{border-color:#f0a35c}
         </style></head><body>
         $fields

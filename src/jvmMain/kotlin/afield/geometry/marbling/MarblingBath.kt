@@ -24,6 +24,7 @@ import afield.app.protocol.Rect
 import afield.geometry.path.FLine
 import afield.geometry.path.MapPoint
 import afield.geometry.path.PlaneCurve
+import afield.geometry.path.java2d.FLinesAndJavaShapes
 import afield.geometry.path.tracedLoop
 import afield.graphics.render.color
 import afield.graphics.render.filled
@@ -37,10 +38,15 @@ import afield.math.linalg.vec
 import afield.media.image.Img
 import afield.media.image.averagedPixels
 import afield.media.image.sampleBilinear
+import java.awt.geom.Area
+import java.awt.geom.Rectangle2D
 import java.util.stream.IntStream
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -214,10 +220,38 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
      */
     fun lines(tolerance: Double = 0.08, maxPieces: Int = 6000, within: Rect = sheet): List<FLine> {
         val background = FLine().rect(within).also { it.color = paper }
-        return (listOf(background) + layers(tolerance, maxPieces, within).map { trimmed(it, within) }.filter { it.nodes.size > 2 }).onEach {
+        return (listOf(background) + layers(tolerance, maxPieces, within).map { trimmed(it, within, tolerance) }.filter { it.nodes.size > 2 }).onEach {
             it.filled = true
             it.stroked = false
         }
+    }
+
+    /**
+     * A piece of the sheet as filled lines, to lay beside other pieces without a line showing where they meet: the
+     * glyphs of a font, or the tiles of a wall. Draw the pieces from left to right and from the top down.
+     *
+     * The edge of a shape is blurred over a pixel, and pieces cut with [lines] show it twice over. Whatever is behind
+     * them comes through where two meet, so this piece runs on by [lap] past its right and bottom edges, and the next one
+     * covers that. And where one ink lies on another, both are blurred at the cut and the lower one comes through, so
+     * for half of [lap] inside the left and top edges an ink is left out where a later one covers it.
+     *
+     * @param piece the part of the sheet to cut.
+     * @param lap how far to run on, in the sheet's units: two pixels at the smallest size it will be drawn.
+     * @param tolerance how far an outline may stray from the true curve.
+     */
+    fun tile(piece: Rect, lap: Double, tolerance: Double = 0.08): List<FLine> {
+        require(lap > 0.0) { "a tile needs a lap above 0, got $lap" }
+        val whole = Rect(piece.x, piece.y, piece.w + lap, piece.h + lap)
+        val edge = Area(Rectangle2D.Double(whole.x, whole.y, whole.w, lap / 2))
+        edge.add(Area(Rectangle2D.Double(whole.x, whole.y, lap / 2, whole.h)))
+        val covered = Area()
+        return lines(tolerance, within = whole).asReversed().mapNotNull { line ->
+            val ink = Area(FLinesAndJavaShapes.flineToJavaShape_notThickened(line))
+            val seen = Area(ink).also { it.subtract(covered) }
+            ink.intersect(edge)
+            covered.add(ink)
+            if (seen.isEmpty) null else FLinesAndJavaShapes.javaShapeToFLine(seen).also { it.properties.putAll(line.properties) }
+        }.asReversed()
     }
 
     /**
@@ -246,9 +280,10 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
 
     /**
      * A filled line cut to the sheet. What lies outside is flattened onto the nearest edge, which leaves the
-     * fill inside exactly as it was; pieces wholly inside stay cubics.
+     * fill inside as it was; pieces wholly inside stay cubics, and one that crosses the edge becomes straight pieces
+     * within [tolerance] of it.
      */
-    private fun trimmed(line: FLine, within: Rect): FLine {
+    private fun trimmed(line: FLine, within: Rect, tolerance: Double): FLine {
         val x0 = within.x
         val y0 = within.y
         val x1 = x0 + within.w
@@ -298,8 +333,11 @@ class MarblingBath(val width: Double, val height: Double, var paper: Vec4) {
                 }
                 var x = a.x.toDouble()
                 var y = a.y.toDouble()
-                for (k in 1..8) {
-                    val t = k / 8.0
+                fun bend(p: Vec3, q: Vec3, r: Vec3) = hypot(p.x - 2.0 * q.x + r.x, p.y - 2.0 * q.y + r.y)
+                val bent = 6 * max(bend(a, node.c1, node.c2), bend(node.c1, node.c2, c))
+                val pieces = ceil(sqrt(bent / (8 * tolerance))).coerceIn(8.0, 400.0).toInt()
+                for (k in 1..pieces) {
+                    val t = k / pieces.toDouble()
                     val u = 1 - t
                     val nx = u * u * u * a.x + 3 * u * u * t * node.c1.x + 3 * u * t * t * node.c2.x + t * t * t * c.x
                     val ny = u * u * u * a.y + 3 * u * u * t * node.c1.y + 3 * u * t * t * node.c2.y + t * t * t * c.y

@@ -38,14 +38,16 @@ internal class FontCompiler(private val maker: FontMaker) {
 
     init {
         val all = ArrayList(glyphs)
+        // Glyphs often share a layer, such as the ground behind each letter. The file holds it once.
+        val placed = HashMap<List<List<OutlinePoint>>, Int>()
         glyphs.forEachIndexed { id, g ->
             if (g.layers.isEmpty()) return@forEachIndexed
             layerRecords += Triple(id, layerList.size, g.layers.size)
             g.layers.forEachIndexed { k, (c, rings) ->
                 fun byte(v: Float) = (v.coerceIn(0f, 1f) * 255).roundToInt()
                 val bgra = (byte(c.z) shl 24) or (byte(c.y) shl 16) or (byte(c.x) shl 8) or byte(c.w)
-                layerList += all.size to palette.getOrPut(bgra) { palette.size }
-                all += GlyphShape("${g.name}.layer$k", g.advance, rings)
+                val shape = placed.getOrPut(rings) { all.size.also { all += GlyphShape("${g.name}.layer$k", g.advance, rings) } }
+                layerList += shape to palette.getOrPut(bgra) { palette.size }
             }
         }
         require(all.size <= 65535) { "\"${maker.name}\" needs ${all.size} glyphs with its colour layers; a font holds 65,535" }

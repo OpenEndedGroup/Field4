@@ -164,6 +164,11 @@ These chains end in something you could print, mount, hang or light.
     tray of water and the hands comb it. Ten seconds of dance become one sheet of marbled paper,
     and another dance makes another sheet.
 
+-   ![Pale yellow letters swaying on dark marbled paper, the pattern unbroken from letter to letter](assets/chain_marbled_alphabet/night.png)
+
+    **[An Alphabet in Marbled Ink](chain_marbled_alphabet.md).** Letters go into the marbling bath and come out as a font you can
+    type with, in any program that shows colour. The paper grows as you type, with the pattern unbroken from letter to letter.
+
 -   ![Six dark drawings of a dancer turning on one leg, on yellow paper, over a curve of the distance from the first pose](assets/chain_paper_dancer/turn.png)
 
     **[A Dancer in Two Sheets](chain_paper_dancer.md).** Find a turn in a recorded dance that ends where it began, give the

@@ -3,6 +3,7 @@ package afield.geometry.marbling
 import afield.app.protocol.Rect
 import afield.geometry.path.FLine
 import afield.geometry.path.MapPoint
+import afield.geometry.path.java2d.FLinesAndJavaShapes
 import afield.geometry.path.polylineFrom
 import afield.graphics.render.circle
 import afield.graphics.render.color
@@ -10,6 +11,8 @@ import afield.math.linalg.Vec2
 import afield.math.linalg.Vec4
 import afield.math.linalg.vec
 import afield.media.image.Img
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -241,6 +244,47 @@ class MarblingTest {
         fun length(lines: List<FLine>) = lines.sumOf { l -> flat(l, 24).zipWithNext { a, b -> if (inside(a, shape)) 0.0 else a.distance(b).toDouble() }.sum() }
         val without = marbling(200, 200) { steps += bath.steps.filter { it !is InkShape } }
         assertEquals(length(without.outlines()), length(pens.filter { it.color == red }), 12.0)
+    }
+
+    /** [groups] drawn one after another with soft edges, at a scale that puts the joins between pixels. */
+    private fun drawn(vararg groups: List<FLine>): BufferedImage {
+        val image = BufferedImage(170, 170, BufferedImage.TYPE_INT_RGB)
+        val g = image.createGraphics()
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE)
+        g.scale(0.83, 0.83)
+        for (line in groups.flatMap { it }) {
+            g.color = java.awt.Color(line.color.x, line.color.y, line.color.z)
+            g.fill(FLinesAndJavaShapes.flineToJavaShape_notThickened(line))
+        }
+        g.dispose()
+        return image
+    }
+
+    @Test
+    fun tilesMeetWithoutALine() {
+        val bath = marbling(200, 200) {
+            sprinkle(40, 30, listOf(red), seed = 1)
+            sprinkle(40, 24, listOf(blue), seed = 2)
+            sprinkle(40, 18, listOf(vec(1.0, 0.8, 0.1, 1.0)), seed = 3)
+            comb(vec(0, 30), 25)
+        }
+        val quarters = listOf(Rect(0.0, 0.0, 97.0, 91.0), Rect(97.0, 0.0, 103.0, 91.0), Rect(0.0, 91.0, 97.0, 109.0), Rect(97.0, 91.0, 103.0, 109.0))
+        val whole = drawn(bath.lines())
+
+        // the worst difference from the sheet drawn in one go, over the pixels the cuts run through
+        fun worst(pieces: BufferedImage): Int {
+            fun apart(x: Int, y: Int) = listOf(0, 8, 16).maxOf { abs((whole.getRGB(x, y) shr it and 255) - (pieces.getRGB(x, y) shr it and 255)) }
+            val column = (97 * 0.83).toInt()
+            val row = (91 * 0.83).toInt()
+            return maxOf((3 until 163).maxOf { apart(column, it) }, (3 until 163).maxOf { apart(it, row) })
+        }
+        val cut = worst(drawn(*quarters.map { bath.lines(within = it) }.toTypedArray()))
+        val lapped = worst(drawn(*quarters.map { q -> bath.lines(within = Rect(q.x, q.y, q.w + 4, q.h + 4)) }.toTypedArray()))
+        val tiled = worst(drawn(*quarters.map { bath.tile(it, lap = 4.0) }.toTypedArray()))
+        assertTrue(cut > 60, "pieces that only touch let the background through: $cut")
+        assertTrue(lapped > 40, "pieces that overlap let the lower inks through: $lapped")
+        assertTrue(tiled < 25, "tiles should match the whole sheet: $tiled")
     }
 
     @Test
