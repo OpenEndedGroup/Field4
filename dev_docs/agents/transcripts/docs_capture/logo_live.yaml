@@ -1,0 +1,32 @@
+name: logo_live
+description: |
+  Setup for the film in `logo.md`, "Changing a program while it runs": a Logo root and the spiral
+  box. The page's drive script launches the box, edits it and runs the edited procedure.
+operations:
+  - create:
+      box: logo_root
+      name: "logo · children of this box are Logo"
+      frame: { x: 40.0, y: 40.0, w: 380.0, h: 80.0 }
+      properties:
+        mainLanguage: logo
+        isLogoRoot: true
+        code: |
+          // This root stays Kotlin; its `mainLanguage` makes the boxes under it Logo.
+          println("Logo root: launch the boxes below")
+  - create:
+      box: logo_spiral
+      name: "a spiral that never ends"
+      frame: { x: 40.0, y: 170.0, w: 220.0, h: 80.0 }
+      properties:
+        code_language: Logo
+        code: |
+          to spiral :length
+            setpc hue :length
+            fd :length
+            rt 89
+            spiral :length + 1
+          end
+
+          setspeed 1500
+          spiral 1
+  - connect: { parent: logo_root, child: logo_spiral }

@@ -111,7 +111,7 @@ post that made us want this, [I'm in love with the Logo](https://hitogata.neocit
 
 ## Watching it think
 
-Put `showstack` in a program and a **program** panel opens beside the drawing while it runs. On the left is
+Put `showstack` in a program and a **program** panel opens under the drawing while it runs. On the left is
 the procedure the turtle is in, with the word it has got to lit up. On the right are the calls that led there, with
 the value each one's variables have now.
 
@@ -181,7 +181,48 @@ drawing, select the procedure from `to` to `end`, and run the selection: the tur
 version up at its next step, from where it stands. The same goes for a variable, by running a new `make`, and for
 the turtle itself, by running `rt 45` or `setpc "red`.
 
-LOGO_LIVE_FILM
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1200x700" hide-toasts=true video="assets/logo/live.mp4" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_live.yaml" capture-box="logo_spiral" fps="15" padding="0" wait="0" timeout="180" embed=true hidden=true name="logo-live" alt="PENDING"}
+ui.openEditor("logo_spiral")
+ui.eval(
+    """
+    const c = document.querySelector(".monaco-editor-container")
+    Object.assign(c.style, {width:"600px", height:"690px", top:"0px", right:"0px", left:"auto", bottom:"auto", transform:"none"})
+    window.globalEditor.layout()
+    return true""".trimIndent(),
+)
+ui.clickSelector(".monaco-editor")
+ui.keypressDisplay(true)
+ui.press("Alt+ArrowUp")
+ui.pause(1500)
+ui.eval(
+    """
+    const box = [...document.querySelectorAll(".box")].find(b => b.uid === "logo_spiral")
+    const api = [...box.querySelectorAll("*")].find(e => e.__disclosureAPI).__disclosureAPI
+    for (const id of api.ids()) api.open(id)
+    return true""".trimIndent(),
+)
+ui.pause(3000)
+for (angle in listOf("121", "91")) {
+    // Select the number, type another, then select the whole procedure and run it.
+    ui.eval(
+        """
+        const editor = window.globalEditor
+        const line = editor.getModel().getLinesContent().findIndex(l => l.includes("rt ")) + 1
+        const text = editor.getModel().getLineContent(line)
+        editor.setSelection({startLineNumber: line, startColumn: text.indexOf("rt ") + 4, endLineNumber: line, endColumn: text.length + 1})
+        editor.focus()
+        return true""".trimIndent(),
+    )
+    ui.pause(700)
+    ui.typeSlowly(angle, 160)
+    ui.press("Escape")
+    ui.pause(400)
+    ui.eval("window.globalEditor.setSelection({startLineNumber: 1, startColumn: 1, endLineNumber: 6, endColumn: 4}); return true")
+    ui.pause(500)
+    ui.press("Alt+Enter")
+    ui.pause(3500)
+}
+```
 
 `text "spiral` gives a procedure as a list and `define` makes one from a list, so a program can do
 the same to itself.
@@ -310,9 +351,24 @@ touched down or changed color or width. They are copies, with y going down like 
 yours to change. With the dragon above in a box called `dragon`, this Kotlin box cuts its line into overlapping strands and thickens
 them along the way:
 
-LOGO_EDIT_CODE
+```diffstatic {data-lang=kotlin}
+val dragon = named("dragon")
+if (dragon.logoLines.isEmpty()) dragon.logo.run(dragon.code!!)
 
-LOGO_EDIT_FIGURE
+// One FLine of 1,025 points, cut into strands and turned about its middle.
+val curve = dragon.logoLines.first()
+val points = curve.nodes.map { it.to }
+lines(points.windowed(40, 8).mapIndexed { i, run ->
+  fline {
+    run.forEachIndexed { k, p -> if (k == 0) moveTo(p) else lineTo(p) }
+    color = vec(1.0, 0.3 + i / 200.0, 0.2, 0.35)
+    thickness = 1.0 + 4.0 * i / 124.0
+  }
+}, w = 400.0, h = 300.0, fitToSize = true, sizePanel = true)
+```
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/logo/dragon-kotlin.png" capture="box" open-outputs="true" trim=true wait="2" timeout="180" embed=true hidden=true name="logo-dragon-kotlin" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_with_kotlin.yaml" capture-box="kt_edit" alt="PENDING"}
+```
 
 `box.logo` is the Logo itself: `named("dragon").logo.run("fd 100")` pushes the turtle on,
 `logo["angle"] = 40` sets a variable and `logo["angle"]` reads it.
@@ -322,9 +378,35 @@ LOGO_EDIT_FIGURE
 `boxprop "ink` reads the box's property `ink`, looking up through its parents as Field's inherited
 properties do. A Kotlin box can lend a turtle its color and speed that way. This one, launched, keeps changing both:
 
-LOGO_LENT_CODE
+```diffstatic {data-lang=kotlin}
+prop(ink) = vec(1.0, 0.4, 0.2, 1.0)
+prop(pace) = 200.0
 
-LOGO_LENT_FILM
+loop {
+  val t = AnimationClock.nowSeconds()
+  ink = vec(0.6 + 0.4 * sin(t * 2), 0.6 + 0.4 * sin(t * 2 + 2), 0.6 + 0.4 * sin(t * 2 + 4), 1.0)
+  pace = 220.0 + 180.0 * sin(t * 1.3)
+  delay(16)
+}
+```
+
+and this Logo box under it draws with them:
+
+```diffstatic {data-lang=logo}
+to star
+  setpc boxprop "ink
+  setspeed 40 + boxprop "pace
+  fd 150
+  rt 145
+  star
+end
+
+setpensize 2
+star
+```
+
+```diffstatic_runner {data-lang=kotlin video="assets/logo/lent.mp4" capture="box" open-outputs="true" duration="10" fps="20" real-time=true wait="1" timeout="180" embed=true hidden=true name="logo-lent" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_with_kotlin.yaml" capture-box="logo_lent" alt="PENDING"}
+```
 
 A Kotlin color arrives as `[red green blue]` out of 100, which is what `setpc` takes; numbers, words and lists come over as
 themselves. `setboxprop "name value` goes the other way.
@@ -391,7 +473,7 @@ the shape a list of instructions walks round).
 - [I'm in love with the Logo](https://hitogata.neocities.org/Logo) is the post that started this, and says why the
   language is worth loving.
 - Brian Harvey's [Computer Science Logo Style](https://people.eecs.berkeley.edu/~bh/v1-toc2.html)
-  is free to read, and most of its programs run here.
+  is free to read, and is the best next step in the language itself.
 - [The turtle, walking](alife_examples.md#the-turtle-walking) draws plants and curves from rewriting rules, with a turtle that only follows letters.
 - [PostScript in a Box](postscript.md) and [Forth](forth_examples.md) are Field's other old languages that draw.
 - [FLine examples](fline_examples.md) covers what to do with a line once the turtle has left it.
