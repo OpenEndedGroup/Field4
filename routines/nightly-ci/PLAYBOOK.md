@@ -756,6 +756,9 @@ cd $FIXTREE
 > `docsGates` is the only run that saw all of them. And grade `check` by *which* tests fail, not
 > only by its exit code: a red `check` must never be allowed to hide a second failure.
 
+On a successful build, the nightly flag moves fresh captures and web publications into disposable
+`build/` storage after installing the site. Failures and pre-existing edits stay in place.
+
 Then the docs build, from `$FIXTREE` (so it tests the code you just built/fixed). Include the
 optional `manim` group because the captures in `manim.md` import it through Field's embedded Python,
 and the `track` group because `python_cv.md` needs torch and transformers (without it the full
@@ -773,7 +776,7 @@ export FIELD_DOCS_RUNNER_MODE=always FIELD_DOCS_LOG_LEVEL=INFO   # no pinned por
 unset FIELD_DOCS_RUNNER_CONTINUE_ON_ERROR
 nohup sh -c 'FIELD_VERIFY_DISK_PLANNED_GIB=16 /usr/bin/time -l uv run --project . \
     --group docs --group backdoor --group manim --group track \
-    python tools/build_zensical_docs.py --clean; echo "exit=$?" > "$LOGDIR/ci-docs.exit"' \
+    python tools/build_zensical_docs.py --clean --nightly-outputs ci; echo "exit=$?" > "$LOGDIR/ci-docs.exit"' \
   > "$LOGDIR/ci-docs.log" 2>&1 &
 echo $! > "$LOGDIR/ci-docs.pid"
 ```

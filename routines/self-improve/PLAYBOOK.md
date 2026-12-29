@@ -203,7 +203,7 @@ for this; it is worth more than a fourth agent pass. For each branch, you yourse
    `metadata.edn` clean. The workspace is remembered per machine (`~/.afield/last-workspace.txt`)
    and is **not** the checkout you launched from: confirm with `--print-workspace` before driving.
 2. **A URL, if it touches public docs.** `uv run --group docs python tools/build_zensical_docs.py
-   --page ⟨page⟩` in the worktree, then `python3 $REPO/tools/preview_server.py start
+   --page ⟨page⟩ --nightly-outputs publications` in the worktree, then `python3 $REPO/tools/preview_server.py start
    ⟨WT⟩/public/field4 --owner ⟨branch⟩` (prints the URL as JSON). Check the page and each asset
    return 200 before quoting `http://127.0.0.1:⟨port⟩/⟨page⟩/`. **Never a bare
    `python3 -m http.server`**: nothing stops it, and its cwd keeps the whole tree from the reaper.
