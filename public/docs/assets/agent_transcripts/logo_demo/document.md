@@ -301,14 +301,14 @@ each [launch [chase modulo who + 1 4]]
 <!-- field-box id="kt_edit" index="11" -->
 
 ```edn [field-box id="kt_edit" role="properties"]
-{"id" "kt_edit" "index" 11 "name" "the dragon, taken by Kotlin" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "the dragon, taken by Kotlin" "_tombstone" false "frame" #afield/rect [1540.0 220.0 220.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kt_edit_code_.kt" "lines" 13 "characters" 590 "sha256" "7a27d668a761cd5e92c394412b1226da100c8e115dbb37278c439b6a4a786f92"}]}
+{"id" "kt_edit" "index" 11 "name" "the dragon, taken by Kotlin" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "the dragon, taken by Kotlin" "_tombstone" false "frame" #afield/rect [1540.0 220.0 220.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kt_edit_code_.kt" "lines" 13 "characters" 574 "sha256" "3acdb8c9c43ab90d00fb9f69745e3f91e62f94f76974215b3a55842e4886114b"}]}
 ```
 
 ```kotlin [field-property box="kt_edit" name="code" path="kt_edit_code_.kt"]
 val dragon = named("dragon")
 if (dragon.logoLines.isEmpty()) dragon.logo.run(dragon.code!!)
 
-// One FLine of 1,025 points, cut into strands and turned about its middle.
+// One FLine of 1,025 points, cut into overlapping strands.
 val curve = dragon.logoLines.first()
 val points = curve.nodes.map { it.to }
 lines(points.windowed(40, 8).mapIndexed { i, run ->
