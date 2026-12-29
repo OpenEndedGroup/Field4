@@ -5,7 +5,7 @@ edges, colour thrown across the floor, all of it worked out again every frame. H
 in the dark. The lamp wanders from room to room; moths fly to it, and green beetles run from it.
 
 ```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="light_renderer" transcript="dev_docs/agents/transcripts/light_a_drawing.yaml" video="assets/drawn_light/house.mp4" video-width="900" video-crf="26" duration="20" wait="2" timeout="400" embed=true hidden=true name="drawn-light-house" alt="A house plan drawn in dim blue lines. A bright lamp moves from room to room, throwing long soft shadows through the doorways. Beside four strips of stained glass the light turns red, amber, green and blue. Orange moths gather round the lamp and cast orange shadows; small green beetles glow in the dark rooms."}
-
+// The transcript builds the window, the light and the house, and launches them.
 ```
 
 [Open the starting point ↗](offline.html?file=assets/agent_transcripts/light_a_drawing/metadata.edn),
