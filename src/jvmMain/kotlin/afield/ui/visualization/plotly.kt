@@ -495,7 +495,7 @@ class StackedPanels internal constructor(
         val configure: Axis.() -> Unit = {
             commonYAxis.invoke(this)
             title?.let { this.title = it }
-            range?.let { this.range = it }
+            range?.let { this.range(it) }
             ticks?.let { tickvals(it) }
             anchor = "x"
             meta.set(

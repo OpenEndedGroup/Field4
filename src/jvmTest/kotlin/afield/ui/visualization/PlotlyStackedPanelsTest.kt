@@ -15,7 +15,7 @@ class PlotlyStackedPanelsTest {
             logX = true,
             gap = 0.25,
             xAxis = {
-                range = 1.0..3.0
+                range(1.0..3.0)
                 tickvals(listOf(10, 100, 1000))
             },
             yAxis = {
