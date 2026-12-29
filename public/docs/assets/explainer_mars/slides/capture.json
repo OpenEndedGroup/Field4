@@ -1,57 +1,57 @@
 {
  "tool": "tools/presentation/capture-deck.mjs (macOS screencapture -l of this checkout's Electron audience window)",
  "transcript": "dev_docs/agents/transcripts/explainer_mars.yaml",
- "transcriptSha256": "dca24c58e0ecdc2909cf3cf2af312af0d288a1d2f468a02ca0301ba2cf20a1b6",
+ "transcriptSha256": "0cfa8da5bf38e58b1492d098c988939e22bb1b28ffaa4eacdc2b01cd46db57ea",
  "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
  "slides": [
   {
    "file": "loops.png",
    "capture": "02-loops.png",
-   "captureSha256": "ad08cba82a6bd80e21c7cdaaea506f4458d620c19a6fe11ade678cb1f7e88033",
-   "sha256": "4152c7252a57799512d25cd025ee1e8fd69f484e857168c4feaa8e577b7e240f"
+   "captureSha256": "d095831b7d1a44f978af051236b201f1184634bae4a3110da511235b36117d46",
+   "sha256": "8f1f21f236cabc2fd76015ca19f29530a49dec3339bec75e3a455169d50f1636"
   },
   {
    "file": "ptolemy.png",
    "capture": "06-ptolemy-cue2.png",
-   "captureSha256": "eb7e3f50b5c3a3667493f957172c8c512b2da67672bdc214bc73a5d609a495c9",
-   "sha256": "da11a87249f545ce08df56face3f6caa1ec0238977cef350b59c700aa482299a"
+   "captureSha256": "0dcef17a64674d020911346be6993cdd535c80e79cf59614c94491adeace54ae",
+   "sha256": "2ac5080f00e8768443bb5944674eff8a97a5652c6417f14fde43b2d5088c42cd"
   },
   {
    "file": "swap.png",
    "capture": "09-swap-cue2.png",
-   "captureSha256": "a4dfac90799db73d1273750ab41e9a0410c20a5ea2cf170b5b94ffcf2a023e50",
-   "sha256": "e65fada850910d3c93087e061c7742ad5a5dfb55844744d5303843565ce6f1bf"
+   "captureSha256": "303f63f16e4a412ef0ae1846dd177396eea642d5a8a900b2b38c6f4dfe00ba1a",
+   "sha256": "ec2e0b17123ce5c6331015334db2fe75e8334e6afc9e192a60ce690f7076bdd7"
   },
   {
    "file": "fifteen.png",
    "capture": "11-fifteen-cue1.png",
-   "captureSha256": "216415c49835d69320a4e4cf6afa7d990cc3abfde1cab8dc2e73d51eff898338",
-   "sha256": "2d46d1c1f31304b619f51e4ac0e51f24f5b28957ef46ddfd02b19fe90d8e7593"
+   "captureSha256": "d1aaeeb23793ae1b6b25ab2965b6e5e06eae7d6086091b5123cb14a84d32b5d6",
+   "sha256": "1c24dde4d011db3cea9c917ca0e66cb068860d54f2665a5904a359ad8a118b97"
   },
   {
    "file": "copernicus.png",
    "capture": "12-copernicus.png",
-   "captureSha256": "1e839998ded375b4571adeff3c7af350528f24cae49da69798e747c00257c9a4",
-   "sha256": "db553d82b01cbc03df64eb14c0e20a7d8bf21ac8f0414c817418ece156ce96d8"
+   "captureSha256": "3e86b806515bb0ebc5b42f5a9a139f7ec36d6ec08937dfa10802b311e948a18c",
+   "sha256": "35fb967e61d24da948d69b926b9a794252a71f710fd9fef98a6507f7bb384fe6"
   },
   {
    "file": "triangles.png",
    "capture": "15-triangles-later.png",
-   "captureSha256": "389796831d69694892ab73012da0a9dc35ef0842380d4809ef8d4e463dd1f138",
-   "sha256": "dceb7ff05301400db908d2740eb02e8a47d7720e25684f918bdb2c4289912e57",
+   "captureSha256": "64341d56a0fd1f5c3c2b511b5e9e7fa80d54e32e8262b0fe49acd7d62a869f30",
+   "sha256": "14a1f1af3bd824fa861a7ab83c40602741a4ad8a0786c0c4cc76caaabfa02b54",
    "note": "same window and screencapture -l, taken once the four nights and the circle through them were drawn"
   },
   {
    "file": "orbit.png",
    "capture": "17-orbit.png",
-   "captureSha256": "4fe071f2e93583b2b980e430b1adff9a3fc2f5b6b057b0d6b31e49a161dfbd3a",
-   "sha256": "490ee94e04723d89ec86f005d3569d9fa6bdf8353fb96eb4004f0b2e8f6714e2"
+   "captureSha256": "7d06e6d5fd3446f18bf39e8d5275982c616eb85268dc59706e882876969de06e",
+   "sha256": "5bf7ad09f19c8f8beada5bf0518a495d0c7d276ae2d217981e52237ca37c8f75"
   },
   {
    "file": "kepler.png",
    "capture": "20-kepler-cue1.png",
-   "captureSha256": "f816b6a39da9236b2378e59217de92617b59c9912c3a47b2552818211c1074ee",
-   "sha256": "6edf1cd9bfad8118724e8a2f50b4e11af4d7d2ec5bfc0757a3b4720a63b3af20"
+   "captureSha256": "ccdd12d50b0048b414572d2add29b086df2d1f0282f82860e22b3023ebbfce73",
+   "sha256": "f05cfa86f0767a25b49ad16d5e8997dc73b601c4fea710aa7c0f4ec1426846c5"
   },
   {
    "file": "moons.png",
@@ -62,8 +62,8 @@
   {
    "file": "tonight.png",
    "capture": "24-tonight.png",
-   "captureSha256": "9203e961114cd7f0c4408d048c6c411aa980a56927199e539c802a6ad67f92db",
-   "sha256": "2da0f4d9af14298183b49e5727eca1a8f5e3bd0d3f2baddb9f0239272368e2d1"
+   "captureSha256": "dfb732adf75753ce84af5a4d98c9e8601b731f4fcf0795897de68f1b4a8a0276",
+   "sha256": "aa40c9e78260c9d3e2a0c62e89d583b0a2e0e55fe20294596e7ba2ea18a0b65c"
   }
  ]
 }
