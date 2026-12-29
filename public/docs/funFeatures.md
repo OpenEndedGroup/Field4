@@ -3,7 +3,7 @@
 Field aims to be full of unexpectedly fun features that help you interact with code. This page is going to be a long list of things that delight, things that you didn't think you'd need, and things that help when you are puzzled.
 
 You don't have to read it straight through. Start with running and displaying things, or jump to
-[AI support](#ai-support), [drawing on the canvas](#drawing-on-the-canvas), or
+[Vulkan graphics](#vulkan-graphics), [AI support](#ai-support), [drawing on the canvas](#drawing-on-the-canvas), or
 [making bigger things](#making-bigger-things). If you want something to run before you look
 around, [Your First Five Minutes](first_steps.md) begins with a moving drawing.
 The next stop on the Tour is [Frames and the Animation Loop](animation_time_model.md), where a box
@@ -230,17 +230,8 @@ editor. That's how the [pattern in the video](visualizers.md#patterns-played-out
 highlights notes as they play. You can also put [glyphs above a string](visualizers.md#glyphs-above-a-string-bop)
 or add [sparklines](visualizers.md#sparklines), histograms and piano rolls.
 
-The editor can also count how often each line of a shader runs. Open the shader, press ++f1++ and choose **Toggle Live
-Line Heat**: each line ends with the number of times the last frame reached it, and the busiest are red in the margin.
-Here an edit makes every ray take shorter steps, so that many give up before they reach a stone:
-
-<video controls autoplay loop muted playsinline style="width: min(100%, 900px);">
-	<source src="assets/tour_gpu_graphics/lines-that-ran.mp4" type="video/mp4">
-</video>
-
-[Which lines ran](field_probes.md#which-lines-ran) has the details. The same command works on a box's
-[Kotlin](visualizers.md#which-lines-ran).
-
+You can even [ask which pixels ran a line of shader code](#vulkan-graphics). For a count of how
+often each line of [Kotlin](visualizers.md#which-lines-ran) ran, press ++f1++ and choose **Toggle Live Line Heat**.
 
 ## Other output-area-related things
 
@@ -305,6 +296,57 @@ p.finish()
 A bar appears only for work that takes longer than about two seconds, and removes itself shortly after the work finishes. Some long-running library routines show one without you asking.
 
 Turn them all off with `ProgressBars.enabled = false`, or tune `ProgressBars.showDelayMillis` (the grace period) and `ProgressBars.lingerMillis` (how long a completed bar sticks around).
+
+# Vulkan graphics
+
+Field’s Vulkan renderer draws in a native window or [right inside a box](tour_gpu_graphics.md#drawing-into-the-box-itself).
+How much of this stone circle can you make disappear by changing one number?
+
+[Open the stones](agent_transcripts.md#shader_line_counts) and switch the editor on **the stones**
+to `fragment`. This little GLSL program runs on the GPU for every pixel. It walks a ray towards
+the stones, taking big steps across empty space and tiny ones as it gets close. After 45 steps
+it gives up. Change `0.8` to `0.2` in `t += 0.8 * d` and press ++alt+enter++. Field replaces
+the shader while the scene keeps turning.
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 900px);">
+	<source src="assets/tour_gpu_graphics/lines-that-ran.mp4" type="video/mp4">
+</video>
+
+Now the steps are a quarter as long. How many rays ran out of steps? Press ++f1++ and choose
+**Toggle Live Line Heat**. Look at the count beside `return GAVE_UP` as you put the number
+back to `0.8` and press ++alt+enter++ again.
+
+Better still, *which* rays gave up? Put the cursor on `return GAVE_UP`, press ++f1++ and choose
+**Light Pixels Reaching This Line**. Even with the original step size, rays that just skim a
+stone can spend all 45 steps creeping past its edge. Try moving the **steps** slider.
+
+![The pixels that ran out of steps trace the edges of the stones and their reflections in orange.](assets/field_probes/line-pixels.png)
+
+## From a slider to a shader
+
+Switch back to `code` and look for `view.steps = { steps }`. That one line hands the slider
+value to the GPU every frame. Where did the Kotlin property `view.steps` come from? Look for
+`int steps` in the shader. Field reads the compiled shader and generates the Kotlin property
+from that declaration. The same trick works for geometry. Declare a
+vertex input called `pos` and you can [fill it with `pos.add(...)`](afield_four_graphics.md#hello-triangle-first-attempt)
+in Kotlin.
+
+## What happens if you turn off pressure?
+
+[Open Box of Smoke](agent_transcripts.md#box_of_smoke). Here the GPU also does the physics.
+A little jet of hot smoke sways from side to side near the floor. Watch the top of the plume
+roll over, then drag **pressure sweeps** from 40 down to zero. With nothing pushing back,
+the smoke piles up. Turn the pressure back up and set **view** to 4 to see the pressure
+itself.
+
+<img src="assets/afield_four_graphics/box-of-smoke.png" width="420" alt="A yellow jet feeds a curling plume of grey smoke that spreads out against the ceiling.">
+
+You can [edit the way the smoke moves](afield_four_graphics.md#box-of-smoke) in the box's
+`fragment` tab. To build a scene of your own, open **Welcome → Starting points → canonical_graphics**
+and launch **window**. The boxes beneath it share that Vulkan renderer. Try
+[computing particle positions in one box and drawing them in another](afield_four_graphics.md#compute-particles-then-draw-them),
+or [feed each frame back into the next](afield_four_graphics.md#ping-pong-render-to-texture)
+to leave trails.
 
 # AI support
 
