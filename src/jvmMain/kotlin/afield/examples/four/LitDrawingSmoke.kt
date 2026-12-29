@@ -40,7 +40,7 @@ expect:
  * shader with its two interpolation weights swapped, and one that reads its neighbour from the
  * wrong side.
  *
- * With `--time` it also prints the GPU time of a sweep at several sizes.
+ * With `--time` it runs without validation and also times a sweep at several sizes.
  */
 object LitDrawingSmoke {
 
@@ -49,6 +49,8 @@ object LitDrawingSmoke {
     @JvmStatic
     fun main(args: Array<String>) {
         Options.enableVR = false
+        // validation checks every dispatch on the CPU, which would be timed with the rest
+        if ("--time" in args) Options.validate = false
         val window = Window("Lit drawing smoke", initialDimensions = Rect(60.0, 60.0, 600.0, 400.0))
         val renderer = Renderer(window)
         try {
@@ -66,6 +68,7 @@ object LitDrawingSmoke {
             }
             if ("--time" in args) times(renderer, window)
         } finally {
+            renderer.device.waitIdle()
             renderer.cleanup()
             window.cleanup()
         }
@@ -127,8 +130,12 @@ object LitDrawingSmoke {
         return rms
     }
 
+    /**
+     * Milliseconds for one sweep: frames that light the drawing 2k times against frames that light it k times,
+     * with k large enough that the frame waits for the GPU. KosmicKrisp's timestamps read zero around compute work.
+     */
     private fun times(renderer: Renderer, window: Window) {
-        println("cells          directions  columns/dispatch  GPU ms (median of 5)")
+        println("cells          directions  columns/dispatch  ms a sweep (median of 5)")
         val plans = listOf(
             Triple(512 to 512, 8, SWEEP_BLOCK), Triple(900 to 600, 8, SWEEP_BLOCK), Triple(1024 to 1024, 8, SWEEP_BLOCK), Triple(1920 to 1080, 8, SWEEP_BLOCK),
             Triple(900 to 600, 3, SWEEP_BLOCK), Triple(900 to 600, 16, SWEEP_BLOCK),
@@ -139,17 +146,22 @@ object LitDrawingSmoke {
             lit.installInto()
             lit.always = true
             lit.draw { room() }
-            val seen = ArrayList<Double>()
-            var last = -1.0
-            pump(renderer, window) {
-                val ms = lit.gpuMilliseconds
-                if (ms != null && ms != last) { seen += ms; last = ms }
-                seen.size >= 6
+            fun frames(times: Int): Double {
+                lit.repeats = times
+                repeat(4) { window.pollEvents(); renderer.render() }
+                val from = System.nanoTime()
+                repeat(5) { window.pollEvents(); renderer.render() }
+                return (System.nanoTime() - from) / 5e6
             }
+            var n = 1
+            while (n < 64 && frames(n) < 40) n *= 2
+            val ms = List(5) { (frames(2 * n) - frames(n)) / n }.sorted()
+            lit.repeats = 1
+            repeat(20) { lit.draw { room() } }
             val drawn = System.nanoTime()
             repeat(20) { lit.draw { room() } }
             val cpu = (System.nanoTime() - drawn) / 20e6
-            println("%4d x %4d    %10d  %16d  %.2f    (drawing the scene, CPU ms %.2f)".format(size.first, size.second, k, block, seen.drop(1).sorted()[2], cpu))
+            println("%4d x %4d    %10d  %16d  %.2f (%.2f to %.2f, x%d)   drawing the scene, CPU ms %.2f".format(size.first, size.second, k, block, ms[2], ms[0], ms[4], n, cpu))
         }
     }
 }

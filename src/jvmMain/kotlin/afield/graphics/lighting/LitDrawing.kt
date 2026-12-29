@@ -17,7 +17,6 @@ import afield.graphics.vulkan.Target
 import afield.graphics.vulkan.buffers.FrameBufferGroup
 import afield.graphics.vulkan.buffers.defaultBuffer
 import afield.graphics.vulkan.device.CommandBuffer
-import afield.graphics.vulkan.device.GpuPassProbe
 import afield.graphics.vulkan.targets.RenderTarget
 import afield.graphics.vulkan.targets.ownGpuResources
 import afield.graphics.vulkan.util.WindowPointer
@@ -149,10 +148,9 @@ class LitDrawing(
         compute = GATHER_SHADER
     }).pointer()
 
-    private val timer = GpuPassProbe(renderer, "$name-sweep")
-
-    /** GPU time of the last sweep that was timed, one in sixty; null until the first is back. */
-    val gpuMilliseconds: Double? get() = timer.snapshot?.milliseconds
+    /** Light the drawing this many times a frame, all but the last for nothing: how the smoke test times a sweep. */
+    @Volatile
+    internal var repeats = 1
 
     private val waiting = AtomicReference<IntArray?>(null)
     private val spare = ConcurrentLinkedQueue<IntArray>()
@@ -293,22 +291,10 @@ class LitDrawing(
         val directions = SweepDirections(directionsPerBin, refinement).packed()
         directionBuffer.mapAndWrite { put(0, directions, 0, directions.size) }
 
-        val timed = timer.begin(command)
         barrier(command, everything = true)
-        source = null
-        val nothing = Rectanglef(0f, 0f, 0f, 0f)
-        repeat(bounces.coerceIn(0, 8)) {
-            sweepModule.render(command, nothing)
-            gatherMode = 1
-            gatherModule.render(command, nothing)
-            source = bounced
-        }
-        sweepModule.render(command, nothing)
-        gatherMode = 0
-        gatherModule.render(command, nothing)
+        repeat(repeats) { light(command) }
         if (wanted.isNotEmpty()) recordReadback(command, wanted)
         barrier(command, everything = true)
-        if (timed) timer.end(command)
 
         val slot = probeBuffer.get()
         renderer.whenCurrentGraphicsFrameComplete {
@@ -318,6 +304,20 @@ class LitDrawing(
             probe = out
             sweeps++
         }
+    }
+
+    private fun light(command: CommandBuffer) {
+        val nothing = Rectanglef(0f, 0f, 0f, 0f)
+        source = null
+        repeat(bounces.coerceIn(0, 8)) {
+            sweepModule.render(command, nothing)
+            gatherMode = 1
+            gatherModule.render(command, nothing)
+            source = bounced
+        }
+        sweepModule.render(command, nothing)
+        gatherMode = 0
+        gatherModule.render(command, nothing)
     }
 
     private fun recordSweep(inside: ComputeModule, cmd: CommandBuffer, push: ByteBuffer) {
@@ -440,7 +440,7 @@ class LitDrawing(
 
             layout(local_size_x = 64) in;
             layout(buffer_reference, scalar, buffer_reference_align = 4) buffer Words { uint v[]; };
-            layout(buffer_reference, scalar, buffer_reference_align = 4) buffer Line { vec3 v[]; };
+            layout(buffer_reference, scalar, buffer_reference_align = 4) buffer Line { float v[]; };
             layout(buffer_reference, scalar, buffer_reference_align = 4) buffer Directions { vec4 v[]; };
             layout(push_constant, scalar) uniform Push {
                 Words scene;      // log2 of the dimming per cell
@@ -457,7 +457,10 @@ class LitDrawing(
             shared vec3 light[2][64 * K];
             $PACKING
 
-            vec3 leaving(int bin, int k, int row) { return push.before.v[(bin * K + k) * push.stride + row]; }
+            vec3 leaving(int bin, int k, int row) {
+                int i = ((bin * K + k) * push.stride + row) * 3;
+                return vec3(push.before.v[i], push.before.v[i + 1], push.before.v[i + 2]);
+            }
 
             void main() {
                 int bin = int(gl_WorkGroupID.y);
@@ -517,7 +520,13 @@ class LitDrawing(
                     now = 1 - now;
                     barrier();
                 }
-                if (ours && inside) for (int k = 0; k < K; k++) push.after.v[(bin * K + k) * push.stride + row] = light[now][lane * K + k];
+                if (ours && inside) for (int k = 0; k < K; k++) {
+                    int i = ((bin * K + k) * push.stride + row) * 3;
+                    vec3 l = light[now][lane * K + k];
+                    push.after.v[i] = l.r;
+                    push.after.v[i + 1] = l.g;
+                    push.after.v[i + 2] = l.b;
+                }
             }
         """.trimIndent()
 
