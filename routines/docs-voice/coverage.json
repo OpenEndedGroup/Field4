@@ -11,9 +11,14 @@
   ],
   "code": false,
   "files": {
+    "public/docs/afield_four_graphics.md": {
+      "blob": "6f81c2b87835237b7dfe32c2731bc75ebf22a3de",
+      "reviewed": "2026-12-29",
+      "edited": false
+    },
     "public/docs/agent_transcripts.md": {
-      "blob": "200238962760ee28df012877163e93618456da00",
-      "reviewed": "2026-12-28",
+      "blob": "b3fafc058b478898f1a43e2af6b6528f4978738c",
+      "reviewed": "2026-12-29",
       "edited": false
     },
     "public/docs/ai4_painting.md": {
@@ -26,9 +31,19 @@
       "reviewed": "2026-12-27",
       "edited": false
     },
+    "public/docs/aiFeatures.md": {
+      "blob": "0053ae92f004e33756f3e3ee7f7fbe142bc22ad6",
+      "reviewed": "2026-12-29",
+      "edited": false
+    },
     "public/docs/ai_doc_polish.md": {
       "blob": "236016402bfb6e17aed8185511d7a80eb5993d03",
       "reviewed": "2026-12-28",
+      "edited": false
+    },
+    "public/docs/alife_examples.md": {
+      "blob": "b77830aa82abd48f4e117ea09abc307875e1b6a7",
+      "reviewed": "2026-12-29",
       "edited": false
     },
     "public/docs/animation_time_model.md": {
@@ -36,14 +51,24 @@
       "reviewed": "2026-12-27",
       "edited": false
     },
+    "public/docs/ascii_shape.md": {
+      "blob": "63a06af95196d4bfb4a5c7c67ebb43511b101777",
+      "reviewed": "2026-12-29",
+      "edited": false
+    },
     "public/docs/audio_render_analysis.md": {
       "blob": "ee4055b056d8fce73ab2342de2e52ef4cb7b8dd6",
       "reviewed": "2026-12-27",
       "edited": false
     },
+    "public/docs/body_tracking.md": {
+      "blob": "0a3e390fd5c3c848f7e0c7155ecbf79714771687",
+      "reviewed": "2026-12-29",
+      "edited": false
+    },
     "public/docs/box_output.md": {
-      "blob": "5e2450beca80f229822624b3912c0b8fa1de4317",
-      "reviewed": "2026-12-28",
+      "blob": "d50f5e1ca6ef4a8280b8a22ee0c4a60c2d2496ff",
+      "reviewed": "2026-12-29",
       "edited": false
     },
     "public/docs/chain_ca_sound.md": {
@@ -82,13 +107,13 @@
       "edited": false
     },
     "public/docs/chains.md": {
-      "blob": "e51b3b0650e6e3f65544d68cf4d1ca1a66b0a9d0",
-      "reviewed": "2026-12-28",
+      "blob": "6582e51fcf1eec5ef4dfe3dc2dfe67671ae2b2e2",
+      "reviewed": "2026-12-29",
       "edited": false
     },
     "public/docs/changelog.md": {
-      "blob": "e94657a337d139f75b6b92ccc3e20a89f556a9e3",
-      "reviewed": "2026-12-28",
+      "blob": "dda98e7662e6cef8fdbd22873eb617895e9f15d3",
+      "reviewed": "2026-12-29",
       "edited": false
     },
     "public/docs/drawing_and_notation.md": {
