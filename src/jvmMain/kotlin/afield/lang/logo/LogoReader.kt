@@ -16,10 +16,13 @@ import kotlin.math.floor
 data class LogoPlace(val line: Int, val col: Int, val len: Int)
 
 /** A Logo error, with the word it is about, where that word is, and the procedure being run. */
-class LogoError(message: String, val place: LogoPlace? = null, var procedure: String? = null) : RuntimeException(message) {
+open class LogoError(message: String, val place: LogoPlace? = null, var procedure: String? = null) : RuntimeException(message) {
     /** The message with ` in <procedure>` after it, as Logo writes it. */
     val full: String get() = (message ?: "error") + (procedure?.takeIf { message?.startsWith("$it ") != true }?.let { "  in $it" } ?: "")
 }
+
+/** A program used up its steps: it may have no end on purpose, so [LogoRun] decides whether that is a mistake. */
+internal class LogoOutOfSteps(message: String, place: LogoPlace?, procedure: String?) : LogoError(message, place, procedure)
 
 /**
  * A Logo list. Items are `String` (a word), `Double` (a number), [LogoList] or [LogoArray]; read them with

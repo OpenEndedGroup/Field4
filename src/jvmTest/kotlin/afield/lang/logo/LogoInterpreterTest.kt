@@ -243,6 +243,68 @@ class LogoInterpreterTest {
         assertTrue(error("forever [fd 1 bk 1]").message!!.contains("points"))
     }
 
+    // ---- run, when a program has no end ----
+
+    private fun ran(src: String, steps: Long = 20_000_000): Pair<LogoInterpreter, LogoRun> {
+        val logo = LogoInterpreter().also { it.stepLimit = steps; it.onOutput = {} }
+        logo.start(src)
+        val run = LogoRun(logo)
+        while (logo.running) run.slice(System.nanoTime() + 10_000_000L)
+        return logo to run
+    }
+
+    private val spiral = "to spiral :length\nmake \"longest :length\nfd :length\nrt 89\nspiral :length + 1\nend\nsetspeed 3000\nspiral 1"
+
+    @Test
+    fun `a program that never ends leaves its first ten seconds`() {
+        val (logo, run) = ran(spiral)
+        assertTrue(run.unfinished)
+        // Ten seconds at 3000 units a second, turning as it goes.
+        val watched = LogoInterpreter().also { it.start(spiral) }
+        watched.advance(LogoRun.SECONDS, Long.MAX_VALUE, LogoBudget(1_000_000))
+        val points = logo.lines.single().nodes.map { it.to }
+        assertEquals(watched.lines.single().nodes.map { it.to }, points, "Run and Launch drew different beginnings")
+        assertTrue(points.size in 100..400, "${points.size} points")
+        assertEquals(points.size - 1.0, logo["longest"], "the variables belong to another moment")
+        assertTrue(!logo.running)
+        // What is left can be drawn on.
+        logo.run("fd 1000")
+        assertTrue(logo.lines.sumOf { it.nodes.size } > points.size)
+    }
+
+    @Test
+    fun `several turtles that never end, and a loop that takes no time, are not mistakes`() {
+        val (logo, run) = ran("wrap tell [0 1]\neach [launch [forever [fd 3 rt 1]]]")
+        assertTrue(run.unfinished)
+        assertEquals(setOf(0, 1), logo.world.strokes.map { it.turtle.number }.toSet())
+        assertTrue(logo.world.strokes.all { s -> s.turtle === logo.world.turtles[s.turtle.number] })
+        assertTrue(ran("make \"n 0\nforever [make \"n :n + 1]").second.unfinished)
+        val (crowded, crowdedRun) = ran("instant [forever [fd 1 bk 1]]")
+        assertTrue(crowdedRun.unfinished)
+        assertTrue(crowded.world.drawn in LogoRun.POINTS..LogoRun.POINTS + 1, "${crowded.world.drawn}")
+    }
+
+    @Test
+    fun `a program that is only long is run to its end`() {
+        val src = "to square\nrepeat 4 [fd 100 rt 90]\nend\nrepeat 360 [square rt 1]\nmake \"done \"yes"
+        val (logo, run) = ran(src)
+        assertTrue(!run.unfinished && run.kept != null)
+        assertEquals("yes", logo["done"])
+        assertEquals(LogoInterpreter().also { it.run(src) }.lines.map { l -> l.nodes.map { it.to } }, logo.lines.map { l -> l.nodes.map { it.to } })
+    }
+
+    @Test
+    fun `mistakes are still errors when a program is run`() {
+        fun wrong(src: String, steps: Long = 20_000_000) = assertFailsWith<LogoError> { ran(src, steps) }.message!!
+        assertTrue("10,000 deep" in wrong("to tree :size\nfd :size\nlt 30 tree :size / 2\nbk :size\nend\ntree 100"))
+        // Ten seconds of turtle time pass long before this one is deep.
+        assertTrue("10,000 deep" in wrong("to f :n\nfd 100\nf :n + 1\nbk 100\nend\nf 1"))
+        // Each call takes so long that the steps run out first.
+        assertTrue(Regex("f has called itself [1-9],\\d{3} deep").containsMatchIn(wrong("to f :n\nrepeat 100 [fd 1 rt 1]\nf :n + 1\nbk 1\nend\nf 1", 2_000_000)))
+        assertTrue("I don't know how to fdd" in wrong("setspeed 100\nrepeat 50 [fd 100]\nfdd 10"))
+        assertTrue("400,000 points" in wrong("repeat 500000 [fd 1 bk 1]"))
+    }
+
     // ---- the turtle ----
 
     @Test

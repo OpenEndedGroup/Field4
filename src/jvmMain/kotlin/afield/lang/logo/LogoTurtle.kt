@@ -53,6 +53,9 @@ internal class LogoStroke(val turtle: LogoTurtle, val color: Vector4f, val size:
         cached = null
     }
 
+    /** This stroke as it is now, drawn by [by]. */
+    fun copy(by: LogoTurtle) = LogoStroke(by, color, size, fill, made).also { it.xy = xy.copyOf(max(8, points * 2)); it.points = points }
+
     fun endsAt(x: Double, y: Double) = points > 0 && xy[points * 2 - 2] == x && xy[points * 2 - 1] == y
 
     /** The stroke as an FLine, its last point moved to [tipX], [tipY] when the turtle is still on its way there. */
@@ -112,6 +115,14 @@ class LogoTurtle internal constructor(val number: Int) {
 
     internal fun progress(now: Double) = if (now >= t1 || t1 <= t0) 1.0 else ((now - t0) / (t1 - t0)).coerceIn(0.0, 1.0)
 
+    /** This turtle as it is now, without the stroke it is drawing. */
+    internal fun copy() = LogoTurtle(number).also {
+        it.x = x; it.y = y; it.heading = heading
+        it.penDown = penDown; it.visible = visible; it.penSize = penSize; it.color = color; it.speed = speed
+        it.colorWritten = colorWritten; it.said = said
+        it.x0 = x0; it.y0 = y0; it.h0 = h0; it.t0 = t0; it.t1 = t1; it.drawing = drawing
+    }
+
     companion object { const val DEFAULT_SPEED = 300.0 }
 }
 
@@ -141,7 +152,16 @@ class LogoWorld {
     private var bottom = 0.0
     private var top = 0.0
     private var view: DoubleArray? = null
-    private var drawn = 0
+    internal var drawn = 0
+        private set
+
+    /** While set, a drawing that has grown too large stops growing and sets [overfull], where it would have been an error. */
+    internal var quiet = false
+    internal var overfull = false
+        private set
+
+    /** A line of words in the corner of the picture, which is not part of the drawing. */
+    internal var note: String? = null
 
     /** Whether anything has been done to a turtle, so there is something to show. */
     internal val touched: Boolean get() = all.size > 1 || all[0].t1 > 0.0 || background != null || fixed || all[0].x != 0.0 || all[0].y != 0.0 || all[0].heading != 0.0
@@ -160,7 +180,21 @@ class LogoWorld {
         labelHeight = 14.0
         width = 400.0; height = 300.0; fixed = false
         clearBounds()
-        drawn = 0
+        drawn = 0; quiet = false; overfull = false; note = null
+    }
+
+    /** The sheet, its turtles and their drawing as they are now, sharing nothing that will change. */
+    internal fun copy(): LogoWorld {
+        val o = LogoWorld()
+        o.all.clear()
+        all.mapTo(o.all) { it.copy() }
+        strokes.mapTo(o.strokes) { s -> s.copy(o.all[s.turtle.number]).also { if (s.turtle.stroke === s) o.all[s.turtle.number].stroke = it } }
+        o.background = background; o.backgroundWritten = backgroundWritten
+        o.edge = edge; o.labelHeight = labelHeight
+        o.width = width; o.height = height; o.fixed = fixed
+        o.left = left; o.right = right; o.bottom = bottom; o.top = top
+        o.drawn = drawn
+        return o
     }
 
     private fun clearBounds() { left = 0.0; right = 0.0; bottom = 0.0; top = 0.0; view = null }
@@ -168,7 +202,7 @@ class LogoWorld {
     internal fun clean() {
         strokes.clear()
         all.forEach { it.stroke = null }
-        drawn = 0
+        drawn = 0; overfull = false
     }
 
     internal fun setScreen(w: Double, h: Double) { width = w; height = h; fixed = true; view = null }
@@ -186,23 +220,28 @@ class LogoWorld {
         if (y > top) top = y
     }
 
-    private fun count(points: Int = 1) {
-        drawn += points
-        if (drawn > MAX_POINTS) throw LogoError("the drawing has more than ${"%,d".format(MAX_POINTS)} points, so it was stopped (clean starts a fresh one)")
+    /** Whether there is room for [points] more. */
+    private fun count(points: Int = 1): Boolean {
+        if (!overfull) drawn += points
+        if (drawn <= MAX_POINTS) return true
+        if (!quiet) throw tooLarge()
+        overfull = true
+        return false
     }
+
+    internal fun tooLarge() = LogoError("the drawing has more than ${"%,d".format(MAX_POINTS)} points, so it was stopped (clean starts a fresh one)")
 
     /** Take [t] in a straight line to [x], [y], drawing if its pen is down, arriving at time [t1]. */
     internal fun move(t: LogoTurtle, x: Double, y: Double, t0: Double, t1: Double) {
         t.x0 = t.x; t.y0 = t.y; t.h0 = t.heading; t.t0 = t0; t.t1 = t1
         t.drawing = t.penDown
-        if (t.penDown) {
-            count()
+        if (t.penDown && count()) {
             val s = t.stroke
             val on = if (s != null && s.endsAt(t.x, t.y) && s.color === t.color && s.size == t.penSize) s
                 else LogoStroke(t, t.color, t.penSize).also { it.add(t.x, t.y); strokes += it; t.stroke = it }
             on.add(x, y)
         }
-        t.outline?.let { count(); it += x to y }
+        t.outline?.let { if (count()) it += x to y }
         t.x = x; t.y = y
         reach(x, y)
     }
@@ -253,7 +292,7 @@ class LogoWorld {
         if (!t.penDown) return
         val sweep = angle.coerceIn(-360.0, 360.0)
         val pieces = max(1, ceil(abs(sweep) / 45.0).toInt())
-        count(pieces)
+        if (!count(pieces)) return
         val step = sweep / pieces
         val k = 4.0 / 3.0 * tan(step * PI / 180.0 / 4.0) * radius
         val f = FLine()
@@ -273,7 +312,7 @@ class LogoWorld {
     /** `label`: [text] with its left end at the turtle. */
     internal fun label(t: LogoTurtle, text: String) {
         val lines = text(text, t.x, -t.y + labelHeight * 0.33, labelHeight, t.color)
-        count(20 * lines.size)
+        if (!count(20 * lines.size)) return
         lines.forEach { strokes += LogoStroke(t, t.color, 1.0, made = it) }
         reach(t.x + text.length * labelHeight * 0.55, t.y)
     }
@@ -337,6 +376,7 @@ class LogoWorld {
             val words = logoPrint(t.said)
             if (words.isNotEmpty()) out += bubble(words, placedX, -placedY, scale, t.color)
         }
+        note?.let { out += text(it, v[0] + 8 * scale, v[1] + v[3] - 8 * scale, 12.0 * scale, vec(0.6, 0.63, 0.67, 1.0)) }
         return out
     }
 

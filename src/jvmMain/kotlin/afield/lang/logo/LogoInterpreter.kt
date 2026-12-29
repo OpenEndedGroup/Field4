@@ -28,7 +28,8 @@ class LogoInterpreter {
     var onOutput: (String) -> Unit = { print(it) }
 
     /** The turtles and what they have drawn. */
-    val world = LogoWorld()
+    var world = LogoWorld()
+        internal set
 
     /** What a Logo box adds: a slider, the box's properties. Null outside a box, where those procedures say so. */
     var host: LogoHost? = null
@@ -125,9 +126,9 @@ class LogoInterpreter {
 
     /**
      * Run every process until its clock reaches [until] or [deadlineNs] of `System.nanoTime()` passes,
-     * always moving the one furthest behind. An error stops them all and is thrown.
+     * always moving the one furthest behind; or until [enough] says so. An error stops them all and is thrown.
      */
-    internal fun advance(until: Double, deadlineNs: Long, budget: LogoBudget) {
+    internal fun advance(until: Double, deadlineNs: Long, budget: LogoBudget, enough: (() -> Boolean)? = null) {
         var sinceCheck = 0
         try {
             while (processes.isNotEmpty()) {
@@ -144,6 +145,11 @@ class LogoInterpreter {
                 do {
                     budget.spend(p)
                     p.step()
+                    if (enough != null && enough()) {
+                        now = maxOf(now, minOf(until, p.clock))
+                        if (!p.alive) processes.remove(p)
+                        return
+                    }
                     if (++sinceCheck >= 256) {
                         sinceCheck = 0
                         // A list run by `instant` is finished in one go, so a picture is not shown half drawn.
@@ -232,10 +238,84 @@ interface LogoHost {
 
 /** Counts steps down, so a program with no end stops. */
 internal class LogoBudget(private val limit: Long) {
-    private var left = limit
+    var spent = 0L
+        private set
     fun spend(p: LogoProcess) {
-        if (--left < 0) throw LogoError("still going after ${"%,d".format(limit)} steps, so it was stopped. " +
+        if (++spent > limit) throw LogoOutOfSteps("still going after ${"%,d".format(limit)} steps, so it was stopped. " +
             "Launch the box to let it run for ever, or give it a stop rule", p.place, p.procedureName)
+    }
+}
+
+/**
+ * Runs what has been started in [logo] to its end, a [slice] at a time, or to its beginning when it has none.
+ *
+ * Nothing tells a program that is meant to go on for ever from one that is only long, except running it. So
+ * the sheet is kept as it was after [SECONDS] of turtle time (or [POINTS] drawn, or [STEPS] taken, if they
+ * come first), and the program is run on. If it ends, its whole drawing stands. If it is still going when
+ * its steps run out, the kept sheet and its variables are put back and [unfinished] is set.
+ *
+ * Recursion with no stop rule is still an error: it fills the stack before the steps run out, and one whose
+ * calls each take so long that it can't is known by a stack a tenth of the way there. A tail call or
+ * `forever` keeps the stack flat however long it goes on.
+ */
+internal class LogoRun(private val logo: LogoInterpreter) {
+    private val budget = LogoBudget(logo.stepLimit)
+    private val firstSteps = minOf(STEPS, logo.stepLimit / 10)
+    private var variables: Map<String, Any> = emptyMap()
+
+    /** The sheet as it was early on; null until the program has gone on that long. */
+    var kept: LogoWorld? = null
+        private set
+
+    /** Whether the program was still going when it was stopped. */
+    var unfinished = false
+        private set
+
+    private fun enough() = logo.world.drawn >= POINTS || budget.spent >= firstSteps
+
+    /** Run until [deadlineNs]. There is more to do while [LogoInterpreter.running]. Throws [LogoError]. */
+    fun slice(deadlineNs: Long) {
+        try {
+            if (kept == null) {
+                logo.advance(SECONDS, deadlineNs, budget, ::enough)
+                if (logo.running && (logo.now >= SECONDS || enough())) {
+                    kept = logo.world.copy()
+                    variables = logo.globals.toMap()
+                    logo.world.quiet = true
+                }
+            } else logo.advance(Double.POSITIVE_INFINITY, deadlineNs, budget)
+            if (!logo.running) {
+                logo.world.quiet = false
+                if (logo.world.overfull) throw logo.world.tooLarge()
+            }
+        } catch (e: LogoOutOfSteps) {
+            logo.world.quiet = false
+            logo.crashed.maxByOrNull { it.procedureDepth }?.let { p ->
+                if (p.procedureDepth > logo.depthLimit / 10) throw p.tooDeep()
+            }
+            if (kept != null) {
+                logo.globals.clear()
+                logo.globals.putAll(variables)
+            }
+            giveUp()
+        } catch (e: LogoError) {
+            logo.world.quiet = false
+            throw e
+        }
+    }
+
+    /** Stop the program where it is and put the kept sheet back. */
+    fun giveUp() {
+        logo.processes.clear()
+        logo.world.quiet = false
+        kept?.let { logo.world = it }
+        unfinished = true
+    }
+
+    companion object {
+        const val SECONDS = 10.0
+        const val POINTS = 20_000
+        const val STEPS = 2_000_000L
     }
 }
 
@@ -391,15 +471,19 @@ internal class LogoProcess(val logo: LogoInterpreter, private val base: ScopeFra
 
     val alive: Boolean get() = stack.isNotEmpty()
 
-    private var procedureDepth = 0
+    /** How many procedure calls are waiting for one above them to finish. */
+    var procedureDepth = 0
+        private set
 
     fun push(f: LogoFrame) {
         stack += f
         if (f is ProcFrame) procedureDepth++
-        if (stack.size > logo.depthLimit * 6 || procedureDepth > logo.depthLimit) throw LogoError(
-            "${procedureName ?: "this"} has called itself ${"%,d".format(logo.depthLimit)} deep without stopping, so it was stopped. " +
-                "It needs a stop rule, like if :${procedure?.proc?.inputs?.firstOrNull() ?: "n"} < 1 [stop]", place, procedureName)
+        if (stack.size > logo.depthLimit * 6 || procedureDepth > logo.depthLimit) throw tooDeep(logo.depthLimit)
     }
+
+    fun tooDeep(depth: Int = procedureDepth) = LogoError(
+        "${procedureName ?: "this"} has called itself ${"%,d".format(depth)} deep without stopping, so it was stopped. " +
+            "It needs a stop rule, like if :${procedure?.proc?.inputs?.firstOrNull() ?: "n"} < 1 [stop]", place, procedureName)
 
     fun pop() {
         val f = stack.removeAt(stack.size - 1)

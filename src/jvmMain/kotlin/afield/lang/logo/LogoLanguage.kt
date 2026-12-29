@@ -48,7 +48,8 @@ import kotlinx.coroutines.yield
  *
  * - **Run** starts from a clean sheet with one turtle at home, runs the box to its end and shows what was
  *   drawn in the `logo` panel. It works a few milliseconds of each frame, so a long program never holds
- *   Field up, and one that has not ended after twenty million steps is stopped with an error.
+ *   Field up. One that has not ended after twenty million steps is stopped, and the box shows its first
+ *   seconds with a note to launch it ([LogoRun]); recursion without a stop rule is an error.
  * - **Launch** runs the same program at the turtle's own speed, drawing every frame, until it ends or is
  *   stopped. `forever` and a procedure whose last act is to call itself go on until then.
  * - **A selection** runs in the same Logo without clearing anything, and shows the value of an expression.
@@ -102,6 +103,7 @@ class LogoExecution(val inside: Box) : BoxExecution {
             configureOutputProxies(inside, trace.reply, originSession)
             clearErrorStatus(inside, trace.reply, originSession)
             printTo(execute)
+            logo.world.note = null
             val value = try {
                 logo.runNow(execute.code, execute.line + 1, LogoBudget(FRAGMENT_STEPS))
             } catch (e: LogoError) {
@@ -123,10 +125,10 @@ class LogoExecution(val inside: Box) : BoxExecution {
         trace?.finish(false, e.full)
     }
 
-    private fun ok(value: Any?, execute: Execute, code: String, trace: ExecutionTrace, originSession: io.ktor.websocket.WebSocketSession?) {
+    private fun ok(value: Any?, execute: Execute, code: String, trace: ExecutionTrace, originSession: io.ktor.websocket.WebSocketSession?, unfinished: Boolean = false) {
         dispatchExecutionOutput(inside, trace.reply,
             Output(uid = inside.id, line = execute.line + code.trimEnd('\n').split("\n").size, kind = "ok",
-                html = if (value == null) "ok" else "<b>${escapeHtmlText(logoShow(value))}</b>", frame = Runloop.runLoop.frame.toInt()),
+                html = if (unfinished) "This is how it begins. $LAUNCH_IT" else if (value == null) "ok" else "<b>${escapeHtmlText(logoShow(value))}</b>", frame = Runloop.runLoop.frame.toInt()),
             originSession = originSession)
         trace.finish(true)
     }
@@ -152,15 +154,16 @@ class LogoExecution(val inside: Box) : BoxExecution {
             fun current() = inside.runGeneration[strand] == generation
             if (!launch) {
                 watching = false
-                val error = finish(::current)
-                draw(Double.POSITIVE_INFINITY)
-                if (error != null) fail(error, execute, trace) else ok(null, execute, code, trace, originSession)
+                val run = LogoRun(logo)
+                val error = finish(run, ::current)
+                if (error != null) fail(error, execute, trace) else ok(null, execute, code, trace, originSession, run.unfinished)
                 return@inMain
             }
             send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
             inside.currentRunningStates[strand] = RunningState(generation, "running")
             trace.finish(true)
             watching = true
+            doing = null
             try {
                 val error = play(::current)
                 if (error != null) fail(error, execute, null)
@@ -172,15 +175,32 @@ class LogoExecution(val inside: Box) : BoxExecution {
         }
     }
 
-    /** Run what has been started to its end, a slice of each frame at a time. */
-    private suspend fun finish(current: () -> Boolean): LogoError? {
-        val budget = LogoBudget(logo.stepLimit)
-        while (logo.running && current()) {
-            try { logo.advance(Double.POSITIVE_INFINITY, System.nanoTime() + SLICE_NS, budget) } catch (e: LogoError) { return e }
+    /** Do [run], a slice of each frame at a time, and draw it. One that takes a while shows how it begins meanwhile. */
+    private suspend fun finish(run: LogoRun, current: () -> Boolean): LogoError? {
+        doing = run
+        val began = System.nanoTime()
+        var early: String? = null
+        var shown = false
+        var error: LogoError? = null
+        while (doing === run && logo.running && current()) {
+            try { run.slice(System.nanoTime() + SLICE_NS) } catch (e: LogoError) { error = e; break }
+            val kept = run.kept
+            // The calls and variables that go with the kept drawing, while they are still what they were.
+            if (kept != null && early == null) early = if (logo.showStack) logoStackHtml(logo, program, programLine) else ""
+            if (logo.running && kept != null && !shown && System.nanoTime() - began > EARLY_NS) {
+                shown = true
+                draw(Double.POSITIVE_INFINITY, world = kept, panel = early?.ifEmpty { null })
+            }
             if (logo.running) yield()
         }
-        return null
+        // Another run has the sheet now.
+        if (doing !== run) return null
+        if (logo.running) run.giveUp()
+        if (run.unfinished) logo.world.note = LAUNCH_IT
+        draw(Double.POSITIVE_INFINITY, panel = early?.takeIf { run.unfinished && it.isNotEmpty() })
+        return error
     }
+    private var doing: LogoRun? = null
 
     /** Run what has been started against the clock, drawing as it goes. */
     private suspend fun play(current: () -> Boolean): LogoError? {
@@ -219,8 +239,9 @@ class LogoExecution(val inside: Box) : BoxExecution {
                 logo.reset()
                 val generation = inside.runGeneration["default"]
                 logo.start(program, programLine)
-                val error = finish { inside.runGeneration["default"] == generation }
-                draw(Double.POSITIVE_INFINITY)
+                val run = LogoRun(logo)
+                // A newer value need not wait for a long program to be given up on, once there is a picture of this one.
+                val error = finish(run) { inside.runGeneration["default"] == generation && !(again && run.kept != null) }
                 if (error != null) { inside.displayError(error.full, "code", error.place?.line ?: programLine); break }
             } while (again)
         } catch (e: LogoError) {
@@ -229,12 +250,12 @@ class LogoExecution(val inside: Box) : BoxExecution {
     }
     private var again = false
 
-    private fun draw(now: Double, always: Boolean = true) {
+    /** Show [world] as it is at [now], and with it [panel], or the calls and variables as they are. */
+    private fun draw(now: Double, always: Boolean = true, world: LogoWorld = logo.world, panel: String? = null) {
         val began = System.nanoTime()
-        val world = logo.world
         if (!always && world.strokes.isEmpty()) return
         // A program that only prints leaves no empty sheet behind.
-        if (world.strokes.isEmpty() && !watching && !world.touched && !drew) { stack(); return }
+        if (world.strokes.isEmpty() && !watching && !world.touched && !drew) { stack(panel); return }
         drew = true
         val v = world.view(if (watching) 0.25 else 0.06)
         val wide = world.panelWidth
@@ -242,16 +263,16 @@ class LogoExecution(val inside: Box) : BoxExecution {
             framing = LinesFraming.Fixed(v[0], v[1], v[2], v[3]), onDrag = { e ->
                 inMain { world.mouseX = e.x; world.mouseY = -e.y; world.mouseDown = e.phase != LinesDragEvent.Phase.END }
             })
-        stack()
+        stack(panel)
         // Drawing never takes more than a third of the time, however much there is to draw.
         nextDraw = System.nanoTime() + 2 * (System.nanoTime() - began)
     }
     private var drew = false
 
-    private fun stack() {
+    private fun stack(html: String? = null) {
         if (!logo.showStack && !stackShown) return
         stackShown = logo.showStack
-        inside.display("program", logoStackHtml(logo, program, programLine))
+        inside.display("program", html ?: logoStackHtml(logo, program, programLine))
     }
 
     override fun stop(inside: Box) {
@@ -273,6 +294,8 @@ class LogoExecution(val inside: Box) : BoxExecution {
     private companion object {
         const val SLICE_NS = 10_000_000L
         const val FRAGMENT_STEPS = 2_000_000L
+        const val EARLY_NS = 250_000_000L
+        const val LAUNCH_IT = "Launch it to watch it keep going"
     }
 }
 

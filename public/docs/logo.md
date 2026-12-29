@@ -35,7 +35,8 @@ boxes connected under it are Logo boxes. The root itself stays Kotlin.
 
 **Launch** a Logo box to watch: the turtle walks at 300 units a second, or whatever `setspeed` says,
 and turns ten degrees in the time it takes to walk one,
-until the program ends or you stop the box. **Run** it and the whole drawing appears at once. Both
+until the program ends or you stop the box. **Run** it and the whole drawing appears at once; a program
+that never ends shows how it begins, its first ten seconds, and a note to launch it. Both
 start with a clean sheet and one turtle in the middle, facing up. **Running a selection** clears
 nothing, so select `fd 50` to push the turtle on by hand, or `sum 3 4` to see `7`.
 
@@ -479,7 +480,11 @@ tree 100
 ```
 
 `catch "error [ … ]` runs a list and carries on after an error in it, and `error` then says what it was.
-Running a `forever`, which has no end, stops after twenty million steps with a message; launch it instead.
+
+A `forever`, or a procedure whose last act is to call itself, can go on without end, and that is not a mistake. Run stops
+such a program after twenty million steps and shows the first ten seconds of its drawing, or its first 20,000 points if they
+come sooner, with *Launch it to watch it keep going* in the corner.
+A selection stops after two million steps, with an error.
 
 ## Every word Logo knows
 

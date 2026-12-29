@@ -532,8 +532,8 @@ internal object LogoPrimitives {
                 val k = if (until == null) frame.turn else (frame.turn + 1) / 2
                 if (done || (until == null && k > times)) return@loop false
                 val asking = until != null && frame.turn % 2 == 1
-                q.push(ThenFrame { r, v -> val got = v ?: throw LogoError("${logoShow(if (asking) until!! else a[1])} didn't output to cascade", r.place, r.procedureName); if (asking) done = bool(got) else held = got; null })
-                q.template(if (asking) until!! else a[1], listOf(held), k)
+                q.push(ThenFrame { r, v -> val got = v ?: throw LogoError("${logoShow(if (asking) until else a[1])} didn't output to cascade", r.place, r.procedureName); if (asking) done = bool(got) else held = got; null })
+                q.template(if (asking) until else a[1], listOf(held), k)
                 true
             } }
         def("apply", "template list", "Run a template on the members of a list, as its inputs.") { p, a -> p.template(a[0], list(a[1]).values); PENDING }
