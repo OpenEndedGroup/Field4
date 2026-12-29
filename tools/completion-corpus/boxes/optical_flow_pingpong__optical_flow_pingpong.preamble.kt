@@ -1,4 +1,3 @@
-import afield.graphics.vulkan.targets.PingPongRenderToTexture
 import afield.graphics.vulkan.buffers.*
 import afield.document.context.*
 import afield.graphics.render.*
@@ -14,9 +13,6 @@ import afield.graphics.vulkan.Renderer
 var Box.flowSession by Inheritance<AutoCloseable>() /**/
 val Once.flowSession by Onceing<AutoCloseable>() /**/
 val Why.flowSession by Whying() /**/
-var Box.history by ReactiveInheritance<PingPongRenderToTexture>(Reactive.DOWN) /**/
-val Once.history by Onceing<PingPongRenderToTexture>() /**/
-val Why.history by Whying() /**/
 /*supermap*/ class MappedStructure {;     lateinit var tri : IntBuffer; ; }; fun Mesh.set(numVert : Int, numTriangle : Int = 0, builder : MappedStructure.() -> Unit = {}) {;     this.resize(numVert, numTriangle);     val mesh = this;     MappedStructure().apply {;          mesh.t?.mapAndWrite_ints { tri = this ; builder() } ;    }; }
 /*graphics-pc-structure:time*/ var Structure.time by Structure.FromStructure<Any>()
 /*graphics-pc-binding:time*/ var Mesh.time by Mesh.BoundFromStructure<Number>()

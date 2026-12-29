@@ -1123,6 +1123,9 @@ object DemoTranscriptExecSmokeTest {
         // Plane maps in fragment shaders on its own native Window + Renderer, with a committed photo and film; captured by
         // imaging_examples.md. ShaderMapTest covers the records and the generated GLSL without a GPU.
         "plane_maps_gpu",
+        // A ray march and a compute dispatch with their lines counted, on its own native Window + Renderer; captured by
+        // field_probes.md. four.shader-line-counts.smoke checks the counts against known answers.
+        "shader_line_counts",
         // A density transport in a fragment shader on its own native Window + Renderer, with committed photos; captured by
         // imaging_examples.md. DensityTransportTest, ShaderMapTest and four.plane-map.smoke cover the maps.
         "lines_into_pictures",

@@ -449,6 +449,9 @@ var Box._meshShader by Delegation<MeshModulePointer?>()
  */
 var Box._fieldProbe by Delegation<ShaderFieldProbe?>()
 
+/** Where each line of this box's expanded shader stages was written, by stage. Null for a stage in Slang. */
+internal var Box._shaderLines by Delegation<Map<String, ShaderSourceLines>?>()
+
 /** The per-frame controller installed by [Box.fieldProbeAutoControl], or `null`. Kept on the box so
  * a re-run can stop the previous one before installing its replacement — which is exactly what
  * `fieldProbeAutoControl` does, and why re-running a box does not leave two controllers fighting
@@ -2556,6 +2559,28 @@ private fun getIncludePropertyValue(box: Box, property: String): String? {
     }
 }
 
+/**
+ * For a module about to be built from stages prepared before this run's `shaderLineCountsHere()`: prepare them again,
+ * to learn where each line was written. A stage whose expanded text the box has since changed keeps no origins.
+ */
+private fun Box.prepareLinesForCounting(vararg stages: Pair<String, ShaderKind>) {
+    if (lineCountsFor(this) == null) return
+    val prior = mutableMapOf<ShaderKind, PreparedShaderStage>()
+    val lines = (_shaderLines ?: emptyMap()).toMutableMap()
+    stages.forEach { (base, kind) ->
+        if (!hasShaderSource(this, base)) return@forEach
+        if (isSlangShaderProperty(sourcePropertyForStage(this, base))) {
+            lines[base] = ShaderSourceLines.slang
+            return@forEach
+        }
+        prepareShaderStage(this, kind, base, prior.toMap())?.let { stage ->
+            prior[kind] = stage
+            stage.lines?.let { lines[base] = it }
+        }
+    }
+    _shaderLines = lines
+}
+
 private fun Box.ensureFieldProbe(): ShaderFieldProbe {
     val existing = _fieldProbe
     if (existing != null) return existing
@@ -2652,8 +2677,10 @@ internal fun shaderIncludeResolverFor(inside: Box, defaultProperty: String): Sha
             "Unable to resolve include '$includePath': '${includeRef.property}' on box '${targetBox.name}' is empty."
         )
 
+    val sourceName = boxShaderSourceName(targetBox, includeRef.property)
+    ShaderTexts.used(inside, targetBox, includeRef.property, sourceName)
     ShaderIncludeResolution(
-        resolvedPath = boxShaderSourceName(targetBox, includeRef.property),
+        resolvedPath = sourceName,
         source = includeBody
     )
 }
@@ -2662,6 +2689,8 @@ private fun attachFieldProbe(box: Box, parameters: Parameters) {
     box._fieldProbe?.let { parameters.fieldProbe = it }
     box._fieldStatsBinding?.let { parameters.fieldStats = it }
     box._invocationState?.let { parameters.invocationState = it }
+    parameters.lineCounts = lineCountsFor(box)
+    parameters.shaderLines = box._shaderLines ?: emptyMap()
     parameters.ssboResolver = boxBufferResolver(box, parameters.ssboResolver) { parameters.renderer }
 }
 
@@ -2696,10 +2725,13 @@ private fun preprocess(
     defaultProperty: String = defaultShaderProperty(kind),
     includeStack: List<String> = emptyList(),
     priorStages: Map<ShaderKind, PreparedShaderStage> = emptyMap(),
-    stackAutoEmitted: MutableMap<String, StackAutoShaderTarget> = mutableMapOf()
+    stackAutoEmitted: MutableMap<String, StackAutoShaderTarget> = mutableMapOf(),
+    markFrom: Box? = null
 ): String {
+    // For line counting: each line carries where it was written through the templates and out the other side.
+    val key = markFrom?.let { ShaderTexts.used(inside, it, defaultProperty, boxShaderSourceName(it, defaultProperty)) }
     val sourceWithCopiedPushConstants = expandCopyPushConstantTags(
-        source = source,
+        source = if (key == null) source else ShaderTexts.mark(source, key),
         kind = kind,
         currentProperty = defaultProperty,
         priorStages = priorStages
@@ -2740,7 +2772,8 @@ private fun preprocess(
             defaultProperty = includeRef.property,
             includeStack = includeStack + includeKey,
             priorStages = priorStages,
-            stackAutoEmitted = stackAutoEmitted
+            stackAutoEmitted = stackAutoEmitted,
+            markFrom = markFrom?.let { targetBox }
         )
         buildString {
             append(expandedInclude)
@@ -3141,7 +3174,8 @@ private data class PreparedShaderStage(
     val glslSource: String,
     val usedSlang: Boolean,
     val spirv: ShaderSPIRVUtils.SPIRV? = null,
-    val reflectionJson: String? = null
+    val reflectionJson: String? = null,
+    val lines: ShaderSourceLines? = null
 ) {
     val logLabel: String
         get() = if (usedSlang) "$baseProperty shader (slang)" else "$baseProperty shader"
@@ -3200,6 +3234,8 @@ private fun sourcePropertyForStage(box: Box, baseProperty: String): String {
 }
 
 private fun assignPreparedShaderStage(box: Box, stage: PreparedShaderStage) {
+    box._shaderLines = (box._shaderLines ?: emptyMap()) - stage.baseProperty +
+        listOfNotNull(stage.lines?.let { stage.baseProperty to it })
     when (stage.baseProperty) {
         "vertex" -> box._vertex = stage.glslSource
         "fragment" -> box._fragment = stage.glslSource
@@ -3293,8 +3329,14 @@ private fun prepareShaderStage(
         return null
     }
 
+    // Note whose text this is, for the editor asking to count it later. Only a counted stage keeps its lines' origins.
+    val key = ShaderTexts.used(box, box, sourceProperty, boxShaderSourceName(box, sourceProperty))
+    val counting = lineCountsFor(box) != null
+    var lines: ShaderSourceLines? = null
     val preprocessedSource = try {
-        preprocess(box, source, kind, defaultProperty = sourceProperty, priorStages = priorStages)
+        val expanded = preprocess(
+            box, source, kind, defaultProperty = sourceProperty, priorStages = priorStages, markFrom = box.takeIf { counting })
+        if (counting) ShaderTexts.unmark(expanded, key).also { lines = it }.text else expanded
     } catch (t: Throwable) {
         reportShaderStageError(
             box,
@@ -3352,7 +3394,8 @@ private fun prepareShaderStage(
         glslSource = glslSource,
         usedSlang = usedSlang,
         spirv = spirv,
-        reflectionJson = reflectionJson
+        reflectionJson = reflectionJson,
+        lines = if (usedSlang && counting) ShaderSourceLines.slang else lines
     )
 }
 
@@ -3390,8 +3433,26 @@ private fun compileStage(
             includeResolver = includeResolver
         )
     }
+    if (!hadError) lineCountsFor(box)?.let { counts ->
+        i.countedBy(counts, stage.lines)
+    }
     return CompileResult(if (hadError) null else i, hadError)
 }
+
+/** False once [renderer] has begun closing. A reload runs on the main runloop, as closing does, so the answer holds while it runs. */
+private fun rendererIsOpen(renderer: Renderer): Boolean = renderer.device.lifetime.isOpen
+
+/** A box outlives its renderer. Building a module on the closed one's device would abort the JVM, so there is nothing to do. */
+private fun reloadWithoutRenderer(box: Box, what: String): Boolean {
+    lprintln("info,graphics", "not reloading the $what shader of ${box.name}: its renderer has closed. Its box's next run builds it again.")
+    return false
+}
+
+/** What counts [box]'s shader lines: its own `shaderLineCountsHere()`, else the editor's live line heat, else nothing. */
+private fun lineCountsFor(box: Box): ShaderLineCounts? = box._shaderLineCounts ?: box._watchedLineCounts
+
+/** True when either interface is counted: the counters' buffer is part of the pipeline layout, which only a reload changes. */
+private fun countsLines(vararg stages: Introspection): Boolean = stages.any { it.lineCounts != null }
 
 /**
  * [stage] compiled for the declarations a macro makes from it.
@@ -4164,6 +4225,11 @@ private suspend fun updateShader(box: Box, key: ShaderReloadKey, generation: Lon
     val pointers = (listOf(pointer) + stackAutoModulesOf(box).filterIsInstance<ModulePointer>().filter { it.current.enabled })
         .distinct()
     val currents = pointers.map { it to it.current }
+    if (countsLines(vi, fi) || currents.any { (_, module) -> module.lineCounters.isNotEmpty() }) {
+        return withContext(Runloop.runLoop.main) {
+            isCurrentShaderGeneration(key, generation) && box._shader === pointer && reloadShader(box)
+        }
+    }
     for ((_, current) in currents) {
         val abiCheck = graphicsShaderAbiCheck(
             current.parameters.vertexIntrospection ?: current.vi,
@@ -4403,6 +4469,8 @@ private fun reportAbiRefusalOnShader(
  * first if you cannot be sure.
  */
 fun reloadShader(box: Box): Boolean {
+    val modules = graphicsModulesOf(box).filter { rendererIsOpen(it.current.parameters.renderer) }
+    if (modules.isEmpty() && box._shader != null) return reloadWithoutRenderer(box, "graphics")
     clearShaderErrorsForBaseProperties(box, "vertex", "fragment")
     val vertexStage = prepareShaderStage(box, ShaderKind.VERTEX_SHADER, "vertex") ?: return false
     val fragmentStage = prepareShaderStage(
@@ -4430,7 +4498,7 @@ fun reloadShader(box: Box): Boolean {
     val insert = insertForShader(vi!!, fi!!, "_moduleHere", listOf("()"), box)
 
     // A box can draw its shader on more than one renderer (a module per GPU): reload each.
-    for (each in graphicsModulesOf(box).sortedBy { it === pointer }) {
+    for (each in modules.sortedBy { it === pointer }) {
         val p = each.current.parameters.copy().apply {
             vertex = box._vertex!!
             fragment = box._fragment!!
@@ -4612,6 +4680,8 @@ internal fun buildComputeInsert(ci: Introspection, box: Box? = null): Insert {
  * `NullPointerException` if the box has no compute module to reload.
  */
 fun reloadComputeShader(box: Box): Boolean {
+    val modules = computeModulesOf(box).filter { rendererIsOpen(it.current.parameters.renderer) }
+    if (modules.isEmpty() && box._computeShader != null) return reloadWithoutRenderer(box, "compute")
     clearShaderErrorsForBaseProperties(box, "compute")
     val computeStage = prepareShaderStage(box, ShaderKind.COMPUTE_SHADER, "compute") ?: return false
     val pointer = box._computeShader!!
@@ -4629,7 +4699,7 @@ fun reloadComputeShader(box: Box): Boolean {
     val insert = buildComputeInsert(ci!!, box)
 
     // One per renderer when the box dispatches its shader on more than one GPU: reload each.
-    for (each in computeModulesOf(box).sortedBy { it === pointer }) {
+    for (each in modules.sortedBy { it === pointer }) {
         val p = each.current.parameters.copy().apply {
             compute = box._compute!!
             computeIntrospection = ci
@@ -4687,8 +4757,9 @@ private suspend fun updateComputeShader(box: Box, key: ShaderReloadKey, generati
         reportShaderStageError(box, "code", "compute shader update", "No compute shader is attached to this box.")
         return false
     }
-    if (computeModulesOf(box).size > 1) {
-        // The in-place update keeps one pipeline; a shader dispatched on several GPUs reloads on each.
+    if (computeModulesOf(box).size > 1 || countsLines(ci) || pointer.current.lineCounters.isNotEmpty()) {
+        // The in-place update keeps one pipeline and its layout; a shader dispatched on several GPUs, or one whose
+        // lines are or were counted, reloads.
         return withContext(Runloop.runLoop.main) {
             isCurrentShaderGeneration(key, generation) && box._computeShader === pointer && reloadComputeShader(box)
         }
@@ -4867,6 +4938,7 @@ private fun buildMeshInsert(ti: Introspection, mi: Introspection, fi: Introspect
  * graphics one. Throws `NullPointerException` if the box has no mesh module.
  */
 fun reloadMeshShader(box: Box): Boolean {
+    if (box._meshShader?.let { rendererIsOpen(it.current.parameters.renderer) } == false) return reloadWithoutRenderer(box, "mesh")
     clearShaderErrorsForBaseProperties(box, "task", "mesh", "fragment")
     val taskStage = prepareShaderStage(box, ShaderKind.TASK_SHADER, "task") ?: return false
     val meshStage = prepareShaderStage(
@@ -5824,6 +5896,10 @@ fun Box._moduleHere(p: Parameters = parameters {}): ModulePointer {
     }
 
     attachFieldProbe(this, p)
+    if (p.fragmentIntrospection == null) {
+        prepareLinesForCounting("vertex" to ShaderKind.VERTEX_SHADER, "fragment" to ShaderKind.FRAGMENT_SHADER)
+        p.shaderLines = _shaderLines ?: emptyMap()
+    }
     val pointer = Module(p).pointer()
     this._shader = pointer
     this._shadersByRenderer = (this._shadersByRenderer ?: linkedMapOf()).also { it[p.renderer] = pointer }
@@ -6128,6 +6204,8 @@ fun Box._computeModuleHere(p: Parameters): ComputeModulePointer {
     if (p.name == "unnamed module") p.name = "module in box '${name}' (${id})"
 
     attachFieldProbe(this, p)
+    prepareLinesForCounting("compute" to ShaderKind.COMPUTE_SHADER)
+    p.shaderLines = _shaderLines ?: emptyMap()
     val pp = ComputeModule(p).pointer()
     this._computeShader = pp
     this._computeShadersByRenderer = (this._computeShadersByRenderer ?: linkedMapOf()).also { it[p.renderer] = pp }
@@ -6306,6 +6384,9 @@ fun Box._meshModuleHere(p: Parameters = parameters {}): MeshModulePointer {
     if (p.name == "unnamed module") p.name = "mesh module in box '${name}' (${id})"
 
     attachFieldProbe(this, p)
+    prepareLinesForCounting(
+        "task" to ShaderKind.TASK_SHADER, "mesh" to ShaderKind.MESH_SHADER, "fragment" to ShaderKind.FRAGMENT_SHADER)
+    p.shaderLines = _shaderLines ?: emptyMap()
     val pp = MeshModule(p).pointer()
     this._meshShader = pp
     registerStackAutoShaderOwner(this, pp)

@@ -2910,6 +2910,13 @@ class DocsUiRecorder(
     }
 
     /**
+     * When the film's first frame is taken, as [System.nanoTime]: half a second before the script
+     * began, or the first frame grabbed when the script compiled faster than that. Null until a
+     * frame has been grabbed.
+     */
+    fun filmStartNanos(): Long? = frames.peek()?.let { maxOf(it.nanos, (scriptStartNanos ?: it.nanos) - 500_000_000L) }
+
+    /**
      * Stop the loop, encode the collected frames to [outputPath] at the speed the page ran
      * ([framesAtPlaybackRate]), return the movie's frame count.
      */
@@ -2918,8 +2925,7 @@ class DocsUiRecorder(
         job?.join()
         val stopped = System.nanoTime()
         val all = frames.toList()
-        val first = all.firstOrNull()?.nanos ?: stopped
-        val from = maxOf(first, (scriptStartNanos ?: first) - 500_000_000L)
+        val from = filmStartNanos() ?: stopped
         val kept = all.dropWhile { it.nanos < from }
         val pictures = kept.map { it.jpeg }
         val cropped = clipAtEnd?.let { measure -> cropFramesTo(pictures, measure) } ?: pictures
@@ -2985,6 +2991,13 @@ class DocsUiDriver internal constructor(
 
     /** Called by the drive op's prelude, the script's first statement. */
     fun scriptStarted() { recorder?.markScriptStart() }
+
+    /**
+     * When the film being recorded began, as [System.nanoTime], for a script whose last frame has to
+     * meet its first. It is a little before the script's first statement. Null when nothing is
+     * recording, or before the first frame.
+     */
+    fun filmStartNanos(): Long? = recorder?.filmStartNanos()
 
     /**
      * Films a canvas flight through [stops] to [path] (the drive's video, `vid` in the script) with the

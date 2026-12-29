@@ -3723,7 +3723,7 @@ def process_markdown(*, markdown: str, page_path: Path, state: RunnerState, file
             )
         continue
 
-    return fill_captured_text("".join(out), page_path)
+    return fill_box_text(fill_captured_text("".join(out), page_path), page_path)
 
 
 def parse_runner_options(*, runner_name: str, open_line: str, page_path: Path, line_number: int, block_index: int) -> RunnerOptions:
@@ -4785,6 +4785,52 @@ def one_function(text: str, name: str, path: Path) -> str:
     return found[0]
 
 
+BOX_TEXT_FENCE_RE = re.compile(CAPTURED_TEXT_FENCE_RE.pattern.replace("captured-text", "transcript-text"), CAPTURED_TEXT_FENCE_RE.flags)
+
+
+def fill_box_text(markdown: str, page_path: Path) -> str:
+    """Show a transcript box's own source in the static fences that name it, so a listing cannot drift from the box.
+
+    `transcript-text="../../x.yaml" box="uid" property="compute"` shows that property (`code` when absent).
+    `from="text"` starts at the first line containing the text, and `until="text"` stops before the
+    next line containing it. The fence's body in the page's source is a note, and is replaced.
+    """
+    def fill(match: re.Match[str]) -> str:
+        attrs = parse_attrs(match["attrs"].strip())
+        path = resolve_macro_file_path(
+            repo_root=page_path.resolve().parent, page_path=page_path, macro_file=first_attr(attrs, "transcript-text") or ""
+        )
+        text = transcript_box_property(path, first_attr(attrs, "box") or "", first_attr(attrs, "property") or "code")
+        lines = text.strip("\n").split("\n")
+        for name in ("from", "until"):
+            wanted = first_attr(attrs, name)
+            if not wanted:
+                continue
+            at = next((i for i, line in enumerate(lines) if wanted in line), None)
+            if at is None:
+                raise RuntimeError(f"{page_path}: {name}={wanted!r} is in no line of that listing in {path}")
+            lines = lines[at:] if name == "from" else lines[:at]
+        kept = re.sub(r'\s*\b(?:transcript-text|box|property|from|until)=(?:"[^"]*"|[^\s}]+)', "", match["attrs"])
+        body = "".join(f"{match['indent']}{line}\n" if line else "\n" for line in "\n".join(lines).strip("\n").split("\n"))
+        return f"{match['indent']}{match['fence']}{match['name']}{kept}\n{body}{match['indent']}{match['fence']}"
+
+    return BOX_TEXT_FENCE_RE.sub(fill, markdown)
+
+
+def transcript_box_property(path: Path, box: str, name: str) -> str:
+    """Property [name] of the box an operation transcript creates as [box]."""
+    import yaml
+
+    document = yaml.load(path.read_text(encoding="utf-8"), getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+    for operation in document.get("operations") or []:
+        created = operation.get("create") if isinstance(operation, dict) else None
+        if isinstance(created, dict) and created.get("box") == box:
+            value = (created.get("properties") or {}).get(name)
+            if isinstance(value, str):
+                return value
+    raise RuntimeError(f"{path} creates no box {box!r} with a {name!r} property")
+
+
 def digest_string(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
@@ -5656,8 +5702,10 @@ def clip_screenshot(*, screenshot_path: Path, options: RunnerOptions, backdoor_s
     """Crop a finished capture to `clip`, a rectangle in CSS pixels.
 
     The PNG is in device pixels, so the scale is the image width over the viewport width the
-    screenshot command reported (its JSON result carries `"viewport": {..., "w": ...}`). The crop is
-    of the real screenshot; nothing is drawn or composited.
+    screenshot command reported (its JSON result carries `"viewport": {..., "w": ...}`). A
+    `capture="editor"` image is only the editor, so its scale is the reported `devicePixelRatio` and
+    `clip` is measured from the editor's own corner. The crop is of the real screenshot; nothing is
+    drawn or composited.
     """
     if options.clip is None or options.source_image:
         return
@@ -5671,6 +5719,11 @@ def clip_screenshot(*, screenshot_path: Path, options: RunnerOptions, backdoor_s
     if not matches:
         raise RuntimeError(f"clip= could not read the capture viewport width for {screenshot_path}")
     scale = image.width / float(matches[-1])
+    if options.capture == "editor":
+        ratios = re.findall(r'"devicePixelRatio":\s*([0-9.]+)', backdoor_stdout)
+        if not ratios:
+            raise RuntimeError(f"clip= could not read the device pixel ratio for {screenshot_path}")
+        scale = float(ratios[-1])
     x, y, w, h = options.clip
     box = (
         max(0, round(x * scale)), max(0, round(y * scale)),
@@ -6254,7 +6307,19 @@ def invocation_document(options: RunnerOptions) -> str | None:
     return f"{options.document or 'docs-fresh'}-{uuid.uuid4().hex[:8]}"
 
 
+SHADER_PROPERTIES = frozenset({"vertex", "fragment", "compute", "task", "mesh"})
 LINE_HEAT_STORAGE_KEY = "afield.lineHeatmap.liveLineHeat.visible"
+
+
+UI_FILM_STARTS_RE = re.compile(r"^[ \t]*// the film starts here[ \t]*\n", re.MULTILINE)
+
+
+def split_ui_setup(script: str) -> tuple[str, str]:
+    """A capture="ui" script in two: what comes before a line `// the film starts here`, which runs
+    first and is not recorded, and the rest. A film can then open on its picture rather than on the
+    editor being opened. Both run in one box, so the film can use what the setup declared."""
+    parts = UI_FILM_STARTS_RE.split(script, maxsplit=1)
+    return (parts[0], parts[1]) if len(parts) == 2 else ("", script)
 
 
 def line_heat_on_commands(options: RunnerOptions) -> list[str]:
@@ -6359,8 +6424,9 @@ def build_backdoor_command(
         # Run the fence body as a single `drive` transcript op: it scripts the live
         # editor via Playwright (the `ui` driver is in scope) and produces the video
         # and/or still itself, so no separate screenshot-/record- command is appended.
+        drive_setup, drive_script = split_ui_setup(code or "")
         drive_op: dict[str, Any] = {
-            "script": code or "",
+            "script": drive_script,
             "capture": options.region,
             "fps": options.fps,
             "padding": options.padding,
@@ -6393,7 +6459,11 @@ def build_backdoor_command(
             # Unlisted (OperationTranscript.isInternalMacro): it is running while the capture is
             # taken, and must not appear in a captured macro list.
             "internal": True,
-            "operations": [{"drive": drive_op}],
+            "operations": [
+                *([{"drive": {key: value for key, value in drive_op.items() if key in ("viewport", "hideToasts")}
+                    | {"script": drive_setup}}] if drive_setup else []),
+                {"drive": drive_op},
+            ],
         }
         backdoor_commands.append(shlex.join([
             "macro", "write", transcript_name,
@@ -6548,6 +6618,17 @@ def build_backdoor_command(
         # editor that is already showing (output that arrives before the editor opens is not
         # drawn beside its line).
         if options.run_box:
+            # A shader is shown in the editor and is not run: what draws with it is the box's code. That
+            # runs before the editor opens, or its results would be drawn over the shader's lines.
+            shows_shader = options.property_name in SHADER_PROPERTIES
+            run_command = shlex.join([
+                "launch" if options.execution == "launch" else "run",
+                options.run_box,
+                "--property", "code" if shows_shader else options.property_name,
+                "--timeout", str(options.timeout),
+            ])
+            if shows_shader:
+                backdoor_commands.append(run_command)
             if capture_mode == "editor":
                 backdoor_commands.append(shlex.join([
                     "editor-open",
@@ -6557,12 +6638,8 @@ def build_backdoor_command(
                     "--timeout", str(options.timeout),
                 ]))
                 backdoor_commands.extend(line_heat_on_commands(options))
-            backdoor_commands.append(shlex.join([
-                "launch" if options.execution == "launch" else "run",
-                options.run_box,
-                "--property", options.property_name,
-                "--timeout", str(options.timeout),
-            ]))
+            if not shows_shader:
+                backdoor_commands.append(run_command)
     elif options.run_box is None and capture_mode == "editor":
         # Target the box explicitly rather than "@last": under graphics-context the
         # box is created via a macro (so "@last" is stale) and must match the box

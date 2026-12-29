@@ -359,6 +359,7 @@ the file, and the reach is described per file below in prose that a human checke
 | `FileChooser.kt` | 1 |
 | `BoxCost.kt` | 1 |
 | `LineHeat.kt` | 1 |
+| `ShaderLineHeat.kt` | 1 |
 | `MojoLanguage.kt` | 4 |
 
 What each of those reaches, checked against the code rather than inferred from the name:
@@ -384,7 +385,8 @@ What each of those reaches, checked against the code rather than inferred from t
 | `OutputRequests.kt` | a live box-registered JSON callback addressed by a run-specific random binding ID. Bounded messages and a 64-request queue; execution is serialized with the owner box/document context. Re-run, stop or deletion revokes the binding; read-only documents refuse requests. The callback may run arbitrary trusted box code. The binding ID is a capability, not separate user authentication; transport uses the existing `/ws` boundary |
 | `ButtonControlHandler.kt` | one control-widget callback |
 | `BoxCost.kt` | `box-cost`: turns per-function timing on or off for one box of the attached session, clears it, or reads the in-memory snapshot (names and timings, no source). Reads and writes nothing on disk, runs no code beyond the box's own runs |
-| `LineHeat.kt` | `line-heat-watch`: points one box property's line-hit counts at the caller's session, or stops. In memory only; reads and writes nothing on disk, runs no code |
+| `LineHeat.kt` | `line-heat-watch`: points one box property's line-hit counts at the caller's session, or stops. In memory only; reads and writes nothing on disk, runs no code. For a shader property it also rebuilds the shaders made from it, with or without counters |
+| `ShaderLineHeat.kt` | `shader-line-pixels`: tints a counted fragment shader's output by whether each pixel reached one line. Rebuilds that shader; nothing on disk |
 | `CoroutineProfiling.kt` | starts, latches, and reads bounded in-memory coroutine captures for the attached document; at most one recording process-wide, with a 30-second maximum |
 | `DocsSearchInstaller.kt` | documentation search |
 | `dependencies.kt` | the attached document's box-to-box dependency record (`PropertyDependencies`), for the dependency layer: `get` reads it, `clear` forgets it in memory, and the autosave then writes the empty record to `<document>/dependencies.edn` unless the document is read-only. The client sends no path, code or box id. No guard beyond the `/ws` boundary, decided 2026-10-09: the worst a hostile frame can do is erase that record, which box runs rebuild |
@@ -532,6 +534,7 @@ reach to a client that `agent-eval` and `launch-all` already let run arbitrary c
 | `launch-batch` | `executing.kt` | Run |
 | `launch-fragment` | `executing.kt` | Run |
 | `line-heat-watch` | `LineHeat.kt` | Latest |
+| `shader-line-pixels` | `ShaderLineHeat.kt` | Latest |
 | `line-note` | `Server.kt` | Free |
 | `live-output-iframe-ready` | `Server.kt` | Free |
 | `live-output-iframe-reply` | `Server.kt` | Free |

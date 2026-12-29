@@ -112,7 +112,7 @@ internal val MESSAGE_ORDER: Map<String, MessageOrder> = buildMap {
     put(
         MessageOrder.Latest,
         "set-viewport", "set-viewports", "lines-view", "controller-selection", "shared-ui-intent", "notation-selection",
-        "line-heat-watch", "report-command-inventory", "presentation-shown", "slideshow-command", "webrtc-sink-status",
+        "line-heat-watch", "shader-line-pixels", "report-command-inventory", "presentation-shown", "slideshow-command", "webrtc-sink-status",
         "webrtc-publishers-pick", "web-profile-event", "agent-playwright-input",
     )
     put(

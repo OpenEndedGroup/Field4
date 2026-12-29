@@ -1,0 +1,307 @@
+name: shader_line_counts
+description: |
+  **Which lines of a shader run, and how often.** A ring of stones around a pool at sunset, drawn by a fragment shader
+  that walks a ray through every pixel. Open **the stones** on its fragment property and switch on **Toggle Live Line
+  Heat**: each line shows how many times a frame reaches it, and a line nothing reaches goes grey. Then put the cursor on
+  a line and light the pixels that reach it; **which pixels, from code** does the same from a box. **a sum you can
+  check** counts a compute shader from Kotlin, beside the same sum done on the CPU.
+docs:
+  - page: "field_probes.md#which-lines-ran"
+    why: "Explains what the counts mean, and how to read them from a box."
+operations:
+  - create:
+      box: slc_renderer
+      name: "renderer"
+      frame: { x: 40.0, y: 40.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+
+          Options.enableHDR = false
+
+          once.renderer {
+              window = Window("Field", initialDimensions = Rect(760.0, 80.0, 960.0, 540.0))
+              Renderer(window)
+          }
+          start(renderer::run)
+  - create:
+      box: slc_stones
+      name: "the stones"
+      frame: { x: 40.0, y: 200.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          // Everything is in this box's fragment property. Open it, press F1 and choose Toggle Live Line Heat.
+          var steps = 45
+          var turning = 0.05
+          controlGroup("walk") {
+              slider("steps", min = 10.0, max = 200.0, initialValue = steps.toDouble()) { steps = it.toInt() }
+              slider("turning", min = 0.0, max = 0.5, initialValue = turning) { turning = it }
+          }
+
+          val module = moduleHere {
+              depthTest = false
+              depthWrite = false
+              blend = false
+          }
+          val view = fullscreenTriangle(module)
+          var angle = 2.5
+          view.angle = { angle.toFloat() }
+          view.aspect = {
+              val size = renderer.swapChain.swapChainExtent
+              size.width().toFloat() / size.height()
+          }
+          view.steps = { steps }
+          module += "view" to view
+          renderer += "stones" to module
+
+          loop { angle += turning / 60.0 }
+        vertex: |
+          #version 450
+          // one triangle that covers the window; uv is 0..1 across it, y up
+          layout(location = 0) out vec2 uv;
+          void main() {
+              uv = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
+              gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+          }
+        fragment: |
+          #version 450
+          layout(location = 0) in vec2 uv;
+          layout(location = 0) out vec4 color;
+          layout(push_constant) uniform Push {
+              float angle; // of the camera around the ring, in radians
+              float aspect;
+              int steps; // the most a ray may take
+          } pc;
+
+          const float MISSED = -1.0;
+          const float GAVE_UP = -2.0;
+          const float SECTOR = 6.2831853 / 9.0; // nine stones to the ring
+          const float MISSING = 3.0; // gaps with no lintel
+          const float FALLEN = 6.0;
+          const vec3 SUN = normalize(vec3(-0.75, 0.24, -0.55));
+
+          float block(vec3 p, vec3 size, float corner) {
+              vec3 d = abs(p) - size + corner;
+              return length(max(d, 0.0)) + min(max(d.x, max(d.y, d.z)), 0.0) - corner;
+          }
+
+          // The distance from p to the nearest stone. Metres, more or less, with the water at y = 0.
+          float stones(vec3 p) {
+              float ball = length(p - vec3(0.0, 0.8, 0.0)) - 4.4;
+              if (ball > 0.4) {
+                  return ball;
+              }
+
+              float around = atan(p.z, p.x);
+              float n = round(around / SECTOR);
+              float turn = n * SECTOR;
+              vec3 q = vec3(cos(turn) * p.x + sin(turn) * p.z, p.y, cos(turn) * p.z - sin(turn) * p.x);
+              float d = block(q - vec3(3.4, 0.8, 0.0), vec3(0.26, 1.1, 0.5), 0.1);
+
+              // a lintel across every gap but two, where the nearest is a neighbour's
+              float gap = floor(around / SECTOR);
+              if (gap == MISSING) {
+                  gap += around > (MISSING + 0.5) * SECTOR ? 1.0 : -1.0;
+              }
+              if (gap == FALLEN) {
+                  gap += around > (FALLEN + 0.5) * SECTOR ? 1.0 : -1.0;
+              }
+              float middle = (gap + 0.5) * SECTOR;
+              vec3 r = vec3(cos(middle) * p.x + sin(middle) * p.z, p.y, cos(middle) * p.z - sin(middle) * p.x);
+              return min(d, block(r - vec3(3.25, 2.04, 0.0), vec3(0.28, 0.16, 1.18), 0.07));
+          }
+
+          float walk(vec3 from, vec3 along) {
+              float t = 0.03;
+              for (int i = 0; i < pc.steps; i++) {
+                  vec3 p = from + along * t;
+                  if (p.y > 2.3 && along.y > 0.0) {
+                      return MISSED; // over the top, and climbing
+                  }
+                  float d = stones(p);
+                  if (d < -0.02) {
+                      return t; // inside a stone: a step was too long
+                  }
+                  if (d < 0.0006 * t + 0.0004) {
+                      return t;
+                  }
+                  t += 0.8 * d;
+                  if (t > 30.0) {
+                      return MISSED;
+                  }
+              }
+              return GAVE_UP;
+          }
+
+          vec3 sky(vec3 along) {
+              float up = max(along.y, 0.0);
+              vec3 c = mix(vec3(0.98, 0.52, 0.26), vec3(0.13, 0.20, 0.42), pow(up, 0.45));
+              float sun = max(dot(along, SUN), 0.0);
+              return c + vec3(1.0, 0.55, 0.25) * (0.35 * pow(sun, 12.0) + 3.0 * pow(sun, 900.0));
+          }
+
+          float slope(vec3 p, vec3 e) {
+              return stones(p + e) - stones(p - e);
+          }
+
+          vec3 stone(vec3 p, vec3 along) {
+              vec2 e = vec2(0.002, 0.0);
+              vec3 n = normalize(vec3(slope(p, e.xyy), slope(p, e.yxy), slope(p, e.yyx)));
+              vec3 light = vec3(0.10, 0.13, 0.22) * (0.7 + 0.5 * n.y);
+              float facing = dot(n, SUN);
+              if (facing > 0.0) {
+                  // turned to the sun, so ask whether another stone is in the way
+                  if (walk(p + n * 0.01, SUN) == MISSED) {
+                      light += vec3(1.5, 0.82, 0.42) * facing;
+                  }
+              }
+              return light * vec3(0.72, 0.68, 0.62);
+          }
+
+          void main() {
+              vec2 s = (uv * 2.0 - 1.0) * vec2(pc.aspect, 1.0);
+              vec3 eye = vec3(cos(pc.angle) * 8.2, 1.35, sin(pc.angle) * 8.2);
+              vec3 ahead = normalize(vec3(0.0, 0.75, 0.0) - eye);
+              vec3 side = normalize(cross(ahead, vec3(0.0, 1.0, 0.0)));
+              vec3 along = normalize(ahead * 2.1 + side * s.x + cross(side, ahead) * s.y);
+
+              float water = along.y < 0.0 ? -eye.y / along.y : 1e9;
+              float t = walk(eye, along);
+              vec3 c;
+              if (t > 0.0 && t < water) {
+                  c = stone(eye + along * t, along);
+              }
+              else if (water < 1e9) {
+                  vec3 p = eye + along * water;
+                  float ripple = 0.012 / (1.0 + 0.003 * water * water); // smaller than a pixel in the distance
+                  vec3 n = normalize(vec3(ripple * sin(p.x * 9.0 + p.z * 4.0), 1.0, ripple * sin(p.z * 11.0 - p.x * 3.0)));
+                  vec3 bounced = reflect(along, n);
+                  float again = walk(p, bounced);
+                  vec3 seen = again > 0.0 ? stone(p + bounced * again, bounced) : sky(bounced);
+                  float mirror = 0.12 + 0.88 * pow(1.0 - max(-dot(along, n), 0.0), 4.0);
+                  c = mix(vec3(0.02, 0.05, 0.07), seen, mirror);
+              }
+              else {
+                  c = sky(along);
+              }
+              color = vec4(c / (1.0 + 0.35 * c), 1.0);
+          }
+        notes: |
+          Launch the renderer, then this box. Open the fragment property, press F1 and choose Toggle Live Line Heat. The
+          number after each line is how many times one frame reaches it.
+
+          Three lines to look at.
+
+          The grey one is a mistake. Two lintels should be missing from the ring and only one is: `gap == FALLEN` never
+          happens, because atan runs from -pi to pi and so numbers the gaps from -5 to 4. Change FALLEN to -3.0.
+
+          `return t; // inside a stone` should never run, and does for a hundred pixels or so. Put the cursor on it, press
+          F1 and choose Light Pixels Reaching This Line. They are along the waterline, where the first step of a
+          reflected ray, 0.03, is already inside the stone it stands beside.
+
+          `return GAVE_UP` is a ray that ran out of steps. Light its pixels and move the steps slider.
+  - connect: { parent: slc_renderer, child: slc_stones }
+  - create:
+      box: slc_sum
+      name: "a sum you can check"
+      frame: { x: 440.0, y: 200.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.graphics.shader.*
+
+          // Halve an even number, triple an odd one and add one, until it is 1. How often does each happen?
+          val numbers = 65536
+          val counts = shaderLineCountsHere()
+
+          val module = computeModuleHere {}
+          val everyNumber = ComputeMesh()
+          module += "every number" to everyNumber
+          everyNumber.x = numbers / 64
+          everyNumber.y = 1
+          everyNumber.z = 1
+          renderer += "collatz" to module
+
+          // the same, one number at a time
+          var halved = 0L
+          var tripled = 0L
+          for (start in 1..numbers) {
+              var n = start.toLong()
+              while (n != 1L) {
+                  if (n % 2L == 0L) {
+                      n /= 2L
+                      halved++
+                  } else {
+                      n = 3L * n + 1L
+                      tripled++
+                  }
+              }
+          }
+
+          fun reached(text: String) = counts.count(compute!!.lines().indexOfFirst { text in it } + 1, "compute")
+
+          loop {
+              if (renderer.frameCounter % 30 == 0L) {
+                  markdown(
+                      "counts",
+                      """
+                      | line | in the shader, each frame | in Kotlin |
+                      |---|---|---|
+                      | `n = n / 2u` | ${reached("n = n / 2u")} | $halved |
+                      | `n = 3u * n + 1u` | ${reached("n = 3u * n")} | $tripled |
+                      """,
+                  )
+              }
+          }
+        compute: |
+          #version 450
+          layout(local_size_x = 64) in;
+
+          void main() {
+              uint n = gl_GlobalInvocationID.x + 1u;
+              while (n != 1u) {
+                  if (n % 2u == 0u) {
+                      n = n / 2u;
+                  }
+                  else {
+                      n = 3u * n + 1u;
+                  }
+              }
+          }
+        notes: |
+          Counting from box code. shaderLineCountsHere() switches it on for this box's shaders, and
+          counts.count(line, "compute") says how often a line was reached in the last whole frame. The two columns agree
+          exactly.
+  - connect: { parent: slc_renderer, child: slc_sum }
+  - create:
+      box: slc_pixels
+      name: "which pixels, from code"
+      frame: { x: 40.0, y: 360.0, w: 340.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.graphics.shader.*
+
+          // Light the pixels of "the stones" that reach this line of its shader. Try "inside a stone", or "light +=".
+          val find = "return GAVE_UP"
+
+          val stones = named("the stones")
+          val line = stones.fragment!!.lines().indexOfFirst { find in it } + 1
+          val counts = stones.shaderLineCountsHere(highlights = true)
+          reloadShader(stones)
+          counts.highlight(line)
+
+          loop {
+              if (renderer.frameCounter % 30 == 0L) {
+                  markdown("reached", "`$find` is reached **${counts.count(line)}** times by ${counts.runs()} pixels")
+              }
+          }
+        notes: |
+          The same as Light Pixels Reaching This Line, from a box. To put the picture back, run
+          named("the stones").shaderLineCountsHere(LineCounting.OFF) and launch the stones again.
+  - connect: { parent: slc_renderer, child: slc_pixels }
+  - launch: { box: slc_renderer, property: code, type: code }
+  - wait: { frames: 3 }
+  - launch: { box: slc_stones, property: code, type: code }
+  - wait: { frames: 10 }

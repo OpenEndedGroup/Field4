@@ -11,6 +11,7 @@ import afield.app.protocol.handlers
 import afield.app.protocol.payload
 import afield.app.server.sessions
 import afield.app.server.thisSession
+import afield.graphics.shader.ShaderLineHeat
 import afield.runtime.lifecycle.RunsAt
 import afield.runtime.lifecycle.Runloop
 import afield.runtime.lifecycle.installHandlers
@@ -210,6 +211,9 @@ object LineHeat {
         var codeHash: Int? = null
         val totals = HashMap<Int, Long>()
 
+        /** For a shader property, what its editor has been told; the counters are then the GPU's, not ours. */
+        val shader = ShaderLineHeat.Told()
+
         fun seen(id: Int): Int = if (id < seen.size) seen[id] else 0
 
         fun see(id: Int, c: Int) {
@@ -240,11 +244,15 @@ object LineHeat {
             lprintln("debug,execution,bytecode", "line heat: watching $uid/$property")
         refreshWatched()
         ensurePublisher()
+        old?.let { ShaderLineHeat.watchChanged(it.uid, it.property) }
+        ShaderLineHeat.watchChanged(uid, property)
     }
 
     /** [key] watches nothing; a box no key watches is not instrumented from its next run. */
     fun unwatch(key: Any) {
-        if (watches.remove(key) != null) refreshWatched()
+        val old = watches.remove(key) ?: return
+        refreshWatched()
+        ShaderLineHeat.watchChanged(old.uid, old.property)
     }
 
     private fun refreshWatched() {
@@ -257,6 +265,9 @@ object LineHeat {
         val w = watched
         return w.isNotEmpty() && watchKey(box, origin.property) in w
     }
+
+    /** Every box and property some editor watches. */
+    internal fun watchedTexts(): Set<Pair<String, String>> = watches.values.mapTo(HashSet()) { it.uid to it.property }
 
     /** The box and property [key] watches, or null. */
     fun watchedBy(key: Any): Pair<String, String>? = watches[key]?.let { it.uid to it.property }
@@ -318,6 +329,7 @@ object LineHeat {
     }
 
     private fun step(w: Watch): LineHeatUpdate? {
+        if (ShaderLineHeat.isShader(w.property)) return ShaderLineHeat.step(w.uid, w.property, w.shader)
         val ids = sitesByBox[w.uid]?.snapshot() ?: return null
         if (ids.isEmpty()) return null
         var code: String? = null

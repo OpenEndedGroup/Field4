@@ -83,6 +83,26 @@ class CapturedTextTests(unittest.TestCase):
                 with self.subTest(attrs=attrs), self.assertRaises(RuntimeError):
                     docs_hooks.fill_captured_text("```diffstatic {data-lang=glsl " + attrs + "}\n// note\n```\n", page)
 
+    def test_shows_a_transcript_boxs_own_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "page.md"
+            (Path(tmp) / "t.yaml").write_text(
+                "operations:\n  - create:\n      box: b\n      properties:\n        code: |\n"
+                "          val a = 1\n\n          for (i in 1..a) {\n              go(i)\n          }\n\n          show()\n"
+                "        compute: |\n          void main() {}\n"
+            )
+
+            def fence(attrs):
+                return docs_hooks.fill_box_text(
+                    '```diffstatic {data-lang=kotlin transcript-text="t.yaml" ' + attrs + "}\n// note\n```\n", page)
+
+            self.assertEqual("```diffstatic {data-lang=kotlin}\nvoid main() {}\n```\n", fence('box="b" property="compute"'))
+            self.assertEqual(
+                "```diffstatic {data-lang=kotlin}\nfor (i in 1..a) {\n    go(i)\n}\n```\n", fence('box="b" from="for (" until="show"'))
+            for attrs in ('box="c"', 'box="b" property="mesh"', 'box="b" from="nowhere"', 'box="b" from="show" until="val a"'):
+                with self.subTest(attrs=attrs), self.assertRaises(RuntimeError):
+                    fence(attrs)
+
 
 if __name__ == "__main__":
     unittest.main()

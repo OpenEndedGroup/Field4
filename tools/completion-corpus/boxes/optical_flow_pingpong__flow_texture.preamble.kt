@@ -6,7 +6,6 @@ import afield.graphics.shader.*
 import arrow.core.left
 import arrow.core.right
 import java.nio.*
-import afield.graphics.vulkan.targets.PingPongRenderToTexture
 import afield.graphics.texture.HasImageView
 import afield.graphics.vulkan.targets.RenderToTexture
 import afield.graphics.vulkan.util.Window
@@ -15,9 +14,6 @@ import afield.graphics.vulkan.Renderer
 var Box.flowSession by Inheritance<AutoCloseable>() /*from:optical_flow_pingpong*/ /**/
 val Once.flowSession by Onceing<AutoCloseable>() /*from:optical_flow_pingpong*/ /**/
 val Why.flowSession by Whying() /*from:optical_flow_pingpong*/ /**/
-var Box.history by ReactiveInheritance<PingPongRenderToTexture>(Reactive.DOWN) /*from:optical_flow_pingpong*/ /**/
-val Once.history by Onceing<PingPongRenderToTexture>() /*from:optical_flow_pingpong*/ /**/
-val Why.history by Whying() /*from:optical_flow_pingpong*/ /**/
 var Box.previousImage by ReactiveInheritance<HasImageView>(Reactive.DOWN) /*from:optical_flow_pingpong*/ /**/
 val Once.previousImage by Onceing<HasImageView>() /*from:optical_flow_pingpong*/ /**/
 val Why.previousImage by Whying() /*from:optical_flow_pingpong*/ /**/

@@ -26,7 +26,7 @@ The first time you talk, the model is downloaded from Hugging Face (about 1.6 GB
 
 | Platform | Push-to-talk keys |
 | --- | --- |
-| macOS | Right Option + Right Shift, together |
+| macOS | Right Option and Right Shift, together |
 | Windows, Linux | Right Ctrl |
 
 Hold them anywhere in Field, speak, and release. Recording starts the moment they are all down, so you

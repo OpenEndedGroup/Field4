@@ -5,6 +5,9 @@ import afield.graphics.scene.main
 
 import afield.graphics.shader.Introspected
 import afield.graphics.shader.Introspection
+import afield.graphics.shader.ShaderLineProgram
+import afield.graphics.shader.countedBy
+import afield.graphics.shader.lineProgramsOf
 import afield.graphics.shader.ShaderKind
 import afield.graphics.shader.shaderInterfaceTransition
 
@@ -175,7 +178,10 @@ class ComputeModule(val parameters: Parameters) : Renderable {
             errorHandler = parameters.errorHandler,
             sourceName = parameters.computeSourceName,
             includeResolver = parameters.computeIncludeResolver
-        )
+        ).countedBy(parameters.lineCounts, parameters.shaderLines["compute"])
+
+    /** The line counters, when this shader is being counted. */
+    internal val lineCounters: List<ShaderLineProgram> by lazy { lineProgramsOf(ci) }
 
     var csm: Long = 0L
 
@@ -209,7 +215,7 @@ class ComputeModule(val parameters: Parameters) : Renderable {
             // Build per-module sets for all shader-declared sets (including set 0)
             val setsNeeded = mutableMapOf<Int, MutableList<Int>>()
             ci.ubos.forEach     { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
-            ci.ssbo.forEach     { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
+            ci.storage.forEach     { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
             ci.textures.forEach { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
             ci.images.forEach   { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
             ci.accelerationStructures.forEach { setsNeeded.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
@@ -245,7 +251,7 @@ class ComputeModule(val parameters: Parameters) : Renderable {
                             lens.add(1)
                         }
                     }
-                    ci.ssbo.forEach {
+                    ci.storage.forEach {
                         if (it.set == set && it.binding == bind) {
                             stages = stages or VK_SHADER_STAGE_COMPUTE_BIT
                             kind = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER
@@ -318,6 +324,12 @@ class ComputeModule(val parameters: Parameters) : Renderable {
                         ?: throw IllegalArgumentException("can't link SSBO buffer ${it.name}, resolver returned null")
                     uniforms[it.name] = Uniform(it.name, it, source = buf, buf.toBuffer(parameters.renderer), kind)
                 }
+            }
+
+            // Our own counters, which no resolver of the box's should be asked about.
+            lineCounters.forEach { p ->
+                val buf = p.bufferParameters(parameters.renderer)
+                uniforms[p.block.name] = Uniform(p.block.name, p.block, source = buf, buf.toBuffer(parameters.renderer), VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
             }
 
             // Sampled textures
@@ -515,6 +527,7 @@ class ComputeModule(val parameters: Parameters) : Renderable {
                 }
 
                 fieldProbe?.beforeShaderUse(parameters.renderer, frameIndex)
+                lineCounters.forEach { it.beforeUse(parameters.renderer, frameIndex) }
 
                 before.values.forEach { target ->
                     target.render(command, parameters.renderer.currentImage)
@@ -559,6 +572,7 @@ class ComputeModule(val parameters: Parameters) : Renderable {
                     hostReadBarrier(command, it.bufferForImage(parameters.renderer, frameIndex))
                     it.afterComputeShaderUse(parameters.renderer, frameIndex)
                 }
+                lineCounters.forEach { hostReadBarrier(command, it.bufferForImage(parameters.renderer, frameIndex)) }
 
                 if (profiler != null) {
                     profiler.endPipelineStats(cmd, psScope)

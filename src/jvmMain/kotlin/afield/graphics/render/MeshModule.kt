@@ -3,6 +3,9 @@ package afield.graphics.render
 import afield.graphics.scene.main
 
 import afield.graphics.shader.Introspection
+import afield.graphics.shader.ShaderLineProgram
+import afield.graphics.shader.countedBy
+import afield.graphics.shader.lineProgramsOf
 import afield.graphics.shader.ShaderKind
 import afield.graphics.shader.shaderInterfaceTransition
 
@@ -157,7 +160,7 @@ class MeshModule(val parameters: Parameters) : Renderable {
             errorHandler = parameters.errorHandler,
             sourceName = parameters.taskSourceName,
             includeResolver = parameters.taskIncludeResolver
-        )
+        ).countedBy(parameters.lineCounts, parameters.shaderLines["task"])
     val mi = parameters.meshIntrospection
         ?: Introspection(
             parameters.mesh,
@@ -165,7 +168,7 @@ class MeshModule(val parameters: Parameters) : Renderable {
             errorHandler = parameters.errorHandler,
             sourceName = parameters.meshSourceName,
             includeResolver = parameters.meshIncludeResolver
-        )
+        ).countedBy(parameters.lineCounts, parameters.shaderLines["mesh"])
     val fi = parameters.fragmentIntrospection
         ?: Introspection(
             parameters.fragment,
@@ -173,7 +176,10 @@ class MeshModule(val parameters: Parameters) : Renderable {
             errorHandler = parameters.errorHandler,
             sourceName = parameters.fragmentSourceName,
             includeResolver = parameters.fragmentIncludeResolver
-        )
+        ).countedBy(parameters.lineCounts, parameters.shaderLines["fragment"])
+
+    /** The line counters of the stages being counted. */
+    internal val lineCounters: List<ShaderLineProgram> by lazy { lineProgramsOf(ti, mi, fi) }
 
     /** The module's stages, named, for [shaderInterfaceTransition]. */
     internal fun stages(): List<Pair<String, Introspection>> = listOf("task" to ti, "mesh" to mi, "fragment" to fi)
@@ -212,9 +218,9 @@ class MeshModule(val parameters: Parameters) : Renderable {
             mi.ubos.forEach    { setsNeededRaw.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
             fi.ubos.forEach    { setsNeededRaw.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
 
-            ti.ssbo.forEach    { setsNeededRaw.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
-            mi.ssbo.forEach    { setsNeededRaw.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
-            fi.ssbo.forEach    { setsNeededRaw.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
+            ti.storage.forEach    { setsNeededRaw.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
+            mi.storage.forEach    { setsNeededRaw.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
+            fi.storage.forEach    { setsNeededRaw.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
 
             ti.textures.forEach { setsNeededRaw.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
             mi.textures.forEach { setsNeededRaw.computeIfAbsent(it.set) { mutableListOf() }.add(it.binding) }
@@ -276,17 +282,17 @@ class MeshModule(val parameters: Parameters) : Renderable {
                         }
                     }
 
-                    ti.ssbo.forEach {
+                    ti.storage.forEach {
                         if (it.set == set && it.binding == bind) {
                             noteBinding(VK_SHADER_STAGE_TASK_BIT_EXT, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
                         }
                     }
-                    mi.ssbo.forEach {
+                    mi.storage.forEach {
                         if (it.set == set && it.binding == bind) {
                             noteBinding(VK_SHADER_STAGE_MESH_BIT_EXT, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
                         }
                     }
-                    fi.ssbo.forEach {
+                    fi.storage.forEach {
                         if (it.set == set && it.binding == bind) {
                             noteBinding(VK_SHADER_STAGE_FRAGMENT_BIT, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
                         }
@@ -404,6 +410,12 @@ class MeshModule(val parameters: Parameters) : Renderable {
                     uniforms[it.name] = Module.Uniform(it.name, it, source = buf, buf.buffer, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
                 } }
                 if (!found) return@forEach
+            }
+
+            // Our own counters, which no resolver of the box's should be asked about.
+            lineCounters.forEach { p ->
+                val buf = p.bufferParameters(parameters.renderer)
+                uniforms[p.block.name] = Module.Uniform(p.block.name, p.block, source = buf, buf.toBuffer(parameters.renderer), VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
             }
 
             // Sampled textures (sets >= 1)
@@ -524,6 +536,7 @@ class MeshModule(val parameters: Parameters) : Renderable {
             val fieldProbe = parameters.fieldProbe?.takeIf { FIELD_PROBE_BUFFER_NAME in uniforms }
 
             fieldProbe?.beforeShaderUse(parameters.renderer, frameIndex)
+            lineCounters.forEach { it.beforeUse(parameters.renderer, frameIndex) }
 
             VK10.vkCmdBindPipeline(cmd, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline)
 
@@ -558,6 +571,7 @@ class MeshModule(val parameters: Parameters) : Renderable {
                 graphicsHostReadBarrier(command, it.bufferForImage(parameters.renderer, frameIndex))
                 it.afterShaderUse(parameters.renderer, frameIndex)
             }
+            lineCounters.forEach { graphicsHostReadBarrier(command, it.bufferForImage(parameters.renderer, frameIndex)) }
 
             command.endLabel()
         }

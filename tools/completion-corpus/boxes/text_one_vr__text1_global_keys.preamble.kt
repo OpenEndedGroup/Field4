@@ -1,4 +1,3 @@
-import afield.animation.keyframes.KeyframeScope
 import afield.graphics.vulkan.buffers.*
 import afield.document.context.*
 import afield.graphics.render.*
@@ -47,9 +46,6 @@ val Why.textBlurGain by Whying() /*from:root*/ /**/
 var Box.textBlurContrast by Inheritance<Float>(1f) /*from:root*/ /**/
 val Once.textBlurContrast by Onceing<Float>() /*from:root*/ /**/
 val Why.textBlurContrast by Whying() /*from:root*/ /**/
-var Box.readingKeyframes by Inheritance<KeyframeScope>() /*from:root*/ /**/
-val Once.readingKeyframes by Onceing<KeyframeScope>() /*from:root*/ /**/
-val Why.readingKeyframes by Whying() /*from:root*/ /**/
 var Box.readingBodyEnabled by Inheritance<Boolean>(true) /*from:text1_body*/ /**/
 val Once.readingBodyEnabled by Onceing<Boolean>() /*from:text1_body*/ /**/
 val Why.readingBodyEnabled by Whying() /*from:text1_body*/ /**/

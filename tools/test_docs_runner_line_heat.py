@@ -9,8 +9,11 @@ gets none of these commands and hashes exactly as before.
 
 import shlex
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "public"))
 
@@ -67,6 +70,30 @@ class LineHeatCaptureTests(unittest.TestCase):
         self.assertLess(shot, off)
         self.assertLess(off, stop)
         self.assertIn(docs_hooks.LINE_HEAT_STORAGE_KEY, " ".join(commands[on]))
+
+    def test_a_shader_property_is_shown_and_the_code_is_run(self):
+        commands = _commands(_options(
+            'capture="editor" execution="launch" line-heat=true screenshot="assets/x.png" property="fragment" '
+            'macro-file="../../dev_docs/agents/transcripts/shader_line_counts.yaml" run-box="slc_stones"'))
+        opened = commands[_index(commands, lambda p: p[0] == "editor-open")]
+        launched = commands[_index(commands, lambda p: p[0] == "launch")]
+        shot = commands[_index(commands, lambda p: p[0] == "screenshot-editor")]
+        self.assertEqual(opened[opened.index("--property") + 1], "fragment")
+        self.assertEqual(launched[launched.index("--property") + 1], "code")
+        self.assertEqual(shot[shot.index("--property") + 1], "fragment")
+        self.assertLess(commands.index(launched), commands.index(opened))  # or its results cover the shader
+
+    def test_a_clip_is_measured_in_the_editor_and_not_the_page(self):
+        reported = '"viewport": {"x": 0.0, "y": 0.0, "w": 2200.0, "h": 2800.0}, "devicePixelRatio": 2.0'
+        with tempfile.TemporaryDirectory() as folder:
+            for capture, size in (("editor", (200, 80)), ("window", (100, 40))):
+                shot = Path(folder) / f"{capture}.png"
+                Image.new("RGB", (2200 if capture == "window" else 1684, 2448)).save(shot)
+                docs_hooks.clip_screenshot(
+                    screenshot_path=shot, options=_options(f'capture="{capture}" clip="10,20,100,40" screenshot="assets/x.png"'),
+                    backdoor_stdout=reported)
+                with Image.open(shot) as cut:
+                    self.assertEqual(cut.size, size, capture)
 
     def test_it_enters_the_digest_only_when_set(self):
         self.assertIs(docs_hooks.options_digest_payload(

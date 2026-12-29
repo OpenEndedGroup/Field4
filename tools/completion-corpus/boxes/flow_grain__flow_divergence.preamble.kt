@@ -1,8 +1,4 @@
 import afield.graphics.vulkan.buffers.FrameBufferGroup
-import afield.runtime.lifecycle.SimulationReset
-import afield.ui.controls.EffectiveParameter
-import afield.graphics.vulkan.targets.ComputeTarget
-import afield.graphics.vulkan.targets.RenderToTexture
 import afield.graphics.vulkan.util.Window
 import afield.graphics.vulkan.Renderer
 var Box.flowA by ReactiveInheritance<FrameBufferGroup>(Reactive.DOWN) /*from:flow_resources*/ /**/
@@ -38,42 +34,6 @@ val Why.cameraHistory by Whying() /*from:flow_resources*/ /**/
 var Box.itemHistory by ReactiveInheritance<FrameBufferGroup>(Reactive.DOWN) /*from:flow_resources*/ /**/
 val Once.itemHistory by Onceing<FrameBufferGroup>() /*from:flow_resources*/ /**/
 val Why.itemHistory by Whying() /*from:flow_resources*/ /**/
-var Box.resetFlow by ReactiveInheritance<SimulationReset>(Reactive.DOWN) /*from:flow_resources*/ /**/
-val Once.resetFlow by Onceing<SimulationReset>() /*from:flow_resources*/ /**/
-val Why.resetFlow by Whying() /*from:flow_resources*/ /**/
-var Box.force by ReactiveInheritance<EffectiveParameter>(Reactive.DOWN) /*from:flow_resources*/ /**/
-val Once.force by Onceing<EffectiveParameter>() /*from:flow_resources*/ /**/
-val Why.force by Whying() /*from:flow_resources*/ /**/
-var Box.grainCell by ReactiveInheritance<EffectiveParameter>(Reactive.DOWN) /*from:flow_resources*/ /**/
-val Once.grainCell by Onceing<EffectiveParameter>() /*from:flow_resources*/ /**/
-val Why.grainCell by Whying() /*from:flow_resources*/ /**/
-var Box.strokeTime by ReactiveInheritance<EffectiveParameter>(Reactive.DOWN) /*from:flow_resources*/ /**/
-val Once.strokeTime by Onceing<EffectiveParameter>() /*from:flow_resources*/ /**/
-val Why.strokeTime by Whying() /*from:flow_resources*/ /**/
-var Box.flowLook by ReactiveInheritance<afield.math.linalg.Vec4>(Reactive.DOWN) /*from:flow_resources*/ /**/
-val Once.flowLook by Onceing<afield.math.linalg.Vec4>() /*from:flow_resources*/ /**/
-val Why.flowLook by Whying() /*from:flow_resources*/ /**/
-var Box.flowClock by ReactiveInheritance<afield.math.linalg.Vec4>(Reactive.DOWN) /*from:flow_resources*/ /**/
-val Once.flowClock by Onceing<afield.math.linalg.Vec4>() /*from:flow_resources*/ /**/
-val Why.flowClock by Whying() /*from:flow_resources*/ /**/
-var Box.flowEmitter by ReactiveInheritance<afield.math.linalg.Vec4>(Reactive.DOWN) /*from:flow_resources*/ /**/
-val Once.flowEmitter by Onceing<afield.math.linalg.Vec4>() /*from:flow_resources*/ /**/
-val Why.flowEmitter by Whying() /*from:flow_resources*/ /**/
-var Box.flowSimulation by ReactiveInheritance<ComputeTarget>(Reactive.DOWN) /*from:flow_resources*/ /**/
-val Once.flowSimulation by Onceing<ComputeTarget>() /*from:flow_resources*/ /**/
-val Why.flowSimulation by Whying() /*from:flow_resources*/ /**/
-var Box.flowStep by ReactiveInheritance<java.util.concurrent.atomic.AtomicLong>(Reactive.DOWN) /*from:flow_resources*/ /**/
-val Once.flowStep by Onceing<java.util.concurrent.atomic.AtomicLong>() /*from:flow_resources*/ /**/
-val Why.flowStep by Whying() /*from:flow_resources*/ /**/
-var Box.travel by ReactiveInheritance<java.util.concurrent.atomic.AtomicBoolean>(Reactive.DOWN) /*from:flow_resources*/ /**/
-val Once.travel by Onceing<java.util.concurrent.atomic.AtomicBoolean>() /*from:flow_resources*/ /**/
-val Why.travel by Whying() /*from:flow_resources*/ /**/
-var Box.flowWidth by ReactiveInheritance<EffectiveParameter>(Reactive.DOWN) /*from:flow_resources*/ /**/
-val Once.flowWidth by Onceing<EffectiveParameter>() /*from:flow_resources*/ /**/
-val Why.flowWidth by Whying() /*from:flow_resources*/ /**/
-var Box.flowSurface by ReactiveInheritance<RenderToTexture>(Reactive.DOWN) /*from:flow_resources*/ /**/
-val Once.flowSurface by Onceing<RenderToTexture>() /*from:flow_resources*/ /**/
-val Why.flowSurface by Whying() /*from:flow_resources*/ /**/
 var Box.window by Inheritance<Window>() /*from:flow_renderer*/ /**/
 val Once.window by Onceing<Window>() /*from:flow_renderer*/ /**/
 val Why.window by Whying() /*from:flow_renderer*/ /**/

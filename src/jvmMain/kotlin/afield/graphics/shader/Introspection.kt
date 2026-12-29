@@ -608,6 +608,22 @@ open class Introspected {
     lateinit var code: ShaderSPIRVUtils.SPIRV
 
     /**
+     * This stage's line counters when it is being counted, else null. Their buffer is not in [ssbo]: it is ours, and
+     * generated bindings, interface checks and the shader's author have no business with it. [storage] has both.
+     */
+    var lineCounts: ShaderLineProgram? = null
+        private set
+
+    /** Every storage buffer the running code uses: the declared ones, and the line counters' when there are any. */
+    internal val storage: List<UBO> get() = lineCounts?.let { ssbo + it.block } ?: ssbo
+
+    /** Run [counted], which is [code] with [program]'s counters in it, in place of [code]. */
+    internal fun count(program: ShaderLineProgram, counted: ShaderSPIRVUtils.SPIRV) {
+        lineCounts = program
+        code = counted
+    }
+
+    /**
      * A multi-line dump of the interface, for a log. It stops at the push constants: the declared
      * structs, the member comments and any fixed workgroup size are not in it.
      */
