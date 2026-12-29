@@ -66,6 +66,7 @@ object LitDrawingSmoke {
                 val worst = compare(renderer, window, 200, 200, 8, shader = shader)
                 expect(worst > 0.1, "a shader with $what is caught (rms $worst)")
             }
+            sameAgain(renderer, window)
             if ("--time" in args) times(renderer, window)
         } finally {
             renderer.device.waitIdle()
@@ -129,6 +130,29 @@ object LitDrawingSmoke {
         val rms = sqrt(sum / cpu.bins.size) / (mean / cpu.bins.size)
         if (shader == LitDrawing.sweepShader(k)) expect(worst < 0.02f, "$w x $h, $k directions: at() reads the same light (worst $worst)")
         return rms
+    }
+
+    /** A drawing made again just as it was is not swept; one that differs, or a new setting, is. */
+    private fun sameAgain(renderer: Renderer, window: Window) {
+        val lit = LitDrawing(200, 200, Rect(0.0, 0.0, 100.0, 100.0), 8, renderer, "smoke")
+        lit.installInto()
+        fun sweepsIn(frames: Int, each: () -> Unit): Long {
+            val before = lit.sweeps
+            repeat(frames) { each(); window.pollEvents(); renderer.render() }
+            // a sweep is counted when its frame has finished
+            repeat(6) { window.pollEvents(); renderer.render() }
+            return lit.sweeps - before
+        }
+        sweepsIn(10) { lit.draw { room() } }
+        val same = sweepsIn(20) { lit.draw { room() } }
+        expect(same == 0L, "20 frames of the same drawing are not swept again ($same)")
+        var x = 20.0
+        val moving = sweepsIn(20) { x += 1; lit.draw { room(); lamp(x, 80, radius = 3) } }
+        expect(moving == 20L, "20 frames of a moving lamp are 20 sweeps ($moving)")
+        val back = sweepsIn(20) { lit.draw { room() } }
+        expect(back == 1L, "going back to the first drawing is one ($back)")
+        val brighter = sweepsIn(20) { lit.draw { room(); ambient = vec(0.2, 0.2, 0.2) } }
+        expect(brighter == 1L, "a new ambient light is one ($brighter)")
     }
 
     /**

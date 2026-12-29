@@ -335,7 +335,7 @@ M1 Max laptop, one sweep took:
 | 900 × 600 | 16 | 33 ms |
 | 1920 × 1080 | 8 | 29 ms |
 
-Every bounce is one more sweep. When nothing moves nothing is computed. If a big window is too slow, make
+Every bounce is one more sweep. A drawing identical to the last one is not swept again. If a big window is too slow, make
 the grid smaller: `LitDrawing(450, 300, view = Rect(0.0, 0.0, 900.0, 600.0))` lights the
 same drawing with a quarter of the cells.
 
@@ -344,8 +344,8 @@ brightness of a test room. Its worst places were out by a quarter to two fifths 
 
 Two things to know when a picture looks wrong:
 
-* **There are streaks.** A small lamp far away can fall between two directions. Use a
-  bigger, dimmer lamp, more directions, or more `softness`.
+* **Streaks near a lamp, or far from it.** The light is only followed in so many directions, and a small
+  lamp shows them as rays. Use a bigger, dimmer lamp, more directions, or more `softness`.
 * **A shadow is softer than it should be.** Light spreads a little at every column, so the edge of a
   shadow that has crossed the whole drawing is blurred even with `softness = 0`. A larger grid makes
   this smaller.

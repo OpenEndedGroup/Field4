@@ -66,8 +66,8 @@ import kotlin.math.min
  * ```
  *
  * [draw] replaces the whole drawing and may be called every frame. The work does not depend on what
- * is drawn, only on [width], [height] and [directionsPerBin]; when nothing has changed no light is
- * computed at all. [at] reads the light of the last finished frame, a frame or two behind.
+ * is drawn, only on [width], [height] and [directionsPerBin]; a drawing identical to the last one,
+ * under the same settings, is not lit again. [at] reads the light of the last finished frame, a frame or two behind.
  *
  * Building another one with the same [name] on the same renderer replaces this one.
  *
@@ -153,6 +153,8 @@ class LitDrawing(
     @Volatile
     internal var repeats = 1
 
+    // the drawing last sent to the GPU, so that the same one is not sent twice; guarded by [scene]
+    private var sent: IntArray? = null
     private val waiting = AtomicReference<IntArray?>(null)
     private val spare = ConcurrentLinkedQueue<IntArray>()
     private val requests = ConcurrentLinkedQueue<CompletableFuture<LightField>>()
@@ -184,10 +186,16 @@ class LitDrawing(
         publish()
     }
 
-    /** Sends the [scene] as it stands to the GPU, for the next frame. */
-    fun publish() {
-        val packed = synchronized(scene) { scene.packed(spare.poll() ?: IntArray(cells * 3)) }
-        waiting.getAndSet(packed)?.let { spare += it }
+    /** Sends the [scene] as it stands to the GPU, for the next frame, unless it is just what was sent last. */
+    fun publish() = synchronized(scene) {
+        val packed = scene.packed(spare.poll() ?: IntArray(cells * 3))
+        val last = sent
+        if (last != null && packed.contentEquals(last)) {
+            spare += packed
+        } else {
+            sent = last?.also { packed.copyInto(it) } ?: packed.copyOf()
+            waiting.getAndSet(packed)?.let { spare += it }
+        }
     }
 
     /**
