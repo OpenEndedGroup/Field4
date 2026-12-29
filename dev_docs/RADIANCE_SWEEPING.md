@@ -51,12 +51,33 @@ it fails its threshold.
 
 ## Cost
 
-@@COST@@
+`LitDrawingSmoke --time`, one sweep without bounces, median of five; the CPU column is clearing and drawing the
+smoke's scene. An M1 Max laptop with a load average near 100 and other programs using the GPU, KosmicKrisp driver.
+A bounce is another whole sweep.
+
+| cells | K | columns a dispatch | GPU ms (five runs) | CPU ms |
+| --- | --- | --- | --- | --- |
+| 512 × 512 | 8 | 16 | 3.4 (3.2 to 3.6) | 1.2 |
+| 900 × 600 | 8 | 16 | 6.9 (6.1 to 7.2) | 1.5 |
+| 1024 × 1024 | 8 | 16 | 14.1 (2.1 to 15.0) | 4.0 |
+| 1920 × 1080 | 8 | 16 | 24.9 (23.0 to 28.5) | 5.5 |
+| 900 × 600 | 3 | 16 | 2.2 | 1.9 |
+| 900 × 600 | 16 | 16 | 30.7 (29.1 to 32.4) | 1.4 |
+| 900 × 600 | 8 | 1 | 20.7 (19.3 to 22.4) | |
+| 900 × 600 | 8 | 4 | 9.1 (7.3 to 9.1) | |
+| 900 × 600 | 8 | 8 | 8.1 (7.8 to 8.5) | |
+| 900 × 600 | 8 | 32 | 10.1 (9.6 to 11.8) | |
+
+So one dispatch per column, the obvious way to write it, is three times slower than 16 columns to a
+dispatch. K = 16 costs 4.5 times K = 8 rather than twice; why was not looked into. An
+earlier run the same day read within about 30% of these, except 1920 × 1080 (17.5).
 
 ## Traps
 
 - **GPU timestamps read zero** around these dispatches on KosmicKrisp. The smoke times a sweep by running it k and 2k
   times a frame and taking the difference (`LitDrawing.repeats`).
+- **`toward` needs its own channel.** Built from the eight bins alone it snapped to their middles, up to 22° off a
+  small lamp. Each bin now also carries the way its light travels (`flows`).
 - **`vec3` arrays through a scalar buffer reference** failed spirv-val (stride 12), so the lines between
   dispatches are plain floats.
 - **Packing the whole grid each frame** cost more than the sweep (61 to 400 ms a draw on a loaded machine). `LightScene`

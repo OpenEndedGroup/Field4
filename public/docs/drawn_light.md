@@ -323,7 +323,22 @@ the default.
 
 ## What it costs, and where it goes wrong
 
-(measuring)
+The work depends on the size of the grid and the number of directions, and not on what you draw. On an
+M1 Max laptop that was busy with other work, one sweep took:
+
+| Grid | Directions in each eighth | Time on the GPU |
+| --- | --- | --- |
+| 512 × 512 | 8 | 3.4 ms |
+| 900 × 600 | 3 | 2.2 ms |
+| 900 × 600 | 8 | 6.9 ms |
+| 900 × 600 | 16 | 31 ms |
+| 1920 × 1080 | 8 | 25 ms |
+
+Every bounce is one more sweep. When nothing moves nothing is computed. If a big window is too slow, make
+the grid smaller: `LitDrawing(450, 300, view = Rect(0.0, 0.0, 900.0, 600.0))` lights the same drawing with a quarter of the cells.
+
+With eight directions the light is typically within 4% of the true answer, measured against the average
+brightness of a test room. Its worst places were out by a quarter to two fifths of that average.
 
 Three things to know when a picture looks wrong:
 

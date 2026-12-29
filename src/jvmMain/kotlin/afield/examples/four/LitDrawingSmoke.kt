@@ -117,10 +117,11 @@ object LitDrawingSmoke {
         // at() reads a cell of every four; ask where one was kept, clear of the shapes
         pump(renderer, window) { lit.sweeps > 0 }
         var worst = 0f
+        val packed = lit.scene.packed()
         for (gy in 2 until h / 4 - 1 step 7) for (gx in 2 until w / 4 - 1 step 7) {
             val x = (gx * 4 + 2.5) * 100 / w
             val y = (gy * 4 + 2.5) * 100 / w
-            if (lit.scene.packed()[(gy * 4 + 2) * w + gx * 4 + 2] != 0) continue
+            if (packed[(gy * 4 + 2) * w + gx * 4 + 2] != 0) continue
             val a = lit.at(x, y)
             val b = cpu.at(x, y)
             worst = max(worst, max(abs(a.level - b.level), max(abs(a.toward.x - b.toward.x), abs(a.toward.y - b.toward.y))))
