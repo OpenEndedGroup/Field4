@@ -27,7 +27,8 @@ the nights when it stands still. The sixth patch looks down on the same five nig
 ```diffstatic_runner {data-lang=kotlin video="assets/explainer_mars/loops.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="20" real-time=true timeout="300" embed=true name="explainer-mars-loops" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mars_still.yaml" run-box="mars_loops" capture-box="mars_loops" alt="Six dark panels. In five of them an orange dot draws a zigzag or a loop through the stars, marked with its year and how far back it went, from 10.6 degrees in 2018 to 19.5 in 2027. The sixth shows the five places of the Earth and Mars from above."}
 import afield.simulation.orbits.*
 
-// Five times that Mars turned back, each on its own patch of sky. All five run together, 80 days before opposition to 80 after.
+// Five times that Mars turned back, each on its own patch of sky. All five run together, 80 days before opposition to
+// 80 after.
 val loops = Planet.MARS.retrogrades(Frames.julianDate(2018, 1, 1), Frames.julianDate(2027, 6, 1))
 val middles = Planet.MARS.oppositions(Frames.julianDate(2018, 1, 1), Frames.julianDate(2027, 6, 1))
 
@@ -37,30 +38,34 @@ val wide = 280.0
 val tall = 226.0
 fun patch(i: Int) = Rect((i % 3) * (wide + 10), (i / 3) * (tall + 18), wide, tall)
 
-val still = loops.indices.map { i ->
-    val r = patch(i)
-    val ends = [loops[i].start, loops[i].end].map { Planet.MARS.fromEarth(it) }
-    val sky = SkyWindow(r, Planet.MARS.fromEarth(middles[i]).longitudeDeg, ends.map { it.latitudeDeg }.average(), 27.0)
-    val whole = 161 { sky.at(Planet.MARS.fromEarth(middles[i] - 80 + it)) }
-    // The two nights it stands still, and the width between them.
-    val stops = ends.map { Pen.ring(sky.at(it), 5.0, Pen.white, 1.4) }
-    val year = Frames.calendarDate(middles[i]).year
-    Triple(
-        sky, whole,
-        Pen.together(
-            [Pen.panel(r)],
-            sky.stars(middles[i]),
-            sky.runs(whole).map { Pen.path(it, Pen.faded(Pen.mars, 0.3), 1.5) },
-            stops,
-            [
-                Pen.words("$year", r.x + 12, r.y + 24, 18.0),
-                Pen.words("${loops[i].widthDeg.f1}° back", r.x + r.w - 12, r.y + 24, 16.0, Pen.mars, "end"),
-            ],
-        ),
-    )
-}
+val still =
+    loops.indices.map { i ->
+        val r = patch(i)
+        val ends = [loops[i].start, loops[i].end].map { Planet.MARS.fromEarth(it) }
+        val sky =
+            SkyWindow(r, Planet.MARS.fromEarth(middles[i]).longitudeDeg, ends.map { it.latitudeDeg }.average(), 27.0)
+        val whole = 161 { sky.at(Planet.MARS.fromEarth(middles[i] - 80 + it)) }
+        // The two nights it stands still, and the width between them.
+        val stops = ends.map { Pen.ring(sky.at(it), 5.0, Pen.white, 1.4) }
+        val year = Frames.calendarDate(middles[i]).year
+        Triple(
+            sky,
+            whole,
+            Pen.together(
+                [Pen.panel(r)],
+                sky.stars(middles[i]),
+                sky.runs(whole).map { Pen.path(it, Pen.faded(Pen.mars, 0.3), 1.5) },
+                stops,
+                [
+                    Pen.words("$year", r.x + 12, r.y + 24, 18.0),
+                    Pen.words("${loops[i].widthDeg.f1}° back", r.x + r.w - 12, r.y + 24, 16.0, Pen.mars, "end"),
+                ],
+            ),
+        )
+    }
 
-// The sixth patch is the view from above: the Sun, the Earth's path, and Mars's, with a line for each of the five nights.
+// The sixth patch is the view from above: the Sun, the Earth's path, and Mars's, with a line for each of the five
+// nights.
 val above = patch(5)
 fun fromAbove(v: Xyz) = vec(above.x + above.w / 2 + 62 * v.x, above.y + above.h / 2 - 62 * v.y)
 fun round(planet: Planet, days: Double) = 121 { fromAbove(planet.position(middles[0] + days * it / 120)) }
@@ -72,13 +77,22 @@ val orbits = Pen.together(
     ],
     Pen.lamp(fromAbove(Xyz(0.0, 0.0, 0.0)), 4.0, Pen.sun),
     middles.flatMap { t ->
-            val e = fromAbove(Planet.EARTH.position(t))
-            val m = fromAbove(Planet.MARS.position(t))
-            val out = (m - fromAbove(Xyz(0.0, 0.0, 0.0))).normalize() * 13.0
-            listOf(
-                Pen.path([e, m], Pen.faded(Pen.white, 0.7), 1.3), Pen.dot(e, 2.6, Pen.earth), Pen.dot(m, 3.2, Pen.mars),
-                Pen.words("${Frames.calendarDate(t).year}".takeLast(2), m.x + out.x.d, m.y + out.y.d + 5, 14.0, Pen.white, "middle"),
-            )
+        val e = fromAbove(Planet.EARTH.position(t))
+        val m = fromAbove(Planet.MARS.position(t))
+        val out = (m - fromAbove(Xyz(0.0, 0.0, 0.0))).normalize() * 13.0
+        listOf(
+            Pen.path([e, m], Pen.faded(Pen.white, 0.7), 1.3),
+            Pen.dot(e, 2.6, Pen.earth),
+            Pen.dot(m, 3.2, Pen.mars),
+            Pen.words(
+                "${Frames.calendarDate(t).year}".takeLast(2),
+                m.x + out.x.d,
+                m.y + out.y.d + 5,
+                14.0,
+                Pen.white,
+                "middle",
+            ),
+        )
     },
 )
 
@@ -88,7 +102,8 @@ loop {
     val day = min(160.0, 20 * (AnimationClock.nowSeconds() - began).mod(10.0))
     val moving = still.flatMap { (sky, whole, _) ->
         val done = whole.take(day.toInt() + 1)
-        sky.runs(done).flatMap { Pen.trail(it, Pen.mars, 3.0) } + (if (sky.holds(done.last())) Pen.lamp(done.last(), 5.5, Pen.mars) else emptyList())
+        sky.runs(done).flatMap { Pen.trail(it, Pen.mars, 3.0) } +
+            (if (sky.holds(done.last())) Pen.lamp(done.last(), 5.5, Pen.mars) else emptyList())
     }
     lines(
         still.flatMap { it.third } + orbits + moving,
@@ -129,7 +144,8 @@ var small = 39.5
 var off = 6.0
 var second = true
 
-// The angles p are where each wheel stood on 1 January 1580, how far it turns in a day, and which way the centre is off.
+// The angles p are where each wheel stood on 1 January 1580, how far it turns in a day, and which way the centre is
+// off.
 class Pose(p: DoubleArray, day: Double) {
     val centre = Truth.toward(p[4], off)
     // The big wheel turns evenly as seen from here, not from its own centre.
@@ -179,17 +195,17 @@ loop {
         ],
         Pen.trail(seen, Pen.model, 2.0),
         [
-                Pen.path([page(now.even), page(now.arm), page(now.mars)], Pen.faded(Pen.white, 0.55), 1.5),
-                Pen.path([page(vec(0, 0)), page(now.mars)], Pen.faded(Pen.model, 0.8), 1.2),
-                Pen.dot(page(now.centre), 2.5, Pen.white),
-                Pen.ring(page(now.even), 4.0, Pen.white, 1.2),
-                Pen.dot(page(now.arm), 3.0, Pen.white),
+            Pen.path([page(now.even), page(now.arm), page(now.mars)], Pen.faded(Pen.white, 0.55), 1.5),
+            Pen.path([page(vec(0, 0)), page(now.mars)], Pen.faded(Pen.model, 0.8), 1.2),
+            Pen.dot(page(now.centre), 2.5, Pen.white),
+            Pen.ring(page(now.even), 4.0, Pen.white, 1.2),
+            Pen.dot(page(now.arm), 3.0, Pen.white),
         ],
         Pen.lamp(page(vec(0, 0)), 6.0, Pen.earth),
         Pen.lamp(page(now.mars), 5.0, Pen.model),
         [
-                Pen.words("Earth", page(vec(0, 0)).x - 10.0, page(vec(0, 0)).y + 22.0, 15.0, Pen.earth, "end"),
-                Pen.words("Ptolemy's wheels", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7)),
+            Pen.words("Earth", page(vec(0, 0)).x - 10.0, page(vec(0, 0)).y + 22.0, 15.0, Pen.earth, "end"),
+            Pen.words("Ptolemy's wheels", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7)),
         ],
     )
     lines(
@@ -225,40 +241,49 @@ A big arm and then a small one takes you from the Earth to Mars. So does the sma
 ```diffstatic_runner {data-lang=kotlin video="assets/explainer_mars/swap.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="24" fps="20" real-time=true timeout="300" embed=true name="explainer-mars-swap" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mars_still.yaml" run-box="mars_swap" capture-box="mars_swap" alt="Two arms from the Earth to Mars change places while Mars moves on undisturbed. Then the Sun appears at the joint and is held still, and both planets go round it in circles."}
 import afield.simulation.orbits.*
 
-// The same two arms, end to end, in either order. `step` goes from 0, Ptolemy's order, to 1, the other order, to 2, with the Sun held still.
+// The same two arms, end to end, in either order. `step` goes from 0, Ptolemy's order, to 1, the other order, to 2,
+// with the Sun held still.
 var step = 0.0
-// It moves its own slider until you take hold of it.
-var byItself = true
+// It moves its own slider until you take hold of it, or untick play.
+var playing = true
 var moving = false
+var ready = false
 
 controlGroup {
-    slider("swap, then hold the Sun", 0.0, 2.0, initialValue = 0.0) {
+    slider("swap", 0.0, 2.0, initialValue = 0.0) {
         step = it
-        if (!moving) byItself = false
+        if (ready && !moving) setControl("play", false)
     }
+    checkbox("play", playing) { playing = it }
 }
 displayOpen("controls")
 // Setting up a slider calls it once. Only what you do from here on counts.
-byItself = true
+ready = true
 
 // Ptolemy's lengths, and the angles that suit them best (see the machine's own box).
-fun long(day: Double) = Truth.toward(150.5, 6.0).let { centre ->
-    Truth.meets(centre * 2.0, 252.6 + 0.52407 * day, centre, 60.0)
-}
+fun long(day: Double) =
+    Truth.toward(150.5, 6.0).let { centre ->
+        Truth.meets(centre * 2.0, 252.6 + 0.52407 * day, centre, 60.0)
+    }
 fun short(day: Double) = Truth.toward(295.7 + 0.98552 * day, 39.5)
 
 val W = 860.0
 val H = 560.0
 val size = 2.35
 val shrink = 60 / 39.5
+// From 0 to 1 between two times, starting and stopping gently.
+fun eased(t: Double, from: Double, to: Double) =
+    ((t - from) / (to - from)).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+
 val began = AnimationClock.nowSeconds()
 
 loop {
     val t = AnimationClock.nowSeconds() - began
     // Until you take the slider it goes there and back by itself, waiting at each stop.
-    if (byItself) {
+    if (playing) {
         moving = true
-        setControl("swap, then hold the Sun", (0.5 - 1.6 * cos(2 * PI * t / 24)).coerceIn(-1.0, 1.0) + 1)
+        val s = t.mod(24.0)
+        setControl("swap", eased(s, 5.0, 7.0) + eased(s, 11.0, 13.5) - 2 * eased(s, 21.5, 24.0))
         moving = false
     }
     val swapped = step.coerceIn(0.0, 1.0)
@@ -280,14 +305,19 @@ loop {
         Pen.dot(page(a, day), 4.0, Pen.faded(Pen.white, 1 - swapped)),
     ]
     val other = [
-        Pen.ring(page(if (held < 0.5) earth else b, day), 39.5 * size, Pen.faded(Pen.white, 0.3 * swapped * abs(1 - 2 * held))),
+        Pen.ring(
+            page(if (held < 0.5) earth else b, day),
+            39.5 * size,
+            Pen.faded(Pen.white, 0.3 * swapped * abs(1 - 2 * held)),
+        ),
         Pen.ring(page(b + Truth.toward(150.5, 6.0), day), 60 * size, Pen.faded(Pen.white, 0.3 * swapped)),
         Pen.path([page(earth, day), page(b, day)], Pen.faded(Pen.sun, 0.9 * swapped), 3.0),
         Pen.path([page(b, day), page(a + b, day)], Pen.faded(Pen.white, 0.9 * swapped), 3.0),
     ]
     val said = when {
         step < 0.5 -> "Big wheel first, then the small one."
-        step < 1.5 -> "Small wheel first, then the big one. Mars has not moved. Something else now goes round the Earth."
+        step < 1.5 ->
+            "Small wheel first, then the big one. Mars has not moved. Something else now goes round the Earth."
         else -> "Hold that still, and the small wheel is the Earth's own path. It is the Sun."
     }
     lines(
@@ -303,7 +333,13 @@ loop {
             [
                 Pen.words("Earth", page(earth, day).x + 14.0, page(earth, day).y + 24.0, 17.0, Pen.earth),
                 Pen.words("Mars", page(a + b, day).x + 14.0, page(a + b, day).y + 6.0, 17.0, Pen.mars),
-                Pen.words("the Sun", page(b, day).x + 18.0, page(b, day).y + 6.0, 17.0, Pen.faded(Pen.sun, (2 * step - 2).coerceIn(0.0, 1.0))),
+                Pen.words(
+                    "the Sun",
+                    page(b, day).x + 18.0,
+                    page(b, day).y + 6.0,
+                    17.0,
+                    Pen.faded(Pen.sun, (2 * step - 2).coerceIn(0.0, 1.0)),
+                ),
                 Pen.words(said, 16.0, 30.0, 18.0),
                 Pen.words("60 ÷ 39½ = ${shrink.f2}", W - 16, H - 16, 18.0, Pen.faded(Pen.white, swapped), "end"),
             ],
@@ -318,7 +354,7 @@ loop {
 }
 ```
 
-Mars does not notice. But in the new order something goes round the Earth at the end of the small arm, once a year. Hold that
+The slider moves by itself until you take hold of it, or untick **play**. Mars does not notice the swap. But in the new order something goes round the Earth at the end of the small arm, once a year. Hold that
 still instead of the Earth, and the small wheel becomes the path of the Earth round it. It is the Sun.
 
 The two arms were 60 and 39½. If the small one is the Earth's distance from the Sun, then Mars is 60 ÷ 39½ = 1.52 times as far.
@@ -337,19 +373,21 @@ import afield.simulation.orbits.*
 
 // Fifteen years of the real Mars, 1580 to 1595. `held` is 0 with the Earth nailed to the page, 1 with the Sun.
 var held = 0.0
-// It moves its own slider until you take hold of it.
-var byItself = true
+// It moves its own slider until you take hold of it, or untick play.
+var playing = true
 var moving = false
+var ready = false
 
 controlGroup {
     slider("hold the Sun", 0.0, 1.0, initialValue = 0.0) {
         held = it
-        if (!moving) byItself = false
+        if (ready && !moving) setControl("play", false)
     }
+    checkbox("play", playing) { playing = it }
 }
 displayOpen("controls")
 // Setting up a slider calls it once. Only what you do from here on counts.
-byItself = true
+ready = true
 
 val W = 860.0
 val H = 560.0
@@ -365,12 +403,15 @@ loop {
     val t = AnimationClock.nowSeconds() - began
     // Draw for fourteen seconds, then let go of the Earth and take hold of the Sun, and back.
     val turn = t.mod(24.0)
-    if (byItself) {
+    if (playing) {
         moving = true
-        setControl("hold the Sun", (0.5 - 0.5 * cos(PI * ((turn - 15) / 3).coerceIn(0.0, 1.0))) * (1 - ((turn - 23) / 1).coerceIn(0.0, 1.0)))
+        setControl(
+            "hold the Sun",
+            (0.5 - 0.5 * cos(PI * ((turn - 15) / 3).coerceIn(0.0, 1.0))) * (1 - ((turn - 23) / 1).coerceIn(0.0, 1.0)),
+        )
         moving = false
     }
-    val far = if (!byItself) nights.size else min(nights.size, 2 + (turn / 14 * nights.size).toInt())
+    val far = min(nights.size, 2 + ((if (playing) turn else t) / 14 * nights.size).toInt())
     val now = far - 1
 
     // The page is drawn around the Earth, around the Sun, or around a point between them.
@@ -379,28 +420,41 @@ loop {
 
     val drawn = MutableList(0) { fline {} }
     drawn += Pen.panel(Rect(0.0, 0.0, 600.0, H))
-    if (held > 0.02) drawn += Pen.path((0 until min(far, 93)).map { page(earth[it], it) }, Pen.faded(Pen.earth, held), 1.8)
-    if (held < 0.98) drawn += Pen.path((0 until min(far, 93)).map { page(vec(0, 0), it) }, Pen.faded(Pen.sun, 0.6 * (1 - held)), 1.8)
+    if (held > 0.02)
+        drawn += Pen.path((0 until min(far, 93)).map { page(earth[it], it) }, Pen.faded(Pen.earth, held), 1.8)
+    if (held < 0.98)
+        drawn += Pen.path((0 until min(far, 93)).map { page(vec(0, 0), it) }, Pen.faded(Pen.sun, 0.6 * (1 - held)), 1.8)
     // Mars, in runs: brighter where it goes backwards in the sky.
     var from = 0
     for (i in 1 until far) if (i == now || back[i] != back[from]) {
-        drawn += Pen.path((from..i).map { page(mars[it], it) }, if (back[from]) Pen.mars else Pen.faded(Pen.mars, 0.5), if (back[from]) 3.2 else 1.5)
+        drawn +=
+            Pen.path(
+                (from..i).map { page(mars[it], it) },
+                if (back[from]) Pen.mars else Pen.faded(Pen.mars, 0.5),
+                if (back[from]) 3.2 else 1.5,
+            )
         from = i
     }
     drawn += Pen.path([page(earth[now], now), page(mars[now], now)], Pen.faded(Pen.white, 0.7), 1.2)
-    drawn += Pen.lamp(page(vec(0, 0), now), 8.0, Pen.sun) + Pen.lamp(page(earth[now], now), 5.5, Pen.earth) + Pen.lamp(page(mars[now], now), 5.0, Pen.mars)
+    drawn +=
+        Pen.lamp(page(vec(0, 0), now), 8.0, Pen.sun) +
+            Pen.lamp(page(earth[now], now), 5.5, Pen.earth) +
+            Pen.lamp(page(mars[now], now), 5.0, Pen.mars)
     drawn += Pen.words(Clock.name(nights[now]), 14.0, 28.0, 17.0)
-    drawn += Pen.words(if (held < 0.5) "from the Earth" else "from the Sun", 14.0, H - 16, 17.0, Pen.faded(Pen.white, 0.7))
+    drawn +=
+        Pen.words(if (held < 0.5) "from the Earth" else "from the Sun", 14.0, H - 16, 17.0, Pen.faded(Pen.white, 0.7))
 
     // What the sky shows: the direction of the line from the Earth to Mars, whichever of them you hold still.
-    val sky = SkyWindow(Rect(610.0, 0.0, 250.0, H), Planet.MARS.fromEarth(Clock.first + nights[now]).longitudeDeg, 0.0, 26.0)
+    val sky =
+        SkyWindow(Rect(610.0, 0.0, 250.0, H), Planet.MARS.fromEarth(Clock.first + nights[now]).longitudeDeg, 0.0, 26.0)
     drawn += Pen.panel(sky.r)
     drawn += sky.stars(Clock.first + nights[now], names = false)
     val seen = (max(0, now - 40)..now).map { sky.at(Planet.MARS.fromEarth(Clock.first + nights[it])) }
     for (run in sky.runs(seen)) drawn += Pen.trail(run, Pen.mars, 3.0)
     drawn += Pen.lamp(sky.at(Planet.MARS.fromEarth(Clock.first + nights[now])), 6.0, Pen.mars)
     drawn += Pen.words("the sky", W - 14, H - 16, 17.0, Pen.faded(Pen.white, 0.7), "end")
-    drawn += Pen.words("${loops.count { it.start < Clock.first + nights[now] }} loops", W - 14, 28.0, 17.0, Pen.mars, "end")
+    drawn +=
+        Pen.words("${loops.count { it.start < Clock.first + nights[now] }} loops", W - 14, 28.0, 17.0, Pen.mars, "end")
 
     lines(drawn, channel = "years", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
     delay(16)
@@ -423,7 +477,8 @@ centre, with a very small wheel on it:
 ```diffstatic_runner {data-lang=kotlin video="assets/explainer_mars/copernicus.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="12" fps="20" real-time=true timeout="300" embed=true name="explainer-mars-copernicus" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mars_still.yaml" run-box="mars_copernicus" capture-box="mars_copernicus" alt="The Earth on a circle and Mars on a larger one with a very small wheel, beside the same stars. The strip below reads 17 minutes of arc on average, 94 at worst."}
 import afield.simulation.orbits.*
 
-// Copernicus's Mars. The lengths are his: 10,000 for its big circle, 1,460 off centre, a wheel of 500, and 6,580 for the Earth's path.
+// Copernicus's Mars. The lengths are his: 10,000 for its big circle, 1,460 off centre, a wheel of 500, and 6,580 for
+// the Earth's path.
 var off = 1460.0
 var wheel = 500.0
 var earthSize = 6580.0
@@ -482,7 +537,10 @@ loop {
         Pen.lamp(page(vec(0, 0)), 8.0, Pen.sun),
         Pen.lamp(page(now.earth), 5.5, Pen.earth),
         Pen.lamp(page(now.mars), 5.0, Pen.model),
-        [Pen.dot(page(now.centre), 2.5, Pen.white), Pen.words("Copernicus's circles", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7))],
+        [
+            Pen.dot(page(now.centre), 2.5, Pen.white),
+            Pen.words("Copernicus's circles", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7)),
+        ],
     )
     lines(
         space + Desk.sky(day) { d -> Pose(angles, d).let { it.mars - it.earth } } + Desk.strip(misses, day),
@@ -524,7 +582,8 @@ fun ptolemy(julian: Double): Double {
     return Truth.angle(Truth.meets(centre * 2.0, along, centre, 60.0) + Truth.toward(along + round, 39.5))
 }
 
-// De revolutionibus V, 15 to 19, from the opposition he saw on 22 February 1523. He counted from a star, the first of Aries.
+// De revolutionibus V, 15 to 19, from the opposition he saw on 22 February 1523. He counted from a star, the first of
+// Aries.
 fun copernicus(julian: Double): Double {
     val years = (julian - (Frames.oldStyle(1523, 2, 22) + 3.67 / 24)) / 365
     val behind = sixty(177, 4) + years * sixty(168, 28, 30, 36)
@@ -540,8 +599,11 @@ fun fromEquinox(julian: Double) = Ecliptic.ofDate(Planet.MARS.fromEarth(julian),
 fun fromAries(julian: Double) = Planet.MARS.fromEarth(julian).longitudeDeg - firstOfAries.direction(julian).longitudeDeg
 
 class Maker(val name: String, val c: Vec4, val year: Int, says: (Double) -> Double, really: (Double) -> Double) {
-    // Twelve years, a night in five. Their clock is the turning Earth; the planets keep another, 2.6 hours on in Ptolemy's day.
-    val misses = 876 { Frames.oldStyle(year, 1, 1) + 5.0 * it }.map { 60 * Truth.apart(says(it), really(it + Frames.deltaT(it) / 86400)) }
+    // Twelve years, a night in five. Their clock is the turning Earth; the planets keep another, 2.6 hours on in
+    // Ptolemy's day.
+    val misses = 876 {
+        Frames.oldStyle(year, 1, 1) + 5.0 * it
+    }.map { 60 * Truth.apart(says(it), really(it + Frames.deltaT(it) / 86400)) }
     val shift = misses.average()
 }
 
@@ -551,36 +613,51 @@ val both = [
 ]
 
 var taken = 0.0
-controlGroup { slider("without the constant", 0.0, 1.0, initialValue = 0.0) { taken = it; draw() } }
+controlGroup {
+    slider("recentre", 0.0, 1.0, initialValue = 0.0) {
+        taken = it
+        draw()
+    }
+}
 displayOpen("controls")
 
 fun draw() {
     val W = 860.0
     val H = 470.0
     val scale = 0.55
-    val drawn = both.mapIndexed { k, who ->
-        val r = Rect(0.0, k * 238.0, W, 228.0)
-        val zero = r.y + 110
-        val misses = who.misses.map { it - taken * who.shift }
-        val curve = misses.mapIndexed { i, m -> vec(14 + (W - 28) * i / misses.size, zero - m * scale) }
-        [
-            Pen.panel(r),
-            Pen.panel(Rect(0.0, zero - 15.5 * scale, W, 31 * scale), vec(0.9, 0.9, 0.86, 0.17)),
-            Pen.path(curve, who.c, 2.2),
-            Pen.words("${who.name}, by his own numbers", 14.0, r.y + 24, 18.0, who.c),
-            Pen.words("misses by ${misses.map { abs(it) }.average().f0}′ on average", W - 14, r.y + 24, 18.0, Pen.white, "end"),
-            Pen.words("${who.year}", 14.0, r.y + r.h - 6, 14.0, Pen.faded(Pen.white, 0.6)),
-            Pen.words("${who.year + 12}", W - 14, r.y + r.h - 6, 14.0, Pen.faded(Pen.white, 0.6), "end"),
-            Pen.words("the Moon's width", W - 14, zero + 5, 14.0, Pen.faded(Pen.white, 0.6), "end"),
-        ]
-    }.flatten()
+    val drawn =
+        both
+            .mapIndexed { k, who ->
+                val r = Rect(0.0, k * 238.0, W, 228.0)
+                val zero = r.y + 110
+                val misses = who.misses.map { it - taken * who.shift }
+                val curve = misses.mapIndexed { i, m -> vec(14 + (W - 28) * i / misses.size, zero - m * scale) }
+                [
+                    Pen.panel(r),
+                    Pen.panel(Rect(0.0, zero - 15.5 * scale, W, 31 * scale), vec(0.9, 0.9, 0.86, 0.17)),
+                    Pen.path(curve, who.c, 2.2),
+                    Pen.words("${who.name}, by his own numbers", 14.0, r.y + 24, 18.0, who.c),
+                    Pen.words(
+                        "misses by ${misses.map { abs(it) }.average().f0}′ on average",
+                        W - 14,
+                        r.y + 24,
+                        18.0,
+                        Pen.white,
+                        "end",
+                    ),
+                    Pen.words("${who.year}", 14.0, r.y + r.h - 6, 14.0, Pen.faded(Pen.white, 0.6)),
+                    Pen.words("${who.year + 12}", W - 14, r.y + r.h - 6, 14.0, Pen.faded(Pen.white, 0.6), "end"),
+                    Pen.words("the Moon's width", W - 14, zero + 5, 14.0, Pen.faded(Pen.white, 0.6), "end"),
+                ]
+            }
+            .flatten()
     lines(drawn, channel = "own", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
 }
 draw()
 ```
 
 Ptolemy is out by 65′ on average and Copernicus by 48′, both more than the width of the Moon. But look at where Ptolemy's curve lies. All of it is on
-one side: he had the zero of his sky about a degree out, and that error is in every position he gives. Slide **without the constant** to 1. Now
+one side: he had the zero of his sky about a degree out, and that error is in every position he gives. Slide **recentre** to 1. Now
 it is 18′ against 34′, and the older machine points closer.
 
 ## Where are we?
@@ -592,18 +669,22 @@ it is 18′ against 34′, and the older machine points closer.
 To do better, someone had to stop guessing at circles and survey the paths. Johannes Kepler began with the
 Earth's, which is hard to see from on board.
 
-Mars comes back to the same place every 687 days. So take nights 687 days apart. Mars has not moved, and the Earth has. On
-each night you know three directions: from the Earth to Mars, from the Earth to the Sun, and from the Sun to Mars. That is a whole triangle:
+Mars comes back to the same place every 687 days. In that time the Earth goes round nearly twice, and stops short. So take nights 687 days apart: Mars has
+not moved, and the Earth has. On each night you know three directions: from the Earth to Mars, from the Earth to the Sun, and from the Sun to Mars. That is a whole triangle:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_mars/triangles.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="20" real-time=true timeout="300" embed=true name="explainer-mars-triangles" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mars_still.yaml" run-box="mars_triangles" capture-box="mars_triangles" alt="Lines from Mars and from the Sun meet at four places of the Earth, dated 1590 to 1595. A circle goes through them, with its centre 2.3 percent of its radius from the Sun."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_mars/triangles.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="19" fps="20" real-time=true timeout="300" embed=true name="explainer-mars-triangles" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mars_still.yaml" run-box="mars_triangles" capture-box="mars_triangles" alt="Mars goes once round the Sun while the Earth goes nearly twice, and the date runs on 687 days. Each time Mars is back, lines from Mars and from the Sun meet at the Earth. After four nights, from 1590 to 1595, a circle goes through the four places, with its centre 2.3 percent of its radius from the Sun."}
 import afield.simulation.orbits.*
 
-// Four nights on which Mars was back at the same place in its orbit: Tycho's readings, from Kepler's Astronomia nova,
-// chapter 26. Each night has three directions, in degrees: Mars from the Earth, the Sun from the Earth, and Mars from the Sun.
+/*
+Four nights on which Mars was back at the same place in its orbit: Tycho's readings, from Kepler's Astronomia nova,
+chapter 26. Each night has three directions, in degrees: Mars from the Earth, the Sun from the Earth, and Mars from
+the Sun.
+*/
 class Night(val julian: Double, val mars: Double, val sun: Double, val fromSun: Double)
 
 fun degrees(sign: Int, degree: Number, minutes: Number) = 30 * sign + degree.toDouble() + minutes.toDouble() / 60
-fun evening(year: Int, month: Int, day: Int, hour: Number) = Frames.oldStyle(year, month, day) + (12 + hour.toDouble()) / 24
+fun evening(year: Int, month: Int, day: Int, hour: Number) =
+    Frames.oldStyle(year, month, day) + (12 + hour.toDouble()) / 24
 
 val tycho = [
     Night(evening(1590, 3, 4, 7.17), degrees(0, 24, 20), degrees(11, 24, 0.4), degrees(1, 14, 15.1)),
@@ -618,7 +699,9 @@ fun ofDay(v: Xyz) = Ecliptic.ofDate(v, epoch)
 val calculated = 17 { k ->
     val t = epoch + k * 686.98
     Night(
-        t, ofDay(Planet.MARS.fromEarth(t)).longitudeDeg, ofDay(Ecliptic.sunFromEarth(t)).longitudeDeg,
+        t,
+        ofDay(Planet.MARS.fromEarth(t)).longitudeDeg,
+        ofDay(Ecliptic.sunFromEarth(t)).longitudeDeg,
         ofDay(Planet.MARS.position(epoch)).longitudeDeg,
     )
 }
@@ -632,13 +715,18 @@ fun Night.earth(): Vec2 {
 
 // The circle that passes as near as it can to all the points: its centre and its radius.
 fun circle(points: List<Vec2>): Pair<Vec2, Double> {
-    val best = leastSquares([0.0, 0.0, 0.67]) { p -> points.map { (it - vec(p[0], p[1])).length().d - p[2] }.toDoubleArray() }.x
+    val best =
+        leastSquares([0.0, 0.0, 0.67]) { p -> points.map { (it - vec(p[0], p[1])).length().d - p[2] }.toDoubleArray() }
+            .x
     return vec(best[0], best[1]) to best[2]
 }
 
 var nights = tycho
-// The equinox slides 1.6 minutes of arc between returns, and Kepler's directions slide with it. This takes that back out.
-fun Night.settled() = if (nights === tycho) (fromSun - tycho[0].fromSun).let { Night(julian, mars - it, sun - it, fromSun - it) } else this
+// The equinox slides 1.6 minutes of arc between returns, and Kepler's directions slide with it. This takes that back
+// out.
+fun Night.settled() =
+    if (nights === tycho) (fromSun - tycho[0].fromSun).let { Night(julian, mars - it, sun - it, fromSun - it) }
+    else this
 var began = AnimationClock.nowSeconds()
 
 controlGroup {
@@ -651,49 +739,95 @@ displayOpen("controls")
 
 val W = 860.0
 val H = 560.0
-val size = 295.0
-fun page(v: Vec2) = vec(360 + size * v.x, 255 - size * v.y)
+val size = 225.0
+fun page(v: Vec2) = vec(300 + size * v.x, 272 - size * v.y)
 val origin = vec(0.0, 0.0)
+
+// Where a planet really is, on the same page: Mars's distance on the first night is 1.
+val unit = 1 / Planet.MARS.position(epoch).length
+fun really(planet: Planet, julian: Double) = (ofDay(planet.position(julian)) * unit).let { vec(it.x, it.y) }
+val earthPath = 121 { really(Planet.EARTH, epoch + 3.05 * it) }
+val marsPath = 121 { really(Planet.MARS, epoch + 5.73 * it) }
 
 loop {
     val t = AnimationClock.nowSeconds() - began
     val list = nights.map { it.settled() }
-    // Each night takes two seconds to draw, less when there are many.
-    val each = if (list.size > 4) 0.6 else 2.4
-    val shown = (t / each).toInt().coerceAtMost(list.size)
+    // For each night the planets go round until Mars is back, and then the lines are drawn. With many nights, only the
+    // lines.
+    val many = list.size > 4
+    val each = if (many) 0.6 else 3.6
+    val trip = if (many) 0.0 else 0.65
+    val turn = t / each + trip
+    val shown = turn.toInt().coerceAtMost(list.size)
     val points = list.map { it.earth() }
     val mars = Truth.toward(list[0].fromSun)
-    val real = 121 { ofDay(Planet.EARTH.position(epoch + 3.05 * it)) * (1 / Planet.MARS.position(epoch).length) }.map { vec(it.x, it.y) }
-    val drawn: MutableList<FLine> = [Pen.panel(Rect(0.0, 0.0, W, H)), Pen.path([origin, mars].map { page(it) }, Pen.faded(Pen.white, 0.6), 1.5)]
+    val drawn: MutableList<FLine> = [
+        Pen.panel(Rect(0.0, 0.0, W, H)),
+        Pen.path(marsPath.map { page(it) }, Pen.faded(Pen.mars, 0.3), 1.2),
+        Pen.path([origin, mars].map { page(it) }, Pen.faded(Pen.white, 0.6), 1.5),
+    ]
 
     for (k in 0 until min(shown + 1, list.size)) {
-        val grown = ((t - k * each) / each * 1.6).coerceIn(0.0, 1.0)
+        val grown = ((turn - k - trip) / (1 - trip) * 1.3).coerceIn(0.0, 1.0)
         val e = points[k]
         val strength = if (k == shown) 1.0 else 0.35
         // Both lines of sight, drawn until they meet.
-        drawn += Pen.path([page(mars), page(mars + (e - mars) * grown)], Pen.faded(Pen.mars, strength), 1.6)
-        drawn += Pen.path([page(origin), page(e * grown)], Pen.faded(Pen.sun, strength), 1.6)
+        if (grown > 0) {
+            drawn += Pen.path([page(mars), page(mars + (e - mars) * grown)], Pen.faded(Pen.mars, strength), 1.6)
+            drawn += Pen.path([page(origin), page(e * grown)], Pen.faded(Pen.sun, strength), 1.6)
+        }
         if (grown >= 1) {
             drawn += Pen.lamp(page(e), 5.0, Pen.earth)
-            if (list.size <= 4) {
+            if (!many) {
                 val out = page(e + e * (26 / size / e.length()))
                 val day = Frames.calendarDate(list[k].julian, oldStyle = true)
-                drawn += Pen.words("$day", out.x.d + (if (e.x < 0) -4 else 4), out.y.d + 5, 16.0, Pen.white, if (e.x < -0.2) "end" else if (e.x > 0.2) "start" else "middle")
+                drawn +=
+                    Pen.words(
+                        "$day",
+                        out.x.d + (if (e.x < 0) -4 else 4),
+                        out.y.d + 5,
+                        16.0,
+                        Pen.white,
+                        if (e.x < -0.2) "end" else if (e.x > 0.2) "start" else "middle",
+                    )
             }
         }
     }
+    if (!many) {
+        // The planets on their way, 687 days for each night, and on again after the last.
+        val whole = turn.toInt()
+        val now = epoch + 686.98 * max(0.0, whole - 1 + min(1.0, (turn - whole) / trip))
+        drawn += Pen.trail(24 { page(really(Planet.MARS, now - 92 + 4 * it)) }, Pen.mars, 2.0)
+        drawn += Pen.trail(24 { page(really(Planet.EARTH, now - 92 + 4 * it)) }, Pen.earth, 2.0)
+        drawn += Pen.dot(page(really(Planet.EARTH, now)), 4.0, Pen.earth)
+        drawn += Pen.dot(page(really(Planet.MARS, now)), 4.0, Pen.mars)
+        drawn += Pen.words("${Frames.calendarDate(now, oldStyle = true)}", W - 16, 30.0, 17.0, Pen.white, "end")
+    }
     if (shown == list.size) {
         val (centre, radius) = circle(points)
-        val far = points.zip(list) { p, n ->
-            val r = ofDay(Planet.EARTH.position(n.julian)) * (1 / Planet.MARS.position(epoch).length)
-            (p - vec(r.x, r.y)).length().d / radius
-        }
+        val far = points.zip(list) { p, n -> (p - really(Planet.EARTH, n.julian)).length().d / radius }
         drawn += Pen.ring(page(centre), radius * size, Pen.earth, 2.0)
-        drawn += Pen.path(real.map { page(it) }, Pen.faded(Pen.white, 0.55), 1.0)
+        drawn += Pen.path(earthPath.map { page(it) }, Pen.faded(Pen.white, 0.55), 1.0)
         drawn += Pen.dot(page(centre), 3.0, Pen.earth)
         val offBy = centre.length().d / radius
-        drawn += Pen.words("centre of the blue circle: ${(100 * offBy).f1}% of its radius from the Sun", W - 16, H - 42, 17.0, Pen.earth, "end")
-        drawn += Pen.words("really 1.7%; the points are within ${(100 * far.max()).f1}% of the Earth's true places", W - 16, H - 18, 17.0, Pen.faded(Pen.white, 0.75), "end")
+        drawn +=
+            Pen.words(
+                "centre of the blue circle: ${(100 * offBy).f1}% of its radius from the Sun",
+                W - 16,
+                H - 42,
+                17.0,
+                Pen.earth,
+                "end",
+            )
+        drawn +=
+            Pen.words(
+                "really 1.7%; the points are within ${(100 * far.max()).f1}% of the Earth's true places",
+                W - 16,
+                H - 18,
+                17.0,
+                Pen.faded(Pen.white, 0.75),
+                "end",
+            )
     }
     drawn += Pen.lamp(page(origin), 8.0, Pen.sun) + Pen.lamp(page(mars), 6.0, Pen.mars)
     drawn += Pen.words("Mars, every 687 days", page(mars).x + 16.0, page(mars).y + 6.0, 17.0, Pen.mars)
@@ -717,9 +851,9 @@ calculated directions. The offset comes out at 1.6%.
 </figure>
 
 Now that the Earth's place is known, the same trick gives the path of Mars. Two nights 687 days apart are two lines of sight, and Mars
-is where they cross. Each orange dot is one pair:
+is where they cross. Each small orange dot is one pair:
 
-```diffstatic_runner {data-lang=kotlin video="assets/explainer_mars/orbit.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="12" fps="20" real-time=true timeout="300" embed=true name="explainer-mars-orbit" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mars_still.yaml" run-box="mars_orbit" capture-box="mars_orbit" alt="Orange dots on a green oval inside a pale circle. The gap between oval and circle shrinks until they cannot be told apart, while the label goes from 25 times to 1. Below, the circle is wrong by up to 9 minutes of arc and the ellipse by 2."}
+```diffstatic_runner {data-lang=kotlin video="assets/explainer_mars/orbit.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="20" real-time=true timeout="300" embed=true name="explainer-mars-orbit" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mars_still.yaml" run-box="mars_orbit" capture-box="mars_orbit" alt="Mars runs round a green oval inside a pale circle, past small orange dots. The gap between oval and circle shrinks until they cannot be told apart, while the label goes from 25 times to 1. Below, the circle is wrong by up to 9 minutes of arc and the ellipse by 2."}
 import afield.simulation.orbits.*
 
 // The other way round: the Earth's path is known now, so two nights 687 days apart fix a place on Mars's.
@@ -732,24 +866,36 @@ fun cross(a: Vec2, u: Vec2, b: Vec2, v: Vec2): Vec2 {
     return a + u * (((b.x - a.x).d * v.y - (b.y - a.y).d * v.x) / turn)
 }
 
-val places = Truth.nights.map { it + Clock.first }.filter { it < Clock.first + Clock.DAYS - YEAR }.chunked(3).map { it[0] }.mapNotNull { t ->
-    val sights = [t, t + YEAR].map { flat(Planet.EARTH.position(it)) to Truth.toward(Planet.MARS.fromEarth(it).longitudeDeg) }
-    val (one, two) = sights
-    // Lines that are nearly parallel cross too vaguely to use.
-    if (abs(one.second.x * two.second.y - one.second.y * two.second.x) < 0.35) null else cross(one.first, one.second, two.first, two.second)
-}
+val places =
+    Truth.nights
+        .map { it + Clock.first }
+        .filter { it < Clock.first + Clock.DAYS - YEAR }
+        .chunked(3)
+        .map { it[0] }
+        .mapNotNull { t ->
+            val sights = [t, t + YEAR].map {
+                flat(Planet.EARTH.position(it)) to Truth.toward(Planet.MARS.fromEarth(it).longitudeDeg)
+            }
+            val (one, two) = sights
+            // Lines that are nearly parallel cross too vaguely to use.
+            if (abs(one.second.x * two.second.y - one.second.y * two.second.x) < 0.35) null
+            else cross(one.first, one.second, two.first, two.second)
+        }
 
-// Kepler's circle has its centre between the Sun and the point Mars turns evenly about. The ellipse is that circle, squeezed.
+// Kepler's circle has its centre between the Sun and the point Mars turns evenly about. The ellipse is that circle,
+// squeezed.
 val aphelion = 154.23
 val e = 0.0930
 val a = 1.5237
 val centre = Truth.toward(aphelion, a * e)
 fun inward(p: Vec2) = a - (p - centre).length().d
-fun ellipse(turn: Double) = Truth.toward(aphelion, a * cos(turn)) + Truth.toward(aphelion + 90, a * sqrt(1 - e * e) * sin(turn)) + centre
+fun ellipse(turn: Double) =
+    Truth.toward(aphelion, a * cos(turn)) + Truth.toward(aphelion + 90, a * sqrt(1 - e * e) * sin(turn)) + centre
 
 // Mars's direction from the Sun for each path, set going as well as it can be, against the real direction.
 val truly = Truth.nights.map { Planet.MARS.position(Clock.first + it).longitudeDeg }
-fun onCircle(p: DoubleArray, day: Double) = Truth.toward(p[2], p[3]).let { Truth.meets(it * 2.0, p[0] + p[1] * day, it, 1.0) }
+fun onCircle(p: DoubleArray, day: Double) =
+    Truth.toward(p[2], p[3]).let { Truth.meets(it * 2.0, p[0] + p[1] * day, it, 1.0) }
 fun onEllipse(p: DoubleArray, day: Double): Vec2 {
     // Equal areas in equal times, by way of Kepler's equation: m = x - e sin x.
     val m = Math.toRadians(p[0] + p[1] * day - p[2] - 180)
@@ -758,25 +904,32 @@ fun onEllipse(p: DoubleArray, day: Double): Vec2 {
     return Truth.toward(p[2] + 180, cos(x) - p[3]) + Truth.toward(p[2] + 270, sqrt(1 - p[3] * p[3]) * sin(x))
 }
 fun best(path: (DoubleArray, Double) -> Vec2): List<Double> {
-    fun misses(p: DoubleArray) = Truth.nights.indices.map { 60 * Truth.apart(Truth.angle(path(p, Truth.nights[it])), truly[it]) }
-    return misses(leastSquares([252.7, 0.524, 154.0, 0.093], LeastSquaresOptions(finiteDifferenceStep = 1e-6)) { misses(it).toDoubleArray() }.x)
+    fun misses(p: DoubleArray) =
+        Truth.nights.indices.map { 60 * Truth.apart(Truth.angle(path(p, Truth.nights[it])), truly[it]) }
+    return misses(
+        leastSquares([252.7, 0.524, 154.0, 0.093], LeastSquaresOptions(finiteDifferenceStep = 1e-6)) {
+            misses(it).toDoubleArray()
+        }.x,
+    )
 }
 val circleMisses = best(::onCircle)
 val ellipseMisses = best(::onEllipse)
 
 var times = 25.0
-// It moves its own slider until you take hold of it.
-var byItself = true
+// It moves its own slider until you take hold of it, or untick play.
+var playing = true
 var moving = false
+var ready = false
 controlGroup {
-    slider("stretch the difference", 1.0, 25.0, step = 1.0, initialValue = 25.0) {
+    slider("stretch", 1.0, 25.0, step = 1.0, initialValue = 25.0) {
         times = it
-        if (!moving) byItself = false
+        if (ready && !moving) setControl("play", false)
     }
+    checkbox("play", playing) { playing = it }
 }
 displayOpen("controls")
 // Setting up a slider calls it once. Only what you do from here on counts.
-byItself = true
+ready = true
 
 val W = 860.0
 val H = 560.0
@@ -791,29 +944,62 @@ fun curve(misses: List<Double>, c: Vec4, thick: Double) =
 val began = AnimationClock.nowSeconds()
 loop {
     val t = AnimationClock.nowSeconds() - began
-    if (byItself) {
+    if (playing) {
         moving = true
-        setControl("stretch the difference", 13 - 12 * cos(2 * PI * t / 12).let { (1.5 * it).coerceIn(-1.0, 1.0) })
+        setControl("stretch", 13 - 12 * cos(2 * PI * t / 12).let { (1.5 * it).coerceIn(-1.0, 1.0) })
         moving = false
     }
     val path = 181 { ellipse(2 * PI * it / 180) }
+    // Mars runs along it, fifteen years in a minute, and a mark keeps up with it in the strip below.
+    val at = (t / 60).mod(1.0) * Truth.nights.size
+    val mars = Planet.MARS.position(Clock.first + at * 5).let { flat(it) }
+    val x = 14 + (W - 28) * at / Truth.nights.size
     lines(
         Pen.together(
-            [Pen.panel(Rect(0.0, 0.0, W, 408.0)), Pen.panel(chart), Pen.ring(spot(centre), a * size, Pen.faded(Pen.white, 0.6), 1.5)],
+            [
+                Pen.panel(Rect(0.0, 0.0, W, 408.0)),
+                Pen.panel(chart),
+                Pen.ring(spot(centre), a * size, Pen.faded(Pen.white, 0.6), 1.5),
+            ],
             [Pen.path(path.map { page(it, times) }, Pen.model, 2.0)],
             places.map { Pen.dot(page(it, times), 2.6, Pen.mars) },
             Pen.lamp(spot(vec(0, 0)), 8.0, Pen.sun),
+            Pen.trail(
+                30 { page(flat(Planet.MARS.position(Clock.first + at * 5 - 145 + 5 * it)), times) },
+                Pen.mars,
+                2.5,
+            ),
+            Pen.lamp(page(mars, times), 6.0, Pen.mars),
             [
                 Pen.words("a circle", 560.0, 60.0, 18.0, Pen.white),
                 Pen.words("an ellipse", 560.0, 90.0, 18.0, Pen.model),
                 Pen.words("Mars, from pairs of nights", 560.0, 120.0, 18.0, Pen.mars),
                 Pen.words("difference drawn ×${times.f0}", 560.0, 170.0, 18.0),
-                Pen.words("at its widest, ${(100 * (1 - sqrt(1 - e * e))).f2}% of the radius", 560.0, 200.0, 18.0, Pen.faded(Pen.white, 0.7)),
+                Pen.words(
+                    "at its widest, ${(100 * (1 - sqrt(1 - e * e))).f2}% of the radius",
+                    560.0,
+                    200.0,
+                    18.0,
+                    Pen.faded(Pen.white, 0.7),
+                ),
+                Pen.path([vec(x, 446), vec(x, H - 18)], Pen.faded(Pen.white, 0.5), 1.2),
                 Pen.path([vec(14, 494), vec(W - 14, 494)], Pen.faded(Pen.white, 0.3), 1.0),
                 curve(circleMisses, Pen.white, 1.6),
                 curve(ellipseMisses, Pen.model, 2.0),
-                Pen.words("direction from the Sun: the circle is out by up to ${circleMisses.maxOf { abs(it) }.f0}′", 14.0, 436.0, 16.0),
-                Pen.words("the ellipse by up to ${ellipseMisses.maxOf { abs(it) }.f0}′", W - 14, 436.0, 16.0, Pen.model, "end"),
+                Pen.words(
+                    "direction from the Sun: the circle is out by up to ${circleMisses.maxOf { abs(it) }.f0}′",
+                    14.0,
+                    436.0,
+                    16.0,
+                ),
+                Pen.words(
+                    "the ellipse by up to ${ellipseMisses.maxOf { abs(it) }.f0}′",
+                    W - 14,
+                    436.0,
+                    16.0,
+                    Pen.model,
+                    "end",
+                ),
                 Pen.words("1580", 14.0, H - 6, 14.0, Pen.faded(Pen.white, 0.6)),
                 Pen.words("1595", W - 14, H - 6, 14.0, Pen.faded(Pen.white, 0.6), "end"),
             ],
@@ -831,7 +1017,7 @@ loop {
 The dots lie inside the circle at the sides, by less than half a percent. The drawing stretches the difference 25 times and then lets it go. At its
 true size nobody could see it.
 
-The strip below is the direction of Mars from the Sun. The best circle that turns evenly about a second point gets it wrong by up to 9′. Kepler, with Tycho's nights, found 8′. A quarter
+The strip below is the direction of Mars from the Sun, with a mark that keeps up with the planet above. The best circle that turns evenly about a second point gets it wrong by up to 9′. Kepler, with Tycho's nights, found 8′. A quarter
 of the Moon's width had never mattered to anyone. But Tycho's readings were good to two or three minutes, so Kepler could not call it an
 error in them. "These eight minutes alone", he wrote, would lead the way to reforming all of astronomy.
 
@@ -894,28 +1080,37 @@ loop {
     val day = Clock.day
     val now = Pose(angles, day)
     // Twelve slices of Mars's path, each swept in the same time. They all have the same area.
-    val slices = (0 until 12 step 2).map { k ->
-        val rim = 21 { place(size, e, angles[4], angles[4] + 30 * k + 1.5 * it) }
-        Pen.path((rim + origin + rim.first()).map { page(it) }, vec(1.0, 1.0, 1.0, 0.07)).apply {
-            filled = true
-            stroked = false
+    val slices =
+        (0 until 12 step 2).map { k ->
+            val rim = 21 { place(size, e, angles[4], angles[4] + 30 * k + 1.5 * it) }
+            Pen.path((rim + origin + rim.first()).map { page(it) }, vec(1.0, 1.0, 1.0, 0.07)).apply {
+                filled = true
+                stroked = false
+            }
         }
-    }
     val before = 100 { Pose(angles, day - 396 + 4 * it) }
     val space = Pen.together(
         [Pen.panel(Desk.space)],
         slices,
         [
-                Pen.path(121 { page(place(size, e, angles[4], 3.0 * it)) }, Pen.faded(Pen.white, 0.35), 1.4),
-                Pen.path(121 { page(place(1.0, 0.0169, angles[5], 3.0 * it)) }, Pen.faded(Pen.white, 0.35), 1.4),
-                Pen.path([page(now.earth), page(now.mars)], Pen.faded(Pen.model, 0.8), 1.2),
+            Pen.path(121 { page(place(size, e, angles[4], 3.0 * it)) }, Pen.faded(Pen.white, 0.35), 1.4),
+            Pen.path(121 { page(place(1.0, 0.0169, angles[5], 3.0 * it)) }, Pen.faded(Pen.white, 0.35), 1.4),
+            Pen.path([page(now.earth), page(now.mars)], Pen.faded(Pen.model, 0.8), 1.2),
         ],
         Pen.trail(before.map { page(it.mars) }, Pen.model, 2.0),
         Pen.trail(before.takeLast(50).map { page(it.earth) }, Pen.earth, 2.0),
         Pen.lamp(page(origin), 8.0, Pen.sun),
         Pen.lamp(page(now.earth), 5.5, Pen.earth),
         Pen.lamp(page(now.mars), 5.0, Pen.model),
-        [Pen.words(if (ellipse) "Kepler's ellipses" else "circles instead", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7))],
+        [
+            Pen.words(
+                if (ellipse) "Kepler's ellipses" else "circles instead",
+                14.0,
+                386.0,
+                16.0,
+                Pen.faded(Pen.white, 0.7),
+            ),
+        ],
     )
     lines(
         space + Desk.sky(day) { d -> Pose(angles, d).let { it.mars - it.earth } } + Desk.strip(misses, day),
@@ -947,31 +1142,43 @@ Mars is in the middle. Each circle is as far from it as one machine points, on a
 ```diffstatic_runner {data-lang=kotlin video="assets/explainer_mars/moons.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="26" fps="20" real-time=true timeout="300" embed=true name="explainer-mars-moons" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mars_still.yaml" run-box="mars_moons" capture-box="mars_moons" alt="Coloured circles round Mars, one for each machine, as the view zooms in: two wheels at 376 minutes of arc, then Copernicus and Ptolemy at the edge of the Moon, and at last Kepler’s at 0.7, with the Moon filling the picture."}
 import afield.simulation.orbits.*
 
-// Every machine again, in a line or two each, all set as well as they can be to the same fifteen years. The numbers p are the
-// starting angles, how far they turn in a day, and which way each path is off centre.
+/*
+Every machine again, in a line or two each, all set as well as they can be to the same fifteen years. The numbers p
+are the starting angles, how far they turn in a day, and which way each path is off centre.
+*/
 fun Truth.kepler(size: Double, e: Double, far: Double, mean: Double): Vec2 {
     val swept = Math.toRadians(mean - far - 180)
     var x = swept
     repeat(8) { x -= (x - e * sin(x) - swept) / (1 - e * cos(x)) }
     return toward(far + 180, size * (cos(x) - e)) + toward(far + 270, size * sqrt(1 - e * e) * sin(x))
 }
-fun Truth.circle(size: Double, off: Double, far: Double, mean: Double) = toward(far, off).let { meets(it * 2.0, mean, it, size) }
+fun Truth.circle(size: Double, off: Double, far: Double, mean: Double) =
+    toward(far, off).let { meets(it * 2.0, mean, it, size) }
 
 class Machine(val name: String, val c: Vec4, val place: (DoubleArray, Double) -> Vec2) {
-    val misses = Truth.fit([252.6, 0.524, 295.4, 0.9856, 154.0, 281.6]) { p, day -> place(p, day) }.let { p -> Truth.misses { place(p, it) } }
+    val misses =
+        Truth.fit([252.6, 0.524, 295.4, 0.9856, 154.0, 281.6]) { p, day -> place(p, day) }
+            .let { p -> Truth.misses { place(p, it) } }
     val average = misses.map { abs(it) }.average()
 }
 
 fun small(p: DoubleArray, day: Double) = Truth.toward(p[2] + p[3] * day, 39.5)
 val machines = with(Truth) {
     [
-        Machine("two wheels", vec(0.62, 0.55, 1.0, 1.0)) { p, day -> toward(p[0] + p[1] * day, 60.0) + small(p, day) },
-        Machine("off centre", vec(0.86, 0.50, 0.95, 1.0)) { p, day -> toward(p[4], 12.0) + toward(p[0] + p[1] * day, 60.0) + small(p, day) },
+        Machine("two wheels", vec(0.62, 0.55, 1.0, 1.0)) { p, day ->
+            toward(p[0] + p[1] * day, 60.0) + small(p, day)
+        },
+        Machine("off centre", vec(0.86, 0.50, 0.95, 1.0)) { p, day ->
+            toward(p[4], 12.0) + toward(p[0] + p[1] * day, 60.0) + small(p, day)
+        },
         Machine("Copernicus", vec(0.36, 0.68, 1.0, 1.0)) { p, day ->
             val along = p[0] + p[1] * day
-            toward(p[4], 1460.0) + toward(along, 10000.0) - toward(2 * along - p[4], 500.0) + small(p, day) * (6580 / 39.5)
+            toward(p[4], 1460.0) + toward(along, 10000.0) - toward(2 * along - p[4], 500.0) +
+                small(p, day) * (6580 / 39.5)
         },
-        Machine("Ptolemy", vec(0.98, 0.78, 0.35, 1.0)) { p, day -> circle(60.0, 6.0, p[4], p[0] + p[1] * day) + small(p, day) },
+        Machine("Ptolemy", vec(0.98, 0.78, 0.35, 1.0)) { p, day ->
+            circle(60.0, 6.0, p[4], p[0] + p[1] * day) + small(p, day)
+        },
         Machine("the best circles", vec(1.0, 0.55, 0.45, 1.0)) { p, day ->
             circle(1.52, 0.141, p[4], p[0] + p[1] * day) - circle(1.0, 0.0174, p[5], p[2] + 180 + p[3] * day)
         },
@@ -982,18 +1189,20 @@ val machines = with(Truth) {
 }
 
 var zoom = 0.0
-// It moves its own slider until you take hold of it.
-var byItself = true
+// It moves its own slider until you take hold of it, or untick play.
+var playing = true
 var moving = false
+var ready = false
 controlGroup {
     slider("zoom", 0.0, 1.0, initialValue = 0.0) {
         zoom = it
-        if (!moving) byItself = false
+        if (ready && !moving) setControl("play", false)
     }
+    checkbox("play", playing) { playing = it }
 }
 displayOpen("controls")
 // Setting up a slider calls it once. Only what you do from here on counts.
-byItself = true
+ready = true
 
 val W = 860.0
 val H = 560.0
@@ -1002,9 +1211,12 @@ val moon = 31.0
 val began = AnimationClock.nowSeconds()
 loop {
     val t = (AnimationClock.nowSeconds() - began).mod(26.0)
-    if (byItself) {
+    if (playing) {
         moving = true
-        setControl("zoom", ((t - 2) / 16).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) } * (1 - ((t - 24) / 2).coerceIn(0.0, 1.0)))
+        setControl(
+            "zoom",
+            ((t - 2) / 16).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) } * (1 - ((t - 24) / 2).coerceIn(0.0, 1.0)),
+        )
         moving = false
     }
     // Minutes of arc from the middle to the top of the picture: 480 to begin with, 2 at the end.
@@ -1021,16 +1233,20 @@ loop {
         drawn += Pen.ring(middle, r, m.c, 2.6)
         val name = "${m.name}  ${m.average.let { if (it < 9.95) it.f1 else it.f0 }}′"
         // Ptolemy's circle is just inside Copernicus's, so his name goes outside both.
-        val beside = middle + Truth.toward(-24.0 + 12 * k, max(r, if (m.name == "Ptolemy") machines[k - 1].average * scale else 0.0))
+        val beside =
+            middle +
+                Truth.toward(-24.0 + 12 * k, max(r, if (m.name == "Ptolemy") machines[k - 1].average * scale else 0.0))
         if (k >= 4 && r > 34 && r < 220) drawn += Pen.words(name, 430.0, 280 + r + 24, 18.0, m.c, "middle")
-        if (k < 4 && r > 60 && beside.x < W - 160 && beside.y > 60) drawn += Pen.words(name, beside.x + 10.0, beside.y + 5.0, 18.0, m.c)
+        if (k < 4 && r > 60 && beside.x < W - 160 && beside.y > 60)
+            drawn += Pen.words(name, beside.x + 10.0, beside.y + 5.0, 18.0, m.c)
     }
-    if (scale in 8.0..22.0) drawn += Pen.words("the full Moon", 430.0, 280 - 10 * scale, 18.0, vec(0.9, 0.9, 0.86, 0.9), "middle")
+    if (scale in 8.0..22.0)
+        drawn += Pen.words("the full Moon", 430.0, 280 - 10 * scale, 18.0, vec(0.9, 0.9, 0.86, 0.9), "middle")
     drawn += Pen.lamp(middle, 4.0, Pen.mars)
     drawn += Pen.panel(Rect(0.0, 0.0, W, 42.0))
     drawn += Pen.words("Mars, and how far from it each machine points on average", 16.0, 30.0, 18.0)
     // Every machine's average miss, and its worst.
-    drawn += Pen.panel(Rect(W - 270, H - 162, 270.0, 162.0), vec(0.028, 0.032, 0.075, 0.75))
+    drawn += Pen.panel(Rect(W - 270, H - 162, 270.0, 162.0), vec(0.028, 0.032, 0.075, 0.96))
     drawn += Pen.words("average", W - 76, H - 142, 14.0, Pen.faded(Pen.white, 0.6), "end")
     drawn += Pen.words("worst", W - 16, H - 142, 14.0, Pen.faded(Pen.white, 0.6), "end")
     drawn += machines.flatMapIndexed { k, m ->
@@ -1074,16 +1290,20 @@ import java.time.format.*
 var north = 55.9
 var east = 12.7
 var hours = 0.0
-// It moves its own slider until you take hold of it.
-var byItself = true
+// It moves its own slider until you take hold of it, or untick play.
+var playing = true
 var moving = false
+var ready = false
 
 val now = Frames.julianOf(Instant.now())
 fun look(v: Xyz, t: Double) = Observer(north, east).look(Frames.temeToEcef(Ecliptic.toEquator(v, t) * Sun.AU_KM, t))
 fun sunHeight(t: Double) = look(Ecliptic.sunFromEarth(t), t).elevationDeg
 
 // In the next day, the moment Mars stands highest in a dark sky. In a summer without darkness, the highest of all.
-fun best() = 289 { now + it / 288.0 }.let { all -> all.filter { sunHeight(it) < -8 }.ifEmpty { all } }
+fun best() = 289 {
+    now + it / 288.0
+}
+    .let { all -> all.filter { sunHeight(it) < -8 }.ifEmpty { all } }
     .maxBy { look(Planet.MARS.fromEarth(it), it).elevationDeg }
 var highest = best()
 
@@ -1096,14 +1316,15 @@ controlGroup {
         east = it
         highest = best()
     }
-    slider("hours before or after", -8.0, 8.0, initialValue = 0.0) {
+    slider("hours", -8.0, 8.0, initialValue = 0.0) {
         hours = it
-        if (!moving) byItself = false
+        if (ready && !moving) setControl("play", false)
     }
+    checkbox("play", playing) { playing = it }
 }
 displayOpen("controls")
 // Setting up a slider calls it once. Only what you do from here on counts.
-byItself = true
+ready = true
 
 val W = 860.0
 val H = 560.0
@@ -1116,20 +1337,25 @@ val loop = Planet.MARS.retrogrades(now - 90, now + 900).first { it.end > now }
 val opposite = Planet.MARS.oppositions(loop.start - 5, loop.end + 5).first()
 fun day(t: Double) = Frames.calendarDate(t).let { "${it.day} ${it.monthName}" }
 
-val map = SkyWindow(ahead, Planet.MARS.fromEarth(opposite).longitudeDeg, Planet.MARS.fromEarth(opposite).latitudeDeg - 1.0, 62.0)
+val map = SkyWindow(
+    ahead,
+    Planet.MARS.fromEarth(opposite).longitudeDeg,
+    Planet.MARS.fromEarth(opposite).latitudeDeg - 1.0,
+    62.0,
+)
 val track = 131 { min(now, loop.start - 40) + 2 * it }
-val months =
-    track.map { it to map.at(Planet.MARS.fromEarth(it)) }
-val dated = [loop.start to "stops", opposite to "opposite the Sun", loop.end to "goes on"].map { (t, what) ->
-    Triple(map.at(Planet.MARS.fromEarth(t)), "${day(t)}: $what", t)
-}
+val months = track.map { it to map.at(Planet.MARS.fromEarth(it)) }
+val dated =
+    [loop.start to "stops", opposite to "opposite the Sun", loop.end to "goes on"].map { (t, what) ->
+        Triple(map.at(Planet.MARS.fromEarth(t)), "${day(t)}: $what", t)
+    }
 
 val began = AnimationClock.nowSeconds()
 loop {
     val s = AnimationClock.nowSeconds() - began
-    if (byItself) {
+    if (playing) {
         moving = true
-        setControl("hours before or after", 3.5 * sin(2 * PI * s / 30) - 1)
+        setControl("hours", 3.5 * sin(2 * PI * s / 30) - 1)
         moving = false
     }
     val t = highest + hours / 24
@@ -1137,26 +1363,48 @@ loop {
     val facing = look(Planet.MARS.fromEarth(highest), highest).azimuthDeg
     val degree = 4.8
     // Height is drawn evenly, and the ground is at the bottom.
-    fun at(l: LookAngles) = vec(W / 2 + Truth.apart(l.azimuthDeg, facing) * degree * cos(Math.toRadians(min(l.elevationDeg, 60.0) * 0.6)), 282 - l.elevationDeg * 4.0)
+    fun at(l: LookAngles) = vec(
+        W / 2 + Truth.apart(l.azimuthDeg, facing) * degree * cos(Math.toRadians(min(l.elevationDeg, 60.0) * 0.6)),
+        282 - l.elevationDeg * 4.0,
+    )
     fun up(p: Vec2) = p.x > 4 && p.x < W - 4 && p.y > 4 && p.y < 280
     val dark = ((-4 - sunHeight(t)) / 10).coerceIn(0.0, 1.0)
-    val drawn: MutableList<FLine> = [Pen.panel(dome, vec(0.03 + 0.25 * (1 - dark), 0.035 + 0.38 * (1 - dark), 0.085 + 0.55 * (1 - dark), 1.0))]
+    val drawn: MutableList<FLine> =
+        [Pen.panel(dome, vec(0.03 + 0.25 * (1 - dark), 0.035 + 0.38 * (1 - dark), 0.085 + 0.55 * (1 - dark), 1.0))]
     for (star in Star.bright) {
         if (star.magnitude > 4.0) break
         val l = look(star.direction(t), t)
         val p = at(l)
         if (l.elevationDeg < 0 || !up(p)) continue
         drawn += Pen.dot(p, 0.7 + 0.6 * (4.4 - star.magnitude).coerceIn(0.0, 5.0), Pen.faded(Pen.white, 0.85 * dark))
-        if (star.name != "" && p.x < W - 100 && p.y > 40) drawn += Pen.words(star.name, p.x + 8.0, p.y + 5.0, 14.0, Pen.faded(Pen.white, 0.5 * dark))
+        if (star.name != "" && p.x < W - 100 && p.y > 40)
+            drawn += Pen.words(star.name, p.x + 8.0, p.y + 5.0, 14.0, Pen.faded(Pen.white, 0.5 * dark))
     }
     if (mars.elevationDeg > 0 && up(at(mars))) {
         val p = at(mars)
         val right = p.x < W - 80
         drawn += Pen.lamp(p, 6.5, Pen.mars)
-        drawn += Pen.words("Mars", p.x + (if (right) 14.0 else -14.0), p.y + 6.0, 17.0, Pen.mars, if (right) "start" else "end")
+        drawn +=
+            Pen.words(
+                "Mars",
+                p.x + (if (right) 14.0 else -14.0),
+                p.y + 6.0,
+                17.0,
+                Pen.mars,
+                if (right) "start" else "end",
+            )
     }
     drawn += Pen.panel(Rect(0.0, 282.0, W, 38.0), vec(0.02, 0.03, 0.035, 1.0))
-    val points = ["north" to 0, "north-east" to 45, "east" to 90, "south-east" to 135, "south" to 180, "south-west" to 225, "west" to 270, "north-west" to 315]
+    val points = [
+        "north" to 0,
+        "north-east" to 45,
+        "east" to 90,
+        "south-east" to 135,
+        "south" to 180,
+        "south-west" to 225,
+        "west" to 270,
+        "north-west" to 315,
+    ]
     for ((name, azimuth) in points) {
         val x = W / 2 + Truth.apart(azimuth.toDouble(), facing) * degree
         if (x > 60 && x < W - 60) drawn += Pen.words(name, x, 306.0, 16.0, Pen.faded(Pen.white, 0.75), "middle")
@@ -1164,7 +1412,15 @@ loop {
     // The time by the Sun at that place, which is within an hour or so of the clock on the wall.
     val local = Frames.instantOf(t + east / 360).atZone(ZoneOffset.UTC).format(clock)
     drawn += Pen.words("$local, by the Sun", 14.0, 26.0, 17.0)
-    drawn += Pen.words(if (mars.elevationDeg > 0) "${mars.elevationDeg.f0}° up" else "Mars has set, or not risen", W - 14, 26.0, 17.0, Pen.mars, "end")
+    drawn +=
+        Pen.words(
+            if (mars.elevationDeg > 0) "${mars.elevationDeg.f0}° up" else "Mars has set, or not risen",
+            W - 14,
+            26.0,
+            17.0,
+            Pen.mars,
+            "end",
+        )
 
     drawn += Pen.panel(ahead)
     drawn += map.stars(now)
@@ -1183,7 +1439,15 @@ loop {
     drawn += Pen.words("now", today.x.d, today.y.d + 28, 15.0, Pen.mars, "middle")
     drawn += Pen.words("the months ahead: ${Frames.calendarDate(runner)}", 14.0, ahead.y + 24, 17.0)
     val distance = Planet.MARS.fromEarth(now).length
-    drawn += Pen.words("tonight it is ${(distance * Sun.AU_KM / 1e6).f0} million km away", W - 14, ahead.y + ahead.h - 12, 16.0, Pen.faded(Pen.white, 0.75), "end")
+    drawn +=
+        Pen.words(
+            "tonight it is ${(distance * Sun.AU_KM / 1e6).f0} million km away",
+            W - 14,
+            ahead.y + ahead.h - 12,
+            16.0,
+            Pen.faded(Pen.white, 0.75),
+            "end",
+        )
     lines(drawn, channel = "tonight", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
     delay(16)
 }
@@ -1218,7 +1482,8 @@ object Clock {
         }
 
     // Days since the first of January 1580.
-    val day get() = (from + (AnimationClock.nowSeconds() - at) * pace).mod(DAYS)
+    val day
+        get() = (from + (AnimationClock.nowSeconds() - at) * pace).mod(DAYS)
 
     fun go(to: Double) {
         from = to
@@ -1228,10 +1493,13 @@ object Clock {
     fun name(day: Double) = "${Frames.calendarDate(first + day, oldStyle = true)}"
 }
 
-// Where Mars really was, seen from the Earth, every fifth night. Longitudes are in degrees, minutes of arc are sixtieths.
+// Where Mars really was, seen from the Earth, every fifth night. Longitudes are in degrees, minutes of arc are
+// sixtieths.
 object Truth {
     val nights = 1096 { it * 5.0 }
+
     fun mars(day: Double) = Planet.MARS.fromEarth(Clock.first + day)
+
     val longitudes = nights.map { mars(it).longitudeDeg }
 
     // The short way round from b to a.
@@ -1250,6 +1518,7 @@ object Truth {
     // Angles are counted as astronomers count them: from the spring equinox, against the clock.
     fun toward(degrees: Double, length: Double = 1.0) =
         vec(cos(Math.toRadians(degrees)), sin(Math.toRadians(degrees))) * length
+
     fun angle(v: Vec2) = Math.toDegrees(atan2(v.y.d, v.x.d)).mod(360.0)
 
     // Where a line from `eye`, in the direction `degrees`, meets a circle that has the eye inside it.
@@ -1318,7 +1587,8 @@ object Pen {
     }
 }
 
-// A window on the sky, `wide` degrees across, with the real stars in it. East is on the left, as it is when you face south.
+// A window on the sky, `wide` degrees across, with the real stars in it. East is on the left, as it is when you face
+// south.
 class SkyWindow(val r: Rect, val longitude: Double, val latitude: Double, wide: Double) {
     val degree = r.w / wide
 
@@ -1326,7 +1596,9 @@ class SkyWindow(val r: Rect, val longitude: Double, val latitude: Double, wide: 
         r.x + r.w / 2 - Truth.apart(longitude, this.longitude) * degree,
         r.y + r.h / 2 - (latitude - this.latitude) * degree,
     )
+
     fun at(v: Xyz) = at(v.longitudeDeg, v.latitudeDeg)
+
     fun holds(p: Vec2, margin: Double = 4.0) =
         p.x > r.x + margin && p.x < r.x + r.w - margin && p.y > r.y + margin && p.y < r.y + r.h - margin
 
@@ -1337,18 +1609,19 @@ class SkyWindow(val r: Rect, val longitude: Double, val latitude: Double, wide: 
         return out.filter { it.size > 1 }
     }
 
-    fun stars(julian: Double, names: Boolean = true) = Star.bright.flatMap { star ->
-        val v = star.direction(julian)
-        val p = at(v)
-        if (abs(v.latitudeDeg) > 30 || !holds(p)) return@flatMap listOf<FLine>()
-        val warm = (star.colorIndex / 1.6).coerceIn(0.0, 1.0)
-        val c = vec(0.75 + 0.25 * warm, 0.85, 1.0 - 0.35 * warm, 0.85)
-        val named = names && star.name != "" && p.x < r.x + r.w - 90
-        listOfNotNull(
-            Pen.dot(p, 0.7 + 0.62 * (4.8 - star.magnitude).coerceIn(0.0, 5.0), c),
-            if (named) Pen.words(star.name, p.x + 8.0, p.y + 5.0, 14.0, Pen.faded(Pen.white, 0.5)) else null,
-        )
-    }
+    fun stars(julian: Double, names: Boolean = true) =
+        Star.bright.flatMap { star ->
+            val v = star.direction(julian)
+            val p = at(v)
+            if (abs(v.latitudeDeg) > 30 || !holds(p)) return@flatMap listOf<FLine>()
+            val warm = (star.colorIndex / 1.6).coerceIn(0.0, 1.0)
+            val c = vec(0.75 + 0.25 * warm, 0.85, 1.0 - 0.35 * warm, 0.85)
+            val named = names && star.name != "" && p.x < r.x + r.w - 90
+            listOfNotNull(
+                Pen.dot(p, 0.7 + 0.62 * (4.8 - star.magnitude).coerceIn(0.0, 5.0), c),
+                if (named) Pen.words(star.name, p.x + 8.0, p.y + 5.0, 14.0, Pen.faded(Pen.white, 0.5)) else null,
+            )
+        }
 }
 
 // The right and lower parts of a machine's picture: the sky with the real Mars and the machine's, and its misses.
@@ -1388,22 +1661,38 @@ object Desk {
         val middle = strip.y + 86
         val scale = 47 / tall
         fun x(d: Double) = strip.x + 14 + (strip.w - 28) * d / Clock.DAYS
-        val years = (0..15 step 5).map { y ->
-            Pen.words("${1580 + y}", x(y * 365.25), strip.y + strip.h - 1, 14.0, Pen.faded(Pen.white, 0.6), if (y == 0) "start" else if (y == 15) "end" else "middle")
-        }
+        val years =
+            (0..15 step 5).map { y ->
+                Pen.words(
+                    "${1580 + y}",
+                    x(y * 365.25),
+                    strip.y + strip.h - 1,
+                    14.0,
+                    Pen.faded(Pen.white, 0.6),
+                    if (y == 0) "start" else if (y == 15) "end" else "middle",
+                )
+            }
         val here = misses[(day / 5).toInt().coerceIn(misses.indices)]
-        return years + listOf(
-            Pen.panel(Rect(strip.x, strip.y, strip.w, strip.h - 16)),
-            Pen.panel(Rect(strip.x, middle - moon / 2 * scale, strip.w, moon * scale), vec(0.9, 0.9, 0.86, 0.16)),
-            Pen.path(misses.mapIndexed { i, m -> vec(x(i * 5.0), middle - m * scale) }, Pen.model, 1.8),
-            Pen.path([vec(x(day), strip.y + 26), vec(x(day), strip.y + strip.h - 16)], Pen.faded(Pen.white, 0.5), 1.2),
-            Pen.dot(vec(x(day), middle - here * scale), 4.5, Pen.white),
-            Pen.words(
-                "misses by ${misses.map { abs(it) }.average().let { if (it < 9.95) it.f1 else it.f0 }}′ on average, ${misses.maxOf { abs(it) }.f0}′ at worst",
-                14.0, strip.y + 20, 16.0, Pen.model,
-            ),
-            Pen.words(Clock.name(day), strip.w - 14, strip.y + 20, 16.0, Pen.white, "end"),
-        )
+        return years +
+            listOf(
+                Pen.panel(Rect(strip.x, strip.y, strip.w, strip.h - 16)),
+                Pen.panel(Rect(strip.x, middle - moon / 2 * scale, strip.w, moon * scale), vec(0.9, 0.9, 0.86, 0.16)),
+                Pen.path(misses.mapIndexed { i, m -> vec(x(i * 5.0), middle - m * scale) }, Pen.model, 1.8),
+                Pen.path(
+                    [vec(x(day), strip.y + 26), vec(x(day), strip.y + strip.h - 16)],
+                    Pen.faded(Pen.white, 0.5),
+                    1.2,
+                ),
+                Pen.dot(vec(x(day), middle - here * scale), 4.5, Pen.white),
+                Pen.words(
+                    "misses by ${misses.map { abs(it) }.average().let { if (it < 9.95) it.f1 else it.f0 }}′ on average, ${misses.maxOf { abs(it) }.f0}′ at worst",
+                    14.0,
+                    strip.y + 20,
+                    16.0,
+                    Pen.model,
+                ),
+                Pen.words(Clock.name(day), strip.w - 14, strip.y + 20, 16.0, Pen.white, "end"),
+            )
     }
 
     // Drag along the strip to choose the night.
