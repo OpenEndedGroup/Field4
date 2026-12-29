@@ -146,6 +146,7 @@ object CompletionImports {
         "afield.io.process.*",
         "afield.io.resolve.*",
         "afield.lang.lambda.*",
+        "afield.lang.logo.*",
         "afield.lang.mojo.*",
         "afield.lang.nano.*",
         "afield.lang.python.*",

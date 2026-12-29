@@ -46,7 +46,9 @@ class LogoList internal constructor(internal val raw: List<Any>, internal val pl
 }
 
 /** A Logo array: fixed length, changed in place by `setitem`, and indexed from [origin]. */
-class LogoArray(val items: Array<Any>, val origin: Int = 1)
+class LogoArray(val items: Array<Any>, val origin: Int = 1) {
+    override fun toString() = logoShow(this)
+}
 
 /** What a line of Logo reads as. */
 internal sealed class LogoExpr { abstract val place: LogoPlace? }
@@ -72,7 +74,7 @@ internal fun unprotect(s: String): String {
 // ---- numbers and printing ----
 
 /** A number the way Logo prints it: whole numbers without a point, others to 15 significant digits. */
-fun logoNumber(v: Double): String {
+internal fun logoNumber(v: Double): String {
     if (v == floor(v) && abs(v) < 1e15) return v.toLong().toString()
     if (v.isNaN() || v.isInfinite()) return v.toString().lowercase()
     val s = java.math.BigDecimal(v).round(java.math.MathContext(15)).stripTrailingZeros()
@@ -89,13 +91,13 @@ internal fun logoParseNumber(s: String): Double? {
 }
 
 /** [v] as `print` writes it: a list without its outer brackets. */
-fun logoPrint(v: Any): String = when (v) {
+internal fun logoPrint(v: Any): String = when (v) {
     is LogoList -> v.values.joinToString(" ") { logoShow(it) }
     else -> logoShow(v)
 }
 
 /** [v] as `show` writes it, brackets and all. */
-fun logoShow(v: Any): String = when (v) {
+internal fun logoShow(v: Any): String = when (v) {
     is Double -> logoNumber(v)
     is LogoList -> v.values.joinToString(" ", "[", "]") { logoShow(it) }
     is LogoArray -> v.items.joinToString(" ", "{", "}") { logoShow(it) } + if (v.origin == 1) "" else "@${v.origin}"
