@@ -1,0 +1,257 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-29T20:08:28.271Z",
+  "documentName": "explainer_mars",
+  "outputs": [
+    {
+      "uid": "mars_ptolemy",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 154,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "mars_ptolemy",
+      "channel": "machine",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 560,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "mars_triangles",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "mars_triangles",
+      "channel": "triangles",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 560,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "mars_loops",
+      "channel": "loops",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 470,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "mars_copernicus",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 154,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "mars_copernicus",
+      "channel": "machine",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 560,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "mars_orbit",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/7.html"
+    },
+    {
+      "uid": "mars_orbit",
+      "channel": "orbit",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 560,
+      "path": "outputs/8.html"
+    },
+    {
+      "uid": "mars_kepler",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/9.html"
+    },
+    {
+      "uid": "mars_kepler",
+      "channel": "machine",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 560,
+      "path": "outputs/10.html"
+    },
+    {
+      "uid": "mars_swap",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/11.html"
+    },
+    {
+      "uid": "mars_swap",
+      "channel": "wheels",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 560,
+      "path": "outputs/12.html"
+    },
+    {
+      "uid": "mars_fifteen",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/13.html"
+    },
+    {
+      "uid": "mars_fifteen",
+      "channel": "years",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 560,
+      "path": "outputs/14.html"
+    },
+    {
+      "uid": "mars_own",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/15.html"
+    },
+    {
+      "uid": "mars_own",
+      "channel": "own",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 470,
+      "path": "outputs/16.html"
+    },
+    {
+      "uid": "mars_tonight",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 204,
+      "path": "outputs/17.html"
+    },
+    {
+      "uid": "mars_tonight",
+      "channel": "tonight",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 560,
+      "path": "outputs/18.html"
+    },
+    {
+      "uid": "mars_moons",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/19.html"
+    },
+    {
+      "uid": "mars_moons",
+      "channel": "moons",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 560,
+      "path": "outputs/20.html"
+    }
+  ]
+}

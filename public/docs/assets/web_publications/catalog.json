@@ -2194,6 +2194,59 @@
         "public/docs/assets/agent_transcripts/explainer_machines/metadata.edn": "8a6cc236b8c068fbfbada67f12018bfe98f2a8a0e97893b956d13d52d4a7e7de"
       }
     },
+    "assets/agent_transcripts/explainer_mars/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-29T20:08:28.271Z",
+      "channels": 21,
+      "file": "assets/web_publications/explainer_mars/document/metadata.edn",
+      "files": {
+        "assets/web_publications/explainer_mars/document/metadata.edn": "774c5804329df6a22108e9d9be23e4a053eb6e09011ccc65aa3b15a13b03e865",
+        "assets/web_publications/explainer_mars/document/outputs.json": "a56f149394c5bd64e3de69801d3c7e3b6b02e56a6980a896a9ca68a6edf25dc8",
+        "assets/web_publications/explainer_mars/outputs/0.html": "e4d0613eaaa0a3a5a3a73638a9f8fcaa29e90eae8c1223b2fc3e8261daeb9c04",
+        "assets/web_publications/explainer_mars/outputs/1.html": "5e2fa630f68725cffbbeba8bcec86561da137e412fcbc87d04a0a1765927b244",
+        "assets/web_publications/explainer_mars/outputs/10.html": "24ddae636bcda08b1f696a9c495d21bf847899a2a0d9f42e5f1dedc41cb965c9",
+        "assets/web_publications/explainer_mars/outputs/11.html": "74c5dbaad001d526bf89ddeec7bc3b8ed70137ffb32ad3fc88cad1df5f812ad4",
+        "assets/web_publications/explainer_mars/outputs/12.html": "ce5412b4b826e71d705fbad65da3bba37af59c97303269f1ac4fe312e36c145e",
+        "assets/web_publications/explainer_mars/outputs/13.html": "460ae7d82cc28fe2cdb67bf83ba03e0e2d0c809885290fde7b53e83d3079d326",
+        "assets/web_publications/explainer_mars/outputs/14.html": "4a9dba71223d07859e670d64c1ac05fa5343b6fd87215dd1fc193bcdf245bb7a",
+        "assets/web_publications/explainer_mars/outputs/15.html": "e84e427bbf923a63a03bcea005d1b3787436cec9e557611d829f8b54c3ca30a6",
+        "assets/web_publications/explainer_mars/outputs/16.html": "ccef4bcde7c1f1ac3e44c48fc855b39976b0ad8593b0571fccd6c9b919fc60b2",
+        "assets/web_publications/explainer_mars/outputs/17.html": "6b3734d0515ad324ecfde0e512e7f489db41ddaac137e62d7da996b9ec4f8be4",
+        "assets/web_publications/explainer_mars/outputs/18.html": "3955fce3aec41bc327005fc501e281dc46af07cdedb2a70b20b332315ed847cb",
+        "assets/web_publications/explainer_mars/outputs/19.html": "660c7bded3077fef220c10b542f510e184e8dd9697ed86ea26ba30517c257ad5",
+        "assets/web_publications/explainer_mars/outputs/2.html": "6cd4c2e4e53bf75f49ffbbf9f10e89fd58d2e36f6855d0fa143f5ccf5b8d4047",
+        "assets/web_publications/explainer_mars/outputs/20.html": "0495b081b4f1706ef34c5cc67c03e0b75d3221b2f9c0de90d50102d2873e7515",
+        "assets/web_publications/explainer_mars/outputs/3.html": "ca30bbfa0244285d26629ea20cb6510abd5e3c3130abf78734f6aff3b5135f94",
+        "assets/web_publications/explainer_mars/outputs/4.html": "919c702f72c7e64482c99bc20e3fda527e3f5a75b3163e296558ea2162e3605f",
+        "assets/web_publications/explainer_mars/outputs/5.html": "c1a769a15e44e27d0f3f85041134392d198297f1908c9fa8e009d0d92231e34f",
+        "assets/web_publications/explainer_mars/outputs/6.html": "183646a0b16b79fd97aebf645bfe5042a6c0ed69fab819fc4354713bc2cc051e",
+        "assets/web_publications/explainer_mars/outputs/7.html": "fa675049068ede5659749c8766d5aaf43fa9315a681727961cfe5ce898801c10",
+        "assets/web_publications/explainer_mars/outputs/8.html": "4bbc47e746b2daa981ce957b49ea8613531f53cb8a72ca6485a0d231d3aef47e",
+        "assets/web_publications/explainer_mars/outputs/9.html": "29ca327b4595799bfc549006f9df2d766c48ae598d32e6866ddd80db2f95f7ce"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/explainer_mars/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/explainer_mars.yaml": "dca24c58e0ecdc2909cf3cf2af312af0d288a1d2f468a02ca0301ba2cf20a1b6",
+        "public/docs/assets/agent_transcripts/explainer_mars/guides/explainer_mars.md": "73036c30d18f5bd6e04c57a45fa24813a360578c9853d4e72d9f3b7d1f3022e0",
+        "public/docs/assets/agent_transcripts/explainer_mars/mars_almanac_code_.kt": "d8c2e06905a1f8f2b7eb2a1f0ff31f5000a220a85453d6ab0a3623ca3829453c",
+        "public/docs/assets/agent_transcripts/explainer_mars/mars_copernicus_code_.kt": "c138faa337a937f2f31b4a576ebb374483f325a4bd8dc8e396b4f0def6a9e4c6",
+        "public/docs/assets/agent_transcripts/explainer_mars/mars_deck_code_.kt": "10d5c4ba62624b90fb6240f2911be0a9b281335820cec6bbf68f99455d479bfa",
+        "public/docs/assets/agent_transcripts/explainer_mars/mars_fifteen_code_.kt": "75a3cbfd456330731277e87033c7241870ee5b3b3a0927d5319441bd38b7a903",
+        "public/docs/assets/agent_transcripts/explainer_mars/mars_kepler_code_.kt": "ea49df1fd23cebfa827a841a8aad1f6ec732b4dbd4b2785fa9e8fc5d1ada9422",
+        "public/docs/assets/agent_transcripts/explainer_mars/mars_loops_code_.kt": "79cc08a4b9a2a3882b4ff1df391d2f86543bb257dfcf07eea7616ceeca6b2ea8",
+        "public/docs/assets/agent_transcripts/explainer_mars/mars_moons_code_.kt": "cb581af036119a1ddd535c9b0e830f7e6e5fc2b9fc8a9a5dbef360eb63c9e749",
+        "public/docs/assets/agent_transcripts/explainer_mars/mars_orbit_code_.kt": "b69f4619d84b9a755004862c2752205fd3f3d1bee45c60c71fe5849a0b346d52",
+        "public/docs/assets/agent_transcripts/explainer_mars/mars_own_code_.kt": "2df8e25c72b715ff1b53f4a546df5e372d0cf5dac272c5467a231dcaf086ad33",
+        "public/docs/assets/agent_transcripts/explainer_mars/mars_ptolemy_code_.kt": "c9a0a706c3646a2ec33082786b0191686651357e849e30f3db9faf27f5e8c33a",
+        "public/docs/assets/agent_transcripts/explainer_mars/mars_swap_code_.kt": "23ab8d284d31c9ea9ae3c034e41dcf0d8f5ada5e56ad22fd056fb01113267536",
+        "public/docs/assets/agent_transcripts/explainer_mars/mars_tonight_code_.kt": "b7946febc49e61004d46e55c7cd0f62dd5a6ef2e4290943ec6afb9e466ea8502",
+        "public/docs/assets/agent_transcripts/explainer_mars/mars_triangles_code_.kt": "9dba02852051f949989f828658a133b37865c16016f779685a30c7ebf9a6cb98",
+        "public/docs/assets/agent_transcripts/explainer_mars/metadata.edn": "46158965a92d870de746eeaf2797db3c58ae1548b437a1b761399c91988da873"
+      }
+    },
     "assets/agent_transcripts/explainer_moire/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-27T17:49:57.739Z",
