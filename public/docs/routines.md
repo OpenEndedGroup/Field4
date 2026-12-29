@@ -124,7 +124,12 @@ journal:
 
 ### Picking a run up again
 
-Open a run's log and choose **Continue in Claude Code** (or **in Codex**) to ask the agent about
+Open a running Claude routine's log and choose **Join in Claude Code**. You can see its
+work, answer a question or change direction in the same session. Press ++ctrl+z++ to detach
+and leave it running. **Stop** ends the routine. Older runs started in print mode can only
+be reopened after they finish.
+
+Once a run finishes, choose **Continue in Claude Code** (or **in Codex**) to ask the agent about
 its work or have it try something else. Field reopens the conversation in a terminal page, in the
 run's folder and with the same sign-in token. Runs started by Field's runner from 3 December on
 keep their sessions.

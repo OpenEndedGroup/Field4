@@ -128,13 +128,11 @@ routine starts in a process of its own, so routines whose windows overlap (night
 and self-improvement all run through the small hours) run side by side; a `quiet: yes` routine waits
 until nothing else runs, and nothing starts while it does. Runs record exit codes and deadlines in
 `~/.afield/routines/<name>/`, and are bounded by `runtime-hours`. Claude runs may use the Agent tool,
-which the routines that launch their own agents need. On its own, `claude -p` stops a run's
-background agents 10 minutes after its last turn and exits 0; the runner sets
-`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` to the routine's `runtime-hours`, plus the usage-limit wait below, so a run waits for its agents'
-reports, and a run whose agents were stopped anyway reads "could not finish" on the page. A run
-past its `runtime-hours` is stopped with everything it started, found by parent process: an agent's
-shell commands each run in a process group of their own, and a Gradle build left behind would keep
-the machine slot. The LaunchAgent runs at the standard process type, which every run inherits;
+which the routines that launch their own agents need. Claude routines use `claude --bg` in a trusted checkout. Field
+polls `claude agents --json --all`, keeps the lock through working and blocked states, and
+copies assistant text from the session transcript into the log. After two consecutive done
+observations it stops the worker and records success. Stop and timeout also target that
+worker with `claude stop`. Other runners use process-tree cleanup. The LaunchAgent runs at the standard process type, which every run inherits;
 under `Background`, macOS gives a run's builds almost no CPU while they hold the machine slot
 everything else waits on.
 
@@ -170,10 +168,11 @@ lander need an executor that can run those repo commands.
 
 ## Picking a run up again
 
-Each agent run keeps its session: the runner gives Claude a `--session-id` and writes it in the log
+Each agent run keeps its session: the runner records Claude’s assigned UUID in the log
 (`# session: claude <id>`), and Codex runs without `--ephemeral`, so its banner's `session id:` stays
 resumable. `routines.py resume <name> <log>` checks the log is that routine's, sets the scheduler
-job's environment and becomes `claude --resume <id>` or `codex resume <id>` in the folder the run used;
+job's environment and joins a live Claude worker with `claude attach <job>` (Ctrl+Z detaches).
+After the run it becomes `claude --resume <id>` or `codex resume <id>` in the folder the run used;
 `routines.py handoff <name> <log>` writes `~/.afield/routines/<name>/handoffs/<log>.md` and starts a
 fresh interactive session told to read it. The Runs tab runs either in a Field terminal page
 (`continue` and `handoff` on `POST /api/routines/action`); `--print` shows the command instead.
