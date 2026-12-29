@@ -294,6 +294,9 @@ class LogoWorld {
     /** What turtle [number] alone has drawn. */
     fun lines(number: Int): List<FLine> = strokes.filter { it.turtle.number == number }.map { it.line().copy() }
 
+    /** How many pixels across the picture is: one for each unit of the sheet, with its longer side kept between 200 and 600. */
+    internal val panelWidth: Double get() = width * (max(width, height).coerceIn(200.0, 600.0) / max(width, height))
+
     /** The view: `left, top, width, height` with y down, at least the sheet and as much more as has been reached. */
     internal fun view(room: Double): DoubleArray {
         val aspect = width / height
@@ -318,7 +321,7 @@ class LogoWorld {
         background?.let { c -> out += FLine().moveTo(v[0], v[1]).lineTo(v[0] + v[2], v[1]).lineTo(v[0] + v[2], v[1] + v[3]).lineTo(v[0], v[1] + v[3]).close().also { it.filled = true; it.stroked = false; it.color = c } }
         // A sheet of a chosen size has edges worth seeing.
         if (fixed && background == null) out += FLine().moveTo(v[0], v[1]).lineTo(v[0] + v[2], v[1]).lineTo(v[0] + v[2], v[1] + v[3]).lineTo(v[0], v[1] + v[3]).close().also { it.color = vec(0.3, 0.3, 0.35, 1.0); it.thickness = 1.0 }
-        val scale = v[2] / 400.0
+        val scale = v[2] / panelWidth
         for (s in strokes) {
             val t = s.turtle
             val f = if (t.drawing && t.stroke === s) t.progress(now) else 1.0

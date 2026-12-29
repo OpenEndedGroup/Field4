@@ -10,7 +10,7 @@ operations:
   - create:
       box: logo_root
       name: "logo · children of this box are Logo"
-      frame: { x: 40.0, y: 40.0, w: 420.0, h: 80.0 }
+      frame: { x: 40.0, y: 40.0, w: 380.0, h: 80.0 }
       properties:
         mainLanguage: logo
         isLogoRoot: true
@@ -18,9 +18,19 @@ operations:
           // This root stays Kotlin; its `mainLanguage` makes the boxes under it Logo.
           println("Logo root: launch the boxes below")
   - create:
+      box: logo_root2
+      name: "logo · more turtles, and Kotlin"
+      frame: { x: 40.0, y: 900.0, w: 380.0, h: 80.0 }
+      properties:
+        mainLanguage: logo
+        isLogoRoot: true
+        code: |
+          // A second Kotlin root, so each row of Logo boxes hangs from its own.
+          println("Logo root: launch the boxes below")
+  - create:
       box: logo_flower
       name: "flower"
-      frame: { x: 40.0, y: 200.0, w: 220.0, h: 80.0 }
+      frame: { x: 40.0, y: 220.0, w: 220.0, h: 80.0 }
       properties:
         code_language: Logo
         code: |
@@ -40,11 +50,11 @@ operations:
           end
 
           setspeed 1200
-          flower 2
+          flower 2.5
   - create:
       box: logo_words
       name: "words, lists and scope"
-      frame: { x: 40.0, y: 320.0, w: 220.0, h: 80.0 }
+      frame: { x: 500.0, y: 40.0, w: 220.0, h: 80.0 }
       properties:
         code_language: Logo
         code: |
@@ -74,7 +84,7 @@ operations:
   - create:
       box: logo_tree
       name: "a tree, and what it is thinking"
-      frame: { x: 40.0, y: 440.0, w: 220.0, h: 80.0 }
+      frame: { x: 500.0, y: 220.0, w: 220.0, h: 80.0 }
       properties:
         code_language: Logo
         code: |
@@ -94,7 +104,7 @@ operations:
   - create:
       box: logo_dragon
       name: "dragon"
-      frame: { x: 300.0, y: 200.0, w: 220.0, h: 80.0 }
+      frame: { x: 980.0, y: 220.0, w: 220.0, h: 80.0 }
       properties:
         code_language: Logo
         code: |
@@ -112,7 +122,7 @@ operations:
   - create:
       box: logo_spiral
       name: "a spiral that never ends"
-      frame: { x: 300.0, y: 320.0, w: 220.0, h: 80.0 }
+      frame: { x: 500.0, y: 1220.0, w: 220.0, h: 80.0 }
       properties:
         code_language: Logo
         code: |
@@ -128,7 +138,7 @@ operations:
   - create:
       box: logo_chase
       name: "four turtles, each after the next"
-      frame: { x: 300.0, y: 440.0, w: 220.0, h: 80.0 }
+      frame: { x: 40.0, y: 1220.0, w: 220.0, h: 80.0 }
       properties:
         code_language: Logo
         code: |
@@ -139,11 +149,11 @@ operations:
             chase :who
           end
 
-          setscreen 400 400
+          setscreen 300 300
           tell [0 1 2 3]
           each [
             pu
-            rt 90 * who fd 180 rt 90 fd 180
+            rt 90 * who fd 140 rt 90 fd 140
             pd
             setpc hue 90 * who
           ]
@@ -152,7 +162,7 @@ operations:
   - create:
       box: logo_fox
       name: "a fox and three rabbits"
-      frame: { x: 560.0, y: 200.0, w: 220.0, h: 80.0 }
+      frame: { x: 2020.0, y: 1220.0, w: 220.0, h: 80.0 }
       properties:
         code_language: Logo
         code: |
@@ -167,13 +177,13 @@ operations:
             local "prey
             make "prey nearest [1 2 3]
             turnto towards :prey 6
-            ifelse (distance :prey) < 60 [say "yum] [say "||]
+            say ifelse (distance :prey) < 60 ["yum] ["||]
             fd 3
             hunt
           end
 
           to graze
-            ifelse (se said 0) = [yum] [run_away] [say "|| rt (random 31) - 15 fd 1]
+            ifelse (said 0) = "yum [run_away] [say "|| rt (random 31) - 15 fd 1]
             graze
           end
 
@@ -187,15 +197,15 @@ operations:
             local "by
             make "by (modulo :heading - heading + 180 360) - 180
             if :by > :most [make "by :most]
-            if :by < - :most [make "by - :most]
+            if :by < -:most [make "by -:most]
             rt :by
           end
 
-          setscreen 480 360
+          setscreen 600 300
           wrap
           tell [0 1 2 3]
           pu
-          each [setpos list (random 400) - 200 (random 300) - 150 rt random 360]
+          each [setpos list (random 600) - 300 (random 300) - 150 rt random 360]
           tell [1 2 3] setpc "white setspeed 130
           each [launch [graze]]
           tell 0 setpc "orange setspeed 150
@@ -203,7 +213,7 @@ operations:
   - create:
       box: logo_slider
       name: "a tree on a slider"
-      frame: { x: 560.0, y: 320.0, w: 220.0, h: 80.0 }
+      frame: { x: 980.0, y: 1220.0, w: 220.0, h: 80.0 }
       properties:
         code_language: Logo
         code: |
@@ -220,7 +230,6 @@ operations:
             pu bk :size pd
           end
 
-          setscreen 480 360
           ht
           setpc "salmon
           pu setpos [0 -120] pd
@@ -228,7 +237,7 @@ operations:
   - create:
       box: kt_color
       name: "a color, from Kotlin"
-      frame: { x: 560.0, y: 440.0, w: 220.0, h: 80.0 }
+      frame: { x: 1540.0, y: 1000.0, w: 220.0, h: 80.0 }
       properties:
         code: |
           prop(ink) = vec(1.0, 0.4, 0.2, 1.0)
@@ -243,7 +252,7 @@ operations:
   - create:
       box: logo_lent
       name: "a turtle that borrows them"
-      frame: { x: 560.0, y: 560.0, w: 220.0, h: 80.0 }
+      frame: { x: 1540.0, y: 1220.0, w: 220.0, h: 80.0 }
       properties:
         code_language: Logo
         code: |
@@ -260,11 +269,11 @@ operations:
   - create:
       box: kt_edit
       name: "the dragon, taken by Kotlin"
-      frame: { x: 300.0, y: 560.0, w: 220.0, h: 80.0 }
+      frame: { x: 1540.0, y: 220.0, w: 220.0, h: 80.0 }
       properties:
         code: |
           val dragon = named("dragon")
-          if (dragon.logoLines.isEmpty()) dragon.logo.run(dragon.code)
+          if (dragon.logoLines.isEmpty()) dragon.logo.run(dragon.code!!)
 
           // One FLine of 1,025 points, cut into strands and turned about its middle.
           val curve = dragon.logoLines.first()
@@ -275,14 +284,14 @@ operations:
               color = vec(1.0, 0.3 + i / 200.0, 0.2, 0.35)
               thickness = 1.0 + 4.0 * i / 124.0
             }
-          })
+          }, w = 400.0, h = 300.0, fitToSize = true, sizePanel = true)
   - connect: { parent: logo_root, child: logo_flower }
   - connect: { parent: logo_root, child: logo_words }
   - connect: { parent: logo_root, child: logo_tree }
   - connect: { parent: logo_root, child: logo_dragon }
-  - connect: { parent: logo_root, child: logo_spiral }
-  - connect: { parent: logo_root, child: logo_chase }
-  - connect: { parent: logo_root, child: logo_fox }
-  - connect: { parent: logo_root, child: logo_slider }
-  - connect: { parent: logo_root, child: logo_lent }
+  - connect: { parent: logo_root2, child: logo_spiral }
+  - connect: { parent: logo_root2, child: logo_chase }
+  - connect: { parent: logo_root2, child: logo_fox }
+  - connect: { parent: logo_root2, child: logo_slider }
+  - connect: { parent: logo_root2, child: logo_lent }
   - connect: { parent: kt_color, child: logo_lent }

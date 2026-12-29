@@ -22,7 +22,7 @@ to flower :size
 end
 
 setspeed 1200
-flower 2
+flower 2.5
 ```
 
 `fd` is forward, `rt` is right turn, `setpc` sets the pen's color and `hue` is a color some degrees
@@ -201,11 +201,11 @@ to chase :who
   chase :who
 end
 
-setscreen 400 400
+setscreen 300 300
 tell [0 1 2 3]
 each [
   pu
-  rt 90 * who fd 180 rt 90 fd 180
+  rt 90 * who fd 140 rt 90 fd 140
   pd
   setpc hue 90 * who
 ]
@@ -252,15 +252,15 @@ to turnto :heading :most
   local "by
   make "by (modulo :heading - heading + 180 360) - 180
   if :by > :most [make "by :most]
-  if :by < - :most [make "by - :most]
+  if :by < -:most [make "by -:most]
   rt :by
 end
 
-setscreen 480 360
+setscreen 600 300
 wrap
 tell [0 1 2 3]
 pu
-each [setpos list (random 400) - 200 (random 300) - 150 rt random 360]
+each [setpos list (random 600) - 300 (random 300) - 150 rt random 360]
 tell [1 2 3]
 setpc "white
 setspeed 130
@@ -297,7 +297,6 @@ to tree :size
   pu bk :size pd
 end
 
-setscreen 480 360
 ht
 setpc "salmon
 pu setpos [0 -120] pd

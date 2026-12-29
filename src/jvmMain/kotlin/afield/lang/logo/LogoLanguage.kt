@@ -26,14 +26,17 @@ import afield.runtime.execution.configureOutputProxies
 import afield.runtime.execution.dispatchExecutionOutput
 import afield.runtime.isMainLanguage
 import afield.runtime.lifecycle.AnimationClock
+import afield.runtime.lifecycle.BoxRunScopes
 import afield.runtime.lifecycle.RunsAt
+import afield.runtime.lifecycle.RunScope
 import afield.runtime.lifecycle.Runloop
 import afield.runtime.lifecycle.early
 import afield.runtime.lifecycle.inMain
 import afield.runtime.lifecycle.plugins
 import afield.runtime.registerMainLanguageRuntime
 import afield.ui.escapeHtmlText
-import afield.ui.output.slider
+import afield.ui.output.SliderConfig
+import afield.ui.output.sliders as showSliders
 import afield.ui.visualization.LinesDragEvent
 import afield.ui.visualization.LinesFraming
 import afield.ui.visualization.lines
@@ -61,7 +64,8 @@ class LogoExecution(val inside: Box) : BoxExecution {
     override val languageName: String get() = "logo"
 
     private class Shown(val from: Double, val to: Double)
-    private val sliders = HashMap<String, Shown>()
+    private val sliders = LinkedHashMap<String, Shown>()
+    private var scope: RunScope? = null
     private var program = ""
     private var programLine = 1
     private var watching = false
@@ -76,7 +80,10 @@ class LogoExecution(val inside: Box) : BoxExecution {
                 // A program that runs again keeps the slider being dragged.
                 if (shown != null && shown.from == from && shown.to == to) return
                 sliders[name] = Shown(from, to)
-                inside.slider(name, from, to, step = (to - from) / 1000, initialValue = value) { v -> inMain { moved(name, v) } }
+                RunScope.withCurrent(scope) { inside.showSliders("controls", *sliders.map { (n, s) ->
+                    val at = if (n == name) value else (logo[n] as? Double ?: s.from).coerceIn(s.from, s.to)
+                    n to SliderConfig(n, s.from, s.to, step = (s.to - s.from) / 1000, initialValue = at) { v -> inMain { moved(n, v) } }
+                }.toTypedArray()) }
             }
             override fun property(name: String): Any? = inheritedPropertyRaw(inside, name)
             override fun setProperty(name: String, value: Any) = inside.setPropertyRaw(name, value)
@@ -134,6 +141,8 @@ class LogoExecution(val inside: Box) : BoxExecution {
             val generation = nextGeneration(strand)
             clearErrorStatus(inside, trace.reply, originSession)
             sliders.clear()
+            // The run owns its slider callbacks, so the next run retires them.
+            scope = inside.runScopes.begin(BoxRunScopes.RUN_STRAND, "run").also { inside.runScopes.supersede(it) }
             program = code
             programLine = execute.line + 1
             rerunning = false
@@ -226,8 +235,8 @@ class LogoExecution(val inside: Box) : BoxExecution {
         if (world.strokes.isEmpty() && !watching && !world.touched && !drew) { stack(); return }
         drew = true
         val v = world.view(if (watching) 0.25 else 0.06)
-        val high = PANEL_WIDTH * v[3] / v[2]
-        inside.lines(world.picture(now, v), channel = "logo", w = PANEL_WIDTH, h = high, fitToSize = true,
+        val wide = world.panelWidth
+        inside.lines(world.picture(now, v), channel = "logo", w = wide, h = wide * v[3] / v[2], fitToSize = true, sizePanel = true,
             framing = LinesFraming.Fixed(v[0], v[1], v[2], v[3]), onDrag = { e ->
                 inMain { world.mouseX = e.x; world.mouseY = -e.y; world.mouseDown = e.phase != LinesDragEvent.Phase.END }
             })
@@ -260,7 +269,6 @@ class LogoExecution(val inside: Box) : BoxExecution {
     }
 
     private companion object {
-        const val PANEL_WIDTH = 520.0
         const val SLICE_NS = 10_000_000L
         const val FRAGMENT_STEPS = 2_000_000L
     }
