@@ -83,6 +83,8 @@ operations:
 
               fun faded(c: Vec4, a: Double) = vec(c.x, c.y, c.z, c.w * a)
 
+              fun together(vararg parts: List<FLine>) = parts.flatMap { it }
+
               fun panel(r: Rect, c: Vec4 = vec(0.028, 0.032, 0.075, 1.0)) = fline {
                   rect(r.x, r.y, r.w, r.h)
                   filled = true
@@ -156,8 +158,10 @@ operations:
                   val warm = (star.colorIndex / 1.6).coerceIn(0.0, 1.0)
                   val c = vec(0.75 + 0.25 * warm, 0.85, 1.0 - 0.35 * warm, 0.85)
                   val named = names && star.name != "" && p.x < r.x + r.w - 90
-                  [Pen.dot(p, 0.7 + 0.62 * (4.8 - star.magnitude).coerceIn(0.0, 5.0), c)] +
-                      (if (named) [Pen.words(star.name, p.x + 8.0, p.y + 5.0, 14.0, Pen.faded(Pen.white, 0.5))] else [])
+                  listOfNotNull(
+                      Pen.dot(p, 0.7 + 0.62 * (4.8 - star.magnitude).coerceIn(0.0, 5.0), c),
+                      if (named) Pen.words(star.name, p.x + 8.0, p.y + 5.0, 14.0, Pen.faded(Pen.white, 0.5)) else null,
+                  )
               }
           }
 
@@ -174,20 +178,22 @@ operations:
                   val now = Truth.mars(day)
                   val view = SkyWindow(sky, now.longitudeDeg, 0.0, 34.0)
                   val before = 90 { day - 178 + 2 * it }
-                  val ours = machine(day)
                   // The machines are flat, so the height above the ecliptic is the real one.
                   fun guess(t: Double) = view.at(Truth.angle(machine(t)), Truth.mars(t).latitudeDeg)
                   val moonAt = vec(sky.x + 34, sky.y + 34)
-                  return [Pen.panel(sky)] + view.stars(Clock.first + day) +
-                      view.runs(before.map { view.at(Truth.mars(it)) }).flatMap { Pen.trail(it, Pen.mars) } +
-                      view.runs(before.map { guess(it) }).flatMap { Pen.trail(it, Pen.model, 1.6) } +
-                      Pen.lamp(view.at(now), 6.0, Pen.mars) +
-                      (if (view.holds(guess(day), 9.0)) [Pen.ring(guess(day), 9.0, Pen.model, 2.0)] else []) +
-                      [
+                  return Pen.together(
+                      [Pen.panel(sky)],
+                      view.stars(Clock.first + day),
+                      view.runs(before.map { view.at(Truth.mars(it)) }).flatMap { Pen.trail(it, Pen.mars) },
+                      view.runs(before.map { guess(it) }).flatMap { Pen.trail(it, Pen.model, 1.6) },
+                      Pen.lamp(view.at(now), 6.0, Pen.mars),
+                      listOfNotNull(
+                          if (view.holds(guess(day), 9.0)) Pen.ring(guess(day), 9.0, Pen.model, 2.0) else null,
                           Pen.dot(moonAt, moon / 60 / 2 * view.degree, vec(0.9, 0.9, 0.86, 1.0)),
                           Pen.words("the Moon, to scale", moonAt.x + 14.0, moonAt.y + 5.0, 14.0, Pen.faded(Pen.white, 0.7)),
                           Pen.words("the sky", sky.x + sky.w - 14, sky.y + sky.h - 14, 16.0, Pen.faded(Pen.white, 0.7), "end"),
-                      ]
+                      ),
+                  )
               }
 
               // Fifteen years of misses. The pale band is as tall as the full Moon.
@@ -200,7 +206,7 @@ operations:
                       Pen.words("${1580 + y}", x(y * 365.25), strip.y + strip.h - 1, 14.0, Pen.faded(Pen.white, 0.6), if (y == 0) "start" else if (y == 15) "end" else "middle")
                   }
                   val here = misses[(day / 5).toInt().coerceIn(misses.indices)]
-                  return [
+                  return years + listOf(
                       Pen.panel(Rect(strip.x, strip.y, strip.w, strip.h - 16)),
                       Pen.panel(Rect(strip.x, middle - moon / 2 * scale, strip.w, moon * scale), vec(0.9, 0.9, 0.86, 0.16)),
                       Pen.path(misses.mapIndexed { i, m -> vec(x(i * 5.0), middle - m * scale) }, Pen.model, 1.8),
@@ -211,7 +217,7 @@ operations:
                           14.0, strip.y + 20, 16.0, Pen.model,
                       ),
                       Pen.words(Clock.name(day), strip.w - 14, strip.y + 20, 16.0, Pen.white, "end"),
-                  ] + years
+                  )
               }
 
               // Drag along the strip to choose the night.
@@ -247,11 +253,16 @@ operations:
               val year = Frames.calendarDate(middles[i]).year
               Triple(
                   sky, whole,
-                  [Pen.panel(r)] + sky.stars(middles[i]) + sky.runs(whole).map { Pen.path(it, Pen.faded(Pen.mars, 0.3), 1.5) } + stops +
+                  Pen.together(
+                      [Pen.panel(r)],
+                      sky.stars(middles[i]),
+                      sky.runs(whole).map { Pen.path(it, Pen.faded(Pen.mars, 0.3), 1.5) },
+                      stops,
                       [
                           Pen.words("$year", r.x + 12, r.y + 24, 18.0),
                           Pen.words("${loops[i].widthDeg.f1}° back", r.x + r.w - 12, r.y + 24, 16.0, Pen.mars, "end"),
                       ],
+                  ),
               )
           }
 
@@ -259,21 +270,23 @@ operations:
           val above = patch(5)
           fun fromAbove(v: Xyz) = vec(above.x + above.w / 2 + 62 * v.x, above.y + above.h / 2 - 62 * v.y)
           fun round(planet: Planet, days: Double) = 121 { fromAbove(planet.position(middles[0] + days * it / 120)) }
-          val orbits =
+          val orbits = Pen.together(
               [
                   Pen.panel(above),
                   Pen.path(round(Planet.EARTH, 365.26), Pen.faded(Pen.earth, 0.6), 1.5),
                   Pen.path(round(Planet.MARS, 686.98), Pen.faded(Pen.mars, 0.6), 1.5),
-              ] + Pen.lamp(fromAbove(Xyz(0.0, 0.0, 0.0)), 4.0, Pen.sun) +
-                  middles.flatMap { t ->
+              ],
+              Pen.lamp(fromAbove(Xyz(0.0, 0.0, 0.0)), 4.0, Pen.sun),
+              middles.flatMap { t ->
                       val e = fromAbove(Planet.EARTH.position(t))
                       val m = fromAbove(Planet.MARS.position(t))
                       val out = (m - fromAbove(Xyz(0.0, 0.0, 0.0))).normalize() * 13.0
-                      [
+                      listOf(
                           Pen.path([e, m], Pen.faded(Pen.white, 0.7), 1.3), Pen.dot(e, 2.6, Pen.earth), Pen.dot(m, 3.2, Pen.mars),
                           Pen.words("${Frames.calendarDate(t).year}".takeLast(2), m.x + out.x.d, m.y + out.y.d + 5, 14.0, Pen.white, "middle"),
-                      ]
-                  }
+                      )
+              },
+          )
 
           val began = AnimationClock.nowSeconds()
           loop {
@@ -281,7 +294,7 @@ operations:
               val day = min(160.0, 20 * (AnimationClock.nowSeconds() - began).mod(10.0))
               val moving = still.flatMap { (sky, whole, _) ->
                   val done = whole.take(day.toInt() + 1)
-                  sky.runs(done).flatMap { Pen.trail(it, Pen.mars, 3.0) } + (if (sky.holds(done.last())) Pen.lamp(done.last(), 5.5, Pen.mars) else [])
+                  sky.runs(done).flatMap { Pen.trail(it, Pen.mars, 3.0) } + (if (sky.holds(done.last())) Pen.lamp(done.last(), 5.5, Pen.mars) else emptyList())
               }
               lines(
                   still.flatMap { it.third } + orbits + moving,
@@ -348,23 +361,27 @@ operations:
               val day = Clock.day
               val now = Pose(angles, day)
               val seen = 150 { Pose(angles, day - 600 + 4 * it).mars }.map { page(it) }
-              val space =
+              val space = Pen.together(
                   [
                       Pen.panel(Desk.space),
                       Pen.ring(page(now.centre), 60 * size, Pen.faded(Pen.white, 0.35)),
                       Pen.ring(page(now.arm), small * size, Pen.faded(Pen.white, 0.35)),
-                  ] + Pen.trail(seen, Pen.model, 2.0) +
-                      [
+                  ],
+                  Pen.trail(seen, Pen.model, 2.0),
+                  [
                           Pen.path([page(now.even), page(now.arm), page(now.mars)], Pen.faded(Pen.white, 0.55), 1.5),
                           Pen.path([page(vec(0, 0)), page(now.mars)], Pen.faded(Pen.model, 0.8), 1.2),
                           Pen.dot(page(now.centre), 2.5, Pen.white),
                           Pen.ring(page(now.even), 4.0, Pen.white, 1.2),
                           Pen.dot(page(now.arm), 3.0, Pen.white),
-                      ] + Pen.lamp(page(vec(0, 0)), 6.0, Pen.earth) + Pen.lamp(page(now.mars), 5.0, Pen.model) +
-                      [
+                  ],
+                  Pen.lamp(page(vec(0, 0)), 6.0, Pen.earth),
+                  Pen.lamp(page(now.mars), 5.0, Pen.model),
+                  [
                           Pen.words("Earth", page(vec(0, 0)).x - 10.0, page(vec(0, 0)).y + 22.0, 15.0, Pen.earth, "end"),
                           Pen.words("Ptolemy's wheels", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7)),
-                      ]
+                  ],
+              )
               lines(
                   space + Desk.sky(day) { Pose(angles, it).mars } + Desk.strip(misses, day),
                   channel = "machine",
@@ -444,11 +461,15 @@ operations:
                   else -> "Hold that still, and the small wheel is the Earth's own path. It is the Sun."
               }
               lines(
-                  [Pen.panel(Rect(0.0, 0.0, W, H))] + first + other +
-                      Pen.trail(seen.map { page(long(it) + short(it), it) }, Pen.mars, 2.5, 24) +
-                      (if (held > 0) Pen.trail(seen.takeLast(90).map { page(earth, it) }, Pen.faded(Pen.earth, held), 2.0) else []) +
-                      Pen.lamp(page(b, day), 9.0, Pen.faded(Pen.sun, swapped)) + Pen.lamp(page(earth, day), 7.0, Pen.earth) +
-                      Pen.lamp(page(a + b, day), 6.0, Pen.mars) +
+                  Pen.together(
+                      [Pen.panel(Rect(0.0, 0.0, W, H))],
+                      first,
+                      other,
+                      Pen.trail(seen.map { page(long(it) + short(it), it) }, Pen.mars, 2.5, 24),
+                      if (held > 0) Pen.trail(seen.takeLast(90).map { page(earth, it) }, Pen.faded(Pen.earth, held), 2.0) else [],
+                      Pen.lamp(page(b, day), 9.0, Pen.faded(Pen.sun, swapped)),
+                      Pen.lamp(page(earth, day), 7.0, Pen.earth),
+                      Pen.lamp(page(a + b, day), 6.0, Pen.mars),
                       [
                           Pen.words("Earth", page(earth, day).x + 14.0, page(earth, day).y + 24.0, 17.0, Pen.earth),
                           Pen.words("Mars", page(a + b, day).x + 14.0, page(a + b, day).y + 6.0, 17.0, Pen.mars),
@@ -456,6 +477,7 @@ operations:
                           Pen.words(said, 16.0, 30.0, 18.0),
                           Pen.words("60 ÷ 39½ = ${shrink.f2}", W - 16, H - 16, 18.0, Pen.faded(Pen.white, swapped), "end"),
                       ],
+                  ),
                   channel = "wheels",
                   w = W,
                   h = H,
@@ -588,7 +610,7 @@ operations:
               val day = Clock.day
               val now = Pose(angles, day)
               val before = 100 { Pose(angles, day - 396 + 4 * it) }
-              val space =
+              val space = Pen.together(
                   [
                       Pen.panel(Desk.space),
                       Pen.ring(page(now.centre), 10000 * size, Pen.faded(Pen.white, 0.25)),
@@ -596,9 +618,14 @@ operations:
                       Pen.ring(page(now.arm), max(1.0, wheel * size), Pen.white, 1.2),
                       Pen.path([page(now.centre), page(now.arm), page(now.mars)], Pen.faded(Pen.white, 0.5), 1.3),
                       Pen.path([page(now.earth), page(now.mars)], Pen.faded(Pen.model, 0.8), 1.2),
-                  ] + Pen.trail(before.map { page(it.mars) }, Pen.model, 2.0) + Pen.trail(before.takeLast(50).map { page(it.earth) }, Pen.earth, 2.0) +
-                      Pen.lamp(page(vec(0, 0)), 8.0, Pen.sun) + Pen.lamp(page(now.earth), 5.5, Pen.earth) + Pen.lamp(page(now.mars), 5.0, Pen.model) +
-                      [Pen.dot(page(now.centre), 2.5, Pen.white), Pen.words("Copernicus's circles", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7))]
+                  ],
+                  Pen.trail(before.map { page(it.mars) }, Pen.model, 2.0),
+                  Pen.trail(before.takeLast(50).map { page(it.earth) }, Pen.earth, 2.0),
+                  Pen.lamp(page(vec(0, 0)), 8.0, Pen.sun),
+                  Pen.lamp(page(now.earth), 5.5, Pen.earth),
+                  Pen.lamp(page(now.mars), 5.0, Pen.model),
+                  [Pen.dot(page(now.centre), 2.5, Pen.white), Pen.words("Copernicus's circles", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7))],
+              )
               lines(
                   space + Desk.sky(day) { d -> Pose(angles, d).let { it.mars - it.earth } } + Desk.strip(misses, day),
                   channel = "machine",
@@ -872,9 +899,11 @@ operations:
               if (!touched) times = 13 - 12 * cos(2 * PI * t / 12).let { (1.5 * it).coerceIn(-1.0, 1.0) }
               val path = 181 { ellipse(2 * PI * it / 180) }
               lines(
-                  [Pen.panel(Rect(0.0, 0.0, W, 408.0)), Pen.panel(chart), Pen.ring(spot(centre), a * size, Pen.faded(Pen.white, 0.6), 1.5)] +
-                      Pen.path(path.map { page(it, times) }, Pen.model, 2.0) + places.map { Pen.dot(page(it, times), 2.6, Pen.mars) } +
-                      Pen.lamp(spot(vec(0, 0)), 8.0, Pen.sun) +
+                  Pen.together(
+                      [Pen.panel(Rect(0.0, 0.0, W, 408.0)), Pen.panel(chart), Pen.ring(spot(centre), a * size, Pen.faded(Pen.white, 0.6), 1.5)],
+                      [Pen.path(path.map { page(it, times) }, Pen.model, 2.0)],
+                      places.map { Pen.dot(page(it, times), 2.6, Pen.mars) },
+                      Pen.lamp(spot(vec(0, 0)), 8.0, Pen.sun),
                       [
                           Pen.words("a circle", 490.0, 60.0, 18.0, Pen.white),
                           Pen.words("an ellipse", 490.0, 90.0, 18.0, Pen.model),
@@ -889,6 +918,7 @@ operations:
                           Pen.words("1580", 14.0, H - 6, 14.0, Pen.faded(Pen.white, 0.6)),
                           Pen.words("1595", W - 14, H - 6, 14.0, Pen.faded(Pen.white, 0.6), "end"),
                       ],
+                  ),
                   channel = "orbit",
                   w = W,
                   h = H,
@@ -955,21 +985,27 @@ operations:
               // Twelve slices of Mars's path, each swept in the same time. They all have the same area.
               val slices = (0 until 12 step 2).map { k ->
                   val rim = 21 { place(size, e, angles[4], angles[4] + 30 * k + 1.5 * it) }
-                  Pen.path(([origin] + rim + [origin]).map { page(it) }, vec(1.0, 1.0, 1.0, 0.07)).apply {
+                  Pen.path((rim + origin + rim.first()).map { page(it) }, vec(1.0, 1.0, 1.0, 0.07)).apply {
                       filled = true
                       stroked = false
                   }
               }
               val before = 100 { Pose(angles, day - 396 + 4 * it) }
-              val space =
-                  [Pen.panel(Desk.space)] + slices +
-                      [
+              val space = Pen.together(
+                  [Pen.panel(Desk.space)],
+                  slices,
+                  [
                           Pen.path(121 { page(place(size, e, angles[4], 3.0 * it)) }, Pen.faded(Pen.white, 0.35), 1.4),
                           Pen.path(121 { page(place(1.0, 0.0169, angles[5], 3.0 * it)) }, Pen.faded(Pen.white, 0.35), 1.4),
                           Pen.path([page(now.earth), page(now.mars)], Pen.faded(Pen.model, 0.8), 1.2),
-                      ] + Pen.trail(before.map { page(it.mars) }, Pen.model, 2.0) + Pen.trail(before.takeLast(50).map { page(it.earth) }, Pen.earth, 2.0) +
-                      Pen.lamp(page(origin), 8.0, Pen.sun) + Pen.lamp(page(now.earth), 5.5, Pen.earth) + Pen.lamp(page(now.mars), 5.0, Pen.model) +
-                      [Pen.words(if (ellipse) "Kepler's ellipses" else "the best circles", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7))]
+                  ],
+                  Pen.trail(before.map { page(it.mars) }, Pen.model, 2.0),
+                  Pen.trail(before.takeLast(50).map { page(it.earth) }, Pen.earth, 2.0),
+                  Pen.lamp(page(origin), 8.0, Pen.sun),
+                  Pen.lamp(page(now.earth), 5.5, Pen.earth),
+                  Pen.lamp(page(now.mars), 5.0, Pen.model),
+                  [Pen.words(if (ellipse) "Kepler's ellipses" else "the best circles", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7))],
+              )
               lines(
                   space + Desk.sky(day) { d -> Pose(angles, d).let { it.mars - it.earth } } + Desk.strip(misses, day),
                   channel = "machine",

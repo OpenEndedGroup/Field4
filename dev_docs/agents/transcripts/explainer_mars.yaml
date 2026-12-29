@@ -96,6 +96,8 @@ operations:
 
               fun faded(c: Vec4, a: Double) = vec(c.x, c.y, c.z, c.w * a)
 
+              fun together(vararg parts: List<FLine>) = parts.flatMap { it }
+
               fun panel(r: Rect, c: Vec4 = vec(0.028, 0.032, 0.075, 1.0)) = fline {
                   rect(r.x, r.y, r.w, r.h)
                   filled = true
@@ -169,8 +171,10 @@ operations:
                   val warm = (star.colorIndex / 1.6).coerceIn(0.0, 1.0)
                   val c = vec(0.75 + 0.25 * warm, 0.85, 1.0 - 0.35 * warm, 0.85)
                   val named = names && star.name != "" && p.x < r.x + r.w - 90
-                  [Pen.dot(p, 0.7 + 0.62 * (4.8 - star.magnitude).coerceIn(0.0, 5.0), c)] +
-                      (if (named) [Pen.words(star.name, p.x + 8.0, p.y + 5.0, 14.0, Pen.faded(Pen.white, 0.5))] else [])
+                  listOfNotNull(
+                      Pen.dot(p, 0.7 + 0.62 * (4.8 - star.magnitude).coerceIn(0.0, 5.0), c),
+                      if (named) Pen.words(star.name, p.x + 8.0, p.y + 5.0, 14.0, Pen.faded(Pen.white, 0.5)) else null,
+                  )
               }
           }
 
@@ -187,20 +191,22 @@ operations:
                   val now = Truth.mars(day)
                   val view = SkyWindow(sky, now.longitudeDeg, 0.0, 34.0)
                   val before = 90 { day - 178 + 2 * it }
-                  val ours = machine(day)
                   // The machines are flat, so the height above the ecliptic is the real one.
                   fun guess(t: Double) = view.at(Truth.angle(machine(t)), Truth.mars(t).latitudeDeg)
                   val moonAt = vec(sky.x + 34, sky.y + 34)
-                  return [Pen.panel(sky)] + view.stars(Clock.first + day) +
-                      view.runs(before.map { view.at(Truth.mars(it)) }).flatMap { Pen.trail(it, Pen.mars) } +
-                      view.runs(before.map { guess(it) }).flatMap { Pen.trail(it, Pen.model, 1.6) } +
-                      Pen.lamp(view.at(now), 6.0, Pen.mars) +
-                      (if (view.holds(guess(day), 9.0)) [Pen.ring(guess(day), 9.0, Pen.model, 2.0)] else []) +
-                      [
+                  return Pen.together(
+                      [Pen.panel(sky)],
+                      view.stars(Clock.first + day),
+                      view.runs(before.map { view.at(Truth.mars(it)) }).flatMap { Pen.trail(it, Pen.mars) },
+                      view.runs(before.map { guess(it) }).flatMap { Pen.trail(it, Pen.model, 1.6) },
+                      Pen.lamp(view.at(now), 6.0, Pen.mars),
+                      listOfNotNull(
+                          if (view.holds(guess(day), 9.0)) Pen.ring(guess(day), 9.0, Pen.model, 2.0) else null,
                           Pen.dot(moonAt, moon / 60 / 2 * view.degree, vec(0.9, 0.9, 0.86, 1.0)),
                           Pen.words("the Moon, to scale", moonAt.x + 14.0, moonAt.y + 5.0, 14.0, Pen.faded(Pen.white, 0.7)),
                           Pen.words("the sky", sky.x + sky.w - 14, sky.y + sky.h - 14, 16.0, Pen.faded(Pen.white, 0.7), "end"),
-                      ]
+                      ),
+                  )
               }
 
               // Fifteen years of misses. The pale band is as tall as the full Moon.
@@ -213,7 +219,7 @@ operations:
                       Pen.words("${1580 + y}", x(y * 365.25), strip.y + strip.h - 1, 14.0, Pen.faded(Pen.white, 0.6), if (y == 0) "start" else if (y == 15) "end" else "middle")
                   }
                   val here = misses[(day / 5).toInt().coerceIn(misses.indices)]
-                  return [
+                  return years + listOf(
                       Pen.panel(Rect(strip.x, strip.y, strip.w, strip.h - 16)),
                       Pen.panel(Rect(strip.x, middle - moon / 2 * scale, strip.w, moon * scale), vec(0.9, 0.9, 0.86, 0.16)),
                       Pen.path(misses.mapIndexed { i, m -> vec(x(i * 5.0), middle - m * scale) }, Pen.model, 1.8),
@@ -224,7 +230,7 @@ operations:
                           14.0, strip.y + 20, 16.0, Pen.model,
                       ),
                       Pen.words(Clock.name(day), strip.w - 14, strip.y + 20, 16.0, Pen.white, "end"),
-                  ] + years
+                  )
               }
 
               // Drag along the strip to choose the night.
@@ -260,11 +266,16 @@ operations:
               val year = Frames.calendarDate(middles[i]).year
               Triple(
                   sky, whole,
-                  [Pen.panel(r)] + sky.stars(middles[i]) + sky.runs(whole).map { Pen.path(it, Pen.faded(Pen.mars, 0.3), 1.5) } + stops +
+                  Pen.together(
+                      [Pen.panel(r)],
+                      sky.stars(middles[i]),
+                      sky.runs(whole).map { Pen.path(it, Pen.faded(Pen.mars, 0.3), 1.5) },
+                      stops,
                       [
                           Pen.words("$year", r.x + 12, r.y + 24, 18.0),
                           Pen.words("${loops[i].widthDeg.f1}° back", r.x + r.w - 12, r.y + 24, 16.0, Pen.mars, "end"),
                       ],
+                  ),
               )
           }
 
@@ -272,21 +283,23 @@ operations:
           val above = patch(5)
           fun fromAbove(v: Xyz) = vec(above.x + above.w / 2 + 62 * v.x, above.y + above.h / 2 - 62 * v.y)
           fun round(planet: Planet, days: Double) = 121 { fromAbove(planet.position(middles[0] + days * it / 120)) }
-          val orbits =
+          val orbits = Pen.together(
               [
                   Pen.panel(above),
                   Pen.path(round(Planet.EARTH, 365.26), Pen.faded(Pen.earth, 0.6), 1.5),
                   Pen.path(round(Planet.MARS, 686.98), Pen.faded(Pen.mars, 0.6), 1.5),
-              ] + Pen.lamp(fromAbove(Xyz(0.0, 0.0, 0.0)), 4.0, Pen.sun) +
-                  middles.flatMap { t ->
+              ],
+              Pen.lamp(fromAbove(Xyz(0.0, 0.0, 0.0)), 4.0, Pen.sun),
+              middles.flatMap { t ->
                       val e = fromAbove(Planet.EARTH.position(t))
                       val m = fromAbove(Planet.MARS.position(t))
                       val out = (m - fromAbove(Xyz(0.0, 0.0, 0.0))).normalize() * 13.0
-                      [
+                      listOf(
                           Pen.path([e, m], Pen.faded(Pen.white, 0.7), 1.3), Pen.dot(e, 2.6, Pen.earth), Pen.dot(m, 3.2, Pen.mars),
                           Pen.words("${Frames.calendarDate(t).year}".takeLast(2), m.x + out.x.d, m.y + out.y.d + 5, 14.0, Pen.white, "middle"),
-                      ]
-                  }
+                      )
+              },
+          )
 
           val began = AnimationClock.nowSeconds()
           loop {
@@ -294,7 +307,7 @@ operations:
               val day = min(160.0, 20 * (AnimationClock.nowSeconds() - began).mod(10.0))
               val moving = still.flatMap { (sky, whole, _) ->
                   val done = whole.take(day.toInt() + 1)
-                  sky.runs(done).flatMap { Pen.trail(it, Pen.mars, 3.0) } + (if (sky.holds(done.last())) Pen.lamp(done.last(), 5.5, Pen.mars) else [])
+                  sky.runs(done).flatMap { Pen.trail(it, Pen.mars, 3.0) } + (if (sky.holds(done.last())) Pen.lamp(done.last(), 5.5, Pen.mars) else emptyList())
               }
               lines(
                   still.flatMap { it.third } + orbits + moving,
@@ -361,23 +374,27 @@ operations:
               val day = Clock.day
               val now = Pose(angles, day)
               val seen = 150 { Pose(angles, day - 600 + 4 * it).mars }.map { page(it) }
-              val space =
+              val space = Pen.together(
                   [
                       Pen.panel(Desk.space),
                       Pen.ring(page(now.centre), 60 * size, Pen.faded(Pen.white, 0.35)),
                       Pen.ring(page(now.arm), small * size, Pen.faded(Pen.white, 0.35)),
-                  ] + Pen.trail(seen, Pen.model, 2.0) +
-                      [
+                  ],
+                  Pen.trail(seen, Pen.model, 2.0),
+                  [
                           Pen.path([page(now.even), page(now.arm), page(now.mars)], Pen.faded(Pen.white, 0.55), 1.5),
                           Pen.path([page(vec(0, 0)), page(now.mars)], Pen.faded(Pen.model, 0.8), 1.2),
                           Pen.dot(page(now.centre), 2.5, Pen.white),
                           Pen.ring(page(now.even), 4.0, Pen.white, 1.2),
                           Pen.dot(page(now.arm), 3.0, Pen.white),
-                      ] + Pen.lamp(page(vec(0, 0)), 6.0, Pen.earth) + Pen.lamp(page(now.mars), 5.0, Pen.model) +
-                      [
+                  ],
+                  Pen.lamp(page(vec(0, 0)), 6.0, Pen.earth),
+                  Pen.lamp(page(now.mars), 5.0, Pen.model),
+                  [
                           Pen.words("Earth", page(vec(0, 0)).x - 10.0, page(vec(0, 0)).y + 22.0, 15.0, Pen.earth, "end"),
                           Pen.words("Ptolemy's wheels", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7)),
-                      ]
+                  ],
+              )
               lines(
                   space + Desk.sky(day) { Pose(angles, it).mars } + Desk.strip(misses, day),
                   channel = "machine",
@@ -457,11 +474,15 @@ operations:
                   else -> "Hold that still, and the small wheel is the Earth's own path. It is the Sun."
               }
               lines(
-                  [Pen.panel(Rect(0.0, 0.0, W, H))] + first + other +
-                      Pen.trail(seen.map { page(long(it) + short(it), it) }, Pen.mars, 2.5, 24) +
-                      (if (held > 0) Pen.trail(seen.takeLast(90).map { page(earth, it) }, Pen.faded(Pen.earth, held), 2.0) else []) +
-                      Pen.lamp(page(b, day), 9.0, Pen.faded(Pen.sun, swapped)) + Pen.lamp(page(earth, day), 7.0, Pen.earth) +
-                      Pen.lamp(page(a + b, day), 6.0, Pen.mars) +
+                  Pen.together(
+                      [Pen.panel(Rect(0.0, 0.0, W, H))],
+                      first,
+                      other,
+                      Pen.trail(seen.map { page(long(it) + short(it), it) }, Pen.mars, 2.5, 24),
+                      if (held > 0) Pen.trail(seen.takeLast(90).map { page(earth, it) }, Pen.faded(Pen.earth, held), 2.0) else [],
+                      Pen.lamp(page(b, day), 9.0, Pen.faded(Pen.sun, swapped)),
+                      Pen.lamp(page(earth, day), 7.0, Pen.earth),
+                      Pen.lamp(page(a + b, day), 6.0, Pen.mars),
                       [
                           Pen.words("Earth", page(earth, day).x + 14.0, page(earth, day).y + 24.0, 17.0, Pen.earth),
                           Pen.words("Mars", page(a + b, day).x + 14.0, page(a + b, day).y + 6.0, 17.0, Pen.mars),
@@ -469,6 +490,7 @@ operations:
                           Pen.words(said, 16.0, 30.0, 18.0),
                           Pen.words("60 ÷ 39½ = ${shrink.f2}", W - 16, H - 16, 18.0, Pen.faded(Pen.white, swapped), "end"),
                       ],
+                  ),
                   channel = "wheels",
                   w = W,
                   h = H,
@@ -601,7 +623,7 @@ operations:
               val day = Clock.day
               val now = Pose(angles, day)
               val before = 100 { Pose(angles, day - 396 + 4 * it) }
-              val space =
+              val space = Pen.together(
                   [
                       Pen.panel(Desk.space),
                       Pen.ring(page(now.centre), 10000 * size, Pen.faded(Pen.white, 0.25)),
@@ -609,9 +631,14 @@ operations:
                       Pen.ring(page(now.arm), max(1.0, wheel * size), Pen.white, 1.2),
                       Pen.path([page(now.centre), page(now.arm), page(now.mars)], Pen.faded(Pen.white, 0.5), 1.3),
                       Pen.path([page(now.earth), page(now.mars)], Pen.faded(Pen.model, 0.8), 1.2),
-                  ] + Pen.trail(before.map { page(it.mars) }, Pen.model, 2.0) + Pen.trail(before.takeLast(50).map { page(it.earth) }, Pen.earth, 2.0) +
-                      Pen.lamp(page(vec(0, 0)), 8.0, Pen.sun) + Pen.lamp(page(now.earth), 5.5, Pen.earth) + Pen.lamp(page(now.mars), 5.0, Pen.model) +
-                      [Pen.dot(page(now.centre), 2.5, Pen.white), Pen.words("Copernicus's circles", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7))]
+                  ],
+                  Pen.trail(before.map { page(it.mars) }, Pen.model, 2.0),
+                  Pen.trail(before.takeLast(50).map { page(it.earth) }, Pen.earth, 2.0),
+                  Pen.lamp(page(vec(0, 0)), 8.0, Pen.sun),
+                  Pen.lamp(page(now.earth), 5.5, Pen.earth),
+                  Pen.lamp(page(now.mars), 5.0, Pen.model),
+                  [Pen.dot(page(now.centre), 2.5, Pen.white), Pen.words("Copernicus's circles", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7))],
+              )
               lines(
                   space + Desk.sky(day) { d -> Pose(angles, d).let { it.mars - it.earth } } + Desk.strip(misses, day),
                   channel = "machine",
@@ -885,9 +912,11 @@ operations:
               if (!touched) times = 13 - 12 * cos(2 * PI * t / 12).let { (1.5 * it).coerceIn(-1.0, 1.0) }
               val path = 181 { ellipse(2 * PI * it / 180) }
               lines(
-                  [Pen.panel(Rect(0.0, 0.0, W, 408.0)), Pen.panel(chart), Pen.ring(spot(centre), a * size, Pen.faded(Pen.white, 0.6), 1.5)] +
-                      Pen.path(path.map { page(it, times) }, Pen.model, 2.0) + places.map { Pen.dot(page(it, times), 2.6, Pen.mars) } +
-                      Pen.lamp(spot(vec(0, 0)), 8.0, Pen.sun) +
+                  Pen.together(
+                      [Pen.panel(Rect(0.0, 0.0, W, 408.0)), Pen.panel(chart), Pen.ring(spot(centre), a * size, Pen.faded(Pen.white, 0.6), 1.5)],
+                      [Pen.path(path.map { page(it, times) }, Pen.model, 2.0)],
+                      places.map { Pen.dot(page(it, times), 2.6, Pen.mars) },
+                      Pen.lamp(spot(vec(0, 0)), 8.0, Pen.sun),
                       [
                           Pen.words("a circle", 490.0, 60.0, 18.0, Pen.white),
                           Pen.words("an ellipse", 490.0, 90.0, 18.0, Pen.model),
@@ -902,6 +931,7 @@ operations:
                           Pen.words("1580", 14.0, H - 6, 14.0, Pen.faded(Pen.white, 0.6)),
                           Pen.words("1595", W - 14, H - 6, 14.0, Pen.faded(Pen.white, 0.6), "end"),
                       ],
+                  ),
                   channel = "orbit",
                   w = W,
                   h = H,
@@ -968,21 +998,27 @@ operations:
               // Twelve slices of Mars's path, each swept in the same time. They all have the same area.
               val slices = (0 until 12 step 2).map { k ->
                   val rim = 21 { place(size, e, angles[4], angles[4] + 30 * k + 1.5 * it) }
-                  Pen.path(([origin] + rim + [origin]).map { page(it) }, vec(1.0, 1.0, 1.0, 0.07)).apply {
+                  Pen.path((rim + origin + rim.first()).map { page(it) }, vec(1.0, 1.0, 1.0, 0.07)).apply {
                       filled = true
                       stroked = false
                   }
               }
               val before = 100 { Pose(angles, day - 396 + 4 * it) }
-              val space =
-                  [Pen.panel(Desk.space)] + slices +
-                      [
+              val space = Pen.together(
+                  [Pen.panel(Desk.space)],
+                  slices,
+                  [
                           Pen.path(121 { page(place(size, e, angles[4], 3.0 * it)) }, Pen.faded(Pen.white, 0.35), 1.4),
                           Pen.path(121 { page(place(1.0, 0.0169, angles[5], 3.0 * it)) }, Pen.faded(Pen.white, 0.35), 1.4),
                           Pen.path([page(now.earth), page(now.mars)], Pen.faded(Pen.model, 0.8), 1.2),
-                      ] + Pen.trail(before.map { page(it.mars) }, Pen.model, 2.0) + Pen.trail(before.takeLast(50).map { page(it.earth) }, Pen.earth, 2.0) +
-                      Pen.lamp(page(origin), 8.0, Pen.sun) + Pen.lamp(page(now.earth), 5.5, Pen.earth) + Pen.lamp(page(now.mars), 5.0, Pen.model) +
-                      [Pen.words(if (ellipse) "Kepler's ellipses" else "the best circles", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7))]
+                  ],
+                  Pen.trail(before.map { page(it.mars) }, Pen.model, 2.0),
+                  Pen.trail(before.takeLast(50).map { page(it.earth) }, Pen.earth, 2.0),
+                  Pen.lamp(page(origin), 8.0, Pen.sun),
+                  Pen.lamp(page(now.earth), 5.5, Pen.earth),
+                  Pen.lamp(page(now.mars), 5.0, Pen.model),
+                  [Pen.words(if (ellipse) "Kepler's ellipses" else "the best circles", 14.0, 386.0, 16.0, Pen.faded(Pen.white, 0.7))],
+              )
               lines(
                   space + Desk.sky(day) { d -> Pose(angles, d).let { it.mars - it.earth } } + Desk.strip(misses, day),
                   channel = "machine",
@@ -1194,6 +1230,301 @@ operations:
               lines(drawn, channel = "tonight", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
               delay(16)
           }
+  - create:
+      box: mars_deck
+      name: deck
+      frame: { x: 80.0, y: 2960.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import kotlinx.html.*
+
+          // The talk. Every figure is a box beside this one, named as in figureBeside(...).
+          presentation(title = "Where is Mars?") {
+              step("Where is Mars?", id = "opening") {
+                  audience {
+                      +"""
+                          # Where is Mars?
+
+                          It is a red dot. Any clear night will show you where it is.
+
+                          Where will it be **next year**? People worked on that for two thousand years. This talk
+                          follows them through one question and five answers, and each answer is a machine you can
+                          turn.
+
+                          To judge them we have what they never had: the real position of Mars, on any night since
+                          the Romans.""".md
+                      p(classes = "muted") { +"After “Mars cannot be observed” by Erwin Flaming, erwinflaming.ca/mars. Words and figures made in Field." }
+                  }
+                  markdownNote("Ask first: has anyone seen Mars? How did you know it was Mars? [[next]]")
+              }
+
+              section("The problem") {
+                  step("It turns back", id = "loops") {
+                      audience {
+                          figureBeside("loops") {
+                              +"""
+                                  ## It turns back
+
+                                  Night after night Mars drifts east through the stars. Then it slows, stops, and goes
+                                  back. Weeks later it stops again and carries on.
+
+                                  It does this about every 26 months. Here are five times, side by side.
+
+                                  No two loops are alike. The one of 2018 went back 11°, the one of 2025 went back 19°.
+
+                                  Any answer has to get the loops right, **and** their sizes.""".md
+                          }
+                      }
+                      markdownNote(
+                          "Bottom right is the view from above. Ask what the narrow loops have in common: the lines are short, so Mars was close. Leave it open. [[back]] [[next]]",
+                      )
+                  }
+              }
+
+              section("Ptolemy") {
+                  step("A wheel on a wheel", id = "two-wheels") {
+                      audience {
+                          figureBeside("ptolemy") {
+                              +"""
+                                  ## A wheel on a wheel
+
+                                  The Earth stands still. A big wheel turns round it, and a small wheel rides on the big
+                                  one's rim, carrying Mars.
+
+                                  When the small wheel swings Mars backwards faster than the big one carries it on, Mars
+                                  turns back. That makes loops.
+
+                                  But every loop is the same size. In the sky, orange is the real Mars and green is the
+                                  machine's. They are often far apart.""".md
+                          }
+                      }
+                      control("ptolemy", "even about a second point", false)
+                      control("ptolemy", "off centre", 0.0)
+                      markdownNote("The grey disc is the Moon, to scale. The strip shows fifteen years of misses; drag along it to pick a night. [[back]] [[next]]")
+                  }
+                  step("Move the Earth off centre", id = "ptolemy") {
+                      audience {
+                          figureBeside("ptolemy") {
+                              +"""
+                                  ## Move the Earth off centre
+
+                                  Around AD 150, in Alexandria, Ptolemy made two repairs.
+
+                                  He put the Earth **off the centre** of the big wheel, by 6 parts in 60. Now one side of
+                                  the sky is nearer than the other, and loops come in different sizes.
+
+                                  Then he let the wheel turn evenly about **a second point**, as far off on the other side.
+
+                                  It now misses by about half the width of the Moon.""".md
+                          }
+                      }
+                      control("ptolemy", "even about a second point", false)
+                      control("ptolemy", "off centre", 0.0)
+                      cue("Off centre") { control("ptolemy", "off centre", 6.0) }
+                      cue("A second point") { control("ptolemy", "even about a second point", true) }
+                      markdownNote("Next moves the Earth, then turns on the second point. Watch the strip fall each time. [[back]] [[next]]")
+                  }
+                  step("Swap the wheels", id = "swap") {
+                      audience {
+                          figureBeside("swap") {
+                              +"""
+                                  ## Swap the wheels
+
+                                  One arm, then the other. Does the order matter?
+
+                                  No. Go along the short arm first and the long one after, and you arrive at the same
+                                  Mars.
+
+                                  But now something new goes round the Earth, once a year, at the end of the short arm.
+                                  Hold **that** still, and the small wheel is the path of the Earth.
+
+                                  So Ptolemy's two numbers, 60 and 39½, say how far away Mars is: **1.52** times as far
+                                  from the Sun as we are.""".md
+                          }
+                      }
+                      control("swap", "swap, then hold the Sun", 0.0)
+                      cue("Swap") { control("swap", "swap, then hold the Sun", 1.0, glideMs = 2000) }
+                      cue("Hold the Sun still") { control("swap", "swap, then hold the Sun", 2.0, glideMs = 2500) }
+                      markdownNote("Let them answer before the swap. Mars never leaves its trail until the Sun is held still. [[back]] [[next]]")
+                  }
+              }
+
+              section("Copernicus") {
+                  step("Fifteen years", id = "fifteen") {
+                      audience {
+                          figureBeside("fifteen") {
+                              +"""
+                                  ## Fifteen years
+
+                                  This is the real Mars from 1580 to 1595, drawn with the Earth nailed to the page. Seven
+                                  loops, none of them the same.
+
+                                  In 1543 Copernicus said: let the Earth move.
+
+                                  The loops are gone. Nothing in the sky has changed, because the line from us to Mars is
+                                  the same line. The loops were ours.""".md
+                          }
+                      }
+                      control("fifteen", "Earth still, or Sun still", 0.0)
+                      cue("Let the Earth move") { control("fifteen", "Earth still, or Sun still", 1.0, glideMs = 3000) }
+                      markdownNote("Next lets go of the Earth over three seconds. Look at the narrow window on the right while it happens: the sky does not move. [[back]] [[next]]")
+                  }
+                  step("Is it better?", id = "copernicus") {
+                      audience {
+                          figureBeside("copernicus") {
+                              +"""
+                                  ## Is it better?
+
+                                  Here is Copernicus's own machine. The Sun is near the middle, the Earth goes round, and
+                                  Mars has a big circle with a very small wheel on it.
+
+                                  It misses by about as much as Ptolemy's.
+
+                                  It has to. It is nearly the same machine, seen from somewhere else. What Copernicus
+                                  gained was a **reason**: one moving Earth explains the loops of every planet at once.""".md
+                          }
+                      }
+                      markdownNote("This surprises people. The small wheel does the job of Ptolemy's second point; set it to nothing and see. [[back]] [[next]]")
+                  }
+                  step("By their own numbers", id = "own") {
+                      audience {
+                          figureBeside("own") {
+                              +"""
+                                  ## By their own numbers
+
+                                  So far we set each machine's wheels for it. Here nothing is adjusted: these are the
+                                  numbers in the two books, tried on the years their authors knew.
+
+                                  Both miss by more than the Moon's width. For Ptolemy, nearly all of it is one constant:
+                                  he had the starting point of the sky about a degree out.
+
+                                  Take each one's constant away, and Ptolemy is the closer of the two.""".md
+                          }
+                      }
+                      control("own", "take out each one's constant shift", 0.0)
+                      cue("Take the constant out") { control("own", "take out each one's constant shift", 1.0, glideMs = 1800) }
+                      markdownNote("Being right about the Sun did not make the tables right. That took better nights. [[back]] [[next]]")
+                  }
+              }
+
+              section("Kepler") {
+                  step("Where are we?", id = "triangles") {
+                      audience {
+                          figureBeside("triangles") {
+                              +"""
+                                  ## Where are we?
+
+                                  Tycho Brahe measured Mars for twenty years, by eye, to a few minutes of arc. After he
+                                  died the readings went to Johannes Kepler.
+
+                                  Kepler wanted the shape of the **Earth's** path. How do you survey your own ship?
+
+                                  Mars is back in the same place every 687 days. So choose nights 687 days apart. Mars has
+                                  not moved, but we have, and each night gives a triangle.
+
+                                  These are four of Tycho's nights. The Sun is off the centre.""".md
+                          }
+                      }
+                      control("triangles", "seventeen returns, calculated", false)
+                      cue("More nights") { control("triangles", "seventeen returns, calculated", true) }
+                      markdownNote("The four nights are real readings, printed in Kepler's book. Next uses seventeen returns with calculated directions. [[back]] [[next]]")
+                  }
+                  step("Eight minutes", id = "orbit") {
+                      audience {
+                          figureBeside("orbit") {
+                              +"""
+                                  ## Eight minutes
+
+                                  Now turn it round. We know where the Earth is, so two nights 687 days apart fix a place
+                                  on the path of **Mars**.
+
+                                  The best circle, seen from the Sun, is wrong by up to 9 minutes of arc. Kepler found 8.
+                                  That is a quarter of the Moon's width, and Ptolemy would have been delighted.
+
+                                  But Tycho's readings were better than that. Kepler threw the circle away.
+
+                                  Mars runs **inside** it, at the sides, by less than half a percent.""".md
+                          }
+                      }
+                      control("orbit", "stretch the difference", 25.0)
+                      cue("Its true shape") { control("orbit", "stretch the difference", 1.0, glideMs = 2500) }
+                      markdownNote("It starts stretched 25 times. Next shows the true shape: nobody can see that it is not a circle. [[back]] [[next]]")
+                  }
+                  step("An ellipse", id = "kepler") {
+                      audience {
+                          figureBeside("kepler") {
+                              +"""
+                                  ## An ellipse
+
+                                  The Earth and Mars each go round an ellipse, with the Sun at one focus.
+
+                                  Mars is quick when it is near the Sun and slow when it is far. The pale slices are swept
+                                  in equal times, and they have **equal areas**.
+
+                                  No wheels on wheels, and no second point. It misses by less than one minute of arc.""".md
+                          }
+                      }
+                      control("kepler", "ellipses, equal areas", false)
+                      cue("Ellipses") { control("kepler", "ellipses, equal areas", true) }
+                      markdownNote("It opens on the best circles. Next turns them into ellipses: read the strip before and after. [[back]] [[next]]")
+                  }
+              }
+
+              section("The answers together") {
+                  step("How far off?", id = "moons") {
+                      audience {
+                          figureBeside("moons", "moons", "controls") {
+                              +"""
+                                  ## How far off?
+
+                                  Mars is in the middle. Each circle is as far out as one machine points, on average.
+
+                                  Two plain wheels miss by twelve Moons. Ptolemy and Copernicus point inside the Moon.
+                                  Kepler's circles come closer again.
+
+                                  For the ellipse we have to go in until the Moon fills the room.""".md
+                          }
+                      }
+                      control("moons", "zoom", 0.0)
+                      cue("Closer") { control("moons", "zoom", 0.55, glideMs = 4000) }
+                      cue("Closer still") { control("moons", "zoom", 1.0, glideMs = 4000) }
+                      markdownNote("Two presses of Next. What is left inside Kepler's circle is mostly Jupiter, pulling. [[back]] [[next]]")
+                  }
+                  step("Tonight", id = "tonight") {
+                      audience {
+                          figureBeside("tonight") {
+                              +"""
+                                  ## Tonight
+
+                                  Here it is now, from Tycho's island. Move the sliders to where you are.
+
+                                  Below are the months ahead: where it will stop, turn back, and stop again.
+
+                                  You know why it turns. **We** are the ones going past.
+
+                                  Go out and look.""".md
+                          }
+                      }
+                      markdownNote("Set the latitude and longitude of the room before you start. [[back]] [[next]]")
+                  }
+              }
+
+              step("Further reading", id = "further-reading") {
+                  audience {
+                      +"""
+                          ## Further reading
+
+                          - Erwin Flaming, **Mars cannot be observed**: the same story in the astronomers' own words. erwinflaming.ca/mars
+                          - Johannes Kepler, *New Astronomy*, translated by William H. Donahue, 1992. Chapters 19, 24 and 26.
+                          - *Ptolemy's Almagest*, translated by G. J. Toomer, 1984. Mars is in Books IX to XI.
+                          - Field's documentation has a page with the code of every figure: **Where is Mars?**
+
+                          Try it: Ptolemy's machine works for Jupiter too. Which numbers have to change?""".md
+                      p(classes = "muted") { +"After “Mars cannot be observed” by Erwin Flaming, erwinflaming.ca/mars. Words and figures made in Field." }
+                  }
+                  markdownNote("The end. [[back]] [[finish]]")
+              }
+          }.present()
   - wait: pending
   - execute:
       box: mars_almanac
