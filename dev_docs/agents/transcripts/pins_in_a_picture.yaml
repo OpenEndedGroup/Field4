@@ -47,15 +47,14 @@ operations:
           // triangles over the painting, and a little way past its edge
           val mesh = PlanarMesh.outline([-10.0, 554.0, 554.0, -10.0], [-10.0, -10.0, 650.0, 650.0], h = 16.0)
 
-          // A pin holds the few corners around it, so that the sheet does not rise to a point.
-          class Pin(val home: Vec2, var at: Vec2) {
-              val corners = mesh.near(home.x.d, home.y.d, 24.0)
-              fun places() = corners.map { it to doubleArrayOf(mesh.x[it] + at.x - home.x, mesh.y[it] + at.y - home.y) }
-          }
+          // where a pin goes into the painting, and where it is now
+          class Pin(val home: Vec2, var at: Vec2 = home)
 
-          fun pin(x: Number, y: Number) = Pin(vec(x, y), vec(x, y))
-          var pins = [pin(60, 610), pin(500, 610), pin(300, 90)]
-          var sheet = PinnedMesh(mesh, pins.flatMap { it.corners })
+          // which corners of the triangles the pins hold, and where each of those goes
+          fun places(pins: List<Pin>) = pins.map { mesh.pin(it.home, it.at) }.reduce { a, b -> a + b }
+
+          var pins = [Pin(vec(60, 610)), Pin(vec(500, 610)), Pin(vec(300, 90))]
+          var sheet = PinnedMesh(mesh, places(pins).keys)
           var last: MeshMap? = null
 
           var nod = true
@@ -69,14 +68,14 @@ operations:
           bend = mapHere("bend") {
               val seconds = renderer.frameCounter / 60.0
               if (nod) pins[2].at = pins[2].home + vec(95 * sin(seconds * 1.1), 34 * sin(seconds * 2.2))
-              sheet.rigid(pins.flatMap { it.places() }.toMap(), rounds.toInt(), from = last).also {
+              sheet.rigid(places(pins), rounds.i, from = last).also {
                   last = it
                   pinned = pins.map { p -> p.home to p.at }
               }
           }
 
           fun hold(next: List<Pin>) {
-              sheet = PinnedMesh(mesh, next.flatMap { it.corners })
+              sheet = PinnedMesh(mesh, places(next).keys)
               pins = next
           }
 

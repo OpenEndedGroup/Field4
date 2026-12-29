@@ -119,6 +119,15 @@ object PlaneMapGpuSmoke {
             }
             probe.settle(output)
             check(uploaded.get()) { "the shader never asked for the map's buffer" }
+            if (case.before.isNotEmpty()) {
+                // other maps first, a frame or two each, so that each image has held several of them
+                for ((i, map) in (case.before + case.map).withIndex()) {
+                    scene.use { map }
+                    repeat(1 + i % 2) { renderer.render() }
+                }
+                repeat(6) { renderer.render() }
+                probe.settle(output)
+            }
             val got = probe.read(output)
             var worst = 0.0
             var worstDistance = 0.0
@@ -151,8 +160,12 @@ object PlaneMapGpuSmoke {
         }
 }
 
-/** Maps a shader can run, over the square from 0 to [size], with the numbers a page would use. */
-internal class MapCase(val name: String, val map: PlaneMap, val size: Double, val from: Double = 0.0) {
+/**
+ * Maps a shader can run, over the square from 0 to [size], with the numbers a page would use.
+ *
+ * @property before maps that the same buffer holds first, for a few frames, before [map] takes their place.
+ */
+internal class MapCase(val name: String, val map: PlaneMap, val size: Double, val from: Double = 0.0, val before: List<PlaneMap> = emptyList()) {
     /** How far an answer in 32-bit floats is from the one in doubles: see [compare]. */
     class Error(val ulps: Double, val distance: Double, val slope: Double, val stretch: Double)
 
@@ -267,6 +280,7 @@ private fun sheets(): List<MapCase> {
         unit, unit.boundaryIdentity() + mapOf(move(0.17, 0.555, 0.16, 0.535), move(0.33, 0.60, 0.355, 0.562), move(0.69, 0.62, 0.69, 0.70)),
     )
     val fine = PlanarMesh.grid(200, size = 400.0)
+    val portrait = picture()
     val waves = MeshMap(
         fine, DoubleArray(fine.vertexCount) { fine.x[it] + 9 * sin(fine.y[it] / 17) }, DoubleArray(fine.vertexCount) { fine.y[it] + 7 * sin(fine.x[it] / 13) },
     )
@@ -276,6 +290,10 @@ private fun sheets(): List<MapCase> {
         MapCase("a smile, a mesh of ${unit.triangleCount} triangles", smile, 1.0),
         MapCase("the smile's mesh, reversed", smile.reversed(), 1.0),
         MapCase("a mesh of ${fine.triangleCount} triangles", waves, 400.0),
+        MapCase(
+            "a mesh, after others and a picture", foldedSheet() then harmonicSheet() then portrait, 400.0,
+            before = listOf(bent, harmonicSheet() then bent, portrait, portrait then bent, bent then portrait, waves, portrait then harmonicSheet()),
+        ),
     )
 }
 

@@ -5,7 +5,7 @@ The user sections are [Bending a line](../public/docs/fline_examples.md#bending-
 
 A `PlaneMap` pushes a position and a derivative, and may pull a position back. `FLine.through` evaluates the original curve,
 pushes it, and halves intervals until Hermite cubics follow the image. Marbling's maps, `Affine2D`, `Homography`, `LpFanMap`,
-`DensityTransport`, `QuasiConformalMap`,
+`DensityTransport`, `MeshMap` (with `QuasiConformalMap`, which extends it),
 `planeMap { }` and `complexMap { }` are the instances.
 
 - **`Bending` decides how hard to look.** `AFFINE` moves stored points and is exact. `PROJECTIVE` keeps a `LineTo` a `LineTo`. `HINTED` maps
@@ -27,9 +27,11 @@ pushes it, and halves intervals until Hermite cubics follow the image. Marbling'
   set it. `marbled` keeps its own 0.05 units.
 - **One pixel loop.** `averagedPixels` in `imaging_geometry.kt` serves `warpPerspective`, `Img.through` and `MarblingBath.raster`. `warpPerspective`
   is bit for bit what it was (`warpPerspectiveIsBitForBitWhatItWas` keeps the old loop beside it).
-- **`QuasiConformalMap` finds the triangle and uses its affine map**, both ways, through a grid of squares that list their triangles. A carried line
+- **`MeshMap` finds the triangle and uses its affine map**, both ways, through a grid of squares that list their triangles. A carried line
   should bend at each triangle edge it crosses. `through` does not cut it there; it halves towards the bend until the cubics are within the
-  tolerance, which took 32 nodes for a line over 20 cells at 1e-3. The map says how sharp the bends are, so a smooth map costs fewer.
+  tolerance, which took 32 nodes for a line over 20 cells at 1e-3. The map says how sharp the bends are, so a smooth map costs fewer. The grid of the unmoved
+  mesh is kept on the `PlanarMesh`, so a new `MeshMap` for each frame builds only the other one. Its `reversed()` has the triangle's own slope; one from
+  differences would reach into the next triangle.
 - **`DensityTransport` is an instance**, with `partWay(t)`. See [density_transport.md](geometry/density_transport.md#as-a-plane-map).
 
 ## Ink
@@ -88,6 +90,14 @@ taking one away costs no compile. A new *closure* costs one, because its text is
   write 354,000 floats for a 384 × 452 picture.
 - **The grid holds steps between coefficients, not coefficients.** The potential is as large as travel times size, and in 32-bit floats its second
   differences would be mostly rounding. First differences are as small as the travel. Then a gradient is a quadratic B-spline of them.
+- **A `MeshMap` brings three blocks of numbers**: its triangles, the unmoved corners with their grid of squares, and the moved corners with theirs. The shader looks up the
+  square a pixel is in and tries the triangles listed there. Only the third block changes when the mesh moves. Blocks that can change size lie after those that
+  cannot, and each image is given only the blocks it does not hold at the same place already.
+- **Corners are shared, not written out for each triangle.** Two triangles then agree exactly about the edge between them, so rounding leaves no gaps. A pixel that rounding
+  puts outside both goes to the one it is least outside of, and how far that may be is worked out from the size of the coordinates. The first listed triangle wins, in Kotlin as well, so both
+  choose the same one where a mesh is folded.
+- **A pixel tries at most 4096 triangles**, so a bad buffer cannot hang the GPU here either. The squares cover the box around the moved corners, so one corner
+  thrown far away makes every square large and every pixel slow.
 - **The loop always moves on.** The next step is at least the record's own length further, so a bad buffer cannot hang the GPU.
 - **Lines and pixels agree only if the lines are carried in the same frame.** A render runs before the boxes' own `loop { }`s, so carry them in
   `renderer.geometryProducers`, as "the drawing" in `plane_maps_gpu.yaml` does.
@@ -95,8 +105,7 @@ taking one away costs no compile. A new *closure* costs one, because its text is
 - **A box can be compiled before its map exists.** `checkBoxCodeCompiles` compiles without running anything, so `maps/<name>` is not there and the shader's
   push constants, which are where `sheet.view` comes from, would go undeclared. For those declarations only, the shader is read again with a map of no steps
   in its place (`compileForDeclarations`). The missing map is still reported as an error, and nothing draws with the stand-in.
-- **Left out:** `planeMap { }` and `complexMap { }`, which are Kotlin nobody can look into, and `LpFanMap` forwards, which is a Newton search, and `QuasiConformalMap`,
-  which would need its triangles found. All of them say so.
+- **Left out:** `planeMap { }` and `complexMap { }`, which are Kotlin nobody can look into, and `LpFanMap` forwards, which is a Newton search. All of them say so.
 
 ### How far float32 is from double
 

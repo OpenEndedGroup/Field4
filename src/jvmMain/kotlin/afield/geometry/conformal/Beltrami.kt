@@ -48,6 +48,7 @@ package afield.geometry.conformal
 
 import afield.geometry.mesh.TriMesh
 import afield.geometry.mesh.topology
+import afield.math.linalg.Vec2
 
 import kotlin.math.PI
 import kotlin.math.abs
@@ -118,8 +119,20 @@ class PlanarMesh(val x: DoubleArray, val y: DoubleArray, val triangles: IntArray
         return best
     }
 
-    /** The vertices within [radius] of `(px, py)`, or the closest one if there are none. A few together hold a [PinnedMesh] without a point. */
-    fun near(px: Double, py: Double, radius: Double): List<Int> =
+    /** About how far apart the vertices are. */
+    private val spacing by lazy { sqrt(2 * areas.average()) }
+
+    /**
+     * A pin through [from] that is moved to [to], for [PinnedMesh] or [harmonicMap]: vertices, and where each of them goes. Add the maps of
+     * several pins together.
+     *
+     * It holds every vertex within [radius], and at least one. A few together keep the mesh from being drawn out to a point.
+     */
+    fun pin(from: Vec2, to: Vec2 = from, radius: Number = 1.5 * spacing): Map<Int, DoubleArray> =
+        near(from.x.toDouble(), from.y.toDouble(), radius.toDouble()).associateWith { doubleArrayOf(x[it] + to.x - from.x, y[it] + to.y - from.y) }
+
+    /** The vertices within [radius] of `(px, py)`, or the closest one if there are none. */
+    internal fun near(px: Double, py: Double, radius: Double): List<Int> =
         (0 until vertexCount).filter { hypot(x[it] - px, y[it] - py) <= radius }.ifEmpty { listOf(nearest(px, py)) }
 
     /**

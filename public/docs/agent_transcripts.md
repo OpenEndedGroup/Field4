@@ -5169,6 +5169,15 @@ one line of dark ink, "after another map" for a combed one with sliders, and "a 
 Walkthrough: [drawing with the map](optimal_transport.md#drawing-with-the-map) and
 [the shader](imaging_examples.md#a-picture-as-a-map-in-a-shader)
 
+### pins_in_a_picture
+
+**A painting on a sheet of card, held by three pins.** Vermeer's *Girl with a Pearl Earring* leans from side to side because one pin in her turban moves, and the
+rest of the sheet follows. Gold lines traced from the painting go with it. Drag a pin, click anywhere else on the painting to put in another, and
+right-click one to take it out. Run "a film" to put a dancer of 1896 on the sheet instead. Needs a GPU.
+
+[Open ↗](offline.html?file=assets/agent_transcripts/pins_in_a_picture/metadata.edn) ·
+Walkthrough: [a sheet held by pins](imaging_examples.md#a-sheet-held-by-pins)
+
 ### keyframe_shader_mix
 
 **A box's fragment shader as a code key, blended on the GPU.** Two keys hold orange stripes and a

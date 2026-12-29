@@ -7,6 +7,7 @@ import afield.geometry.path.FLine
 import afield.geometry.path.MapPoint
 import afield.geometry.path.PlaneMap
 import afield.geometry.path.through
+import afield.math.linalg.vec
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -184,5 +185,21 @@ class MeshMapTest {
         assertTrue(mesh.nearest(0.5, 0.5) in near)
         // never empty, however small the disc
         assertEquals(listOf(mesh.nearest(0.53, 0.52)), mesh.near(0.53, 0.52, 0.001))
+    }
+
+    @Test
+    fun aPinMovesTheVerticesAroundItTogether() {
+        val mesh = PlanarMesh.grid(10)
+        val pin = mesh.pin(vec(0.5, 0.5), vec(0.7, 0.4))
+        assertEquals(mesh.near(0.5, 0.5, 0.15).toSet(), pin.keys)
+        for ((i, p) in pin) {
+            assertEquals(mesh.x[i] + 0.2, p[0], 1e-6)
+            assertEquals(mesh.y[i] - 0.1, p[1], 1e-6)
+        }
+        assertEquals(1, mesh.pin(vec(0.5, 0.5), radius = 0).size)
+        // held where it is, and at one corner, the mesh does not move
+        val still = mesh.pin(vec(0.5, 0.5)) + mesh.pin(vec(0, 0))
+        val map = PinnedMesh(mesh, still.keys).rigid(still, rounds = 1)
+        assertTrue((0 until mesh.vertexCount).all { hypot(map.u[it] - mesh.x[it], map.v[it] - mesh.y[it]) < 1e-9 })
     }
 }

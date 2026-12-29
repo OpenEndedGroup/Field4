@@ -5,10 +5,10 @@
  *
  * ```kotlin
  * val mesh = PlanarMesh.grid(40)
- * val pins = [mesh.nearest(0.1, 0.1), mesh.nearest(0.9, 0.1), mesh.nearest(0.5, 0.8)]
- * val sheet = PinnedMesh(mesh, pins)
- * val bent = sheet.rigid([pins[0] to [0.1, 0.1], pins[1] to [0.9, 0.1], pins[2] to [0.7, 0.75]].toMap())
- * line.through(bent)
+ * // two pins stay where they are, and one moves
+ * val pins = mesh.pin(vec(0.1, 0.1)) + mesh.pin(vec(0.9, 0.1)) + mesh.pin(vec(0.5, 0.8), vec(0.7, 0.75))
+ * val sheet = PinnedMesh(mesh, pins.keys).rigid(pins, rounds = 40)
+ * line.through(sheet)
  * ```
  *
  * Each point moves with the triangle it is in. A shader can run the same map: see `mapHere`.
@@ -248,7 +248,7 @@ internal class TriangleFinder(val x: DoubleArray, val y: DoubleArray, val triang
  * The equations depend on the mesh and on which vertices are pinned, and not on where the pins are. They are factored once, here, and
  * each [rigid] or [harmonic] after that only substitutes into them, which is quick enough to do in every frame.
  *
- * @param pins the vertices that are held. Each separate piece of the mesh needs one.
+ * @param pins the vertices that are held, which are the keys of what [PlanarMesh.pin] gives. Each separate piece of the mesh needs one.
  */
 class PinnedMesh(val mesh: PlanarMesh, pins: Collection<Int>) {
     /** The vertices that are held. */
