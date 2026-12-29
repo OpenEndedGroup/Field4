@@ -6,6 +6,61 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 
 ## December 2026
 
+<!-- changelog: 3aa0175770..6367aa51b4 -->
+### Which lines of a shader ran?
+
+*28–29 December 2026*
+
+Open a shader in the editor and choose **Toggle Live Line Heat**. Beside each line you'll see
+how many times the last frame reached it. Hover over a line to see how often it ran per pixel.
+[Which lines ran](field_probes.md#which-lines-ran).
+
+<!-- changelog: 340b7c7d56..43e0b1e87a -->
+### A language model built by hand
+
+*28 December 2026*
+
+What numbers would you have to put into a transformer to make it count? A new talk takes
+four tricks from a hand-built language model and makes each small enough to see all at once.
+Type into the figures, change a number and see what breaks.
+[A language model built by hand](explainer_transformer.md).
+
+<!-- changelog: f32dd7ec4c..29b43390d1 -->
+### A font that adds
+
+*28 December 2026*
+
+- **Making a font**. Draw the letters and give the font rules for replacing one run of letters
+  with another. Type `27+58=` into [a font that adds](typography_examples.md#a-font-that-adds)
+  and the font supplies the answer.
+- **Diffusion on a sphere**. Learn a distribution of points on a sphere or a torus and draw
+  new samples that stay on the surface. [Splitting diffusion on manifolds](manifold_diffusion.md).
+- **Push to talk** on a Mac now takes Right Option and Right Shift together.
+  [Voice input](voice_input.md).
+
+<!-- changelog: 0efa966340..b64ba0f83e -->
+### A dancer in two sheets, and a portrait in one spiral
+
+*28 December 2026*
+
+- **A dancer in two sheets**. Print six moments of a recorded dance on one sheet and slide
+  [a sheet of stripes](chain_paper_dancer.md) over it to make the dancer move.
+- **Drawing with a picture**. Bend a spiral into a portrait. `inkThrough` makes the line thinner
+  wherever it stretches so each bit keeps its ink. [Drawing with the map](optimal_transport.md#drawing-with-the-map).
+- **SineLoom**. Slide from equal ratios to equal distances in hertz between
+  [101 sine waves](spectral_examples.md#sineloom-101-continuous-partial-spacings) while they sound.
+- **Fill split** lets [one output panel](box_output.md#opening-closing-and-removing-panels)
+  fill its pane while the others stay in view.
+
+<!-- changelog: e3d73962d4..2d59792961 -->
+### Drawing between two versions of a curve
+
+*27–28 December 2026*
+
+Fit a curve to a stroke, then fit it again in finer detail. In
+[the lobe garden](fline_examples.md#a-lobe-of-its-own), click a patch between the two curves.
+A second drawing turns the patch on its side so you can follow its thickness from end to end.
+
 <!-- changelog: 082546bece..cbbe32285b -->
 ### Moiré, glass that throws a picture, and floral lettering
 
