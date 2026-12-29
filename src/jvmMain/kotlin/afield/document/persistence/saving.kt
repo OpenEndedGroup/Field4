@@ -524,11 +524,10 @@ class SavingContext {
             BoxTransferEdn(box.id, properties)
         }
 
-        val watchManager = try {
-            thisSessionInfo.get()?.fileWatchManager
-        } catch (e: Exception) {
-            null
-        } ?: boxes.firstOrNull { it.isInsideInitialized() }?.inside?.fileWatchManager
+        // The watcher of the document being saved. The calling thread may be serving another one, whose watcher would record
+        // this file as its own while the right one took it for an outside edit.
+        val saved = boxes.firstOrNull { it.isInsideInitialized() && it.inside.filename == directory }?.inside ?: documents[directory]
+        val watchManager = saved?.fileWatchManager
 
         return SaveSnapshot(
             transfers = boxSnapshots,

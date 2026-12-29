@@ -357,4 +357,51 @@ class FileWatchMetadataReconcileTest {
         assertFalse(b.isTombstoned(), "box b was never on disk, so an edit of metadata.edn cannot have removed it")
         assertFalse(info.boxes.getValue("a").isTombstoned(), "box a is still in metadata.edn but was tombstoned")
     }
+
+    /**
+     * Autosave and an explicit save each made a watcher when they were a document's first two saves and came together.
+     * The one the session did not keep went on watching, was told of no save, and so put every saved file back over what
+     * had changed since: on 2026-12-29 a slider moved to 7.5 just after a save went back to 1.0.
+     */
+    @Test
+    fun aDocumentHasOneWatcherHoweverManyThreadsAskFirst() {
+        repeat(10) { round ->
+            val info = session(tempDocument("one-watcher-$round"), "a")
+            val start = java.util.concurrent.CyclicBarrier(8)
+            val got = java.util.concurrent.CopyOnWriteArrayList<FileWatchManager>()
+            List(8) { kotlin.concurrent.thread { start.await(); got += info.fileWatchManager } }.forEach { it.join() }
+            val distinct = got.distinct()
+            distinct.filter { it !== info.fileWatchManager }.forEach { it.stop() }
+            kotlin.test.assertEquals(1, distinct.size, "round $round: a watcher nobody will stop is still running")
+        }
+    }
+
+    /**
+     * A save told the watcher of whichever document the saving thread last served, so with two open the saved one took
+     * its own file for an outside edit and undid what had changed since the save.
+     */
+    @Test
+    fun aSaveIsRecordedByTheDocumentSavedWhicheverSessionTheThreadServes() {
+        val directory = tempDocument("saved")
+        val metadata = File(directory, SavingContext.METADATA_EDN)
+        metadata.writeText(externalMetadata("a"))
+        val saved = session(directory, "a")
+        val a = saved.boxes.getValue("a")
+        val watcher = saved.fileWatchManager
+        val other = session(tempDocument("other"), "a")
+        thisSessionInfo.set(other)
+
+        a.name = "at the save"
+        var done = false
+        SavingContext().save(saved.filename, saved.boxes.values.toSet(), onComplete = { done = true }, inline = true)
+        assertTrue(pumpMainUntil { done }, "premise failed: the save never completed")
+        assertTrue("at the save" in metadata.readText(), "premise failed: the save did not write a's name")
+        a.name = "after the save"
+        runBlocking { watcher.handleMetadataChange(metadata) }
+        repeat(5) { Runloop.runLoop.main.frame() }
+
+        kotlin.test.assertEquals("after the save", a.name, "the document's own save undid a later change")
+        assertTrue(watcher.isInternalSaveEvent(metadata))
+        assertFalse(other.fileWatchManager.isInternalSaveEvent(metadata), "the other document was told of a file that is not its own")
+    }
 }

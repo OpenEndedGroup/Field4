@@ -705,11 +705,16 @@ class SessionInformation(
     var visibleLayers: MutableSet<String> = mutableSetOf("default")
     var activeLayer: String? = null
 
+    private val fileWatchLock = Any()
     private var _fileWatchManager: FileWatchManager? = null
 
+    /**
+     * What watches this document's folder, started when first asked for. There is one: a second, made when two saves
+     * asked together, is told of no save, so it takes each for an outside edit and puts the file back over later changes.
+     */
     val fileWatchManager: FileWatchManager
-        get() {
-            return _fileWatchManager ?: FileWatchManager(this).also {
+        get() = synchronized(fileWatchLock) {
+            _fileWatchManager ?: FileWatchManager(this).also {
                 it.start()
                 _fileWatchManager = it
             }
@@ -779,8 +784,10 @@ class SessionInformation(
     fun cleanup() {
         afield.document.workspace.KitRuntime.deactivate(this)
         if (File(filename, afield.document.workspace.KitInstances.RECORD).isFile) autorunTriggered = false
-        _fileWatchManager?.stop()
-        _fileWatchManager = null
+        synchronized(fileWatchLock) {
+            _fileWatchManager?.stop()
+            _fileWatchManager = null
+        }
         retireBoxes(boxes.values.toList(), "session-cleanup")
         // A closed document leaves no reactive bookkeeping behind: write its dependency record
         // (so the next open still remembers it), then drop the in-memory copies.
