@@ -746,7 +746,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**48861 public symbols across 2191 source files**, 29976 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**48863 public symbols across 2191 source files**, 29978 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -774,7 +774,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Audio](audio.md) | 114 | 2866 | 1559 (54%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 148 | 3608 | 1869 (51%) | Field's small languages, from the host side. |
-| [Workspace](workspace.md) | 278 | 3808 | 1652 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
+| [Workspace](workspace.md) | 278 | 3810 | 1654 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 115 | 2495 | 942 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 42 | 1099 | 701 (63%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 14 | 243 | 69 (28%) |  |
@@ -2438,7 +2438,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>io/<wbr>dmx/<wbr></small> [SceneOnARig.kt](lighting.md#sceneonarig-kt) | Lighting | 16 | 16 | A RectSL scene driven onto a light rig over sACN, and measured end to end. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>motion/<wbr></small> [Score.kt](simulation.md#score-kt) | Simulation | 81 | 49 | The canvas as a score: boxes are the events, a playhead box sweeps across them, and each box's `score { }` runs every frame the playhead is over it. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>lifecycle/<wbr></small> [scratch.kt](internal.md#scratch-kt) | Internal · internal | 4 | 2 |  | [Running code in a box](../running_code.md), [Why does this value resolve here?](../why.md) |
-| <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>tools/<wbr>docs/<wbr></small> [screenshot.kt](workspace.md#screenshot-kt) | Workspace · internal | 55 | 27 | Screenshot and video capture of Field's browser UI, used by the backdoor and the docs runner. |  |
+| <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>tools/<wbr>docs/<wbr></small> [screenshot.kt](workspace.md#screenshot-kt) | Workspace · internal | 57 | 29 | Screenshot and video capture of Field's browser UI, used by the backdoor and the docs runner. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>models/<wbr></small> [ScriptedLlmBridge.kt](ai4.md#scriptedllmbridge-kt) | AI4 | 9 | 4 | An `LlmBridge` that replays a fixed script of tool calls instead of asking a model. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>mesh/<wbr></small> [sdf_repair.kt](graphics.md#sdf-repair-kt) | Graphics | 34 | 20 |  | [A Drawn Outline, Repaired and Offset](../chain_squircle_offsets.md), [Meshes and 3D geometry](../mesh_examples.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>study/<wbr>search/<wbr></small> [SearchComparison.kt](search.md#searchcomparison-kt) | Search | 37 | 37 | Equal-budget comparison of search drivers for any `GenomeOps` and `Objective`: "does search beat random sampling here?" | [Spatial artificial life](../alife_examples.md) |

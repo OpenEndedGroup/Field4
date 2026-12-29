@@ -154,30 +154,41 @@ met are missing from the picture. Then the number is put back:
 prop<Renderer>(renderer)
 val stones = named("the stones")
 // only the stones in view, with room for the picture under the box
-for (name in listOf("renderer", "which pixels, from code", "a sum you can check")) named(name).frame = Rect(24.0, -3000.0, 340.0, 110.0)
+for (name in ["renderer", "which pixels, from code", "a sum you can check"]) named(name).frame =
+    Rect(24.0, -3000.0, 340.0, 110.0)
 stones.frame = Rect(24.0, 24.0, 280.0, 50.0)
 ui.openEditor("slc_stones", "fragment")
-ui.eval("""
+ui.eval(
+    """
     const c = document.querySelector(".monaco-editor-container")
     Object.assign(c.style, {width:"570px", height:"540px", top:"0px", right:"0px", left:"auto", bottom:"auto", transform:"none"})
     window.globalEditor.layout()
-    return true""".trimIndent())
-fun panels(open: String, shut: String) = ui.eval("""
+    return true""".trimIndent(),
+)
+fun panels(open: String, shut: String) =
+    ui.eval(
+        """
     const box = [...document.querySelectorAll(".box")].find(b => b.uid === "slc_stones")
     const api = [...box.querySelectorAll("*")].find(e => e.__disclosureAPI).__disclosureAPI
     api.close("$shut"); api.open("$open"); api.setSize("$open", 292, 190)
-    return true""".trimIndent())
+    return true""".trimIndent(),
+    )
 // the ring's fastest turn, half a radian a second: once round in 754 frames, which is the length of the film
 panels("walk", "window")
 ui.pause(800)
-val at = ui.eval("const v = [...document.querySelectorAll('.box')].find(b => b.uid === 'slc_stones').querySelectorAll('[data-slider-id] .field-slider-visual')[1]; const t = v.querySelector('.slider-thumb').getBoundingClientRect(); return [t.x + t.width / 2, t.y + t.height / 2, v.getBoundingClientRect().right + 20];").toString()
+val at =
+    ui.eval(
+            "const v = [...document.querySelectorAll('.box')].find(b => b.uid === 'slc_stones').querySelectorAll('[data-slider-id] .field-slider-visual')[1]; const t = v.querySelector('.slider-thumb').getBoundingClientRect(); return [t.x + t.width / 2, t.y + t.height / 2, v.getBoundingClientRect().right + 20];",
+        )
+        .toString()
 val (x, y, right) = at.trim('[', ']').split(",").map { it.trim().toDouble() }
 ui.moveMouse(x, y)
 ui.mouseDown()
 ui.moveMouse(right, y, steps = 8)
 ui.mouseUp()
 ui.pause(500)
-val turning = ui.eval("return document.querySelectorAll('[data-slider-id]')[1].getAttribute('aria-valuenow')").toString()
+val turning =
+    ui.eval("return document.querySelectorAll('[data-slider-id]')[1].getAttribute('aria-valuenow')").toString()
 check(turning.trim('"').toDouble() == 0.5) { "turning is $turning" }
 // the window's own picture beside the editor, and the counts: a paused script does not run the hook that sends them
 fun picture() = stones.snapshotWindow(stones.renderer, frames = 1, width = 680)
@@ -185,42 +196,53 @@ var latest = picture()
 var turned = 0
 val drawnAt = ArrayList<Long>()
 var next = System.nanoTime()
-stones.launchFrames(loop {
-    turned++
-    drawnAt += System.nanoTime()
-    // sixty frames a second, which is what the ring's turning assumes
-    next = maxOf(next + 1_000_000_000L / 60, System.nanoTime())
-    Thread.sleep((next - System.nanoTime()).coerceAtLeast(0L) / 1_000_000L)
-    if (latest.isCompleted) latest = picture()
-    if (turned % 15 == 0) afield.runtime.bytecode.LineHeat.publish()
-}, strand = "film")
+stones.launchFrames(
+    loop {
+        turned++
+        drawnAt += System.nanoTime()
+        // sixty frames a second, which is what the ring's turning assumes
+        next = maxOf(next + 1_000_000_000L / 60, System.nanoTime())
+        Thread.sleep((next - System.nanoTime()).coerceAtLeast(0L) / 1_000_000L)
+        if (latest.isCompleted) latest = picture()
+        if (turned % 15 == 0) afield.runtime.bytecode.LineHeat.publish()
+    },
+    strand = "film",
+)
 ui.pause(1500)
 panels("window", "walk")
-ui.eval("""
+ui.eval(
+    """
     const e = window.globalEditor
     LineHeatmap.setVisible(e, "live", true)
     window.localStorage.removeItem("afield.lineHeatmap.liveLineHeat.visible")
-    return true""".trimIndent())
+    return true""".trimIndent(),
+)
 ui.pause(2500)
 // frame the function, and keep it framed when the page is resized for the film
-ui.eval("""
+ui.eval(
+    """
     const e = window.globalEditor
     const line = e.getModel().getValue().split("\n").findIndex(l => l.startsWith("float walk(")) + 1
     const pin = () => { const y = e.getTopForLineNumber(line) - 4; if (Math.abs(e.getScrollTop() - y) > 1) e.setScrollTop(y) }
     pin(); e.onDidScrollChange(pin); e.onDidLayoutChange(pin); e.focus()
-    return line""".trimIndent())
+    return line""".trimIndent(),
+)
 ui.pause(1500)
 // the film starts here
 val began = turned
-fun until(frame: Int) { while (turned - began < frame) ui.pause(8) }
+fun until(frame: Int) {
+    while (turned - began < frame) ui.pause(8)
+}
 fun change(from: String, to: String, at: Int) {
     until(at)
-    ui.eval("""
+    ui.eval(
+        """
         const e = window.globalEditor
         const found = e.getModel().findMatches("t += 0.$from * d;", false, false, true, null, false)[0].range
         const column = found.startColumn + "t += 0.".length
         e.setSelection({startLineNumber: found.startLineNumber, startColumn: column, endLineNumber: found.startLineNumber, endColumn: column + 1})
-        return true""".trimIndent())
+        return true""".trimIndent(),
+    )
     until(at + 45)
     ui.type(to)
     until(at + 110)
