@@ -479,7 +479,7 @@ because the cells go on counting as before.
 any others, so they can go into a new bath, and now nothing has to repeat. This one gets two swirls, a tine
 drawn through the middle and two drops in the same place:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_marbled_alphabet/dip.png" wait="3.0" capture="box" open-outputs="true" timeout="600" w="760" h="620" padding="12" embed=true name="marbled-alphabet-dip" alt="The words the bath remembers every hand put in it in pale letters on a full sheet of dark marbled paper. A swirl has wound up the th of the, another has carried off the last word, a tine has pulled a furrow down the middle, and a red and yellow drop pushes the ink aside"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_marbled_alphabet/dip.png" wait="3.0" capture="box" open-outputs="true" timeout="600" scale="2" w="760" h="620" padding="12" embed=true name="marbled-alphabet-dip" alt="The words the bath remembers every hand put in it in pale letters on a full sheet of dark marbled paper. A swirl has wound up the th of the, another has carried off the last word, a tine has pulled a furrow down the middle, and a red and yellow drop pushes the ink aside"}
 :::fold the sheet and the font from above
 import afield.geometry.marbling.*
 import kotlin.random.Random
