@@ -98,7 +98,8 @@ bounce, drew and lit 108 frames a second (300 frames), 4 ms of each on the CPU; 
   neighbouring pixels were 1.6 to 1.8 times larger at every 16th; at every 15th or 17th, no more than 1.07. The sweep is not the cause: the GPU's own light read
   back has no such grid, and in a NumPy copy of the sweep with one lamp, blurring every column instead of every 16
   changed no pixel by more than one 8-bit level.
-  Film wide and at a low crf.
+  Filming at 1200 pixels and crf 20 moves the blocks to 12 cells and smooths what is inside them. It does not remove
+  the steps at their edges, which stay about a fifth of an 8-bit level larger than the rest.
 - **A box beneath `LitDrawing` inherits its scene's settings** from whichever box ran last, `ambient` among them.
   `draw { }` clears the shapes only.
 
