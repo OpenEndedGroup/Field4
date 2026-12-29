@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-262 source file(s), 846 public symbol(s), 383 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+263 source file(s), 848 public symbol(s), 384 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -323,7 +323,7 @@ Verification-integrity harness: executes / compiles the box bodies of *every* sh
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1492) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1495) |  |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -2400,6 +2400,20 @@ That GPU boids computes the *same force* as a CPU brute force over the same law,
 | Declaration | Summary |
 | --- | --- |
 | <a id="shaderfieldquantilewarpsmoketest-kt--shaderfieldquantilewarpsmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderFieldQuantileWarpSmokeTest/#L42) |  |
+
+## ShaderLineCountsSmoke.kt { #shaderlinecountssmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/ShaderLineCountsSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/ShaderLineCountsSmoke/)
+
+### ShaderLineCountsSmoke { #shaderlinecountssmoke-kt-shaderlinecountssmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">ShaderLineCountsSmoke</span></code>](source/jvmMain/afield/examples/four/ShaderLineCountsSmoke/#L48)
+
+Shader line counts against answers worked out some other way: a compute dispatch whose branches are arithmetic on the invocation id, a loop that also adds up its own trips, triangles whose pixels can be counted in the picture, and hidden fragments. The picture must be the same bytes counted and not. Pass `--cost` for the timing table in `dev_docs/SHADER_LINE_COUNTS.md`.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="shaderlinecountssmoke-kt--shaderlinecountssmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderLineCountsSmoke/#L64) |  |
 
 ## ShaderReloadTransactionSmoke.kt { #shaderreloadtransactionsmoke-kt }
 
