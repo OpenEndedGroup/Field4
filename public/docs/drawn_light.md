@@ -23,7 +23,9 @@ drawn by hand on [the drawing layer](#light-what-you-drew-by-hand).
 `LitDrawing` is the lit picture. Put the box
 [beneath a renderer](tour_gpu_graphics.md#a-renderer-and-a-box-beneath-it), make one, and draw in it:
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" screenshot="assets/drawn_light/three-kinds.png" native-wait-frames="20" wait="1" timeout="200" trim-native=true graphics-context=true embed=true name="drawn-light-three-kinds" alt="A curved orange lamp on the left and a round blue one at the upper right, with a vertical wall between them. The lower half of the wall is a strip of red glass; orange light passes through it as a red fan, and the wall casts a dark shadow on each side."}
+```diffstatic_runner {data-lang=kotlin capture="native-window" screenshot="assets/drawn_light/three-kinds.png" native-wait-frames="20" wait="1" timeout="200" trim-native=true graphics-context=true embed=true name="drawn-light-three-kinds" alt="A curved orange lamp on the left and a round blue one at the upper right, with a vertical wall between them. The lower half of the wall is a strip of red glass; orange light passes through it as a red fan, and the wall above keeps the orange and the blue apart."}
+import afield.graphics.lighting.*
+
 val light = LitDrawing(900, 600)
 light.installInto()
 light.exposure = 1.6
@@ -31,8 +33,8 @@ light.exposure = 1.6
 light.draw {
     wall(FLine().moveTo(420, 60).lineTo(420, 330), thickness = 10)
     filter(FLine().moveTo(420, 345).lineTo(420, 540), vec(1.0, 0.25, 0.1), thickness = 10)
-    lamp(FLine().moveTo(140, 180).cubicTo(220, 80, 180, 420, 300, 330), color = vec(1.0, 0.72, 0.4), brightness = 9, thickness = 10)
-    lamp(720, 150, radius = 14, color = vec(0.35, 0.6, 1.0), brightness = 14)
+    lamp(FLine().moveTo(140, 180).cubicTo(220, 80, 180, 420, 300, 330), color = vec(1.0, 0.6, 0.25), brightness = 3, thickness = 10)
+    lamp(720, 150, radius = 14, color = vec(0.3, 0.55, 1.0), brightness = 12)
 }
 ```
 
@@ -67,6 +69,8 @@ colour, and `toward` points to where most of it comes from. Drawn as needles, on
 units:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_light/needles.png" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="needles" wait="0.5" timeout="200" w="760" h="60" embed=true name="drawn-light-needles" alt="Rows of short needles. Those near the lamp are long and point straight to it; below the bent wall they still point to the lamp past its end, and in the shadow behind it they fade to dots."}
+import afield.graphics.lighting.*
+
 val scene = LightScene(480, 300)
 scene.lamp(120, 90, radius = 14, color = vec(1.0, 0.72, 0.42), brightness = 16)
 scene.wall(FLine().moveTo(230, 0).lineTo(230, 150).lineTo(320, 210), thickness = 8)
@@ -114,6 +118,7 @@ their opacity turned down are glass. This box draws a tree to start from. Launch
 around the tree; the window follows the pen.
 
 ```diffstatic_runner {data-lang=kotlin capture="native-window" execution="launch" screenshot="assets/drawn_light/tree.png" native-wait-frames="30" wait="3" timeout="240" trim-native=true graphics-context=true embed=true name="drawn-light-tree" alt="A black branching tree on a ground line. A pale moon at the upper right lights the sky and throws the tree into blue shadow; a red lantern under the branches lights everything to its left red; a strip of blue glass turns the moonlight behind it blue-green."}
+import afield.graphics.lighting.*
 import afield.ui.notation.NotationBuilder
 
 val light = LitDrawing(900, 600)
@@ -163,6 +168,8 @@ Every direction is swept separately. Here is one small lamp in the rightward pas
 in its own colour:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_light/directions.png" open-outputs="true" wait-output="true" wait-output-kind="display" wait="0.5" timeout="200" w="760" h="60" embed=true name="drawn-light-directions" alt="Above, a lamp sends out two beams, pink going up and orange going down, each narrow at the lamp and wider and softer further away. Below, the same lamp sends out eight beams in eight colours, spread like a fan."}
+import afield.graphics.lighting.*
+
 val scene = LightScene(480, 270)
 scene.lamp(24, 135, radius = 4, brightness = 1)
 val hues = [
@@ -187,6 +194,8 @@ nothing and fills in much of the gap to the next beam. Add up all the directions
 and you have the light at a pixel. Drag the white dot to see what reaches it, direction by direction:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/drawn_light/wheel.mp4" duration="13" fps="12" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="wheel" wait="0.5" timeout="300" w="760" h="60" embed=true name="drawn-light-wheel" alt="A wheel of 64 spokes round a white dot, wandering between two lamps, a wall and a strip of red glass. Behind the wall only the spokes toward the blue lamp are lit. Lower down, spokes toward the orange lamp light up, and the ones toward the blue lamp turn red where the glass stands in the way."}
+import afield.graphics.lighting.*
+
 val scene = LightScene(480, 300)
 val lamps = [vec(90, 70) to vec(1.0, 0.72, 0.4), vec(400, 240) to vec(0.4, 0.65, 1.0)]
 for ((p, c) in lamps) scene.lamp(p.x, p.y, radius = 12, color = c, brightness = 12)
@@ -258,6 +267,8 @@ leak into each other as they travel, which hides the spokes and also fills in sh
 have stayed dark:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_light/softness.png" open-outputs="true" wait-output="true" wait-output-kind="display" wait="0.5" timeout="200" w="880" h="60" embed=true name="drawn-light-softness" alt="A lamp beside a row of short walls and a strip of blue glass, four times. With 3 directions the light is a star of separate spokes. Blurred, the spokes merge but the shadows behind the walls wash out. With 8 directions the light is almost smooth, and blurred it is smooth with the shadows mostly kept."}
+import afield.graphics.lighting.*
+
 val scene = LightScene(480, 300)
 scene.lamp(150, 110, radius = 14, color = vec(1.0, 0.72, 0.42), brightness = 14)
 for (i in 0..4) scene.wall(FLine().moveTo(250, 40 + i * 55).lineTo(250, 65 + i * 55), thickness = 8)
@@ -277,10 +288,12 @@ lower `softness`; if you see spokes, raise it or add directions.
 ### Beams near the diagonal
 
 The blur cannot cross from one pass to the next, so along the diagonals, where the rightward pass
-hands over to the downward one, a gap between two directions stays a gap. Packing the directions more closely there closes it. With four directions to each eighth, against
-light found by following 1024 rays from each point:
+hands over to the downward one, a gap between two directions stays a gap. Packing the directions
+more closely there closes it. With four directions to each eighth, against light found by following 2048 rays from each point:
 
-```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_light/refinement.png" open-outputs="true" wait-output="true" wait-output-kind="display" wait="1" timeout="300" w="980" h="60" embed=true name="drawn-light-refinement" alt="A lamp shining through a gap between two walls, three times. With evenly spaced directions a black wedge splits the diagonal beam in two. With directions packed to the edge the wedge is filled, though streaks remain. The third picture, from 1024 rays, is one smooth beam with soft edges."}
+```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_light/refinement.png" open-outputs="true" wait-output="true" wait-output-kind="display" wait="1" timeout="300" w="980" h="60" embed=true name="drawn-light-refinement" alt="A lamp shining through a gap between two walls, three times. With evenly spaced directions a black wedge splits the diagonal beam in two. With directions packed to the edge the wedge is filled, though streaks remain. The third picture, from 2048 rays, is one smooth beam with soft edges."}
+import afield.graphics.lighting.*
+
 // a round lamp, and a gap between two walls that lets a diagonal beam through
 val scene = LightScene(400, 400)
 scene.lamp(60, 60, radius = 16, brightness = 14)
@@ -290,17 +303,17 @@ scene.wall(FLine().moveTo(120, 160).lineTo(120, 300), thickness = 8)
 fun swept(refinement: Double) =
     sweepLight(scene, SweepDirections(4, refinement), softness = 1.0).image(scene, exposure = 3)
 
-// the answer, from 1024 rays at every fourth cell
+// the answer, from 2048 rays at every fourth cell
 val exact = Img(100, 100, 3, FloatArray(100 * 100 * 3))
 (0 until 10000).toList().parallelStream().forEach { i ->
     val x = i % 100
     val y = i / 100
-    val light = if (scene.isClear(x * 4 + 2, y * 4 + 2)) referenceLight(scene, x * 4 + 2, y * 4 + 2, rays = 1024).x else 0f
+    val light = referenceLight(scene, x * 4 + 2, y * 4 + 2, rays = 2048).x
     for (c in 0..2) exact.data[exact.index(x, y, c)] = (1 - exp(-light * 3)).pow(1 / 2.2f)
 }
 
 showImgGrid(
-    "evenly spaced" to swept(0.0), "packed to the edge" to swept(1.0), "1024 rays" to exact,
+    "evenly spaced" to swept(0.0), "packed to the edge" to swept(1.0), "2048 rays" to exact.scaleBy(4.0),
     columns = 3, cellSide = 300,
 )
 ```

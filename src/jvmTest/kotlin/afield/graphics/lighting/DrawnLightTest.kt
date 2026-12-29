@@ -14,8 +14,11 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -151,6 +154,26 @@ class DrawnLightTest {
         val (bad, _) = penumbra(wrong)
         println("with the weights swapped: $bad")
         assertTrue(bad > 0.12, "swapped weights went unnoticed: $bad")
+    }
+
+    /** What an animal steers by: from anywhere round it, the light points back at the lamp. */
+    @Test
+    fun towardPointsAtTheLamp() {
+        val s = LightScene(300, 300)
+        s.lamp(150, 150, radius = 14, brightness = 10)
+        val f = sweepLight(s)
+        val off = (0 until 48).map { i ->
+            val a = 2 * PI * i / 48
+            val x = 150 + 90 * cos(a)
+            val y = 150 + 90 * sin(a)
+            val t = f.at(x, y).toward
+            // the cell's centre, as seen from the lamp's
+            val truth = atan2(150 - (floor(y) + 0.5), 150 - (floor(x) + 0.5))
+            abs(Math.toDegrees(Math.IEEEremainder(atan2(t.y.toDouble(), t.x.toDouble()) - truth, 2 * PI)))
+        }
+        println("toward, degrees off the lamp: mean ${off.average()}, worst ${off.max()}")
+        // the middles of the eight bins alone would be up to 22 degrees out
+        assertTrue(off.max() < 6.0, "worst ${off.max()} degrees")
     }
 
     @Test

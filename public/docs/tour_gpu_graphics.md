@@ -362,6 +362,8 @@ Not everything on the GPU needs a shader from you. `LitDrawing` takes lines, som
 walls and some coloured glass, and lights them again every frame. Beneath the same renderer box:
 
 ```diffstatic {data-lang=kotlin}
+import afield.graphics.lighting.*
+
 val light = LitDrawing(900, 600)
 light.installInto()
 

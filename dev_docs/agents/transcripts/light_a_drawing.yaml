@@ -38,6 +38,8 @@ operations:
           The light. Every box beneath this one can draw into it with light.draw { } and
           ask it how bright a place is with light.at(x, y).
           */
+          import afield.graphics.lighting.LitDrawing
+
           prop<LitDrawing>(light)
           light = LitDrawing(900, 600)
           light.scene.paper = vec(0.46, 0.43, 0.4)

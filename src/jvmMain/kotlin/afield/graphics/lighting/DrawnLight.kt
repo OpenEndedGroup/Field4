@@ -404,9 +404,6 @@ class SweepDirections(val perBin: Int, val refinement: Double = 0.5) {
             2 -> sin(side) to cos(side)
             else -> sin(side) to -cos(side)
         }
-
-        // the average of the unit vectors of a bin is this long
-        val BIN_VECTOR = (sin(PI / 8) / (PI / 8)).toFloat()
     }
 }
 
@@ -445,8 +442,10 @@ class LightSample(
  *
  * @param bins the average arriving light per bin, `[(bin * height + y) * width + x] * 3 + channel`,
  *     where bin `2a` and `2a + 1` are the two halves of pass `a`: rightward, leftward, downward, upward
+ * @param flows which way the light of each bin travels, weighted by its brightness:
+ *     `[(bin * height + y) * width + x] * 2`, first along the pass and then away from its axis
  */
-class LightField(val width: Int, val height: Int, val view: Rect, val bins: FloatArray) {
+class LightField(val width: Int, val height: Int, val view: Rect, val bins: FloatArray, val flows: FloatArray) {
 
     /** The average over all directions, three channels per cell. */
     val mean: FloatArray by lazy {
@@ -463,14 +462,17 @@ class LightField(val width: Int, val height: Int, val view: Rect, val bins: Floa
         var tx = 0f
         var ty = 0f
         for (b in 0 until 8) {
-            val o = b * width * height * 3 + i
-            val level = 0.2126f * bins[o] + 0.7152f * bins[o + 1] + 0.0722f * bins[o + 2]
-            val (dx, dy) = SweepDirections.heading(b / 2, if (b % 2 == 0) PI / 8 else -PI / 8)
-            tx -= level * dx.toFloat()
-            ty -= level * dy.toFloat()
+            val o = ((b * height + cy) * width + cx) * 2
+            val along = flows[o]
+            val aside = if (b % 2 == 0) flows[o + 1] else -flows[o + 1]
+            when (b / 2) {
+                0 -> { tx -= along; ty -= aside }
+                1 -> { tx += along; ty -= aside }
+                2 -> { tx -= aside; ty -= along }
+                else -> { tx -= aside; ty += along }
+            }
         }
-        val k = SweepDirections.BIN_VECTOR / 8
-        return LightSample(mean[i], mean[i + 1], mean[i + 2], vec(tx * k, ty * k))
+        return LightSample(mean[i], mean[i + 1], mean[i + 2], vec(tx / 8, ty / 8))
     }
 
     /** The lit drawing as a picture: [scene]'s colours under this light, with [exposure] applied. */
@@ -530,6 +532,7 @@ private fun sweepOnce(scene: LightScene, packed: IntArray, source: IntArray, dir
     val k = directions.perBin
     val exchange = angularExchange(softness, max(w, h))
     val out = FloatArray(8 * n * 3)
+    val flows = FloatArray(8 * n * 2)
     val ambient = floatArrayOf(scene.ambient.x, scene.ambient.y, scene.ambient.z)
     IntStream.range(0, 4).parallel().forEach { pass ->
         val columns = if (pass < 2) w else h
@@ -564,6 +567,7 @@ private fun sweepOnce(scene: LightScene, packed: IntArray, source: IntArray, dir
                 val clear = packed[c] ushr 27 == 0
                 for (side in 0 until 2) {
                     var m0 = 0f; var m1 = 0f; var m2 = 0f
+                    var along = 0f; var aside = 0f
                     val from = if (side == 0) v - 1 else v + 1
                     for (d in 0 until k) {
                         val base = (side * k + d) * rows
@@ -576,6 +580,8 @@ private fun sweepOnce(scene: LightScene, packed: IntArray, source: IntArray, dir
                         val i2 = line[a + 2] * (1 - slope) + (if (inside) line[b + 2] else ambient[2]) * slope
                         val weight = directions.weights[d]
                         m0 += i0 * weight; m1 += i1 * weight; m2 += i2 * weight
+                        val ahead = (0.2126f * i0 + 0.7152f * i1 + 0.0722f * i2) * weight / directions.lengths[d]
+                        along += ahead; aside += ahead * slope
                         trace?.arriving(pass, side, d, u, v, i0, i1, i2)
                         if (clear) {
                             next[a] = i0; next[a + 1] = i1; next[a + 2] = i2
@@ -589,12 +595,14 @@ private fun sweepOnce(scene: LightScene, packed: IntArray, source: IntArray, dir
                     }
                     val o = ((pass * 2 + side) * n + c) * 3
                     out[o] = m0; out[o + 1] = m1; out[o + 2] = m2
+                    val f = ((pass * 2 + side) * n + c) * 2
+                    flows[f] = along; flows[f + 1] = aside
                 }
             }
             val t = line; line = next; next = t
         }
     }
-    return LightField(w, h, scene.view, out)
+    return LightField(w, h, scene.view, out, flows)
 }
 
 /**

@@ -125,7 +125,8 @@ class LitDrawing(
     private val sceneBuffer = defaultBuffer(name = "${name}Scene") { size = cells * 12L }.toBuffer(renderer)
     private val directionBuffer = defaultBuffer(name = "${name}Directions") { size = directionsPerBin * 16L }.toBuffer(renderer)
     private val lines = List(2) { single("Line$it", 8L * directionsPerBin * longest * 12L) }
-    private val bins = single("Bins", cells * 32L)
+    // the light of the eight bins, and after it the way each travels
+    private val bins = single("Bins", cells * 64L)
     private val total = single("Total", cells * 4L)
     private val bounced = single("Bounced", cells * 4L)
     private val probeWidth = (width + PROBE_STEP - 1) / PROBE_STEP
@@ -356,23 +357,29 @@ class LitDrawing(
 
     private fun recordReadback(command: CommandBuffer, wanted: List<CompletableFuture<LightField>>) {
         val into = readback ?: defaultBuffer(name = "${name}Readback") {
-            size = cells * 32L
+            size = cells * 64L
             dest()
             streamReads()
         }.toBuffer(renderer).also { readback = it }
         val slot = into.get()
         barrier(command, everything = true)
         MemoryStack.stackPush().use { stack ->
-            val region = VkBufferCopy.calloc(1, stack).size(cells * 32L)
+            val region = VkBufferCopy.calloc(1, stack).size(cells * 64L)
             VK10.vkCmdCopyBuffer(command.vkCommandBuffer, bins.get().buffer, slot.buffer, region)
         }
         requests.removeAll(wanted.toSet())
         renderer.whenCurrentGraphicsFrameComplete {
-            val packed = IntArray(cells * 8)
+            val packed = IntArray(cells * 16)
             slot.mapAndRead_ints { get(0, packed, 0, packed.size) }
             // unpacked off the render thread
             wanted.forEach { f ->
-                f.completeAsync { LightField(width, height, scene.view, FloatArray(cells * 24) { unpackLight(packed[it / 3], it % 3) }) }
+                f.completeAsync {
+                    LightField(
+                        width, height, scene.view,
+                        FloatArray(cells * 24) { unpackLight(packed[it / 3], it % 3) },
+                        FloatArray(cells * 16) { java.lang.Float.float16ToFloat((packed[cells * 8 + it / 2] ushr (16 * (it % 2))).toShort()) },
+                    )
+                }
             }
         }
     }
@@ -447,7 +454,7 @@ class LitDrawing(
                 Words source;     // brightness of the surface
                 Line before;      // the light leaving the last column, [bin][direction][row]
                 Line after;
-                Words bins;       // the answer: average arriving light, [bin][cell]
+                Words bins;       // the answer: average arriving light, [bin][cell], then the way it travels, [bin][cell]
                 Directions directions;   // slope, length, weight
                 int w; int h; int first; int stride;
                 vec4 ambient;     // and the share exchanged between neighbouring directions
@@ -504,19 +511,25 @@ class LitDrawing(
                     vec3 density = unpackLight(dense);
                     vec3 surface = dense >> 27 == 0u ? vec3(0.0) : unpackLight(push.source.v[cell]);
                     vec3 sum = vec3(0.0);
+                    vec2 flow = vec2(0.0);   // along the pass, and away from its axis
                     for (int k = 0; k < K; k++) {
                         vec4 d = push.directions.v[k];
                         vec3 straight = light[now][lane * K + k];
                         vec3 aside = known ? light[now][from * K + k] : ambient;
                         vec3 arriving = mix(straight, aside, d.x);
                         sum += arriving * d.z;
+                        flow += dot(arriving, vec3(0.2126, 0.7152, 0.0722)) * d.z / d.y * vec2(1.0, d.x);
                         if (dense >> 27 != 0u) {
                             vec3 dim = exp2(-density * d.y);
                             arriving = arriving * dim + surface * (1.0 - dim);
                         }
                         light[1 - now][lane * K + k] = inside ? arriving : ambient;
                     }
-                    if (ours && inside) push.bins.v[bin * push.w * push.h + cell] = packLight(sum);
+                    if (ours && inside) {
+                        int n = push.w * push.h;
+                        push.bins.v[bin * n + cell] = packLight(sum);
+                        push.bins.v[(8 + bin) * n + cell] = packHalf2x16(flow);
+                    }
                     now = 1 - now;
                     barrier();
                 }
@@ -556,14 +569,13 @@ class LitDrawing(
                 vec3 sum = vec3(0.0);
                 vec2 toward = vec2(0.0);
                 for (int b = 0; b < 8; b++) {
-                    vec3 l = unpackLight(push.bins.v[b * n + cell]);
-                    sum += l;
-                    float a = b % 2 == 0 ? 0.39269908 : -0.39269908;
-                    vec2 d = b < 2 ? vec2(cos(a), sin(a)) : b < 4 ? vec2(-cos(a), sin(a)) : b < 6 ? vec2(sin(a), cos(a)) : vec2(sin(a), -cos(a));
-                    toward -= d * dot(l, vec3(0.2126, 0.7152, 0.0722));
+                    sum += unpackLight(push.bins.v[b * n + cell]);
+                    vec2 f = unpackHalf2x16(push.bins.v[(8 + b) * n + cell]);
+                    if (b % 2 == 1) f.y = -f.y;
+                    toward -= b < 2 ? f : b < 4 ? vec2(-f.x, f.y) : b < 6 ? f.yx : vec2(f.y, -f.x);
                 }
                 sum /= 8.0;
-                toward *= 0.97449536 / 8.0;
+                toward /= 8.0;
                 if (push.bounce == 1) {
                     push.into.v[cell] = packLight(unpackLight(push.scene.v[n + cell]) + unpackLight(push.scene.v[2 * n + cell]) * sum);
                     return;
