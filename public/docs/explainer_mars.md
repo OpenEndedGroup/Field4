@@ -222,7 +222,7 @@ loop {
 ```
 
 Drag along the strip to choose a night, and take **off centre** down to 0. Now all the loops are the same size and the machine misses by
-six degrees on average. Put it back to 6 and most of that goes. The second point does the rest: the big wheel turns evenly as
+six degrees on average. Put it back to 6 with **even about a second point** unticked, and about half of that goes. The second point does the rest: the big wheel turns evenly as
 seen from a place as far beyond its centre as the Earth is short of it. Mars then runs fast on the Earth's side and slow on the
 other.
 
