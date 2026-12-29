@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-263 source file(s), 848 public symbol(s), 384 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+264 source file(s), 850 public symbol(s), 385 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -323,7 +323,7 @@ Verification-integrity harness: executes / compiles the box bodies of *every* sh
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1495) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1499) |  |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -1948,6 +1948,20 @@ Drives [`KeyframeSweep`](graphics.md#keyframesweep-kt-keyframesweep) against a r
 | <a id="keyframesweepdemo-kt--keyframesweepdemo--writepool"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">writePool</span><span class="p">(</span><span class="n">scope</span><span class="p">:</span> <span class="nc">KeyframeScope</span><span class="p">,</span> <span class="n">dir</span><span class="p">:</span> <span class="nc">Path</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/examples/four/KeyframeSweepDemo/#L253) | Write a small pool of hand-authored keys into `dir`, as a person would have arrived at them, and answer how many. |
 | <a id="keyframesweepdemo-kt--keyframesweepdemo--sweep"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">sweep</span><span class="p">(</span><span class="n">rig</span><span class="p">:</span> <span class="nc">Rig</span><span class="p">,</span> <span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">pool</span><span class="p">:</span> <span class="nc">Path</span><span class="p">,</span> <span class="k">out</span><span class="p">:</span> <span class="nc">Path</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nc">SweepConfig</span><span class="p">,</span> <span class="n">advance</span><span class="p">:</span> <span class="k">suspend</span> <span class="p">(</span><span class="nc">Int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span><span class="p">)</span><span class="p">:</span> <span class="nc">SweepReport</span></code>](source/jvmMain/afield/examples/four/KeyframeSweepDemo/#L324) | Run a sweep over `rig`, writing a still and a short clip per render. |
 | <a id="keyframesweepdemo-kt--keyframesweepdemo--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/KeyframeSweepDemo/#L359) |  |
+
+## LitDrawingSmoke.kt { #litdrawingsmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/LitDrawingSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/LitDrawingSmoke/)
+
+### LitDrawingSmoke { #litdrawingsmoke-kt-litdrawingsmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">LitDrawingSmoke</span></code>](source/jvmMain/afield/examples/four/LitDrawingSmoke/#L45)
+
+That [`LitDrawing`](graphics.md#litdrawing-kt-litdrawing) on the GPU is [`sweepLight`](graphics.md#drawnlight-kt--sweeplight) on the CPU, cell by cell and bin by bin.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="litdrawingsmoke-kt--litdrawingsmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/LitDrawingSmoke/#L50) |  |
 
 ## LiveFrameBufferLifetimeSmoke.kt { #liveframebufferlifetimesmoke-kt }
 

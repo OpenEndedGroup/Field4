@@ -45,8 +45,8 @@ the last figure of the page) the rms error over the brightest point, softness 1,
 
 The reason is that the blur stops at 45°: the bin on the other side belongs to another pass.
 
-A penumbra with its edges found by a ruler (a strip lamp and one wall edge) comes out within 5.1% rms of the
-full light. The same check with the two interpolation weights swapped reads 17.8%, and the test asserts that
+A penumbra with its edges found by a ruler (a strip lamp and one wall edge) comes out within 2.5% rms of the
+full light. The same check with the two interpolation weights swapped reads 15.9%, and the test asserts that
 it fails its threshold.
 
 ## Cost
@@ -77,7 +77,8 @@ earlier run the same day read within about 30% of these, except 1920 × 1080 (17
 - **GPU timestamps read zero** around these dispatches on KosmicKrisp. The smoke times a sweep by running it k and 2k
   times a frame and taking the difference (`LitDrawing.repeats`).
 - **`toward` needs its own channel.** Built from the eight bins alone it snapped to their middles, up to 22° off a
-  small lamp. Each bin now also carries the way its light travels (`flows`).
+  small lamp. Each bin now also carries the way its light travels (`flows`), and the
+  worst of 48 places round a lamp is 0.6° off.
 - **`vec3` arrays through a scalar buffer reference** failed spirv-val (stride 12), so the lines between
   dispatches are plain floats.
 - **Packing the whole grid each frame** cost more than the sweep (61 to 400 ms a draw on a loaded machine). `LightScene`
