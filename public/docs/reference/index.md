@@ -447,7 +447,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 ### document
 
 - [context](workspace.md#contextresolution-kt)
-- [graph](workspace.md#boxes-kt)
+- [graph](workspace.md#boxidentity-kt)
 - <span class="reference-internal">[history](workspace.md#historymetrics-kt)</span>
 - <span class="reference-internal">[persistence](workspace.md#documentshutdownflush-kt)</span>
 - *properties* — [Data](data.md#saved-kt) · [Internal](internal.md#binding-kt) · [Workspace](workspace.md#propertybag-kt)
@@ -746,7 +746,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**48863 public symbols across 2191 source files**, 29978 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**48864 public symbols across 2192 source files**, 29979 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -774,7 +774,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Audio](audio.md) | 114 | 2866 | 1559 (54%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 148 | 3608 | 1869 (51%) | Field's small languages, from the host side. |
-| [Workspace](workspace.md) | 278 | 3810 | 1654 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
+| [Workspace](workspace.md) | 279 | 3811 | 1655 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 115 | 2495 | 942 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 42 | 1099 | 701 (63%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 14 | 243 | 69 (28%) |  |
@@ -963,6 +963,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>bytecode/<wbr></small> [BoxCost.kt](workspace.md#boxcost-kt) | Workspace | 27 | 24 | Per-function cost: self and total wall time of each function in an opted-in box, for the Profiling panel's "Box functions" tab and the stall watchdog's report. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>bytecode/<wbr></small> [BoxCostSmokeTest.kt](workspace.md#boxcostsmoketest-kt) | Workspace · internal | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>document/<wbr>graph/<wbr></small> [Boxes.kt](workspace.md#boxes-kt) | Workspace | 98 | 33 | The `Box` model: a box's properties, its `children`/`parents` graph, and the property sets that decide what is saved and what is sent to the browser. | [AI4's built-in tools](../ai4_tools.md), [What's new](../changelog.md), [Keyboard shortcuts](../keybindings.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>document/<wbr>graph/<wbr></small> [BoxIdentity.kt](workspace.md#boxidentity-kt) | Workspace | 0 | 0 | Which box this is, among every document this Field has open. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [BoxImportCensus.kt](examples.md#boximportcensus-kt) | Examples | 2 | 1 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [boxImports.kt](workspace.md#boximports-kt) | Workspace · internal | 14 | 10 | Which of a box's imports it needs. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>lifecycle/<wbr></small> [BoxInstrumentation.kt](workspace.md#boxinstrumentation-kt) | Workspace | 20 | 19 |  |  |
@@ -2542,7 +2543,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr></small> [SnapshotWindow.kt](graphics.md#snapshotwindow-kt) | Graphics | 1 | 1 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [SnippetClassReceiverCrash.kt](workspace.md#snippetclassreceivercrash-kt) | Workspace · internal | 0 | 0 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [SnippetDeclarations.kt](workspace.md#snippetdeclarations-kt) | Workspace · internal | 0 | 0 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>bytecode/<wbr></small> [SnippetSites.kt](workspace.md#snippetsites-kt) | Workspace | 35 | 21 | Where rewritten box code came from, and the numbered sites the rewrite passes bake into it. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>bytecode/<wbr></small> [SnippetSites.kt](workspace.md#snippetsites-kt) | Workspace | 36 | 22 | Where rewritten box code came from, and the numbered sites the rewrite passes bake into it. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>solid/<wbr>manifold/<wbr></small> [Solid.kt](graphics.md#solid-kt) | Graphics | 78 | 70 | Closed 3D volumes from the Manifold library: primitives, transforms, union, difference and intersection, with results that stay closed manifolds. | [Solids that cannot fail: Manifold in Field](../manifold.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>solidsl/<wbr></small> [SolidAgreement.kt](graphics.md#solidagreement-kt) | Graphics | 28 | 17 | The measurement this package exists for: **one written shape, evaluated two completely independent ways, and the disagreement reported as a number.** |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>solid/<wbr>solidcraft/<wbr></small> [SolidCraft.kt](graphics.md#solidcraft-kt) | Graphics | 30 | 10 | An optional bridge to the SolidCraft B-rep document engine, whose model stays in native Rust code. | [SolidCraft: edit the design, then see the part](../solidcraft.md) |

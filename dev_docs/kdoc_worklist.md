@@ -2,7 +2,7 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # KDoc worklist
 
-The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 29978 of 48863 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
+The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 29979 of 48864 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
 
 **2172 undocumented entry points** (types, top-level functions and values) and 15855 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
 
@@ -843,7 +843,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [RectSLPattern.kt](../src/jvmMain/kotlin/afield/lang/rectsl/RectSLPattern.kt) | Languages | — | 0 | 11 | 52% |
 | [SolidAgreement.kt](../src/jvmMain/kotlin/afield/lang/solidsl/SolidAgreement.kt) | Graphics | — | 0 | 11 | 60% |
 | [TimestralSession.kt](../src/jvmMain/kotlin/afield/math/temporal/TimestralSession.kt) | Math | — | 0 | 11 | 42% |
-| [SnippetSites.kt](../src/jvmMain/kotlin/afield/runtime/bytecode/SnippetSites.kt) | Workspace | — | 0 | 11 | 60% |
+| [SnippetSites.kt](../src/jvmMain/kotlin/afield/runtime/bytecode/SnippetSites.kt) | Workspace | — | 0 | 11 | 61% |
 | [NotationScene.kt](../src/jvmMain/kotlin/afield/ui/notation/NotationScene.kt) | Visualization | — | 0 | 11 | 45% |
 | [AiSessionTree.kt](../src/jvmMain/kotlin/afield/ai/conversation/AiSessionTree.kt) | AI4 | — | 0 | 10 | 64% |
 | [TurnSuspension.kt](../src/jvmMain/kotlin/afield/ai/conversation/TurnSuspension.kt) | AI4 | — | 0 | 10 | 52% |
@@ -1492,11 +1492,11 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | `NotifyLog` | class | `src/jvmMain/kotlin/afield/ai/diagnostics/Logging.kt:204` |
 | `TraceLogger` | class | `src/jvmMain/kotlin/afield/ai/diagnostics/Logging.kt:227` |
 | `AiToolIoLogger` | class | `src/jvmMain/kotlin/afield/ai/diagnostics/Logging.kt:307` |
-| `AgentExtensionBuilder` | class | `src/jvmMain/kotlin/afield/ai/tools/AgentExtensions.kt:50` |
-| `ToolCallView` | class | `src/jvmMain/kotlin/afield/ai/tools/AgentExtensions.kt:122` |
-| `ToolResultView` | class | `src/jvmMain/kotlin/afield/ai/tools/AgentExtensions.kt:134` |
-| `CommandScope` | class | `src/jvmMain/kotlin/afield/ai/tools/AgentExtensions.kt:136` |
-| `ToolDecision` | interface | `src/jvmMain/kotlin/afield/ai/tools/AgentExtensions.kt:138` |
+| `AgentExtensionBuilder` | class | `src/jvmMain/kotlin/afield/ai/tools/AgentExtensions.kt:51` |
+| `ToolCallView` | class | `src/jvmMain/kotlin/afield/ai/tools/AgentExtensions.kt:123` |
+| `ToolResultView` | class | `src/jvmMain/kotlin/afield/ai/tools/AgentExtensions.kt:135` |
+| `CommandScope` | class | `src/jvmMain/kotlin/afield/ai/tools/AgentExtensions.kt:137` |
+| `ToolDecision` | interface | `src/jvmMain/kotlin/afield/ai/tools/AgentExtensions.kt:139` |
 | `MemoryReadRequest` | class | `src/jvmMain/kotlin/afield/ai/tools/MemoryTools.kt:31` |
 | `MemoryWriteRequest` | class | `src/jvmMain/kotlin/afield/ai/tools/MemoryTools.kt:44` |
 | `MemoryDeleteRequest` | class | `src/jvmMain/kotlin/afield/ai/tools/MemoryTools.kt:67` |
@@ -1569,9 +1569,9 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | `Remember` | class | `src/jvmMain/kotlin/afield/ai/tools/Tools.kt:1044` |
 | `Recall` | class | `src/jvmMain/kotlin/afield/ai/tools/Tools.kt:1047` |
 | `ToolExecutionContext` | class | `src/jvmMain/kotlin/afield/ai/tools/Tools.kt:1049` |
-| `Keyframe` | class | `src/jvmMain/kotlin/afield/animation/keyframes/keyframes.kt:642` |
-| `Handles` | class | `src/jvmMain/kotlin/afield/animation/keyframes/keyframes.kt:651` |
-| `Handle` | class | `src/jvmMain/kotlin/afield/animation/keyframes/keyframes.kt:657` |
+| `Keyframe` | class | `src/jvmMain/kotlin/afield/animation/keyframes/keyframes.kt:643` |
+| `Handles` | class | `src/jvmMain/kotlin/afield/animation/keyframes/keyframes.kt:652` |
+| `Handle` | class | `src/jvmMain/kotlin/afield/animation/keyframes/keyframes.kt:658` |
 | `MotionBodyHandle` | class | `src/jvmMain/kotlin/afield/animation/mocap/MotionAuthoring.kt:94` |
 | `MotionJointHandle` | class | `src/jvmMain/kotlin/afield/animation/mocap/MotionAuthoring.kt:140` |
 | `MotionProcessConfig` | class | `src/jvmMain/kotlin/afield/animation/mocap/MotionProcess.kt:22` |

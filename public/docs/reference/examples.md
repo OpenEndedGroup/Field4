@@ -2407,13 +2407,13 @@ That GPU boids computes the *same force* as a CPU brute force over the same law,
 
 ### ShaderLineCountsSmoke { #shaderlinecountssmoke-kt-shaderlinecountssmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">ShaderLineCountsSmoke</span></code>](source/jvmMain/afield/examples/four/ShaderLineCountsSmoke/#L48)
+[<code class="highlight"><span class="k">object</span> <span class="nc">ShaderLineCountsSmoke</span></code>](source/jvmMain/afield/examples/four/ShaderLineCountsSmoke/#L52)
 
 Shader line counts against answers worked out some other way: a compute dispatch whose branches are arithmetic on the invocation id, a loop that also adds up its own trips, triangles whose pixels can be counted in the picture, and hidden fragments. The picture must be the same bytes counted and not. Pass `--cost` for the timing table in `dev_docs/SHADER_LINE_COUNTS.md`.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="shaderlinecountssmoke-kt--shaderlinecountssmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderLineCountsSmoke/#L64) |  |
+| <a id="shaderlinecountssmoke-kt--shaderlinecountssmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderLineCountsSmoke/#L68) |  |
 
 ## ShaderReloadTransactionSmoke.kt { #shaderreloadtransactionsmoke-kt }
 
