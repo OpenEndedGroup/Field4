@@ -35,7 +35,7 @@ one panel, and nothing here ever writes to your file.
 
 ## Drag a file until it lines up
 
-`showBytes` puts any `ByteArray`, or a file by its path, on a panel. This is the box in the film. It makes the bytes of a
+[`showBytes`](reference/visualization.md#byteviewer-kt--showbytes) puts any `ByteArray`, or a file by its path, on a panel. This is the box in the film. It makes the bytes of a
 picture with no header to say how wide they are, and starts at a wrong guess:
 
 ```diffstatic {data-lang=kotlin transcript-text="../../dev_docs/agents/transcripts/files_as_pictures.yaml" box="files_snap"}
@@ -54,7 +54,7 @@ If you leave `width` out, `showBytes` guesses. When records have a fixed length,
 later, so it compares every byte with the one a row below, at every width up to 8,192. The graph above the picture is the result: the
 taller, the more alike the rows. The orange dots are the best guesses, and dragging along the graph sticks to them.
 
-`likelyWidths` gives the same guesses to your code. Here it is on four files:
+[`likelyWidths`](reference/imaging.md#byte-widths-kt--likelywidths) gives the same guesses to your code. Here it is on four files:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/ranks.png" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-ranks" alt="A table of four files. mystery.dat: likeliest width 22, repeated at 44, 66 and 88. A picture 408 pixels across as a BMP: 1224, repeated at 2448, 3672 and 4896, with 3 also likely. A stereo sound: 2, repeated at 4, 6 and 8, with 3444 and 6892 also likely. The picture as a JPEG: none."}
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
@@ -84,7 +84,7 @@ knowing. Tables of only a few dozen records, and records with nothing but random
 Now for a file with a secret. `mystery.dat` has 48 bytes of header and then something 22 bytes long, over and over. Look down the columns of its
 picture: some never change, some creep up, some flicker, and three of them change together every seven rows.
 
-Drag across the picture to pick bytes. The box is given the range, and `records` reads every whole record in it:
+Drag across the picture to pick bytes. The box is given the range, and [`records`](reference/visualization.md#byteviewer-kt--byteview--records) reads every whole record in it:
 
 ```diffstatic {data-lang=kotlin transcript-text="../../dev_docs/agents/transcripts/files_as_pictures.yaml" box="files_mystery"}
 ```
@@ -130,7 +130,7 @@ nonsense at one byte and sensible at the next has told you where it starts.
 
 ## Eight looks at one file
 
-The **look** menu decides what a byte, or a few together, becomes. `bytesToImg` makes the same pictures in code:
+The **look** menu decides what a byte, or a few together, becomes. [`bytesToImg`](reference/imaging.md#byte-picture-kt--bytestoimg) makes the same pictures in code:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/looks.png" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-looks" alt="Eight versions of Girl with a Pearl Earring. RGB is the painting. BGR swaps red and blue, so her skin is blue and her turban tan. Kind is flat orange, blue and green areas. Entropy is a glowing orange blur. Above shows only her outlines, in orange and blue on black. Bit7 is black and white. Bit4 is grey noise with contour lines in it, and Bit1 is noise."}
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
@@ -155,7 +155,7 @@ end of the number comes first.
 
 ## Watch memory
 
-The bytes needn't come from a file. `showBytes` takes a `FloatArray`, a `ByteBuffer` or a buffer on the GPU, and `update` shows it again after it has changed.
+The bytes needn't come from a file. `showBytes` takes a `FloatArray`, a `ByteBuffer` or a buffer on the GPU, and [`update`](reference/visualization.md#byteviewer-kt--byteview--update) shows it again after it has changed.
 This box keeps a sheet of water as an array, a height and then a speed for each point, and drops something in it every forty frames:
 
 ```diffstatic_runner {data-lang=kotlin video="assets/files_as_pictures/memory.mp4" capture="box" execution="launch" open-outputs="true" wait-output=true wait-output-kind="display" wait="2" duration="8" fps="20" padding="12" timeout="240" embed=true name="files-memory" alt="A wide panel of fine vertical stripes in orange and blue. Rings spread through them from one point and then another, cross, and bounce off the edges."}
@@ -205,7 +205,7 @@ The boxes from [the graphics lessons](afield_four_graphics.md#compute-shader) ne
 
 ## Break it
 
-`glitch` gives back a changed copy. Choose the bytes and say what to do to them. A BMP is the place to start, because after its 54-byte header there is
+[`glitch`](reference/imaging.md#byte-glitch-kt--glitch) gives back a changed copy. Choose the bytes and say what to do to them. A BMP is the place to start, because after its 54-byte header there is
 nothing but pixels:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/edits.png" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-edits" alt="Eight broken versions of the painting. Sorted: slanted bands that each run smoothly from dark to light. Shifted: she has moved right and up, violet skinned, with a green turban. Repeated: a strip of her gold jacket stacked over and over. Shuffled: horizontal strips of her in the wrong order. Reversed: upside down with blue skin. Noise: coloured specks. Added: her face has turned black, blue and cyan. Pasted: a band of coloured noise along the bottom."}
@@ -237,7 +237,7 @@ To keep one, write it somewhere new: `java.io.File("broken.bmp").writeBytes(brok
 
 ## The same damage, four formats
 
-Here forty bytes turn to noise, at the same place in four files of the same picture. `decodePicture` opens each as far as it will go and lists what was wrong
+Here forty bytes turn to noise, at the same place in four files of the same picture. [`decodePicture`](reference/imaging.md#byte-glitch-kt--decodepicture) opens each as far as it will go and lists what was wrong
 with it:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/formats.png" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-formats" alt="Four versions of the painting. BMP: she looks untouched. PNG: from her eyes down she is stained red, with coloured specks and thin lines. JPEG: from her eyes down the picture has moved to the right and turned warmer, after a short row of coloured blocks. GIF: a ragged line crosses her at the eyes, and below it she has moved a little to the left."}
@@ -269,7 +269,7 @@ showImgGrid(*broken.toTypedArray(), columns = 4, cellSide = 300)
 - **GIF** has a code for each run of pixels, and the codes stand for runs seen earlier. A bad one brings in the wrong run, of the wrong length, and everything after it
   slides. [Where the bytes of a GIF go](explainer_gif.md) shows those codes one at a time.
 
-`fileParts` says where a file keeps its header, its tables and its pixels, so that you can aim:
+[`fileParts`](reference/imaging.md#byte-glitch-kt--fileparts) says where a file keeps its header, its tables and its pixels, so that you can aim:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/parts.png" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-parts" alt="A table of the parts of four files with their byte ranges. The BMP is a header and pixels. The PNG has headers, checksums and pixels. The JPEG has quantisation and code tables before its pixels. The GIF has a table of colours before its pixels and an end mark after them."}
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
@@ -285,7 +285,7 @@ A few bytes in a JPEG's quantisation table, or in a GIF's colours, change the wh
 
 ## Underneath a PNG
 
-A PNG's checksum catches a careless edit, and its compression scrambles one. So go underneath: `pngRows` undoes the compression, `glitch` changes what was inside, and `png()` compresses it
+A PNG's checksum catches a careless edit, and its compression scrambles one. So go underneath: [`pngRows`](reference/imaging.md#byte-glitch-kt--pngrows) undoes the compression, `glitch` changes what was inside, and [`png()`](reference/imaging.md#byte-glitch-kt--pngrows--png) compresses it
 again with the right checksums. The result is a healthy file that any program will open.
 
 Every row of a PNG starts by saying what its numbers are differences from: nothing, the pixel to the left, the one above, the average of those two, or
