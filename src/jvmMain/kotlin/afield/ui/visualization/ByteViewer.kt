@@ -217,9 +217,11 @@ fun BufferReadable.readBytes(): ByteArray {
  * }
  * ```
  *
- * In the picture, drag the right edge to change the width, or along the graph above it, whose peaks are the widths where
- * neighbouring rows look alike. Drag across the picture to pick bytes, or with Alt held (or **column** chosen) to pick the same bytes in every row. The wheel scrolls, and with
- * Ctrl or Cmd it zooms, until each byte shows its value. After a click on it, the left and right arrow keys change the width by one.
+ * Drag the right edge of the picture to change the width, or drag along the graph above it, whose peaks are the widths
+ * where neighbouring rows look alike. Drag across the picture to pick bytes. Hold the drag below the picture and it
+ * scrolls on; a click with Shift stretches what is picked, and Ctrl or Cmd with A picks everything. With Alt held, or
+ * **column** chosen, a drag picks the same bytes in every row. The wheel scrolls, and with Ctrl or Cmd it zooms, until
+ * each byte shows its value. After a click on the picture, the left and right arrow keys change the width by one.
  *
  * @param width bytes in a row. Left out, it is the best of [likelyWidths], or 256 when none stands out
  * @param offset bytes to leave out at the start, such as a header

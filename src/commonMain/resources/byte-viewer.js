@@ -400,7 +400,7 @@
 
   // ---- hands ----------------------------------------------------------------------------------
   const point = (event, target) => { const r = target.getBoundingClientRect(), s = target.offsetWidth ? r.width / target.offsetWidth : 1; return [(event.clientX - r.left) / s, (event.clientY - r.top) / s, s]; };
-  const pixel = event => { const [x, y] = point(event, canvas); return [clamp(view.column + Math.floor(x / view.zoom), 0, picture.columns - 1), clamp(view.row + Math.floor(y / view.zoom), 0, picture.rows - 1)]; };
+  const pixel = event => { const [x, y] = point(event, canvas); return [clamp(view.column + Math.floor(x / view.zoom), 0, picture.columns - 1), clamp(view.row + Math.floor(clamp(y, 0, H - 1) / view.zoom), 0, picture.rows - 1)]; };
   const drag = (target, start, move) => target.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !picture) return;
     event.preventDefault(); event.stopPropagation(); main.focus({preventScroll: true});
@@ -428,20 +428,32 @@
   drag(curve, event => { chooseWidth(event); return {}; }, chooseWidth);
   drag(canvas, event => {
     const at = pixel(event), s = picture.span(...at); if (!s) return null;
-    const held = {at, first: s, column: column || event.altKey, moved: false, was: state.pick};
-    pickTo(held, at); return held;
-  }, (event, held) => { const at = pixel(event); if (at[0] !== held.at[0] || at[1] !== held.at[1]) held.moved = true; hover = at; pickTo(held, at); });
-  const pickTo = (held, at) => {
+    const was = state.pick, from = {at, first: s, column: column || event.altKey, last: event};
+    // With Shift, stretch what is picked already.
+    if (event.shiftKey && was && was.count === 1) { from.first = [was.start, was.start + was.length]; from.at = picture.pixelOf(was.start) || at; }
+    pickTo(from, at); requestAnimationFrame(() => follow(from)); return from;
+  }, (event, from) => { from.last = event; hover = pixel(event); pickTo(from, hover); });
+  // Held above or below the picture, a drag scrolls it: faster the further away.
+  const follow = from => {
+    if (!held || !root.isConnected) return;
+    const y = point(from.last, canvas)[1], past = y < 0 ? y : y > H ? y - H : 0;
+    if (past) {
+      const row = view.row; view.row += Math.sign(past) * Math.ceil(Math.pow(Math.abs(past) / 4, 1.6) / Math.min(1, view.zoom)); settle();
+      if (view.row !== row) { hover = pixel(from.last); pickTo(from, hover); }
+    }
+    requestAnimationFrame(() => follow(from));
+  };
+  const pickTo = (from, at) => {
     const s = picture.span(...at) || [picture.bytes.length - 1, picture.bytes.length], n = picture.bytes.length;
     let pick;
-    if (held.column) {
-      const left = Math.min(held.at[0], at[0]), right = Math.max(held.at[0], at[0]), top = Math.min(held.at[1], at[1]), bottom = Math.max(held.at[1], at[1]);
+    if (from.column) {
+      const left = Math.min(from.at[0], at[0]), right = Math.max(from.at[0], at[0]), top = Math.min(from.at[1], at[1]), bottom = Math.max(from.at[1], at[1]);
       const start = state.offset + top * state.width + left * picture.cell, length = Math.min((right + 1) * picture.cell, state.width) - left * picture.cell;
       let count = bottom - top + 1; while (count > 1 && start + (count - 1) * state.width + length > n) count--;
       pick = {start, length: Math.min(length, n - start), stride: count === 1 ? length : state.width, count};
       if (count === 1) pick.stride = pick.length;
     } else {
-      const start = Math.min(held.first[0], s[0]), end = Math.max(held.first[1], s[1]);
+      const start = Math.min(from.first[0], s[0]), end = Math.max(from.first[1], s[1]);
       pick = {start, length: end - start, stride: end - start, count: 1};
     }
     change({pick});
@@ -472,6 +484,7 @@
     if (by) change({width: Math.max(1, state.width + by * (event.shiftKey ? 16 : 1))});
     else if (rows) { view.row += rows; settle(); draw(); report(false); }
     else if (event.key === 'Escape' && state.pick) change({pick: null});
+    else if (event.key === 'a' && (event.metaKey || event.ctrlKey)) { const length = picture.bytes.length - state.offset; change({pick: {start: state.offset, length, stride: length, count: 1}}); }
     else return;
     event.preventDefault();
   });

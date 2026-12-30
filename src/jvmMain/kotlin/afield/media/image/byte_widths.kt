@@ -12,7 +12,8 @@ import kotlin.math.sqrt
  * Guessing how long the records of a file are, by how alike its rows are at each width.
  *
  * [rowLikeness] compares each byte with the one a row below it, for every width. [likelyWidths] picks out the
- * widths that stand above their neighbours, and folds multiples into the width they repeat.
+ * widths that stand above their neighbours, sharply for records and in a broad hill for the rows of a picture, and folds
+ * multiples into the width they repeat.
  */
 
 /**
@@ -70,8 +71,8 @@ fun rowLikeness(bytes: ByteArray, maxWidth: Int = 8192, within: IntRange = bytes
  * The likely lengths of one record in [bytes], best first; empty when no width stands out, as in compressed data.
  *
  * Twice the true width lines up just as well as the true width, so a multiple is listed under the shortest width
- * that explains it, in [WidthGuess.multiples]. A multiple that does clearly better is kept as a guess of its own: in a file of
- * 24-byte records made of 4-byte floats, 4 and 24 are both true.
+ * that explains it, in [WidthGuess.multiples]. A multiple that does clearly better is kept as a guess of its own: in
+ * 24-byte records made of 4-byte floats 4 and 24 are both true, and so are 3 and the length of a row in an RGB picture.
  *
  * It cannot see a record whose fields are all random, one that fills the file with a single value, or one repeated only a few dozen times.
  *
@@ -101,12 +102,36 @@ internal fun likelyWidths(likeness: FloatArray, samples: Int, limit: Int): List<
         strength[w] = likeness[w] - usual
         peaks[w] = strength[w] > 4 * noise && likeness[w] >= likeness[w - 1] && (w == widest || likeness[w] >= likeness[w + 1])
     }
-    val family = sortedMapOf<Int, MutableList<Int>>()
-    for (w in 2..widest) if (peaks[w]) {
-        val shorter = family.keys.firstOrNull { w % it == 0 && strength[it] >= 0.85f * strength[w] - 2 * noise }
-        if (shorter != null) family.getValue(shorter) += w else family[w] = mutableListOf()
+    // The rows of a picture line up nearly as well a pixel or two out, so their peak is a broad hill with no sharp top.
+    // Among the multiples of [of], this is how far such a hill at [w] rises above the valleys on both sides of it, or 0.
+    fun hill(w: Int, of: Int): Float {
+        val k = w / of
+        val top = likeness[w]
+        if (k < 2 || top < 8 * noise) return 0f
+        val end = widest / of
+        for (j in (2 * k + 2) / 3..min(end, k * 3 / 2)) if (likeness[j * of] > top) return 0f
+        var left = top
+        for (j in 1 until k) left = min(left, likeness[j * of])
+        var right = top
+        for (j in k + 1..min(end, k * 19 / 10)) right = min(right, likeness[j * of])
+        return if (max(left, right) < top / 2) top - max(left, right) else 0f
     }
-    val guesses = family.map { (w, multiples) -> WidthGuess(w, likeness[w].toDouble(), strength[w].toDouble(), multiples) }.sortedByDescending { it.strength }
+
+    val height = sortedMapOf<Int, Float>()
+    val family = mutableMapOf<Int, MutableList<Int>>()
+    for (w in 2..widest) {
+        val shorter = height.keys.filter { w % it == 0 }
+        val hills = shorter.associateWith { hill(w, it) }
+        val alone = if (shorter.isEmpty()) hill(w, 1) else 0f
+        if (!peaks[w] && alone == 0f && hills.values.all { it == 0f }) continue
+        val explains = shorter.firstOrNull { height.getValue(it) >= 0.85f * strength[w] - 2 * noise && hills[it] == 0f }
+        if (explains != null) family.getValue(explains) += w
+        else {
+            height[w] = max(strength[w], if (shorter.isEmpty()) alone else hills.values.min())
+            family[w] = mutableListOf()
+        }
+    }
+    val guesses = height.map { (w, high) -> WidthGuess(w, likeness[w].toDouble(), high.toDouble(), family.getValue(w)) }.sortedByDescending { it.strength }
     // Fields that happen to agree across records leave small peaks everywhere.
     return guesses.takeWhile { it.strength >= 0.3 * guesses[0].strength }.take(limit)
 }
