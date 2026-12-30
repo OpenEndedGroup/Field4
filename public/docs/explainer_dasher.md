@@ -377,13 +377,11 @@ import afield.math.coding.*
 propUpDown<ContextModel>(letters)
 
 var mine = "type or paste your own writing here. a page or two is enough for it to pick up your habits."
-var choice = "Moby-Dick"
 
 // The code of every box in this document, as something to read.
 fun code() = inside.boxes.values.sortedBy { it.id }.joinToString("\n") { it.code ?: "" }
 
 fun read(what: String) {
-    choice = what
     letters =
         when (what) {
             "box code" -> ContextModel.ofText(code(), letters = (' '..'~').joinToString("") + "\n")
@@ -393,19 +391,20 @@ fun read(what: String) {
     markdown("model", "It has read **$what**: ${"%,d".format(letters.read)} letters, of ${letters.symbols.size} kinds.")
 }
 
-read(choice)
-
+// Setting up a control calls it once. Only what you do from there on counts.
+var ready = false
 controlGroup("reading") {
     keys("Moby-Dick", "box code", "my writing") { key, down ->
-        if (down) read(["Moby-Dick", "box code", "my writing"][key])
+        if (down && ready) read(["Moby-Dick", "box code", "my writing"][key])
     }
     multilineText("my writing", mine) {
-        if (it != mine) {
-            mine = it
-            read("my writing")
-        }
+        val new = it != mine
+        mine = it
+        if (new && ready) read("my writing")
     }
 }
+ready = true
+read("Moby-Dick")
 ```
 
 Press **box code** and it reads the code of the document it is in. Then π says something with a lot of brackets in it.
@@ -470,9 +469,9 @@ import afield.math.coding.*
 
 // What you write in the dasher box, set in type. The more surprising a letter is, the bigger it gets.
 val W = 860.0
-val H = 200.0
+val H = 130.0
 val ids = letters.idsOf(said)
-val sizes = letters.prices(ids).map { 16 + 9 * it }
+val sizes = letters.prices(ids).map { 16 + 6.5 * it }
 val tint = dasherColour(letters.symbols)
 
 // Shrink the line to fit once it is as wide as the page.
@@ -481,10 +480,10 @@ var x = 20.0
 val type = ids.indices.map { i ->
     val size = sizes[i] * fit
     fline {
-        moveTo(x, 125.0)
-        lineTo(x + 0.1, 125.0)
+        moveTo(x, 92.0)
+        lineTo(x + 0.1, 92.0)
         color = vec(0, 0, 0, 0)
-        caption = LineCaption(letters.symbols[ids[i]], x, 125.0, size = size, color = tint(ids[i]) * 0.7f + vec(0.3, 0.3, 0.3, 0.3), baseline = "alphabetic")
+        caption = LineCaption(letters.symbols[ids[i]], x, 92.0, size = size, color = tint(ids[i]) * 0.7f + vec(0.3, 0.3, 0.3, 0.3), baseline = "alphabetic")
         x += size * 0.48
     }
 }

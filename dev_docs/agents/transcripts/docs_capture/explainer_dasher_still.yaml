@@ -18,13 +18,11 @@ operations:
           propUpDown<ContextModel>(letters)
 
           var mine = "type or paste your own writing here. a page or two is enough for it to pick up your habits."
-          var choice = "Moby-Dick"
 
           // The code of every box in this document, as something to read.
           fun code() = inside.boxes.values.sortedBy { it.id }.joinToString("\n") { it.code ?: "" }
 
           fun read(what: String) {
-              choice = what
               letters =
                   when (what) {
                       "box code" -> ContextModel.ofText(code(), letters = (' '..'~').joinToString("") + "\n")
@@ -34,19 +32,20 @@ operations:
               markdown("model", "It has read **$what**: ${"%,d".format(letters.read)} letters, of ${letters.symbols.size} kinds.")
           }
 
-          read(choice)
-
+          // Setting up a control calls it once. Only what you do from there on counts.
+          var ready = false
           controlGroup("reading") {
               keys("Moby-Dick", "box code", "my writing") { key, down ->
-                  if (down) read(["Moby-Dick", "box code", "my writing"][key])
+                  if (down && ready) read(["Moby-Dick", "box code", "my writing"][key])
               }
               multilineText("my writing", mine) {
-                  if (it != mine) {
-                      mine = it
-                      read("my writing")
-                  }
+                  val new = it != mine
+                  mine = it
+                  if (new && ready) read("my writing")
               }
           }
+          ready = true
+          read("Moby-Dick")
   - create:
       box: dasher_interval
       name: interval
