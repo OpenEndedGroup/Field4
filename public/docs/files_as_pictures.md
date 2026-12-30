@@ -15,17 +15,17 @@ ui.pause(700)
 ui.moveMouse(x, y, steps = 12)
 ui.pause(300)
 ui.mouseDown()
-fun to(from: Int, until: Int, each: Int) {
-    for (k in if (until > from) from..until else from downTo until) {
+fun to(from: Int, until: Int, each: Int, by: Int = 1) {
+    for (k in if (until > from) from..until step by else from downTo until step by) {
         ui.moveMouse(x + k, y)
         ui.pause(each)
     }
 }
-to(0, 80, 35)
+to(0, 80, 35, by = 4)
 to(80, 92, 90)
 ui.pause(900)
-to(92, 104, 60)
-to(104, 92, 60)
+to(92, 104, 60, by = 2)
+to(104, 92, 60, by = 2)
 ui.mouseUp()
 ui.pause(1600)
 ```
@@ -96,7 +96,7 @@ below the picture and it scrolls on through the file:
 fun numbers(js: String) = ui.eval(js).toString().trim('[', ']').split(",").map { it.trim().toDouble() }
 
 ui.waitForSelector(".field-byte-view[aria-busy=false] .fbv-picture", 30000.0)
-val (x, y, h) = numbers("const v = [...document.querySelectorAll('.field-byte-view')].find(v => v.querySelector('.fbv-title').textContent.includes('mystery')); const r = v.querySelector('.fbv-picture').getBoundingClientRect(); return [r.x, r.y, r.height];")
+val (x, y, tall) = numbers("const v = [...document.querySelectorAll('.field-byte-view')].find(v => v.querySelector('.fbv-title').textContent.includes('mystery')); const r = v.querySelector('.fbv-picture').getBoundingClientRect(); return [r.x, r.y, r.height];")
 ui.moveMouse(x + 90, y + 60)
 ui.pause(500)
 // the film starts here
@@ -104,11 +104,11 @@ ui.pause(500)
 ui.moveMouse(x + 3, y + 3, steps = 10)
 ui.mouseDown()
 for (k in 1..30) {
-    ui.moveMouse(x + 3 + k * 4, y + 3 + (h - 10) * k / 30)
+    ui.moveMouse(x + 3 + k * 4, y + 3 + (tall - 10) * k / 30)
     ui.pause(40)
 }
 for (k in 1..20) {
-    ui.moveMouse(x + 123, y + h + k * 5)
+    ui.moveMouse(x + 123, y + tall + k * 5)
     ui.pause(60)
 }
 fun done() = numbers("const v = [...document.querySelectorAll('.field-byte-view')].find(v => v.querySelector('.fbv-title').textContent.includes('mystery')); return [Number(v.dataset.row)];")[0] > 25100
@@ -208,7 +208,7 @@ The boxes from [the graphics lessons](afield_four_graphics.md#compute-shader) ne
 `glitch` gives back a changed copy. Choose the bytes and say what to do to them. A BMP is the place to start, because after its 54-byte header there is
 nothing but pixels:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/edits.png" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-edits" alt="Eight broken versions of the painting. Sorted: slanted bands that each run smoothly from dark to light. Shifted: she has moved right and up, violet skinned, with a green turban. Repeated: her collar and shoulder stacked over and over. Shuffled: horizontal strips of her in the wrong order. Reversed: upside down with blue skin. Noise: coloured specks. Added: her face has turned black, blue and cyan. Pasted: a band of coloured noise along the bottom."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/edits.png" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-edits" alt="Eight broken versions of the painting. Sorted: slanted bands that each run smoothly from dark to light. Shifted: she has moved right and up, violet skinned, with a green turban. Repeated: a strip of her gold jacket stacked over and over. Shuffled: horizontal strips of her in the wrong order. Reversed: upside down with blue skin. Noise: coloured specks. Added: her face has turned black, blue and cyan. Pasted: a band of coloured noise along the bottom."}
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
 val bmp = girl.toBmpBytes()
 val row = 408 * 3
@@ -313,27 +313,34 @@ This box puts the two halves of the page together. The bytes of a JPEG are at th
 ```diffstatic {data-lang=kotlin transcript-text="../../dev_docs/agents/transcripts/files_as_pictures.yaml" box="files_break"}
 ```
 
-`photo` never changes, so each new drag starts from a whole picture:
+`photo` never changes, so each new drag starts from a whole picture, and a click lets go of the bytes and mends it:
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="files_break" video="assets/files_as_pictures/break.mp4" fps="12" transcript="../../dev_docs/agents/transcripts/files_as_pictures.yaml" hide-toasts=true padding="8" wait="0" timeout="600" embed=true hidden=true name="files-break" alt="Grey noise, the bytes of a JPEG, above the painting. Short drags across the bytes, further down each time, break the painting at lower and lower places: it slips sideways there and changes colour from that point to the bottom."}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="files_break" viewport="3000x1400" video="assets/files_as_pictures/break.mp4" fps="12" transcript="../../dev_docs/agents/transcripts/files_as_pictures.yaml" hide-toasts=true padding="8" wait="0" timeout="600" embed=true hidden=true name="files-break" alt="Grey noise, the bytes of a JPEG, above the painting. Short drags across the bytes, further down each time, break the painting at lower and lower places: it slips sideways there and changes colour from that point to the bottom. A last click picks nothing, and the painting is whole again."}
 fun numbers(js: String) = ui.eval(js).toString().trim('[', ']').split(",").map { it.trim().toDouble() }
 
 ui.waitForSelector(".field-byte-view[aria-busy=false] .fbv-picture", 30000.0)
-val (x, y, h) = numbers("const b = [...document.querySelectorAll('.box')].find(b => b.uid === 'files_break'); const r = b.querySelector('.fbv-picture').getBoundingClientRect(); return [r.x, r.y, r.height];")
-ui.moveMouse(x + 200, y + 100)
 ui.pause(500)
 // the film starts here
+// Measured here and not above, because the page is resized for the film.
+val (x, y, tall) = numbers("const b = [...document.querySelectorAll('.box')].find(b => b.uid === 'files_break'); const r = b.querySelector('.fbv-picture').getBoundingClientRect(); return [r.x, r.y, r.height];")
 ui.pause(800)
-for ((across, down) in listOf(40.0 to 0.10, 260.0 to 0.32, 120.0 to 0.55, 300.0 to 0.75, 60.0 to 0.93)) {
-    ui.moveMouse(x + across, y + h * down, steps = 8)
+for ((across, down) in listOf(40.0 to 0.10, 150.0 to 0.32, 90.0 to 0.55, 170.0 to 0.75, 60.0 to 0.93)) {
+    ui.moveMouse(x + across, y + tall * down, steps = 8)
     ui.mouseDown()
-    for (k in 1..12) {
-        ui.moveMouse(x + across + k * 6, y + h * down)
+    for (k in 1..6) {
+        ui.moveMouse(x + across + k * 12, y + tall * down)
         ui.pause(90)
     }
     ui.mouseUp()
     ui.pause(900)
 }
+// A click lets go, and the photograph is whole again.
+ui.moveMouse(x + 130, y + tall * 0.4, steps = 8)
+ui.pause(300)
+ui.mouseDown()
+ui.pause(60)
+ui.mouseUp()
+ui.pause(1800)
 ```
 
 ## Hear it

@@ -2579,6 +2579,48 @@
         "public/docs/assets/agent_transcripts/fieldml_reactive_bridge/metadata.edn": "16910c896b6f7aa10e835fb16910e957284571213d4da8c5fd35a7af71d648c6"
       }
     },
+    "assets/agent_transcripts/files_as_pictures/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-30T11:38:44.553Z",
+      "channels": 12,
+      "file": "assets/web_publications/files_as_pictures/document/metadata.edn",
+      "files": {
+        "assets/web_publications/files_as_pictures/document/metadata.edn": "94aed165859952bc30bf4d48d4b928f63102c7275179ad669cc76a682407d104",
+        "assets/web_publications/files_as_pictures/document/outputs.json": "be08d4599e98d8ff854cae21edb7b4018b833ac6605b66decce32ab9f93375a4",
+        "assets/web_publications/files_as_pictures/outputs/0.html": "97f85e14d13261a88ec4349dd4ffafba2f14bc7d61ffc7f41ca41882ba18feaa",
+        "assets/web_publications/files_as_pictures/outputs/1.html": "73ea56a2df9b0dbd4fa50a6ef875546c83b3c5d96472a28cb22d04dc4e43ba01",
+        "assets/web_publications/files_as_pictures/outputs/10.html": "66aa4eaf04814f85595ede35593f621f5ec53c03ca04c8cd807203efaddff1de",
+        "assets/web_publications/files_as_pictures/outputs/11.html": "9e5e84aeb3917560158d7c01cba584c4342993d3a665e88e5e8b9347d7391ff9",
+        "assets/web_publications/files_as_pictures/outputs/2.html": "45e92e7d3d90fbc76d0dd00f8c2252a0b507fd5bc1897618e8464431e90b9e98",
+        "assets/web_publications/files_as_pictures/outputs/3.html": "d76e4d81cc901e9393f3ab290ad9e4588df0d8ad5aa65486e62f3b779e9d167a",
+        "assets/web_publications/files_as_pictures/outputs/4.html": "7824edecf47327854f7e2e928152f5335d07d3eb222c59d8d1ae6198f74b4d03",
+        "assets/web_publications/files_as_pictures/outputs/5.html": "5e60be83d2d84426234cee9fd04b620984b99ada4e7a7266e14e563797a342e1",
+        "assets/web_publications/files_as_pictures/outputs/6.html": "fe925eb618885f23a25e4481512cb93732b54d96fd1c6a0ae80e06f79db647a9",
+        "assets/web_publications/files_as_pictures/outputs/7.html": "72cfdb6dc4f796e56dc799d7c4752c697fc4285b235dad91015e80bc11fd5eb9",
+        "assets/web_publications/files_as_pictures/outputs/8.html": "14bff3286b1f9fb436585c6094f79c5abb725e42844d904d94633b5062812ece",
+        "assets/web_publications/files_as_pictures/outputs/9.html": "ebd75b4b7c54fbdcf6534716b2b02427f2a1ad678891e655361bad50e658d39c"
+      },
+      "kinds": [
+        "canvas-image",
+        "plotly",
+        "svg"
+      ],
+      "outputs": "assets/web_publications/files_as_pictures/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/files_as_pictures.yaml": "6ee5fd061a52807c528ceb930ae1d532f0ce7c64ea38d2dc4a5219178d83047e",
+        "public/docs/assets/agent_transcripts/files_as_pictures/files_break_code_.kt": "056df3d8ceae99ac205416d21d46c5fee64e97a4e8bd37ad5c9393755c544334",
+        "public/docs/assets/agent_transcripts/files_as_pictures/files_edits_code_.kt": "0e718beb719c2f0d16d7b0033ce48ddf16eb1373266eb9763dcbb84693b0c3fa",
+        "public/docs/assets/agent_transcripts/files_as_pictures/files_filters_code_.kt": "63e56c30b6db8819ecc5fb3ac0c40c9cd928cd7018ad6ea38630450c51dab012",
+        "public/docs/assets/agent_transcripts/files_as_pictures/files_formats_code_.kt": "4ce6afba2d243cc8fae55ba7766604ba7b4713dfb98e38793d8433c558579812",
+        "public/docs/assets/agent_transcripts/files_as_pictures/files_looks_code_.kt": "c3ca2259325300c00b85fe296a1706461d7e7d0b714b563ce65aeb6f3eb7b872",
+        "public/docs/assets/agent_transcripts/files_as_pictures/files_memory_code_.kt": "dfe63999c6ffc539aea4c3cc5799496af40531d2af0c56a03dc58238626b29eb",
+        "public/docs/assets/agent_transcripts/files_as_pictures/files_mystery_code_.kt": "48ed0c547eab5389701711ff271bb9a3f7dfc1a629d45d293c832bddf28f03ee",
+        "public/docs/assets/agent_transcripts/files_as_pictures/files_snap_code_.kt": "a7886e12851e5847961b981da898a65f1ab4fd7ef513f654db32bd17d0ebc421",
+        "public/docs/assets/agent_transcripts/files_as_pictures/files_sound_code_.kt": "e685550fe4a838b39b0c0d6a4f8a34bfdcd1e5289373e8d3a6b6d25e93339773",
+        "public/docs/assets/agent_transcripts/files_as_pictures/guides/files_as_pictures.md": "dec82c151fdee007b38bfe0b5106f209408052546ed2a352c3cd92d3fb42aefd",
+        "public/docs/assets/agent_transcripts/files_as_pictures/metadata.edn": "f34bde2319e7225372b159d74c0d26980e0615ee8803ee445e5355ffb1b76c80"
+      }
+    },
     "assets/agent_transcripts/fillet_everything/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-07T15:02:50.109Z",

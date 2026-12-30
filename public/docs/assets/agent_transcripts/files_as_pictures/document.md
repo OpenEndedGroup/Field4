@@ -11,15 +11,16 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="files_break" index="0" -->
 
 ```edn [field-box id="files_break" role="properties"]
-{"id" "files_break" "index" 0 "name" "3 — drag to break a JPEG" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — drag to break a JPEG" "_tombstone" false "frame" #afield/rect [2280.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_break_code_.kt" "lines" 11 "characters" 602 "sha256" "424ffe460cb2316bc550d582f85e117712c67ffa8450f93c8cc412378b8999e6"}]}
+{"id" "files_break" "index" 0 "name" "3 — drag to break a JPEG" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — drag to break a JPEG" "_tombstone" false "frame" #afield/rect [2280.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_break_code_.kt" "lines" 12 "characters" 712 "sha256" "056df3d8ceae99ac205416d21d46c5fee64e97a4e8bd37ad5c9393755c544334"}]}
 ```
 
 ```kotlin [field-property box="files_break" name="code" path="files_break_code_.kt"]
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg")
 val photo = girl.toJpegBytes(quality = 0.9)
 
-// Drag across the bytes: the ones you touch turn to noise, and the photograph is opened again.
-showBytes(photo, width = 256, panelWidth = 640, height = 220, pick = BytePick(30_000, 60)) { pick ->
+// Drag across the bytes: the ones you touch turn to noise, and the photograph is opened again. Click to mend it.
+fun mended() = showImg(girl, channel = "photograph", maxSide = 640)
+showBytes(photo, width = 256, panelWidth = 640, height = 220, pick = BytePick(30_000, 60), onClear = { mended() }) { pick ->
     val opened = decodePicture(photo.glitch(pick) { noise(0.4, seed = 3) })
     showImg(opened.imageOr(544, 640), channel = "photograph", maxSide = 640)
     print(opened.trouble.joinToString().ifEmpty { "opened without a complaint" })
