@@ -990,7 +990,7 @@ the heading it was given.
 
 This box replans as you move its sliders. Higher `r` matches more derivatives and gives smoother,
 slower-turning paths; higher ρ makes time expensive, so the car drives faster and turns wider. If you
-draw rectangles or ellipses on the drawing layer (Alt+D) in the 500-pixel square below the box's
+draw rectangles or ellipses on the drawing layer (++alt+d++) in the 500-pixel square below the box's
 top-left corner, the box uses them as the walls instead of its own two.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/vehicle_dynamics/flat_demo.png" wait="3.0" capture="box" open-outputs="true" padding="20" timeout="300" name="vehicle-dynamics-flat-demo" embed=true alt="Two sliders, r set to 3 and rho set to 1.00, above a square room with two grey walls, a faint tree and a bright blue path weaving between them. A line below reads r = 3, rho = 1.00 and the number of legs, the duration and the top speed."}
