@@ -42,6 +42,12 @@
     const LINE = 0.36; // how far across the crosshair is; a box as high as 1 - LINE views has its left edge on it
     const OPEN_AT = 5; // pixels: how high a box is when we ask what is inside it
 
+    // This page counts as loading until its first picture is drawn, with all its boxes, so that a film of the box does not open on an empty
+    // panel: a page has loaded only when the frames in it have, and this one is held open until then.
+    const holding = document.body.appendChild(document.createElement("iframe"));
+    holding.hidden = true;
+    holding.contentDocument.open();
+
     let set = null; // what the box told us: names, labels, colours, speed
     let W = 1, H = 1;
 
@@ -400,6 +406,7 @@
       } else gather = 0;
       changed(false);
       paint();
+      if (holding.isConnected && root.kids && !wanted.length && !waiting) { holding.contentDocument.close(); holding.remove(); }
       if (wanted.length && waiting < 3) askFor(wanted.sort((a, b) => b.high - a.high).slice(0, 48));
       const says = ghost ? "press and hold to take over" : held || flying ? (flying && !held ? "click to stop" : "") : "hold the button and point";
       if (how.textContent !== says && !how.textContent.startsWith("stopped")) how.textContent = says;
