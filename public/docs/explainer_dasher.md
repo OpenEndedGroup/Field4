@@ -241,7 +241,7 @@ that ends somewhere inside the stretch.
 ## Twenty thousand letters
 
 This is **arithmetic coding**, and it is a way to make files small. The last pages of *Moby-Dick* go into one number
-here, and come out again:
+here, and come out again. It takes the box about twenty seconds:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-dasher-whole_book" screenshot="assets/explainer_dasher/whole_book.png" wait="6" w="860" padding="12" alt="A bar chart of bits a letter for the last pages of Moby-Dick. Huffman's code and a model that looks at no letters before take about 4.3; looking back one letter takes 3.4, two 2.8, three 2.3, four 2.1 and five just over 2. Below: 20,000 letters became one number of 41,184 bits, their surprise is 41,182.6, and every letter is back."}
 import afield.math.coding.*
