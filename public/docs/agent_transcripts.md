@@ -2308,6 +2308,21 @@ See [JPEG XL art](jxl_art.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/jxl_art/metadata.edn)
 
+### explainer_dasher
+
+**A talk about arithmetic coding, with Dasher to steer.** One box, `deck`, is a presentation about the number every sentence has. Type a
+sentence in `dasher_interval` and watch the line from 0 to 1 close in on it; `dasher_price` counts the digits it needs. `dasher_whole_book` packs twenty
+thousand letters into one number and unpacks them, and `dasher_any_number` reads the digits of pi as writing. `dasher_dasher` is Dasher, David
+Ward and David MacKay's way of writing by steering: hold the button and point at the letter you want. `dasher_poster` sets what you wrote in type.
+`dasher_tunes` and `dasher_pen` steer through notes and through the turns of a pen. `dasher_library` is the letter model they ask; it reads *Moby-Dick*, the
+document's own code, or yours. `dasher_whisper` lets a language model on your own machine guess the words, if you have
+Ollama; run it by hand. The sound in `dasher_tunes` is off until you tick it. No renderer needed. Run `deck` in Field's Electron app. The page is
+[A sentence is one number](explainer_dasher.md).
+
+![Dasher in the middle of a sentence: coloured boxes of letters stacked in the order of the alphabet, with the letters that may follow them inside](assets/explainer_dasher/own.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_dasher/metadata.edn)
+
 ### explainer_gif
 
 **Where the bytes of a GIF go, as nine boxes.** Paper lanterns rise through a dusk sky, and each box

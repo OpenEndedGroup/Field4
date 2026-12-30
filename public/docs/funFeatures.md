@@ -921,6 +921,21 @@ val dv: Double = k.evaluateDerivativeAt(0.5)
 
 Edited keyframes are stored inside the box — the `defaults` argument is just there in case the box is new. [The keyframe editor](keyframe_editor.md) has the rest: every gesture, the five key types, overlays, and a starting point to open.
 
+## Writing by steering
+
+You can write without a keyboard. Hold the mouse button and point at the letter you want; the view flies towards it, and the letters likely to come next open out inside it. Fly back the other way and the letters come off again.
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/explainer_dasher/dasher.mp4" type="video/mp4">
+</video>
+
+```diffstatic {data-lang=kotlin}
+val letters = ContextModel.ofText(mobyDick(), letters = ContextModel.PLAIN)
+val page = dasher(letters) { markdown("said", "# ${it.text}") }
+```
+
+This is Dasher, which David Ward and David MacKay made from an idea about packing files. What you steer to is a value your boxes can use, and it doesn't have to be letters: it can be notes, or the turns of a pen. [A sentence is one number](explainer_dasher.md) explains why it works, and lets you steer a tune and a drawing.
+
 ## Time sliders & Custom UI
 
 Press ++cmd+t++ and insert the `timeSlider` [template](templates.md#templates-that-come-with-field).

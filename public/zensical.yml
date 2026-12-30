@@ -134,6 +134,7 @@ nav:
       - Files as Pictures: files_as_pictures.md
       - Machines That Draw: explainer_machines.md
       - When Patterns Meet: explainer_moire.md
+      - A Sentence Is One Number: explainer_dasher.md
       - A Language Model Built by Hand: explainer_transformer.md
       - Where Is Mars?: explainer_mars.md
   - Working in a Document:

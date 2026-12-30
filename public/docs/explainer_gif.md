@@ -644,6 +644,7 @@ encoder is its own, written from the [GIF89a specification](https://www.w3.org/G
 - [Files as pictures](files_as_pictures.md) breaks a GIF on purpose, beside a BMP, a PNG and a JPEG, and shows any file as a picture you can drag.
 - [JPEG XL art](jxl_art.md#why-this-is-compression) looks at compression from the other end: pictures that take no
   bits for any pixel, because the decoder guesses every one.
+- [A sentence is one number](explainer_dasher.md) packs text without a dictionary: a good guesser, and one long number.
 - [A language model built by hand](explainer_transformer.md) puts a price in bits on every letter of a sentence, and copies what it has read before.
 - [Hölder dither](holder_dither.md) dithers in lines and dots that you choose.
 - [Marbling with lines](marbling.md) makes flat colours with clean edges, which GIF likes best.

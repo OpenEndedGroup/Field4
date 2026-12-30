@@ -1,0 +1,458 @@
+name: explainer_dasher_still
+description: >
+  The boxes of explainer_dasher with only the letter model started. Everything drawing at once shares one connection and one
+  processor, and a film of one figure then misses frames; explainer_dasher.md films each figure alone from this copy.
+docs:
+  - page: explainer_dasher.md
+    why: "Films each figure alone."
+operations:
+  - create:
+      box: dasher_library
+      name: library
+      frame: { x: 80.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.math.coding.*
+
+          // What the other boxes ask: how likely is each letter, after the ones before it? Choose what it has read.
+          propUpDown<ContextModel>(letters)
+
+          var mine = "type or paste your own writing here. a page or two is enough for it to pick up your habits."
+
+          // The code of every box in this document, as something to read.
+          fun code() = inside.boxes.values.sortedBy { it.id }.joinToString("\n") { it.code ?: "" }
+
+          fun read(what: String) {
+              letters = when (what) {
+                  "box code" -> ContextModel.ofText(code(), letters = (' '..'~').joinToString("") + "\n")
+                  "my writing" -> ContextModel.ofText(mine, letters = ContextModel.PLAIN)
+                  else -> ContextModel.ofText(mobyDick(), letters = ContextModel.PLAIN)
+              }
+              markdown("model", "It has read **$what**: ${"%,d".format(letters.read)} letters, of ${letters.symbols.size} kinds.")
+          }
+
+          // Setting up a control calls it once. Only what you do from there on counts.
+          var ready = false
+          controlGroup("reading") {
+              keys("Moby-Dick", "box code", "my writing") { key, down ->
+                  if (down && ready) read(["Moby-Dick", "box code", "my writing"][key])
+              }
+              multilineText("my writing", mine) {
+                  val new = it != mine
+                  mine = it
+                  if (new && ready) read("my writing")
+              }
+          }
+          ready = true
+          read("Moby-Dick")
+  - create:
+      box: dasher_interval
+      name: interval
+      frame: { x: 1040.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.math.coding.*
+
+          // Type a sentence and watch the line from 0 to 1 close in on it.
+          propUp<ContextModel>(letters)
+
+          var sentence = "call me ishmael"
+          var touched = false
+          var shown = 0 // how many letters of it are on the page
+          var arrived = 0.0 // when the last of them came
+
+          controlGroup {
+              text("sentence", sentence, everyKey = true) {
+                  sentence = it.take(70)
+                  shown = letters.tidy(sentence).length
+                  arrived = AnimationClock.nowSeconds()
+                  touched = true
+              }
+          }
+          // Setting up a control calls it once. Only what you do from here on counts.
+          touched = false
+          shown = 1
+          arrived = AnimationClock.nowSeconds()
+
+          // One strip of the picture: the letter that came, the shares of the whole alphabet just before it, and the stretch
+          // of the line that is left once it is known.
+          class Strip(val letter: Int, val shares: IntArray, val left: CodeInterval)
+
+          fun strips(text: String): List<Strip> {
+              val ids = letters.idsOf(text)
+              var stretch = CodeInterval.ALL
+              return ids.indices.map { i ->
+                  val shares = letters.shares(ids, i)
+                  stretch = stretch.narrow(shares, ids[i])
+                  Strip(ids[i], shares, stretch)
+              }
+          }
+
+          val W = 860.0
+          val H = 470.0
+          val top = 12.0
+          val tall = 330.0
+          val tint = dasherColour(letters.symbols)
+
+          fun block(x: Double, y: Double, w: Double, h: Double, ink: Vec4) = fline {
+              rect(x, y, w, h)
+              filled = true
+              stroked = false
+              color = ink
+          }
+
+          fun words(s: String, x: Double, y: Double, size: Double, ink: Vec4, anchor: String = "start") = fline {
+              moveTo(x, y)
+              lineTo(x + 0.1, y)
+              color = vec(0, 0, 0, 0)
+              caption = LineCaption(s, x, y, size = size, color = ink, anchor = anchor, baseline = "middle")
+          }
+
+          fun faded(c: Vec4, a: Double) = vec(c.x, c.y, c.z, a)
+
+          // Where letter `s` lies in its strip, from 0 at the top to 1.
+          fun Strip.span(s: Int) = (0 until s).sumOf { shares[it] } / WHOLE.d to (0..s).sumOf { shares[it] } / WHOLE.d
+
+          fun picture(strips: List<Strip>, now: Double): List<FLine> {
+              val out: MutableList<FLine> = [block(0.0, 0.0, W, H, vec(0.04, 0.05, 0.08, 1.0))]
+              val most = 14
+              val seen = strips.takeLast(most)
+              val pitch = min(92.0, (W - 30) / max(seen.size, 6))
+              val wide = pitch * 0.5
+              var y0 = top
+              var y1 = top + tall
+              for ((i, strip) in seen.withIndex()) {
+                  val x = 16 + i * pitch
+                  // The newest strip opens out of the letter before it.
+                  val open =
+                      if (i < seen.size - 1) 1.0 else ((now - arrived) / 0.35).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+                  val a = y0 + (top - y0) * open
+                  val b = y1 + (top + tall - y1) * open
+                  if (i > 0) {
+                      out +=
+                          polylineFrom(
+                              [vec(x - pitch + wide, y0), vec(x, a), vec(x, b), vec(x - pitch + wide, y1)],
+                              closed = true,
+                          ).apply {
+                              filled = true
+                              stroked = false
+                              color = faded(tint(seen[i - 1].letter), 0.30)
+                          }
+                  }
+                  var at = a
+                  for (s in strip.shares.indices) {
+                      val h = (b - a) * strip.shares[s] / WHOLE
+                      val mine = s == strip.letter
+                      if (h > 0.4) out += block(x, at, wide, max(0.3, h - 0.6), faded(tint(s), if (mine) 1.0 else 0.38))
+                      if (h > 9 || mine) {
+                          val size = if (mine) max(15.0, min(30.0, h * 0.8)) else min(17.0, h * 0.8)
+                          val name = letters.symbols[s].replace(' ', '␣')
+                          // The letter that came stands beside the strip when its own box is too thin to hold it.
+                          if (mine && h < 15) out += words(name, x + wide + 4, at + h / 2, size, vec(1, 1, 1, 1))
+                          else out += words(name, x + wide / 2, at + h / 2, size, vec(1, 1, 1, if (mine) 1.0 else 0.5), "middle")
+                      }
+                      at += h
+                  }
+                  val (from, to) = strip.span(strip.letter)
+                  y0 = a + (b - a) * from
+                  y1 = a + (b - a) * to
+              }
+              if (strips.isEmpty()) return out
+              // The two ends of the stretch, and the shortest number between them.
+              val left = strips.last().left
+              val say = left.shortestDecimal()
+              val digits = min(80, say.length)
+              val low = left.startDecimal(digits)
+              val high = left.endDecimal(digits)
+              val same = low.zip(high).takeWhile { it.first == it.second }.size
+              val size = min(21.0, (W - 90) / (digits + 2) / 0.5)
+              for ((row, line) in [Triple("from", low, 0.45), Triple("to", high, 0.45), Triple("say", say, 1.0)].withIndex()) {
+                  val y = 374.0 + row * 32
+                  val (name, number, light) = line
+                  out += words(name, 16.0, y, 17.0, vec(1, 1, 1, 0.5))
+                  // The digits the two ends share, up to x, and then the ones where they part.
+                  val x = 70 + same * size * 0.47
+                  val ink = if (row == 2) vec(1.0, 0.65, 0.25, 1.0) else vec(1, 1, 1, 0.95)
+                  out += words(number.take(same), x, y, size, ink, "end")
+                  out += words(number.drop(same), x, y, size, faded(ink, light))
+              }
+              return out
+          }
+
+          var drawn = -1 to 0.0
+          loop {
+              val now = AnimationClock.nowSeconds()
+              val clean = letters.tidy(sentence)
+              // Until you type, it types by itself.
+              if (!touched && now - arrived > if (shown < clean.length) 0.6 else 5.0) {
+                  shown = if (shown < clean.length) shown + 1 else 1
+                  arrived = now
+              }
+              // Nothing moves once the newest strip is open.
+              if (shown to arrived != drawn || now - arrived < 0.5) {
+                  val strips = strips(clean.take(shown))
+                  lines(
+                      picture(strips, now),
+                      channel = "line",
+                      w = W,
+                      h = H,
+                      framing = LinesFraming.fixed(0.0, 0.0, W, H),
+                      sizePanel = true,
+                  )
+                  if (shown to arrived != drawn) {
+                      val left = strips.lastOrNull()?.left ?: CodeInterval.ALL
+                      val digits = left.shortestDecimal().length - 2
+                      markdown(
+                          "size",
+                          if (strips.isEmpty()) "Nothing typed yet, so it could be anywhere from 0 to 1."
+                          else
+                              "${strips.size} letter${if (strips.size == 1) "" else "s"}: a surprise of **${left.bits.f1} bits**. The shortest number that says them has **${left.shortestBinary().length}** binary digits, or $digits decimal ones.",
+                      )
+                  }
+                  drawn = shown to arrived
+              }
+          }
+  - create:
+      box: dasher_price
+      name: price
+      frame: { x: 2000.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.math.coding.*
+
+          // How long is the number, and how surprising is the sentence? Letter by letter, they are the same.
+          propUp<ContextModel>(letters)
+
+          fun plot(text: String) {
+              val ids = letters.idsOf(letters.tidy(text))
+              val surprise = letters.prices(ids).runningFold(0.0) { sum, bits -> sum + bits }
+              val length = (0..ids.size).map { letters.interval(ids.copyOf(it)).shortestBinary().length }
+              showSignals(
+                  "surprise of the letters so far, in bits" to surprise,
+                  "binary digits in the shortest number" to length,
+                  channel = "price",
+                  xTitle = "letters",
+                  yTitle = "bits",
+                  width = 860,
+                  height = 380,
+              )
+              val gap = length.zip(surprise).maxOf { (l, s) -> l - s }
+              markdown("gap", "The number is never more than **${gap.f2} bits** longer than the surprise.")
+          }
+
+          val opening = "a dead whale or a stove boat, and a quizzical zebra"
+          plot(opening)
+          controlGroup { text("sentence", opening, everyKey = true) { plot(it) } }
+  - create:
+      box: dasher_any_number
+      name: any_number
+      frame: { x: 80.0, y: 1180.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.math.coding.*
+
+          // Any number says something. Here is what this model hears in it.
+          propUp<ContextModel>(letters)
+
+          // The digits after the point of three numbers.
+          val known = [
+              "π" to "1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679",
+              "e" to "7182818284590452353602874713526624977572470936999595749669676277240766303535475945713821785251664274",
+              "√2" to "4142135623730950488016887242096980785696718753769480731766797379907324784621070388503875343276415727",
+          ]
+          var number = known[0].second
+          var touched = false
+          var began = 0.0
+          var round = 0
+
+          fun say(digits: String) {
+              number = digits.filter { it.isDigit() }.take(600)
+              began = AnimationClock.nowSeconds()
+              round++
+              touched = true
+          }
+
+          controlGroup {
+              text("0.", number, everyKey = true) { say(it) }
+              button("another number") { say(400 { "${(0..9).random()}" }.joinToString("")) }
+          }
+          // Setting up a control calls it once. Only what you do from here on counts.
+          touched = false
+
+          val W = 860.0
+          val H = 250.0
+
+          fun words(s: String, x: Double, y: Double, size: Double, ink: Vec4) = fline {
+              moveTo(x, y)
+              lineTo(x + 0.1, y)
+              color = vec(0, 0, 0, 0)
+              caption = LineCaption(s, x, y, size = size, color = ink, baseline = "middle")
+          }
+
+          // Break a text into rows of at most `most` letters, at the spaces.
+          fun rows(text: String, most: Int): List<String> {
+              val out: MutableList<String> = []
+              for (word in text.split(" ")) {
+                  if (out.isEmpty() || out.last().length + word.length + 1 > most) out += word
+                  else out += out.removeLast() + " " + word
+              }
+              return out
+          }
+
+          var drawn = "" to 0
+          loop {
+              val since = AnimationClock.nowSeconds() - began
+              // Until you choose a number, it goes from one to the next by itself.
+              if (!touched && since > number.length / 30.0 + 3.5) {
+                  say(known[(known.indexOfFirst { it.second == number } + 1) % known.size].second)
+                  touched = false
+              }
+              // Thirty digits a second come in, and a letter goes out as soon as it is certain.
+              val digits = number.take(((AnimationClock.nowSeconds() - began) * 30).toInt())
+              if (digits to round != drawn) {
+                  drawn = digits to round
+                  val text = letters.spell(letters.read(digits))
+                  val ground = fline {
+                      rect(0, 0, W, H)
+                      filled = true
+                      color = vec(0.04, 0.05, 0.08, 1.0)
+                  }
+                  val tail = "0." + digits.take(4) + if (digits.length > 82) "…" + digits.takeLast(76) else digits.drop(4)
+                  val whose = known.find { it.second == number }?.let { "the digits of ${it.first}" } ?: ""
+                  lines(
+                      [
+                          ground,
+                          words(whose, 18.0, H - 24, 17.0, vec(1, 1, 1, 0.5)),
+                          words(tail, 18.0, 28.0, 19.0, vec(1.0, 0.65, 0.25, 1.0)),
+                      ] +
+                          rows(text, 62).takeLast(5).mapIndexed { i, row ->
+                              words(row, 18.0, 74.0 + 32 * i, 26.0, vec(0.94, 0.95, 1.0, 1.0))
+                          },
+                      channel = "says",
+                      w = W,
+                      h = H,
+                      framing = LinesFraming.fixed(0.0, 0.0, W, H),
+                      sizePanel = true,
+                  )
+              }
+              delay(30)
+          }
+  - create:
+      box: dasher_dasher
+      name: dasher
+      frame: { x: 1040.0, y: 1180.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.math.coding.*
+
+          // Hold the button down and point at the letter you want. Everything you could write is in there.
+          propUp<ContextModel>(letters)
+
+          // What you have written, for any box beneath this one.
+          propDown<String>(said) = ""
+
+          val page = dasher(letters, follow = "call me anything you like") { said = it.text }
+
+          controlGroup { slider("speed", 0.3, 4.0, step = 0.1, initialValue = 1.0) { page.speed = it } }
+  - create:
+      box: dasher_whisper
+      name: whisper
+      frame: { x: 4880.0, y: 1180.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.math.coding.*
+          import java.net.URI
+          import java.net.http.HttpClient
+          import java.net.http.HttpRequest
+          import java.net.http.HttpResponse
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.withContext
+          import kotlinx.serialization.json.*
+
+          // Dasher with a language model whispering. At every space, a model running on this machine says which words it expects.
+          propUp<ContextModel>(letters)
+
+          val server = "http://127.0.0.1:11434" // where Ollama listens
+          val name = "llama3.2:3b"
+
+          // The letters are guessed as before, and leant towards the words that were whispered at the last space.
+          class Whispered(val letters: ContextModel, val words: Map<String, Map<String, Double>>) : SymbolModel {
+              override val symbols
+                  get() = letters.symbols
+
+              override fun shares(before: IntArray, count: Int): IntArray {
+                  val plain = letters.shares(before, count)
+                  val text = letters.spell(before.copyOf(count))
+                  val word = text.substringAfterLast(' ')
+                  val still = (words[text.dropLast(word.length)] ?: return plain).filterKeys {
+                      it.length > word.length && it.startsWith(word)
+                  }
+                  val sure = still.values.sum()
+                  val trust = 0.8 * sure / (sure + 0.02)
+                  val weights = DoubleArray(symbols.size) { plain[it] * (1 - trust) / WHOLE }
+                  for ((expected, chance) in still) weights[symbols.indexOf("${expected[word.length]}")] += trust * chance / sure
+                  return wholeShares(weights)
+              }
+          }
+
+          // Ask for the twenty most likely next words, each with a space after it.
+          val http = HttpClient.newHttpClient()
+          fun expected(text: String): Map<String, Double> {
+              val ask = buildJsonObject {
+                  put("model", name)
+                  put("prompt", text.trimEnd())
+                  put("raw", true)
+                  put("stream", false)
+                  put("logprobs", true)
+                  put("top_logprobs", 20)
+                  putJsonObject("options") { put("num_predict", 1) }
+              }
+              val request =
+                  HttpRequest.newBuilder(URI("$server/api/generate")).POST(HttpRequest.BodyPublishers.ofString("$ask")).build()
+              val reply = Json.parseToJsonElement(http.send(request, HttpResponse.BodyHandlers.ofString()).body()).jsonObject
+              val out: MutableMap<String, Double> = mutableMapOf()
+              for (one in reply.getValue("logprobs").jsonArray[0].jsonObject.getValue("top_logprobs").jsonArray) {
+                  val token = one.jsonObject.getValue("token").jsonPrimitive.content
+                  val word = letters.tidy(token).trim()
+                  if (token.startsWith(" ") && word.isNotEmpty() && word.all { it.isLetter() })
+                      out["$word "] = (out["$word "] ?: 0.0) + exp(one.jsonObject.getValue("logprob").jsonPrimitive.double)
+              }
+              return out
+          }
+
+          var words: Map<String, Map<String, Double>> = mapOf()
+          val page = dasher(letters)
+          page.write("the capital of france is ")
+
+          loop {
+              val text = page.text.dropLast(page.text.substringAfterLast(' ').length)
+              if (text.isNotBlank() && text !in words) {
+                  val heard = runCatching { withContext(Dispatchers.IO) { expected(text) } }
+                  words = words + (text to (heard.getOrNull() ?: mapOf()))
+                  page.model = Whispered(letters, words)
+                  markdown(
+                      "whisper",
+                      heard.fold(
+                          {
+                              "After *${text.trim()}* it expects " +
+                                  it.entries.sortedByDescending { it.value }.take(6).joinToString { "**${it.key.trim()}**" } +
+                                  "."
+                          },
+                          {
+                              "Nobody is whispering. Start Ollama on this machine, and get a model for it with `ollama pull $name`."
+                          },
+                      ),
+                  )
+              }
+              delay(50)
+          }
+  - connect: { parent: dasher_library, child: dasher_interval }
+  - connect: { parent: dasher_library, child: dasher_price }
+  - connect: { parent: dasher_library, child: dasher_any_number }
+  - connect: { parent: dasher_library, child: dasher_dasher }
+  - connect: { parent: dasher_library, child: dasher_whisper }
+  - launch:
+      box: dasher_library
+      property: code
+  - wait: pending
+  - wait: pending

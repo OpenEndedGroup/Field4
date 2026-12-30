@@ -1630,6 +1630,7 @@ the dials: Nanda and others, [Progress Measures for Grokking via Mechanistic Int
 ## Where to go next
 
 - [Open the boxes on this page](agent_transcripts.md#explainer_transformer) as one document.
+- [A sentence is one number](explainer_dasher.md) turns those prices into real digits, and lets you steer to what you want to write.
 - [Where the bytes of a GIF go](explainer_gif.md) puts a price in bits on every pixel. Its dictionary is another way to profit from something seen before.
 - [ONNX models](onnx.md) runs networks that somebody trained, and [language models](llms.md) talks to large ones.
 - [A growing cellular automaton](growing_nca.md) is a small network you can watch at work, with trained numbers.

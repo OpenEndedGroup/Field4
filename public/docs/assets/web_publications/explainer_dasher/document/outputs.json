@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-30T19:39:27.907Z",
+  "documentName": "explainer_dasher",
+  "outputs": [
+    {
+      "uid": "dasher_tunes",
+      "channel": "dasher",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "canvas-image"
+      ],
+      "width": 860,
+      "height": 440,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "dasher_tunes",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 148,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "dasher_tunes",
+      "channel": "score",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 230,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "dasher_library",
+      "channel": "reading",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 536,
+      "height": 178,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "dasher_library",
+      "channel": "model",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 304,
+      "height": 40,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "dasher_pen",
+      "channel": "dasher",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "canvas-image"
+      ],
+      "width": 640,
+      "height": 460,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "dasher_pen",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 98,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "dasher_pen",
+      "channel": "drawing",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 640,
+      "height": 440,
+      "path": "outputs/7.html"
+    },
+    {
+      "uid": "dasher_any_number",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 94,
+      "path": "outputs/8.html"
+    },
+    {
+      "uid": "dasher_any_number",
+      "channel": "says",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 250,
+      "path": "outputs/9.html"
+    },
+    {
+      "uid": "dasher_dasher",
+      "channel": "dasher",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "canvas-image"
+      ],
+      "width": 860,
+      "height": 560,
+      "path": "outputs/10.html"
+    },
+    {
+      "uid": "dasher_dasher",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/11.html"
+    },
+    {
+      "uid": "dasher_price",
+      "channel": "price",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "plotly"
+      ],
+      "width": 872,
+      "height": 388,
+      "path": "outputs/12.html"
+    },
+    {
+      "uid": "dasher_price",
+      "channel": "gap",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 364,
+      "height": 40,
+      "path": "outputs/13.html"
+    },
+    {
+      "uid": "dasher_price",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 536,
+      "height": 50,
+      "path": "outputs/14.html"
+    },
+    {
+      "uid": "dasher_poster",
+      "channel": "poster",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 130,
+      "path": "outputs/15.html"
+    },
+    {
+      "uid": "dasher_interval",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 536,
+      "height": 50,
+      "path": "outputs/16.html"
+    },
+    {
+      "uid": "dasher_interval",
+      "channel": "line",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 860,
+      "height": 470,
+      "path": "outputs/17.html"
+    },
+    {
+      "uid": "dasher_interval",
+      "channel": "size",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 474,
+      "height": 45,
+      "path": "outputs/18.html"
+    },
+    {
+      "uid": "dasher_whole_book",
+      "channel": "bits",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/19.html"
+    },
+    {
+      "uid": "dasher_whole_book",
+      "channel": "back",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 469,
+      "height": 106,
+      "path": "outputs/20.html"
+    }
+  ]
+}

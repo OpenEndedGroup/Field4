@@ -367,6 +367,11 @@ is a page to read and play with.
     **[When Patterns Meet](explainer_moire.md).** Two sheets of stripes and the bands between them: a calliper, a map of
     a hill, a giant fish made of tiny ones, and a printed picture that walks.
 
+-   ![Dasher in the middle of a sentence: coloured boxes of letters stacked in the order of the alphabet, with the letters that may follow them inside](assets/explainer_dasher/own.png)
+
+    **[A Sentence Is One Number](explainer_dasher.md).** Everything you could write has a place between 0 and 1. Find the
+    number for a sentence, read pi as writing, then fly to what you want to say with Dasher, or steer a tune or a drawing.
+
 -   ![The slide "The head that copies": prose on the left, and on the right a line of text with blue-green threads arching from the first ozravell to the second, and bars hanging from the letters](assets/explainer_transformer/slides/copy.png)
 
     **[A Language Model Built by Hand](explainer_transformer.md).** A transformer small enough to read, with every number

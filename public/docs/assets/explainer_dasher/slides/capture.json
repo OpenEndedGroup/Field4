@@ -1,0 +1,63 @@
+{
+ "tool": "macOS screencapture -l of this checkout's Electron audience window: tools/presentation/capture-deck.mjs, and the same capture timed by hand for any-number, reading and poster",
+ "transcript": "dev_docs/agents/transcripts/explainer_dasher.yaml",
+ "transcriptSha256": "9cb7da220c75b9d3f6b7e0b2395b04e4352cf9e8e50aafcc778e7a90eec6e74e",
+ "differences": "captured with the \"Sound on\" cue and the tune's gain set to silent; interval, price, dasher, tunes and pen were captured before the figures of whole-book and poster were resized in the deck",
+ "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
+ "slides": [
+  {
+   "file": "interval.png",
+   "capture": "02-interval.png",
+   "captureSha256": "4f2e626c6bdbf5acb0d88092386dae7dd7173b932d39f65ee3a4c4629cb762ef",
+   "sha256": "a2bca04f012ab35ff7f70ad3c22a054a2078bccf67c02d869e2d01719d8b8934"
+  },
+  {
+   "file": "price.png",
+   "capture": "03-price.png",
+   "captureSha256": "088cc7b073bfcd5bb136ab16d35357402874fdfc2d596c90f6dd98fc455bc8c8",
+   "sha256": "7a74c8132c62a87658d7763656470b93c7c0d2ffd266268ec6e1afcca4ea3b22"
+  },
+  {
+   "file": "whole-book.png",
+   "capture": "04-whole-book.png",
+   "captureSha256": "56b2a02d453e59d300c15a502e474d4f4d036cd4f2348757023804c3466e2d1e",
+   "sha256": "6db4c5251a6d77b06c641ac60db595407aee9e178d16c478f5434a0c6b51053b"
+  },
+  {
+   "file": "any-number.png",
+   "capture": "05-any-number.png",
+   "captureSha256": "7ae2eef9274e839a5e8e57eb88b97e7686cde81487360cd718e0ca80c33f8870",
+   "sha256": "c1e85a028f7a08255cd521d9041c3ed08f99bd0ae013c64111be82b21649ae20"
+  },
+  {
+   "file": "reading.png",
+   "capture": "06-reading.png",
+   "captureSha256": "8f533179fd86e336802c5cbc1442e5dad80cb31e7008a0205a1a50b89211a712",
+   "sha256": "87116f7a7ca13e2c1e47c7b9c416ba3b2644c9d64baf338dec0678a87a4997e8"
+  },
+  {
+   "file": "dasher.png",
+   "capture": "08-dasher-cue1.png",
+   "captureSha256": "7bfacbbea2a1734940d295ffd563532fcb28205171b47ffe6a174b00b82d9f4b",
+   "sha256": "f7293cfd06709de028108108e8fb71ea1f2c2b194d3b5a6f356a5349cb978a7f"
+  },
+  {
+   "file": "poster.png",
+   "capture": "poster-6.png",
+   "captureSha256": "b47097d2b5e465c30cb098fb0e7509ea55481229d95c630e8598f5dd874b8b7b",
+   "sha256": "ef907de4fc7da9cd8d95927d9524f7484eef4bacfd5b637ce4e301576623515b"
+  },
+  {
+   "file": "tunes.png",
+   "capture": "10-tunes.png",
+   "captureSha256": "7137e12bbb9b334eba27c0e55986998d809cf8de9064ed8411aee6dfbc8a51f0",
+   "sha256": "1dc9cd39580dfd0329954d85ed7e419c86fd7c830e8176563e8a69c87350f7d4"
+  },
+  {
+   "file": "pen.png",
+   "capture": "12-pen.png",
+   "captureSha256": "782c6385548fef67d76972648448991e08cefef75b824dc509a6d1cc19e06088",
+   "sha256": "68fb29230e6af41e16c77d530581dd6ac36a1c585fc07736ed47b364b301c199"
+  }
+ ]
+}
