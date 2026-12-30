@@ -17,7 +17,7 @@ From `code`
 Six joints of a dancer, and the letter they are pinned to, at seven moments of a dance.
 
 ```edn [field-box id="dancing_pins" role="properties"]
-{"id" "dancing_pins" "index" 0 "name" "joints and pins" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "joints and pins" "_tombstone" false "frame" #afield/rect [60.0 1060.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_pins_code_.kt" "lines" 175 "characters" 7128 "sha256" "aba441e6bb03c9cb9d4796807571adc63e4b5505260823772626cc34b1f4898c"}]}
+{"id" "dancing_pins" "index" 0 "name" "joints and pins" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "joints and pins" "_tombstone" false "frame" #afield/rect [60.0 1060.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_pins_code_.kt" "lines" 181 "characters" 7459 "sha256" "0a2589a8b2b261f538c77586899614e02faf3d604816511651f96648b68f7665"}]}
 ```
 
 ```kotlin [field-property box="dancing_pins" name="code" path="dancing_pins_code_.kt"]
@@ -72,10 +72,15 @@ class Pin(val home: Vec2, val joints: MutableList<String>) {
 
 val face = typefaceFromFile("src/commonMain/resources/Iosevka-Light.ttf", 136)
 
+// All letters are one width in this face, which is tight for these. They get more room, thinner strokes and smaller
+// steps.
+val crowded = "MNWmw"
+
 // A light letter, made fatter, standing on the floor in the middle of its own 0.
 fun cut(char: Char): FLine {
-    val thin = face.glyph(char).outline
-    val fat = thin.byUnionWith(thin.byJavaOffsetting(10f))
+    val glyph = face.glyph(char).outline
+    val thin = if (char in crowded) glyph.transform { p -> vec(p.x * 1.2, p.y, 0) } else glyph
+    val fat = thin.byUnionWith(thin.byJavaOffsetting(if (char in crowded) 7f else 10f))
     val box = fat.tightBounds2D()
     return fat - vec(box.x + box.w / 2, box.y + box.h)
 }
@@ -106,6 +111,7 @@ class Letter(char: Char) {
     var moves = dances[0]
     var delay = 0.0
     var x = 0.0 // where it stands
+    val ease = if (char in crowded) 0.6 else 1.0
     var fine = 0.1 // how closely the outline follows, in hundredths of its height
 
     // where the dancer has a pin's joint
@@ -134,7 +140,7 @@ class Letter(char: Char) {
             // a leg swings out further than in, or an M would trip over its own middle
             if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
             // a long reach is cut short, so that the letter can still be read
-            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
+            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
             pin.at = pin.home + by * reach + pin.tug
         }
         val to = pins.map { mesh.pin(it.home, it.at, radius = 5) }.reduce { a, b -> a + b }
@@ -209,7 +215,7 @@ From `code`
 A font in which every letter you type is one pose further into a dance.
 
 ```edn [field-box id="dancing_font" role="properties"]
-{"id" "dancing_font" "index" 1 "name" "a font that dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a font that dances" "_tombstone" false "frame" #afield/rect [1260.0 1060.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_font_code_.kt" "lines" 193 "characters" 8291 "sha256" "ecb55025b3732f3012be520f6b8a2e188d3c8059d30816c7a3aa53f49153ff26"}]}
+{"id" "dancing_font" "index" 1 "name" "a font that dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a font that dances" "_tombstone" false "frame" #afield/rect [1260.0 1060.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_font_code_.kt" "lines" 199 "characters" 8627 "sha256" "888c8824bffb73adf13e87d8aa26d78847784450bd1e0f3c9f4d4d33af487a45"}]}
 ```
 
 ```kotlin [field-property box="dancing_font" name="code" path="dancing_font_code_.kt"]
@@ -264,10 +270,15 @@ class Pin(val home: Vec2, val joints: MutableList<String>) {
 
 val face = typefaceFromFile("src/commonMain/resources/Iosevka-Light.ttf", 136)
 
+// All letters are one width in this face, which is tight for these. They get more room, thinner strokes and smaller
+// steps.
+val crowded = "MNWmw"
+
 // A light letter, made fatter, standing on the floor in the middle of its own 0.
 fun cut(char: Char): FLine {
-    val thin = face.glyph(char).outline
-    val fat = thin.byUnionWith(thin.byJavaOffsetting(10f))
+    val glyph = face.glyph(char).outline
+    val thin = if (char in crowded) glyph.transform { p -> vec(p.x * 1.2, p.y, 0) } else glyph
+    val fat = thin.byUnionWith(thin.byJavaOffsetting(if (char in crowded) 7f else 10f))
     val box = fat.tightBounds2D()
     return fat - vec(box.x + box.w / 2, box.y + box.h)
 }
@@ -298,6 +309,7 @@ class Letter(char: Char) {
     var moves = dances[0]
     var delay = 0.0
     var x = 0.0 // where it stands
+    val ease = if (char in crowded) 0.6 else 1.0
     var fine = 0.1 // how closely the outline follows, in hundredths of its height
 
     // where the dancer has a pin's joint
@@ -326,7 +338,7 @@ class Letter(char: Char) {
             // a leg swings out further than in, or an M would trip over its own middle
             if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
             // a long reach is cut short, so that the letter can still be read
-            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
+            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
             pin.at = pin.home + by * reach + pin.tug
         }
         val to = pins.map { mesh.pin(it.home, it.at, radius = 5) }.reduce { a, b -> a + b }
@@ -399,10 +411,10 @@ val dancing = makeFont("Dancing Card", colour = true, tolerance = 2.0) {
     }
 }
 showFigure(
-    typeTester(dancing to "HHHHHHHHHHHH\nevery word\ngets up!", size = 90, lineHeight = 1.0),
+    typeTester(dancing to "HHHHHHHHHHHH\nevery letter\ntakes a step", size = 90, lineHeight = 1.0),
     channel = "type here",
-    width = 1000,
-    height = 360,
+    width = 680,
+    height = 350,
 )
 dancing.save("dancing-card.ttf")
 println(dancing)
@@ -487,7 +499,7 @@ From `code`
 A word whose letters are cut out of card and pinned to dancers.
 
 ```edn [field-box id="dancing_word" role="properties"]
-{"id" "dancing_word" "index" 3 "name" "a word that dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a word that dances" "_tombstone" false "frame" #afield/rect [60.0 60.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_word_code_.kt" "lines" 236 "characters" 8998 "sha256" "69e341072c8c74b29b7621ffc7c65f25d5ec3c7abda01da1432f8e753af9cbe1"}]}
+{"id" "dancing_word" "index" 3 "name" "a word that dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a word that dances" "_tombstone" false "frame" #afield/rect [60.0 60.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_word_code_.kt" "lines" 243 "characters" 9416 "sha256" "5ba6ebce9f470b49694f5a82f11f7b32ea5ca1fe08e8db86ab5f201e4ac72cc2"}]}
 ```
 
 ```kotlin [field-property box="dancing_word" name="code" path="dancing_word_code_.kt"]
@@ -542,10 +554,15 @@ class Pin(val home: Vec2, val joints: MutableList<String>) {
 
 val face = typefaceFromFile("src/commonMain/resources/Iosevka-Light.ttf", 136)
 
+// All letters are one width in this face, which is tight for these. They get more room, thinner strokes and smaller
+// steps.
+val crowded = "MNWmw"
+
 // A light letter, made fatter, standing on the floor in the middle of its own 0.
 fun cut(char: Char): FLine {
-    val thin = face.glyph(char).outline
-    val fat = thin.byUnionWith(thin.byJavaOffsetting(10f))
+    val glyph = face.glyph(char).outline
+    val thin = if (char in crowded) glyph.transform { p -> vec(p.x * 1.2, p.y, 0) } else glyph
+    val fat = thin.byUnionWith(thin.byJavaOffsetting(if (char in crowded) 7f else 10f))
     val box = fat.tightBounds2D()
     return fat - vec(box.x + box.w / 2, box.y + box.h)
 }
@@ -576,6 +593,7 @@ class Letter(char: Char) {
     var moves = dances[0]
     var delay = 0.0
     var x = 0.0 // where it stands
+    val ease = if (char in crowded) 0.6 else 1.0
     var fine = 0.1 // how closely the outline follows, in hundredths of its height
 
     // where the dancer has a pin's joint
@@ -604,7 +622,7 @@ class Letter(char: Char) {
             // a leg swings out further than in, or an M would trip over its own middle
             if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
             // a long reach is cut short, so that the letter can still be read
-            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
+            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
             pin.at = pin.home + by * reach + pin.tug
         }
         val to = pins.map { mesh.pin(it.home, it.at, radius = 5) }.reduce { a, b -> a + b }
@@ -683,7 +701,8 @@ fun drag(e: LinesDragEvent) {
                 ?.first
         from = p - (held?.tug ?: vec(0, 0))
     }
-    held?.tug = p - from
+    // card gives only so far
+    held?.tug = (p - from).let { it * (1 / sqrt(1 + (it.length() / 40).pow(2))) }
     if (e.phase == LinesDragEvent.Phase.END) held = null
 }
 

@@ -10,12 +10,12 @@ library. The white dots are the pins. Everything between them is card, which ben
 The word is yours to change, and so is the dance:
 
 - **Type a word** in the *letters* field. Every character of the font works, small letters, digits and punctuation too.
-- **Drag a pin.** The letter stretches after your hand, still dancing with the rest of itself. Let go and it falls back into step.
+- **Drag a pin.** The letter stretches after your hand as far as card can, still dancing with the rest of itself. Let go and it falls back into step.
 - ***A dance each*** gives neighbours different recordings. The other keys give everyone the same one, each letter starting a moment after
   the letter before it, so the dance runs along the word.
 - ***How big*** sets how much of the dance gets through. At 0 the word stands still. Past 1 it is harder to read, and has more fun.
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="dancing_word" video="assets/chain_dancing_letters/hands.mp4" fps="25" transcript="../../dev_docs/agents/transcripts/docs_capture/dancing_letters_word.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="dancing-letters-hands" alt="The foot of the R in RHYTHM is pulled far out to the left while the rest of the word dances on, then the right arm of the first H is stretched up over its neighbour. Each springs back into the dance when it is let go. Then the word in the letters field is replaced by DANCE, one key at a time, and each new letter starts dancing as it is typed"}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="dancing_word" video="assets/chain_dancing_letters/hands.mp4" fps="25" transcript="../../dev_docs/agents/transcripts/docs_capture/dancing_letters_word.yaml" hide-toasts=true clip="63,192,960,362" padding="0" wait="0" timeout="300" embed=true hidden=true name="dancing-letters-hands" alt="RHYTHM is replaced by DANCE in the letters field, one key at a time, and each letter starts dancing as it is typed. Then the foot of the E is pulled out to the right and the top of the A is pulled up, while the rest of the word dances on; each springs back into step when it is let go"}
 // The setup transcript creates and runs the box; drag and type with the real mouse and keyboard.
 fun stage(): List<Double> =
     ui.eval(
@@ -48,16 +48,21 @@ fun drag(from: Pair<Double, Double>, to: Pair<Double, Double>) {
     ui.pause(900)
 }
 
-ui.pause(100)
-drag(0.06 to 0.74, 0.025 to 0.52)
-drag(0.27 to 0.2, 0.33 to 0.07)
+ui.eval(
+    "return window.fieldBackdoorPrepareBoxScreenshot({ uid: 'dancing_word', openOutputs: true, expectOutputs: 'panel' });",
+)
+ui.waitForSelector("input.field-text-input", 60000.0)
+ui.pause(800)
 ui.clickSelector("input.field-text-input")
 ui.press("ControlOrMeta+A")
 for (letter in "DANCE") {
     ui.press("Shift+Key$letter")
     ui.pause(200)
 }
-ui.pause(2500)
+ui.pause(1500)
+drag(0.75 to 0.74, 0.88 to 0.6)
+drag(0.256 to 0.26, 0.29 to 0.06)
+ui.pause(600)
 ```
 
 Launch this box to try it:
@@ -115,10 +120,15 @@ class Pin(val home: Vec2, val joints: MutableList<String>) {
 
 val face = typefaceFromFile("src/commonMain/resources/Iosevka-Light.ttf", 136)
 
+// All letters are one width in this face, which is tight for these. They get more room, thinner strokes and smaller
+// steps.
+val crowded = "MNWmw"
+
 // A light letter, made fatter, standing on the floor in the middle of its own 0.
 fun cut(char: Char): FLine {
-    val thin = face.glyph(char).outline
-    val fat = thin.byUnionWith(thin.byJavaOffsetting(10f))
+    val glyph = face.glyph(char).outline
+    val thin = if (char in crowded) glyph.transform { p -> vec(p.x * 1.2, p.y, 0) } else glyph
+    val fat = thin.byUnionWith(thin.byJavaOffsetting(if (char in crowded) 7f else 10f))
     val box = fat.tightBounds2D()
     return fat - vec(box.x + box.w / 2, box.y + box.h)
 }
@@ -149,6 +159,7 @@ class Letter(char: Char) {
     var moves = dances[0]
     var delay = 0.0
     var x = 0.0 // where it stands
+    val ease = if (char in crowded) 0.6 else 1.0
     var fine = 0.1 // how closely the outline follows, in hundredths of its height
 
     // where the dancer has a pin's joint
@@ -177,7 +188,7 @@ class Letter(char: Char) {
             // a leg swings out further than in, or an M would trip over its own middle
             if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
             // a long reach is cut short, so that the letter can still be read
-            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
+            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
             pin.at = pin.home + by * reach + pin.tug
         }
         val to = pins.map { mesh.pin(it.home, it.at, radius = 5) }.reduce { a, b -> a + b }
@@ -257,7 +268,8 @@ fun drag(e: LinesDragEvent) {
                 ?.first
         from = p - (held?.tug ?: vec(0, 0))
     }
-    held?.tug = p - from
+    // card gives only so far
+    held?.tug = (p - from).let { it * (1 / sqrt(1 + (it.length() / 40).pow(2))) }
     if (e.phase == LinesDragEvent.Phase.END) held = null
 }
 
@@ -307,7 +319,7 @@ loop {
 
 This box takes the R from a light Iosevka, fattens it, cuts it into triangles, and moves five pins:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/card.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="2" timeout="300" padding="12" scale="2" embed=true name="dancing-letters-card" alt="Four red letter Rs on cream paper: a thin one, a fat one with rounded corners cut into small triangles, the same one with its triangles bent, its leg kicked out to the right and its stem leaning, and that one again without the triangles"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/card.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="2" timeout="300" padding="12" clip="14,36,960,305" scale="2" embed=true name="dancing-letters-card" alt="Four red letter Rs on cream paper: a thin one, a fat one with rounded corners cut into small triangles, the same one with its triangles bent, its leg kicked out to the right and its stem leaning, and that one again without the triangles"}
 // The letter R as a sheet of triangles, flat and then bent by five pins.
 import afield.geometry.conformal.*
 
@@ -373,7 +385,7 @@ stays a smooth line.
 
 Six joints are enough: feet, hands, head and hips. Here is a dancer at seven moments, over the H that the same joints are holding:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/pins.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="2" timeout="300" padding="12" scale="2" embed=true name="dancing-letters-pins" alt="Seven dark stick figures in a row, dancing, with coloured dots on their feet, hands and hips. Under each stands a dark letter H with dots of the same colours in its corners and crossbar. Where a figure lifts a hand or a foot, that corner of the H goes up"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/pins.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="2" timeout="300" padding="12" clip="14,36,960,360" scale="2" embed=true name="dancing-letters-pins" alt="Seven dark stick figures in a row, dancing, with coloured dots on their feet, hands and hips. Under each stands a dark letter H with dots of the same colours in its corners and crossbar. Where a figure lifts a hand or a foot, that corner of the H goes up"}
 // Six joints of a dancer, and the letter they are pinned to, at seven moments of a dance.
 import afield.animation.mocap.*
 import afield.geometry.conformal.*
@@ -426,10 +438,15 @@ class Pin(val home: Vec2, val joints: MutableList<String>) {
 
 val face = typefaceFromFile("src/commonMain/resources/Iosevka-Light.ttf", 136)
 
+// All letters are one width in this face, which is tight for these. They get more room, thinner strokes and smaller
+// steps.
+val crowded = "MNWmw"
+
 // A light letter, made fatter, standing on the floor in the middle of its own 0.
 fun cut(char: Char): FLine {
-    val thin = face.glyph(char).outline
-    val fat = thin.byUnionWith(thin.byJavaOffsetting(10f))
+    val glyph = face.glyph(char).outline
+    val thin = if (char in crowded) glyph.transform { p -> vec(p.x * 1.2, p.y, 0) } else glyph
+    val fat = thin.byUnionWith(thin.byJavaOffsetting(if (char in crowded) 7f else 10f))
     val box = fat.tightBounds2D()
     return fat - vec(box.x + box.w / 2, box.y + box.h)
 }
@@ -460,6 +477,7 @@ class Letter(char: Char) {
     var moves = dances[0]
     var delay = 0.0
     var x = 0.0 // where it stands
+    val ease = if (char in crowded) 0.6 else 1.0
     var fine = 0.1 // how closely the outline follows, in hundredths of its height
 
     // where the dancer has a pin's joint
@@ -488,7 +506,7 @@ class Letter(char: Char) {
             // a leg swings out further than in, or an M would trip over its own middle
             if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
             // a long reach is cut short, so that the letter can still be read
-            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
+            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
             pin.at = pin.home + by * reach + pin.tug
         }
         val to = pins.map { mesh.pin(it.home, it.at, radius = 5) }.reduce { a, b -> a + b }
@@ -564,12 +582,13 @@ A pin does not go to where the joint is. It moves as far from its place in the l
 dance, so a dancer with arms down still leaves the H its arms up. These lines in `posed` are where you decide how far:
 
 ```diffstatic {data-lang=kotlin}
-val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
+val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
 pin.at = pin.home + by * reach + pin.tug
 ```
 
 A letter is a hundred units tall, so a foot that lifts by a tenth of the dancer's height lifts the letter's foot by eight. The square root holds back
-the long reaches: with a kick at full size, the H would turn into a K.
+the long reaches: with a kick at full size, the H would turn into a K. `ease` is 1, except for
+M, N and W, whose strokes stand so close together that they fold over each other at anything more than 0.6.
 
 ## Face the front, and stand on something
 
@@ -601,7 +620,7 @@ full stop:
 There is no program behind the field. It is a font, and *Save the font* gives you the file. This box draws every letter in twenty poses and writes the rule that
 picks one:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/font.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="3" timeout="300" w="1080" h="420" padding="12" embed=true name="dancing-letters-font" alt="A text field with three lines of card letters on a sandy floor: twelve red Hs, each in a slightly different pose, then every word, then gets up!"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/font.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="3" timeout="300" padding="12" clip="18,36,736,350" embed=true name="dancing-letters-font" alt="A text field with three lines of card letters on a sandy floor: twelve red Hs, each in a slightly different pose, then every letter, then takes a step"}
 // A font in which every letter you type is one pose further into a dance.
 import afield.animation.mocap.*
 import afield.geometry.conformal.*
@@ -654,10 +673,15 @@ class Pin(val home: Vec2, val joints: MutableList<String>) {
 
 val face = typefaceFromFile("src/commonMain/resources/Iosevka-Light.ttf", 136)
 
+// All letters are one width in this face, which is tight for these. They get more room, thinner strokes and smaller
+// steps.
+val crowded = "MNWmw"
+
 // A light letter, made fatter, standing on the floor in the middle of its own 0.
 fun cut(char: Char): FLine {
-    val thin = face.glyph(char).outline
-    val fat = thin.byUnionWith(thin.byJavaOffsetting(10f))
+    val glyph = face.glyph(char).outline
+    val thin = if (char in crowded) glyph.transform { p -> vec(p.x * 1.2, p.y, 0) } else glyph
+    val fat = thin.byUnionWith(thin.byJavaOffsetting(if (char in crowded) 7f else 10f))
     val box = fat.tightBounds2D()
     return fat - vec(box.x + box.w / 2, box.y + box.h)
 }
@@ -688,6 +712,7 @@ class Letter(char: Char) {
     var moves = dances[0]
     var delay = 0.0
     var x = 0.0 // where it stands
+    val ease = if (char in crowded) 0.6 else 1.0
     var fine = 0.1 // how closely the outline follows, in hundredths of its height
 
     // where the dancer has a pin's joint
@@ -716,7 +741,7 @@ class Letter(char: Char) {
             // a leg swings out further than in, or an M would trip over its own middle
             if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
             // a long reach is cut short, so that the letter can still be read
-            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
+            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
             pin.at = pin.home + by * reach + pin.tug
         }
         val to = pins.map { mesh.pin(it.home, it.at, radius = 5) }.reduce { a, b -> a + b }
@@ -790,10 +815,10 @@ val dancing = makeFont("Dancing Card", colour = true, tolerance = 2.0) {
     }
 }
 showFigure(
-    typeTester(dancing to "HHHHHHHHHHHH\nevery word\ngets up!", size = 90, lineHeight = 1.0),
+    typeTester(dancing to "HHHHHHHHHHHH\nevery letter\ntakes a step", size = 90, lineHeight = 1.0),
     channel = "type here",
-    width = 1000,
-    height = 360,
+    width = 680,
+    height = 350,
 )
 dancing.save("dancing-card.ttf")
 println(dancing)

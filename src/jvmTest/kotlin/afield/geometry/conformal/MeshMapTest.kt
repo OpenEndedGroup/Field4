@@ -6,7 +6,10 @@ import afield.geometry.mesh.topology
 import afield.geometry.path.FLine
 import afield.geometry.path.MapPoint
 import afield.geometry.path.PlaneMap
+import afield.geometry.path.byJavaOffsetting
+import afield.geometry.path.byUnionWith
 import afield.geometry.path.through
+import afield.graphics.text.typefaceFromFile
 import afield.math.linalg.vec
 import kotlin.math.PI
 import kotlin.math.abs
@@ -234,6 +237,17 @@ class MeshMapTest {
         assertTrue(moved.nodes.all { it.to.x.isFinite() && it.to.y.isFinite() }, "every point of the line should land somewhere")
         assertEquals(3, moved.nodes.count { it is FLine.MoveTo }, "three rings go in and three come out")
         assertTrue(moved.nodes.any { hypot(it.to.x - 80.0, it.to.y - 10.0) < 8 }, "the pinned corner went along")
+    }
+
+    /** At some of these widths the points line up in a way JTS cannot walk across. */
+    @Test
+    fun lettersOfEveryWidthAreMeshed() {
+        val face = typefaceFromFile("src/commonMain/resources/Iosevka-Light.ttf", 136)
+        for (char in "MWmw") for (k in 0..8) {
+            val thin = face.glyph(char).outline.transform { p -> vec(p.x * (1 + 0.05 * k), p.y, 0) }
+            val mesh = PlanarMesh.outline(thin.byUnionWith(thin.byJavaOffsetting(7f)), h = 5.0)
+            assertTrue(mesh.triangleCount > 200 && mesh.areas.all { it > 0 }, "$char, $k")
+        }
     }
 
     @Test

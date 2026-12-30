@@ -62,6 +62,7 @@ import org.locationtech.jts.index.strtree.STRtree
 import org.locationtech.jts.operation.buffer.BufferOp
 import org.locationtech.jts.operation.buffer.BufferParameters
 import org.locationtech.jts.triangulate.DelaunayTriangulationBuilder
+import org.locationtech.jts.triangulate.quadedge.LocateFailureException
 
 import java.awt.geom.Area
 import java.awt.geom.FlatteningPathIterator
@@ -293,7 +294,7 @@ class PlanarMesh(val x: DoubleArray, val y: DoubleArray, val triangles: IntArray
                 }
                 row++
             }
-            val found = DelaunayTriangulationBuilder().apply { setSites(points) }.getTriangles(GeometryFactory())
+            val found = triangulated(points, h)
             val index = HashMap<Coordinate, Int>()
             for ((i, p) in points.withIndex()) index[p] = i
             val triangles = ArrayList<Int>()
@@ -316,6 +317,22 @@ class PlanarMesh(val x: DoubleArray, val y: DoubleArray, val triangles: IntArray
                 IntArray(triangles.size) { renumbered[triangles[it]] },
                 onEdge.map { renumbered[it] }.filter { it >= 0 }.toIntArray(),
             ).smoothed(passes = smoothing)
+        }
+
+        /**
+         * The Delaunay triangles of [points]. Now and then a row of points lines up so that JTS cannot find its way across them; then every
+         * point moves by up to a thousandth of [h], in place, and it tries again.
+         */
+        private fun triangulated(points: MutableList<Coordinate>, h: Double): Geometry {
+            val chance = java.util.Random(1)
+            repeat(8) {
+                try {
+                    return DelaunayTriangulationBuilder().apply { setSites(points) }.getTriangles(GeometryFactory())
+                } catch (_: LocateFailureException) {
+                    points.replaceAll { Coordinate(it.x + (chance.nextDouble() - 0.5) * h / 500, it.y + (chance.nextDouble() - 0.5) * h / 500) }
+                }
+            }
+            return DelaunayTriangulationBuilder().apply { setSites(points) }.getTriangles(GeometryFactory())
         }
 
         /** The polygons that [line] fills, each grown by [margin]. */
@@ -369,6 +386,8 @@ class PlanarMesh(val x: DoubleArray, val y: DoubleArray, val triangles: IntArray
                     if (out.isEmpty() || out.last().distance(p) > 0.3 * h) out += p
                 }
             }
+            // and so are the last and the first
+            while (out.size > 3 && out.last().distance(out[0]) <= 0.3 * h) out.removeLast()
             return out
         }
     }

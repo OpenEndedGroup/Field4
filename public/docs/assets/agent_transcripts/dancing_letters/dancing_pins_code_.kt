@@ -49,10 +49,15 @@ class Pin(val home: Vec2, val joints: MutableList<String>) {
 
 val face = typefaceFromFile("src/commonMain/resources/Iosevka-Light.ttf", 136)
 
+// All letters are one width in this face, which is tight for these. They get more room, thinner strokes and smaller
+// steps.
+val crowded = "MNWmw"
+
 // A light letter, made fatter, standing on the floor in the middle of its own 0.
 fun cut(char: Char): FLine {
-    val thin = face.glyph(char).outline
-    val fat = thin.byUnionWith(thin.byJavaOffsetting(10f))
+    val glyph = face.glyph(char).outline
+    val thin = if (char in crowded) glyph.transform { p -> vec(p.x * 1.2, p.y, 0) } else glyph
+    val fat = thin.byUnionWith(thin.byJavaOffsetting(if (char in crowded) 7f else 10f))
     val box = fat.tightBounds2D()
     return fat - vec(box.x + box.w / 2, box.y + box.h)
 }
@@ -83,6 +88,7 @@ class Letter(char: Char) {
     var moves = dances[0]
     var delay = 0.0
     var x = 0.0 // where it stands
+    val ease = if (char in crowded) 0.6 else 1.0
     var fine = 0.1 // how closely the outline follows, in hundredths of its height
 
     // where the dancer has a pin's joint
@@ -111,7 +117,7 @@ class Letter(char: Char) {
             // a leg swings out further than in, or an M would trip over its own middle
             if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
             // a long reach is cut short, so that the letter can still be read
-            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
+            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
             pin.at = pin.home + by * reach + pin.tug
         }
         val to = pins.map { mesh.pin(it.home, it.at, radius = 5) }.reduce { a, b -> a + b }
