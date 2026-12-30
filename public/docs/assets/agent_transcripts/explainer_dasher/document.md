@@ -446,7 +446,7 @@ controlGroup { slider("speed", 0.3, 4.0, step = 0.1, initialValue = 1.0) { page.
 <!-- field-box id="dasher_tunes" index="4" -->
 
 ```edn [field-box id="dasher_tunes" role="properties"]
-{"id" "dasher_tunes" "index" 4 "name" "tunes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "tunes" "_tombstone" false "frame" #afield/rect [2960.0 1180.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dasher_tunes_code_.kt" "lines" 147 "characters" 5987 "sha256" "42bfa0f433b0a80f24fb5840537e39806c51e09f7d7b38a3a491d7272171c23d"}]}
+{"id" "dasher_tunes" "index" 4 "name" "tunes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "tunes" "_tombstone" false "frame" #afield/rect [2960.0 1180.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dasher_tunes_code_.kt" "lines" 147 "characters" 6000 "sha256" "5fa4604f6db783ef655d95b8186c60e06c57a911ef81e26c16dc17f55c9f11c2"}]}
 ```
 
 ```kotlin [field-property box="dasher_tunes" name="code" path="dasher_tunes_code_.kt"]
@@ -505,7 +505,7 @@ var written = 0
 var playing = -1 // which note is being played back
 var next = 0.0 // and when the one after it is due
 
-val page = dasher(tunes, noun = "note", colour = ::ink, label = ::name, height = 440) {
+val page = dasher(tunes, noun = "note", colour = ::ink, label = ::name, height = 440, speed = 0.6) {
     // A new note sounds as it is written. Going back is silent.
     if (it.written.size > written) strike(it.written.last())
     written = it.written.size

@@ -21,7 +21,7 @@ Cut the line from 0 to 1 into a piece for every letter, with long pieces for lik
 first letter you want, and cut that up in the same way for the second. Each letter leaves you a shorter stretch of the line,
 and any number inside the last stretch says the whole sentence:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_interval" capture-box="dasher_interval" name="explainer-dasher-interval" video="assets/explainer_dasher/interval.mp4" duration="14" fps="20" restart-target=true wall-clock="The box that makes sound is in the same document, and is not running." w="860" alt="A sentence types itself, call me ishmael. For each letter a coloured strip of the whole alphabet opens out of the letter before it, with the chosen letter lit. Below, two long numbers agree in more and more digits, and the shortest number between them grows to 0.07878622392."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_interval" capture-box="dasher_interval" name="explainer-dasher-interval" video="assets/explainer_dasher/interval.mp4" duration="14" fps="20" restart-target=true w="860" alt="A sentence types itself, call me ishmael. For each letter a coloured strip of the whole alphabet opens out of the letter before it, with the chosen letter lit. Below, two long numbers agree in more and more digits, and the shortest number between them grows to 0.07878622392."}
 import afield.math.coding.*
 
 // Type a sentence and watch the line from 0 to 1 close in on it.
@@ -304,7 +304,7 @@ best.decode(number, 20_000) // the same letters
 
 Now go the other way. Put your finger anywhere on the line, and read off what is there. These are the digits of π, then of *e*, then of √2:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_any_number" capture-box="dasher_any_number" name="explainer-dasher-any_number" video="assets/explainer_dasher/any_number.mp4" duration="20.5" fps="20" restart-target=true wall-clock="The box that makes sound is in the same document, and is not running." w="860" alt="The digits of pi run in along the top. Beneath them words appear as the digits settle them: ed stubb, fir mysters tian, i'll, curling of a maticted itself, crazy. Then the digits of e, which say: t one have the windlass, and not a whale must be the audacing. Then those of the square root of two: ment in some peculiar to drawers."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_any_number" capture-box="dasher_any_number" name="explainer-dasher-any_number" video="assets/explainer_dasher/any_number.mp4" duration="20.5" fps="20" restart-target=true w="860" alt="The digits of pi run in along the top. Beneath them words appear as the digits settle them: ed stubb, fir mysters tian, i'll, curling of a maticted itself, crazy. Then the digits of e, which say: t one have the windlass, and not a whale must be the audacing. Then those of the square root of two: ment in some peculiar to drawers."}
 import afield.math.coding.*
 
 // Any number says something. Here is what this model hears in it.
@@ -454,7 +454,7 @@ If every text has a place on the line, then writing is only going there. **Hold 
 want.** The view flies towards it, and the letters likely to follow open out inside it. When a letter passes the upright line it is
 written. Point to the left of the line and you fly back out, and the letters come off again:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_dasher" capture-box="dasher_dasher" name="explainer-dasher-dasher" video="assets/explainer_dasher/dasher.mp4" duration="39.35" fps="30" video-width="1440" video-crf="24" wall-clock="The box that makes sound is in the same document, and is not running." w="860" alt="Coloured boxes with letters in them grow and stream from right to left past an upright white line. An orange line reaches from its middle to the place being flown to. As each letter's box passes the line, the letter joins the text along the top: call me anything you like. Then the orange line swings to the left, the boxes shrink back the way they came, and the letters come off one by one until nothing is written."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_dasher" capture-box="dasher_dasher" name="explainer-dasher-dasher" video="assets/explainer_dasher/dasher.mp4" duration="39.35" fps="30" video-width="1440" video-crf="24" w="860" alt="Coloured boxes with letters in them grow and stream from right to left past an upright white line. An orange line reaches from its middle to the place being flown to. As each letter's box passes the line, the letter joins the text along the top: call me anything you like. Then the orange line swings to the left, the boxes shrink back the way they came, and the letters come off one by one until nothing is written."}
 import afield.math.coding.*
 
 // Hold the button down and point at the letter you want. Everything you could write is in there.
@@ -668,7 +668,7 @@ function, and anything that can guess can be one.
 Nothing in [`dasher`](reference/visualization.md#dasher-kt--dasher) knows about letters. It needs a list of things that can come next, and something that guesses. Here the
 things are notes, high ones at the top, and the guesses come from nine old songs:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-dasher-tunes" video="assets/explainer_dasher/tunes.mp4" duration="23.5" fps="30" video-width="1440" video-crf="24" wall-clock="The sound is off, and the picture keeps time by AnimationClock." w="860" alt="The same flight through coloured boxes, now with the names of notes in them, a dash for each extra beat. Below, each note written becomes a bright bar on a staff, and pale bars to its right show where the tune is likely to go. It plays into Ode to Joy and leaves for another song."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-dasher-tunes" video="assets/explainer_dasher/tunes.mp4" duration="37" fps="30" video-width="1440" video-crf="24" wall-clock="The sound is off, and the picture keeps time by AnimationClock." w="860" alt="The same flight through coloured boxes, now with the names of notes in them, a dash for each extra beat. Below, each note written becomes a bright bar on a staff, and pale bars to its right show where the tune is likely to go. It plays into Ode to Joy and leaves for another song."}
 import afield.math.coding.*
 
 // Dasher over tunes. Steer up for higher notes. What is likely comes from the nine old songs below.
@@ -724,7 +724,7 @@ var written = 0
 var playing = -1 // which note is being played back
 var next = 0.0 // and when the one after it is due
 
-val page = dasher(tunes, noun = "note", colour = ::ink, label = ::name, height = 440) {
+val page = dasher(tunes, noun = "note", colour = ::ink, label = ::name, height = 440, speed = 0.6) {
     // A new note sounds as it is written. Going back is silent.
     if (it.written.size > written) strike(it.written.last())
     written = it.written.size
@@ -831,7 +831,7 @@ Your own tunes go in as text, `e1` for one beat of E and `g½` for half a beat o
 Now the things are **turns**. The pen always moves on by one step, and you choose how sharply it turns: up for left and down for
 right.
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-dasher-pen" video="assets/explainer_dasher/pen.mp4" duration="42" fps="30" video-width="1110" video-crf="25" w="640" alt="Above, boxes with arrows in them fly past an upright line. Below, a pen draws on cream paper: joined-up loops, then a wave, a star, a wave again and petals. A fan of fine blue lines runs ahead of it, one strong line when it is sure and a spray of many when it is not."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-dasher-pen" video="assets/explainer_dasher/pen.mp4" duration="42" fps="30" video-width="960" video-crf="28" w="640" alt="Above, boxes with arrows in them fly past an upright line. Below, a pen draws on cream paper: joined-up loops, then a wave, a star, a wave again and petals. A fan of fine blue lines runs ahead of it, one strong line when it is sure and a spray of many when it is not."}
 import afield.math.coding.*
 
 // Dasher over drawings. The pen always moves on; you choose how it turns. Steer up to turn left, down to turn right.

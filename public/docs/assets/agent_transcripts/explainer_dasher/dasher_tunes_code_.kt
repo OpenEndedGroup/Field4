@@ -53,7 +53,7 @@ var written = 0
 var playing = -1 // which note is being played back
 var next = 0.0 // and when the one after it is due
 
-val page = dasher(tunes, noun = "note", colour = ::ink, label = ::name, height = 440) {
+val page = dasher(tunes, noun = "note", colour = ::ink, label = ::name, height = 440, speed = 0.6) {
     // A new note sounds as it is written. Going back is silent.
     if (it.written.size > written) strike(it.written.last())
     written = it.written.size
