@@ -30,6 +30,7 @@ operations:
           val raw = ByteArray(408 * 480 * 3) { (girl.data[it] * 255).roundToInt().toByte() }
 
           showBytes(raw, width = 1086, look = ByteLook.RGB, height = 480, title = "a picture with no header")
+          displayOpen("bytes")
   - create:
       box: files_mystery
       name: "2 — what is this file?"
@@ -60,6 +61,8 @@ operations:
               val paper = fline { rect(-30.0, -30.0, 604.0, 700.0) }.apply { color = vec(0.05, 0.05, 0.05, 1.0); filled = true }
               lines([paper] + strokes, channel = "drawing", w = 400.0, h = 464.0, fitToSize = true)
           }
+          displayOpen("bytes")
+          displayOpen("drawing")
   - create:
       box: files_break
       name: "3 — drag to break a JPEG"
@@ -75,6 +78,8 @@ operations:
               showImg(opened.imageOr(544, 640), channel = "photograph", maxSide = 640)
               print(opened.trouble.joinToString().ifEmpty { "opened without a complaint" })
           }
+          displayOpen("bytes")
+          displayOpen("photograph")
   - create:
       box: files_looks
       name: "4 — one file, eight looks"
@@ -92,6 +97,7 @@ operations:
               seen(ByteLook.Above), seen(ByteLook.Bit7), seen(ByteLook.Bit4), seen(ByteLook.Bit1),
               columns = 4, cellSide = 300,
           )
+          displayOpen("main")
   - create:
       box: files_formats
       name: "5 — the same damage in four formats"
@@ -115,6 +121,7 @@ operations:
               name to picture.imageOr(408, 480)
           }
           showImgGrid(*broken.toTypedArray(), columns = 4, cellSide = 300)
+          displayOpen("main")
   - create:
       box: files_edits
       name: "6 — eight edits to a BMP"
@@ -139,6 +146,7 @@ operations:
               "paste(jpeg)" to hurt { paste(girl.toJpegBytes()) },
               columns = 4, cellSide = 300,
           )
+          displayOpen("main")
   - create:
       box: files_filters
       name: "7 — under a PNG’s compression"
@@ -157,6 +165,7 @@ operations:
               name to decodePicture(hurt.png(), strict = true).imageOr(408, 480)
           }
           showImgGrid(*shown.toTypedArray(), columns = 5, cellSide = 300)
+          displayOpen("main")
   - create:
       box: files_memory
       name: "8 — a simulation’s memory, live"
@@ -169,6 +178,7 @@ operations:
           val down = 110
           val water = FloatArray(across * down * 2)
           val view = showBytes(water, width = across * 8, panelWidth = 960, height = 220, title = "heights and speeds, 4 bytes each")
+          displayOpen("bytes")
 
           var frame = 0
           eachFrame {
@@ -212,6 +222,8 @@ operations:
           val view = showBytes(broken, width = slice / 5, offset = 44, look = ByteLook.I16, height = 250, title = "a broken loop")
           view.original = loop
           displayAudioBytes(broken, label = "a broken loop")
+          displayOpen("bytes")
+          displayOpen("audio")
   - execute: { box: files_snap, property: code }
   - await: {}
   - execute: { box: files_mystery, property: code }
