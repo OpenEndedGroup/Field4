@@ -61,7 +61,7 @@ class DocsAudioProvenanceGuardTest {
         val byOrigin: Map<Origin?, Int> = published.groupingBy { DocsAudioProvenance.originOf(it) }.eachCount()
         val expected: Map<Origin?, Int> = mapOf(
             Origin.STAND_IN_SYNTH to 32,
-            Origin.DIRT_SAMPLES to 44,
+            Origin.DIRT_SAMPLES to 45,
             Origin.MIXED_SAMPLES_AND_STAND_IN to 1,
             Origin.DOUGH_DSP to 40,
             Origin.FAUST to 6,
@@ -451,7 +451,10 @@ class DocsAudioProvenanceGuardTest {
          *
          * `bowed_strings.md` added seven (2026-12-30), [Origin.MODAL_SYNTHESIS]: [BowedDocs] renders a bowed
          * string through its body, with vibrato, more force, hot rosin, sympathetic strings, harmonics and a drawn body.
+         *
+         * `files_as_pictures.md` added one (2026-12-30), [Origin.DIRT_SAMPLES]: `ByteGlitchSoundDocs` edits the
+         * bytes of the Dirt loop that `audio_render_analysis.md` plays.
          */
-        const val EXPECTED_FENCE_COUNT = 237
+        const val EXPECTED_FENCE_COUNT = 238
     }
 }

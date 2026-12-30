@@ -349,7 +349,7 @@ fun Img.toBufferedImage(): BufferedImage {
     return out
 }
 
-private fun q8(v: Float): Int = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt().coerceIn(0, 255)
+internal fun q8(v: Float): Int = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt().coerceIn(0, 255)
 
 /**
  * Encode straight to PNG bytes with **no AWT** (via [PngEncoder]) — the path a box uses to put a
