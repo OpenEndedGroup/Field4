@@ -124,6 +124,7 @@ class BowedStrings(
     private var direction = 1.0
     private var handSpeed = 0.0; private var handForce = 0.0; private var handPosition = Double.NaN
     private var handSpeedWant = 0.0; private var handForceWant = 0.0; private var handPositionWant = Double.NaN
+    private var dragWant = 0.0; private var dragNow = 0.0; private var dragSpeed = 0.0; private var dragUntil = 0L
     private var stroke: BowStroke? = null; private var strokeStart = 0L
     private var noise = 0.0; private var dice = 0x2545F4914F6CDD1DL
     private var dcL = 0.0; private var dcR = 0.0; private var hpL = 0.0; private var hpR = 0.0
@@ -155,6 +156,13 @@ class BowedStrings(
      * `bow(0.0, 0.0)` lifts it.
      */
     fun bow(speed: Double, force: Double, position: Double = Double.NaN, atFrame: Long = -1L) = send(2, atFrame, 0.0, speed, force, position)
+
+    /**
+     * Your hand on the bow, given as how much hair has gone by: [travel] in metres, as from a pointer
+     * that is dragged. Call it for every movement; the bow's speed is how fast [travel] changes,
+     * smoothed over a few hundredths of a second. After a fifth of a second without a call the bow lifts.
+     */
+    fun drag(travel: Double, force: Double, position: Double = Double.NaN) = send(4, -1L, 0.0, travel, force, position)
 
     /** Play a recorded [stroke] from [atFrame], replacing any stroke under way. */
     fun stroke(stroke: BowStroke, atFrame: Long = -1L) { incoming.add(Event(at(atFrame), order.getAndIncrement(), 3, stroke = stroke)) }
@@ -197,6 +205,7 @@ class BowedStrings(
         incoming.clear(); pending.clear(); stroke = null; picture = null
         noteMidi = 0.0; noteString = -1; noteSpeed = 0.0; noteSpeedWant = 0.0; noteForce = 0.0; noteForceWant = 0.0; direction = 1.0
         handSpeed = 0.0; handForce = 0.0; handPosition = Double.NaN; handSpeedWant = 0.0; handForceWant = 0.0; handPositionWant = Double.NaN
+        dragSpeed = 0.0; dragUntil = 0L
         dcL = 0.0; dcR = 0.0; hpL = 0.0; hpR = 0.0; noise = 0.0; dice = 0x2545F4914F6CDD1DL
         build(fs)
     }
@@ -213,8 +222,13 @@ class BowedStrings(
                 acceleration = abs(noteSpeedWant) / ATTACK_SECONDS
             }
             1 -> if (e.midi == noteMidi) { noteSpeedWant = 0.0; noteForceWant = 0.0 }
-            2 -> { handSpeedWant = e.a; handForceWant = max(0.0, e.b); handPositionWant = e.c }
+            2 -> { handSpeedWant = e.a; handForceWant = max(0.0, e.b); handPositionWant = e.c; dragUntil = 0L }
             3 -> { stroke = e.stroke; strokeStart = e.frame }
+            4 -> {
+                if (dragUntil == 0L) { dragNow = e.a; dragSpeed = 0.0 }
+                dragWant = e.a; dragUntil = e.frame + (0.2 * fs).toLong()
+                handForceWant = max(0.0, e.b); handPositionWant = e.c
+            }
         }
     }
 
@@ -254,6 +268,13 @@ class BowedStrings(
             while (pending.isNotEmpty() && pending.peek().frame <= now) apply(pending.poll(), bPos[i].toDouble().coerceIn(0.02, 0.5))
 
             // The right hand.
+            if (dragUntil > 0L) {
+                if (now < dragUntil) {
+                    dragSpeed += (DRAG * DRAG * (dragWant - dragNow) - 2 * DRAG * dragSpeed) / fs
+                    dragNow += dragSpeed / fs
+                    handSpeedWant = dragSpeed
+                } else { dragUntil = 0L; handSpeedWant = 0.0; handForceWant = 0.0 }
+            }
             noteSpeed += (noteSpeedWant - noteSpeed).coerceIn(-acceleration / fs, acceleration / fs)
             noteForce += press * (noteForceWant - noteForce)
             handSpeed += follow * (handSpeedWant - handSpeed); handForce += follow * (handForceWant - handForce)
@@ -389,6 +410,8 @@ class BowedStrings(
         /** Samples between updates of pitch and place. */
         private const val CONTROL = 16
         private const val SHOTS = 60
+        /** How quickly a dragged bow catches up with the pointer, per second. */
+        private const val DRAG = 50.0
         private const val ATTACK_SECONDS = 0.06
         private const val OUTPUT = 25.0
 

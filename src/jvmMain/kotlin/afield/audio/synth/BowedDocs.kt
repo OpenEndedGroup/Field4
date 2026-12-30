@@ -15,9 +15,6 @@ object BowedDocs {
     private fun phrase(b: BowedStrings) =
         bowedRender(9.0, b) { play(pat("<[g3 b3 d4 g4] [a4 fs4 d4 a3] [b3 d4 g4 b4] g4>"), cycles = 4, cps = 0.5, velocity = 0.6, startFrame = 0) }
 
-    /** A long stroke with one control going from [from] to [to] over [seconds]. */
-    private fun ramp(from: Double, to: Double, seconds: Double) = Param(0f).also { p -> p.supplier = { (from + (to - from) * (time / seconds).coerceIn(0.0, 1.0)).toFloat() } }
-
     /** An outline like a violin's, as alternating x and y: two bouts and a waist. */
     val violinOutline: DoubleArray
         get() = fitPolygonToUnit(DoubleArray(400) { i ->
@@ -34,13 +31,11 @@ object BowedDocs {
         "phrase-thermal" to { phrase(BowedStrings(rosin = Rosin.Thermal)) },
         "phrase-drawn" to { phrase(BowedStrings(body = BowedBody.drawn(drumMesh(violinOutline, 0.05).modes(60), 0.28, 0.45))) },
         "force" to { bowedRender(9.0, BowedStrings(speed = Param(0.2f), force = Param(0.03f).also { p -> p.supplier = { (0.03 * Math.pow(100.0, (time / 8.0).coerceIn(0.0, 1.0))).toFloat() } }, pitch = Param(55f))) },
-        "place" to { bowedRender(8.0, BowedStrings(speed = Param(0.2f), force = Param(0.4f), position = ramp(0.25, 0.03, 7.5), pitch = Param(55f))) },
         "sympathy" to { bowedRender(5.0, BowedStrings(room = Param(0f))) { noteOn(62, 0.7, 0, onString = 0); noteOff(62, 96_000) } },
         "harmonics" to {
-            // The open G, then the octave, the twelfth and the double octave, each a light finger at a node.
-            bowedRender(12.0, BowedStrings(speed = Param(0.3f), force = Param(0.35f), position = Param(0.13f).also { p -> p.supplier = { floatArrayOf(0.13f, 0.09f, 0.06f, 0.05f)[(time / 3).toInt().coerceAtMost(3)] } },
-                pitch = Param(55f), touch = Param(0f).also { p -> p.supplier = { if (time < 3) 0f else 0.3f } },
-                touchAt = Param(0.5f).also { p -> p.supplier = { floatArrayOf(0.5f, 0.5f, 1f / 3, 0.25f)[(time / 3).toInt().coerceAtMost(3)] } }))
+            // The open G, then the octave and the twelfth, each a light finger at a node.
+            fun third(vararg v: Float) = Param(v[0]).also { p -> p.supplier = { v[(time / 3).toInt().coerceIn(0, 2)] } }
+            bowedRender(9.0, BowedStrings(speed = Param(0.3f), force = Param(0.35f), position = third(0.13f, 0.09f, 0.06f), pitch = Param(55f), touch = third(0f, 0.5f, 0.3f), touchAt = third(0.5f, 0.5f, 1f / 3)))
         },
     )
 

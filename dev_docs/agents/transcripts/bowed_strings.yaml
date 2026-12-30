@@ -28,8 +28,8 @@ operations:
       properties:
         code: |
           /*
-          Launch this box, then move the sliders. Press harder and the note turns to a scratch; lighter,
-          and it thins to a whistle. Slide the bow toward the bridge and the string wants more force.
+          Launch this box, then move the sliders. Press harder and the note turns to a scratch. Slide the
+          bow close to the bridge and press very lightly, and it thins out: the string slips twice a trip.
           */
           val speed = Param(0.2f)
           val force = Param(0.4f)
@@ -87,6 +87,8 @@ operations:
               slider("note", 55.0, 88.0, step = 1.0, initialValue = 62.0) { note.base = it.toFloat() }
               slider("level", 0.0, 1.0, step = 0.01, initialValue = 0.8) { level.base = it.toFloat() }
           }
+          // Launching plays it once.
+          fiddle.stroke(BowStroke.fromPen(pad.penSamples, metres = 0.25))
 
           val start = AnimationClock.nowSeconds()
           loop {
@@ -99,7 +101,7 @@ operations:
   - create:
       box: bow_phrase
       name: phrase
-      frame: { x: 20.0, y: 960.0, w: 300.0, h: 100.0 }
+      frame: { x: 20.0, y: 1120.0, w: 300.0, h: 100.0 }
       properties:
         code: |
           // A stroke to a note, down-bow and up-bow by turns, with a little vibrato from the left hand.
@@ -111,7 +113,7 @@ operations:
   - create:
       box: bow_contact
       name: under the bow
-      frame: { x: 760.0, y: 960.0, w: 300.0, h: 100.0 }
+      frame: { x: 760.0, y: 1120.0, w: 300.0, h: 100.0 }
       properties:
         code: |
           // One steady stroke on the open G. The string moves with the hair, then lets go and flies back,
@@ -137,7 +139,7 @@ operations:
   - create:
       box: bow_wedge
       name: where it plays
-      frame: { x: 20.0, y: 1560.0, w: 300.0, h: 100.0 }
+      frame: { x: 20.0, y: 1720.0, w: 300.0, h: 100.0 }
       properties:
         code: |
           import space.kscience.plotly.Plotly
@@ -206,7 +208,7 @@ operations:
   - create:
       box: bow_sympathy
       name: sympathy
-      frame: { x: 760.0, y: 1560.0, w: 300.0, h: 100.0 }
+      frame: { x: 760.0, y: 1720.0, w: 300.0, h: 100.0 }
       properties:
         code: |
           // A D bowed on the G string for two seconds. The open D string is tuned to it, and starts to
@@ -240,15 +242,15 @@ operations:
   - create:
       box: bow_harmonics
       name: harmonics
-      frame: { x: 20.0, y: 2160.0, w: 300.0, h: 100.0 }
+      frame: { x: 20.0, y: 2320.0, w: 300.0, h: 100.0 }
       properties:
         code: |
           // The open G, then a finger resting lightly on its middle. The finger stops every mode that
           // moves there, and the note jumps an octave.
-          val touch = Param(0f).also { p -> p.supplier = { if (time < 2f) 0f else 0.3f } }
+          val touch = Param(0f).also { p -> p.supplier = { if (time < 2f) 0f else 0.5f } }
           val fiddle = BowedStrings(speed = Param(0.3f), force = Param(0.35f), position = Param(0.09f), pitch = Param(55f), touch = touch, touchAt = Param(0.5f), room = Param(0f))
           val r = bowedRender(4.0, fiddle)
-          fun spectrum(from: Double) = pianoSpectrumDb(r.mono, startSample = (from * 48_000).toInt(), fftSize = 32_768).take(820).map { it.toDouble() }
+          fun spectrum(from: Double) = pianoSpectrumDb(r.mono, startSample = (from * 48_000).toInt(), fftSize = 32_768).take(820).map { max(it.toDouble(), -30.0) }
           val open = spectrum(1.0)
           showSignals(
               "open G" to open,
@@ -258,9 +260,8 @@ operations:
               title = "An open G and its first harmonic",
               xTitle = "Hz",
               yTitle = "dB",
-              width = 520,
+              width = 600,
               height = 320,
-              floatingLegend = true,
           )
           showAudio(r, "sound")
           displayOpen("spectrum")
@@ -268,7 +269,7 @@ operations:
   - create:
       box: bow_rosin
       name: hot rosin
-      frame: { x: 760.0, y: 2160.0, w: 300.0, h: 100.0 }
+      frame: { x: 760.0, y: 2320.0, w: 300.0, h: 100.0 }
       properties:
         code: |
           import space.kscience.plotly.Plotly
@@ -307,7 +308,7 @@ operations:
   - create:
       box: bow_body
       name: your own body
-      frame: { x: 20.0, y: 2760.0, w: 300.0, h: 100.0 }
+      frame: { x: 20.0, y: 2920.0, w: 300.0, h: 100.0 }
       properties:
         code: |
           import afield.audio.modal.drumMesh
@@ -328,3 +329,24 @@ operations:
           println("${body.hz.size} of ${modes.count} modes move at the bridge")
           displayOpen("body")
           displayOpen("sound")
+  - execute:
+      box: bow_phrase
+      property: code
+  - execute:
+      box: bow_contact
+      property: code
+  - execute:
+      box: bow_wedge
+      property: code
+  - execute:
+      box: bow_sympathy
+      property: code
+  - execute:
+      box: bow_harmonics
+      property: code
+  - execute:
+      box: bow_rosin
+      property: code
+  - execute:
+      box: bow_body
+      property: code

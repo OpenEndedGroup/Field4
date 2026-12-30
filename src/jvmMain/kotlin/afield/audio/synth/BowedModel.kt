@@ -157,19 +157,21 @@ class BowedBody(
          * side of it. [mass] is the whole plate's mass in kg. A mode that is still at the bridge
          * cannot be driven, and drops out.
          */
-        fun drawn(modes: DrumModes, bridgeX: Double, bridgeY: Double, lowestHz: Double = 270.0, mass: Double = 0.12, quality: Double = 35.0): BowedBody {
+        fun drawn(modes: DrumModes, bridgeX: Double, bridgeY: Double, lowestHz: Double = 270.0, mass: Double = 0.4, quality: Double = 25.0): BowedBody {
             val area = modes.mesh.area
             val f = modes.frequencies(lowestHz)
             val hz = ArrayList<Double>(); val m = ArrayList<Double>(); val l = ArrayList<Double>(); val r = ArrayList<Double>()
             val spread = 0.2 * sqrt(area)
+            // 0.3 brings a drawn body to about the level of [violin].
+            val heard = 0.3 * sqrt(area)
             for (k in 0 until modes.count) {
                 // Shapes have unit mass over the area, so 1/(area·φ²) is a mode's share of the plate at the bridge.
                 val at = modes.valueAt(k, bridgeX, bridgeY)
                 val share = area * at * at
                 if (share < 1e-3 || f[k] > 9000.0) continue
                 hz += f[k]; m += mass / share
-                l += sign(at) * modes.valueAt(k, bridgeX - spread, bridgeY) * sqrt(area)
-                r += sign(at) * modes.valueAt(k, bridgeX + spread, bridgeY) * sqrt(area)
+                l += sign(at) * modes.valueAt(k, bridgeX - spread, bridgeY) * heard
+                r += sign(at) * modes.valueAt(k, bridgeX + spread, bridgeY) * heard
             }
             require(hz.isNotEmpty()) { "no mode of this outline moves at ($bridgeX, $bridgeY); is the bridge inside it?" }
             return BowedBody(hz.toDoubleArray(), DoubleArray(hz.size) { quality }, m.toDoubleArray(), l.toDoubleArray(), r.toDoubleArray())

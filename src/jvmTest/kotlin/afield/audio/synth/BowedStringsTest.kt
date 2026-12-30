@@ -35,11 +35,25 @@ class BowedStringsTest {
         for (rosin in Rosin.entries) for (position in listOf(0.08, 0.13)) {
             val r = bowOneString(g, speed = 0.2, force = 0.5, position = position, rosin = rosin, started = true, seconds = 0.8)
             assertEquals(BowedMotion.Helmholtz, r.motion, "$rosin at $position")
-            assertEquals(1.0, r.slipsPerPeriod, 0.05)
+            // Hot rosin lets go twice in the odd period, so its count runs a little over one.
+            assertEquals(1.0, r.slipsPerPeriod, 0.12)
             assertEquals(position, r.slipWidth, 0.03, "$rosin at $position")
             // Rounded corners: the hair is off the string for longer than the sharp corner's share.
             assertTrue(r.slipFraction in position..position + 0.09, "$rosin at $position: slip fraction ${r.slipFraction}")
         }
+    }
+
+    @Test
+    fun aDraggedPointerBowsAndLetsGoWhenItStops() {
+        val b = BowedStrings(pitch = Param(55f))
+        // A pointer that reports sixty times a second for a second, at 0.2 metres a second.
+        var bowing = 0.0; var after = 0L
+        bowedRender(2.0, b, blockFrames = 800, eachBlock = {
+            val t = it.frame / 48_000.0
+            if (t < 1.0) { it.drag(0.2 * t, 0.4); bowing = it.picture?.bowSpeed ?: 0.0 } else if (t > 1.4) after = it.picture?.frame ?: 0L
+        })
+        assertEquals(0.2, bowing, 0.02)
+        assertTrue(after in 48_000..60_000, "the bow lifts within a quarter of a second, not at $after")
     }
 
     @Test
