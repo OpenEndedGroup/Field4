@@ -202,7 +202,7 @@
     view.column = 0; fitted = true;
   };
   const settle = () => {
-    view.row = clamp(view.row, 0, Math.max(0, picture.rows - Math.min(4, rowsShown())));
+    view.row = clamp(view.row, 0, Math.max(0, picture.rows - Math.max(1, Math.floor(H / view.zoom))));
     view.column = clamp(view.column, 0, Math.max(0, picture.columns - Math.min(8, columnsShown())));
   };
   // Scroll so that the picked bytes show, when none of them do.

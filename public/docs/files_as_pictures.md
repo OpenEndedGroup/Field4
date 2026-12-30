@@ -111,7 +111,7 @@ for (k in 1..20) {
     ui.moveMouse(x + 123, y + h + k * 5)
     ui.pause(60)
 }
-fun done() = numbers("const v = [...document.querySelectorAll('.field-byte-view')].find(v => v.querySelector('.fbv-title').textContent.includes('mystery')); return [Number(v.dataset.row)];")[0] > 25150
+fun done() = numbers("const v = [...document.querySelectorAll('.field-byte-view')].find(v => v.querySelector('.fbv-title').textContent.includes('mystery')); return [Number(v.dataset.row)];")[0] > 25100
 for (k in 1..150) if (!done()) ui.pause(100)
 ui.pause(500)
 ui.mouseUp()
