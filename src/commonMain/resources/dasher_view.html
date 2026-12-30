@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Dasher</title>
+  <!-- The output view of afield.ui.output.dasher: MacKay and Ward's writing by steering. The whole flight
+       happens here, at the display's own rate. The box is asked only for the shares inside boxes that are still
+       a few pixels high, long before anyone can reach them, and is told what has been written. -->
+  <link rel="stylesheet" href="/fieldPanelTokens.css">
+  <link rel="stylesheet" href="/iosevka.css">
+  <style>
+    html, body { margin: 0; height: 100%; background: #0a0c13; overflow: hidden; }
+    body { display: flex; flex-direction: column; font-family: "Iosevka Web", Iosevka, monospace; font-stretch: normal;
+      color: #eef0f8; user-select: none; -webkit-user-select: none; }
+    #text { flex: none; height: 50px; line-height: 50px; padding: 0 16px; font-size: 25px; white-space: pre; overflow: hidden;
+      display: flex; justify-content: flex-start; }
+    #text.long { justify-content: flex-end; }
+    #text::after { content: ""; flex: none; width: 2px; height: 27px; margin: 12px 0 0 2px; background: #ffa040; }
+    #text span { flex: none; }
+    #pane { flex: 1; position: relative; min-height: 0; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+    #foot { flex: none; height: 32px; padding: 0 16px; display: flex; align-items: center; gap: 22px; font-size: 15px; color: #a5abc0;
+      white-space: pre; font-variant-numeric: tabular-nums; }
+    #foot #how { margin-left: auto; color: #ffb468; }
+    button { font: inherit; color: #dfe3f0; background: #222738; border: 0; border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+    button:hover { background: #323950; }
+  </style>
+</head>
+<body>
+  <div id="text"><span></span></div>
+  <div id="pane"><canvas></canvas></div>
+  <div id="foot"><button id="again">start again</button><span id="count"></span><span id="how"></span></div>
+  <script type="module">
+    import { outputRequests } from "/output_requests.js";
+    const requests = outputRequests(new URLSearchParams(location.search).get("binding"));
+    const ask = async (data) => JSON.parse(await requests.request(data));
+    const strip = document.getElementById("text"), words = strip.firstElementChild;
+    const pane = document.getElementById("pane"), canvas = document.querySelector("canvas"), ctx = canvas.getContext("2d", { alpha: false });
+    const count = document.getElementById("count"), how = document.getElementById("how");
+    const me = Math.random().toString(36).slice(2);
+    const WHOLE = 65536;
+    const LINE = 0.36; // how far across the crosshair is; a box as high as 1 - LINE views has its left edge on it
+    const OPEN_AT = 5; // pixels: how high a box is when we ask what is inside it
+
+    let set = null; // what the box told us: names, labels, colours, speed
+    let W = 1, H = 1;
+
+    // ---- the boxes ----
+    // A box holds its symbol and where it lies in its parent, from lo to hi. `root` is the box the view is measured
+    // in: the view starts at `top` of it and is `size` of it high. When the view is wholly inside one of its kids
+    // that kid becomes the root, so the numbers never get small however far you fly, and going back is exact.
+    const box = (symbol, lo, hi, parent) => ({ symbol, lo, hi, parent, depth: parent ? parent.depth + 1 : 0, kids: null, asked: false });
+    let root = box(-1, 0, 1, null), top = 0, size = 1;
+
+    function fill(node, shares) {
+      let at = 0;
+      node.kids = shares.map((share, i) => { const lo = at / WHOLE; at += share; return box(i, lo, at / WHOLE, node); });
+    }
+
+    function path(node) {
+      const out = [];
+      for (let n = node; n.parent; n = n.parent) out.push(n.symbol);
+      return out.reverse();
+    }
+
+    function reroot() {
+      for (;;) {
+        const inside = root.kids && root.kids.find((k) => k.lo <= top && k.hi >= top + size);
+        if (!inside) break;
+        const w = inside.hi - inside.lo;
+        top = (top - inside.lo) / w; size /= w; root = inside;
+      }
+      while (root.parent && (top < 0 || top + size > 1)) {
+        const w = root.hi - root.lo;
+        top = root.lo + top * w; size *= w; root = root.parent;
+      }
+    }
+
+    // The deepest box under the crosshair whose left edge has passed it: everything down to it is written.
+    function written() {
+      let node = root, h = 1 / size, y = -top / size;
+      if (h < 1 - LINE || y > 0.5 || y + h < 0.5) return null;
+      for (;;) {
+        const at = (0.5 - y) / h;
+        const next = node.kids && node.kids.find((k) => k.lo <= at && at < k.hi && (k.hi - k.lo) * h >= 1 - LINE);
+        if (!next) return node;
+        y += next.lo * h; h *= next.hi - next.lo; node = next;
+      }
+    }
+
+    // ---- asking the box ----
+    let version = -1, waiting = 0, epoch = 0;
+    function askFor(nodes) {
+      const started = epoch;
+      for (const n of nodes) n.node.asked = true;
+      waiting++;
+      const base = path(root);
+      ask({ op: "open", v: version, base, want: nodes.map((n) => ({ path: path(n.node).slice(base.length), high: n.high })), low: OPEN_AT })
+        .then((reply) => {
+          if (started !== epoch) return;
+          reply.open.forEach((opened, i) => {
+            for (const [way, shares] of opened) {
+              let node = nodes[i].node;
+              for (const s of way) node = node && node.kids && node.kids[s];
+              if (node && !node.kids) { node.asked = true; fill(node, shares); }
+            }
+          });
+        })
+        .catch(() => { for (const n of nodes) n.node.asked = false; })
+        .finally(() => { waiting--; });
+    }
+
+    // Put the view at `text`, building the boxes that lead to it so that going back works.
+    async function place(text) {
+      const reply = await ask({ op: "place", text });
+      epoch++;
+      version = reply.v;
+      root = box(-1, 0, 1, null);
+      for (let i = 0; i < text.length; i++) { root.asked = true; fill(root, reply.shares[i]); root = root.kids[text[i]]; }
+      // The last box's left edge a little past the crosshair, so that it is written and its kids are still ahead.
+      size = root.parent ? 1 / (1 - LINE) - 0.03 : 1; top = 0.5 - size / 2;
+      reroot();
+      changed(true);
+    }
+
+    let told = "", commanded = -1, telling = false, toldAt = 0;
+    function changed(force) {
+      const node = written();
+      const here = node ? path(node) : [];
+      const key = here.join(",");
+      if (key !== told || force) {
+        told = key;
+        let bits = 0;
+        for (let n = node; n && n.parent; n = n.parent) bits -= Math.log2(n.hi - n.lo);
+        text = here; price = bits;
+        show();
+        tell();
+      }
+    }
+    let text = [], price = 0;
+    async function tell() {
+      if (telling) return;
+      telling = true;
+      const sent = told;
+      toldAt = performance.now();
+      try {
+        const reply = await ask({ op: "at", me, hand: byHand, text, bits: price, rate: stats().rate, slow: stats().slowest });
+        set.speed = reply.speed;
+        if (reply.n !== commanded) {
+          commanded = reply.n;
+          ghost = reply.follow ? { target: reply.follow, stage: "fly", since: 0 } : null;
+          if (ghost) { flying = false; byHand = false; }
+          if (reply.place) await place(reply.place);
+        }
+        if (reply.v !== version) await place(text);
+      } catch (e) { how.textContent = "stopped: run the box again"; }
+      telling = false;
+      if (told !== sent) tell();
+    }
+    setInterval(() => { if (set && !telling && performance.now() - toldAt > 200) tell(); }, 100);
+
+    function show() {
+      if (set.spell) words.textContent = text.map((s) => set.names[s]).join("").slice(-200);
+      strip.classList.toggle("long", words.offsetWidth > strip.clientWidth - 40);
+      const n = text.length;
+      count.textContent = n ? n + " " + (n === 1 ? set.one : set.many) + "   " + price.toFixed(1) + " bits   " + (price / n).toFixed(2) + " each" : "";
+    }
+
+    // ---- steering ----
+    // `px`, `py` are where the pointer is, 0 to 1 across and down. In 1 / speed seconds the place under the pointer
+    // comes to the crosshair: a box whose left edge is under it now will have its left edge on the crosshair then.
+    let px = LINE, py = 0.5, tx = LINE, ty = 0.5, flying = false, byHand = false, over = false, held = false, pressedAt = 0, gather = 0;
+    let ghost = null;
+
+    function fly(dt, x, y, pace) {
+      const near = Math.max(0.05, 1 - x) / (1 - LINE); // how high the view will be, in views
+      const z = near > 1 ? near ** 4 : near;
+      const part = 1 - Math.pow(z, dt * pace);
+      const move = Math.abs(z - 1) < 1e-6 ? dt * pace : part / (1 - z);
+      top += size * (y - 0.5 * z) * move;
+      size *= 1 - part;
+      if (!root.parent) {
+        size = Math.min(size, 1);
+        if (z > 1) top += (0 - top) * Math.min(1, 4 * (1 - 1 / z) * dt * pace * size);
+        top = Math.min(Math.max(top, -size / 2), 1 - size / 2);
+      }
+      reroot();
+    }
+
+    // Never fly into a box whose insides have not arrived.
+    function clear() {
+      let node = root, h = 1 / size, y = -top / size;
+      while (node.kids) {
+        const at = (0.5 - y) / h;
+        const next = node.kids.find((k) => k.lo <= at && at < k.hi);
+        if (!next) return 1;
+        y += next.lo * h; h *= next.hi - next.lo; node = next;
+        if (h < 0.1) return 1;
+      }
+      return Math.min(1, Math.max(0, (0.9 - h) / 0.5));
+    }
+
+    function follow(now, dt) {
+      const g = ghost;
+      if (!g.since) g.since = now;
+      if (g.stage === "fly") {
+        // Aim for the smallest box of the text that is on the screen.
+        let node = root, h = 1 / size, y = -top / size, i = root.depth;
+        const mine = path(root);
+        const astray = mine.some((s, k) => k < g.target.length && s !== g.target[k]);
+        while (!astray && i < g.target.length && node.kids) {
+          const next = node.kids[g.target[i++]];
+          y += next.lo * h; h *= next.hi - next.lo; node = next;
+        }
+        if (astray) { tx = 0.05; ty = 0.5; }
+        else {
+          // Ease off for a sharp turn, and if the text has slid out of sight go back and look for it.
+          const off = y + h / 2 - 0.5;
+          tx = Math.abs(off) > 0.5 ? LINE / 2 : 0.88 - 0.5 * Math.abs(off) + 0.02 * Math.sin(now / 900);
+          ty = Math.min(0.97, Math.max(0.03, 0.5 + off));
+        }
+        if (!astray && text.length >= g.target.length) { g.stage = "rest"; g.since = now; }
+      } else if (g.stage === "rest") {
+        tx = LINE; ty = 0.5;
+        if (now - g.since > 2600) { g.stage = "back"; g.since = now; }
+      } else if (g.stage === "back") {
+        tx = 0.06; ty = 0.5;
+        if (!root.parent && size > 0.985) { g.stage = "start"; g.since = now; }
+      } else {
+        tx = LINE; ty = 0.5;
+        if (now - g.since > 900) { g.stage = "fly"; g.since = now; gather = 0; }
+      }
+      const k = 1 - Math.exp(-dt * 9);
+      px += (tx - px) * k; py += (ty - py) * k;
+      if (g.stage === "rest" || g.stage === "start") return;
+      fly(dt, px, py, set.speed * (g.stage === "back" ? 1.6 : 1) * (px > LINE ? clear() : 1));
+    }
+
+    function point(e) {
+      const r = canvas.getBoundingClientRect();
+      tx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      ty = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    }
+    // Hold the button and you fly for as long as you hold it. Click and you fly until you click again.
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!set) return;
+      point(e);
+      if (ghost) { ghost = null; flying = false; }
+      if (!flying) { px = tx; py = ty; gather = 0; }
+      byHand = true; held = true; over = true; pressedAt = performance.now();
+      canvas.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    canvas.addEventListener("pointermove", (e) => { point(e); over = true; });
+    canvas.addEventListener("pointerup", () => {
+      if (!held) return;
+      held = false;
+      if (performance.now() - pressedAt < 260) flying = !flying; else flying = false;
+      if (!flying) gather = 0;
+    });
+    canvas.addEventListener("pointercancel", () => { held = false; flying = false; });
+    canvas.addEventListener("pointerleave", () => { if (!held) over = false; });
+    canvas.addEventListener("pointerenter", () => { over = true; });
+    document.getElementById("again").addEventListener("click", () => { ghost = null; flying = false; held = false; byHand = true; px = tx = LINE; py = ty = 0.5; place([]); });
+
+    // ---- drawing ----
+    const labels = [];
+    const widths = new Map();
+    function widthOf(label, font) {
+      const key = label + "|" + font;
+      let w = widths.get(key);
+      if (w === undefined) { ctx.font = font + "px " + FONT; widths.set(key, w = ctx.measureText(label).width); }
+      return w;
+    }
+    const FONT = '"Iosevka Web", Iosevka, monospace';
+
+    let wanted = [];
+    let boxes = 0;
+    // Draw a box and everything in it. A box as high as h views reaches h of the way across from the right.
+    function draw(node, y, h, after) {
+      const high = h * H;
+      const y0 = y * H, x = W * (1 - h);
+      boxes++;
+      if (node.symbol >= 0) {
+        ctx.fillStyle = set.colours[node.symbol][node.depth & 1];
+        const a = Math.max(y0, -2), b = Math.min(y0 + high, H + 2);
+        ctx.fillRect(Math.max(x, 0), a, W - Math.max(x, 0), b - a - (high > 7 ? 1 : 0));
+        if (high > 8) {
+          const font = Math.round(Math.min(30, Math.max(8, 5 + high * 0.42)));
+          const left = Math.max(x + 5, after);
+          const label = set.labels[node.symbol];
+          const w = widthOf(label, font);
+          if (left < W && left + w > 0) {
+            const lo = Math.max(a, 0), hi = Math.min(b, H);
+            const at = high > H * 0.6 ? Math.min(Math.max(H / 2, y0 + font), y0 + high - font) : (lo + hi) / 2;
+            labels.push(label, left, at, font, Math.min(1, (high - 8) / 10));
+          }
+          after = left + w + 1;
+        }
+      }
+      if (!node.kids) {
+        if (high >= OPEN_AT && !node.asked) wanted.push({ node, high });
+        return;
+      }
+      for (const k of node.kids) {
+        const kh = (k.hi - k.lo) * h, ky = y + k.lo * h;
+        if (ky * H > H || (ky + kh) * H < 0) continue;
+        if (kh * H < 1) continue;
+        draw(k, ky, kh, after);
+      }
+    }
+
+    function paint() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = pane.clientWidth, h = pane.clientHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      }
+      W = w; H = h;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = root.symbol >= 0 ? set.colours[root.symbol][root.depth & 1] : "#0f121c";
+      ctx.fillRect(0, 0, W, H);
+      labels.length = 0; wanted = []; boxes = 0;
+      draw(root, -top / size, 1 / size, -1e9);
+      ctx.textBaseline = "middle";
+      let last = 0;
+      for (let i = 0; i < labels.length; i += 5) {
+        const font = labels[i + 3];
+        if (font !== last) { ctx.font = font + "px " + FONT; last = font; }
+        ctx.globalAlpha = labels[i + 4];
+        ctx.fillStyle = "#fff";
+        ctx.fillText(labels[i], labels[i + 1], labels[i + 2] + 1);
+      }
+      ctx.globalAlpha = 1;
+      // The crosshair: what has crossed the upright line is written.
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      const X = W * LINE;
+      ctx.fillRect(X - 0.75, 0, 1.5, H);
+      ctx.fillRect(X - 9, H / 2 - 0.75, 18, 1.5);
+      if (ghost || flying || held || over) {
+        const live = ghost || flying || held;
+        ctx.strokeStyle = live ? "#ffa040" : "rgba(255,160,64,0.35)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(X, H / 2); ctx.lineTo((live ? px : tx) * W, (live ? py : ty) * H); ctx.stroke();
+        ctx.beginPath(); ctx.arc((live ? px : tx) * W, (live ? py : ty) * H, 6, 0, 7);
+        ctx.fillStyle = live ? "#ffa040" : "rgba(255,160,64,0.35)"; ctx.fill();
+      }
+    }
+
+    // ---- frames ----
+    const gaps = new Float64Array(240), work = new Float64Array(240);
+    let frame = 0, before = 0;
+    function stats() {
+      const n = Math.min(frame, gaps.length);
+      if (n < 2) return { rate: 0, slowest: 0, work: 0, boxes };
+      let sum = 0, slowest = 0, most = 0;
+      for (let i = 0; i < n; i++) { sum += gaps[i]; slowest = Math.max(slowest, gaps[i]); most = Math.max(most, work[i]); }
+      return { rate: 1000 * n / sum, slowest, work: most, boxes };
+    }
+
+    function step(now) {
+      requestAnimationFrame(step);
+      const began = performance.now();
+      const dt = Math.min(0.05, Math.max(0, (now - before) / 1000));
+      if (before) { gaps[frame % gaps.length] = now - before; }
+      before = now;
+      if (ghost) follow(now, dt);
+      else if (held || (flying && over)) {
+        gather = Math.min(1, gather + dt / 0.4);
+        const k = 1 - Math.exp(-dt * 25);
+        px += (tx - px) * k; py += (ty - py) * k;
+        fly(dt, px, py, set.speed * gather * (px > LINE ? clear() : 1));
+      } else gather = 0;
+      changed(false);
+      paint();
+      if (wanted.length && waiting < 3) askFor(wanted.sort((a, b) => b.high - a.high).slice(0, 48));
+      const says = ghost ? "press and hold to take over" : held || flying ? (flying && !held ? "click to stop" : "") : "hold the button and point where you want to go";
+      if (how.textContent !== says && !how.textContent.startsWith("stopped")) how.textContent = says;
+      work[frame % work.length] = performance.now() - began;
+      frame++;
+    }
+
+    window.dasher = {
+      stats, get text() { return text.slice(); }, get spelled() { return text.map((s) => set.names[s]).join(""); }, get bits() { return price; },
+      forget() { frame = 0; },
+      // Where a box of the text `target` (ids) is on the screen: for a test's hand.
+      where(target) {
+        const mine = path(root);
+        if (mine.some((s, k) => s !== target[k])) return null;
+        let node = root, h = 1 / size, y = -top / size;
+        for (let i = root.depth; i < target.length && node.kids; i++) { const k = node.kids[target[i]]; y += k.lo * h; h *= k.hi - k.lo; node = k; }
+        return { y: y + h / 2, h, depth: node.depth };
+      },
+      ids(s) { return [...s].map((c) => set.names.indexOf(c)); },
+      get ready() { return !!set && !!root.kids || !!root.parent; },
+    };
+
+    (async () => {
+      for (let tries = 0; ; tries++) {
+        try { set = await ask({ op: "hello" }); break; } catch (e) {
+          how.textContent = tries > 5 ? "stopped: run the box again" : "";
+          await new Promise((r) => setTimeout(r, Math.min(3000, 200 * (tries + 1))));
+        }
+      }
+      how.textContent = "";
+      strip.style.display = set.spell ? "" : "none";
+      await document.fonts.load('16px "Iosevka Web"').catch(() => {});
+      await place(set.text);
+      requestAnimationFrame(step);
+    })();
+  </script>
+</body>
+</html>
