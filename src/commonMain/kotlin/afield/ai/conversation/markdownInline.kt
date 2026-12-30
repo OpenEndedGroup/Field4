@@ -98,7 +98,10 @@ private fun inlineEdits(text: String, positions: List<Int>?): List<InlineEdit> {
             // on. Deferring stays worthwhile for a real URL.
             val lazy = if (url.startsWith("data:")) "" else " loading=\"lazy\""
             edits.removeAll { it.start > start && it.end < end }
-            edits.add(InlineEdit(start, end, "<img class=\"ai-chat-inline-image\"${sourceStart(start)} src=\"$url\" alt=\"$alt\"$lazy />"))
+            // A reference still here is a picture whose file is gone from the document's ai4_blobs folder: say which.
+            if (url.startsWith("ai4img:")) edits.add(InlineEdit(start, end, "<span class=\"ai-chat-missing-image\"${sourceStart(start)}>" +
+                "Picture missing: ${alt.ifBlank { "image" }} (<code>ai4_blobs/${url.removePrefix("ai4img:")}</code>)</span>"))
+            else edits.add(InlineEdit(start, end, "<img class=\"ai-chat-inline-image\"${sourceStart(start)} src=\"$url\" alt=\"$alt\"$lazy />"))
         } else if (labelEnd > labelStart) {
             val target = if (url.startsWith("field:", ignoreCase = true)) "" else " target=\"_blank\" rel=\"noopener noreferrer\""
             edits.removeAll { it.start > labelEnd && it.end < end }

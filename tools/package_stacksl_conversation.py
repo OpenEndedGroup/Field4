@@ -6,7 +6,7 @@ Everything published here comes from a recorded session. Nothing is re-rendered 
 - each turn's transcript page is built from ``conversations/<turn>.md``, and the page's person-side
   actions come from ``conversations/<action>.human.json``;
 - the images on those pages are the exact bytes the model was shown, taken out of the chat history
-  Field saved (``stacksl_source_ai4_chat_history_.md`` keeps each one as a data URL); the
+  Field saved (``stacksl_source_ai4_chat_history_.md`` keeps each one, in ``ai4_blobs/`` since 2026-12-30); the
   ``conversations/images`` sidecars the recorder wrote are the same bytes and are not committed;
 - the page's listings (starter, final programs, the edits it discusses) are copied from the saved
   revisions (``studies/stacksl_source/``) between ``<!-- stacksl-study-source:NAME -->`` markers;
@@ -124,7 +124,7 @@ def assets() -> dict[str, bytes]:
     }
     for name, example in EXAMPLES.items():
         folder = example_folder(name)
-        images = demo.chat_images((folder / CHAT_FILE).read_text())
+        images = demo.chat_images(demo.read_chat(folder / CHAT_FILE))
         for turn in example["turns"]:
             result.update(demo.turn_assets(name, turn, turn_text(name, turn), reader(name, turn), images,
                                            f"{name}/{turn}"))

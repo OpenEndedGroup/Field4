@@ -19,6 +19,7 @@ from pathlib import Path
 from field_python_env import ensure_repo_python
 
 ensure_repo_python()
+import conversation_demo as demo  # noqa: E402
 import field_backdoor as fb  # noqa: E402
 from PIL import Image  # noqa: E402
 
@@ -84,7 +85,7 @@ async def capture(port, workspace):
         meta.write_text(meta.read_text().replace('{"name" "Studio"', '{"name" "Studio" "frame" #afield/rect [40.0 40.0 180.0 50.0]'))
         await c.open_document(DOC, scratch=False, must_exist=True, timeout=60)
         reply = await c.call_for_single_reply("ai-chat-history", {"uid": BOX}, timeout=30)
-        saved = (SOURCE / "studio_ai4_chat_history_.md").read_text()
+        saved = demo.read_chat(SOURCE / "studio_ai4_chat_history_.md")
         assert reply["payload"]["history"] == saved, "Saved chat differs from the archive"
         await c.open_playwright(timeout=90)
         measured = await evaluate(OPEN_STATES)

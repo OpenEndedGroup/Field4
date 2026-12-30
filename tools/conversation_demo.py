@@ -101,6 +101,8 @@ STUDIES = {
 }
 
 DATA_URL = re.compile(r"data:image/(png|jpeg);base64,([A-Za-z0-9+/=]+)")
+# A picture in a chat file Field saved.
+SAVED_PICTURE = re.compile(r"\]\(ai4img:([0-9a-f]{16}\.[a-z0-9.+-]+)\)")
 # An image link in an externalized transcript.
 IMAGE_REF = re.compile(r"\]\((images/[0-9a-f]{20}\.(?:png|jpg))\)")
 
@@ -120,6 +122,16 @@ def externalize_images(text: str, output: Path | None) -> str:
             (output / "images" / name).write_bytes(data)
         return "images/" + name
     return DATA_URL.sub(store, text)
+
+
+def read_chat(path: Path) -> str:
+    """A saved AI4 chat with its pictures inline, as Field holds it in memory. The file refers to them as
+    ``ai4img:<name>``, with the bytes in ``ai4_blobs/`` beside it; a chat saved before 2026-12-30 has them inline."""
+    def picture(match: re.Match) -> str:
+        blob = path.parent / "ai4_blobs" / match.group(1)
+        kind = blob.suffix.removeprefix(".")
+        return f"](data:image/{kind};base64,{base64.b64encode(blob.read_bytes()).decode()})" if blob.is_file() else match.group(0)
+    return SAVED_PICTURE.sub(picture, path.read_text())
 
 
 def chat_images(chat: str) -> dict[str, bytes]:
@@ -534,7 +546,7 @@ def recorded_turn(folder: Path, turn: str, chat_file: str, where: str) -> str:
     assert record["status"] == "completed", f"{where}: the recorded turn did not complete"
     prompt = body.split("<<you>>", 1)[1].split("<<", 1)[0].strip()
     assert prompt == record["prompt"].strip(), f"{where}: transcript prompt differs from the record"
-    assert body.strip() in externalize_images((folder / chat_file).read_text(), None), \
+    assert body.strip() in externalize_images(read_chat(folder / chat_file), None), \
         f"{where}: transcript is not in the chat history Field saved"
     return text
 
