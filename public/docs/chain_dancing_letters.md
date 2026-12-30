@@ -319,7 +319,7 @@ loop {
 
 This box takes the R from a light Iosevka, fattens it, cuts it into triangles, and moves five pins:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/card.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="2" timeout="300" padding="12" clip="14,36,960,305" scale="2" embed=true name="dancing-letters-card" alt="Four red letter Rs on cream paper: a thin one, a fat one with rounded corners cut into small triangles, the same one with its triangles bent, its leg kicked out to the right and its stem leaning, and that one again without the triangles"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/card.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="2" timeout="300" padding="12" scale="2" embed=true name="dancing-letters-card" alt="Four red letter Rs on cream paper: a thin one, a fat one with rounded corners cut into small triangles, the same one with its triangles bent, its leg kicked out to the right and its stem leaning, and that one again without the triangles"}
 // The letter R as a sheet of triangles, flat and then bent by five pins.
 import afield.geometry.conformal.*
 
@@ -385,7 +385,7 @@ stays a smooth line.
 
 Six joints are enough: feet, hands, head and hips. Here is a dancer at seven moments, over the H that the same joints are holding:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/pins.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="2" timeout="300" padding="12" clip="14,36,960,360" scale="2" embed=true name="dancing-letters-pins" alt="Seven dark stick figures in a row, dancing, with coloured dots on their feet, hands and hips. Under each stands a dark letter H with dots of the same colours in its corners and crossbar. Where a figure lifts a hand or a foot, that corner of the H goes up"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/pins.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="2" timeout="300" padding="12" scale="2" embed=true name="dancing-letters-pins" alt="Seven dark stick figures in a row, dancing, with coloured dots on their feet, hands and hips. Under each stands a dark letter H with dots of the same colours in its corners and crossbar. Where a figure lifts a hand or a foot, that corner of the H goes up"}
 // Six joints of a dancer, and the letter they are pinned to, at seven moments of a dance.
 import afield.animation.mocap.*
 import afield.geometry.conformal.*
@@ -620,7 +620,7 @@ full stop:
 There is no program behind the field. It is a font, and *Save the font* gives you the file. This box draws every letter in twenty poses and writes the rule that
 picks one:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/font.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="3" timeout="300" padding="12" clip="18,36,736,350" embed=true name="dancing-letters-font" alt="A text field with three lines of card letters on a sandy floor: twelve red Hs, each in a slightly different pose, then every letter, then takes a step"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/font.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="3" timeout="300" padding="12" embed=true name="dancing-letters-font" alt="A text field with three lines of card letters on a sandy floor: twelve red Hs, each in a slightly different pose, then every letter, then takes a step"}
 // A font in which every letter you type is one pose further into a dance.
 import afield.animation.mocap.*
 import afield.geometry.conformal.*
