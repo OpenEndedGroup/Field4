@@ -10,6 +10,7 @@ layout(push_constant) uniform Push {
     Tooth tooth;
     float strength;
     float grain;
+    vec4 ground;
 } pc;
 
 #include "pigments/paint"
@@ -21,5 +22,5 @@ void main() {
 
     // One pigment in each channel. Where trails cross, the paint mixes.
     vec3 amounts = 0.05 * textureLod(trails, uv, 0).rgb;
-    color = vec4(paint_over(amounts * settled, vec3(0.93, 0.89, 0.8)), 1);
+    color = vec4(paint_over(amounts * settled, pow(pc.ground.rgb, vec3(2.2))), 1);
 }

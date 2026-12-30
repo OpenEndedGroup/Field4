@@ -1,4 +1,4 @@
-// Launch this and then ink on paper, or slime and then slime on paper. Two baths of moving water, one ink in each.
+// Launch this and then ink sheet, or slime and then slime sheet. Two baths of moving water, one ink in each.
 fun bath(named: String, configure: ShaderSmokeSettings.() -> Unit) = ShaderSmokeSystem {
     name = named
     width = 450
@@ -10,7 +10,7 @@ fun bath(named: String, configure: ShaderSmokeSettings.() -> Unit) = ShaderSmoke
     buoyancy = 0.03f
     vorticity = 0.35f
     configure()
-}.also { renderer.renderList.preTargets[named] = it }
+}.also { it.installInto(withPreview = false) }
 
 // How much ink there is, in the red channel. The first rises and the second falls.
 prop<HasImageView>(rising) = bath("pigment-rising") {

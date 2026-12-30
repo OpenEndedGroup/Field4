@@ -36,13 +36,18 @@ From `code`
 The shaders beneath this box paint with these three. Change them while a sheet is running.
 
 ```edn [field-box id="pigment_palette" role="properties"]
-{"id" "pigment_palette" "index" 1 "name" "palette" "parents" ["root" "pigment_press"] "children" ["pigment_paper"] "properties" {"children" #{#afield/box "pigment_paper"} "parents" #{#afield/box "root" #afield/box "pigment_press"} "name" "palette" "_tombstone" false "frame" #afield/rect [40.0 150.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pigment_palette_code_.kt" "lines" 48 "characters" 2074 "sha256" "5961fb982b258205be120206a111a4b21a11be85bae2372c44f6e286be3cd761"}]}
+{"id" "pigment_palette" "index" 1 "name" "palette" "parents" ["root" "pigment_press"] "children" ["pigment_paper"] "properties" {"children" #{#afield/box "pigment_paper"} "parents" #{#afield/box "root" #afield/box "pigment_press"} "name" "palette" "_tombstone" false "frame" #afield/rect [40.0 150.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pigment_palette_code_.kt" "lines" 71 "characters" 2866 "sha256" "2cb2918bd2397ce6998de06648175d49617e6776d9d092b897ed7ebbe7602ad1"}]}
 ```
 
 ```kotlin [field-property box="pigment_palette" name="code" path="pigment_palette_code_.kt"]
 // The shaders beneath this box paint with these three. Change them while a sheet is running.
-prop(palette) = [Watercolors.ultramarine, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose]
+prop(palette) = [Gouaches.turquoise, Gouaches.naplesYellow, Gouaches.coral]
 prop<ShaderPigments>(paint) = pigmentsHere("paint") { palette }
+
+// What they paint on. Gouache is opaque and shows on either; watercolour needs the paper's light behind it.
+val black = Vec4(0f, 0f, 0f, 1f)
+val paper = Vec4(0.97f, 0.95f, 0.91f, 1f)
+prop(ground) = black
 
 // How much paint there is, in µg/mm², where a simulation says 1, and how much of it gathers in the paper's hollows.
 prop(strength) = 1.0
@@ -50,12 +55,18 @@ prop(grain) = 0.25
 
 // The same calculation in Kotlin. Each pigment gets stronger from left to right, then glazes over the next one.
 fun swatches() {
-    val paper = Vec4(0.97f, 0.95f, 0.91f, 1f)
-    val drawn = mutableListOf<FLine>()
+    val drawn = mutableListOf(
+        fline {
+            rect(-8, -8, 278, 104)
+            filled = true
+            stroked = false
+            color = ground
+        },
+    )
     for (row in 0..2) for (column in 0..5) {
         val amounts = DoubleArray(3) { if (it == row) 0.06 * 2.2.pow(column) else 0.0 }
         val under =
-            if (column < 3) paper else paint.over(paper, *DoubleArray(3) { if (it == (row + 1) % 3) 0.6 else 0.0 })
+            if (column < 3) ground else paint.over(ground, *DoubleArray(3) { if (it == (row + 1) % 3) 0.6 else 0.0 })
         drawn += fline {
             rect(column * 44, row * 30, 42, 28)
             filled = true
@@ -71,20 +82,32 @@ fun paintWith(vararg pigments: WaterPigment) {
     swatches()
 }
 
+fun paintOn(sheet: Vec4) {
+    ground = sheet
+    swatches()
+}
+
 controlGroup("pigments") {
+    button("on black") { down -> if (down) paintOn(black) }
+    button("on paper") { down -> if (down) paintOn(paper) }
     slider("strength", 0.0, 4.0, step = 0.01, initialValue = strength) { strength = it }
     slider("grain", 0.0, 0.6, step = 0.01, initialValue = grain) { grain = it }
-    button("ultramarine, cadmium, rose") { down ->
+    button("gouache: turquoise, yellow, coral") { down ->
+        if (down) paintWith(Gouaches.turquoise, Gouaches.naplesYellow, Gouaches.coral)
+    }
+    button("gouache: cerulean, white, orange") { down ->
+        if (down) paintWith(Gouaches.cerulean, Gouaches.titaniumWhite, Gouaches.cadmiumOrange)
+    }
+    button("watercolour: ultramarine, cadmium, rose") { down ->
         if (down) paintWith(Watercolors.ultramarine, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose)
     }
-    button("viridian, sienna, ultramarine") { down ->
+    button("watercolour: viridian, sienna, ultramarine") { down ->
         if (down) paintWith(Watercolors.viridian, Watercolors.burntSienna, Watercolors.ultramarine)
     }
-    button("sumi, sienna, rose") { down ->
-        if (down) paintWith(Watercolors.sumi, Watercolors.burntSienna, Watercolors.quinacridoneRose)
-    }
-    colorPicker("my own first pigment", Vector4f(0.1f, 0.45f, 0.5f, 1f)) {
-        paintWith(WaterPigment.of("mine", Vec4(it)), palette[1], palette[2])
+    val offered = Vector4f(0.66f, 0.42f, 0.95f, 1f)
+    colorPicker("my own first pigment", offered) {
+        // The picker reports the colour it opens with too, and that isn't a choice.
+        if (it.distance(offered) > 0.01f) paintWith(Gouaches.of("mine", Vec4(it)), palette[1], palette[2])
     }
 }
 swatches()
@@ -128,14 +151,14 @@ tooth.mapAndWrite { put(FloatArray(pixels) { ((relief[it] - mean) / deviation).t
 
 From `code`
 
-Launch this and then ink on paper, or slime and then slime on paper. Two baths of moving water, one ink in each.
+Launch this and then ink sheet, or slime and then slime sheet. Two baths of moving water, one ink in each.
 
 ```edn [field-box id="pigment_ink" role="properties"]
-{"id" "pigment_ink" "index" 3 "name" "ink" "parents" ["root" "pigment_paper"] "children" ["pigment_ink_sheet"] "properties" {"children" #{#afield/box "pigment_ink_sheet"} "parents" #{#afield/box "root" #afield/box "pigment_paper"} "name" "ink" "_tombstone" false "frame" #afield/rect [760.0 150.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pigment_ink_code_.kt" "lines" 26 "characters" 833 "sha256" "118ca72d1a3929352a92ef80563b0108cda1a44a4a76c46ef9d89457f2d36047"}]}
+{"id" "pigment_ink" "index" 3 "name" "ink" "parents" ["root" "pigment_paper"] "children" ["pigment_ink_sheet"] "properties" {"children" #{#afield/box "pigment_ink_sheet"} "parents" #{#afield/box "root" #afield/box "pigment_paper"} "name" "ink" "_tombstone" false "frame" #afield/rect [760.0 150.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pigment_ink_code_.kt" "lines" 26 "characters" 820 "sha256" "f7bdd6cca77ed54cf6a9e41b0bfdf64a8aa0184ee11f0b42464dac52e163f01e"}]}
 ```
 
 ```kotlin [field-property box="pigment_ink" name="code" path="pigment_ink_code_.kt"]
-// Launch this and then ink on paper, or slime and then slime on paper. Two baths of moving water, one ink in each.
+// Launch this and then ink sheet, or slime and then slime sheet. Two baths of moving water, one ink in each.
 fun bath(named: String, configure: ShaderSmokeSettings.() -> Unit) = ShaderSmokeSystem {
     name = named
     width = 450
@@ -147,7 +170,7 @@ fun bath(named: String, configure: ShaderSmokeSettings.() -> Unit) = ShaderSmoke
     buoyancy = 0.03f
     vorticity = 0.35f
     configure()
-}.also { renderer.renderList.preTargets[named] = it }
+}.also { it.installInto(withPreview = false) }
 
 // How much ink there is, in the red channel. The first rises and the second falls.
 prop<HasImageView>(rising) = bath("pigment-rising") {
@@ -163,12 +186,12 @@ prop<HasImageView>(falling) = bath("pigment-falling") {
 }
 ```
 
-## 5. ink on paper
+## 5. ink sheet
 
 <!-- field-box id="pigment_ink_sheet" index="4" -->
 
 ```edn [field-box id="pigment_ink_sheet" role="properties"]
-{"id" "pigment_ink_sheet" "index" 4 "name" "ink on paper" "parents" ["root" "pigment_ink"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "pigment_ink"} "name" "ink on paper" "_tombstone" false "frame" #afield/rect [760.0 280.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pigment_ink_sheet_code_.kt" "lines" 11 "characters" 235 "sha256" "7373b54b6c4f5183487fb227a12b6b2c47409dc31d2e6223033f2dc40cf0c320"} {"name" "vertex" "language" "glsl" "path" "pigment_ink_sheet_vertex_.glsl" "lines" 6 "characters" 171 "sha256" "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5"} {"name" "fragment" "language" "glsl" "path" "pigment_ink_sheet_fragment_.glsl" "lines" 28 "characters" 1028 "sha256" "01c6b0eb16a986a15d8461d87481613a8097398fd3564b8830b4a7df70bcfe20"}]}
+{"id" "pigment_ink_sheet" "index" 4 "name" "ink sheet" "parents" ["root" "pigment_ink"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "pigment_ink"} "name" "ink sheet" "_tombstone" false "frame" #afield/rect [760.0 280.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pigment_ink_sheet_code_.kt" "lines" 12 "characters" 260 "sha256" "83a2f6b216a81b9dbae565ae0b5ef7842fe165f4bcf629dd3882b624b770837b"} {"name" "vertex" "language" "glsl" "path" "pigment_ink_sheet_vertex_.glsl" "lines" 6 "characters" 171 "sha256" "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5"} {"name" "fragment" "language" "glsl" "path" "pigment_ink_sheet_fragment_.glsl" "lines" 29 "characters" 1053 "sha256" "eca7e94fa27710633b33408955569978d01257112f3a3a2050193b17cc1355dc"}]}
 ```
 
 ```kotlin [field-property box="pigment_ink_sheet" name="code" path="pigment_ink_sheet_code_.kt"]
@@ -182,6 +205,7 @@ renderer += "sheet" to sheet
 quad.tooth = { tooth }
 quad.strength = { strength.f }
 quad.grain = { grain.f }
+quad.ground = { ground }
 quad.set(3, 0) {}
 ```
 
@@ -208,6 +232,7 @@ layout(push_constant) uniform Push {
     Tooth tooth;
     float strength;
     float grain;
+    vec4 ground;
 } pc;
 
 #include "pigments/paint"
@@ -218,7 +243,7 @@ void main() {
     float settled = pc.strength * exp(-pc.grain * pc.tooth.v[at.y * 1800 + at.x]);
 
     // How much of each ink the water has carried here. One sheet dries before the next is laid over it.
-    vec3 light = vec3(0.93, 0.89, 0.8);
+    vec3 light = pow(pc.ground.rgb, vec3(2.2));
     light = paint_over(vec3(0, 0, textureLod(rising, uv, 0).r) * settled, light);
     light = paint_over(vec3(textureLod(falling, uv, 0).r, 0, 0) * settled, light);
     color = vec4(light, 1);
@@ -233,14 +258,14 @@ void main() {
 
 From `code`
 
-Launch this and then slime on paper. Three kinds of slime mould, each with a pigment of its own.
+Launch this and then slime sheet. Three kinds of slime mould, each with a pigment of its own.
 
 ```edn [field-box id="pigment_slime" role="properties"]
-{"id" "pigment_slime" "index" 5 "name" "slime" "parents" ["root" "pigment_paper"] "children" ["pigment_slime_sheet"] "properties" {"children" #{#afield/box "pigment_slime_sheet"} "parents" #{#afield/box "root" #afield/box "pigment_paper"} "name" "slime" "_tombstone" false "frame" #afield/rect [760.0 620.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pigment_slime_code_.kt" "lines" 20 "characters" 766 "sha256" "cd905ab9372879c69bddaeeeb97acb7b8bda873e360783bccd006c349e80aee5"}]}
+{"id" "pigment_slime" "index" 5 "name" "slime" "parents" ["root" "pigment_paper"] "children" ["pigment_slime_sheet"] "properties" {"children" #{#afield/box "pigment_slime_sheet"} "parents" #{#afield/box "root" #afield/box "pigment_paper"} "name" "slime" "_tombstone" false "frame" #afield/rect [760.0 620.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pigment_slime_code_.kt" "lines" 20 "characters" 763 "sha256" "3f9ea5ba11f8b3cc4ea784bc1a649cc09fe7593c288c3f7de9ea051ba8a12ef6"}]}
 ```
 
 ```kotlin [field-property box="pigment_slime" name="code" path="pigment_slime_code_.kt"]
-// Launch this and then slime on paper. Three kinds of slime mould, each with a pigment of its own.
+// Launch this and then slime sheet. Three kinds of slime mould, each with a pigment of its own.
 val slime = ShaderPhysarumSystem {
     name = "pigment-slime"
     width = 1800
@@ -262,12 +287,12 @@ controlGroup("slime") {
 }
 ```
 
-## 7. slime on paper
+## 7. slime sheet
 
 <!-- field-box id="pigment_slime_sheet" index="6" -->
 
 ```edn [field-box id="pigment_slime_sheet" role="properties"]
-{"id" "pigment_slime_sheet" "index" 6 "name" "slime on paper" "parents" ["root" "pigment_slime"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "pigment_slime"} "name" "slime on paper" "_tombstone" false "frame" #afield/rect [760.0 900.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pigment_slime_sheet_code_.kt" "lines" 11 "characters" 235 "sha256" "7373b54b6c4f5183487fb227a12b6b2c47409dc31d2e6223033f2dc40cf0c320"} {"name" "vertex" "language" "glsl" "path" "pigment_slime_sheet_vertex_.glsl" "lines" 6 "characters" 171 "sha256" "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5"} {"name" "fragment" "language" "glsl" "path" "pigment_slime_sheet_fragment_.glsl" "lines" 25 "characters" 839 "sha256" "6f25603d155454b60e9e76513943bee20175bd123330f8848d6581d3478fd4e3"}]}
+{"id" "pigment_slime_sheet" "index" 6 "name" "slime sheet" "parents" ["root" "pigment_slime"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "pigment_slime"} "name" "slime sheet" "_tombstone" false "frame" #afield/rect [760.0 900.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pigment_slime_sheet_code_.kt" "lines" 12 "characters" 260 "sha256" "83a2f6b216a81b9dbae565ae0b5ef7842fe165f4bcf629dd3882b624b770837b"} {"name" "vertex" "language" "glsl" "path" "pigment_slime_sheet_vertex_.glsl" "lines" 6 "characters" 171 "sha256" "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5"} {"name" "fragment" "language" "glsl" "path" "pigment_slime_sheet_fragment_.glsl" "lines" 26 "characters" 864 "sha256" "0cc25d866f3261e7fd021c3cffcff542f41d851ffe0d05340d5fc4b6246f8a59"}]}
 ```
 
 ```kotlin [field-property box="pigment_slime_sheet" name="code" path="pigment_slime_sheet_code_.kt"]
@@ -281,6 +306,7 @@ renderer += "sheet" to sheet
 quad.tooth = { tooth }
 quad.strength = { strength.f }
 quad.grain = { grain.f }
+quad.ground = { ground }
 quad.set(3, 0) {}
 ```
 
@@ -306,6 +332,7 @@ layout(push_constant) uniform Push {
     Tooth tooth;
     float strength;
     float grain;
+    vec4 ground;
 } pc;
 
 #include "pigments/paint"
@@ -317,7 +344,7 @@ void main() {
 
     // One pigment in each channel. Where trails cross, the paint mixes.
     vec3 amounts = 0.05 * textureLod(trails, uv, 0).rgb;
-    color = vec4(paint_over(amounts * settled, vec3(0.93, 0.89, 0.8)), 1);
+    color = vec4(paint_over(amounts * settled, pow(pc.ground.rgb, vec3(2.2))), 1);
 }
 ```
 

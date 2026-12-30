@@ -48,7 +48,7 @@ operations:
                       filled = true
                       stroked = false
                       color = ground
-                  }
+                  },
               )
               for (row in 0..2) for (column in 0..5) {
                   val amounts = DoubleArray(3) { if (it == row) 0.06 * 2.2.pow(column) else 0.0 }

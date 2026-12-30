@@ -8,4 +8,5 @@ renderer += "sheet" to sheet
 quad.tooth = { tooth }
 quad.strength = { strength.f }
 quad.grain = { grain.f }
+quad.ground = { ground }
 quad.set(3, 0) {}

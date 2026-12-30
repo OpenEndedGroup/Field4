@@ -1,4 +1,4 @@
-// Launch this and then slime on paper. Three kinds of slime mould, each with a pigment of its own.
+// Launch this and then slime sheet. Three kinds of slime mould, each with a pigment of its own.
 val slime = ShaderPhysarumSystem {
     name = "pigment-slime"
     width = 1800
