@@ -207,7 +207,7 @@ ui.eval(
     return true""".trimIndent(),
 )
 ui.pause(3000)
-for (angle in listOf("121", "91")) {
+for (angle in ["121", "91"]) {
     // Select the number, type another, then select the whole procedure and run it.
     ui.eval(
         """
@@ -222,7 +222,9 @@ for (angle in listOf("121", "91")) {
     ui.typeSlowly(angle, 160)
     ui.press("Escape")
     ui.pause(400)
-    ui.eval("window.globalEditor.setSelection({startLineNumber: 1, startColumn: 1, endLineNumber: 6, endColumn: 4}); return true")
+    ui.eval(
+        "window.globalEditor.setSelection({startLineNumber: 1, startColumn: 1, endLineNumber: 6, endColumn: 4}); return true",
+    )
     ui.pause(500)
     ui.press("Alt+Enter")
     ui.pause(3500)
@@ -353,13 +355,14 @@ tree 80
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="logo_slider" video="assets/logo/slider.mp4" fps="15" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_slider.yaml" hide-toasts=true padding="8" wait="0" timeout="180" embed=true hidden=true name="logo-slider" alt="The Logo box's two sliders, angle and shrink, over a salmon-colored tree. The angle slider is dragged to the right and the branches spread until they fold into nested right angles, then back until they close up into a narrow tree. Then shrink is dragged, and the tree gets smaller and larger."}
 fun drag(slider: Int, vararg stops: Double) {
     // Where the thumb is, then the track's left edge and width.
-    val at = ui.eval(
-        """
+    val at =
+        ui.eval(
+            """
         const v = document.querySelectorAll("[data-slider-id] .field-slider-visual")[$slider]
         const t = v.querySelector(".slider-thumb").getBoundingClientRect()
         const b = v.getBoundingClientRect()
         return [t.x + t.width / 2, t.y + t.height / 2, b.x, b.width].join(",")""".trimIndent(),
-    )
+        )
     val (x, y, left, wide) = at.toString().trim('"').split(",").map { it.toDouble() }
     ui.moveMouse(x, y)
     ui.mouseDown()
@@ -377,7 +380,9 @@ fun drag(slider: Int, vararg stops: Double) {
     ui.pause(300)
 }
 
-ui.eval("return window.fieldBackdoorPrepareBoxScreenshot({ uid: 'logo_slider', openOutputs: true, expectOutputs: 'panel' });")
+ui.eval(
+    "return window.fieldBackdoorPrepareBoxScreenshot({ uid: 'logo_slider', openOutputs: true, expectOutputs: 'panel' });",
+)
 ui.waitForSelector("[data-slider-id] .field-slider-visual .slider-thumb", 15000.0)
 ui.pause(2500)
 drag(0, 0.75, 0.1, 0.25)
@@ -399,13 +404,20 @@ if (dragon.logoLines.isEmpty()) dragon.logo.run(dragon.code!!)
 // One FLine of 1,025 points, cut into overlapping strands.
 val curve = dragon.logoLines.first()
 val points = curve.nodes.map { it.to }
-lines(points.windowed(40, 8).mapIndexed { i, run ->
-  fline {
-    run.forEachIndexed { k, p -> if (k == 0) moveTo(p) else lineTo(p) }
-    color = vec(1.0, 0.3 + i / 200.0, 0.2, 0.35)
-    thickness = 1.0 + 4.0 * i / 124.0
-  }
-}, w = 400.0, h = 300.0, fitToSize = true, sizePanel = true, framing = LinesFraming.fixed(-75.0, -150.0, 312.0, 234.0))
+lines(
+    points.windowed(40, 8).mapIndexed { i, run ->
+        fline {
+            run.forEachIndexed { k, p -> if (k == 0) moveTo(p) else lineTo(p) }
+            color = vec(1.0, 0.3 + i / 200.0, 0.2, 0.35)
+            thickness = 1.0 + 4.0 * i / 124.0
+        }
+    },
+    w = 400.0,
+    h = 300.0,
+    fitToSize = true,
+    sizePanel = true,
+    framing = LinesFraming.fixed(-75.0, -150.0, 312.0, 234.0),
+)
 ```
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/logo/dragon-kotlin.png" capture="box" open-outputs="true" trim=true wait="2" timeout="180" embed=true hidden=true name="logo-dragon-kotlin" macro-file="../../dev_docs/agents/transcripts/docs_capture/logo_with_kotlin.yaml" capture-box="kt_edit" alt="The dragon curve drawn by the Kotlin box in overlapping strands, thin and dim red at one end, thick and yellow at the other."}
@@ -425,10 +437,10 @@ prop(ink) = vec(1.0, 0.4, 0.2, 1.0)
 prop(pace) = 200.0
 
 loop {
-  val t = AnimationClock.nowSeconds()
-  ink = vec(0.6 + 0.4 * sin(t * 2), 0.6 + 0.4 * sin(t * 2 + 2), 0.6 + 0.4 * sin(t * 2 + 4), 1.0)
-  pace = 220.0 + 180.0 * sin(t * 1.3)
-  delay(16)
+    val t = AnimationClock.nowSeconds()
+    ink = vec(0.6 + 0.4 * sin(t * 2), 0.6 + 0.4 * sin(t * 2 + 2), 0.6 + 0.4 * sin(t * 2 + 4), 1.0)
+    pace = 220.0 + 180.0 * sin(t * 1.3)
+    delay(16)
 }
 ```
 
