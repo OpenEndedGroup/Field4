@@ -265,7 +265,7 @@ class BytePictureTest {
                 val open = decodePicture(bytes, strict)
                 assertEquals(emptyList(), open.trouble, name)
                 assertEquals(60, open.rows, name)
-                assertTrue(open.image!!.meanAbsDiff(img) < 0.03, "$name: ${open.image!!.meanAbsDiff(img)}")
+                assertTrue(open.image!!.meanAbsDiff(img) < 0.03, "$name: ${open.image.meanAbsDiff(img)}")
             }
             val parts = fileParts(bytes)
             assertEquals(bytes.indices.toList(), parts.flatMap { it.range }, name)
@@ -293,12 +293,12 @@ class BytePictureTest {
             val whole = decodePicture(rows.png(), strict = true)
             assertEquals(emptyList(), whole.trouble)
             assertEquals(0.0, whole.image!!.meanAbsDiff(decodePicture(img.toPngBytes()).image!!), "filter $filter")
-            assertEquals(0.0, imgFromBytes(rows.png(), 3).meanAbsDiff(whole.image!!), "ImageIO, filter $filter")
+            assertEquals(0.0, imgFromBytes(rows.png(), 3).meanAbsDiff(whole.image), "ImageIO, filter $filter")
             assertContentEquals(rows.bytes, pngRows(rows.png()).bytes)
             // The byte at row 20, pixel 30, red.
             val at = 20 * rows.rowBytes + 1 + 30 * 3
             val hit = decodePicture(rows.glitch(at..at) { add(90) }.png(), strict = true).image!!
-            val changed = buildSet { for (y in 0 until 60) for (x in 0 until 90) if (hit.at(x, y) != whole.image!!.at(x, y)) add(x to y) }
+            val changed = buildSet { for (y in 0 until 60) for (x in 0 until 90) if (hit.at(x, y) != whole.image.at(x, y)) add(x to y) }
             val expected = when (filter) {
                 0 -> setOf(30 to 20)
                 1 -> (30 until 90).map { it to 20 }.toSet()

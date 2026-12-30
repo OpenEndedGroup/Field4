@@ -20,7 +20,7 @@ showBytes("public/docs/assets/files_as_pictures/mystery.dat", offset = 48, pick 
         }
     }
     val paper = fline { rect(-30.0, -30.0, 604.0, 700.0) }.apply { color = vec(0.05, 0.05, 0.05, 1.0); filled = true }
-    lines([paper] + strokes, channel = "drawing", w = 400.0, h = 464.0, fitToSize = true)
+    lines([paper] + strokes, channel = "drawing", w = 400.0, h = 464.0, fitToSize = true, sizePanel = true)
 }
 displayOpen("bytes")
 displayOpen("drawing")

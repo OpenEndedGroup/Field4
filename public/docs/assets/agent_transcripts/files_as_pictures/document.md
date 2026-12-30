@@ -125,7 +125,7 @@ displayOpen("bytes")
 <!-- field-box id="files_mystery" index="4" -->
 
 ```edn [field-box id="files_mystery" role="properties"]
-{"id" "files_mystery" "index" 4 "name" "2 — what is this file?" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — what is this file?" "_tombstone" false "frame" #afield/rect [1180.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_mystery_code_.kt" "lines" 26 "characters" 1053 "sha256" "30c98ccc61846503c735b32827c65ed596d43a52c5862e97b5e8f5a261af6961"}]}
+{"id" "files_mystery" "index" 4 "name" "2 — what is this file?" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — what is this file?" "_tombstone" false "frame" #afield/rect [1180.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_mystery_code_.kt" "lines" 26 "characters" 1071 "sha256" "48ed0c547eab5389701711ff271bb9a3f7dfc1a629d45d293c832bddf28f03ee"}]}
 ```
 
 ```kotlin [field-property box="files_mystery" name="code" path="files_mystery_code_.kt"]
@@ -151,7 +151,7 @@ showBytes("public/docs/assets/files_as_pictures/mystery.dat", offset = 48, pick 
         }
     }
     val paper = fline { rect(-30.0, -30.0, 604.0, 700.0) }.apply { color = vec(0.05, 0.05, 0.05, 1.0); filled = true }
-    lines([paper] + strokes, channel = "drawing", w = 400.0, h = 464.0, fitToSize = true)
+    lines([paper] + strokes, channel = "drawing", w = 400.0, h = 464.0, fitToSize = true, sizePanel = true)
 }
 displayOpen("bytes")
 displayOpen("drawing")
