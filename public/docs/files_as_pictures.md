@@ -7,7 +7,9 @@ row at some width, and you have a picture. At the wrong width it is a slanted me
 fun numbers(js: String) = ui.eval(js).toString().trim('[', ']').split(",").map { it.trim().toDouble() }
 
 ui.waitForSelector(".field-byte-view[aria-busy=false] .fbv-edge", 30000.0)
-val (x, y) = numbers("const v = [...document.querySelectorAll('.field-byte-view')].find(v => v.querySelector('.fbv-title').textContent.includes('no header')); const r = v.querySelector('.fbv-edge').getBoundingClientRect(); return [r.x + 3, r.y + r.height * 0.5];")
+val (x, y) = numbers(
+    "const v = [...document.querySelectorAll('.field-byte-view')].find(v => v.querySelector('.fbv-title').textContent.includes('no header')); const r = v.querySelector('.fbv-edge').getBoundingClientRect(); return [r.x + 3, r.y + r.height * 0.5];",
+)
 ui.moveMouse(x - 60, y + 90)
 ui.pause(400)
 // the film starts here
@@ -96,7 +98,9 @@ below the picture and it scrolls on through the file:
 fun numbers(js: String) = ui.eval(js).toString().trim('[', ']').split(",").map { it.trim().toDouble() }
 
 ui.waitForSelector(".field-byte-view[aria-busy=false] .fbv-picture", 30000.0)
-val (x, y, tall) = numbers("const v = [...document.querySelectorAll('.field-byte-view')].find(v => v.querySelector('.fbv-title').textContent.includes('mystery')); const r = v.querySelector('.fbv-picture').getBoundingClientRect(); return [r.x, r.y, r.height];")
+val (x, y, tall) = numbers(
+    "const v = [...document.querySelectorAll('.field-byte-view')].find(v => v.querySelector('.fbv-title').textContent.includes('mystery')); const r = v.querySelector('.fbv-picture').getBoundingClientRect(); return [r.x, r.y, r.height];",
+)
 ui.moveMouse(x + 90, y + 60)
 ui.pause(500)
 // the film starts here
@@ -111,7 +115,9 @@ for (k in 1..20) {
     ui.moveMouse(x + 123, y + tall + k * 5)
     ui.pause(60)
 }
-fun done() = numbers("const v = [...document.querySelectorAll('.field-byte-view')].find(v => v.querySelector('.fbv-title').textContent.includes('mystery')); return [Number(v.dataset.row)];")[0] > 25100
+fun done() = numbers(
+    "const v = [...document.querySelectorAll('.field-byte-view')].find(v => v.querySelector('.fbv-title').textContent.includes('mystery')); return [Number(v.dataset.row)];",
+)[0] > 25100
 for (k in 1..150) if (!done()) ui.pause(100)
 ui.pause(500)
 ui.mouseUp()
@@ -140,9 +146,16 @@ val row = 408 * 3
 fun seen(look: ByteLook) = "ByteLook.$look" to bytesToImg(raw, row, look = look).resize(408, 480)
 
 showImgGrid(
-    seen(ByteLook.RGB), seen(ByteLook.BGR), seen(ByteLook.Kind), seen(ByteLook.Entropy),
-    seen(ByteLook.Above), seen(ByteLook.Bit7), seen(ByteLook.Bit4), seen(ByteLook.Bit1),
-    columns = 4, cellSide = 300,
+    seen(ByteLook.RGB),
+    seen(ByteLook.BGR),
+    seen(ByteLook.Kind),
+    seen(ByteLook.Entropy),
+    seen(ByteLook.Above),
+    seen(ByteLook.Bit7),
+    seen(ByteLook.Bit4),
+    seen(ByteLook.Bit1),
+    columns = 4,
+    cellSide = 300,
 )
 ```
 
@@ -159,12 +172,12 @@ The bytes needn't come from a file. `showBytes` takes a `FloatArray`, a `ByteBuf
 This box keeps a sheet of water as an array, a height and then a speed for each point, and drops something in it every forty frames:
 
 ```diffstatic_runner {data-lang=kotlin video="assets/files_as_pictures/memory.mp4" capture="box" execution="launch" open-outputs="true" wait-output=true wait-output-kind="display" wait="2" duration="8" fps="20" padding="12" timeout="240" embed=true name="files-memory" alt="A wide panel of fine vertical stripes in orange and blue. Rings spread through them from one point and then another, cross, and bounce off the edges."}
-
 // Two sheets of water, as a simulation keeps them: a height and a speed for each point, both floats.
 val across = 200
 val down = 110
 val water = FloatArray(across * down * 2)
-val view = showBytes(water, width = across * 8, panelWidth = 960, height = 220, title = "heights and speeds, 4 bytes each")
+val view =
+    showBytes(water, width = across * 8, panelWidth = 960, height = 220, title = "heights and speeds, 4 bytes each")
 
 var frame = 0
 eachFrame {
@@ -225,7 +238,8 @@ showImgGrid(
     "noise(0.3)" to hurt { noise(0.3) },
     "add(90)" to hurt { add(90) },
     "paste(jpeg)" to hurt { paste(girl.toJpegBytes()) },
-    columns = 4, cellSide = 300,
+    columns = 4,
+    cellSide = 300,
 )
 ```
 
@@ -274,9 +288,16 @@ showImgGrid(*broken.toTypedArray(), columns = 4, cellSide = 300)
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/parts.png" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-parts" alt="A table of the parts of four files with their byte ranges. The BMP is a header and pixels. The PNG has headers, checksums and pixels. The JPEG has quantisation and code tables before its pixels. The GIF has a table of colours before its pixels and an end mark after them."}
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
 
-val formats = mapOf("BMP" to girl.toBmpBytes(), "PNG" to girl.toPngBytes(), "JPEG" to girl.toJpegBytes(), "GIF" to girl.toGif().bytes)
+val formats = mapOf(
+    "BMP" to girl.toBmpBytes(),
+    "PNG" to girl.toPngBytes(),
+    "JPEG" to girl.toJpegBytes(),
+    "GIF" to girl.toGif().bytes,
+)
 val rows = formats.map { (name, bytes) ->
-    "| $name | " + fileParts(bytes).take(7).joinToString(" · ") { "${it.name} ${it.range.first}–${it.range.last}" } + " |"
+    "| $name | " +
+        fileParts(bytes).take(7).joinToString(" · ") { "${it.name} ${it.range.first}–${it.range.last}" } +
+        " |"
 }
 markdown("| | parts, and the bytes they fill |\n|---|---|\n" + rows.joinToString("\n"))
 ```
@@ -294,13 +315,15 @@ whichever of left, above and above-left is nearest to a guess, which is called P
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/filters.png" scale="1.7" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-filters" alt="Five versions of the painting. None: nine short marks. Left: thin lines from each mark to the right edge. Above: vertical bars from each mark to the bottom, in which her face turns black, blue and cyan. Average: soft diagonal smears down to the right, like wet paint wiped with a cloth. Paeth: everything right of and below the first mark is bright confetti, with her outline faintly in it."}
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
 
-// The same nine nicks, 60 bytes long, in the rows of a PNG under each of its five filters. png() packs it up properly again.
+// The same nine nicks, 60 bytes long, in the rows of a PNG under each of its five filters. png() packs it up properly
+// again.
 val names = ["none", "left", "above", "average", "Paeth"]
 val shown = names.mapIndexed { filter, name ->
-    val hurt = (1..9).fold(girl.pngRows(filter)) { rows, k ->
-        val at = (k * 48 - 20) * rows.rowBytes + 100 + k * 97
-        rows.glitch(at until at + 60) { add(70) }
-    }
+    val hurt =
+        (1..9).fold(girl.pngRows(filter)) { rows, k ->
+            val at = (k * 48 - 20) * rows.rowBytes + 100 + k * 97
+            rows.glitch(at until at + 60) { add(70) }
+        }
     name to decodePicture(hurt.png(), strict = true).imageOr(408, 480)
 }
 showImgGrid(*shown.toTypedArray(), columns = 5, cellSide = 300)
@@ -322,7 +345,9 @@ ui.waitForSelector(".field-byte-view[aria-busy=false] .fbv-picture", 30000.0)
 ui.pause(500)
 // the film starts here
 // Measured here and not above, because the page is resized for the film.
-val (x, y, tall) = numbers("const b = [...document.querySelectorAll('.box')].find(b => b.uid === 'files_break'); const r = b.querySelector('.fbv-picture').getBoundingClientRect(); return [r.x, r.y, r.height];")
+val (x, y, tall) = numbers(
+    "const b = [...document.querySelectorAll('.box')].find(b => b.uid === 'files_break'); const r = b.querySelector('.fbv-picture').getBoundingClientRect(); return [r.x, r.y, r.height];",
+)
 ui.pause(800)
 for ((across, down) in [40.0 to 0.10, 150.0 to 0.32, 90.0 to 0.55, 170.0 to 0.75, 60.0 to 0.93]) {
     ui.moveMouse(x + across, y + tall * down, steps = 8)
@@ -356,14 +381,15 @@ val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resi
 val slice = 3444 * 4
 fun slices(range: IntRange) = 44 + slice * range.first until 44 + slice * (range.last + 1)
 
-val broken = loop
-    .glitch(slices(16..31)) { shuffle(slice, seed = 4) }
-    .glitch(slices(32..39)) { repeat(slice / 4) }
-    .glitch(slices(40..49)) {
-        paste(girl.toBmpBytes())
-        // Every second byte is the loud half of a number. Turn it down: a picture is noisy.
-        for (i in 1 until bytes.size step 2) bytes[i] = (bytes[i] / 6).toByte()
-    }
+val broken =
+    loop
+        .glitch(slices(16..31)) { shuffle(slice, seed = 4) }
+        .glitch(slices(32..39)) { repeat(slice / 4) }
+        .glitch(slices(40..49)) {
+            paste(girl.toBmpBytes())
+            // Every second byte is the loud half of a number. Turn it down: a picture is noisy.
+            for (i in 1 until bytes.size step 2) bytes[i] = (bytes[i] / 6).toByte()
+        }
 
 val view = showBytes(broken, width = slice / 5, offset = 44, look = ByteLook.I16, height = 250, title = "a broken loop")
 view.original = loop
