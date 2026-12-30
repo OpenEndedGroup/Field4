@@ -4,16 +4,16 @@
 force and a place on the string. Whether you get a note or a scratch is decided by the friction
 between hair and string, moment by moment.
 
-Here is the open G under a steady bow, slowed down about six hundred times:
+Here is the open G under a steady bow, slowed down about four hundred times:
 
-```diffstatic_runner {data-lang=kotlin video="assets/bowed_strings/corner.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="6" fps="30" timeout="240" w="760" embed=true name="bowed-corner" alt="A string pulled into two nearly straight lines that meet at a rounded corner. The corner travels round the string while an orange bow near the left end holds it, and a dot follows the velocity under the bow: flat for most of the trip, then one deep dip"}
+```diffstatic_runner {data-lang=kotlin video="assets/bowed_strings/corner.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="4" fps="15" timeout="240" w="760" embed=true name="bowed-corner" alt="A string pulled into two nearly straight lines that meet at a rounded corner. The corner travels round the string while an orange bow near the left end holds it, and a dot follows the velocity under the bow: flat for most of the trip, then one deep dip, when the bow turns white and the string slips back"}
 val fiddle = BowedStrings(speed = Param(0.2f), force = Param(0.4f), pitch = Param(55f))
 bowedRender(1.0, fiddle)
 val picture = fiddle.picture!!
 
 val start = AnimationClock.nowSeconds()
 loop {
-    val trips = (AnimationClock.nowSeconds() - start) / 3
+    val trips = (AnimationClock.nowSeconds() - start) / 2
     lines(picture.drawing(trips), channel = "string", w = 640.0, h = 300.0)
 }
 ```
