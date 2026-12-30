@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-30T04:27:20.103Z",
+  "capturedAt": "2026-12-30T09:06:07.244Z",
   "documentName": "dancing_letters",
   "outputs": [
     {
@@ -23,8 +23,8 @@
         "Frame omitted: frame has not loaded or is from another origin"
       ],
       "kinds": [],
-      "width": 1000,
-      "height": 360,
+      "width": 680,
+      "height": 350,
       "path": "outputs/1.html"
     },
     {
