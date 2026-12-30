@@ -191,7 +191,7 @@ Every strip is the same alphabet in the same order. Only the sizes change, becau
 on what has been typed: after *ishmae* there is hardly room for anything but *l*.
 
 `letters` holds the guesses. It comes from the box above this one, which has read *Moby-Dick* and is further
-down [this page](#what-it-has-read). `narrow` is all there is to the method:
+down [this page](#what-it-has-read). [`narrow`](reference/math.md#arithmeticcoding-kt--codeinterval--narrow) is all there is to the method:
 
 ```diffstatic {data-lang=kotlin}
 stretch = stretch.narrow(letters.shares(ids, i), ids[i])
@@ -292,8 +292,8 @@ One number for the whole text has no such floor: in these pages one letter in se
 bit, like the *l* at the end of *ishmael*. So every improvement in the guessing shows up in the size. Each bar to the right looks one letter
 further back before it guesses.
 
-`encode` never holds a number that long. It works on 32 binary digits at a time and lets go of each one as soon as it
-is settled, as a real file packer does. You can keep the result, send it, and `decode` it with the same model:
+[`encode`](reference/math.md#arithmeticcoding-kt--encode) never holds a number that long. It works on 32 binary digits at a time and lets go of each one as soon as it
+is settled, as a real file packer does. You can keep the result, send it, and [`decode`](reference/math.md#arithmeticcoding-kt--decode) it with the same model:
 
 ```diffstatic {data-lang=kotlin}
 val number = best.encode(message) // 41,184 bits
@@ -446,7 +446,7 @@ Press **box code** and it reads the code of the document it is in. Then π says 
 Paste a few pages of your own under **my writing**, and π will sound a little like you.
 
 The boxes beneath ask it through a property, `letters`, and start again when it changes. To train a model on anything else, give
-`ContextModel.ofText` a string.
+[`ContextModel.ofText`](reference/math.md#contextmodel-kt--contextmodel-companion--oftext) a string.
 
 ## Steer
 
@@ -484,7 +484,7 @@ of all, one of its authors, made 34 words a minute with a mouse.
 
 ### In a box of your own
 
-It takes only a few lines. `write` puts the view somewhere to begin with, and the block at the end runs whenever a letter comes or goes:
+It takes only a few lines. [`write`](reference/visualization.md#dasher-kt--dasher--write) puts the view somewhere to begin with, and the block at the end runs whenever a letter comes or goes:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" screenshot="assets/explainer_dasher/own.png" wait="6" timeout="300" w="860" padding="12" embed=true name="dasher-own" alt="Dasher just after the words a thing like the. Boxes for the letters that may come next are stacked down the page in the order of the alphabet, each in its own colour, with the letters that may follow them inside. Below, the same words again, in bold."}
 import afield.math.coding.*
@@ -496,7 +496,7 @@ page.write("a thing like the ")
 
 ### What you wrote is a value
 
-`page.text` is the text, and `propDown` hands it to any box beneath. This one sets it in type, with the letters that
+`page.text` is the text, and [`propDown`](reference/workspace.md#reactiveprops-kt--propdown) hands it to any box beneath. This one sets it in type, with the letters that
 were hard to guess made bigger:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_poster.yaml" run-box="dasher_poster" capture-box="dasher_poster" name="explainer-dasher-poster" video="assets/explainer_dasher/poster.mp4" duration="40" fps="20" restart-target=true w="860" alt="Letters join a line of type on a dark page one at a time and grow into place: call me anything you like. The letters that begin words are large, and the ones that finish them small. Then they leave again, last one first."}
@@ -660,12 +660,12 @@ loop {
 *the capital of italy is rome and it is hot* is 114 bits long to a model that has only read *Moby-Dick*, and 68 with the whispering. The rest of the letters
 are still there in between, so you can always say something else.
 
-It needs [Ollama](https://ollama.com) and a small model, `llama3.2:3b`. Nothing else on this page does. `Whispered` is a whole `SymbolModel`: a list of names and one
+It needs [Ollama](https://ollama.com) and a small model, `llama3.2:3b`. Nothing else on this page does. `Whispered` is a whole [`SymbolModel`](reference/math.md#symbolmodel-kt-symbolmodel): a list of names and one
 function, and anything that can guess can be one.
 
 ## A tune is a place too
 
-Nothing in `dasher` knows about letters. It needs a list of things that can come next, and something that guesses. Here the
+Nothing in [`dasher`](reference/visualization.md#dasher-kt--dasher) knows about letters. It needs a list of things that can come next, and something that guesses. Here the
 things are notes, high ones at the top, and the guesses come from nine old songs:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-dasher-tunes" video="assets/explainer_dasher/tunes.mp4" duration="23.5" fps="30" wall-clock="The sound is off, and the picture keeps time by AnimationClock." w="860" alt="The same flight through coloured boxes, now with the names of notes in them, a dash for each extra beat. Below, each note written becomes a bright bar on a staff, and pale bars to its right show where the tune is likely to go. It plays into Ode to Joy and leaves for another song."}
