@@ -450,7 +450,8 @@ saved conversation, in [a worked example](stackauto_conversation.md):
 
 ![The polytope box with its AI4 chat restored: the user's last request in orange, asking for ragged glowing frames at the burst and a whole solid at home, then a sheet of nine frames of the polytope bursting and healing, and the model's reply that the live cycle now matches what was asked for](assets/stackauto_conversation/saved-chat.png)
 
-Others are small tools of their own, such as
+Others are small tools of their own. [Dasher](explainer_dasher.md#steer) is one you write in by
+steering through coloured boxes of letters, and hands what you write to your code. Another is
 the keyframe browser, which lists saved keyframes and closes with its own **×**. Below it reads
 four looks saved for a glow pass, `hot`, `mid`, `soft` and `wide`, and plots each look's values
 for the pass's three settings; [Keyframer examples](keyframer_examples.md#browsing-saved-keys)

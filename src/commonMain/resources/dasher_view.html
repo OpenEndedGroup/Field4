@@ -174,7 +174,7 @@
 
     function fly(dt, x, y, pace) {
       const near = Math.max(0.05, 1 - x) / (1 - LINE); // how high the view will be, in views
-      const z = near > 1 ? near ** 4 : near;
+      const z = near > 1 ? near ** 6 : near; // out as fast as in, though there is less room to point in
       const part = 1 - Math.pow(z, dt * pace);
       const move = Math.abs(z - 1) < 1e-6 ? dt * pace : part / (1 - z);
       top += size * (y - 0.5 * z) * move;
@@ -374,7 +374,7 @@
       changed(false);
       paint();
       if (wanted.length && waiting < 3) askFor(wanted.sort((a, b) => b.high - a.high).slice(0, 48));
-      const says = ghost ? "press and hold to take over" : held || flying ? (flying && !held ? "click to stop" : "") : "hold the button and point where you want to go";
+      const says = ghost ? "press and hold to take over" : held || flying ? (flying && !held ? "click to stop" : "") : "hold the button and point";
       if (how.textContent !== says && !how.textContent.startsWith("stopped")) how.textContent = says;
       work[frame % work.length] = performance.now() - began;
       frame++;

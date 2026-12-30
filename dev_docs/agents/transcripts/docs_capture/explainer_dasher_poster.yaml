@@ -1,0 +1,109 @@
+name: explainer_dasher_poster
+description: >
+  Dasher writing by itself, for explainer_dasher.md to film the poster beneath it.
+docs:
+  - page: explainer_dasher.md
+    why: "Films what is written being set in type."
+operations:
+  - create:
+      box: dasher_library
+      name: library
+      frame: { x: 80.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.math.coding.*
+
+          // What the other boxes ask: how likely is each letter, after the ones before it? Choose what it has read.
+          propUpDown<ContextModel>(letters)
+
+          var mine = "type or paste your own writing here. a page or two is enough for it to pick up your habits."
+          var choice = "Moby-Dick"
+
+          // The code of every box in this document, as something to read.
+          fun code() = inside.boxes.values.sortedBy { it.id }.joinToString("\n") { it.code ?: "" }
+
+          fun read(what: String) {
+              choice = what
+              letters =
+                  when (what) {
+                      "box code" -> ContextModel.ofText(code(), letters = (' '..'~').joinToString("") + "\n")
+                      "my writing" -> ContextModel.ofText(mine, letters = ContextModel.PLAIN)
+                      else -> ContextModel.ofText(mobyDick(), letters = ContextModel.PLAIN)
+                  }
+              markdown("model", "It has read **$what**: ${"%,d".format(letters.read)} letters, of ${letters.symbols.size} kinds.")
+          }
+
+          read(choice)
+
+          controlGroup("reading") {
+              keys("Moby-Dick", "box code", "my writing") { key, down ->
+                  if (down) read(["Moby-Dick", "box code", "my writing"][key])
+              }
+              multilineText("my writing", mine) {
+                  if (it != mine) {
+                      mine = it
+                      read("my writing")
+                  }
+              }
+          }
+  - create:
+      box: dasher_dasher
+      name: dasher
+      frame: { x: 1040.0, y: 1180.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.math.coding.*
+
+          // Hold the button down and point at the letter you want. Everything you could write is in there.
+          propUp<ContextModel>(letters)
+
+          // What you have written, for any box beneath this one.
+          propDown<String>(said) = ""
+
+          val page = dasher(letters, follow = "call me anything you like") { said = it.text }
+
+          controlGroup { slider("speed", 0.3, 4.0, step = 0.1, initialValue = 1.0) { page.speed = it } }
+  - create:
+      box: dasher_poster
+      name: poster
+      frame: { x: 2000.0, y: 1180.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.math.coding.*
+
+          // What you write in the dasher box, set in type. The more surprising a letter is, the bigger it gets.
+          val W = 860.0
+          val H = 200.0
+          val ids = letters.idsOf(said)
+          val sizes = letters.prices(ids).map { 16 + 9 * it }
+          val tint = dasherColour(letters.symbols)
+
+          // Shrink the line to fit once it is as wide as the page.
+          val fit = min(1.0, (W - 40) / max(1.0, sizes.sum() * 0.48))
+          var x = 20.0
+          val type = ids.indices.map { i ->
+              val size = sizes[i] * fit
+              fline {
+                  moveTo(x, 125.0)
+                  lineTo(x + 0.1, 125.0)
+                  color = vec(0, 0, 0, 0)
+                  caption = LineCaption(letters.symbols[ids[i]], x, 125.0, size = size, color = tint(ids[i]) * 0.7f + vec(0.3, 0.3, 0.3, 0.3), baseline = "alphabetic")
+                  x += size * 0.48
+              }
+          }
+          val ground = fline {
+              rect(0, 0, W, H)
+              filled = true
+              color = vec(0.04, 0.05, 0.08, 1.0)
+          }
+          lines([ground] + type, channel = "poster", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
+  - connect: { parent: dasher_library, child: dasher_dasher }
+  - connect: { parent: dasher_dasher, child: dasher_poster }
+  - launch:
+      box: dasher_library
+      property: code
+  - wait: pending
+  - launch:
+      box: dasher_dasher
+      property: code
+  - wait: pending

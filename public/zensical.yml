@@ -131,6 +131,7 @@ nav:
       - Where the Bytes of a GIF Go: explainer_gif.md
       - Machines That Draw: explainer_machines.md
       - When Patterns Meet: explainer_moire.md
+      - A Sentence Is One Number: explainer_dasher.md
       - A Language Model Built by Hand: explainer_transformer.md
   - Working in a Document:
     # First in the section: panning, zooming, Cmd Cmd-and-hold between boxes and the nine bookmark
