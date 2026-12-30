@@ -341,6 +341,11 @@ is a page to read and play with.
     **[Where the Bytes of a GIF Go](explainer_gif.md).** What each pixel of a GIF costs, the strings
     a compressor finds in a picture, and a slider that puts a price on every bit.
 
+-   ![Five versions of Girl with a Pearl Earring, one for each way a PNG can store a row: untouched but for short marks, then thin lines, vertical bars, diagonal smears and confetti](assets/files_as_pictures/filters.png)
+
+    **[Files as Pictures](files_as_pictures.md).** Drag any file until its records line up, read what you
+    pick, and break pictures and sound on purpose.
+
 -   ![The slide "A leg": prose on the left, and on the right a leg of eleven bars above the dots its foot leaves](assets/explainer_machines/slides/leg.png)
 
     **[Machines That Draw](explainer_machines.md).** A crank, some bars and a pen: nearly straight lines and exact

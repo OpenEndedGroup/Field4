@@ -167,6 +167,18 @@ logs()
 
 [Visualizers](visualizers.md#trees-and-columns) has more on `tree` and `column`.
 
+## Any file, as a picture
+
+`showBytes("some/file")` draws a file as a picture, one pixel a byte. Drag the blue edge to change how many go in a row, and when you reach
+the length of the file's records they line up:
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 860px);">
+	<source src="assets/files_as_pictures/snap.mp4" type="video/mp4">
+</video>
+
+Drag across the picture and your box is given the bytes, to read as numbers and draw, or to break. It works on an array or a buffer on the GPU as well as a file.
+[Files as pictures](files_as_pictures.md) finds a painting in an unexplained file and then damages it.
+
 ## 'printing' (editable) geometry
 
 Field has _extensive_ support for generating 2D and 3D geometry and adding this to the canvas, essentially by `display`ing bundles of `FLine` objects. You can see [fline_examples](fline_examples.md) for a lot more information. But here's a taste:
@@ -925,6 +937,18 @@ name = "t"
 
 autorun = true
 ```
+
+### A pad that is a violin bow
+
+A control can be stranger than a slider. Give `BowedStrings` a `gesture` pad and your pointer is a bow:
+sideways is the stroke, higher is harder, and a pen's pressure digs in. Press too hard and it scratches.
+All the while you can watch the string, slowed down until the corner running round it is easy to follow:
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/bowed_strings/corner.mp4" type="video/mp4">
+</video>
+
+[A Bowed String You Can Play](bowed_strings.md) has the pad, the sound of it, and what goes on under the hair.
 
 ## Custom Marking Menus
 

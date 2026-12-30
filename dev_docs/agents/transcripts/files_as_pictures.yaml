@@ -1,0 +1,246 @@
+name: files_as_pictures
+description: >
+  Any file as a picture you can drag, click and break (afield/media/image/byte_*.kt and
+  afield/ui/visualization/ByteViewer.kt): nine boxes, no Window and no Renderer.
+    1. snap     — the bytes of a picture with no header. Drag the blue edge until she appears.
+    2. mystery  — a file of records. Drag down the bytes, and past the bottom, to see what they draw.
+    3. break    — drag across a JPEG's bytes: they turn to noise and the photograph is opened again.
+    4. looks    — the same bytes as colour, kind, entropy, change from the row above and single bits.
+    5. formats  — forty bytes of noise in a BMP, a PNG, a JPEG and a GIF.
+    6. edits    — sort, shift, repeat, shuffle, reverse, noise, add and paste.
+    7. filters  — a PNG broken under its compression, once for each of its filters.
+    8. memory   — a water simulation's array of floats, watched while it runs.
+    9. sound    — a drum loop cut up as bytes, with a picture pasted into it.
+  Replay this file into a fresh Field (field_run_transcript), then drag in 1, 2 and 3.
+  Each `execute` op omits inline code, so it runs the box's stored `code`. Executed end-to-end by
+  examples.demo-transcript.exec.
+docs:
+  - page: files_as_pictures.md
+    why: "Shows files as pictures, reads records out of them, and breaks them on purpose."
+operations:
+  - create:
+      box: files_snap
+      name: "1 — drag the width"
+      frame: { x: 80.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
+
+          // Red, green, blue, one byte each, row after row, and nothing to say how long a row is.
+          val raw = ByteArray(408 * 480 * 3) { (girl.data[it] * 255).roundToInt().toByte() }
+
+          showBytes(raw, width = 1086, look = ByteLook.RGB, height = 480, title = "a picture with no header")
+          displayOpen("bytes")
+  - create:
+      box: files_mystery
+      name: "2 — what is this file?"
+      frame: { x: 1180.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          class Dab(val stroke: Int, val at: Vec2, val wide: Double, val color: Vec4)
+
+          val start = BytePick(48, 22 * 700)
+
+          showBytes("public/docs/assets/files_as_pictures/mystery.dat", offset = 48, pick = start, height = 220, panelWidth = 640) {
+              // Every whole record the drag touched.
+              val dabs = records {
+                  Dab(
+                      stroke = u16(20),
+                      at = vec(f32(4), f32(8)),
+                      wide = f32(12).toDouble(),
+                      color = vec(u8(16) / 255.0, u8(17) / 255.0, u8(18) / 255.0, 1.0),
+                  )
+              }
+
+              val strokes = dabs.groupBy { it.stroke }.values.map { stroke ->
+                  fline { stroke.forEachIndexed { i, dab -> if (i == 0) moveTo(dab.at) else lineTo(dab.at) } }.apply {
+                      color = stroke[0].color
+                      thickness = stroke.maxOf { it.wide }
+                  }
+              }
+              val paper = fline { rect(-30.0, -30.0, 604.0, 700.0) }.apply { color = vec(0.05, 0.05, 0.05, 1.0); filled = true }
+              lines([paper] + strokes, channel = "drawing", w = 400.0, h = 464.0, fitToSize = true, sizePanel = true)
+          }
+          displayOpen("bytes")
+          displayOpen("drawing")
+  - create:
+      box: files_break
+      name: "3 — drag to break a JPEG"
+      frame: { x: 2280.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg")
+          val photo = girl.toJpegBytes(quality = 0.9)
+
+          // Drag across the bytes: the ones you touch turn to noise, and the photograph is opened again. Click to mend it.
+          fun mended() = showImg(girl, channel = "photograph", maxSide = 640)
+          showBytes(photo, width = 256, panelWidth = 640, height = 220, pick = BytePick(30_000, 60), onClear = { mended() }) { pick ->
+              val opened = decodePicture(photo.glitch(pick) { noise(0.4, seed = 3) })
+              showImg(opened.imageOr(544, 640), channel = "photograph", maxSide = 640)
+              print(opened.trouble.joinToString().ifEmpty { "opened without a complaint" })
+          }
+          displayOpen("bytes")
+          displayOpen("photograph")
+  - create:
+      box: files_looks
+      name: "4 — one file, eight looks"
+      frame: { x: 80.0, y: 1500.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
+          val raw = ByteArray(408 * 480 * 3) { (girl.data[it] * 255).roundToInt().toByte() }
+          val row = 408 * 3
+
+          fun seen(look: ByteLook) = "ByteLook.$look" to bytesToImg(raw, row, look = look).resize(408, 480)
+
+          showImgGrid(
+              seen(ByteLook.RGB), seen(ByteLook.BGR), seen(ByteLook.Kind), seen(ByteLook.Entropy),
+              seen(ByteLook.Above), seen(ByteLook.Bit7), seen(ByteLook.Bit4), seen(ByteLook.Bit1),
+              columns = 4, cellSide = 300,
+          )
+          displayOpen("main")
+  - create:
+      box: files_formats
+      name: "5 — the same damage in four formats"
+      frame: { x: 1180.0, y: 1500.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
+
+          val files = mapOf(
+              "BMP" to girl.toBmpBytes(),
+              "PNG" to girl.toPngBytes(),
+              "JPEG" to girl.toJpegBytes(0.9),
+              "GIF" to girl.toGif(colors = 128).bytes,
+          )
+
+          // The same hand on each: 40 bytes, a third of the way in, turned to noise.
+          val broken = files.map { (name, bytes) ->
+              val third = bytes.size * 35 / 100
+              val picture = decodePicture(bytes.glitch(third until third + 40) { noise(1.0, seed = 5) })
+              print("$name: ${bytes.size} bytes, ${picture.trouble}")
+              name to picture.imageOr(408, 480)
+          }
+          showImgGrid(*broken.toTypedArray(), columns = 4, cellSide = 300)
+          displayOpen("main")
+  - create:
+      box: files_edits
+      name: "6 — eight edits to a BMP"
+      frame: { x: 2280.0, y: 1500.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
+          val bmp = girl.toBmpBytes()
+          val row = 408 * 3
+          val body = 54 until bmp.size
+
+          fun hurt(edit: Glitch.() -> Unit) = decodePicture(bmp.glitch(body, edit)).imageOr(408, 480)
+
+          showImgGrid(
+              "sort(300, 3)" to hurt { sort(run = 300, size = 3) },
+              "shift(row * 90 + 400)" to hurt { shift(row * 90 + 400) },
+              "repeat(row * 37)" to hurt { repeat(row * 37) },
+              "shuffle(row * 24)" to hurt { shuffle(size = row * 24, seed = 3) },
+              "reverse()" to hurt { reverse() },
+              "noise(0.3)" to hurt { noise(0.3) },
+              "add(90)" to hurt { add(90) },
+              "paste(jpeg)" to hurt { paste(girl.toJpegBytes()) },
+              columns = 4, cellSide = 300,
+          )
+          displayOpen("main")
+  - create:
+      box: files_filters
+      name: "7 — under a PNG’s compression"
+      frame: { x: 80.0, y: 2500.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
+
+          // The same nine nicks, 60 bytes long, in the rows of a PNG under each of its five filters. png() packs it up properly again.
+          val names = ["none", "left", "above", "average", "Paeth"]
+          val shown = names.mapIndexed { filter, name ->
+              val hurt = (1..9).fold(girl.pngRows(filter)) { rows, k ->
+                  val at = (k * 48 - 20) * rows.rowBytes + 100 + k * 97
+                  rows.glitch(at until at + 60) { add(70) }
+              }
+              name to decodePicture(hurt.png(), strict = true).imageOr(408, 480)
+          }
+          showImgGrid(*shown.toTypedArray(), columns = 5, cellSide = 300)
+          displayOpen("main")
+  - create:
+      box: files_memory
+      name: "8 — a simulation’s memory, live"
+      frame: { x: 1180.0, y: 2500.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+
+          // Two sheets of water, as a simulation keeps them: a height and a speed for each point, both floats.
+          val across = 200
+          val down = 110
+          val water = FloatArray(across * down * 2)
+          val view = showBytes(water, width = across * 8, panelWidth = 960, height = 220, title = "heights and speeds, 4 bytes each")
+          displayOpen("bytes")
+
+          var frame = 0
+          eachFrame {
+              if (frame++ % 40 == 0) {
+                  val x = (10 + random() * (across - 20)).toInt()
+                  val y = (10 + random() * (down - 20)).toInt()
+                  for (j in -5..5) for (i in -5..5) water[((y + j) * across + x + i) * 2] += exp(-(i * i + j * j) / 6.0).toFloat()
+              }
+              repeat(3) {
+                  for (y in 1 until down - 1) for (x in 1 until across - 1) {
+                      val at = (y * across + x) * 2
+                      val pull = water[at - 2] + water[at + 2] + water[at - across * 2] + water[at + across * 2] - 4 * water[at]
+                      water[at + 1] = (water[at + 1] + 0.2f * pull) * 0.995f
+                  }
+                  for (at in water.indices step 2) water[at] += water[at + 1]
+              }
+              view.update(water)
+          }
+  - create:
+      box: files_sound
+      name: "9 — a broken loop, with a picture in it"
+      frame: { x: 2280.0, y: 2500.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          val loop = java.io.File("public/docs/assets/audio_render_analysis/pat-dirt-study.wav").readBytes()
+          val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(200, 235)
+
+          // 16-bit stereo is 4 bytes for each moment, and a slice of this loop is 3,444 moments long.
+          val slice = 3444 * 4
+          fun slices(range: IntRange) = 44 + slice * range.first until 44 + slice * (range.last + 1)
+
+          val broken = loop
+              .glitch(slices(16..31)) { shuffle(slice, seed = 4) }
+              .glitch(slices(32..39)) { repeat(slice / 4) }
+              .glitch(slices(40..49)) {
+                  paste(girl.toBmpBytes())
+                  // Every second byte is the loud half of a number. Turn it down: a picture is noisy.
+                  for (i in 1 until bytes.size step 2) bytes[i] = (bytes[i] / 6).toByte()
+              }
+
+          val view = showBytes(broken, width = slice / 5, offset = 44, look = ByteLook.I16, height = 250, title = "a broken loop")
+          view.original = loop
+          displayAudioBytes(broken, label = "a broken loop")
+          displayOpen("bytes")
+          displayOpen("audio")
+  - execute: { box: files_snap, property: code }
+  - await: {}
+  - execute: { box: files_mystery, property: code }
+  - await: {}
+  - execute: { box: files_break, property: code }
+  - await: {}
+  - execute: { box: files_looks, property: code }
+  - await: {}
+  - execute: { box: files_formats, property: code }
+  - await: {}
+  - execute: { box: files_edits, property: code }
+  - await: {}
+  - execute: { box: files_filters, property: code }
+  - await: {}
+  - launch: { box: files_memory }
+  - await: {}
+  - execute: { box: files_sound, property: code }
+  - await: {}
+  - wait: { frames: 10 }

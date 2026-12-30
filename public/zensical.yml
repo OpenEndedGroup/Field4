@@ -129,6 +129,7 @@ nav:
       - Teichmüller Maps: explainer_teichmuller.md
       - Mojo in Six Boxes: explainer_mojo.md
       - Where the Bytes of a GIF Go: explainer_gif.md
+      - Files as Pictures: files_as_pictures.md
       - Machines That Draw: explainer_machines.md
       - When Patterns Meet: explainer_moire.md
       - A Sentence Is One Number: explainer_dasher.md
@@ -360,6 +361,8 @@ nav:
       - Subharmonic Synthesis: subharmonic_sound.md
       # Modal synthesis from geometry: the modes of a drawn drum head.
       - "Eigendrum: Hear the Shape of a Drum": eigendrum.md
+      # Friction on a string: its body can be one of Eigendrum's outlines.
+      - A Bowed String You Can Play: bowed_strings.md
       - Loris Partial Tracks and Resynthesis: loris.md
       - "Audio Curves: Sound as a Few Controls": audio_curves.md
       - Sonic Pi: sonic_pi.md

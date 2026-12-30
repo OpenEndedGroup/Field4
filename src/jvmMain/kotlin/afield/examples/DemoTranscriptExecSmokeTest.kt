@@ -207,6 +207,9 @@ object DemoTranscriptExecSmokeTest {
         // Five CPU boxes: the coopiano port rendered offline (A4, string shape, a pattern, pedal takes,
         // audio-rate stiffness) into audio players. The sixth, `live`, is created but not executed.
         "physical_piano",
+        // Seven CPU boxes: bowed strings rendered offline into audio players and plots. The other two,
+        // `hold the bow` and `draw a stroke`, play on the audio engine and are created but not executed.
+        "bowed_strings",
         // Implicit cloth: VBD and Newton-CG on one backward-Euler step, charts and FLines only.
         "implicit_cloth_solvers",
         // PatMuse: pitched rolls of weighted, locked and improvised hands, and one offline piano render;
@@ -368,6 +371,7 @@ object DemoTranscriptExecSmokeTest {
         "content_aware_resize", // Seam carving vs calligraphic cutting on a docs photo; CPU only.
         "imaging_cuttex", // Two CPU boxes fitting 128 cut kernels to a 64x64 card; CPU only.
         "explainer_dasher", // Ten CPU boxes, four of them a launched `loop { }`: arithmetic coding, a letter model and Dasher panels. The sound is off until asked for; the deck and the box that asks Ollama are not launched.
+        "files_as_pictures", // Nine CPU boxes: files as pictures, records read out of them, and glitches in four formats and a sound.
         "explainer_gif", // Nine CPU boxes: GIF encoding, its dictionary, its bits per pixel, and a price slider.
         "explainer_machines", // Fourteen CPU boxes, thirteen of them a launched `loop { }`: linkages, legs, a machine search and machines built from plates. The deck is not launched.
         "explainer_moire", // Ten CPU boxes, each a launched `loop { }`: stripes, rings, lenses, strips and dots. The deck is not launched.

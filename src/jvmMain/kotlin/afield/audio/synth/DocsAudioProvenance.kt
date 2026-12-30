@@ -131,7 +131,7 @@ object DocsAudioProvenance {
          * string mode a pair of decaying phasors, then a synthesised soundboard and room);
          * deterministic.
          */
-        MODAL_SYNTHESIS("struck vibration modes — a drum's, a spring network's or a piano string's — summed as damped sinusoids"),
+        MODAL_SYNTHESIS("vibration modes, struck or bowed — a drum's, a spring network's, a piano's or a violin's — summed as damped sinusoids"),
 
         /**
          * Hann-windowed grains of a fixed three-harmonic sine, summed directly ([renderGrains] with
@@ -262,6 +262,10 @@ object DocsAudioProvenance {
         // A Penrose tiling's vertex graph as a spring network, struck at one vertex and rendered by
         // GraphModes.render, the same damped-sinusoid sum. See debruijn_tilings.md#striking-the-tiling.
         "afield.audio.modal.PenroseSpectraDocs" to Origin.MODAL_SYNTHESIS,
+        // A bowed string into the modes of a violin body, rendered offline by BowedStrings. See bowed_strings.md.
+        "afield.audio.synth.BowedDocs" to Origin.MODAL_SYNTHESIS,
+        // A Dirt-Samples loop with its bytes shuffled, repeated and painted over. See files_as_pictures.md.
+        "afield.media.image.ByteGlitchSoundDocs" to Origin.DIRT_SAMPLES,
     )
 
     /** The renderer a fence gets when it does not name one, matching `docs_hooks.py`. */

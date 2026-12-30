@@ -140,6 +140,28 @@ the same statistics on the GPU and hands them back to the shader. In a StackSL s
 statistics are single words: `input length .>p75` is 1 for the fastest quarter of the particles
 ([Population statistics](stacksl_examples.md#population-statistics)).
 
+## Open a file nobody has explained
+
+Some data arrives as bytes and no description. Show them as a picture, and `showBytes` guesses how long a record is by finding the
+width where neighbouring rows look alike. Then drag across the picture. Here every record you pick has a point in it, 4 bytes in, and the
+box draws a line through them:
+
+```diffstatic {data-lang=kotlin}
+:::static
+showBytes("mystery.dat", offset = 48) {
+    val points = records { vec(f32(4), f32(8)) }
+    lines(fline { points.forEachIndexed { i, p -> if (i == 0) moveTo(p) else lineTo(p) } })
+}
+```
+
+Read the rest of each record, its width and its colour, and the line turns out to be a painting:
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 860px);">
+	<source src="assets/files_as_pictures/mystery.mp4" type="video/mp4">
+</video>
+
+[Files as pictures](files_as_pictures.md) works through this file, and does the same with an array in memory and a buffer on the GPU.
+
 ## Where to go from here
 
 - [Visualizers & Controls](visualizers.md) has everything `.h` and `.h2` draw (vectors, FLines,

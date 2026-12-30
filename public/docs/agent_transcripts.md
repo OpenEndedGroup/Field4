@@ -380,6 +380,20 @@ the note. See `Piano` in [Synthesis](reference/synthesis.md) and the
 
 [Open →](offline.html?file=assets/agent_transcripts/physical_piano/metadata.edn)
 
+### bowed_strings
+
+A violin's four strings under a bow you can hold. Launch `hold the bow` for sliders on its speed, force
+and place, with the string drawn beside them in slow motion, or `draw a stroke` for a pad where your
+pointer or pen is the bow. `phrase` plays a tune. `under the bow` shows the string stick and slip, and
+`where it plays` maps the forces and places that give a note rather than a scratch. `sympathy`,
+`harmonics` and `hot rosin` ring the strings you don't bow, rest a light finger on one, and let the
+rosin melt. In `your own body`, change the outline and hear it as the instrument.
+See [A Bowed String You Can Play](bowed_strings.md).
+
+![Coloured dots over bow force and position: a wide blue region where the string gives its note, orange above it where it scratches, violet at the lower left where it thins, and two white lines close to the borders](assets/bowed_strings/wedge.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/bowed_strings/metadata.edn)
+
 ### muse_sequencer
 
 Weights, then lock what you liked: a two-hand sequencer that draws scale degrees, chords and note
@@ -2292,6 +2306,17 @@ page is [Where the bytes of a GIF go](explainer_gif.md).
 ![Paper lanterns beside the same film as bits for each pixel](assets/explainer_gif/hero.gif)
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_gif/metadata.edn)
+
+### files_as_pictures
+
+**Any file as a picture, as nine boxes.** Drag the edge of `files_snap` until a picture with no header lines up. Drag down the bytes of
+`files_mystery`, and on past the bottom, to see what its records draw. Drag across the JPEG in `files_break` to damage it there. `files_looks` shows one file
+eight ways, `files_formats`, `files_edits` and `files_filters` break a painting as a BMP, PNG, JPEG and GIF, `files_memory` watches a
+simulation's array while it runs, and `files_sound` breaks a drum loop. No renderer needed. The page is [Files as pictures](files_as_pictures.md).
+
+![One painting broken underneath each of a PNG's five filters](assets/files_as_pictures/filters.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/files_as_pictures/metadata.edn)
 
 ### explainer_machines
 
