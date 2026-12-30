@@ -1004,8 +1004,11 @@ internal fun pianoFinite(b: FloatArray, n: Int, default: Float, limit: Float = 1
     }
 }
 
-/** A stereo render of a [Piano], with its sample rate. */
-class PianoRender(val left: FloatArray, val right: FloatArray, val sampleRate: Int) {
+/** A [StereoRender] of a [Piano]. */
+typealias PianoRender = StereoRender
+
+/** Two channels of rendered audio with their sample rate, from [pianoRender] or [bowedRender]. */
+class StereoRender(val left: FloatArray, val right: FloatArray, val sampleRate: Int) {
     val mono: FloatArray get() = FloatArray(left.size) { 0.5f * (left[it] + right[it]) }
     val seconds: Double get() = left.size.toDouble() / sampleRate
     val peak: Float get() = max(left.maxOf { abs(it) }, right.maxOf { abs(it) })
@@ -1026,6 +1029,11 @@ fun pianoRender(seconds: Double, piano: Piano = Piano(sampleRate = 44_100), bloc
     val sr = piano.sampleRate
     piano.offline = true
     piano.setup()
+    return renderStereoNode(seconds, piano, sr, blockFrames)
+}
+
+/** Renders [seconds] of [node] on a context of its own, [blockFrames] at a time. */
+internal fun renderStereoNode(seconds: Double, node: StereoNode, sr: Int, blockFrames: Int, eachBlock: () -> Unit = {}): StereoRender {
     val frames = (seconds * sr).toInt()
     val left = FloatArray(frames); val right = FloatArray(frames)
     val ctx = SynthContext(sr.toFloat(), blockFrames)
@@ -1036,11 +1044,12 @@ fun pianoRender(seconds: Double, piano: Piano = Piano(sampleRate = 44_100), bloc
         val n = min(blockFrames, frames - at)
         ctx.cycleId = cycle++
         ctx.time = at.toFloat() / sr
-        piano.render(bl, br, n, ctx)
+        node.render(bl, br, n, ctx)
         System.arraycopy(bl, 0, left, at, n); System.arraycopy(br, 0, right, at, n)
         at += n
+        eachBlock()
     }
-    return PianoRender(left, right, sr)
+    return StereoRender(left, right, sr)
 }
 
 /**
@@ -1127,5 +1136,10 @@ fun pianoNoteNumber(atom: String): Int? {
 
 /** Puts [render] in this box's output as an audio player, peak-normalised to -1 dBFS. */
 fun afield.document.graph.Box.showPianoAudio(render: PianoRender, channel: String = "main") {
+    display(channel, render.wav(normalizePeak = 0.89f))
+}
+
+/** Puts any [render] in this box's output as an audio player, peak-normalised to -1 dBFS. */
+fun afield.document.graph.Box.showAudio(render: StereoRender, channel: String = "main") {
     display(channel, render.wav(normalizePeak = 0.89f))
 }

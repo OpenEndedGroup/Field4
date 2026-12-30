@@ -491,7 +491,11 @@ internal class StringModes(val spec: BowedString, val rate: Double, val topHz: D
 
     fun reset() { re.fill(0.0); im.fill(0.0); tre.fill(0.0); tim.fill(0.0) }
 
+    fun settle() { flush(re); flush(im); flush(tre); flush(tim) }
+
     companion object {
+        fun flush(x: DoubleArray) { for (i in x.indices) if (abs(x[i]) < 1e-25) x[i] = 0.0 }
+
         fun rotate(re: DoubleArray, im: DoubleArray, a: DoubleArray, b: DoubleArray, n: Int) {
             for (i in 0 until n) {
                 val x = re[i]; val y = im[i]
@@ -640,6 +644,12 @@ internal class BowedCore(
         c.sticking = true; c.slip = 0.0; c.friction = force
         r.warm(0.0, 0.0)
         return force
+    }
+
+    /** Drops motion too small to matter, before it decays into slow denormal numbers. */
+    fun settle() {
+        for (s in strings) s.settle()
+        StringModes.flush(bre); StringModes.flush(bim)
     }
 
     fun reset() {
