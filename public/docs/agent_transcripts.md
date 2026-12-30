@@ -2278,6 +2278,17 @@ page is [Where the bytes of a GIF go](explainer_gif.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_gif/metadata.edn)
 
+### files_as_pictures
+
+**Any file as a picture, as nine boxes.** Drag the edge of `files_snap` until a picture with no header lines up. Drag down the bytes of
+`files_mystery`, and on past the bottom, to see what its records draw. Drag across the JPEG in `files_break` to damage it there. `files_looks` shows one file
+eight ways, `files_formats`, `files_edits` and `files_filters` break a painting as a BMP, PNG, JPEG and GIF, `files_memory` watches a
+simulation's array while it runs, and `files_sound` breaks a drum loop. No renderer needed. The page is [Files as pictures](files_as_pictures.md).
+
+![One painting broken underneath each of a PNG's five filters](assets/files_as_pictures/filters.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/files_as_pictures/metadata.edn)
+
 ### explainer_machines
 
 **A talk on machines that draw, with fourteen live figures.** One box, `deck`, is a presentation that goes from a crank and

@@ -641,6 +641,7 @@ encoder is its own, written from the [GIF89a specification](https://www.w3.org/G
 ## Where to go next
 
 - [Open the boxes on this page](agent_transcripts.md#explainer_gif) as one document.
+- [Files as pictures](files_as_pictures.md) breaks a GIF on purpose, beside a BMP, a PNG and a JPEG, and shows any file as a picture you can drag.
 - [JPEG XL art](jxl_art.md#why-this-is-compression) looks at compression from the other end: pictures that take no
   bits for any pixel, because the decoder guesses every one.
 - [A language model built by hand](explainer_transformer.md) puts a price in bits on every letter of a sentence, and copies what it has read before.

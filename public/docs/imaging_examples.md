@@ -19,6 +19,7 @@ neural models over the same RGBA bytes an `Img` can produce. For body pose, hand
 webcam or a film, [Computer vision in Python](python_cv.md) runs OpenCV and mediapipe in a Python box.
 To go the other way and make an `Img` from a few dozen bytes, [JPEG XL art](jxl_art.md) decodes
 the decision trees JPEG XL uses to predict pixels.
+[Files as pictures](files_as_pictures.md) shows the bytes themselves, of any file, and breaks picture files on purpose.
 
 To turn a list of `Img`s into a small animation, use `toGif`. [Where the bytes of a GIF go](explainer_gif.md)
 shows how it chooses its colours.

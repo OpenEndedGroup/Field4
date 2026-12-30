@@ -2,7 +2,7 @@
 
 `afield.media.image.BufferCanvas` (`src/jvmMain/kotlin/afield/media/image/BufferCanvas.kt`) is a 2-D
 window (offset, rowStride, channels 1–4, wrapX/wrapY) onto a `FloatArray`, `FloatBuffer` or
-`ByteBuffer` (`U8`/`I32`/`F32`). It copies nothing; `paint`, `stroke`, `fill`, `copy`/`paste`,
+`ByteBuffer` or `ByteArray` (`U8` to `F64`, either byte order). It copies nothing; `paint`, `stroke`, `fill`, `copy`/`paste`,
 `clone`, `blur`, `motionBlur`, `smudge` and `mapInPlace` write into the storage. User docs:
 `public/docs/visualizers.md` "Painting into a live buffer". Demo: transcript
 `dev_docs/agents/transcripts/buffer_paint.yaml`, saved document `dev_docs/agents/demos/buffer_paint/`.
