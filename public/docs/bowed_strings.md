@@ -388,7 +388,19 @@ println("${body.hz.size} of ${modes.count} modes move at the bridge")
 // BowedStrings(body = BowedBody.drawn(modes, bridgeX = 0.28, bridgeY = 0.45))
 ```
 
-Change the outline and run it again. This is a drum skin in a violin's shape, not a wooden box. Some
+To draw your own, open **bowed strings** from the starting points. Press ++alt+d++, draw a closed shape
+with the pencil, press ++alt+d++ again, and run `your own body`. It takes your last stroke:
+
+```diffstatic {data-lang=kotlin}
+val stroke = notation.strokes.last().toFLine()
+val mesh = drumMeshFitted(stroke, 32)
+val body = BowedBody.drawn(mesh.modes(60), bridgeX = mesh.x.average() + 0.035, bridgeY = mesh.y.average())
+```
+
+The 32 is how many cells of the mesh fit across the shape. A finer mesh is smoother and much slower: twice
+as many cells take about eight times as long.
+
+This is a drum skin in the shape you drew, not a wooden box. Some
 notes jump out, where a string meets a resonance. Move `bridgeX` and `bridgeY`, and different
 modes are left out.
 

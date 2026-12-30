@@ -51,10 +51,14 @@ operations:
 
           // The picture is one real period of the string, played back slowly: three seconds or less a trip.
           val start = AnimationClock.nowSeconds()
+          var drawn = -1
           loop {
+              val seconds = AnimationClock.nowSeconds() - start
               val picture = fiddle.picture
-              if (picture != null) {
-                  val phase = (AnimationClock.nowSeconds() - start) * picture.hz / 300
+              // Twenty pictures a second is plenty, and leaves the sliders quick.
+              if (picture != null && (seconds * 20).toInt() != drawn) {
+                  drawn = (seconds * 20).toInt()
+                  val phase = seconds * picture.hz / 300
                   lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0, sizePanel = true)
               }
           } + audio(fiddle, gain = level)
@@ -97,10 +101,14 @@ operations:
           fiddle.stroke(BowStroke.fromPen(pad.penSamples, metres = 0.25))
 
           val start = AnimationClock.nowSeconds()
+          var drawn = -1
           loop {
+              val seconds = AnimationClock.nowSeconds() - start
               val picture = fiddle.picture
-              if (picture != null) {
-                  val phase = (AnimationClock.nowSeconds() - start) * picture.hz / 300
+              // Twenty pictures a second is plenty, and leaves the sliders quick.
+              if (picture != null && (seconds * 20).toInt() != drawn) {
+                  drawn = (seconds * 20).toInt()
+                  val phase = seconds * picture.hz / 300
                   lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0, sizePanel = true)
               }
           } + audio(fiddle, gain = level)
@@ -318,14 +326,20 @@ operations:
       properties:
         code: |
           import afield.audio.modal.drumMesh
+          import afield.audio.modal.drumMeshFitted
 
           /*
-          The body is whatever you draw. Change the outline and run: its modes are found as Eigendrum
+          Press Alt+D, draw a closed shape with the pencil, press Alt+D again and run this box: your last
+          stroke is the body. Until you draw one it is a violin's outline. Its modes are found as Eigendrum
           finds a drum's, tuned so the lowest is at 270 Hz, and the strings push it at the bridge.
           */
-          val outline = BowedDocs.violinOutline
-          val modes = drumMesh(outline, 0.05).modes(60)
-          val body = BowedBody.drawn(modes, bridgeX = 0.28, bridgeY = 0.45, lowestHz = 270.0)
+          val stroke = notation.strokes.lastOrNull()?.toFLine()
+          // More cells across is a finer mesh, and much slower: twice as many take about eight times as long.
+          val mesh = if (stroke != null) drumMeshFitted(stroke, 32) else drumMesh(BowedDocs.violinOutline, 1.0 / 32)
+          val modes = mesh.modes(60)
+
+          // A little off centre, where more of the modes move.
+          val body = BowedBody.drawn(modes, bridgeX = mesh.x.average() + 0.035, bridgeY = mesh.y.average(), lowestHz = 270.0)
 
           lines(modes.modeMesh(3), channel = "body", w = 300.0, h = 300.0, fitToSize = true)
           val r = bowedRender(9.0, BowedStrings(body = body)) {
