@@ -6090,6 +6090,9 @@ private fun Box.textureResolverFor(previousResolver: (Introspected.Texture) -> P
  * named [name] in the box, its properties and its parents that can be sampled
  * (`HasImageViewArray`, `HasImageView`, `ImageView`, arrays of those, `LoadedTexture`,
  * `RenderToTexture`, in that order). `null` when nothing matches.
+ *
+ * A texture found in another box is followed ([NeighbourTexture]): run that box again and the shader
+ * samples its new texture from the next frame.
  */
 internal fun Box.findTextureByNameOrNull(name: String): Pair<HasImageViewArray, TextureSampler>? {
     lprintln("debug,graphics", "searching for texture $name")
@@ -6100,8 +6103,14 @@ internal fun Box.findTextureByNameOrNull(name: String): Pair<HasImageViewArray, 
         if (r != null) return fromViews(r, name)
     }
 
-    val r = findWithNameOrNull<HasImageViewArray>(this, name)?.let { provider -> fromViews(provider, name) }
-        ?: findWithNameOrNull<HasImageView>(this, name)?.let { hv -> fromViews(listOf(hv), name) }
+    val r = findWithNameOrNull<HasImageViewArray>(this, name)?.let { provider ->
+        val (views, sampler) = fromViews(provider, name)
+        (NeighbourTexture.following(this, name, provider) ?: views) to sampler
+    }
+        ?: findWithNameOrNull<HasImageView>(this, name)?.let { hv ->
+            val (views, sampler) = fromViews(listOf(hv), name)
+            (NeighbourTexture.following(this, name, hv) ?: views) to sampler
+        }
         ?: findWithNameOrNull<ImageView>(this, name)?.let { view -> fromViews(listOf(view), name) }
         ?: findWithNameOrNull<Array<HasImageView>>(this, name)?.let { arr -> fromViews(arr.toList(), name) }
         ?: findWithNameOrNull<Array<ImageView>>(
