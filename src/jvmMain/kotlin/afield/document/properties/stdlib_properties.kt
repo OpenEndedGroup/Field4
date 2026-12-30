@@ -203,8 +203,10 @@ internal fun missingInheritedPropertyMessage(box: Box, propertyName: String, par
         1 -> "in '$boxName' or the 1 box above it"
         else -> "in '$boxName' or any of the $parentCount boxes above it"
     }
+    val rendererCause = if (propertyName == "renderer") runCatching { missingRendererCause(box) }.getOrNull() else null
     return "Can't find a value for inherited property '$propertyName' $where (the document root was searched too). " +
-        "Are you sure the parent boxes that define '$propertyName' have been executed?"
+        "Are you sure the parent boxes that define '$propertyName' have been executed?" +
+        (rendererCause?.let { " Here: $it." } ?: "")
 }
 
 private fun missingContextualInheritedPropertyMessage(box: Box, propertyName: String, candidates: List<String>): String {

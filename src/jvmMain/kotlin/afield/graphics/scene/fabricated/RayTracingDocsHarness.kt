@@ -22,6 +22,7 @@ import afield.graphics.render.RayTracingInstance
 import afield.graphics.render.RayTracingShaderStage
 import afield.graphics.shader.ShaderKind
 import afield.document.context.fromContext
+import afield.document.context.missingContextMessage
 import afield.graphics.render.parameters
 import afield.graphics.render.pointer
 import afield.graphics.texture.HasImageView
@@ -1182,7 +1183,10 @@ object RayTracingDocsHarness {
             box.ki.context.vars.values.firstOrNull { it.value is Renderer }?.let { return it.value as Renderer }
             box.children.forEach { queue.add(it) }
         }
-        throw IllegalArgumentException("must pass in a value for context parameter ${Renderer::class.java.name}")
+        throw IllegalArgumentException(
+            runCatching { Box.context.get() }.getOrNull()?.let { missingContextMessage(it, Renderer::class.java) }
+                ?: "must pass in a value for context parameter ${Renderer::class.java.name}"
+        )
     }
 
     private fun cameraFromContextOrDefault(renderer: Renderer): Camera {
