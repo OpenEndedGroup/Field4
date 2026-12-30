@@ -241,6 +241,18 @@
       "edited": true,
       "note": "Reviewed both Kotlin bodies. Compared original and revised renderer output, shortened the trail in the running box, and checked the normal shader reload."
     },
+    "dev_docs/agents/transcripts/shared_kotlin_garden.yaml": {
+      "blob": "935ad5170793e5f432f41b7b02c5d8793c12b92a",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Inferred prop types checked in Field. Garden view showed five pink and seven blue petals. Child inherited the original and edited greetings."
+    },
+    "dev_docs/agents/transcripts/two_box_context.yaml": {
+      "blob": "10015706080b860859b901f5f16726f5a70e8145",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Inferred prop types checked in Field. Garden view showed five pink and seven blue petals. Child inherited the original and edited greetings."
+    },
     "public/docs/animation_time_model.md": {
       "blob": "77124973a879904fd49d7d5868cf16d6ca5a1a64",
       "reviewed": "2026-12-12",
@@ -278,10 +290,10 @@
       "note": "Reviewed the shelf completion body, checked the original and revised defaults, then reran the edited inventory and verified suggestion rows, documentation and value previews in the real popup."
     },
     "public/docs/funFeatures.md": {
-      "blob": "293ecfa3cd88208945fff4362faf5b4cf300dc21",
-      "reviewed": "2026-12-29",
-      "edited": false,
-      "note": "The timeline reader inherited execution as a Box and reported width 40.0 then 52.0 after rerun. Reloading the stones at 0.2 instead of 0.8 lit nearly the entire foreground."
+      "blob": "2856161416688cfd48d010f209e171c53790415c",
+      "reviewed": "2026-12-30",
+      "edited": true,
+      "note": "Mars: Julian midnight, inspectable longitude and reference links. Field default 29.5°, 14 March 36.8°, restored 29.5°."
     },
     "public/docs/interpolants_examples.md": {
       "blob": "c49eaac4f68ca1cd116b5fad0d120ac464e74db8",
@@ -330,6 +342,12 @@
       "reviewed": "2026-12-18",
       "edited": true,
       "note": "Reviewed the new wax scene. Original and revised defaults matched pixel for pixel at 31 spp denoised; editing scatterDistance to 0.03 in the same box deepened shading. Recaptured the default and checked three API anchors."
+    },
+    "public/docs/tour_connecting_boxes.md": {
+      "blob": "6617c27d74e6e2a9a1e85a90ca8166c258f5f22b",
+      "reviewed": "2026-12-30",
+      "edited": true,
+      "note": "Checked the shared Flower example and its published screenshot. Linked prop and markdown and explained how to edit the settings and the matching check."
     },
     "public/docs/web.md": {
       "blob": "acf2d70cfff83d7ffb2b7ea4f6483638ef7579e0",

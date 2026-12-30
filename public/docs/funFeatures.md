@@ -576,13 +576,17 @@ Here's a talk made that way. [A language model built by hand](explainer_transfor
 	<source src="assets/explainer_transformer/copy.mp4" type="video/mp4">
 </video>
 
-[Where is Mars?](explainer_mars.md) is a talk for a class, about how people worked out what Mars does. Here are fifteen years of it with the Earth held still, and then with the Sun held still. Every figure asks the real sky, and you can too: this line says where Mars was on the night Tycho Brahe measured it in March 1590.
+[Where is Mars?](explainer_mars.md) is a talk for a class, about how people worked out what Mars does. Here are fifteen years of it with the Earth held still, and then with the Sun held still. Every figure asks the real sky, and you can too. Change the day and run the box again to see how far Mars has moved.
+
+[Frames](reference/simulation.md#frames-kt-frames) gives you midnight on Tycho Brahe’s date with [oldStyle](reference/simulation.md#frames-kt--frames--oldstyle). Ask the [planet](reference/simulation.md#planets-kt-planet) where it was [from Earth](reference/simulation.md#planets-kt--planet--fromearth) and read its longitude along the J2000 ecliptic.
 
 ```diffstatic {data-lang=kotlin}
 import afield.simulation.orbits.*
 
+// Midnight at the start of 4 March in Tycho's Julian calendar.
 val night = Frames.oldStyle(1590, 3, 4)
-println("Mars was at ${Planet.MARS.fromEarth(night).longitudeDeg.f1}° along the zodiac")
+val longitude = Planet.MARS.fromEarth(night).longitudeDeg
+println("Mars was at ${longitude.f1}° along the zodiac")
 ```
 
 <video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
