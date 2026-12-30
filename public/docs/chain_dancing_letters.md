@@ -2,7 +2,67 @@
 
 An H has two legs and two arms. Cut one out of card, put a pin through each hand and foot, give the pins to a dancer, and it gets up.
 
-```diffstatic_runner {data-lang=kotlin video="assets/chain_dancing_letters/rhythm.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" wait="2" duration="12" fps="25" timeout="900" w="960" clip="14,36,960,287" embed=true name="dancing-letters" alt="The word RHYTHM in six colours of card, each letter stuck through with small white pins, dancing on a sandy floor. The R and the M swing a leg out to the side, the first H leaps, the Y and the T sway, the second H lifts one foot, and their shadows move with them on the floor in front"}
+<video controls loop playsinline preload="metadata" style="max-width:100%;height:auto" aria-label="The word RHYTHM in six colours of card, each letter stuck through with small white pins, dancing on a sandy floor. The R and the M swing a leg out to the side, the first H leaps, the Y and the T sway, the second H lifts one foot, and their shadows move with them on the floor in front" src="assets/chain_dancing_letters/rhythm.mp4"></video>
+
+Each letter follows a [motion capture recording](motion_recordings.md#living-motion-trees) of a modern dancer, from Carnegie Mellon's
+library. The white dots are the pins. Everything between them is card, which bends to keep up.
+
+The word is yours to change, and so is the dance:
+
+- **Type a word** in the *letters* field. Every character of the font works, small letters, digits and punctuation too.
+- **Drag a pin.** The letter stretches after your hand, still dancing with the rest of itself. Let go and it falls back into step.
+- ***A dance each*** gives neighbours different recordings. The other keys give everyone the same one, each letter starting a moment after
+  the letter before it, so the dance runs along the word.
+- ***How big*** sets how much of the dance gets through. At 0 the word stands still. Past 1 it is harder to read, and has more fun.
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="dancing_word" video="assets/chain_dancing_letters/hands.mp4" fps="25" transcript="../../dev_docs/agents/transcripts/docs_capture/dancing_letters_word.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="dancing-letters-hands" alt="The foot of the R in RHYTHM is pulled far out to the left while the rest of the word dances on, then the right arm of the first H is stretched up over its neighbour. Each springs back into the dance when it is let go. Then the word in the letters field is replaced by DANCE, one key at a time, and each new letter starts dancing as it is typed"}
+// The setup transcript creates and runs the box; drag and type with the real mouse and keyboard.
+fun stage(): List<Double> =
+    ui.eval(
+            """
+            const r = document.querySelector('.afield-lines-output-viewport svg').getBoundingClientRect();
+            return r.left + ',' + r.top + ',' + r.width + ',' + r.height;
+            """,
+        )
+        .toString()
+        .trim('"')
+        .split(',')
+        .map { it.toDouble() }
+
+// from and to are fractions of the picture
+fun drag(from: Pair<Double, Double>, to: Pair<Double, Double>) {
+    val (left, top, wide, tall) = stage()
+    fun at(p: Pair<Double, Double>) = left + p.first * wide to top + p.second * tall
+    val (x, y) = at(from)
+    val (u, v) = at(to)
+    ui.moveMouse(x, y, 10)
+    ui.pause(200)
+    ui.mouseDown()
+    for (k in 1..16) {
+        val s = 0.5 - 0.5 * cos(PI * k / 16)
+        ui.moveMouse(x + (u - x) * s, y + (v - y) * s)
+        ui.pause(30)
+    }
+    ui.pause(500)
+    ui.mouseUp()
+    ui.pause(900)
+}
+
+ui.pause(100)
+drag(0.06 to 0.74, 0.025 to 0.52)
+drag(0.27 to 0.2, 0.33 to 0.07)
+ui.clickSelector("input.field-text-input")
+ui.press("ControlOrMeta+A")
+for (letter in "DANCE") {
+    ui.press("Shift+Key$letter")
+    ui.pause(200)
+}
+ui.pause(2500)
+```
+
+Launch this box to try it:
+
+```diffstatic_runner {data-lang=kotlin video="assets/chain_dancing_letters/rhythm.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" wait="2" duration="12" fps="25" timeout="900" w="960" clip="14,36,960,287" embed=false name="dancing-letters" alt="The word RHYTHM in six colours of card, each letter stuck through with small white pins, dancing on a sandy floor. The R and the M swing a leg out to the side, the first H leaps, the Y and the T sway, the second H lifts one foot, and their shadows move with them on the floor in front"}
 // A word whose letters are cut out of card and pinned to dancers.
 import afield.animation.mocap.*
 import afield.geometry.conformal.*
@@ -241,60 +301,6 @@ loop {
     show()
     delay(16)
 }
-```
-
-Each letter follows a [motion capture recording](motion_recordings.md#living-motion-trees) of a modern dancer, from Carnegie Mellon's
-library. The white dots are the pins. Everything between them is card, which bends to keep up.
-
-- **Type a word** in the *letters* field. Every character of the font works, small letters, digits and punctuation too.
-- **Drag a pin.** The letter stretches after your hand, still dancing with the rest of itself. Let go and it falls back into step.
-- ***A dance each*** gives neighbours different recordings. The other keys give everyone the same one, each letter starting a moment after
-  the letter before it, so the dance runs along the word.
-- ***How big*** sets how much of the dance gets through. At 0 the word stands still. Past 1 it is harder to read, and has more fun.
-
-```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="dancing_word" video="assets/chain_dancing_letters/hands.mp4" fps="25" transcript="../../dev_docs/agents/transcripts/docs_capture/dancing_letters_word.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="dancing-letters-hands" alt="The foot of the R in RHYTHM is pulled far out to the left while the rest of the word dances on, then the right arm of the first H is stretched up over its neighbour. Each springs back into the dance when it is let go. Then the word in the letters field is replaced by DANCE, one key at a time, and each new letter starts dancing as it is typed"}
-// The setup transcript creates and runs the box; drag and type with the real mouse and keyboard.
-fun stage(): List<Double> =
-    ui.eval(
-            """
-            const r = document.querySelector('.afield-lines-output-viewport svg').getBoundingClientRect();
-            return r.left + ',' + r.top + ',' + r.width + ',' + r.height;
-            """,
-        )
-        .toString()
-        .trim('"')
-        .split(',')
-        .map { it.toDouble() }
-
-// from and to are fractions of the picture
-fun drag(from: Pair<Double, Double>, to: Pair<Double, Double>) {
-    val (left, top, wide, tall) = stage()
-    fun at(p: Pair<Double, Double>) = left + p.first * wide to top + p.second * tall
-    val (x, y) = at(from)
-    val (u, v) = at(to)
-    ui.moveMouse(x, y, 10)
-    ui.pause(200)
-    ui.mouseDown()
-    for (k in 1..16) {
-        val s = 0.5 - 0.5 * cos(PI * k / 16)
-        ui.moveMouse(x + (u - x) * s, y + (v - y) * s)
-        ui.pause(30)
-    }
-    ui.pause(500)
-    ui.mouseUp()
-    ui.pause(900)
-}
-
-ui.pause(100)
-drag(0.06 to 0.74, 0.025 to 0.52)
-drag(0.27 to 0.2, 0.33 to 0.07)
-ui.clickSelector("input.field-text-input")
-ui.press("ControlOrMeta+A")
-for (letter in "DANCE") {
-    ui.press("Shift+Key$letter")
-    ui.pause(200)
-}
-ui.pause(2500)
 ```
 
 ## Cut a letter out of card
@@ -595,7 +601,7 @@ full stop:
 There is no program behind the field. It is a font, and *Save the font* gives you the file. This box draws every letter in twenty poses and writes the rule that
 picks one:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/font.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="3" timeout="300" w="1080" h="420" padding="12" embed=true name="dancing-letters-font" alt="A text field with three lines of card letters on a sandy floor: fourteen red Hs, each in a slightly different pose, then every word, then gets up!"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/font.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="3" timeout="300" w="1080" h="420" padding="12" embed=true name="dancing-letters-font" alt="A text field with three lines of card letters on a sandy floor: twelve red Hs, each in a slightly different pose, then every word, then gets up!"}
 // A font in which every letter you type is one pose further into a dance.
 import afield.animation.mocap.*
 import afield.geometry.conformal.*
@@ -784,7 +790,7 @@ val dancing = makeFont("Dancing Card", colour = true, tolerance = 2.0) {
     }
 }
 showFigure(
-    typeTester(dancing to "HHHHHHHHHHHHHH\nevery word\ngets up!", size = 90, lineHeight = 1.0),
+    typeTester(dancing to "HHHHHHHHHHHH\nevery word\ngets up!", size = 90, lineHeight = 1.0),
     channel = "type here",
     width = 1000,
     height = 360,

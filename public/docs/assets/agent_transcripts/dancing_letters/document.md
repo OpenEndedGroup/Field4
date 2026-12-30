@@ -209,7 +209,7 @@ From `code`
 A font in which every letter you type is one pose further into a dance.
 
 ```edn [field-box id="dancing_font" role="properties"]
-{"id" "dancing_font" "index" 1 "name" "a font that dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a font that dances" "_tombstone" false "frame" #afield/rect [1260.0 1060.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_font_code_.kt" "lines" 193 "characters" 8293 "sha256" "0e9d299cb7dc01450a93439787209619e71d7abf975e3c225c8962654032b4dd"}]}
+{"id" "dancing_font" "index" 1 "name" "a font that dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a font that dances" "_tombstone" false "frame" #afield/rect [1260.0 1060.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_font_code_.kt" "lines" 193 "characters" 8291 "sha256" "ecb55025b3732f3012be520f6b8a2e188d3c8059d30816c7a3aa53f49153ff26"}]}
 ```
 
 ```kotlin [field-property box="dancing_font" name="code" path="dancing_font_code_.kt"]
@@ -399,7 +399,7 @@ val dancing = makeFont("Dancing Card", colour = true, tolerance = 2.0) {
     }
 }
 showFigure(
-    typeTester(dancing to "HHHHHHHHHHHHHH\nevery word\ngets up!", size = 90, lineHeight = 1.0),
+    typeTester(dancing to "HHHHHHHHHHHH\nevery word\ngets up!", size = 90, lineHeight = 1.0),
     channel = "type here",
     width = 1000,
     height = 360,

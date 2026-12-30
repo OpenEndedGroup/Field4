@@ -184,7 +184,7 @@ val dancing = makeFont("Dancing Card", colour = true, tolerance = 2.0) {
     }
 }
 showFigure(
-    typeTester(dancing to "HHHHHHHHHHHHHH\nevery word\ngets up!", size = 90, lineHeight = 1.0),
+    typeTester(dancing to "HHHHHHHHHHHH\nevery word\ngets up!", size = 90, lineHeight = 1.0),
     channel = "type here",
     width = 1000,
     height = 360,
