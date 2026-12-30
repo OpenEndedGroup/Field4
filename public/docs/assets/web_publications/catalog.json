@@ -2087,6 +2087,59 @@
         "public/docs/assets/afield_four_graphics/exact-coverage-gpu.png"
       ]
     },
+    "assets/agent_transcripts/explainer_dasher/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-30T14:27:20.168Z",
+      "channels": 21,
+      "file": "assets/web_publications/explainer_dasher/document/metadata.edn",
+      "files": {
+        "assets/web_publications/explainer_dasher/document/metadata.edn": "d5654b29be4761bba636a9c83d2b8faab647eee45ce824e30179fb8d01df137a",
+        "assets/web_publications/explainer_dasher/document/outputs.json": "1bd4983e2f11f08393aab48a254a548c3f2cbb7583a8e750a74e14484a482ab6",
+        "assets/web_publications/explainer_dasher/outputs/0.html": "b9fd8ca4b0f72024f24f43cff89e2e1f8966b41721fda1e9cdb95e8c5d71c4c2",
+        "assets/web_publications/explainer_dasher/outputs/1.html": "dfc2bfc92f108cc490beaf62a21138ca3f327973ffc55e4b3107b99c5a188bf0",
+        "assets/web_publications/explainer_dasher/outputs/10.html": "460892170ccfbe5a05b80a1144f171c569580f948749d3c575723213f605520f",
+        "assets/web_publications/explainer_dasher/outputs/11.html": "f7e89040c210e347856c9f578928b2be965a98c83b43e4d5f144d8ba165fe4c0",
+        "assets/web_publications/explainer_dasher/outputs/12.html": "77337d7544224408794252c6d3dfd23d03e51da4b3b55223975cc6a13e30722e",
+        "assets/web_publications/explainer_dasher/outputs/13.html": "e23a1e8d16f09d3c7050c114b4e9d278beebb624c2533ed71de75cae29f12376",
+        "assets/web_publications/explainer_dasher/outputs/14.html": "04713a2222be8687ed919b1e61d2a8e3f048376dfc47999d1e2227d6321515da",
+        "assets/web_publications/explainer_dasher/outputs/15.html": "e42919971df0d67eedf0706b4679187af3ccc7235af980480f7065af8e977a7a",
+        "assets/web_publications/explainer_dasher/outputs/16.html": "c26cbbb3dd7b9bdd0838a2860f81f8eeaf98a521381b1e14bdec31697727d363",
+        "assets/web_publications/explainer_dasher/outputs/17.html": "f96590e06dd02df0e0faf9a3d8b320c81510d7ac3af463a3c36e6bd95851681d",
+        "assets/web_publications/explainer_dasher/outputs/18.html": "ea2bed748a25df7bd4da5ca41d068299e6825273ffbcc4dbbee4a70a3ae2cb3e",
+        "assets/web_publications/explainer_dasher/outputs/19.html": "b0caedc324304e76ad0ee94bf669f1e14280fa26a6abeb6bd032f6b3e4ae673c",
+        "assets/web_publications/explainer_dasher/outputs/2.html": "04e44114ef2b3c276f22e3e3a5099c836dbb8f716e0d162b5caafb50c249bd61",
+        "assets/web_publications/explainer_dasher/outputs/20.html": "9a8ed19579ef440a6b9172453fb4cdd86923c97c5a94c602f06eb09d1a0e89ba",
+        "assets/web_publications/explainer_dasher/outputs/3.html": "1305b19f3a0d1286bd6695e36069480ac690ae3af0babfcc0488e71e5c046ada",
+        "assets/web_publications/explainer_dasher/outputs/4.html": "f6efd7565b3492be6dc6053300e873660f674c1acc7453116871445fcedbe281",
+        "assets/web_publications/explainer_dasher/outputs/5.html": "436e96956527cb18d7ee5cfd1612c7ac6b585307bfe66040183b9d16a2927bc0",
+        "assets/web_publications/explainer_dasher/outputs/6.html": "67eef52d5d4eb6acf0015e5c4560cae68727266a3f8f6d9a63d4f410c2f11127",
+        "assets/web_publications/explainer_dasher/outputs/7.html": "340d9af9b649f334c7f3fd5be47698753352e4fc53bce9fc1856782d9cff14a6",
+        "assets/web_publications/explainer_dasher/outputs/8.html": "84d6affe0270f8e747ad8cfd5ab80a6e8e8b862ea59cd044b84432790686004d",
+        "assets/web_publications/explainer_dasher/outputs/9.html": "ee21cfdb4f0988626e8e8efb66bf4169466be8700666fd2dfe05a1117e007060"
+      },
+      "kinds": [
+        "canvas-image",
+        "plotly",
+        "svg"
+      ],
+      "outputs": "assets/web_publications/explainer_dasher/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/explainer_dasher.yaml": "8c089069bea7fd5c83e7b877c37be26ce52f107037d22638f3c6a21205e3d7e4",
+        "public/docs/assets/agent_transcripts/explainer_dasher/dasher_any_number_code_.kt": "50420e8d87a23388a896f8a001d4bca9c7efb44d225440ef7a947d74f7e22e80",
+        "public/docs/assets/agent_transcripts/explainer_dasher/dasher_dasher_code_.kt": "d96099b6dc014891d2e5395a6f05c5bc2adcc93e1ff0ff55e4cbf62542f838fa",
+        "public/docs/assets/agent_transcripts/explainer_dasher/dasher_deck_code_.kt": "d630f021b316015974b6f090f140136e592b567b408669c13ed3bf91adb46452",
+        "public/docs/assets/agent_transcripts/explainer_dasher/dasher_interval_code_.kt": "878ce8589b30698cc5abebf922381bd289b0828b25001d0a6bfb73f4feca747d",
+        "public/docs/assets/agent_transcripts/explainer_dasher/dasher_library_code_.kt": "6b75cfcf39640bf6f9657c5f9451a7391bb6e5af13bf90b4e9dc70693347916e",
+        "public/docs/assets/agent_transcripts/explainer_dasher/dasher_pen_code_.kt": "ef5bf57eea6e8381f53c77573d01b3e7ef1cadecd18ff2aa56c02c2d6d3f74d7",
+        "public/docs/assets/agent_transcripts/explainer_dasher/dasher_poster_code_.kt": "53eaca90e8f0cf79d7d2e2873ada9c2062b2602f8325d72d92abbfc0bdbcf4bc",
+        "public/docs/assets/agent_transcripts/explainer_dasher/dasher_price_code_.kt": "6568438acc9d6d1f50ff3befdb8ab7c8ec58716e646c96e9a97a407430f2a033",
+        "public/docs/assets/agent_transcripts/explainer_dasher/dasher_tunes_code_.kt": "5fa4604f6db783ef655d95b8186c60e06c57a911ef81e26c16dc17f55c9f11c2",
+        "public/docs/assets/agent_transcripts/explainer_dasher/dasher_whisper_code_.kt": "9b349f5b762ec807c1efa627c423fe1eb575a2f7e60796dd521a2d4deb12dfef",
+        "public/docs/assets/agent_transcripts/explainer_dasher/dasher_whole_book_code_.kt": "42956f8b6fd0c361941444429d26274afb262c26407b3d93d722a0b7c4d17ebc",
+        "public/docs/assets/agent_transcripts/explainer_dasher/guides/explainer_dasher.md": "36dc85fb366b208a7ef6cb150150b39328e2ccb8866cc91b6db230a156723b04",
+        "public/docs/assets/agent_transcripts/explainer_dasher/metadata.edn": "b97ec51c6fcde266b44334fb44068f1466a42fe54b7c397ba15d4395c11bdb44"
+      }
+    },
     "assets/agent_transcripts/explainer_gif/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-25T13:59:58.632Z",
