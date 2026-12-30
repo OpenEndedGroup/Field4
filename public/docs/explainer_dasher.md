@@ -95,12 +95,16 @@ fun picture(strips: List<Strip>, now: Double): List<FLine> {
     for ((i, strip) in seen.withIndex()) {
         val x = 16 + i * pitch
         // The newest strip opens out of the letter before it.
-        val open = if (i < seen.size - 1) 1.0 else ((now - arrived) / 0.35).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+        val open =
+            if (i < seen.size - 1) 1.0 else ((now - arrived) / 0.35).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
         val a = y0 + (top - y0) * open
         val b = y1 + (top + tall - y1) * open
         if (i > 0) {
             out +=
-                polylineFrom([vec(x - pitch + wide, y0), vec(x, a), vec(x, b), vec(x - pitch + wide, y1)], closed = true).apply {
+                polylineFrom(
+                    [vec(x - pitch + wide, y0), vec(x, a), vec(x, b), vec(x - pitch + wide, y1)],
+                    closed = true,
+                ).apply {
                     filled = true
                     stroked = false
                     color = faded(tint(seen[i - 1].letter), 0.30)
@@ -159,14 +163,22 @@ loop {
     // Nothing moves once the newest strip is open.
     if (shown to arrived != drawn || now - arrived < 0.5) {
         val strips = strips(clean.take(shown))
-        lines(picture(strips, now), channel = "line", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
+        lines(
+            picture(strips, now),
+            channel = "line",
+            w = W,
+            h = H,
+            framing = LinesFraming.fixed(0.0, 0.0, W, H),
+            sizePanel = true,
+        )
         if (shown to arrived != drawn) {
             val left = strips.lastOrNull()?.left ?: CodeInterval.ALL
             val digits = left.shortestDecimal().length - 2
             markdown(
                 "size",
                 if (strips.isEmpty()) "Nothing typed yet, so it could be anywhere from 0 to 1."
-                else "${strips.size} letters: a surprise of **${left.bits.f1} bits**. The shortest number that says them has **${left.shortestBinary().length}** binary digits, or $digits decimal ones.",
+                else
+                    "${strips.size} letters: a surprise of **${left.bits.f1} bits**. The shortest number that says them has **${left.shortestBinary().length}** binary digits, or $digits decimal ones.",
             )
         }
         drawn = shown to arrived
@@ -270,8 +282,7 @@ markdown(
 
     ${if (back.contentEquals(message)) "Unpacked again, **every letter is back**." else "**Something is wrong:** the text that came back is different."}
 
-    > …${best.spell(back.takeLast(118).toIntArray())}
-    """.trimIndent(),
+    > …${best.spell(back.takeLast(118).toIntArray())}""".trimIndent(),
 )
 ```
 
@@ -328,7 +339,8 @@ fun words(s: String, x: Double, y: Double, size: Double, ink: Vec4) = fline {
 fun rows(text: String, most: Int): List<String> {
     val out: MutableList<String> = []
     for (word in text.split(" ")) {
-        if (out.isEmpty() || out.last().length + word.length + 1 > most) out += word else out += out.removeLast() + " " + word
+        if (out.isEmpty() || out.last().length + word.length + 1 > most) out += word
+        else out += out.removeLast() + " " + word
     }
     return out
 }
@@ -349,7 +361,9 @@ loop {
         val tail = "0." + digits.take(4) + if (digits.length > 82) "…" + digits.takeLast(76) else digits.drop(4)
         lines(
             [ground, words(tail, 18.0, 28.0, 19.0, vec(1.0, 0.65, 0.25, 1.0))] +
-                rows(text, 62).takeLast(5).mapIndexed { i, row -> words(row, 18.0, 74.0 + 32 * i, 26.0, vec(0.94, 0.95, 1.0, 1.0)) },
+                rows(text, 62).takeLast(5).mapIndexed { i, row ->
+                    words(row, 18.0, 74.0 + 32 * i, 26.0, vec(0.94, 0.95, 1.0, 1.0))
+                },
             channel = "says",
             w = W,
             h = H,
@@ -382,12 +396,11 @@ var mine = "type or paste your own writing here. a page or two is enough for it 
 fun code() = inside.boxes.values.sortedBy { it.id }.joinToString("\n") { it.code ?: "" }
 
 fun read(what: String) {
-    letters =
-        when (what) {
-            "box code" -> ContextModel.ofText(code(), letters = (' '..'~').joinToString("") + "\n")
-            "my writing" -> ContextModel.ofText(mine, letters = ContextModel.PLAIN)
-            else -> ContextModel.ofText(mobyDick(), letters = ContextModel.PLAIN)
-        }
+    letters = when (what) {
+        "box code" -> ContextModel.ofText(code(), letters = (' '..'~').joinToString("") + "\n")
+        "my writing" -> ContextModel.ofText(mine, letters = ContextModel.PLAIN)
+        else -> ContextModel.ofText(mobyDick(), letters = ContextModel.PLAIN)
+    }
     markdown("model", "It has read **$what**: ${"%,d".format(letters.read)} letters, of ${letters.symbols.size} kinds.")
 }
 
@@ -477,16 +490,24 @@ val tint = dasherColour(letters.symbols)
 // Shrink the line to fit once it is as wide as the page.
 val fit = min(1.0, (W - 40) / max(1.0, sizes.sum() * 0.48))
 var x = 20.0
-val type = ids.indices.map { i ->
-    val size = sizes[i] * fit
-    fline {
-        moveTo(x, 92.0)
-        lineTo(x + 0.1, 92.0)
-        color = vec(0, 0, 0, 0)
-        caption = LineCaption(letters.symbols[ids[i]], x, 92.0, size = size, color = tint(ids[i]) * 0.7f + vec(0.3, 0.3, 0.3, 0.3), baseline = "alphabetic")
-        x += size * 0.48
+val type =
+    ids.indices.map { i ->
+        val size = sizes[i] * fit
+        fline {
+            moveTo(x, 92.0)
+            lineTo(x + 0.1, 92.0)
+            color = vec(0, 0, 0, 0)
+            caption = LineCaption(
+                letters.symbols[ids[i]],
+                x,
+                92.0,
+                size = size,
+                color = tint(ids[i]) * 0.7f + vec(0.3, 0.3, 0.3, 0.3),
+                baseline = "alphabetic",
+            )
+            x += size * 0.48
+        }
     }
-}
 val ground = fline {
     rect(0, 0, W, H)
     filled = true
@@ -503,6 +524,7 @@ A better guesser makes the likely places bigger, and you get there sooner. This 
 which words it expects next, and gives them most of the room:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_whisper" capture-box="dasher_whisper" name="explainer-dasher-whisper" screenshot="assets/explainer_dasher/whisper.png" wait="12" w="860" padding="12" alt="Dasher after the words the capital of france is. The boxes for paris, located, not, a and what stand out, already spelled some way in. Below it says: after the capital of france is it expects paris, located, not, actually, a, what."}
+import afield.math.coding.*
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -510,7 +532,6 @@ import java.net.http.HttpResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
-import afield.math.coding.*
 
 // Dasher with a language model whispering. At every space, a model running on this machine says which words it expects.
 propUp<ContextModel>(letters)
@@ -520,13 +541,16 @@ val name = "llama3.2:3b"
 
 // The letters are guessed as before, and leant towards the words that were whispered at the last space.
 class Whispered(val letters: ContextModel, val words: Map<String, Map<String, Double>>) : SymbolModel {
-    override val symbols get() = letters.symbols
+    override val symbols
+        get() = letters.symbols
 
     override fun shares(before: IntArray, count: Int): IntArray {
         val plain = letters.shares(before, count)
         val text = letters.spell(before.copyOf(count))
         val word = text.substringAfterLast(' ')
-        val still = (words[text.dropLast(word.length)] ?: return plain).filterKeys { it.length > word.length && it.startsWith(word) }
+        val still = (words[text.dropLast(word.length)] ?: return plain).filterKeys {
+            it.length > word.length && it.startsWith(word)
+        }
         val sure = still.values.sum()
         val trust = 0.8 * sure / (sure + 0.02)
         val weights = DoubleArray(symbols.size) { plain[it] * (1 - trust) / WHOLE }
@@ -547,7 +571,8 @@ fun expected(text: String): Map<String, Double> {
         put("top_logprobs", 20)
         putJsonObject("options") { put("num_predict", 1) }
     }
-    val request = HttpRequest.newBuilder(URI("$server/api/generate")).POST(HttpRequest.BodyPublishers.ofString("$ask")).build()
+    val request =
+        HttpRequest.newBuilder(URI("$server/api/generate")).POST(HttpRequest.BodyPublishers.ofString("$ask")).build()
     val reply = Json.parseToJsonElement(http.send(request, HttpResponse.BodyHandlers.ofString()).body()).jsonObject
     val out: MutableMap<String, Double> = mutableMapOf()
     for (one in reply.getValue("logprobs").jsonArray[0].jsonObject.getValue("top_logprobs").jsonArray) {
@@ -572,8 +597,14 @@ loop {
         markdown(
             "whisper",
             heard.fold(
-                { "After *${text.trim()}* it expects " + it.entries.sortedByDescending { it.value }.take(6).joinToString { "**${it.key.trim()}**" } + "." },
-                { "Nobody is whispering. Start Ollama on this machine, and get a model for it with `ollama pull $name`." },
+                {
+                    "After *${text.trim()}* it expects " +
+                        it.entries.sortedByDescending { it.value }.take(6).joinToString { "**${it.key.trim()}**" } +
+                        "."
+                },
+                {
+                    "Nobody is whispering. Start Ollama on this machine, and get a model for it with `ollama pull $name`."
+                },
             ),
         )
     }
@@ -596,7 +627,8 @@ things are notes, high ones at the top, and the guesses come from nine old songs
 import afield.math.coding.*
 
 // Dasher over tunes. Steer up for higher notes. What is likely comes from the nine old songs below.
-val songs = """
+val songs =
+    """
     c1 c1 g1 g1 a1 a1 g2 f1 f1 e1 e1 d1 d1 c2 g1 g1 f1 f1 e1 e1 d2 g1 g1 f1 f1 e1 e1 d2 c1 c1 g1 g1 a1 a1 g2 f1 f1 e1 e1 d1 d1 c2
     c1 d1 e1 c1 c1 d1 e1 c1 e1 f1 g2 e1 f1 g2 g½ a½ g½ f½ e1 c1 g½ a½ g½ f½ e1 c1 c1 G1 c2 c1 G1 c2
     e1 e1 f1 g1 g1 f1 e1 d1 c1 c1 d1 e1 e1 d1 d2 e1 e1 f1 g1 g1 f1 e1 d1 c1 c1 d1 e1 d1 c1 c2
@@ -606,9 +638,12 @@ val songs = """
     c1 e1 f1 g4 c1 e1 f1 g4 c1 e1 f1 g2 e2 c2 e2 d4 e1 e1 d1 c2 c1 e2 g2 g1 f4 e1 f1 g2 e2 c2 d2 c4
     G1 c2 e½ c½ e2 d1 c2 A1 G2 G1 c2 e½ c½ e2 d1 g4 e1 g2 g½ e½ c2 G1 A2 c½ A½ G2 G1 c2 e½ c½ e2 d1 c4
     g1 e1 e2 f1 d1 d2 c1 d1 e1 f1 g1 g1 g2 g1 e1 e2 f1 d1 d2 c1 e1 g1 g1 c4
-""".trim().split(Regex("\\s+"))
+""".trim()
+        .split(Regex("\\s+"))
 
-val keyOf = ["G" to 55, "A" to 57, "B" to 59, "c" to 60, "d" to 62, "e" to 64, "f" to 65, "g" to 67, "a" to 69, "b" to 71].toMap()
+val keyOf =
+    ["G" to 55, "A" to 57, "B" to 59, "c" to 60, "d" to 62, "e" to 64, "f" to 65, "g" to 67, "a" to 69, "b" to 71]
+        .toMap()
 fun pitch(note: String) = keyOf.getValue(note.take(1))
 fun beats(note: String) = if (note.endsWith("½")) 0.5 else note.drop(1).toDouble()
 
@@ -619,7 +654,8 @@ val tunes = ContextModel(notes, [notes.let { n -> IntArray(songs.size) { n.index
 // In its box a long note has a long tail: g♪, g, g–, g–––.
 fun name(note: String) = note.take(1) + if (beats(note) < 1) "♪" else "–".repeat(beats(note).toInt() - 1)
 
-fun ink(note: Int) = okhsl(0.95 - 0.055 * (pitch(notes[note]) - 55), 0.78, 0.44 + 0.05 * beats(notes[note]).coerceAtMost(2.0))
+fun ink(note: Int) =
+    okhsl(0.95 - 0.055 * (pitch(notes[note]) - 55), 0.78, 0.44 + 0.05 * beats(notes[note]).coerceAtMost(2.0))
 
 // ---- sound: off until you ask ----
 var sound = false
@@ -643,12 +679,11 @@ var written = 0
 var playing = -1 // which note is being played back
 var next = 0.0 // and when the one after it is due
 
-val page =
-    dasher(tunes, noun = "note", colour = ::ink, label = ::name, height = 440) {
-        // A new note sounds as it is written. Going back is silent.
-        if (it.written.size > written) strike(it.written.last())
-        written = it.written.size
-    }
+val page = dasher(tunes, noun = "note", colour = ::ink, label = ::name, height = 440) {
+    // A new note sounds as it is written. Going back is silent.
+    if (it.written.size > written) strike(it.written.last())
+    written = it.written.size
+}
 page.follow(tunes.idsOf("e1 e1 f1 g1 g1 f1 e1 d1 c1 c1 d1 e1 f1 g2 a1 a1 g2 c4".split(" ")))
 
 controlGroup {
@@ -685,7 +720,8 @@ fun score(): List<FLine> {
             color = vec(0.04, 0.05, 0.08, 1.0)
         },
     ]
-    for (line in [64, 67, 71]) out += seg(vec(0, 18 + 12.0 * (71 - line)), vec(W, 18 + 12.0 * (71 - line))).apply { color = vec(1, 1, 1, 0.07) }
+    for (line in [64, 67, 71]) out +=
+        seg(vec(0, 18 + 12.0 * (71 - line)), vec(W, 18 + 12.0 * (71 - line))).apply { color = vec(1, 1, 1, 0.07) }
     // Each way of going on is drawn once, however many longer ones begin with it.
     val done: MutableSet<List<Int>> = mutableSetOf()
     for (future in tunes.futures(played, atLeast = 0.01, longest = 10)) {
@@ -693,14 +729,29 @@ fun score(): List<FLine> {
         for (k in future.symbols.indices) {
             val note = future.symbols[k]
             if (done.add(future.symbols.take(k + 1)))
-                out += bar(x, note, beat, ink(note).let { vec(it.x, it.y, it.z, (0.12 + 0.8 * sqrt(future.chance)).coerceAtMost(0.7)) }, 5.0)
+                out +=
+                    bar(
+                        x,
+                        note,
+                        beat,
+                        ink(note).let { vec(it.x, it.y, it.z, (0.12 + 0.8 * sqrt(future.chance)).coerceAtMost(0.7)) },
+                        5.0,
+                    )
             x += beats(notes[note]) * beat
         }
     }
     var x = 20 - from
     for ((k, note) in played.withIndex()) {
         val wide = beats(notes[note]) * beat
-        if (x + wide > 0) out += bar(x, note, beat, if (k == playing - 1) vec(1, 1, 1, 1) else ink(note) * 0.8f + vec(0.2, 0.2, 0.2, 0.2), 10.0)
+        if (x + wide > 0)
+            out +=
+                bar(
+                    x,
+                    note,
+                    beat,
+                    if (k == playing - 1) vec(1, 1, 1, 1) else ink(note) * 0.8f + vec(0.2, 0.2, 0.2, 0.2),
+                    10.0,
+                )
         x += wide
     }
     return out
@@ -742,45 +793,44 @@ import afield.math.coding.*
 val turns = [-144, -120, -90, -60, -45, -30, -15, 0, 15, 30, 45, 60, 90, 120, 144]
 
 // What it has seen: a few habits of the hand, each gone over and over. Write one of your own.
-val habits =
-    [
-        [15], // a circle
-        [-15],
-        [0, 0, 0, 0, 0, 0, -30, -30, -30, -30, -30, -30, -30, -30, -30, -30, -30, -30], // joined-up loops
-        [15, 15, 15, 15, 15, 15, -15, -15, -15, -15, -15, -15], // a wave
-        [0, 0, 90, 0, 0, 90, 0, 0, -90, 0, 0, -90], // battlements
-        [0, 0, 0, 0, 0, 0, 0, 144], // a star
-        [0, 0, 0, 60], // a hexagon
-        [30, 30, 30, 30, 30, -120], // clouds
-        [15, 15, 15, 15, 15, 15, 15, 15, 120], // petals
-        [-15, -15, -15, -15, -15, -15, -15, -15, -120],
-    ]
-val hand =
-    ContextModel(
-        turns.map { if (it < 0) "left ${-it}" else if (it > 0) "right $it" else "on" },
-        habits.map { habit -> IntArray(240) { turns.indexOf(habit[it % habit.size]) } },
-        order = 7,
-    )
+val habits = [
+    [15], // a circle
+    [-15],
+    [0, 0, 0, 0, 0, 0, -30, -30, -30, -30, -30, -30, -30, -30, -30, -30, -30, -30], // joined-up loops
+    [15, 15, 15, 15, 15, 15, -15, -15, -15, -15, -15, -15], // a wave
+    [0, 0, 90, 0, 0, 90, 0, 0, -90, 0, 0, -90], // battlements
+    [0, 0, 0, 0, 0, 0, 0, 144], // a star
+    [0, 0, 0, 60], // a hexagon
+    [30, 30, 30, 30, 30, -120], // clouds
+    [15, 15, 15, 15, 15, 15, 15, 15, 120], // petals
+    [-15, -15, -15, -15, -15, -15, -15, -15, -120],
+]
+val hand = ContextModel(
+    turns.map { if (it < 0) "left ${-it}" else if (it > 0) "right $it" else "on" },
+    habits.map { habit -> IntArray(240) { turns.indexOf(habit[it % habit.size]) } },
+    order = 7,
+)
 
 // Blue-green for left, grey for straight on, orange for right; the sharper the turn, the stronger.
 fun ink(turn: Int): Vec4 {
     val t = turns[turn] / 144.0
-    return if (t == 0.0) okhsl(0.7, 0.15, 0.32) else okhsl(if (t < 0) 0.50 else 0.10, 0.55 + 0.4 * abs(t), 0.42 + 0.14 * abs(t))
+    return if (t == 0.0) okhsl(0.7, 0.15, 0.32)
+    else okhsl(if (t < 0) 0.50 else 0.10, 0.55 + 0.4 * abs(t), 0.42 + 0.14 * abs(t))
 }
 
 // Where the turn would take a pen that was moving to the right.
-fun arrow(turn: String) =
-    when (turn.substringAfter(' ', "0").toInt()) {
-        0 -> "→"
-        in 1..60 -> if ("left" in turn) "↗" else "↘"
-        90 -> if ("left" in turn) "↑" else "↓"
-        else -> if ("left" in turn) "↖" else "↙"
-    }
+fun arrow(turn: String) = when (turn.substringAfter(' ', "0").toInt()) {
+    0 -> "→"
+    in 1..60 -> if ("left" in turn) "↗" else "↘"
+    90 -> if ("left" in turn) "↑" else "↓"
+    else -> if ("left" in turn) "↖" else "↙"
+}
 
 val page = dasher(hand, noun = "step", colour = ::ink, label = ::arrow, width = 640, height = 460)
 
 :::fold a drawing for it to make by itself: loops, a wave, a star and petals
-fun again(habit: Int, times: Int) = List(times * habits[habit].size) { turns.indexOf(habits[habit][it % habits[habit].size]) }
+fun again(habit: Int, times: Int) =
+    List(times * habits[habit].size) { turns.indexOf(habits[habit][it % habits[habit].size]) }
 page.follow((again(2, 3) + again(3, 2) + again(5, 5) + again(3, 2) + again(8, 6)).toIntArray())
 :::endfold
 
@@ -837,13 +887,12 @@ fun picture(): List<FLine> {
                 color = vec(0.09, 0.10, 0.16, 1.0)
                 thickness = 3.0
             }
-    out +=
-        fline {
-            val tip = place(drawn.last())
-            circle(tip.x, tip.y, 6)
-            filled = true
-            color = vec(0.98, 0.50, 0.20, 1.0)
-        }
+    out += fline {
+        val tip = place(drawn.last())
+        circle(tip.x, tip.y, 6)
+        filled = true
+        color = vec(0.98, 0.50, 0.20, 1.0)
+    }
     return out
 }
 :::endfold
@@ -859,7 +908,15 @@ loop {
         still = 0
     }
     // The page glides for a second after the pen stops, and then there is nothing to draw.
-    if (still++ < 90) lines(picture(), channel = "drawing", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
+    if (still++ < 90)
+        lines(
+            picture(),
+            channel = "drawing",
+            w = W,
+            h = H,
+            framing = LinesFraming.fixed(0.0, 0.0, W, H),
+            sizePanel = true,
+        )
     delay(16)
 }
 ```

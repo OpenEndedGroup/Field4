@@ -22,12 +22,11 @@ operations:
           fun code() = inside.boxes.values.sortedBy { it.id }.joinToString("\n") { it.code ?: "" }
 
           fun read(what: String) {
-              letters =
-                  when (what) {
-                      "box code" -> ContextModel.ofText(code(), letters = (' '..'~').joinToString("") + "\n")
-                      "my writing" -> ContextModel.ofText(mine, letters = ContextModel.PLAIN)
-                      else -> ContextModel.ofText(mobyDick(), letters = ContextModel.PLAIN)
-                  }
+              letters = when (what) {
+                  "box code" -> ContextModel.ofText(code(), letters = (' '..'~').joinToString("") + "\n")
+                  "my writing" -> ContextModel.ofText(mine, letters = ContextModel.PLAIN)
+                  else -> ContextModel.ofText(mobyDick(), letters = ContextModel.PLAIN)
+              }
               markdown("model", "It has read **$what**: ${"%,d".format(letters.read)} letters, of ${letters.symbols.size} kinds.")
           }
 
@@ -80,16 +79,24 @@ operations:
           // Shrink the line to fit once it is as wide as the page.
           val fit = min(1.0, (W - 40) / max(1.0, sizes.sum() * 0.48))
           var x = 20.0
-          val type = ids.indices.map { i ->
-              val size = sizes[i] * fit
-              fline {
-                  moveTo(x, 92.0)
-                  lineTo(x + 0.1, 92.0)
-                  color = vec(0, 0, 0, 0)
-                  caption = LineCaption(letters.symbols[ids[i]], x, 92.0, size = size, color = tint(ids[i]) * 0.7f + vec(0.3, 0.3, 0.3, 0.3), baseline = "alphabetic")
-                  x += size * 0.48
+          val type =
+              ids.indices.map { i ->
+                  val size = sizes[i] * fit
+                  fline {
+                      moveTo(x, 92.0)
+                      lineTo(x + 0.1, 92.0)
+                      color = vec(0, 0, 0, 0)
+                      caption = LineCaption(
+                          letters.symbols[ids[i]],
+                          x,
+                          92.0,
+                          size = size,
+                          color = tint(ids[i]) * 0.7f + vec(0.3, 0.3, 0.3, 0.3),
+                          baseline = "alphabetic",
+                      )
+                      x += size * 0.48
+                  }
               }
-          }
           val ground = fline {
               rect(0, 0, W, H)
               filled = true

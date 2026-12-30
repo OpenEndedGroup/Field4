@@ -4,7 +4,7 @@
 
 Turning a value into something you can look at, without leaving the box.
 
-84 source file(s), 2254 public symbol(s), 1606 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+85 source file(s), 2269 public symbol(s), 1621 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -3234,6 +3234,51 @@ Knob bindings for one control group, saved with the box.
 | <a id="controlpresets-kt--controlmidimap--unbind"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">unbind</span><span class="p">(</span><span class="n">label</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/ControlPresets/#L486) | Removes the binding for the control labelled `label`. |
 | <a id="controlpresets-kt--controlmidimap--feed"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">feed</span><span class="p">(</span><span class="n">midiChannel</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">cc</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">value</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/ControlPresets/#L492) | A controller value arriving: learns it if armed, then drives whatever it is bound to. |
 | <a id="controlpresets-kt--controlmidimap--attach"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">attach</span><span class="p">(</span><span class="n">input</span><span class="p">:</span> <span class="nc">MidiInput</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/ControlPresets/#L504) | Listens to hardware `input`; detach by closing it. |
+
+## Dasher.kt { #dasher-kt }
+
+Dasher: writing by steering, after David Ward and David MacKay (Ward, Blackwell and MacKay, UIST 2000).
+
+Everything you could write is stacked up along one side of a panel in alphabetical order, and each text
+has room in proportion to how likely a [`SymbolModel`](math.md#symbolmodel-kt-symbolmodel) finds it. You point at the place where your
+sentence is and fly in. Zooming in on a line cut up by chances is arithmetic coding run
+backwards, with a hand supplying the number. The symbols can be letters, notes, turns of a pen: anything
+a model can guess.
+
+The flight is drawn in the browser at the display's own rate (`dasher_view.html`). It asks the box what is inside
+a box while that is still a few pixels high, so a slow answer shows as an unlabelled box ahead and not as a stutter.
+
+`src/jvmMain/kotlin/afield/ui/output/Dasher.kt` — [read the source](source/jvmMain/afield/ui/output/Dasher/)
+
+**Used in:** [A sentence is one number](../explainer_dasher.md)
+
+### Top-level functions { #dasher-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="dasher-kt--dashercolour"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">dasherColour</span><span class="p">(</span><span class="n">symbols</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span><span class="p">:</span> <span class="p">(</span><span class="nc">Int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Vec4</span></code>](source/jvmMain/afield/ui/output/Dasher/#L176) | Colours round the wheel in the order the symbols are stacked, with a space dark so that words stand apart. |
+| <a id="dasher-kt--dasher"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Box</span><span class="p">.</span><span class="nf">dasher</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="nc">SymbolModel</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;dasher&quot;</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">860</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">560</span><span class="p">,</span> <span class="n">speed</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">floor</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.002</span><span class="p">,</span> <span class="n">follow</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">colour</span><span class="p">:</span> <span class="p">(</span><span class="nc">Int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Vec4</span> <span class="o">=</span> <span class="nf">dasherColour</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">symbols</span><span class="p">)</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="p">(</span><span class="nc">String</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">String</span> <span class="o">=</span> <span class="p">{</span> <span class="n">if</span> <span class="p">(</span><span class="kc">it</span> <span class="o">=</span><span class="o">=</span> <span class="s">&quot; &quot;</span><span class="p">)</span> <span class="s">&quot;␣&quot;</span> <span class="n">else</span> <span class="kc">it</span> <span class="p">}</span><span class="p">,</span> <span class="n">noun</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;letter&quot;</span><span class="p">,</span> <span class="n">onWrite</span><span class="p">:</span> <span class="p">(</span><span class="nc">Dasher</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span> <span class="o">=</span> <span class="p">{</span><span class="p">}</span><span class="p">)</span><span class="p">:</span> <span class="nc">Dasher</span></code>](source/jvmMain/afield/ui/output/Dasher/#L204) | A panel in which you write by steering (Dasher). Hold the button down and point at the letter you want: the view flies towards it, and the letters that may follow open out inside it. A letter is written when its box passes the line in the middle. Point to the left of the line and you go back, and the letters come off again. |
+
+### Dasher { #dasher-kt-dasher }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">Dasher</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="nc">SymbolModel</span><span class="p">,</span> <span class="k">private</span> <span class="k">val</span> <span class="n">floor</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">speed</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/Dasher/#L46)
+
+What is being written in a [`dasher`](visualization.md#dasher-kt--dasher) panel.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="dasher-kt--dasher--model"></a>[<code class="highlight"><span class="k">var</span> <span class="n">model</span><span class="p">:</span> <span class="nc">SymbolModel</span></code>](source/jvmMain/afield/ui/output/Dasher/#L58) | What gives each symbol its room. Set another and the boxes change under what is already written. |
+| <a id="dasher-kt--dasher--written"></a>[<code class="highlight"><span class="k">var</span> <span class="n">written</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/ui/output/Dasher/#L67) | The ids of the symbols written so far. Going back takes the last ones off again. |
+| <a id="dasher-kt--dasher--text"></a>[<code class="highlight"><span class="k">val</span> <span class="n">text</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ui/output/Dasher/#L71) | The names of the symbols written so far, joined up: the text, when the symbols are letters. |
+| <a id="dasher-kt--dasher--bits"></a>[<code class="highlight"><span class="k">var</span> <span class="n">bits</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/ui/output/Dasher/#L74) | The cost of what is written, in bits: how many times over the view has doubled in size to get there. |
+| <a id="dasher-kt--dasher--rate"></a>[<code class="highlight"><span class="k">var</span> <span class="n">rate</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/ui/output/Dasher/#L78) | Frames drawn a second, over the last four seconds or so. |
+| <a id="dasher-kt--dasher--slowest"></a>[<code class="highlight"><span class="k">var</span> <span class="n">slowest</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/ui/output/Dasher/#L82) | The longest gap between two of those frames, in milliseconds. |
+| <a id="dasher-kt--dasher--speed"></a>[<code class="highlight"><span class="k">var</span> <span class="n">speed</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/ui/output/Dasher/#L86) | How fast to fly: the place under the pointer reaches the crosshair in 1 / speed seconds. |
+| <a id="dasher-kt--dasher--follow"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">follow</span><span class="p">(</span><span class="n">symbols</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/Dasher/#L95) | Fly to `symbols` by itself, go back to the start and do it again, until somebody takes hold. |
+| [<code class="highlight"><span class="k">fun</span> <span class="nf">follow</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/Dasher/#L103) | [`follow`](visualization.md#dasher-kt--dasher--follow) for a text; letters the model does not have are put into ones it has. |
+| <a id="dasher-kt--dasher--write"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">write</span><span class="p">(</span><span class="n">symbols</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/Dasher/#L106) | Put the view at `symbols`, as if somebody had just written them. |
+| [<code class="highlight"><span class="k">fun</span> <span class="nf">write</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/Dasher/#L114) | [`write`](visualization.md#dasher-kt--dasher--write) for a text; letters the model does not have are put into ones it has. |
+| <a id="dasher-kt--dasher--clear"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">clear</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/Dasher/#L117) | Back to the start, with nothing written. |
 
 ## FileChooser.kt { #filechooser-kt }
 

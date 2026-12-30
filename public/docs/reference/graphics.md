@@ -16729,7 +16729,7 @@ than a point sprite), [`seg`](graphics.md#standarddrawing-kt--seg), and [`fitInt
 
 `src/jvmMain/kotlin/afield/graphics/render/StandardDrawing.kt` — [read the source](source/jvmMain/afield/graphics/render/StandardDrawing/)
 
-**Used in:** [FLine examples (Field graphics)](../fline_examples.md), [Visualizers, Displays, and Little Instruments](../visualizers.md), [A language model built by hand](../explainer_transformer.md)
+**Used in:** [FLine examples (Field graphics)](../fline_examples.md), [A sentence is one number](../explainer_dasher.md), [Visualizers, Displays, and Little Instruments](../visualizers.md)
 
 ### Top-level functions { #standarddrawing-kt-functions }
 
@@ -28973,7 +28973,7 @@ A statistics block: the two GPU buffers, the two compute passes that reset and r
 | <a id="fieldstats-kt--shaderfieldstats--read"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">read</span><span class="p">(</span><span class="n">channel</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span><span class="p">:</span> <span class="nc">FieldScalarStatsSnapshot</span></code>](source/jvmMain/afield/graphics/vulkan/util/FieldStats/#L727) | Reads `channel` out of the result buffer immediately, without waiting for the GPU. |
 | <a id="fieldstats-kt--shaderfieldstats--state"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">state</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">ShaderFieldStatsState</span></code>](source/jvmMain/afield/graphics/vulkan/util/FieldStats/#L733) | A handle on smoothing slot `index`. Throws for an index outside `0 until stateSlots`. |
 | <a id="fieldstats-kt--shaderfieldstats--lateststate"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">latestState</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">FieldStatsStateSnapshot</span><span class="o">?</span></code>](source/jvmMain/afield/graphics/vulkan/util/FieldStats/#L740) | The most recent fence-synchronised read-back for slot `index`, or `null` if none has completed yet. The per-frame call for a smoothing slot. |
-| <a id="fieldstats-kt--shaderfieldstats--readstate"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">readState</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">FieldStatsStateSnapshot</span></code>](source/jvmMain/afield/graphics/vulkan/util/FieldStats/#L747) | Reads slot `index` out of the result buffer immediately, with the same no-fence caveat as [`read`](patterns.md#marf-kt--read). |
+| <a id="fieldstats-kt--shaderfieldstats--readstate"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">readState</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">FieldStatsStateSnapshot</span></code>](source/jvmMain/afield/graphics/vulkan/util/FieldStats/#L747) | Reads slot `index` out of the result buffer immediately, with the same no-fence caveat as `read`. |
 
 ## FramePresentationLog.kt { #framepresentationlog-kt }
 
