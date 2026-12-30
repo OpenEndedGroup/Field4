@@ -3832,37 +3832,37 @@
     },
     "assets/agent_transcripts/implicit_painting/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-28T16:08:29.492Z",
+      "capturedAt": "2026-12-30T13:23:23.446Z",
       "channels": 2,
       "file": "assets/web_publications/implicit_painting/document/metadata.edn",
       "files": {
-        "assets/web_publications/implicit_painting/document/metadata.edn": "bcecbcfb4b9d91756950089fbf6494ec4aa92963649a0341b0fd6c2da08b04b7",
-        "assets/web_publications/implicit_painting/document/outputs.json": "6a0962317ab2cf6a377f3ea8ca635d69c6f5df15f2891523f8e2ebd8bd23f1f7",
-        "assets/web_publications/implicit_painting/outputs/0.html": "919447e4b3e4e6173534bd88c174f1c39903658d8aea8cf55d62e64814712bb6",
-        "assets/web_publications/implicit_painting/outputs/1.html": "e966ab167ab609443cd022c30759c5e3842ed6ddc3aea921e565ee4db879a45e"
+        "assets/web_publications/implicit_painting/document/metadata.edn": "3db53b3d0687957fe2d8f8816237d318235dc086595f32ec67b50078f21bf7fb",
+        "assets/web_publications/implicit_painting/document/outputs.json": "ed3e432152a2d16bfabc4eadcf416ed467cfc56f65c591afcd2f40866b82cdbc",
+        "assets/web_publications/implicit_painting/outputs/0.html": "f4a76061a927cfb9b6cd250d7a88b21dc1da8477b82facfc4a5285c804bf667d",
+        "assets/web_publications/implicit_painting/outputs/1.html": "0edc98b58fb53f3b39eb3d9cf8676f97cdfd64532ee3c6c10779901409e1e3fb"
       },
       "kinds": [
         "native-image"
       ],
       "outputs": "assets/web_publications/implicit_painting/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/implicit_painting.yaml": "2360de8bda719c1bc6bd56545ff489255f439610ae730ea001313f803ad04d2d",
+        "dev_docs/agents/transcripts/implicit_painting.yaml": "f625c3cf365b7254bda1828092926a4a5c8af23139d9c576757e375bc72eb43e",
         "public/docs/assets/agent_transcripts/implicit_painting/guides/chain_implicit_painting.md": "695acb3b3b76559699619fbee5938d56c62b89ac2bcd144fa1779dd7b62af9c5",
         "public/docs/assets/agent_transcripts/implicit_painting/implicit_painting_coastlines_code_.kt": "8986d8fccbc51e2df6f7adfa7319af642c24ca6ae28097fd0c3457aa39a84d26",
         "public/docs/assets/agent_transcripts/implicit_painting/implicit_painting_compare_code_.kt": "c34f7084bd817e6cf75dbac2c83a0300372d1800a1adb195ccb5a16c334f8b31",
         "public/docs/assets/agent_transcripts/implicit_painting/implicit_painting_currents_code_.kt": "119e2eb52f8e94d7ddf92d03ca01c9a03de13750a71e606ea1bdb9c814e03cbc",
         "public/docs/assets/agent_transcripts/implicit_painting/implicit_painting_currents_compute_.glsl": "d58fc06f7b11e42b5ed18533fad7195809c326ccfa85e28a0c357ed8e846fa1e",
-        "public/docs/assets/agent_transcripts/implicit_painting/implicit_painting_deposits_code_.kt": "c60e852a994915217b9b569a9a1e31a288cfbbef71d5ea32713221afd7a13d79",
+        "public/docs/assets/agent_transcripts/implicit_painting/implicit_painting_deposits_code_.kt": "e1035c7feb103c9c68491850d7c58f205f192ef651cb93b342b5a56462ec7b2c",
         "public/docs/assets/agent_transcripts/implicit_painting/implicit_painting_deposits_fragment_.glsl": "6ec789074add93662e9d565164b8a6d13745a487151bc41e3e1a93b940f6a004",
         "public/docs/assets/agent_transcripts/implicit_painting/implicit_painting_deposits_vertex_.glsl": "6576046f09081b9221a28ad720181576e77194d16d24f50e7e36b96f25d65eb6",
         "public/docs/assets/agent_transcripts/implicit_painting/implicit_painting_press_code_.kt": "b72162144f5061ff1af4b0fd2631d26c122c8707934f6d2de680007b5020964a",
         "public/docs/assets/agent_transcripts/implicit_painting/implicit_painting_printmaking_code_.kt": "c497182d04e882e963c18ea9db3f0471e8f44e642c7bdb0098157b4ce44fb9e6",
         "public/docs/assets/agent_transcripts/implicit_painting/implicit_painting_wash_code_.kt": "45a873b691e2b1d4ec6356c1651d50da6eb22c964392ff56b6beae460e2f9529",
-        "public/docs/assets/agent_transcripts/implicit_painting/implicit_painting_wash_fragment_.glsl": "beb6a30094b99295555ad18e0a92a9613b08daf9764f21c621cf99117e91f829",
+        "public/docs/assets/agent_transcripts/implicit_painting/implicit_painting_wash_fragment_.glsl": "a225da87a5134bffa4d1ca537156c6245d79084881a337ab943c903b4b57e214",
         "public/docs/assets/agent_transcripts/implicit_painting/implicit_painting_wash_vertex_.glsl": "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5",
-        "public/docs/assets/agent_transcripts/implicit_painting/metadata.edn": "577b74bb67ea292bf9f54b734dddb25fc520f9c9fc503c2feb26fa04d9408115",
-        "public/docs/assets/implicit_painting/compare.png": "d188454638e841d2e34a857cf51b5dce7bc78fb116752dd4670330e38fe06980",
-        "public/docs/assets/implicit_painting/wash.png": "de90d062ff675c5676233875c7bc24195b79bb97f443b27a5891c45eb5c65513",
+        "public/docs/assets/agent_transcripts/implicit_painting/metadata.edn": "2428c2ae5e84d67ded8c5efdc2c5090bf412adca2d0b9459a03e0c7ace022a0c",
+        "public/docs/assets/implicit_painting/compare.png": "023f106a573faeb0cf34e6de0c741a937a585fee6428ffb2d9b56da987ca90fd",
+        "public/docs/assets/implicit_painting/wash.png": "ab0695fff9495e76cadf95ee6a3862eb5cb8d184c0b1447ac15fccad91d34351",
         "public/docs/chain_implicit_painting.md#capture-box=implicit_painting_press": "dc843fb9a781b803306134d75a6b40fbb18ffc8b67d27e30da00cb7607b70338"
       },
       "supplementalSources": [
@@ -3899,13 +3899,13 @@
     },
     "assets/agent_transcripts/implicit_trails/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-25T22:08:58.200Z",
+      "capturedAt": "2026-12-30T13:23:20.737Z",
       "channels": 1,
       "file": "assets/web_publications/implicit_trails/document/metadata.edn",
       "files": {
         "assets/web_publications/implicit_trails/document/metadata.edn": "5b0d86db29f56e64db2d12dea21dc7d726cf4621687dbd920905586809a6074b",
-        "assets/web_publications/implicit_trails/document/outputs.json": "75f9b8a31b9bdc64df7b26b97124be3db79a7b63ee5bb5f00fb103286484bb39",
-        "assets/web_publications/implicit_trails/outputs/0.html": "7a1fe6574fa99e018fe30fed868c0a7b1e735e028d51c5777aad82904be740d7"
+        "assets/web_publications/implicit_trails/document/outputs.json": "fea494aabeebeeafe3c65f4a3e81c10fb5b05df86c6b5a37c2733426b5c560b7",
+        "assets/web_publications/implicit_trails/outputs/0.html": "616d15c4896cf1d9f54667bfc29de23f0359acb120816d9daafbcd3fa98c4209"
       },
       "kinds": [
         "native-image"
@@ -3922,7 +3922,7 @@
         "public/docs/assets/agent_transcripts/implicit_trails/implicit_trails_ink_vertex_.glsl": "4d6f8f22ac42d717c920c5c1bfb3a64d38370f3653a8f42c79c55425d13dc6e5",
         "public/docs/assets/agent_transcripts/implicit_trails/implicit_trails_press_code_.kt": "f6520ce841e40716d7df77b0264483efb0d19f8f4b8c729ef8294158170154b4",
         "public/docs/assets/agent_transcripts/implicit_trails/metadata.edn": "58032b1a2301a0276075b8237c4f19e62f11d826390a0dbefc3b522d3bbb9e84",
-        "public/docs/assets/implicit_painting/trails.png": "eaffb15e8654c9d20a101575f8bb0ad60431227488e4bd11668a903bb4d43175",
+        "public/docs/assets/implicit_painting/trails.png": "fea9f2e5dc49562308c471e5be4754cb39094a5f910403e03078ab5542e67773",
         "public/docs/chain_implicit_painting.md#capture-box=implicit_trails_press": "79111922cc89ed0998906d4981f450ba0f31cd0dbe714b1357add52017000c8f"
       },
       "supplementalSources": [
@@ -6709,6 +6709,46 @@
       "supplementalSources": [
         "public/docs/assets/chain_physics_render/drape.png",
         "public/docs/chain_physics_render.md#capture-box=physics_manifold_trace"
+      ]
+    },
+    "assets/agent_transcripts/pigment_shaders/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-30T13:59:44.219Z",
+      "channels": 2,
+      "file": "assets/web_publications/pigment_shaders/document/metadata.edn",
+      "files": {
+        "assets/web_publications/pigment_shaders/document/metadata.edn": "4cde7aa2942fc9098edfbe1ab7a12151ec342cbc406191374d965d6f8a22dca7",
+        "assets/web_publications/pigment_shaders/document/outputs.json": "88880a3ea5c8e50eddc6a99e66de9035072ee4622401dccb0352cd88feaf3b5d",
+        "assets/web_publications/pigment_shaders/outputs/0.html": "2d060900e7668abc2df3d705758cbd36d14bfef4ec882b9058efaf26a7f06592",
+        "assets/web_publications/pigment_shaders/outputs/1.html": "52405c10d43c36f60de663a783441b4ca150154cdca1b2b26d3cc10ed40dbedb"
+      },
+      "kinds": [
+        "native-image"
+      ],
+      "outputs": "assets/web_publications/pigment_shaders/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/pigment_shaders.yaml": "1afa59f5e2d6796eb12f29e8679013e0c500747195e13161c15c73f3c2ef03f7",
+        "public/docs/assets/agent_transcripts/pigment_shaders/guides/watercolor.md": "fe4958ad5872f106d87364d156e36b66be47273195060d0baee8257f7eb21a5d",
+        "public/docs/assets/agent_transcripts/pigment_shaders/metadata.edn": "78568787787fc6114345b734181debb2a7617f0b59425949fe64bfd6474ce0f2",
+        "public/docs/assets/agent_transcripts/pigment_shaders/pigment_ink_code_.kt": "f7bdd6cca77ed54cf6a9e41b0bfdf64a8aa0184ee11f0b42464dac52e163f01e",
+        "public/docs/assets/agent_transcripts/pigment_shaders/pigment_ink_sheet_code_.kt": "83a2f6b216a81b9dbae565ae0b5ef7842fe165f4bcf629dd3882b624b770837b",
+        "public/docs/assets/agent_transcripts/pigment_shaders/pigment_ink_sheet_fragment_.glsl": "eca7e94fa27710633b33408955569978d01257112f3a3a2050193b17cc1355dc",
+        "public/docs/assets/agent_transcripts/pigment_shaders/pigment_ink_sheet_vertex_.glsl": "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5",
+        "public/docs/assets/agent_transcripts/pigment_shaders/pigment_palette_code_.kt": "2cb2918bd2397ce6998de06648175d49617e6776d9d092b897ed7ebbe7602ad1",
+        "public/docs/assets/agent_transcripts/pigment_shaders/pigment_paper_code_.kt": "159cea5c1207bbd7ed1366a5b7d273a89e6ed31c8f909ccd2c91bf40087c5d39",
+        "public/docs/assets/agent_transcripts/pigment_shaders/pigment_press_code_.kt": "16281e2b046e842f037e861f11a4bf89fd6720af6af1a947d5078dd24441db3f",
+        "public/docs/assets/agent_transcripts/pigment_shaders/pigment_slime_code_.kt": "3f9ea5ba11f8b3cc4ea784bc1a649cc09fe7593c288c3f7de9ea051ba8a12ef6",
+        "public/docs/assets/agent_transcripts/pigment_shaders/pigment_slime_sheet_code_.kt": "83a2f6b216a81b9dbae565ae0b5ef7842fe165f4bcf629dd3882b624b770837b",
+        "public/docs/assets/agent_transcripts/pigment_shaders/pigment_slime_sheet_fragment_.glsl": "0cc25d866f3261e7fd021c3cffcff542f41d851ffe0d05340d5fc4b6246f8a59",
+        "public/docs/assets/agent_transcripts/pigment_shaders/pigment_slime_sheet_vertex_.glsl": "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5",
+        "public/docs/assets/watercolor/shader-ink.png": "889f17b5ac8475fcd96daf79aeb9a79230cc335bb7b755c4703678e72271cd67",
+        "public/docs/assets/watercolor/shader-slime.png": "070d7dcd1c6adb435b5e81fc92cd3ebdd0ed8ee085a28795ea1124f3afede573",
+        "public/docs/watercolor.md#capture-box=pigment_press": "e1524f58b97b08c578e59c95547ab7662deb33dc78a102782c701c3f427ae2e3"
+      },
+      "supplementalSources": [
+        "public/docs/assets/watercolor/shader-ink.png",
+        "public/docs/assets/watercolor/shader-slime.png",
+        "public/docs/watercolor.md#capture-box=pigment_press"
       ]
     },
     "assets/agent_transcripts/pinwheel_calculator/metadata.edn": {

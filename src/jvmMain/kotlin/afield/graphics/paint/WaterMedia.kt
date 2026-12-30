@@ -78,9 +78,14 @@ data class WaterPigment(
 
     companion object {
         /**
-         * A pigment whose masstone (laid thick) is [masstone] (sRGB), tinting with absorption
-         * [strength] per µg/mm², [opacity] its scattering relative to that (0 a dye, 1 a body colour,
-         * more for more).
+         * A pigment made from a colour: [masstone] (sRGB) is what it looks like laid thick, [strength] is
+         * its absorption per µg/mm², and [opacity] is its scattering relative to that (0 a dye, 1 a body
+         * colour).
+         *
+         * Scattering is the only light a pigment sends back itself. With little of it, as here by default
+         * and in most of [Watercolors], what you see is the paper through the paint, so on black you see
+         * almost nothing. Raise [opacity] for a paint that shows on black. The thick colour is [masstone]
+         * exactly at 1, darker below it and paler above. [Gouaches.of] picks the strength for you.
          */
         fun of(
             name: String, masstone: Vec4, strength: Double = 1.0, opacity: Double = 0.05, density: Double = 2.5,
@@ -123,6 +128,65 @@ object Watercolors {
     val viridian get() = get("viridian")
     /** Carbon in animal glue: very fine, fixed by its glue once dry. */
     val sumi get() = get("sumi")
+}
+
+internal object GouacheNames : StringCompletions {
+    override fun candidates(context: StringCompletionContext): List<String> = Gouaches.names
+}
+
+/**
+ * Opaque pigments, for painting on black or over something dark: 0.1 µg/mm² is a haze, and 1 covers what
+ * is under it with nearly the full colour. They are used exactly as [Watercolors] are, and mix with them.
+ *
+ * Their colours and their covering power were chosen by eye. They are not measurements of a paint.
+ *
+ * ```kotlin
+ * pigmentsHere("paint") { [Gouaches.coral, Gouaches.turquoise, Gouaches.of("mine", Vec4(1f, 0.7f, 0.8f, 1f))] }
+ * ```
+ */
+object Gouaches {
+    /** Scattering per µg/mm²: enough that 1 µg/mm² covers black. */
+    private const val COVERS = 4.0
+
+    private val all by lazy {
+        listOf(
+            of("titanium white", Vec4(0.97f, 0.97f, 0.95f, 1f)),
+            of("naples yellow", Vec4(1f, 0.84f, 0.42f, 1f)),
+            of("cadmium orange", Vec4(1f, 0.5f, 0.1f, 1f)),
+            of("coral", Vec4(1f, 0.36f, 0.32f, 1f)),
+            of("rose", Vec4(1f, 0.4f, 0.62f, 1f)),
+            of("violet", Vec4(0.66f, 0.42f, 0.95f, 1f)),
+            of("cerulean", Vec4(0.2f, 0.6f, 0.95f, 1f)),
+            of("turquoise", Vec4(0.1f, 0.8f, 0.72f, 1f)),
+        ).associateBy { it.name }
+    }
+
+    /** The names [get] knows. */
+    val names: List<String> get() = all.keys.toList()
+
+    /** The pigment called [name]. */
+    operator fun get(@CompletesWith(GouacheNames::class) name: String): WaterPigment =
+        all[name] ?: throw NoSuchElementException("no gouache \"$name\"; there are: ${names.joinToString()}")
+
+    /**
+     * An opaque pigment that is [masstone] (sRGB) where it is thick, and covers as well as the others here
+     * whatever its colour. [WaterPigment.of] has the rest of a pigment's properties to choose.
+     */
+    fun of(name: String, masstone: Vec4): WaterPigment {
+        // The engine's absorption over scattering for a colour, averaged over its channels.
+        val ratio = listOf(masstone.x, masstone.y, masstone.z)
+            .map { linear(it).toDouble().coerceIn(0.002, 0.995) }.map { (1 - it) * (1 - it) / (2 * it) }.average()
+        return WaterPigment.of(name, masstone, strength = COVERS * ratio, opacity = 1.0)
+    }
+
+    val titaniumWhite get() = get("titanium white")
+    val naplesYellow get() = get("naples yellow")
+    val cadmiumOrange get() = get("cadmium orange")
+    val coral get() = get("coral")
+    val rose get() = get("rose")
+    val violet get() = get("violet")
+    val cerulean get() = get("cerulean")
+    val turquoise get() = get("turquoise")
 }
 
 /** Pigments dissolved in water, each at a concentration in µg per mm³ of water. Add two with `+`. */

@@ -5755,6 +5755,21 @@ with a broad brush and a fine one. Requires Vulkan and [native paint](watercolor
 
 [Open →](offline.html?file=assets/agent_transcripts/implicit_painting/metadata.edn)
 
+### pigment_shaders
+
+**Two simulations drawn in paint, on black or on paper**, by shaders that include
+[Field's paint pigments](watercolor.md#paint-in-a-shader). Launch **press**, run **palette** and
+**paper**, then launch **ink** and **ink sheet** for two paints carried by moving water, or **slime** and
+**slime sheet** for three kinds of slime mould whose trails mix. While either is running, press **on black** or
+**on paper** in **palette** to change what they paint on. The other buttons there change the
+pigments, the colour picker makes one of your own, and the sliders change how strong the paint is and
+how much of it gathers in the paper's hollows. The two watercolour palettes need the paper: they
+[all but vanish on black](watercolor.md#on-black). Requires Vulkan and [native paint](watercolor.md).
+
+![Winding, branching lines of turquoise, yellow and coral paint on black. They run beside one another in loops, and are green where turquoise and yellow cross](assets/watercolor/shader-slime.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/pigment_shaders/metadata.edn)
+
 ### aperture_playground
 
 The same multi-resolution idea as `four_pass_chain`, taken apart into eight boxes you

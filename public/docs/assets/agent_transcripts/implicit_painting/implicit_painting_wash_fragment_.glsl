@@ -16,7 +16,7 @@ layout(push_constant) uniform Push {
     float compare;
 } pc;
 
-{% property "deposits.paints" %}
+#include "pigments/paint"
 
 vec2 direction(vec2 p) {
     vec2 q = clamp(p * vec2(128,64) - 0.5, vec2(0), vec2(126.999,62.999));
@@ -47,16 +47,8 @@ vec3 filterPaint(vec2 p) {
     return mix(raw, sum / weight, pc.strength);
 }
 
-// Field paint's aqueous km_layer, evaluated in RGB over warm paper.
-// ks is integrated absorption (rgb) and scattering (w).
-vec3 layer(vec4 ks) {
-    vec3 ground = vec3(0.93, 0.89, 0.79);
-    if (ks.w < 0.00001) return ground * exp(-2.0 * ks.rgb);
-    vec3 a = 1.0 + ks.rgb / ks.w;
-    vec3 b = sqrt(max(a*a - 1.0, vec3(0)));
-    vec3 c = b / max(tanh(b * ks.w), vec3(1e-8));
-    return (1.0 - ground * (a - c)) / (a - ground + c);
-}
+// Warm paper, in linear light.
+const vec3 paper = vec3(0.93, 0.89, 0.79);
 
 void main() {
     vec2 p = (uv - 0.5) * vec2(pc.aspectRatio / 1.5, 1) + 0.5;
@@ -66,11 +58,13 @@ void main() {
     float mixAmount = panel == 1 ? 0.0 : pc.mixing;
     vec3 m = vec3(0);
     if (abs(p.x - 0.5) <= 0.5) m = pc.body * (panel == 0 ? textureLod(sourcePaint, p, 0).rgb : filterPaint(p)) * vec3(0.42,1.4,0.65);
-    vec3 result = layer(blue*m.r + gold*m.g + rose*m.b);
+    vec3 result = paint_over(m, paper);
     float total = m.r + m.g + m.b;
     if (mixAmount < 1 && total > 0.00001) {
-        vec3 separate = (m.r*layer(blue*total) + m.g*layer(gold*total) + m.b*layer(rose*total)) / total;
-        result = mix(separate, result, mixAmount);
+        vec3 separate = m.r * paint_over(vec3(total, 0, 0), paper);
+        separate += m.g * paint_over(vec3(0, total, 0), paper);
+        separate += m.b * paint_over(vec3(0, 0, total), paper);
+        result = mix(separate / total, result, mixAmount);
     }
     color = vec4(result, 1);
 }

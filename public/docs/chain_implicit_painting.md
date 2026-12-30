@@ -81,8 +81,9 @@ Launch **compare**. Here is the middle third of the picture three times, all at 
   colours in proportion to the amounts.
 * **Right.** Same walk, same amounts. This time add up the absorption and scattering of
   the paints first, then work out how much light comes back through the mixture from
-  the paper. This is the Kubelka–Munk calculation in `layer`, in the **fragment**
-  property of **wash**. Look for a place where yellow crosses blue.
+  the paper. This is the Kubelka–Munk calculation, `paint_over` in the **fragment**
+  property of **wash**. [Paint in a shader](watercolor.md#paint-in-a-shader) shows how to
+  use it in your own. Look for a place where yellow crosses blue.
 
 Launch **compare** again. Try **filter** at 1 and vary **reach**, the distance to look
 in each direction in wall units. Turn **filter** down to bring the separate marks back.

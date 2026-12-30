@@ -2396,6 +2396,8 @@ def smoke_native_tasks(tests: list[dict[str, Any]]) -> list[str]:
         tasks.append("fetchSteamAudioNatives")
     if "dirt-samples" in tags:
         tasks.append("fetchDocsDirtSamples")
+    if "paint" in tags:
+        tasks.append("buildPaintNative")
     return tasks
 
 

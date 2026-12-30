@@ -98,6 +98,9 @@ class ImageView(
         autoDisposeToken.updateCleanup(snapshotCleanup())
     }
 
+    /** Whether the view has been released, or will be once the frames in flight are done. It must not be bound any more. */
+    internal val released get() = autoDisposeToken.released
+
     fun cleanup() {
         if (!autoDisposeToken.disable()) return
         VK10.vkDestroyImageView(device.vkDevice, vkImageView, null)
