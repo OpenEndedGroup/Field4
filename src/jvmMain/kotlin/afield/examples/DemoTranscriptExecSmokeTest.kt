@@ -1301,6 +1301,10 @@ object DemoTranscriptExecSmokeTest {
         // a readback, a parameter search and a gallery. alife.reaction-diffusion-gpu.smoke checks
         // its Gray-Scott against the CPU stepper and runs every rule.
         "gpu_reaction_diffusion",
+        // A LitDrawing on its own Window + Renderer, lit by Radiance Sweeping and played with the mouse. Its
+        // pixels are the `drawn-light-house` film in drawn_light.md; four.lit-drawing.smoke compares the
+        // shader with the CPU sweep.
+        "light_a_drawing",
         // Two-species ShaderPhysarumSystem with an attraction matrix plus TrailFollowers on a native
         // Window + Renderer; alife.physarum-gpu.smoke measures its territories and followers, and
         // its pixels are the `alife-stigmergy-species` docs capture.

@@ -6206,6 +6206,20 @@ Walkthrough: [WebRTC Streams](webrtc.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/webrtc_shader_jam/metadata.edn)
 
+### light_a_drawing
+
+A dark house in a window, lit by [Radiance Sweeping](drawn_light.md) on the GPU as you play. **Drag the lamp** through
+the rooms, or drag anywhere else to draw a wall or a strip of coloured glass; twenty moths fly to the light
+and fourteen beetles run from it, each reading `light.at` where it stands. Sliders set the exposure,
+softness and bounces. *Light the drawing layer* is a second scene to launch instead of the house: it
+draws a tree under a moon with `notation`, and lights whatever you add with ++alt+d++.
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/drawn_light/house.mp4" type="video/mp4">
+</video>
+
+[Open →](offline.html?file=assets/agent_transcripts/light_a_drawing/metadata.edn)
+
 ### direct_lighting
 
 A floor and three boxes lit by one animated rectangle, using Fabricate's raster G-buffer and a

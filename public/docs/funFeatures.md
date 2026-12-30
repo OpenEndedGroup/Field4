@@ -816,6 +816,20 @@ The fun part is that boxes can read the drawing and draw on it. `notation { arro
 
 There's a whole page on it: [Drawing and Notation](drawing_and_notation.md).
 
+### Turn on the lights
+
+A drawing can also be lit. Draw a coloured mark and it is a lamp, a black one is a wall, a see-through one is coloured glass, and a box shows you the light they make, live, soft shadows and all:
+
+![A black tree under a pale moon, its shadow falling blue across the sky, with a red lantern lighting the ground beneath its branches and moonlight turning green through a strip of blue glass](assets/drawn_light/tree.png)
+
+Boxes can ask how bright any spot is, so things can live in there. This house is one starting point, **light_a_drawing**. You drag the lamp and draw the walls; the moths and the beetles take it from there:
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/drawn_light/house.mp4" type="video/mp4">
+</video>
+
+[Light a Drawing](drawn_light.md) shows how to light your own.
+
 ## Fonts that do arithmetic
 
 Fonts are small programs, if you let them be. `makeFont` takes glyphs you draw in a box, and rules for replacing one run of glyphs with another, and hands back a real font. This one does addition. You type `27+58=`, and the font writes the answer: there's no code running in the page, only the font. Below the typing field is every step it takes, carries and all:
