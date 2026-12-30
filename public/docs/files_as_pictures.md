@@ -3,7 +3,7 @@
 A file is a long row of numbers from 0 to 255. Give each number a grey, or each three of them a colour, and wrap the
 row at some width, and you have a picture. At the wrong width it is a slanted mess. At the right one:
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="files_snap" video="assets/files_as_pictures/snap.mp4" fps="20" transcript="../../dev_docs/agents/transcripts/files_as_pictures.yaml" hide-toasts=true padding="8" wait="0" timeout="600" embed=true hidden=true name="files-snap" alt="A panel of slanted blue, brown and cream stripes with a blue edge on its right. A hand drags the edge, the stripes turn steeper and wider, and at a width of 1224 they lock into Vermeer's Girl with a Pearl Earring. The drag goes a little too far, so that she shears, and comes back."}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="files_snap" video="assets/files_as_pictures/snap.mp4" video-width="1400" fps="20" transcript="../../dev_docs/agents/transcripts/files_as_pictures.yaml" hide-toasts=true padding="8" wait="0" timeout="600" embed=true hidden=true name="files-snap" alt="A panel of slanted blue, brown and cream stripes with a blue edge on its right. A hand drags the edge, the stripes turn steeper and wider, and at a width of 1224 they lock into Vermeer's Girl with a Pearl Earring. The drag goes a little too far, so that she shears, and comes back."}
 fun numbers(js: String) = ui.eval(js).toString().trim('[', ']').split(",").map { it.trim().toDouble() }
 
 ui.waitForSelector(".field-byte-view[aria-busy=false] .fbv-edge", 30000.0)
@@ -132,7 +132,7 @@ nonsense at one byte and sensible at the next has told you where it starts.
 
 The **look** menu decides what a byte, or a few together, becomes. [`bytesToImg`](reference/imaging.md#byte-picture-kt--bytestoimg) makes the same pictures in code:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/looks.png" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-looks" alt="Eight versions of Girl with a Pearl Earring. RGB is the painting. BGR swaps red and blue, so her skin is blue and her turban tan. Kind is flat orange, blue and green areas. Entropy is a glowing orange blur. Above shows only her outlines, in orange and blue on black. Bit7 is black and white. Bit4 is grey noise with contour lines in it, and Bit1 is noise."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/looks.png" scale="1.2" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-looks" alt="Eight versions of Girl with a Pearl Earring. RGB is the painting. BGR swaps red and blue, so her skin is blue and her turban tan. Kind is flat orange, blue and green areas. Entropy is a glowing orange blur. Above shows only her outlines, in orange and blue on black. Bit7 is black and white. Bit4 is grey noise with contour lines in it, and Bit1 is noise."}
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
 val raw = ByteArray(408 * 480 * 3) { (girl.data[it] * 255).roundToInt().toByte() }
 val row = 408 * 3
@@ -208,7 +208,7 @@ The boxes from [the graphics lessons](afield_four_graphics.md#compute-shader) ne
 [`glitch`](reference/imaging.md#byte-glitch-kt--glitch) gives back a changed copy. Choose the bytes and say what to do to them. A BMP is the place to start, because after its 54-byte header there is
 nothing but pixels:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/edits.png" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-edits" alt="Eight broken versions of the painting. Sorted: slanted bands that each run smoothly from dark to light. Shifted: she has moved right and up, violet skinned, with a green turban. Repeated: a strip of her gold jacket stacked over and over. Shuffled: horizontal strips of her in the wrong order. Reversed: upside down with blue skin. Noise: coloured specks. Added: her face has turned black, blue and cyan. Pasted: a band of coloured noise along the bottom."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/edits.png" scale="1.1" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-edits" alt="Eight broken versions of the painting. Sorted: slanted bands that each run smoothly from dark to light. Shifted: she has moved right and up, violet skinned, with a green turban. Repeated: a strip of her gold jacket stacked over and over. Shuffled: horizontal strips of her in the wrong order. Reversed: upside down with blue skin. Noise: coloured specks. Added: her face has turned black, blue and cyan. Pasted: a band of coloured noise along the bottom."}
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
 val bmp = girl.toBmpBytes()
 val row = 408 * 3
@@ -240,7 +240,7 @@ To keep one, write it somewhere new: `java.io.File("broken.bmp").writeBytes(brok
 Here forty bytes turn to noise, at the same place in four files of the same picture. [`decodePicture`](reference/imaging.md#byte-glitch-kt--decodepicture) opens each as far as it will go and lists what was wrong
 with it:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/formats.png" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-formats" alt="Four versions of the painting. BMP: she looks untouched. PNG: from her eyes down she is stained red, with coloured specks and thin lines. JPEG: from her eyes down the picture has moved to the right and turned warmer, after a short row of coloured blocks. GIF: a ragged line crosses her at the eyes, and below it she has moved a little to the left."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/formats.png" scale="1.6" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-formats" alt="Four versions of the painting. BMP: she looks untouched. PNG: from her eyes down she is stained red, with coloured specks and thin lines. JPEG: from her eyes down the picture has moved to the right and turned warmer, after a short row of coloured blocks. GIF: a ragged line crosses her at the eyes, and below it she has moved a little to the left."}
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
 
 val files = mapOf(
@@ -291,7 +291,7 @@ again with the right checksums. The result is a healthy file that any program wi
 Every row of a PNG starts by saying what its numbers are differences from: nothing, the pixel to the left, the one above, the average of those two, or
 whichever of left, above and above-left is nearest to a guess, which is called Paeth. The same nine nicks spread in the direction each one looks:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/filters.png" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-filters" alt="Five versions of the painting. None: nine short marks. Left: thin lines from each mark to the right edge. Above: vertical bars from each mark to the bottom, in which her face turns black, blue and cyan. Average: soft diagonal smears down to the right, like wet paint wiped with a cloth. Paeth: everything right of and below the first mark is bright confetti, with her outline faintly in it."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/filters.png" scale="1.7" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-filters" alt="Five versions of the painting. None: nine short marks. Left: thin lines from each mark to the right edge. Above: vertical bars from each mark to the bottom, in which her face turns black, blue and cyan. Average: soft diagonal smears down to the right, like wet paint wiped with a cloth. Paeth: everything right of and below the first mark is bright confetti, with her outline faintly in it."}
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
 
 // The same nine nicks, 60 bytes long, in the rows of a PNG under each of its five filters. png() packs it up properly again.
@@ -348,7 +348,7 @@ ui.pause(1800)
 A `.wav` is a 44-byte header and then pressures, so it breaks as readily as a BMP. This box cuts a drum loop into slices and deals sixteen of them out in a new order, holds
 one until it becomes a tone, and pastes the painting in as if it were sound. Bytes that differ from `original` are drawn pink:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/sound.png" capture="box" open-outputs="true" wait-output=true wait="3" padding="12" timeout="240" embed=true name="files-sound" alt="Above, the bytes of the loop, dark, with a wide pink band across them where they were changed. Below, its two waveforms: drum hits, then a run of hits out of order, a dense tone, and a flat quiet stretch where the painting is, before the drums come back."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/sound.png" scale="1.6" capture="box" open-outputs="true" wait-output=true wait="3" padding="12" timeout="240" embed=true name="files-sound" alt="Above, the bytes of the loop, dark, with a wide pink band across them where they were changed. Below, its two waveforms: drum hits, then a run of hits out of order, a dense tone, and a flat quiet stretch where the painting is, before the drums come back."}
 val loop = java.io.File("public/docs/assets/audio_render_analysis/pat-dirt-study.wav").readBytes()
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(200, 235)
 
