@@ -877,6 +877,8 @@ For mixed font runs with geometry anchored to the text, see the
 [An Alphabet in Marbled Ink](chain_marbled_alphabet.md) makes a colour font whose letters lie on one unbroken
 sheet of marbled paper.
 
+[Letters That Dance](chain_dancing_letters.md) cuts letters out of card, pins them to a recorded dancer, and makes a font of the result.
+
 [A Word Cut as a Stencil](chain_stencil_bridges.md) works with the islands inside letter outlines.
 
 [Type set by a voice](spectral_examples.md#type-set-by-a-voice) moves the letters of a poem as it is read

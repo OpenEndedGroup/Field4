@@ -685,5 +685,6 @@ and write them with [`plotterSvg`](knight_tour_workshop.md#a-plotter-sheet).
   hands.
 - [Making a font](typography_examples.md#making-a-font) has fonts that draw charts, grow vines and add
   numbers.
+- [Letters That Dance](chain_dancing_letters.md#type-in-it) has a font in which each letter is one pose further into a dance.
 - [A Dancer Combs the Ink](chain_danced_marbling.md) lets a recorded dance hold the comb.
 - [A Word Cut as a Stencil](chain_stencil_bridges.md) is for when you do take a knife to the letters.

@@ -614,6 +614,9 @@ there. The gold lines are carried through the same map in Kotlin:
 Open [`pins_in_a_picture`](offline.html?file=assets/agent_transcripts/pins_in_a_picture/metadata.edn) and drag the pins. Click anywhere else on the painting to put in another, and
 right-click a pin to take it out. "a film" puts a dancer on the sheet in place of the painting.
 
+A sheet doesn't have to be a rectangle. `PlanarMesh.outline(line, h)` cuts the inside of any filled line into triangles, holes and all. [Letters That Dance](chain_dancing_letters.md)
+does that to letters, and gives the pins to a dancer.
+
 If you know where the corners of a mesh should go, from a simulation or a formula, `MeshMap(mesh, u, v)` makes the map directly.
 
 ## Content-aware resizing — seam carving and calligraphic cutting

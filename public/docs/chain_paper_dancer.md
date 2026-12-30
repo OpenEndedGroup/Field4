@@ -516,6 +516,7 @@ The strips are half a millimetre wide. If your printer cannot keep them sharp, r
 - Open the [two sheets starting point](agent_transcripts.md#paper_dancer) for every box on this page.
 - [When patterns meet](explainer_moire.md) explains what stripes over stripes do, and has a walking machine to cut up in the same way.
 - [A Dancer Combs the Ink](chain_danced_marbling.md) marbles a sheet of paper with the same dances.
+- [Letters That Dance](chain_dancing_letters.md) pins the letters of a word to the same dancer.
 - [Living motion trees](motion_recordings.md#living-motion-trees) draws them as branches, in three dimensions.
 - [Variable-width strokes](fline_examples.md#variable-width-strokes-the-swept-circle-envelope) has more to do with a line that swells and narrows.
 - Things to try: put two takes on one page by joining their drawings; give the dancer a longer skirt, or a hat; cut ten drawings of a slow
