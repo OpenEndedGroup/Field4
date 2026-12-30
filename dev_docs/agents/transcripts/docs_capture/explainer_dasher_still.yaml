@@ -206,7 +206,7 @@ operations:
                           "size",
                           if (strips.isEmpty()) "Nothing typed yet, so it could be anywhere from 0 to 1."
                           else
-                              "${strips.size} letters: a surprise of **${left.bits.f1} bits**. The shortest number that says them has **${left.shortestBinary().length}** binary digits, or $digits decimal ones.",
+                              "${strips.size} letter${if (strips.size == 1) "" else "s"}: a surprise of **${left.bits.f1} bits**. The shortest number that says them has **${left.shortestBinary().length}** binary digits, or $digits decimal ones.",
                       )
                   }
                   drawn = shown to arrived

@@ -179,7 +179,7 @@ loop {
                 "size",
                 if (strips.isEmpty()) "Nothing typed yet, so it could be anywhere from 0 to 1."
                 else
-                    "${strips.size} letters: a surprise of **${left.bits.f1} bits**. The shortest number that says them has **${left.shortestBinary().length}** binary digits, or $digits decimal ones.",
+                    "${strips.size} letter${if (strips.size == 1) "" else "s"}: a surprise of **${left.bits.f1} bits**. The shortest number that says them has **${left.shortestBinary().length}** binary digits, or $digits decimal ones.",
             )
         }
         drawn = shown to arrived
@@ -454,7 +454,7 @@ If every text has a place on the line, then writing is only going there. **Hold 
 want.** The view flies towards it, and the letters likely to follow open out inside it. When a letter passes the upright line it is
 written. Point to the left of the line and you fly back out, and the letters come off again:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_dasher" capture-box="dasher_dasher" name="explainer-dasher-dasher" video="assets/explainer_dasher/dasher.mp4" duration="39" fps="30" restart-target=true wall-clock="The box that makes sound is in the same document, and is not running." w="860" alt="Coloured boxes with letters in them grow and stream from right to left past an upright white line. An orange line reaches from its middle to the place being flown to. As each letter's box passes the line, the letter joins the text along the top: call me anything you like. Then the orange line swings to the left, the boxes shrink back the way they came, and the letters come off one by one until nothing is written."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_dasher" capture-box="dasher_dasher" name="explainer-dasher-dasher" video="assets/explainer_dasher/dasher.mp4" duration="39.35" fps="30" wall-clock="The box that makes sound is in the same document, and is not running." w="860" alt="Coloured boxes with letters in them grow and stream from right to left past an upright white line. An orange line reaches from its middle to the place being flown to. As each letter's box passes the line, the letter joins the text along the top: call me anything you like. Then the orange line swings to the left, the boxes shrink back the way they came, and the letters come off one by one until nothing is written."}
 import afield.math.coding.*
 
 // Hold the button down and point at the letter you want. Everything you could write is in there.
@@ -668,7 +668,7 @@ function, and anything that can guess can be one.
 Nothing in `dasher` knows about letters. It needs a list of things that can come next, and something that guesses. Here the
 things are notes, high ones at the top, and the guesses come from nine old songs:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-dasher-tunes" video="assets/explainer_dasher/tunes.mp4" duration="26" fps="30" restart-target=true wall-clock="The sound is off, and the picture keeps time by AnimationClock." w="860" alt="The same flight through coloured boxes, now with the names of notes in them, a dash for each extra beat. Below, each note written becomes a bright bar on a staff, and pale bars to its right show where the tune is likely to go. It plays into Ode to Joy and leaves for another song."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-dasher-tunes" video="assets/explainer_dasher/tunes.mp4" duration="23.5" fps="30" wall-clock="The sound is off, and the picture keeps time by AnimationClock." w="860" alt="The same flight through coloured boxes, now with the names of notes in them, a dash for each extra beat. Below, each note written becomes a bright bar on a staff, and pale bars to its right show where the tune is likely to go. It plays into Ode to Joy and leaves for another song."}
 import afield.math.coding.*
 
 // Dasher over tunes. Steer up for higher notes. What is likely comes from the nine old songs below.
@@ -831,7 +831,7 @@ Your own tunes go in as text, `e1` for one beat of E and `g½` for half a beat o
 Now the things are **turns**. The pen always moves on by one step, and you choose how sharply it turns: up for left and down for
 right.
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-dasher-pen" video="assets/explainer_dasher/pen.mp4" duration="42" fps="30" restart-target=true w="640" alt="Above, boxes with arrows in them fly past an upright line. Below, a pen draws on cream paper: joined-up loops, then a wave, a star, a wave again and petals. A fan of fine blue lines runs ahead of it, one strong line when it is sure and a spray of many when it is not."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-dasher-pen" video="assets/explainer_dasher/pen.mp4" duration="42" fps="30" w="640" alt="Above, boxes with arrows in them fly past an upright line. Below, a pen draws on cream paper: joined-up loops, then a wave, a star, a wave again and petals. A fan of fine blue lines runs ahead of it, one strong line when it is sure and a spray of many when it is not."}
 import afield.math.coding.*
 
 // Dasher over drawings. The pen always moves on; you choose how it turns. Steer up to turn left, down to turn right.

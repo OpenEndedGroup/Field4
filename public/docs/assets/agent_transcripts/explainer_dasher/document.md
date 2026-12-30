@@ -906,7 +906,7 @@ loop {
 <!-- field-box id="dasher_interval" index="9" -->
 
 ```edn [field-box id="dasher_interval" role="properties"]
-{"id" "dasher_interval" "index" 9 "name" "interval" "parents" ["root" "dasher_library"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "dasher_library"} "name" "interval" "_tombstone" false "frame" #afield/rect [1040.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dasher_interval_code_.kt" "lines" 161 "characters" 6284 "sha256" "289083631f7b2031d24ffadb9bc79d0fdcef58a267e1398b12c2426aa71e3617"}]}
+{"id" "dasher_interval" "index" 9 "name" "interval" "parents" ["root" "dasher_library"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "dasher_library"} "name" "interval" "_tombstone" false "frame" #afield/rect [1040.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dasher_interval_code_.kt" "lines" 161 "characters" 6319 "sha256" "878ce8589b30698cc5abebf922381bd289b0828b25001d0a6bfb73f4feca747d"}]}
 ```
 
 ```kotlin [field-property box="dasher_interval" name="code" path="dasher_interval_code_.kt"]
@@ -1065,7 +1065,7 @@ loop {
                 "size",
                 if (strips.isEmpty()) "Nothing typed yet, so it could be anywhere from 0 to 1."
                 else
-                    "${strips.size} letters: a surprise of **${left.bits.f1} bits**. The shortest number that says them has **${left.shortestBinary().length}** binary digits, or $digits decimal ones.",
+                    "${strips.size} letter${if (strips.size == 1) "" else "s"}: a surprise of **${left.bits.f1} bits**. The shortest number that says them has **${left.shortestBinary().length}** binary digits, or $digits decimal ones.",
             )
         }
         drawn = shown to arrived
