@@ -365,7 +365,8 @@ History is read from files in the document's folder:
 - `backups/<sidecar>.external-<time>` files are disk edits Field overrode. When a sidecar is
   edited outside Field while the same box has an unsaved edit in Field, Field's edit wins and the
   disk text is kept here, with a notice naming the file. They are not versions and do not appear
-  in the timeline; the newest ten per sidecar are kept.
+  in the timeline; the newest ten per sidecar are kept. (Before 30 December 2026, Field could mistake
+  its own save of a very large AI4 chat for a disk edit and leave copies of that chat here.)
 - `versions.edn` holds version names and the list of full-restore jumps, for example
   `{"transitions" [{"fromIndex" 4 "toIndex" 0 "timestamp" …}] "names" {1 "radius sixty-four"}}`.
 - `history_metrics.edn` records what happened between saves (how many boxes were edited, moved

@@ -129,8 +129,13 @@ def read_chat(path: Path) -> str:
     ``ai4img:<name>``, with the bytes in ``ai4_blobs/`` beside it; a chat saved before 2026-12-30 has them inline."""
     def picture(match: re.Match) -> str:
         blob = path.parent / "ai4_blobs" / match.group(1)
-        kind = blob.suffix.removeprefix(".")
-        return f"](data:image/{kind};base64,{base64.b64encode(blob.read_bytes()).decode()})" if blob.is_file() else match.group(0)
+        if not blob.is_file():
+            return match.group(0)
+        data = base64.b64encode(blob.read_bytes())
+        # Field leaves a reference whose file is not the picture it is named for, and so does this.
+        if hashlib.sha256(data).hexdigest()[:16] != blob.name[:16]:
+            return match.group(0)
+        return f"](data:image/{blob.name[17:]};base64,{data.decode()})"
     return SAVED_PICTURE.sub(picture, path.read_text())
 
 

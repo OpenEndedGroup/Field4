@@ -293,7 +293,7 @@ class ChatPicturesOnDiskTest {
         val again = open(info.dir)
         assertEquals(onDisk, again.history, "both references stand where the pictures were")
         val html = aiChatHistoryHtml(again.history, null)
-        assertTrue("Picture missing" in html && gone.name in html && damaged.name in html, html)
+        assertTrue("Picture missing or damaged" in html && gone.name in html && damaged.name in html, html)
         again.boxes.getValue("chat").setPropertyRaw(AiBoxConversation.PROPERTY, again.history + "next\n")
         save(again)
         assertEquals(onDisk + "next\n", again.sidecar.readText())

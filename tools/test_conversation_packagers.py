@@ -35,6 +35,22 @@ class PackagersTest(unittest.TestCase):
             "public/docs/function_conversation.md",
         ]))
 
+    def test_a_saved_chat_is_read_with_its_pictures(self):
+        import base64
+        import hashlib
+        import tempfile
+        import conversation_demo as demo
+        data = base64.b64encode(b"a picture").decode()
+        name = hashlib.sha256(data.encode()).hexdigest()[:16] + ".png"
+        with tempfile.TemporaryDirectory() as folder:
+            chat = Path(folder) / "box_ai4_chat_history_.md"
+            chat.write_text(f"![a](ai4img:{name})\n![b](ai4img:{'0' * 16}.png)\n")
+            (chat.parent / "ai4_blobs").mkdir()
+            (chat.parent / "ai4_blobs" / name).write_bytes(b"a picture")
+            self.assertEqual(f"![a](data:image/png;base64,{data})\n![b](ai4img:{'0' * 16}.png)\n", demo.read_chat(chat))
+            (chat.parent / "ai4_blobs" / name).write_bytes(b"a pic")
+            self.assertIn(f"![a](ai4img:{name})", demo.read_chat(chat), "a damaged file is not the picture")
+
     def test_a_clean_tree_needs_no_repackaging(self):
         self.assertEqual((0, []), cp.repackage_stale(cp.ROOT))
 
