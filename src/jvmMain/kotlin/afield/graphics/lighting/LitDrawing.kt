@@ -115,9 +115,12 @@ class LitDrawing(
     @Volatile
     var frames: Int = 4
 
-    /** How far directions are packed toward the edges of the bins, 0 to 1. See [SweepDirections]. */
+    /**
+     * How far directions are packed toward the edges of the bins, 0 to 1. See [SweepDirections]. It closes a gap
+     * that [softness] leaves on the diagonals and opens the ones along the axes, so it goes with softness.
+     */
     @Volatile
-    var refinement: Double = 0.5
+    var refinement: Double = 0.0
 
     /** How many times light is sent on by the surfaces it falls on. Each bounce costs another sweep. */
     @Volatile

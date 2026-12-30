@@ -111,6 +111,7 @@ object LitDrawingSmoke {
         lit.bounces = bounces
         lit.frames = frames
         lit.softness = 2.0
+        lit.refinement = 0.5
         lit.draw { room() }
         val answer = lit.snapshot()
         pump(renderer, window) { answer.isDone }

@@ -343,7 +343,8 @@ for (i in 0..4) scene.wall(FLine().moveTo(250, 40 + i * 55).lineTo(250, 65 + i *
 scene.filter(FLine().moveTo(60, 190).lineTo(180, 210), vec(0.2, 0.45, 1.0), thickness = 8)
 
 fun averaged(frames: Int) =
-    sweepLight(scene, SweepDirections(3), softness = 0.0, frames = frames).image(scene, exposure = 2.2)
+    sweepLight(scene, SweepDirections(3, refinement = 0.0), softness = 0.0, frames = frames)
+        .image(scene, exposure = 2.2)
 showImgGrid(
     "1 frame" to averaged(1),
     "2 frames" to averaged(2),
@@ -399,8 +400,9 @@ showImgGrid(
 )
 ```
 
-`light.refinement` sets how closely, from 0 to 1. At the usual eight directions the default, 0.5,
-takes away two fifths of the error across this beam.
+`light.refinement` sets how closely, from 0 to 1. It suits a blurred single frame: at eight directions,
+0.5 takes away two fifths of the error across this beam. Averaged frames have no such gap, and packing
+would only thin out the directions along the axes, so `LitDrawing` leaves it at 0.
 
 ## What it costs, and where it goes wrong
 

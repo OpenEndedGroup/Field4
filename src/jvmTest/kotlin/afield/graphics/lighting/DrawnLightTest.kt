@@ -127,7 +127,7 @@ class DrawnLightTest {
                 if (k == 8 && refinement == 0.5 && softness == 2.0) rms[n] = e.rms / e.mean
             }
             for (k in listOf(3, 4, 8)) {
-                val e = errors(s, sweepLight(s, SweepDirections(k), softness = 0.0, frames = 4), n / 32, truth)
+                val e = errors(s, sweepLight(s, SweepDirections(k, 0.0), softness = 0.0, frames = 4), n / 32, truth)
                 println("%4d  %10d  averaged over 4 frames, unblurred  %9.4f  %10.4f".format(n, k, e.rms / e.mean, e.worst / e.mean))
                 assertTrue(e.rms / e.mean < 0.05, "$k directions over 4 frames at $n cells")
             }
@@ -137,7 +137,8 @@ class DrawnLightTest {
 
     /**
      * What averaging frames does to the picture, in 8-bit levels as shown, against light in 128 directions
-     * to the bin: with the drawing still, and with its lamp moving two cells a frame.
+     * to the bin: with the drawing still, and with its lamp moving two cells a frame. Averaged, the directions
+     * are evenly spaced, as [LitDrawing] has them; a single frame has them packed to the edge, as it needs.
      */
     @Test
     fun averagedFramesHaveFewerStreaks() {
@@ -160,8 +161,9 @@ class DrawnLightTest {
         println("directions  frames  softness   still  moving   (8-bit levels, rms)")
         val found = HashMap<Triple<Int, Int, Double>, Pair<Double, Double>>()
         for (k in listOf(3, 4, 8)) for (n in listOf(1, 2, 4, 8)) for (softness in listOf(0.0, 0.5, 1.0, 2.0)) {
-            val s = apart(sweepLight(still, SweepDirections(k), softness, frames = n), stillTruth)
-            val trail = averageLight(List(n) { back -> sweepLight(moving[11 - back], SweepDirections(k, 0.5, back, n), softness) })
+            val refinement = if (n == 1) 0.5 else 0.0
+            val s = apart(sweepLight(still, SweepDirections(k, refinement), softness, frames = n), stillTruth)
+            val trail = averageLight(List(n) { back -> sweepLight(moving[11 - back], SweepDirections(k, refinement, back, n), softness) })
             val m = apart(trail, movingTruth)
             println("%10d  %6d  %8.1f  %6.2f  %6.2f".format(k, n, softness, s, m))
             found[Triple(k, n, softness)] = s to m
