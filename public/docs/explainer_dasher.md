@@ -21,7 +21,7 @@ Cut the line from 0 to 1 into a piece for every letter, with long pieces for lik
 first letter you want, and cut that up in the same way for the second. Each letter leaves you a shorter stretch of the line,
 and any number inside the last stretch says the whole sentence:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_interval" capture-box="dasher_interval" name="explainer-dasher-interval" video="assets/explainer_dasher/interval.mp4" duration="15" fps="20" real-time=true w="860" alt="A sentence types itself, call me ishmael. For each letter a coloured strip of the whole alphabet opens out of the letter before it, with the chosen letter lit. Below, two long numbers agree in more and more digits, and the shortest number between them grows to 0.07878622392."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_interval" capture-box="dasher_interval" name="explainer-dasher-interval" video="assets/explainer_dasher/interval.mp4" duration="14" fps="20" restart-target=true w="860" alt="A sentence types itself, call me ishmael. For each letter a coloured strip of the whole alphabet opens out of the letter before it, with the chosen letter lit. Below, two long numbers agree in more and more digits, and the shortest number between them grows to 0.07878622392."}
 import afield.math.coding.*
 
 // Type a sentence and watch the line from 0 to 1 close in on it.
@@ -301,15 +301,22 @@ best.decode(number, 20_000) // the same letters
 
 ## Any number says something
 
-Now go the other way. Put your finger anywhere on the line, and read off what is there. These are the digits of π:
+Now go the other way. Put your finger anywhere on the line, and read off what is there. These are the digits of π, then of *e*, then of √2:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_any_number" capture-box="dasher_any_number" name="explainer-dasher-any_number" video="assets/explainer_dasher/any_number.mp4" duration="6" fps="20" real-time=true w="860" alt="The digits of pi run in along the top. Beneath them words appear as the digits settle them: ed stubb, fir mysters tian, i'll, curling of a maticted itself, crazy; worse, havoc hast amid them intens and raim terrific, flask, a sort of all throwist."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_any_number" capture-box="dasher_any_number" name="explainer-dasher-any_number" video="assets/explainer_dasher/any_number.mp4" duration="20.5" fps="20" restart-target=true w="860" alt="The digits of pi run in along the top. Beneath them words appear as the digits settle them: ed stubb, fir mysters tian, i'll, curling of a maticted itself, crazy. Then the digits of e, which say: t one have the windlass, and not a whale must be the audacing. Then those of the square root of two: ment in some peculiar to drawers."}
 import afield.math.coding.*
 
 // Any number says something. Here is what this model hears in it.
 propUp<ContextModel>(letters)
 
-var number = "1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679"
+// The digits after the point of three numbers.
+val known = [
+    "π" to "1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679",
+    "e" to "7182818284590452353602874713526624977572470936999595749669676277240766303535475945713821785251664274",
+    "√2" to "4142135623730950488016887242096980785696718753769480731766797379907324784621070388503875343276415727",
+]
+var number = known[0].second
+var touched = false
 var began = 0.0
 var round = 0
 
@@ -317,12 +324,15 @@ fun say(digits: String) {
     number = digits.filter { it.isDigit() }.take(600)
     began = AnimationClock.nowSeconds()
     round++
+    touched = true
 }
 
 controlGroup {
     text("0.", number, everyKey = true) { say(it) }
     button("another number") { say(400 { "${(0..9).random()}" }.joinToString("")) }
 }
+// Setting up a control calls it once. Only what you do from here on counts.
+touched = false
 
 :::fold the picture
 val W = 860.0
@@ -348,6 +358,12 @@ fun rows(text: String, most: Int): List<String> {
 
 var drawn = "" to 0
 loop {
+    val since = AnimationClock.nowSeconds() - began
+    // Until you choose a number, it goes from one to the next by itself.
+    if (!touched && since > number.length / 30.0 + 3.5) {
+        say(known[(known.indexOfFirst { it.second == number } + 1) % known.size].second)
+        touched = false
+    }
     // Thirty digits a second come in, and a letter goes out as soon as it is certain.
     val digits = number.take(((AnimationClock.nowSeconds() - began) * 30).toInt())
     if (digits to round != drawn) {
@@ -359,8 +375,13 @@ loop {
             color = vec(0.04, 0.05, 0.08, 1.0)
         }
         val tail = "0." + digits.take(4) + if (digits.length > 82) "…" + digits.takeLast(76) else digits.drop(4)
+        val whose = known.find { it.second == number }?.let { "the digits of ${it.first}" } ?: ""
         lines(
-            [ground, words(tail, 18.0, 28.0, 19.0, vec(1.0, 0.65, 0.25, 1.0))] +
+            [
+                ground,
+                words(whose, 18.0, H - 24, 17.0, vec(1, 1, 1, 0.5)),
+                words(tail, 18.0, 28.0, 19.0, vec(1.0, 0.65, 0.25, 1.0)),
+            ] +
                 rows(text, 62).takeLast(5).mapIndexed { i, row ->
                     words(row, 18.0, 74.0 + 32 * i, 26.0, vec(0.94, 0.95, 1.0, 1.0))
                 },
@@ -432,7 +453,7 @@ If every text has a place on the line, then writing is only going there. **Hold 
 want.** The view flies towards it, and the letters likely to follow open out inside it. When a letter passes the upright line it is
 written. Point to the left of the line and you fly back out, and the letters come off again:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_dasher" capture-box="dasher_dasher" name="explainer-dasher-dasher" video="assets/explainer_dasher/dasher.mp4" duration="24" fps="30" real-time=true w="860" alt="Coloured boxes with letters in them grow and stream from right to left past an upright white line. An orange line reaches from its middle to the place being flown to. As each letter's box passes the line, the letter joins the text along the top: call me anything you like."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_dasher" capture-box="dasher_dasher" name="explainer-dasher-dasher" video="assets/explainer_dasher/dasher.mp4" duration="39" fps="30" restart-target=true w="860" alt="Coloured boxes with letters in them grow and stream from right to left past an upright white line. An orange line reaches from its middle to the place being flown to. As each letter's box passes the line, the letter joins the text along the top: call me anything you like. Then the orange line swings to the left, the boxes shrink back the way they came, and the letters come off one by one until nothing is written."}
 import afield.math.coding.*
 
 // Hold the button down and point at the letter you want. Everything you could write is in there.
@@ -477,46 +498,69 @@ page.write("a thing like the ")
 `page.text` is the text, and `propDown` hands it to any box beneath. This one sets it in type, with the letters that
 were hard to guess made bigger:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_poster.yaml" run-box="dasher_poster" capture-box="dasher_poster" name="explainer-dasher-poster" video="assets/explainer_dasher/poster.mp4" duration="24" fps="20" real-time=true w="860" alt="Letters join a line of type on a dark page one at a time, call me anything you like. The first letters of words are large and the letters that finish them small, and the whole line shrinks to stay on the page."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_poster.yaml" run-box="dasher_poster" capture-box="dasher_poster" name="explainer-dasher-poster" video="assets/explainer_dasher/poster.mp4" duration="40" fps="20" restart-target=true w="860" alt="Letters join a line of type on a dark page one at a time and grow into place: call me anything you like. The letters that begin words are large, and the ones that finish them small. Then they leave again, last one first."}
 import afield.math.coding.*
 
 // What you write in the dasher box, set in type. The more surprising a letter is, the bigger it gets.
 val W = 860.0
 val H = 130.0
 val ids = letters.idsOf(said)
-val sizes = letters.prices(ids).map { 16 + 6.5 * it }
+val sizes = letters.prices(ids).map { min(112.0, 28 + 11 * it) }
 val tint = dasherColour(letters.symbols)
 
 // Shrink the line to fit once it is as wide as the page.
 val fit = min(1.0, (W - 40) / max(1.0, sizes.sum() * 0.48))
-var x = 20.0
-val type =
-    ids.indices.map { i ->
-        val size = sizes[i] * fit
+
+// This box runs again for every letter. How big each one had grown is kept in between, so that nothing jumps.
+prop<List<Double>>(grown, [])
+
+fun type(): List<FLine> {
+    var x = 20.0
+    return ids.indices.map { i ->
         fline {
-            moveTo(x, 92.0)
-            lineTo(x + 0.1, 92.0)
+            moveTo(x, 96.0)
+            lineTo(x + 0.1, 96.0)
             color = vec(0, 0, 0, 0)
             caption = LineCaption(
                 letters.symbols[ids[i]],
                 x,
-                92.0,
-                size = size,
+                96.0,
+                size = grown[i],
                 color = tint(ids[i]) * 0.7f + vec(0.3, 0.3, 0.3, 0.3),
                 baseline = "alphabetic",
             )
-            x += size * 0.48
+            x += grown[i] * 0.48
         }
     }
+}
 val ground = fline {
     rect(0, 0, W, H)
     filled = true
     color = vec(0.04, 0.05, 0.08, 1.0)
 }
-lines([ground] + type, channel = "poster", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
+
+var before = AnimationClock.nowSeconds()
+loop {
+    val now = AnimationClock.nowSeconds()
+    val part = 1 - exp(-(now - before) * 7)
+    before = now
+    grown = sizes.mapIndexed { i, size ->
+        val was = grown.getOrElse(i) { 1.0 }
+        was + (size * fit - was) * part
+    }
+    lines(
+        [ground] + type(),
+        channel = "poster",
+        w = W,
+        h = H,
+        framing = LinesFraming.fixed(0.0, 0.0, W, H),
+        sizePanel = true,
+    )
+    if (sizes.indices.all { abs(grown[it] - sizes[it] * fit) < 0.05 }) end()
+}
 ```
 
-When you go back in the box above, letters leave this one too.
+It runs again for every letter that comes or goes, so when you go back in the box above, letters leave this one too.
 
 ### With somebody whispering
 
@@ -623,7 +667,7 @@ function, and anything that can guess can be one.
 Nothing in `dasher` knows about letters. It needs a list of things that can come next, and something that guesses. Here the
 things are notes, high ones at the top, and the guesses come from nine old songs:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-dasher-tunes" video="assets/explainer_dasher/tunes.mp4" duration="24" fps="20" real-time=true w="860" alt="The same flight through coloured boxes, now with the names of notes in them, a dash for each extra beat. Below, each note written becomes a bright bar on a staff, and pale bars to its right show where the tune is likely to go. It plays into Ode to Joy and leaves for another song."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-dasher-tunes" video="assets/explainer_dasher/tunes.mp4" duration="26" fps="30" restart-target=true wall-clock="The sound is off, and the picture keeps time by AnimationClock." w="860" alt="The same flight through coloured boxes, now with the names of notes in them, a dash for each extra beat. Below, each note written becomes a bright bar on a staff, and pale bars to its right show where the tune is likely to go. It plays into Ode to Joy and leaves for another song."}
 import afield.math.coding.*
 
 // Dasher over tunes. Steer up for higher notes. What is likely comes from the nine old songs below.
@@ -786,7 +830,7 @@ Your own tunes go in as text, `e1` for one beat of E and `g½` for half a beat o
 Now the things are **turns**. The pen always moves on by one step, and you choose how sharply it turns: up for left and down for
 right.
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-dasher-pen" video="assets/explainer_dasher/pen.mp4" duration="30" fps="20" real-time=true w="640" alt="Above, a pen draws on cream paper: joined-up loops, then a wave, a star, a wave again and petals. A fan of fine blue lines runs ahead of it, one strong line when it is sure and a spray of many when it is not. Below, boxes with arrows in them fly past the upright line."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-dasher-pen" video="assets/explainer_dasher/pen.mp4" duration="42" fps="30" restart-target=true w="640" alt="Above, boxes with arrows in them fly past an upright line. Below, a pen draws on cream paper: joined-up loops, then a wave, a star, a wave again and petals. A fan of fine blue lines runs ahead of it, one strong line when it is sure and a spray of many when it is not."}
 import afield.math.coding.*
 
 // Dasher over drawings. The pen always moves on; you choose how it turns. Steer up to turn left, down to turn right.
@@ -859,13 +903,13 @@ fun walk(from: Vec2, facing: Double, path: IntArray): Pair<List<Vec2>, Double> {
 
 var middle = vec(0, 0)
 var span = 300.0
-fun picture(): List<FLine> {
+fun picture(glide: Double): List<FLine> {
     val (drawn, facing) = walk(vec(0, 0), 0.0, page.written)
     // Keep the whole drawing on the page, and glide when it grows.
     val (x0, x1) = drawn.minOf { it.x } to drawn.maxOf { it.x }
     val (y0, y1) = drawn.minOf { it.y } to drawn.maxOf { it.y }
-    middle = middle + (vec((x0 + x1) / 2, (y0 + y1) / 2) - middle) * 0.08f
-    span += (max(260.0, max((x1 - x0) * H / W, (y1 - y0).d) + 110.0) - span) * 0.08
+    middle = middle + (vec((x0 + x1) / 2, (y0 + y1) / 2) - middle) * glide.f
+    span += (max(260.0, max((x1 - x0) * H / W, (y1 - y0).d) + 110.0) - span) * glide
     fun place(p: Vec2) = (p - middle) * (H / span) + vec(W / 2, H / 2)
     val out: MutableList<FLine> = [
         fline {
@@ -900,23 +944,26 @@ fun picture(): List<FLine> {
 // Everywhere the pen is likely to go next. It is worked out again whenever the pen moves.
 var futures: List<Future> = []
 var known: IntArray? = null
-var still = 0
+var moved = 0.0
+var before = 0.0
 loop {
+    val now = AnimationClock.nowSeconds()
     if (page.written !== known) {
         known = page.written
         futures = hand.futures(page.written, atLeast = 0.004, longest = 30)
-        still = 0
+        moved = now
     }
     // The page glides for a second after the pen stops, and then there is nothing to draw.
-    if (still++ < 90)
+    if (now - moved < 1.5)
         lines(
-            picture(),
+            picture(1 - exp(-(now - before) * 5)),
             channel = "drawing",
             w = W,
             h = H,
             framing = LinesFraming.fixed(0.0, 0.0, W, H),
             sizePanel = true,
         )
+    before = now
     delay(16)
 }
 ```

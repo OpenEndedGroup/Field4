@@ -238,7 +238,7 @@ presentation(title = "A sentence is one number") {
 <!-- field-box id="dasher_pen" index="1" -->
 
 ```edn [field-box id="dasher_pen" role="properties"]
-{"id" "dasher_pen" "index" 1 "name" "pen" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "pen" "_tombstone" false "frame" #afield/rect [3920.0 1180.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dasher_pen_code_.kt" "lines" 128 "characters" 4678 "sha256" "909c5b6f46a9aabd4db6e51d88055e7de55547e33f562d2463ce433e9fa2fa0c"}]}
+{"id" "dasher_pen" "index" 1 "name" "pen" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "pen" "_tombstone" false "frame" #afield/rect [3920.0 1180.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dasher_pen_code_.kt" "lines" 131 "characters" 4807 "sha256" "ef5bf57eea6e8381f53c77573d01b3e7ef1cadecd18ff2aa56c02c2d6d3f74d7"}]}
 ```
 
 ```kotlin [field-property box="dasher_pen" name="code" path="dasher_pen_code_.kt"]
@@ -311,13 +311,13 @@ fun walk(from: Vec2, facing: Double, path: IntArray): Pair<List<Vec2>, Double> {
 
 var middle = vec(0, 0)
 var span = 300.0
-fun picture(): List<FLine> {
+fun picture(glide: Double): List<FLine> {
     val (drawn, facing) = walk(vec(0, 0), 0.0, page.written)
     // Keep the whole drawing on the page, and glide when it grows.
     val (x0, x1) = drawn.minOf { it.x } to drawn.maxOf { it.x }
     val (y0, y1) = drawn.minOf { it.y } to drawn.maxOf { it.y }
-    middle = middle + (vec((x0 + x1) / 2, (y0 + y1) / 2) - middle) * 0.08f
-    span += (max(260.0, max((x1 - x0) * H / W, (y1 - y0).d) + 110.0) - span) * 0.08
+    middle = middle + (vec((x0 + x1) / 2, (y0 + y1) / 2) - middle) * glide.f
+    span += (max(260.0, max((x1 - x0) * H / W, (y1 - y0).d) + 110.0) - span) * glide
     fun place(p: Vec2) = (p - middle) * (H / span) + vec(W / 2, H / 2)
     val out: MutableList<FLine> = [
         fline {
@@ -351,23 +351,26 @@ fun picture(): List<FLine> {
 // Everywhere the pen is likely to go next. It is worked out again whenever the pen moves.
 var futures: List<Future> = []
 var known: IntArray? = null
-var still = 0
+var moved = 0.0
+var before = 0.0
 loop {
+    val now = AnimationClock.nowSeconds()
     if (page.written !== known) {
         known = page.written
         futures = hand.futures(page.written, atLeast = 0.004, longest = 30)
-        still = 0
+        moved = now
     }
     // The page glides for a second after the pen stops, and then there is nothing to draw.
-    if (still++ < 90)
+    if (now - moved < 1.5)
         lines(
-            picture(),
+            picture(1 - exp(-(now - before) * 5)),
             channel = "drawing",
             w = W,
             h = H,
             framing = LinesFraming.fixed(0.0, 0.0, W, H),
             sizePanel = true,
         )
+    before = now
     delay(16)
 }
 ```
@@ -601,7 +604,7 @@ scene + audio(voice, gain = 0.12f)
 <!-- field-box id="dasher_any_number" index="5" -->
 
 ```edn [field-box id="dasher_any_number" role="properties"]
-{"id" "dasher_any_number" "index" 5 "name" "any_number" "parents" ["root" "dasher_library"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "dasher_library"} "name" "any_number" "_tombstone" false "frame" #afield/rect [80.0 1180.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dasher_any_number_code_.kt" "lines" 67 "characters" 2202 "sha256" "164b019fdbe79d17b1d1654576e3d9654fe447b1a67d7d87e9b5b057ad1e416f"}]}
+{"id" "dasher_any_number" "index" 5 "name" "any_number" "parents" ["root" "dasher_library"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "dasher_library"} "name" "any_number" "_tombstone" false "frame" #afield/rect [80.0 1180.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dasher_any_number_code_.kt" "lines" 88 "characters" 3174 "sha256" "50420e8d87a23388a896f8a001d4bca9c7efb44d225440ef7a947d74f7e22e80"}]}
 ```
 
 ```kotlin [field-property box="dasher_any_number" name="code" path="dasher_any_number_code_.kt"]
@@ -610,7 +613,14 @@ import afield.math.coding.*
 // Any number says something. Here is what this model hears in it.
 propUp<ContextModel>(letters)
 
-var number = "1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679"
+// The digits after the point of three numbers.
+val known = [
+    "π" to "1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679",
+    "e" to "7182818284590452353602874713526624977572470936999595749669676277240766303535475945713821785251664274",
+    "√2" to "4142135623730950488016887242096980785696718753769480731766797379907324784621070388503875343276415727",
+]
+var number = known[0].second
+var touched = false
 var began = 0.0
 var round = 0
 
@@ -618,12 +628,15 @@ fun say(digits: String) {
     number = digits.filter { it.isDigit() }.take(600)
     began = AnimationClock.nowSeconds()
     round++
+    touched = true
 }
 
 controlGroup {
     text("0.", number, everyKey = true) { say(it) }
     button("another number") { say(400 { "${(0..9).random()}" }.joinToString("")) }
 }
+// Setting up a control calls it once. Only what you do from here on counts.
+touched = false
 
 val W = 860.0
 val H = 250.0
@@ -647,6 +660,12 @@ fun rows(text: String, most: Int): List<String> {
 
 var drawn = "" to 0
 loop {
+    val since = AnimationClock.nowSeconds() - began
+    // Until you choose a number, it goes from one to the next by itself.
+    if (!touched && since > number.length / 30.0 + 3.5) {
+        say(known[(known.indexOfFirst { it.second == number } + 1) % known.size].second)
+        touched = false
+    }
     // Thirty digits a second come in, and a letter goes out as soon as it is certain.
     val digits = number.take(((AnimationClock.nowSeconds() - began) * 30).toInt())
     if (digits to round != drawn) {
@@ -658,8 +677,13 @@ loop {
             color = vec(0.04, 0.05, 0.08, 1.0)
         }
         val tail = "0." + digits.take(4) + if (digits.length > 82) "…" + digits.takeLast(76) else digits.drop(4)
+        val whose = known.find { it.second == number }?.let { "the digits of ${it.first}" } ?: ""
         lines(
-            [ground, words(tail, 18.0, 28.0, 19.0, vec(1.0, 0.65, 0.25, 1.0))] +
+            [
+                ground,
+                words(whose, 18.0, H - 24, 17.0, vec(1, 1, 1, 0.5)),
+                words(tail, 18.0, 28.0, 19.0, vec(1.0, 0.65, 0.25, 1.0)),
+            ] +
                 rows(text, 62).takeLast(5).mapIndexed { i, row ->
                     words(row, 18.0, 74.0 + 32 * i, 26.0, vec(0.94, 0.95, 1.0, 1.0))
                 },
@@ -812,7 +836,7 @@ loop {
 <!-- field-box id="dasher_poster" index="8" -->
 
 ```edn [field-box id="dasher_poster" role="properties"]
-{"id" "dasher_poster" "index" 8 "name" "poster" "parents" ["root" "dasher_dasher"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "dasher_dasher"} "name" "poster" "_tombstone" false "frame" #afield/rect [2000.0 1180.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dasher_poster_code_.kt" "lines" 36 "characters" 1142 "sha256" "1b87f8c2b25dd2b00716095f9728d89f7d8240a3e01d2b43f9e922866f776b9d"}]}
+{"id" "dasher_poster" "index" 8 "name" "poster" "parents" ["root" "dasher_dasher"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "dasher_dasher"} "name" "poster" "_tombstone" false "frame" #afield/rect [2000.0 1180.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dasher_poster_code_.kt" "lines" 59 "characters" 1723 "sha256" "53eaca90e8f0cf79d7d2e2873ada9c2062b2602f8325d72d92abbfc0bdbcf4bc"}]}
 ```
 
 ```kotlin [field-property box="dasher_poster" name="code" path="dasher_poster_code_.kt"]
@@ -822,36 +846,59 @@ import afield.math.coding.*
 val W = 860.0
 val H = 130.0
 val ids = letters.idsOf(said)
-val sizes = letters.prices(ids).map { 16 + 6.5 * it }
+val sizes = letters.prices(ids).map { min(112.0, 28 + 11 * it) }
 val tint = dasherColour(letters.symbols)
 
 // Shrink the line to fit once it is as wide as the page.
 val fit = min(1.0, (W - 40) / max(1.0, sizes.sum() * 0.48))
-var x = 20.0
-val type =
-    ids.indices.map { i ->
-        val size = sizes[i] * fit
+
+// This box runs again for every letter. How big each one had grown is kept in between, so that nothing jumps.
+prop<List<Double>>(grown, [])
+
+fun type(): List<FLine> {
+    var x = 20.0
+    return ids.indices.map { i ->
         fline {
-            moveTo(x, 92.0)
-            lineTo(x + 0.1, 92.0)
+            moveTo(x, 96.0)
+            lineTo(x + 0.1, 96.0)
             color = vec(0, 0, 0, 0)
             caption = LineCaption(
                 letters.symbols[ids[i]],
                 x,
-                92.0,
-                size = size,
+                96.0,
+                size = grown[i],
                 color = tint(ids[i]) * 0.7f + vec(0.3, 0.3, 0.3, 0.3),
                 baseline = "alphabetic",
             )
-            x += size * 0.48
+            x += grown[i] * 0.48
         }
     }
+}
 val ground = fline {
     rect(0, 0, W, H)
     filled = true
     color = vec(0.04, 0.05, 0.08, 1.0)
 }
-lines([ground] + type, channel = "poster", w = W, h = H, framing = LinesFraming.fixed(0.0, 0.0, W, H), sizePanel = true)
+
+var before = AnimationClock.nowSeconds()
+loop {
+    val now = AnimationClock.nowSeconds()
+    val part = 1 - exp(-(now - before) * 7)
+    before = now
+    grown = sizes.mapIndexed { i, size ->
+        val was = grown.getOrElse(i) { 1.0 }
+        was + (size * fit - was) * part
+    }
+    lines(
+        [ground] + type(),
+        channel = "poster",
+        w = W,
+        h = H,
+        framing = LinesFraming.fixed(0.0, 0.0, W, H),
+        sizePanel = true,
+    )
+    if (sizes.indices.all { abs(grown[it] - sizes[it] * fit) < 0.05 }) end()
+}
 ```
 
 ## 10. interval

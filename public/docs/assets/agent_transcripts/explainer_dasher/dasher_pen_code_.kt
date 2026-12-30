@@ -67,13 +67,13 @@ fun walk(from: Vec2, facing: Double, path: IntArray): Pair<List<Vec2>, Double> {
 
 var middle = vec(0, 0)
 var span = 300.0
-fun picture(): List<FLine> {
+fun picture(glide: Double): List<FLine> {
     val (drawn, facing) = walk(vec(0, 0), 0.0, page.written)
     // Keep the whole drawing on the page, and glide when it grows.
     val (x0, x1) = drawn.minOf { it.x } to drawn.maxOf { it.x }
     val (y0, y1) = drawn.minOf { it.y } to drawn.maxOf { it.y }
-    middle = middle + (vec((x0 + x1) / 2, (y0 + y1) / 2) - middle) * 0.08f
-    span += (max(260.0, max((x1 - x0) * H / W, (y1 - y0).d) + 110.0) - span) * 0.08
+    middle = middle + (vec((x0 + x1) / 2, (y0 + y1) / 2) - middle) * glide.f
+    span += (max(260.0, max((x1 - x0) * H / W, (y1 - y0).d) + 110.0) - span) * glide
     fun place(p: Vec2) = (p - middle) * (H / span) + vec(W / 2, H / 2)
     val out: MutableList<FLine> = [
         fline {
@@ -107,22 +107,25 @@ fun picture(): List<FLine> {
 // Everywhere the pen is likely to go next. It is worked out again whenever the pen moves.
 var futures: List<Future> = []
 var known: IntArray? = null
-var still = 0
+var moved = 0.0
+var before = 0.0
 loop {
+    val now = AnimationClock.nowSeconds()
     if (page.written !== known) {
         known = page.written
         futures = hand.futures(page.written, atLeast = 0.004, longest = 30)
-        still = 0
+        moved = now
     }
     // The page glides for a second after the pen stops, and then there is nothing to draw.
-    if (still++ < 90)
+    if (now - moved < 1.5)
         lines(
-            picture(),
+            picture(1 - exp(-(now - before) * 5)),
             channel = "drawing",
             w = W,
             h = H,
             framing = LinesFraming.fixed(0.0, 0.0, W, H),
             sizePanel = true,
         )
+    before = now
     delay(16)
 }
