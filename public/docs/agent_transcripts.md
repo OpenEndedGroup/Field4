@@ -391,6 +391,20 @@ the note. See `Piano` in [Synthesis](reference/synthesis.md) and the
 
 [Open →](offline.html?file=assets/agent_transcripts/physical_piano/metadata.edn)
 
+### bowed_strings
+
+A violin's four strings under a bow you can hold. Launch `hold the bow` for sliders on its speed, force
+and place, with the string drawn beside them in slow motion, or `draw a stroke` for a pad where your
+pointer or pen is the bow. `phrase` plays a tune. `under the bow` shows the string stick and slip, and
+`where it plays` maps the forces and places that give a note rather than a scratch. `sympathy`,
+`harmonics` and `hot rosin` ring the strings you don't bow, rest a light finger on one, and let the
+rosin melt. In `your own body`, change the outline and hear it as the instrument.
+See [A Bowed String You Can Play](bowed_strings.md).
+
+![Coloured dots over bow force and position: a wide blue region where the string gives its note, orange above it where it scratches, violet at the lower left where it thins, and two white lines close to the borders](assets/bowed_strings/wedge.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/bowed_strings/metadata.edn)
+
 ### muse_sequencer
 
 Weights, then lock what you liked: a two-hand sequencer that draws scale degrees, chords and note

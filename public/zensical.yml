@@ -362,6 +362,8 @@ nav:
       - Subharmonic Synthesis: subharmonic_sound.md
       # Modal synthesis from geometry: the modes of a drawn drum head.
       - "Eigendrum: Hear the Shape of a Drum": eigendrum.md
+      # Friction on a string: its body can be one of Eigendrum's outlines.
+      - A Bowed String You Can Play: bowed_strings.md
       - Loris Partial Tracks and Resynthesis: loris.md
       - "Audio Curves: Sound as a Few Controls": audio_curves.md
       - Sonic Pi: sonic_pi.md

@@ -673,6 +673,8 @@ object SoundPathMap {
                 "src/jvmMain/kotlin/afield/audio/synth/LpcDocs.kt" to "signal-graph",
                 // Piano is a StereoNode: the same graph, rendered offline a block at a time.
                 "src/jvmMain/kotlin/afield/audio/synth/PianoDocs.kt" to "signal-graph",
+                // BowedStrings is one too, and so is its page's clip renderer.
+                "src/jvmMain/kotlin/afield/audio/synth/BowedDocs.kt" to "signal-graph",
                 // waveform_morph.md's studies: every clip is renderSignalsOffline over a Signal voice.
                 // Landed 12-02 (be0f153c0b) without a declaration; caught by this marker on 12-07.
                 "src/jvmMain/kotlin/afield/examples/audio/WaveformMorphStudies.kt" to "signal-graph",
@@ -731,6 +733,8 @@ object SoundPathMap {
                 "src/jvmMain/kotlin/afield/audio/synth/DoughDsp.kt" to "signal-graph",
                 // Piano is a StereoNode whose controls are Params; audio(Piano()) plays it like any graph.
                 "src/jvmMain/kotlin/afield/audio/synth/Piano.kt" to "signal-graph",
+                // As Piano: audio(BowedStrings()) plays it, and its controls are Params.
+                "src/jvmMain/kotlin/afield/audio/synth/BowedStrings.kt" to "signal-graph",
                 // One file per path, for the four sources that reach the seam through a node.
                 "src/jvmMain/kotlin/afield/audio/synth/DirtSamples.kt" to "dirt-samples",
                 "src/jvmMain/kotlin/afield/audio/synth/Dough.kt" to "dough-engine",
