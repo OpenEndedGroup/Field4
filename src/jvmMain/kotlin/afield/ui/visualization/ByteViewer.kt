@@ -164,10 +164,11 @@ class ByteView internal constructor(private val box: Box, val channel: String, b
         synchronized(sources) { if (sources[id]?.get() === this) sources.remove(id) }
     }
 
-    /** What the page asks for: the bytes, the version to compare with, or how alike the rows are at each width. */
+    /** What the page asks for: the settings as they are now, the bytes, the version to compare with, or how alike the rows are at each width. */
     internal fun served(part: String): ByteArray? = when (part) {
         "bytes" -> { awaited = false; held }
         "original" -> original
+        "state" -> json.writeValueAsBytes(mapOf("state" to state(), "page" to page))
         "widths" -> measured().let { (_, curve, guesses) ->
             json.writeValueAsBytes(mapOf("likeness" to curve, "guesses" to guesses.map { mapOf("width" to it.width, "likeness" to it.likeness, "strength" to it.strength, "multiples" to it.multiples.take(6)) }))
         }

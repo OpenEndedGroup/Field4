@@ -499,7 +499,7 @@
 
   // ---- the bytes --------------------------------------------------------------------------------
   const get = async part => { const r = await fetch(`/byte-viewer/${config.id}/${part}?v=${state.version}`); if (!r.ok) throw new Error(await r.text()); return r; };
-  let comparing = config.compare;
+  let comparing = config.compare, told = false;
   const load = async () => {
     if (loading) return;
     loading = true;
@@ -528,6 +528,7 @@
   const heard = event => {
     if (!root.isConnected) { window.removeEventListener('field-byte-view', heard); return; }
     if (event.detail.id !== config.id) return;
+    told = true;
     const next = event.detail.state, fresh = next.version !== state.version;
     if (next.compare !== undefined) comparing = next.compare;
     const refit = next.width !== state.width && Math.max(next.width, state.width) > 2 * Math.min(next.width, state.width);
@@ -536,5 +537,13 @@
   };
   window.addEventListener('field-byte-view', heard);
   new ResizeObserver(() => { if (picture && stage.clientWidth) { if (fitted) { fit(); settle(); } dirty = true; draw(); } }).observe(stage);
-  load();
+  // A page that is loaded again gets this panel as it was first shown, so ask how it stands now.
+  (async () => {
+    try {
+      const now = await (await get('state')).json();
+      if (!told) { state = now.state; comparing = state.compare; }
+      if (now.page.zoom !== undefined) { view = {row: now.page.row || 0, column: now.page.column || 0, zoom: now.page.zoom || 0}; fitted = !now.page.zoom; }
+    } catch (_) { /* load says what is wrong */ }
+    load();
+  })();
 })();

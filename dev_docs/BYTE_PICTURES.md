@@ -10,7 +10,7 @@ Any bytes as a picture whose width is a guess at the record length, and edits th
 | `src/jvmMain/kotlin/afield/media/image/byte_widths.kt` | `rowLikeness`, `likelyWidths` |
 | `src/jvmMain/kotlin/afield/media/image/byte_glitch.kt` | `glitch`, `decodePicture`, `pngRows`, `fileParts` |
 | `src/jvmMain/kotlin/afield/ui/visualization/ByteViewer.kt` | `Box.showBytes`, `ByteView` |
-| `src/jvmMain/kotlin/afield/app/server/byteViewer.kt` | `GET /byte-viewer/{id}/{bytes,original,widths}` |
+| `src/jvmMain/kotlin/afield/app/server/byteViewer.kt` | `GET /byte-viewer/{id}/{state,bytes,original,widths}` |
 | `src/commonMain/resources/byte-viewer.js` | the panel, and a copy of the colours in JavaScript |
 
 ## Geometry
@@ -92,6 +92,8 @@ run could be lost. Widths are measured again at most every 1.5 s while bytes str
 
 ## Traps
 
+- An output panel's HTML is kept as it was first displayed and sent again when a page reloads, so the settings in it go stale. The script asks for
+  `/byte-viewer/{id}/state` before it loads anything.
 - `ImageIO` passes a null `bands` to `IIOReadUpdateListener`. A Kotlin override that declares it non-null throws inside the decoder, and the
   picture comes back empty with that as its only complaint.
 - A canvas in a flex row is 300 pixels wide until it is sized, which squeezed the picture to nothing in a narrow panel. The gutter and the strip have a width from the

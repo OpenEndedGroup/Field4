@@ -14,7 +14,7 @@ import kotlinx.coroutines.withContext
  * The bytes behind a byte picture a box is showing.
  *
  * `GET /byte-viewer/{id}/{part}` answers with the raw `bytes` of a [ByteView], the `original` it is compared with, or
- * `widths`, the likeness of neighbouring rows at each width as JSON. The id names an entry in the view's weak registry, so
+ * as JSON its `state`, and `widths`, the likeness of neighbouring rows at each width. The id names an entry in the view's weak registry, so
  * once a box has gone the route answers `410 Gone`. It reads only what a box chose to show, never a path from the request.
  */
 fun Route.installByteViewerRoutes() {
@@ -24,6 +24,6 @@ fun Route.installByteViewerRoutes() {
         val answer = withContext(Dispatchers.Default) { view?.served(call.parameters["part"].orEmpty()) }
         call.response.headers.append("Cache-Control", "no-store")
         if (answer == null) call.respondText("These bytes are no longer on show. Run the box again.", status = HttpStatusCode.Gone)
-        else call.respondBytes(answer, if (call.parameters["part"] == "widths") ContentType.Application.Json else ContentType.Application.OctetStream)
+        else call.respondBytes(answer, if (call.parameters["part"] in setOf("widths", "state")) ContentType.Application.Json else ContentType.Application.OctetStream)
     }
 }
