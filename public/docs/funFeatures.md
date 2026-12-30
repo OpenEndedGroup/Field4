@@ -350,14 +350,13 @@ to leave trails.
 
 ## Paint with slime mould
 
-[Open Pigment Shaders](agent_transcripts.md#pigment_shaders) and launch **slime**, then
-**slime on paper**. Nearly a million
-crawlers in three colonies leave trails of ultramarine, cadmium yellow and quinacridone rose on
-cold-pressed paper. Where two colonies meet, their paint mixes the way watercolour does. Press
-**viridian, sienna, ultramarine** in the **palette** box while they are crawling, or pick a pigment
-of your own.
+[Open Pigment Shaders](agent_transcripts.md#pigment_shaders), launch **press**, run **palette** and
+**paper**, then launch **slime** and **slime sheet**. Nearly a million crawlers in three colonies
+leave trails of turquoise, yellow and coral gouache on black. Where two colonies meet, their paint
+mixes. While they are crawling, press **on paper** in the **palette** box, then
+**watercolour: ultramarine, cadmium, rose**, or pick a pigment of your own.
 
-<img src="assets/watercolor/shader-slime.png" width="420" alt="Winding, branching lines of blue, yellow and pink paint on off-white paper, darker where they cross">
+<img src="assets/watercolor/shader-slime.png" width="420" alt="Winding, branching lines of turquoise, yellow and coral paint on black. They run beside one another in loops, and are green where turquoise and yellow cross">
 
 ```diffstatic {data-lang=glsl}
 #include "pigments/paint"
