@@ -153,7 +153,8 @@
 .field-byte-view canvas{display:block;touch-action:none}
 .field-byte-view .fbv-curve{width:100%;height:66px;cursor:ew-resize;margin-bottom:6px}
 .field-byte-view .fbv-main{display:flex;gap:6px;outline:none;user-select:none}
-.field-byte-view .fbv-stage{position:relative;flex:1;min-width:0}
+.field-byte-view .fbv-stage{position:relative;flex:1;min-width:0;overflow:hidden}
+.field-byte-view .fbv-main>canvas{flex:none}
 .field-byte-view .fbv-picture{cursor:crosshair}
 .field-byte-view .fbv-edge{position:absolute;top:0;width:15px;margin-left:-2px;cursor:ew-resize;touch-action:none}
 .field-byte-view .fbv-edge::before{content:"";position:absolute;left:2px;top:0;bottom:0;border-left:2px solid #63c7dc}
@@ -183,11 +184,11 @@
   const gutter = el('canvas', '', main), stage = el('div', 'fbv-stage', main), canvas = el('canvas', 'fbv-picture', stage), edge = el('div', 'fbv-edge', stage), map = el('canvas', 'fbv-map', main);
   edge.title = 'Drag to change how many bytes are in a row';
   const foot = el('div', 'fbv-foot', root), dpr = Math.min(2, window.devicePixelRatio || 1);
-  stage.style.height = H + 'px';
+  stage.style.height = H + 'px'; gutter.style.width = GUTTER + 'px'; map.style.width = STRIP + 'px';
 
   let state = config.state, picture = null, widths = null, view = {row: config.page.row || 0, column: config.page.column || 0, zoom: config.page.zoom || 0};
-  let column = false, hover = null, asked = 0, dirty = true, mapDirty = true, loaded = -1, loading = false;
-  const small = document.createElement('canvas'), smallContext = small.getContext('2d');
+  let column = false, hover = null, asked = 0, dirty = true, mapDirty = true, loaded = -1, loading = false, held = false;
+  const small = document.createElement('canvas'), smallContext = small.getContext('2d', {willReadFrequently: true});
   // For measuring a drag: how long each redraw took, and when it happened.
   const frames = root.fieldByteFrames = [];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -203,6 +204,12 @@
   const settle = () => {
     view.row = clamp(view.row, 0, Math.max(0, picture.rows - Math.min(4, rowsShown())));
     view.column = clamp(view.column, 0, Math.max(0, picture.columns - Math.min(8, columnsShown())));
+  };
+  // Scroll so that the picked bytes show, when none of them do.
+  const reveal = () => {
+    const p = state.pick; if (!p) return;
+    const a = picture.pixelOf(Math.max(p.start, state.offset)), b = picture.pixelOf(p.start + p.stride * (p.count - 1) + p.length - 1);
+    if (a && b && (a[1] >= view.row + rowsShown() || b[1] < view.row)) { view.row = a[1] - Math.min(4, rowsShown() >> 2); settle(); }
   };
   const draw = () => { if (!asked) asked = requestAnimationFrame(() => { asked = 0; paint(); }); };
   const change = (next, {tell = true, refit = false} = {}) => {
@@ -239,25 +246,25 @@
   const sized = (c, w, h) => { const pw = Math.round(w * dpr), ph = Math.round(h * dpr); if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; c.style.width = w + 'px'; c.style.height = h + 'px'; } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); return g; };
   const FONT = '"Iosevka Web", ui-monospace, monospace', hex = (v, n) => v.toString(16).padStart(n, '0');
 
-  // Pixels for w by h points of the picture from the current corner, averaged when several share a point.
+  // Pixels for w by h points of the picture from the current corner. When several share a point it is their average,
+  // or the average of a few spread through it: two each way while a hand is moving, four once it stops.
   const shade = (w, h) => {
     const k = step(), image = smallContext.createImageData(w, h), out = new Uint32Array(image.data.buffer), pick = state.pick, cell = picture.cell;
-    const skip = Math.max(1, k >> 2), per = Math.ceil(k / skip), n = w * per, line = new Uint32Array(n);
-    const sums = k > 1 ? new Float64Array(w * 4) : null;
+    const per = Math.min(k, held ? 2 : 4), line = new Uint32Array(w), red = new Uint32Array(w), green = new Uint32Array(w), blue = new Uint32Array(w), many = new Uint32Array(w);
     for (let y = 0; y < h; y++) {
-      if (sums) sums.fill(0);
-      for (let j = 0; j < per; j++) {
-        const ry = view.row + y * k + j * skip;
-        if (ry >= picture.rows) break;
-        picture.row(ry, view.column, n, skip, line, 0);
+      if (k > 1) for (const sum of [red, green, blue, many]) sum.fill(0);
+      for (let j = 0; j < per; j++) for (let i = 0; i < per; i++) {
+        const row = view.row + y * k + Math.floor(j * k / per), column = view.column + Math.floor(i * k / per);
+        if (row >= picture.rows || column >= picture.columns) continue;
+        picture.row(row, column, w, k, line, 0);
         if (pick) {
-          let at = state.offset + ry * state.width + view.column * cell;
-          for (let x = 0; x < n; x++, at += cell * skip) if (line[x] !== NONE && !inside(pick, at)) line[x] = (line[x] >> 1 & 0x7f7f7f) - (line[x] >> 3 & 0x1f1f1f);
+          let at = state.offset + row * state.width + column * cell;
+          for (let x = 0; x < w; x++, at += cell * k) if (line[x] !== NONE && !inside(pick, at)) line[x] = (line[x] >> 1 & 0x7f7f7f) - (line[x] >> 3 & 0x1f1f1f);
         }
-        if (!sums) { for (let x = 0; x < w; x++) { const v = line[x]; out[y * w + x] = v === NONE ? 0 : 0xff000000 | (v & 255) << 16 | v & 0xff00 | v >> 16; } }
-        else for (let x = 0; x < n; x++) { const v = line[x]; if (v === NONE) continue; const s = Math.floor(x / per) * 4; sums[s] += v >> 16; sums[s + 1] += v >> 8 & 255; sums[s + 2] += v & 255; sums[s + 3]++; }
+        if (k === 1) for (let x = 0; x < w; x++) { const v = line[x]; out[y * w + x] = v === NONE ? 0 : 0xff000000 | (v & 255) << 16 | v & 0xff00 | v >> 16; }
+        else for (let x = 0; x < w; x++) { const v = line[x]; if (v === NONE) continue; red[x] += v >> 16; green[x] += v >> 8 & 255; blue[x] += v & 255; many[x]++; }
       }
-      if (sums) for (let x = 0; x < w; x++) { const s = x * 4, c = sums[s + 3]; out[y * w + x] = c ? 0xff000000 | sums[s + 2] / c << 16 | sums[s + 1] / c << 8 | sums[s] / c : 0; }
+      if (k > 1) for (let x = 0; x < w; x++) { const c = many[x]; out[y * w + x] = c ? 0xff000000 | blue[x] / c << 16 | (green[x] / c & 255) << 8 | red[x] / c & 255 : 0; }
     }
     return image;
   };
@@ -267,7 +274,7 @@
     const began = performance.now(), W = viewWidth(), z = view.zoom, k = step(), scale = z < 1 ? 1 : z;
     const across = Math.min(Math.ceil(W / scale), Math.ceil((picture.columns - view.column) / k)), down = Math.min(Math.ceil(H / scale), Math.ceil((picture.rows - view.row) / k));
     const g = sized(canvas, W, H);
-    small.width = across; small.height = down;
+    if (small.width !== across || small.height !== down) { small.width = across; small.height = down; }
     smallContext.putImageData(shade(across, down), 0, 0);
     g.imageSmoothingEnabled = false;
     g.drawImage(small, 0, 0, across * scale, down * scale);
@@ -394,13 +401,14 @@
   // ---- hands ----------------------------------------------------------------------------------
   const point = (event, target) => { const r = target.getBoundingClientRect(), s = target.offsetWidth ? r.width / target.offsetWidth : 1; return [(event.clientX - r.left) / s, (event.clientY - r.top) / s, s]; };
   const pixel = event => { const [x, y] = point(event, canvas); return [clamp(view.column + Math.floor(x / view.zoom), 0, picture.columns - 1), clamp(view.row + Math.floor(y / view.zoom), 0, picture.rows - 1)]; };
-  const drag = (target, start, move, end) => target.addEventListener('pointerdown', event => {
+  const drag = (target, start, move) => target.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !picture) return;
     event.preventDefault(); event.stopPropagation(); main.focus({preventScroll: true});
     try { target.setPointerCapture(event.pointerId); } catch (_) { /* a scripted pointer may not be a live one */ }
-    const held = start(event); if (held === null) return;
-    const moving = e => { e.stopPropagation(); move(e, held); };
-    const done = e => { e.stopPropagation(); target.removeEventListener('pointermove', moving); target.removeEventListener('pointerup', done); target.removeEventListener('pointercancel', done); end?.(e, held); };
+    const from = start(event); if (from === null) return;
+    held = true;
+    const moving = e => { e.stopPropagation(); move(e, from); };
+    const done = e => { e.stopPropagation(); target.removeEventListener('pointermove', moving); target.removeEventListener('pointerup', done); target.removeEventListener('pointercancel', done); held = false; draw(); };
     target.addEventListener('pointermove', moving); target.addEventListener('pointerup', done); target.addEventListener('pointercancel', done);
   });
   for (const type of ['mousedown', 'click', 'dblclick', 'touchstart', 'keydown', 'keyup', 'pointerdown']) root.addEventListener(type, event => event.stopPropagation());
@@ -487,7 +495,9 @@
         const version = state.version, bytes = new Uint8Array(await (await get('bytes')).arrayBuffer());
         const original = comparing ? new Uint8Array(await (await get('original')).arrayBuffer()) : null;
         picture = new Picture(bytes); picture.original = original; mapDirty = true; loaded = version;
+        const first = !view.zoom;
         change({}, {tell: false});
+        if (first) reveal();
       }
       loading = false; draw();
       // Bytes that keep changing are measured once they pause.
@@ -502,7 +512,8 @@
     const next = event.detail.state, fresh = next.version !== state.version;
     if (next.compare !== undefined) comparing = next.compare;
     const refit = next.width !== state.width && Math.max(next.width, state.width) > 2 * Math.min(next.width, state.width);
-    change(next, {tell: false, refit}); if (fresh) load();
+    const picked = JSON.stringify(next.pick) !== JSON.stringify(state.pick);
+    change(next, {tell: false, refit}); if (picked && picture) reveal(); if (fresh) load();
   };
   window.addEventListener('field-byte-view', heard);
   new ResizeObserver(() => { if (picture) { if (!view.zoom) fit(); dirty = true; draw(); } }).observe(stage);

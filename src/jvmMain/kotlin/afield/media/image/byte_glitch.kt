@@ -231,13 +231,13 @@ private fun readWithImageIO(bytes: ByteArray, strict: Boolean): DecodedPicture {
 }
 
 private class RowsRead(val reached: (Int) -> Unit) : IIOReadUpdateListener {
-    override fun imageUpdate(source: ImageReader, image: BufferedImage, minX: Int, minY: Int, width: Int, height: Int, periodX: Int, periodY: Int, bands: IntArray) =
+    override fun imageUpdate(source: ImageReader, image: BufferedImage, minX: Int, minY: Int, width: Int, height: Int, periodX: Int, periodY: Int, bands: IntArray?) =
         reached(minY + (height - 1) * periodY + 1)
-    override fun passStarted(source: ImageReader, image: BufferedImage, pass: Int, minPass: Int, maxPass: Int, minX: Int, minY: Int, periodX: Int, periodY: Int, bands: IntArray) {}
+    override fun passStarted(source: ImageReader, image: BufferedImage, pass: Int, minPass: Int, maxPass: Int, minX: Int, minY: Int, periodX: Int, periodY: Int, bands: IntArray?) {}
     override fun passComplete(source: ImageReader, image: BufferedImage) {}
-    override fun thumbnailPassStarted(source: ImageReader, thumbnail: BufferedImage, pass: Int, minPass: Int, maxPass: Int, minX: Int, minY: Int, periodX: Int, periodY: Int, bands: IntArray) {}
+    override fun thumbnailPassStarted(source: ImageReader, thumbnail: BufferedImage, pass: Int, minPass: Int, maxPass: Int, minX: Int, minY: Int, periodX: Int, periodY: Int, bands: IntArray?) {}
     override fun thumbnailPassComplete(source: ImageReader, thumbnail: BufferedImage) {}
-    override fun thumbnailUpdate(source: ImageReader, thumbnail: BufferedImage, minX: Int, minY: Int, width: Int, height: Int, periodX: Int, periodY: Int, bands: IntArray) {}
+    override fun thumbnailUpdate(source: ImageReader, thumbnail: BufferedImage, minX: Int, minY: Int, width: Int, height: Int, periodX: Int, periodY: Int, bands: IntArray?) {}
 }
 
 // ---- PNG ----------------------------------------------------------------------------------

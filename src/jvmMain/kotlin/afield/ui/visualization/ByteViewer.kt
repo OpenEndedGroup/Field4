@@ -269,12 +269,12 @@ fun Box.showBytes(
 /** [showBytes] for a file, found as [afield.media.image.imgFromFile] finds one. The file is read and never written. */
 fun Box.showBytes(
     @CompletesPath("*") path: String, width: Int? = null, offset: Int = 0, look: ByteLook = ByteLook.Grey, order: ByteOrder = ByteOrder.LITTLE_ENDIAN,
-    channel: String = "bytes", panelWidth: Int = 900, height: Int = 460, onPick: (ByteView.(BytePick) -> Unit)? = null,
+    channel: String = "bytes", pick: BytePick? = null, panelWidth: Int = 900, height: Int = 460, onPick: (ByteView.(BytePick) -> Unit)? = null,
 ): ByteView {
     val file = loaderFile(path)
     require(file.isFile) { "no such file: ${file.absolutePath}" }
     require(file.length() in 1..ByteView.MOST.toLong()) { "${file.name} has ${file.length()} bytes; showBytes takes 1 byte to ${ByteView.MOST / 1048576} MB" }
-    return showBytes(file.readBytes(), width, offset, look, order, channel, title = file.name, panelWidth = panelWidth, height = height, onPick = onPick)
+    return showBytes(file.readBytes(), width, offset, look, order, channel, pick, file.name, panelWidth = panelWidth, height = height, onPick = onPick)
 }
 
 /** [showBytes] for memory: a copy of the whole buffer. Call [ByteView.update] when it has changed. */
