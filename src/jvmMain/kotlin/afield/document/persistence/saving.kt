@@ -2,6 +2,8 @@
 
 package afield.document.persistence
 
+import afield.ai.conversation.AiImageBlobs
+import afield.ai.conversation.AiSessionTree
 import afield.ai.conversation.images
 import afield.app.protocol.AgentDocumentSnapshot
 import afield.app.protocol.Metadata
@@ -131,7 +133,7 @@ private data class FileRef(val path: String)
  * inlined into it as well (`#afield/file-inline`).
  *
  * The inline copy is a fallback for a document whose loose files went missing, and it is worth its
- * bytes for source. It is not worth them for an AI4 chat history — megabytes of base64 images — which
+ * bytes for source. It is not worth them for an AI4 chat history, then megabytes of base64 images, which
  * was being rewritten into `metadata.edn` on every save and backed up twice (as the sidecar and inside
  * `metadata.edn`): five turns of one conversation left 127 MB of backups. A sidecar loads from its
  * file either way.
@@ -140,8 +142,7 @@ internal const val INLINE_SIDECAR_LIMIT = 256 * 1024
 
 /** Whether [property]'s sidecar, holding [contents], is referenced from `metadata.edn` rather than inlined. */
 internal fun referencesSidecar(property: String, contents: String): Boolean =
-    property == afield.ai.conversation.AiBoxConversation.PROPERTY || property == afield.ai.conversation.AiSessionTree.PROPERTY ||
-        contents.length > INLINE_SIDECAR_LIMIT
+    AiImageBlobs.isStoredByReference(property) || contents.length > INLINE_SIDECAR_LIMIT
 
 /** [properties] as `metadata.edn` carries them: large sidecars as references, everything else as is. */
 private fun referencingLargeSidecars(properties: Map<String, Any?>): Map<String, Any?> =
@@ -332,7 +333,8 @@ class SavingContext {
                 val shouldUseSidecar = box.id != "root" && Box.ioSeparateProperties.containsKey(name)
                 if (shouldUseSidecar) {
                     val extension = Box.ioSeparateProperties[name]!!
-                    val contents = value as? String ?: value.toString()
+                    val contents = (value as? String ?: value.toString())
+                        .let { if (name == AiSessionTree.PROPERTY) AiImageBlobs.portableSession(it, box) else it }
                     properties[name] = FileInline(filenameFor(box.id, name, extension), contents)
                 } else {
                     val normalized = normalizeInlineValue(value, directory)
@@ -349,14 +351,15 @@ class SavingContext {
         p: String,
         contents: String,
         createBackup: Boolean = true,
-        maxBackups: Int? = null
+        maxBackups: Int? = null,
+        atomic: Boolean = false
     ): Boolean {
         if (!File(p).exists()) {
-            File(p).safeSave(contents, createBackup, maxBackups)
+            File(p).safeSave(contents, createBackup, maxBackups, atomic)
             return true
         } else {
             try {
-                return File(p).safeSave(contents, createBackup, maxBackups)
+                return File(p).safeSave(contents, createBackup, maxBackups, atomic)
             } catch (ex: Exception) {
                 File(p).writeText(contents)
                 return true
@@ -371,11 +374,28 @@ class SavingContext {
         directory: String,
         contents: String
     ): FileInline {
-        val path = filenameFor(id, name, extension)
-        val cd = checkDifference(File(directory, path).path, contents, maxBackups = 10)
+        val stored = picturesInBlobs(name, FileInline(filenameFor(id, name, extension), contents), directory)
+        val cd = checkDifference(File(directory, stored.path).path, stored.inline, maxBackups = 10, atomic = true)
         altered = altered || cd
-        return FileInline(path, contents)
+        return stored
     }
+
+    /** [value], the sidecar of property [name], as it is written: an AI4 chat's pictures are references to `ai4_blobs/`. */
+    private fun picturesInBlobs(name: String, value: FileInline, directory: String): FileInline =
+        if (!AiImageBlobs.isStoredByReference(name)) value
+        else AiImageBlobs.toDisk(value.inline, File(directory), value.path).let { if (it === value.inline) value else value.copy(inline = it) }
+
+    /** This snapshot with [picturesInBlobs] applied, which every file of the save is then written from. */
+    private fun SaveSnapshot.withPicturesInBlobs(directory: String): SaveSnapshot = copy(transfers = transfers.map { transfer ->
+        if (transfer.properties.none { (name, value) -> value is FileInline && AiImageBlobs.isStoredByReference(name) }) transfer
+        else transfer.copy(properties = transfer.properties.mapValues { (name, value) ->
+            if (value is FileInline) picturesInBlobs(name, value, directory) else value
+        })
+    })
+
+    /** What a sidecar's [text] means: a chat's pictures are inline again wherever their blobs are to be had. */
+    private fun sidecarText(path: String, text: String, directory: String): String =
+        if (AiImageBlobs.isTranscriptFile(path)) AiImageBlobs.fromDisk(text, File(directory)) else text
 
     private fun normalizeValue(value: Any?): Any? = when (value) {
         null -> null
@@ -606,16 +626,21 @@ class SavingContext {
                         return@work
                     }
 
+                    // Every file below repeats a chat's text; converting it here writes each picture once.
+                    val stored = snapshot.withPicturesInBlobs(root)
                     val touched = mutableListOf<String>()
                     val alteredFiles = mutableListOf<String>()
                     // Write all files based on the snapshot
                     val sidecarStartedAt = System.nanoTime()
-                    snapshot.transfers.forEach { transfer ->
+                    stored.transfers.forEach { transfer ->
                         transfer.properties.forEach { (name, value) ->
                             if (value is FileInline) {
                                 val target = File(root, value.path).path
                                 touched.add(target)
-                                val cd = checkDifference(target, value.inline, maxBackups = 10)
+                                // Before, not only after: the event of a long write can be handled before the write
+                                // is registered. Written beside and moved in, so that event never finds half a file.
+                                snapshot.fileWatchManager?.expectInternalSave(File(target), value.inline)
+                                val cd = checkDifference(target, value.inline, maxBackups = 10, atomic = true)
                                 altered = altered || cd
                                 if (cd) {
                                     alteredFiles.add(target)
@@ -623,7 +648,7 @@ class SavingContext {
                                     // ai4_chat_history's own watch event arrived first (2026-12-19), met a newer pending
                                     // value, and each save left an "edited on disk" notice and an .external- copy.
                                     snapshot.fileWatchManager?.markInternalSave(File(target), value.inline)
-                                }
+                                } else snapshot.fileWatchManager?.forgetExpectedSave(File(target))
                             }
                         }
                     }
@@ -631,7 +656,7 @@ class SavingContext {
 
                     // Build and write the EDN metadata
                     val ednStartedAt = System.nanoTime()
-                    val payloadBoxes = snapshot.transfers.map { transfer ->
+                    val payloadBoxes = stored.transfers.map { transfer ->
                         linkedMapOf<String, Any?>(
                             "id" to transfer.id,
                             "properties" to referencingLargeSidecars(transfer.properties)
@@ -661,7 +686,7 @@ class SavingContext {
                     if (metadataChanged) alteredFiles.add(metadataPath)
 
                     val markdownBuildStartedAt = System.nanoTime()
-                    val markdownText = buildDocumentMarkdown(snapshot, File(root).name)
+                    val markdownText = buildDocumentMarkdown(stored, File(root).name)
                     markdownBuildMs = SaveReloadLog.elapsedMillis(markdownBuildStartedAt)
                     val markdownPath = File(root, DOCUMENT_MARKDOWN).path
                     touched.add(markdownPath)
@@ -1528,11 +1553,12 @@ class SavingContext {
      * copy: that is a hand edit of the inline text made while the document was closed, and it wins.
      * The sidecar it replaces is copied into `backups/` first and the choice is logged, so neither
      * edit is lost. Two seconds of slack keep a checkout, which writes both files at once, on the
-     * sidecar.
+     * sidecar. A chat's pictures are inline in the text returned, and in both texts compared.
      */
     internal fun sidecarOrNewerInline(file: File, value: FileInline, directory: String): String {
-        val text = file.readText()
-        if (text == value.inline) return text
+        val text = sidecarText(value.path, file.readText(), directory)
+        val inline = sidecarText(value.path, value.inline, directory)
+        if (text == inline) return text
         val metadata = File(directory, METADATA_EDN)
         if (!metadata.isFile || metadata.lastModified() <= file.lastModified() + 2000) return text
         runCatching {
@@ -1548,7 +1574,7 @@ class SavingContext {
             lprintln("warning,save", "${value.path}: could not back up the file before loading the newer inline copy (${e.message}); keeping the file")
             return text
         }
-        return value.inline
+        return inline
     }
 
     private fun resolveValue(
@@ -1563,14 +1589,15 @@ class SavingContext {
     ): Any? = when (value) {
         null -> null
         is FileRef -> File(directory, value.path).let { file ->
-            if (file.isFile) file.readText() else {
+            if (file.isFile) sidecarText(value.path, file.readText(), directory) else {
                 lprintln("warning,save", "document refers to sidecar ${value.path}, which is missing from $directory; loading it as empty")
                 ""
             }
         }
         is FileInline -> {
             val file = File(directory, value.path)
-            if (!preferInlineFiles && file.exists()) sidecarOrNewerInline(file, value, directory) else value.inline
+            if (!preferInlineFiles && file.exists()) sidecarOrNewerInline(file, value, directory)
+            else sidecarText(value.path, value.inline, directory)
         }
 
         is BoxRef -> {
@@ -1770,7 +1797,9 @@ class SavingContext {
         createBoxes: Boolean = true,
         initIfCreated: Boolean = true
     ): Any? = when (element.first) {
-        "__file__" -> File(directory, format.decodeFromJsonElement<String>(element.second)).readText()
+        "__file__" -> format.decodeFromJsonElement<String>(element.second).let { path ->
+            sidecarText(path, File(directory, path).readText(), directory)
+        }
         "Rect" -> format.decodeFromJsonElement<Rect>(element.second) as Any
         "String" -> format.decodeFromJsonElement<String>(element.second) as Any
         "Int" -> format.decodeFromJsonElement<Int>(element.second) as Any
@@ -2048,7 +2077,7 @@ fun File.safeSave(
                         // reader never sees the file briefly absent (no FileNotFoundException window).
                         val renameStartedAt = System.nanoTime()
                         backupCreated = if (atomic) {
-                            runCatching { Files.copy(file.toPath(), backupFile.toPath()); true }.getOrDefault(false)
+                            runCatching { Files.copy(file.toPath(), backupFile.toPath(), StandardCopyOption.COPY_ATTRIBUTES); true }.getOrDefault(false)
                         } else {
                             file.renameTo(backupFile)
                         }

@@ -28,6 +28,7 @@ import afield.ui.output.column
 import afield.ui.output.history
 import afield.ui.output.update
 
+import afield.ai.conversation.AiImageBlobs
 import afield.app.commands.actions
 import afield.app.notifications.notify
 import afield.app.protocol.Rect
@@ -106,6 +107,8 @@ class FileWatchManager(private val sessionInfo: SessionInformation) {
     internal data class SidecarPath(val boxId: String, val propertyName: String)
 
     private val internalSaveInfo = ConcurrentHashMap<String, InternalSave>()
+    // The hash of a sidecar Field is writing now, by path, until [markInternalSave] records it as written.
+    private val expectedSaveHashes = ConcurrentHashMap<String, String>()
 
     // The text the watcher itself last put into a property on reload, by (box id, property). A reload
     // marks the sidecar pending, so that the next save refreshes the inline copy in metadata.edn, and
@@ -215,6 +218,7 @@ class FileWatchManager(private val sessionInfo: SessionInformation) {
         fileTimestamps.clear()
         startupSidecarFiles.clear()
         internalSaveInfo.clear()
+        expectedSaveHashes.clear()
         watcherLoadedValues.clear()
 
         try {
@@ -239,17 +243,33 @@ class FileWatchManager(private val sessionInfo: SessionInformation) {
         val lastModified = file.lastModified()
         val size = file.length()
         val previous = internalSaveInfo[file.absolutePath]
+        val expected = expectedSaveHashes[file.absolutePath]
         val hash = when {
-            written != null -> sha256Hex(written.toByteArray(Charsets.UTF_8))
+            written != null -> expected ?: sha256Hex(written.toByteArray(Charsets.UTF_8))
             previous != null && previous.lastModified == lastModified && previous.size == size -> previous.sha256
             else -> sha256Hex(file.readBytes())
         }
         internalSaveInfo[file.absolutePath] = InternalSave(lastModified = lastModified, size = size, sha256 = hash)
+        if (written != null) expectedSaveHashes.remove(file.absolutePath)
         fileTimestamps[file.absolutePath] = lastModified
         SaveReloadLog.log(
             "internal-save",
             "doc=${sessionInfo.filename} path=${file.absolutePath} mtime=$lastModified size=$size"
         )
+    }
+
+    /**
+     * Field is about to write [text] to [file]: an event that finds that content is Field's own, even one handled
+     * before the write is recorded. On 2026-12-28 a 126 MB chat took long enough to write and hash that ten of its
+     * saves were taken for outside edits, and each left a 126 MB `.external-` copy.
+     */
+    internal fun expectInternalSave(file: File, text: String) {
+        expectedSaveHashes[file.absolutePath] = sha256Hex(text.toByteArray(Charsets.UTF_8))
+    }
+
+    /** The write [expectInternalSave] announced was not needed: the file already held that text. */
+    internal fun forgetExpectedSave(file: File) {
+        expectedSaveHashes.remove(file.absolutePath)
     }
 
     /**
@@ -281,9 +301,11 @@ class FileWatchManager(private val sessionInfo: SessionInformation) {
 
     /** True when the file still holds exactly what Field last wrote to it. */
     internal fun isInternalSaveEvent(file: File): Boolean {
-        val info = internalSaveInfo[file.absolutePath] ?: return false
-        if (file.length() != info.size) return false
-        return runCatching { sha256Hex(file.readBytes()) == info.sha256 }.getOrDefault(false)
+        // The expectation is read before the record, which [markInternalSave] writes before it is dropped.
+        val expected = expectedSaveHashes[file.absolutePath]
+        val info = internalSaveInfo[file.absolutePath]
+        if (expected == null && file.length() != info?.size) return false
+        return runCatching { sha256Hex(file.readBytes()).let { it == expected || it == info?.sha256 } }.getOrDefault(false)
     }
 
     private fun registerDirectory(path: Path) {
@@ -545,7 +567,7 @@ class FileWatchManager(private val sessionInfo: SessionInformation) {
     internal fun preserveOverriddenEdit(file: File, sidecarPath: SidecarPath): File? {
         val box = sessionInfo.boxes[sidecarPath.boxId]
         val text = runCatching { file.readText() }.getOrNull() ?: return null
-        if (box != null && box.getPropertyRaw(sidecarPath.propertyName) == text) return null
+        if (box != null && box.getPropertyRaw(sidecarPath.propertyName) == sidecarText(file, text)) return null
         return try {
             val backups = File(file.parentFile, "backups").apply { mkdirs() }
             val copy = File(backups, "${file.name}.external-${System.currentTimeMillis()}")
@@ -586,6 +608,10 @@ class FileWatchManager(private val sessionInfo: SessionInformation) {
         SaveReloadLog.log("watch-on-external-edit", "doc=${sessionInfo.filename} box=${box.id} property=$propertyName")
     }
 
+    /** A sidecar as its property holds it: a chat's file keeps pictures as references, the property has them inline. */
+    private fun sidecarText(file: File, text: String = file.readText()): String =
+        if (AiImageBlobs.isTranscriptFile(file.name)) AiImageBlobs.fromDisk(text, file.absoluteFile.parentFile) else text
+
     internal fun recordWatcherLoad(boxId: String, propertyName: String, content: String) {
         watcherLoadedValues[boxId to propertyName] = content
     }
@@ -623,7 +649,7 @@ class FileWatchManager(private val sessionInfo: SessionInformation) {
             }
 
             // Read the file content
-            val content = file.readText()
+            val content = sidecarText(file)
 
             // Update the box property
             inMain {
@@ -1032,7 +1058,7 @@ class FileWatchManager(private val sessionInfo: SessionInformation) {
             box.frame = frame
             
             // Read and set the file content
-            val content = file.readText()
+            val content = sidecarText(file)
             box.setPropertyRaw(propertyName, content, doResync = true)
             recordWatcherLoad(box.id, propertyName, content)
 

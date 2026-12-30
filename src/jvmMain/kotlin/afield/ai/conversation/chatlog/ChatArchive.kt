@@ -23,7 +23,8 @@ import java.io.File
  * # The chat archive: a saved AI4 conversation, read from disk as a tree
  *
  * An AI4 chat is saved as two box properties (`AiBoxConversation`, `AiSessionTree`):
- * - `ai4_chat_history`, the transcript the panel shows: the current branch only, images inline.
+ * - `ai4_chat_history`, the transcript the panel shows: the current branch only. Its images are `ai4img:` references,
+ *   or inline in a document last saved by a Field from before 2026-12-30.
  * - `ai4_session`, the session tree: every turn as a node with a parent, including turns rewound away, with
  *   a timestamp, the model, token usage and images as `ai4img:` references into `<document>/ai4_blobs/`.
  *
@@ -137,7 +138,7 @@ object ChatArchive {
             val usage = n.json?.get("usage") as? JsonObject
             ChatNode(
                 id = n.id, parent = n.parent, type = n.type, ts = n.json?.long("ts"), onHead = n.id in onHead,
-                user = n.json?.str("user"),
+                user = n.json?.str("user")?.let(::asBlobRefs),
                 model = (n.json?.get("model") as? JsonObject)?.let { it.str("response") ?: it.str("requested") },
                 inputTokens = usage?.long("in"), outputTokens = usage?.long("out"),
                 rounds = usage?.long("rounds")?.toInt()?.takeIf { it >= 0 },

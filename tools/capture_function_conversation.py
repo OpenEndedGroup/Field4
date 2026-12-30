@@ -18,6 +18,7 @@ from pathlib import Path
 from field_python_env import ensure_repo_python
 
 ensure_repo_python()
+import conversation_demo as demo  # noqa: E402
 import field_backdoor as fb  # noqa: E402
 from PIL import Image  # noqa: E402
 
@@ -75,7 +76,7 @@ async def capture(port, workspace):
             await c.open_document(name, scratch=False, must_exist=True, timeout=60)
             reply = await c.call_for_single_reply("ai-chat-history", {"uid": BOX}, timeout=30)
             chat = work / name / "function_source_ai4_chat_history_.md"
-            assert reply["payload"]["history"] == (chat.read_text() if chat.is_file() else ""), "Saved chat differs from the archive"
+            assert reply["payload"]["history"] == (demo.read_chat(chat) if chat.is_file() else ""), "Saved chat differs from the archive"
             await c.open_playwright(timeout=90)
             # The viewer was drawn when the document opened, before this browser attached; an
             # observation of the whole domain draws it again.

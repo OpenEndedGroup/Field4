@@ -7,7 +7,7 @@ Everything published here comes from the recorded session. Nothing is re-rendere
   from ``conversations/<action>.human.json``;
 - the images on those pages, and the ones the page shows, are the exact bytes the model was shown,
   taken out of the chat history Field saved (``polytope_source_ai4_chat_history_.md`` keeps each one
-  as a data URL); the ``conversations/images`` sidecars the recorder wrote are the same bytes and
+  in ``ai4_blobs/`` since 2026-12-30); the ``conversations/images`` sidecars the recorder wrote are the same bytes and
   are not committed;
 - the page's listings are copied from the saved revisions of each slot
   (``studies/polytope_source/stack.auto/<slot>/revisions/``), the starter, and the recorded box's
@@ -96,7 +96,7 @@ def assets() -> dict[str, bytes]:
         f"{STARTER}.zip": demo.deterministic_zip(STARTER, {f: (starter / f).read_bytes() for f in STARTER_FILES}),
         "StackAutoStudyTools.kt": TOOLS_SOURCE.read_bytes(),
     }
-    images = demo.chat_images((folder() / CHAT_FILE).read_text())
+    images = demo.chat_images(demo.read_chat(folder() / CHAT_FILE))
     for turn in TURNS:
         result.update(demo.turn_assets("polytope", turn, turn_text(turn), reader(turn), images, turn))
     result["polytope/final-code.kt"] = (folder() / CODE_FILE).read_bytes()

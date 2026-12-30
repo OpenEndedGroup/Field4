@@ -301,6 +301,7 @@ house document.
   gzips to 28 MB (the ground's texture is noise); every turn that changes it stores one. The four in
   the painting test came to 114 MB. A Field shut down while a turn is still recording can still lose
   that turn's node.
-- **Box-chat transcripts keep tool images inline.** `ai4_chat_history` holds each image a turn showed
-  as a data URL (the session tree moves them to `ai4_blobs`, the markdown does not), so the painting
-  test's three turns made an 18 MB transcript.
+- **Box-chat transcripts keep tool images inline in memory.** The `ai4_chat_history` property holds each
+  image a turn showed as a data URL. Since 2026-12-30 the files do not: `SavingContext` writes references
+  to `ai4_blobs` and resolves them on loading (`AiImageBlobs.toDisk`/`fromDisk`; measurements in
+  [`CHAT_PICTURES_ON_DISK.md`](CHAT_PICTURES_ON_DISK.md)).
