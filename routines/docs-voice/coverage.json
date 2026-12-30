@@ -17,8 +17,8 @@
       "edited": false
     },
     "public/docs/agent_transcripts.md": {
-      "blob": "b3fafc058b478898f1a43e2af6b6528f4978738c",
-      "reviewed": "2026-12-29",
+      "blob": "77ffb7b9399cba97a7dd535b7d5b723f4a3dbae5",
+      "reviewed": "2026-12-30",
       "edited": false
     },
     "public/docs/ai4_painting.md": {
@@ -81,14 +81,39 @@
       "reviewed": "2026-12-28",
       "edited": false
     },
+    "public/docs/chain_danced_marbling.md": {
+      "blob": "ca8f6889bfbcadd61d675ca2838d1f779493babe",
+      "reviewed": "2026-12-30",
+      "edited": false
+    },
     "public/docs/chain_fn_sound_roundtrip.md": {
       "blob": "7570c72b228fa7d9875b09c0f25f394b9f5d2fb1",
       "reviewed": "2026-12-28",
       "edited": false
     },
+    "public/docs/chain_implicit_painting.md": {
+      "blob": "3394db835550a216edcb7e50d1bb2afa6eba601a",
+      "reviewed": "2026-12-30",
+      "edited": false
+    },
     "public/docs/chain_lambda_sound.md": {
       "blob": "c7c03f85303fd65d4fb1814ae0c6bba335b897e6",
       "reviewed": "2026-12-28",
+      "edited": false
+    },
+    "public/docs/chain_machine_knots.md": {
+      "blob": "40cd1e9c110ffb5122d410ebf60b8a89533e9caa",
+      "reviewed": "2026-12-30",
+      "edited": false
+    },
+    "public/docs/chain_marbled_alphabet.md": {
+      "blob": "1a7fcdf6a1affb0667a7446a68ac4b00ee10d096",
+      "reviewed": "2026-12-30",
+      "edited": false
+    },
+    "public/docs/chain_paper_dancer.md": {
+      "blob": "63a5842f5917396cf89412f5beb5748664809fbe",
+      "reviewed": "2026-12-30",
       "edited": false
     },
     "public/docs/chain_pattern_particles.md": {
@@ -107,8 +132,8 @@
       "edited": false
     },
     "public/docs/chains.md": {
-      "blob": "6582e51fcf1eec5ef4dfe3dc2dfe67671ae2b2e2",
-      "reviewed": "2026-12-29",
+      "blob": "34aacd91100797d925898c88fe741e43e93c5a1c",
+      "reviewed": "2026-12-30",
       "edited": false
     },
     "public/docs/changelog.md": {
