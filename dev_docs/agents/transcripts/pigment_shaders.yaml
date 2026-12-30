@@ -41,14 +41,14 @@ operations:
               val drawn = mutableListOf<FLine>()
               for (row in 0..2) for (column in 0..5) {
                   val amounts = DoubleArray(3) { if (it == row) 0.06 * 2.2.pow(column) else 0.0 }
-                  val under = if (column < 3) paper else paint.over(paper, *DoubleArray(3) { if (it == (row + 1) % 3) 0.6 else 0.0 })
-                  drawn +=
-                      fline {
-                          rect(column * 44, row * 30, 42, 28)
-                          filled = true
-                          stroked = false
-                          color = paint.over(under, *amounts)
-                      }
+                  val under =
+                      if (column < 3) paper else paint.over(paper, *DoubleArray(3) { if (it == (row + 1) % 3) 0.6 else 0.0 })
+                  drawn += fline {
+                      rect(column * 44, row * 30, 42, 28)
+                      filled = true
+                      stroked = false
+                      color = paint.over(under, *amounts)
+                  }
               }
               lines(drawn, channel = "swatches")
           }
@@ -61,10 +61,18 @@ operations:
           controlGroup("pigments") {
               slider("strength", 0.0, 4.0, step = 0.01, initialValue = strength) { strength = it }
               slider("grain", 0.0, 0.6, step = 0.01, initialValue = grain) { grain = it }
-              button("ultramarine, cadmium, rose") { down -> if (down) paintWith(Watercolors.ultramarine, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose) }
-              button("viridian, sienna, ultramarine") { down -> if (down) paintWith(Watercolors.viridian, Watercolors.burntSienna, Watercolors.ultramarine) }
-              button("sumi, sienna, rose") { down -> if (down) paintWith(Watercolors.sumi, Watercolors.burntSienna, Watercolors.quinacridoneRose) }
-              colorPicker("my own first pigment", Vector4f(0.1f, 0.45f, 0.5f, 1f)) { paintWith(WaterPigment.of("mine", Vec4(it)), palette[1], palette[2]) }
+              button("ultramarine, cadmium, rose") { down ->
+                  if (down) paintWith(Watercolors.ultramarine, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose)
+              }
+              button("viridian, sienna, ultramarine") { down ->
+                  if (down) paintWith(Watercolors.viridian, Watercolors.burntSienna, Watercolors.ultramarine)
+              }
+              button("sumi, sienna, rose") { down ->
+                  if (down) paintWith(Watercolors.sumi, Watercolors.burntSienna, Watercolors.quinacridoneRose)
+              }
+              colorPicker("my own first pigment", Vector4f(0.1f, 0.45f, 0.5f, 1f)) {
+                  paintWith(WaterPigment.of("mine", Vec4(it)), palette[1], palette[2])
+              }
           }
           swatches()
   - create:
@@ -93,19 +101,18 @@ operations:
       properties:
         code: |
           // Launch this and then ink on paper, or slime and then slime on paper. Two baths of moving water, one ink in each.
-          fun bath(named: String, configure: ShaderSmokeSettings.() -> Unit) =
-              ShaderSmokeSystem {
-                  name = named
-                  width = 450
-                  height = 300
-                  emitterRadius = 13f
-                  emitterDensity = 0.12f
-                  densityDecay = 0.0015f
-                  emitterVelocity = 2f
-                  buoyancy = 0.03f
-                  vorticity = 0.35f
-                  configure()
-              }.also { renderer.renderList.preTargets[named] = it }
+          fun bath(named: String, configure: ShaderSmokeSettings.() -> Unit) = ShaderSmokeSystem {
+              name = named
+              width = 450
+              height = 300
+              emitterRadius = 13f
+              emitterDensity = 0.12f
+              densityDecay = 0.0015f
+              emitterVelocity = 2f
+              buoyancy = 0.03f
+              vorticity = 0.35f
+              configure()
+          }.also { renderer.renderList.preTargets[named] = it }
 
           // How much ink there is, in the red channel. The first rises and the second falls.
           prop<HasImageView>(rising) = bath("pigment-rising") {
@@ -179,17 +186,16 @@ operations:
       properties:
         code: |
           // Launch this and then slime on paper. Three kinds of slime mould, each with a pigment of its own.
-          val slime =
-              ShaderPhysarumSystem {
-                  name = "pigment-slime"
-                  width = 1800
-                  height = 1200
-                  agentCount = 900_000
-                  speciesCount = 3
-                  repulsion = 0.15f
-                  sensorDistance = 16f
-                  jitter = 0.1f
-              }
+          val slime = ShaderPhysarumSystem {
+              name = "pigment-slime"
+              width = 1800
+              height = 1200
+              agentCount = 900_000
+              speciesCount = 3
+              repulsion = 0.15f
+              sensorDistance = 16f
+              jitter = 0.1f
+          }
           slime.trail.settings.halfLifeFrames = vec(14, 14, 14, 14)
           slime.installInto(withPreview = false)
           prop<HasImageView>(trails) = slime

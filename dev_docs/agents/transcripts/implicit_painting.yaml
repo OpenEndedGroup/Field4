@@ -406,9 +406,10 @@ operations:
               vec3 result = paint_over(m, paper);
               float total = m.r + m.g + m.b;
               if (mixAmount < 1 && total > 0.00001) {
-                  vec3 separate = (m.r * paint_over(vec3(total, 0, 0), paper) + m.g * paint_over(vec3(0, total, 0), paper) +
-                      m.b * paint_over(vec3(0, 0, total), paper)) / total;
-                  result = mix(separate, result, mixAmount);
+                  vec3 separate = m.r * paint_over(vec3(total, 0, 0), paper);
+                  separate += m.g * paint_over(vec3(0, total, 0), paper);
+                  separate += m.b * paint_over(vec3(0, 0, total), paper);
+                  result = mix(separate / total, result, mixAmount);
               }
               color = vec4(result, 1);
           }
