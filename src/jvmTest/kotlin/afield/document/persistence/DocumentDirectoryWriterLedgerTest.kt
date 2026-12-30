@@ -212,6 +212,9 @@ class DocumentDirectoryWriterLedgerTest {
             // A lens defaults to <doc>/lenses; the tool refuses that destination for a read-only
             // owner box, while allowing an explicit export directory outside the document.
             "src/jvmMain/kotlin/afield/ai/conversation/chatlog/ChatlogTools.kt" to GATED,
+            // The pictures of a chat, in <doc>/ai4_blobs. `extract` writes only for a session that writes to disk, and
+            // `toDisk` returns the text unchanged when ReadOnlyDocuments.blocksWritesTo(document).
+            "src/jvmMain/kotlin/afield/ai/conversation/AiImageBlobs.kt" to GATED,
             "src/jvmMain/kotlin/afield/document/history/history.kt" to GATED,
             // The metrics save funnel and both screenshot helpers refuse read-only documents.
             "src/jvmMain/kotlin/afield/document/history/HistoryMetrics.kt" to GATED,

@@ -77,8 +77,12 @@ class ChatPicturesOnDiskTest {
         save(info)
     }
 
-    private fun save(info: SessionInformation) =
+    /** Save as the autosave does: what was pending when the save began is no longer an unsaved edit. */
+    private fun save(info: SessionInformation) {
+        val pending = info.pendingSidecarSnapshot()
         SavingContext().save(info.filename, info.boxes.values.toSet() + info.root, inline = true)
+        info.clearSavedSidecars(pending)
+    }
 
     private fun open(directory: File, readOnly: Boolean = false): SessionInformation {
         documents.remove(directory.absolutePath)
