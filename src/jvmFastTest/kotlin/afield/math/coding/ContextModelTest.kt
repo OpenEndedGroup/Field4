@@ -72,9 +72,9 @@ class ContextModelTest {
         for (i in listOf(0, 1, 5, 30, text.size)) assertContentEquals(letters.shares(text.copyOf(i)), letters.shares(text, i))
         // The second time it sees a made-up word it knows it.
         val prices = letters.prices(text)
-        val first = prices.slice(15..25).sum()
+        val first = prices.slice(19..29).sum()
         val second = prices.slice(39..49).sum()
-        assertTrue(second < 0.7 * first, "$first then $second")
+        assertTrue(second < first / 2, "$first then $second")
     }
 
     @Test

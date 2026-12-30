@@ -479,7 +479,7 @@ A click without holding also sets off, and another click stops.
 
 The distance flown is the surprise. Every bit is one doubling of the view, whichever letters it goes on, so what you can write
 in a minute is how fast you can steer, divided by how surprising you are. In the
-[first trial](http://www.inference.org.uk/djw30/papers/uist2000.html), after a few hours of practice at taking dictation from *Emma*, the fastest writer
+[first trial](http://www.inference.org.uk/djw30/papers/uist2000.html), taking dictation from *Emma*, the fastest writer
 of all, one of its authors, made 34 words a minute with a mouse.
 
 ### In a box of your own
