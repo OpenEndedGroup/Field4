@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-30T13:59:44.219Z",
+  "documentName": "pigment_shaders",
+  "outputs": [
+    {
+      "uid": "pigment_press",
+      "channel": "Vulkan window · still image",
+      "open": true,
+      "path": "outputs/0.html",
+      "width": 1120,
+      "height": 747,
+      "kinds": [
+        "native-image"
+      ],
+      "warnings": []
+    },
+    {
+      "uid": "pigment_press",
+      "channel": "Vulkan window · still image",
+      "open": true,
+      "path": "outputs/1.html",
+      "width": 1120,
+      "height": 747,
+      "kinds": [
+        "native-image"
+      ],
+      "warnings": []
+    }
+  ]
+}
