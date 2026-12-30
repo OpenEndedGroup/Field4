@@ -15,9 +15,11 @@ import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.test.Test
@@ -75,6 +77,15 @@ class DrawnLightTest {
             assertEquals(1f, d.weights.sum(), 1e-5f)
             assertTrue(d.angles.toList() == d.angles.sorted() && d.angles.first() > 0 && d.angles.last() < PI / 4)
         }
+        // the frames share out the finer directions, each taking every one of its own
+        for (n in 1..MAX_LIGHT_FRAMES) {
+            val dealt = List(n) { SweepDirections(3, 0.5, it, n) }
+            val whole = SweepDirections(3 * min(n, 5), 0.5)
+            for (d in dealt) assertEquals(1f, d.weights.sum(), 1e-5f)
+            val all = dealt.flatMap { it.angles.toList() }.sorted()
+            assertEquals(3 * n, all.toSet().size, "$n frames")
+            if (n <= 5) for ((a, b) in all.zip(whole.angles.toList())) assertEquals(b, a, 1e-12)
+        }
         // the eight bins point eight ways
         val d = SweepDirections(1)
         assertEquals(8, (0 until 8).map { ((d.angle(it, 0) + 2 * PI) % (2 * PI) * 1000).toInt() }.toSet().size)
@@ -115,8 +126,49 @@ class DrawnLightTest {
                 println("%4d  %10d  %10.1f  %8.1f  %9.4f  %10.4f".format(n, k, refinement, softness, e.rms / e.mean, e.worst / e.mean))
                 if (k == 8 && refinement == 0.5 && softness == 2.0) rms[n] = e.rms / e.mean
             }
+            for (k in listOf(3, 4, 8)) {
+                val e = errors(s, sweepLight(s, SweepDirections(k), softness = 0.0, frames = 4), n / 32, truth)
+                println("%4d  %10d  averaged over 4 frames, unblurred  %9.4f  %10.4f".format(n, k, e.rms / e.mean, e.worst / e.mean))
+                assertTrue(e.rms / e.mean < 0.05, "$k directions over 4 frames at $n cells")
+            }
         }
         for ((n, e) in rms) assertTrue(e < 0.05, "at $n cells the rms error is $e of the mean light")
+    }
+
+    /**
+     * What averaging frames does to the picture, in 8-bit levels as shown, against light in 128 directions
+     * to the bin: with the drawing still, and with its lamp moving two cells a frame.
+     */
+    @Test
+    fun averagedFramesHaveFewerStreaks() {
+        val exposure = 2.2f
+        fun scene(x: Double) = LightScene(300, 200).also { s ->
+            s.lamp(x, 73, radius = 6, brightness = 14)
+            for (i in 0..3) s.wall(line(166.0, 20.0 + i * 37, 166.0, 38.0 + i * 37), thickness = 5)
+        }
+        fun shown(v: Float) = 255 * (1 - exp(-exposure * v)).pow(1 / 2.2f)
+        fun apart(a: LightField, b: LightField): Double {
+            var sum = 0.0
+            for (i in 0 until 300 * 200) (shown(a.mean[i * 3]) - shown(b.mean[i * 3])).let { sum += it * it }
+            return sqrt(sum / (300 * 200))
+        }
+        fun truth(s: LightScene) = sweepLight(s, SweepDirections(16), softness = 0.0, frames = 8)
+        val still = scene(73.0)
+        val stillTruth = truth(still)
+        val moving = List(12) { scene(60.0 + 2 * it) }
+        val movingTruth = truth(moving.last())
+        println("directions  frames  softness   still  moving   (8-bit levels, rms)")
+        val found = HashMap<Triple<Int, Int, Double>, Pair<Double, Double>>()
+        for (k in listOf(3, 4, 8)) for (n in listOf(1, 2, 4, 8)) for (softness in listOf(0.0, 0.5, 1.0, 2.0)) {
+            val s = apart(sweepLight(still, SweepDirections(k), softness, frames = n), stillTruth)
+            val trail = averageLight(List(n) { back -> sweepLight(moving[11 - back], SweepDirections(k, 0.5, back, n), softness) })
+            val m = apart(trail, movingTruth)
+            println("%10d  %6d  %8.1f  %6.2f  %6.2f".format(k, n, softness, s, m))
+            found[Triple(k, n, softness)] = s to m
+        }
+        val (still1, moving1) = found.getValue(Triple(8, 1, 2.0))
+        val (still4, moving4) = found.getValue(Triple(8, 4, 0.0))
+        assertTrue(still4 < still1 / 3 && moving4 < moving1, "averaged: $still4 still, $moving4 moving; one blurred frame: $still1, $moving1")
     }
 
     /**

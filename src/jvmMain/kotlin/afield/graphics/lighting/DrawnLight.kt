@@ -60,6 +60,9 @@ const val SWEEP_BLOCK: Int = 16
 /** The most directions a 45° bin can be cut into. */
 const val MAX_DIRECTIONS_PER_BIN: Int = 16
 
+/** The most sweeps, each in directions of its own, that can be averaged into one picture. */
+const val MAX_LIGHT_FRAMES: Int = 8
+
 // log2 of the dimming of one opaque pixel; two of them pass less than a millionth
 private const val OPAQUE = 12f
 
@@ -361,20 +364,35 @@ private val LIGHT_EXPONENTS = FloatArray(32) { 2f.pow(it - 24) }
  * @param perBin how many
  * @param refinement 0 spaces them evenly; 1 packs them toward the 45° edge, where the blur between
  *     directions stops because the bin beyond it belongs to another pass
+ * @param frame which of [frames] sets this is, from 0. Together the sets are the directions of a bin
+ *     cut into `perBin * frames`, dealt out in turn, so the average of a sweep in each of them has
+ *     that many directions
+ * @param frames how many sets there are
  */
-class SweepDirections(val perBin: Int, val refinement: Double = 0.5) {
-    init { require(perBin in 1..MAX_DIRECTIONS_PER_BIN) { "directions per bin must be 1..$MAX_DIRECTIONS_PER_BIN, got $perBin" } }
-
-    private val edges = DoubleArray(perBin + 1) { j ->
-        val t = j.toDouble() / perBin
-        PI / 4 * (t + (sin(PI / 2 * t) - t) * refinement.coerceIn(0.0, 1.0))
+class SweepDirections(val perBin: Int, val refinement: Double = 0.5, val frame: Int = 0, val frames: Int = 1) {
+    init {
+        require(perBin in 1..MAX_DIRECTIONS_PER_BIN) { "directions per bin must be 1..$MAX_DIRECTIONS_PER_BIN, got $perBin" }
+        require(frames in 1..MAX_LIGHT_FRAMES && frame in 0 until frames) { "frame $frame of $frames: there are 1..$MAX_LIGHT_FRAMES frames, counted from 0" }
     }
 
+    // where cut [j] of the `perBin * frames` finer parts falls
+    private fun edge(j: Int): Double {
+        val t = j.toDouble() / (perBin * frames)
+        return PI / 4 * (t + (sin(PI / 2 * t) - t) * refinement.coerceIn(0.0, 1.0))
+    }
+
+    // the finer part direction [k] takes in this frame. Even parts come first and then the odd ones, so that
+    // frames next to each other in time are not next to each other in angle
+    private fun part(k: Int): Int = k * frames + if (frame * 2 < frames) frame * 2 else (frame - (frames + 1) / 2) * 2 + 1
+
     /** Each direction's angle from the axis its pass runs along, in radians, 0 to π/4. */
-    val angles: DoubleArray = DoubleArray(perBin) { (edges[it] + edges[it + 1]) / 2 }
+    val angles: DoubleArray = DoubleArray(perBin) { (edge(part(it)) + edge(part(it) + 1)) / 2 }
 
     /** The share of the bin each direction stands for; these sum to 1. */
-    val weights: FloatArray = FloatArray(perBin) { ((edges[it + 1] - edges[it]) / (PI / 4)).toFloat() }
+    val weights: FloatArray = run {
+        val wide = DoubleArray(perBin) { edge(part(it) + 1) - edge(part(it)) }
+        FloatArray(perBin) { (wide[it] / wide.sum()).toFloat() }
+    }
 
     /** How far each direction moves sideways per column. */
     val slopes: FloatArray = FloatArray(perBin) { tan(angles[it]).toFloat() }
@@ -494,6 +512,9 @@ class LightField(val width: Int, val height: Int, val view: Rect, val bins: Floa
  * @param softness how many directions the light spreads over in crossing the drawing, which hides
  *     the steps between directions; 0 turns the blur off
  * @param bounces how many times light is sent on by the surfaces it falls on
+ * @param frames how many sweeps to average, each between the directions of the others, as
+ *     [LitDrawing.frames] does over time. Each costs a whole sweep; they replace the frame
+ *     [directions] names
  * @param trace called with every direction's arriving light: pass, side (0 or 1), direction, column
  *     along the pass, row across it, and the three channels. Passes run on several threads.
  */
@@ -502,8 +523,12 @@ fun sweepLight(
     directions: SweepDirections = SweepDirections(8),
     softness: Double = 2.0,
     bounces: Int = 0,
+    frames: Int = 1,
     trace: SweepTrace? = null,
 ): LightField {
+    if (frames > 1) return averageLight(
+        List(frames) { sweepLight(scene, SweepDirections(directions.perBin, directions.refinement, it, frames), softness, bounces, trace = trace) }
+    )
     val w = scene.width
     val h = scene.height
     val n = w * h
@@ -519,6 +544,17 @@ fun sweepLight(
         field = sweepOnce(scene, packed, source, directions, softness, trace)
     }
     return field
+}
+
+/** The average of several answers for the same drawing. */
+internal fun averageLight(fields: List<LightField>): LightField {
+    val f = fields.first()
+    fun mean(of: (LightField) -> FloatArray): FloatArray {
+        val out = FloatArray(of(f).size)
+        for (field in fields) of(field).let { for (i in out.indices) out[i] += it[i] / fields.size }
+        return out
+    }
+    return LightField(f.width, f.height, f.view, mean { it.bins }, mean { it.flows })
 }
 
 /** Receives the light [sweepLight] finds in every single direction. */

@@ -62,6 +62,7 @@ loop {
 A few settings change the look:
 
 * `light.exposure` brightens or dims the picture, like a camera's.
+* `light.frames` is how many frames are averaged to [smooth the light](#more-directions-a-few-at-a-time).
 * `light.bounces = 1` lets lit walls light their surroundings in turn, for another sweep's work.
 * `light.scene.paper` is the colour of the floor, and `light.scene.ambient` a light from all round.
 * `wall(line, glow = 0.08)` gives a wall a little light of its own. The house uses it so that you
@@ -300,10 +301,9 @@ loop {
 
 ### Too few directions
 
-`LitDrawing` cuts each eighth of the circle into `directionsPerBin` directions, eight unless you say
-otherwise. With only three, the light breaks into spokes. `softness` lets neighbouring directions
-leak into each other as they travel, which hides the spokes and also fills in shadows that should
-have stayed dark:
+Each eighth of the circle is cut into a handful of directions. With only three, the light breaks into
+spokes. `softness` lets neighbouring directions leak into each other as they travel, which hides the
+spokes and also fills in shadows that should have stayed dark:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_light/softness.png" open-outputs="true" wait-output="true" wait-output-kind="display" wait="0.5" timeout="200" w="880" h="60" embed=true name="drawn-light-softness" alt="A lamp beside a row of short walls and a strip of blue glass, four times. With 3 directions the light is a star of separate spokes. Blurred, the spokes merge but the shadows behind the walls wash out. With 8 directions the light is almost smooth, and blurred it is smooth with the shadows mostly kept."}
 import afield.graphics.lighting.*
@@ -325,8 +325,42 @@ showImgGrid(
 )
 ```
 
-Compare the shadow of the second wall down in the two pictures on the right. If your shadows wash out,
-lower `softness`; if you see spokes, raise it or add directions.
+Compare the shadow of the second wall down in the two pictures on the right.
+
+### More directions, a few at a time
+
+`LitDrawing` has a better way to hide the spokes. Each frame it sweeps eight directions to an eighth of
+the circle, but not the same eight: they fall between those of the frames before. It shows the
+average of the last four frames, so you see 32 directions and pay for eight. Here is what that does
+with only three directions a frame:
+
+```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_light/frames.png" open-outputs="true" wait-output="true" wait-output-kind="display" wait="0.5" timeout="200" w="880" h="60" embed=true name="drawn-light-frames" alt="A lamp beside a row of short walls and a strip of blue glass, four times, always with 3 directions. One frame is a star of separate spokes. Two frames averaged have twice as many, fainter spokes. With four frames the light is nearly smooth and the shadows behind the walls are dark and clear. With eight it is smooth."}
+import afield.graphics.lighting.*
+
+val scene = LightScene(480, 300)
+scene.lamp(150, 110, radius = 14, color = vec(1.0, 0.72, 0.42), brightness = 14)
+for (i in 0..4) scene.wall(FLine().moveTo(250, 40 + i * 55).lineTo(250, 65 + i * 55), thickness = 8)
+scene.filter(FLine().moveTo(60, 190).lineTo(180, 210), vec(0.2, 0.45, 1.0), thickness = 8)
+
+fun averaged(frames: Int) =
+    sweepLight(scene, SweepDirections(3), softness = 0.0, frames = frames).image(scene, exposure = 2.2)
+showImgGrid(
+    "1 frame" to averaged(1),
+    "2 frames" to averaged(2),
+    "4 frames" to averaged(4),
+    "8 frames" to averaged(8),
+    columns = 2,
+    cellSide = 400,
+)
+```
+
+What you give up is a little time. When a lamp moves, its light trails up to three frames behind it.
+Once the drawing stops, the picture settles within four frames and then holds still, without a flicker.
+
+* `light.frames` is how many are averaged, 1 to 8. More are smoother and trail further; 1 turns it off.
+* `LitDrawing(900, 600, directionsPerBin = 4)` makes each frame cheaper, and the average still hides most
+  of the spokes.
+* `light.softness` is 0 unless you raise it. Try it when `frames` is 1.
 
 ### Beams near the diagonal
 
@@ -381,7 +415,7 @@ M1 Max laptop, one sweep took:
 | 900 × 600 | 16 | 33 ms |
 | 1920 × 1080 | 8 | 29 ms |
 
-Every bounce is one more sweep. A drawing identical to the last one is not swept again. If a big window is too slow, make
+Every bounce is one more sweep. A drawing that stays the same stops being swept after four frames. If a big window is too slow, make
 the grid smaller: `LitDrawing(450, 300, view = Rect(0.0, 0.0, 900.0, 600.0))` lights the
 same drawing with a quarter of the cells.
 
@@ -391,7 +425,9 @@ brightness of a test room. Its worst places were out by a quarter to two fifths 
 Two things to know when a picture looks wrong:
 
 * **Streaks near a lamp, or far from it.** The light is only followed in so many directions, and a small
-  lamp shows them as rays. Use a bigger, dimmer lamp, more directions, or more `softness`.
+  lamp shows them as rays. Use a bigger, dimmer lamp, more `frames`, or more directions.
+* **Light that lags behind a fast lamp,** or several faint copies of a shadow. That is the averaging.
+  Lower `frames`, and add directions to make up for it.
 * **A shadow is softer than it should be.** Light spreads a little at every column, so the edge of a
   shadow that has crossed the whole drawing is blurred even with `softness = 0`. A larger grid makes
   this smaller.
