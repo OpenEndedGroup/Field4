@@ -70,7 +70,7 @@ class DocsAudioProvenanceGuardTest {
             Origin.STEAM_AUDIO_HRTF to 3,
             Origin.STEAM_AUDIO_DIRECT to 2,
             Origin.SONIC_PI to 1,
-            Origin.MODAL_SYNTHESIS to 36,
+            Origin.MODAL_SYNTHESIS to 43,
             Origin.ADDITIVE_GRAINS to 3,
             Origin.NEURAL_SPEECH to 4,
             Origin.RECORDED_VOICE to 2,
@@ -448,7 +448,10 @@ class DocsAudioProvenanceGuardTest {
          *
          * `spectral_examples.md` added two (2026-12-26), [Origin.RECORDED_VOICE]: [HearSoundDocs] plays a
          * LibriVox reading as the soundtrack of its lettering film, and with a piano on its words.
+         *
+         * `bowed_strings.md` added seven (2026-12-30), [Origin.MODAL_SYNTHESIS]: [BowedDocs] renders a bowed
+         * string through its body, with vibrato, more force, hot rosin, sympathetic strings, harmonics and a drawn body.
          */
-        const val EXPECTED_FENCE_COUNT = 230
+        const val EXPECTED_FENCE_COUNT = 237
     }
 }
