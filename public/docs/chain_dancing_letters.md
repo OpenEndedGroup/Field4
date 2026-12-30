@@ -11,7 +11,7 @@ import afield.io.mocap.Bvh
 :::fold the dances, and a letter with pins through it
 val feet = ["LeftToeBase", "RightToeBase"]
 
-// A stretch of a recorded dance that ends where it began: thirty poses a second, seen from the front, in heights of the dancer.
+// A stretch of a recorded dance that ends where it began: thirty poses a second, seen from the front.
 fun dance(take: String, from: Int, to: Int): List<Map<String, Vec3>> {
     val recording = Bvh.read("public/docs/assets/temporal_memory/cmu_05/$take.bvh.gz")
     val poses =
@@ -55,12 +55,16 @@ class Pin(val home: Vec2, val joints: MutableList<String>) {
 
 val face = typefaceFromFile("src/commonMain/resources/Iosevka-Light.ttf", 136)
 
+// A light letter, made fatter, standing on the floor in the middle of its own 0.
+fun cut(char: Char): FLine {
+    val thin = face.glyph(char).outline
+    val fat = thin.byUnionWith(thin.byJavaOffsetting(10f))
+    val box = fat.tightBounds2D()
+    return fat - vec(box.x + box.w / 2, box.y + box.h)
+}
+
 class Letter(char: Char) {
-    // a light letter, made fatter, standing on the floor in the middle of its own 0
-    val card = face.glyph(char).outline.let { it.byUnionWith(it.byJavaOffsetting(10f)) }.let { shape ->
-        val box = shape.tightBounds2D()
-        shape - vec(box.x + box.w / 2, box.y + box.h)
-    }
+    val card = cut(char)
     val mesh = PlanarMesh.outline(card, h = 5.0)
     val pins = ArrayList<Pin>()
 
@@ -80,6 +84,7 @@ class Letter(char: Char) {
             else if (joint in feet && taken.joints[0] in feet) taken.joints += joint // both feet in one leg
         }
     }
+
     val sheet = PinnedMesh(mesh, pins.flatMap { mesh.pin(it.home, radius = 5).keys })
     var moves = dances[0]
     var delay = 0.0
@@ -106,8 +111,9 @@ class Letter(char: Char) {
     // The letter as the dancer holds it.
     fun posed(seconds: Double, size: Double = 1.0, rounds: Int = 6): FLine {
         for (pin in pins) {
+            var by = moved(pin, seconds) - pin.rest
             // hands go up and down more than sideways, or the two arms of an H would meet
-            val by = (moved(pin, seconds) - pin.rest).let { if ("Hand" in pin.joints[0]) vec(it.x * 0.35, it.y) else it }
+            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
             // a long reach is cut short, so that the letter can still be read
             val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
             pin.at = pin.home + by * reach + pin.tug
@@ -168,10 +174,11 @@ fun scene(seconds: Double): List<FLine> {
     ]
     // the light is behind them, so each shadow lies on the floor in front
     val shadows = cards.map { card -> card.transform { p -> vec(p.x - 0.35 * p.y, -0.26 * p.y, 0) }.inked(shade) }
-    val front = cards.zip(letters).flatMapIndexed { i, (card, letter) ->
-        [card.inked(inks[i % inks.size])] +
-            letter.pins.map { pin -> fline { circle(pin.at.x + letter.x, pin.at.y, 2.6) }.inked(wall) }
-    }
+    val front =
+        cards.zip(letters).flatMapIndexed { i, (card, letter) ->
+            [card.inked(inks[i % inks.size])] +
+                letter.pins.map { pin -> fline { circle(pin.at.x + letter.x, pin.at.y, 2.6) }.inked(wall) }
+        }
     return back + shadows + front
 }
 
@@ -181,7 +188,11 @@ var from = vec(0, 0)
 fun drag(e: LinesDragEvent) {
     val p = vec(e.x, e.y)
     if (e.phase == LinesDragEvent.Phase.START) {
-        held = letters.flatMap { letter -> letter.pins.map { it to it.at + vec(letter.x, 0) } }.minByOrNull { it.second.distance(p) }?.first
+        held =
+            letters
+                .flatMap { letter -> letter.pins.map { it to it.at + vec(letter.x, 0) } }
+                .minByOrNull { it.second.distance(p) }
+                ?.first
         from = p - (held?.tug ?: vec(0, 0))
     }
     held?.tug = p - from
@@ -363,7 +374,7 @@ import afield.io.mocap.Bvh
 :::fold the dances, and a letter with pins through it
 val feet = ["LeftToeBase", "RightToeBase"]
 
-// A stretch of a recorded dance that ends where it began: thirty poses a second, seen from the front, in heights of the dancer.
+// A stretch of a recorded dance that ends where it began: thirty poses a second, seen from the front.
 fun dance(take: String, from: Int, to: Int): List<Map<String, Vec3>> {
     val recording = Bvh.read("public/docs/assets/temporal_memory/cmu_05/$take.bvh.gz")
     val poses =
@@ -407,12 +418,16 @@ class Pin(val home: Vec2, val joints: MutableList<String>) {
 
 val face = typefaceFromFile("src/commonMain/resources/Iosevka-Light.ttf", 136)
 
+// A light letter, made fatter, standing on the floor in the middle of its own 0.
+fun cut(char: Char): FLine {
+    val thin = face.glyph(char).outline
+    val fat = thin.byUnionWith(thin.byJavaOffsetting(10f))
+    val box = fat.tightBounds2D()
+    return fat - vec(box.x + box.w / 2, box.y + box.h)
+}
+
 class Letter(char: Char) {
-    // a light letter, made fatter, standing on the floor in the middle of its own 0
-    val card = face.glyph(char).outline.let { it.byUnionWith(it.byJavaOffsetting(10f)) }.let { shape ->
-        val box = shape.tightBounds2D()
-        shape - vec(box.x + box.w / 2, box.y + box.h)
-    }
+    val card = cut(char)
     val mesh = PlanarMesh.outline(card, h = 5.0)
     val pins = ArrayList<Pin>()
 
@@ -432,6 +447,7 @@ class Letter(char: Char) {
             else if (joint in feet && taken.joints[0] in feet) taken.joints += joint // both feet in one leg
         }
     }
+
     val sheet = PinnedMesh(mesh, pins.flatMap { mesh.pin(it.home, radius = 5).keys })
     var moves = dances[0]
     var delay = 0.0
@@ -458,8 +474,9 @@ class Letter(char: Char) {
     // The letter as the dancer holds it.
     fun posed(seconds: Double, size: Double = 1.0, rounds: Int = 6): FLine {
         for (pin in pins) {
+            var by = moved(pin, seconds) - pin.rest
             // hands go up and down more than sideways, or the two arms of an H would meet
-            val by = (moved(pin, seconds) - pin.rest).let { if ("Hand" in pin.joints[0]) vec(it.x * 0.35, it.y) else it }
+            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
             // a long reach is cut short, so that the letter can still be read
             val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
             pin.at = pin.home + by * reach + pin.tug
@@ -477,8 +494,12 @@ val limbs = [
     ["LeftHand", "LeftForeArm", "LeftArm", "Neck1", "RightArm", "RightForeArm", "RightHand"],
 ]
 val inks = mapOf(
-    "LeftToeBase" to "#1f5fbf", "RightToeBase" to "#e8452c", "LeftHand" to "#2a8c62",
-    "RightHand" to "#e39a10", "Head" to "#8a4fbf", "Hips" to "#d9578f",
+    "LeftToeBase" to "#1f5fbf",
+    "RightToeBase" to "#e8452c",
+    "LeftHand" to "#2a8c62",
+    "RightHand" to "#e39a10",
+    "Head" to "#8a4fbf",
+    "Hips" to "#d9578f",
 ).mapValues { hexColor(it.value) }
 val dark = hexColor("#2b2a4c")
 fun dot(at: Vec2, ink: Vec4) = fline {
@@ -492,7 +513,11 @@ val turn = dances[1]
 val letter = Letter('H')
 letter.follow(turn, 0.0)
 val drawn = ArrayList<FLine>()
-drawn += fline { rect(-60, -270, 7 * 112, 300); filled = true; color = hexColor("#f7ead0") }
+drawn += fline {
+    rect(-72, -270, 800, 300)
+    filled = true
+    color = hexColor("#f7ead0")
+}
 for (k in 0..6) {
     val seconds = 0.4 + 0.62 * k
     val across = 112.0 * k
@@ -504,18 +529,24 @@ for (k in 0..6) {
         color = dark
         thickness = 2.5
     }
-    drawn += letter.posed(seconds, rounds = 60).copy { filled = true; stroked = false; color = dark } + vec(across, 0)
+    drawn +=
+        letter.posed(seconds, rounds = 60).copy {
+            filled = true
+            stroked = false
+            color = dark
+        } + vec(across, 0)
     for (pin in letter.pins) for (joint in pin.joints) {
         drawn += dot(turn.where(joint, seconds) * 110 + vec(across, -145), inks.getValue(joint))
         drawn += dot(pin.at + vec(across, 0), inks.getValue(joint))
     }
 }
-lines(drawn, channel = "pins", w = 960.0, h = 370.0, fitToSize = true, sizePanel = true)
+lines(drawn, channel = "pins", w = 960.0, h = 360.0, fitToSize = true, sizePanel = true)
 ```
 
 The box looks for a pin in each corner of the letter for the feet and hands, one in the middle of the top for the head, and one in the centre for the hips. Letters have opinions about this:
 
 - A Y or a T has one leg. Both feet share its pin, and the letter stands on whichever foot is lower.
+- An H has a gap where its head would be, and gets five pins.
 - An A has no hands, so its head leads.
 - An O has nothing in the middle to pin, and sways from its feet.
 
@@ -542,8 +573,8 @@ val poses =
         .standing(["LeftToeBase", "RightToeBase"])
 ```
 
-[`facing`](reference/animation.md) turns every pose so that the line between the hips runs across the page. A pirouette becomes
-a shuffle and a swing of the arms. [`standing`](reference/animation.md) slides each pose along the floor until the foot with the weight on it stays where
+[`facing`](reference/animation.md#motionfacing-kt--facing) turns every pose so that the line between the hips runs across the page. A pirouette becomes
+a shuffle and a swing of the arms. [`standing`](reference/animation.md#motionfacing-kt--standing) slides each pose along the floor until the foot with the weight on it stays where
 it was, so the hips travel over the foot and a letter leans before it steps.
 
 After that a dance comes back to where it started more often than you might think. `poses.loops(dt = 1 / 30.0, seconds = 2.0..8.0)` lists the
@@ -569,7 +600,7 @@ import afield.io.mocap.Bvh
 :::fold the dances, and a letter with pins through it
 val feet = ["LeftToeBase", "RightToeBase"]
 
-// A stretch of a recorded dance that ends where it began: thirty poses a second, seen from the front, in heights of the dancer.
+// A stretch of a recorded dance that ends where it began: thirty poses a second, seen from the front.
 fun dance(take: String, from: Int, to: Int): List<Map<String, Vec3>> {
     val recording = Bvh.read("public/docs/assets/temporal_memory/cmu_05/$take.bvh.gz")
     val poses =
@@ -613,12 +644,16 @@ class Pin(val home: Vec2, val joints: MutableList<String>) {
 
 val face = typefaceFromFile("src/commonMain/resources/Iosevka-Light.ttf", 136)
 
+// A light letter, made fatter, standing on the floor in the middle of its own 0.
+fun cut(char: Char): FLine {
+    val thin = face.glyph(char).outline
+    val fat = thin.byUnionWith(thin.byJavaOffsetting(10f))
+    val box = fat.tightBounds2D()
+    return fat - vec(box.x + box.w / 2, box.y + box.h)
+}
+
 class Letter(char: Char) {
-    // a light letter, made fatter, standing on the floor in the middle of its own 0
-    val card = face.glyph(char).outline.let { it.byUnionWith(it.byJavaOffsetting(10f)) }.let { shape ->
-        val box = shape.tightBounds2D()
-        shape - vec(box.x + box.w / 2, box.y + box.h)
-    }
+    val card = cut(char)
     val mesh = PlanarMesh.outline(card, h = 5.0)
     val pins = ArrayList<Pin>()
 
@@ -638,6 +673,7 @@ class Letter(char: Char) {
             else if (joint in feet && taken.joints[0] in feet) taken.joints += joint // both feet in one leg
         }
     }
+
     val sheet = PinnedMesh(mesh, pins.flatMap { mesh.pin(it.home, radius = 5).keys })
     var moves = dances[0]
     var delay = 0.0
@@ -664,8 +700,9 @@ class Letter(char: Char) {
     // The letter as the dancer holds it.
     fun posed(seconds: Double, size: Double = 1.0, rounds: Int = 6): FLine {
         for (pin in pins) {
+            var by = moved(pin, seconds) - pin.rest
             // hands go up and down more than sideways, or the two arms of an H would meet
-            val by = (moved(pin, seconds) - pin.rest).let { if ("Hand" in pin.joints[0]) vec(it.x * 0.35, it.y) else it }
+            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
             // a long reach is cut short, so that the letter can still be read
             val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
             pin.at = pin.home + by * reach + pin.tug
@@ -721,8 +758,10 @@ val dancing = makeFont("Dancing Card", colour = true, tolerance = 2.0) {
 
     // A letter lays the floor for the letter after it. The first one in a line lays its own as well.
     val next = paper.map { it + vec(cell, 0) }
-    fun first(key: Char, shown: Char) = glyph(key, paper + next + cards.getValue(shown)[0], cell, plain = cards.getValue(shown)[0][1])
-    fun later(key: Char, k: Int) = glyph("$key $k", next + cards.getValue(key)[k], cell, plain = cards.getValue(key)[k][1])
+    fun first(key: Char, shown: Char) =
+        glyph(key, paper + next + cards.getValue(shown)[0], cell, plain = cards.getValue(shown)[0][1])
+    fun later(key: Char, k: Int) =
+        glyph("$key $k", next + cards.getValue(key)[k], cell, plain = cards.getValue(key)[k][1])
 
     // A full stop is a step nobody sees: no width and no ink.
     val large = keys.map { first(it, it) }.reduce { a, b -> a or b } or glyph('.', paper, 0, plain = FLine())

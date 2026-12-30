@@ -15,7 +15,7 @@ operations:
 
           val feet = ["LeftToeBase", "RightToeBase"]
 
-          // A stretch of a recorded dance that ends where it began: thirty poses a second, seen from the front, in heights of the dancer.
+          // A stretch of a recorded dance that ends where it began: thirty poses a second, seen from the front.
           fun dance(take: String, from: Int, to: Int): List<Map<String, Vec3>> {
               val recording = Bvh.read("public/docs/assets/temporal_memory/cmu_05/$take.bvh.gz")
               val poses =
@@ -59,12 +59,16 @@ operations:
 
           val face = typefaceFromFile("src/commonMain/resources/Iosevka-Light.ttf", 136)
 
+          // A light letter, made fatter, standing on the floor in the middle of its own 0.
+          fun cut(char: Char): FLine {
+              val thin = face.glyph(char).outline
+              val fat = thin.byUnionWith(thin.byJavaOffsetting(10f))
+              val box = fat.tightBounds2D()
+              return fat - vec(box.x + box.w / 2, box.y + box.h)
+          }
+
           class Letter(char: Char) {
-              // a light letter, made fatter, standing on the floor in the middle of its own 0
-              val card = face.glyph(char).outline.let { it.byUnionWith(it.byJavaOffsetting(10f)) }.let { shape ->
-                  val box = shape.tightBounds2D()
-                  shape - vec(box.x + box.w / 2, box.y + box.h)
-              }
+              val card = cut(char)
               val mesh = PlanarMesh.outline(card, h = 5.0)
               val pins = ArrayList<Pin>()
 
@@ -84,6 +88,7 @@ operations:
                       else if (joint in feet && taken.joints[0] in feet) taken.joints += joint // both feet in one leg
                   }
               }
+
               val sheet = PinnedMesh(mesh, pins.flatMap { mesh.pin(it.home, radius = 5).keys })
               var moves = dances[0]
               var delay = 0.0
@@ -110,8 +115,9 @@ operations:
               // The letter as the dancer holds it.
               fun posed(seconds: Double, size: Double = 1.0, rounds: Int = 6): FLine {
                   for (pin in pins) {
+                      var by = moved(pin, seconds) - pin.rest
                       // hands go up and down more than sideways, or the two arms of an H would meet
-                      val by = (moved(pin, seconds) - pin.rest).let { if ("Hand" in pin.joints[0]) vec(it.x * 0.35, it.y) else it }
+                      if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
                       // a long reach is cut short, so that the letter can still be read
                       val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
                       pin.at = pin.home + by * reach + pin.tug
@@ -171,10 +177,11 @@ operations:
               ]
               // the light is behind them, so each shadow lies on the floor in front
               val shadows = cards.map { card -> card.transform { p -> vec(p.x - 0.35 * p.y, -0.26 * p.y, 0) }.inked(shade) }
-              val front = cards.zip(letters).flatMapIndexed { i, (card, letter) ->
-                  [card.inked(inks[i % inks.size])] +
-                      letter.pins.map { pin -> fline { circle(pin.at.x + letter.x, pin.at.y, 2.6) }.inked(wall) }
-              }
+              val front =
+                  cards.zip(letters).flatMapIndexed { i, (card, letter) ->
+                      [card.inked(inks[i % inks.size])] +
+                          letter.pins.map { pin -> fline { circle(pin.at.x + letter.x, pin.at.y, 2.6) }.inked(wall) }
+                  }
               return back + shadows + front
           }
 
@@ -184,7 +191,11 @@ operations:
           fun drag(e: LinesDragEvent) {
               val p = vec(e.x, e.y)
               if (e.phase == LinesDragEvent.Phase.START) {
-                  held = letters.flatMap { letter -> letter.pins.map { it to it.at + vec(letter.x, 0) } }.minByOrNull { it.second.distance(p) }?.first
+                  held =
+                      letters
+                          .flatMap { letter -> letter.pins.map { it to it.at + vec(letter.x, 0) } }
+                          .minByOrNull { it.second.distance(p) }
+                          ?.first
                   from = p - (held?.tug ?: vec(0, 0))
               }
               held?.tug = p - from
