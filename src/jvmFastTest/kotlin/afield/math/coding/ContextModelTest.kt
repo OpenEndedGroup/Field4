@@ -107,6 +107,7 @@ class ContextModelTest {
         letters.prices(text)
         val each = (System.nanoTime() - began) / 1e3 / text.size
         println("ContextModel: $each µs a question, ${letters.read} letters read")
-        assertTrue(each < 400, "$each µs")
+        // Loose, since other builds may have the processor. A scan of the whole book would take milliseconds.
+        assertTrue(each < 2000, "$each µs")
     }
 }
