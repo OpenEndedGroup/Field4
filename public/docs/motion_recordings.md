@@ -220,12 +220,12 @@ frames {
 [A Dancer Combs the Ink](chain_danced_marbling.md) turns them into marbled paper: the hands, or a tree's
 junctions, drag a stick through ink that drips from the feet. It uses `footfalls`, which finds every landing in a list of tracked points.
 [A Dancer in Two Sheets](chain_paper_dancer.md) puts one turn on paper. It uses `loops`, which finds the stretches of a dance that end where they began.
+[Letters That Dance](chain_dancing_letters.md) pins the corners of a letter to the hands and feet, after `facing` has turned every pose to the front and
+`standing` has kept the feet from sliding.
 For a [motion recording](#open-a-recording), use `sample.executed.trackedPoints(clip.skeleton)`.
 For a live [OpenXR body](body_tracking.md), pass `body.joints` to a tree keyed by `BodyJoint`.
 For tracked video, `ParticleFrame.trackedPoints()` gives pixel positions with Y down and Z zero.
 Pick a few dozen stable IDs first.
-[Letters That Dance](chain_dancing_letters.md) pins the corners of a letter to the hands and feet, after `facing` has turned every pose to the front and
-`standing` has kept the feet from sliding.
 
 - For a second generation, create `val inner = MotionTree<Long>()` once and call `inner.update(frame, dt)`.
   The first tree bridges gaps in the recording. When it retires a junction, the second tree lets go on the same frame.

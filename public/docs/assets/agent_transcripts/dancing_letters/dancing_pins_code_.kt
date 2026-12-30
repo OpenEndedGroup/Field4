@@ -108,6 +108,8 @@ class Letter(char: Char) {
             var by = moved(pin, seconds) - pin.rest
             // hands go up and down more than sideways, or the two arms of an H would meet
             if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
+            // a leg swings out further than in, or an M would trip over its own middle
+            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
             // a long reach is cut short, so that the letter can still be read
             val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
             pin.at = pin.home + by * reach + pin.tug

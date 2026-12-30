@@ -114,6 +114,8 @@ class Letter(char: Char) {
             var by = moved(pin, seconds) - pin.rest
             // hands go up and down more than sideways, or the two arms of an H would meet
             if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
+            // a leg swings out further than in, or an M would trip over its own middle
+            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
             // a long reach is cut short, so that the letter can still be read
             val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
             pin.at = pin.home + by * reach + pin.tug
@@ -250,12 +252,12 @@ library. The white dots are the pins. Everything between them is card, which ben
   the letter before it, so the dance runs along the word.
 - ***How big*** sets how much of the dance gets through. At 0 the word stands still. Past 1 it is harder to read, and has more fun.
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="dancing_word" video="assets/chain_dancing_letters/hands.mp4" fps="25" transcript="../../dev_docs/agents/transcripts/docs_capture/dancing_letters_word.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="dancing-letters-hands" alt="A pointer takes the foot of the first letter of RHYTHM and pulls it far out to the left, then lifts the arm of an H high above the word; each springs back into the dance when it is let go. Then the word in the letters field is replaced by DANCE, one key at a time, and each new letter starts dancing as it is typed"}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="dancing_word" video="assets/chain_dancing_letters/hands.mp4" fps="25" transcript="../../dev_docs/agents/transcripts/docs_capture/dancing_letters_word.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="dancing-letters-hands" alt="The foot of the R in RHYTHM is pulled far out to the left while the rest of the word dances on, then the right arm of the first H is stretched up over its neighbour. Each springs back into the dance when it is let go. Then the word in the letters field is replaced by DANCE, one key at a time, and each new letter starts dancing as it is typed"}
 // The setup transcript creates and runs the box; drag and type with the real mouse and keyboard.
 fun stage(): List<Double> =
     ui.eval(
             """
-            const r = document.querySelector('[data-afield-drag]').getBoundingClientRect();
+            const r = document.querySelector('.afield-lines-output-viewport svg').getBoundingClientRect();
             return r.left + ',' + r.top + ',' + r.width + ',' + r.height;
             """,
         )
@@ -273,24 +275,24 @@ fun drag(from: Pair<Double, Double>, to: Pair<Double, Double>) {
     ui.moveMouse(x, y, 10)
     ui.pause(200)
     ui.mouseDown()
-    for (k in 1..30) {
-        val s = 0.5 - 0.5 * cos(PI * k / 30)
+    for (k in 1..16) {
+        val s = 0.5 - 0.5 * cos(PI * k / 16)
         ui.moveMouse(x + (u - x) * s, y + (v - y) * s)
         ui.pause(30)
     }
     ui.pause(500)
     ui.mouseUp()
-    ui.pause(1200)
+    ui.pause(900)
 }
 
-ui.pause(600)
-drag(0.06 to 0.74, 0.015 to 0.5)
-drag(0.27 to 0.2, 0.36 to 0.03)
-ui.clickSelector("input[type=text]")
-ui.press("Control+A")
+ui.pause(100)
+drag(0.06 to 0.74, 0.025 to 0.52)
+drag(0.27 to 0.2, 0.33 to 0.07)
+ui.clickSelector("input.field-text-input")
+ui.press("ControlOrMeta+A")
 for (letter in "DANCE") {
     ui.press("Shift+Key$letter")
-    ui.pause(350)
+    ui.pause(200)
 }
 ui.pause(2500)
 ```
@@ -477,6 +479,8 @@ class Letter(char: Char) {
             var by = moved(pin, seconds) - pin.rest
             // hands go up and down more than sideways, or the two arms of an H would meet
             if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
+            // a leg swings out further than in, or an M would trip over its own middle
+            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
             // a long reach is cut short, so that the letter can still be read
             val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
             pin.at = pin.home + by * reach + pin.tug
@@ -591,7 +595,7 @@ full stop:
 There is no program behind the field. It is a font, and *Save the font* gives you the file. This box draws every letter in twenty poses and writes the rule that
 picks one:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/font.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="3" timeout="300" w="1080" h="420" padding="12" embed=true name="dancing-letters-font" alt="A text field with three lines of card letters on a sandy floor: ten red Hs, each in a slightly different pose, then every word, then gets up!"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_dancing_letters/font.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait="3" timeout="300" w="1080" h="420" padding="12" embed=true name="dancing-letters-font" alt="A text field with three lines of card letters on a sandy floor: fourteen red Hs, each in a slightly different pose, then every word, then gets up!"}
 // A font in which every letter you type is one pose further into a dance.
 import afield.animation.mocap.*
 import afield.geometry.conformal.*
@@ -703,6 +707,8 @@ class Letter(char: Char) {
             var by = moved(pin, seconds) - pin.rest
             // hands go up and down more than sideways, or the two arms of an H would meet
             if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
+            // a leg swings out further than in, or an M would trip over its own middle
+            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
             // a long reach is cut short, so that the letter can still be read
             val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * size / sqrt(1 + (by.length() / 0.35).pow(2))
             pin.at = pin.home + by * reach + pin.tug
@@ -778,7 +784,7 @@ val dancing = makeFont("Dancing Card", colour = true, tolerance = 2.0) {
     }
 }
 showFigure(
-    typeTester(dancing to "HHHHHHHHHH\nevery word\ngets up!", size = 90, lineHeight = 1.0),
+    typeTester(dancing to "HHHHHHHHHHHHHH\nevery word\ngets up!", size = 90, lineHeight = 1.0),
     channel = "type here",
     width = 1000,
     height = 360,
