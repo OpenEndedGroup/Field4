@@ -502,9 +502,10 @@ fun fileParts(bytes: ByteArray): List<FilePart> {
             b.size > 4 && u(0) == 0xff && u(1) == 0xd8 -> {
                 add("header", 0, 2)
                 var at = 2
-                while (at + 4 <= b.size && u(at) == 0xff) {
+                while (at + 2 <= b.size && u(at) == 0xff) {
                     val marker = u(at + 1)
                     if (marker == 0xd9) { add("end", at, at + 2); break }
+                    if (at + 4 > b.size) break
                     val length = 2 + (u(at + 2) shl 8) + u(at + 3)
                     add(when (marker) { 0xdb -> "quantisation"; 0xc4 -> "codes"; in 0xe0..0xef, 0xfe -> "APP"; else -> "header" }, at, at + length)
                     at += length
